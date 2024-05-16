@@ -145,6 +145,19 @@ describe('pie', () => {
         `);
       }).toThrowError();
     });
+
+    it('should handle unsafe properties', () => {
+      expect(() =>
+        parser.parse(`pie title Unsafe props test
+        "__proto__" : 386
+        "constructor" : 85
+        "prototype" : 15`)
+      ).not.toThrow();
+      const sections = db.getSections();
+      expect(Object.keys(sections)).toEqual(['__proto__', 'constructor', 'prototype']);
+      expect(sections['__proto__']).toBe(386);
+      expect(Object.getPrototypeOf(sections)).toBe(Object.prototype);
+    });
   });
 
   describe('config', () => {

@@ -151,7 +151,11 @@ export const cssImportantStyles = (
  */
 export const createCssStyles = (
   config: MermaidConfig,
-  classDefs: Record<string, DiagramStyleClassDef> | null | undefined = {}
+  classDefs:
+    | Record<string, DiagramStyleClassDef>
+    | Map<string, DiagramStyleClassDef>
+    | null
+    | undefined = {}
 ): string => {
   const cssStyles = new CSSStyleSheet();
 
@@ -172,7 +176,10 @@ export const createCssStyles = (
   }
 
   // classDefs defined in the diagram text
-  if (!isEmpty(classDefs)) {
+  // for backwards compatibility, we support both plain objects and Maps
+  const classDefsMap =
+    classDefs instanceof Map ? classDefs : new Map(Object.entries(classDefs ?? {}));
+  if (classDefsMap.size > 0) {
     const htmlLabels = config.htmlLabels || config.flowchart?.htmlLabels; // TODO why specifically check the Flowchart diagram config?
 
     const cssHtmlElements = ['> *', 'span']; // TODO make a constant
@@ -181,8 +188,7 @@ export const createCssStyles = (
     const cssElements = htmlLabels ? cssHtmlElements : cssShapeElements;
 
     // create the CSS styles needed for each styleClass definition and css element
-    for (const classId in classDefs) {
-      const styleClassDef = classDefs[classId];
+    classDefsMap.forEach((styleClassDef) => {
       // create the css styles for each cssElement and the styles (only if there are styles)
       if (!isEmpty(styleClassDef.styles)) {
         cssElements.forEach((cssElement) => {
@@ -199,7 +205,7 @@ export const createCssStyles = (
           cssStyles.cssRules.length
         );
       }
-    }
+    });
   }
 
   let cssString = '';
@@ -332,7 +338,7 @@ const compileCSS = (namespace: `#${string}`, css: string) => {
 export const createUserStyles = (
   config: MermaidConfig,
   graphType: string,
-  classDefs: Record<string, DiagramStyleClassDef> | undefined,
+  classDefs: Record<string, DiagramStyleClassDef> | Map<string, DiagramStyleClassDef> | undefined,
   // CSS selector for the SVG element, e.g. `#idOfSvgElement`
   svgId: `#${string}`
 ): string => {

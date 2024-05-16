@@ -27,7 +27,7 @@ let tickInterval = undefined;
 let todayMarker = '';
 let includes = [];
 let excludes = [];
-let links = {};
+let links = new Map();
 let sections = [];
 let tasks = [];
 let currentSection = '';
@@ -60,7 +60,7 @@ export const clear = function () {
   inclusiveEndDates = false;
   topAxis = false;
   lastOrder = 0;
-  links = {};
+  links = new Map();
   commonClear();
   weekday = 'sunday';
 };
@@ -136,8 +136,12 @@ export const getExcludes = function () {
   return excludes;
 };
 
+/**
+ * @returns {Record<string, string>} A new plain object of all links.
+ * For backwards compatibility with mermaid v10, this is not the internal `Map`.
+ */
 export const getLinks = function () {
-  return links;
+  return Object.fromEntries(links);
 };
 
 export const addSection = function (txt) {
@@ -635,7 +639,7 @@ export const setLink = function (ids, _linkStr) {
       pushFun(id, () => {
         window.open(linkStr, '_self');
       });
-      links[id] = linkStr;
+      links.set(id, linkStr);
     }
   });
   setClass(ids, 'clickable');

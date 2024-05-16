@@ -1011,6 +1011,29 @@ describe('when parsing a gitGraph', function () {
     `;
       parser.parse(str);
       expect(parser.yy.getAccTitle()).toBe('This is a title');
+
+      describe('unsafe properties', () => {
+        for (const prop of ['__proto__', 'constructor']) {
+          it(`should work with custom commit id or branch name ${prop}`, () => {
+            const str = `gitGraph
+    commit id:"${prop}"
+    branch ${prop}
+    checkout ${prop}
+    commit
+    checkout main
+    merge ${prop}
+    `;
+            parser.parse(str);
+            const commits = parser.yy.getCommits();
+            expect(Object.keys(commits).length).toBe(3);
+            expect(Object.keys(commits)[0]).toBe(prop);
+            expect(commits[prop].id).toBe(prop);
+            expect(parser.yy.getCurrentBranch()).toBe('main');
+            expect(Object.keys(parser.yy.getBranches()).length).toBe(2);
+            expect(parser.yy.getBranchesAsObjArray()[1].name).toBe(prop);
+          });
+        }
+      });
       expect(parser.yy.getAccDescription()).toBe('This is a description\nusing multiple lines');
     });
   });
