@@ -23,27 +23,31 @@ export const DEFAULT_PIE_DB: RequiredDeep<PieFields> = {
   config: DEFAULT_PIE_CONFIG,
 } as const;
 
-let sections: Sections = DEFAULT_PIE_DB.sections;
+let sections = new Map<string, number>();
 let showData: boolean = DEFAULT_PIE_DB.showData;
 const config: Required<PieDiagramConfig> = structuredClone(DEFAULT_PIE_CONFIG);
 
 const getConfig = (): Required<PieDiagramConfig> => structuredClone(config);
 
 const clear = (): void => {
-  sections = structuredClone(DEFAULT_PIE_DB.sections);
+  sections = new Map();
   showData = DEFAULT_PIE_DB.showData;
   commonClear();
 };
 
 const addSection = (label: string, value: number): void => {
   label = sanitizeText(label, commonGetConfig());
-  if (sections[label] === undefined) {
-    sections[label] = value;
+  if (!sections.has(label)) {
+    sections.set(label, value);
     log.debug(`added new section: ${label}, with value: ${value}`);
   }
 };
 
-const getSections = (): Sections => sections;
+/**
+ * @returns A new plain object of all sections.
+ * For backwards compatibility with mermaid v10, this is not the internal `Map`.
+ */
+const getSections = (): Sections => Object.fromEntries(sections);
 
 const cleanupValue = (value: string): number => {
   if (value.substring(0, 1) === ':') {

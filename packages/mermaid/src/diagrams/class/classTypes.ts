@@ -138,6 +138,7 @@ export interface ClassNote {
   text: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Using `type` for backwards compatibility, dropped in v11
 export type ClassRelation = {
   id1: string;
   id2: string;

@@ -49,6 +49,20 @@ describe('ClassDefs and classes when parsing a State diagram', () => {
         expect(classes['exampleStyleClass'].styles[1]).toBe('border:1.5px solid red');
       });
 
+      it('can have __proto__ or constructor as a class name', function () {
+        stateDiagram.parser.parse(
+          'stateDiagram-v2\n classDef __proto__ background:#bbb,border:1.5px solid red;\n classDef constructor background:#bbb,border:1.5px solid red;'
+        );
+        stateDiagram.parser.yy.extract(stateDiagram.parser.yy.getRootDocV2());
+        const classes = stateDiagram.parser.yy.getClasses();
+        expect(Object.hasOwn(classes, '__proto__')).toBe(true);
+        expect(classes['__proto__'].styles.length).toBe(2);
+        expect(classes['constructor'].styles.length).toBe(2);
+        // make sure we haven't polluted any prototypes
+        expect(Object.getPrototypeOf(classes)).toBe(Object.prototype);
+        expect({}.styles).toBeUndefined();
+      });
+
       it('an attribute can have a space in the style', function () {
         stateDiagram.parser.parse(
           'stateDiagram-v2\n classDef exampleStyleClass background:  #bbb,border:1.5px solid red;'

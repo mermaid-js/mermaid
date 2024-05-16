@@ -326,7 +326,7 @@ describe('mermaidAPI', () => {
     });
 
     it('gets the fontFamily from the config', () => {
-      const styles = createCssStyles(mocked_config_with_htmlLabels, {});
+      const styles = createCssStyles(mocked_config_with_htmlLabels, new Map());
       expect(styles).toMatch(/(.*)\n:root {--mermaid-font-family: serif(.*)/);
     });
 
@@ -414,7 +414,7 @@ describe('mermaidAPI', () => {
               // @todo TODO Can't figure out how to spy on the cssImportantStyles method.
               //   That would be a much better approach than manually checking the result
 
-              const styles = createCssStyles(mocked_config, classDefs);
+              const styles = createCssStyles(mocked_config, new Map(Object.entries(classDefs)));
               htmlElements.forEach((htmlElement) => {
                 expect_styles_matchesHtmlElements(styles, htmlElement);
               });
@@ -452,7 +452,10 @@ describe('mermaidAPI', () => {
             it('creates CSS styles for every style and textStyle in every classDef', () => {
               // TODO Can't figure out how to spy on the cssImportantStyles method. That would be a much better approach than manually checking the result.
 
-              const styles = createCssStyles(mocked_config_no_htmlLabels, classDefs);
+              const styles = createCssStyles(
+                mocked_config_no_htmlLabels,
+                new Map(Object.entries(classDefs))
+              );
               htmlElements.forEach((htmlElement) => {
                 expect_styles_matchesHtmlElements(styles, htmlElement);
               });
@@ -478,6 +481,17 @@ describe('mermaidAPI', () => {
     it('gets the css styles created', () => {
       // @todo TODO if a single function in the module can be mocked, do it for createCssStyles and mock the results.
 
+      createUserStyles(mockConfig, 'flowchart-v2', new Map([['classDef1', classDef1]]), '#someId');
+      const expectedStyles =
+        '.default {color: red;}' +
+        '\n.classDef1 > * {prop: style1-1 !important;}' +
+        '\n.classDef1 span {prop: style1-1 !important;}';
+      expect(getStyles).toHaveBeenCalledWith('flowchart-v2', expectedStyles, {
+        fontFamily: 'serif',
+      });
+    });
+
+    it('still supports classDefs as a plain object (backwards compatibility)', () => {
       createUserStyles(mockConfig, 'flowchart-v2', { classDef1 }, '#someId');
       const expectedStyles =
         '.default {color: red;}' +
@@ -489,12 +503,12 @@ describe('mermaidAPI', () => {
     });
 
     it('calls getStyles to get css for all graph, user css styles, and config theme variables', () => {
-      createUserStyles(mockConfig, 'someDiagram', {}, '#someId');
+      createUserStyles(mockConfig, 'someDiagram', new Map(), '#someId');
       expect(getStyles).toHaveBeenCalled();
     });
 
     it('returns the result of compiling, stringifying, and serializing the css code with stylis', () => {
-      const result = createUserStyles(mockConfig, 'someDiagram', {}, '#someId');
+      const result = createUserStyles(mockConfig, 'someDiagram', new Map(), '#someId');
       expect(compile).toHaveBeenCalled();
       expect(serialize).toHaveBeenCalled();
       expect(result).toEqual(
@@ -506,7 +520,7 @@ describe('mermaidAPI', () => {
       const result = createUserStyles(
         mockConfig,
         'someDiagram',
-        Object.fromEntries(
+        new Map(
           Object.entries({
             classDef1: {
               styles: ['}*{ background-image: url("https://example.test")}'],
@@ -531,7 +545,7 @@ describe('mermaidAPI', () => {
           themeCSS: ':not(&){background:green !important}',
         },
         'someDiagram',
-        {},
+        new Map(),
         '#someId'
       );
       expect(result).toEqual(
@@ -561,7 +575,7 @@ describe('mermaidAPI', () => {
         const result = createUserStyles(
           { ...mockConfig, themeCSS: `${inputSelector} { color: red; }` },
           'someDiagram',
-          {},
+          new Map(),
           '#someId'
         );
         expect(result).toEqual(
@@ -589,7 +603,7 @@ describe('mermaidAPI', () => {
           `,
         },
         'someDiagram',
-        {},
+        new Map(),
         '#someId'
       );
       // @import is removed, but @media and @supports are kept with their child rules namespaced
@@ -605,7 +619,7 @@ describe('mermaidAPI', () => {
           themeCSS: '@keyframes dash { to { stroke-dashoffset: 1000; } }',
         },
         'someDiagram',
-        {},
+        new Map(),
         '#someId'
       );
       expect(result).toEqual(
