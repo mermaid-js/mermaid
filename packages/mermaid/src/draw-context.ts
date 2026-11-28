@@ -222,6 +222,8 @@ interface LayoutChoice {
   readonly engine?: LayoutEngine;
   readonly part?: unknown;
   readonly elkName?: string;
+  /** Whether the engine that draws ignores `LayoutNode.pin` (D771). */
+  readonly ignoresPins?: boolean;
 }
 
 /** Warns of a layout name that text output does not use, or that found no engine (D173, D179). */
@@ -270,6 +272,8 @@ function chooseLayout(
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(asked, name, found, textOutput, warn);
   return {
+    // D771: text output lays out with core's `layered`, whatever loader has the name.
+    ignoresPins: textOutput || !registry.layoutEntry(name)?.supports?.includes('pin'),
     engine: found.engine,
     // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
     // draws every group, as that warning says.
@@ -283,15 +287,25 @@ function chooseLayout(
 
 /** `ctx.layout` of a draw: the chosen engine, fitted to the width, with D174's one warning. */
 function layoutCall(
-  { engine, elkName }: LayoutChoice,
+  { engine, elkName, ignoresPins }: LayoutChoice,
   plugin: AnyPlugin,
   config: ResolvedConfig,
   width: number | undefined,
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
+  let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
+    // D771: an engine has no warning channel, so `mermaid` says once per diagram that the
+    // layout that draws places pinned nodes itself.
+    if (pins && graph.nodes.some((n) => n.pin)) {
+      warn({
+        code: 'LAYOUT_PIN_IGNORED',
+        message: 'The layout that draws ignores pins.',
+      });
+      pins = false;
+    }
     // D174: `@{ algorithm }` is parsed but not applied yet. `mermaid` says so, not the engine
     // (which has no warning channel), once per render.
     if (elk !== undefined) {
