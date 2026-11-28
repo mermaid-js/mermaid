@@ -406,3 +406,44 @@ func oracleRouteSearch(ctx context.Context, g *layoutgraph.Graph, ovg *OVG, ovgG
 	releaseRouterScratch(routers)
 	return out, nil
 }
+
+// OracleEdgeRoute is one edge's route after a reroute, by its points.
+type OracleEdgeRoute struct {
+	Edge   layoutgraph.EntityID `json:"edge"`
+	Points []OraclePoint        `json:"points"`
+}
+
+// OraclePoint is one route point.
+type OraclePoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// OracleRouteAdditional reroutes edges of a laid-out graph as the standalone
+// router does before its post-processing (#1476): ComputeCellSize, then
+// routeAdditionalEdgesWithLimits, which keeps every other edge's route as an
+// obstacle and is the one place where routers go round node labels
+// (considerNodeLabels). It returns the rerouted edges' points and what the
+// OVG build guard counted. The graph is changed.
+func OracleRouteAdditional(ctx context.Context, graph *layoutgraph.Graph, edges []*layoutgraph.Edge) ([]OracleEdgeRoute, OracleOVGGuard, error) {
+	graph.ComputeCellSize()
+	ovg, err := routeAdditionalEdgesWithLimits(ctx, graph, edges, defaultOVGBuildLimits())
+	if err != nil {
+		return nil, OracleOVGGuard{}, err
+	}
+	guard := OracleOVGGuard{
+		Work:       ovg.buildGuard.work,
+		Nodes:      ovg.buildGuard.nodes,
+		Edges:      ovg.buildGuard.edges,
+		Candidates: ovg.buildGuard.candidates,
+	}
+	routes := make([]OracleEdgeRoute, 0, len(edges))
+	for _, edge := range edges {
+		route := OracleEdgeRoute{Edge: edge.ID, Points: []OraclePoint{}}
+		for _, point := range edge.Points {
+			route.Points = append(route.Points, OraclePoint{X: point.X, Y: point.Y})
+		}
+		routes = append(routes, route)
+	}
+	return routes, guard, nil
+}

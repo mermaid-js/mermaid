@@ -26,6 +26,7 @@ import (
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/placement"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/placementcost"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/quality"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/routing"
 	"github.com/d2lang/d2/lib/log"
 )
 
@@ -91,6 +92,8 @@ func main() {
 	stageCases := flag.String("stages", "", "comma-separated family/name cases that get stage snapshots")
 	only := flag.String("only", "", "run only the cases whose family/name contains this text")
 	check := flag.String("check", "", "comma-separated graph JSON files to read and lay out; writes nothing")
+	reroutes := flag.String("reroutes", "", "comma-separated laid-out graph JSON files that get reroute records")
+	tryReroutes := flag.String("try-reroute", "", "comma-separated laid-out graph JSON files to reroute; writes nothing")
 	flag.Parse()
 	ctx := log.Leveled(log.WithDefault(context.Background()), slog.LevelError)
 	ctx, cancel := context.WithCancel(ctx)
@@ -99,6 +102,14 @@ func main() {
 		for _, path := range splitList(*check) {
 			if err := checkFile(ctx, path); err != nil {
 				fail(fmt.Errorf("check %s: %w", path, err))
+			}
+		}
+		return
+	}
+	if *tryReroutes != "" {
+		for _, path := range splitList(*tryReroutes) {
+			if err := tryReroute(ctx, path); err != nil {
+				fail(fmt.Errorf("reroute %s: %w", path, err))
 			}
 		}
 		return
@@ -142,6 +153,9 @@ func main() {
 			fail(err)
 		}
 		if err := writeRouteCases(ctx, cases, *testdata, *out); err != nil {
+			fail(err)
+		}
+		if err := writeRerouteCases(ctx, cases, splitList(*reroutes), *out); err != nil {
 			fail(err)
 		}
 	}
@@ -704,7 +718,7 @@ func writeClusterFlips(out string) error {
 // column). Adding them to the stage cases would check every ported stage on
 // them too. `routeBenchmarkCases` are TALA's benchmark inputs with edges that
 // end at table columns, laid out as a layout case is (seed 123).
-var routeCases = []string{"ovg/sql_tables"}
+var routeCases = []string{"ovg/sql_tables", "layout/self_edges_all_shapes"}
 
 var routeBenchmarkCases = []string{"18tables", "tables_slow_edge_routing"}
 
@@ -731,6 +745,174 @@ func writeRouteCases(ctx context.Context, cases []testCase, testdata, out string
 			return fmt.Errorf("routes %s/%s: %w", c.family, c.name, err)
 		}
 	}
+	return nil
+}
+
+// rerouteCases get reroute records (#1476): chosen edges of a laid-out graph
+// are routed again by routeAdditionalEdgesWithLimits, the coordinator of
+// TALA's standalone router. It is the one place where the routers go round
+// node labels, so each selection is rerouted twice, with the node labels and
+// with their text cleared.
+//
+// rerouteCases are TALA cases, whose final layout is rerouted: self-loops with
+// labels, containers, tables. No node label of TALA's testdata changes a
+// route, so the files of -reroute (tools/tala-oracle/cases) are laid-out
+// graphs made by hand in which one does. The oracle stops unless the labels
+// change a route in every such file.
+var rerouteCases = []string{"layout/self_edges_large", "layout/large_nested", "ovg/sql_tables"}
+
+// rerouteSelections say which edges are rerouted: all of them, or every second
+// one, so that the others' routes are kept as obstacles and kept loops reserve
+// their corners.
+var rerouteSelections = []string{"all", "odd"}
+
+type rerouteSelection struct {
+	Select string                    `json:"select"`
+	Edges  []layoutgraph.EntityID    `json:"edges"`
+	Guard  routing.OracleOVGGuard    `json:"guard"`
+	Routes []routing.OracleEdgeRoute `json:"routes"`
+	// WithoutNodeLabels are the routes of the same reroute on the graph with
+	// every node label's text cleared: the search then has no label boxes.
+	WithoutNodeLabels []routing.OracleEdgeRoute `json:"withoutNodeLabels"`
+}
+
+func selectedEdges(graph *layoutgraph.Graph, selection string) []*layoutgraph.Edge {
+	var edges []*layoutgraph.Edge
+	for index, edge := range graph.Edges {
+		if selection == "all" || index%2 == 1 {
+			edges = append(edges, edge)
+		}
+	}
+	return edges
+}
+
+func reroute(ctx context.Context, laidOut []byte, selection string, clearLabels bool) ([]*layoutgraph.Edge, []routing.OracleEdgeRoute, routing.OracleOVGGuard, error) {
+	graph, err := readGraph(ctx, laidOut)
+	if err != nil {
+		return nil, nil, routing.OracleOVGGuard{}, err
+	}
+	if clearLabels {
+		for _, node := range graph.Nodes {
+			if node.Label != nil {
+				node.Label.Text = ""
+			}
+		}
+	}
+	edges := selectedEdges(graph, selection)
+	routes, guard, err := routing.OracleRouteAdditional(ctx, graph, edges)
+	return edges, routes, guard, err
+}
+
+// rerouteSelectionsOf reroutes each selection of a laid-out graph, and says
+// whether the node labels changed a route in any of them.
+func rerouteSelectionsOf(ctx context.Context, laidOut []byte) ([]rerouteSelection, bool, error) {
+	var selections []rerouteSelection
+	labelsMatter := false
+	for _, selection := range rerouteSelections {
+		edges, routes, guard, err := reroute(ctx, laidOut, selection, false)
+		if err != nil {
+			return nil, false, fmt.Errorf("%s: %w", selection, err)
+		}
+		_, unlabelled, _, err := reroute(ctx, laidOut, selection, true)
+		if err != nil {
+			return nil, false, fmt.Errorf("%s without node labels: %w", selection, err)
+		}
+		record := rerouteSelection{Select: selection, Edges: []layoutgraph.EntityID{}, Guard: guard, Routes: routes, WithoutNodeLabels: unlabelled}
+		for _, edge := range edges {
+			record.Edges = append(record.Edges, edge.ID)
+		}
+		if !slices.EqualFunc(routes, unlabelled, func(a, b routing.OracleEdgeRoute) bool {
+			return a.Edge == b.Edge && slices.Equal(a.Points, b.Points)
+		}) {
+			labelsMatter = true
+		}
+		selections = append(selections, record)
+	}
+	return selections, labelsMatter, nil
+}
+
+func writeReroute(out, family, name, graphFile string, selections []rerouteSelection) error {
+	document := map[string]any{
+		"family":     family,
+		"name":       name,
+		"graph":      graphFile,
+		"selections": selections,
+	}
+	return writeFile(filepath.Join(out, "reroutes", name+".json"), append(xjson.Marshal(document), '\n'))
+}
+
+// writeRerouteCases writes `reroutes/<name>.json` for the rerouteCases, from
+// their output files, and for each hand-made file, which it copies to
+// `reroutes/<name>.graph.json`.
+func writeRerouteCases(ctx context.Context, cases []testCase, files []string, out string) error {
+	for _, id := range rerouteCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("reroute case %s not found", id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: reroutes %s\n", id)
+		graphFile := filepath.ToSlash(filepath.Join(c.family, c.name+".output.json"))
+		laidOut, err := os.ReadFile(filepath.Join(out, graphFile))
+		if err != nil {
+			return err
+		}
+		selections, _, err := rerouteSelectionsOf(ctx, laidOut)
+		if err != nil {
+			return fmt.Errorf("reroutes %s: %w", id, err)
+		}
+		if err := writeReroute(out, c.family, c.name, graphFile, selections); err != nil {
+			return err
+		}
+	}
+	for _, path := range files {
+		name := strings.TrimSuffix(filepath.Base(path), ".json")
+		fmt.Fprintf(os.Stderr, "tala-oracle: reroutes cases/%s\n", name)
+		laidOut, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		selections, labelsMatter, err := rerouteSelectionsOf(ctx, laidOut)
+		if err != nil {
+			return fmt.Errorf("reroutes cases/%s: %w", name, err)
+		}
+		if !labelsMatter {
+			return fmt.Errorf("reroutes cases/%s: the node labels change no route", name)
+		}
+		graphFile := filepath.ToSlash(filepath.Join("reroutes", name+".graph.json"))
+		if err := writeFile(filepath.Join(out, graphFile), laidOut); err != nil {
+			return err
+		}
+		if err := writeReroute(out, "cases", name, graphFile, selections); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// tryReroute reroutes one laid-out graph file and prints what happened. It
+// writes nothing: it is for making a hand-made case.
+func tryReroute(ctx context.Context, path string) error {
+	laidOut, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	selections, labelsMatter, err := rerouteSelectionsOf(ctx, laidOut)
+	if err != nil {
+		return err
+	}
+	for _, selection := range selections {
+		with, err := json.Marshal(selection.Routes)
+		if err != nil {
+			return err
+		}
+		without, err := json.Marshal(selection.WithoutNodeLabels)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: reroute %s, %s:\n  with node labels    %s\n  without node labels %s\n",
+			filepath.Base(path), selection.Select, with, without)
+	}
+	fmt.Fprintf(os.Stderr, "tala-oracle: reroute %s: node labels change a route: %v\n", filepath.Base(path), labelsMatter)
 	return nil
 }
 

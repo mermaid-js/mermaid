@@ -1,0 +1,138 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "width": 100,
+      "height": 60,
+      "topLeft": {
+        "x": 0,
+        "y": 200
+      },
+      "shapeType": "Rectangle"
+    },
+    {
+      "id": 2,
+      "width": 100,
+      "height": 60,
+      "topLeft": {
+        "x": 600,
+        "y": 200
+      },
+      "shapeType": "Rectangle"
+    },
+    {
+      "id": 3,
+      "width": 100,
+      "height": 60,
+      "topLeft": {
+        "x": 300,
+        "y": 400
+      },
+      "shapeType": "Rectangle",
+      "label": {
+        "Text": "a caption above its node",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 200,
+        "Height": 100
+      }
+    },
+    {
+      "id": 4,
+      "width": 100,
+      "height": 80,
+      "topLeft": {
+        "x": 300,
+        "y": 215
+      },
+      "shapeType": "Rectangle"
+    },
+    {
+      "id": 5,
+      "width": 100,
+      "height": 90,
+      "topLeft": {
+        "x": 300,
+        "y": 100
+      },
+      "shapeType": "Rectangle"
+    }
+  ],
+  "edges": [
+    {
+      "id": 11,
+      "from": 3,
+      "to": 2,
+      "points": [
+        {
+          "x": 400,
+          "y": 430
+        },
+        {
+          "x": 675,
+          "y": 430
+        },
+        {
+          "x": 675,
+          "y": 260
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 12,
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 100,
+          "y": 230
+        },
+        {
+          "x": 200,
+          "y": 230
+        },
+        {
+          "x": 200,
+          "y": 190
+        },
+        {
+          "x": 500,
+          "y": 190
+        },
+        {
+          "x": 500,
+          "y": 230
+        },
+        {
+          "x": 600,
+          "y": 230
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "clusters": {},
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}
