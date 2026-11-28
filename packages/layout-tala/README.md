@@ -14,7 +14,7 @@ The placement cost functions (#1470) are in, with what they read of `layoutgraph
 
 The layout graph's transaction layer (#1488) is in: speculative operations, their checks and their rollback, with the container fit and the cluster and sequence syncs a commit runs. See [Transaction API](#transaction-api).
 
-Routing's visibility graph (#1474) and route search (#1475) are in: `routing/` builds TALA's OVG, and it equals the oracle's routing snapshot on every subgraph of every EdgeRouting stage of the stage cases; each flavor router searches it and finds Go's routes, distance and work units on every one of those subgraphs. No stage runs them yet: `EdgeRouting` is #1476's. See [Routing](#routing).
+Routing's visibility graph (#1474) and route search (#1475) are in: `routing/` builds TALA's OVG, and it equals the oracle's routing snapshot on every subgraph of every EdgeRouting stage of the stage cases; each flavor router searches it and finds Go's routes, distance and work units on every one of those subgraphs and on three cases with table column edges. No stage runs them yet: `EdgeRouting` is #1476's. See [Routing](#routing).
 
 Labels and shape ports (#1478) are in: `labeling/`, `labelgeom/`, the label half of `nodeshape/` and the edge label geometry of `layoutgraph/`. `PlaceLabels` is registered and matches the oracle on all eight stage cases. See [Label API](#label-api).
 
@@ -311,7 +311,7 @@ Changes to the cut of the epic, made here:
 
 #### Route search (#1475), for #1476
 
-- **The search is exact.** Before each `EdgeRouting` stage of the stage cases, the oracle runs `routeEdgesWithResourceGuards` on a clone of the graph up to the flavor responses and records, for each routed subgraph (`routeSearch`, beside `ovgInputs`), the routes the coordinator had before the search (tree and loop routes), the edges left to search, and for each flavor router its work before it was made, after it was made and after `generateRoutes`, its routes and their distance. `packages/conformance/src/tala/route-search.spec.ts` makes and runs the routers as Go does and matches all 17 subgraphs: every route, node for node, every distance and every work count. #1476's coordinator can call the routers and trust what they return.
+- **The search is exact.** Before each `EdgeRouting` stage of the stage cases, the oracle runs `routeEdgesWithResourceGuards` on a clone of the graph up to the flavor responses and records, for each routed subgraph (`routeSearch`, beside `ovgInputs`), the routes the coordinator had before the search (tree and loop routes), the edges left to search, and for each flavor router its work before it was made, after it was made and after `generateRoutes`, its routes and their distance. `packages/conformance/src/tala/route-search.spec.ts` makes and runs the routers as Go does and matches every subgraph: every route, node for node, every distance and every work count. Three route cases (`generated/routes/`: `ovg/sql_tables` and TALA's benchmarks `18tables` and `tables_slow_edge_routing`) add edges that end at table columns, which no stage case has; the largest search there is about ten million work units, and it matches too. #1476's coordinator can call the routers and trust what they return.
 - **Making and running a flavor router**, as `routeEdgesWithResourceGuards` does:
 
   ```ts

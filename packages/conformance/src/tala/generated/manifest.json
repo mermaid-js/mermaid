@@ -702,6 +702,21 @@
       "sha256": "39260efa3f5c0a6cfbe6ad7659538afb2653b954187523b70a87f9fe27fcd7cb"
     },
     {
+      "path": "routes/18tables.json",
+      "bytes": 154805,
+      "sha256": "09a3dc3ed792513ef2e82b2b15d26bfba02accbec4a42e3aa34a802ab36067a5"
+    },
+    {
+      "path": "routes/sql_tables.json",
+      "bytes": 10496,
+      "sha256": "fbfa6e16a11bc5ab71485636c07c750b1561495b0b104cc8ed10b3222f04a0e0"
+    },
+    {
+      "path": "routes/tables_slow_edge_routing.json",
+      "bytes": 223134,
+      "sha256": "fae29aac4fa8b7a3dcf871f9290ad158bf34e3937656197d1da5ac8643f659a7"
+    },
+    {
       "path": "stages/basic_tree.json",
       "bytes": 232799,
       "sha256": "bec02d213367041e3a4a15ab324bc4e4d14e4a10251f45e2eb7c5560d72aa7c2"

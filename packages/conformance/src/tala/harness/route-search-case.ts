@@ -4,6 +4,8 @@
 // edges left to route, and for each flavor router its work, its routes and their distance.
 // The coordinator itself, which makes the existing routes and picks a flavor, is #1476's.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { positionFromString } from '@mermaid-js/layout-tala/label';
 import type { EntityId, Edge, Graph } from '@mermaid-js/layout-tala/layoutgraph';
 import {
@@ -24,7 +26,28 @@ import type {
 } from '@mermaid-js/layout-tala/routing';
 import { buildStageSubgraphs } from './ovg-case.ts';
 import type { RoutedStageRecord } from './ovg-case.ts';
+import { parseLossless } from '../graphjson/index.ts';
 import type { StageCase } from './stage-case.ts';
+
+const ROUTES = join(import.meta.dirname, '..', 'generated', 'routes');
+
+/** The cases with route search records only (`generated/routes/`), by name. */
+export function routeCaseNames(): string[] {
+  return readdirSync(ROUTES)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => file.slice(0, -'.json'.length))
+    .sort();
+}
+
+/**
+ * Loads a route case: a stage file with, for each routed EdgeRouting stage, only the entry
+ * before it (with its graph) and the stage's entry.
+ */
+export function loadRouteCase(name: string): StageCase {
+  const text = readFileSync(join(ROUTES, `${name}.json`), 'utf8');
+  const document = parseLossless(text) as Omit<StageCase, 'seed' | 'input'> & { seed: string };
+  return { ...document, input: '', seed: BigInt(document.seed) };
+}
 
 /**
  * Go's `routing.OracleRouteNode`: a route node by its point and where it comes from: 0 a node
