@@ -8,10 +8,8 @@
 // cspell:ignore Lemire's
 
 import type { GoRand } from '../go-rand/index.ts';
+import { bitsLen } from './bits.ts';
 import { WorkLimitError } from './work.ts';
-
-/** Go's `bits.Len(uint(n))` for a slice length: the bits needed to write `n`. */
-const bitLength = (n: number): number => 32 - Math.clz32(n);
 
 /** Go's `limits.MaxOptimizationWorkUnits`: one hierarchy or placement optimization. */
 export const MAX_OPTIMIZATION_WORK_UNITS = 250_000_000;
@@ -85,7 +83,7 @@ export class OptimizationWorkGuard {
   /** Go's `AddSort`: the comparison bound for sorting `length` values. */
   addSort(length: number): void {
     if (length <= 1) return;
-    this.addProduct(length, bitLength(length - 1));
+    this.addProduct(length, bitsLen(length - 1));
   }
 
   /** Go's `Used`: the units accepted. */
