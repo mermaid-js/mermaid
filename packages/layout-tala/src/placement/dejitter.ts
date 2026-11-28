@@ -224,10 +224,12 @@ function trialMove(
 function moveRouteEnds(node: Node, jitter: Jitter): void {
   const { axis, delta } = jitter;
   for (const other of node.edges) {
+    // Both read before the port moves, as Go reads them: the move can make a diagonal straight.
     const otherVertical = endIsVertical(other, node);
+    const diagonal = isDiagonal(other);
     const [first, second] = endIndexes(other, node);
     pointAt(other.points, first)[axis] += delta;
-    if (!isDiagonal(other) && jitter.isVerticalLine === otherVertical) {
+    if (!diagonal && jitter.isVerticalLine === otherVertical) {
       pointAt(other.points, second)[axis] += delta;
     }
   }

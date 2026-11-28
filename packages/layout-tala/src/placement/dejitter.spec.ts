@@ -196,6 +196,24 @@ describe('placementDejitter atomicity', () => {
     expect(edgeLengthCacheEntries(graph)).toBe(1);
   });
 
+  it('moves only the port of a diagonal edge whose end the move makes level (review of #1498, checked with Go)', () => {
+    const graph = newGraph();
+    const a = placed(1, 4, 4);
+    const b = placed(2, 20, 3);
+    const c = placed(3, 60, 7);
+    for (const n of [a, b, c]) addNode(graph, n);
+    const ab = connect(graph, a, b);
+    ab.points = route([12, 4], [16, 4], [16, 3], [20, 3]);
+    const ac = connect(graph, a, c);
+    ac.points = route([8, 12], [60, 11]);
+    expect(placementDejitter(ctx(), graph)).toBe(true);
+    // Go leaves the far end, the port of the node that did not move, where it was.
+    expect(values(ac)).toEqual([
+      [8, 11],
+      [60, 11],
+    ]);
+  });
+
   it('does nothing on an empty graph', () => {
     expect(placementDejitter(ctx(), newGraph())).toBe(false);
   });
