@@ -1,7 +1,6 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_scopes_test.go (d2 411e9ce52):
-// `TestHierarchyRoutingLanes` and `TestHierarchyLanesUseOuterRankDirection`. Go's
-// `TestOVGCandidateBudgetDoesNotSelectDifferentRoutes` compares searched routes (#1475); its
-// limit half is here.
+// `TestHierarchyRoutingLanes`, `TestHierarchyLanesUseOuterRankDirection` and
+// `TestOVGCandidateBudgetDoesNotSelectDifferentRoutes`.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';
@@ -19,6 +18,10 @@ import { buildOVGFromGraphWithGuard } from './ovg-build.ts';
 import { newOVGForHierarchy, routingHierarchies } from './ovg-hierarchy.ts';
 import { defaultOVGBuildLimits, OVGBuildGuard, OVGResourceLimitError } from './ovg-resource.ts';
 import { newTestGuard, placedNode } from './spec-helpers.ts';
+import { passesThrough } from '../layoutgraph/node-geometry.ts';
+import { search } from './ovg-edge-router-search.ts';
+import { newSharingOVGEdgeRouter } from './ovg-edge-router.ts';
+import { MAX_ROUTE_SEARCH_WORK_UNITS, RouteSearchWorkGuard } from './route-search-guard.ts';
 
 describe('routing hierarchies', () => {
   it('keeps compact lanes and gives wide ones local lanes per container', () => {
@@ -110,7 +113,7 @@ describe('OVG candidate budget', () => {
     const graph = newGraph();
     const source = placedNode(graph, 1, [40, 40], [0, 0]);
     const target = placedNode(graph, 2, [40, 40], [400, 0]);
-    connect(graph, source, target);
+    const edge = connect(graph, source, target);
     const obstacle = newNode(3, 80, 140);
     obstacle.topLeft = newPoint(160, -50);
     addNodeUnchecked(graph, obstacle);
@@ -126,6 +129,28 @@ describe('OVG candidate budget', () => {
       new OVGBuildGuard({ ...defaultOVGBuildLimits(), intersectionCandidates: guard.candidates })
     );
     expect(tight.nodes.map((n) => n.point)).toEqual(ovg.nodes.map((n) => n.point));
+    // Go's route half: the search detours round the obstacle, and the tight budget finds the
+    // same route.
+    const searched = (o: typeof ovg) =>
+      search(
+        newSharingOVGEdgeRouter(
+          new RouteSearchWorkGuard('Default', MAX_ROUTE_SEARCH_WORK_UNITS),
+          o,
+          graph,
+          [],
+          [],
+          undefined
+        ),
+        edge
+      ).nodes;
+    const nodes = searched(ovg);
+    expect(nodes.length).toBeGreaterThanOrEqual(4);
+    expect(nodes[0]).toBe(ovg.centers.get(source));
+    expect(nodes.at(-1)).toBe(ovg.centers.get(target));
+    for (let i = 1; i < nodes.length; i++) {
+      expect(passesThrough(obstacle, nodes[i - 1]?.point, nodes[i]?.point)).toBe(false);
+    }
+    expect(searched(tight).map((n) => n.point)).toStrictEqual(nodes.map((n) => n.point));
     expect(() =>
       buildOVGFromGraphWithGuard(
         graph,

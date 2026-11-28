@@ -3,9 +3,10 @@
 // made. Each line keeps its edges as intervals sorted by start, with prefix maxima of their
 // ends, so a query skips the intervals that end before it.
 //
-// `ovgRouterShared` here holds what the crossing index shares between flavor routers; #1475
-// adds the point classes of route_search_index.go to it. The route search guard is #1475's:
-// this file needs only its `reserveSort`, `step` and `add` (`RouteSearchBudget`).
+// `ovgRouterShared` here holds what the crossing index shares between flavor routers, and the
+// point classes of route_search_index.go (#1475, route-search-index.ts). The route search guard
+// is #1475's (route-search-guard.ts): this file needs only its `reserveSort`, `step` and `add`
+// (`RouteSearchBudget`).
 
 import { bitLength } from '../xsort/pdqsort.ts';
 import { search } from '../xsort/search.ts';
@@ -13,6 +14,7 @@ import { compareNumbers, sortFunc } from '../xsort/xsort.ts';
 import type { OVG } from './ovg.ts';
 import { isHorizontalEdge, isVerticalEdge, sharePoints } from './ovg-edge.ts';
 import type { OVGEdge } from './ovg-edge.ts';
+import type { OVGPointClasses } from './route-search-index.ts';
 import type { WorkBudget } from './work.ts';
 
 /** The part of Go's `routeSearchWorkGuard` the crossing index charges. */
@@ -51,7 +53,7 @@ export function ovgEdgeSlot(edges: readonly OVGEdge[], edge: OVGEdge): number {
 export class OVGCrossingIndex {
   readonly horizontal: GridLines;
   readonly vertical: GridLines;
-  /** The OVG's edges when the index was made; a crossed one is marked by position. */
+  /** The OVG's edges when the index was made (a copy); a crossed one is marked by position. */
   readonly edges: readonly OVGEdge[];
   readonly crossedSlots: boolean[];
   crossedOther: Set<OVGEdge> | undefined;
@@ -60,7 +62,9 @@ export class OVGCrossingIndex {
   constructor(ovg: OVG, horizontal: GridLines, vertical: GridLines) {
     this.horizontal = horizontal;
     this.vertical = vertical;
-    this.edges = ovg.edges;
+    // Go keeps the slice header of this moment: an edge the OVG gains later has no slot, and
+    // the maps answer for it (#1475). A copy is that header.
+    this.edges = [...ovg.edges];
     this.crossedSlots = Array.from({ length: ovg.edges.length }, () => false);
   }
 
@@ -151,6 +155,13 @@ export interface OVGRouterShared {
   vertical: GridLines;
   /** What `indexGridLines` charged for both line sets. */
   units: number;
+  /** The OVG's point classes (route-search-index.ts), made by the first router that asks. */
+  classes?: OVGPointClasses | undefined;
+}
+
+/** Go's zero `ovgRouterShared`: what the routers of one routing call share, still empty. */
+export function newOVGRouterShared(): OVGRouterShared {
+  return { ovg: undefined, edgeCount: 0, horizontal: [], vertical: [], units: 0 };
 }
 
 /** Go's `routeSortUnits`: what `reserveSort` charges. */
@@ -181,8 +192,8 @@ export function newSharedOVGCrossingIndex(
   if (shared === undefined) return newOVGCrossingIndex(ovg, guard);
   if (shared.ovg !== ovg || shared.edgeCount !== ovg.edges.length) {
     const index = newOVGCrossingIndex(ovg, guard);
-    // Go replaces the whole struct here, which also clears its point classes: a field added
-    // to `OVGRouterShared` (#1475's `classes`) must be reset here too.
+    // Go replaces the whole struct here, which also clears its point classes.
+    shared.classes = undefined;
     shared.ovg = ovg;
     shared.edgeCount = ovg.edges.length;
     shared.horizontal = index.horizontal;

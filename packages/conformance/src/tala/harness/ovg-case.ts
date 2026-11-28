@@ -12,7 +12,7 @@ import {
   OVGBuildGuard,
   serializeOVG,
 } from '@mermaid-js/layout-tala/routing';
-import type { SerializedOVG } from '@mermaid-js/layout-tala/routing';
+import type { OVG, SerializedOVG } from '@mermaid-js/layout-tala/routing';
 import {
   afterOwnRun,
   ALWAYS_NEEDED,
@@ -107,13 +107,21 @@ export interface StageOVGs {
   readonly guards: OVGGuardCounts[];
 }
 
+/** One routed subgraph of a stage, with the OVG built for it. */
+export interface BuiltSubgraph {
+  readonly subgraph: Graph;
+  readonly nearby: Node[];
+  readonly ovg: OVG;
+  /** The build guard's counts after this subgraph's build. */
+  readonly guard: OVGGuardCounts;
+}
+
 /**
- * The OVGs of EdgeRouting stage `index` of `c`, built from the oracle's state before the stage
- * (with the hidden state of the ported stages that always carry it), in the form of the
- * stage's routing snapshots: JSON, read back, JSON again, as the engine takes them. The
- * subgraphs share one build guard, as RouteGraph's do; its counts after each build are kept.
+ * The routed subgraphs of EdgeRouting stage `index` of `c`, made from the oracle's state before
+ * the stage (with the hidden state of the ported stages that always carry it), each with its
+ * OVG. The subgraphs share one build guard, as RouteGraph's do.
  */
-export function buildStageOVGs(c: StageCase, stage: RoutedStageRecord): StageOVGs {
+export function buildStageSubgraphs(c: StageCase, stage: RoutedStageRecord): BuiltSubgraph[] {
   const pipeline = pipelineBefore(c, stage.index);
   const ctx = newRunContext('AutolayoutTransactions');
   for (const name of ALWAYS_NEEDED.filter(isPorted)) {
@@ -122,14 +130,23 @@ export function buildStageOVGs(c: StageCase, stage: RoutedStageRecord): StageOVG
     }
   }
   const guard = new OVGBuildGuard(defaultOVGBuildLimits());
-  const ovgs: SerializedOVG[] = [];
-  const guards: OVGGuardCounts[] = [];
-  for (const input of stage.ovgInputs) {
+  return stage.ovgInputs.map((input) => {
     const { subgraph, nearby } = subgraphOf(pipeline.graph, input);
     const ovg = buildOVGFromGraphWithGuard(subgraph, nearby, guard);
-    ovgs.push(serializeOVG(deserializeOVG(serializeOVG(ovg))));
     const { work, nodes, edges, candidates } = guard;
-    guards.push({ work, nodes, edges, candidates });
-  }
-  return { ovgs, guards };
+    return { subgraph, nearby, ovg, guard: { work, nodes, edges, candidates } };
+  });
+}
+
+/**
+ * The OVGs of EdgeRouting stage `index` of `c` in the form of the stage's routing snapshots:
+ * JSON, read back, JSON again, as the engine takes them, and the build guard's counts after
+ * each build.
+ */
+export function buildStageOVGs(c: StageCase, stage: RoutedStageRecord): StageOVGs {
+  const built = buildStageSubgraphs(c, stage);
+  return {
+    ovgs: built.map(({ ovg }) => serializeOVG(deserializeOVG(serializeOVG(ovg)))),
+    guards: built.map(({ guard }) => guard),
+  };
 }

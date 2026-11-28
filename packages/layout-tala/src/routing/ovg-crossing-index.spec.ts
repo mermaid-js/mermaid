@@ -1,7 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_crossing_index_test.go and
 // `TestSharedCrossingIndexMatchesOwnIndex` of ovg_crossing_index_shared_test.go (d2 411e9ce52).
-// The route search guard is #1475's; `searchBudget` charges as its `reserveSort` does. Go's
-// `TestRouteLabelBoxesHitsMatchScan` tests route_label_boxes.go, which #1475 ports.
+// `searchBudget` charges as the route search guard's `reserveSort` does. Go's
+// `TestRouteLabelBoxesHitsMatchScan` is in route-label-boxes.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { bitLength } from '../xsort/pdqsort.ts';
@@ -12,7 +12,7 @@ import type { OVGCrossingIndex, OVGRouterShared, RouteSearchBudget } from './ovg
 import { newOVGEdge } from './ovg-edge.ts';
 import { OVGEdgeSet } from './ovg-edge-set.ts';
 import { newOVGNode } from './ovg-node.ts';
-import { MAX_ROUTE_SEARCH_WORK_UNITS } from './ovg-hierarchy.ts';
+import { MAX_ROUTE_SEARCH_WORK_UNITS } from './route-search-guard.ts';
 import { TestBudget } from './spec-helpers.ts';
 
 const node = (x: number, y: number) => newOVGNode(newPoint(x, y));

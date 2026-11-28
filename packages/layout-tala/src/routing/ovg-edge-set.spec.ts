@@ -1,13 +1,15 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_set_test.go and
 // ovg_edge_set_index_test.go (d2 411e9ce52). The random fixtures draw from Go's math/rand v1
-// (the port's `GoRand`) where Go's test draws from math/rand/v2; the property is the same. The
-// route search guard is #1475's, so the work tests charge a `TestBudget`, which fails as Go's
-// guards do (`used` stays at the limit).
+// (the port's `GoRand`) where Go's test draws from math/rand/v2; the property is the same. Most
+// work tests charge a `TestBudget`, which fails as Go's guards do (`used` stays at the limit);
+// the aggregate test uses the route search and stage guards (#1475).
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { GoRand } from '../go-rand/rand.ts';
 import { TestBudget } from './spec-helpers.ts';
+import { RouteSearchWorkGuard } from './route-search-guard.ts';
+import { RouteStageWorkLimitError, RouteWorkGuard } from './route-stage-guard.ts';
 import { intersects } from './geometry.ts';
 import { isHorizontalEdge, isVerticalEdge, newOVGEdge, sharePoints } from './ovg-edge.ts';
 import type { OVGEdge } from './ovg-edge.ts';
@@ -158,6 +160,17 @@ describe('OVG edge set', () => {
     expect(set.intersectsWithGuarded(query, budget)).toBe(true);
     expect(charges).toEqual([510]);
     expect(guard.used).toBe(512);
+  });
+
+  // Go's TestOVGEdgeSetIndexedCrossingAggregateWork: a route search guard whose aggregate (the
+  // stage guard) is live steps one at a time, so the stage's limit stops it at its unit.
+  it("stops at a live aggregate's limit", () => {
+    const { set, query } = sparseCrossingFixture(512, false);
+    const aggregate = new RouteWorkGuard('EdgeRouting', 100);
+    const guard = new RouteSearchWorkGuard('ShortestToLongest', 1000, aggregate);
+    expect(() => set.intersectsWithGuarded(query, guard)).toThrow(RouteStageWorkLimitError);
+    expect(guard.used).toBe(101);
+    expect(aggregate.used).toBe(100);
   });
 
   it('charges each lookup and shift before it adds', () => {

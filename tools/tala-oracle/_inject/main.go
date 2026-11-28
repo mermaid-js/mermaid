@@ -137,6 +137,9 @@ func main() {
 		if err := writeBenchmarkObjectives(ctx, *testdata, *out); err != nil {
 			fail(err)
 		}
+		if err := writeRouteCases(ctx, cases, *testdata, *out); err != nil {
+			fail(err)
+		}
 	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
@@ -628,4 +631,93 @@ func writeFile(path string, data []byte) error {
 		return err
 	}
 	return os.WriteFile(path, data, 0o644)
+}
+
+// routeCases get route search records (#1475) without full stage snapshots:
+// they have what the stage cases lack, tables (sql_tables has no edge at a
+// column). Adding them to the stage cases would check every ported stage on
+// them too. `routeBenchmarkCases` are TALA's benchmark inputs with edges that
+// end at table columns, laid out as a layout case is (seed 123).
+var routeCases = []string{"ovg/sql_tables"}
+
+var routeBenchmarkCases = []string{"18tables", "tables_slow_edge_routing"}
+
+// writeRouteCases writes `routes/<name>.json`: for each EdgeRouting stage that
+// routed something, the stage entry before it (with its graph) and the
+// EdgeRouting entry with its OVG inputs and route search. The file has the
+// shape of a stage file with only those entries. The OVG snapshots are left
+// out for their size: the routes hold the OVG points they pass.
+func writeRouteCases(ctx context.Context, cases []testCase, testdata, out string) error {
+	var all []testCase
+	for _, id := range routeCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("route case %s not found", id)
+		}
+		all = append(all, c)
+	}
+	for _, name := range routeBenchmarkCases {
+		all = append(all, testCase{family: "benchmark", name: name, seed: talaSeed, input: filepath.Join(testdata, "benchmark", name+".json")})
+	}
+	for _, c := range all {
+		fmt.Fprintf(os.Stderr, "tala-oracle: routes %s/%s\n", c.family, c.name)
+		if err := runRouteCase(ctx, c, out); err != nil {
+			return fmt.Errorf("routes %s/%s: %w", c.family, c.name, err)
+		}
+	}
+	return nil
+}
+
+func runRouteCase(ctx context.Context, c testCase, out string) error {
+	data, err := os.ReadFile(c.input)
+	if err != nil {
+		return err
+	}
+	graph, err := readGraph(ctx, data)
+	if err != nil {
+		return err
+	}
+	stages, err := engine.OracleRunStages(ctx, graph, c.seed, true)
+	if err != nil {
+		return err
+	}
+	var kept []engine.OracleStage
+	var last json.RawMessage
+	for index, stage := range stages {
+		if stage.Name == "EdgeRouting" && stage.RouteSearch != nil && index > 0 {
+			before := stages[index-1]
+			before.Graph = last
+			before.OVG = nil
+			before.OVGInputs = nil
+			before.RouteSearch = nil
+			stage.OVG = nil
+			kept = append(kept, before, stage)
+		}
+		if stage.Graph != nil {
+			last = stage.Graph
+		}
+	}
+	header, err := json.Marshal(map[string]string{
+		"family": c.family,
+		"name":   c.name,
+		"seed":   fmt.Sprint(c.seed),
+	})
+	if err != nil {
+		return err
+	}
+	var document strings.Builder
+	document.Write(header[:len(header)-1])
+	document.WriteString(",\"stages\":[\n")
+	for index, stage := range kept {
+		encoded, err := json.Marshal(stage)
+		if err != nil {
+			return err
+		}
+		if index > 0 {
+			document.WriteString(",\n")
+		}
+		document.Write(encoded)
+	}
+	document.WriteString("\n]}\n")
+	return writeFile(filepath.Join(out, "routes", c.name+".json"), []byte(document.String()))
 }

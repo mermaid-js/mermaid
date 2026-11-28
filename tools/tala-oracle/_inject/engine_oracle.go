@@ -90,6 +90,11 @@ type OracleStage struct {
 	// builds each OVG from them before the stage runs and checks that it is
 	// the snapshot the stage took.
 	OVGInputs []routing.OracleOVGInput `json:"ovgInputs,omitempty"`
+	// RouteSearch says, for each routing snapshot, what the route search did
+	// on its OVG: the routes before the search, the edges searched and each
+	// flavor router's routes and work (#1475). It is made on a clone of the
+	// graph before the stage, so the stage is not disturbed.
+	RouteSearch []routing.OracleRouteSearch `json:"routeSearch,omitempty"`
 }
 
 // attachOVGInputs keeps the inputs of an EdgeRouting stage that took routing
@@ -167,11 +172,19 @@ func OracleRunStages(ctx context.Context, graph *layoutgraph.Graph, seed int64, 
 				}
 				var inputs []routing.OracleOVGInput
 				var built []json.RawMessage
+				var searches []routing.OracleRouteSearch
 				if withOVG && stage.name == "EdgeRouting" {
 					var err error
 					inputs, built, err = routing.OracleOVGInputs(ctx, p.graph)
 					if err != nil {
 						return fmt.Errorf("OVG inputs before %s: %w", stage.name, err)
+					}
+					searches, err = routing.OracleRouteSearches(ctx, p.graph)
+					if err != nil {
+						return fmt.Errorf("route search before %s: %w", stage.name, err)
+					}
+					if len(searches) != len(inputs) {
+						return fmt.Errorf("route search before %s: %d searches for %d subgraphs", stage.name, len(searches), len(inputs))
 					}
 				}
 				if err := stage.run(p, ctx); err != nil {
@@ -181,7 +194,12 @@ func OracleRunStages(ctx context.Context, graph *layoutgraph.Graph, seed int64, 
 					return err
 				}
 				if inputs != nil {
-					return attachOVGInputs(&stages[len(stages)-1], inputs, built)
+					if err := attachOVGInputs(&stages[len(stages)-1], inputs, built); err != nil {
+						return err
+					}
+					if stages[len(stages)-1].OVGInputs != nil {
+						stages[len(stages)-1].RouteSearch = searches
+					}
 				}
 				return nil
 			},
