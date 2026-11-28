@@ -166,13 +166,15 @@ The graph JSON does not hold all of a graph's state, such as placement costs, so
 
 For the same eight cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
 
+The same file format scores final graphs, in `objectives/final-<case>.json` with `graphFile` naming the graph (`layout/large_nested`, `layout/self_edges_all_shapes`, and two benchmark inputs of TALA, `18tables` and `tables_slow_edge_routing`, laid out by the oracle with seed 123 and kept in `benchmark/`). No stage case has peer containers of one size or an edge between table columns, so without them `containerAlignmentCost` and `columnCrossingCost` would be 0 everywhere. Each node also gets `abductedColumnCrossingCost`: `columnCrossingCost` with one abduction for each of its edges that gives the edge its own ends, which runs the branch that reads an edge's abduction.
+
 An entry is made for each stage entry whose `graph` is not `null` and whose nodes are all placed. It has:
 
 - `options`, the four `EdgeLengthOptions` sets placement scores with, and `edgeLength`, `EdgeLength` of the graph for each;
 - `graphEdgeCrossings`, `containerAlignmentCost`, `nodesSymmetry` (all nodes, no abductions) and `nodesEdgeLength` (all nodes, with node sizes);
 - `nodes`, one record for each node in graph order: `id` (a decimal string), `nodeEdgeLength` (without sizes), `nodeEdgeLengthSized`, `nodeSymmetry` and `columnCrossingCost`.
 
-The oracle scores each value on a fresh read of the snapshot, with a context that cannot be cancelled, so Go runs its plain paths (D776) and nothing a scoring call caches reaches the next one. Hidden state that graph JSON does not hold (cluster abductions, herd fences) is absent, as it is after the stages that use it. Values are JSON numbers: Go writes the shortest text that reads back to the same double.
+The oracle scores each of the four `edgeLength` values on a fresh read of the snapshot and the rest on one shared read, in the order the spec scores them (the turn and crossing costs are derived on first use). The context cannot be cancelled, so Go runs its plain paths (D776). Hidden state that graph JSON does not hold (cluster abductions, herd fences) is absent, as it is after the stages that use it. Values are JSON numbers: Go writes the shortest text that reads back to the same double.
 
 ### `vectors/rand.json`
 

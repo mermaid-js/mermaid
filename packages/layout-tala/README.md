@@ -62,7 +62,7 @@ Still to come, each with the ticket that ports it: `graphbounds`, `proximity`, `
 
 ### Placement cost API
 
-`placementcost/` (#1470) is what node placement (#1471) and the stages after it (#1472) call. Import from `./placementcost/index.ts` (the package subpath is `@mermaid-js/layout-tala/placementcost`). Every function is Go's, with its name in camelCase.
+`placementcost/` (#1470) is what node placement (#1471) and the stages after it (#1472) call. Import from `./placementcost/index.ts` relatively, from inside the package (the subpath `@mermaid-js/layout-tala/placementcost` is for specs in other packages). Every function is Go's, with its name in camelCase.
 
 ```ts
 import {
@@ -77,8 +77,8 @@ import type { EdgeLengthOptions } from './placementcost/index.ts';
 ```
 
 - **No context, no error return.** Go's scoring functions take a `ctx` and return `(value, error)`: the error is only cancellation. The port has no cancellation, so they take no context and return the value. A broken invariant (a node without a position where Go would dereference it) throws, as Go panics.
-- **Options.** `EdgeLengthOptions` is `{ edgeAbductions?, includeNodeSizes?, enforceMinimumGap?, penalizeDirection? }`. Go's nil `EdgeAbductions` is `undefined`, and it is not the same as an empty list: `undefined` means "the abductions of the graph's clusters" (`edgeLength` and `nodeEdgeLength`) or "none, and look at the container's children" (symmetry).
-- **A scorer or a session is one object** (`NodeEdgeLengthScorer`, `EdgeLengthSession`): `score()`, `scoreUnlessAbove(offset, bound)`, `close()`; `edgeLength()`, `edgeLengthBase()`, `graphEdgeCrossings()`, `close()`. They return what the plain functions return, and are the place for an incremental implementation if #1480's measurement asks for one ([D776](../../v13/docs/decisions/D776.md)). Use them where Go does: a scorer for the candidate sweep of one node, a session for trial loops, so that a later speed-up reaches the caller without a change.
+- **Options.** `EdgeLengthOptions` is `{ edgeAbductions?, includeNodeSizes?, enforceMinimumGap?, penalizeDirection? }`. Go's nil `EdgeAbductions` is `undefined`, and it is not the same as an empty list: `undefined` means "the abductions of the graph's clusters" (`edgeLength` and `nodeEdgeLength`) or "none, and look at the container's children" (symmetry). Wherever Go builds an abduction slice that can stay nil, pass `undefined`, never `[]`, or that fallback is lost.
+- **A scorer or a session is one object** (`NodeEdgeLengthScorer`, `EdgeLengthSession`): `score()`, `scoreUnlessAbove(offset, bound)`, `close()`; `edgeLength()`, `edgeLengthBase()`, `graphEdgeCrossings()`, `close()`. They return what the plain functions return (`scoreUnlessAbove` returns the full score, where Go may return a lower bound for a candidate it discards: do not rely on partial values), and are the place for an incremental implementation if #1480's measurement asks for one ([D776](../../v13/docs/decisions/D776.md)). Use them where Go does: a scorer for the candidate sweep of one node, a session for trial loops, so that a later speed-up reaches the caller without a change.
 - **The graph's caches.** `edgeLength` reads and writes `graph.edgeLengthCache` (key: the 64-bit state hash as a `bigint`, `placementEdgeLengthState`). The turn, crossing and non-centre-port costs are derived from the geometry on first use (`graphTurnCost`, `graphCrossingCost`, `graphNonCenterPortCost` in `layoutgraph/graph-costs.ts`), as in Go, and stay until `resetPlacementCosts` or `resetTurnCost`. `snapshotPlacementCosts` and `restorePlacementCosts` roll a rejected candidate back.
 - **Checked** against the oracle's objective values (`packages/conformance/src/tala/objectives.spec.ts`: every stage snapshot of the eight stage cases, every option set, every node) and by the Go unit tests, ported beside the code (`*.spec.ts`).
 
@@ -91,7 +91,7 @@ Per the rule below, each in a file of its own; #1471 and later import these and 
 | File | Go source | Holds |
 | --- | --- | --- |
 | `node-geometry.ts` | `node.go`, `layout.go`, `hierarchy_access.go` | `center`, `area`, `orientation`, `overlapsAlongDimension`, `overlapsLine`, `passesThrough`, `distanceTo`, `distanceBetweenBoxes`, `isDescendantOf`, `containerLevel`, `nearestSharedAncestor`, `containerDirection`, `adjacent`, `effectiveContainer`, `isContainerNode`, `isTable`, `isClusterVessel` |
-| `nodes-bounds.ts` | `node.go` | `nodesBoundingBox`, `nodeBoundingBoxValues`, `modifierElementAdjustments`. Without the outside label and icon parts: #1478 adds them here. |
+| `nodes-bounds.ts` | `node.go` | `nodesBoundingBox`, `nodeBoundingBoxValues`, `modifierElementAdjustments`. A node with an outside label or icon throws until #1478 adds those parts here. |
 | `edge-arrows.ts` | `edge.go`, `hierarchy_access.go` | `hasSourceArrow`, `hasTargetArrow`, `isDirected`, `directedEndpoints`, `isBetweenTableColumns`, `hasTableColumn`, `hasLargeArrowheadLabel` |
 | `edge-table-ports.ts` | `edge.go`, `node.go` | `facingTablePorts`. A column index on a node that is not a table throws until #1478 ports the snap points. |
 | `graph-costs.ts` | `graph.go`, `routing_access.go`, `placement_cost.go` | `graphTurnCost`, `graphCrossingCost`, `graphNonCenterPortCost`, `routingCosts`, `restoreRoutingCosts`, `halveTurnCost`, `resetTurnCost`, `isSequenceVessel`, the edge-length cache, `snapshotPlacementCosts`, `restorePlacementCosts` |

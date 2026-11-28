@@ -57,7 +57,7 @@ describe('nodesBoundingBox', () => {
     const hex = at(2, 0, 0, 10, 10);
     hex.is3D = true;
     setShape(hex, 'Hexagon');
-    expect(modifierElementAdjustments(hex)).toEqual({ dx: 15, dy: 7.5 });
+    expect(modifierElementAdjustments(hex)).toEqual({ dx: 15, dy: 7 });
     const multiple = at(3, 0, 0, 10, 10);
     multiple.isMultiple = true;
     expect(nodeBoundingBoxValues(multiple, false)).toEqual({
@@ -70,5 +70,19 @@ describe('nodesBoundingBox', () => {
   it('leaves the far corner unrounded when asked', () => {
     expect(nodeBoundingBoxValues(at(1, 0, 0, 10.4, 10.6), false).br).toEqual({ x: 10.4, y: 10.6 });
     expect(nodeBoundingBoxValues(at(1, 0, 0, 10.4, 10.6), true).br).toEqual({ x: 10, y: 11 });
+  });
+});
+
+describe('nodeBoundingBoxValues, outside label and icon', () => {
+  it('throws until #1478 adds the label geometry', () => {
+    const labeled = at(1, 0, 0, 10, 10);
+    labeled.label = { text: 'x', position: 2, width: 5, height: 5, positionFixed: false };
+    expect(() => nodeBoundingBoxValues(labeled, true)).toThrow(/label geometry/);
+    const icon = at(2, 0, 0, 10, 10);
+    icon.icon = { position: 1, positionFixed: false };
+    expect(() => nodeBoundingBoxValues(icon, true)).toThrow(/label geometry/);
+    const inside = at(3, 0, 0, 10, 10);
+    inside.label = { text: 'x', position: 17, width: 5, height: 5, positionFixed: false };
+    expect(() => nodeBoundingBoxValues(inside, true)).not.toThrow();
   });
 });

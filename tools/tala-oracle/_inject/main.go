@@ -133,6 +133,11 @@ func main() {
 			fail(fmt.Errorf("stages %s: %w", id, err))
 		}
 	}
+	if *only == "" {
+		if err := writeBenchmarkObjectives(ctx, *testdata, *out); err != nil {
+			fail(err)
+		}
+	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
 		"goarch": runtime.GOARCH,
@@ -270,6 +275,11 @@ func runCase(ctx context.Context, c testCase, out string) (caseRecord, error) {
 	if err := writeFile(filepath.Join(out, record.Output), output); err != nil {
 		return caseRecord{}, err
 	}
+	if objectiveFinalCases[c.family+"/"+c.name] {
+		if err := writeFinalObjectives(ctx, c, record.Output, output, out); err != nil {
+			return caseRecord{}, err
+		}
+	}
 	record.Seeds, err = runSeeds(ctx, data)
 	return record, err
 }
@@ -393,7 +403,58 @@ func runStages(ctx context.Context, c testCase, out string) error {
 	if err := writeFile(filepath.Join(out, "stages", c.name+".json"), []byte(document.String())); err != nil {
 		return err
 	}
-	return writeObjectives(ctx, c, stages, out)
+	return writeObjectives(ctx, c, "stages", stages, out)
+}
+
+// objectiveFinalCases are cases whose final graph is scored too (`graphSource`
+// "output"): the stage cases have no table and no peer containers of one
+// size, so two of the functions would be scored 0 everywhere.
+var objectiveFinalCases = map[string]bool{
+	"layout/self_edges_all_shapes": true, // column indices, but no crossing
+	"layout/large_nested":          true, // peer containers of one size: non-zero alignment cost
+}
+
+// objectiveBenchmarkCases are inputs of TALA's benchmarks that no golden case
+// covers. They have tables whose edges end at table columns, so the column
+// crossing cost is non-zero. Each is laid out like a `layout` case (seed 123)
+// and only scored; its graph is kept as `benchmark/<name>.output.json`.
+var objectiveBenchmarkCases = []string{"18tables", "tables_slow_edge_routing"}
+
+// writeFinalObjectives scores the final graph of a case.
+func writeFinalObjectives(ctx context.Context, c testCase, graphFile string, output []byte, out string) error {
+	stage := engine.OracleStage{Index: -2, Name: "Output", Graph: output}
+	return writeObjectives(ctx, c, graphFile, []engine.OracleStage{stage}, out)
+}
+
+// writeBenchmarkObjectives lays out the benchmark inputs and scores them.
+func writeBenchmarkObjectives(ctx context.Context, testdata, out string) error {
+	for _, name := range objectiveBenchmarkCases {
+		fmt.Fprintf(os.Stderr, "tala-oracle: objectives benchmark/%s\n", name)
+		data, err := os.ReadFile(filepath.Join(testdata, "benchmark", name+".json"))
+		if err != nil {
+			return err
+		}
+		graph, err := readGraph(ctx, data)
+		if err != nil {
+			return err
+		}
+		if err := engine.OracleRunGolden(ctx, graph, talaSeed); err != nil {
+			return fmt.Errorf("benchmark/%s: %w", name, err)
+		}
+		output, err := goldenBytes(ctx, graph)
+		if err != nil {
+			return err
+		}
+		file := filepath.ToSlash(filepath.Join("benchmark", name+".output.json"))
+		if err := writeFile(filepath.Join(out, file), output); err != nil {
+			return err
+		}
+		c := testCase{family: "benchmark", name: name, seed: talaSeed}
+		if err := writeFinalObjectives(ctx, c, file, output, out); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // objectiveOptions are the EdgeLength option sets that placement scores with.
@@ -416,6 +477,10 @@ type objectiveNodeRecord struct {
 	SizedLength    float64 `json:"nodeEdgeLengthSized"`
 	Symmetry       float64 `json:"nodeSymmetry"`
 	ColumnCrossing float64 `json:"columnCrossingCost"`
+	// AbductedColumnCrossing is ColumnCrossingCost with one abduction for each
+	// edge of the node, that gives the edge its own ends, so that the branch
+	// that reads an edge's abduction runs.
+	AbductedColumnCrossing float64 `json:"abductedColumnCrossingCost"`
 }
 
 type objectiveEntry struct {
@@ -431,14 +496,16 @@ type objectiveEntry struct {
 }
 
 // writeObjectives scores the graph of every stage snapshot in which all nodes
-// are placed, with the placement cost functions (#1470). Each value comes from
-// a fresh read of the snapshot, so nothing that scoring caches (a graph's turn
-// and crossing costs are derived on first use) leaks from one value into the
-// next, and the scoring cannot disturb the pipeline run. The context has no
-// Done channel: the functions then run their plain paths, which are what the
-// port ports. The file is `objectives/<case>.json`; an entry whose graph the
+// are placed, or the one graph of a final case, with the placement cost
+// functions (#1470). Each of the four EdgeLength values is scored on a fresh
+// read of the snapshot, so nothing that scoring caches (a graph's turn and
+// crossing costs are derived on first use) leaks into it. The other values
+// share one read, in the order the spec scores them. The scoring cannot
+// disturb the pipeline run. The context has no Done channel, so the functions
+// run their plain paths (D776). The file is `objectives/<case>.json`, or
+// `objectives/final-<case>.json` for a final graph; an entry whose graph the
 // stage left unchanged is not repeated.
-func writeObjectives(ctx context.Context, c testCase, stages []engine.OracleStage, out string) error {
+func writeObjectives(ctx context.Context, c testCase, graphFile string, stages []engine.OracleStage, out string) error {
 	ctx = context.WithoutCancel(ctx)
 	var entries []objectiveEntry
 	for _, stage := range stages {
@@ -454,14 +521,35 @@ func writeObjectives(ctx context.Context, c testCase, stages []engine.OracleStag
 		}
 	}
 	data, err := json.MarshalIndent(map[string]any{
-		"family":  c.family,
-		"name":    c.name,
-		"entries": entries,
+		"family":    c.family,
+		"name":      c.name,
+		"graphFile": graphFile,
+		"entries":   entries,
 	}, "", " ")
 	if err != nil {
 		return err
 	}
-	return writeFile(filepath.Join(out, "objectives", c.name+".json"), append(data, '\n'))
+	file := c.name + ".json"
+	if graphFile != "stages" {
+		file = "final-" + file
+	}
+	return writeFile(filepath.Join(out, "objectives", file), append(data, '\n'))
+}
+
+// ownAbductions is one abduction for each edge of the node that gives the edge
+// its own ends.
+func ownAbductions(node *layoutgraph.Node) []*layoutgraph.EdgeAbduction {
+	var abductions []*layoutgraph.EdgeAbduction
+	for _, edge := range node.Edges {
+		abductions = append(abductions, &layoutgraph.EdgeAbduction{
+			Edge:           edge,
+			OriginallyFrom: edge.From,
+			OriginallyTo:   edge.To,
+			CurrentFrom:    edge.From,
+			CurrentTo:      edge.To,
+		})
+	}
+	return abductions
 }
 
 // objectivesOf scores one snapshot. placed is false when a node has no
@@ -525,6 +613,9 @@ func objectivesOf(ctx context.Context, stage engine.OracleStage) (objectiveEntry
 			return entry, false, err
 		}
 		if record.ColumnCrossing, err = placementcost.ColumnCrossingCost(ctx, node, nil); err != nil {
+			return entry, false, err
+		}
+		if record.AbductedColumnCrossing, err = placementcost.ColumnCrossingCost(ctx, node, ownAbductions(node)); err != nil {
 			return entry, false, err
 		}
 		entry.Nodes = append(entry.Nodes, record)
