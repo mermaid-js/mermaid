@@ -163,8 +163,8 @@ export function overlapsAlongDimension(
     : overlapsOnAxis(a.x, n1.width, b.x, n2.width, includeSizes);
 }
 
-/** Go's `(*Node).containsPoint`: `p` is inside the node's box widened by `delta`. */
-function containsPoint(node: Node, p: Point, delta: number): boolean {
+/** Go's `(*Node).containsPoint` (`ContainsPoint`): `p` is inside the node's box widened by `delta`. */
+export function containsPoint(node: Node, p: Point, delta: number): boolean {
   const topLeft = node.topLeft as Point;
   return (
     topLeft.x - delta <= p.x &&

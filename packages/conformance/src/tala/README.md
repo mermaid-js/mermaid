@@ -66,7 +66,7 @@ A stage ticket does not call it. `stages.spec.ts` runs every stage that has a fu
 
 Where the oracle's entry for a stage has `graph: null` and the same offsets and flags as the entry before, a stage that does nothing passes. So `stages.spec.ts` requires, for every stage, at least one case in which Go changed the graph, an offset or a flag. Four of the eight stage cases are there for that (see [`stages/<case>.json`](#stagescasejson)).
 
-Four stages have no such case in any of TALA's 62 cases: `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` and `ShortcutEdgeRoutes`. They are listed in `harness/unchanging-stages.ts`, and the spec accepts only those. For them the snapshot check proves nothing, and the Go unit tests ported with the stage are the proof. If a new case makes one of them change, the spec fails until it is taken off the list.
+Four stages have no such case in any of TALA's inputs (the 62 cases, its 19 benchmark inputs and the 3 Mermaid inputs, each run through the stage runner, #1477): `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` and `ShortcutEdgeRoutes`. They are listed in `harness/unchanging-stages.ts`, and the spec accepts only those. For them the snapshot check proves nothing, and the Go unit tests ported with the stage are the proof. If a new case makes one of them change, the spec fails until it is taken off the list.
 
 A stage that changes something in one case only is checked on that case only. Several stages do; the table under [`stages/<case>.json`](#stagescasejson) names them.
 
