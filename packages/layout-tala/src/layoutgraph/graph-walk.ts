@@ -18,7 +18,7 @@ interface PendingDescendant {
 
 /**
  * Pushes the children of `parent` in reverse walk order, so the walk keeps Go's
- * container-before-cluster-before-sequence preorder; one unit each.
+ * container-before-cluster-before-sequence pre-order; one unit each.
  */
 function pushChildren(
   graph: Graph,
@@ -52,7 +52,7 @@ function pushChildren(
 
 /**
  * Go's `(*Graph).appendDescendantNodesGuarded` (and `allDescendantNodesGuarded`): the
- * descendants of `node` in preorder, children of a container before the members of a cluster
+ * descendants of `node` in pre-order, children of a container before the members of a cluster
  * before the steps of a sequence. Cluster members and sequence steps are walked through and
  * listed only with `includeClusterNodes`. One unit per push and one per pop.
  */

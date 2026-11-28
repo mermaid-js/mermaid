@@ -11,7 +11,7 @@
 // `spareOverlapSets`, `spareContainerMemos`) are gone: a transaction owns its scratch, and
 // nothing outlives the run. Go's container memo (container_memo.go) answers the commit's
 // container checks from earlier passes with the units and verdicts of the stepped loop; the
-// port runs the stepped loop (D776).
+// port runs the stepped loop (D777).
 
 import type { Point } from '../geo/point.ts';
 import type { WorkGuard } from '../limits/work.ts';
@@ -22,15 +22,15 @@ import type { Graph } from './graph.ts';
 import { FixedOriginCache, structurallyBad } from './graph-validation.ts';
 import { compareEntityIds } from './id.ts';
 import { wrapChildren } from './node-fit.ts';
-import { nodeArea } from './node-overlap.ts';
+import { area as nodeArea } from './node-geometry.ts';
 import { owningContainer } from './node.ts';
 import type { Node } from './node.ts';
 import {
   edgeLengthCacheEntries,
-  restorePlacementCostSnapshot,
+  restorePlacementCosts,
   snapshotPlacementCosts,
-} from './placement-cost-snapshot.ts';
-import type { PlacementCostSnapshot } from './placement-cost-snapshot.ts';
+} from './graph-costs.ts';
+import type { PlacementCostSnapshot } from './graph-costs.ts';
 import type { RunContext } from './run-context.ts';
 import { syncSequences } from './sequence-geometry.ts';
 import { restoreGeometry } from './snapshot-slots.ts';
@@ -62,7 +62,7 @@ export interface TransactionOptions {
   affectEdgeRoutes?: boolean;
   /**
    * The caller's promise that the operations change only node geometry and cluster
-   * arrangement. Go uses it for its container memo, which the port does not have (D776).
+   * arrangement. Go uses it for its container memo, which the port does not have (D777).
    */
   stableStructure?: boolean;
 }
@@ -293,7 +293,7 @@ export function releaseTransaction(t: Transaction): void {
  * Go's `(*Transaction).CapturePlacementCosts`: attaches a rollback point for the graph's
  * placement costs, once; one unit per edge-length cache entry.
  */
-export function capturePlacementCosts(t: Transaction, location: string): void {
+export function captureTransactionPlacementCosts(t: Transaction, location: string): void {
   if (t.placementCostSnapshot !== undefined) return;
   const entries = edgeLengthCacheEntries(t.graph);
   if (entries > MAX_ENGINE_TOPOLOGY_REFERENCES) {
@@ -306,11 +306,11 @@ export function capturePlacementCosts(t: Transaction, location: string): void {
 }
 
 /** Go's `(*Transaction).RestorePlacementCosts`: restores and drops the captured costs. */
-export function restorePlacementCosts(t: Transaction): boolean {
+export function restoreTransactionPlacementCosts(t: Transaction): boolean {
   const costs = t.placementCostSnapshot;
   if (costs === undefined) return false;
   t.placementCostSnapshot = undefined;
-  restorePlacementCostSnapshot(costs);
+  restorePlacementCosts(costs);
   return true;
 }
 

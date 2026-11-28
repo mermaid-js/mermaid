@@ -16,11 +16,11 @@ import type { Node } from './node.ts';
 import { newRunContext } from './run-context.ts';
 import {
   addOp,
-  capturePlacementCosts,
+  captureTransactionPlacementCosts,
   clearTransaction,
   commitTransaction,
   newTransaction,
-  restorePlacementCosts,
+  restoreTransactionPlacementCosts,
   rollbackTransaction,
   updateTransactionState,
 } from './transaction.ts';
@@ -249,10 +249,10 @@ describe('placement costs of a transaction', () => {
     const originalCache = graph.edgeLengthCache;
     const txn = mustNewTransaction(graph);
     const before = txn.guard.used;
-    capturePlacementCosts(txn, 'Test');
+    captureTransactionPlacementCosts(txn, 'Test');
     expect(txn.guard.used - before).toBe(2);
     graph.edgeLengthCache.set(3n, 99);
-    capturePlacementCosts(txn, 'Test');
+    captureTransactionPlacementCosts(txn, 'Test');
     expect(txn.guard.used - before).toBe(2);
 
     graph.edgeLengthCache = new Map([[3n, 300]]);
@@ -260,13 +260,13 @@ describe('placement costs of a transaction', () => {
     rollbackTransaction(txn);
     expect(graph.crossingCost).toBe(300);
 
-    expect(restorePlacementCosts(txn)).toBe(true);
+    expect(restoreTransactionPlacementCosts(txn)).toBe(true);
     expect(graph.edgeLengthCache).toBe(originalCache);
     expect([...graph.edgeLengthCache]).toEqual([
       [1n, 10],
       [2n, 20],
     ]);
     expect([graph.crossingCost, graph.turnCost, graph.nonCenterPortCost]).toEqual([30, 40, 50]);
-    expect(restorePlacementCosts(txn)).toBe(false);
+    expect(restoreTransactionPlacementCosts(txn)).toBe(false);
   });
 });

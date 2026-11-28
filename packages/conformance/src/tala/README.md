@@ -11,13 +11,14 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). |
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
+| `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
 ## Size
 
-6.6 MB in 136 files: stage snapshots 4.5 MB, final layouts 1.3 MB, test vectors 0.7 MB, indexes 0.1 MB.
+Stage snapshots 4.5 MB, final layouts 1.3 MB, test vectors 0.7 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -160,6 +161,18 @@ The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line
 - `ovg`, on `EdgeRouting` stages: the routing snapshots that TALA's `storeSnapshots` option takes, one per routed subgraph, as TALA's OVG JSON.
 
 The graph JSON does not hold all of a graph's state, such as placement costs, so a stage may change state that its entry does not show. The last non-null `graph` equals the case's output file.
+
+### `objectives/<case>.json`
+
+For the same eight cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
+
+An entry is made for each stage entry whose `graph` is not `null` and whose nodes are all placed. It has:
+
+- `options`, the four `EdgeLengthOptions` sets placement scores with, and `edgeLength`, `EdgeLength` of the graph for each;
+- `graphEdgeCrossings`, `containerAlignmentCost`, `nodesSymmetry` (all nodes, no abductions) and `nodesEdgeLength` (all nodes, with node sizes);
+- `nodes`, one record for each node in graph order: `id` (a decimal string), `nodeEdgeLength` (without sizes), `nodeEdgeLengthSized`, `nodeSymmetry` and `columnCrossingCost`.
+
+The oracle scores each value on a fresh read of the snapshot, with a context that cannot be cancelled, so Go runs its plain paths (D776) and nothing a scoring call caches reaches the next one. Hidden state that graph JSON does not hold (cluster abductions, herd fences) is absent, as it is after the stages that use it. Values are JSON numbers: Go writes the shortest text that reads back to the same double.
 
 ### `vectors/rand.json`
 

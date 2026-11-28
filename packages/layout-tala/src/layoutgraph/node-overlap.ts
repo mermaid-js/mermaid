@@ -1,29 +1,20 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/node.go (d2 411e9ce52): the node
 // spacing and overlap tests (`deltaToCounted`, `deltaTo`, `orientationAtPoint`,
 // `doesOverlapCalc`, `boxesOverlapWithPadding`, `DoesOverlapExact`, `doesOverlap`,
-// `Surrounds`, `area`), the moves (`translate`, `moveNodeWithChildren`,
-// `moveNodeAbsWithChildren`) and `adjacent`. `Translate` and `MoveAbsWithChildren`, Go's
+// `Surrounds`) and the moves (`translate`, `moveNodeWithChildren`, `moveNodeAbsWithChildren`).
+// `adjacent` and `area` are in node-geometry.ts (#1470). `Translate` and `MoveAbsWithChildren`, Go's
 // exported names for two of the moves, are in hierarchy_access.go and placement_access.go.
 
-import { getOpposite, Orientation } from '../geo/orientation.ts';
+import { getOpposite } from '../geo/orientation-methods.ts';
+import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
-import type { Edge } from './edge.ts';
 import { CONNECTED_NODE_GAP, NODE_GAP, TABLE_NODE_GAP } from './geometry-policy.ts';
 import { forEachDescendant } from './graph-walk.ts';
+import { adjacent } from './node-geometry.ts';
 import type { Node, Spacing } from './node.ts';
 
 const TABLE_KIND = KIND_TYPES.indexOf('Table');
-
-/** Go's `(*Node).adjacent`: the other end of `edge`. */
-export function adjacent(node: Node, edge: Edge): Node {
-  return node === edge.from ? edge.to : edge.from;
-}
-
-/** Go's `(*Node).area`. */
-export function nodeArea(node: Node): number {
-  return node.width * node.height;
-}
 
 function zeroSpacing(spacing: Spacing): boolean {
   return spacing.top === 0 && spacing.bottom === 0 && spacing.left === 0 && spacing.right === 0;

@@ -1,17 +1,16 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/node.go, graph.go and
 // quality_api.go (d2 411e9ce52): how a container fits its children. `wrapChildren`,
 // `positionContainerChildren`, `containerPadding` (with `reserveCenteredTitle` and
-// `fitAuthoredGutters`), `fitToBoundingBox`, `fittedDimensions`, `boundingBoxValues`,
-// `fixedBoundsValues`, `fixedBounds`, `boundingBox`, `fixedOrigin` (of nodes and of a node),
-// `subgraphContainer`, `containerLevel`, `expandForLabels`, `NeedsAutomaticCaptionRoom`,
+// `fitAuthoredGutters`), `fitToBoundingBox`, `fittedDimensions`, the outside label and icon
+// parts of `boundingBoxValues` and `Nodes.boundingBox` (the rest is nodes-bounds.ts, #1470),
+// `fixedBoundsValues`, `fixedBounds`, `fixedOrigin` (of nodes and of a node),
+// `subgraphContainer`, `expandForLabels`, `NeedsAutomaticCaptionRoom`,
 // `HasWideCaptionWithFixedIcon`, `NeedsCenteredLabelWidth`, `InsidePlacement`, `InnerBox`,
-// `LabelTopLeft`, `OutsideIconReserve`, `IconSize`, `modifierElementAdjustments`,
-// `HasIconDecoration`, `Leftmost`, `Topmost`, `Rightmost` and `Bottommost`. A transaction
-// re-wraps the containers after each operation (#1488); node placement (#1471) uses the same
-// functions.
+// `LabelTopLeft`, `OutsideIconReserve`, `IconSize`, `HasIconDecoration`, `Leftmost`,
+// `Topmost`, `Rightmost` and `Bottommost`. A transaction re-wraps the containers after each
+// operation (#1488); node placement (#1471) uses the same functions.
 
 import { round } from '../go-math/index.ts';
-import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { getPointOnBox, isBorder, isOutside } from '../label/geometry.ts';
 import { PADDING, positionFromString } from '../label/position.ts';
@@ -27,16 +26,15 @@ import {
 import type { PlacedBox } from '../shape/fit.ts';
 import { CONTAINER_PADDING, MAX_ICON_SIZE, NODE_GAP } from './geometry-policy.ts';
 import type { Graph } from './graph.ts';
+import { containerLevel } from './node-geometry.ts';
 import { moveNodeWithChildren, translate } from './node-overlap.ts';
+import { nodeBoundingBoxValues } from './nodes-bounds.ts';
 import { owningContainer } from './node.ts';
 import type { Node, Spacing } from './node.ts';
 
 const CIRCLE_KIND = KIND_TYPES.indexOf('Circle');
-const HEXAGON_KIND = KIND_TYPES.indexOf('Hexagon');
 const IMAGE_KIND = KIND_TYPES.indexOf('Image');
 const DEFAULT_ICON_SIZE = 32;
-const THREE_D_OFFSET = 15;
-const MULTIPLE_OFFSET = 10;
 const INSIDE_TOP = new Set(
   ['INSIDE_TOP_LEFT', 'INSIDE_TOP_CENTER', 'INSIDE_TOP_RIGHT'].map(positionFromString)
 );
@@ -68,16 +66,6 @@ function placedTopLeft(node: Node): Point {
 /** Go's `(*Node).HasIconDecoration`: an icon that is not drawn into an image's body. */
 export function hasIconDecoration(node: Node): boolean {
   return node.icon !== undefined && node.shape.kind !== IMAGE_KIND;
-}
-
-/** Go's `(*Node).modifierElementAdjustments`: the room a 3D or multiple style takes. */
-export function modifierElementAdjustments(node: Node): { dx: number; dy: number } {
-  // Go divides the untyped integer constant: 15 / 2 is 7.
-  if (node.is3D) {
-    return { dx: THREE_D_OFFSET, dy: node.shape.kind === HEXAGON_KIND ? 7 : THREE_D_OFFSET };
-  }
-  if (node.isMultiple) return { dx: MULTIPLE_OFFSET, dy: MULTIPLE_OFFSET };
-  return { dx: 0, dy: 0 };
 }
 
 /** Go's `(*Node).InnerBox`: the shape's content box, rounded. */
@@ -183,32 +171,16 @@ function growForOutsideIcon(node: Node, position: number, bounds: Bounds): void 
 }
 
 /**
- * Go's `(*Node).boundingBoxValues`: the node's box with its 3D or multiple style, its loop
- * offsets and, among `allNodes`, its outside label and icon.
+ * Go's `(*Node).boundingBoxValues` with every part: the box with its 3D or multiple style and
+ * loop offsets (`nodeBoundingBoxValues`) and, among `allNodes`, its outside label and icon.
  */
-export function boundingBoxValues(
+export function labelledBoundingBoxValues(
   node: Node,
   allNodes: readonly Node[] | undefined,
   roundDimensions: boolean
 ): Bounds {
-  const topLeft = placedTopLeft(node);
-  const tl = { x: topLeft.x, y: topLeft.y };
-  const br = { x: tl.x + node.width, y: tl.y + node.height };
-  if (roundDimensions) {
-    br.x = round(br.x);
-    br.y = round(br.y);
-  }
-  const { dx, dy } = modifierElementAdjustments(node);
-  if (dx !== 0 || dy !== 0) {
-    tl.y -= dy;
-    br.x += dx;
-  }
-  const loops = node.loopOffsets;
-  tl.x -= loops?.get(Orientation.Left) ?? 0;
-  tl.y -= loops?.get(Orientation.Top) ?? 0;
-  br.x += loops?.get(Orientation.Right) ?? 0;
-  br.y += loops?.get(Orientation.Bottom) ?? 0;
-  const bounds = { tl, br };
+  placedTopLeft(node);
+  const bounds = nodeBoundingBoxValues(node, roundDimensions);
   if (node.label !== undefined && isOutside(node.label.position) && allNodes !== undefined) {
     growForOutsideLabel(node, allNodes, bounds);
   }
@@ -225,10 +197,11 @@ export function boundingBoxValues(
 }
 
 /**
- * Go's `Nodes.boundingBox` (`bounds` with rounding): the box around `nodes`, or `undefined`
- * when one is not placed. No nodes give the inverted infinite box.
+ * Go's `Nodes.boundingBox` (`bounds` with rounding) with the outside labels and icons: the box
+ * around `nodes`, or `undefined` when one is not placed. No nodes give the inverted infinite
+ * box.
  */
-export function nodesBoundingBox(
+export function labelledNodesBoundingBox(
   nodes: readonly Node[],
   roundDimensions: boolean
 ): Bounds | undefined {
@@ -241,26 +214,13 @@ export function nodesBoundingBox(
   let maxY = -Infinity;
   for (const node of nodes) {
     if (node.topLeft === undefined) return undefined;
-    const { tl, br } = boundingBoxValues(node, nodes, roundDimensions);
+    const { tl, br } = labelledBoundingBoxValues(node, nodes, roundDimensions);
     minX = Math.min(minX, tl.x);
     minY = Math.min(minY, tl.y);
     maxX = Math.max(maxX, br.x);
     maxY = Math.max(maxY, br.y);
   }
   return { tl: { x: minX, y: minY }, br: { x: maxX, y: maxY } };
-}
-
-/** Go's `(*Node).containerLevel`: 1 for a top-level node, one more for each container. */
-export function containerLevel(node: Node): number {
-  let level = 0;
-  for (
-    let current: Node | undefined = node;
-    current !== undefined;
-    current = owningContainer(current)
-  ) {
-    level++;
-  }
-  return level;
 }
 
 /** Go's `Nodes.subgraphContainer`: the container of the least nested node. */
@@ -302,7 +262,7 @@ export function nodesFixedOrigin(nodes: readonly Node[]): Point | undefined {
  * a node is not placed.
  */
 export function fixedBounds(nodes: readonly Node[]): Bounds | undefined {
-  const bounds = nodesBoundingBox(nodes, true);
+  const bounds = labelledNodesBoundingBox(nodes, true);
   if (bounds === undefined) return undefined;
   const origin = nodes.some((node) => node.fixedTopLeft !== undefined)
     ? nodesFixedOrigin(nodes)

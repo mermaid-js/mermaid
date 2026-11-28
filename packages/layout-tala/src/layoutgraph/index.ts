@@ -59,7 +59,7 @@ export {
 export type { GraphState, GraphStateSnapshotOptions } from './transaction-state.ts';
 export {
   addOp,
-  capturePlacementCosts,
+  captureTransactionPlacementCosts,
   clearTransaction,
   cloneGeometryTransaction,
   commitTransaction,
@@ -69,7 +69,7 @@ export {
   preservePriorGraphState,
   releaseTransaction,
   restoreGraphState,
-  restorePlacementCosts,
+  restoreTransactionPlacementCosts,
   rollbackTransaction,
   updateTransactionState,
 } from './transaction.ts';
