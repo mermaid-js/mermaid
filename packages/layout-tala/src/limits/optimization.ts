@@ -5,9 +5,10 @@
 // `blockEnd`, `Check` and `Finish` only decide when Go polls and are gone. What stays is what
 // Go charges and when it fails. Go's pooled guards (`AcquireOptimizationWorkGuard`, `Release`)
 // are plain `new OptimizationWorkGuard(…)`.
+// cspell:ignore Lemire's
 
 import type { GoRand } from '../go-rand/index.ts';
-import { bitLength } from '../xsort/index.ts';
+import { bitsLen } from './bits.ts';
 import { WorkLimitError } from './work.ts';
 
 /** Go's `limits.MaxOptimizationWorkUnits`: one hierarchy or placement optimization. */
@@ -82,7 +83,7 @@ export class OptimizationWorkGuard {
   /** Go's `AddSort`: the comparison bound for sorting `length` values. */
   addSort(length: number): void {
     if (length <= 1) return;
-    this.addProduct(length, bitLength(length - 1));
+    this.addProduct(length, bitsLen(length - 1));
   }
 
   /** Go's `Used`: the units accepted. */
