@@ -83,6 +83,11 @@ function laidOut(
 /** Room for the first test of a fixture, which pays for its layout, in a run with coverage on. */
 const FIXTURE_TIMEOUT = { timeout: 30_000 };
 
+/** Whether a point lies on a convex outline, to within half a pixel. */
+function onOutline(poly: readonly { x: number; y: number }[], p: { x: number; y: number }) {
+  return pointInConvex(poly, p, -0.5) && !pointInConvex(poly, p, 0.5);
+}
+
 function leaf(id: string, parentId?: string): Node {
   return { id, parentId, isGroup: false, shape: 'rect', width: 120, height: 60 } as Node;
 }
@@ -507,35 +512,57 @@ describe('runOnionLayoutCore on other shapes of input', FIXTURE_TIMEOUT, () => {
   });
 
   it.each(ARRANGEMENTS)(
-    'ends an edge to a subgraph on its ring, from outside or from a child (%s)',
+    'ends an edge to a subgraph on its ring, from outside, from a child or to a child (%s)',
     (arrangement) => {
       const data = hexagonal(
         [leaf('monitor')],
         [
           ['monitor', 'core'],
           ['uc', 'app'],
+          ['app', 'uc'],
         ]
       );
       const result = runOnionLayoutCore(data, arrangement);
       const byId = new Map(data.nodes.map((n) => [n.id, n]));
-      const onOutline = (poly: readonly { x: number; y: number }[], p: { x: number; y: number }) =>
-        pointInConvex(poly, p, -0.5) && !pointInConvex(poly, p, 0.5);
-      for (const [start, ring] of [
-        ['monitor', 'core'],
-        ['uc', 'app'],
-      ]) {
-        const edge = data.edges.find((e) => e.start === start && e.end === ring)!;
-        expect(edge.points).toHaveLength(2);
-        const node = byId.get(start)!;
-        const outline = nodeOutline(node, node.width!, node.height!).map((p) => ({
+      const outlineOf = (id: string) => {
+        const frame = result.frames.get(id);
+        if (frame) {
+          return frame.poly;
+        }
+        const node = byId.get(id)!;
+        return nodeOutline(node, node.width!, node.height!).map((p) => ({
           x: node.x! + p.x,
           y: node.y! + p.y,
         }));
-        expect(onOutline(outline, edge.points![0])).toBe(true);
-        expect(onOutline(result.frames.get(ring)!.poly, edge.points![1])).toBe(true);
+      };
+      for (const [start, end] of [
+        ['monitor', 'core'],
+        ['uc', 'app'],
+        ['app', 'uc'],
+      ]) {
+        const edge = data.edges.find((e) => e.start === start && e.end === end)!;
+        expect(edge.points).toHaveLength(2);
+        expect(onOutline(outlineOf(start), edge.points![0])).toBe(true);
+        expect(onOutline(outlineOf(end), edge.points![1])).toBe(true);
       }
     }
   );
+
+  it('ends an edge to a side group on the box it is laid out in', () => {
+    const data = hexagonal([group('driving', 'adapters')], [['user', 'driving']]);
+    data.nodes.find((n) => n.id === 'rest')!.parentId = 'driving';
+    runOnionLayoutCore(data, 'vertical');
+    const driving = data.nodes.find((n) => n.id === 'driving')!;
+    expect(driving.width).toBeGreaterThan(0);
+    const box = boxCorners({
+      x: driving.x!,
+      y: driving.y!,
+      width: driving.width!,
+      height: driving.height!,
+    });
+    const edge = data.edges.find((e) => e.end === 'driving')!;
+    expect(onOutline(box, edge.points![1])).toBe(true);
+  });
 
   it('shrinks an edge to an empty subgraph to a point instead of failing', () => {
     const data = hexagonal([group('empty', 'adapters')], [['rest', 'empty']]);
