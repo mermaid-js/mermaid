@@ -4,14 +4,15 @@
 
 import { newPoint, copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
-import { getOpposite, Orientation } from '../geo/orientation.ts';
+import { Orientation } from '../geo/orientation.ts';
+import { getOpposite } from '../geo/orientation-methods.ts';
 import { round } from '../go-math/mod.ts';
 import type { Arrowhead } from '../layoutgraph/edge-style.ts';
 import { isLoop } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Hierarchy } from '../layoutgraph/hierarchy.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { nodeOrientation } from '../layoutgraph/node-routing.ts';
+import { orientation } from '../layoutgraph/node-geometry.ts';
 import type { OVG } from './ovg.ts';
 import {
   nearCounted,
@@ -166,7 +167,7 @@ export function halfwayPoints(
   otherNode: Node,
   guard: OVGBuildGuard
 ): Point[] {
-  const fills = FILLS[nodeOrientation(node, otherNode)];
+  const fills = FILLS[orientation(node, otherNode)];
   if (fills === undefined) return [];
   const [fillTop, fillRight, fillBottom, fillLeft] = fills;
   const own = halfwayExtent(ovg, node, guard);

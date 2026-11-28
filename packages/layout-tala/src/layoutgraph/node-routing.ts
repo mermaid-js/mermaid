@@ -1,51 +1,22 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph (d2 411e9ce52): the node geometry
-// that routing's visibility graph reads (#1474). From node.go: `adjacent`, `center`,
-// `isPointNear`, `isPointOnNode` (exported as `ContainsPointOnBox`), `orientation`,
-// `passesThrough` with `segmentIntersectsBox`, `isVisibilityGraphCandidate`, `IsBlocked`, `mirror`, `transpose` and `ContainerDirection`. From hierarchy_access.go:
-// `IsTable`. From hierarchy.go: `HierarchyLevel`. From sequence.go: `First` and `Last`. From
-// tree.go: `isSentinelEdgeSource` and `sentinelNode`. From geometry_policy.go:
-// `MinPortClearance`, `MinRouteNodeClearance` and `TreeParentSpacing`. Placement calls several
-// of these too; its ticket imports them from here.
+// that routing's visibility graph reads (#1474) beyond what node-geometry.ts (#1470) has. From
+// node.go: `isPointNear`, `isPointOnNode` (exported as `ContainsPointOnBox`),
+// `isVisibilityGraphCandidate`, `IsBlocked`, `mirror` and `transpose`. From hierarchy.go:
+// `HierarchyLevel`. From sequence.go: `First` and `Last`. From tree.go: `isSentinelEdgeSource`
+// and `sentinelNode`.
 
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
-import { newPoint, transposePoint } from '../geo/point.ts';
-import { KIND_TYPES } from '../nodeshape/shape.ts';
+import { transposePoint } from '../geo/point.ts';
 import type { Edge } from './edge.ts';
-import { direction } from './graph.ts';
-import type { Graph } from './graph.ts';
-import { owningContainer } from './node.ts';
 import type { Node } from './node.ts';
 import type { Sequence } from './sequence.ts';
+import { MIN_ROUTE_NODE_CLEARANCE } from './geometry-policy.ts';
 import type { Tree } from './tree.ts';
-
-/** Go's `MinPortClearance`: keeps the first route bend away from its port. */
-export const MIN_PORT_CLEARANCE = 20.0;
-/** Go's `MinRouteNodeClearance`: keeps visibility-graph points away from node bounds. */
-export const MIN_ROUTE_NODE_CLEARANCE = 20.0;
-/** Go's `TreeParentSpacing`. */
-export const TREE_PARENT_SPACING = 100.0;
-
-const TABLE_KIND = KIND_TYPES.indexOf('Table');
 
 /** A placed node's top-left corner. Go dereferences the pointer; unset is a bug there too. */
 function tl(node: Node): Point {
   return node.topLeft as Point;
-}
-
-/** Go's `(*Node).IsTable`. */
-export function isTable(node: Node): boolean {
-  return node.shape.kind === TABLE_KIND;
-}
-
-/** Go's `(*Node).adjacent` (exported as `Adjacent`): the other end of `edge`. */
-export function adjacent(node: Node, edge: Edge): Node {
-  return node === edge.from ? edge.to : edge.from;
-}
-
-/** Go's `(*Node).center` (exported as `Center`). */
-export function nodeCenter(node: Node): Point {
-  return newPoint(tl(node).x + node.width / 2, tl(node).y + node.height / 2);
 }
 
 /** Go's `(*Node).isPointNear` (`IsPointNear`): within the route clearance of the box. */
@@ -66,116 +37,6 @@ export function containsPointOnBox(node: Node, point: Point): boolean {
     t.x <= point.x && t.x + node.width >= point.x && t.y <= point.y && t.y + node.height >= point.y
   );
 }
-
-/** Go's `(*Node).orientation` (`Orientation`): where `other` lies, seen from `node`. */
-export function nodeOrientation(node: Node, other: Node): Orientation {
-  if (node.topLeft === undefined || other.topLeft === undefined) return Orientation.NONE;
-  const a = node.topLeft;
-  const b = other.topLeft;
-  if (a.y + node.height < b.y) {
-    if (a.x + node.width < b.x) return Orientation.TopLeft;
-    if (b.x + other.width < a.x) return Orientation.TopRight;
-    return Orientation.Top;
-  }
-  if (b.y + other.height < a.y) {
-    if (a.x + node.width < b.x) return Orientation.BottomLeft;
-    if (b.x + other.width < a.x) return Orientation.BottomRight;
-    return Orientation.Bottom;
-  }
-  if (b.x + other.width < a.x) return Orientation.Right;
-  if (a.x + node.width < b.x) return Orientation.Left;
-  return Orientation.NONE;
-}
-
-/** Go's `(*Node).passesThrough` (`PassesThrough`): the segment crosses the node's box. */
-export function passesThrough(node: Node, p1: Point, p2: Point): boolean {
-  return segmentIntersectsNodeBox(p1, p2, node);
-}
-
-/** A box's sides, low before high on each axis. */
-export interface Sides {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-
-/**
- * The sides `segmentIntersectsBox` derives from a node: sorted on each axis, or `undefined`
- * for an unplaced node or a NaN side, which no segment meets.
- */
-export function nodeSides(node: Node): Sides | undefined {
-  if (node.topLeft === undefined) return undefined;
-  let left = node.topLeft.x;
-  let right = node.topLeft.x + node.width;
-  if (left > right) [left, right] = [right, left];
-  let top = node.topLeft.y;
-  let bottom = node.topLeft.y + node.height;
-  if (top > bottom) [top, bottom] = [bottom, top];
-  if ([left, right, top, bottom].some(Number.isNaN)) return undefined;
-  return { left, right, top, bottom };
-}
-
-/** Both ends lie outside the same side: the segment cannot meet the box. */
-export function outsideOneSide(p1: Point, p2: Point, s: Sides): boolean {
-  return (
-    (p1.x < s.left && p2.x < s.left) ||
-    (p1.x > s.right && p2.x > s.right) ||
-    (p1.y < s.top && p2.y < s.top) ||
-    (p1.y > s.bottom && p2.y > s.bottom)
-  );
-}
-
-/**
- * Go's layoutgraph `segmentIntersectsBox` (node.go): whether the segment crosses the closed
- * box. A tangency in one point does not count; a run along a side does.
- */
-export function segmentIntersectsNodeBox(
-  p1: Point | undefined,
-  p2: Point | undefined,
-  box: Node | undefined
-): boolean {
-  if (p1 === undefined || p2 === undefined || box === undefined) return false;
-  const s = nodeSides(box);
-  if (s === undefined || outsideOneSide(p1, p2, s)) return false;
-  const contains = (p: Point) => s.left <= p.x && p.x <= s.right && s.top <= p.y && p.y <= s.bottom;
-  if (contains(p1) || contains(p2)) return true;
-  return clipsOpenInterval(p1, p2, s.left, s.right, s.top, s.bottom);
-}
-
-/**
- * The clipping half of Go's `segmentIntersectsBox`: clip the segment against the box on each
- * axis and report a clipped interval of positive length.
- */
-export function clipsOpenInterval(
-  p1: Point,
-  p2: Point,
-  left: number,
-  right: number,
-  top: number,
-  bottom: number
-): boolean {
-  let tEnter = 0.0;
-  let tExit = 1.0;
-  const clipAxis = (start: number, delta: number, minCoord: number, maxCoord: number) => {
-    if (delta === 0) return minCoord <= start && start <= maxCoord;
-    let t1 = (minCoord - start) / delta;
-    let t2 = (maxCoord - start) / delta;
-    if (t1 > t2) [t1, t2] = [t2, t1];
-    tEnter = goMax(tEnter, t1);
-    tExit = goMin(tExit, t2);
-    return tEnter <= tExit;
-  };
-  if (!clipAxis(p1.x, p2.x - p1.x, left, right) || !clipAxis(p1.y, p2.y - p1.y, top, bottom)) {
-    return false;
-  }
-  return tEnter < tExit;
-}
-
-/** Go's `math.Max`: NaN wins, and +0 is above -0. `Math.max` agrees on both. */
-const goMax = Math.max;
-/** Go's `math.Min`: NaN wins, and -0 is below +0. `Math.min` agrees on both. */
-const goMin = Math.min;
 
 /** Go's `(*Node).isVisibilityGraphCandidate` (`VisibilityGraphCandidate`). */
 export function isVisibilityGraphCandidate(
@@ -281,11 +142,6 @@ export function transposeNode(node: Node): void {
   [padding.right, padding.bottom] = [padding.bottom, padding.right];
   [margin.left, margin.top] = [margin.top, margin.left];
   [margin.right, margin.bottom] = [margin.bottom, margin.right];
-}
-
-/** Go's `(*Node).ContainerDirection`: the direction of the node's owning container. */
-export function containerDirection(node: Node): Orientation {
-  return direction(node.graph as Graph, owningContainer(node));
 }
 
 /** Go's `(*Node).HierarchyLevel`: the node's level in its hierarchy (0 when it has none). */

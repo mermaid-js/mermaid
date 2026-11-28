@@ -4,7 +4,7 @@
 
 import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
-import { clipsOpenInterval } from '../layoutgraph/node-routing.ts';
+import { clipsBox } from '../layoutgraph/node-geometry.ts';
 
 /** Go's routing `segmentIntersectsBox`: the segment crosses the closed box. */
 export function segmentIntersectsBox(
@@ -28,11 +28,14 @@ export function segmentIntersectsBox(
   }
   const contains = (p: Point) => left <= p.x && p.x <= right && top <= p.y && p.y <= bottom;
   if (contains(first) || contains(second)) return true;
-  return clipsOpenInterval(first, second, left, right, top, bottom);
+  return clipsBox(first, second, { left, right, top, bottom });
 }
 
-/** Go's `orientation`: positive for a clockwise turn, negative for counter-clockwise. */
-export function orientation(first: Point, second: Point, third: Point): number {
+/**
+ * Go's routing `orientation` (named apart from layoutgraph's node `orientation`): positive for
+ * a clockwise turn, negative for counter-clockwise.
+ */
+export function turnOrientation(first: Point, second: Point, third: Point): number {
   const firstSecondX = second.x - first.x;
   const firstSecondY = second.y - first.y;
   const firstThirdX = third.x - first.x;
@@ -47,10 +50,10 @@ export function intersects(
   secondStart: Point,
   secondEnd: Point
 ): boolean {
-  const secondStartSide = orientation(firstStart, firstEnd, secondStart);
-  const secondEndSide = orientation(firstStart, firstEnd, secondEnd);
-  const firstStartSide = orientation(secondStart, secondEnd, firstStart);
-  const firstEndSide = orientation(secondStart, secondEnd, firstEnd);
+  const secondStartSide = turnOrientation(firstStart, firstEnd, secondStart);
+  const secondEndSide = turnOrientation(firstStart, firstEnd, secondEnd);
+  const firstStartSide = turnOrientation(secondStart, secondEnd, firstStart);
+  const firstEndSide = turnOrientation(secondStart, secondEnd, firstEnd);
   if (secondStartSide === 0 && secondEndSide === 0 && firstStartSide === 0 && firstEndSide === 0) {
     return (
       closedIntervalsOverlap(firstStart.x, firstEnd.x, secondStart.x, secondEnd.x) &&

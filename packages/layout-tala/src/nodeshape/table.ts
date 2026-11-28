@@ -1,6 +1,6 @@
 // Ported from d2 d2layouts/d2talalayout/internal/nodeshape/table.go (d2 411e9ce52):
-// `TableColumnPortValue`. The snap points of every shape (`tableSnapPoints` and the rest of
-// `snappoints.go`) come with #1478.
+// `TableColumnPortValue`. The snap points (snappoints.go, and `tableSnapPoints` of this file)
+// are in snappoints.ts (#1474).
 
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';

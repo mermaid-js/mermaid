@@ -11,7 +11,7 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import type { Hierarchy } from '../layoutgraph/hierarchy.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { adjacent } from '../layoutgraph/node-routing.ts';
+import { adjacent } from '../layoutgraph/node-geometry.ts';
 import { compareNumbers, sortFunc, sortOrdered } from '../xsort/xsort.ts';
 import { appendTo, FloatSet } from './ovg.ts';
 import type { OVG } from './ovg.ts';

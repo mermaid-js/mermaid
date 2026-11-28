@@ -9,7 +9,7 @@ import { GoRand } from '../go-rand/rand.ts';
 import { addNewNodeToContainer, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
-import { passesThrough } from '../layoutgraph/node-routing.ts';
+import { passesThrough } from '../layoutgraph/node-geometry.ts';
 import { WorkGuard } from '../limits/work.ts';
 import { boxPassesThrough, nearCounted, newOVGNearScan, newOVGSegmentBox } from './ovg-fastpath.ts';
 import { defaultOVGBuildLimits, OVGBuildGuard } from './ovg-resource.ts';

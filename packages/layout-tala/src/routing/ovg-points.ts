@@ -8,7 +8,7 @@ import { Orientation } from '../geo/orientation.ts';
 import { round } from '../go-math/mod.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { nodeCenter } from '../layoutgraph/node-routing.ts';
+import { center } from '../layoutgraph/node-geometry.ts';
 import { centerPortIndices, snapPointPercentages } from '../nodeshape/ports.ts';
 import { sortOrdered } from '../xsort/xsort.ts';
 import { FloatSet } from './ovg.ts';
@@ -130,7 +130,7 @@ export function addIntersections(
 export function connectPortsToCenter(ovg: OVG, guard: OVGBuildGuard): void {
   for (const node of ovg.nodesInsideBoundingBox) {
     guard.step();
-    const centerNode = guard.newCandidateNode(nodeCenter(node));
+    const centerNode = guard.newCandidateNode(center(node));
     ovg.centers.set(node, centerNode);
     if (!node.isInvisible) centerNode.isNodeCenter = true;
     guard.addNodeUnchecked(ovg, centerNode);

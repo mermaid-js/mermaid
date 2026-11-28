@@ -49,7 +49,7 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds and their ports | kinds; ports and snap points (#1474: `ports.ts`, `snappoints.ts`); label policy and `MirroredPortIndices` with #1478 |
-| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); the node geometry routing reads (`node-routing.ts`, #1474); transactions with #1488, the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
+| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`); transactions with #1488, the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
 | `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
 | `hierarchy/` | `internal/hierarchy` | `IsHorizontal` (#1474); the rest with #1468 |

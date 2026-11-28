@@ -12,12 +12,8 @@ import { newHierarchy } from '../layoutgraph/hierarchy.ts';
 import type { Hierarchy } from '../layoutgraph/hierarchy.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import {
-  containerDirection,
-  hierarchyLevel,
-  mirrorNode,
-  transposeNode,
-} from '../layoutgraph/node-routing.ts';
+import { hierarchyLevel, mirrorNode, transposeNode } from '../layoutgraph/node-routing.ts';
+import { containerDirection } from '../layoutgraph/node-geometry.ts';
 import { isLoop } from '../layoutgraph/edge.ts';
 import { sortFunc } from '../xsort/xsort.ts';
 import { addCornerNodes, addNewBoundaryLayers } from './ovg-boundaries.ts';

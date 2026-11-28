@@ -6,7 +6,7 @@ import { boxesOverlap } from '../geo/box.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { MIN_ROUTE_NODE_CLEARANCE } from '../layoutgraph/node-routing.ts';
+import { MIN_ROUTE_NODE_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
 import { compareNumbers, sortFloat64s, sortFunc, sortOrdered } from '../xsort/xsort.ts';
 import { appendTo } from './ovg.ts';
 import type { OVG } from './ovg.ts';

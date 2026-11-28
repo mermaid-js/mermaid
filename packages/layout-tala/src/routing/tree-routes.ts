@@ -3,18 +3,16 @@
 // `treeEdgePathForBuild`, `alignedPortNodeForBuild` and `treeEdgeMidpoints`.
 
 import { euclideanDistance } from '../geo/route.ts';
-import {
-  getOpposite,
-  isHorizontalOrientation,
-  isVerticalOrientation,
-  Orientation,
-} from '../geo/orientation.ts';
+import { Orientation } from '../geo/orientation.ts';
+import { getOpposite, isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import type { Arrowhead } from '../layoutgraph/edge-style.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { nodeCenter, sentinelNode, TREE_PARENT_SPACING } from '../layoutgraph/node-routing.ts';
+import { sentinelNode } from '../layoutgraph/node-routing.ts';
+import { TREE_PARENT_SPACING } from '../layoutgraph/geometry-policy.ts';
+import { center } from '../layoutgraph/node-geometry.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
 import { centerPortIndex, portIndices } from '../nodeshape/ports.ts';
 import { nonNilEquals } from './ovg-edge.ts';
@@ -125,14 +123,14 @@ function parentPortFor(
   target: Point,
   choice: PortChoice
 ): OVGNode {
-  const center = choice.parentPorts[parentPortIndex] as OVGNode;
-  const arrowheads = choice.portArrowheads.get(center);
-  if (arrowheads === undefined || arrowheads.size === 0) return center;
+  const centerPort = choice.parentPorts[parentPortIndex] as OVGNode;
+  const arrowheads = choice.portArrowheads.get(centerPort);
+  if (arrowheads === undefined || arrowheads.size === 0) return centerPort;
   const edge = t.sentinelEdge as Edge;
   const arrowhead = isSentinelEdgeSourceTree(t) ? edge.targetArrowhead : edge.sourceArrowhead;
-  if (arrowheads.has(arrowhead)) return center;
+  if (arrowheads.has(arrowhead)) return centerPort;
   const parent = sentinelNode(t);
-  return closestMatchingPort(t, parent, parentPortIndex, target, arrowhead, choice) ?? center;
+  return closestMatchingPort(t, parent, parentPortIndex, target, arrowhead, choice) ?? centerPort;
 }
 
 interface PortChoice {
@@ -189,8 +187,8 @@ function alignedPortNodeForBuild(
   const p = parentPort.point;
   const c = childPort.point;
   if (
-    isVerticalOrientation(tree.orientation) &&
-    within(nodeCenter(parent).x, nodeCenter(child).x) &&
+    isVertical(tree.orientation) &&
+    within(center(parent).x, center(child).x) &&
     p.x !== c.x &&
     t.x + END_OF_NODE_BUFFER < p.x &&
     p.x < t.x + child.width - END_OF_NODE_BUFFER
@@ -198,8 +196,8 @@ function alignedPortNodeForBuild(
     return derived(newPoint(p.x, c.y));
   }
   if (
-    isHorizontalOrientation(tree.orientation) &&
-    within(nodeCenter(parent).y, nodeCenter(child).y) &&
+    isHorizontal(tree.orientation) &&
+    within(center(parent).y, center(child).y) &&
     p.y !== c.y &&
     t.y + END_OF_NODE_BUFFER < p.y &&
     p.y < t.y + child.height - END_OF_NODE_BUFFER

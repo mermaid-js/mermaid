@@ -4,7 +4,8 @@
 // limit half is here.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
-import { isHorizontalOrientation, Orientation } from '../geo/orientation.ts';
+import { Orientation } from '../geo/orientation.ts';
+import { isHorizontal } from '../geo/orientation-methods.ts';
 import {
   addNewNodeToContainer,
   addNodeUnchecked,
@@ -80,7 +81,7 @@ describe('routing hierarchies', () => {
         return n;
       };
       let [startX, startY, boxX, boxY] = [0, 0, 0, 238];
-      if (isHorizontalOrientation(flow)) [boxX, boxY] = [boxY, boxX];
+      if (isHorizontal(flow)) [boxX, boxY] = [boxY, boxX];
       if (flow === Orientation.Left || flow === Orientation.Top) {
         [startX, boxX] = [boxX, startX];
         [startY, boxY] = [boxY, startY];
@@ -90,7 +91,7 @@ describe('routing hierarchies', () => {
       // The descendant sorts before both rank nodes; a nested table must not turn vertical
       // ranks horizontal.
       const child = add(1, block, 1, [boxX + 10, boxY + 10], 20);
-      if (!isHorizontalOrientation(flow)) {
+      if (!isHorizontal(flow)) {
         setShape(child, 'Table');
         setNodeNumColumns(child, 1);
       }
@@ -98,7 +99,7 @@ describe('routing hierarchies', () => {
       const ovg = newOVGForHierarchy(g, h, newTestGuard());
       // One edge between the ranks: a lane halfway across the gap, in line with the port at
       // the center of the start node's side.
-      const want = isHorizontalOrientation(flow) ? newPoint(139, 20) : newPoint(20, 139);
+      const want = isHorizontal(flow) ? newPoint(139, 20) : newPoint(20, 139);
       expect(ovg.nodes.some((n) => n.point.x === want.x && n.point.y === want.y)).toBe(true);
     }
   );

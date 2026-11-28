@@ -7,7 +7,7 @@ import type { Point } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { MIN_PORT_CLEARANCE } from '../layoutgraph/node-routing.ts';
+import { MIN_PORT_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
 import type { OVG } from './ovg.ts';
 import { anyDirection, portDirectionsFor } from './ovg-node.ts';
 import type { OVGNode } from './ovg-node.ts';

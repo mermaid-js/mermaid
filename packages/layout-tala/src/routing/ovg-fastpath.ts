@@ -7,21 +7,17 @@
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import {
-  isPointNear,
-  MIN_PORT_CLEARANCE,
-  MIN_ROUTE_NODE_CLEARANCE,
-  nodeSides,
-  outsideOneSide,
-  passesThrough,
-} from '../layoutgraph/node-routing.ts';
-import type { Sides } from '../layoutgraph/node-routing.ts';
+import { isPointNear } from '../layoutgraph/node-routing.ts';
+import { MIN_PORT_CLEARANCE, MIN_ROUTE_NODE_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
+import { bothBeyond, orderedSides, passesThrough } from '../layoutgraph/node-geometry.ts';
+import type { Sides } from '../layoutgraph/node-geometry.ts';
 import type { Sequence } from '../layoutgraph/sequence.ts';
 import type { OVG } from './ovg.ts';
 import { nonNilEquals } from './ovg-edge.ts';
 import type { OVGPortIndex } from './ovg-index.ts';
 import { hasDirection, ORIENTATIONS, portOwners } from './ovg-node.ts';
 import type { OVGNode, OVGPortMetadata } from './ovg-node.ts';
+import { ancestryParent } from './ovg-resource.ts';
 
 /**
  * Go's `coordinateWithinCounted`: whether a sorted list holds a value within `distance` of
@@ -55,7 +51,7 @@ export type OVGSegmentBox = Sides | undefined;
 
 /** Go's `newOVGSegmentBox`. */
 export function newOVGSegmentBox(node: Node): OVGSegmentBox {
-  return nodeSides(node);
+  return node.topLeft === undefined ? undefined : orderedSides(node, node.topLeft);
 }
 
 /** Go's `newOVGSegmentBoxes`. */
@@ -65,7 +61,9 @@ export function newOVGSegmentBoxes(nodes: readonly Node[]): OVGSegmentBox[] {
 
 /** Go's `(*ovgSegmentBox).passesThrough`: `passesThrough` for the box's node. */
 export function boxPassesThrough(box: OVGSegmentBox, node: Node, p1: Point, p2: Point): boolean {
-  if (box === undefined || outsideOneSide(p1, p2, box)) return false;
+  if (box === undefined) return false;
+  if (bothBeyond(p1.x, p2.x, box.left, box.right)) return false;
+  if (bothBeyond(p1.y, p2.y, box.top, box.bottom)) return false;
   return passesThrough(node, p1, p2);
 }
 
@@ -292,10 +290,9 @@ export function isDescendantOfCounted(
     units++;
     if (ancestor === current) return [true, units];
     if (current === undefined) return [false, units];
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else return [ancestor === undefined, units];
+    const parent = ancestryParent(current);
+    if (parent === undefined) return [ancestor === undefined, units];
+    current = parent;
   }
 }
 

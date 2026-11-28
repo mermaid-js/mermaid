@@ -9,12 +9,11 @@ import type { Point } from '../geo/point.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import {
-  adjacent,
   isBlocked,
-  isTable,
   isVisibilityGraphCandidate,
   sequenceLast,
 } from '../layoutgraph/node-routing.ts';
+import { adjacent, isTable } from '../layoutgraph/node-geometry.ts';
 import { round } from '../go-math/mod.ts';
 import { stepWedgeWidth } from '../shape/step.ts';
 import { addPortMetadata } from './ovg-node.ts';
