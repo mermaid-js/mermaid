@@ -1,3 +1,4 @@
+atoi
 autolayout
 binpack
 crosshatch
@@ -21,6 +22,7 @@ placementcost
 prefilter
 rdfs
 snappoints
+strconv
 talalayout
 testdata
 typedpool

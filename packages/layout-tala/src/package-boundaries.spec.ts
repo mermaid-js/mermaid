@@ -17,7 +17,8 @@ const RUNTIME = ['go-math', 'go-rand'];
 const D2_LIB: Readonly<Record<string, readonly string[]>> = {
   geo: [],
   label: ['geo'],
-  // Go's lib/shape also imports d2's internal/geomath and lib/svg; #1478 decides their folders.
+  // Go's lib/shape also imports d2's internal/geomath and lib/svg, for the outlines; #1477, which
+  // ports them for TraceEdgesToShapeBorder, decides their folders.
   shape: ['geo'],
   xsort: [],
 };
@@ -27,7 +28,9 @@ const TALA: Readonly<Record<string, readonly string[]>> = {
   invariant: [],
   limits: [],
   typedpool: [],
-  labelgeom: ['geo'],
+  // Go's labelgeom imports d2's d2target, which imports lib/label; the part of d2target TALA
+  // needs is ported inside labelgeom (#1478), so labelgeom imports label.
+  labelgeom: ['geo', 'label'],
   nodeshape: ['geo', 'label', 'shape'],
   layoutgraph: [
     'geo',

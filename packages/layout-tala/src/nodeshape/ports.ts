@@ -1,7 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/nodeshape (d2 411e9ce52): the port half of
 // policy.go (`portLayout`, the port layout and fixed snap points of each kind) and the port
 // methods of shape.go (`SnapPointPercentages`, `sidePorts`, `PortIndices`,
-// `CenterPortIndices`, `CenterPortIndex`). The label half of policy.go comes with #1478.
+// `CenterPortIndices`, `CenterPortIndex`, and `MirroredPortIndices` from #1478). The label half
+// of policy.go is label-policy.ts (#1478).
 
 import { Orientation } from '../geo/orientation.ts';
 import { KIND_TYPES } from './shape.ts';
@@ -176,4 +177,21 @@ export function centerPortIndex(shape: Shape, orientation: Orientation): number 
   }
   const side = (ORIENTATION_SIDES[orientation] as readonly number[])[0] as number;
   return centers[centers.length - 4 + side] as number;
+}
+
+/**
+ * Go's `(*Shape).MirroredPortIndices` (#1478): each port and its reflection; none for a table
+ * with rows.
+ */
+export function mirroredPortIndices(shape: Shape): Map<number, number> {
+  const mirrored = new Map<number, number>();
+  if (shape.numColumns > 0) return mirrored;
+  const pairs = policyOf(shape.kind).ports.mirrored;
+  for (let i = 0; i < pairs.length; i += 2) {
+    const a = pairs[i] as number;
+    const b = pairs[i + 1] as number;
+    mirrored.set(a, b);
+    mirrored.set(b, a);
+  }
+  return mirrored;
 }

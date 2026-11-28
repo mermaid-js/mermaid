@@ -11,7 +11,7 @@ import { facingTablePorts } from '../layoutgraph/edge-table-ports.ts';
 import { CONNECTED_NODE_GAP } from '../layoutgraph/geometry-policy.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { distanceBetweenBoxes as boxesDistance, distanceTo } from '../layoutgraph/node-geometry.ts';
-import { nodesBoundingBox } from '../layoutgraph/nodes-bounds.ts';
+import { labelledNodesBoundingBox } from '../layoutgraph/node-fit.ts';
 import type { PlacedBox } from '../layoutgraph/node-geometry.ts';
 import type { Node } from '../layoutgraph/node.ts';
 
@@ -133,7 +133,7 @@ export function distanceBetweenTableColumns(
   const from = fromNode ?? edge.from;
   const to = toNode ?? edge.to;
   if (ports.orientation === Orientation.NONE) {
-    const { tl, br } = nodesBoundingBox([from, to]) as { tl: Point; br: Point };
+    const { tl, br } = labelledNodesBoundingBox([from, to], true) as { tl: Point; br: Point };
     return 2 * euclideanDistance(tl.x, tl.y, br.x, br.y);
   }
   const multiplier =

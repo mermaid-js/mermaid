@@ -1,12 +1,9 @@
 // Go has no direct test of Nodes.BoundingBox; these values are worked out from node.go
-// (boundingBoxValues, modifierElementAdjustments), without the outside label part (#1478).
+// (boundingBoxValues, modifierElementAdjustments), with the outside label and icon parts.
 import { describe, expect, it } from 'vitest';
 import { Orientation } from '../geo/orientation.ts';
-import {
-  modifierElementAdjustments,
-  nodeBoundingBoxValues,
-  nodesBoundingBox,
-} from './nodes-bounds.ts';
+import { labelledBoundingBoxValues, labelledNodesBoundingBox } from './node-fit.ts';
+import { modifierElementAdjustments } from './nodes-bounds.ts';
 import { newNode, setShape } from './node.ts';
 
 function at(id: number, x: number, y: number, w: number, h: number) {
@@ -17,18 +14,18 @@ function at(id: number, x: number, y: number, w: number, h: number) {
 
 describe('nodesBoundingBox', () => {
   it('is the infinite inverted box for no nodes', () => {
-    expect(nodesBoundingBox([])).toEqual({
+    expect(labelledNodesBoundingBox([], true)).toEqual({
       tl: { x: -Infinity, y: -Infinity },
       br: { x: Infinity, y: Infinity },
     });
   });
 
   it('is undefined when a node has no position', () => {
-    expect(nodesBoundingBox([at(1, 0, 0, 1, 1), newNode(2, 1, 1)])).toBeUndefined();
+    expect(labelledNodesBoundingBox([at(1, 0, 0, 1, 1), newNode(2, 1, 1)], true)).toBeUndefined();
   });
 
   it('spans the nodes and rounds the far corner', () => {
-    const box = nodesBoundingBox([at(1, 0, 0, 10, 10), at(2, 20.5, 30, 10.2, 5)]);
+    const box = labelledNodesBoundingBox([at(1, 0, 0, 10, 10), at(2, 20.5, 30, 10.2, 5)], true);
     expect(box).toEqual({ tl: { x: 0, y: 0 }, br: { x: 31, y: 35 } });
   });
 
@@ -40,7 +37,7 @@ describe('nodesBoundingBox', () => {
       [Orientation.Right, 5],
       [Orientation.Bottom, 6],
     ]);
-    expect(nodeBoundingBoxValues(n, true)).toEqual({
+    expect(labelledBoundingBoxValues(n, undefined, true)).toEqual({
       tl: { x: 97, y: 96 },
       br: { x: 115, y: 116 },
     });
@@ -50,7 +47,7 @@ describe('nodesBoundingBox', () => {
     const threeD = at(1, 0, 0, 10, 10);
     threeD.is3D = true;
     expect(modifierElementAdjustments(threeD)).toEqual({ dx: 15, dy: 15 });
-    expect(nodeBoundingBoxValues(threeD, true)).toEqual({
+    expect(labelledBoundingBoxValues(threeD, undefined, true)).toEqual({
       tl: { x: 0, y: -15 },
       br: { x: 25, y: 10 },
     });
@@ -60,7 +57,7 @@ describe('nodesBoundingBox', () => {
     expect(modifierElementAdjustments(hex)).toEqual({ dx: 15, dy: 7 });
     const multiple = at(3, 0, 0, 10, 10);
     multiple.isMultiple = true;
-    expect(nodeBoundingBoxValues(multiple, false)).toEqual({
+    expect(labelledBoundingBoxValues(multiple, undefined, false)).toEqual({
       tl: { x: 0, y: -10 },
       br: { x: 20, y: 10 },
     });
@@ -68,21 +65,51 @@ describe('nodesBoundingBox', () => {
   });
 
   it('leaves the far corner unrounded when asked', () => {
-    expect(nodeBoundingBoxValues(at(1, 0, 0, 10.4, 10.6), false).br).toEqual({ x: 10.4, y: 10.6 });
-    expect(nodeBoundingBoxValues(at(1, 0, 0, 10.4, 10.6), true).br).toEqual({ x: 10, y: 11 });
+    expect(labelledBoundingBoxValues(at(1, 0, 0, 10.4, 10.6), undefined, false).br).toEqual({
+      x: 10.4,
+      y: 10.6,
+    });
+    expect(labelledBoundingBoxValues(at(1, 0, 0, 10.4, 10.6), undefined, true).br).toEqual({
+      x: 10,
+      y: 11,
+    });
   });
 });
 
-describe('nodeBoundingBoxValues, outside label and icon', () => {
-  it('throws until #1478 adds the label geometry', () => {
+describe('labelledBoundingBoxValues, outside label and icon', () => {
+  it('reaches past an outside label, by twice the padding unless the node is at the edge', () => {
     const labeled = at(1, 0, 0, 10, 10);
-    labeled.label = { text: 'x', position: 2, width: 5, height: 5, positionFixed: false };
-    expect(() => nodeBoundingBoxValues(labeled, true)).toThrow(/label geometry/);
-    const icon = at(2, 0, 0, 10, 10);
+    // OUTSIDE_TOP_CENTER: centred above the node, 5 above its top.
+    labeled.label = { text: 'x', position: 2, width: 20, height: 6, positionFixed: false };
+    const other = at(2, -100, -100, 10, 10);
+    expect(labelledBoundingBoxValues(labeled, [labeled], true)).toEqual({
+      tl: { x: -10, y: -16 },
+      br: { x: 20, y: 10 },
+    });
+    expect(labelledBoundingBoxValues(labeled, [labeled, other], true)).toEqual({
+      tl: { x: -15, y: -21 },
+      br: { x: 20, y: 10 },
+    });
+    // Without the peer set, Go leaves the label out.
+    expect(labelledBoundingBoxValues(labeled, undefined, true).tl).toEqual({ x: 0, y: 0 });
+  });
+
+  it('reserves the full icon size around an outside icon', () => {
+    const icon = at(1, 0, 0, 10, 10);
+    // OUTSIDE_TOP_LEFT, 64 wide: from 5 left of the node to 69 above it.
     icon.icon = { position: 1, positionFixed: false };
-    expect(() => nodeBoundingBoxValues(icon, true)).toThrow(/label geometry/);
+    expect(labelledBoundingBoxValues(icon, [icon], true)).toEqual({
+      tl: { x: -15, y: -79 },
+      br: { x: 69, y: 10 },
+    });
+  });
+
+  it('ignores an inside label', () => {
     const inside = at(3, 0, 0, 10, 10);
     inside.label = { text: 'x', position: 17, width: 5, height: 5, positionFixed: false };
-    expect(() => nodeBoundingBoxValues(inside, true)).not.toThrow();
+    expect(labelledBoundingBoxValues(inside, [inside], true)).toEqual({
+      tl: { x: 0, y: 0 },
+      br: { x: 10, y: 10 },
+    });
   });
 });
