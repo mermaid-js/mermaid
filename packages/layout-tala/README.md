@@ -1,4 +1,4 @@
-<!-- cspell:ignore strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty -->
+<!-- cspell:ignore gapreduction sizeless strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty -->
 
 # @mermaid-js/layout-tala
 
@@ -8,9 +8,11 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **One stage is ported so far, `PlaceLabels` (#1478).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Six stages are ported so far: `PlaceLabels` (#1478) and `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
-The placement cost functions (#1470) are in, with what they read of `layoutgraph`. No stage calls them yet: node placement (#1471) is the first. See [Placement cost API](#placement-cost-api).
+The placement cost functions (#1470) are in, with what they read of `layoutgraph`. Node placement (#1471) calls them. See [Placement cost API](#placement-cost-api).
+
+Node placement (#1471) is in: `placement/` holds `Prepare`, `Place` with its sizeless and sized optimizers, compaction, moves, the score memo and spatial index, pinned nodes and gap normalisation, and what they reach in `proximity/`, `grouping/`, `packing/` (`CombineSubgraphs`), `trees/` (`Place`) and `loops/` (`ComputeOffsets`). Its five stages match the oracle on all eight stage cases. See [Node placement API](#node-placement-api) and [D779](../../v13/docs/decisions/D779.md).
 
 The layout graph's transaction layer (#1488) is in: speculative operations, their checks and their rollback, with the container fit and the cluster and sequence syncs a commit runs. See [Transaction API](#transaction-api).
 
@@ -51,21 +53,26 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `geo/` | d2 `lib/geo`: point, box, orientation, route, `RelativePoint`, Bezier `At`, segment, unit normal | what the frame, the OVG and the labels need |
 | `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488, `geometry.ts`); `GetPointOnRoute`, `Mirrored`, `IsOnEdge` (#1478, `edge-positions.ts`) | what the engine needs; `Transposed` and `ReserveBorderHalf` with the stages that call them |
 | `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | done: `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1`, `IsRectangular`, `LimitAR` for every kind; `StepWedgeWidth` is in `step.ts` (#1474). Not yet: the outlines (`Perimeter`, the SVG paths) and `TraceToShapeBorder`, which routing's `TraceEdgesToShapeBorder` (#1477) calls, and TALA's root package in `step_connectors.go` (no ticket yet); labels read none of them |
-| `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
+| `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` (#1471: `OptimizationWorkGuard`, `shuffle`); `arithmetic.go` with the first stage that needs it |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds, their ports and label policy | done: kinds; ports and snap points (#1474: `ports.ts`, `snappoints.ts`); label tiers and `Kind.String` (#1478, `label-policy.ts`), `MirroredPortIndices` (#1478, in `ports.ts`) |
 | `labelgeom/` | `internal/labelgeom`, with the part of d2's `d2target` it calls | `ArrowheadTopLeft` (#1478); `IconSize` with #1467, whose `PreprocessSequences` reaches its only caller, `(*Node).StepDecorations` of `sequence.go` |
 | `labeling/` | `internal/labeling` | done (#1478), [API](#label-api) |
 | `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
-| `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
+| `grouping/` | `internal/grouping` | `ResetClusters`; `JoinDistancedClusters` (#1471, `join.ts`) and `PaddingBetween` (#1471, `clusters.ts`); the rest, `Cleanup` included, with #1467, which adds to those files |
+| `placement/` | `internal/placement` | node placement (#1471, [API](#node-placement-api)); the refinement stages with #1472, which adds to `cluster-optimization.ts` and `transpose.ts` |
+| `proximity/` | `internal/proximity` | `CommonUncleSiblings`, `AssignNears`, `AssignHerds`, `SyncHerdFences` and the herding helpers (#1471); `AddHubs` with #1467 |
+| `packing/` | `internal/packing` | `CombineSubgraphs` (#1471: `combine*.ts`, `snapshot.ts`, `captionTile` of `score.ts`, `binPackOrderedNears` of `guard.ts`); bin packing with #1473, which adds to those files |
+| `trees/` | `internal/trees` | `Place` (`treesPlace`) and `Descendants` with what they reach (#1471); `PreprocessTrees` with #1469, which adds to those files |
+| `loops/` | `internal/loops` | `ComputeOffsets`, `UpdateOffsets`, `routeLoops` (#1471); the rest with #1476, which adds to those files |
 | `hierarchy/` | `internal/hierarchy` | `IsHorizontal` (#1474); the rest with #1468 |
 | `routing/` | `internal/routing` | the visibility graph (#1474); route search, coordination and post-processing with #1475 to #1477 ([Routing](#routing)) |
 | `xsort/` | d2 `lib/xsort`, and the Go sorts it stands for: `pdqsort` (`Func`, `Ordered`, `sort.Slice`, `sort.Float64s`), the stable sort (`StableFunc`, `sort.SliceStable`) and `sort.Search` | done (#1474) |
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
 | `adapter/` | nothing: the Mermaid adapter, in place of TALA's root package | in pass, out pass, seeds, engine |
 
-Still to come, each with the ticket that ports it: `graphbounds`, `proximity`, `trees`, `placement`, `packing`, `loops`, `quality` and `typedpool` (as per-run scratch, never module state).
+Still to come, each with the ticket that ports it: `graphbounds`, `quality` and `typedpool` (as per-run scratch, never module state), and the rest of the folders above.
 
 `graphjson` is not in this package. It is test-only and lives in `packages/conformance/src/tala/graphjson/`.
 
@@ -186,9 +193,59 @@ import type { Transaction, TransactionOp, TransactionOptions, GraphState } from 
 | `graph-validation.ts` | `graph.go`, `packing_access.go` | `structurallyBad`, `hasBadOverlapState`, `doesOverlapWithDimensions`, `isBadState`, `FixedOriginCache`, `containerFixedOrigin`, `isPointPastFixedOrigin`, `addNode` |
 | `graph-walk.ts` | `graph.go`, `node.go` | `appendDescendantNodesGuarded`, `forEachDescendant`, `appendAncestorsGuarded`, `rdfsWalk` |
 | `node-overlap.ts` | `node.go`, `hierarchy_access.go`, `placement_access.go` | `deltaToCounted`, `deltaTo`, `orientationAtPoint`, `doesOverlap`, `doesOverlapExact`, `surrounds`, `translate`, `moveNodeWithChildren`, `moveNodeAbsWithChildren` |
-| `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (Go's `boundingBoxValues` with the outside label and icon parts), `labelledNodesBoundingBox`, `nodesFixedOrigin`, `nodeFixedOrigin`, `expandForLabels`, `fitToBoundingBox`, `needsAutomaticCaptionRoom`, `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve`, `hasIconDecoration`. Go's `unroundedFixedBounds`, `fitNodeToGraph`, `CanContain` and `UpdateSpacing` stay with #1471, in a file of its own. Go's `pad` is #1478's (`padLabelCandidate`, `labeling-access.ts`): only labeling calls it, and #1471's `Pad` stage is `placement.Pad`, which does not |
+| `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (Go's `boundingBoxValues` with the outside label and icon parts), `labelledNodesBoundingBox`, `nodesFixedOrigin`, `nodeFixedOrigin`, `expandForLabels`, `fitToBoundingBox`, `needsAutomaticCaptionRoom`, `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve`, `hasIconDecoration`. Go's `unroundedFixedBounds`, `fitNodeToGraph`, `CanContain` and `UpdateSpacing` are #1471's, in `node-fit-placement.ts` and `node-spacing.ts`. Go's `pad` is #1478's (`padLabelCandidate`, `labeling-access.ts`): only labeling calls it, and #1471's `Pad` stage is `placement.Pad`, which does not |
 | `cluster-geometry.ts`, `sequence-geometry.ts` | `cluster.go`, `group_geometry.go`, `sequence.go` | `syncClusters`, `syncClusterGeometry`, `resizeCluster`, `arrangeClusterNodes`, `syncSequences`, `syncSequenceGeometry`, `sequenceAdvance` |
 | `geometry-gaps.ts` | `geometry_policy.go` | `NODE_GAP`, `TABLE_NODE_GAP`, `CONTAINER_PADDING`, `MAX_ICON_SIZE` (the rest is #1470's `geometry-policy.ts`) |
+
+### Node placement API
+
+`placement/` (#1471) is what the refinement stages (#1472) build on. Import relatively from the file named after the Go file. The entry points:
+
+```ts
+import { placementPrescale, placementPrepare, placementPlace, normalizeGaps, placementPad } from './placement/stages.ts';
+import { placeNodes, placeChildrenOrder } from './placement/node-placement.ts';
+import { placeNodesOrthogonally } from './placement/node-placement-orthogonal.ts';
+import { direct, mirrorAxes } from './placement/direct.ts';                       // Go's direct, mirrorAxes
+import { placementTranspose, rotateAround } from './placement/transpose.ts';      // Go's transpose
+import { optimizeCluster, optimizeClusterWithRollback, alignConnectedNodes, alignVessel } from './placement/cluster-optimization.ts';
+import { orientationContext, orientSourceInterior } from './placement/container-orientation.ts';
+import { compaction } from './placement/compaction.ts';
+import { CompactionSchedule } from './placement/compaction-schedule.ts';
+import { placementGapNormalization, reduceGapToNeighbors } from './placement/gapreduction.ts';
+import { GapNoopReplay } from './placement/gap-noop-replay.ts';
+import { moveNodeToBest } from './placement/moves.ts';
+import { median, medianToNeighbors, adjacents, occupied } from './placement/metrics.ts';
+import { newSizelessOptimizer } from './placement/sizeless-optimizer.ts';
+import { newSizedOptimizer } from './placement/sized-optimizer.ts';
+import { HORIZONTAL_AXIS, VERTICAL_AXIS, FORWARD_DIRECTION, BACKWARD_DIRECTION } from './placement/axis.ts';
+import type { LayoutAxis, TraversalDirection } from './placement/axis.ts';
+import { PLACEMENT_PADDING, COMPACTION_FACTOR, LARGE_GAP_THRESHOLD } from './placement/tuning.ts';
+import { snapshotNodePositionsContext, restoreNodePositions, roundToPreviousCellSize } from './placement/types.ts';
+```
+
+- **Names.** Go's names in camelCase. Where one would clash with another export of the package it takes the Go package's name: `placementPlace`, `placementPrescale`, `placementPrepare`, `placementPad`, `placementTranspose` (the engine exports the stage `transpose`), `placementGapNormalization`, `treesPlace` (`trees.Place`). `trees.Descendants` is `descendants` (`trees/traversal.ts`).
+- **Not ported yet**, because no stage of #1471 reaches them: `OptimizeClusters`, `optimizeClustersAtomic`, `TransposeAll`, `Normalize`, `Align`, `Swap`, `ReservePortLengths`, `withinMaxSize`, `intersectsOtherNode`, and the rest of cluster_optimization.go and transpose.go. #1472 adds them to the files named after their Go files.
+- **Rejections.** `optimizeCluster` returns `{ changed, rejection }`; a transaction's rejection stays a value (`INVALID_CANDIDATE`, `NON_IMPROVING_CANDIDATE`) as in the Transaction API.
+- **Context values** that Go keeps in its `context.Context` are optional `RunContext` fields: `scoreMemoStats` (Go's `scoreMemoContextKey`), `containerOrientationDisabled`, `orientationTrial`, and the test switches `skipIdlePasses` and `skipKnownNoOpCompactions` (Go's package variables; unset is Go's default, `true`).
+- **One path.** The optimizers run the stepped path only: the counted unoccupied search, the counted candidate fill and the leaf score memo are not ported. Go documents each as giving the stepped path's result and work. See [D779](../../v13/docs/decisions/D779.md).
+- **The graph preflight** (`layoutgraph.Validate`, `validateEngineGraph`, `ValidateSubgraphCombination`) is left out until #1479 ports `topology_preflight.go`; each call site has a comment.
+- **Checked** by the stage snapshots (`stages.spec.ts`: the five stages on all eight cases) and by the Go unit tests, ported beside the code.
+
+#### What #1471 added to `layoutgraph`
+
+| File | Go source | Holds |
+| --- | --- | --- |
+| `subgraph-split.ts` | `graph.go`, `subgraph_access.go` | `splitSubgraphs`, `splitSubgraphsTracked`, `splitSubgraphsWithOwnership`, the ownership journal |
+| `layout-abductions.ts` | `layout.go`, `graph.go` | `abductEdges`, `restoreEdgeAbductions`, `applyEdgeAbductions`, `graphAddEdge` |
+| `graph-placement.ts` | `graph.go`, `hierarchy_access.go`, `packing_access.go`, `placement_access.go`, `structure_api.go` | `wouldOverlapWithWorkGuard`, `syncNestedGeometry`, `allDescendantNodes`, `copyEntitiesFrom`, the graph bounds and area, `containerRdfsOrderUnbounded` |
+| `node-placement-access.ts` | `node.go`, `edge.go`, `label.go`, `icon.go`, `tree.go`, `cluster.go`, `sequence.go`, `placement_access.go`, `tree_access.go` | `deltaToGuarded`, `doesOverlapAt`, `isAdjacentTo`, `isMajorityTarget`, the arrowhead predicates, the label and icon position flags, the debug ids |
+| `node-fit-placement.ts` | `node.go`, `graph.go`, `hierarchy_access.go`, `placement_access.go` | `fitToGraph`, `canContain`, `unroundedFixedBounds`, the node-set bounds and centre, `setGraphReference`, `numAdjacent`, the fixed-node lists |
+| `node-spacing.ts` | `node.go`, `layout.go` | `updateSpacing`, `computeNodeSpacing` |
+| `node-reachability.ts`, `connected-set.ts` | `node.go`, `connected_set.go` | `reachableNodesContext`, `allReachableNodesContext`, `connectedNodes`, `connectedNodeSet` |
+| `nodes-clusters.ts`, `nodes-nears.ts`, `herding.ts` | `node.go`, `hierarchy_access.go`, `herding.go`, `structure_api.go` | `nodesDistanceClustersWithWorkGuard`, `detachPlacementNears`, the herd assignment and its pair counts |
+| `geometry-image.ts`, `node-graph-ownership.ts`, `structure-limits.ts` | the Go files of the same names, `geometry_policy.go` | `GeometryImage`, the ownership snapshot, `MAX_TOPOLOGY_REFERENCES`, `MIN_ARROWHEAD_CLEARANCE` |
+
+Outside `layoutgraph`: `geo/point-median.ts` (`getMedian`, `getOrientation`), `geo/orientation-string.ts`, `limits/optimization.ts`.
 
 ### Dependency direction
 
@@ -246,7 +303,7 @@ Three parts of the out pass are provisional in the same way: the points of a gro
 | `Crosshatch`, `SimplifyEdgeRoutes`, `SwapEdgePorts`, `StraightEdgesFallback`, `BalanceEdgeSegments`, `FixClusterEdgeBranching`, `TraceEdgesToShapeBorder`, `ReorderDuplicates`, `NudgeEdgeChannels`, `ShortcutEdgeRoutes` | #1477 |
 | `PlaceLabels` | #1478 |
 
-`Preprocess` (`placement.Prepare`) calls `loops.ComputeOffsets` and `labeling.Initialize`. `initialize` is ported (#1478, `labeling/model.ts`) and #1471 imports it. #1471 ports what of `loops` it calls, in files named after their Go files, and #1476 adds to those files.
+`Preprocess` (`placement.Prepare`) calls `loops.ComputeOffsets` and `labeling.Initialize`. `initialize` is #1478's (`labeling/model.ts`); #1471 imports it and ports what of `loops` it calls (`loops/loops.ts`), to which #1476 adds.
 
 ### Shared code in `layoutgraph`
 

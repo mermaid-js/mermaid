@@ -419,7 +419,7 @@ export function placeTree(
  * Go's `positionTreeEdgeLabels`: places the edge labels of the tree's branches in the bottom
  * frame. Go's deferred turn back runs on failure too, and keeps the first error.
  */
-function positionTreeEdgeLabels(
+export function positionTreeEdgeLabels(
   placementTree: Tree,
   isIsolatedTree: boolean,
   guard: WorkGuard

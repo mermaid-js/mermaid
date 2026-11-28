@@ -186,25 +186,28 @@ function moveNodeToBestWith(
     penalizeDirection: true,
   });
   try {
-    const topLeft = node.topLeft as Point;
+    const symmetryCost = optim.cellSize * node.edges.length;
+    let leastDistance = Infinity;
+    // Go charges and scores before it reads the node's position.
+    if (mustImprove) {
+      chargeOptimizerScoring(node, optim.edgeAbductions, true, guard);
+      const scores = scoreHere(optim, node, scorer.score());
+      leastDistance = scores.edgeLength;
+      leastDistance += scores.columnCrossing;
+      leastDistance -= scores.symmetry * symmetryCost;
+    }
+    const topLeft = node.topLeft;
+    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
     const run: MoveRun = {
       optim,
       node,
       scorer,
-      symmetryCost: optim.cellSize * node.edges.length,
+      symmetryCost,
       currentNodeX: topLeft.x,
       currentNodeY: topLeft.y,
-      leastDistance: Infinity,
-      leastDistancePoint: topLeft,
+      leastDistance,
+      leastDistancePoint: copyPoint(topLeft),
     };
-    if (mustImprove) {
-      chargeOptimizerScoring(node, optim.edgeAbductions, true, guard);
-      const scores = scoreHere(optim, node, scorer.score());
-      run.leastDistance = scores.edgeLength;
-      run.leastDistance += scores.columnCrossing;
-      run.leastDistance -= scores.symmetry * run.symmetryCost;
-    }
-    run.leastDistancePoint = copyPoint(topLeft);
     return moveAlongPoints(run, points, guard);
   } finally {
     scorer.close();

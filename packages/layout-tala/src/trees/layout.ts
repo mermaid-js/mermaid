@@ -165,7 +165,7 @@ function firstChild(tree: Tree): Tree {
  * (Outwards, Inwards, Bidirectional, then any other by name). In map order the layout varied
  * from run to run.
  */
-function sortedTreeDirections(
+export function sortedTreeDirections(
   byDirection: ReadonlyMap<TreeEdgeDirection, Tree[]>
 ): TreeEdgeDirection[] {
   const rank = (direction: TreeEdgeDirection): number => {

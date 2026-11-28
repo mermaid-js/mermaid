@@ -29,7 +29,7 @@ import { edgeLength } from '../placementcost/index.ts';
 import { restoreNodePositions, snapshotNodePositionsContext } from './types.ts';
 
 /** Go's `directionCounts`. */
-interface DirectionCounts {
+export interface DirectionCounts {
   left: number;
   right: number;
   top: number;
@@ -47,7 +47,7 @@ function addDirectionCounts(counts: DirectionCounts, other: DirectionCounts): vo
 }
 
 /** Go's `edgeDirectionCounts`: the sides a directed edge runs toward. */
-function edgeDirectionCounts(edge: Edge): DirectionCounts {
+export function edgeDirectionCounts(edge: Edge): DirectionCounts {
   const counts = noCounts();
   const ends = directedEndpoints(edge);
   if (ends === undefined) return counts;
@@ -87,18 +87,18 @@ function edgeDirectionCounts(edge: Edge): DirectionCounts {
 }
 
 /** Go's `directionTransforms`. */
-interface DirectionTransforms {
+export interface DirectionTransforms {
   mirrorX: boolean;
   mirrorY: boolean;
 }
 
-interface DirectionCount {
+export interface DirectionCount {
   direction: Orientation;
   count: number;
 }
 
 /** Go's `compareDirectionCounts`: by count, descending, then the preferred direction first. */
-function compareDirectionCounts(
+export function compareDirectionCounts(
   a: DirectionCount,
   b: DirectionCount,
   preferred: Orientation
@@ -112,7 +112,7 @@ function compareDirectionCounts(
 }
 
 /** Go's `(directionCounts).transformsTo`: the mirrors that turn the counts toward `dir`. */
-function transformsTo(counts: DirectionCounts, dir: Orientation): DirectionTransforms {
+export function transformsTo(counts: DirectionCounts, dir: Orientation): DirectionTransforms {
   const values: DirectionCount[] = [
     { direction: Orientation.Right, count: counts.right },
     { direction: Orientation.Bottom, count: counts.bottom },

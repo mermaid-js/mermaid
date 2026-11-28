@@ -354,7 +354,7 @@ function labelArea(e: Edge): number {
  * Go's `edgesInOrder`: a copy of `edges` by arrowheads, then by label area, so the smallest
  * labels take the routes closest to the shape. Go's sort is stable, as JavaScript's is.
  */
-function edgesInOrder(edges: readonly Edge[]): Edge[] {
+export function edgesInOrder(edges: readonly Edge[]): Edge[] {
   const sortedEdges = [...edges];
   sortedEdges.sort((a, b) => {
     if (hasSourceArrow(a) !== hasSourceArrow(b) || hasTargetArrow(a) !== hasTargetArrow(b)) {

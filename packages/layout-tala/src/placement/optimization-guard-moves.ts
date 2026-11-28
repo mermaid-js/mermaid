@@ -66,8 +66,9 @@ export function optimizerDescendants(node: Node | undefined, guard: Optimization
   }
   const seen = new Set<Node>([node]);
   const stack: Node[] = [];
-  const push = (child: Node): void => {
+  const push = (child: Node | undefined): void => {
     guard.step();
+    if (child === undefined) throw new Error(`TALA ${guard.location} found a nil descendant`);
     if (seen.has(child)) return;
     if (seen.size >= MAX_ENGINE_NODES) {
       throw new Error(`TALA ${guard.location} descendant count exceeds limit ${MAX_ENGINE_NODES}`);
