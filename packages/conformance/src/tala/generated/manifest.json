@@ -713,8 +713,8 @@
     },
     {
       "path": "reroutes/node_label_detour.graph.json",
-      "bytes": 2208,
-      "sha256": "40a2fec997a72a1f5365936bdad96c85c15803399f4951193627cc3bf1e12a00"
+      "bytes": 2172,
+      "sha256": "e09c1ab45350aafd619bc368adcd4aae5015584cbcef4c33d923307c2c0574f9"
     },
     {
       "path": "reroutes/node_label_detour.json",
