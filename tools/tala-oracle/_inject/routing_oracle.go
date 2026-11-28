@@ -20,6 +20,17 @@ type OracleOVGInput struct {
 	Nodes  []layoutgraph.EntityID `json:"nodes"`
 	Edges  []layoutgraph.EntityID `json:"edges"`
 	Nearby []layoutgraph.EntityID `json:"nearby"`
+	// Guard is the build guard's account after this subgraph's build. The
+	// subgraphs of a stage share one guard, so the counts add up.
+	Guard OracleOVGGuard `json:"guard"`
+}
+
+// OracleOVGGuard is what an ovgBuildGuard has counted.
+type OracleOVGGuard struct {
+	Work       uint64 `json:"work"`
+	Nodes      uint64 `json:"nodes"`
+	Edges      uint64 `json:"edges"`
+	Candidates uint64 `json:"candidates"`
 }
 
 // OracleOVGInputs splits graph as RouteGraphWithWorkLimit does and builds the
@@ -75,7 +86,17 @@ func OracleOVGInputs(ctx context.Context, graph *layoutgraph.Graph) ([]OracleOVG
 		if data, err = json.Marshal(roundTrip); err != nil {
 			return nil, nil, err
 		}
-		input := OracleOVGInput{Nodes: []layoutgraph.EntityID{}, Edges: []layoutgraph.EntityID{}, Nearby: []layoutgraph.EntityID{}}
+		input := OracleOVGInput{
+			Nodes:  []layoutgraph.EntityID{},
+			Edges:  []layoutgraph.EntityID{},
+			Nearby: []layoutgraph.EntityID{},
+			Guard: OracleOVGGuard{
+				Work:       ovgGuard.work,
+				Nodes:      ovgGuard.nodes,
+				Edges:      ovgGuard.edges,
+				Candidates: ovgGuard.candidates,
+			},
+		}
 		for _, node := range subgraph.Nodes {
 			input.Nodes = append(input.Nodes, node.ID)
 		}

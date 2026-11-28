@@ -12,7 +12,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `sort-vectors.spec.ts` | Go's sorts (`slices.SortFunc`, `sort.Slice`, `slices.Sort`), ties included (#1474). |
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
-| `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, through [the OVG harness](#the-ovg-harness) (#1474). |
+| `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
@@ -91,7 +91,7 @@ Each stage in `needs` runs alone at its own place, on the oracle's state before 
 
 ## The OVG harness
 
-`harness/ovg-case.ts` checks routing's visibility graph (#1474) on the routing snapshots. For an `EdgeRouting` entry it takes the oracle's state before the stage (`pipelineBefore`, with the hidden state of the ported stages that always carry it), makes each routed subgraph from `ovgInputs` as Go's split makes it (the entity maps of the whole graph, the subgraph's nodes and edges in order, each node pointing at it), builds the OVGs with one shared guard, and gives them in the snapshot's form: JSON, read back, JSON again, as the engine takes the snapshot.
+`harness/ovg-case.ts` checks routing's visibility graph (#1474) on the routing snapshots. For an `EdgeRouting` entry it takes the oracle's state before the stage (`pipelineBefore`, with the hidden state of the ported stages that always carry it), makes each routed subgraph from `ovgInputs` as Go's split makes it (the entity maps of the whole graph, the subgraph's nodes and edges in order, each node pointing at it), builds the OVGs with one shared guard, and gives them in the snapshot's form, with the guard's counts (work, nodes, edges, candidates) after each build: JSON, read back, JSON again, as the engine takes the snapshot.
 
 ```ts
 import { buildStageOVGs, routedStages } from './harness/ovg-case.ts';
@@ -174,7 +174,7 @@ The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line
 - `alignAxesNeeded`, `forceReroute`, `edgeRoutingComplete`: pipeline flags that later stages read;
 - `graph`: the graph in TALA's graph JSON, or `null` when the stage left that JSON unchanged;
 - `ovg`, on `EdgeRouting` stages: the routing snapshots that TALA's `storeSnapshots` option takes, one per routed subgraph, as TALA's OVG JSON.
-- `ovgInputs`, beside `ovg`: what each snapshot's OVG was built from, by id: the subgraph's `nodes` and `edges` in its order and the `nearby` nodes of other subgraphs it routes round. The oracle builds each OVG from them before the stage runs and stops if one is not the stage's snapshot.
+- `ovgInputs`, beside `ovg`: what each snapshot's OVG was built from, by id: the subgraph's `nodes` and `edges` in its order and the `nearby` nodes of other subgraphs it routes round; and `guard`, the build guard's `work`, `nodes`, `edges` and `candidates` after that build (the subgraphs share one guard). The oracle builds each OVG from them before the stage runs and stops if one is not the stage's snapshot.
 
 The graph JSON does not hold all of a graph's state, such as placement costs, so a stage may change state that its entry does not show. The last non-null `graph` equals the case's output file.
 
@@ -202,7 +202,7 @@ Go `math/rand` v1, for #1465. Every stream starts from `rand.New(rand.NewSource(
 
 ### `vectors/sort.json`
 
-Go's sorts, for #1474. `cases`: records `{key, id}` with tying keys (random keys from small and large ranges, and the patterns that make `pdqsort` reverse, break patterns or fall back to heapsort), sorted by key with `slices.SortFunc`; `ids` is their order after the sort. The oracle checks that `sort.Slice` leaves the same order. `floats`: `slices.Sort` of floats with NaN and both zeros, as IEEE 754 bits.
+Go's sorts, for #1474. `cases`: records `{key, id}` with tying keys (random keys from small and large ranges, sorted, reversed, organ pipe, sawtooth and equal runs), distinct decreasing keys, which make `pdqsort` reverse a decreasing run, and McIlroy's adversary, whose keys keep the pivots bad until `pdqsort` falls back to heapsort; sorted by key with `slices.SortFunc`, `ids` being their order after the sort. The oracle checks that `sort.Slice` leaves the same order. `stable`: the same with `slices.SortStableFunc`, checked against `sort.SliceStable`. `inconsistent`: `slices.SortFunc` and `slices.SortStableFunc` with a comparison that is no order. `floats`: `slices.Sort` of floats with NaN and both zeros, as IEEE 754 bits. The vectors run every line of `xsort/`; two statements of `pdqsort.ts` are unreachable in Go too (the length guards of `breakPatterns` and `choosePivot`, which `pdqsort` only calls on more than 12 elements).
 
 ### `vectors/math.json`
 
