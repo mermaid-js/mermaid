@@ -34,13 +34,8 @@ import type { Transaction } from '../layoutgraph/transaction.ts';
 import { addIsolatedTreeEdges, treeEdgeMap } from '../layoutgraph/tree-edges.ts';
 import { containerAlignmentCost, edgeLength } from '../placementcost/index.ts';
 import type { EdgeLengthOptions } from '../placementcost/index.ts';
+import { requireTopLeft } from '../trees/types.ts';
 import { intersectsOtherNode, withinMaxSize } from './metrics.ts';
-
-function topLeftOf(node: Node): { x: number; y: number } {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
-}
 
 /** The scoring options of every measure in alignment.go. */
 function lengthOptions(edgeAbductions: EdgeAbduction[] | undefined): EdgeLengthOptions {
@@ -181,8 +176,8 @@ export function placementAlignAxes(ctx: RunContext, g: Graph, txn: Transaction):
 /** `alignmentDeltas` for an edge with a table column: align the columns, or the left sides. */
 function tableAlignmentDeltas(e: Edge): { x: number; y: number } {
   const ports = facingTablePorts(e, undefined, undefined);
-  const from = topLeftOf(e.from);
-  const to = topLeftOf(e.to);
+  const from = requireTopLeft(e.from);
+  const to = requireTopLeft(e.to);
   if (ports.hasFrom && ports.hasTo && ports.from !== undefined && ports.to !== undefined) {
     return { x: 0, y: ports.to.y - ports.from.y };
   }
@@ -209,8 +204,8 @@ export function alignmentDeltas(e: Edge, g: Graph): { x: number; y: number } {
   if (from === undefined || to === undefined) {
     throw new TypeError('TALA sequence edge has no abducted step');
   }
-  const fromTopLeft = topLeftOf(from);
-  const toTopLeft = topLeftOf(to);
+  const fromTopLeft = requireTopLeft(from);
+  const toTopLeft = requireTopLeft(to);
   let y = round(toTopLeft.y + to.height / 2 - (fromTopLeft.y + from.height / 2));
   let x = round(toTopLeft.x + to.width / 2 - (fromTopLeft.x + from.width / 2));
   const facing = orientation(e.from, e.to);

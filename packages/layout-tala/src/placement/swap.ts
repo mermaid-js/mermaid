@@ -27,17 +27,12 @@ import {
   nodeSymmetry,
 } from '../placementcost/index.ts';
 import type { EdgeLengthOptions, EdgeLengthSession } from '../placementcost/index.ts';
-
-function topLeftOf(node: Node): { x: number; y: number } {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
-}
+import { requireTopLeft } from '../trees/types.ts';
 
 /** Go's `swapPositions`: the two nodes trade top-left corners, with their children. */
 export function swapPositions(nodeA: Node, nodeB: Node): void {
-  const a = topLeftOf(nodeA);
-  const b = topLeftOf(nodeB);
+  const a = requireTopLeft(nodeA);
+  const b = requireTopLeft(nodeB);
   const tmpX = a.x;
   const tmpY = a.y;
   moveNodeWithChildren(nodeA, b.x - a.x, b.y - a.y);
@@ -49,8 +44,8 @@ export function swapPositions(nodeA: Node, nodeB: Node): void {
  * each other where they were, so nodes of different sizes swap without a gap or an overlap.
  */
 export function smartSwapPositions(nodeA: Node, nodeB: Node): void {
-  const a = topLeftOf(nodeA);
-  const b = topLeftOf(nodeB);
+  const a = requireTopLeft(nodeA);
+  const b = requireTopLeft(nodeB);
   const tmpX = a.x;
   const tmpY = a.y;
   // The corners each node may take, chosen by where A is from B.

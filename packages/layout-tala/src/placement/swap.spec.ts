@@ -22,6 +22,10 @@ import {
 } from './swap.ts';
 
 describe('nearestSwapCandidates', () => {
+  it("tries Go's six nearest siblings (swapNeighbourhood)", () => {
+    expect(SWAP_NEIGHBOURHOOD).toBe(6);
+  });
+
   it('matches a stable sort by distance on random siblings (TestNearestSwapCandidatesMatchesSort)', () => {
     const random = new GoRand(11);
     for (let trial = 0; trial < 3000; trial++) {

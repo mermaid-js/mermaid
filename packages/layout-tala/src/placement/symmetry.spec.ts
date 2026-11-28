@@ -4,6 +4,9 @@
 // TestBalanceSymmetryPanicAfterCommitRestoresStage, TestBalanceSymmetrySuccessCommitsStage and
 // the empty-graph half of TestBalanceSymmetryEmptyGraphPreservesContextPreflight.
 //
+// The aggregate-guard test checks, as Go's does, that the limited run stops one unit past the
+// baseline run's units.
+//
 // Not ported: TestBalanceSymmetryCancellationAfterCommitRestoresStage and the cancelled half of
 // the empty-graph test, which cancel from a context's `Err` (the port has no cancellation,
 // README "Context"). The panic test throws from a node read after the first commit where Go's

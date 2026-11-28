@@ -29,13 +29,8 @@ import type { Transaction } from '../layoutgraph/transaction.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
 import { newEdgeLengthSession } from '../placementcost/index.ts';
 import type { EdgeLengthSession } from '../placementcost/index.ts';
+import { requireTopLeft } from '../trees/types.ts';
 import { restoreNodePositions, snapshotNodePositionsContext } from './types.ts';
-
-function topLeftOf(node: Node): { x: number; y: number } {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
-}
 
 /** What one `Equidistance` run shares between its nodes. */
 interface EquidistanceRun {
@@ -104,12 +99,12 @@ export function placementEquidistance(ctx: RunContext, g: Graph): boolean {
 
 /** The far side of `node` along the axis, and its near side. */
 function far(node: Node, horizontal: boolean): number {
-  const t = topLeftOf(node);
+  const t = requireTopLeft(node);
   return horizontal ? t.x + node.width : t.y + node.height;
 }
 
 function near(node: Node, horizontal: boolean): number {
-  const t = topLeftOf(node);
+  const t = requireTopLeft(node);
   return horizontal ? t.x : t.y;
 }
 

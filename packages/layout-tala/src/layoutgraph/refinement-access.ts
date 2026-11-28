@@ -1,7 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph (d2 411e9ce52): what the placement
 // refinement stages (#1472) read of the layout graph and no earlier ticket ported.
 // edge.go: `segmentCount` (exported as `NumSegments`), `isAxisAligned` (`IsAxisAligned`).
-// node.go: `HasLeakyEdge`, `dfsWalk`, `orthogonalDistanceTo` (`OrthogonalDistanceTo`),
+// node.go: `HasLeakyEdge` (with `dfsWalk`, in graph-walk.ts), `orthogonalDistanceTo` (`OrthogonalDistanceTo`),
 // `spillsOutOf` (`SpillsOutOf`). sequence.go: `findAbductedNodeByEdge` (`AbductedNodeByEdge`).
 // layout.go: `ClusterRDFSOrder`. The exported names are in placement_access.go.
 
@@ -14,6 +14,7 @@ import { facingTablePorts } from './edge-table-ports.ts';
 import { AXIS_ALIGNMENT_TOLERANCE } from './geometry-policy.ts';
 import { containerRdfsOrderUnbounded } from './graph-placement.ts';
 import type { Graph } from './graph.ts';
+import { dfsWalk } from './graph-walk.ts';
 import { adjacent, isDescendantOf } from './node-geometry.ts';
 import { containsPointOnBox } from './node-routing.ts';
 import type { Node } from './node.ts';
@@ -79,27 +80,6 @@ export function isAxisAligned(edge: Edge): boolean {
       AXIS_ALIGNMENT_TOLERANCE
     ) === 0
   );
-}
-
-/** What `dfsWalk` visits under `node`: its children, then its cluster's members or sequence's steps. */
-function walkChildren(node: Node): readonly Node[] {
-  const graph = node.graph;
-  const children = node.isContainer ? (graph?.containers.get(node) ?? []) : [];
-  if (node.isClusterVessel) {
-    const cluster = graph?.clusters.get(node);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
-    return [...children, ...cluster.nodes];
-  }
-  return [...children, ...(graph?.sequences.get(node)?.nodes ?? [])];
-}
-
-/**
- * Go's `(*Node).dfsWalk`: `apply` on the node, then on its children, cluster members or
- * sequence steps, depth first; stops at the first `true`. Reads the node's own graph, as Go.
- */
-function dfsWalk(node: Node, apply: (node: Node) => boolean): boolean {
-  if (apply(node)) return true;
-  return walkChildren(node).some((child) => dfsWalk(child, apply));
 }
 
 /** Go's `(*Node).HasLeakyEdge`: a container with a descendant whose edge leaves it. */
