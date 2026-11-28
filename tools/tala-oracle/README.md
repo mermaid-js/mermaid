@@ -38,6 +38,7 @@ Flags, for work on the oracle itself:
 | `-only <text>` | Run only the cases whose `family/name` contains the text. Skips stages and vectors. |
 | `-target native` | Build for this machine instead of WebAssembly. Only for comparisons: see the platform section. |
 | `-keep` | Keep the temporary build folder and print its path. |
+| `-check <files>` | Read each graph JSON file (comma-separated) with TALA's own decoder and lay it out with seeds 1, 2 and 3. Prints each seed's penalty and area, and writes nothing. For graphs that something other than TALA wrote: the Mermaid adapter's (`packages/conformance/src/tala/mermaid/generated/`). |
 
 ## The pin
 

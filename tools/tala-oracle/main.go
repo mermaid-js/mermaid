@@ -45,6 +45,7 @@ func main() {
 	target := flag.String("target", "wasm", "wasm (the committed goldens) or native (for comparisons only)")
 	only := flag.String("only", "", "run only the cases whose family/name contains this text; skips stages and vectors")
 	keep := flag.Bool("keep", false, "keep the temporary build folder")
+	check := flag.String("check", "", "comma-separated graph JSON files to read and lay out with TALA; writes nothing")
 	flag.Parse()
 	if runtime.Version() != goVersion {
 		fail(fmt.Errorf("this is %s; run the oracle with GOTOOLCHAIN=%s", runtime.Version(), goVersion))
@@ -54,10 +55,10 @@ func main() {
 	}
 	outGiven := false
 	flag.Visit(func(f *flag.Flag) { outGiven = outGiven || f.Name == "out" })
-	if (*only != "" || *target != "wasm") && !outGiven {
+	if (*only != "" || *target != "wasm") && !outGiven && *check == "" {
 		fail(fmt.Errorf("-only and -target native need their own -out, so the committed goldens stay whole"))
 	}
-	if err := run(*out, *target, *only, *keep); err != nil {
+	if err := run(*out, *target, *only, *check, *keep); err != nil {
 		fail(err)
 	}
 }
@@ -74,7 +75,7 @@ type moduleInfo struct {
 	Origin  struct{ Hash string }
 }
 
-func run(out, target, only string, keep bool) error {
+func run(out, target, only, check string, keep bool) error {
 	if _, err := os.Stat(filepath.Join("_inject", "main.go")); err != nil {
 		return fmt.Errorf("run the oracle from tools/tala-oracle: %w", err)
 	}
@@ -104,6 +105,15 @@ func run(out, target, only string, keep bool) error {
 	engine := filepath.Join(work, "engine")
 	if err := goBuild(d2, target, engine, "./d2layouts/d2talalayout/internal/taloracle"); err != nil {
 		return err
+	}
+	if check != "" {
+		// Only reads the files and lays them out: nothing is written, so the
+		// committed goldens stay as they are.
+		paths, err := absolutePaths(check)
+		if err != nil {
+			return err
+		}
+		return execute(target, engine, "-check", paths)
 	}
 	args := []string{
 		"-testdata", filepath.Join(d2, "d2layouts", "d2talalayout", "internal", "testdata"),
@@ -141,6 +151,20 @@ func run(out, target, only string, keep bool) error {
 		return err
 	}
 	return os.CopyFS(out, os.DirFS(staging))
+}
+
+// absolutePaths makes each path of a comma-separated list absolute: the
+// program runs in Node, from another folder.
+func absolutePaths(list string) (string, error) {
+	var paths []string
+	for _, path := range strings.Split(list, ",") {
+		absolute, err := filepath.Abs(strings.TrimSpace(path))
+		if err != nil {
+			return "", err
+		}
+		paths = append(paths, absolute)
+	}
+	return strings.Join(paths, ","), nil
 }
 
 // downloadD2 fetches the d2 version that go.mod requires.

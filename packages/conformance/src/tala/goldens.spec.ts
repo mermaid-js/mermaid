@@ -1,12 +1,13 @@
 /**
  * The TALA goldens (#1464): the files that `tools/tala-oracle` wrote are all there, unchanged
- * since the oracle hashed them, and readable. No TypeScript port exists yet, so this checks the
- * goldens only. See README.md beside this spec.
+ * since the oracle hashed them, and readable. This checks the goldens only; the port is checked
+ * against them in the specs beside this one. See README.md.
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseLossless } from './graphjson/index.ts';
 
 const GENERATED = join(import.meta.dirname, 'generated');
 
@@ -99,20 +100,6 @@ interface Stage {
   readonly index: number;
   readonly name: string;
   readonly graph: Graph | null;
-}
-
-/**
- * JSON.parse that keeps integers beyond 2^53 exact, as bigint: TALA's entity ids are 64-bit.
- * It reads the number's source text, which Node 21 and later pass to the reviver.
- */
-function parseLossless(text: string): unknown {
-  return JSON.parse(text, (_key: string, value: unknown, context?: { source?: string }) =>
-    typeof value === 'number' &&
-    !Number.isSafeInteger(value) &&
-    /^-?\d+$/.test(context?.source ?? '')
-      ? BigInt(context?.source ?? '0')
-      : value
-  );
 }
 
 const read = (path: string): string => readFileSync(join(GENERATED, path), 'utf8');

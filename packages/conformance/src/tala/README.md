@@ -4,13 +4,68 @@
 
 Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-tala`, #1463, D770). The Go program in [tools/tala-oracle](../../../../tools/tala-oracle/README.md) writes everything in `generated/`. Never edit those files by hand. To regenerate, see that README: `go run .` in `tools/tala-oracle`, about two and a half minutes, byte-reproducible.
 
-`goldens.spec.ts` checks that every file is present, unchanged since the oracle hashed it, and readable. It compares nothing yet: no port exists.
+`goldens.spec.ts` checks that every file is present, unchanged since the oracle hashed it, and readable. The port is checked against the goldens by the specs beside it:
+
+| Spec | Checks |
+| --- | --- |
+| `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). |
+| `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
+| `stages.spec.ts` | The pipeline frame and every ported stage, each alone, through [the stage harness](#the-stage-harness). |
+| `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
 ## Size
 
 3.2 MB in 132 files: final layouts 1.5 MB, stage snapshots 1.0 MB, test vectors 0.7 MB, indexes 0.1 MB.
+
+## Graph JSON
+
+`graphjson/` is the test-only port of TALA's `internal/graphjson`. The engine never imports it: nothing is serialized when a diagram is laid out.
+
+```ts
+import { marshal, unmarshal, serialize, deserialize, parseLossless } from './graphjson/index.ts';
+
+const graph = unmarshal(text); // a layout graph from a golden's text
+const json = serialize(graph); // a plain object with Go's keys, to compare with a parsed golden
+const text2 = marshal(graph, 2); // text that TALA and the oracle read
+```
+
+`serialize` leaves out the keys Go leaves out (`omitempty`), so `expect(serialize(graph)).toStrictEqual(golden)` is an exact check. `deserialize` refuses a key it does not know, as Go's decoder does.
+
+## The stage harness
+
+`harness/stage-case.ts` checks one pipeline stage alone, on what the oracle recorded around it:
+
+```ts
+import { loadStageCase, runStageCase } from './harness/stage-case.ts';
+
+const c = loadStageCase('layout/clusters');
+const run = runStageCase(c, 5); // PreprocessClusters, on the oracle's state after stage 4
+expect(run.actual).toStrictEqual(run.expected);
+```
+
+`runStageCase` builds a pipeline in the state the stage found it in (`pipelineBefore`): the graph after the stage before, both random streams advanced to where they were (`randomDraws`, `hierarchyRandomDraws`), and the pipeline's flags. It runs the stage and returns what the stage left beside what the oracle recorded: the graph JSON, the two stream offsets and the three flags. A stage that takes one random step too many fails on the offset, even when its graph is right.
+
+A stage ticket does not call it. `stages.spec.ts` runs every stage that has a function in `packages/layout-tala/src/engine/stages/`, on all four cases, so a stage is checked as soon as it is plugged in. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
+
+What it cannot give: graph JSON does not hold all of a graph's state (herd assignments, placement costs, what the hierarchy placement keeps between stages). A stage that needs such state from an earlier stage runs that stage first, on the pipeline `pipelineBefore` returns.
+
+`pipelineAtInput` is the same for the entry before the first stage: the case's input file after the reset every layout starts with.
+
+## Mermaid cases
+
+`harness/mermaid-graphs.ts` renders a fixture of `e2e/diagrams/` with `tala` as the default layout, through `createMermaid().render()`, and records the `LayoutGraph` and the `LayoutModel` of each engine call.
+
+- Every flowchart fixture of the PR tiers is laid out and checked with v13's layout invariants (`validateLayout`).
+- `mermaid/generated/*.input.json` is the adapter's in pass for three fixtures, written as graph JSON. These are the files the oracle reads to make Mermaid goldens (#1480). `mermaid.spec.ts` fails when the adapter no longer writes them. Update them with `pnpm vitest run packages/conformance/src/tala/mermaid.spec.ts -u`, then check them with the oracle, which reads each file with TALA's own decoder and lays it out with seeds 1, 2 and 3:
+
+  ```bash
+  cd tools/tala-oracle
+  go run . -check ../../packages/conformance/src/tala/mermaid/generated/subgraphs-nested.input.json
+  ```
+
+  All three passed on 2026-11-28 (d2 `411e9ce52`, Go 1.27.4, js/wasm).
 
 ## Reading the JSON
 

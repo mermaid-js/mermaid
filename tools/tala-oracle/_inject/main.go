@@ -88,13 +88,22 @@ func main() {
 	out := flag.String("out", "", "output folder")
 	stageCases := flag.String("stages", "", "comma-separated family/name cases that get stage snapshots")
 	only := flag.String("only", "", "run only the cases whose family/name contains this text")
+	check := flag.String("check", "", "comma-separated graph JSON files to read and lay out; writes nothing")
 	flag.Parse()
-	if *testdata == "" || *out == "" {
-		fail(fmt.Errorf("-testdata and -out are required"))
-	}
 	ctx := log.Leveled(log.WithDefault(context.Background()), slog.LevelError)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	if *check != "" {
+		for _, path := range splitList(*check) {
+			if err := checkFile(ctx, path); err != nil {
+				fail(fmt.Errorf("check %s: %w", path, err))
+			}
+		}
+		return
+	}
+	if *testdata == "" || *out == "" {
+		fail(fmt.Errorf("-testdata and -out are required"))
+	}
 
 	cases, err := listCases(*testdata)
 	if err != nil {
@@ -262,6 +271,32 @@ func runCase(ctx context.Context, c testCase, out string) (caseRecord, error) {
 	}
 	record.Seeds, err = runSeeds(ctx, data)
 	return record, err
+}
+
+// checkFile reads one graph JSON file with TALA's own decoder and lays it out
+// once per default seed, as runSeeds does. It writes nothing: it shows that
+// TALA accepts a graph that something else wrote, such as the Mermaid adapter.
+func checkFile(ctx context.Context, path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	graph, err := readGraph(ctx, data)
+	if err != nil {
+		return err
+	}
+	seeds, err := runSeeds(ctx, data)
+	if err != nil {
+		return err
+	}
+	for _, seed := range seeds {
+		if seed.Error != "" {
+			return fmt.Errorf("seed %d: %s", seed.Seed, seed.Error)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: check %s: %d nodes, %d edges, seed %d: penalty %v, area %v\n",
+			filepath.Base(path), len(graph.Nodes), len(graph.Edges), seed.Seed, seed.Penalty, seed.Area)
+	}
+	return nil
 }
 
 // runSeeds lays the input out once per default seed with engine.Layout and
