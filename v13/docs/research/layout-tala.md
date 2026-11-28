@@ -1,6 +1,6 @@
 # TALA as a Mermaid layout plugin
 
-<!-- cspell:ignore Terrastruct talalayout Intn Hypot hypot goroutines testdata xsort tala dejitter Dejitter Crosshatch crosshatch Gansner Koutsofios Bland nosched TinyGo binpack Binpack graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool ovg -->
+<!-- cspell:ignore coverpkg Terrastruct talalayout Intn Hypot hypot goroutines testdata xsort tala dejitter Dejitter Crosshatch crosshatch Gansner Koutsofios Bland nosched TinyGo binpack Binpack graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool ovg -->
 
 Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (licence and package) and D771 (pins in core and their syntax). Both are drafts until merged.
 
@@ -42,7 +42,7 @@ The D2 adapter: `adapter*.go`, `patch.go`, `result_validate.go` and the `board_*
 - **RouteEdges**, which reroutes some edges while every node keeps its position (D2's editor uses it after a drag). Mermaid's layout contract has no such entry point.
 - D2-only inputs: `near` keys between objects, grids, sequence diagrams inside a graph, step paint, icons and tooltips.
 
-Each one can come back as its own ticket if a diagram type ever needs it. The adapter-level special cases (`pinned_frame.go`, `pinned_near.go` and the others) are checked one by one in ticket 12. A case that works on engine data, not on D2 records, can be kept.
+Each one can come back as its own ticket if a diagram type ever needs it. The adapter-level special cases (`pinned_frame.go`, `pinned_near.go` and the others) are checked one by one in #1480. A case that works on engine data, not on D2 records, can be kept.
 
 ## Licence
 
@@ -88,7 +88,7 @@ Three rules, written into the adapter's tests and the bench gate:
 - No conversion per group, per stage or per seed beyond the one clone.
 - Integer ids and array adjacency inside the engine. String ids appear only in the adapter.
 
-The adapter's own cost is O(V+E) in each direction. Layout dominates: routing builds visibility graphs, and placement runs search loops. The bench gate (ticket 13) asserts that the in and out passes take a small share of the total on the largest fixture. A regression to per-group conversion fails that gate.
+The adapter's own cost is O(V+E) in each direction. Layout dominates: routing builds visibility graphs, and placement runs search loops. The bench gate (#1466 measures it, #1480 sets it) asserts that the in and out passes take a small share of the total on the largest fixture. A regression to per-group conversion fails that gate.
 
 ### Mapping
 
@@ -164,40 +164,45 @@ Besides the goldens, each Mermaid golden is checked with v13's layout invariants
 
 - **Size.** The package does not count against core's budget: `optional-size.spec.ts` keeps core byte-identical without it. It gets its own size cap in `packages/bench`.
 - **Speed.** A ratio against `layered` on the bench corpus, plus the adapter-share ratio above. Timing tests assert ratios, never absolute times.
-- **Numbers.** Both are measured on the first end-to-end slice (ticket 13) and reported to Knut before they are set. They are not guessed in this spec.
-- **Seeds.** Seeds run one after another, so the default `[1, 2, 3]` costs about three single-seed runs. The default is kept for parity with D2 and revisited with the numbers from ticket 13.
+- **Numbers.** Both are measured on the walking skeleton (#1466) and again in #1480 and reported to Knut before they are set. They are not guessed in this spec.
+- **Seeds.** Seeds run one after another, so the default `[1, 2, 3]` costs about three single-seed runs. The default is kept for parity with D2 and revisited with the numbers from #1480.
 
 ## Tickets
 
-One epic in `mermaid-js/mermaid-v13`. Each ticket is gated on its stage's goldens and runs the per-package check. Tickets are bottom-up. Tickets 6 and 8 are split further when they are ticketed.
+The epic is #1463. Its 20 tickets are sub-issues with GitHub blocking links. The sizes are lines of Go.
 
-| # | Ticket | Depends on |
+Slicing by input shape does not work: the pipeline runs every stage on every graph, so even a three-node chain reaches clustering, hierarchy, placement, packing and the OVG router. What makes the stages separate is the oracle's stage snapshots. Each stage is checked with input from the Go oracle, not from the TypeScript stage before it, so the stage tickets depend only on the walking skeleton and can run in parallel.
+
+Engine-level goldens reach about 60% of TALA's statements (measured with `go test -tags scheduler.none -coverpkg` on the engine's golden tests, 2026-11-28): routing 59%, placement 70%, placementcost 80%, layoutgraph 70%, labeling 30%, quality 27%, loops 16%. The rest is guards and rare branches. Every stage ticket therefore also ports that code's Go unit tests.
+
+| Ticket | Delivers | Blocked by |
 | --- | --- | --- |
-| 0 | `tools/tala-oracle`: Go program, `go.mod` pinned to `411e9ce52`, `scheduler.none` build, golden and snapshot writer. Port Go `math/rand` v1 and the five `math` functions, with exactness tests against the oracle. | — |
-| 1 | Package skeleton (`packages/layout-tala`, LICENSE, manifest, config fragment, D770 licence check). Port `limits`, `invariant`, the `lib/geo`, `lib/label`, `lib/shape` and `lib/xsort` subsets, and `layoutgraph` with `Clone` and pin state (`FixedTopLeft`). | 0 |
-| 2 | `hierarchy`: network-simplex ranking and layered placement, including pinned nodes. | 1 |
-| 3 | `trees`: discovery, preprocessing and placement. | 1 |
-| 4 | `grouping` and `proximity`: clusters, sequences, near, hubs and herds. | 1 |
-| 5 | `placementcost`: candidate-geometry objective functions. | 1 |
-| 6 | `placement`: general placement and refinement, with pins. Split by stage when ticketed. | 2, 3, 4, 5 |
-| 7 | `packing`, `graphbounds` and `loops`: component and container packing around pins, self-loop routes. | 1 |
-| 8 | `routing`: visibility graphs, path search, route cleanup and pinned obstacles. Split into visibility graph, search, flavors and cleanup when ticketed. | 2, 7 |
-| 9 | `labeling`, `labelgeom` and `nodeshape`: node, edge and arrowhead labels, ports by shape. | 1 |
-| 10 | `quality`: completed-layout scoring. | 9 |
-| 11 | `engine` and seed selection: the pipeline in order, per-seed clones, selection by penalty, area and seed order. All TALA goldens pass. | 6, 7, 8, 9, 10 |
-| 12 | Mermaid adapter and plugin: `LayoutGraph` in, `LayoutModel` out, shape table, directions, ports, review of the adapter-level special cases. Mermaid goldens pass. | 11 |
-| 13 | Flowchart end to end: e2e fixtures under `e2e/diagrams/flowchart/` with `layout: tala`, the size and speed gates (numbers to Knut), and the dev explorer. | 12 |
-| 14 | Pins in core (D771): `LayoutNode.pin`, the `packages/shared` helper, `LayoutLoader.supports`, `LAYOUT_PIN_IGNORED`. | — |
-| 15 | Pin syntax: inline `@{ x, y }` in the flowchart and agentflow parsers (and their `./language` facets), and `tala.pins` for every graph type. Fixtures and docs. | 14, 12 |
-| 16 | The other graph types with `layout: tala`: class, state, ER, requirement, usecase, agentflow, plus mindmap and architecture. One fixture each where none shows it. | 13 |
+| #1464 | Go oracle and goldens, stage snapshots, test vectors | — |
+| #1465 | Go `math/rand` v1 and `math` functions, bit-exact | #1464 |
+| #1466 | Walking skeleton: `layout: tala` renders, the package (private), adapter, pipeline frame | #1465, D770 |
+| #1467 | Discovery: sequences, hubs, clusters (about 3.1k) | #1466 |
+| #1468 | Hierarchy: ranking and layered placement (about 4.9k) | #1466 |
+| #1469 | Trees (about 2.9k) | #1466 |
+| #1470 | Placement cost functions (about 5.2k) | #1466 |
+| #1471 | Node placement (about 5.5k) | #1470 |
+| #1472 | Placement refinement (about 4k) | #1471 |
+| #1473 | Packing (about 4.5k) | #1466 |
+| #1474 | Routing: the visibility graph (about 3.9k) | #1466 |
+| #1475 | Routing: route search (about 4.5k) | #1474 |
+| #1476 | Routing: coordination and self-loops (about 4.9k) | #1475 |
+| #1477 | Routing: post-processing (about 5k) | #1476 |
+| #1478 | Labels and shape ports (about 3.5k) | #1466 |
+| #1479 | Seeds, scoring, selection: every TALA golden exact | #1467–#1469, #1472, #1473, #1477, #1478 |
+| #1480 | Flowchart with `layout: tala`, package published, gates set | #1479 |
+| #1481 | Pins in core for every layout | D771 |
+| #1482 | Pinned nodes with TALA | #1480, #1481 |
+| #1483 | Other graph diagram types with TALA | #1480 |
 
-Tickets 14 and 15 change core and the parsers and do not wait for the port: 14 can land any time, and 15 lands once the plugin can honour pins.
-
-A changeset (`patch`) goes with each ticket that changes a published package. The package's documentation page and its `v13/docs/migration/` note (a new feature, so no v12 divergence) come with ticket 13.
+Each ticket is worked with `/implement` in a fresh session and gets its own PR to `mermaid-v13`. After #1466, run at most two or three stage tickets at a time on one machine.
 
 ## Open items
 
 - **D770** (licence): the working assumption is MPL-2.0 for this package. We also ask Terrastruct about relicensing.
 - **D771** (pins): whether `x` and `y` mean the top-left corner or the centre, to be settled before beta.
-- **Default seeds**: revisited with ticket 13's numbers.
-- **Go math on the oracle's platform**: ticket 0 settles which platform gives the pure-Go results.
+- **Default seeds**: revisited with the numbers from #1480.
+- **Go math on the oracle's platform**: #1464 settles which platform gives the pure-Go results.
