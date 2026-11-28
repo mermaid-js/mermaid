@@ -9,6 +9,7 @@ import {
   type DiagramPlugin,
   type ExtensionPlugin,
   type LayoutManifest,
+  type LayoutSupport,
   type PluginManifest,
 } from '@mermaid-js/core';
 import { checkFragment, type ConfigFragment, type ResolvedConfig } from '@mermaid-js/core/config';
@@ -102,6 +103,11 @@ export interface LayoutLoader {
    * one package share one.
    */
   readonly extension?: ExtensionPlugin;
+  /**
+   * What the engine honours beyond the plain graph (D771): `pin` for `LayoutNode.pin`. A graph
+   * with a pin laid out by an engine without it warns `LAYOUT_PIN_IGNORED`.
+   */
+  readonly supports?: readonly LayoutSupport[];
 }
 
 /**
@@ -127,6 +133,8 @@ export type DiscoveredPlugin =
       readonly config?: ConfigFragment;
       /** Its hooks, run only on renders laid out by one of `names` (`LayoutLoader.extension`). */
       readonly extension?: ExtensionPlugin;
+      /** `LayoutLoader.supports`, for each of `names`. */
+      readonly supports?: readonly LayoutSupport[];
     };
 
 /** The `PLUGIN_SKIPPED` warning: a package (or one of its names) not registered, and why. */
@@ -301,6 +309,7 @@ function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoa
     name,
     ...(def.config !== undefined ? { config: def.config } : {}),
     ...(def.extension !== undefined ? { extension: def.extension } : {}),
+    supports: manifest.supports,
     loader: async () => {
       const found = await entry();
       if (typeof found === 'function') return found as LayoutEngine;
@@ -424,15 +433,12 @@ export class Registry {
   private readonly plugins = new Map<string, AnyPlugin>();
   private readonly loading = new Map<string, Promise<AnyPlugin>>();
   private readonly asciiHooks = new Map<string, AnyAsciiHook>();
-  private readonly layoutLoaders = new Map<string, LayoutLoader['loader']>();
-  /** The extension each explicitly registered layout name brought (D174). */
-  private readonly layoutExtensions = new Map<string, ExtensionPlugin>();
+  /** Explicitly registered layouts by name, with their extension (D174) and supports (D771). */
+  private readonly layoutLoaders = new Map<string, LayoutLoader>();
   /** Whether any ELK name (`elk`, `elk.*`) has a registered or discovered loader. */
   private elkRegistered = false;
-  private discoveredLayouts: (Found<LayoutLoader['loader']> & {
-    readonly name: string;
-    readonly extension?: ExtensionPlugin;
-  })[] = [];
+  private discoveredLayouts: (Found<LayoutLoader['loader']> &
+    Pick<LayoutLoader, 'name' | 'extension' | 'supports'>)[] = [];
   private readonly layouts = new Map<string, LayoutEngine>([['layered', layered]]);
   private readonly layoutLoading = new Map<
     string,
@@ -806,13 +812,7 @@ export class Registry {
             throw new TypeError('its layout loader is missing');
           if (!Array.isArray(item.names as unknown) || item.names.length === 0)
             throw new TypeError('it names no layouts');
-          const { loader, config, extension } = item;
-          const loaders = item.names.map((layout) => ({
-            name: layout,
-            loader,
-            ...(config !== undefined ? { config } : {}),
-            ...(extension !== undefined ? { extension } : {}),
-          }));
+          const loaders = item.names.map((n) => ({ ...item, name: n }));
           this.discoverLayouts(pkg, loaders, known, skip);
         } else this.discoverPlugin(pkg, (await resolved[i])!, claim, skip, known);
       } catch (e) {
@@ -893,7 +893,7 @@ export class Registry {
     const own = loaders.flatMap((l) => [l.config, l.extension?.config]);
     for (const f of new Set(own)) if (f !== undefined) checkFragment(f, THEME_NAMES);
     for (const l of loaders) if (l.extension !== undefined) checkLayoutExtension(l.extension);
-    for (const { name, loader, config, extension } of loaders) {
+    for (const { name, loader, config, extension, supports } of loaders) {
       const key = `${pkg}\0layout\0${String(name)}`;
       let reason: string | undefined;
       const owner = this.discoveredLayouts.find((d) => d.name === name);
@@ -913,7 +913,7 @@ export class Registry {
       if (owner) skip(owner.package, `layout "${name}" belongs to "${pkg}"`);
       this.discoveredLayouts = [
         ...this.discoveredLayouts.filter((d) => d !== owner),
-        { package: pkg, name, value: loader, ...(extension !== undefined ? { extension } : {}) },
+        { package: pkg, name, value: loader, extension, supports },
       ];
       if (isElkName(name)) this.elkRegistered = true;
       if (!this.layoutLoaders.has(name)) this.forgetLayout(name);
@@ -938,24 +938,29 @@ export class Registry {
       // Core's line-hop chunk (D537) and the drawing parts load under these names: no loader
       // replaces them.
       if (NOT_ENGINES.has(l.name)) continue;
-      this.layoutLoaders.set(l.name, l.loader);
-      if (l.extension !== undefined) this.layoutExtensions.set(l.name, l.extension);
-      else this.layoutExtensions.delete(l.name);
+      this.layoutLoaders.set(l.name, l);
       if (isElkName(l.name)) this.elkRegistered = true;
       this.forgetLayout(l.name);
     }
     return loaders.some((l) => l.extension !== undefined);
   }
 
+  /**
+   * The registered or discovered layout `name`, an explicit loader first: its extension (D174)
+   * and what it supports (D771). First-party engines have none.
+   */
+  layoutEntry(name: string): Pick<LayoutLoader, 'extension' | 'supports'> | undefined {
+    return this.layoutLoaders.get(name) ?? this.discoveredLayouts.find((d) => d.name === name);
+  }
+
   /** The extension the loader registered for layout `name` brought, if any. */
   layoutExtension(name: string): ExtensionPlugin | undefined {
-    if (this.layoutLoaders.has(name)) return this.layoutExtensions.get(name);
-    return this.discoveredLayouts.find((d) => d.name === name)?.extension;
+    return this.layoutEntry(name)?.extension;
   }
 
   private layoutLoader(name: string): LayoutLoader['loader'] | undefined {
     return (
-      this.layoutLoaders.get(name) ??
+      this.layoutLoaders.get(name)?.loader ??
       this.discoveredLayouts.find((d) => d.name === name)?.value ??
       LAZY_LAYOUTS.get(name)
     );
