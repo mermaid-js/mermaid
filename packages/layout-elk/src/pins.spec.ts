@@ -57,7 +57,7 @@ describe('pins with ELK (D771)', () => {
       const withPin = await m.render('d', `${head}pin\n`);
       const without = await m.render('d', head);
       expect(withPin.warnings.map((w) => w.code)).toEqual(['LAYOUT_PIN_IGNORED']);
-      expect(withPin.warnings[0]!.message).toContain(`"${name}"`);
+      expect(withPin.warnings[0]!.message).toBe('The layout that draws ignores pins.');
       expect(without.warnings).toEqual([]);
       expect(withPin.svg).toBe(without.svg);
     }

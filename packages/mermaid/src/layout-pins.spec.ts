@@ -14,6 +14,7 @@ import { connectPluginQueue } from './plugin-queue.ts';
 const pinned: DiagramPlugin<string[], LayoutModel> = {
   id: 'pinned',
   layoutKind: 'graph',
+  formats: ['svg', 'ascii'],
   detector: (text) => /^\s*pinned/.test(text),
   parse: (text) => ({
     model: text.split('\n').map((l) => l.trim()),
@@ -51,6 +52,7 @@ const pinned: DiagramPlugin<string[], LayoutModel> = {
     if (lines.includes('twice')) ctx.layout(graph);
     return ctx.layout(graph);
   },
+  ascii: (_model, layout) => JSON.stringify([...layout.nodes]),
   render: (_model, layout, _ctx, w: SvgWriter) => {
     w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 10, 10] });
     w.open('desc');
@@ -60,6 +62,7 @@ const pinned: DiagramPlugin<string[], LayoutModel> = {
   },
 };
 
+const PIN_IGNORED = 'The layout that draws ignores pins.';
 const PINNED = 'pinned\nA>B\nB>C\nA@40,120\n';
 const UNPINNED = 'pinned\nA>B\nB>C\n';
 const withLayout = (name: string, text = PINNED) => `---\nconfig:\n  layout: ${name}\n---\n${text}`;
@@ -93,7 +96,7 @@ describe('pins (D771)', () => {
     for (const text of [PINNED, withLayout('layered'), withLayout('dagre')]) {
       const r = await m.render('p', text);
       expect(codes(r)).toEqual(['LAYOUT_PIN_IGNORED']);
-      expect(r.warnings[0]!.message).toMatch(/Layout "(layered|dagre)" ignores pins/);
+      expect(r.warnings[0]!.message).toBe(PIN_IGNORED);
     }
     const plain = await m.render('p', UNPINNED);
     expect(codes(plain)).toEqual([]);
@@ -123,7 +126,7 @@ describe('pins (D771)', () => {
     for (const name of ['plain', 'empty']) {
       const r = await m.render('p', withLayout(name));
       expect(codes(r)).toEqual(['LAYOUT_PIN_IGNORED']);
-      expect(r.warnings[0]!.message).toContain(`"${name}"`);
+      expect(r.warnings[0]!.message).toBe(PIN_IGNORED);
     }
     expect(seen[0]!.nodes.find((n) => n.id === 'A')!.pin).toEqual({ x: 40, y: 120 });
   });
@@ -131,6 +134,7 @@ describe('pins (D771)', () => {
   it('warns for an unknown layout too, after LAYOUT_UNKNOWN', async () => {
     const r = await (await withPinned()).render('p', withLayout('nope'));
     expect(codes(r)).toEqual(['LAYOUT_UNKNOWN', 'LAYOUT_PIN_IGNORED']);
+    expect(r.warnings[1]!.message).toBe(PIN_IGNORED);
   });
 
   it('takes supports from a layout manifest (D177)', async () => {
@@ -162,5 +166,17 @@ describe('pins (D771)', () => {
     expect(codes(await m.render('p', withLayout('found')))).toEqual([]);
     m.registerLayoutLoaders([recorder('found').loader]);
     expect(codes(await m.render('p', withLayout('found')))).toEqual(['LAYOUT_PIN_IGNORED']);
+  });
+
+  it('warns with text output even when a pin-supporting loader replaced layered (D179)', async () => {
+    const m = await withPinned();
+    const { seen, loader } = recorder('layered', ['pin']);
+    m.registerLayoutLoaders([loader]);
+    expect(codes(await m.render('p', PINNED))).toEqual([]);
+    expect(seen).toHaveLength(1);
+    const text = await m.render('p', PINNED, { format: 'ascii' });
+    expect(codes(text)).toEqual(['LAYOUT_PIN_IGNORED']);
+    expect(text.warnings[0]!.message).toBe(PIN_IGNORED);
+    expect(seen).toHaveLength(1);
   });
 });

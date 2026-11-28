@@ -953,11 +953,6 @@ export class Registry {
     return this.layoutLoaders.get(name) ?? this.discoveredLayouts.find((d) => d.name === name);
   }
 
-  /** The extension the loader registered for layout `name` brought, if any. */
-  layoutExtension(name: string): ExtensionPlugin | undefined {
-    return this.layoutEntry(name)?.extension;
-  }
-
   private layoutLoader(name: string): LayoutLoader['loader'] | undefined {
     return (
       this.layoutLoaders.get(name)?.loader ??
