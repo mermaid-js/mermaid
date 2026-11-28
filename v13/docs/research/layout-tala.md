@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore coverpkg Terrastruct talalayout Intn Hypot hypot goroutines testdata xsort tala dejitter Dejitter Crosshatch crosshatch Gansner Koutsofios Bland nosched TinyGo binpack Binpack graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool ovg -->
 
-Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (the package; licence settled before release), D771 (pins) and D772 (how the work runs: the integration branch and what escalates) and D773 (the model for each ticket).
+Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (the package; licence settled before release), D771 (pins) and D772 (how the work runs: the integration branch and what escalates) and D773 (the model for each ticket). D774 (the oracle's platform) and D775 (the conventions the walking skeleton set) were made in the work and are marked for review at the final merge.
 
 TALA paths are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52` (`d2lang/d2` master, 2026-11-27).
 
@@ -57,7 +57,7 @@ The plugin follows `layout-elk` (DESIGN §12, D177):
 - **Selection:** `layout: tala` in frontmatter, `%%{init}%%` or `initialize`. An unknown name still falls back to `layered` with `LAYOUT_UNKNOWN`.
 - **Diagram types:** every plugin with `layoutKind: 'graph'` (flowchart, class, state, ER, requirement, usecase, agentflow), and mindmap and architecture when chosen explicitly. Flowchart is the acceptance gate. ASCII output keeps `layered` (D179).
 - **Config:** a fragment schema `schema/config.fragment.yaml` with a `tala` section:
-  - `seeds`: the list of seed integers, default `[1, 2, 3]`, 1 to 16 distinct entries;
+  - `seeds`: the list of seed integers, default `[1, 2, 3]`, 1 to 16 distinct entries. The engine applies the default, not the schema (D775);
   - `pins`: a map from node id to `{ x, y }` (see Pins).
 
   There is no concurrency option, since seeds run one after another.
