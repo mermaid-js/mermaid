@@ -19,25 +19,20 @@ export interface Shape {
 }
 
 /** A placed box: the shape geometry below is only asked of placed nodes. */
-export interface PlacedBox {
+export interface ShapeBox {
   topLeft: Point;
   width: number;
   height: number;
 }
 
-type Size = [number, number];
+/** A width and a height. */
+export type Size = [number, number];
 
 interface FitKind {
   aspectRatio1?: boolean;
   rectangular?: boolean;
-  innerBox?: (box: PlacedBox) => PlacedBox;
-  insidePlacement?: (
-    box: PlacedBox,
-    width: number,
-    height: number,
-    px: number,
-    py: number
-  ) => Point;
+  innerBox?: (box: ShapeBox) => ShapeBox;
+  insidePlacement?: (box: ShapeBox, width: number, height: number, px: number, py: number) => Point;
   dimensionsToFit?: (width: number, height: number, px: number, py: number) => Size;
 }
 
@@ -72,7 +67,7 @@ const CLOUD_TALL_ASPECT_BOUNDARY = 0.8347560975609756;
 const PERSON_SHOULDER_REST = 0.4084919472913616;
 
 const at = (x: number, y: number): Point => ({ x, y });
-const boxAt = (topLeft: Point, width: number, height: number): PlacedBox => ({
+const boxAt = (topLeft: Point, width: number, height: number): ShapeBox => ({
   topLeft,
   width,
   height,
@@ -87,7 +82,7 @@ export function limitAR(width: number, height: number, aspectRatio: number): Siz
 }
 
 function circleInsidePlacement(
-  box: PlacedBox,
+  box: ShapeBox,
   _w: number,
   _h: number,
   px: number,
@@ -101,13 +96,7 @@ function circleInsidePlacement(
   );
 }
 
-function ovalInsidePlacement(
-  box: PlacedBox,
-  _w: number,
-  _h: number,
-  px: number,
-  py: number
-): Point {
+function ovalInsidePlacement(box: ShapeBox, _w: number, _h: number, px: number, py: number): Point {
   const rx = box.width / 2;
   const ry = box.height / 2;
   const theta = Math.fround(atan2(ry, rx));
@@ -126,7 +115,7 @@ function cloudInner(aspectRatio: number): typeof CLOUD_WIDE {
   return CLOUD_SQUARE;
 }
 
-function cloudInsidePlacement(box: PlacedBox, w: number, h: number, px: number, py: number): Point {
+function cloudInsidePlacement(box: ShapeBox, w: number, h: number, px: number, py: number): Point {
   const inner = cloudInner((w + px) / (h + py));
   return at(
     box.topLeft.x + Math.ceil(box.width * inner.x + px / 2),
@@ -134,7 +123,7 @@ function cloudInsidePlacement(box: PlacedBox, w: number, h: number, px: number, 
   );
 }
 
-function ellipseInnerBox(kind: FitKind): (box: PlacedBox) => PlacedBox {
+function ellipseInnerBox(kind: FitKind): (box: ShapeBox) => ShapeBox {
   return (box) => {
     const inside = insidePlacementOf(kind, box, box.width, box.height, 0, 0);
     const width = box.width - 2 * (inside.x - box.topLeft.x);
@@ -143,11 +132,11 @@ function ellipseInnerBox(kind: FitKind): (box: PlacedBox) => PlacedBox {
   };
 }
 
-function packageTopHeight(box: PlacedBox): number {
+function packageTopHeight(box: ShapeBox): number {
   return Math.min(PACKAGE_TOP_MAX_HEIGHT, box.height * PACKAGE_VERTICAL_SCALAR);
 }
 
-function c4PersonInnerBox(box: PlacedBox): PlacedBox {
+function c4PersonInnerBox(box: ShapeBox): ShapeBox {
   const headRadius = box.width * HEAD_RADIUS_FACTOR;
   const bodyTop = headRadius + headRadius * BODY_TOP_FACTOR;
   const horizontalPadding = box.width * 0.05;
@@ -222,7 +211,7 @@ function cloudDimensionsToFit(width: number, height: number, px: number, py: num
 }
 
 /** A box `wedge` narrower on each side. */
-function narrowed(wedge: number): (box: PlacedBox) => PlacedBox {
+function narrowed(wedge: number): (box: ShapeBox) => ShapeBox {
   return (box) => {
     const tl = copy(box.topLeft);
     tl.x += wedge;
@@ -409,7 +398,7 @@ function kindOf(shape: Shape): FitKind {
   return KINDS.get(shape.type) ?? RECTANGLE;
 }
 
-function placedBox(box: Box): PlacedBox {
+function placedBox(box: Box): ShapeBox {
   const topLeft = box.topLeft;
   if (topLeft === undefined) throw new TypeError('TALA shape geometry needs a placed box');
   return { topLeft, width: box.width, height: box.height };
@@ -417,7 +406,7 @@ function placedBox(box: Box): PlacedBox {
 
 function insidePlacementOf(
   kind: FitKind,
-  box: PlacedBox,
+  box: ShapeBox,
   width: number,
   height: number,
   px: number,
@@ -439,12 +428,12 @@ export function isRectangular(shape: Shape): boolean {
 }
 
 /** d2's `(*shape).GetBox`: the node's own box, placed. */
-export function getBox(shape: Shape): PlacedBox {
+export function getBox(shape: Shape): ShapeBox {
   return placedBox(shape.box);
 }
 
 /** d2's `(*shape).GetInnerBox`: the part of the box that holds content. */
-export function getInnerBox(shape: Shape): PlacedBox {
+export function getInnerBox(shape: Shape): ShapeBox {
   const box = placedBox(shape.box);
   return kindOf(shape).innerBox?.(box) ?? box;
 }

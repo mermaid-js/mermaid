@@ -23,8 +23,8 @@ import {
   getInsidePlacement,
   isRectangular,
 } from '../shape/fit.ts';
-import type { PlacedBox } from '../shape/fit.ts';
-import { CONTAINER_PADDING, MAX_ICON_SIZE, NODE_GAP } from './geometry-policy.ts';
+import type { ShapeBox } from '../shape/fit.ts';
+import { CONTAINER_PADDING, MAX_ICON_SIZE, NODE_GAP } from './geometry-gaps.ts';
 import type { Graph } from './graph.ts';
 import { containerLevel } from './node-geometry.ts';
 import { moveNodeWithChildren, translate } from './node-overlap.ts';
@@ -69,7 +69,7 @@ export function hasIconDecoration(node: Node): boolean {
 }
 
 /** Go's `(*Node).InnerBox`: the shape's content box, rounded. */
-export function innerBox(node: Node): PlacedBox {
+export function innerBox(node: Node): ShapeBox {
   const box = getInnerBox(node.shape);
   return {
     topLeft: { x: round(box.topLeft.x), y: round(box.topLeft.y) },

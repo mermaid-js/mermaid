@@ -143,7 +143,7 @@ import type { Transaction, TransactionOp, TransactionOptions, GraphState } from 
 | `node-overlap.ts` | `node.go`, `hierarchy_access.go`, `placement_access.go` | `deltaToCounted`, `deltaTo`, `orientationAtPoint`, `doesOverlap`, `doesOverlapExact`, `surrounds`, `translate`, `moveNodeWithChildren`, `moveNodeAbsWithChildren` |
 | `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (the outside label and icon parts of `boundingBoxValues`), `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve` |
 | `cluster-geometry.ts`, `sequence-geometry.ts` | `cluster.go`, `group_geometry.go`, `sequence.go` | `syncClusters`, `syncClusterGeometry`, `resizeCluster`, `arrangeClusterNodes`, `syncSequences`, `syncSequenceGeometry`, `sequenceAdvance` |
-| `geometry-policy.ts` | `geometry_policy.go` | adds `NODE_GAP`, `TABLE_NODE_GAP`, `CONTAINER_PADDING`, `MAX_ICON_SIZE` to #1470's constants |
+| `geometry-gaps.ts` | `geometry_policy.go` | `NODE_GAP`, `TABLE_NODE_GAP`, `CONTAINER_PADDING`, `MAX_ICON_SIZE` (the rest is #1470's `geometry-policy.ts`) |
 
 ### Dependency direction
 

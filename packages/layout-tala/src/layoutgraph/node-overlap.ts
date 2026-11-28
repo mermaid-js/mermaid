@@ -9,7 +9,8 @@ import { getOpposite } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
-import { CONNECTED_NODE_GAP, NODE_GAP, TABLE_NODE_GAP } from './geometry-policy.ts';
+import { NODE_GAP, TABLE_NODE_GAP } from './geometry-gaps.ts';
+import { CONNECTED_NODE_GAP } from './geometry-policy.ts';
 import { forEachDescendant } from './graph-walk.ts';
 import { adjacent } from './node-geometry.ts';
 import type { Node, Spacing } from './node.ts';
@@ -94,6 +95,14 @@ function baseDeltas(n1: Node, n2: Node): { horizontal: number; vertical: number 
 const hasLoops = (node: Node): boolean =>
   node.loopOffsets !== undefined && node.loopOffsets.size > 0;
 
+/** The gap the loops of either node need, facing each other at `o`. */
+function loopDelta(n1: Node, n2: Node, o: Orientation): number {
+  let loopDeltas = NODE_GAP;
+  if (hasLoops(n1)) loopDeltas += Math.trunc(n1.loopOffsets?.get(getOpposite(o)) ?? 0);
+  if (hasLoops(n2)) loopDeltas += Math.trunc(n2.loopOffsets?.get(o) ?? 0);
+  return loopDeltas;
+}
+
 /**
  * Go's `(*Node).deltaToCounted`: the gap `n1`, placed at `atPoint`, must keep from `n2`, and
  * one work unit for each edge of `n1` it inspects. Go's error for an edge without ends cannot
@@ -115,9 +124,7 @@ export function deltaToCounted(n1: Node, n2: Node, atPoint: Point): CountedDelta
   }
   const o = orientationAtPoint(n1, n2, atPoint);
   if (n1Loops || n2Loops) {
-    let loopDeltas = NODE_GAP;
-    if (n1Loops) loopDeltas += Math.trunc(n1.loopOffsets?.get(getOpposite(o)) ?? 0);
-    if (n2Loops) loopDeltas += Math.trunc(n2.loopOffsets?.get(o) ?? 0);
+    const loopDeltas = loopDelta(n1, n2, o);
     if (loopDeltas > horizontal) horizontal = loopDeltas;
     if (loopDeltas > vertical) vertical = loopDeltas;
   }

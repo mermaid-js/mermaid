@@ -52,26 +52,26 @@ export function isBorder(position: Position): boolean {
 }
 
 /** A placed box, as `GetPointOnBox` reads it. */
-interface PlacedBox {
+export interface LabelBox {
   readonly topLeft: Point;
   readonly width: number;
   readonly height: number;
 }
 
-type Axis = (box: PlacedBox, center: number, padding: number, size: number) => number;
+type Axis = (box: LabelBox, center: number, padding: number, size: number) => number;
 
 /** Where a label starts along one axis. `start` is the box's top-left on that axis. */
 const before: Axis = (_b, _c, padding, size) => -(padding + size);
 const startIn: Axis = (_b, _c, padding) => padding;
-const endIn: (extent: (b: PlacedBox) => number) => Axis = (extent) => (b, _c, padding, size) =>
+const endIn: (extent: (b: LabelBox) => number) => Axis = (extent) => (b, _c, padding, size) =>
   extent(b) - size - padding;
-const after: (extent: (b: PlacedBox) => number) => Axis = (extent) => (b, _c, padding) =>
+const after: (extent: (b: LabelBox) => number) => Axis = (extent) => (b, _c, padding) =>
   extent(b) + padding;
 const onStart: Axis = (_b, _c, _p, size) => -(size / 2);
-const onEnd: (extent: (b: PlacedBox) => number) => Axis = (extent) => (b, _c, _p, size) =>
+const onEnd: (extent: (b: LabelBox) => number) => Axis = (extent) => (b, _c, _p, size) =>
   extent(b) - size / 2;
-const width = (b: PlacedBox): number => b.width;
-const height = (b: PlacedBox): number => b.height;
+const width = (b: LabelBox): number => b.width;
+const height = (b: LabelBox): number => b.height;
 
 /** Centred: the only case Go assigns instead of adding to the top-left. */
 const CENTER = 'center';
@@ -118,7 +118,7 @@ function place(
   rule: Placement,
   start: number,
   center: number,
-  box: PlacedBox,
+  box: LabelBox,
   padding: number,
   size: number
 ): number {
@@ -133,7 +133,7 @@ function place(
  */
 export function getPointOnBox(
   position: Position,
-  box: PlacedBox,
+  box: LabelBox,
   padding: number,
   labelWidth: number,
   labelHeight: number

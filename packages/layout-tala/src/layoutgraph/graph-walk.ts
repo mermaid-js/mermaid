@@ -97,8 +97,11 @@ export function forEachDescendant(
   }
 }
 
-/** The next ancestor: the container, else the cluster's vessel, else the sequence's. */
-function parentOf(node: Node): Node | undefined {
+/**
+ * Go's `(*Node).AncestryParent` (quality_api.go): the next ancestor, the container, else the
+ * cluster's vessel, else the sequence's.
+ */
+export function ancestryParent(node: Node): Node | undefined {
   if (node.container !== undefined) return node.container;
   if (node.cluster !== undefined) return node.cluster.vessel;
   if (node.sequence !== undefined) return node.sequence.vessel;
@@ -114,7 +117,11 @@ function parentOf(node: Node): Node | undefined {
 export function appendAncestorsGuarded(dst: Node[], node: Node, guard: WorkStepper): Node[] {
   const steps = new BatchedSteps(guard);
   const seen = new Set<Node>();
-  for (let current: Node | undefined = node; current !== undefined; current = parentOf(current)) {
+  for (
+    let current: Node | undefined = node;
+    current !== undefined;
+    current = ancestryParent(current)
+  ) {
     steps.step();
     if (seen.has(current)) steps.flushThrow(new InvariantError('cycle in transaction ancestry'));
     seen.add(current);
@@ -125,6 +132,14 @@ export function appendAncestorsGuarded(dst: Node[], node: Node, guard: WorkStepp
   }
   steps.flush();
   return dst;
+}
+
+/** A cluster vessel's members, else a sequence vessel's steps. */
+function groupMembers(graph: Graph, node: Node): readonly Node[] {
+  if (!node.isClusterVessel) return graph.sequences.get(node)?.nodes ?? [];
+  const cluster = graph.clusters.get(node);
+  if (cluster === undefined) throw new TypeError('TALA cluster vessel without a cluster');
+  return cluster.nodes;
 }
 
 /**
@@ -138,15 +153,6 @@ export function rdfsWalk(node: Node, fn: (node: Node) => void): void {
   if (node.isContainer) {
     for (const child of graph.containers.get(node) ?? []) rdfsWalk(child, fn);
   }
-  if (node.isClusterVessel) {
-    const cluster = graph.clusters.get(node);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel without a cluster');
-    for (const member of cluster.nodes) rdfsWalk(member, fn);
-  } else {
-    const sequence = graph.sequences.get(node);
-    if (sequence !== undefined) {
-      for (const step of sequence.nodes) rdfsWalk(step, fn);
-    }
-  }
+  for (const member of groupMembers(graph, node)) rdfsWalk(member, fn);
   fn(node);
 }

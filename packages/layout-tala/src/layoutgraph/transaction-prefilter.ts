@@ -4,12 +4,12 @@
 
 import type { Point } from '../geo/point.ts';
 import { MAX_ENGINE_TREE_DEPTH } from '../limits/work.ts';
+import { ancestryParent } from './graph-walk.ts';
 import { deltaToCounted } from './node-overlap.ts';
 import type { Node } from './node.ts';
+import { MAX_SAFE_DELTA } from './transaction-boxes.ts';
 import { hasOriginalNodeOrder } from './transaction-state.ts';
 import type { Transaction } from './transaction.ts';
-
-const MAX_SAFE_DELTA = 500;
 
 function finiteBox(x: number, y: number, width: number, height: number): boolean {
   return (
@@ -30,12 +30,11 @@ function finiteBox(x: number, y: number, width: number, height: number): boolean
  */
 function prefilterAncestors(node: Node): Node[] | undefined {
   const ancestors: Node[] = [];
-  let current: Node | undefined = node;
-  for (;;) {
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else return ancestors;
+  for (
+    let current = ancestryParent(node);
+    current !== undefined;
+    current = ancestryParent(current)
+  ) {
     if (
       current === node ||
       ancestors.includes(current) ||
@@ -45,6 +44,7 @@ function prefilterAncestors(node: Node): Node[] | undefined {
     }
     ancestors.push(current);
   }
+  return ancestors;
 }
 
 /** Go's `ownsTopLeft`: no other recorded node shares `node`'s top-left point. */
@@ -156,6 +156,27 @@ function reports(t: Transaction, mover: Mover, o: Node, j: number, c: MoverConte
 }
 
 /**
+ * Whether the mover `n`, moved to `at`, is reported against some node: `true`, `false`, or
+ * `undefined` when the answer for the whole trial is "commit to find out".
+ */
+function moverRejected(
+  t: Transaction,
+  n: Node,
+  to: Point,
+  context: MoverContext
+): boolean | undefined {
+  const at = moverBox(t, n, to);
+  if (at === undefined) return false;
+  const ancestors = prefilterAncestors(n);
+  if (ancestors === undefined) return undefined;
+  const set = t.priorGraphState.existingOverlaps;
+  const index = set?.indexOf(n) ?? -1;
+  const near = index >= 0 ? (set?.near[index] ?? []) : [];
+  const mover = { n, at, ancestors, near };
+  return t.graph.nodes.some((o, j) => reports(t, mover, o, j, context));
+}
+
+/**
  * Go's `(*Transaction).PlacementRejected`: whether a commit is certain to reject a trial whose
  * operations only move each `moving[k]` so that its top-left becomes `topLefts[k]`, in place,
  * with nothing else moving, resized or restructured. `false` means "commit to find out".
@@ -179,18 +200,9 @@ export function placementRejected(
     // the rollback point's order; otherwise it rebuilds the index from the list.
     reuseIndex: t.indexOrderReady && hasOriginalNodeOrder(state, graph),
   };
-  const set = state.existingOverlaps;
   for (const [n, k] of movers) {
-    const at = moverBox(t, n, topLefts[k] as Point);
-    if (at === undefined) continue;
-    const ancestors = prefilterAncestors(n);
-    if (ancestors === undefined) return false;
-    const index = set.indexOf(n);
-    const near = index >= 0 ? (set.near[index] ?? []) : [];
-    const mover = { n, at, ancestors, near };
-    for (const [j, o] of graph.nodes.entries()) {
-      if (reports(t, mover, o, j, context)) return true;
-    }
+    const verdict = moverRejected(t, n, topLefts[k] as Point, context);
+    if (verdict !== false) return verdict === true;
   }
   return false;
 }

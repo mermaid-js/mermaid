@@ -16,32 +16,24 @@ import { MAX_ENGINE_NODES, MAX_TRANSACTION_OVERLAP_REFERENCES } from '../limits/
 import { INVALID_CANDIDATE } from './errors.ts';
 import type { CandidateRejection } from './errors.ts';
 import { ExistingOverlapSet } from './existing-overlaps.ts';
-import { NODE_GAP, TABLE_NODE_GAP } from './geometry-policy.ts';
+import { NODE_GAP, TABLE_NODE_GAP } from './geometry-gaps.ts';
 import type { Graph } from './graph.ts';
 import { appendAncestorsGuarded } from './graph-walk.ts';
 import { compareEntityIds } from './id.ts';
 import { deltaToCounted, doesOverlap, doesOverlapExact } from './node-overlap.ts';
 import { owningContainer } from './node.ts';
 import type { Node } from './node.ts';
+import { boxesMayInteract, MAX_SAFE_DELTA, overlapsWithGap } from './transaction-boxes.ts';
+import type { SweepBox } from './transaction-boxes.ts';
 import { walkDescendants } from './transaction-marks.ts';
 import { geometryChangedAt, hasOriginalNodeOrder } from './transaction-state.ts';
 import type { Transaction } from './transaction.ts';
 import { BatchedSteps } from './work-batch.ts';
 
-/** Go's `transactionBox`: a node's edges, `right = x + width`, `bottom = y + height`. */
-export interface SweepBox {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 interface SweepNode {
   node: Node;
   index: number;
 }
-
-const MAX_SAFE_DELTA = 500;
 
 /** Go's `transactionFinite`. */
 const finite = (value: number): boolean => Number.isFinite(value);
@@ -68,16 +60,6 @@ function boxOf(node: Node): SweepBox | undefined {
   const t = node.topLeft;
   if (t === undefined) return undefined;
   return { left: t.x, top: t.y, right: t.x + node.width, bottom: t.y + node.height };
-}
-
-/** The 500-unit broad phase: the boxes are near enough to need the exact test. */
-export function boxesMayInteract(a: SweepBox, b: SweepBox): boolean {
-  return !(
-    a.left > b.right + MAX_SAFE_DELTA ||
-    a.right + MAX_SAFE_DELTA < b.left ||
-    a.top > b.bottom + MAX_SAFE_DELTA ||
-    a.bottom + MAX_SAFE_DELTA < b.top
-  );
 }
 
 /** Go's `transactionBoxesMayInteract`, on nodes. */
@@ -176,6 +158,46 @@ function sortSweep(nodes: SweepNode[]): void {
   });
 }
 
+type AddPair = (exact: boolean, first: Node, second: Node) => void;
+
+/** One step of the sweep: `c` against the active entries; returns those that stay active. */
+function sweepStep(
+  c: Node,
+  active: readonly Node[],
+  padding: number,
+  addPair: AddPair,
+  guard: WorkGuard
+): Node[] {
+  const ct = c.topLeft as { x: number; y: number };
+  const kept: Node[] = [];
+  for (const other of active) {
+    guard.step();
+    if (other === c) continue;
+    const ot = other.topLeft as { x: number; y: number };
+    if (ot.x + other.width + padding <= ct.x) continue;
+    kept.push(other);
+    if (ot.y >= ct.y + c.height + padding || ct.y >= ot.y + other.height + padding) continue;
+    if (doesOverlapExact(c, other)) addPair(true, c, other);
+    if (doesOverlap(c, other) || doesOverlap(other, c)) addPair(false, c, other);
+  }
+  kept.push(c);
+  return kept;
+}
+
+/** The sweep of `buildExistingOverlapSet`: one unit per entry and per active entry met. */
+function sweepExistingOverlaps(
+  placed: readonly SweepNode[],
+  padding: number,
+  addPair: AddPair,
+  guard: WorkGuard
+): void {
+  let active: Node[] = [];
+  for (const current of placed) {
+    guard.step();
+    active = sweepStep(current.node, active, padding, addPair, guard);
+  }
+}
+
 /**
  * Go's `buildExistingOverlapSetInto`: the pairs of placed nodes that overlap now, exactly and
  * with their spacing, found by a sweep in x with the sweep padding. `referenceLimit` bounds
@@ -198,32 +220,18 @@ export function buildExistingOverlapSet(
   const dedupe = new Set(placed.map((entry) => entry.node)).size !== placed.length;
   sortSweep(placed);
   let references = 0;
-  const addPair = (exact: boolean, first: Node, second: Node): void => {
-    if (referenceLimit < 2 || references > referenceLimit - 2) {
-      throw new Error(`TALA transaction overlap references exceed limit ${referenceLimit}`);
-    }
-    set.addPair(exact, first, second, dedupe);
-    references += 2;
-  };
-  let active: Node[] = [];
-  for (const current of placed) {
-    guard.step();
-    const c = current.node;
-    const ct = c.topLeft as { x: number; y: number };
-    const kept: Node[] = [];
-    for (const other of active) {
-      guard.step();
-      if (other === c) continue;
-      const ot = other.topLeft as { x: number; y: number };
-      if (ot.x + other.width + padding <= ct.x) continue;
-      kept.push(other);
-      if (ot.y >= ct.y + c.height + padding || ct.y >= ot.y + other.height + padding) continue;
-      if (doesOverlapExact(c, other)) addPair(true, c, other);
-      if (doesOverlap(c, other) || doesOverlap(other, c)) addPair(false, c, other);
-    }
-    kept.push(c);
-    active = kept;
-  }
+  sweepExistingOverlaps(
+    placed,
+    padding,
+    (exact, first, second) => {
+      if (referenceLimit < 2 || references > referenceLimit - 2) {
+        throw new Error(`TALA transaction overlap references exceed limit ${referenceLimit}`);
+      }
+      set.addPair(exact, first, second, dedupe);
+      references += 2;
+    },
+    guard
+  );
   return set;
 }
 
@@ -341,8 +349,18 @@ function sweepScan(
     kept.push(current);
     active = kept;
   }
-  if (!invalid.includes(true)) return;
-  // A non-finite or negative box follows Go's plain comparisons, which a sweep cannot order.
+  if (invalid.includes(true)) invalidBoxScan(t, dirtyOnly, steps, references);
+}
+
+/** A non-finite or negative box follows Go's plain comparisons, which a sweep cannot order. */
+function invalidBoxScan(
+  t: Transaction,
+  dirtyOnly: boolean,
+  steps: BatchedSteps,
+  references: { count: number }
+): void {
+  const nodes = t.graph.nodes;
+  const { dirtyNodeMarks: marks, overlapInvalidBoxes: invalid } = t.scratch;
   for (let first = 0; first < nodes.length; first++) {
     for (let second = first + 1; second < nodes.length; second++) {
       if (invalid[first] !== true && invalid[second] !== true) continue;
@@ -457,12 +475,7 @@ export function hasBadPostStateOverlap(
     if (otherBox === undefined || other === node || !boxesMayInteract(nodeBox, otherBox)) continue;
     const { delta, units } = deltaToCounted(node, other, topLeft);
     steps.add(units);
-    if (
-      topLeft.x < otherBox.right + delta &&
-      nodeBox.right + delta > otherBox.left &&
-      topLeft.y < otherBox.bottom + delta &&
-      nodeBox.bottom + delta > otherBox.top
-    ) {
+    if (overlapsWithGap(nodeBox, otherBox, delta)) {
       steps.add(position + 1);
       return steps.flushThen(true);
     }
@@ -502,16 +515,26 @@ export function checkExistingOverlapRegressions(
   for (const [i, neighbors] of set.near.entries()) {
     if (neighbors.length === 0) continue;
     steps.step();
-    const exact = set.mark(true, i);
-    const first = set.nodes[i] as Node;
-    const firstChanged = dirty?.has(i) === true;
-    for (const j of neighbors) {
-      if (dirty !== undefined && !firstChanged && !dirty.has(j)) continue;
-      steps.step();
-      if (!set.marked(j, exact) && doesOverlapExact(first, set.nodes[j] as Node)) {
-        return steps.flushThen(INVALID_CANDIDATE);
-      }
-    }
+    if (regressedPair(set, i, neighbors, dirty, steps)) return steps.flushThen(INVALID_CANDIDATE);
   }
   return undefined;
+}
+
+/** The near pairs of node `i` (with a changed end, under `dirty`): one became exact. */
+function regressedPair(
+  set: ExistingOverlapSet,
+  i: number,
+  neighbors: readonly number[],
+  dirty: ReadonlySet<number> | undefined,
+  steps: BatchedSteps
+): boolean {
+  const exact = set.mark(true, i);
+  const first = set.nodes[i] as Node;
+  const firstChanged = dirty?.has(i) === true;
+  for (const j of neighbors) {
+    if (dirty !== undefined && !firstChanged && !dirty.has(j)) continue;
+    steps.step();
+    if (!set.marked(j, exact) && doesOverlapExact(first, set.nodes[j] as Node)) return true;
+  }
+  return false;
 }

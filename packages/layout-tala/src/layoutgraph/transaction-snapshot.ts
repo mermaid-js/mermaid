@@ -41,7 +41,7 @@ export function restoreArray<T>(snapshot: ArraySnapshot<T>): T[] {
   return array;
 }
 
-interface ArrayMapSnapshot<K, T> {
+export interface ArrayMapSnapshot<K, T> {
   readonly map: Map<K, T[]>;
   readonly values: Map<K, ArraySnapshot<T>>;
 }
@@ -72,7 +72,7 @@ function restoreSet<T>(original: Set<T>, entries: ReadonlySet<T>): Set<T> {
 }
 
 /** Go's `pointerSnapshot` of a record: the object and a copy of its fields. */
-interface RecordSnapshot<T extends object> {
+export interface RecordSnapshot<T extends object> {
   readonly ref: T;
   readonly value: T;
 }
@@ -86,7 +86,7 @@ function restoreRecord<T extends object>(snapshot: RecordSnapshot<T> | undefined
 }
 
 /** Go's `nodeSnapshot`. */
-interface NodeSnapshot {
+export interface NodeSnapshot {
   value: Node;
   topLeft: RecordSnapshot<Point> | undefined;
   fixedTopLeft: RecordSnapshot<Point> | undefined;
@@ -185,7 +185,7 @@ export function restoreEdge(edge: Edge, s: EdgeSnapshot): void {
 }
 
 /** Go's `graphSnapshot`. */
-interface GraphSnapshot {
+export interface GraphSnapshot {
   isRootHierarchy: boolean;
   nodes: ArraySnapshot<Node>;
   edges: ArraySnapshot<Edge>;
@@ -243,7 +243,7 @@ function restoreGraph(graph: Graph, s: GraphSnapshot): void {
     s.commonSiblings === undefined ? undefined : restoreArrayMap(s.commonSiblings);
 }
 
-interface GroupSnapshot<T extends Cluster | Sequence> {
+export interface GroupSnapshot<T extends Cluster | Sequence> {
   value: T;
   nodes: ArraySnapshot<Node>;
   edgeAbductions: ArraySnapshot<EdgeAbduction>;
@@ -341,6 +341,11 @@ function collectRoots(graph: Graph, c: RuntimeCollector): void {
     c.add('nodes', container);
     for (const child of children) c.add('nodes', child);
   }
+  collectGroupRoots(graph, c);
+}
+
+/** The roots in the graph's clusters, sequences, trees, hubs, siblings and directions. */
+function collectGroupRoots(graph: Graph, c: RuntimeCollector): void {
   for (const [vessel, cluster] of graph.clusters) {
     c.add('nodes', vessel);
     c.add('clusters', cluster);

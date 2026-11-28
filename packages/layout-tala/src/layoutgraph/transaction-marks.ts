@@ -12,6 +12,7 @@ import { appendAncestorsGuarded, appendDescendantNodesGuarded } from './graph-wa
 import { structurallyBad } from './graph-validation.ts';
 import type { FixedOriginCache, StructuralVerdict } from './graph-validation.ts';
 import { deltaToCounted } from './node-overlap.ts';
+import { boxesMayInteract, overlapsWithGap } from './transaction-boxes.ts';
 import type { Node } from './node.ts';
 import type { Transaction } from './transaction.ts';
 import { BatchedSteps } from './work-batch.ts';
@@ -68,29 +69,16 @@ export function containerOverlapBad(t: Transaction, node: Node): boolean {
   if (count > 0) steps.add(count);
   const set = t.priorGraphState.existingOverlaps;
   const isNear = set?.nearExceptionsOf(node);
-  const maxSafeDelta = 500;
+  const box = { left: p.x, top: p.y, right, bottom };
   for (const [index, other] of t.graph.nodes.entries()) {
     const o = other.topLeft;
     if (other === node || o === undefined) continue;
-    const otherRight = o.x + other.width;
-    const otherBottom = o.y + other.height;
-    if (
-      p.x > otherRight + maxSafeDelta ||
-      right + maxSafeDelta < o.x ||
-      p.y > otherBottom + maxSafeDelta ||
-      bottom + maxSafeDelta < o.y
-    ) {
-      continue;
-    }
+    const otherBox = { left: o.x, top: o.y, right: o.x + other.width, bottom: o.y + other.height };
+    if (!boxesMayInteract(box, otherBox)) continue;
     if (isNear?.(other) === true || (count > 0 && excepted.has(other))) continue;
     const { delta, units } = deltaToCounted(node, other, p);
     steps.add(units);
-    if (
-      p.x < otherRight + delta &&
-      right + delta > o.x &&
-      p.y < otherBottom + delta &&
-      bottom + delta > o.y
-    ) {
+    if (overlapsWithGap(box, otherBox, delta)) {
       steps.add(index + 1);
       return steps.flushThen(true);
     }

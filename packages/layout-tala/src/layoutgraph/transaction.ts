@@ -43,7 +43,7 @@ import {
   collectOverlapValidationNodes,
   hasBadPostStateOverlap,
 } from './transaction-overlaps.ts';
-import type { SweepBox } from './transaction-overlaps.ts';
+import type { SweepBox } from './transaction-boxes.ts';
 import { restoreEdge, restoreTopology } from './transaction-snapshot.ts';
 import { newGraphStateSnapshot, updateGraphState } from './transaction-state.ts';
 import type { GraphState } from './transaction-state.ts';
@@ -400,6 +400,20 @@ function runOps(t: Transaction): CandidateRejection | undefined {
   return undefined;
 }
 
+/** One node's structural check, with its container's fixed origin from this commit. */
+function nodeStructurallyBad(t: Transaction, node: Node, steps: BatchedSteps): boolean {
+  const origins = t.scratch.fixedOrigins;
+  const cached = origins.size === 0 ? undefined : origins.get(owningContainer(node));
+  return structurallyBad(
+    t.graph,
+    node,
+    t.priorGraphState,
+    t.options.ignoreContainerEscape,
+    { cached: cached === undefined ? undefined : { x: cached.x, y: cached.y } },
+    steps
+  ).bad;
+}
+
 /** The structural check of every node after the operations. */
 function structuralChecks(t: Transaction, steps: BatchedSteps): CandidateRejection | undefined {
   const { options, scratch } = t;
@@ -412,18 +426,9 @@ function structuralChecks(t: Transaction, steps: BatchedSteps): CandidateRejecti
       loopUnits++;
       continue;
     }
-    const cached =
-      scratch.fixedOrigins.size === 0 ? undefined : scratch.fixedOrigins.get(owningContainer(node));
     let bad: boolean;
     try {
-      bad = structurallyBad(
-        t.graph,
-        node,
-        t.priorGraphState,
-        options.ignoreContainerEscape,
-        { cached: cached === undefined ? undefined : { x: cached.x, y: cached.y } },
-        steps
-      ).bad;
+      bad = nodeStructurallyBad(t, node, steps);
     } catch (error) {
       steps.add(loopUnits);
       return steps.flushThrow(error);
