@@ -138,6 +138,8 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
  */
 const SPEC_ONLY: Readonly<Record<string, readonly string[]>> = {
   hierarchy: ['trees'],
+  // routing's `tree_routing_test.go` lays a tree out with `trees.Preprocess` and `trees.Place`.
+  routing: ['trees'],
 };
 
 /** The folders that may import Mermaid's packages: the engine works on TALA's records only. */

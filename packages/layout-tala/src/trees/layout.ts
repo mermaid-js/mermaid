@@ -309,7 +309,9 @@ function putBackNonBranchingTrees(graph: Graph, guard: WorkGuard): void {
   containerOrder.push(undefined);
   for (const container of containerOrder) {
     guard.step();
-    for (const node of graph.containers.get(container) ?? []) {
+    // Go ranges over the slice as it is here: nodes that reconnection adds to the container are
+    // not visited, so the loop takes a copy.
+    for (const node of [...(graph.containers.get(container) ?? [])]) {
       guard.step();
       putBackNodeTrees(graph, container, node, guard);
     }

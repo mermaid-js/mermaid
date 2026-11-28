@@ -153,6 +153,29 @@ describe('extractTrees', () => {
     expect(treeSize(roots[0], newWorkGuard('TreeSize'))).toBe(6);
   });
 
+  it('skips a container that forces a hierarchy (extractTrees)', () => {
+    const g = newGraph();
+    const box = makeNode(1);
+    box.isContainer = true;
+    box.forceHierarchy = true;
+    addNodeUnchecked(g, box);
+    addNodeToContainer(g, undefined, box);
+    const members = [2, 3, 4].map((id) => makeNode(id));
+    for (const m of members) {
+      addNodeUnchecked(g, m);
+      addNodeToContainer(g, box, m);
+    }
+    connect(g, members[0] as Node, members[1] as Node);
+    connect(g, members[1] as Node, members[2] as Node);
+    expect(mustExtractTrees(g).size).toBe(0);
+    expect(g.nodes).toHaveLength(4);
+    expect(g.edges).toHaveLength(2);
+    // The same line in a container that does not force one is a tree.
+    box.forceHierarchy = false;
+    expect(mustExtractTrees(g).size).toBe(1);
+    expect(g.nodes).toHaveLength(2);
+  });
+
   it('leaves a table with its component in the graph (TestSqlTableTree)', () => {
     const { g } = createDirectedGraph3();
     setShape(g.nodes[3] as Node, 'Table');

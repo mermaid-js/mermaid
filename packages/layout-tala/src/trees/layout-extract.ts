@@ -188,6 +188,8 @@ function mergeRootsBelow(
   const { guard } = x;
   // The roots may hold a terminal node if a root was marked from another direction.
   const treeRoots = filterTerminalTrees(allRoots, x.isTerminal, guard);
+  // Go's guard. No graph found reaches it: a root below a fringe node that turns terminal later
+  // is also never one of its sentinel's roots.
   if (treeRoots.length === 0) return;
   const directionCounts = countTreeDirections(treeRoots, guard);
   // The fringe node is terminal if it has incoming edges with more than one direction or

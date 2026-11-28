@@ -286,6 +286,8 @@ export function treeContainerRdfsOrder(
       }
       continue;
     }
+    // Not reached in the pipeline: PreprocessClusters runs after PreprocessTrees, so no cluster
+    // vessel exists yet.
     if (isClusterVessel(current.node)) pushClusterContainers(graph, current.node, stack, guard);
   }
   return order;

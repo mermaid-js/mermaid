@@ -270,7 +270,9 @@ export function addTreePreprocessEdge(g: Graph, from: Node, to: Node): Edge {
 /**
  * Go's `treePreprocessReconnectGraph`: a core cycle prevents the attached line from being
  * treated as a wholly isolated tree, so its nodes are removed during extraction and reconnected
- * by `putBackNonBranchingTrees`.
+ * by `putBackNonBranchingTrees`. Go's version also pads the node, edge and container lists and
+ * each route with spare capacity, to check that a rollback restores the backing arrays; JS
+ * arrays have no capacity, so that part has no counterpart.
  */
 export function treePreprocessReconnectGraph(lineLength: number): { g: Graph; leaf: Node } {
   const g = newGraph();
@@ -318,6 +320,14 @@ export function manyBranchingPlacementTreesGraph(treeCount: number): { g: Graph;
 
 /** The graph's own objects, for the state a rollback must give back. */
 export interface TreeState {
+  /** The map objects themselves: a rollback must keep them (Go compares their pointers). */
+  containersMap: Graph['containers'];
+  treesMap: Graph['trees'];
+  nodeToTreeMap: Graph['nodeToTree'];
+  nodeIsContainer: Map<Node, boolean>;
+  nodeBoxes: Map<Node, [number, number]>;
+  edgeLabels: Map<Edge, { label: Edge['label']; value: string }>;
+  labelPercentages: Map<Edge, number>;
   nodes: Node[];
   edges: Edge[];
   containers: Map<Node | undefined, Node[]>;
@@ -362,6 +372,13 @@ export function captureTreeState(g: Graph): TreeState {
     }
   }
   const state: TreeState = {
+    containersMap: g.containers,
+    treesMap: g.trees,
+    nodeToTreeMap: g.nodeToTree,
+    nodeIsContainer: new Map(),
+    nodeBoxes: new Map(),
+    edgeLabels: new Map(),
+    labelPercentages: new Map(),
     nodes: [...g.nodes],
     edges: [...g.edges],
     containers: new Map([...g.containers].map(([k, v]) => [k, [...v]])),
@@ -382,6 +399,8 @@ export function captureTreeState(g: Graph): TreeState {
     state.nodeGraphs.set(node, node.graph);
     state.nodeContainers.set(node, node.container);
     state.topLefts.set(node, node.topLeft && { ...node.topLeft });
+    state.nodeIsContainer.set(node, node.isContainer);
+    state.nodeBoxes.set(node, [node.width, node.height]);
   }
   for (const tree of trees) {
     state.treeChildren.set(tree, [...tree.children]);
@@ -390,6 +409,8 @@ export function captureTreeState(g: Graph): TreeState {
   }
   for (const edge of edges) {
     state.routes.set(edge, [...edge.points]);
+    state.edgeLabels.set(edge, { label: edge.label, value: JSON.stringify(edge.label) });
+    state.labelPercentages.set(edge, edge.labelPercentage);
     for (const point of edge.points) state.routeValues.set(point, { ...point });
   }
   return state;
@@ -398,41 +419,77 @@ export function captureTreeState(g: Graph): TreeState {
 /** Go's `assertRestored`: what differs from the state `state` captured, one line each. */
 export function restoreProblems(state: TreeState, g: Graph): string[] {
   const problems: string[] = [];
-  const same = <T>(name: string, got: readonly T[], want: readonly T[]): void => {
-    if (got.length !== want.length || want.some((item, i) => got[i] !== item)) {
-      problems.push(`${name} is not the captured list`);
-    }
-  };
-  same('Graph.nodes', g.nodes, state.nodes);
-  same('Graph.edges', g.edges, state.edges);
-  if (g.containers.size !== state.containers.size) problems.push('Graph.containers size');
-  for (const [k, v] of state.containers)
-    same('Graph.containers entry', g.containers.get(k) ?? [], v);
-  if (g.trees.size !== state.trees.size) problems.push('Graph.trees size');
-  for (const [k, v] of state.trees) same('Graph.trees entry', g.trees.get(k) ?? [], v);
-  if (g.nodeToTree.size !== state.nodeToTree.size) problems.push('Graph.nodeToTree size');
-  for (const [k, v] of state.nodeToTree) {
-    if (g.nodeToTree.get(k) !== v) problems.push(`nodeToTree entry of node ${String(k.id)}`);
-  }
+  graphProblems(state, g, problems);
   for (const [node, list] of state.nodeEdges) {
-    same(`Node ${String(node.id)} edges`, node.edges, list);
-    if (node.graph !== state.nodeGraphs.get(node))
-      problems.push(`graph of node ${String(node.id)}`);
-    if (node.container !== state.nodeContainers.get(node)) {
-      problems.push(`container of node ${String(node.id)}`);
-    }
-    if (JSON.stringify(node.topLeft) !== JSON.stringify(state.topLefts.get(node))) {
-      problems.push(`position of node ${String(node.id)}`);
-    }
+    sameList(problems, `Node ${String(node.id)} edges`, node.edges, list);
+    nodeProblems(state, node, problems);
   }
   for (const [tree, children] of state.treeChildren) {
-    same('Tree.children', tree.children, children);
+    sameList(problems, 'Tree.children', tree.children, children);
     if (tree.parent !== state.treeParents.get(tree)) problems.push('a tree parent');
     if (tree.orientation !== state.treeOrientations.get(tree)) problems.push('a tree orientation');
   }
-  for (const [edge, route] of state.routes) same('Edge.points', edge.points, route);
+  for (const [edge, route] of state.routes) {
+    sameList(problems, 'Edge.points', edge.points, route);
+    edgeProblems(state, edge, problems);
+  }
   for (const [point, value] of state.routeValues) {
     if (point.x !== value.x || point.y !== value.y) problems.push('a route point value');
   }
   return problems;
+}
+
+function sameList<T>(
+  problems: string[],
+  name: string,
+  got: readonly T[],
+  want: readonly T[]
+): void {
+  if (got.length !== want.length || want.some((item, i) => got[i] !== item)) {
+    problems.push(`${name} is not the captured list`);
+  }
+}
+
+/** The graph's own lists and maps: the maps must be the same objects. */
+function graphProblems(state: TreeState, g: Graph, problems: string[]): void {
+  if (g.containers !== state.containersMap) problems.push('the container map was replaced');
+  if (g.trees !== state.treesMap) problems.push('the tree map was replaced');
+  if (g.nodeToTree !== state.nodeToTreeMap) problems.push('the node-to-tree map was replaced');
+  sameList(problems, 'Graph.nodes', g.nodes, state.nodes);
+  sameList(problems, 'Graph.edges', g.edges, state.edges);
+  if (g.containers.size !== state.containers.size) problems.push('Graph.containers size');
+  for (const [k, v] of state.containers) {
+    sameList(problems, 'Graph.containers entry', g.containers.get(k) ?? [], v);
+  }
+  if (g.trees.size !== state.trees.size) problems.push('Graph.trees size');
+  for (const [k, v] of state.trees) {
+    sameList(problems, 'Graph.trees entry', g.trees.get(k) ?? [], v);
+  }
+  if (g.nodeToTree.size !== state.nodeToTree.size) problems.push('Graph.nodeToTree size');
+  for (const [k, v] of state.nodeToTree) {
+    if (g.nodeToTree.get(k) !== v) problems.push(`nodeToTree entry of node ${String(k.id)}`);
+  }
+}
+
+function nodeProblems(state: TreeState, node: Node, problems: string[]): void {
+  const id = String(node.id);
+  if (node.graph !== state.nodeGraphs.get(node)) problems.push(`graph of node ${id}`);
+  if (node.container !== state.nodeContainers.get(node)) problems.push(`container of node ${id}`);
+  if (node.isContainer !== state.nodeIsContainer.get(node)) {
+    problems.push(`container flag of node ${id}`);
+  }
+  const box = state.nodeBoxes.get(node);
+  if (node.width !== box?.[0] || node.height !== box[1]) problems.push(`box of node ${id}`);
+  if (JSON.stringify(node.topLeft) !== JSON.stringify(state.topLefts.get(node))) {
+    problems.push(`position of node ${id}`);
+  }
+}
+
+function edgeProblems(state: TreeState, edge: Edge, problems: string[]): void {
+  const label = state.edgeLabels.get(edge);
+  if (edge.label !== label?.label) problems.push('an edge label object');
+  if (JSON.stringify(edge.label) !== label?.value) problems.push('an edge label value');
+  if (edge.labelPercentage !== state.labelPercentages.get(edge)) {
+    problems.push('an edge label percentage');
+  }
 }

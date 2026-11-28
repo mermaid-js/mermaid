@@ -68,7 +68,7 @@ describe('hierarchy discovery correctness (discovery_correctness_test.go)', () =
   });
 
   it.todo(
-    'TestAssignNodeHierarchyRecomputesContainerMembership: needs grouping.AddSequences (#1467), loops.ComputeOffsets and ComputeNodeSpacing (#1471) and trees.Preprocess (#1469)'
+    'TestAssignNodeHierarchyRecomputesContainerMembership: needs grouping.AddSequences (#1467)'
   );
 
   it('TestAssignNodeHierarchyCreatesDistinctHierarchiesForDisconnectedComponents', () => {
