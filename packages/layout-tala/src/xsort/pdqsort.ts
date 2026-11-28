@@ -20,7 +20,8 @@ export function bitLength(n: number): number {
   return 32 - Math.clz32(n);
 }
 
-function swap(data: unknown[], i: number, j: number): void {
+/** Swaps two elements (Go's `data[i], data[j] = data[j], data[i]`). */
+export function swap(data: unknown[], i: number, j: number): void {
   const t = data[i];
   data[i] = data[j];
   data[j] = t;
@@ -32,7 +33,8 @@ export function pdqsort<E>(data: E[], less: Less<E>): void {
   pdqsortRange(data, 0, n, bitLength(n), less);
 }
 
-function insertionSort<E>(data: E[], a: number, b: number, less: Less<E>): void {
+/** Go's `insertionSortCmpFunc`: sorts `data[a:b]`. */
+export function insertionSort<E>(data: E[], a: number, b: number, less: Less<E>): void {
   for (let i = a + 1; i < b; i++) {
     for (let j = i; j > a && less(data[j] as E, data[j - 1] as E); j--) swap(data, j, j - 1);
   }

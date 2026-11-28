@@ -3,4 +3,13 @@
 export { bitLength, pdqsort } from './pdqsort.ts';
 export type { Less } from './pdqsort.ts';
 export { search, searchFloat64s } from './search.ts';
-export { compareNumbers, sortFloat64s, sortFunc, sortOrdered, sortSlice } from './xsort.ts';
+export { stable } from './stable.ts';
+export {
+  compareNumbers,
+  sortFloat64s,
+  sortFunc,
+  sortOrdered,
+  sortSlice,
+  sortSliceStable,
+  sortStableFunc,
+} from './xsort.ts';

@@ -8,6 +8,7 @@ goroutines
 graphbounds
 graphjson
 heapsort
+kutzner
 labelgeom
 layoutgraph
 ninther

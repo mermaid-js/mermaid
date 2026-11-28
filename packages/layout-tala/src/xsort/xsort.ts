@@ -1,9 +1,13 @@
-// Ported from d2 lib/xsort/xsort.go (d2 411e9ce52): the sorter of D2's own code. `Func` and
-// `Ordered` are Go's `slices.SortFunc` and `slices.Sort`; `sortSlice` is Go's `sort.Slice` and
-// `float64s` is `sort.Float64s`. All four run Go's pattern-defeating quicksort (`pdqsort.ts`)
-// and consult their comparison only as "less", so they leave Go's order, ties included.
+// Ported from d2 lib/xsort/xsort.go (d2 411e9ce52): the sorter of D2's own code. `sortFunc` and
+// `sortOrdered` are Go's `xsort.Func` (`slices.SortFunc`) and `xsort.Ordered` (`slices.Sort`);
+// `sortSlice` is Go's `sort.Slice` and `sortFloat64s` is `sort.Float64s`. These four run Go's
+// pattern-defeating quicksort (`pdqsort.ts`) and consult their comparison only as "less", so
+// they leave Go's order, ties included. `sortStableFunc` (`xsort.StableFunc`,
+// `slices.SortStableFunc`) and `sortSliceStable` (`sort.SliceStable`) run Go's stable sort
+// (`stable.ts`).
 
 import { pdqsort } from './pdqsort.ts';
+import { stable } from './stable.ts';
 import type { Less } from './pdqsort.ts';
 
 /** Go's `cmp.Less` for floats: NaN sorts before every other value. */
@@ -19,6 +23,16 @@ export function sortFunc<E>(s: E[], compare: (a: E, b: E) => number): void {
 /** Go's `xsort.Ordered` (`slices.Sort`) on numbers: ascending, NaN first. */
 export function sortOrdered(s: number[]): void {
   pdqsort(s, orderedLess);
+}
+
+/** Go's `xsort.StableFunc` (`slices.SortStableFunc`): `compare(a, b) < 0` is "less". */
+export function sortStableFunc<E>(s: E[], compare: (a: E, b: E) => number): void {
+  stable(s, (a, b) => compare(a, b) < 0);
+}
+
+/** Go's `sort.SliceStable` with `less(s[i], s[j])`. */
+export function sortSliceStable<E>(s: E[], less: Less<E>): void {
+  stable(s, less);
 }
 
 /** Go's `sort.Slice` with `less(s[i], s[j])`. */
