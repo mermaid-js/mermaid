@@ -54,6 +54,7 @@ export {
   restoreRouteMutations,
   RouteStageWorkLimitError,
   RouteWorkGuard,
+  runAtomicRouteStage,
   runAtomicRouteStageAfterPreflight,
   runAtomicRouteStageWithGuard,
   runAtomicRouteStageWithValidatedGeometry,

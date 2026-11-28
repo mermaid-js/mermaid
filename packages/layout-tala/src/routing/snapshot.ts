@@ -37,8 +37,12 @@ export interface ExactSliceSnapshot<V> {
 
 /** Go's `(exactSliceSnapshot).restore`: the same array with its elements back. */
 export function restoreSlice<V>(snapshot: ExactSliceSnapshot<V>): V[] {
-  snapshot.original.splice(0, snapshot.original.length, ...snapshot.backing);
-  return snapshot.original;
+  // Assigned element by element: a spread into `splice` overflows the call stack on a long
+  // route (from about 125,000 elements), and a stage may hold up to a million route points.
+  const { original, backing } = snapshot;
+  original.length = backing.length;
+  for (let i = 0; i < backing.length; i++) original[i] = backing[i] as V;
+  return original;
 }
 
 /** Go's `edgeSnapshot`. */

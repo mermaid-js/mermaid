@@ -21,6 +21,7 @@ import {
   MAX_TOPOLOGY_REFERENCES,
   RouteStageWorkLimitError,
   RouteWorkGuard,
+  runAtomicRouteStage,
   runAtomicRouteStageAfterPreflight,
   stableSortRouteValues,
 } from './route-stage-guard.ts';
@@ -117,6 +118,25 @@ describe('route stage guard', () => {
     expect(edge.points).toBe(originalPoints);
     expect(edge.points[0]).toBe(firstPoint);
     expect(firstPoint).toStrictEqual({ x: 0, y: 0 });
+  });
+
+  it("restores a route of 200,000 points and keeps the stage's own error", () => {
+    const { g, edge } = mutationGraph();
+    const long = Array.from({ length: 200_000 }, (_, i) => newPoint(i, 0));
+    edge.points = long;
+    const first = long[0] as Point;
+    const stageError = new RouteStageWorkLimitError('long route', 1);
+    expect(() =>
+      runAtomicRouteStage('long route', g, [], MAX_ENGINE_ROUTE_POINTS * 2, () => {
+        first.x = -1;
+        edge.points.length = 3;
+        throw stageError;
+      })
+    ).toThrow(stageError);
+    expect(edge.points).toBe(long);
+    expect(edge.points).toHaveLength(200_000);
+    expect(edge.points[199_999]).toStrictEqual(newPoint(199_999, 0));
+    expect(first).toStrictEqual(newPoint(0, 0));
   });
 
   it('cannot overflow its count (TestRouteWorkGuardAdditionCannotOverflow)', () => {

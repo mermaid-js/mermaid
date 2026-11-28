@@ -1,16 +1,17 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/route_stage_guard.go (d2 411e9ce52): the
 // routing stage's work guard (`routeWorkGuard`), which is also the aggregate of the OVG builds
 // and the route searches of one stage; the route mutation snapshot and its rollback
-// (`captureRouteMutations`, `validateRouteStageGeometry`, `runAtomicRouteStage…`); and
-// `stableSortRouteValues`.
+// (`captureRouteMutations`, `validateRouteStageGeometry`, `runAtomicRouteStage` and its
+// variants); and `stableSortRouteValues`.
 //
-// Not here: `runAtomicRouteStage` itself, which runs the topology preflight
-// (`layoutgraph.Validate`) first, comes with that preflight (#1479); callers port its body as
-// the preflight and `runAtomicRouteStageAfterPreflight`. `routeStageGraphBoundingBox` needs
-// `graphbounds.FixedBoundingBox`, which no ticket has ported yet; its only callers are
-// `RouteGraph` and the standalone router (#1476). The context helpers
+// Go's `runAtomicRouteStage` runs `layoutgraph.Validate` (topology_preflight.go) first. That
+// preflight is not ported yet, so `runAtomicRouteStage` starts after it, as `Clone` and
+// `ValidatePositionedGraphSelection` do; #1479 ports the preflight and adds its call there,
+// in one place. Go's guard polls a context in `check` and `finish`; the port has none, so
+// `RouteWorkGuard` has neither. `routeStageGraphBoundingBox` needs
+// `graphbounds.FixedBoundingBox`, which is #1473's; its one caller is `RouteGraphWithWorkLimit`
+// (graph_stage.go), so #1476 ports it beside that caller. The context helpers
 // (`contextWithRouteAggregateWork`) are gone: the aggregate is passed to each guard.
-
 import { InvariantError } from '../invariant/errors.ts';
 import { isEdgePosition } from '../label/edge-positions.ts';
 import { UNSET } from '../label/position.ts';
@@ -156,7 +157,9 @@ function captureDescendants(capture: Capture, node: Node, root: Graph | undefine
 /**
  * Go's `captureRouteMutations`: every route reachable from the graph's edges, its nodes' edges
  * and `extraEdges`, with its points' values, and every node's position and graph, descendants
- * included.
+ * included. Go charges a step per slot of a route's capacity; an array has no spare capacity,
+ * so this charges one per point (the rule of D777), which can be fewer than Go's after a
+ * route has shrunk.
  */
 export function captureRouteMutations(
   g: Graph | undefined,
@@ -308,6 +311,21 @@ export function validateRouteStageGeometry(
   for (const edge of g.edges) validateEdge(v, edge, true);
   for (const node of g.nodes) for (const edge of node.edges) validateEdge(v, edge, false);
   for (const edge of extraEdges) validateEdge(v, edge, false);
+}
+
+/**
+ * Go's `runAtomicRouteStage`: one error boundary for a whole route stage. `fn` runs with a new
+ * stage guard, and every route mutation is rolled back when it throws.
+ */
+export function runAtomicRouteStage(
+  location: string,
+  g: Graph,
+  extraEdges: readonly Edge[],
+  workLimit: number,
+  fn: (guard: RouteWorkGuard) => void
+): void {
+  // #1479: Go's `layoutgraph.Validate(ctx, location, g)`, the topology preflight, goes here.
+  runAtomicRouteStageAfterPreflight(location, g, extraEdges, workLimit, fn);
 }
 
 /**
