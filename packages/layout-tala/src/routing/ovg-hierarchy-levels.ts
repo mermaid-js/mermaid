@@ -175,7 +175,8 @@ export function addLevelNodes(
       guard.step();
       xs.add(x);
       for (const port of ports) guard.addPoint(ovg, newPoint(x, port.point.y));
-      if (isLastNode || x < (node.topLeft as Point).x - OVG_PADDING) continue;
+      // Go's test, as written: for a NaN x, `!(x >= …)` is not `x < …`.
+      if (isLastNode || !(x >= (node.topLeft as Point).x - OVG_PADDING)) continue;
       // Jump to the grid line after this node, and use its right ports from there.
       const nextX = (node.topLeft as Point).x + node.width;
       x = Math.ceil(nextX / OVG_PADDING) * OVG_PADDING;

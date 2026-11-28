@@ -1,8 +1,12 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_index_resource_test.go (d2
 // 411e9ce52), with the counted queries the build uses (`nearNodes` of the proximity index,
 // `unobstructedCounted`) in place of Go's stepped ones, and the owner order of
-// ovg_aligned_owners_test.go. Go's cancellation half has no counterpart: the port has no
-// context.
+// ovg_aligned_owners_test.go. Go's stepped queries charge a guard, and Go checks that a
+// thousand of them fit a budget; the counted queries charge nothing themselves (their loops
+// charge their units with `stepN`), so that check has no counterpart. The local and aggregate
+// halves of `TestOVGIndexConstructionConsumesBudgetsAndCancels` are covered by the build
+// guard's counts, which `ovg.spec.ts` of the conformance suite compares with the oracle's after
+// every subgraph; its cancellation half has no counterpart, as the port has no context.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { GoRand } from '../go-rand/rand.ts';

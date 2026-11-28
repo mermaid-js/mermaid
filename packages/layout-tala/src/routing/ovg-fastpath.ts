@@ -17,7 +17,7 @@ import { nonNilEquals } from './ovg-edge.ts';
 import type { OVGPortIndex } from './ovg-index.ts';
 import { hasDirection, ORIENTATIONS, portOwners } from './ovg-node.ts';
 import type { OVGNode, OVGPortMetadata } from './ovg-node.ts';
-import { ancestryParent } from './ovg-resource.ts';
+import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 
 /**
  * Go's `coordinateWithinCounted`: whether a sorted list holds a value within `distance` of
