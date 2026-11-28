@@ -14,6 +14,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `hierarchy-cases.spec.ts` | `PreprocessHierarchies` (#1468) on the [hierarchy cases](#hierarchycasejson), through the stage harness. |
+| `tree-cases.spec.ts` | `PreprocessTrees` (#1469) on the [tree cases](#treescasejson), through the stage harness. |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
@@ -22,7 +23,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.4 MB, hierarchy records 0.1 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.4 MB, hierarchy and tree records 0.2 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -200,6 +201,10 @@ Route search records (#1475) for cases with tables, which the stage cases lack: 
 ### `hierarchy/<case>.json`
 
 `PreprocessHierarchies` records (#1468) for the six TALA inputs besides `layout/hierarchy_subgraphs` in which that stage changes something: `one_container`, `simple_container_hierarchy`, `hierarchy_4_levels_1_source`, `all_shapes`, `hierarchy_container_no_crossings` and `large_hierarchy` (6 to 20 hierarchy draws). Their full stage files would add about 4.4 MB. The file has the shape of a stage file with three entries, each with its graph (never `null`): after `PreprocessSequences`, so that the harness can run `Preprocess` for its hidden state; after `PreprocessTrees`, the state the stage finds; and the stage's own. `hierarchy-cases.spec.ts` runs the stage on each (`loadHierarchyCase`, `hierarchyCaseNames`).
+
+### `trees/<case>.json`
+
+`PreprocessTrees` records (#1469) for four TALA inputs besides the eight stage cases that take that stage through code the eight do not reach (found by running all 53 distinctly named inputs as stage cases and comparing the coverage of `trees/`): `dejitter_sequence`, `edge_balance_2`, `sql_tables` (where the stage leaves the graph as it is: its tables keep every node out of a tree) and `tree_sentinel_merge`. The file has the shape of a stage file with three entries, each with its graph (never `null`): after `PreprocessSequences` and after `Preprocess`, so that the harness can run `Preprocess` for its hidden state, and the stage's own. `tree-cases.spec.ts` runs the stage on each (`loadTreeCase`, `treeCaseNames`).
 
 ### `objectives/<case>.json`
 

@@ -1,13 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/trees/direction_order_test.go and
 // atomicity_test.go (d2 411e9ce52): the direction-order check at the end of
 // `TestPlacementTreesInDirectionOrder`, and `TestPlaceTreesCalibratedBudgetBoundsMeasuredStress`.
-//
-// Not ported until #1469 ports `Preprocess` and `extractTrees`, which build their input: the
-// placement-tree loop of `TestPlacementTreesInDirectionOrder`, placement_test.go
-// (`TestBuildPlacementTreesForIsolatedTree`), placement_correctness_test.go
-// (`TestPlacementTreesDoNotMergeDisconnectedSentinels`), domain_test.go (`TestPlaceTreesMixed`)
-// and atomicity_test.go's `TestPlaceTrees…` work-limit and stress tests. The cancellation and
-// panic probes of atomicity_test.go are not ported: the port has no cancellation.
+// The rest of the Go tests of this code are in layout-extract.spec.ts and atomicity.spec.ts.
 import { describe, expect, it } from 'vitest';
 import type { Tree } from '../layoutgraph/tree.ts';
 import { MAX_PLACE_TREES_WORK_UNITS } from '../limits/work.ts';

@@ -147,6 +147,9 @@ func main() {
 		if err := writeHierarchyCases(ctx, cases, *out); err != nil {
 			fail(err)
 		}
+		if err := writeTreeCases(ctx, cases, *out); err != nil {
+			fail(err)
+		}
 	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
@@ -819,14 +822,17 @@ func writeHierarchyCases(ctx context.Context, cases []testCase, out string) erro
 			return fmt.Errorf("hierarchy case %s not found", id)
 		}
 		fmt.Fprintf(os.Stderr, "tala-oracle: hierarchy %s\n", id)
-		if err := runHierarchyCase(ctx, c, out); err != nil {
+		if err := runRecordCase(ctx, c, out, "hierarchy", hierarchyCaseStages, true); err != nil {
 			return fmt.Errorf("hierarchy %s: %w", id, err)
 		}
 	}
 	return nil
 }
 
-func runHierarchyCase(ctx context.Context, c testCase, out string) error {
+// runRecordCase writes `<folder>/<name>.json`: the entries of keptStages, the
+// last of which must change the graph when mustChange is set, each with the graph as it was after it.
+func runRecordCase(ctx context.Context, c testCase, out, folder string, keptStages []string, mustChange bool) error {
+	own := keptStages[len(keptStages)-1]
 	data, err := os.ReadFile(c.input)
 	if err != nil {
 		return err
@@ -845,11 +851,11 @@ func runHierarchyCase(ctx context.Context, c testCase, out string) error {
 		if stage.Graph != nil {
 			last = stage.Graph
 		}
-		if !slices.Contains(hierarchyCaseStages, stage.Name) {
+		if !slices.Contains(keptStages, stage.Name) {
 			continue
 		}
-		if stage.Name == "PreprocessHierarchies" && stage.Graph == nil {
-			return fmt.Errorf("PreprocessHierarchies changes nothing in %s", c.name)
+		if mustChange && stage.Name == own && stage.Graph == nil {
+			return fmt.Errorf("%s changes nothing in %s", own, c.name)
 		}
 		stage.Graph = last
 		stage.OVG = nil
@@ -857,8 +863,8 @@ func runHierarchyCase(ctx context.Context, c testCase, out string) error {
 		stage.RouteSearch = nil
 		kept = append(kept, stage)
 	}
-	if len(kept) != len(hierarchyCaseStages) {
-		return fmt.Errorf("%s has %d of the %d hierarchy entries", c.name, len(kept), len(hierarchyCaseStages))
+	if len(kept) != len(keptStages) {
+		return fmt.Errorf("%s has %d of the %d %s entries", c.name, len(kept), len(keptStages), folder)
 	}
 	header, err := json.Marshal(map[string]string{
 		"family": c.family,
@@ -883,5 +889,38 @@ func runHierarchyCase(ctx context.Context, c testCase, out string) error {
 		document.Write(encoded)
 	}
 	document.WriteString("\n]}\n")
-	return writeFile(filepath.Join(out, "hierarchy", c.name+".json"), []byte(document.String()))
+	return writeFile(filepath.Join(out, folder, c.name+".json"), []byte(document.String()))
+}
+
+// treeCases get PreprocessTrees records (#1469) without full stage snapshots:
+// inputs besides the eight stage cases in which the stage reaches code that
+// those eight do not: the branches of a table in the container (sql_tables),
+// the merge of tree parts (tree_sentinel_merge), the near and fixed-position
+// terminals and the sequence sentinels (dejitter_sequence, edge_balance_2).
+var treeCases = []string{
+	"layout/dejitter_sequence",
+	"layout/tree_sentinel_merge",
+	"ovg/sql_tables",
+	"regression/edge_balance_2",
+}
+
+// treeCaseStages are the entries a tree case keeps: the state before
+// Preprocess (so that the port can run Preprocess for its hidden state), the
+// state before PreprocessTrees, and its own entry.
+var treeCaseStages = []string{"PreprocessSequences", "Preprocess", "PreprocessTrees"}
+
+// writeTreeCases writes `trees/<name>.json`, as writeHierarchyCases writes
+// `hierarchy/<name>.json`.
+func writeTreeCases(ctx context.Context, cases []testCase, out string) error {
+	for _, id := range treeCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("tree case %s not found", id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: trees %s\n", id)
+		if err := runRecordCase(ctx, c, out, "trees", treeCaseStages, id != "ovg/sql_tables"); err != nil {
+			return fmt.Errorf("trees %s: %w", id, err)
+		}
+	}
+	return nil
 }

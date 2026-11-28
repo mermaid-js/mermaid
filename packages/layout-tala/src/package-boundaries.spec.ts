@@ -131,6 +131,15 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   ...MERMAID,
 };
 
+/**
+ * Edges that only a `.spec.ts` of the folder takes, as Go's `_test.go` files of the package do
+ * (the table above lists non-test imports only): hierarchy's `discovery_correctness_test.go`
+ * runs `trees.Preprocess` (#1469).
+ */
+const SPEC_ONLY: Readonly<Record<string, readonly string[]>> = {
+  hierarchy: ['trees'],
+};
+
 /** The folders that may import Mermaid's packages: the engine works on TALA's records only. */
 const MAY_IMPORT_MERMAID = new Set(['adapter', 'generated', '(root)']);
 
@@ -189,6 +198,7 @@ describe('package boundaries', () => {
       .map((i) => ({ ...i, target: folderOf(resolve(SRC, dirname(i.file), i.specifier)) }))
       // A spec of the entry files may reach into the package to set a test up.
       .filter((i) => !(i.spec && i.folder === '(root)'))
+      .filter((i) => !(i.spec && SPEC_ONLY[i.folder]?.includes(i.target)))
       .filter((i) => !allowed.has(i.target))
       .map((i) => `${i.file} imports ${i.target} (${i.specifier})`);
     expect(broken).toEqual([]);

@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/discovery_correctness_test.go
 // (d2 411e9ce52). TestAssignNodeHierarchyRecomputeRollbackRestoresMembership cancels through
 // the context and has no counterpart: the port has no context.
+// TestAssignNodeHierarchyClearsMembershipOfExtractedTreeNodes is ported with #1469.
 
 import { describe, expect, it } from 'vitest';
 import { TRIANGLE_ARROWHEAD, NO_ARROWHEAD } from '../layoutgraph/edge-style.ts';
@@ -11,6 +12,7 @@ import { entityId } from '../layoutgraph/id.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
+import { treesPreprocess } from '../trees/layout.ts';
 import { countEdgeDirection } from './discovery-checks.ts';
 import { makeSimpleDAG } from './discovery-dag.ts';
 import { assign } from './discovery.ts';
@@ -98,9 +100,21 @@ describe('hierarchy discovery correctness (discovery_correctness_test.go)', () =
     expect(assertComponent(first)).not.toBe(assertComponent(second));
   });
 
-  it.todo(
-    'TestAssignNodeHierarchyClearsMembershipOfExtractedTreeNodes: needs trees.Preprocess (#1469)'
-  );
+  it('TestAssignNodeHierarchyClearsMembershipOfExtractedTreeNodes', () => {
+    const { g, nodes } = newHierarchyRecomputeGraph();
+    assignAll(g);
+    const prior = (nodes[0] as Node).hierarchy;
+    expect(prior, 'fixture did not create a hierarchy').toBeDefined();
+
+    treesPreprocess(g);
+    const active = new Set(g.nodes);
+    const extracted = nodes.filter((node) => !active.has(node));
+    expect(extracted.length, 'fixture did not extract any tree nodes').toBeGreaterThan(0);
+
+    assignAll(g);
+    expect(prior?.levels.size).toBe(0);
+    for (const node of extracted) expect(node.hierarchy).toBeUndefined();
+  });
 
   it('TestAssignNodeHierarchyDoesNotClearExternalNearMembership', () => {
     const g = newGraph();
