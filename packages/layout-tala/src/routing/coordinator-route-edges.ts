@@ -245,7 +245,7 @@ function checkedOnBudget(work: RouteSearchWorkGuard, check: () => boolean): bool
   return failure === undefined ? result : 'limit';
 }
 
-interface Best {
+export interface Best {
   routes: Route[] | undefined;
   work: RouteSearchWorkGuard | undefined;
 }
@@ -255,7 +255,7 @@ interface Best {
  * With a tree fallback, a flavor whose changed ports would put a caption over a node is left
  * out of the comparison.
  */
-function shortestResponse(
+export function shortestResponse(
   flavors: readonly RouteGenerationFlavor[],
   flavorToResponse: ReadonlyMap<RouteGenerationFlavor, GenerateRouteResponse>,
   annotations: TreeAnnotations | undefined

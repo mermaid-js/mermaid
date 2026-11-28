@@ -164,4 +164,82 @@ describe('reorderSelectedRoutes', () => {
     expect(right.fromPort).toEqual(newPoint(75, 200));
     expect(right.ovgNodes.map((n) => n.point.y)).toEqual([220, 200, 40, 20]);
   });
+
+  // Go's order of a bucket compares the first route's source port with the other's source
+  // port when both edges leave the same node, and with its target port when they run in
+  // opposite directions. Each case below gives another order with the two swapped.
+  it('orders parallel routes of one direction by their source ports', () => {
+    const graph = newGraph();
+    const top = add(graph, 1, 100, 40, 0, 0);
+    const bottom = add(graph, 2, 100, 40, 0, 200);
+    const first = connect(graph, top, bottom);
+    const second = connect(graph, top, bottom);
+    const a = lineRoute(first, [
+      [50, 20],
+      [50, 40],
+      [10, 200],
+      [50, 220],
+    ]);
+    const b = lineRoute(second, [
+      [50, 20],
+      [30, 40],
+      [90, 200],
+      [50, 220],
+    ]);
+    reorderSelectedRoutes(graph, [a, b], unlimited());
+    // `b` leaves further left, so it gets the first edge.
+    expect(b.gEdge).toBe(first);
+    expect(a.gEdge).toBe(second);
+    expect(b.fromPort).toEqual(newPoint(30, 40));
+  });
+
+  it("orders parallel routes of opposite directions by one's source and the other's target port", () => {
+    const graph = newGraph();
+    const top = add(graph, 1, 100, 40, 0, 0);
+    const bottom = add(graph, 2, 100, 40, 0, 200);
+    const first = connect(graph, top, bottom);
+    const second = connect(graph, bottom, top);
+    const down = lineRoute(first, [
+      [50, 20],
+      [20, 40],
+      [20, 200],
+      [50, 220],
+    ]);
+    const up = lineRoute(second, [
+      [50, 220],
+      [90, 200],
+      [10, 40],
+      [50, 20],
+    ]);
+    reorderSelectedRoutes(graph, [up, down], unlimited());
+    // Neither is before the other (20 < 10 and 90 < 20 are both false), so they keep their
+    // order: `up` gets the first edge and turns round.
+    expect(up.gEdge).toBe(first);
+    expect(down.gEdge).toBe(second);
+    expect(up.fromPort).toEqual(newPoint(10, 40));
+    expect(down.fromPort).toEqual(newPoint(20, 200));
+  });
+
+  it('orders routes between nodes side by side from top to bottom', () => {
+    const graph = newGraph();
+    const left = add(graph, 1, 40, 100, 0, 0);
+    const right = add(graph, 2, 40, 100, 200, 0);
+    const first = connect(graph, left, right);
+    const second = connect(graph, left, right);
+    const a = lineRoute(first, [
+      [20, 50],
+      [40, 50],
+      [200, 10],
+      [220, 50],
+    ]);
+    const b = lineRoute(second, [
+      [20, 50],
+      [40, 30],
+      [200, 90],
+      [220, 50],
+    ]);
+    reorderSelectedRoutes(graph, [a, b], unlimited());
+    expect(b.gEdge).toBe(first);
+    expect(a.gEdge).toBe(second);
+  });
 });
