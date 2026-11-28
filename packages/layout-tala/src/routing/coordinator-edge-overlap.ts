@@ -1,7 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/coordinator.go (d2 411e9ce52): whether
 // routes may share a segment (`edgeCanOverlapEdges`, `directedEdgesCanOverlap`,
-// `isVerticalOrHorizontalOverlap`). Route search (#1475) needs them; the rest of
-// coordinator.go is #1476's, in files named after it.
+// `isVerticalOrHorizontalOverlap`). Route search (#1475) needs them. The rest of
+// coordinator.go is #1476's and #1477's, in files named after it; the package README says
+// which lines are whose.
 
 import type { Point } from '../geo/point.ts';
 import { isDirected } from '../layoutgraph/edge-arrows.ts';

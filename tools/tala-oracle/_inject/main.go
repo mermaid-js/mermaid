@@ -634,10 +634,10 @@ func writeFile(path string, data []byte) error {
 }
 
 // routeCases get route search records (#1475) without full stage snapshots:
-// they have what the stage cases lack, edges that end at table columns.
-// Adding them to the stage cases would check every ported stage on them too.
-// `routeBenchmarkCases` are TALA's benchmark inputs with such edges, laid out
-// as a layout case is (seed 123).
+// they have what the stage cases lack, tables (sql_tables has no edge at a
+// column). Adding them to the stage cases would check every ported stage on
+// them too. `routeBenchmarkCases` are TALA's benchmark inputs with edges that
+// end at table columns, laid out as a layout case is (seed 123).
 var routeCases = []string{"ovg/sql_tables"}
 
 var routeBenchmarkCases = []string{"18tables", "tables_slow_edge_routing"}

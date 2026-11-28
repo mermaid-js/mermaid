@@ -1,7 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/coordinator.go (d2 411e9ce52): the
 // best straight line between two nodes' ports (`routeLineGuarded`, `routeLine`,
 // `unboundedRouteWork`, `maxSideLength`, `hasSharpAngleToBorder`). Route search (#1475) uses
-// it for short edges and as its fallback; the rest of coordinator.go is #1476's.
+// it for short edges and as its fallback. The rest of coordinator.go is #1476's and #1477's;
+// the package README says which lines are whose.
 
 import { getOpposite } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
@@ -18,11 +19,8 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import { graphNonCenterPortCost } from '../layoutgraph/graph-costs.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { orientation } from '../layoutgraph/node-geometry.ts';
-import {
-  AXIS_ALIGNMENT_TOLERANCE,
-  centerPorts,
-  portsByOrientation,
-} from '../layoutgraph/routing-access.ts';
+import { AXIS_ALIGNMENT_TOLERANCE } from '../layoutgraph/geometry-policy.ts';
+import { centerPorts, portsByOrientation } from '../layoutgraph/routing-access.ts';
 import { estimateRouteCostGuarded, routeIntersectsNodeGuarded } from './cluster-route-guard.ts';
 import { PointMap } from './ovg.ts';
 import { createSegmentEndpoints } from './route.ts';

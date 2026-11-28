@@ -194,7 +194,7 @@ The graph JSON does not hold all of a graph's state, such as placement costs, so
 
 ### `routes/<case>.json`
 
-Route search records (#1475) for cases with what the stage cases lack: edges that end at table columns (`ovg/sql_tables`, and TALA's benchmark inputs `18tables` and `tables_slow_edge_routing`, laid out as a `layout` case with seed 123). Adding them to the stage cases would check every ported stage on them too. The file has the shape of a stage file with only two entries for each routed `EdgeRouting` stage: the entry before it, whose `graph` is the graph the stage found (never `null`), and the stage's entry with `ovgInputs` and `routeSearch` but without the routing snapshots (`ovg`), which are left out for their size. `route-search.spec.ts` runs them as it runs the stage cases.
+Route search records (#1475) for cases with tables, which the stage cases lack: `ovg/sql_tables` (tables, no edge at a column), and TALA's benchmark inputs `18tables` and `tables_slow_edge_routing` (66 and 58 edge ends at table columns), laid out as a `layout` case with seed 123. Adding them to the stage cases would check every ported stage on them too. The file has the shape of a stage file with only two entries for each routed `EdgeRouting` stage: the entry before it, whose `graph` is the graph the stage found (never `null`), and the stage's entry with `ovgInputs` and `routeSearch` but without the routing snapshots (`ovg`), which are left out for their size. `route-search.spec.ts` runs them as it runs the stage cases.
 
 ### `objectives/<case>.json`
 
