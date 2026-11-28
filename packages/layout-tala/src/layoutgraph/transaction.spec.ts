@@ -19,6 +19,8 @@ import {
   captureTransactionPlacementCosts,
   clearTransaction,
   commitTransaction,
+  compareNodeKeys,
+  containerCheckOrder,
   newTransaction,
   restoreTransactionPlacementCosts,
   rollbackTransaction,
@@ -268,5 +270,67 @@ describe('placement costs of a transaction', () => {
     ]);
     expect([graph.crossingCost, graph.turnCost, graph.nonCenterPortCost]).toEqual([30, 40, 50]);
     expect(restoreTransactionPlacementCosts(txn)).toBe(false);
+  });
+});
+
+// `TestContainerCheckOrder` of budget_order_test.go: the stepped container check visits the
+// root first, then containers by id, then by geometry.
+describe('the container check order', () => {
+  it('is the root, then by id, then by geometry', () => {
+    const graph = newGraph();
+    const containers: Node[] = [];
+    for (const id of [9, 3, 7, 3, 1]) {
+      const container = newNode(id, 10, 10);
+      container.topLeft = newPoint(containers.length * 100, 0);
+      container.isContainer = true;
+      addNewNodeToContainer(graph, undefined, container);
+      const child = newNode(100 + id, 1, 1);
+      child.topLeft = newPoint(containers.length * 100 + 1, 1);
+      addNewNodeToContainer(graph, container, child);
+      containers.push(container);
+    }
+    const order = containerCheckOrder(graph);
+    expect(order).toHaveLength(graph.containers.size);
+    expect(order[0]).toBeUndefined();
+    for (let i = 1; i < order.length; i++) {
+      expect(compareNodeKeys(order[i - 1], order[i])).toBeLessThanOrEqual(0);
+    }
+    expect(order.slice(1).map((node) => node?.id)).toEqual([1, 3, 3, 7, 9]);
+    // Equal ids: by geometry.
+    expect(order[2]).toBe(containers[1]);
+    expect(order[3]).toBe(containers[3]);
+  });
+});
+
+// `TestStaleIndexDoesNotExceptCheckedContainer` of stale_exception_test.go: after a reorder
+// and a state update, the reused exception index names nodes by their old positions, and the
+// mark the descendant walk leaves on the checked container must not except the candidate the
+// stale index places at the container's old position.
+describe('the stale exception index', () => {
+  it('does not except the checked container', () => {
+    const graph = newGraph();
+    const A = newNode(1, 400, 400);
+    A.topLeft = newPoint(0, 0);
+    const a1 = newNode(2, 50, 50);
+    a1.topLeft = newPoint(20, 20);
+    const P = newNode(3, 400, 400);
+    P.topLeft = newPoint(2000, 0);
+    const p1 = newNode(4, 50, 50);
+    p1.topLeft = newPoint(2020, 20);
+    addNewNodeToContainer(graph, undefined, P);
+    addNewNodeToContainer(graph, A, a1);
+    addNewNodeToContainer(graph, undefined, A);
+    addNewNodeToContainer(graph, P, p1);
+    const txn = mustNewTransaction(graph, { ignoreContainerEscape: true });
+    addOp(txn, () => undefined);
+    expect(commitTransaction(txn)).toBeUndefined();
+    clearTransaction(txn);
+    [graph.nodes[0], graph.nodes[2]] = [graph.nodes[2] as Node, graph.nodes[0] as Node];
+    updateTransactionState(txn);
+    addOp(txn, () => {
+      (P.topLeft as { x: number }).x = 300;
+    });
+    expect(commitTransaction(txn)).toBe(INVALID_CANDIDATE);
+    expect(P.topLeft.x).toBe(2000);
   });
 });

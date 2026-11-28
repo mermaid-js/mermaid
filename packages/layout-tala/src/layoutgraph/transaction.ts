@@ -345,6 +345,22 @@ export function compareNodeKeys(a: Node | undefined, b: Node | undefined): numbe
 }
 
 /**
+ * Go's `containerCheckOrder`: the container keys as the stepped container check visits them,
+ * the root first, then by id, then by geometry. (`Array.prototype.sort` would put the root,
+ * `undefined`, last without asking the comparator.)
+ */
+export function containerCheckOrder(graph: Graph): (Node | undefined)[] {
+  const keys: Node[] = [];
+  let hasRoot = false;
+  for (const key of graph.containers.keys()) {
+    if (key === undefined) hasRoot = true;
+    else keys.push(key);
+  }
+  keys.sort(compareNodeKeys);
+  return hasRoot ? [undefined, ...keys] : keys;
+}
+
+/**
  * Go's `repositionContainers`: re-wraps every placed container, smallest area first; one unit
  * per container key and per wrap.
  */
@@ -372,8 +388,7 @@ function repositionContainers(t: Transaction): void {
 function checkContainers(t: Transaction): CandidateRejection | undefined {
   repositionContainers(t);
   const origins = new FixedOriginCache();
-  const order = [...t.graph.containers.keys()].sort(compareNodeKeys);
-  for (const container of order) {
+  for (const container of containerCheckOrder(t.graph)) {
     t.guard.step();
     if (container?.topLeft === undefined) continue;
     if (containerBad(t, container, origins)) return INVALID_CANDIDATE;
