@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore coverpkg Terrastruct talalayout Intn Hypot hypot goroutines testdata xsort tala dejitter Dejitter Crosshatch crosshatch Gansner Koutsofios Bland nosched TinyGo binpack Binpack graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool ovg -->
 
-Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (the package; licence settled before release), D771 (pins) and D772 (how the work runs: the integration branch and what escalates).
+Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (the package; licence settled before release), D771 (pins) and D772 (how the work runs: the integration branch and what escalates) and D773 (the model for each ticket).
 
 TALA paths are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52` (`d2lang/d2` master, 2026-11-27).
 
@@ -165,28 +165,39 @@ Slicing by input shape does not work: the pipeline runs every stage on every gra
 
 Engine-level goldens reach about 60% of TALA's statements (measured with `go test -tags scheduler.none -coverpkg` on the engine's golden tests, 2026-11-28): routing 59%, placement 70%, placementcost 80%, layoutgraph 70%, labeling 30%, quality 27%, loops 16%. The rest is guards and rare branches. Every stage ticket therefore also ports that code's Go unit tests.
 
-| Ticket | Delivers | Blocked by |
-| --- | --- | --- |
-| #1464 | Go oracle and goldens, stage snapshots, test vectors | — |
-| #1465 | Go `math/rand` v1 and `math` functions, bit-exact | #1464 |
-| #1466 | Walking skeleton: `layout: tala` renders, the package (private), adapter, pipeline frame | #1465 |
-| #1467 | Discovery: sequences, hubs, clusters (about 3.1k) | #1466 |
-| #1468 | Hierarchy: ranking and layered placement (about 4.9k) | #1466 |
-| #1469 | Trees (about 2.9k) | #1466 |
-| #1470 | Placement cost functions (about 5.2k) | #1466 |
-| #1471 | Node placement (about 5.5k) | #1470 |
-| #1472 | Placement refinement (about 4k) | #1471 |
-| #1473 | Packing (about 4.5k) | #1466 |
-| #1474 | Routing: the visibility graph (about 3.9k) | #1466 |
-| #1475 | Routing: route search (about 4.5k) | #1474 |
-| #1476 | Routing: coordination and self-loops (about 4.9k) | #1475 |
-| #1477 | Routing: post-processing (about 5k) | #1476 |
-| #1478 | Labels and shape ports (about 3.5k) | #1466 |
-| #1479 | Seeds, scoring, selection: every TALA golden exact | #1467–#1469, #1472, #1473, #1477, #1478 |
-| #1480 | Flowchart with `layout: tala`, package published, gates set | #1479 |
-| #1481 | Pins in core for every layout | D771 |
-| #1482 | Pinned nodes with TALA | #1480, #1481 |
-| #1483 | Other graph diagram types with TALA | #1480 |
+| Ticket | Delivers | Blocked by | Model |
+| --- | --- | --- | --- |
+| #1464 | Go oracle and goldens, stage snapshots, test vectors | — | Opus |
+| #1465 | Go `math/rand` v1 and `math` functions, bit-exact | #1464 | Sonnet |
+| #1466 | Walking skeleton: `layout: tala` renders, the package (private), adapter, pipeline frame | #1465 | Fable |
+| #1467 | Discovery: sequences, hubs, clusters (about 3.1k) | #1466 | Opus |
+| #1468 | Hierarchy: ranking and layered placement (about 4.9k) | #1466 | Opus |
+| #1469 | Trees (about 2.9k) | #1466 | Sonnet |
+| #1470 | Placement cost functions (about 5.2k) | #1466 | Sonnet |
+| #1471 | Node placement (about 5.5k) | #1470 | Opus |
+| #1472 | Placement refinement (about 4k) | #1471 | Opus |
+| #1473 | Packing (about 4.5k) | #1466 | Opus |
+| #1474 | Routing: the visibility graph (about 3.9k) | #1466 | Opus |
+| #1475 | Routing: route search (about 4.5k) | #1474 | Opus |
+| #1476 | Routing: coordination and self-loops (about 4.9k) | #1475 | Fable |
+| #1477 | Routing: post-processing (about 5k) | #1476 | Opus |
+| #1478 | Labels and shape ports (about 3.5k) | #1466 | Opus |
+| #1479 | Seeds, scoring, selection: every TALA golden exact | #1467–#1469, #1472, #1473, #1477, #1478 | Fable |
+| #1480 | Flowchart with `layout: tala`, package published, gates set | #1479 | Opus |
+| #1481 | Pins in core for every layout | D771 | Opus |
+| #1482 | Pinned nodes with TALA | #1480, #1481 | Sonnet |
+| #1483 | Other graph diagram types with TALA | #1480 | Sonnet |
+
+The Model column is the ticket's `model:` label when the epic was cut. The label on GitHub decides, and it can move up a tier (D773).
+
+### How a ticket is run
+
+The coordinating session (on Opus) runs the epic. For each ticket on the frontier, that is open, unassigned, with every blocker closed:
+
+1. Assign the ticket, then start an implementer agent with the model from the ticket's `model:` label (D773). Its brief points to the ticket, this spec, D770 to D773 and AGENTS.md. The implementer works in its own worktree on a branch from `feature/layout-tala`, and opens a PR to `feature/layout-tala` that resolves the ticket.
+2. When the PR's CI is green, start a reviewer of the tier D773 names. It reviews the PR against the ticket's acceptance criteria and AGENTS.md, and the implementer, or a fresh one, fixes what it finds.
+3. Merge the PR into `feature/layout-tala`, close the ticket, and comment with the model, any move up a tier and the number of attempts.
+4. After two failed attempts at a tier, move the label up one tier and start over. A CI failure that two attempts at Fable cannot fix goes to Knut (D772).
 
 Each ticket is worked in a fresh session and gets its own PR to the integration branch `feature/layout-tala` (D772). After #1466, at most two or three stage tickets run at a time on one machine.
 
