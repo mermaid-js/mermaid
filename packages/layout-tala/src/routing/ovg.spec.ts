@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_test.go (d2 411e9ce52). Where a Go
 // test goes on to search a route on the OVG, that half needs the route search (#1475), which
-// ports it; the OVG half is here.
+// ports it; the OVG half is here. `TestFixedOverlapsCacheConcurrentSubsets` is not ported: it
+// tests the cache's mutex under goroutines, and one run owns its OVG here.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';
@@ -14,7 +15,14 @@ import { newTree } from '../layoutgraph/tree.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { containsPointOnBox } from '../layoutgraph/node-routing.ts';
 import { buildOVGFromGraph } from './ovg-build.ts';
-import { addOVGNode, addOVGNodeUnchecked, connectOVG, newOVG, removeIsolatedNodes } from './ovg.ts';
+import {
+  addOVGNode,
+  addOVGNodeUnchecked,
+  connectOVG,
+  FloatSet,
+  newOVG,
+  removeIsolatedNodes,
+} from './ovg.ts';
 import type { OVG } from './ovg.ts';
 import { fixedOverlapsForBuild } from './ovg-index.ts';
 import { deserializeOVG, serializeOVG } from './ovg-json.ts';
@@ -39,6 +47,18 @@ const roundTrip = (serialized: SerializedOVG): SerializedOVG =>
   JSON.parse(JSON.stringify(serialized)) as SerializedOVG;
 
 describe('OVG', () => {
+  it('keeps the last zero of a float key, as a Go map does', () => {
+    const negativeLast = new FloatSet();
+    negativeLast.add(0);
+    negativeLast.add(-0);
+    expect(Object.is(negativeLast.toArray()[0], -0)).toBe(true);
+    const positiveLast = new FloatSet();
+    positiveLast.add(-0);
+    positiveLast.add(0);
+    expect(Object.is(positiveLast.toArray()[0], 0)).toBe(true);
+    expect(positiveLast.size).toBe(1);
+  });
+
   it('AddNodeUnchecked keeps both nodes at one point', () => {
     const ovg = newOVG([]);
     addOVGNodeUnchecked(ovg, point(1, 1));

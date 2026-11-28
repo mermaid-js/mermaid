@@ -40,14 +40,15 @@ export class PointMap<V> {
 }
 
 /**
- * Go's `map[float64]struct{}`: a set of coordinates. Like a Go map it keeps the first value
- * of a key, so a -0 added before +0 stays -0 (a JavaScript `Set` would keep +0).
+ * Go's `map[float64]struct{}`: a set of coordinates. A Go map stores the key again on every
+ * assignment of a float key, so it keeps the last value: `m[-0]; m[+0]` holds +0 and
+ * `m[+0]; m[-0]` holds -0 (a JavaScript `Set` always holds +0).
  */
 export class FloatSet {
   private readonly values = new Map<number, number>();
 
   add(value: number): void {
-    if (!this.values.has(value)) this.values.set(value, value);
+    this.values.set(value, value);
   }
 
   get size(): number {

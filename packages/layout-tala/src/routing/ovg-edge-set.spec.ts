@@ -1,13 +1,13 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_set_test.go and
 // ovg_edge_set_index_test.go (d2 411e9ce52). The random fixtures draw from Go's math/rand v1
 // (the port's `GoRand`) where Go's test draws from math/rand/v2; the property is the same. The
-// route search guard is #1475's, so the work tests charge a `WorkGuard`, which fails one unit
-// past its limit where the search guard stops at it.
+// route search guard is #1475's, so the work tests charge a `TestBudget`, which fails as Go's
+// guards do (`used` stays at the limit).
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { GoRand } from '../go-rand/rand.ts';
-import { WorkGuard, WorkLimitError } from '../limits/work.ts';
+import { TestBudget } from './spec-helpers.ts';
 import { intersects } from './geometry.ts';
 import { isHorizontalEdge, isVerticalEdge, newOVGEdge, sharePoints } from './ovg-edge.ts';
 import type { OVGEdge } from './ovg-edge.ts';
@@ -133,22 +133,23 @@ describe('OVG edge set', () => {
 
   it.each([false, true])('charges the skipped axes as a scan would (transposed: %s)', (t) => {
     const { set, query } = sparseCrossingFixture(512, t);
-    const guard = new WorkGuard('route search', 1000);
+    const guard = new TestBudget(1000, 'route search');
     expect(set.intersectsWithGuarded(query, guard)).toBe(true);
     // 510 axes before the crossing, its axis, and its edge.
     expect(guard.used).toBe(512);
-    expect(() => set.intersectsWithGuarded(query, new WorkGuard('route search', 100))).toThrow(
-      WorkLimitError
-    );
+    const limited = new TestBudget(100, 'route search');
+    expect(() => set.intersectsWithGuarded(query, limited)).toThrow('work exceeds limit 100');
+    expect(limited.used).toBe(100);
   });
 
   it('uses a budget fast path for the skipped axes when it has one', () => {
     const { set, query } = sparseCrossingFixture(512, false);
-    const guard = new WorkGuard('route search', 1000);
+    const guard = new TestBudget(1000, 'route search');
     const charges: number[] = [];
     const budget = {
       step: () => guard.step(),
       add: (units: number) => guard.add(units),
+      remaining: () => guard.remaining(),
       stepN: (units: number) => {
         charges.push(units);
         guard.add(units);
@@ -161,7 +162,7 @@ describe('OVG edge set', () => {
 
   it('charges each lookup and shift before it adds', () => {
     const set = new OVGEdgeSet();
-    const guard = new WorkGuard('route search', 100);
+    const guard = new TestBudget(100, 'route search');
     const e = edge(0, 0, 0, 10);
     set.addGuarded(e, guard);
     expect(guard.used).toBe(3); // the lookup, the new line, the line's one shift

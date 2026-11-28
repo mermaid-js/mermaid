@@ -5,7 +5,7 @@
 // functions.
 
 import { copyPoint } from '../geo/point.ts';
-import { stepWedgeWidth } from '../shape/fit.ts';
+import { stepWedgeWidth } from '../shape/step.ts';
 import type { Graph } from './graph.ts';
 import { rdfsWalk } from './graph-walk.ts';
 import type { Node } from './node.ts';

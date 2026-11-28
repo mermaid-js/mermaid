@@ -2,6 +2,7 @@
 // that edges, trees and tunnels add, `addEdgesNodes` with `addEdgeFillPoints`,
 // `perimeterPoints`, `halfwayPoints`, `addTreeNodes` and `addTunnels`.
 
+import { InvariantError } from '../invariant/errors.ts';
 import { newPoint, copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';
@@ -221,7 +222,8 @@ export function addTreeNodes(ovg: OVG, graph: Graph, guard: OVGBuildGuard): void
     guard.addPoint(ovg, treePath.sourceMidpoint);
     guard.addPoint(ovg, treePath.targetMidpoint);
     const sentinelEdge = tree.sentinelEdge;
-    if (sentinelEdge === undefined) continue;
+    // Go dereferences the sentinel edge (and panics without one).
+    if (sentinelEdge === undefined) throw new InvariantError('tree has no sentinel edge');
     const childIsSource = isSentinelEdgeSourceTree(tree);
     addTreeChildPort(ovg, node, treePath, childIsSource, guard);
     if (childIsSource) {

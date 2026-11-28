@@ -2,7 +2,8 @@
  * TALA's orthogonal visibility graph (#1474) against the oracle's routing snapshots: for each
  * EdgeRouting stage of the stage cases, each routed subgraph's OVG is built from the oracle's
  * state before the stage and the subgraph it recorded, and compared with the snapshot the
- * stage took, node for node and edge for edge. The route search that runs on the OVG comes
+ * stage took, node for node and edge for edge, and the build guard's counts after each with
+ * the oracle's. The route search that runs on the OVG comes
  * with #1475; the stage itself with #1476.
  */
 import { describe, expect, it } from 'vitest';
@@ -27,6 +28,10 @@ describe('OVG snapshots', () => {
   });
 
   it.each(routed)('$id', ({ c, stage }) => {
-    expect(buildStageOVGs(c, stage)).toStrictEqual(stage.ovg);
+    const { ovgs, guards } = buildStageOVGs(c, stage);
+    expect(ovgs).toStrictEqual(stage.ovg);
+    // The build charges what Go's charges: work, nodes, edges and candidates, after each
+    // subgraph. This stands in for Go's four `…CountedMatchesStepped` tests.
+    expect(guards).toStrictEqual(stage.ovgInputs.map((input) => input.guard));
   });
 });

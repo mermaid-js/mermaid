@@ -10,9 +10,9 @@ import { addNewNodeToContainer, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import { passesThrough } from '../layoutgraph/node-geometry.ts';
-import { WorkGuard } from '../limits/work.ts';
 import { boxPassesThrough, nearCounted, newOVGNearScan, newOVGSegmentBox } from './ovg-fastpath.ts';
 import { defaultOVGBuildLimits, OVGBuildGuard } from './ovg-resource.ts';
+import { TestBudget } from './spec-helpers.ts';
 
 /** Go's `fastPathTestGraph`, without sequences: shapes, containers with children, a grid. */
 function fastPathTestGraph(random: GoRand, count: number): Graph {
@@ -51,16 +51,28 @@ function fastPathTestGraph(random: GoRand, count: number): Graph {
   return graph;
 }
 
+/** The error a call throws, as text, or '' when it does not throw. */
+function attempt(run: () => void): string {
+  try {
+    run();
+  } catch (error) {
+    return String(error);
+  }
+  return '';
+}
+
 describe('OVG fast path', () => {
   it('charges stepN exactly as that many steps', () => {
     const random = new GoRand(11n);
-    for (let trial = 0; trial < 200; trial++) {
+    for (let trial = 0; trial < 400; trial++) {
       const stageLimit = random.intn(5000);
       const ownLimit = random.intn(5000);
+      const stageUsed = random.intn(stageLimit + 1);
       const withStage = random.intn(4) !== 0;
       const startWork = random.intn(ownLimit + 1);
       const make = () => {
-        const stage = withStage ? new WorkGuard('EdgeRouting', stageLimit) : undefined;
+        const stage = withStage ? new TestBudget(stageLimit) : undefined;
+        if (stage !== undefined) stage.used = stageUsed;
         const guard = new OVGBuildGuard({ ...defaultOVGBuildLimits(), work: ownLimit }, stage);
         guard.work = startWork;
         return { guard, stage };
@@ -69,22 +81,14 @@ describe('OVG fast path', () => {
       const reference = make();
       for (let op = 0; op < 60; op++) {
         const n = random.intn(3) === 0 ? random.intn(5) : random.intn(3000);
-        let got: unknown;
-        let want: unknown;
-        try {
-          batched.guard.stepN(n);
-        } catch (error) {
-          got = error;
-        }
-        try {
+        const got = attempt(() => batched.guard.stepN(n));
+        const want = attempt(() => {
           for (let i = 0; i < n; i++) reference.guard.step();
-        } catch (error) {
-          want = error;
-        }
-        expect(String(got)).toBe(String(want));
-        expect(batched.stage?.used).toBe(reference.stage?.used);
-        if (got !== undefined) break;
+        });
+        expect(got).toBe(want);
         expect(batched.guard.work).toBe(reference.guard.work);
+        expect(batched.stage?.used).toBe(reference.stage?.used);
+        if (got !== '') break;
       }
     }
   });

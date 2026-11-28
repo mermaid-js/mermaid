@@ -4,15 +4,23 @@
 
 /**
  * Go's `workBudget`: what routing's guards share. A charge that does not fit throws, where Go
- * returns the error. Go's `check` only polls the context and is gone.
+ * returns the error, and leaves the count as it was (Go's `routeWorkGuard.add` and
+ * `routeSearchWorkGuard.add` do not charge a batch that does not fit). Go's `check` only polls
+ * the context and is gone.
  *
- * `stepN`, when a budget has it, charges `n` units exactly as `n` calls of `step` would: the
- * same count and the same failure. Go's route search guard has that fast path
- * (`chargeSkippedRouteWork`); #1475 gives its guard the method.
+ * - `remaining` is how many units `add` would still accept: Go's build guard reads it from the
+ *   stage guard (`syncStageRoom`, `limit - used`) to charge a batch of steps as single steps
+ *   would. `Infinity` for a budget without a limit.
+ * - `stepN`, when a budget has it, charges `n` units exactly as `n` calls of `step` would, and
+ *   `chargeSkippedRouteWork` uses it. Go takes that fast path only for a route search guard
+ *   whose aggregate is absent or deferred (`work.go`); a search guard with a live aggregate
+ *   leaves `stepN` out, so the skipped units are stepped one at a time. #1475 gives its guard
+ *   the method on those terms, and ports `TestOVGEdgeSetIndexedCrossingAggregateWork`.
  */
 export interface WorkBudget {
   step(): void;
   add(units: number): void;
+  remaining(): number;
   stepN?(units: number): void;
 }
 
