@@ -84,7 +84,7 @@ What differed between `-target native` (darwin/arm64) and js/wasm:
 - A native arm64 build with fusion turned off (`-gcflags=all=-d=fmahash=n`) gave the same layouts as js/wasm. So fusion alone caused the layout difference.
 - TALA's own layout goldens in d2 (`graph.exp.json`) are equal to the js/wasm output.
 
-The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, which is what JavaScript does (D773).
+The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, which is what JavaScript does (D774).
 
 ## Files
 

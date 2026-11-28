@@ -6,7 +6,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 
 `goldens.spec.ts` checks that every file is present, unchanged since the oracle hashed it, and readable. It compares nothing yet: no port exists.
 
-All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D773).
+All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
 ## Size
 
