@@ -485,6 +485,13 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
       /"diagram", "extension" or "layout"/
     );
   });
+
+  it('reads what a layout manifest supports (D771): only "pin"', () => {
+    const m = { plugin: 'layout', names: ['g'], entry: './i.js' };
+    expect(readManifest({ ...m, supports: ['pin'] })).toEqual({ ...m, supports: ['pin'] });
+    for (const supports of ['pin', [], ['pin', 'pin'], ['pins'], [1]])
+      expect(() => readManifest({ ...m, supports })).toThrow(/"supports" must be \["pin"\]/);
+  });
 });
 
 describe('extension resources (R-API-2, D178)', () => {
