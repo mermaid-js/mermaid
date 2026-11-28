@@ -4,6 +4,11 @@
 // in port-interior-balance-ports.ts, which the balance imports without this file. Go passes
 // the guard's context to `quality.Inspect`, which only polls it; the port has no cancellation,
 // so no context.
+//
+// Work units after a route shrinks (D781): `balancePortInteriorsGuarded` captures the routes
+// (`captureRouteMutations`) after `balanceRegularEdgesGuarded` has dropped repeated points of
+// the regular routes. Go charges the capture per slot of capacity, which the shrink leaves as
+// it was; the port charges per point, so it can use fewer units than Go.
 
 import type { Point } from '../geo/point.ts';
 import type { Edge } from '../layoutgraph/edge.ts';

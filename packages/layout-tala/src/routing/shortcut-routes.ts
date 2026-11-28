@@ -6,6 +6,12 @@
 // shortcut-routes-geometry.ts, the safety checks in shortcut-routes-safety.ts and
 // shortcut-routes-clearance.ts. Go's `ctx.Err()` polls have no counterpart (no cancellation),
 // and Go passes the guard's context to `quality.Inspect`, which only polls it.
+//
+// Work units after a route shrinks (D781): `shortcutRoutesGuarded` captures the routes a second
+// time, for its inventory check (`captureRouteMutations`, after the stage's own capture). Go
+// charges a capture per slot of each route's capacity, which a route that shrank earlier keeps;
+// the port charges per point, so it can use fewer units than Go, and since
+// `routingShortcutEdgeRoutes` swallows the limit, at the limit the drawings can differ.
 
 import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';

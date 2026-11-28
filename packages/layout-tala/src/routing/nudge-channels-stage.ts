@@ -2,6 +2,12 @@
 // `NudgeEdgeChannels` stage (`NudgeEdgeChannels`, `nudgeChannelsWithLimit`,
 // `nudgeChannelsGuarded`). Go's `ctx.Err()` polls are gone (the port has no cancellation), and
 // Go passes the guard's context to `quality.Inspect`, which only polls it.
+//
+// Work units after a route shrinks (D781): the vertical pass captures the routes again
+// (`captureRouteMutations`) after the horizontal pass may have dropped repeated points
+// (`removeMovedDuplicates`). Go charges that capture per slot of each route's capacity, which
+// a shrink leaves as it was; the port charges per point, so it can use fewer units than Go, and
+// since `routingNudgeEdgeChannels` swallows the limit, at the limit the drawings can differ.
 
 import type { Point } from '../geo/point.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
