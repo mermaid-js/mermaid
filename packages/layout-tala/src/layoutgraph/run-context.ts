@@ -19,6 +19,60 @@ export interface RunContext {
    * run shares. Its limit is the work budget of the whole run.
    */
   readonly transactionWork: WorkGuard;
+  /**
+   * Go's `scoreMemoContextKey{}` (placement/optimizer_score_memo.go, tests only): the sized
+   * optimizers placed under this context keep their score memo off (`off`) or count its hits.
+   */
+  readonly scoreMemoStats?: ScoreMemoStats;
+  /**
+   * Go's `containerOrientationDisabled{}` (placement/container_orientation.go): set by
+   * `orientationContext` when the graph has a self-loop, so no source container is turned.
+   */
+  readonly containerOrientationDisabled?: boolean;
+  /** Go's `orientationTrialKey{}` (placement/container_orientation.go, `WithOrientationTrial`). */
+  readonly orientationTrial?: OrientationTrial;
+  /**
+   * Go's package variable `placement.skipIdlePasses` (tests flip it): `false` runs the passes
+   * of a level whose nodes the optimizers may not move. Unset is Go's default, `true`.
+   */
+  readonly skipIdlePasses?: boolean;
+  /**
+   * Go's package variable `placement.skipKnownNoOpCompactions` (tests flip it): `false` runs
+   * every compaction of a level. Unset is Go's default, `true`.
+   */
+  readonly skipKnownNoOpCompactions?: boolean;
+}
+
+/**
+ * Go's `placement.OrientationTrial`: records orientation alternatives during an ordinary seed
+ * and enables them only for a comparison against the selected complete drawing. It lives here
+ * because `layoutgraph` may not import `placement`.
+ */
+export interface OrientationTrial {
+  turnSources: boolean;
+  sourceEligible: boolean;
+  distinctDirections: boolean;
+  directionEligible: boolean;
+}
+
+/**
+ * Go's `placement.scoreMemoStats` (tests only): configures and observes the score memo of the
+ * sized optimizers placed under a context carrying it. With `verify` set, every memo hit goes to
+ * `hitCheck` and every skipped swap search or transpose is run and checked.
+ */
+export interface ScoreMemoStats {
+  off: boolean;
+  verify: boolean;
+  lookups: number;
+  hits: number;
+  lowerBounded: number;
+  quietSwaps: number;
+  quietTransposes: number;
+  compactionSkips: number;
+  mismatches: number;
+  firstMismatch: string;
+  /** Go's package variable `scoreMemoHitCheck`, here per context (no module state). */
+  hitCheck?: (stats: ScoreMemoStats, hit: unknown) => void;
 }
 
 /**

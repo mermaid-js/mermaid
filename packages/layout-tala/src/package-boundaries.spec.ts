@@ -15,7 +15,8 @@ const RUNTIME = ['go-math', 'go-rand'];
 
 /** D2's `lib/` packages that the engine uses. */
 const D2_LIB: Readonly<Record<string, readonly string[]>> = {
-  geo: [],
+  // Go's lib/geo imports Go's sort (`Points.GetMedian`), which xsort ports.
+  geo: ['xsort'],
   label: ['geo'],
   // Go's lib/shape also imports d2's internal/geomath and lib/svg, for the outlines; #1477, which
   // ports them for TraceEdgesToShapeBorder, decides their folders.
@@ -50,10 +51,12 @@ const TALA: Readonly<Record<string, readonly string[]>> = {
   hierarchy: ['geo', 'label', 'shape', 'xsort', 'invariant', 'layoutgraph', 'limits', 'nodeshape'],
   labeling: ['geo', 'label', 'shape', 'layoutgraph', 'limits', 'nodeshape'],
   loops: ['geo', 'label', 'xsort', 'layoutgraph', 'nodeshape'],
-  packing: ['geo', 'label', 'xsort', 'graphbounds', 'invariant', 'layoutgraph', 'limits'],
+  packing: ['geo', 'label', 'shape', 'xsort', 'graphbounds', 'invariant', 'layoutgraph', 'limits'],
   placementcost: ['geo', 'xsort', 'layoutgraph', 'typedpool'],
   placement: [
     'geo',
+    'label',
+    'shape',
     'xsort',
     'grouping',
     'invariant',
