@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/compound_test.go (d2 411e9ce52).
-// `TestCompoundCancellationRollsBackGeometryAndMembership` is not ported: the port has no
-// cancellation. Go compares graph JSON (graphjson.Serialize) before and after a skipped
+// `TestCompoundCancellationRollsBackGeometryAndMembership` cancels the context when the
+// container block first moves; the port has no context, so the same moment is caught by a hook
+// on the block's point that throws once, as in atomicity.spec.ts. Go compares graph JSON (graphjson.Serialize) before and after a skipped
 // candidate; graph JSON is test-only in the conformance package, so this spec compares a
 // snapshot of what PlaceCompound may change: every node's box, container and hierarchy level,
 // every edge's ends, and the containers.
@@ -87,6 +88,8 @@ function snapshot(g: Graph): unknown {
   };
 }
 
+class Cancelled extends Error {}
+
 describe('compound_test.go', () => {
   describe('TestCompoundPreservesDetailedInteriorsAndOuterDirection', () => {
     for (const flow of [Orientation.Bottom, Orientation.Top, Orientation.Left, Orientation.Right]) {
@@ -168,5 +171,34 @@ describe('compound_test.go', () => {
     orderCompoundInterfaces([source, left, right], edges, false, guard);
     expect(compoundInterfaceScore(edges, false, guard).crossings).toBe(0);
     expect(left.proxy.topLeft!.x).toBeGreaterThan(right.proxy.topLeft!.x);
+  });
+  it('TestCompoundCancellationRollsBackGeometryAndMembership', () => {
+    const { g, outer } = compoundTestGraph();
+    const beforeState = snapshot(g);
+    const hierarchies = new Map(g.nodes.map((n) => [n, n.hierarchy]));
+    const positions = new Map(g.nodes.map((n) => [n, n.topLeft]));
+    // Go's cancelAfterCompoundMove: cancelled once the container block leaves its place.
+    const moved = outer[3]!.topLeft!;
+    let x = moved.x;
+    let fired = false;
+    Object.defineProperty(moved, 'x', {
+      configurable: true,
+      enumerable: true,
+      get: () => x,
+      set: (value: number) => {
+        x = value;
+        if (!fired) {
+          fired = true;
+          throw new Cancelled('canceled');
+        }
+      },
+    });
+    expect(() => placeCompound(newRunContext('test'), g, undefined)).toThrow(Cancelled);
+    expect(fired).toBe(true);
+    expect(snapshot(g)).toEqual(beforeState);
+    for (const n of g.nodes) {
+      expect(n.topLeft).toBe(positions.get(n));
+      expect(n.hierarchy).toBe(hierarchies.get(n));
+    }
   });
 });
