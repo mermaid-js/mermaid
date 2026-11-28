@@ -4,7 +4,8 @@
 // case of `TestPostRouteStageWorkLimitsRollBackAfterMutation`. Go's
 // `TestSwapEdgePortsDoesNotReportRolledBackSwap` cancels the context while a swap is tentative;
 // the port has no context, and a work limit there throws, so no swap is reported either way;
-// the rollback after a tentative swap is the last spec here.
+// the rollback after a tentative swap is checked at a work limit, and after a panic, as Go's
+// `TestPostRouteStagePanicRestoresExactRoute` does for SimplifyEdgeRoutes.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
@@ -23,6 +24,12 @@ import {
   runAtomicRouteStage,
   runAtomicRouteStageWithGuard,
 } from './route-stage-guard.ts';
+import {
+  captureExactRoute,
+  ProbeError,
+  ProbeGuard,
+  routeChanged,
+} from './coordinator-spec-helpers.ts';
 import { swapAllEdgePortsWithWorkLimit, swapEdgePortsGuarded } from './swap-ports.ts';
 import {
   copyEdgePointsGuarded,
@@ -253,5 +260,28 @@ describe('the route shapes and edits of port swapping', () => {
     expect(values(e).map((q) => q.x)).toStrictEqual([8, 1, 9]);
     expect(() => insertEdgePointGuarded(e, p, 5, guard)).toThrow(/out of bounds/);
     expect(() => removeEdgePointsGuarded(e, guard, 0, 1, 2, 3)).toThrow(/exceeds route length/);
+  });
+});
+
+// A counterpart of Go's `TestPostRouteStagePanicRestoresExactRoute` (which tests
+// SimplifyEdgeRoutes only) for port swapping: a `ProbeGuard` throws a `ProbeError`, no routing
+// error, at the first charge after the route changed, as Go's `panicWhenRouteMutates` panics
+// from the context poll. The stage rethrows it and restores the exact route.
+describe('a panic in the SwapEdgePorts stage', () => {
+  it('restores the exact route', () => {
+    const { graph, edge } = swapMutationGraph();
+    const snapshot = captureExactRoute(edge);
+    const probe = new ProbeGuard('SwapEdgePorts', () => {
+      if (routeChanged(snapshot)) throw new ProbeError('post-route mutation probe');
+    });
+    expect(() => {
+      runAtomicRouteStageWithGuard(graph, [], probe, (g) => {
+        for (const node of graph.nodes) {
+          g.step();
+          swapEdgePortsGuarded(node, g);
+        }
+      });
+    }).toThrow(ProbeError);
+    expect(routeChanged(snapshot)).toBe(false);
   });
 });

@@ -5,9 +5,10 @@
 
 import type { Edge } from '../layoutgraph/edge.ts';
 import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
+import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
 
 /** Go's `shape.DIAMOND_TYPE`. */
-export const DIAMOND_TYPE = 'Diamond';
+export const DIAMOND_TYPE = SHAPE_TYPES.Diamond;
 
 /** Go's `hasFixedBalancingPorts`: table columns and diamonds fix their ports. */
 export function hasFixedBalancingPorts(edge: Edge): boolean {

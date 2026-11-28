@@ -31,6 +31,7 @@ import {
 import { shortcutLabelBoxes, shortcutParallelClearance } from './shortcut-routes-clearance.ts';
 import {
   MAX_SHORTCUT_INPUT,
+  MAX_SHORTCUT_ROUTE,
   shortcutBends,
   shortcutCandidate,
   shortcutLength,
@@ -212,8 +213,8 @@ describe('shortcutEdgeRoutes', () => {
     const before = captureExactRoute(e);
     expect(() => shortcutRoutesWithLimit(g, 1)).toThrow(RouteStageWorkLimitError);
     expect(routeChanged(before)).toBe(false);
-    // The stage itself swallows its own work limit.
-    expect(() => routingShortcutEdgeRoutes(g)).not.toThrow();
+    // That the stage swallows its own work limit is checked in stage-work-limits.spec.ts,
+    // with a small stage budget: this graph never reaches the real one.
   });
 
   it('honors the budget on the admitted envelope', () => {
@@ -322,5 +323,74 @@ describe('shortcut geometry', () => {
     const before = captureExactRoute(e);
     routingShortcutEdgeRoutes(g);
     expect(routeChanged(before)).toBe(false);
+  });
+});
+
+/**
+ * A staircase of `legs` legs from the bottom of a node to the side or top of another, in its
+ * own space: 16 legs down and 16 across for 32 legs (33 points), ending on the target's left
+ * side; one leg fewer ends on its top.
+ */
+function staircase(legs: number): { g: Graph; e: Edge } {
+  const g = newGraph();
+  const down = Math.ceil(legs / 2);
+  const across = Math.floor(legs / 2);
+  const from = addNode(g, 1, 100, 100, 0, 0);
+  const endX = 50 + across * 100;
+  const endY = 100 + down * 100;
+  const to =
+    legs % 2 === 0
+      ? addNode(g, 2, 100, 100, endX, endY - 50)
+      : addNode(g, 2, 100, 100, endX - 50, endY);
+  const e = connect(g, from, to);
+  let x = 50;
+  let y = 100;
+  e.points = [newPoint(x, y)];
+  for (let j = 0; j < legs; j++) {
+    if (j % 2 === 0) y += 100;
+    else x += 100;
+    e.points.push(newPoint(x, y));
+  }
+  return { g, e };
+}
+
+describe('the shortcut pass admission', () => {
+  it('leaves a route of more than 32 points as it is', () => {
+    const short = staircase(31);
+    expect(short.e.points).toHaveLength(MAX_SHORTCUT_ROUTE);
+    const before = captureExactRoute(short.e);
+    routingShortcutEdgeRoutes(short.g);
+    expect(routeChanged(before)).toBe(true);
+    const long = staircase(32);
+    expect(long.e.points).toHaveLength(MAX_SHORTCUT_ROUTE + 1);
+    expect(shortcutOrthogonal(long.e.points)).toBe(true);
+    const unchanged = captureExactRoute(long.e);
+    routingShortcutEdgeRoutes(long.g);
+    expect(routeChanged(unchanged)).toBe(false);
+  });
+
+  it('admits 256 edges and 256 route points, and no more', () => {
+    const g = newGraph();
+    const a = addNode(g, 1, 10, 10, 0, 0);
+    const b = addNode(g, 2, 10, 10, 100, 0);
+    for (let i = 0; i < MAX_SHORTCUT_INPUT; i++) connect(g, a, b);
+    expect(shortcutInputTooLarge(g)).toBe(false);
+    connect(g, a, b);
+    expect(shortcutInputTooLarge(g)).toBe(true);
+    const points = newGraph();
+    const c = addNode(points, 1, 10, 10, 0, 0);
+    const d = addNode(points, 2, 10, 10, 100, 0);
+    const first = connect(points, c, d);
+    const second = connect(points, c, d);
+    first.points = Array.from({ length: MAX_SHORTCUT_INPUT - 1 }, (_, i) => newPoint(i, 0));
+    second.points = [newPoint(0, 5)];
+    expect(shortcutInputTooLarge(points)).toBe(false);
+    second.points.push(newPoint(1, 5));
+    expect(shortcutInputTooLarge(points)).toBe(true);
+    // Too large an input is skipped before the validation and the snapshot: even a budget of
+    // one unit passes it through unchanged, without an error.
+    const snapshot = captureExactRoute(first);
+    expect(() => shortcutRoutesWithLimit(points, 1)).not.toThrow();
+    expect(routeChanged(snapshot)).toBe(false);
   });
 });

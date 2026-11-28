@@ -1,6 +1,12 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/edge_postprocess_test.go
 // (d2 411e9ce52): the tests of `BalanceEdgeSegments`, its bounds and spread, and
-// `FixClusterEdgeBranching`. `TestBounds` tests `geo.Segment.GetBounds`, which TALA no longer
+// `FixClusterEdgeBranching`; and from post_route_atomicity_test.go the balance and cluster
+// branching cases of `TestPostRouteStagesEnforceInjectedWorkLimits` and
+// `TestPostRouteStageWorkLimitsRollBackAfterMutation`, and counterparts of
+// `TestPostRouteStagePanicRestoresExactRoute` for both stages. Go's
+// `TestPostRouteStagesRestoreExactRoutesOnLateCancellation` cancels a context, which the port
+// does not have; the work-limit rollbacks cover the same restore. balance_order_test.go and
+// port_interior_balance_test.go are in balance-order.spec.ts and port-interior-balance.spec.ts. `TestBounds` tests `geo.Segment.GetBounds`, which TALA no longer
 // calls; its cases run against `routeSegmentBounds`, the guarded copy that keeps its
 // comparisons. Direct specs follow for branches the Go tests do not reach.
 
@@ -46,7 +52,12 @@ import {
   fixClusterEdgeBranchingGuarded,
   fixClusterEdgeBranchingWithLimit,
 } from './postprocess-cluster-branching.ts';
-import { captureExactRoute, routeChanged } from './coordinator-spec-helpers.ts';
+import {
+  captureExactRoute,
+  ProbeError,
+  ProbeGuard,
+  routeChanged,
+} from './coordinator-spec-helpers.ts';
 import type { ExactRouteSnapshot } from './coordinator-spec-helpers.ts';
 import { changedRouteIsClear } from './port-interior-balance.ts';
 import { hasFixedBalancingPorts } from './port-interior-balance-ports.ts';
@@ -844,4 +855,33 @@ describe('the balance and branching work limits', () => {
       throw new Error('no injected work limit was observed after a tentative route mutation');
     });
   }
+});
+
+// Go's `TestPostRouteStagePanicRestoresExactRoute` tests SimplifyEdgeRoutes only (its port is
+// in edge-simplify.spec.ts); these are its counterparts for balance and cluster branching. Go
+// panics from the context poll once the route has changed (`panicWhenRouteMutates`); here a
+// `ProbeGuard` throws a `ProbeError`, which is no routing error, after the first charge that
+// sees the route changed. The stage must rethrow it unchanged and restore the route exactly.
+describe('a panic in the balance and branching stages', () => {
+  const stages: [
+    string,
+    () => { graph: Graph; edge: Edge },
+    (g: Graph, guard: RouteWorkGuard) => void,
+  ][] = [
+    ['balance', balanceMutationGraph, balanceEdgeSegmentsGuarded],
+    ['cluster branching', branchingMutationGraph, fixClusterEdgeBranchingGuarded],
+  ];
+  it.each(stages)('restores the exact route (%s)', (_name, make, run) => {
+    const { graph, edge } = make();
+    const snapshot = captureExactRoute(edge);
+    const probe = new ProbeGuard('post route', () => {
+      if (routeChanged(snapshot)) throw new ProbeError('post-route mutation probe');
+    });
+    expect(() => {
+      runAtomicRouteStageWithGuard(graph, [], probe, (g) => {
+        run(graph, g);
+      });
+    }).toThrow(ProbeError);
+    expect(routeChanged(snapshot)).toBe(false);
+  });
 });

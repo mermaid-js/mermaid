@@ -16,6 +16,7 @@ import type { Node } from '../layoutgraph/node.ts';
 import { center } from '../layoutgraph/node-geometry.ts';
 import { portOrientation } from '../layoutgraph/node-port-orientation.ts';
 import { modifierElementAdjustments } from '../layoutgraph/nodes-bounds.ts';
+import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
 import { traceToShapeBorder as traceToD2ShapeBorder } from '../shape/trace.ts';
 
 /** A node's position before `moveModifierEnd` moved it: the object and its old value. */
@@ -121,7 +122,7 @@ function hasFreeBorder(n: Node): boolean {
   ) {
     return false;
   }
-  return n.shape.type === 'Square' || n.shape.type === 'Hexagon';
+  return n.shape.type === SHAPE_TYPES.Square || n.shape.type === SHAPE_TYPES.Hexagon;
 }
 
 /** Go's guard of `routeTouchingPins`: the pair and the edge it applies to. */
