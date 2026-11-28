@@ -147,25 +147,40 @@ describe('routeEdgesWithResourceGuards', () => {
   });
 });
 
+/** How the leaves of `annotatedTree` differ from Go's test. */
+interface TreeOptions {
+  /** The leaves' left edges; the hub is at 180. */
+  xs?: number[];
+  /** The leaves whose edge has a caption at the hub; all by default. */
+  captions?: number[];
+  /** The leaves whose edge was authored in reverse. */
+  reversed?: number[];
+  captionHeight?: number;
+}
+
 /**
- * A hub with `leaves` leaves below it, each on a tree edge with a caption at the hub: the
- * graph of Go's annotated tree test after `trees.Preprocess` and `trees.Place`.
+ * A hub with leaves below it, each on a tree edge, with captions at the hub: the graph of Go's
+ * annotated tree test after `trees.Preprocess` and `trees.Place`.
  */
-function annotatedTree(leaves: number): Graph {
+function annotatedTree(options: TreeOptions = {}): Graph {
+  const xs = options.xs ?? [0, 180, 360];
   const g = newGraph();
   const hub = add(g, 1, 100, 100, 180, 0);
   const roots = [];
-  for (let i = 0; i < leaves; i++) {
-    const leaf = add(g, i + 2, 80, 60, i * 180, 200);
+  for (const [i, x] of xs.entries()) {
+    const leaf = add(g, i + 2, 80, 60, x, 200);
     const edge = connect(g, hub, leaf);
     edge.targetArrowhead = 'triangle';
-    edge.sourceArrowheadLabel = {
-      text: 'Status',
-      width: 42,
-      height: 16,
-      position: 0,
-      positionFixed: false,
-    };
+    if (options.captions?.includes(i) ?? true) {
+      edge.sourceArrowheadLabel = {
+        text: 'Status',
+        width: 42,
+        height: options.captionHeight ?? 16,
+        position: 0,
+        positionFixed: false,
+      };
+    }
+    edge.reversedForLayout = options.reversed?.includes(i) ?? false;
     const tree = newTree(leaf);
     tree.sentinelEdge = edge;
     tree.orientation = Orientation.Bottom;
@@ -177,18 +192,19 @@ function annotatedTree(leaves: number): Graph {
   return g;
 }
 
+const starts = (g: Graph): (Point | undefined)[] => g.edges.map((edge) => edge.points[0]);
+
 describe('a tree with captions at one port', () => {
   const trunk = newPoint(230, 100);
 
   it('gives each caption a port of its own when the routers find one', () => {
-    const g = annotatedTree(3);
+    const g = annotatedTree();
     routeEdges(g);
-    const starts = g.edges.map((edge) => edge.points[0]);
-    expect(starts).toEqual([newPoint(180, 75), trunk, newPoint(280, 75)]);
+    expect(starts(g)).toEqual([newPoint(180, 75), trunk, newPoint(280, 75)]);
   });
 
   it('keeps the tree routes when the other searches run out of work (TestAnnotatedTreeKeepsReadyRoutesWhenAlternateSearchExhausts)', () => {
-    const g = annotatedTree(3);
+    const g = annotatedTree();
     // Each alternate exhausts its own search budget, but the tree routes were prepared
     // within that budget before.
     const searchLimit = 5_000;
@@ -207,12 +223,41 @@ describe('a tree with captions at one port', () => {
     for (const edge of g.edges) expect(edge.points).toEqual([]);
   });
 
-  it('checks two opposing captions, one on an edge authored in reverse', () => {
-    const g = annotatedTree(2);
-    const other = add(g, 9, 60, 60, 400, 20);
-    connect(g, g.nodes[0] as (typeof g.nodes)[number], other);
-    (g.edges[1] as Edge).reversedForLayout = true;
+  it('has no fallback unless every edge has a rule route', () => {
+    // A fourth edge that is no tree edge, between two nodes of their own. The tree edges keep
+    // their rule routes at the trunk: no branch is handed to the routers, which have work
+    // enough here to give each caption a port.
+    const g = annotatedTree();
+    const far = connect(g, add(g, 8, 60, 60, 900, 0), add(g, 9, 60, 60, 1100, 0));
     routeEdges(g);
-    for (const edge of g.edges) expect(edge.points.length).toBeGreaterThanOrEqual(2);
+    expect(starts(g).slice(0, 3)).toEqual([trunk, trunk, trunk]);
+    expect(far.points).toEqual([newPoint(960, 30), newPoint(1100, 30)]);
+  });
+
+  // Two captions at the hub, on the two left leaves; the third leaf has none. The routers
+  // give the two a port each on the hub's left face, on either side of its middle.
+  const twoCaptions = { xs: [-300, -150, 360], captions: [0, 1], captionHeight: 40 };
+
+  it('separates two captions that stay apart on ports of their own', () => {
+    const g = annotatedTree(twoCaptions);
+    routeEdges(g);
+    expect(starts(g)).toEqual([newPoint(180, 25), newPoint(180, 75), trunk]);
+  });
+
+  it('keeps the shared port when separate ports would lay two opposing captions over each other (obscuresOpposingTreeCaptions)', () => {
+    // The second edge was authored in reverse, so its caption is on the other side of its
+    // line: on separate ports of one face the two captions would overlap, and at the shared
+    // trunk they lie on either side of it.
+    const g = annotatedTree({ ...twoCaptions, reversed: [1] });
+    routeEdges(g);
+    expect(starts(g)).toEqual([trunk, trunk, trunk]);
+    expect(g.edges.map((edge) => edge.points.length)).toEqual([4, 4, 4]);
+  });
+
+  it('separates two opposing captions that do not overlap on their own ports', () => {
+    // The first edge reversed instead: its caption turns away from the other.
+    const g = annotatedTree({ ...twoCaptions, reversed: [0] });
+    routeEdges(g);
+    expect(starts(g)).toEqual([newPoint(180, 50), newPoint(180, 75), trunk]);
   });
 });
