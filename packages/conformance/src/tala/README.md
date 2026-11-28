@@ -13,6 +13,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
+| `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
@@ -20,7 +21,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.5 MB, final layouts 1.3 MB, test vectors 0.8 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.4 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -100,7 +101,19 @@ const c = loadStageCase('layout/clusters');
 for (const stage of routedStages(c)) expect(buildStageOVGs(c, stage)).toStrictEqual(stage.ovg);
 ```
 
-The route search (#1475) and the `EdgeRouting` stage (#1476) are checked on the same entries: the stage by `stages.spec.ts`, once its file has a function.
+The route search (#1475) and the `EdgeRouting` stage (#1476) are checked on the same entries: the search by [the route search harness](#the-route-search-harness), the stage by `stages.spec.ts`, once its file has a function.
+
+## The route search harness
+
+`harness/route-search-case.ts` checks route search (#1475) on the same subgraphs and OVGs as the OVG harness. For each subgraph, the oracle recorded what `routeEdgesWithResourceGuards` searched (`routeSearch`): the routes the coordinator had made before (tree and loop routes), the edges left, and for each flavor router its work before and after it was made and after `generateRoutes`, its routes and their distance. The harness rebuilds the existing routes (a loop's route also moves its edge, as `loops.Route` did), makes every flavor router with one shared `OVGRouterShared`, runs each, and gives the result in the oracle's form:
+
+```ts
+import { searchedStages, searchStage } from './harness/route-search-case.ts';
+
+for (const stage of searchedStages(c)) expect(searchStage(c, stage)).toStrictEqual(stage.routeSearch);
+```
+
+The route cases ([`routes/<case>.json`](#routescasejson)) are checked the same way (`loadRouteCase`, `routeCaseNames`). A route node is recorded with its point and where it comes from (`kind`): 0 a node of its own (a quick route's port, a loop's point), 1 the OVG node at its point, 2 and 3 the centers of the edge's ends.
 
 ## Mermaid cases
 
@@ -175,12 +188,17 @@ The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line
 - `graph`: the graph in TALA's graph JSON, or `null` when the stage left that JSON unchanged;
 - `ovg`, on `EdgeRouting` stages: the routing snapshots that TALA's `storeSnapshots` option takes, one per routed subgraph, as TALA's OVG JSON.
 - `ovgInputs`, beside `ovg`: what each snapshot's OVG was built from, by id: the subgraph's `nodes` and `edges` in its order and the `nearby` nodes of other subgraphs it routes round; and `guard`, the build guard's `work`, `nodes`, `edges` and `candidates` after that build (the subgraphs share one guard). The oracle builds each OVG from them before the stage runs and stops if one is not the stage's snapshot.
+- `routeSearch`, beside `ovg`: what route search did on each snapshot's OVG (#1475), made on a clone of the graph before the stage, so the stage is not disturbed: `existing`, the tree and loop routes the coordinator made first; `edges`, the edges left to search, by id, in the subgraph's order; and `flavors`, one record for each flavor router in Go's order, with `flavor`, `before`, `setup` and `work` (the guard's work before the router was made, after, and after `generateRoutes`), `routes` (every route, the existing ones first, by edge and nodes), `distance` and `error`. A route's `nodes` are `{x, y, kind}`, with `kind` as in [the route search harness](#the-route-search-harness).
 
 The graph JSON does not hold all of a graph's state, such as placement costs, so a stage may change state that its entry does not show. The last non-null `graph` equals the case's output file.
 
+### `routes/<case>.json`
+
+Route search records (#1475) for cases with tables, which the stage cases lack: `ovg/sql_tables` (tables, no edge at a column), and TALA's benchmark inputs `18tables` and `tables_slow_edge_routing` (66 and 58 edge ends at table columns), laid out as a `layout` case with seed 123. Adding them to the stage cases would check every ported stage on them too. The file has the shape of a stage file with only two entries for each routed `EdgeRouting` stage: the entry before it, whose `graph` is the graph the stage found (never `null`), and the stage's entry with `ovgInputs` and `routeSearch` but without the routing snapshots (`ovg`), which are left out for their size. `route-search.spec.ts` runs them as it runs the stage cases.
+
 ### `objectives/<case>.json`
 
-For the same eight cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
+For the eight stage cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
 
 The same file format scores final graphs, in `objectives/final-<case>.json` with `graphFile` naming the graph (`layout/large_nested`, `layout/self_edges_all_shapes`, and two benchmark inputs of TALA, `18tables` and `tables_slow_edge_routing`, laid out by the oracle with seed 123 and kept in `benchmark/`). No stage case has peer containers of one size or an edge between table columns, so without them `containerAlignmentCost` and `columnCrossingCost` would be 0 everywhere. Each node also gets `abductedColumnCrossingCost`: `columnCrossingCost` with one abduction for each of its edges that gives the edge its own ends, which runs the branch that reads an edge's abduction.
 
@@ -210,6 +228,6 @@ Go's sorts, for #1474. `cases`: records `{key, id}` with tying keys (random keys
 
 ### `vectors/math.json`
 
-Go's `math` functions, for #1465: `Hypot`, `Pow`, `Atan2`, `Sin` and `Cos`, which TALA calls, and `Exp`, `Log`, `Log2`, `Acos`, `Mod` and `Round`. `Pow` calls `Exp` and `Log`, and TALA calls the rest too.
+Go's `math` functions, for #1465: `Hypot`, `Pow`, `Atan2`, `Sin` and `Cos`, which TALA calls, and `Exp`, `Log`, `Log2`, `Acos`, `Mod` and `Round`. `Pow` calls `Exp` and `Log`, and TALA calls the rest too. `Nextafter` (#1475) has the cases of a binary function, with half its random cases stepping towards an infinity.
 
 Each function has `name`, `arity` and `cases`. A case lists the arguments, then the result, each as IEEE 754 bits in 16 hex digits. The cases are edge values first (signed zeros, infinities, NaN, subnormals, the extremes, multiples of π, and the thresholds of `Exp` and of the sine argument reduction), taken pairwise for two-argument functions, then 400 random inputs at mixed scales.

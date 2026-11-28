@@ -9,8 +9,10 @@ package routing
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/loops"
 )
 
 // OracleOVGInput is one subgraph that RouteGraph builds an OVG for: its nodes
@@ -146,4 +148,261 @@ func oracleNearbyNodes(subgraph *layoutgraph.Graph, subgraphs []*layoutgraph.Gra
 		}
 	}
 	return nearby, nil
+}
+
+// OracleRouteSearch is what the route search of one routed subgraph did
+// (#1475): the routes the coordinator had before the search (tree and loop
+// routes), the edges left to search in the subgraph's order, and for each
+// flavor router what it found.
+type OracleRouteSearch struct {
+	Existing []OracleRoute         `json:"existing"`
+	Edges    []layoutgraph.EntityID `json:"edges"`
+	Flavors  []OracleFlavorSearch   `json:"flavors"`
+}
+
+// OracleRoute is a route by its edge and its OVG nodes. A node's kind says
+// where the node comes from: 0 a node of its own (not in the OVG), 1 the OVG
+// node at its point, 2 the OVG center of the edge's From, 3 of its To.
+type OracleRoute struct {
+	Edge  layoutgraph.EntityID `json:"edge"`
+	Nodes []OracleRouteNode    `json:"nodes"`
+}
+
+// OracleRouteNode is one node of an OracleRoute.
+type OracleRouteNode struct {
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	Kind int     `json:"kind"`
+}
+
+// OracleFlavorSearch is one flavor router: the work its guard had used
+// before the router was made (the coordinator may charge it first), after
+// the router was made, and after generateRoutes; and the routes, their
+// distance or the error.
+type OracleFlavorSearch struct {
+	Flavor   RouteGenerationFlavor `json:"flavor"`
+	Before   uint64                `json:"before"`
+	Setup    uint64                `json:"setup"`
+	Work     uint64                `json:"work"`
+	Distance float64               `json:"distance"`
+	Error    string                `json:"error,omitempty"`
+	Routes   []OracleRoute         `json:"routes"`
+}
+
+func oracleRoute(route *Route, ovg *OVG) OracleRoute {
+	out := OracleRoute{Edge: route.GEdge.ID, Nodes: []OracleRouteNode{}}
+	for _, node := range route.OVGNodes {
+		kind := 0
+		switch {
+		case node == ovg.Centers[route.GEdge.From]:
+			kind = 2
+		case node == ovg.Centers[route.GEdge.To]:
+			kind = 3
+		case ovg.OccupiedPoints[*node.Point] == node:
+			kind = 1
+		}
+		out.Nodes = append(out.Nodes, OracleRouteNode{X: node.X, Y: node.Y, Kind: kind})
+	}
+	return out
+}
+
+// OracleRouteSearches splits a clone of graph as RouteGraphWithWorkLimit does,
+// builds each subgraph's OVG and runs the route search of
+// routeEdgesWithResourceGuards on it, up to the flavor responses. It works on
+// the clone, so graph is left as it was: the existing routes of loops move
+// their edges.
+func OracleRouteSearches(ctx context.Context, graph *layoutgraph.Graph) ([]OracleRouteSearch, error) {
+	if graph == nil || len(graph.Edges) == 0 {
+		return nil, nil
+	}
+	clone, err := layoutgraph.Clone(ctx, graph)
+	if err != nil {
+		return nil, err
+	}
+	guard, err := newRouteWorkGuard(ctx, "EdgeRouting", maxEdgeRoutingStageWorkUnits)
+	if err != nil {
+		return nil, err
+	}
+	routingCtx := contextWithRouteAggregateWork(ctx, guard)
+	ovgGuard, err := newOVGBuildGuard(routingCtx, defaultOVGBuildLimits())
+	if err != nil {
+		return nil, err
+	}
+	subgraphs, splitOwnership, err := clone.SplitSubgraphsTracked(ctx, layoutgraph.SplitOptions{
+		IncludeContainers: true,
+		IncludeNears:      true,
+	}, guard)
+	if err != nil {
+		return nil, err
+	}
+	defer splitOwnership.Restore()
+
+	var searches []OracleRouteSearch
+	for _, subgraph := range subgraphs {
+		if len(subgraph.Edges) == 0 {
+			continue
+		}
+		nearby, err := oracleNearbyNodes(subgraph, subgraphs, guard)
+		if err != nil {
+			return nil, err
+		}
+		subgraph.ComputeCellSize()
+		ovg, err := buildOVGFromGraphWithGuard(subgraph, nearby, ovgGuard)
+		if err != nil {
+			return nil, err
+		}
+		search, err := oracleRouteSearch(routingCtx, subgraph, ovg, ovgGuard)
+		if err != nil {
+			return nil, err
+		}
+		searches = append(searches, search)
+	}
+	return searches, nil
+}
+
+// oracleRouteSearch is routeEdgesWithResourceGuards from its existing routes
+// to its flavor responses, recording them.
+func oracleRouteSearch(ctx context.Context, g *layoutgraph.Graph, ovg *OVG, ovgGuard *ovgBuildGuard) (OracleRouteSearch, error) {
+	existingRoutes := make([]*Route, 0)
+	isTreeEdge := g.TreeEdgeMap()
+	g.AddIsolatedTreeEdges(isTreeEdge)
+
+	var parentByAnnotation map[*layoutgraph.Edge]*layoutgraph.Node
+	var annotationCount map[*layoutgraph.Node]int
+	existingPortArrowheads := make(map[*OVGNode]map[layoutgraph.Arrowhead]struct{})
+	isRouted := map[*layoutgraph.Edge]struct{}{}
+	for _, node := range g.Nodes {
+		if tree, has := g.NodeToTree[node]; has {
+			if _, is := isTreeEdge[tree.SentinelEdge]; !is {
+				continue
+			}
+			route, err := routeSentinelEdge(tree, ovg.Ports, ovg.Centers, existingPortArrowheads)
+			if err != nil {
+				continue
+			}
+			e, parent := tree.SentinelEdge, tree.SentinelNode()
+			if (e.From == parent && e.SourceArrowheadLabel != nil) || (e.To == parent && e.TargetArrowheadLabel != nil) {
+				if parentByAnnotation == nil {
+					parentByAnnotation = make(map[*layoutgraph.Edge]*layoutgraph.Node)
+					annotationCount = make(map[*layoutgraph.Node]int)
+				}
+				parentByAnnotation[e] = parent
+				annotationCount[parent]++
+			}
+			existingRoutes = append(existingRoutes, route)
+			fromPort := route.OVGNodes[1]
+			toPort := route.OVGNodes[len(route.OVGNodes)-2]
+			if _, has := existingPortArrowheads[fromPort]; !has {
+				existingPortArrowheads[fromPort] = make(map[layoutgraph.Arrowhead]struct{})
+			}
+			if _, has := existingPortArrowheads[toPort]; !has {
+				existingPortArrowheads[toPort] = make(map[layoutgraph.Arrowhead]struct{})
+			}
+			existingPortArrowheads[fromPort][tree.SentinelEdge.SourceArrowhead] = struct{}{}
+			existingPortArrowheads[toPort][tree.SentinelEdge.TargetArrowhead] = struct{}{}
+			isRouted[tree.SentinelEdge] = struct{}{}
+		} else {
+			for _, routedEdge := range loops.Route(node) {
+				existingRoutes = append(existingRoutes, makeLoopRoute(routedEdge, routedEdge.Points, ovg))
+				isRouted[routedEdge] = struct{}{}
+			}
+		}
+	}
+	var treeFallback []*Route
+	competingAnnotations := false
+	for parent, count := range annotationCount {
+		if err := ovgGuard.step(); err != nil {
+			return OracleRouteSearch{}, err
+		}
+		if count > len(ovg.Ports[parent]) {
+			delete(annotationCount, parent)
+		} else if count > 1 {
+			competingAnnotations = true
+		}
+	}
+	if competingAnnotations && len(existingRoutes) == len(g.Edges) {
+		treeFallback = existingRoutes
+		existingRoutes = make([]*Route, 0, len(treeFallback))
+		for _, route := range treeFallback {
+			if err := ovgGuard.step(); err != nil {
+				return OracleRouteSearch{}, err
+			}
+			if annotationCount[parentByAnnotation[route.GEdge]] > 1 {
+				delete(isRouted, route.GEdge)
+			} else {
+				existingRoutes = append(existingRoutes, route)
+			}
+		}
+	}
+
+	unroutedEdges := make([]*layoutgraph.Edge, 0, len(g.Edges))
+	for _, e := range g.Edges {
+		if _, is := isRouted[e]; !is {
+			unroutedEdges = append(unroutedEdges, e)
+		}
+	}
+	g.CrossingCost()
+	g.TurnCost()
+	g.NonCenterPortCost()
+
+	out := OracleRouteSearch{Existing: []OracleRoute{}, Edges: []layoutgraph.EntityID{}, Flavors: []OracleFlavorSearch{}}
+	for _, route := range existingRoutes {
+		out.Existing = append(out.Existing, oracleRoute(route, ovg))
+	}
+	for _, e := range unroutedEdges {
+		out.Edges = append(out.Edges, e.ID)
+	}
+
+	flavors := []RouteGenerationFlavor{ShortestToLongest, LongestToShortest, Default}
+	if g.Nodes[0].Hierarchy != nil {
+		flavors = []RouteGenerationFlavor{TopDownLeftRight}
+	}
+	routers := make([]*ovgEdgeRouter, 0, len(flavors))
+	records := make([]int, 0, len(flavors))
+	var shared ovgRouterShared
+	var fallback []selectedRouteUpdate
+	for i, flavor := range flavors {
+		work, err := newRouteSearchWorkGuard(ctx, flavor, maxRouteSearchWorkUnits)
+		if err != nil {
+			return OracleRouteSearch{}, err
+		}
+		if i == 0 && treeFallback != nil {
+			fallback, err = prepareSelectedRoutes(ctx, g, treeFallback, nil, work, false)
+			if err != nil {
+				return OracleRouteSearch{}, err
+			}
+		}
+		record := OracleFlavorSearch{Flavor: flavor, Before: work.used, Routes: []OracleRoute{}}
+		router, err := newSharingOVGEdgeRouter(work, ovg, g, existingRoutes, unroutedEdges, &shared)
+		record.Setup = work.used
+		if err != nil {
+			if fallback != nil && errors.Is(err, errRouteSearchWorkLimit) {
+				record.Error = err.Error()
+				out.Flavors = append(out.Flavors, record)
+				continue
+			}
+			return OracleRouteSearch{}, err
+		}
+		routers = append(routers, router)
+		out.Flavors = append(out.Flavors, record)
+		records = append(records, len(out.Flavors)-1)
+	}
+	responses, err := generateRouteFlavorResponses(ctx, routers, true)
+	if err != nil {
+		return OracleRouteSearch{}, err
+	}
+	for i, response := range responses {
+		record := &out.Flavors[records[i]]
+		record.Work = routers[i].work.used
+		if response.Err != nil {
+			record.Error = response.Err.Error()
+			continue
+		}
+		record.Distance = response.Distance
+		for _, route := range response.Routes {
+			record.Routes = append(record.Routes, oracleRoute(route, ovg))
+		}
+	}
+	releaseRouterScratch(routers)
+	return out, nil
 }

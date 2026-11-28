@@ -1,7 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_test.go (d2 411e9ce52). Where a Go
-// test goes on to search a route on the OVG, that half needs the route search (#1475), which
-// ports it; the OVG half is here. `TestFixedOverlapsCacheConcurrentSubsets` is not ported: it
-// tests the cache's mutex under goroutines, and one run owns its OVG here.
+// test goes on to search a route on the OVG, the search is #1475's and is asserted as Go does.
+// `TestTinyNodeRoutesDirectlyToNodeAbove` routes the whole graph (`routeEdges`, #1476), so its
+// route half waits for that ticket. `TestFixedOverlapsCacheConcurrentSubsets` is not ported:
+// it tests the cache's mutex under goroutines, and one run owns its OVG here.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';
@@ -34,6 +35,10 @@ import { addTunnels } from './ovg-edge-points.ts';
 import { addPorts } from './ovg-points.ts';
 import { hierarchyWithLevels, newTestGuard, ovgEquals, placedNode } from './spec-helpers.ts';
 import { treeEdgePath } from './tree-routes.ts';
+import { search } from './ovg-edge-router-search.ts';
+import { newSharingOVGEdgeRouter } from './ovg-edge-router.ts';
+import { MAX_ROUTE_SEARCH_WORK_UNITS, RouteSearchWorkGuard } from './route-search-guard.ts';
+import type { Edge } from '../layoutgraph/edge.ts';
 
 /** Go's test helper `(*OVG).ports`: the owner's distinct ports serving `o`. */
 function portsOf(ovg: OVG, n: Node, o: Orientation): OVGNode[] {
@@ -447,7 +452,7 @@ describe('OVG', () => {
     const n19 = placedNode(g, 19, [602, 490], [3000, 1622], 'Step');
     placedNode(g, 20, [100, 490], [2800, 1622], 'Step');
     const n9 = nodes.get(9) as Node;
-    connect(g, n9, n19);
+    const edge = connect(g, n9, n19);
     const ovg = buildOVGFromGraph(g);
     for (const port of ovg.ports.get(n9) ?? []) expect(port.edges?.length ?? 0).toBeGreaterThan(0);
     const leaving = ovg.edges.filter(
@@ -457,6 +462,16 @@ describe('OVG', () => {
         e.from.point.y < 2112
     );
     expect(leaving.length).toBeGreaterThan(0);
+    // Go's assertion: there is a route from 9 to 19.
+    const router = newSharingOVGEdgeRouter(
+      new RouteSearchWorkGuard('LongestToShortest', MAX_ROUTE_SEARCH_WORK_UNITS),
+      ovg,
+      g,
+      [],
+      g.edges,
+      undefined
+    );
+    expect(search(router, edge).nodes.length).toBeGreaterThan(1);
   });
 
   it('pads the corners of the whole graph, containers included', () => {
@@ -492,5 +507,19 @@ describe('OVG', () => {
     expect(tl.x).toBeLessThan(0);
     expect(br.x).toBeGreaterThan(1300);
     expect(ovg.occupiedPoints.get(newPoint(tl.x, tl.y))).toBeDefined();
+    // Go's assertion: a -> c is routed (round the outside, not through b's containers).
+    const ac = g.edges[1] as Edge;
+    expect([ac.from, ac.to]).toStrictEqual([leaves[0], leaves[2]]);
+    const router = newSharingOVGEdgeRouter(
+      new RouteSearchWorkGuard('Default', MAX_ROUTE_SEARCH_WORK_UNITS),
+      ovg,
+      g,
+      [],
+      g.edges,
+      undefined
+    );
+    const route = search(router, ac);
+    expect(route.distance).toBeGreaterThan(0);
+    expect(route.nodes.length).toBeGreaterThan(0);
   });
 });

@@ -1,6 +1,6 @@
 // Ported from d2 d2layouts/d2talalayout/internal/nodeshape/table.go (d2 411e9ce52):
-// `TableColumnPortValue`. The snap points (snappoints.go, and `tableSnapPoints` of this file)
-// are in snappoints.ts (#1474).
+// `TableColumnPortValue` and `TablePortIndex` (#1475). The snap points (snappoints.go, and
+// `tableSnapPoints` of this file) are in snappoints.ts (#1474).
 
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
@@ -50,4 +50,23 @@ export function tableColumnPortValue(
     x: topLeft.x + round(box.width * xPercentage),
     y: topLeft.y + round(box.height * yPercentage),
   };
+}
+
+/**
+ * Go's `nodeshape.TablePortIndex` (#1475): the index of a table's row port on the left or right
+ * side, `undefined` for another shape or side. A row outside the table throws, as Go panics.
+ */
+export function tablePortIndex(
+  shape: Shape,
+  orientation: Orientation,
+  columnIndex: number
+): number | undefined {
+  if (shape.kind !== TABLE) return undefined;
+  const numColumns = shape.numColumns === 0 ? 1 : shape.numColumns;
+  if (columnIndex < 0 || columnIndex >= numColumns) {
+    throw new Error('table column port index out of range');
+  }
+  if (orientation === Orientation.Left) return 3 + columnIndex;
+  if (orientation === Orientation.Right) return 6 + numColumns + columnIndex;
+  return undefined;
 }

@@ -319,6 +319,19 @@ var mathFunctions = []mathFunction{
 	{name: "Log2", unary: math.Log2, random: func(r *rand.Rand) []float64 { return []float64{math.Abs(mixed(r))} }},
 	{name: "Acos", unary: math.Acos, random: func(r *rand.Rand) []float64 { return []float64{uniform(r, -1, 1)} }},
 	{name: "Mod", binary: math.Mod, random: func(r *rand.Rand) []float64 { return []float64{mixed(r), mixed(r)} }},
+	// Nextafter, which routing's proximity marks use (#1475): towards a random value, or
+	// towards an infinity.
+	{name: "Nextafter", binary: math.Nextafter, random: func(r *rand.Rand) []float64 {
+		x := mixed(r)
+		switch r.Intn(3) {
+		case 0:
+			return []float64{x, math.Inf(1)}
+		case 1:
+			return []float64{x, math.Inf(-1)}
+		default:
+			return []float64{x, mixed(r)}
+		}
+	}},
 	{name: "Round", unary: math.Round, random: func(r *rand.Rand) []float64 {
 		if r.Intn(2) == 0 {
 			return []float64{float64(r.Intn(4001)-2000) / 2} // halves: Go rounds them away from zero
