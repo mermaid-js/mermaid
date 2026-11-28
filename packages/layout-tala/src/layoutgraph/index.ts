@@ -35,7 +35,11 @@ export {
   shapeType,
 } from './node.ts';
 export type { Node, StepPaint } from './node.ts';
-export { ensureTransactionWorkGuard, newRunContext } from './run-context.ts';
+export {
+  contextWithTransactionWorkGuard,
+  ensureTransactionWorkGuard,
+  newRunContext,
+} from './run-context.ts';
 export type { RunContext } from './run-context.ts';
 export { isActiveSequence } from './sequence.ts';
 export type { Sequence } from './sequence.ts';
@@ -43,3 +47,34 @@ export { buildNodeToTree, newTree } from './tree.ts';
 export type { Tree } from './tree.ts';
 export { UNBOUNDED_WORK } from './work.ts';
 export type { WorkStepper } from './work.ts';
+// The transaction layer (#1488), for hierarchy, packing, placement and trees.
+export { INVALID_CANDIDATE, isCandidateRejection, NON_IMPROVING_CANDIDATE } from './errors.ts';
+export type { CandidateRejection } from './errors.ts';
+export { addNode, isBadState } from './graph-validation.ts';
+export { moveNodeAbsWithChildren, translate } from './node-overlap.ts';
+export { placementRejected } from './transaction-prefilter.ts';
+export {
+  chargeTopologySnapshot,
+  newGraphStateSnapshot,
+  ownedNodes,
+  tracksNode,
+  updateGraphState,
+} from './transaction-state.ts';
+export type { GraphState, GraphStateSnapshotOptions } from './transaction-state.ts';
+export {
+  addOp,
+  captureTransactionPlacementCosts,
+  clearTransaction,
+  cloneGeometryTransaction,
+  commitTransaction,
+  newRequestTransaction,
+  newRequestTransactionWithWorkGuard,
+  originalDimensions,
+  preservePriorGraphState,
+  releaseTransaction,
+  restoreGraphState,
+  restoreTransactionPlacementCosts,
+  rollbackTransaction,
+  updateTransactionState,
+} from './transaction.ts';
+export type { Transaction, TransactionOp, TransactionOptions } from './transaction.ts';
