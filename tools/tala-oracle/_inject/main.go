@@ -338,9 +338,10 @@ func runStages(ctx context.Context, c testCase, out string) error {
 	if err != nil {
 		return err
 	}
-	if c.family != "layout" {
-		return fmt.Errorf("stage snapshots follow the layout runner; %s is a %s case", c.name, c.family)
-	}
+	// Stage snapshots follow the layout runner (every stage of a new pipeline,
+	// no validation, no clone) with the case's own seed. For an ovg or
+	// regression case that gives the graph its own runner gives:
+	// goldens.spec.ts compares the last snapshot with the case's output file.
 	stages, err := engine.OracleRunStages(ctx, graph, c.seed, true)
 	if err != nil {
 		return err

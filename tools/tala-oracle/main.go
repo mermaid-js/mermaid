@@ -31,13 +31,26 @@ const d2Module = "github.com/d2lang/d2"
 // math/rand code could change in another release.
 const goVersion = "go1.27.4"
 
-// stageCases get per-stage snapshots. Each takes a different path through
-// the pipeline: trees, clusters, sequences, and a hierarchy in containers.
+// stageCases get per-stage snapshots. The first four each take a different
+// path through the pipeline: trees, clusters, sequences, and a hierarchy in
+// containers. The others are there so that every stage changes something in
+// at least one case, which is what a stage's port is checked against:
+// self_edges_large (edge labels and self-loops: Preprocess, Dejitter,
+// SwapEdgePorts, TraceEdgesToShapeBorder, PlaceLabels), dejitter_container
+// (Transpose, OptimizeClusters), cluster_overlap (NudgeEdgeChannels) and
+// cluster_overlap_2 (FixClusterEdgeBranching). No case of TALA's testdata
+// changes anything at Crosshatch, SimplifyEdgeRoutes, ReorderDuplicates or
+// ShortcutEdgeRoutes. A stage file is named after its case, so two stage
+// cases must not share a name.
 var stageCases = []string{
 	"layout/basic_tree",
 	"layout/clusters",
 	"layout/sequence",
 	"layout/hierarchy_subgraphs",
+	"layout/self_edges_large",
+	"layout/dejitter_container",
+	"regression/cluster_overlap",
+	"regression/cluster_overlap_2",
 }
 
 func main() {
@@ -57,6 +70,14 @@ func main() {
 	flag.Visit(func(f *flag.Flag) { outGiven = outGiven || f.Name == "out" })
 	if (*only != "" || *target != "wasm") && !outGiven && *check == "" {
 		fail(fmt.Errorf("-only and -target native need their own -out, so the committed goldens stay whole"))
+	}
+	names := map[string]bool{}
+	for _, id := range stageCases {
+		name := id[strings.Index(id, "/")+1:]
+		if names[name] {
+			fail(fmt.Errorf("two stage cases are named %s", name))
+		}
+		names[name] = true
 	}
 	if err := run(*out, *target, *only, *check, *keep); err != nil {
 		fail(err)

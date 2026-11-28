@@ -68,6 +68,8 @@ The `_inject/` folder starts with an underscore, so the Go tool ignores it in th
 
 The regression seeds are copied from `autolayout_test.go` into `_inject/main.go`. The driver stops if a regression file has no seed there.
 
+Eight cases also get a snapshot after every pipeline stage (`stageCases` in `main.go`). They are chosen so that every stage changes something in at least one of them, which is what a stage's port is checked against. To find a case for a stage, put every case in `stageCases`, run with `-out <dir>`, and look for the stage entries whose `graph` is not `null`. No case of TALA's testdata changes anything at `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` or `ShortcutEdgeRoutes`. A stage case may be of any family: it runs through the stage runner with its own seed, and `goldens.spec.ts` checks that its last snapshot equals the case's output file.
+
 Every case also runs once per D2 default seed (1, 2, 3) through `engine.Layout`, and `quality.EvaluateWithArea` scores each result, as D2's seed selection does. `cases.json` keeps the scores and a hash of each result, not the graphs.
 
 ## Which platform gives the pure-Go results
