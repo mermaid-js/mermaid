@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore coverpkg Terrastruct talalayout Intn Hypot hypot goroutines testdata xsort tala dejitter Dejitter Crosshatch crosshatch Gansner Koutsofios Bland nosched TinyGo binpack Binpack graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool ovg -->
 
-Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (licence and package) and D771 (pins in core and their syntax). Both are drafts until merged.
+Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (the package; licence settled before release), D771 (pins) and D772 (how the work runs: the integration branch and what escalates).
 
 TALA paths are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52` (`d2lang/d2` master, 2026-11-27).
 
@@ -46,17 +46,7 @@ Each one can come back as its own ticket if a diagram type ever needs it. The ad
 
 ## Licence
 
-TALA is MPL-2.0. A TypeScript port is a derivative work: under MPL's file-level copyleft, each ported file stays MPL-2.0 and keeps its notice. Mixing MPL files with MIT files in one program is allowed.
-
-See D770:
-
-- `@mermaid-js/layout-tala` is licensed MPL-2.0 and has its own `LICENSE` file with the MPL text.
-- Every ported source file starts with the MPL-2.0 notice header and names the TALA file it comes from.
-- `check:licenses` (`tools/release/src/licenses.ts`) accepts MPL-2.0 for this package only. Every other package stays MIT, BSD-3-Clause or ISC.
-- Nothing outside the package imports its sources, so no other package's licence changes.
-- We also ask Terrastruct whether they would relicense the files or grant an exception. If they agree, the headers change and nothing else does.
-
-This licence is the working assumption. It is not final until D770 is merged.
+TALA is MPL-2.0. The licence of the port is settled by Knut before release, and it does not block implementation (D770). Until then the package carries no licence file, no licence headers and no change to `check:licenses`. Each ported file names the TALA file it comes from, so that the decision can be applied file by file later.
 
 ## How it plugs in
 
@@ -164,7 +154,7 @@ Besides the goldens, each Mermaid golden is checked with v13's layout invariants
 
 - **Size.** The package does not count against core's budget: `optional-size.spec.ts` keeps core byte-identical without it. It gets its own size cap in `packages/bench`.
 - **Speed.** A ratio against `layered` on the bench corpus, plus the adapter-share ratio above. Timing tests assert ratios, never absolute times.
-- **Numbers.** Both are measured on the walking skeleton (#1466) and again in #1480 and reported to Knut before they are set. They are not guessed in this spec.
+- **Numbers.** Both are measured on the walking skeleton (#1466) and again in #1480. #1480 sets the size cap at the measured size plus 10% and the speed ratio at the measured ratio plus 25%, and records both in a decision file (D772). They are not guessed in this spec.
 - **Seeds.** Seeds run one after another, so the default `[1, 2, 3]` costs about three single-seed runs. The default is kept for parity with D2 and revisited with the numbers from #1480.
 
 ## Tickets
@@ -179,7 +169,7 @@ Engine-level goldens reach about 60% of TALA's statements (measured with `go tes
 | --- | --- | --- |
 | #1464 | Go oracle and goldens, stage snapshots, test vectors | — |
 | #1465 | Go `math/rand` v1 and `math` functions, bit-exact | #1464 |
-| #1466 | Walking skeleton: `layout: tala` renders, the package (private), adapter, pipeline frame | #1465, D770 |
+| #1466 | Walking skeleton: `layout: tala` renders, the package (private), adapter, pipeline frame | #1465 |
 | #1467 | Discovery: sequences, hubs, clusters (about 3.1k) | #1466 |
 | #1468 | Hierarchy: ranking and layered placement (about 4.9k) | #1466 |
 | #1469 | Trees (about 2.9k) | #1466 |
@@ -198,11 +188,11 @@ Engine-level goldens reach about 60% of TALA's statements (measured with `go tes
 | #1482 | Pinned nodes with TALA | #1480, #1481 |
 | #1483 | Other graph diagram types with TALA | #1480 |
 
-Each ticket is worked with `/implement` in a fresh session and gets its own PR to `mermaid-v13`. After #1466, run at most two or three stage tickets at a time on one machine.
+Each ticket is worked in a fresh session and gets its own PR to the integration branch `feature/layout-tala` (D772). After #1466, at most two or three stage tickets run at a time on one machine.
 
 ## Open items
 
-- **D770** (licence): the working assumption is MPL-2.0 for this package. We also ask Terrastruct about relicensing.
+- **Licence** (D770): settled by Knut before release.
 - **D771** (pins): whether `x` and `y` mean the top-left corner or the centre, to be settled before beta.
 - **Default seeds**: revisited with the numbers from #1480.
 - **Go math on the oracle's platform**: #1464 settles which platform gives the pure-Go results.
