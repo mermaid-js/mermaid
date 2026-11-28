@@ -7,6 +7,16 @@
   "d2Version": "v0.10.1-0.20261127151644-411e9ce52315",
   "files": [
     {
+      "path": "benchmark/18tables.output.json",
+      "bytes": 23083,
+      "sha256": "b2b1c1fa558e1219f1056c469ca30fcc269505571f256bafed9b6a76d674e1c7"
+    },
+    {
+      "path": "benchmark/tables_slow_edge_routing.output.json",
+      "bytes": 25215,
+      "sha256": "3f675309e809aa5a1c3934528578d38ab03bfab6b1a12942d3a1c1a57cbbeba7"
+    },
+    {
       "path": "cases.json",
       "bytes": 51862,
       "sha256": "e46d2e28c77fecaa754e03e511557c5c64e74285da58e1df3a14aac5361fac5c"
@@ -350,6 +360,66 @@
       "path": "layout/tree_straight_line.output.json",
       "bytes": 6564,
       "sha256": "974a4e2934a2fd635ae8e14a3474ee9d857d63e5be6213019b8ef2b965f35bb6"
+    },
+    {
+      "path": "objectives/basic_tree.json",
+      "bytes": 32014,
+      "sha256": "f1fa9a54d3277b0e48722b80bde7fb24b19b34cd10d8e8c76d09a445362f974c"
+    },
+    {
+      "path": "objectives/cluster_overlap.json",
+      "bytes": 164099,
+      "sha256": "89b173ee93643e1d2a4e8531c3e51719f9c605c3f9edb20c7c4568d7c2fb1dd0"
+    },
+    {
+      "path": "objectives/cluster_overlap_2.json",
+      "bytes": 188927,
+      "sha256": "cace36653368a014358404227c9d013e04564776851679a4a532fbc7be182be4"
+    },
+    {
+      "path": "objectives/clusters.json",
+      "bytes": 64899,
+      "sha256": "be04df9bf6016c00813225d09c93659321d61808145e3ce08cb1cd425c0cfd9c"
+    },
+    {
+      "path": "objectives/dejitter_container.json",
+      "bytes": 53410,
+      "sha256": "933de20664ca9079f14274cd68de25fcd108d5c9d05e8582a3c51be7cc81ecf7"
+    },
+    {
+      "path": "objectives/final-18tables.json",
+      "bytes": 5086,
+      "sha256": "0df66f7bf8ed8d84c36aee752cc79ebc0d7b49415cae5afb6a92f93b5b3de9e9"
+    },
+    {
+      "path": "objectives/final-large_nested.json",
+      "bytes": 14479,
+      "sha256": "5a4f76081570760c03ded8aee9fd79c9312051fc09bfa6463bf43f17ecbe4fb3"
+    },
+    {
+      "path": "objectives/final-self_edges_all_shapes.json",
+      "bytes": 4909,
+      "sha256": "5fd3a3be071d279572f9db2d0fff21018cd7d2f8a161e2f7b7feb308d7ff7d80"
+    },
+    {
+      "path": "objectives/final-tables_slow_edge_routing.json",
+      "bytes": 7940,
+      "sha256": "ee0eaa217e65563af455bfe90a5c07f34b1762b505337e0112699aab435aad81"
+    },
+    {
+      "path": "objectives/hierarchy_subgraphs.json",
+      "bytes": 48121,
+      "sha256": "38ec1b14b0ddd3b0eecf3e121f74a99c68e9a031f57ffed152fae0d3e2d96468"
+    },
+    {
+      "path": "objectives/self_edges_large.json",
+      "bytes": 81358,
+      "sha256": "3507805a05f02368e6ea170edd7b35f12fa8d7d14f1458aed0d0561edd71ac8e"
+    },
+    {
+      "path": "objectives/sequence.json",
+      "bytes": 16380,
+      "sha256": "4883fd6b42c415e4d2a8fca4d7e622d43fda24b62ac806cd5981095aba1ddee8"
     },
     {
       "path": "ovg/all_shapes.input.json",

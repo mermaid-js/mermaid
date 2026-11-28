@@ -10,6 +10,8 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **No stage is ported yet.** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
+The placement cost functions (#1470) are in, with what they read of `layoutgraph`. No stage calls them yet: node placement (#1471) is the first. See [Placement cost API](#placement-cost-api).
+
 Routing's visibility graph (#1474) is in: `routing/` builds TALA's OVG, and it equals the oracle's routing snapshot on every subgraph of every EdgeRouting stage of the stage cases. No stage runs it yet: `EdgeRouting` is #1476's. See [Routing](#routing).
 
 ## Use
@@ -47,7 +49,8 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds and their ports | kinds; ports and snap points (#1474: `ports.ts`, `snappoints.ts`); label policy and `MirroredPortIndices` with #1478 |
-| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; the node geometry routing reads (`node-routing.ts`, #1474); transactions with #1488, the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
+| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); the node geometry routing reads (`node-routing.ts`, #1474); transactions with #1488, the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
+| `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
 | `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
 | `hierarchy/` | `internal/hierarchy` | `IsHorizontal` (#1474); the rest with #1468 |
 | `routing/` | `internal/routing` | the visibility graph (#1474); route search, coordination and post-processing with #1475 to #1477 ([Routing](#routing)) |
@@ -56,9 +59,50 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
 | `adapter/` | nothing: the Mermaid adapter, in place of TALA's root package | in pass, out pass, seeds, engine |
 
-Still to come, each with the ticket that ports it: `graphbounds`, `proximity`, `trees`, `placement`, `placementcost`, `packing`, `loops`, `labeling`, `labelgeom`, `quality` and `typedpool` (as per-run scratch, never module state).
+Still to come, each with the ticket that ports it: `graphbounds`, `proximity`, `trees`, `placement`, `packing`, `loops`, `labeling`, `labelgeom`, `quality` and `typedpool` (as per-run scratch, never module state).
 
 `graphjson` is not in this package. It is test-only and lives in `packages/conformance/src/tala/graphjson/`.
+
+### Placement cost API
+
+`placementcost/` (#1470) is what node placement (#1471) and the stages after it (#1472) call. Import from `./placementcost/index.ts` relatively, from inside the package (the subpath `@mermaid-js/layout-tala/placementcost` is for specs in other packages). Every function is Go's, with its name in camelCase.
+
+```ts
+import {
+  edgeLength, graphEdgeCrossings, containerAlignmentCost, // a whole graph
+  nodeEdgeLength, nodesEdgeLength,                        // one node's edges, or a list of nodes
+  nodeSymmetry, nodesSymmetry, columnCrossingCost, axisScore,
+  newNodeEdgeLengthScorer, newNodeEdgeLengthSweepScorer,  // one node, many candidate positions
+  newEdgeLengthSession,                                   // the whole graph, many trial moves
+  IDEAL_GAP_SIZE, SIDE_EDGE_SPACING,
+} from './placementcost/index.ts';
+import type { EdgeLengthOptions } from './placementcost/index.ts';
+```
+
+- **No context, no error return.** Go's scoring functions take a `ctx` and return `(value, error)`: the error is only cancellation. The port has no cancellation, so they take no context and return the value. A broken invariant (a node without a position where Go would dereference it) throws, as Go panics.
+- **Options.** `EdgeLengthOptions` is `{ edgeAbductions?, includeNodeSizes?, enforceMinimumGap?, penalizeDirection? }`. Go's nil `EdgeAbductions` is `undefined`, and it is not the same as an empty list: `undefined` means "the abductions of the graph's clusters" (`edgeLength` and `nodeEdgeLength`) or "none, and look at the container's children" (symmetry). Wherever Go builds an abduction slice that can stay nil, pass `undefined`, never `[]`, or that fallback is lost.
+- **A scorer or a session is one object** (`NodeEdgeLengthScorer`, `EdgeLengthSession`): `score()`, `scoreUnlessAbove(offset, bound)`, `close()`; `edgeLength()`, `edgeLengthBase()`, `graphEdgeCrossings()`, `close()`. They return what the plain functions return (`scoreUnlessAbove` returns the full score, where Go may return a lower bound for a candidate it discards: do not rely on partial values), and are the place for an incremental implementation if #1480's measurement asks for one ([D776](../../v13/docs/decisions/D776.md)). Use them where Go does: a scorer for the candidate sweep of one node, a session for trial loops, so that a later speed-up reaches the caller without a change.
+- **The graph's caches.** `edgeLength` reads and writes `graph.edgeLengthCache` (key: the 64-bit state hash as a `bigint`, `placementEdgeLengthState`). The turn, crossing and non-centre-port costs are derived from the geometry on first use (`graphTurnCost`, `graphCrossingCost`, `graphNonCenterPortCost` in `layoutgraph/graph-costs.ts`), as in Go, and stay until `resetPlacementCosts` or `resetTurnCost`. `snapshotPlacementCosts` and `restorePlacementCosts` roll a rejected candidate back.
+- **Checked** against the oracle's objective values (`packages/conformance/src/tala/objectives.spec.ts`: every stage snapshot of the eight stage cases, every option set, every node) and by the Go unit tests, ported beside the code (`*.spec.ts`).
+
+What is not ported, and why, is in [D776](../../v13/docs/decisions/D776.md): the context and polling, the pools, the goroutine fan-out, the sweep and early-exit modes and the incremental session, all of which run in Go only for a context that can be cancelled and return the plain path's values. Their Go tests (cancellation, pool bounds, worker panics) are not ported either.
+
+#### What #1470 added to `layoutgraph`
+
+Per the rule below, each in a file of its own; #1471 and later import these and do not port them again.
+
+| File | Go source | Holds |
+| --- | --- | --- |
+| `node-geometry.ts` | `node.go`, `layout.go`, `hierarchy_access.go` | `center`, `area`, `orientation`, `overlapsAlongDimension`, `overlapsLine`, `passesThrough`, `distanceTo`, `distanceBetweenBoxes`, `isDescendantOf`, `containerLevel`, `nearestSharedAncestor`, `containerDirection`, `adjacent`, `effectiveContainer`, `isContainerNode`, `isTable`, `isClusterVessel` |
+| `nodes-bounds.ts` | `node.go` | `nodesBoundingBox`, `nodeBoundingBoxValues`, `modifierElementAdjustments`. A node with an outside label or icon throws until #1478 adds those parts here. |
+| `edge-arrows.ts` | `edge.go`, `hierarchy_access.go` | `hasSourceArrow`, `hasTargetArrow`, `isDirected`, `directedEndpoints`, `isBetweenTableColumns`, `hasTableColumn`, `hasLargeArrowheadLabel` |
+| `edge-table-ports.ts` | `edge.go`, `node.go` | `facingTablePorts`. A column index on a node that is not a table throws until #1478 ports the snap points. |
+| `graph-costs.ts` | `graph.go`, `routing_access.go`, `placement_cost.go` | `graphTurnCost`, `graphCrossingCost`, `graphNonCenterPortCost`, `routingCosts`, `restoreRoutingCosts`, `halveTurnCost`, `resetTurnCost`, `isSequenceVessel`, the edge-length cache, `snapshotPlacementCosts`, `restorePlacementCosts` |
+| `graph-cell-size.ts` | `graph.go` | `computeCellSize` |
+| `segment-crossing.ts` | `segment_crossing.go` | `segmentsCross`, `countSegmentCrossings` |
+| `geometry-policy.ts` | `geometry_policy.go`, `graph.go`, `node.go` | `CONNECTED_NODE_GAP`, `CROSSING_COST_WEIGHT` and the other constants scoring reads |
+
+Outside `layoutgraph`: `geo/orientation-methods.ts` (`isDiagonal`, `isHorizontal`, `isVertical`, `getOpposite`), `geo/precision.ts` (`PRECISION`, `precisionCompare`, `truncateDecimals`) and `nodeshape/table.ts` (`tableColumnPortValue`).
 
 ### Dependency direction
 
