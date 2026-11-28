@@ -11,6 +11,7 @@ import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { euclideanDistance } from '../geo/route.ts';
+import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
 import type { Edge } from './edge.ts';
 import { direction } from './graph.ts';
 import type { Graph } from './graph.ts';
@@ -24,7 +25,7 @@ export function isContainerNode(node: Node | undefined): boolean {
 
 /** Go's `(*Node).IsTable`. */
 export function isTable(node: Node): boolean {
-  return node.shape.type === 'Table';
+  return node.shape.type === SHAPE_TYPES.Table;
 }
 
 /** Go's `(*Node).IsClusterVessel`. */
@@ -163,8 +164,8 @@ export function overlapsAlongDimension(
     : overlapsOnAxis(a.x, n1.width, b.x, n2.width, includeSizes);
 }
 
-/** Go's `(*Node).containsPoint`: `p` is inside the node's box widened by `delta`. */
-function containsPoint(node: Node, p: Point, delta: number): boolean {
+/** Go's `(*Node).containsPoint` (`ContainsPoint`): `p` is inside the node's box widened by `delta`. */
+export function containsPoint(node: Node, p: Point, delta: number): boolean {
   const topLeft = node.topLeft as Point;
   return (
     topLeft.x - delta <= p.x &&

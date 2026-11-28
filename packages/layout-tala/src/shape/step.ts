@@ -1,6 +1,6 @@
 // Ported from d2 lib/shape/shape_step.go (d2 411e9ce52): `STEP_WEDGE_WIDTH` and
-// `StepWedgeWidth`. The rest of D2's step shape (its outline and perimeter) comes with the
-// ticket that draws it.
+// `StepWedgeWidth`. Its outline (`stepPath`) is in
+// outline-paths.ts (#1477).
 
 /** Go's `shape.STEP_WEDGE_WIDTH`: the depth of a step's arrow-shaped side. */
 export const STEP_WEDGE_WIDTH = 35.0;

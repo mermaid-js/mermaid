@@ -7,17 +7,18 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import { adjacent, isDescendantOf } from '../layoutgraph/node-geometry.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { Shape } from '../nodeshape/shape.ts';
+import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
 import { aspectRatio1 } from '../shape/fit.ts';
 import { isHierarchyStructuralEdge } from './placement-node.ts';
 
 /** D2's shape types a hierarchy container may have: they grow sideways without distortion. */
 const CONTAINER_SHAPE_TYPES: ReadonlySet<string> = new Set([
   '',
-  'Square',
-  'Package',
-  'StoredData',
-  'Queue',
-  'Step',
+  SHAPE_TYPES.Square,
+  SHAPE_TYPES.Package,
+  SHAPE_TYPES.StoredData,
+  SHAPE_TYPES.Queue,
+  SHAPE_TYPES.Step,
 ]);
 
 /**

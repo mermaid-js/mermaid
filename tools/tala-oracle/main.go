@@ -165,7 +165,15 @@ func run(out, target, only, check, tryReroute string, keep bool) error {
 		if err != nil {
 			return err
 		}
-		args = append(args, "-stages", strings.Join(stageCases, ","), "-reroutes", reroutes, "-refinement", refinement)
+		inputs, err := filepath.Abs("inputs")
+		if err != nil {
+			return err
+		}
+		postprocess, err := filepath.Abs(filepath.Join("built", "postprocess.json"))
+		if err != nil {
+			return err
+		}
+		args = append(args, "-stages", strings.Join(stageCases, ","), "-reroutes", reroutes, "-refinement", refinement, "-inputs", inputs, "-postprocess", postprocess)
 	}
 	if err := execute(target, engine, args...); err != nil {
 		return err
@@ -248,6 +256,9 @@ func prepareD2(source, d2 string) error {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Join(talalayout, "taloracle"), 0o755); err != nil {
+		return err
+	}
+	if err := copyFile(filepath.Join("_inject", "postprocess.go"), filepath.Join(talalayout, "taloracle", "postprocess.go")); err != nil {
 		return err
 	}
 	return copyFile(filepath.Join("_inject", "main.go"), filepath.Join(talalayout, "taloracle", "main.go"))
