@@ -62,20 +62,24 @@ export function overlappingPorts(n1: Node, n2: Node): Point[] {
   return nodePorts(n1).filter((p) => n2Ports.some((q) => q.x === p.x && q.y === p.y));
 }
 
-/** Go's `(*Node).distance`: the box distance plus a twentieth of the smaller center offset. */
-export function nodeDistance(nodeA: Node, nodeB: Node, includeSizes: boolean): number {
+/** Go's `(*Node).distanceBetweenCenters`: a twentieth of the smaller offset of the two axes. */
+function distanceBetweenCenters(nodeA: Node, nodeB: Node, includeSizes: boolean): number {
+  const c = 1.0 / 20.0;
   const a = nodeA.topLeft as Point;
   const b = nodeB.topLeft as Point;
-  const c = 1.0 / 20.0;
-  let xCenter = Math.abs(a.x - b.x);
-  let yCenter = Math.abs(a.y - b.y);
-  if (includeSizes) {
-    xCenter =
-      Math.abs(a.x + nodeA.width / 2 - (b.x + nodeB.width / 2)) / (nodeA.width + nodeB.width);
-    yCenter =
-      Math.abs(a.y + nodeA.height / 2 - (b.y + nodeB.height / 2)) / (nodeA.height + nodeB.height);
-  }
-  return distanceTo(nodeA, nodeB, includeSizes) + c * Math.min(xCenter, yCenter);
+  // With sizes, each axis offset is between centers, relative to the summed sizes.
+  const offset = (p: number, q: number, sizeA: number, sizeB: number): number =>
+    includeSizes ? Math.abs(p + sizeA / 2 - (q + sizeB / 2)) / (sizeA + sizeB) : Math.abs(p - q);
+  const xCenter = offset(a.x, b.x, nodeA.width, nodeB.width);
+  const yCenter = offset(a.y, b.y, nodeA.height, nodeB.height);
+  return c * Math.min(xCenter, yCenter);
+}
+
+/** Go's `(*Node).distance`: the box distance plus the center term. */
+export function nodeDistance(nodeA: Node, nodeB: Node, includeSizes: boolean): number {
+  return (
+    distanceTo(nodeA, nodeB, includeSizes) + distanceBetweenCenters(nodeA, nodeB, includeSizes)
+  );
 }
 
 /** Go's `(*Edge).EuclideanDistance`: the distance of its ends, with their sizes. */

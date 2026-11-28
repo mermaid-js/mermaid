@@ -173,10 +173,48 @@ export interface SearchResult {
   readonly target: OVGNode;
 }
 
+/** The cheaper axis's hop back from `curr`, and whether it is horizontal. */
+function cheaperHop(
+  router: OVGEdgeRouter,
+  curr: OVGNode
+): { next: OVGNode | undefined; isHorizontal: boolean } {
+  const { verticalHops, horizontalHops, nodeContext } = router.scratch;
+  const vertical = verticalHops[curr.index];
+  const horizontal = horizontalHops[curr.index];
+  if (vertical !== undefined && horizontal !== undefined) {
+    const entry = nodeContext[curr.index] as SearchNodeContext;
+    const isHorizontal = !(entry.verticalDistance < entry.horizontalDistance);
+    return { next: isHorizontal ? horizontal : vertical, isHorizontal };
+  }
+  if (vertical !== undefined) return { next: vertical, isHorizontal: false };
+  return { next: horizontal, isHorizontal: true };
+}
+
 /**
- * The hop to take back from `curr`: the cheaper axis, unless taking it costs a turn that the
- * other axis avoids by more than the turn.
+ * The other axis's hop when the chosen one turns at `curr` and costs more than the other by
+ * more than the turn; `undefined` otherwise. A turn's cost is in the node the route turns
+ * into, so a straight arrival later can erase it there but not here: it is put back here.
  */
+function turnAlternative(
+  router: OVGEdgeRouter,
+  r: SearchResult,
+  axes: readonly IdealTurnAxis[],
+  curr: OVGNode,
+  isHorizontal: boolean
+): OVGNode | undefined {
+  const { verticalHops, horizontalHops, nodeContext } = router.scratch;
+  const { verticalDistance, horizontalDistance } = nodeContext[curr.index] as SearchNodeContext;
+  const turn = router.turnCost * turnMultiplier(router, axes, curr.point, r.gSource);
+  const [own, other] = isHorizontal
+    ? [horizontalDistance, verticalDistance]
+    : [verticalDistance, horizontalDistance];
+  if (precisionCompare(own + turn, other, PRECISION) <= 0) return undefined;
+  // An alternative of (about) infinite cost would cycle.
+  if (!(other < BASICALLY_INFINITY)) return undefined;
+  return isHorizontal ? verticalHops[curr.index] : horizontalHops[curr.index];
+}
+
+/** The hop to take back from `curr`, given the node walked from (`prev`). */
 function nextHop(
   router: OVGEdgeRouter,
   r: SearchResult,
@@ -184,51 +222,13 @@ function nextHop(
   curr: OVGNode,
   prev: OVGNode | undefined
 ): OVGNode | undefined {
-  const { verticalHops, horizontalHops, nodeContext } = router.scratch;
-  const entry = nodeContext[curr.index] as SearchNodeContext;
-  const { verticalDistance, horizontalDistance } = entry;
-  const vertical = verticalHops[curr.index];
-  const horizontal = horizontalHops[curr.index];
-  let next: OVGNode | undefined;
-  let isHorizontal: boolean;
-  if (vertical !== undefined && horizontal !== undefined) {
-    isHorizontal = !(verticalDistance < horizontalDistance);
-    next = isHorizontal ? horizontal : vertical;
-  } else if (vertical !== undefined) {
-    next = vertical;
-    isHorizontal = false;
-  } else {
-    next = horizontal;
-    isHorizontal = true;
-  }
-  // A turn's cost is in the node the route turns into, so a straight arrival later can erase
-  // it there but not here: put it back, and turn only if the turn plus its cost is cheaper.
+  const { next, isHorizontal } = cheaperHop(router, curr);
   if (prev === undefined || next === undefined || next === r.source) return next;
   const turns =
     (prev.point.x === curr.point.x && isHorizontal) ||
     (prev.point.y === curr.point.y && !isHorizontal);
   if (!turns) return next;
-  const multiplier = turnMultiplier(router, axes, curr.point, r.gSource);
-  const turn = router.turnCost * multiplier;
-  let alternative: OVGNode | undefined;
-  let alternativeDistance = 0;
-  if (
-    isHorizontal &&
-    precisionCompare(horizontalDistance + turn, verticalDistance, PRECISION) > 0
-  ) {
-    alternativeDistance = verticalDistance;
-    alternative = vertical;
-  }
-  if (
-    !isHorizontal &&
-    precisionCompare(verticalDistance + turn, horizontalDistance, PRECISION) > 0
-  ) {
-    alternativeDistance = horizontalDistance;
-    alternative = horizontal;
-  }
-  // An alternative of (about) infinite cost would cycle.
-  if (alternative !== undefined && alternativeDistance < BASICALLY_INFINITY) return alternative;
-  return next;
+  return turnAlternative(router, r, axes, curr, isHorizontal) ?? next;
 }
 
 /**

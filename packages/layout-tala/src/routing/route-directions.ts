@@ -7,7 +7,7 @@ import type { Route } from './route.ts';
 import type { WorkBudget } from './work.ts';
 
 /** Go's `directedInterval`: a segment of a route along its line, in the route's direction. */
-interface DirectedInterval {
+export interface DirectedInterval {
   readonly from: number;
   readonly to: number;
 }

@@ -20,7 +20,7 @@ import { MIN_ARROWHEAD_CLEARANCE } from '../layoutgraph/routing-access.ts';
 import { hasSharpAngleToBorder, routeLine, routeLineGuarded } from './coordinator-route-line.ts';
 import type { RouteLine } from './coordinator-route-line.ts';
 import { buildOVGFromGraph } from './ovg-build.ts';
-import { quickRoute } from './ovg-edge-router-generate.ts';
+import { quickRoute } from './ovg-edge-router-quick.ts';
 import { newSharingOVGEdgeRouter } from './ovg-edge-router.ts';
 import { MAX_ROUTE_SEARCH_WORK_UNITS, RouteSearchWorkGuard } from './route-search-guard.ts';
 import { MAX_ROUTE_STAGE_WORK_UNITS, RouteWorkGuard } from './route-stage-guard.ts';

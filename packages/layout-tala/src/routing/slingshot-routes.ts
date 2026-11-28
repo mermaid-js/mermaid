@@ -26,8 +26,8 @@ import {
   launch,
   overshot,
   undershot,
-} from './slingshot.ts';
-import type { RouteCheckers } from './slingshot.ts';
+} from './slingshot-flight.ts';
+import type { RouteCheckers } from './slingshot-flight.ts';
 import { idealTurnAxes } from './turns.ts';
 
 /** What both searches of one slingshot share. */
@@ -157,36 +157,59 @@ function lPath(
   return [source, ...first, ...second, target];
 }
 
+/** One leg of an L flight: its port, its anchor and its direction. */
+interface Leg {
+  readonly sPort: OVGNode;
+  readonly anchor: OVGNode;
+  readonly isVerticalLaunch: boolean;
+}
+
+/** The cost of landing on `tPort` before the path is filled, or `undefined` when it cannot. */
+function landingCost(
+  router: OVGEdgeRouter,
+  f: Flight,
+  leg: Leg,
+  tPort: OVGNode,
+  gEdgeCopy: Edge
+): number | undefined {
+  const { sPort, anchor, isVerticalLaunch } = leg;
+  const aligned = isVerticalLaunch
+    ? anchor.point.y === tPort.point.y
+    : anchor.point.x === tPort.point.x;
+  if (!aligned) return undefined;
+  let d = launch(router, sPort, anchor, tPort, gEdgeCopy);
+  if (d === 0.0) return undefined;
+  if (f.checkers.crossed.check(sPort, anchor)) d += router.crossingCost;
+  if (f.checkers.crossed.check(anchor, tPort)) d += router.crossingCost;
+  return d + preferenceCost(router, f, isVerticalLaunch);
+}
+
 /** Tries the landings from `anchor`, keeping the best L route in `best`. */
 function tryLandings(
   router: OVGEdgeRouter,
   f: Flight,
-  leg: { sPort: OVGNode; anchor: OVGNode; isVerticalLaunch: boolean },
+  leg: Leg,
   targetPorts: readonly OVGNode[],
   best: Best
 ): void {
-  const { sPort, anchor, isVerticalLaunch } = leg;
   const gEdgeCopy = newEdge(f.gEdge.from, f.gEdge.to);
   for (const tPort of targetPorts) {
     router.work.step();
-    if (isVerticalLaunch ? anchor.point.y !== tPort.point.y : anchor.point.x !== tPort.point.x) {
-      continue;
-    }
-    let d = launch(router, sPort, anchor, tPort, gEdgeCopy);
-    if (d === 0.0) continue;
-    if (f.checkers.crossed.check(sPort, anchor)) d += router.crossingCost;
-    if (f.checkers.crossed.check(anchor, tPort)) d += router.crossingCost;
-    d += preferenceCost(router, f, isVerticalLaunch);
-    if (!(d < best.distance)) continue;
-    const path = lPath(router, f, sPort, anchor, tPort);
+    const d = landingCost(router, f, leg, tPort, gEdgeCopy);
+    if (d === undefined || !(d < best.distance)) continue;
+    const path = lPath(router, f, leg.sPort, leg.anchor, tPort);
     if (path === undefined) continue;
     // Even where sharing is fine, the very same route is not wanted twice.
-    if (duplicatesRoute(router, router.routes, path, sPort, tPort)) continue;
-    d += arrowheadLabelOverlapPenalty(router, f.gEdge, path);
-    if (d < best.distance) {
-      best.distance = d;
-      best.nodes = path;
-    }
+    if (duplicatesRoute(router, router.routes, path, leg.sPort, tPort)) continue;
+    keepIfBetter(best, d + arrowheadLabelOverlapPenalty(router, f.gEdge, path), path);
+  }
+}
+
+/** Keeps `path` if it is cheaper than the best so far. */
+function keepIfBetter(best: Best, d: number, path: OVGNode[]): void {
+  if (d < best.distance) {
+    best.distance = d;
+    best.nodes = path;
   }
 }
 
@@ -356,24 +379,32 @@ function flyS(router: OVGEdgeRouter, f: Flight, isVerticalLaunch: boolean, best:
     for (const tAnchor of targetByAxis.get(axis) ?? []) {
       router.work.step();
       const tPort = targets.portOf.get(tAnchor) as OVGNode;
-      const legs: [OVGNode, OVGNode][] = [
-        [sPort, sAnchor],
-        [sAnchor, tAnchor],
-        [tAnchor, tPort],
-      ];
-      let d = sLegsCost(router, f, legs);
-      if (d === undefined) continue;
-      d += preferenceCost(router, f, isVerticalLaunch);
-      if (!(d < best.distance)) continue;
-      const path = sPath(router, f, { sPort, sAnchor, tAnchor, tPort });
-      if (path === undefined) continue;
-      d += arrowheadLabelOverlapPenalty(router, f.gEdge, path);
-      if (d < best.distance) {
-        best.distance = d;
-        best.nodes = path;
-      }
+      tryAnchors(router, f, { sPort, sAnchor, tAnchor, tPort }, isVerticalLaunch, best);
     }
   }
+}
+
+/** Tries the S route through one pair of aligned anchors, keeping it in `best` if cheaper. */
+function tryAnchors(
+  router: OVGEdgeRouter,
+  f: Flight,
+  ends: { sPort: OVGNode; sAnchor: OVGNode; tAnchor: OVGNode; tPort: OVGNode },
+  isVerticalLaunch: boolean,
+  best: Best
+): void {
+  const { sPort, sAnchor, tAnchor, tPort } = ends;
+  const legs: [OVGNode, OVGNode][] = [
+    [sPort, sAnchor],
+    [sAnchor, tAnchor],
+    [tAnchor, tPort],
+  ];
+  let d = sLegsCost(router, f, legs);
+  if (d === undefined) return;
+  d += preferenceCost(router, f, isVerticalLaunch);
+  if (!(d < best.distance)) return;
+  const path = sPath(router, f, ends);
+  if (path === undefined) return;
+  keepIfBetter(best, d + arrowheadLabelOverlapPenalty(router, f.gEdge, path), path);
 }
 
 /**

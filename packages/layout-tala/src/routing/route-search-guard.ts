@@ -167,15 +167,15 @@ export function routeSearchIsDescendantOf(
   maybeDescendant: Node | undefined,
   maybeAncestor: Node | undefined
 ): boolean {
-  let current = maybeDescendant;
-  for (;;) {
+  // Go's switch: the container, else the cluster's vessel, else the sequence's.
+  const up = (n: Node): Node | undefined => n.container ?? n.cluster?.vessel ?? n.sequence?.vessel;
+  for (let current = maybeDescendant; ; ) {
     guard.step();
-    if (maybeAncestor === current) return true;
+    if (current === maybeAncestor) return true;
     if (current === undefined) return false;
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else return maybeAncestor === undefined;
+    const next = up(current);
+    if (next === undefined) return maybeAncestor === undefined;
+    current = next;
   }
 }
 

@@ -11,7 +11,8 @@ import { newSharingOVGEdgeRouter } from './ovg-edge-router.ts';
 import { addOVGNode, connectOVG, newOVG } from './ovg.ts';
 import { newOVGNode } from './ovg-node.ts';
 import { MAX_ROUTE_SEARCH_WORK_UNITS, RouteSearchWorkGuard } from './route-search-guard.ts';
-import { fillPathGuarded, preferLaunchingVertically, slingshot } from './slingshot.ts';
+import { fillPathGuarded } from './slingshot-flight.ts';
+import { preferLaunchingVertically, slingshot } from './slingshot.ts';
 import type { OVGEdgeRouter } from './ovg-edge-router.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 

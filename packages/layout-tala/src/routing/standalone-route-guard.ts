@@ -206,6 +206,21 @@ function crossesLine(fake: Node, points: readonly Point[], guard: WorkBudget): b
   return false;
 }
 
+/** How many of `lines` (other than the label's own edge's) cross the label, a step each. */
+function crossedLines(
+  fake: Node,
+  own: Edge,
+  lines: readonly { edge: Edge; points: () => readonly Point[] }[],
+  guard: WorkBudget
+): number {
+  let count = 0;
+  for (const line of lines) {
+    guard.step();
+    if (line.edge !== own && crossesLine(fake, line.points(), guard)) count++;
+  }
+  return count;
+}
+
 /**
  * Go's `positionedArrowheadLabelCostGuarded`: infinite when the label overlaps another label
  * with other text; else four turns for each node it overlaps and one turn for each route
@@ -228,18 +243,14 @@ export function positionedArrowheadLabelCostGuarded(
     if (labelBoxesOverlap(fake, node, PADDING)) overlapCount++;
   }
   let penalty = 4 * graphTurnCost(graph) * overlapCount;
-  let overlappingEdgeCount = 0;
-  for (const route of routes ?? []) {
-    guard.step();
-    if (route.gEdge === positioned.edge) continue;
-    const points = route.ovgNodes.map((n: OVGNode) => n.point);
-    if (crossesLine(fake, points, guard)) overlappingEdgeCount++;
-  }
-  for (const edge of edges ?? []) {
-    guard.step();
-    if (edge === positioned.edge) continue;
-    if (crossesLine(fake, edge.points, guard)) overlappingEdgeCount++;
-  }
+  const routeLines = (routes ?? []).map((route) => ({
+    edge: route.gEdge,
+    points: () => route.ovgNodes.map((n: OVGNode) => n.point),
+  }));
+  const edgeLines = (edges ?? []).map((edge) => ({ edge, points: () => edge.points }));
+  const overlappingEdgeCount =
+    crossedLines(fake, positioned.edge, routeLines, guard) +
+    crossedLines(fake, positioned.edge, edgeLines, guard);
   penalty += graphTurnCost(graph) * overlappingEdgeCount;
   return penalty;
 }

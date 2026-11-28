@@ -11,7 +11,6 @@ import { atan2 } from '../go-math/index.ts';
 import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 import { INVALID_CANDIDATE } from '../layoutgraph/errors.ts';
-import type { CandidateRejection } from '../layoutgraph/errors.ts';
 import { hasSourceArrow } from '../layoutgraph/edge-arrows.ts';
 import { newEdge } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
@@ -62,7 +61,7 @@ export function routeLine(
   edge: Edge,
   allEdges: readonly Edge[],
   routes: readonly Route[] | undefined
-): RouteLine | CandidateRejection {
+): RouteLine | typeof INVALID_CANDIDATE {
   return routeLineGuarded(g, edge, allEdges, routes, unboundedRouteWork('EdgeRouting'));
 }
 
@@ -293,7 +292,7 @@ export function routeLineGuarded(
   allEdges: readonly Edge[],
   routes: readonly Route[] | undefined,
   guard: WorkBudget
-): RouteLine | CandidateRejection {
+): RouteLine | typeof INVALID_CANDIDATE {
   guard.step();
   const fromOrientation = orientation(edge.from, edge.to);
   if (fromOrientation === Orientation.NONE) return INVALID_CANDIDATE;

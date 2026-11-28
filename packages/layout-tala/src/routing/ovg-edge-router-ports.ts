@@ -52,7 +52,7 @@ function markPort(
 }
 
 /** The edge's ends, the route at one of them, and the sets the route adds to. */
-interface UsedPortsScan {
+export interface UsedPortsScan {
   readonly gSource: Node;
   readonly gTarget: Node;
   readonly sourceClusterNodes: ReadonlyMap<Node, boolean>;

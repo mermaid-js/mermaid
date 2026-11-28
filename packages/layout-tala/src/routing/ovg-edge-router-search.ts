@@ -16,7 +16,7 @@ import {
   portsByOrientation,
 } from '../layoutgraph/routing-access.ts';
 import { RoutingError } from './errors.ts';
-import { quickRoute } from './ovg-edge-router-generate.ts';
+import { quickRoute } from './ovg-edge-router-quick.ts';
 import { relaxHop } from './ovg-edge-router-search-hop.ts';
 import type { PopState, SearchSetup } from './ovg-edge-router-search-hop.ts';
 import {
