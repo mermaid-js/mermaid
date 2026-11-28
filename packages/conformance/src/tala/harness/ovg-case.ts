@@ -125,7 +125,10 @@ export function buildStageSubgraphs(c: StageCase, stage: RoutedStageRecord): Bui
   const pipeline = pipelineBefore(c, stage.index);
   const ctx = newRunContext('AutolayoutTransactions');
   for (const name of ALWAYS_NEEDED.filter(isPorted)) {
-    if (firstIndexOf(name) < stage.index) {
+    // A route case (generated/routes/) records only the stages around its EdgeRouting stages,
+    // so a stage that carries hidden state cannot run alone on it; its OVG is built without.
+    const recorded = c.stages.some((s) => s.index === firstIndexOf(name) - 1);
+    if (recorded && firstIndexOf(name) < stage.index) {
       carryHiddenState(afterOwnRun(c, name, ctx).graph, pipeline.graph);
     }
   }

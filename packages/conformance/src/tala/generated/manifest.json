@@ -522,6 +522,11 @@
       "sha256": "9f8141e46436602cebbed1ea5e39b4786b4bde5d1ee56038813f3281ab4093a2"
     },
     {
+      "path": "placement/cluster-flips.json",
+      "bytes": 9452,
+      "sha256": "5c52cd5315adfca33124b9e78303c9fd75bce674d33273bff02b5c16d4987586"
+    },
+    {
       "path": "regression/cloud_port_index.input.json",
       "bytes": 8586,
       "sha256": "76cf9cc7e47f2ec90073f95d06b3a0e4cb835356c3a6d40a456a7d336b7fa900"

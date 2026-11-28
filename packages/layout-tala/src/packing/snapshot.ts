@@ -1,0 +1,32 @@
+// Ported from d2 d2layouts/d2talalayout/internal/packing/snapshot.go (d2 411e9ce52):
+// `pointerSnapshot`, `snapshotPointer` and `restore`.
+//
+// Go snapshots four kinds of pointer: `*geo.Point`, `*layoutgraph.Label`, `*string` and `*int`.
+// The first two are shared mutable records here, and this snapshot keeps the object and a copy
+// of its fields. An edge's `d2Id` and table column indices are plain values here: the copy of
+// the edge record keeps them.
+
+/** Go's packing `pointerSnapshot[T]`: the object a field pointed at, and its fields at the time. */
+export class PackingPointerSnapshot<T extends object> {
+  readonly pointer: T | undefined;
+  private readonly value: T | undefined;
+
+  constructor(pointer: T | undefined) {
+    this.pointer = pointer;
+    this.value = pointer === undefined ? undefined : { ...pointer };
+  }
+
+  /** Go's `restore`: writes the fields back into the same object and returns it. */
+  restore(): T | undefined {
+    if (this.pointer === undefined || this.value === undefined) return undefined;
+    Object.assign(this.pointer, this.value);
+    return this.pointer;
+  }
+}
+
+/** Go's `snapshotPointer`. */
+export function packingSnapshotPointer<T extends object>(
+  pointer: T | undefined
+): PackingPointerSnapshot<T> {
+  return new PackingPointerSnapshot(pointer);
+}
