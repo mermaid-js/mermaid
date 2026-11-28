@@ -1,8 +1,9 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/node.go, graph.go and
 // quality_api.go (d2 411e9ce52): how a container fits its children. `wrapChildren`,
 // `positionContainerChildren`, `containerPadding` (with `reserveCenteredTitle` and
-// `fitAuthoredGutters`), `fitToBoundingBox`, `fittedDimensions`, the outside label and icon
-// parts of `boundingBoxValues` and `Nodes.boundingBox` (the rest is nodes-bounds.ts, #1470),
+// `fitAuthoredGutters`), `fitToBoundingBox`, `fittedDimensions`, `boundingBoxValues` and
+// `Nodes.boundingBox` with their outside label and icon parts (`modifierElementAdjustments`
+// is in nodes-bounds.ts, #1470),
 // `fixedBoundsValues`, `fixedBounds`, `fixedOrigin` (of nodes and of a node),
 // `subgraphContainer`, `expandForLabels`, `NeedsAutomaticCaptionRoom`,
 // `HasWideCaptionWithFixedIcon`, `NeedsCenteredLabelWidth`, `InsidePlacement`, `InnerBox`,
@@ -11,6 +12,7 @@
 // operation (#1488); node placement (#1471) uses the same functions.
 
 import { round } from '../go-math/index.ts';
+import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { getPointOnBox, isBorder, isOutside } from '../label/geometry.ts';
 import { PADDING, positionFromString } from '../label/position.ts';
@@ -28,7 +30,7 @@ import { CONTAINER_PADDING, MAX_ICON_SIZE, NODE_GAP } from './geometry-gaps.ts';
 import type { Graph } from './graph.ts';
 import { containerLevel } from './node-geometry.ts';
 import { moveNodeWithChildren, translate } from './node-overlap.ts';
-import { nodeBoundingBoxValues } from './nodes-bounds.ts';
+import { modifierElementAdjustments } from './nodes-bounds.ts';
 import { owningContainer } from './node.ts';
 import type { Node, Spacing } from './node.ts';
 
@@ -172,15 +174,32 @@ function growForOutsideIcon(node: Node, position: number, bounds: Bounds): void 
 
 /**
  * Go's `(*Node).boundingBoxValues` with every part: the box with its 3D or multiple style and
- * loop offsets (`nodeBoundingBoxValues`) and, among `allNodes`, its outside label and icon.
+ * loop offsets and, among `allNodes`, its outside label and icon. `nodeBoundingBoxValues`
+ * (#1470) is the same without the label and icon, and throws for a node that has them.
  */
 export function labelledBoundingBoxValues(
   node: Node,
   allNodes: readonly Node[] | undefined,
   roundDimensions: boolean
 ): Bounds {
-  placedTopLeft(node);
-  const bounds = nodeBoundingBoxValues(node, roundDimensions);
+  const topLeft = placedTopLeft(node);
+  const tl = { x: topLeft.x, y: topLeft.y };
+  const br = { x: tl.x + node.width, y: tl.y + node.height };
+  if (roundDimensions) {
+    br.x = round(br.x);
+    br.y = round(br.y);
+  }
+  const { dx, dy } = modifierElementAdjustments(node);
+  if (dx !== 0 || dy !== 0) {
+    tl.y -= dy;
+    br.x += dx;
+  }
+  const loops = node.loopOffsets;
+  tl.x -= loops?.get(Orientation.Left) ?? 0;
+  tl.y -= loops?.get(Orientation.Top) ?? 0;
+  br.x += loops?.get(Orientation.Right) ?? 0;
+  br.y += loops?.get(Orientation.Bottom) ?? 0;
+  const bounds = { tl, br };
   if (node.label !== undefined && isOutside(node.label.position) && allNodes !== undefined) {
     growForOutsideLabel(node, allNodes, bounds);
   }
