@@ -39,16 +39,29 @@ function markConflictsSweep(
       level = n.level;
       bound = forward ? -Infinity : Infinity;
     }
-    for (const above of n.aboves) {
-      guard.step();
-      if (n.isDummy && above.isDummy) {
-        bound = forward ? Math.max(bound, above.rank) : Math.min(bound, above.rank);
-      } else if ((forward && above.rank < bound) || (!forward && above.rank > bound)) {
-        addConflict(conflicts, n, above);
-        addConflict(conflicts, above, n);
-      }
+    bound = markNodeConflicts(n, forward, bound, conflicts, guard);
+  }
+}
+
+/** One node of a sweep: its inner segment moves the bound, any other is checked against it. */
+function markNodeConflicts(
+  n: PlacementNode,
+  forward: boolean,
+  start: number,
+  conflicts: Conflicts,
+  guard: WorkGuard
+): number {
+  let bound = start;
+  for (const above of n.aboves) {
+    guard.step();
+    if (n.isDummy && above.isDummy) {
+      bound = forward ? Math.max(bound, above.rank) : Math.min(bound, above.rank);
+    } else if (forward ? above.rank < bound : above.rank > bound) {
+      addConflict(conflicts, n, above);
+      addConflict(conflicts, above, n);
     }
   }
+  return bound;
 }
 
 /**
@@ -135,20 +148,11 @@ export function horizontalCompaction(
     guard.step();
     if (n.root === n) placeBlock(n, horizontalDirection, guard);
   }
-  const boundaries = new Map<AlignmentNode, AlignmentNode[]>();
-  for (const n of nodes) {
-    guard.step();
-    n.x = n.root.x;
-    if (n.prevSibling !== undefined && n.root.sink !== n.prevSibling.root.sink) {
-      const list = boundaries.get(n.root.sink);
-      if (list === undefined) boundaries.set(n.root.sink, [n]);
-      else list.push(n);
-    }
-  }
+  const boundaries = classBoundaries(nodes, guard);
   for (const sink of nodes) {
     guard.step();
     if (sink.root.sink !== sink) continue;
-    if (!Number.isFinite(sink.shift) && !Number.isNaN(sink.shift)) sink.shift = 0;
+    if (sink.shift === Infinity || sink.shift === -Infinity) sink.shift = 0;
     for (const n of boundaries.get(sink) ?? []) {
       guard.step();
       propagateClassShift(sink, n, horizontalDirection);
@@ -160,29 +164,57 @@ export function horizontalCompaction(
   }
 }
 
+/**
+ * Each node takes its block's x; the nodes whose sibling before them is in another class are
+ * listed under their class's sink (Brandes et al. 2020, Alg. 3b).
+ */
+function classBoundaries(
+  nodes: readonly AlignmentNode[],
+  guard: WorkGuard
+): Map<AlignmentNode, AlignmentNode[]> {
+  const boundaries = new Map<AlignmentNode, AlignmentNode[]>();
+  for (const n of nodes) {
+    guard.step();
+    n.x = n.root.x;
+    if (n.prevSibling === undefined || n.root.sink === n.prevSibling.root.sink) continue;
+    const list = boundaries.get(n.root.sink);
+    if (list === undefined) boundaries.set(n.root.sink, [n]);
+    else list.push(n);
+  }
+  return boundaries;
+}
+
 /** Go's `placeBlock`: the block of `root` as close to the blocks before it as the gaps allow. */
 export function placeBlock(root: AlignmentNode, horizontal: Orientation, guard: WorkGuard): void {
   guard.step();
-  if (Number.isFinite(root.x) || Number.isNaN(root.x)) return;
+  if (root.x !== Infinity && root.x !== -Infinity) return;
   root.x = 0;
   let n = root;
   for (;;) {
     guard.step();
-    if (n.prevSibling !== undefined) {
-      const prevRoot = n.prevSibling.root;
-      placeBlock(prevRoot, horizontal, guard);
-      if (root.sink === root) root.sink = prevRoot.sink;
-      if (root.sink === prevRoot.sink) {
-        const delta = alignmentGap(n.prevSibling, n, horizontal);
-        root.x =
-          horizontal === Orientation.Left
-            ? Math.max(root.x, prevRoot.x + prevRoot.blockSize + delta)
-            : Math.min(root.x, prevRoot.x - root.blockSize - delta);
-      }
-    }
+    if (n.prevSibling !== undefined) placeAfterSibling(root, n, n.prevSibling, horizontal, guard);
     n = n.alignedWith;
     if (n === root) break;
   }
+}
+
+/** Places the block before `n` and keeps `root`'s block clear of it, in one class. */
+function placeAfterSibling(
+  root: AlignmentNode,
+  n: AlignmentNode,
+  previous: AlignmentNode,
+  horizontal: Orientation,
+  guard: WorkGuard
+): void {
+  const prevRoot = previous.root;
+  placeBlock(prevRoot, horizontal, guard);
+  if (root.sink === root) root.sink = prevRoot.sink;
+  if (root.sink !== prevRoot.sink) return;
+  const delta = alignmentGap(previous, n, horizontal);
+  root.x =
+    horizontal === Orientation.Left
+      ? Math.max(root.x, prevRoot.x + prevRoot.blockSize + delta)
+      : Math.min(root.x, prevRoot.x - root.blockSize - delta);
 }
 
 /**

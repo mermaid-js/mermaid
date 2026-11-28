@@ -5,23 +5,15 @@
 // "AssignNodeHierarchy", g)` is the topology preflight, which #1479 ports.
 
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
-import { allDescendantNodes, copyEntitiesFrom } from '../layoutgraph/graph-placement.ts';
-import { addNodeUnchecked, newGraph } from '../layoutgraph/graph.ts';
+import { allDescendantNodes } from '../layoutgraph/graph-placement.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { forcesHierarchy } from '../layoutgraph/hierarchy-access.ts';
 import { newHierarchy } from '../layoutgraph/hierarchy.ts';
 import type { Hierarchy } from '../layoutgraph/hierarchy.ts';
-import { abductEdges, restoreEdgeAbductions } from '../layoutgraph/layout-abductions.ts';
-import { setGraphReference } from '../layoutgraph/node-fit-placement.ts';
 import { isTable } from '../layoutgraph/node-geometry.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { ensureTransactionWorkGuard } from '../layoutgraph/run-context.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
-import {
-  restoreNodeGraphOwnershipJournal,
-  splitSubgraphsTracked,
-} from '../layoutgraph/subgraph-split.ts';
-import type { NodeGraphOwnershipJournal } from '../layoutgraph/subgraph-split.ts';
 import {
   newGraphStateSnapshot,
   ownedNodes,
@@ -33,6 +25,7 @@ import { isValid } from './discovery-checks.ts';
 import { makeSimpleDAG, mapDAGToGraphLevels } from './discovery-dag.ts';
 import { isSink, isSource } from './placement-geometry.ts';
 import { rankDAG } from './rank.ts';
+import { closeContainerScope, openContainerScope, splitScope } from './scope.ts';
 
 /**
  * Go's `hierarchy.Discovery`: whether an automatic split and rejoin may be promoted when its
@@ -130,38 +123,21 @@ function assignUnder(
   hierarchicalNodes: ReadonlySet<Node>
 ): void {
   const force = forcesHierarchy(g, root);
-  const hierarchyGraph = newGraph();
-  copyEntitiesFrom(hierarchyGraph, g);
-  const children = g.containers.get(root) ?? [];
-  for (const node of children) addNodeUnchecked(hierarchyGraph, node);
-  const edgeAbductions: EdgeAbduction[] = abductEdges(g, root, hierarchyGraph);
-  let edgesRestored = false;
-  let splitOwnership: NodeGraphOwnershipJournal | undefined;
+  const scope = openContainerScope(g, root);
   try {
-    for (const child of children) {
+    for (const child of scope.children) {
       // A container that cannot be in a hierarchy may hold one.
       if (!hierarchicalNodes.has(child) && child.isContainer) {
         assignUnder(d, g, child, hierarchicalNodes);
       }
     }
     // Nears do not join components here.
-    const split = splitSubgraphsTracked(
-      hierarchyGraph,
-      { includeContainers: false, includeNears: false, traverseTrees: false },
-      undefined
-    );
-    splitOwnership = split.journal;
-    for (const subgraph of split.graphs) {
-      const hierarchy = build(d, subgraph, force, hierarchicalNodes, edgeAbductions);
+    for (const subgraph of splitScope(scope, false)) {
+      const hierarchy = build(d, subgraph, force, hierarchicalNodes, scope.edgeAbductions);
       if (hierarchy !== undefined) joinHierarchy(g, subgraph, hierarchy);
     }
-    restoreEdgeAbductions(g, edgeAbductions);
-    edgesRestored = true;
   } finally {
-    if (!edgesRestored) restoreEdgeAbductions(g, edgeAbductions);
-    // Reachability can include nodes outside hierarchyGraph: put their owners back first.
-    if (splitOwnership !== undefined) restoreNodeGraphOwnershipJournal(splitOwnership);
-    setGraphReference(g.nodes, g);
+    closeContainerScope(g, scope);
   }
 }
 

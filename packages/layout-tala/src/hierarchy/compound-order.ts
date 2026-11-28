@@ -109,36 +109,61 @@ export function orderCompoundInterfaces(
   const axis = across(horizontal);
   const levelCount = (blocks[0] as CompoundBlock).proxy.hierarchy?.levelCount ?? 0;
   const levels = rowsByLevel(blocks, axis, levelCount);
-  let score = compoundInterfaceScore(interfaces, horizontal, guard);
+  const sweep = {
+    interfaces,
+    horizontal,
+    axis,
+    guard,
+    score: compoundInterfaceScore(interfaces, horizontal, guard),
+  };
   for (let pass = 0; pass < 2; pass++) {
     let improved = false;
     for (let level = 0; level < levelCount; level++) {
       const row = levels.get(level) ?? [];
       for (let i = 0; i + 1 < row.length; i++) {
         guard.step();
-        const a = row[i] as CompoundBlock;
-        const b = row[i + 1] as CompoundBlock;
-        const oldA = axis.get(a);
-        const oldB = axis.get(b);
-        axis.set(a, oldB + axis.size(b) - axis.size(a));
-        axis.set(b, oldA);
-        const candidate = compoundInterfaceScore(interfaces, horizontal, guard);
-        if (
-          candidate.crossings < score.crossings ||
-          (candidate.crossings === score.crossings && candidate.span < score.span)
-        ) {
-          score = candidate;
-          row[i] = b;
-          row[i + 1] = a;
-          improved = true;
-        } else {
-          axis.set(a, oldA);
-          axis.set(b, oldB);
-        }
+        if (trySwap(sweep, row, i)) improved = true;
       }
     }
     if (!improved) break;
   }
+}
+
+interface Sweep {
+  interfaces: readonly CompoundInterface[];
+  horizontal: boolean;
+  axis: Across;
+  guard: WorkGuard;
+  score: CompoundScore;
+}
+
+/**
+ * Swaps blocks `i` and `i + 1` of `row`, the second taking the first's place and the first
+ * ending where the second ended; keeps the swap if it makes fewer crossings, or as many and
+ * less span.
+ */
+function trySwap(sweep: Sweep, row: CompoundBlock[], i: number): boolean {
+  const { axis } = sweep;
+  const a = row[i] as CompoundBlock;
+  const b = row[i + 1] as CompoundBlock;
+  const oldA = axis.get(a);
+  const oldB = axis.get(b);
+  axis.set(a, oldB + axis.size(b) - axis.size(a));
+  axis.set(b, oldA);
+  const candidate = compoundInterfaceScore(sweep.interfaces, sweep.horizontal, sweep.guard);
+  const { score } = sweep;
+  if (
+    candidate.crossings < score.crossings ||
+    (candidate.crossings === score.crossings && candidate.span < score.span)
+  ) {
+    sweep.score = candidate;
+    row[i] = b;
+    row[i + 1] = a;
+    return true;
+  }
+  axis.set(a, oldA);
+  axis.set(b, oldB);
+  return false;
 }
 
 /** Go's `compoundScore`. */

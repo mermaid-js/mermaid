@@ -31,6 +31,20 @@ function otherEnd(edge: RankEdge, node: number): number {
   return edge.from === node ? edge.to : edge.from;
 }
 
+/** Calls `visit` with each edge index incident to `node`, in pivot order, a guard step each. */
+function forEachIncident(
+  solver: RankSimplex,
+  node: number,
+  guard: OptimizationWorkGuard,
+  visit: (edgeIndex: number) => void
+): void {
+  const end = solver.incidentStart[node + 1] as number;
+  for (let i = solver.incidentStart[node] as number; i < end; i++) {
+    guard.step();
+    visit(solver.incidentEdges[i] as number);
+  }
+}
+
 /** Go's `growTight` closure: adds every tight edge reachable from the queued nodes. */
 function growTight(
   solver: RankSimplex,
@@ -40,19 +54,15 @@ function growTight(
 ): void {
   for (const node of grow.queue) {
     guard.step();
-    const end = solver.incidentStart[node + 1] as number;
-    for (let i = solver.incidentStart[node] as number; i < end; i++) {
-      guard.step();
-      const edgeIndex = solver.incidentEdges[i] as number;
+    forEachIncident(solver, node, guard, (edgeIndex) => {
       const edge = solver.problem.edges[edgeIndex] as RankEdge;
       const other = otherEnd(edge, node);
-      if (grow.inTree[other] === true) continue;
-      if (rankSlack(edge, levels) !== 0) continue;
+      if (grow.inTree[other] === true || rankSlack(edge, levels) !== 0) return;
       grow.tree[edgeIndex] = true;
       grow.inTree[other] = true;
       grow.count++;
       grow.queue.push(other);
-    }
+    });
   }
   grow.queue.length = 0;
 }
@@ -160,11 +170,8 @@ function rootTree(solver: RankSimplex, tree: readonly boolean[], guard: Optimiza
     guard.step();
     const node = stack.pop() as number;
     order.push(node);
-    const end = solver.incidentStart[node + 1] as number;
-    for (let i = solver.incidentStart[node] as number; i < end; i++) {
-      guard.step();
-      const edgeIndex = solver.incidentEdges[i] as number;
-      if (tree[edgeIndex] !== true || edgeIndex === parentEdge[node]) continue;
+    forEachIncident(solver, node, guard, (edgeIndex) => {
+      if (tree[edgeIndex] !== true || edgeIndex === parentEdge[node]) return;
       const edge = solver.problem.edges[edgeIndex] as RankEdge;
       const other = otherEnd(edge, node);
       if (parent[other] !== UNVISITED) {
@@ -173,7 +180,7 @@ function rootTree(solver: RankSimplex, tree: readonly boolean[], guard: Optimiza
       parent[other] = node;
       parentEdge[other] = edgeIndex;
       stack.push(other);
-    }
+    });
   }
   if (order.length !== solver.problem.nodes.length)
     throw new InvariantError('basis is disconnected');
@@ -239,17 +246,14 @@ export function computeHeadComponent(
   const queue = [start];
   for (const node of queue) {
     guard.step();
-    const end = solver.incidentStart[node + 1] as number;
-    for (let i = solver.incidentStart[node] as number; i < end; i++) {
-      guard.step();
-      const edgeIndex = solver.incidentEdges[i] as number;
-      if (edgeIndex === leaving || tree[edgeIndex] !== true) continue;
+    forEachIncident(solver, node, guard, (edgeIndex) => {
+      if (edgeIndex === leaving || tree[edgeIndex] !== true) return;
       const other = otherEnd(solver.problem.edges[edgeIndex] as RankEdge, node);
       if (!head[other]) {
         head[other] = true;
         queue.push(other);
       }
-    }
+    });
   }
   if (queue.length === solver.problem.nodes.length) {
     const id = (solver.problem.edges[leaving] as RankEdge).id;

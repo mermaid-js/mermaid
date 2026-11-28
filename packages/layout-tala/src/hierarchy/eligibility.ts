@@ -68,13 +68,18 @@ export function shapeCanBeContainer(candidate: Shape): boolean {
  */
 export function isEligibleContainer(graph: Graph, root: Node): boolean {
   for (const child of allDescendantNodes(graph, root, false)) {
-    if (child.fixedTopLeft !== undefined || graph.nodeToTree.has(child)) return false;
-    if (isTreeSentinel(graph, child) || child.sequence !== undefined) return false;
-    if (!child.isContainer && !isSimpleCandidate(graph, child)) return false;
+    if (!isEligibleDescendant(graph, child)) return false;
     for (const edge of child.edges) {
       if (!isHierarchyStructuralEdge(edge)) continue;
       if (isDescendantOf(adjacent(child, edge), root)) return false;
     }
   }
   return true;
+}
+
+/** A descendant that is not pinned, in no tree or sequence, and a container or a plain node. */
+function isEligibleDescendant(graph: Graph, child: Node): boolean {
+  if (child.fixedTopLeft !== undefined || graph.nodeToTree.has(child)) return false;
+  if (isTreeSentinel(graph, child) || child.sequence !== undefined) return false;
+  return child.isContainer || isSimpleCandidate(graph, child);
 }

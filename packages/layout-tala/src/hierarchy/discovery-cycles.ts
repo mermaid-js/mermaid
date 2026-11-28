@@ -32,38 +32,49 @@ export function findCycleEdges(g: Graph): Set<Edge> {
   return findCycleEdgesGuarded(g, new WorkGuard('FindCycleEdges', MAX_ENGINE_WORK_UNITS));
 }
 
+/** One depth-first search from `start`, appending to `finished`; whether it met a cycle. */
+function visitFrom(
+  start: Node,
+  color: Map<Node, number>,
+  finished: Node[],
+  guard: WorkGuard
+): boolean {
+  let hasCycle = false;
+  color.set(start, VISITING);
+  const stack: Frame[] = [{ node: start, next: 0 }];
+  while (stack.length > 0) {
+    guard.step();
+    const top = stack[stack.length - 1] as Frame;
+    if (top.next === top.node.edges.length) {
+      color.set(top.node, VISITED);
+      finished.push(top.node);
+      stack.pop();
+      continue;
+    }
+    const edge = top.node.edges[top.next] as Edge;
+    top.next++;
+    const ends = directedEndpoints(edge);
+    if (ends?.from !== top.node) continue;
+    const state = color.get(ends.to) ?? 0;
+    if (state === 0) {
+      color.set(ends.to, VISITING);
+      stack.push({ node: ends.to, next: 0 });
+    } else if (state === VISITING) {
+      hasCycle = true;
+    }
+  }
+  return hasCycle;
+}
+
 /** Kosaraju's first pass, with an explicit stack: the nodes in finishing order, and a cycle seen. */
 function finishingOrder(g: Graph, guard: WorkGuard): { finished: Node[]; hasCycle: boolean } {
   const color = new Map<Node, number>();
   let hasCycle = false;
   const finished: Node[] = [];
-  const stack: Frame[] = [];
   for (const node of g.nodes) {
     guard.step();
     if ((color.get(node) ?? 0) !== 0) continue;
-    color.set(node, VISITING);
-    stack.push({ node, next: 0 });
-    while (stack.length > 0) {
-      guard.step();
-      const top = stack[stack.length - 1] as Frame;
-      if (top.next === top.node.edges.length) {
-        color.set(top.node, VISITED);
-        finished.push(top.node);
-        stack.pop();
-        continue;
-      }
-      const edge = top.node.edges[top.next] as Edge;
-      top.next++;
-      const ends = directedEndpoints(edge);
-      if (ends?.from !== top.node) continue;
-      const state = color.get(ends.to) ?? 0;
-      if (state === 0) {
-        color.set(ends.to, VISITING);
-        stack.push({ node: ends.to, next: 0 });
-      } else if (state === VISITING) {
-        hasCycle = true;
-      }
-    }
+    if (visitFrom(node, color, finished, guard)) hasCycle = true;
   }
   return { finished, hasCycle };
 }

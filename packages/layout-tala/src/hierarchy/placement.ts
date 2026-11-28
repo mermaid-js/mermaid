@@ -6,23 +6,15 @@
 
 import { Orientation } from '../geo/orientation.ts';
 import type { GoRand } from '../go-rand/index.ts';
-import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import { computeCellSize } from '../layoutgraph/graph-cell-size.ts';
-import { copyEntitiesFrom } from '../layoutgraph/graph-placement.ts';
-import { addNodeUnchecked, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
-import { abductEdges, restoreEdgeAbductions } from '../layoutgraph/layout-abductions.ts';
+import { restoreEdgeAbductions } from '../layoutgraph/layout-abductions.ts';
 import { setGraphReference } from '../layoutgraph/node-fit-placement.ts';
 import { containerDirection } from '../layoutgraph/node-geometry.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { detachPlacementNears } from '../layoutgraph/nodes-nears.ts';
 import { ensureTransactionWorkGuard } from '../layoutgraph/run-context.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
-import {
-  restoreNodeGraphOwnershipJournal,
-  splitSubgraphsTracked,
-} from '../layoutgraph/subgraph-split.ts';
-import type { NodeGraphOwnershipJournal } from '../layoutgraph/subgraph-split.ts';
 import { newGraphStateSnapshot, updateGraphState } from '../layoutgraph/transaction-state.ts';
 import { restoreGraphState } from '../layoutgraph/transaction.ts';
 import { alignHierarchy } from './brandes-kopf.ts';
@@ -43,6 +35,7 @@ import {
   groupPlacementNodesByLevel,
   removeTableColumnNodes,
 } from './placement-levels.ts';
+import { closeContainerScope, openContainerScope, splitScope } from './scope.ts';
 import { globalSifting } from './sifting.ts';
 
 /**
@@ -98,38 +91,20 @@ export function placeHierarchies(
 
 /** Go's `(Placement).place`: the hierarchies in `root`'s containers first, then `root`'s own. */
 function placeUnder(p: HierarchyPlacement, ctx: RunContext, g: Graph, root: Node | undefined) {
-  const hGraph = newGraph();
-  copyEntitiesFrom(hGraph, g);
-  const children = g.containers.get(root) ?? [];
-  for (const child of children) addNodeUnchecked(hGraph, child);
-  let edgeAbductions: EdgeAbduction[] | undefined = abductEdges(g, root, hGraph);
-  let edgesRestored = false;
-  let splitOwnership: NodeGraphOwnershipJournal | undefined;
+  const scope = openContainerScope(g, root);
   try {
-    for (const child of children) {
+    for (const child of scope.children) {
       if (child.hierarchy === undefined && child.isContainer) placeUnder(p, ctx, g, child);
     }
-    const split = splitSubgraphsTracked(
-      hGraph,
-      { includeContainers: false, includeNears: true, traverseTrees: false },
-      undefined
-    );
-    splitOwnership = split.journal;
-    for (const subgraph of split.graphs) {
+    for (const subgraph of splitScope(scope, true)) {
       if ((subgraph.nodes[0] as Node).hierarchy === undefined) continue;
       computeCellSize(subgraph);
       setGraphReference(g.nodes, subgraph);
-      edgeAbductions = restoreEdgeAbductions(subgraph, edgeAbductions);
+      scope.edgeAbductions = restoreEdgeAbductions(subgraph, scope.edgeAbductions);
       placeNodesInHierarchy(p, ctx, subgraph);
     }
-    restoreEdgeAbductions(g, edgeAbductions);
-    edgesRestored = true;
   } finally {
-    if (!edgesRestored) restoreEdgeAbductions(g, edgeAbductions);
-    // The split follows nears outside hGraph and repoints their owners too: put every owner
-    // back, then point the graph's nodes at it.
-    if (splitOwnership !== undefined) restoreNodeGraphOwnershipJournal(splitOwnership);
-    setGraphReference(g.nodes, g);
+    closeContainerScope(g, scope);
   }
 }
 

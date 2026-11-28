@@ -149,26 +149,28 @@ export function minimumDistanceToNextLevel(
   );
 }
 
-/** Go's `isSource`: every structural edge is directed away from `n`. */
-export function isSource(n: Node): boolean {
+/** Every structural edge of `n` is directed, away from `n` (`away`) or towards it. */
+function allDirected(n: Node, away: boolean): boolean {
   for (const e of n.edges) {
     if (!isHierarchyStructuralEdge(e)) continue;
     const source = hasSourceArrow(e);
     const target = hasTargetArrow(e);
-    if (source === target || (source && e.from === n) || (target && e.to === n)) return false;
+    if (source === target) return false;
+    // The arrow points at `n` (a source) or away from it (a sink).
+    const atN = (source && e.from === n) || (target && e.to === n);
+    if (away === atN) return false;
   }
   return true;
 }
 
+/** Go's `isSource`: every structural edge is directed away from `n`. */
+export function isSource(n: Node): boolean {
+  return allDirected(n, true);
+}
+
 /** Go's `isSink`: every structural edge is directed towards `n`. */
 export function isSink(n: Node): boolean {
-  for (const e of n.edges) {
-    if (!isHierarchyStructuralEdge(e)) continue;
-    const source = hasSourceArrow(e);
-    const target = hasTargetArrow(e);
-    if (source === target || (target && e.from === n) || (source && e.to === n)) return false;
-  }
-  return true;
+  return allDirected(n, false);
 }
 
 /** Go's `iterContainersBFS`: the graph's nodes and their descendants, breadth first. */

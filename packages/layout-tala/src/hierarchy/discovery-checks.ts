@@ -204,22 +204,31 @@ function middleJoinsBoth(h: Hierarchy, node: Node): boolean {
  */
 export function is1N1(h: Hierarchy, edgeAbductions: readonly EdgeAbduction[] | undefined): boolean {
   if (h.levelCount !== 3) return false;
-  const nodesByLevel = new Map<number, Node[]>();
-  for (const [node, level] of h.levels) {
-    const list = nodesByLevel.get(level);
-    if (list === undefined) nodesByLevel.set(level, [node]);
-    else list.push(node);
-  }
+  const nodesByLevel = membersByLevel(h);
   const top = nodesByLevel.get(0) ?? [];
   const bottom = nodesByLevel.get(2) ?? [];
   if (top.length !== 1 || bottom.length !== 1) return false;
   const originals = new Map<Edge, EdgeAbduction>();
   for (const abduction of edgeAbductions ?? []) originals.set(abduction.edge, abduction);
   const source = top[0] as Node;
-  for (const terminal of [source, bottom[0] as Node]) {
-    if (!terminalHasOneEndpoint(terminal, originals)) return false;
-  }
+  if (!terminalHasOneEndpoint(source, originals)) return false;
+  if (!terminalHasOneEndpoint(bottom[0] as Node, originals)) return false;
   for (const node of nodesByLevel.get(1) ?? []) if (!middleJoinsBoth(h, node)) return false;
+  return sourceReachesOnlyMiddle(h, source);
+}
+
+function membersByLevel(h: Hierarchy): Map<number, Node[]> {
+  const nodesByLevel = new Map<number, Node[]>();
+  for (const [node, level] of h.levels) {
+    const list = nodesByLevel.get(level);
+    if (list === undefined) nodesByLevel.set(level, [node]);
+    else list.push(node);
+  }
+  return nodesByLevel;
+}
+
+/** The source has no edge straight to the sink. */
+function sourceReachesOnlyMiddle(h: Hierarchy, source: Node): boolean {
   for (const e of source.edges) {
     if (!isHierarchyStructuralEdge(e)) continue;
     if (levelOf(h, adjacent(source, e)) !== 1) return false;

@@ -64,6 +64,22 @@ function indexNodes(nodes: readonly Node[], guard: OptimizationWorkGuard): Map<N
   return index;
 }
 
+/** Go's checks of one edge: inside the graph, no self edge, canonical arrows, a valid weight. */
+function checkEdge(edge: Edge, from: number | undefined, to: number | undefined) {
+  if (from === undefined || to === undefined) {
+    throw new Error(`edge ${edge.id} references a node outside the graph`);
+  }
+  if (from === to) throw new Error(`self edge on ${nodeDebugId(edge.from)}`);
+  if (hasSourceArrow(edge) || !hasTargetArrow(edge)) {
+    throw new Error('canonical source-to-target directed edges required');
+  }
+  const weight = hierarchyRankWeight(edge);
+  if (weight <= 0 || weight > MAX_ENGINE_EDGES) {
+    throw new Error(`edge ${edge.id} has invalid rank weight ${weight}`);
+  }
+  return { from, to };
+}
+
 function indexEdges(
   g: Graph,
   index: ReadonlyMap<Node, number>,
@@ -75,19 +91,7 @@ function indexEdges(
   const seenEndpoints = new Set<string>();
   for (const edge of g.edges) {
     guard.step();
-    const from = index.get(edge.from);
-    const to = index.get(edge.to);
-    if (from === undefined || to === undefined) {
-      throw new Error(`edge ${edge.id} references a node outside the graph`);
-    }
-    if (from === to) throw new Error(`self edge on ${nodeDebugId(edge.from)}`);
-    if (hasSourceArrow(edge) || !hasTargetArrow(edge)) {
-      throw new Error('canonical source-to-target directed edges required');
-    }
-    const weight = hierarchyRankWeight(edge);
-    if (weight <= 0 || weight > MAX_ENGINE_EDGES) {
-      throw new Error(`edge ${edge.id} has invalid rank weight ${weight}`);
-    }
+    const { from, to } = checkEdge(edge, index.get(edge.from), index.get(edge.to));
     if (seenEdges.has(edge)) throw new Error(`duplicate edge reference ${edge.id}`);
     if (seenEdgeIds.has(edge.id)) throw new Error(`duplicate edge ID ${edge.id}`);
     const pair = `${from},${to}`;
@@ -104,13 +108,21 @@ function indexEdges(
   return { edges, seenEdges };
 }
 
-/** Every edge appears once in its source's list and once in its target's. */
-function checkIncidence(
+function checkIncidentEdge(node: Node, edge: Edge, seenEdges: ReadonlySet<Edge>): void {
+  if (edge.from !== node && edge.to !== node) {
+    throw new Error(`malformed incident edge on ${nodeDebugId(node)}`);
+  }
+  if (!seenEdges.has(edge)) {
+    throw new Error(`node ${nodeDebugId(node)} references an edge outside the graph`);
+  }
+}
+
+/** How often each edge appears in its ends' lists, as its source and as its target. */
+function countIncidence(
   nodes: readonly Node[],
-  edges: readonly IndexedEdge[],
   seenEdges: ReadonlySet<Edge>,
   guard: OptimizationWorkGuard
-): void {
+): Map<Edge, { from: number; to: number }> {
   const counts = new Map<Edge, { from: number; to: number }>();
   let incidentReferences = 0;
   for (const node of nodes) {
@@ -120,18 +132,24 @@ function checkIncidence(
       if (incidentReferences > MAX_ENGINE_EDGES * 2) {
         throw new Error(`incident edge references exceed limit ${MAX_ENGINE_EDGES * 2}`);
       }
-      if (edge.from !== node && edge.to !== node) {
-        throw new Error(`malformed incident edge on ${nodeDebugId(node)}`);
-      }
-      if (!seenEdges.has(edge)) {
-        throw new Error(`node ${nodeDebugId(node)} references an edge outside the graph`);
-      }
+      checkIncidentEdge(node, edge, seenEdges);
       const count = counts.get(edge) ?? { from: 0, to: 0 };
       if (edge.from === node) count.from++;
       else count.to++;
       counts.set(edge, count);
     }
   }
+  return counts;
+}
+
+/** Every edge appears once in its source's list and once in its target's. */
+function checkIncidence(
+  nodes: readonly Node[],
+  edges: readonly IndexedEdge[],
+  seenEdges: ReadonlySet<Edge>,
+  guard: OptimizationWorkGuard
+): void {
+  const counts = countIncidence(nodes, seenEdges, guard);
   for (const { edge } of edges) {
     guard.step();
     const count = counts.get(edge) ?? { from: 0, to: 0 };
