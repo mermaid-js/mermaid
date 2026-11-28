@@ -88,12 +88,10 @@ function isBoxArtefact(issue: Issue, layout: LayoutData, byId: Map<string, Node>
   if (issue.type === 'edge-label-overlaps-group-border' && edge) {
     const groupId = issue.details?.groupId;
     const group = byId.get(typeof groupId === 'string' ? groupId : (issue.nodeIds?.at(-1) ?? ''));
-    if (!group?.isGroup) {
-      return false;
-    }
-    if (group.hexagonPointDepth === undefined) {
-      // A side group: laid out, never painted (see `findSideGroupIds`).
-      return findSideGroupIds(layout.nodes).has(group.id);
+    if (!group?.isGroup || group.hexagonPointDepth === undefined) {
+      // Not a ring frame. A side group is laid out but never painted (see `findSideGroupIds`),
+      // so there is no border to overlap; anything else is a real overlap.
+      return !!group?.isGroup && findSideGroupIds(layout.nodes).has(group.id);
     }
     const frame = frameOf(group);
     const label = {

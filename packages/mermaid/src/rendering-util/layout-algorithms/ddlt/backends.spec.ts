@@ -6,6 +6,7 @@ import type { LayoutData } from '../../types.js';
 import {
   applyMeasuredSizes,
   backendsForProfile,
+  getLayoutTestBackend,
   parseApplySizesAndLayout,
   runDagreDdlt,
 } from './backends.js';
@@ -166,4 +167,17 @@ describe('DDLT layered and dagre backends', () => {
     expect(backendsForProfile('flowchart-domus')).toEqual(['domus-orthogonal']);
     expect(backendsForProfile('swimlanes')).toEqual(['swimlanes']);
   });
+
+  it.each(['onion', 'onion-vertical'] as const)(
+    'the %s backend lays out a measured fixture as the sweep does',
+    async (backendId) => {
+      const { mmdPath, sizes } = fixture('onion/small-onion');
+      const viaRunner = await parseMmdFileToLayoutData(mmdPath, { stampRendererFields: true });
+      applyMeasuredSizes(viaRunner, sizes);
+      await getLayoutTestBackend(backendId)(viaRunner);
+      const viaSweep = await parseApplySizesAndLayout(mmdPath, sizes, backendId);
+      expect(viaRunner.layoutAlgorithm).toBe(backendId);
+      expect(leafPositions(viaRunner)).toEqual(leafPositions(viaSweep));
+    }
+  );
 });

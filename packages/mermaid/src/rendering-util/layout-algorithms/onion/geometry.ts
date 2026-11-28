@@ -59,16 +59,6 @@ export function hexagonPolygon(width: number, height: number, depth: number): Ve
   ];
 }
 
-export function polygonArea(poly: readonly Vec[]): number {
-  let sum = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    sum += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(sum) / 2;
-}
-
 /** Whether `p` lies inside the convex polygon, shrunk by `margin` px (negative grows it). */
 export function pointInConvex(poly: readonly Vec[], p: Vec, margin: number): boolean {
   let sign = 0;
@@ -211,28 +201,6 @@ export function segmentHitsBox(a: Vec, b: Vec, box: Box): boolean {
   }
   const hit = clipSegmentToBox(a, b, box);
   return hit !== undefined && hit[1] - hit[0] > 1e-9;
-}
-
-/** Point where the ray from the origin along `angle` leaves the convex polygon. */
-export function rayExit(poly: readonly Vec[], angle: number): Vec {
-  const dir = { x: Math.cos(angle), y: Math.sin(angle) };
-  let best = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    const ex = b.x - a.x;
-    const ey = b.y - a.y;
-    const denom = dir.x * ey - dir.y * ex;
-    if (Math.abs(denom) < 1e-12) {
-      continue;
-    }
-    const t = (a.x * ey - a.y * ex) / denom;
-    const u = (a.x * dir.y - a.y * dir.x) / denom;
-    if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9) {
-      best = Math.max(best, t);
-    }
-  }
-  return { x: dir.x * best, y: dir.y * best };
 }
 
 export function angleOf(p: Vec): number {

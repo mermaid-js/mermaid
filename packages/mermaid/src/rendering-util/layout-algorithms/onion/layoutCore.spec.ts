@@ -441,6 +441,79 @@ describe('runOnionLayoutCore on other shapes of input', FIXTURE_TIMEOUT, () => {
     expect(() => runOnionLayoutCore(data, 'vertical')).toThrow(/top-level subgraphs/);
   });
 
+  it('stops with an error when two child rings of one ring both nest further', () => {
+    const data = graph(
+      [
+        group('adapters'),
+        group('core', 'adapters'),
+        group('a', 'core'),
+        group('a2', 'a'),
+        group('b', 'core'),
+        group('b2', 'b'),
+        leaf('x', 'a2'),
+        leaf('y', 'b2'),
+        leaf('port', 'core'),
+      ],
+      [['port', 'x']]
+    );
+    expect(() => runOnionLayoutCore(data, 'vertical')).toThrow(/continues the ring chain/);
+  });
+
+  /** Adapters, core, application and domain rings with a driving and a driven port. */
+  function hexagonal(extra: Node[], extraEdges: [string, string][]): LayoutData {
+    return graph(
+      [
+        group('adapters'),
+        group('core', 'adapters'),
+        group('app', 'core'),
+        group('domain', 'app'),
+        leaf('rest', 'adapters'),
+        leaf('inbound', 'core'),
+        leaf('outbound', 'core'),
+        leaf('uc', 'app'),
+        leaf('entity', 'domain'),
+        leaf('db', 'adapters'),
+        leaf('user'),
+        ...extra,
+      ],
+      [
+        ['user', 'rest'],
+        ['rest', 'inbound'],
+        ['inbound', 'uc'],
+        ['uc', 'entity'],
+        ['uc', 'outbound'],
+        ['outbound', 'db'],
+        ...extraEdges,
+      ]
+    );
+  }
+
+  it('gives an adapter that reaches no port a spoke of its own, its external in line', () => {
+    const data = hexagonal([leaf('cron', 'adapters'), leaf('clock')], [['clock', 'cron']]);
+    const result = runOnionLayoutCore(data, 'vertical');
+    expect(allInvariants(data, result, 'vertical')).toEqual(CLEAN);
+    const [cron, clock] = ['cron', 'clock'].map((id) => leafBoxes(data).get(id)!);
+    expect(clock.x).toBeCloseTo(cron.x);
+    expect(Math.abs(clock.y)).toBeGreaterThan(Math.abs(cron.y));
+  });
+
+  it('places an external that calls a port directly beside the adapters, and reports what its edge crosses', () => {
+    const data = hexagonal([leaf('webhook')], [['webhook', 'inbound']]);
+    const result = runOnionLayoutCore(data, 'vertical');
+    expect(nodeOverlaps(data)).toEqual([]);
+    expect(sectorViolations(data, 'vertical')).toEqual([]);
+    // With no adapter of its own, the edge runs through the adapter on its port's spoke.
+    expect(result.conflictReport).toEqual(['edge e6 through node rest']);
+  });
+
+  it('lays out a domain ring with nothing in it', () => {
+    const data = hexagonal([], []);
+    data.nodes = data.nodes.filter((n) => n.id !== 'entity');
+    data.edges = data.edges.filter((e) => e.end !== 'entity');
+    const result = runOnionLayoutCore(data, 'vertical');
+    expect(allInvariants(data, result, 'vertical')).toEqual(CLEAN);
+  });
+
   it('lays out a minimal adapters, core and application chain', () => {
     const data = graph(
       [

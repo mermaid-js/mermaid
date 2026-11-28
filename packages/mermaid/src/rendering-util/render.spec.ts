@@ -22,6 +22,16 @@ describe('default layout loaders', () => {
     expect(typeof layered.render).toBe('function');
   });
 
+  it('registers both onion arrangements on one lazily loaded, renderable module', async () => {
+    expect(getRegisteredLayoutAlgorithm('onion')).toBe('onion');
+    expect(getRegisteredLayoutAlgorithm('onion-vertical')).toBe('onion-vertical');
+    expect(getLayoutLoaderDefinition('onion').loader).toBe(
+      getLayoutLoaderDefinition('onion-vertical').loader
+    );
+    const onion = await getLayoutLoaderDefinition('onion').loader();
+    expect(typeof onion.render).toBe('function');
+  });
+
   it('falls back to dagre for a layout that was never registered', () => {
     expect(getRegisteredLayoutAlgorithm('does-not-exist')).toBe('dagre');
   });

@@ -261,16 +261,17 @@ function searchSmallest(
   return hit;
 }
 
-/** Runs `fn` with extra boxes and frames in the scene, then takes them out again. */
+/**
+ * Runs `fn` with the boxes of nodes not yet placed and extra frames in the scene, then takes
+ * them out again.
+ */
 function withTrial<T>(
   scene: Scene,
   boxes: ReadonlyMap<string, Box>,
   frames: FrameShape[],
   fn: () => T
 ): T {
-  const previous = new Map<string, Box | undefined>();
   for (const [id, box] of boxes) {
-    previous.set(id, scene.boxes.get(id));
     scene.boxes.set(id, box);
   }
   scene.frames.push(...frames);
@@ -278,12 +279,8 @@ function withTrial<T>(
     return fn();
   } finally {
     scene.frames.length -= frames.length;
-    for (const [id, old] of previous) {
-      if (old) {
-        scene.boxes.set(id, old);
-      } else {
-        scene.boxes.delete(id);
-      }
+    for (const id of boxes.keys()) {
+      scene.boxes.delete(id);
     }
   }
 }
@@ -823,10 +820,7 @@ function searchFrom(ctx: Context, options: OnionOptions, start: OrderParams): So
   // Polish: accept a neighbour swap that removes a crossing for at most a little more area.
   if (options.sweeps > 0 && best.crossings > 0) {
     const areaBudget = best.width * best.height * CROSSING_POLISH_AREA_SLACK;
-    for (let g = 0; g < order.groups.length; g++) {
-      if (best.crossings === 0) {
-        continue;
-      }
+    for (let g = 0; g < order.groups.length && best.crossings > 0; g++) {
       const start = order;
       for (const remap of variantsOf(start, g, false).filter((_, i) =>
         isNeighbourSwap(start, g, i)
@@ -1000,13 +994,11 @@ export function runOnionLayoutCore(
     }
   }
   const edgeById = new Map(data.edges.map((e) => [e.id, e]));
+  // Context edges join two leaves, and every leaf is placed.
   for (const e of ctx.edges) {
-    const edge = edgeById.get(e.id);
-    const src = best.boxes.get(e.start);
-    const dst = best.boxes.get(e.end);
-    if (!edge || !src || !dst) {
-      continue;
-    }
+    const edge = edgeById.get(e.id)!;
+    const src = best.boxes.get(e.start)!;
+    const dst = best.boxes.get(e.end)!;
     const seg = edgeSegment(ctx, e, src, dst);
     // Already clipped to both outlines; the painter draws it as given (`skipIntersect`).
     edge.points = [seg.from, seg.to];
@@ -1015,11 +1007,8 @@ export function runOnionLayoutCore(
     edge.y = label?.y ?? seg.mid.y;
   }
   for (const e of ctx.loops) {
-    const edge = edgeById.get(e.id);
-    const box = best.boxes.get(e.start);
-    if (!edge || !box) {
-      continue;
-    }
+    const edge = edgeById.get(e.id)!;
+    const box = best.boxes.get(e.start)!;
     // A small loop off the right side, leaving and re-entering the outline either side of centre.
     const rx = box.x + box.width / 2;
     const exitAt = (dy: number): Vec => {
