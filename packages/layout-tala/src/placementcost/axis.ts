@@ -1,0 +1,73 @@
+// Ported from d2 d2layouts/d2talalayout/internal/placementcost/axis.go (d2 411e9ce52).
+
+import { isHorizontal, isVertical, isDiagonal } from '../geo/orientation-methods.ts';
+import { newPoint } from '../geo/point.ts';
+import type { Point } from '../geo/point.ts';
+import { center, orientation, overlapsLine } from '../layoutgraph/node-geometry.ts';
+import type { Node } from '../layoutgraph/node.ts';
+
+const FRACTIONS = [0.25, 0.5, 0.75];
+
+/** The score of nodes that sit in a row beside the largest node on one axis. */
+function alignedScore(nodes: readonly Node[], largest: Node, vertical: boolean): number {
+  const c = center(largest);
+  const largestTopLeft = largest.topLeft as Point;
+  let score = 0;
+  for (const node of nodes) {
+    if (node === largest) continue;
+    let nodeScore = 0;
+    for (const fraction of FRACTIONS) {
+      let line: [Point, Point];
+      if (vertical) {
+        const y = largestTopLeft.y + fraction * largest.height;
+        line = [newPoint(c.x, y), newPoint(center(node).x, y)];
+      } else {
+        const x = largestTopLeft.x + fraction * largest.width;
+        line = [newPoint(x, c.y), newPoint(x, center(node).y)];
+      }
+      if (overlapsLine(node, line[0], line[1], 0)) nodeScore += 0.33;
+    }
+    const size = vertical ? node.height : node.width;
+    const largestSize = vertical ? largest.height : largest.width;
+    if (size < 0.25 * largestSize) nodeScore *= 3;
+    else if (size < 0.75 * largestSize) nodeScore *= 2;
+    if (nodeScore === 0.99) score++;
+    else score += nodeScore;
+  }
+  return Math.max(0.33, score / (nodes.length - 1));
+}
+
+/** Go's `AxisScore`: how strongly nodes share one visual axis. */
+export function axisScore(nodes: readonly Node[]): number {
+  if (nodes.length < 2) return 1;
+  if (nodes.length === 2) {
+    return isDiagonal(orientation(nodes[0] as Node, nodes[1] as Node)) ? 0 : 1;
+  }
+
+  let largestWidth = -Infinity;
+  let largestWidthNode: Node | undefined;
+  let largestHeight = -Infinity;
+  let largestHeightNode: Node | undefined;
+  for (const node of nodes) {
+    if (node.width > largestWidth) {
+      largestWidth = node.width;
+      largestWidthNode = node;
+    }
+    if (node.height > largestHeight) {
+      largestHeight = node.height;
+      largestHeightNode = node;
+    }
+  }
+
+  const verticallyAligned = nodes.every(
+    (node) =>
+      node === largestHeightNode || isHorizontal(orientation(node, largestHeightNode as Node))
+  );
+  if (verticallyAligned) return alignedScore(nodes, largestHeightNode as Node, true);
+
+  const horizontallyAligned = nodes.every(
+    (node) => node === largestWidthNode || isVertical(orientation(node, largestWidthNode as Node))
+  );
+  if (horizontallyAligned) return alignedScore(nodes, largestWidthNode as Node, false);
+  return 0;
+}
