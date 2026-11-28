@@ -54,15 +54,14 @@ const thrownBy = (run: () => unknown): Error => {
 describe('route flavor workers', () => {
   it('a worker that throws ends the attempt, whatever the others do (TestRouteFlavorPanicIsFatalDespiteSuccess)', () => {
     let formatted = false;
-    const payload = {
-      toString(): string {
+    class SensitivePanic extends Error {
+      override toString(): string {
         formatted = true;
         return 'sensitive payload\ngoroutine 1 [running]:';
-      },
-    };
+      }
+    }
     const worker: RouteFlavorWorker = (router) => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- Go panics with any value.
-      if (router.flavor === SHORTEST_TO_LONGEST) throw payload;
+      if (router.flavor === SHORTEST_TO_LONGEST) throw new SensitivePanic('sensitive payload');
       return response({ distance: 1 });
     };
     const error = thrownBy(() => generateRouteFlavorResponsesWith(testRouters(), false, worker));
