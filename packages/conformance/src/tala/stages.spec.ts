@@ -78,7 +78,7 @@ describe('TALA stages, each alone on the oracle state before it', () => {
     for (const c of cases) {
       const name = `${index} ${stage.name} on ${c.name}`;
       if (waiting.length > 0) {
-        // Shown as skipped in every run until the needed stage is ported.
+        // Shown as skipped in every run until the needed stage is ported (D775).
         it.skip(`${name} waits for ${waiting.join(', ')}`, () => undefined);
         continue;
       }
