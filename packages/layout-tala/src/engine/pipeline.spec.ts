@@ -184,6 +184,30 @@ describe('layout', () => {
     expect(result.nodes.every((n) => n.topLeft === undefined)).toBe(true);
   });
 
+  it('runs no stage while one is unported: a ported stage cannot break the live drawing', () => {
+    // As Go's PreprocessTrees does: it takes nodes and edges out of the graph for a later
+    // stage, here an unported one, to put back.
+    let ran = 0;
+    const prune: PipelineStage = {
+      name: 'PreprocessTrees',
+      run: (pipeline) => {
+        ran += 1;
+        pipeline.graph.nodes = pipeline.graph.nodes.slice(0, 1);
+        pipeline.graph.edges = [];
+      },
+    };
+    const stages: PipelineStage[] = [prune, { name: 'NodePlacement', run: undefined }];
+    const result = layout(newRunContext('test'), chain(4), { seed: 1, stages });
+    expect(ran).toBe(0);
+    expect(result.nodes).toHaveLength(4);
+    expect(result.edges).toHaveLength(3);
+    expect(result.nodes.every((n) => n.topLeft !== undefined)).toBe(true);
+    // The same drawing as with no stage ported at all.
+    const plain = layout(newRunContext('test'), chain(4), { seed: 1 });
+    expect(result.nodes.map((n) => n.topLeft)).toEqual(plain.nodes.map((n) => n.topLeft));
+    expect(result.edges.map((e) => e.points)).toEqual(plain.edges.map((e) => e.points));
+  });
+
   it('returns an empty graph as it is', () => {
     expect(layout(newRunContext('test'), newGraph(), { seed: 1 }).nodes).toEqual([]);
   });

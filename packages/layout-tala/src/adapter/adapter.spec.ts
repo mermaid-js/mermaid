@@ -5,6 +5,7 @@ import { validateLayout } from '@mermaid-js/core/layout';
 import type { LayoutGraph } from '@mermaid-js/core/layout';
 import { layout } from '../engine/layout.ts';
 import type { PipelineStage } from '../engine/pipeline.ts';
+import { completeSkeleton } from '../engine/skeleton.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
@@ -217,10 +218,18 @@ describe('the out pass', () => {
 });
 
 describe('the run', () => {
-  /** A stage that records the graph and the seed of each run it is part of. */
+  /**
+   * A pipeline of one stage, so every stage of it is ported and it runs. The stage records the
+   * graph and the seed of each run, then lays the graph out as the stand-in does.
+   */
   const recording = (runs: { graph: Graph; seed: bigint | number }[]): PipelineStage[] => [
-    { name: 'Prescale', run: (pipeline) => void runs.push(pipeline) },
-    { name: 'Normalize', run: undefined },
+    {
+      name: 'NodePlacement',
+      run: (pipeline, ctx) => {
+        runs.push(pipeline);
+        completeSkeleton(ctx, pipeline.graph);
+      },
+    },
   ];
 
   it('runs each seed on its own clone, in order, and never on the input', () => {

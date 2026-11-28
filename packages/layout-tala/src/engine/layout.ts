@@ -18,7 +18,10 @@ export interface LayoutOptions {
   /** The seed of the attempt's random streams, an int64. */
   readonly seed: bigint | number;
   readonly compactHierarchySpacing?: boolean;
-  /** The stages to run. Only tests give their own; Go's tests set `pipeline.stages`. */
+  /**
+   * The stages to run. Only tests give their own; Go's tests set `pipeline.stages`. They run
+   * only when every one of them is ported.
+   */
   readonly stages?: readonly PipelineStage[];
 }
 
@@ -38,12 +41,19 @@ export function preparePipeline(
   return pipeline;
 }
 
-/** Go's `runLayout`, the run: every stage on the pipeline's graph, which it changes in place. */
+/**
+ * Go's `runLayout`, the run: every stage on the pipeline's graph, which it changes in place.
+ *
+ * Until every stage is ported, no stage runs here: the stand-in alone gives each node a place
+ * and each edge a route (D775). A ported stage can leave the graph in a state only a later
+ * stage undoes (`PreprocessTrees` takes nodes out of the graph and `NodePlacement` puts them
+ * back), so running some stages and then the stand-in would draw a broken diagram. Ported
+ * stages are checked by the conformance harness until the last one is in (#1479).
+ */
 export function runPipeline(ctx: RunContext, pipeline: Pipeline, options: LayoutOptions): void {
   const stages = options.stages ?? DEFAULT_PIPELINE_STAGES;
-  runAllStages(pipeline, stages, ctx);
-  // Until every stage is ported, the stand-in gives each node a place and each edge a route.
-  if (!isFullyPorted(stages)) completeSkeleton(ctx, pipeline.graph);
+  if (isFullyPorted(stages)) runAllStages(pipeline, stages, ctx);
+  else completeSkeleton(ctx, pipeline.graph);
 }
 
 /**
