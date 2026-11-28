@@ -6,9 +6,20 @@
 //
 // Go runs the workers in goroutines and collects their results from a channel; a build with
 // `scheduler.none`, which the oracle uses, runs them one after another in the declared order.
-// The port does that, so the collector's sort by index and its drain are gone. Go cancels the
-// sibling workers after a panic and returns only the panic's error; the port stops at the
-// panic, since nothing a later worker does is kept.
+// The port does that, so the collector's sort by index and its drain are gone.
+//
+// After a worker that panics, Go under `scheduler.none` still runs every later worker to its
+// end, on a live context: `startRouteFlavors` returns before the collector starts, and only
+// the collector cancels. The port stops at the first worker that throws. Nothing a caller can
+// see differs:
+// - the error is the same, the panic of the lowest declared index (Go's collector sorts by
+//   index before it looks for panics, and the port meets the workers in that order);
+// - no route is selected either way;
+// - routing draws no random numbers (`routing`, `loops` and `graphbounds` use no generator),
+//   so no stream is left at another place;
+// - the units the later workers would charge go to their own guards and to the stage's, which
+//   end with the failed stage: `routeGraphWithWorkLimit` makes its guard on each call, and the
+//   atomic stage restores the graph.
 
 import { InvariantError } from '../invariant/errors.ts';
 import type { GenerateRouteResponse, RouteGenerationFlavor } from './coordinator-flavors.ts';
@@ -27,7 +38,7 @@ export type RouteFlavorWorker = (
 export interface RouteFlavorResult {
   index: number;
   response: GenerateRouteResponse;
-  workerPanic: { flavor: RouteGenerationFlavor } | undefined;
+  workerPanic: { flavor: RouteGenerationFlavor; cause: unknown } | undefined;
 }
 
 function emptyResponse(flavor: RouteGenerationFlavor): GenerateRouteResponse {
@@ -37,7 +48,8 @@ function emptyResponse(flavor: RouteGenerationFlavor): GenerateRouteResponse {
 /**
  * Go's `runRouteFlavorWorker`: one worker's response. Whatever the worker throws is a panic in
  * Go (an error it returns is in its response) and is recorded, not rethrown. The flavor is the
- * router's, whatever the worker answers.
+ * router's, whatever the worker answers. `cause` is what was thrown: Go drops the payload, and
+ * the port keeps it beside the error (never in its message) so that a bug stays debuggable.
  */
 export function runRouteFlavorWorker(
   index: number,
@@ -50,8 +62,8 @@ export function runRouteFlavorWorker(
     const response = worker(router, straightLineFallback);
     response.flavor = flavor;
     return { index, response, workerPanic: undefined };
-  } catch {
-    return { index, response: emptyResponse(flavor), workerPanic: { flavor } };
+  } catch (cause) {
+    return { index, response: emptyResponse(flavor), workerPanic: { flavor, cause } };
   }
 }
 
@@ -66,7 +78,7 @@ export function generateRouteFlavorResponses(
 /**
  * Go's `generateRouteFlavorResponsesWith` and `collectRouteFlavorResponses`: the responses in
  * the routers' order. A worker that throws ends the routing attempt with an invariant error
- * that names its flavor.
+ * that names its flavor, and no later worker runs (see the file's header).
  */
 export function generateRouteFlavorResponsesWith(
   routers: readonly OVGEdgeRouter[],
@@ -83,9 +95,11 @@ export function generateRouteFlavorResponsesWith(
   for (const [index, router] of routers.entries()) {
     const result = runRouteFlavorWorker(index, router, straightLineFallback, worker);
     if (result.workerPanic !== undefined) {
-      throw new InvariantError(
+      const error = new InvariantError(
         `edge routing flavor ${result.workerPanic.flavor} violated an invariant`
       );
+      error.cause = result.workerPanic.cause;
+      throw error;
     }
     responses.push(result.response);
   }

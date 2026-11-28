@@ -3,8 +3,9 @@
 //
 // Go's workers are goroutines; under `scheduler.none`, and in the port, they run one after
 // another. So `TestRouteFlavorPanicCancelsAndDrainsWorkers`, which Go skips without a
-// scheduler, has no counterpart, and after a worker that throws no later worker runs (Go's
-// later workers run with a cancelled context and their results are dropped).
+// scheduler, has no counterpart. After a worker that throws, the port runs no later worker;
+// Go under `scheduler.none` runs them to their end and then returns the same error, the panic
+// of the lowest declared index. coordinator-workers.ts says why nothing else can be seen.
 import { describe, expect, it } from 'vitest';
 import { InvariantError } from '../invariant/errors.ts';
 import {
@@ -69,6 +70,8 @@ describe('route flavor workers', () => {
     expect(error.message).toContain('ShortestToLongest');
     expect(error.message).not.toContain('sensitive payload');
     expect(formatted).toBe(false);
+    // The payload is kept as the cause, outside the message.
+    expect(error.cause).toBeInstanceOf(SensitivePanic);
   });
 
   it('names the first declared flavor when every worker throws (TestAllRouteFlavorPanicsAreFatal)', () => {

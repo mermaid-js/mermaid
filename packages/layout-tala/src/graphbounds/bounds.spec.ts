@@ -77,7 +77,7 @@ function expectParity(nodes: Node[]): void {
 }
 
 describe('graphbounds', () => {
-  it('equals the legacy bounds with loops and modifiers', () => {
+  it('equals the legacy bounds with loops and modifiers (TestGuardedGeometryMatchesLegacyBranches)', () => {
     const n1 = placed(1, 31.75, 42.25, 17.5, -11.25);
     n1.loopOffsets = offsets(3.5, 4.25, 5.75, 6.5);
     n1.isMultiple = true;
@@ -190,7 +190,7 @@ describe('graphbounds', () => {
   });
 
   it.each(['OUTSIDE_TOP_LEFT', 'OUTSIDE_LEFT_TOP'])(
-    "includes the far edge of a %s label that overhangs the body's other side",
+    "includes the far edge of a %s label that overhangs the body's other side (TestOutsideLabelFarEdgeIncludedInBounds)",
     (name) => {
       const position = positionFromString(name);
       const n = placed(1, 80, 60, 100, 100);
