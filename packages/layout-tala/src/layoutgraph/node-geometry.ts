@@ -231,7 +231,7 @@ export function overlapsLine(node: Node, p1: Point, p2: Point, delta: number): b
 }
 
 /** A box with its sides in order, as `segmentIntersectsBox` reads it. */
-interface Sides {
+export interface Sides {
   left: number;
   right: number;
   top: number;
@@ -239,7 +239,7 @@ interface Sides {
 }
 
 /** The sides of the node's box, or `undefined` when one is NaN (it cannot contain a point). */
-function orderedSides(node: Node, topLeft: Point): Sides | undefined {
+export function orderedSides(node: Node, topLeft: Point): Sides | undefined {
   let left = topLeft.x;
   let right = topLeft.x + node.width;
   if (left > right) [left, right] = [right, left];
@@ -253,7 +253,7 @@ function orderedSides(node: Node, topLeft: Point): Sides | undefined {
 }
 
 /** Both ends of a segment lie beyond the same end of `[lo, hi]`. */
-function bothBeyond(a: number, b: number, lo: number, hi: number): boolean {
+export function bothBeyond(a: number, b: number, lo: number, hi: number): boolean {
   return (a < lo && b < lo) || (a > hi && b > hi);
 }
 
@@ -261,7 +261,7 @@ function bothBeyond(a: number, b: number, lo: number, hi: number): boolean {
  * Go's `segmentIntersectsBox` clip: the segment from `p1` to `p2`, both outside the box,
  * crosses it. A zero-length clipped interval is a single-point tangency, not a crossover.
  */
-function clipsBox(p1: Point, p2: Point, sides: Sides): boolean {
+export function clipsBox(p1: Point, p2: Point, sides: Sides): boolean {
   let tEnter = 0;
   let tExit = 1;
   const clipAxis = (start: number, delta: number, minCoord: number, maxCoord: number): boolean => {

@@ -11,7 +11,11 @@ export function precisionCompare(a: number, b: number, e: number): number {
   return 1;
 }
 
-/** Go's `geo.TruncateDecimals`: keeps three digits after the point, `float64(int(v*1000))/1000`. */
+/**
+ * Go's `geo.TruncateDecimals`: keeps three digits after the point, `float64(int(v*1000))/1000`.
+ * An integer has no sign of zero, so a value just below 0 gives +0 (`+ 0` turns `Math.trunc`'s
+ * -0).
+ */
 export function truncateDecimals(v: number): number {
-  return Math.trunc(v * 1000) / 1000;
+  return (Math.trunc(v * 1000) + 0) / 1000;
 }

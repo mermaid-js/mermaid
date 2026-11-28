@@ -33,6 +33,9 @@ func main() {
 	if err := os.WriteFile(filepath.Join(*out, "math.json"), mathVectors(), 0o644); err != nil {
 		fail(err)
 	}
+	if err := os.WriteFile(filepath.Join(*out, "sort.json"), sortVectors(), 0o644); err != nil {
+		fail(err)
+	}
 }
 
 func fail(err error) {

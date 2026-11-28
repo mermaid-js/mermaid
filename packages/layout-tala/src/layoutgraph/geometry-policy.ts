@@ -1,5 +1,5 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/geometry_policy.go, graph.go and
-// node.go (d2 411e9ce52): the constants that placement scoring reads.
+// node.go (d2 411e9ce52): the constants that placement scoring and routing read.
 
 /** Go's `ConnectedNodeGap`: the minimum gap between connected nodes. */
 export const CONNECTED_NODE_GAP = 60;
@@ -18,3 +18,10 @@ export const THREE_D_OFFSET = 15;
 
 /** Go's `multipleOffset` (node.go). */
 export const MULTIPLE_OFFSET = 10;
+
+/** Go's `MinPortClearance`: keeps the first route bend away from its port. */
+export const MIN_PORT_CLEARANCE = 20.0;
+/** Go's `MinRouteNodeClearance`: keeps visibility-graph points away from node bounds. */
+export const MIN_ROUTE_NODE_CLEARANCE = 20.0;
+/** Go's `TreeParentSpacing`. */
+export const TREE_PARENT_SPACING = 100.0;
