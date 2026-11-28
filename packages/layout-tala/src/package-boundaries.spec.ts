@@ -27,7 +27,9 @@ const TALA: Readonly<Record<string, readonly string[]>> = {
   invariant: [],
   limits: [],
   typedpool: [],
-  labelgeom: ['geo'],
+  // Go's labelgeom imports d2's d2target, which imports lib/label; the part of d2target TALA
+  // needs is ported inside labelgeom (#1478), so labelgeom imports label.
+  labelgeom: ['geo', 'label'],
   nodeshape: ['geo', 'label', 'shape'],
   layoutgraph: [
     'geo',

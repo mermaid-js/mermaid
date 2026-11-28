@@ -70,11 +70,17 @@ describe('facingTablePorts', () => {
     expect(ports.orientation).toBe(Orientation.NONE);
   });
 
-  it('fails for a column index on a node that is not a table (snap points: #1478)', () => {
+  it("falls back to the side's n-th snap point on a node that is not a table", () => {
     const plain = newNode(9, 10, 10);
     plain.topLeft = { x: 300, y: 0 };
     const e = newEdge(table(1, 0, 0), plain);
     e.toTableColumnIndex = 0;
-    expect(() => facingTablePorts(e, undefined, undefined)).toThrow();
+    // The left side's first port is a quarter of the way down: Go rounds 2.5 to 3.
+    expect(facingTablePorts(e, undefined, undefined).to).toEqual({ x: 300, y: 3 });
+    e.toTableColumnIndex = 2;
+    expect(facingTablePorts(e, undefined, undefined).to).toEqual({ x: 300, y: 8 });
+    // Beyond the side's three ports, Go's index panics.
+    e.toTableColumnIndex = 3;
+    expect(() => facingTablePorts(e, undefined, undefined)).toThrow(RangeError);
   });
 });
