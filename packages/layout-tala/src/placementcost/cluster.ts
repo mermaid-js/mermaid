@@ -1,7 +1,25 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placementcost/cluster.go (d2 411e9ce52).
 
-import type { Cluster } from '../layoutgraph/cluster.ts';
+import type { Cluster, EdgeAbduction } from '../layoutgraph/cluster.ts';
+import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
+
+/**
+ * The node outside the cluster that an abducted edge connects to, if it is placed in the
+ * cluster's graph: an edge coming into the cluster comes from it, one leaving goes to it.
+ */
+function externalNodeOf(
+  abduction: EdgeAbduction,
+  currentGraph: Graph | undefined
+): Node | undefined {
+  let current: Node | undefined;
+  if (abduction.originallyFrom === undefined && abduction.originallyTo !== undefined) {
+    current = abduction.currentFrom;
+  } else if (abduction.originallyTo === undefined && abduction.originallyFrom !== undefined) {
+    current = abduction.currentTo;
+  }
+  return current?.topLeft !== undefined && current.graph === currentGraph ? current : undefined;
+}
 
 /**
  * Go's `clusterExactlyTwoExternalConnectedNodes`: the first two nodes outside the cluster that
@@ -17,26 +35,11 @@ export function clusterExactlyTwoExternalConnectedNodes(cluster: Cluster): {
   let second: Node | undefined;
   let moreThanTwo = false;
   for (const abduction of cluster.edgeAbductions) {
-    let externalNode: Node | undefined;
-    if (abduction.originallyFrom === undefined && abduction.originallyTo !== undefined) {
-      // an edge coming into the cluster
-      const current = abduction.currentFrom;
-      if (current?.topLeft !== undefined && current.graph === currentGraph) externalNode = current;
-    } else if (abduction.originallyTo === undefined && abduction.originallyFrom !== undefined) {
-      // an edge exiting from the cluster
-      const current = abduction.currentTo;
-      if (current?.topLeft !== undefined && current.graph === currentGraph) externalNode = current;
-    }
+    const externalNode = externalNodeOf(abduction, currentGraph);
     if (externalNode === undefined || externalNode === first || externalNode === second) continue;
-    if (first === undefined) {
-      first = externalNode;
-      continue;
-    }
-    if (second === undefined) {
-      second = externalNode;
-      continue;
-    }
-    moreThanTwo = true;
+    if (first === undefined) first = externalNode;
+    else if (second === undefined) second = externalNode;
+    else moreThanTwo = true;
   }
   return { first, second, exactlyTwo: !moreThanTwo && first !== undefined && second !== undefined };
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/engine"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/placementcost"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/quality"
 	"github.com/d2lang/d2/lib/log"
 )
@@ -389,7 +390,146 @@ func runStages(ctx context.Context, c testCase, out string) error {
 		document.Write(encoded)
 	}
 	document.WriteString("\n]}\n")
-	return writeFile(filepath.Join(out, "stages", c.name+".json"), []byte(document.String()))
+	if err := writeFile(filepath.Join(out, "stages", c.name+".json"), []byte(document.String())); err != nil {
+		return err
+	}
+	return writeObjectives(ctx, c, stages, out)
+}
+
+// objectiveOptions are the EdgeLength option sets that placement scores with.
+var objectiveOptions = []placementcost.EdgeLengthOptions{
+	{},
+	{IncludeNodeSizes: true},
+	{IncludeNodeSizes: true, EnforceMinimumGap: true, PenalizeDirection: true},
+	{PenalizeDirection: true},
+}
+
+type objectiveOptionRecord struct {
+	IncludeNodeSizes  bool `json:"includeNodeSizes"`
+	EnforceMinimumGap bool `json:"enforceMinimumGap"`
+	PenalizeDirection bool `json:"penalizeDirection"`
+}
+
+type objectiveNodeRecord struct {
+	ID             string  `json:"id"`
+	EdgeLength     float64 `json:"nodeEdgeLength"`
+	SizedLength    float64 `json:"nodeEdgeLengthSized"`
+	Symmetry       float64 `json:"nodeSymmetry"`
+	ColumnCrossing float64 `json:"columnCrossingCost"`
+}
+
+type objectiveEntry struct {
+	Index                  int                     `json:"index"`
+	Name                   string                  `json:"name"`
+	Options                []objectiveOptionRecord `json:"options"`
+	EdgeLength             []float64               `json:"edgeLength"`
+	GraphEdgeCrossings     int64                   `json:"graphEdgeCrossings"`
+	ContainerAlignmentCost float64                 `json:"containerAlignmentCost"`
+	NodesSymmetry          float64                 `json:"nodesSymmetry"`
+	NodesEdgeLength        float64                 `json:"nodesEdgeLength"`
+	Nodes                  []objectiveNodeRecord   `json:"nodes"`
+}
+
+// writeObjectives scores the graph of every stage snapshot in which all nodes
+// are placed, with the placement cost functions (#1470). Each value comes from
+// a fresh read of the snapshot, so nothing that scoring caches (a graph's turn
+// and crossing costs are derived on first use) leaks from one value into the
+// next, and the scoring cannot disturb the pipeline run. The context has no
+// Done channel: the functions then run their plain paths, which are what the
+// port ports. The file is `objectives/<case>.json`; an entry whose graph the
+// stage left unchanged is not repeated.
+func writeObjectives(ctx context.Context, c testCase, stages []engine.OracleStage, out string) error {
+	ctx = context.WithoutCancel(ctx)
+	var entries []objectiveEntry
+	for _, stage := range stages {
+		if stage.Graph == nil {
+			continue
+		}
+		entry, placed, err := objectivesOf(ctx, stage)
+		if err != nil {
+			return fmt.Errorf("objectives after %s: %w", stage.Name, err)
+		}
+		if placed {
+			entries = append(entries, entry)
+		}
+	}
+	data, err := json.MarshalIndent(map[string]any{
+		"family":  c.family,
+		"name":    c.name,
+		"entries": entries,
+	}, "", " ")
+	if err != nil {
+		return err
+	}
+	return writeFile(filepath.Join(out, "objectives", c.name+".json"), append(data, '\n'))
+}
+
+// objectivesOf scores one snapshot. placed is false when a node has no
+// position, which no function scores.
+func objectivesOf(ctx context.Context, stage engine.OracleStage) (objectiveEntry, bool, error) {
+	entry := objectiveEntry{Index: stage.Index, Name: stage.Name}
+	fresh := func() (*layoutgraph.Graph, error) { return readGraph(ctx, stage.Graph) }
+	graph, err := fresh()
+	if err != nil {
+		return entry, false, err
+	}
+	if len(graph.Nodes) == 0 {
+		return entry, false, nil
+	}
+	for _, node := range graph.Nodes {
+		if node.TopLeft == nil {
+			return entry, false, nil
+		}
+	}
+	for _, options := range objectiveOptions {
+		entry.Options = append(entry.Options, objectiveOptionRecord{
+			IncludeNodeSizes:  options.IncludeNodeSizes,
+			EnforceMinimumGap: options.EnforceMinimumGap,
+			PenalizeDirection: options.PenalizeDirection,
+		})
+		graph, err := fresh()
+		if err != nil {
+			return entry, false, err
+		}
+		value, err := placementcost.EdgeLength(ctx, graph, options)
+		if err != nil {
+			return entry, false, err
+		}
+		entry.EdgeLength = append(entry.EdgeLength, value)
+	}
+	if graph, err = fresh(); err != nil {
+		return entry, false, err
+	}
+	if entry.GraphEdgeCrossings, err = placementcost.GraphEdgeCrossings(ctx, graph); err != nil {
+		return entry, false, err
+	}
+	if entry.ContainerAlignmentCost, err = placementcost.ContainerAlignmentCost(ctx, graph); err != nil {
+		return entry, false, err
+	}
+	if entry.NodesSymmetry, err = placementcost.NodesSymmetry(ctx, graph.Nodes, nil); err != nil {
+		return entry, false, err
+	}
+	sized := placementcost.EdgeLengthOptions{IncludeNodeSizes: true}
+	if entry.NodesEdgeLength, err = placementcost.NodesEdgeLength(ctx, graph.Nodes, sized); err != nil {
+		return entry, false, err
+	}
+	for _, node := range graph.Nodes {
+		record := objectiveNodeRecord{ID: fmt.Sprint(node.ID)}
+		if record.EdgeLength, err = placementcost.NodeEdgeLength(ctx, node, placementcost.EdgeLengthOptions{}); err != nil {
+			return entry, false, err
+		}
+		if record.SizedLength, err = placementcost.NodeEdgeLength(ctx, node, sized); err != nil {
+			return entry, false, err
+		}
+		if record.Symmetry, err = placementcost.NodeSymmetry(ctx, node, nil); err != nil {
+			return entry, false, err
+		}
+		if record.ColumnCrossing, err = placementcost.ColumnCrossingCost(ctx, node, nil); err != nil {
+			return entry, false, err
+		}
+		entry.Nodes = append(entry.Nodes, record)
+	}
+	return entry, true, nil
 }
 
 func writeFile(path string, data []byte) error {

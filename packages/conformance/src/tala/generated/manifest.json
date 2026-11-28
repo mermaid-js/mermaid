@@ -352,6 +352,46 @@
       "sha256": "974a4e2934a2fd635ae8e14a3474ee9d857d63e5be6213019b8ef2b965f35bb6"
     },
     {
+      "path": "objectives/basic_tree.json",
+      "bytes": 28152,
+      "sha256": "16062507d7dc6c866bbba6eb39df03902ab9d2ca640ce8d86401d0b016130a88"
+    },
+    {
+      "path": "objectives/cluster_overlap.json",
+      "bytes": 134891,
+      "sha256": "e548633c1b6eaa29b5a21ccc69d3cb8620ae3248c69c827a511bf09fdbb516e3"
+    },
+    {
+      "path": "objectives/cluster_overlap_2.json",
+      "bytes": 155729,
+      "sha256": "7345cd5ec679a347e2a28a6efbf80730640387c1dfb8110b6e4116d330809e91"
+    },
+    {
+      "path": "objectives/clusters.json",
+      "bytes": 54501,
+      "sha256": "69d83366de4dbdcb25275a49eed86b497dff84fb1dd83dd4ca7aff0a45088a23"
+    },
+    {
+      "path": "objectives/dejitter_container.json",
+      "bytes": 46622,
+      "sha256": "2b4ae7005edba7e49f822bc540aaaf7f259122ae4c3a4cbf9086e1eb9ed8a3f3"
+    },
+    {
+      "path": "objectives/hierarchy_subgraphs.json",
+      "bytes": 41713,
+      "sha256": "02762fa68e8efff27df7577b28d0540c70f098b12d90de97dfc746512276379c"
+    },
+    {
+      "path": "objectives/self_edges_large.json",
+      "bytes": 69706,
+      "sha256": "82b11963487fdd99821b3dde3ae4552927eb9274418e9b1537a4503616f6a57d"
+    },
+    {
+      "path": "objectives/sequence.json",
+      "bytes": 14532,
+      "sha256": "e204b6bea3ce2210acbb96366839c76d4da27a210259aacbe5e79aea41db84b8"
+    },
+    {
       "path": "ovg/all_shapes.input.json",
       "bytes": 7562,
       "sha256": "50d35eaa0aab09eb2586e726054c20975004095ea55e21802e27504355c7d212"

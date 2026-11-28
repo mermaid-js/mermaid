@@ -1,0 +1,113 @@
+/**
+ * The placement cost functions (#1470) against the oracle's objective values. The functions
+ * have no stage of their own, so the oracle scores the graph of every stage snapshot in which
+ * all nodes are placed (`generated/objectives/<case>.json`, see README.md), and this spec
+ * scores the same graphs with the port. Every value must be equal to the bit.
+ */
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { EdgeLengthOptions } from '@mermaid-js/layout-tala/placementcost';
+import {
+  columnCrossingCost,
+  containerAlignmentCost,
+  edgeLength,
+  graphEdgeCrossings,
+  nodeEdgeLength,
+  nodesEdgeLength,
+  nodesSymmetry,
+  nodeSymmetry,
+} from '@mermaid-js/layout-tala/placementcost';
+import { deserialize, parseLossless } from './graphjson/index.ts';
+import type { SerializedGraph } from './graphjson/index.ts';
+import { loadStageCase, stageCaseIds } from './harness/stage-case.ts';
+
+const GENERATED = join(import.meta.dirname, 'generated');
+
+interface NodeValues {
+  readonly id: string;
+  readonly nodeEdgeLength: number;
+  readonly nodeEdgeLengthSized: number;
+  readonly nodeSymmetry: number;
+  readonly columnCrossingCost: number;
+}
+
+interface ObjectiveEntry {
+  readonly index: number;
+  readonly name: string;
+  readonly options: readonly EdgeLengthOptions[];
+  readonly edgeLength: readonly number[];
+  readonly graphEdgeCrossings: number;
+  readonly containerAlignmentCost: number;
+  readonly nodesSymmetry: number;
+  readonly nodesEdgeLength: number;
+  readonly nodes: readonly NodeValues[];
+}
+
+interface ObjectiveFile {
+  readonly entries: readonly ObjectiveEntry[];
+}
+
+const fileOf = (name: string): ObjectiveFile =>
+  parseLossless(
+    readFileSync(join(GENERATED, 'objectives', `${name}.json`), 'utf8')
+  ) as ObjectiveFile;
+
+/** The snapshot an entry scores: the entry's own graph, which is never `null` there. */
+function snapshotOf(name: string, index: number): SerializedGraph {
+  const stage = loadStageCase(name).stages.find((s) => s.index === index);
+  if (stage?.graph === null || stage === undefined) throw new RangeError(`${name} stage ${index}`);
+  return stage.graph;
+}
+
+describe.each(stageCaseIds().map((id) => [id.split('/').at(-1) as string] as const))(
+  'placement cost objectives: %s',
+  (name) => {
+    const file = fileOf(name);
+
+    it('has entries', () => {
+      expect(file.entries.length).toBeGreaterThan(0);
+    });
+
+    it.each(file.entries.map((entry) => [`${entry.index} ${entry.name}`, entry] as const))(
+      'after %s',
+      (_label, entry) => {
+        const snapshot = snapshotOf(name, entry.index);
+        const fresh = () => deserialize(snapshot);
+
+        entry.options.forEach((options, i) => {
+          expect(edgeLength(fresh(), options), `edgeLength ${JSON.stringify(options)}`).toBe(
+            entry.edgeLength[i]
+          );
+        });
+
+        const graph = fresh();
+        expect(graphEdgeCrossings(graph), 'graphEdgeCrossings').toBe(entry.graphEdgeCrossings);
+        expect(containerAlignmentCost(graph), 'containerAlignmentCost').toBe(
+          entry.containerAlignmentCost
+        );
+        expect(nodesSymmetry(graph.nodes, undefined), 'nodesSymmetry').toBe(entry.nodesSymmetry);
+        expect(nodesEdgeLength(graph.nodes, { includeNodeSizes: true }), 'nodesEdgeLength').toBe(
+          entry.nodesEdgeLength
+        );
+        expect(graph.nodes.map((n) => String(n.id))).toEqual(entry.nodes.map((n) => n.id));
+        graph.nodes.forEach((node, i) => {
+          const expected = entry.nodes[i] as NodeValues;
+          expect(nodeEdgeLength(node, {}), `node ${expected.id} nodeEdgeLength`).toBe(
+            expected.nodeEdgeLength
+          );
+          expect(
+            nodeEdgeLength(node, { includeNodeSizes: true }),
+            `node ${expected.id} sized`
+          ).toBe(expected.nodeEdgeLengthSized);
+          expect(nodeSymmetry(node, undefined), `node ${expected.id} nodeSymmetry`).toBe(
+            expected.nodeSymmetry
+          );
+          expect(columnCrossingCost(node, undefined), `node ${expected.id} column`).toBe(
+            expected.columnCrossingCost
+          );
+        });
+      }
+    );
+  }
+);

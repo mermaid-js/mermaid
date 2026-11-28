@@ -5,6 +5,7 @@
 
 import { Orientation } from '../geo/orientation.ts';
 import { COLUMN, ROW } from '../layoutgraph/cluster.ts';
+import type { Cluster } from '../layoutgraph/cluster.ts';
 import { graphTurnCost } from '../layoutgraph/graph-costs.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { center, orientation } from '../layoutgraph/node-geometry.ts';
@@ -52,6 +53,31 @@ function sameSidePenalty(
   }
 }
 
+/** The penalty for an edge that runs against the cluster's arrangement (a row wants vertical edges). */
+function arrangementPenalty(arrangement: string, edgeDir: Orientation): boolean {
+  if (arrangement === ROW) return edgeDir === Orientation.Left || edgeDir === Orientation.Right;
+  if (arrangement === COLUMN) return edgeDir === Orientation.Top || edgeDir === Orientation.Bottom;
+  return false;
+}
+
+/** The reward for being aligned with the center when on the right side of the cluster. */
+function alignmentCost(
+  cluster: Cluster,
+  other: Node,
+  thisClusterDirection: Orientation,
+  graph: Graph
+): number {
+  const aligned =
+    cluster.arrangement === ROW
+      ? thisClusterDirection === Orientation.Top || thisClusterDirection === Orientation.Bottom
+      : cluster.arrangement === COLUMN &&
+        (thisClusterDirection === Orientation.Right || thisClusterDirection === Orientation.Left);
+  if (!aligned) return graphTurnCost(graph);
+  const vessel = center(cluster.vessel);
+  const far = center(other);
+  return cluster.arrangement === ROW ? Math.abs(vessel.x - far.x) : Math.abs(vessel.y - far.y);
+}
+
 /**
  * The penalties for an edge end at cluster `self`, with `other` at the far end. `edgeDir` is
  * the direction of the edge from the scored node's replacement to the adjacent one.
@@ -66,14 +92,7 @@ export function clusterEndPenalties(
 ): void {
   const cluster = self.cluster;
   if (cluster === undefined) return;
-  if (cluster.arrangement === ROW) {
-    if (edgeDir === Orientation.Left || edgeDir === Orientation.Right) {
-      sum.distance += badClusterArrangementPenalty * 2;
-    }
-  } else if (
-    cluster.arrangement === COLUMN &&
-    (edgeDir === Orientation.Top || edgeDir === Orientation.Bottom)
-  ) {
+  if (arrangementPenalty(cluster.arrangement, edgeDir)) {
     sum.distance += badClusterArrangementPenalty * 2;
   }
 
@@ -83,28 +102,14 @@ export function clusterEndPenalties(
   const { first, second, exactlyTwo } = clusterExactlyTwoExternalConnectedNodes(cluster);
   if (exactlyTwo) {
     const otherClusterNode = (first === other ? second : first) as Node;
-    const otherClusterDirection = orientation(cluster.vessel, otherClusterNode);
     // Penalize being on the same side as the other external node.
     sameSidePenalty(
       cluster.arrangement,
-      otherClusterDirection,
+      orientation(cluster.vessel, otherClusterNode),
       thisClusterDirection,
       badClusterArrangementPenalty,
       sum
     );
   }
-
-  // Reward being aligned with the center when on the right side.
-  let cost = graphTurnCost(graph);
-  if (cluster.arrangement === ROW) {
-    if (thisClusterDirection === Orientation.Top || thisClusterDirection === Orientation.Bottom) {
-      cost = Math.abs(center(cluster.vessel).x - center(other).x);
-    }
-  } else if (
-    cluster.arrangement === COLUMN &&
-    (thisClusterDirection === Orientation.Right || thisClusterDirection === Orientation.Left)
-  ) {
-    cost = Math.abs(center(cluster.vessel).y - center(other).y);
-  }
-  sum.distance += cost;
+  sum.distance += alignmentCost(cluster, other, thisClusterDirection, graph);
 }

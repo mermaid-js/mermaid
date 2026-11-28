@@ -1,6 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placementcost/geometry.go (d2 411e9ce52):
 // the constants and small geometry functions of placement scoring.
 
+// cspell:ignore sizeless
+
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { euclideanDistance } from '../geo/route.ts';

@@ -18,6 +18,40 @@ function nonNilEquals(first: Point | undefined, second: Point | undefined): bool
   );
 }
 
+/** The axis-aligned extent of a segment. */
+interface Extent {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+function extentOf(segment: CrossingSegment): Extent {
+  const { start, end } = segment;
+  return {
+    minX: end.x < start.x ? end.x : start.x,
+    maxX: end.x < start.x ? start.x : end.x,
+    minY: end.y < start.y ? end.y : start.y,
+    maxY: end.y < start.y ? start.y : end.y,
+  };
+}
+
+/** The range from `a` to `b`, in order as Go's comparisons read it, lies beyond `[min, max]`. */
+function rangeOutside(a: number, b: number, min: number, max: number): boolean {
+  const lo = a < b ? a : b;
+  const hi = a < b ? b : a;
+  return hi < min || max < lo;
+}
+
+/** The segment's extent does not meet `extent`, so the two cannot cross. */
+function extentsApart(extent: Extent, segment: CrossingSegment): boolean {
+  const { start, end } = segment;
+  return (
+    rangeOutside(start.x, end.x, extent.minX, extent.maxX) ||
+    rangeOutside(start.y, end.y, extent.minY, extent.maxY)
+  );
+}
+
 /**
  * Go's `CountSegmentCrossings`: intersections between segments, ignoring pairs with equal
  * starts or equal ends.
@@ -26,34 +60,12 @@ export function countSegmentCrossings(segments: readonly CrossingSegment[]): num
   let crossings = 0;
   for (let i = 0; i < segments.length - 1; i++) {
     const a = segments[i] as CrossingSegment;
-    const iStart = a.start;
-    const iEnd = a.end;
-    let minX = iStart.x;
-    let maxX = iEnd.x;
-    if (maxX < minX) [minX, maxX] = [maxX, minX];
-    let minY = iStart.y;
-    let maxY = iEnd.y;
-    if (maxY < minY) [minY, maxY] = [maxY, minY];
+    const extent = extentOf(a);
     for (let j = i + 1; j < segments.length; j++) {
       const b = segments[j] as CrossingSegment;
-      const jStart = b.start;
-      const jEnd = b.end;
-      if (jStart.x < jEnd.x) {
-        if (jEnd.x < minX) continue;
-        if (maxX < jStart.x) continue;
-      } else {
-        if (jStart.x < minX) continue;
-        if (maxX < jEnd.x) continue;
-      }
-      if (jStart.y < jEnd.y) {
-        if (jEnd.y < minY) continue;
-        if (maxY < jStart.y) continue;
-      } else {
-        if (jStart.y < minY) continue;
-        if (maxY < jEnd.y) continue;
-      }
-      if (nonNilEquals(iStart, jStart) || nonNilEquals(iEnd, jEnd)) continue;
-      if (segmentsCross(iStart, iEnd, jStart, jEnd)) crossings++;
+      if (extentsApart(extent, b)) continue;
+      if (nonNilEquals(a.start, b.start) || nonNilEquals(a.end, b.end)) continue;
+      if (segmentsCross(a.start, a.end, b.start, b.end)) crossings++;
     }
   }
   return crossings;

@@ -60,20 +60,14 @@ export function nodeBoundingBoxValues(
  * for no nodes. `undefined` when a node has no position.
  */
 export function nodesBoundingBox(nodes: readonly Node[]): { tl: Point; br: Point } | undefined {
-  if (nodes.length === 0) {
+  const box = { tl: newPoint(Infinity, Infinity), br: newPoint(-Infinity, -Infinity) };
+  if (nodes.length === 0)
     return { tl: newPoint(-Infinity, -Infinity), br: newPoint(Infinity, Infinity) };
-  }
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
   for (const node of nodes) {
     if (node.topLeft === undefined) return undefined;
     const { tl, br } = nodeBoundingBoxValues(node, true);
-    minX = Math.min(minX, tl.x);
-    minY = Math.min(minY, tl.y);
-    maxX = Math.max(maxX, br.x);
-    maxY = Math.max(maxY, br.y);
+    box.tl = newPoint(Math.min(box.tl.x, tl.x), Math.min(box.tl.y, tl.y));
+    box.br = newPoint(Math.max(box.br.x, br.x), Math.max(box.br.y, br.y));
   }
-  return { tl: newPoint(minX, minY), br: newPoint(maxX, maxY) };
+  return box;
 }

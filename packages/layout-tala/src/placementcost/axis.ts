@@ -8,31 +8,46 @@ import type { Node } from '../layoutgraph/node.ts';
 
 const FRACTIONS = [0.25, 0.5, 0.75];
 
-/** The score of nodes that sit in a row beside the largest node on one axis. */
-function alignedScore(nodes: readonly Node[], largest: Node, vertical: boolean): number {
+/** The sample line through the largest node, `fraction` of the way across it, to `node`. */
+function sampleLine(
+  node: Node,
+  largest: Node,
+  vertical: boolean,
+  fraction: number
+): [Point, Point] {
   const c = center(largest);
   const largestTopLeft = largest.topLeft as Point;
+  if (vertical) {
+    const y = largestTopLeft.y + fraction * largest.height;
+    return [newPoint(c.x, y), newPoint(center(node).x, y)];
+  }
+  const x = largestTopLeft.x + fraction * largest.width;
+  return [newPoint(x, c.y), newPoint(x, center(node).y)];
+}
+
+/**
+ * One node's share of the score: how many of the three sample lines reach it, weighted by how
+ * small it is next to the largest node.
+ */
+function nodeShare(node: Node, largest: Node, vertical: boolean): number {
+  let nodeScore = 0;
+  for (const fraction of FRACTIONS) {
+    const [from, to] = sampleLine(node, largest, vertical, fraction);
+    if (overlapsLine(node, from, to, 0)) nodeScore += 0.33;
+  }
+  const size = vertical ? node.height : node.width;
+  const largestSize = vertical ? largest.height : largest.width;
+  if (size < 0.25 * largestSize) nodeScore *= 3;
+  else if (size < 0.75 * largestSize) nodeScore *= 2;
+  // Three samples add up to 0.99 and count as a whole.
+  return nodeScore === 0.99 ? 1 : nodeScore;
+}
+
+/** The score of nodes that sit in a row beside the largest node on one axis. */
+function alignedScore(nodes: readonly Node[], largest: Node, vertical: boolean): number {
   let score = 0;
   for (const node of nodes) {
-    if (node === largest) continue;
-    let nodeScore = 0;
-    for (const fraction of FRACTIONS) {
-      let line: [Point, Point];
-      if (vertical) {
-        const y = largestTopLeft.y + fraction * largest.height;
-        line = [newPoint(c.x, y), newPoint(center(node).x, y)];
-      } else {
-        const x = largestTopLeft.x + fraction * largest.width;
-        line = [newPoint(x, c.y), newPoint(x, center(node).y)];
-      }
-      if (overlapsLine(node, line[0], line[1], 0)) nodeScore += 0.33;
-    }
-    const size = vertical ? node.height : node.width;
-    const largestSize = vertical ? largest.height : largest.width;
-    if (size < 0.25 * largestSize) nodeScore *= 3;
-    else if (size < 0.75 * largestSize) nodeScore *= 2;
-    if (nodeScore === 0.99) score++;
-    else score += nodeScore;
+    if (node !== largest) score += nodeShare(node, largest, vertical);
   }
   return Math.max(0.33, score / (nodes.length - 1));
 }

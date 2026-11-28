@@ -8,6 +8,8 @@
 // (`edgeScratch`, `typedpool`), its sweep mode and early exit (they run only for a context that
 // can be cancelled), and the ancestor chains and key sets that speed up `IsDescendantOf`.
 
+// cspell:ignore sizeless
+
 import { Orientation } from '../geo/orientation.ts';
 import { getOpposite, isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import type { Point } from '../geo/point.ts';
@@ -370,10 +372,37 @@ function otherColumnIndex(e: Edge, table: Node): number {
   return (e.from === table ? e.toTableColumnIndex : e.fromTableColumnIndex) as number;
 }
 
+const TABLE_ABOVE: readonly Orientation[] = [
+  Orientation.TopRight,
+  Orientation.Top,
+  Orientation.TopLeft,
+];
+const TABLE_BELOW: readonly Orientation[] = [
+  Orientation.BottomRight,
+  Orientation.Bottom,
+  Orientation.BottomLeft,
+];
+
+/** The two table edges run to the same side, so their columns can cross. */
+function onSameSide(edgeDir: Orientation, otherEdgeDirection: Orientation): boolean {
+  if (EAST.includes(edgeDir)) return EAST.includes(otherEdgeDirection);
+  return WEST.includes(edgeDir) && WEST.includes(otherEdgeDirection);
+}
+
+/**
+ * The other table's column is on the wrong side of ours for the direction it lies in: higher
+ * when that table is below, lower when it is above.
+ */
+function columnsCross(directionToOther: Orientation, otherIndex: number, columnIndex: number) {
+  if (TABLE_ABOVE.includes(directionToOther)) return otherIndex < columnIndex;
+  if (TABLE_BELOW.includes(directionToOther)) return otherIndex > columnIndex;
+  return false;
+}
+
 /** Edges between table columns cost more when they cross another such edge. */
 function tableCrossingPenalty(sum: DistanceSum, view: EdgeView): void {
-  const { node, edge } = view;
-  const graph = node.graph as Graph;
+  const { edge } = view;
+  const graph = view.node.graph as Graph;
   const a = view.nodeReplacement;
   const b = view.adjacentReplacement;
   const columnIndex = (
@@ -382,31 +411,12 @@ function tableCrossingPenalty(sum: DistanceSum, view: EdgeView): void {
   for (const e2 of b.edges) {
     if (!isBetweenTableColumns(e2)) continue;
     const otherTable = adjacent(b, e2);
-    const otherIndex = otherColumnIndex(e2, otherTable);
-    const directionToOther = orientation(a, otherTable);
-
     // The other table has to be on the same side as us for this crossing calculation to matter.
-    const otherEdgeDirection = orientation(otherTable, b);
-    const edgeDir = view.edgeDirection();
-    const sameSide =
-      (EAST.includes(edgeDir) && EAST.includes(otherEdgeDirection)) ||
-      (WEST.includes(edgeDir) && WEST.includes(otherEdgeDirection));
-    if (!sameSide) continue;
-    if (
-      directionToOther === Orientation.TopRight ||
-      directionToOther === Orientation.Top ||
-      directionToOther === Orientation.TopLeft
-    ) {
-      // The other table is below us and connects to a column higher than ours.
-      if (otherIndex < columnIndex) sum.distance += graphCrossingCost(graph);
-    } else if (
-      (directionToOther === Orientation.BottomRight ||
-        directionToOther === Orientation.Bottom ||
-        directionToOther === Orientation.BottomLeft) &&
-      otherIndex > columnIndex
-    )
-      // The other table is above us and connects to a column lower than ours.
+    if (!onSameSide(view.edgeDirection(), orientation(otherTable, b))) continue;
+    const otherIndex = otherColumnIndex(e2, otherTable);
+    if (columnsCross(orientation(a, otherTable), otherIndex, columnIndex)) {
       sum.distance += graphCrossingCost(graph);
+    }
   }
 }
 
@@ -499,6 +509,30 @@ function labelPenalty(
   return 0;
 }
 
+/** Where the edge runs; `undefined` when the two ends overlap and the edge does not count. */
+function routeEndsOf(view: EdgeView): RouteEnds | undefined {
+  if (!view.includeSizes) {
+    return {
+      nodeVal: view.nodeReplacement.topLeft as Point,
+      adjacentVal: view.adjacentReplacement.topLeft as Point,
+      isDiagonal: false,
+      isSemiDiagonal: false,
+    };
+  }
+  const edgeDir = view.edgeDirection();
+  // This is okay: the nodes overlap.
+  return edgeDir === Orientation.NONE ? undefined : sizedRouteEnds(view, edgeDir);
+}
+
+/** Both ends are containers of one container. */
+function areContainerPeers(node: Node, adjacentNode: Node): boolean {
+  return (
+    isContainerNode(node) &&
+    isContainerNode(adjacentNode) &&
+    effectiveContainer(node) === effectiveContainer(adjacentNode)
+  );
+}
+
 /**
  * The cost of one edge of the node, or `undefined` when the edge does not count (its far end is
  * not placed yet, or the two ends overlap).
@@ -522,38 +556,19 @@ function edgeCost(
     prep.aRepl[index] as Node,
     includeSizes
   );
-  const graph = node.graph as Graph;
-
-  let ends: RouteEnds;
-  if (includeSizes) {
-    const edgeDir = view.edgeDirection();
-    // This is okay: the nodes overlap.
-    if (edgeDir === Orientation.NONE) return undefined;
-    ends = sizedRouteEnds(view, edgeDir);
-  } else {
-    ends = {
-      nodeVal: view.nodeReplacement.topLeft as Point,
-      adjacentVal: view.adjacentReplacement.topLeft as Point,
-      isDiagonal: false,
-      isSemiDiagonal: false,
-    };
-  }
+  const ends = routeEndsOf(view);
+  if (ends === undefined) return undefined;
 
   const sum: DistanceSum = { distance: baseDistance(view, ends) };
-  if (
-    includeSizes &&
-    isContainerNode(node) &&
-    isContainerNode(adjacentNode) &&
-    effectiveContainer(node) === effectiveContainer(adjacentNode)
-  ) {
+  if (includeSizes && areContainerPeers(node, adjacentNode)) {
     sum.distance += containerAlignmentPenalty(view);
   }
   if (includeSizes && !isBetweenTableColumns(e)) routePenalties(sum, view, ends);
   if (includeSizes && isBetweenTableColumns(e)) tableCrossingPenalty(sum, view);
 
   // If the distance is less than the minimum gap (and it is enforced), do not reward that.
-  const minGapSize = includeSizes && options.enforceMinimumGap === true ? graph.cellSize : 0;
-  sum.distance = Math.max(sum.distance, minGapSize);
+  const enforced = includeSizes && options.enforceMinimumGap === true;
+  sum.distance = Math.max(sum.distance, enforced ? (node.graph as Graph).cellSize : 0);
 
   if (options.penalizeDirection === true) {
     const penalty = directionPenaltyCost(view, prep.setup, directionCompass(prep.setup.direction));

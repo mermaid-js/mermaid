@@ -202,6 +202,66 @@ function checkBestRouteBlocked(
   return scan.passesThroughCornerA && scan.passesThroughCornerB;
 }
 
+/** `other` crosses either of two segments. */
+function crossesEither(
+  other: Node,
+  first: readonly [Point, Point],
+  second: readonly [Point, Point]
+): boolean {
+  return passesThrough(other, first[0], first[1]) || passesThrough(other, second[0], second[1]);
+}
+
+/**
+ * The L shape through the lower middle `lowerMidX` of two nodes that overlap in x, as `a` and
+ * `b` lie: blocked when `other` crosses either leg.
+ */
+function lowerLBlockedAbove(
+  other: Node,
+  [ax, bx]: readonly [number, number],
+  [aCenter, bCenter]: readonly [Point, Point],
+  lowerMidX: number
+): boolean {
+  if (ax < bx) {
+    return crossesEither(
+      other,
+      [newPoint(lowerMidX, aCenter.y), newPoint(lowerMidX, bCenter.y)],
+      [newPoint(lowerMidX, bCenter.y), bCenter]
+    );
+  }
+  if (ax > bx) {
+    return crossesEither(
+      other,
+      [aCenter, newPoint(lowerMidX, aCenter.y)],
+      [newPoint(lowerMidX, bCenter.y), newPoint(lowerMidX, aCenter.y)]
+    );
+  }
+  return false;
+}
+
+/** The L shape through the upper middle `upperMidX`: `lowerLBlockedAbove` for the far sides. */
+function upperLBlockedAbove(
+  other: Node,
+  [aRight, bRight]: readonly [number, number],
+  [aCenter, bCenter]: readonly [Point, Point],
+  upperMidX: number
+): boolean {
+  if (aRight > bRight) {
+    return crossesEither(
+      other,
+      [newPoint(upperMidX, aCenter.y), newPoint(upperMidX, bCenter.y)],
+      [bCenter, newPoint(upperMidX, bCenter.y)]
+    );
+  }
+  if (aRight < bRight) {
+    return crossesEither(
+      other,
+      [aCenter, newPoint(upperMidX, aCenter.y)],
+      [newPoint(upperMidX, bCenter.y), newPoint(upperMidX, aCenter.y)]
+    );
+  }
+  return false;
+}
+
 /** The L shapes of two nodes that overlap in x (one above the other). */
 function alternateAbove(
   other: Node,
@@ -215,42 +275,67 @@ function alternateAbove(
   const bx = (b.topLeft as Point).x;
   const floor = Math.max(ax, bx);
   const ceil = Math.min(ax + a.width, bx + b.width);
+  const centers = [aCenter, bCenter] as const;
   if (!scan.isL2Blocked) {
     const minX = Math.min(ax, bx);
     const lowerMidX = minX + Math.abs(floor - minX) / 2;
-    if (
-      ax < bx &&
-      (passesThrough(other, newPoint(lowerMidX, aCenter.y), newPoint(lowerMidX, bCenter.y)) ||
-        passesThrough(other, newPoint(lowerMidX, bCenter.y), bCenter))
-    ) {
-      scan.isL2Blocked = true;
-    }
-    if (
-      ax > bx &&
-      (passesThrough(other, aCenter, newPoint(lowerMidX, aCenter.y)) ||
-        passesThrough(other, newPoint(lowerMidX, bCenter.y), newPoint(lowerMidX, aCenter.y)))
-    ) {
-      scan.isL2Blocked = true;
-    }
+    if (lowerLBlockedAbove(other, [ax, bx], centers, lowerMidX)) scan.isL2Blocked = true;
   }
   if (!scan.isL1Blocked) {
     const maxX = Math.max(ax + a.width, bx + b.width);
     const upperMidX = maxX - Math.abs(ceil - maxX) / 2;
-    if (
-      ax + a.width > bx + b.width &&
-      (passesThrough(other, newPoint(upperMidX, aCenter.y), newPoint(upperMidX, bCenter.y)) ||
-        passesThrough(other, bCenter, newPoint(upperMidX, bCenter.y)))
-    ) {
-      scan.isL1Blocked = true;
-    }
-    if (
-      ax + a.width < bx + b.width &&
-      (passesThrough(other, aCenter, newPoint(upperMidX, aCenter.y)) ||
-        passesThrough(other, newPoint(upperMidX, bCenter.y), newPoint(upperMidX, aCenter.y)))
-    ) {
+    if (upperLBlockedAbove(other, [ax + a.width, bx + b.width], centers, upperMidX)) {
       scan.isL1Blocked = true;
     }
   }
+}
+
+/** The L shape through the lower middle `lowerMidY` of two nodes that overlap in y. */
+function lowerLBlockedBeside(
+  other: Node,
+  [ay, by]: readonly [number, number],
+  [aCenter, bCenter]: readonly [Point, Point],
+  lowerMidY: number
+): boolean {
+  if (ay < by) {
+    return crossesEither(
+      other,
+      [newPoint(aCenter.x, lowerMidY), newPoint(bCenter.x, lowerMidY)],
+      [bCenter, newPoint(bCenter.x, lowerMidY)]
+    );
+  }
+  if (ay > by) {
+    return crossesEither(
+      other,
+      [aCenter, newPoint(aCenter.x, lowerMidY)],
+      [newPoint(bCenter.x, lowerMidY), newPoint(aCenter.x, lowerMidY)]
+    );
+  }
+  return false;
+}
+
+/** The L shape through the upper middle `upperMidY` of two nodes that overlap in y. */
+function upperLBlockedBeside(
+  other: Node,
+  [aBottom, bBottom]: readonly [number, number],
+  [aCenter, bCenter]: readonly [Point, Point],
+  upperMidY: number
+): boolean {
+  if (aBottom > bBottom) {
+    return crossesEither(
+      other,
+      [newPoint(aCenter.x, upperMidY), newPoint(bCenter.x, upperMidY)],
+      [bCenter, newPoint(bCenter.x, upperMidY)]
+    );
+  }
+  if (aBottom < bBottom) {
+    return crossesEither(
+      other,
+      [aCenter, newPoint(aCenter.x, upperMidY)],
+      [newPoint(bCenter.x, upperMidY), newPoint(aCenter.x, upperMidY)]
+    );
+  }
+  return false;
 }
 
 /** The L shapes of two nodes that overlap in y (one beside the other). */
@@ -266,39 +351,16 @@ function alternateBeside(
   const by = (b.topLeft as Point).y;
   const floor = Math.max(ay, by);
   const ceil = Math.min(ay + a.height, by + b.height);
+  const centers = [aCenter, bCenter] as const;
   if (!scan.isL1Blocked) {
     const minY = Math.min(ay, by);
     const lowerMidY = minY + Math.abs(floor - minY) / 2;
-    if (
-      ay < by &&
-      (passesThrough(other, newPoint(aCenter.x, lowerMidY), newPoint(bCenter.x, lowerMidY)) ||
-        passesThrough(other, bCenter, newPoint(bCenter.x, lowerMidY)))
-    ) {
-      scan.isL1Blocked = true;
-    }
-    if (
-      ay > by &&
-      (passesThrough(other, aCenter, newPoint(aCenter.x, lowerMidY)) ||
-        passesThrough(other, newPoint(bCenter.x, lowerMidY), newPoint(aCenter.x, lowerMidY)))
-    ) {
-      scan.isL1Blocked = true;
-    }
+    if (lowerLBlockedBeside(other, [ay, by], centers, lowerMidY)) scan.isL1Blocked = true;
   }
   if (!scan.isL2Blocked) {
     const maxY = Math.max(ay + a.height, by + b.height);
     const upperMidY = maxY - Math.abs(ceil - maxY) / 2;
-    if (
-      ay + a.height > by + b.height &&
-      (passesThrough(other, newPoint(aCenter.x, upperMidY), newPoint(bCenter.x, upperMidY)) ||
-        passesThrough(other, bCenter, newPoint(bCenter.x, upperMidY)))
-    ) {
-      scan.isL2Blocked = true;
-    }
-    if (
-      ay + a.height < by + b.height &&
-      (passesThrough(other, aCenter, newPoint(aCenter.x, upperMidY)) ||
-        passesThrough(other, newPoint(bCenter.x, upperMidY), newPoint(aCenter.x, upperMidY)))
-    ) {
+    if (upperLBlockedBeside(other, [ay + a.height, by + b.height], centers, upperMidY)) {
       scan.isL2Blocked = true;
     }
   }
@@ -423,6 +485,44 @@ export interface RouteBlocking {
 }
 
 /**
+ * Looks at one obstruction: whether it blocks the best route and, when the best route is
+ * blocked, the alternate one. Returns whether both routes are now blocked.
+ */
+function scanObstruction(
+  obstruction: Node,
+  view: EdgeView,
+  ends: RouteEnds,
+  scan: RouteScan
+): boolean {
+  if (!scan.bestRouteBlocked && checkBestRouteBlocked(obstruction, view, ends, scan)) {
+    scan.bestRouteBlocked = true;
+  }
+  if (
+    scan.bestRouteBlocked &&
+    !scan.alternateRouteBlocked &&
+    checkAlternateRouteBlocked(obstruction, view, scan)
+  ) {
+    scan.alternateRouteBlocked = true;
+  }
+  return scan.bestRouteBlocked && scan.alternateRouteBlocked;
+}
+
+/** Scans the obstructions of one container; true when both routes are blocked. */
+function scanSet(
+  obstructions: readonly Node[],
+  view: EdgeView,
+  ends: RouteEnds,
+  bounds: ObstructionBounds,
+  scan: RouteScan
+): boolean {
+  for (const obstruction of obstructions) {
+    if (!isRelevantObstruction(obstruction, view, bounds)) continue;
+    if (scanObstruction(obstruction, view, ends, scan)) return true;
+  }
+  return false;
+}
+
+/**
  * The obstruction scan of `evaluateNodeEdgeLength`: whether other nodes block the best route
  * of the edge and, for a semi-diagonal, the alternate L shapes.
  */
@@ -441,22 +541,9 @@ export function scanRouteBlocking(
   };
   if (ends.isSemiDiagonal) initialLBlocks(view, scan);
 
+  // Stops at the obstruction that blocks both routes.
   for (const obstructions of obstructionSets(view)) {
-    for (const obstruction of obstructions) {
-      if (!isRelevantObstruction(obstruction, view, bounds)) continue;
-      if (!scan.bestRouteBlocked && checkBestRouteBlocked(obstruction, view, ends, scan)) {
-        scan.bestRouteBlocked = true;
-      }
-      if (
-        scan.bestRouteBlocked &&
-        !scan.alternateRouteBlocked &&
-        checkAlternateRouteBlocked(obstruction, view, scan)
-      ) {
-        scan.alternateRouteBlocked = true;
-      }
-      if (scan.bestRouteBlocked && scan.alternateRouteBlocked) break;
-    }
-    if (scan.bestRouteBlocked && scan.alternateRouteBlocked) break;
+    if (scanSet(obstructions, view, ends, bounds, scan)) break;
   }
   return {
     bestRouteBlocked: scan.bestRouteBlocked,

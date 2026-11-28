@@ -134,6 +134,21 @@ export function orientation(node: Node, otherNode: Node): Orientation {
   return Orientation.NONE;
 }
 
+/**
+ * One axis of Go's `overlapsAlongDimension`: the two ranges overlap (with their sizes) or start
+ * at the same place (without). A NaN never excludes, as in Go's chain of comparisons.
+ */
+function overlapsOnAxis(
+  aStart: number,
+  aSize: number,
+  bStart: number,
+  bSize: number,
+  includeSizes: boolean
+): boolean {
+  if (includeSizes) return !(aStart > bStart + bSize) && !(aStart + aSize < bStart);
+  return !(aStart > bStart) && !(aStart < bStart);
+}
+
 /** Go's `(*Node).overlapsAlongDimension`. Both nodes have a position. */
 export function overlapsAlongDimension(
   n1: Node,
@@ -143,22 +158,9 @@ export function overlapsAlongDimension(
 ): boolean {
   const a = n1.topLeft as Point;
   const b = n2.topLeft as Point;
-  if (isHorizontalDimension) {
-    if (includeSizes) {
-      if (a.y > b.y + n2.height) return false;
-      if (a.y + n1.height < b.y) return false;
-    } else {
-      if (a.y > b.y) return false;
-      if (a.y < b.y) return false;
-    }
-  } else if (includeSizes) {
-    if (a.x > b.x + n2.width) return false;
-    if (a.x + n1.width < b.x) return false;
-  } else {
-    if (a.x > b.x) return false;
-    if (a.x < b.x) return false;
-  }
-  return true;
+  return isHorizontalDimension
+    ? overlapsOnAxis(a.y, n1.height, b.y, n2.height, includeSizes)
+    : overlapsOnAxis(a.x, n1.width, b.x, n2.width, includeSizes);
 }
 
 /** Go's `(*Node).containsPoint`: `p` is inside the node's box widened by `delta`. */
@@ -228,38 +230,38 @@ export function overlapsLine(node: Node, p1: Point, p2: Point, delta: number): b
   );
 }
 
-/** Go's `(*Node).passesThrough` (`segmentIntersectsBox`): the segment enters the node's box. */
-export function passesThrough(node: Node, p1: Point | undefined, p2: Point | undefined): boolean {
-  const topLeft = node.topLeft;
-  if (p1 === undefined || p2 === undefined || topLeft === undefined) return false;
+/** A box with its sides in order, as `segmentIntersectsBox` reads it. */
+interface Sides {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
+/** The sides of the node's box, or `undefined` when one is NaN (it cannot contain a point). */
+function orderedSides(node: Node, topLeft: Point): Sides | undefined {
   let left = topLeft.x;
   let right = topLeft.x + node.width;
   if (left > right) [left, right] = [right, left];
   let top = topLeft.y;
   let bottom = topLeft.y + node.height;
   if (top > bottom) [top, bottom] = [bottom, top];
-  // A NaN box boundary cannot contain a point or survive the clipping below.
   if (Number.isNaN(left) || Number.isNaN(right) || Number.isNaN(top) || Number.isNaN(bottom)) {
-    return false;
+    return undefined;
   }
+  return { left, right, top, bottom };
+}
 
-  // Reject a segment only when both endpoints lie outside the same box side.
-  if (
-    (p1.x < left && p2.x < left) ||
-    (p1.x > right && p2.x > right) ||
-    (p1.y < top && p2.y < top) ||
-    (p1.y > bottom && p2.y > bottom)
-  ) {
-    return false;
-  }
+/** Both ends of a segment lie beyond the same end of `[lo, hi]`. */
+function bothBeyond(a: number, b: number, lo: number, hi: number): boolean {
+  return (a < lo && b < lo) || (a > hi && b > hi);
+}
 
-  const contains = (p: Point): boolean =>
-    left <= p.x && p.x <= right && top <= p.y && p.y <= bottom;
-  if (contains(p1) || contains(p2)) return true;
-
-  // Clip the segment against the closed box. Both endpoints are outside here, so a
-  // zero-length clipped interval is a single-point tangency rather than a crossover.
+/**
+ * Go's `segmentIntersectsBox` clip: the segment from `p1` to `p2`, both outside the box,
+ * crosses it. A zero-length clipped interval is a single-point tangency, not a crossover.
+ */
+function clipsBox(p1: Point, p2: Point, sides: Sides): boolean {
   let tEnter = 0;
   let tExit = 1;
   const clipAxis = (start: number, delta: number, minCoord: number, maxCoord: number): boolean => {
@@ -271,10 +273,23 @@ export function passesThrough(node: Node, p1: Point | undefined, p2: Point | und
     tExit = Math.min(tExit, t2);
     return tEnter <= tExit;
   };
-  if (!clipAxis(p1.x, p2.x - p1.x, left, right) || !clipAxis(p1.y, p2.y - p1.y, top, bottom)) {
-    return false;
-  }
+  if (!clipAxis(p1.x, p2.x - p1.x, sides.left, sides.right)) return false;
+  if (!clipAxis(p1.y, p2.y - p1.y, sides.top, sides.bottom)) return false;
   return tEnter < tExit;
+}
+
+/** Go's `(*Node).passesThrough` (`segmentIntersectsBox`): the segment enters the node's box. */
+export function passesThrough(node: Node, p1: Point | undefined, p2: Point | undefined): boolean {
+  if (p1 === undefined || p2 === undefined || node.topLeft === undefined) return false;
+  const sides = orderedSides(node, node.topLeft);
+  if (sides === undefined) return false;
+  // Reject a segment only when both ends lie outside the same side of the box.
+  if (bothBeyond(p1.x, p2.x, sides.left, sides.right)) return false;
+  if (bothBeyond(p1.y, p2.y, sides.top, sides.bottom)) return false;
+  const contains = (p: Point): boolean =>
+    sides.left <= p.x && p.x <= sides.right && sides.top <= p.y && p.y <= sides.bottom;
+  if (contains(p1) || contains(p2)) return true;
+  return clipsBox(p1, p2, sides);
 }
 
 function intervalGap(aStart: number, aEnd: number, bStart: number, bEnd: number): number {

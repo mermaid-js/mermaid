@@ -6,6 +6,8 @@
 // evaluates every term in node order (`edgeLengthWorkerCount`, `edgeLengthHelpers` and the
 // batch type are not ported).
 
+// cspell:ignore goroutines
+
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { nodeEdgeLength } from './edge-length.ts';

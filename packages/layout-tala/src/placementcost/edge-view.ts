@@ -4,6 +4,8 @@
 // local variables of one very long function; the port keeps them in one record so that the
 // parts can be separate functions.
 
+// cspell:ignore sizeless
+
 import type { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { newPoint } from '../geo/point.ts';

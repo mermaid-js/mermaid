@@ -32,6 +32,7 @@ import { countSegmentCrossings } from '../layoutgraph/segment-crossing.ts';
 import type { CrossingSegment } from '../layoutgraph/segment-crossing.ts';
 import { SYMMETRY_TOLERANCE_BAND } from './geometry.ts';
 import { excludesNode, includingBounds, scoringNodeBounds } from './obstruction-bounds.ts';
+import type { ObstructionBounds } from './obstruction-bounds.ts';
 
 /** Go's `NodesSymmetry`: local symmetry scores of `nodes`, summed in order. */
 export function nodesSymmetry(
@@ -136,6 +137,15 @@ function isConnectedToChild(
   return false;
 }
 
+/** For symmetry an abduction at a cluster or sequence vessel is not looked at. */
+function skipsForSymmetry(abduction: EdgeAbduction, graph: Graph): boolean {
+  // For symmetry, use cluster vessels.
+  if (isClusterVessel(abduction.currentFrom) || isClusterVessel(abduction.currentTo)) return true;
+  return (
+    isSequenceVessel(graph, abduction.currentFrom) || isSequenceVessel(graph, abduction.currentTo)
+  );
+}
+
 /**
  * Resolves the far end of an edge to the node it stands for in symmetry: for node B in
  * "A in a container, both connected to B", the node adjacent to A rather than A's container.
@@ -149,24 +159,16 @@ function resolveAdjacent(
   const graph = node.graph as Graph;
   let replacement = adjacentNode;
   for (let i = 0; i < abductions.length; i++) {
-    if (frame.used[i] === true) continue;
     const abduction = abductions[i] as EdgeAbduction;
-    // For symmetry, use cluster vessels.
-    if (isClusterVessel(abduction.currentFrom) || isClusterVessel(abduction.currentTo)) continue;
-    if (
-      isSequenceVessel(graph, abduction.currentFrom) ||
-      isSequenceVessel(graph, abduction.currentTo)
-    ) {
-      continue;
-    }
+    if (frame.used[i] === true || skipsForSymmetry(abduction, graph)) continue;
     if (abduction.currentFrom === node && abduction.currentTo === adjacentNode) {
       frame.used[i] = true;
-      if (abduction.originallyTo !== undefined) replacement = abduction.originallyTo;
+      replacement = abduction.originallyTo ?? replacement;
       break;
     }
     if (abduction.currentFrom === adjacentNode && abduction.currentTo === node) {
       frame.used[i] = true;
-      if (abduction.originallyFrom !== undefined) replacement = abduction.originallyFrom;
+      replacement = abduction.originallyFrom ?? replacement;
       break;
     }
   }
@@ -282,73 +284,125 @@ export function nodeSymmetryWith(
   return score / maxScore;
 }
 
+/**
+ * One axis of Go's `isMirrored`: the ranges `a` and `b` lie on opposite sides of the axis line
+ * at roughly equal distances. Ranges that start at the same place do not mirror, and a NaN
+ * start lets the test through, as in Go's if-chain.
+ */
+function straddlesAxis(
+  aStart: number,
+  aEnd: number,
+  bStart: number,
+  bEnd: number,
+  axisVal: number,
+  tolerance: number
+): boolean {
+  if (aStart > bStart) {
+    return (
+      axisVal > bEnd &&
+      axisVal < aStart &&
+      !(Math.abs(aStart - axisVal - (axisVal - bEnd)) > tolerance)
+    );
+  }
+  if (aStart < bStart) {
+    return (
+      axisVal > aEnd &&
+      axisVal < bStart &&
+      !(Math.abs(bStart - axisVal - (axisVal - aEnd)) > tolerance)
+    );
+  }
+  return true;
+}
+
 /** Go's `isMirrored`: `nodeA` is mirrored to `nodeB` across the axis line (`isXAxis`: vertical). */
 export function isMirrored(nodeA: Node, nodeB: Node, isXAxis: boolean, axisVal: number): boolean {
   const a = nodeA.topLeft as Point;
   const b = nodeB.topLeft as Point;
-  const aBrX = a.x + nodeA.width;
-  const aBrY = a.y + nodeA.height;
-  const bBrX = b.x + nodeB.width;
-  const bBrY = b.y + nodeB.height;
   const tolerance = SYMMETRY_TOLERANCE_BAND * (nodeA.graph as Graph).cellSize;
+  // The centers on the other axis match.
   if (isXAxis) {
     if (a.x === b.x) return false;
-    // The left edge of one node should be on the other side of the axis from the right edge of
-    // the other, and their distances from the axis line roughly equal.
-    if (a.x > b.x) {
-      if (!(axisVal > bBrX && axisVal < a.x)) return false;
-      if (Math.abs(a.x - axisVal - (axisVal - bBrX)) > tolerance) return false;
-    } else if (a.x < b.x) {
-      if (!(axisVal > aBrX && axisVal < b.x)) return false;
-      if (Math.abs(b.x - axisVal - (axisVal - aBrX)) > tolerance) return false;
+    if (!straddlesAxis(a.x, a.x + nodeA.width, b.x, b.x + nodeB.width, axisVal, tolerance)) {
+      return false;
     }
-    // Centers match
-    return Math.abs((a.y + aBrY) / 2.0 - (b.y + bBrY) / 2.0) <= tolerance;
+    return (
+      Math.abs((a.y + (a.y + nodeA.height)) / 2.0 - (b.y + (b.y + nodeB.height)) / 2.0) <= tolerance
+    );
   }
   if (a.y === b.y) return false;
-  if (a.y > b.y) {
-    if (!(axisVal > bBrY && axisVal < a.y)) return false;
-    if (Math.abs(a.y - axisVal - (axisVal - bBrY)) > tolerance) return false;
-  } else if (a.y < b.y) {
-    if (!(axisVal > aBrY && axisVal < b.y)) return false;
-    if (Math.abs(b.y - axisVal - (axisVal - aBrY)) > tolerance) return false;
+  if (!straddlesAxis(a.y, a.y + nodeA.height, b.y, b.y + nodeB.height, axisVal, tolerance)) {
+    return false;
   }
-  // Centers match
-  return Math.abs((a.x + aBrX) / 2.0 - (b.x + bBrX) / 2.0) <= tolerance;
+  return (
+    Math.abs((a.x + (a.x + nodeA.width)) / 2.0 - (b.x + (b.x + nodeB.width)) / 2.0) <= tolerance
+  );
+}
+
+/** Whether `s` can block a line from `centerNode` to `a` or `b`: Go's skips in `obstructed`. */
+function isObstacleCandidate(
+  s: Node | undefined,
+  centerNode: Node,
+  a: Node,
+  b: Node,
+  bounds: ObstructionBounds
+): s is Node {
+  if (s?.topLeft === undefined || excludesNode(bounds, s)) return false;
+  if (s.graph !== centerNode.graph || s === centerNode || s === a || s === b) return false;
+  if (isDescendantOf(centerNode, s) || isDescendantOf(a, s) || isDescendantOf(b, s)) return false;
+  return !(isDescendantOf(s, centerNode) || isDescendantOf(s, a) || isDescendantOf(s, b));
 }
 
 /**
  * Go's `obstructed`: whether a sibling in `sib1` or `sib2` blocks the straight line from
  * `centerNode`'s center to `a`'s or `b`'s.
  */
-function obstructed(
+export function obstructed(
   centerNode: Node,
   a: Node,
   b: Node,
-  sib1: readonly Node[],
-  sib2: readonly Node[]
+  sib1: readonly (Node | undefined)[],
+  sib2: readonly (Node | undefined)[]
 ): boolean {
   const bounds = includingBounds(
     includingBounds(scoringNodeBounds(centerNode), scoringNodeBounds(a)),
     scoringNodeBounds(b)
   );
-  const check = (sibs: readonly Node[]): boolean => {
-    for (const s of sibs) {
-      if (s.topLeft === undefined) continue;
-      if (excludesNode(bounds, s)) continue;
-      if (s.graph !== centerNode.graph || s === centerNode || s === a || s === b) continue;
-      if (isDescendantOf(centerNode, s) || isDescendantOf(a, s) || isDescendantOf(b, s)) continue;
-      if (isDescendantOf(s, centerNode) || isDescendantOf(s, a) || isDescendantOf(s, b)) continue;
-      const centerPoint = center(centerNode);
-      if (passesThrough(s, centerPoint, center(a))) return true;
-      if (passesThrough(s, centerPoint, center(b))) return true;
-    }
-    return false;
+  const blocks = (s: Node): boolean => {
+    const centerPoint = center(centerNode);
+    return passesThrough(s, centerPoint, center(a)) || passesThrough(s, centerPoint, center(b));
   };
+  const check = (sibs: readonly (Node | undefined)[]): boolean =>
+    sibs.some((s) => isObstacleCandidate(s, centerNode, a, b, bounds) && blocks(s));
   return check(sib1) || check(sib2);
 }
 
-/** The best mirrored partner of `n1` among `neigh` after it, with its score. */
+/**
+ * How well `n1` and `n2` mirror each other around `node`: 2 across the node's center, 0.5
+ * when they only mirror, and -Infinity when they do not mirror (or are too different in size).
+ */
+function mirrorScore(node: Node, n1: Node, n2: Node): number {
+  // We only want mirrored nodes under the same container; anything else does not look
+  // aesthetically symmetrical, even if it is (in a larger graph at least).
+  if (n1.container !== n2.container) return -Infinity;
+  // When nodes vary by a lot in size, it also does not come off as symmetrical.
+  const area1 = area(n1);
+  const area2 = area(n2);
+  if (area1 > 2 * area2 || area2 > 2 * area1) return -Infinity;
+
+  // The two nodes can be symmetrical across the x or y axis, never both.
+  const topLeft = node.topLeft as Point;
+  for (const isX of [true, false]) {
+    const axis = isX ? topLeft.x + node.width / 2 : topLeft.y + node.height / 2;
+    if (isMirrored(n1, n2, isX, axis)) {
+      const through =
+        overlapsAlongDimension(node, n1, isX, true) && overlapsAlongDimension(node, n2, isX, true);
+      return through ? 2 : 0.5;
+    }
+  }
+  return -Infinity;
+}
+
+/** The best mirrored partner of `neigh[i]` among the neighbors after it, with its score. */
 function bestPartner(
   node: Node,
   neigh: readonly Node[],
@@ -366,34 +420,11 @@ function bestPartner(
   for (let j = i + 1; j < neigh.length; j++) {
     if (matched[j] === true) continue;
     const n2 = neigh[j] as Node;
-    // We only want mirrored nodes under the same container; anything else does not look
-    // aesthetically symmetrical, even if it is (in a larger graph at least).
-    if (n1.container !== n2.container) continue;
-    // When nodes vary by a lot in size, it also does not come off as symmetrical.
-    const area1 = area(n1);
-    const area2 = area(n2);
-    if (area1 > 2 * area2 || area2 > 2 * area1) continue;
-
-    let ms = -Infinity;
-    // The two nodes can be symmetrical across the x or y axis.
-    for (const isX of [true, false]) {
-      const topLeft = node.topLeft as Point;
-      const axis = isX ? topLeft.x + node.width / 2 : topLeft.y + node.height / 2;
-      if (isMirrored(n1, n2, isX, axis)) {
-        ms =
-          overlapsAlongDimension(node, n1, isX, true) && overlapsAlongDimension(node, n2, isX, true)
-            ? 2
-            : 0.5;
-        // no need to continue, as n1-n2 cannot be aligned both horizontally and vertically
-        break;
-      }
-    }
+    const ms = mirrorScore(node, n1, n2);
     // skip the obstruction search if the nodes are not aligned
     if (ms < 0) continue;
-
     // We only want to count mirrored objects when nothing is in the way from node to them.
     if (obstructed(node, n1, n2, ownSiblings, otherSiblings)) continue;
-
     if (ms > best) {
       best = ms;
       bestIdx = j;

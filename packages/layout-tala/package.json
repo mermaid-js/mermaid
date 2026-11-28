@@ -41,6 +41,10 @@
       "mermaid-source": "./src/label/position.ts",
       "default": "./src/label/position.ts"
     },
+    "./placementcost": {
+      "mermaid-source": "./src/placementcost/index.ts",
+      "default": "./src/placementcost/index.ts"
+    },
     "./limits": {
       "mermaid-source": "./src/limits/work.ts",
       "default": "./src/limits/work.ts"

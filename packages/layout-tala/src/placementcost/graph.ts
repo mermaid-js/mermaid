@@ -8,9 +8,10 @@
 // large EdgeLength sum across goroutines; the sum is always formed in node order, so the port
 // forms it in node order alone.
 
+// cspell:ignore goroutines
+
 import { highWord, lowWord } from '../go-math/bits.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
-import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import {
   graphCrossingCost,
   graphNonCenterPortCost,
@@ -197,7 +198,9 @@ export function graphEdgeCrossings(graph: Graph): number {
   // Edges group by the container level of their ends; only edges of one level are compared.
   const groups = new Map<number, Edge[]>();
   for (const edge of graph.edges) {
-    if (edge.from.topLeft === undefined || edge.to.topLeft === undefined) continue;
+    // Go skips an edge that lacks an end, as well as one whose end is not placed.
+    const ends = edge as { from: Node | undefined; to: Node | undefined };
+    if (ends.from?.topLeft === undefined || ends.to?.topLeft === undefined) continue;
     const fromLevel = containerLevel(edge.from);
     if (fromLevel !== containerLevel(edge.to)) continue;
     const group = groups.get(fromLevel);
@@ -213,6 +216,15 @@ export function graphEdgeCrossings(graph: Graph): number {
   return totalCrossings;
 }
 
+/** Two containers of one container, of one size, that share neither a left edge nor a top edge. */
+function isMisalignedPeerPair(n1: Node, n2: Node): boolean {
+  if (!isContainerNode(n2) || effectiveContainer(n1) !== effectiveContainer(n2)) return false;
+  if (n1.width !== n2.width || n1.height !== n2.height) return false;
+  const a = n1.topLeft as Point;
+  const b = n2.topLeft as Point;
+  return a.x !== b.x && a.y !== b.y;
+}
+
 /** Go's `ContainerAlignmentCost`: misalignment between peer containers. */
 export function containerAlignmentCost(graph: Graph): number {
   let l = 0;
@@ -220,17 +232,8 @@ export function containerAlignmentCost(graph: Graph): number {
     const n1 = graph.nodes[i] as Node;
     if (!isContainerNode(n1)) continue;
     for (let j = i + 1; j < graph.nodes.length; j++) {
-      const n2 = graph.nodes[j] as Node;
-      if (!isContainerNode(n2)) continue;
-      if (effectiveContainer(n1) !== effectiveContainer(n2)) continue;
-      if (n1.width === n2.width && n1.height === n2.height) {
-        const a = n1.topLeft as Point;
-        const b = n2.topLeft as Point;
-        if (a.x !== b.x && a.y !== b.y) l += graphNonCenterPortCost(graph);
-      }
+      if (isMisalignedPeerPair(n1, graph.nodes[j] as Node)) l += graphNonCenterPortCost(graph);
     }
   }
   return l;
 }
-
-export type { EdgeAbduction };
