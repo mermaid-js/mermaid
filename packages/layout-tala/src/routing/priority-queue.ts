@@ -21,7 +21,7 @@ export interface PriorityQueueEntry {
 }
 
 /** Go's `priorityQueueItem`: an entry's key beside it, as the heap array holds it. */
-interface PriorityQueueItem {
+export interface PriorityQueueItem {
   priority: number;
   order: number;
   entry: PriorityQueueEntry;
@@ -66,6 +66,11 @@ export class PriorityQueue {
   /** The number of queued states (Go's `len(q.items)`). */
   get length(): number {
     return this.items.length;
+  }
+
+  /** The heap array's keys and entries, in heap order (for specs, as Go's tests read it). */
+  heap(): readonly Readonly<PriorityQueueItem>[] {
+    return this.items;
   }
 
   /** Go's `push`. */

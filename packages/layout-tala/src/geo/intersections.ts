@@ -1,6 +1,7 @@
 // Ported from d2 lib/geo/point.go and box.go (d2 411e9ce52): `IntersectionPoint` and
 // `(*Box).Intersections`, which route search's straight-line fallback (#1475) uses to end a
 // line at a node's border.
+// cspell:ignore uvdx uvdy
 
 import { round } from '../go-math/index.ts';
 import type { Box } from './box.ts';

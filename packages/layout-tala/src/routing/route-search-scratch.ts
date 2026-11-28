@@ -39,7 +39,7 @@ export function newRouteSearchScratch(): RouteSearchScratch {
   };
 }
 
-/** Go's `clearTouchedState`: unsets what the last search touched. */
+/** Go's `clearTouchedState`: clears what the last search touched. */
 export function clearTouchedState(scratch: RouteSearchScratch): void {
   for (const i of scratch.touchedNodes) {
     if (i < scratch.nodeContext.length) {

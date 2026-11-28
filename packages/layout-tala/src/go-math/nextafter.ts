@@ -1,5 +1,6 @@
 // Ported from Go 1.27.4 src/math/nextafter.go: `Nextafter`, which routing's proximity marks
 // use for their range ends (#1475).
+// cspell:ignore copysign frombits nextafter
 
 import { copysign, float64bits, float64frombits } from './bits.ts';
 

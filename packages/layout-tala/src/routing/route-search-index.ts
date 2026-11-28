@@ -102,6 +102,18 @@ export class RouteSearchIndex {
     return this.pointToRoute.get(node.point) ?? [];
   }
 
+  /** The routes at a point, by class or the map (Go's test helper `routesAtPoint`). */
+  routesAtPoint(point: Point): readonly Route[] {
+    const pointClass = classOfPoint(this.classes, point);
+    if (pointClass >= 0) return this.routesAtClass(pointClass);
+    return this.pointToRoute.get(point) ?? [];
+  }
+
+  /** Whether any route point is recorded (Go's test helper `hasPointRoutes`). */
+  hasPointRoutes(): boolean {
+    return this.classRoutes.length > 0 || this.pointToRoute.size > 0;
+  }
+
   /** Go's `addRouteAtPoint`. */
   addRouteAtPoint(point: Point, route: Route): void {
     const pointClass = classOfPoint(this.classes, point);

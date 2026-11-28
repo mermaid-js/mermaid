@@ -13,9 +13,8 @@
  *   would. `Infinity` for a budget without a limit.
  * - `stepN`, when a budget has it, charges `n` units exactly as `n` calls of `step` would, and
  *   `chargeSkippedRouteWork` uses it. Go takes that fast path only for a route search guard
- *   whose aggregate is absent or deferred (`work.go`); a search guard with a live aggregate
- *   leaves `stepN` out, so the skipped units are stepped one at a time. #1475 gives its guard
- *   the method on those terms, and ports `TestOVGEdgeSetIndexedCrossingAggregateWork`.
+ *   whose aggregate is absent or deferred (`work.go`): `RouteSearchWorkGuard.stepN` (#1475)
+ *   steps one at a time when its aggregate is live, so its charges are Go's either way.
  */
 export interface WorkBudget {
   step(): void;

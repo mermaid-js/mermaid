@@ -1,5 +1,5 @@
 // The Go `math` functions TALA calls, as pure-Go ports (D774). Names follow Go, in camelCase.
-// cspell:ignore copysign frexp frombits ldexp modf signbit
+// cspell:ignore copysign frexp frombits ldexp modf nextafter signbit
 
 export { acos, asin, atan, atan2 } from './atan.ts';
 export {

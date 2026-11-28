@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_router.go (d2 411e9ce52): what
 // a router keeps of its routes (`addRoute`), the routes on a segment (`findOverlappingRoutes`)
 // and the path the search found (`bestRoute`). See ovg-edge-router.ts.
+// cspell:ignore nextafter
 
 import type { Point } from '../geo/point.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';

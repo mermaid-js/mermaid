@@ -32,7 +32,7 @@ import { bestRoute } from './ovg-edge-router-routes.ts';
 import type { OVGEdgeRouter } from './ovg-edge-router.ts';
 import { PointMap } from './ovg.ts';
 import type { OVGNode } from './ovg-node.ts';
-import { RouteLabelBoxes } from './route-label-boxes.ts';
+import { newRouteLabelBoxes } from './route-label-boxes.ts';
 import {
   fixedOverlapsForRoute,
   routeSearchIsDescendantOf,
@@ -56,7 +56,7 @@ export interface FoundRoute {
 /** The labelled nodes other than the edge's ends, when routes go round node labels. */
 function countNodeLabelBoxes(router: OVGEdgeRouter, gSource: Node, gTarget: Node): number {
   if (!router.considerNodeLabels) return 0;
-  router.labelBoxes ??= new RouteLabelBoxes(router.graph.nodes, router.ovg.edges);
+  router.labelBoxes ??= newRouteLabelBoxes(router.graph.nodes, router.ovg.edges);
   let count = 0;
   for (const n of router.graph.nodes) {
     router.work.step();

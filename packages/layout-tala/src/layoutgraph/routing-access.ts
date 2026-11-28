@@ -1,9 +1,10 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/routing_access.go, node.go,
-// edge.go, structure_api.go and geometry_policy.go (d2 411e9ce52): what route search (#1475) asks of nodes and
-// edges. Nodes: `PortsByOrientation`, `CenterPorts`, `MirroredPorts`, `OverlappingPorts` and
-// `distance`. Edges: `IsDuplicateOf`, `HasDuplicateIn`, `EuclideanDistance`, `SourcePort`,
+// edge.go, structure_api.go and geometry_policy.go (d2 411e9ce52): what route search (#1475)
+// asks of nodes and edges. Nodes: `PortsByOrientation`, `CenterPorts`, `MirroredPorts`,
+// `OverlappingPorts` and `distance`. Edges: `IsDuplicateOf`, `EuclideanDistance`, `SourcePort`,
 // `TargetPort`, `EquivalentStyles`, `IsBidirectional`, `IsUndirected`, `OwnArrowheadsMatch`,
-// `MatchingArrowheads` and `DebugID`.
+// `MatchingArrowheads` and `DebugID`. The constants `AxisAlignmentTolerance` and
+// `MinArrowheadClearance`.
 //
 // Go's maps keyed by `geo.Point` (`MirroredPorts`, `OverlappingPorts`) are lists of points
 // here: layoutgraph cannot use routing's `PointMap`, so a caller keys them.
@@ -88,11 +89,6 @@ export function isDuplicateOf(edge: Edge, otherEdge: Edge): boolean {
     (otherEdge.to === edge.to && otherEdge.from === edge.from) ||
     (otherEdge.from === edge.to && otherEdge.to === edge.from)
   );
-}
-
-/** Go's `(*Edge).hasDuplicateIn`. */
-export function hasDuplicateIn(edge: Edge, edges: readonly Edge[]): boolean {
-  return edges.some((other) => isDuplicateOf(other, edge));
 }
 
 /** Go's `(*Edge).SourcePort`: the route's first point. */

@@ -13,6 +13,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
+| `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
@@ -100,7 +101,19 @@ const c = loadStageCase('layout/clusters');
 for (const stage of routedStages(c)) expect(buildStageOVGs(c, stage)).toStrictEqual(stage.ovg);
 ```
 
-The route search (#1475) and the `EdgeRouting` stage (#1476) are checked on the same entries: the stage by `stages.spec.ts`, once its file has a function.
+The route search (#1475) and the `EdgeRouting` stage (#1476) are checked on the same entries: the search by [the route search harness](#the-route-search-harness), the stage by `stages.spec.ts`, once its file has a function.
+
+## The route search harness
+
+`harness/route-search-case.ts` checks route search (#1475) on the same subgraphs and OVGs as the OVG harness. For each subgraph, the oracle recorded what `routeEdgesWithResourceGuards` searched (`routeSearch`): the routes the coordinator had made before (tree and loop routes), the edges left, and for each flavor router its work before and after it was made and after `generateRoutes`, its routes and their distance. The harness rebuilds the existing routes (a loop's route also moves its edge, as `loops.Route` did), makes every flavor router with one shared `OVGRouterShared`, runs each, and gives the result in the oracle's form:
+
+```ts
+import { searchedStages, searchStage } from './harness/route-search-case.ts';
+
+for (const stage of searchedStages(c)) expect(searchStage(c, stage)).toStrictEqual(stage.routeSearch);
+```
+
+A route node is recorded with its point and where it comes from (`kind`): 0 a node of its own (a quick route's port, a loop's point), 1 the OVG node at its point, 2 and 3 the centers of the edge's ends.
 
 ## Mermaid cases
 
@@ -175,6 +188,7 @@ The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line
 - `graph`: the graph in TALA's graph JSON, or `null` when the stage left that JSON unchanged;
 - `ovg`, on `EdgeRouting` stages: the routing snapshots that TALA's `storeSnapshots` option takes, one per routed subgraph, as TALA's OVG JSON.
 - `ovgInputs`, beside `ovg`: what each snapshot's OVG was built from, by id: the subgraph's `nodes` and `edges` in its order and the `nearby` nodes of other subgraphs it routes round; and `guard`, the build guard's `work`, `nodes`, `edges` and `candidates` after that build (the subgraphs share one guard). The oracle builds each OVG from them before the stage runs and stops if one is not the stage's snapshot.
+- `routeSearch`, beside `ovg`: what route search did on each snapshot's OVG (#1475), made on a clone of the graph before the stage, so the stage is not disturbed: `existing`, the tree and loop routes the coordinator made first; `edges`, the edges left to search, by id, in the subgraph's order; and `flavors`, one record for each flavor router in Go's order, with `flavor`, `before`, `setup` and `work` (the guard's work before the router was made, after, and after `generateRoutes`), `routes` (every route, the existing ones first, by edge and nodes), `distance` and `error`. A route's `nodes` are `{x, y, kind}`, with `kind` as in [the route search harness](#the-route-search-harness).
 
 The graph JSON does not hold all of a graph's state, such as placement costs, so a stage may change state that its entry does not show. The last non-null `graph` equals the case's output file.
 

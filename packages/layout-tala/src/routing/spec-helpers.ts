@@ -66,8 +66,8 @@ export function ovgEquals(g: OVG, other: OVG): boolean {
 
 /**
  * A budget that charges as Go's `routeWorkGuard` does (route_stage_guard.go): `add` refuses a
- * batch that does not fit and leaves `used` as it was. It stands in for the routing stage's
- * guard (#1475) and the route search's in the specs.
+ * batch that does not fit and leaves `used` as it was, with a location of the spec's choice.
+ * The guards themselves are `RouteWorkGuard` and `RouteSearchWorkGuard` (#1475).
  */
 export class TestBudget implements WorkBudget {
   used = 0;
