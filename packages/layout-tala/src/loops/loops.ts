@@ -144,12 +144,12 @@ const SPLIT_ORDER = [0, 3, 1, 2] as const;
  * size. With `selected`, only those loops move and the others keep their routes.
  */
 export function routeLoops(n: Node, selected: ReadonlySet<Edge> | undefined): Edge[] {
-  let availablePorts: LoopPorts[] | undefined;
   const split = n.separateLoopCorners && separateCorners(n.edges);
   const routedEdges: Edge[] = [];
   const ordered = edgesInOrder(n.edges);
   let rowRoutes: Map<Edge, Point[]> | undefined;
   if (n.shape.numColumns > 0) rowRoutes = tableRowRoutes(ordered, selected);
+  const corners: CornerRouting = { n, ordered, selected, split, availablePorts: undefined };
   let loopIndex = 0;
   for (const e of ordered) {
     if (!isLoop(e)) continue;
@@ -161,28 +161,45 @@ export function routeLoops(n: Node, selected: ReadonlySet<Edge> | undefined): Ed
       e.points = rowRoutes?.get(e) ?? [];
       continue;
     }
-    if (availablePorts === undefined) {
-      availablePorts = makeLoopPorts(n);
-      if (selected !== undefined) reserveFrozenCorners(availablePorts, ordered, selected);
-    }
-    let portsPair = findLoopPortsForEdge(e, availablePorts);
-    if (split) {
-      // Start on opposite corners to separate both incoming and outgoing ports.
-      portsPair = availablePorts[SPLIT_ORDER[(loopIndex - 1) % SPLIT_ORDER.length] as number];
-    }
-    if (portsPair === undefined) {
-      throw new TypeError('TALA found no loop ports for a self-edge');
-    }
-    e.points = routeLoop(portsPair);
-    const offset = computeEdgeOffset(e);
-    portsPair.verticalOffset = offset.vertical;
-    portsPair.horizontalOffset = offset.horizontal;
-    portsPair.hasSourceArrowhead = hasSourceArrow(e);
-    portsPair.hasTargetArrowhead = hasTargetArrow(e);
-    portsPair.sourceArrowhead = e.sourceArrowhead;
-    portsPair.targetArrowhead = e.targetArrowhead;
+    routeCornerLoop(corners, e, loopIndex);
   }
   return routedEdges;
+}
+
+/** What `routeLoops` keeps across its loops for the corner routes (Go's locals). */
+interface CornerRouting {
+  n: Node;
+  ordered: readonly Edge[];
+  selected: ReadonlySet<Edge> | undefined;
+  split: boolean;
+  availablePorts: LoopPorts[] | undefined;
+}
+
+/** Part of Go's `routeLoops`: routes one loop on a corner and records it on the corner's ports. */
+function routeCornerLoop(corners: CornerRouting, e: Edge, loopIndex: number): void {
+  if (corners.availablePorts === undefined) {
+    corners.availablePorts = makeLoopPorts(corners.n);
+    if (corners.selected !== undefined) {
+      reserveFrozenCorners(corners.availablePorts, corners.ordered, corners.selected);
+    }
+  }
+  const availablePorts = corners.availablePorts;
+  let portsPair = findLoopPortsForEdge(e, availablePorts);
+  if (corners.split) {
+    // Start on opposite corners to separate both incoming and outgoing ports.
+    portsPair = availablePorts[SPLIT_ORDER[(loopIndex - 1) % SPLIT_ORDER.length] as number];
+  }
+  if (portsPair === undefined) {
+    throw new TypeError('TALA found no loop ports for a self-edge');
+  }
+  e.points = routeLoop(portsPair);
+  const offset = computeEdgeOffset(e);
+  portsPair.verticalOffset = offset.vertical;
+  portsPair.horizontalOffset = offset.horizontal;
+  portsPair.hasSourceArrowhead = hasSourceArrow(e);
+  portsPair.hasTargetArrowhead = hasTargetArrow(e);
+  portsPair.sourceArrowhead = e.sourceArrowhead;
+  portsPair.targetArrowhead = e.targetArrowhead;
 }
 
 /** Go's `reserveFrozenCorners`: the room that kept loops take at each corner. */
@@ -194,24 +211,27 @@ function reserveFrozenCorners(
   for (const edge of edges) {
     if (selected.has(edge) || !isLoop(edge) || edge.points.length < 2) continue;
     const { tl, br } = edgeBoundingBoxValues(edge);
-    for (const p of ports) {
-      let hPort = p.from;
-      let vPort = p.to;
-      let hDir = p.fromDirection;
-      let vDir = p.toDirection;
-      if (isVertical(hDir)) {
-        [hPort, vPort] = [vPort, hPort];
-        [hDir, vDir] = [vDir, hDir];
-      }
-      let h = hPort.x - tl.x;
-      let v = vPort.y - tl.y;
-      if (hDir === Orientation.Right) h = br.x - hPort.x;
-      if (vDir === Orientation.Bottom) v = br.y - vPort.y;
-      if (h > 0 && v > 0) {
-        p.horizontalOffset = Math.max(p.horizontalOffset, h);
-        p.verticalOffset = Math.max(p.verticalOffset, v);
-      }
-    }
+    for (const p of ports) reserveCorner(p, tl, br);
+  }
+}
+
+/** Part of Go's `reserveFrozenCorners`: one corner's room for one kept loop's bounds. */
+function reserveCorner(p: LoopPorts, tl: Point, br: Point): void {
+  let hPort = p.from;
+  let vPort = p.to;
+  let hDir = p.fromDirection;
+  let vDir = p.toDirection;
+  if (isVertical(hDir)) {
+    [hPort, vPort] = [vPort, hPort];
+    [hDir, vDir] = [vDir, hDir];
+  }
+  let h = hPort.x - tl.x;
+  let v = vPort.y - tl.y;
+  if (hDir === Orientation.Right) h = br.x - hPort.x;
+  if (vDir === Orientation.Bottom) v = br.y - vPort.y;
+  if (h > 0 && v > 0) {
+    p.horizontalOffset = Math.max(p.horizontalOffset, h);
+    p.verticalOffset = Math.max(p.verticalOffset, v);
   }
 }
 

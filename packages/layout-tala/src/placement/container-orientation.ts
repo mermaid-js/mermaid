@@ -138,28 +138,39 @@ function rootIsSource(root: Node, guard: WorkGuard): boolean {
   return destinations.size >= 2;
 }
 
+/** Part of Go's `orientSourceInterior`: whether `n` may turn with the interior. */
+function nodeMayTurn(graph: Graph, n: Node): boolean {
+  if (
+    n.isContainer ||
+    n.hierarchy !== undefined ||
+    n.fixedTopLeft !== undefined ||
+    n.sequence !== undefined ||
+    isTreeSentinel(graph, n) ||
+    isSequenceVessel(graph, n) ||
+    n.herdAssignment !== undefined
+  ) {
+    return false;
+  }
+  // Self-loop envelopes do not turn with the boxes.
+  for (const offset of n.loopOffsets?.values() ?? []) if (offset > 0) return false;
+  return true;
+}
+
+/** Part of Go's `orientSourceInterior`: every near of a node is local. */
+function nearsAreLocal(graph: Graph, local: ReadonlyMap<Node, boolean>): boolean {
+  for (const n of graph.nodes)
+    for (const near of n.nears) if (local.get(near) !== true) return false;
+  return true;
+}
+
 /** The nodes of `graph` as a local set, or `undefined` when one may not turn. */
 function localNodes(graph: Graph): Map<Node, boolean> | undefined {
   const local = new Map<Node, boolean>();
   for (const n of graph.nodes) {
-    if (
-      n.isContainer ||
-      n.hierarchy !== undefined ||
-      n.fixedTopLeft !== undefined ||
-      n.sequence !== undefined ||
-      isTreeSentinel(graph, n) ||
-      isSequenceVessel(graph, n) ||
-      n.herdAssignment !== undefined
-    ) {
-      return undefined;
-    }
-    // Self-loop envelopes do not turn with the boxes.
-    for (const offset of n.loopOffsets?.values() ?? []) if (offset > 0) return undefined;
+    if (!nodeMayTurn(graph, n)) return undefined;
     local.set(n, true);
   }
-  for (const n of graph.nodes)
-    for (const near of n.nears) if (local.get(near) !== true) return undefined;
-  return local;
+  return nearsAreLocal(graph, local) ? local : undefined;
 }
 
 /** What the turn's operation reads. */
@@ -243,6 +254,37 @@ function planTurn(
 }
 
 /**
+ * Part of Go's `orientSourceInterior`: the flow's transverse and forward parts, or `undefined`
+ * when the transverse flow is not clear enough for a quarter-turn to improve.
+ */
+function clearTransverseFlow(
+  flow: ContainerFlow,
+  horizontal: boolean
+): { transverse: number; forward: number } | undefined {
+  const across = horizontal ? flow.along : flow.across;
+  const alongFlow = horizontal ? flow.across : flow.along;
+  const transverse = horizontal ? flow.y : flow.x;
+  const forward = horizontal ? flow.x : flow.y;
+  if (across <= alongFlow + 1e-9 || Math.abs(transverse) <= 1e-9) return undefined;
+  return { transverse, forward };
+}
+
+/** Part of Go's `orientSourceInterior`: the direction of the quarter-turn, 1 or -1. */
+function turnSign(transverse: number, negative: boolean, horizontal: boolean): number {
+  let turn = 1.0;
+  if (transverse < 0 !== negative) turn = -1;
+  if (horizontal) turn = -turn;
+  return turn;
+}
+
+/** Part of Go's `orientSourceInterior`: runs the turn in a transaction; true when it commits. */
+function commitTurn(t: Turn): boolean {
+  const txn = newRequestTransaction(t.graph, t.ctx, { ignoreContainerEscape: true });
+  addOp(txn, () => turnOperation(t));
+  return commitTransaction(txn) === undefined;
+}
+
+/**
  * Go's `orientSourceInterior`: aligns the internal flow of a small source container with its
  * surrounding flow, before the parent is fitted around it. Vertical turns are local; a
  * horizontal turn is only proposed to the selected-seed trial.
@@ -262,36 +304,26 @@ export function orientSourceInterior(
   const plan = planTurn(graph, root, guard);
   if (plan === undefined) return;
   // A quarter-turn needs a clear transverse flow to improve.
-  const { flow } = plan;
-  const across = horizontal ? flow.along : flow.across;
-  const alongFlow = horizontal ? flow.across : flow.along;
-  const transverse = horizontal ? flow.y : flow.x;
-  const forward = horizontal ? flow.x : flow.y;
-  if (across <= alongFlow + 1e-9 || Math.abs(transverse) <= 1e-9) return;
+  const axes = clearTransverseFlow(plan.flow, horizontal);
+  if (axes === undefined) return;
   if (horizontal && trial !== undefined && !trial.turnSources) {
     trial.sourceEligible = true;
     return;
   }
-  let turn = 1.0;
   const negative = dir === Orientation.Top || dir === Orientation.Left;
-  if (transverse < 0 !== negative) turn = -1;
-  if (horizontal) turn = -turn;
-  const before = orientationFootprintSize(graph, root);
-  const txn = newRequestTransaction(graph, ctx, { ignoreContainerEscape: true });
   const t: Turn = {
     ctx,
     graph,
     root,
     local: plan.local,
     guard,
-    turn,
+    turn: turnSign(axes.transverse, negative, horizontal),
     horizontal,
     negative,
-    forward,
-    before,
+    forward: axes.forward,
+    before: orientationFootprintSize(graph, root),
   };
-  addOp(txn, () => turnOperation(t));
   // Commit checks the clearances and restores positions, sizes and clusters on a rejection.
-  if (commitTransaction(txn) !== undefined) return;
+  if (!commitTurn(t)) return;
   if (horizontal && trial !== undefined) trial.sourceEligible = true;
 }

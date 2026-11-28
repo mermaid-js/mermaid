@@ -24,12 +24,13 @@ class ConnectedOwners {
   }
 }
 
-function ownersOf(
+/** Part of Go's `ConnectedNodeSet`: each container owns its children, unless one is excluded. */
+function addContainerOwners(
   graph: Graph,
-  excluded: ReadonlySet<Node>
-): { owners: ConnectedOwners; excludedChildren: Map<Node, boolean> } {
-  const owners = new ConnectedOwners();
-  const excludedChildren = new Map<Node, boolean>();
+  excluded: ReadonlySet<Node>,
+  owners: ConnectedOwners,
+  excludedChildren: Map<Node, boolean>
+): void {
   for (const [container, children] of graph.containers) {
     if (container === undefined) continue;
     const blocked = children.some((child) => excluded.has(child));
@@ -37,12 +38,30 @@ function ownersOf(
     if (blocked || excluded.has(container)) continue;
     for (const child of children) owners.add(child, container);
   }
+}
+
+/** Part of Go's `ConnectedNodeSet`: a cluster vessel owns its container members' children. */
+function addClusterOwners(
+  graph: Graph,
+  owners: ConnectedOwners,
+  excludedChildren: Map<Node, boolean>
+): void {
   for (const [vessel, cluster] of graph.clusters) {
     for (const member of cluster.nodes) {
       if (!member.isContainer || excludedChildren.get(member) === true) continue;
       for (const child of graph.containers.get(member) ?? []) owners.add(child, vessel);
     }
   }
+}
+
+function ownersOf(
+  graph: Graph,
+  excluded: ReadonlySet<Node>
+): { owners: ConnectedOwners; excludedChildren: Map<Node, boolean> } {
+  const owners = new ConnectedOwners();
+  const excludedChildren = new Map<Node, boolean>();
+  addContainerOwners(graph, excluded, owners, excludedChildren);
+  addClusterOwners(graph, owners, excludedChildren);
   return { owners, excludedChildren };
 }
 
@@ -58,6 +77,46 @@ function isBlocked(node: Node, current: Node, excludedNodes: readonly Node[]): b
   return false;
 }
 
+/** The breadth-first walk of Go's `ConnectedNodeSet`: its queue, seen set and lookups. */
+interface ConnectedWalk {
+  graph: Graph;
+  excluded: ReadonlySet<Node>;
+  owners: ConnectedOwners;
+  excludedChildren: Map<Node, boolean>;
+  queue: Node[];
+  seen: Set<Node>;
+}
+
+function enqueue(walk: ConnectedWalk, n: Node): void {
+  if (!walk.seen.has(n)) {
+    walk.seen.add(n);
+    walk.queue.push(n);
+  }
+}
+
+/** Part of Go's `ConnectedNodeSet`: the children of a vessel's container members. */
+function enqueueVesselChildren(walk: ConnectedWalk, current: Node): void {
+  for (const member of walk.graph.clusters.get(current)?.nodes ?? []) {
+    if (!member.isContainer) continue;
+    for (const child of walk.graph.containers.get(member) ?? []) enqueue(walk, child);
+  }
+}
+
+/** Part of Go's `ConnectedNodeSet`: every neighbour of one reached node, in Go's order. */
+function enqueueNeighbours(walk: ConnectedWalk, current: Node): void {
+  for (const edge of current.edges) {
+    const adj = adjacent(current, edge);
+    if (!walk.excluded.has(adj)) enqueue(walk, adj);
+  }
+  if (current.isClusterVessel) enqueueVesselChildren(walk, current);
+  const owner = walk.owners.first.get(current);
+  if (owner !== undefined) enqueue(walk, owner);
+  for (const more of walk.owners.more.get(current) ?? []) enqueue(walk, more);
+  if (!walk.excluded.has(current) && walk.excludedChildren.get(current) !== true) {
+    for (const child of walk.graph.containers.get(current) ?? []) enqueue(walk, child);
+  }
+}
+
 /**
  * Go's `(*Node).ConnectedNodeSet`: the members `connectedNodes` returns, in no promised order.
  * Small or flat graphs take `connectedNodes` itself, as in Go.
@@ -69,34 +128,19 @@ export function connectedNodeSet(node: Node, excludedNodes: readonly Node[], gra
   const excluded = new Set(excludedNodes);
   const { owners, excludedChildren } = ownersOf(graph, excluded);
   const nodes: Node[] = [];
-  const queue: Node[] = [node];
-  const seen = new Set<Node>([node]);
-  const add = (n: Node): void => {
-    if (!seen.has(n)) {
-      seen.add(n);
-      queue.push(n);
-    }
+  const walk: ConnectedWalk = {
+    graph,
+    excluded,
+    owners,
+    excludedChildren,
+    queue: [node],
+    seen: new Set<Node>([node]),
   };
   // The loop reaches the nodes it appends: an array's iterator reads its length each step.
-  for (const current of queue) {
+  for (const current of walk.queue) {
     if (isBlocked(node, current, excludedNodes)) continue;
     nodes.push(current);
-    for (const edge of current.edges) {
-      const adj = adjacent(current, edge);
-      if (!excluded.has(adj)) add(adj);
-    }
-    if (current.isClusterVessel) {
-      for (const member of graph.clusters.get(current)?.nodes ?? []) {
-        if (!member.isContainer) continue;
-        for (const child of graph.containers.get(member) ?? []) add(child);
-      }
-    }
-    const owner = owners.first.get(current);
-    if (owner !== undefined) add(owner);
-    for (const more of owners.more.get(current) ?? []) add(more);
-    if (!excluded.has(current) && excludedChildren.get(current) !== true) {
-      for (const child of graph.containers.get(current) ?? []) add(child);
-    }
+    enqueueNeighbours(walk, current);
   }
   return nodes;
 }

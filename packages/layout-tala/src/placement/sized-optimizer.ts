@@ -72,7 +72,7 @@ import type { InPlaceScores } from './sized-optimizer-swap.ts';
 import { placementTranspose as transpose } from './transpose.ts';
 
 /** What one node's search shares between its first placement and a hub re-search. */
-interface NodeSearch {
+export interface NodeSearch {
   node: Node;
   temp: number;
   protrudingChildren: Node[];
@@ -102,18 +102,7 @@ export function withHubSpokesSuppressed(
     for (const spoke of spokes) {
       guard.step();
       if (spoke === undefined) throw new Error('TALA LocalOptimize found a nil hub spoke');
-      for (let i = 0; i < originalEdges.length; i++) {
-        guard.step();
-        if (removed[i] === true) continue;
-        const edge = originalEdges[i] as Edge;
-        if (edge.from !== node && edge.to !== node) {
-          throw new Error('TALA LocalOptimize found a malformed hub edge');
-        }
-        if (adjacent(node, edge) === spoke) {
-          removed[i] = true;
-          break;
-        }
-      }
+      markSpokeEdge(node, originalEdges, removed, spoke, guard);
     }
     const workingEdges: Edge[] = [];
     for (let i = 0; i < originalEdges.length; i++) {
@@ -124,6 +113,31 @@ export function withHubSpokesSuppressed(
     fn();
   } finally {
     node.edges = originalEdges;
+  }
+}
+
+/**
+ * Part of Go's `withHubSpokesSuppressed`: marks the first unmarked edge of the hub that joins it
+ * to `spoke`, one step per edge looked at.
+ */
+function markSpokeEdge(
+  node: Node,
+  originalEdges: readonly Edge[],
+  removed: boolean[],
+  spoke: Node,
+  guard: OptimizationWorkGuard
+): void {
+  for (let i = 0; i < originalEdges.length; i++) {
+    guard.step();
+    if (removed[i] === true) continue;
+    const edge = originalEdges[i] as Edge;
+    if (edge.from !== node && edge.to !== node) {
+      throw new Error('TALA LocalOptimize found a malformed hub edge');
+    }
+    if (adjacent(node, edge) === spoke) {
+      removed[i] = true;
+      return;
+    }
   }
 }
 
@@ -583,16 +597,7 @@ function longDistanceRequirements(
   n: Node,
   guard: OptimizationWorkGuard
 ): Map<Node, LongDistanceNeighborRequirements> {
-  // The edge abductions that affect this node. Go also keeps a map of adjacent replacements,
-  // filled only for an abduction with an original end, which it has skipped by then: it stays
-  // empty, so it is left out.
-  const abductedEdges = new Set<Edge>();
-  for (const ea of optim.edgeAbductions ?? []) {
-    guard.step();
-    if (ea.currentFrom !== n && ea.currentTo !== n) continue;
-    if (ea.originallyFrom !== undefined || ea.originallyTo !== undefined)
-      abductedEdges.add(ea.edge);
-  }
+  const abductedEdges = abductedEdgesOf(optim, n, guard);
   const spaceReqs = new Map<Node, LongDistanceNeighborRequirements>();
   for (const edge of n.edges) {
     guard.step();
@@ -600,14 +605,38 @@ function longDistanceRequirements(
       throw new Error(`TALA LocalOptimize found a malformed incident edge on ${nodeDebugId(n)}`);
     }
     if (abductedEdges.has(edge)) continue;
-    const adj = adjacent(n, edge);
-    const requirements = spaceReqs.get(adj) ?? { edgeCount: 0, maxWidth: 0, maxHeight: 0 };
-    requirements.edgeCount++;
-    if (edge.minWidth > requirements.maxWidth) requirements.maxWidth = edge.minWidth;
-    if (edge.minHeight > requirements.maxHeight) requirements.maxHeight = edge.minHeight;
-    spaceReqs.set(adj, requirements);
+    addEdgeRequirement(spaceReqs, adjacent(n, edge), edge);
   }
   return spaceReqs;
+}
+
+/**
+ * Part of `longDistanceRequirements`: the edges of the abductions that affect `n` and have an
+ * original end. Go also keeps a map of adjacent replacements, filled only for an abduction with
+ * an original end, which it has skipped by then: it stays empty, so it is left out.
+ */
+function abductedEdgesOf(optim: SizedOptimizer, n: Node, guard: OptimizationWorkGuard): Set<Edge> {
+  const abductedEdges = new Set<Edge>();
+  for (const ea of optim.edgeAbductions ?? []) {
+    guard.step();
+    if (ea.currentFrom !== n && ea.currentTo !== n) continue;
+    if (ea.originallyFrom !== undefined || ea.originallyTo !== undefined)
+      abductedEdges.add(ea.edge);
+  }
+  return abductedEdges;
+}
+
+/** Part of `longDistanceRequirements`: counts `edge` towards `adj` and widens its maxima. */
+function addEdgeRequirement(
+  spaceReqs: Map<Node, LongDistanceNeighborRequirements>,
+  adj: Node,
+  edge: Edge
+): void {
+  const requirements = spaceReqs.get(adj) ?? { edgeCount: 0, maxWidth: 0, maxHeight: 0 };
+  requirements.edgeCount++;
+  if (edge.minWidth > requirements.maxWidth) requirements.maxWidth = edge.minWidth;
+  if (edge.minHeight > requirements.maxHeight) requirements.maxHeight = edge.minHeight;
+  spaceReqs.set(adj, requirements);
 }
 
 /** `newSizedOptimizer`'s input checks, before any work. */
@@ -651,30 +680,49 @@ export function newSizedOptimizer(
   const guard = new OptimizationWorkGuard('LocalOptimizeSetup', MAX_OPTIMIZATION_WORK_UNITS);
   for (const node of g.nodes) {
     guard.step();
-    if (node.graph === undefined) {
-      throw new Error('TALA LocalOptimize found a node without a graph');
-    }
-    if (node.edges.length > MAX_ENGINE_EDGES || node.nears.size > MAX_ENGINE_NODES) {
-      throw new Error(
-        `TALA LocalOptimize node ${nodeDebugId(node)} adjacency references exceed engine limits`
-      );
-    }
-    if (node.graph.cellSize !== g.cellSize) {
-      throw new Error(`cell size mismatch for node ${nodeDebugId(node)}`);
-    }
+    checkOptimizerNode(g, node);
   }
   const optim = new SizedOptimizer(g, root, edgeAbductions, randGenerator, obstacles);
   const cellSizeInt = Math.trunc(optim.cellSize);
   for (const n of g.nodes) {
     guard.step();
     const spaceReqs = longDistanceRequirements(optim, n, guard);
-    for (const requirements of spaceReqs.values()) {
-      guard.step();
-      if (requirements.edgeCount < 3) continue;
-      if (requirements.maxWidth <= cellSizeInt && requirements.maxHeight <= cellSizeInt) continue;
+    if (needsLongDistance(spaceReqs, cellSizeInt, guard)) {
       n.longDistanceNeighborRequirements = spaceReqs;
-      break;
     }
   }
   return optim;
+}
+
+/** Part of Go's `newSizedOptimizer`: one node's checks. */
+function checkOptimizerNode(g: Graph, node: Node): void {
+  if (node.graph === undefined) {
+    throw new Error('TALA LocalOptimize found a node without a graph');
+  }
+  if (node.edges.length > MAX_ENGINE_EDGES || node.nears.size > MAX_ENGINE_NODES) {
+    throw new Error(
+      `TALA LocalOptimize node ${nodeDebugId(node)} adjacency references exceed engine limits`
+    );
+  }
+  if (node.graph.cellSize !== g.cellSize) {
+    throw new Error(`cell size mismatch for node ${nodeDebugId(node)}`);
+  }
+}
+
+/**
+ * Part of Go's `newSizedOptimizer`: whether a neighbour is joined by three or more edges wider or
+ * taller than a cell, one step per neighbour looked at.
+ */
+function needsLongDistance(
+  spaceReqs: Map<Node, LongDistanceNeighborRequirements>,
+  cellSizeInt: number,
+  guard: OptimizationWorkGuard
+): boolean {
+  for (const requirements of spaceReqs.values()) {
+    guard.step();
+    if (requirements.edgeCount < 3) continue;
+    if (requirements.maxWidth <= cellSizeInt && requirements.maxHeight <= cellSizeInt) continue;
+    return true;
+  }
+  return false;
 }

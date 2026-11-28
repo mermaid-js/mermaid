@@ -203,6 +203,51 @@ function shiftAlongOneAxis(
   return hasOverlap;
 }
 
+/** Which checks of Go's diagonal move found an overlap. */
+interface DiagonalOverlap {
+  any: boolean;
+  x: boolean;
+  y: boolean;
+}
+
+/** Part of Go's `inchTowardsTarget`: the overlap checks for one node of the diagonal move. */
+function checkDiagonalNode(
+  state: JoinState,
+  cluster: Node[],
+  fixedOrigin: Point | undefined,
+  node: Node,
+  to: Point,
+  flags: DiagonalOverlap
+): void {
+  if (flags.any) return;
+  if (fixedOrigin !== undefined) {
+    if (to.x < fixedOrigin.x) [flags.x, flags.any] = [true, true];
+    if (to.y < fixedOrigin.y) [flags.y, flags.any] = [true, true];
+  }
+  if (flags.any) return;
+  flags.any = wouldOverlapWithWorkGuard(state.graph, node, to, cluster, undefined, state.guard);
+}
+
+/** Part of Go's `inchTowardsTarget`: the first move, by both deltas, moved back on overlap. */
+function moveDiagonally(
+  state: JoinState,
+  cluster: Node[],
+  fixedOrigin: Point | undefined,
+  deltaX: number,
+  deltaY: number
+): DiagonalOverlap {
+  const flags: DiagonalOverlap = { any: false, x: false, y: false };
+  for (const node of cluster) {
+    const topLeft = node.topLeft as Point;
+    const x = topLeft.x + deltaX;
+    const y = topLeft.y + deltaY;
+    if (!flags.any) checkDiagonalNode(state, cluster, fixedOrigin, node, newPoint(x, y), flags);
+    state.positions.moveWithChildren(node, deltaX, deltaY, state.guard);
+  }
+  if (flags.any) moveCluster(state, cluster, -deltaX, -deltaY);
+  return flags;
+}
+
 /** Go's `inchTowardsTarget` closure: one cell towards the target, if nothing overlaps. */
 function inchTowardsTarget(
   state: JoinState,
@@ -212,38 +257,13 @@ function inchTowardsTarget(
   const step = stepTowards(state, cluster);
   if (step === undefined) return false;
   const { deltaX, deltaY } = step;
-  let hasOverlap = false;
-  let hasOverlapX = false;
-  let hasOverlapY = false;
-  for (const node of cluster) {
-    const topLeft = node.topLeft as Point;
-    const x = topLeft.x + deltaX;
-    const y = topLeft.y + deltaY;
-    if (!hasOverlap) {
-      if (fixedOrigin !== undefined) {
-        if (x < fixedOrigin.x) [hasOverlapX, hasOverlap] = [true, true];
-        if (y < fixedOrigin.y) [hasOverlapY, hasOverlap] = [true, true];
-      }
-      if (!hasOverlap) {
-        hasOverlap = wouldOverlapWithWorkGuard(
-          state.graph,
-          node,
-          newPoint(x, y),
-          cluster,
-          undefined,
-          state.guard
-        );
-      }
-    }
-    state.positions.moveWithChildren(node, deltaX, deltaY, state.guard);
-  }
-  if (hasOverlap) moveCluster(state, cluster, -deltaX, -deltaY);
-  if (deltaX !== 0 && deltaY !== 0) {
-    if (hasOverlapX && !hasOverlapY) {
-      hasOverlap = shiftAlongOneAxis(state, cluster, fixedOrigin, 0, deltaY);
-    } else if (!hasOverlapX && hasOverlapY) {
-      hasOverlap = shiftAlongOneAxis(state, cluster, fixedOrigin, deltaX, 0);
-    }
+  const flags = moveDiagonally(state, cluster, fixedOrigin, deltaX, deltaY);
+  let hasOverlap = flags.any;
+  if (deltaX === 0 || deltaY === 0) return !hasOverlap;
+  if (flags.x && !flags.y) {
+    hasOverlap = shiftAlongOneAxis(state, cluster, fixedOrigin, 0, deltaY);
+  } else if (!flags.x && flags.y) {
+    hasOverlap = shiftAlongOneAxis(state, cluster, fixedOrigin, deltaX, 0);
   }
   return !hasOverlap;
 }

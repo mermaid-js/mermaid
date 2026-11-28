@@ -52,17 +52,45 @@ interface MoveSearch {
   previous: MoveNodeScores;
 }
 
+/** Part of `scoreCandidate`: the point is past the fixed origin and the node may move there. */
+function candidateAllowed(search: MoveSearch, point: Point): boolean {
+  const { node, includeSizes, guard } = search;
+  const { x, y } = point;
+  if (search.fixedOrigin !== undefined && (x < search.fixedOrigin.x || y < search.fixedOrigin.y)) {
+    return false;
+  }
+  if (x === search.currentX && y === search.currentY) return true;
+  return optimizerCanMove(node, point, includeSizes, guard);
+}
+
+/**
+ * Part of `scoreCandidate`: with sizes, the edge length plus crossings less symmetry, or
+ * `undefined` when the edge length alone already loses.
+ */
+function sizedScore(search: MoveSearch, previous: MoveNodeScores): number | undefined {
+  const { node, edgeAbductions } = search;
+  let edgeLength = previous.edgeLength;
+  if (
+    search.leastDistance !== Infinity &&
+    precisionCompare(edgeLength - search.symmetryCost, search.leastDistance, PRECISION) === 1
+  ) {
+    return undefined;
+  }
+  if (!previous.hasSymmetry) {
+    previous.crossingCost = columnCrossingCost(node, edgeAbductions);
+    previous.symmetry = nodeSymmetry(node, edgeAbductions);
+    previous.hasSymmetry = true;
+  }
+  edgeLength += previous.crossingCost;
+  edgeLength -= previous.symmetry * search.symmetryCost;
+  return edgeLength;
+}
+
 /** The candidate's score, or `undefined` when it is skipped. */
 function scoreCandidate(search: MoveSearch, point: Point): number | undefined {
   const { node, includeSizes, guard, edgeAbductions } = search;
   const { x, y } = point;
-  if (search.fixedOrigin !== undefined && (x < search.fixedOrigin.x || y < search.fixedOrigin.y)) {
-    search.previous.valid = false;
-    return undefined;
-  }
-  let canMove = x === search.currentX && y === search.currentY;
-  if (!canMove) canMove = optimizerCanMove(node, point, includeSizes, guard);
-  if (!canMove) {
+  if (!candidateAllowed(search, point)) {
     search.previous.valid = false;
     return undefined;
   }
@@ -80,23 +108,7 @@ function scoreCandidate(search: MoveSearch, point: Point): number | undefined {
     });
     previous.hasEdgeLength = true;
   }
-  let edgeLength = previous.edgeLength;
-  if (includeSizes) {
-    if (
-      search.leastDistance !== Infinity &&
-      precisionCompare(edgeLength - search.symmetryCost, search.leastDistance, PRECISION) === 1
-    ) {
-      return undefined;
-    }
-    if (!previous.hasSymmetry) {
-      previous.crossingCost = columnCrossingCost(node, edgeAbductions);
-      previous.symmetry = nodeSymmetry(node, edgeAbductions);
-      previous.hasSymmetry = true;
-    }
-    edgeLength += previous.crossingCost;
-    edgeLength -= previous.symmetry * search.symmetryCost;
-  }
-  return edgeLength;
+  return includeSizes ? sizedScore(search, previous) : previous.edgeLength;
 }
 
 /**

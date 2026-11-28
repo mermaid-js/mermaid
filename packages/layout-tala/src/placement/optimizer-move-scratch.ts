@@ -80,31 +80,29 @@ export class OptimizerMoveScratch {
 
   /** Go's `captureInto`: `captureOptimizerNodePositions`. */
   captureInto(nodes: readonly Node[], guard: OptimizationWorkGuard): NodePositionSnapshot[] {
-    if (nodes.length <= 2) {
-      let leaves = true;
-      for (const node of nodes) {
-        if (
-          node.graph === undefined ||
-          isContainerNode(node) ||
-          isClusterVessel(node) ||
-          node.graph.sequences.get(node) !== undefined
-        ) {
-          leaves = false;
-          break;
-        }
-      }
-      if (leaves) return captureLeaves(nodes, guard);
+    if (nodes.length <= 2 && nodes.every((node) => movesAlone(node))) {
+      return captureLeaves(nodes, guard);
     }
-    if (nodes.length === 1) {
-      const root = nodes[0] as Node;
-      const descendants = this.descendantsInto(root, guard);
-      const snapshots: NodePositionSnapshot[] = [];
-      for (let i = 0; i < descendants.length + 1; i++) {
-        guard.step();
-        snapshots.push(positionOf(i > 0 ? (descendants[i - 1] as Node) : root));
-      }
-      return snapshots;
+    if (nodes.length === 1) return this.captureSubtree(nodes[0] as Node, guard);
+    return this.captureDistinct(nodes, guard);
+  }
+
+  /** Part of Go's `captureInto`: one node and its descendants. */
+  private captureSubtree(root: Node, guard: OptimizationWorkGuard): NodePositionSnapshot[] {
+    const descendants = this.descendantsInto(root, guard);
+    const snapshots: NodePositionSnapshot[] = [];
+    for (let i = 0; i < descendants.length + 1; i++) {
+      guard.step();
+      snapshots.push(positionOf(i > 0 ? (descendants[i - 1] as Node) : root));
     }
+    return snapshots;
+  }
+
+  /** Part of Go's `captureInto`: several nodes and their descendants, each once. */
+  private captureDistinct(
+    nodes: readonly Node[],
+    guard: OptimizationWorkGuard
+  ): NodePositionSnapshot[] {
     const seen = new Set<Node>();
     const snapshots: NodePositionSnapshot[] = [];
     for (const node of nodes) {
@@ -224,6 +222,16 @@ export class OptimizerMoveScratch {
     }
     return true;
   }
+}
+
+/** Part of Go's `captureInto`: whether `node` has a graph and carries no descendants. */
+function movesAlone(node: Node): boolean {
+  return !(
+    node.graph === undefined ||
+    isContainerNode(node) ||
+    isClusterVessel(node) ||
+    node.graph.sequences.get(node) !== undefined
+  );
 }
 
 /** `captureInto` for at most two leaves: one step per distinct node. */

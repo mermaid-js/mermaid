@@ -29,7 +29,7 @@ import type { SizedOptimizer } from './sized-optimizer.ts';
 const OPTIMIZER_SPATIAL_INDEX_MIN_NODES = 96;
 
 /** Go's `optimizerSpatialEntry`: a node box with its graph index. */
-interface OptimizerSpatialEntry {
+export interface OptimizerSpatialEntry {
   graphIndex: number;
   left: number;
   top: number;

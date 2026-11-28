@@ -126,6 +126,40 @@ export function optimizerAdjacentsInto(
   return adjacents;
 }
 
+/**
+ * Part of Go's `optimizerAdjacentsInto`: the original end of the first unused abduction of the
+ * edge between `node` and `adjacentNode`, marking it used, else `adjacentNode`.
+ */
+function abductedEnd(
+  node: Node,
+  adjacentNode: Node,
+  edgeAbductions: readonly EdgeAbduction[],
+  usedEdgeAbductions: boolean[],
+  guard: OptimizationWorkGuard
+): Node {
+  for (const [i, edgeAbduction] of edgeAbductions.entries()) {
+    guard.step();
+    if (usedEdgeAbductions[i] === true) continue;
+    if (
+      edgeAbduction.currentFrom === node &&
+      edgeAbduction.currentTo === adjacentNode &&
+      edgeAbduction.originallyTo !== undefined
+    ) {
+      usedEdgeAbductions[i] = true;
+      return edgeAbduction.originallyTo;
+    }
+    if (
+      edgeAbduction.currentFrom === adjacentNode &&
+      edgeAbduction.currentTo === node &&
+      edgeAbduction.originallyFrom !== undefined
+    ) {
+      usedEdgeAbductions[i] = true;
+      return edgeAbduction.originallyFrom;
+    }
+  }
+  return adjacentNode;
+}
+
 /** The first part of `optimizerAdjacentsInto`: the neighbours over edges; whether there are any. */
 function edgeAdjacents(
   node: Node,
@@ -143,29 +177,7 @@ function edgeAdjacents(
     }
     const adjacentNode = adjacent(node, edge);
     if (adjacentNode.topLeft === undefined) continue;
-    let addNode = adjacentNode;
-    for (const [i, edgeAbduction] of edgeAbductions.entries()) {
-      guard.step();
-      if (usedEdgeAbductions[i] === true) continue;
-      if (
-        edgeAbduction.currentFrom === node &&
-        edgeAbduction.currentTo === adjacentNode &&
-        edgeAbduction.originallyTo !== undefined
-      ) {
-        usedEdgeAbductions[i] = true;
-        addNode = edgeAbduction.originallyTo;
-        break;
-      }
-      if (
-        edgeAbduction.currentFrom === adjacentNode &&
-        edgeAbduction.currentTo === node &&
-        edgeAbduction.originallyFrom !== undefined
-      ) {
-        usedEdgeAbductions[i] = true;
-        addNode = edgeAbduction.originallyFrom;
-        break;
-      }
-    }
+    const addNode = abductedEnd(node, adjacentNode, edgeAbductions, usedEdgeAbductions, guard);
     adjacents.push(addNode);
   }
   return adjacents.length !== 0;

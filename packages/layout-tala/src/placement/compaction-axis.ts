@@ -78,38 +78,43 @@ function snapToCell(graph: Graph, node: Node, isHorizontal: boolean): void {
   else moveNodeAbsWithChildren(node, p.x, roundToPreviousCellSize(p.y, graph.cellSize));
 }
 
+/** Part of Go's `inflateAlongAxis`: moves `node` forward to `target` on the axis, never back. */
+function moveForwardTo(node: Node, target: number, isHorizontal: boolean): void {
+  const p = tl(node);
+  if (isHorizontal) {
+    if (target > p.x) moveNodeAbsWithChildren(node, target, p.y);
+  } else if (target > p.y) {
+    moveNodeAbsWithChildren(node, p.x, target);
+  }
+}
+
+/** Part of Go's `inflateAlongAxis`: the loop body for one node. */
+function inflateNode(options: InflateOptions, fixed: boolean, node: Node): void {
+  const { graph, isHorizontal, includeSizes, factor, vEdges, transition } = options;
+  const from = nearestFrom(vEdges, node, isHorizontal, includeSizes);
+  if (from === undefined) {
+    if (fixed && transition && node.fixedTopLeft === undefined) {
+      snapToCell(graph, node, isHorizontal);
+    }
+    return;
+  }
+  // Fixed nodes stay, except in the transition from sizeless to sized.
+  if (node.fixedTopLeft !== undefined && !transition) return;
+  // A transition keeps the temporary overlaps of visibility edges for the next compaction.
+  const delta = transition ? CONNECTED_NODE_GAP : deltaTo(node, from, tl(node));
+  const floor = compactionFloor({ graph, anchor: from, factor, isHorizontal, includeSizes }, delta);
+  const target = includeSizes ? floor * graph.cellSize : floor;
+  moveForwardTo(node, target, isHorizontal);
+}
+
 /**
  * Go's `inflateAlongAxis`: moves each node forward until it is at least `factor` times its
  * nearest node behind (in the visibility graph) away from it.
  */
 export function inflateAlongAxis(options: InflateOptions): void {
-  const { graph, isHorizontal, includeSizes, factor, vEdges, transition } = options;
-  const orderedNodes = orderedAlongAxis(graph, isHorizontal);
-  const fixed = graphHasFixedNode(graph);
-  for (const node of orderedNodes) {
-    const from = nearestFrom(vEdges, node, isHorizontal, includeSizes);
-    if (from === undefined) {
-      if (fixed && transition && node.fixedTopLeft === undefined) {
-        snapToCell(graph, node, isHorizontal);
-      }
-      continue;
-    }
-    // Fixed nodes stay, except in the transition from sizeless to sized.
-    if (node.fixedTopLeft !== undefined && !transition) continue;
-    // A transition keeps the temporary overlaps of visibility edges for the next compaction.
-    const delta = transition ? CONNECTED_NODE_GAP : deltaTo(node, from, tl(node));
-    const floor = compactionFloor(
-      { graph, anchor: from, factor, isHorizontal, includeSizes },
-      delta
-    );
-    const p = tl(node);
-    const target = includeSizes ? floor * graph.cellSize : floor;
-    if (isHorizontal) {
-      if (target > p.x) moveNodeAbsWithChildren(node, target, p.y);
-    } else if (target > p.y) {
-      moveNodeAbsWithChildren(node, p.x, target);
-    }
-  }
+  const orderedNodes = orderedAlongAxis(options.graph, options.isHorizontal);
+  const fixed = graphHasFixedNode(options.graph);
+  for (const node of orderedNodes) inflateNode(options, fixed, node);
 }
 
 /**
@@ -265,11 +270,26 @@ export interface CandidateMoveOptions {
   vEdges: readonly Edge[];
 }
 
+/** Part of Go's `candidateMoves`: `behind` is on another line across the axis than `node`. */
+function onAnotherLine(
+  node: Node,
+  behind: Node,
+  isHorizontal: boolean,
+  includeSizes: boolean
+): boolean {
+  const b = tl(behind);
+  const n = tl(node);
+  if (isHorizontal) {
+    return includeSizes ? b.y > n.y + node.height || b.y + behind.height < n.y : b.y !== n.y;
+  }
+  return includeSizes ? b.x > n.x + node.width || b.x + behind.width < n.x : b.x !== n.x;
+}
+
 /** The floor of `candidateMoves`: the node behind's own start when it is level or apart. */
 function candidateFloor(options: CandidateMoveOptions, nearestBehind: Node): number {
   const { graph, node, factor, isHorizontal, includeSizes } = options;
   const delta = deltaTo(node, nearestBehind, tl(node));
-  let floor = compactionFloor(
+  const floor = compactionFloor(
     { graph, anchor: nearestBehind, factor, isHorizontal, includeSizes },
     delta
   );
@@ -277,28 +297,13 @@ function candidateFloor(options: CandidateMoveOptions, nearestBehind: Node): num
   const b = tl(nearestBehind);
   const n = tl(node);
   // Same position, or a node on another line: no size buffer.
-  let anotherAxis: boolean;
-  if (isHorizontal) {
-    anotherAxis = includeSizes
-      ? b.y > n.y + node.height || b.y + nearestBehind.height < n.y
-      : b.y !== n.y;
-  } else {
-    anotherAxis = includeSizes
-      ? b.x > n.x + node.width || b.x + nearestBehind.width < n.x
-      : b.x !== n.x;
-  }
+  const anotherAxis = onAnotherLine(node, nearestBehind, isHorizontal, includeSizes);
   const bAlong = isHorizontal ? b.x : b.y;
   const nAlong = isHorizontal ? n.x : n.y;
-  if (bAlong === nAlong || anotherAxis) {
-    if (includeSizes) {
-      floor = bAlong / graph.cellSize;
-      // With fixed positions the floor may not be exactly on a cell.
-      if (hasFixed) floor = round(floor);
-    } else {
-      floor = bAlong;
-    }
-  }
-  return floor;
+  if (bAlong !== nAlong && !anotherAxis) return floor;
+  if (!includeSizes) return bAlong;
+  // With fixed positions the floor may not be exactly on a cell.
+  return hasFixed ? round(bAlong / graph.cellSize) : bAlong / graph.cellSize;
 }
 
 /**

@@ -12,8 +12,8 @@ import { graphHasFixedNode } from '../layoutgraph/node-fit-placement.ts';
 /** Go folds `.02/.7` at arbitrary precision: the double nearest 1/35. */
 const ETA_RATIO = 1 / 35;
 
-/** All-pairs graph distances (Floyd-Warshall); `undefined` when the graph is not connected. */
-function graphDistances(graph: Graph): number[][] | undefined {
+/** Part of `graphDistances`: 0 on the diagonal, 1 along an edge, otherwise infinite. */
+function adjacencyDistances(graph: Graph): number[][] {
   const n = graph.nodes.length;
   const index = new Map(graph.nodes.map((node, i) => [node, i]));
   const d: number[][] = [];
@@ -30,6 +30,11 @@ function graphDistances(graph: Graph): number[][] | undefined {
       (d[j] as number[])[i] = 1;
     }
   }
+  return d;
+}
+
+/** Part of `graphDistances`: Floyd-Warshall over `d`, in place. */
+function floydWarshall(d: number[][], n: number): void {
   for (let k = 0; k < n; k++) {
     const rowK = d[k] as number[];
     for (let i = 0; i < n; i++) {
@@ -39,7 +44,13 @@ function graphDistances(graph: Graph): number[][] | undefined {
       }
     }
   }
-  for (const row of d) for (const value of row) if (value === Infinity) return undefined;
+}
+
+/** All-pairs graph distances (Floyd-Warshall); `undefined` when the graph is not connected. */
+function graphDistances(graph: Graph): number[][] | undefined {
+  const d = adjacencyDistances(graph);
+  floydWarshall(d, graph.nodes.length);
+  for (const row of d) if (row.includes(Infinity)) return undefined;
   return d;
 }
 
@@ -79,6 +90,32 @@ function relax(d: number[][], n: number): { x: number[]; y: number[] } {
   return { x, y };
 }
 
+/** The best free cell found so far by `nearestFreeCell`, and its cost. */
+interface CellSearch {
+  occupiedCells: Set<string>;
+  tx: number;
+  ty: number;
+  best: [number, number];
+  cost: number;
+}
+
+/** Part of `nearestFreeCell`: scans the cells on the ring of `radius` around (cx, cy). */
+function scanRing(search: CellSearch, cx: number, cy: number, radius: number): void {
+  for (let xx = cx - radius; xx <= cx + radius; xx++) {
+    for (let yy = cy - radius; yy <= cy + radius; yy++) {
+      const onRing =
+        xx === cx - radius || xx === cx + radius || yy === cy - radius || yy === cy + radius;
+      if (radius > 0 && !onRing) continue;
+      if (search.occupiedCells.has(`${xx},${yy}`)) continue;
+      const c = pow(xx - search.tx, 2) + pow(yy - search.ty, 2);
+      if (c < search.cost) {
+        search.best = [xx, yy];
+        search.cost = c;
+      }
+    }
+  }
+}
+
 /** The free integer cell nearest (tx, ty), searched ring by ring. */
 function nearestFreeCell(
   occupiedCells: Set<string>,
@@ -88,26 +125,13 @@ function nearestFreeCell(
 ): [number, number] {
   const cx = Math.trunc(round(tx));
   const cy = Math.trunc(round(ty));
-  let best: [number, number] = [cx, cy];
-  let cost = Infinity;
+  const search: CellSearch = { occupiedCells, tx, ty, best: [cx, cy], cost: Infinity };
   // n bounds the radius needed to find an unused integer cell.
   for (let radius = 0; radius <= n; radius++) {
-    for (let xx = cx - radius; xx <= cx + radius; xx++) {
-      for (let yy = cy - radius; yy <= cy + radius; yy++) {
-        const onRing =
-          xx === cx - radius || xx === cx + radius || yy === cy - radius || yy === cy + radius;
-        if (radius > 0 && !onRing) continue;
-        if (occupiedCells.has(`${xx},${yy}`)) continue;
-        const c = pow(xx - tx, 2) + pow(yy - ty, 2);
-        if (c < cost) {
-          best = [xx, yy];
-          cost = c;
-        }
-      }
-    }
-    if (cost < Infinity) break;
+    scanRing(search, cx, cy, radius);
+    if (search.cost < Infinity) break;
   }
-  return best;
+  return search.best;
 }
 
 /**

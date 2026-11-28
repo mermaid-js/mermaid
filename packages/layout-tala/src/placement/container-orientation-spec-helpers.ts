@@ -181,7 +181,7 @@ export function newClusterContainerOrientationFixture(width: number): {
   return { fixture, cluster };
 }
 
-interface NodeState {
+export interface NodeState {
   node: Node;
   pointer: Point | undefined;
   point: Point;

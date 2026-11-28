@@ -13,6 +13,35 @@ import { connectedNodes } from '../layoutgraph/node-reachability.ts';
 
 const tl = (node: Node): Point => node.topLeft as Point;
 
+/** A point's coordinate along the axis. */
+const alongOf = (p: Point, isHorizontal: boolean): number => (isHorizontal ? p.x : p.y);
+/** A point's coordinate across the axis. */
+const acrossOf = (p: Point, isHorizontal: boolean): number => (isHorizontal ? p.y : p.x);
+/** A node's size along the axis. */
+const sizeAlong = (n: Node, isHorizontal: boolean): number => (isHorizontal ? n.width : n.height);
+/** A node's size across the axis. */
+const sizeAcross = (n: Node, isHorizontal: boolean): number => (isHorizontal ? n.height : n.width);
+
+/** Part of Go's `isBetween`: the node is wholly beside `behind` across the axis, beyond the gap. */
+function outsideAcross(node: Node, behind: Node, delta: number, isHorizontal: boolean): boolean {
+  const n = acrossOf(tl(node), isHorizontal);
+  const b = acrossOf(tl(behind), isHorizontal);
+  if (n + sizeAcross(node, isHorizontal) < b - delta) return true;
+  return n > b + sizeAcross(behind, isHorizontal) + delta;
+}
+
+/** Part of Go's `isBetween`: the node is behind `first`, or ahead of `last`. */
+function outsideAlong(node: Node, first: Node, last: Node, isHorizontal: boolean): boolean {
+  const n = alongOf(tl(node), isHorizontal);
+  if (
+    n + sizeAlong(node, isHorizontal) <
+    alongOf(tl(first), isHorizontal) + sizeAlong(first, isHorizontal)
+  ) {
+    return true;
+  }
+  return n > alongOf(tl(last), isHorizontal);
+}
+
 /** Go's `isBetween`. It assumes `ahead` is ahead of `behind` when `forwards`. */
 export function isBetween(
   node: Node,
@@ -22,24 +51,10 @@ export function isBetween(
   forwards: boolean
 ): boolean {
   const delta = deltaTo(behind, node, tl(behind));
-  let first = behind;
-  let last = ahead;
-  if (isHorizontal) {
-    // The node is wholly above or below `behind`, beyond the gap.
-    if (tl(node).y + node.height < tl(first).y - delta) return false;
-    if (tl(node).y > tl(first).y + first.height + delta) return false;
-    if (!forwards) [first, last] = [last, first];
-    // The node is behind `behind`, or ahead of `ahead`.
-    if (tl(node).x + node.width < tl(first).x + first.width) return false;
-    if (tl(node).x > tl(last).x) return false;
-  } else {
-    if (tl(node).x + node.width < tl(first).x - delta) return false;
-    if (tl(node).x > tl(first).x + first.width + delta) return false;
-    if (!forwards) [first, last] = [last, first];
-    if (tl(node).y + node.height < tl(first).y + first.height) return false;
-    if (tl(node).y > tl(last).y) return false;
-  }
-  return true;
+  if (outsideAcross(node, behind, delta, isHorizontal)) return false;
+  const first = forwards ? behind : ahead;
+  const last = forwards ? ahead : behind;
+  return !outsideAlong(node, first, last, isHorizontal);
 }
 
 /** Whether `n` beats `nearest` in `nearestBetween`. */
@@ -77,6 +92,24 @@ function betweenKey(n: Node, isHorizontal: boolean, forwards: boolean): number {
   return forwards ? tl(n).y : tl(n).y + n.height;
 }
 
+/** Part of Go's `nearestBetween`: `n` is neither end, is in the container and is between. */
+function isBetweenCandidate(
+  n: Node,
+  behind: Node,
+  ahead: Node,
+  inContainer: Node | undefined,
+  axis: { isHorizontal: boolean; forwards: boolean }
+): boolean {
+  if (n === behind || n === ahead) return false;
+  if (owningContainer(n) !== inContainer) return false;
+  return isBetween(n, behind, ahead, axis.isHorizontal, axis.forwards);
+}
+
+/** Part of Go's `nearestBetween`: forwards keeps the least key, backwards the greatest. */
+function keyBeats(key: number, bestKey: number, forwards: boolean): boolean {
+  return (forwards && key < bestKey) || (!forwards && key > bestKey);
+}
+
 /**
  * Go's `nearestBetweenConnected` (its last two parameters in `along`): `nearestBetween` over
  * `ahead`'s connected nodes. That keeps
@@ -97,16 +130,13 @@ export function nearestBetweenConnected(
   let bestKey = 0;
   let unique = true;
   for (const n of connectedNodeSet(ahead, excluded, graph)) {
-    if (n === behind || n === ahead) continue;
-    if (owningContainer(n) !== inContainer) continue;
-    if (!isBetween(n, behind, ahead, isHorizontal, forwards)) continue;
+    if (!isBetweenCandidate(n, behind, ahead, inContainer, along)) continue;
     const key = betweenKey(n, isHorizontal, forwards);
     if (Number.isNaN(key)) {
       unique = false;
       break;
     }
-    // Forwards keeps the least key, backwards the greatest.
-    if (best === undefined || (forwards && key < bestKey) || (!forwards && key > bestKey)) {
+    if (best === undefined || keyBeats(key, bestKey, forwards)) {
       best = n;
       bestKey = key;
       unique = true;
@@ -133,22 +163,20 @@ function aheadAndNearer(
   isHorizontal: boolean,
   forwards: boolean
 ): boolean {
-  if (isHorizontal) {
-    if (forwards) {
-      // If adj's left is behind node's right it is not ahead.
-      if (tl(adj).x < tl(node).x + node.width) return false;
-      return nearest === undefined || tl(adj).x < tl(nearest).x;
-    }
-    // If adj's right is ahead of node's left it is not behind.
-    if (tl(adj).x + adj.width > tl(node).x) return false;
-    return nearest === undefined || tl(adj).x + adj.width > tl(nearest).x + nearest.width;
-  }
+  const a = alongOf(tl(adj), isHorizontal);
+  const n = alongOf(tl(node), isHorizontal);
   if (forwards) {
-    if (tl(adj).y < tl(node).y + node.height) return false;
-    return nearest === undefined || tl(adj).y < tl(nearest).y;
+    // If adj's near side is behind node's far side it is not ahead.
+    if (a < n + sizeAlong(node, isHorizontal)) return false;
+    return nearest === undefined || a < alongOf(tl(nearest), isHorizontal);
   }
-  if (tl(adj).y + adj.height > tl(node).y) return false;
-  return nearest === undefined || tl(adj).y + adj.height > tl(nearest).y + nearest.height;
+  // If adj's far side is ahead of node's near side it is not behind.
+  if (a + sizeAlong(adj, isHorizontal) > n) return false;
+  return (
+    nearest === undefined ||
+    a + sizeAlong(adj, isHorizontal) >
+      alongOf(tl(nearest), isHorizontal) + sizeAlong(nearest, isHorizontal)
+  );
 }
 
 /** Go's `nearestConnectedAhead`: the nearest neighbour ahead of `node` along the axis. */

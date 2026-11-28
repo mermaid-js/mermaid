@@ -62,47 +62,61 @@ interface Collected {
   hasNears: boolean;
 }
 
+/** Go's `collectGraph` closure's locals, kept across the graphs. */
+interface Collecting extends Collected {
+  uniqueNodes: Set<Node>;
+  routePointCapacity: number;
+}
+
+/** Part of Go's `collectGraph`: the graph's nodes not seen before, under the node limit. */
+function collectNodes(c: Collecting, graph: Graph, guard: WorkGuard): void {
+  for (const node of graph.nodes) {
+    guard.step();
+    if (c.uniqueNodes.has(node)) continue;
+    c.uniqueNodes.add(node);
+    if (c.uniqueNodes.size > MAX_ENGINE_NODES) {
+      throw new Error(`TALA CombineSubgraphs unique node count exceeds limit ${MAX_ENGINE_NODES}`);
+    }
+    c.allNodes.push(node);
+    c.hasNears = c.hasNears || node.nears.size > 0;
+  }
+}
+
+/** Part of Go's `collectGraph`: snapshots of the graph's edges not seen before, under limits. */
+function collectEdges(c: Collecting, graph: Graph, guard: WorkGuard): void {
+  for (const edge of graph.edges) {
+    guard.step();
+    if (c.edgeSnapshots.has(edge)) continue;
+    if (c.edgeSnapshots.size >= MAX_ENGINE_EDGES) {
+      throw new Error(`TALA CombineSubgraphs unique edge count exceeds limit ${MAX_ENGINE_EDGES}`);
+    }
+    // Go counts the slice's capacity; an array has none to spare (D777).
+    const capacity = edge.points.length;
+    if (capacity > MAX_ENGINE_ROUTE_POINTS - c.routePointCapacity) {
+      throw new Error(
+        `TALA CombineSubgraphs route point count exceeds limit ${MAX_ENGINE_ROUTE_POINTS}`
+      );
+    }
+    c.routePointCapacity += capacity;
+    edge.points.forEach(() => guard.step());
+    c.edgeSnapshots.set(edge, captureCombineEdge(edge));
+  }
+}
+
 /** Go's `collectGraph` closure, run over the master graph and then every subgraph. */
 function collectGraphs(graphs: readonly Graph[], guard: WorkGuard): Collected {
-  const allNodes: Node[] = [];
-  const uniqueNodes = new Set<Node>();
-  const edgeSnapshots = new Map<Edge, CombineEdgeSnapshot>();
-  let routePointCapacity = 0;
-  let hasNears = false;
+  const c: Collecting = {
+    allNodes: [],
+    uniqueNodes: new Set<Node>(),
+    edgeSnapshots: new Map<Edge, CombineEdgeSnapshot>(),
+    routePointCapacity: 0,
+    hasNears: false,
+  };
   for (const graph of graphs) {
-    for (const node of graph.nodes) {
-      guard.step();
-      if (uniqueNodes.has(node)) continue;
-      uniqueNodes.add(node);
-      if (uniqueNodes.size > MAX_ENGINE_NODES) {
-        throw new Error(
-          `TALA CombineSubgraphs unique node count exceeds limit ${MAX_ENGINE_NODES}`
-        );
-      }
-      allNodes.push(node);
-      hasNears = hasNears || node.nears.size > 0;
-    }
-    for (const edge of graph.edges) {
-      guard.step();
-      if (edgeSnapshots.has(edge)) continue;
-      if (edgeSnapshots.size >= MAX_ENGINE_EDGES) {
-        throw new Error(
-          `TALA CombineSubgraphs unique edge count exceeds limit ${MAX_ENGINE_EDGES}`
-        );
-      }
-      // Go counts the slice's capacity; an array has none to spare (D777).
-      const capacity = edge.points.length;
-      if (capacity > MAX_ENGINE_ROUTE_POINTS - routePointCapacity) {
-        throw new Error(
-          `TALA CombineSubgraphs route point count exceeds limit ${MAX_ENGINE_ROUTE_POINTS}`
-        );
-      }
-      routePointCapacity += capacity;
-      edge.points.forEach(() => guard.step());
-      edgeSnapshots.set(edge, captureCombineEdge(edge));
-    }
+    collectNodes(c, graph, guard);
+    collectEdges(c, graph, guard);
   }
-  return { allNodes, edgeSnapshots, hasNears };
+  return { allNodes: c.allNodes, edgeSnapshots: c.edgeSnapshots, hasNears: c.hasNears };
 }
 
 /** The packing in progress: Go's locals of `CombineSubgraphs`. */
@@ -233,6 +247,27 @@ function trimCaptionCorners(graph: Graph, graphTL: Point, graphBR: Point): void 
   }
 }
 
+/** Part of Go's trial placement: whether the moved node overlaps a combined node. */
+function overlapsCombined(state: CombineState, node: Node): boolean {
+  for (const otherNode of state.combined.nodes) {
+    state.guard.step();
+    if (doesOverlap(node, otherNode)) return true;
+  }
+  return false;
+}
+
+/** Part of Go's trial placement: how many ancestor obstacles the moved node overlaps. */
+function countAncestorOverlaps(state: CombineState, node: Node): number {
+  let count = 0;
+  for (const o of state.ancestorObstacles) {
+    state.guard.step();
+    const topLeft = o.topLeft as Point;
+    if (topLeft.x === -CONTAINER_PADDING && topLeft.y === -CONTAINER_PADDING) continue;
+    if (boxesOverlap(node, o)) count++;
+  }
+  return count;
+}
+
 /** Whether the graph, moved by the offset, collides; and how many ancestor obstacles it hits. */
 function trialPlacement(
   state: CombineState,
@@ -246,21 +281,8 @@ function trialPlacement(
   for (const node of graph.nodes) {
     guard.step();
     moveNodeWithChildren(node, offsetX, offsetY);
-    for (const otherNode of state.combined.nodes) {
-      guard.step();
-      if (doesOverlap(node, otherNode)) {
-        collides = true;
-        break;
-      }
-    }
-    if (!collides) {
-      for (const o of state.ancestorObstacles) {
-        guard.step();
-        const topLeft = o.topLeft as Point;
-        if (topLeft.x === -CONTAINER_PADDING && topLeft.y === -CONTAINER_PADDING) continue;
-        if (boxesOverlap(node, o)) ancestorOverlaps++;
-      }
-    }
+    collides = overlapsCombined(state, node);
+    if (!collides) ancestorOverlaps += countAncestorOverlaps(state, node);
     moveNodeWithChildren(node, -offsetX, -offsetY);
     if (collides) break;
   }

@@ -94,25 +94,20 @@ function closestFontSize(fontSize: number, minRatio: number): { size: number; ra
   return { size: best, ratio: bestRatio };
 }
 
-/**
- * Go's `scaleBasedOnEdges`: a free node with several edges on a side grows so they fit
- * `SIDE_EDGE_SPACING` apart, and its font and label scale with it to a supported size.
- */
-function scaleBasedOnEdges(node: Node): void {
-  if (
+/** Part of Go's `scaleBasedOnEdges`: a free node with edges and no authored size. */
+function mayScaleByEdges(node: Node): boolean {
+  return !(
     node.fixedTopLeft !== undefined ||
     node.desiredWidth !== undefined ||
     node.desiredHeight !== undefined ||
     isTable(node) ||
     isClass(node) ||
     node.edges.length === 0
-  ) {
-    return;
-  }
-  const edgesPerSide = edgesPerSideOf(node);
-  if (edgesPerSide === 1) return;
-  let minLength = (edgesPerSide + 1) * SIDE_EDGE_SPACING;
-  if (minLength < Math.min(node.width, node.height)) return;
+  );
+}
+
+/** Part of Go's `scaleBasedOnEdges`: grows the node to `minLength`; returns the ratios. */
+function growToSideLength(node: Node, minLength: number): { xRatio: number; yRatio: number } {
   let xRatio = 1.0;
   let yRatio = 1.0;
   if (aspectRatio1(node.shape)) {
@@ -122,29 +117,47 @@ function scaleBasedOnEdges(node: Node): void {
       node.width = minLength;
       node.height = minLength;
     }
-  } else {
-    if (node.width < minLength) {
-      xRatio = minLength / node.width;
-      node.width = minLength;
-    }
-    if (node.height < minLength) {
-      yRatio = minLength / node.height;
-      node.height = minLength;
-    }
+    return { xRatio, yRatio };
   }
-  if (node.fontSize === undefined) return;
-  const minRatio = Math.min(xRatio, yRatio);
-  const { size, ratio: bestRatio } = closestFontSize(node.fontSize, minRatio);
+  if (node.width < minLength) {
+    xRatio = minLength / node.width;
+    node.width = minLength;
+  }
+  if (node.height < minLength) {
+    yRatio = minLength / node.height;
+    node.height = minLength;
+  }
+  return { xRatio, yRatio };
+}
+
+/** Part of Go's `scaleBasedOnEdges`: the font, the label and maybe the node scale to a size. */
+function scaleFont(node: Node, fontSize: number, minLength: number, minRatio: number): void {
+  const { size, ratio: bestRatio } = closestFontSize(fontSize, minRatio);
   if (bestRatio > minRatio) {
-    minLength = Math.ceil((minLength * bestRatio) / minRatio);
-    if (node.width < minLength) node.width = minLength;
-    if (node.height < minLength) node.height = minLength;
+    const length = Math.ceil((minLength * bestRatio) / minRatio);
+    if (node.width < length) node.width = length;
+    if (node.height < length) node.height = length;
   }
   node.fontSize = size;
   if (node.label !== undefined) {
     node.label.width = Math.ceil(node.label.width * bestRatio);
     node.label.height = Math.ceil(node.label.height * bestRatio);
   }
+}
+
+/**
+ * Go's `scaleBasedOnEdges`: a free node with several edges on a side grows so they fit
+ * `SIDE_EDGE_SPACING` apart, and its font and label scale with it to a supported size.
+ */
+function scaleBasedOnEdges(node: Node): void {
+  if (!mayScaleByEdges(node)) return;
+  const edgesPerSide = edgesPerSideOf(node);
+  if (edgesPerSide === 1) return;
+  const minLength = (edgesPerSide + 1) * SIDE_EDGE_SPACING;
+  if (minLength < Math.min(node.width, node.height)) return;
+  const { xRatio, yRatio } = growToSideLength(node, minLength);
+  if (node.fontSize === undefined) return;
+  scaleFont(node, node.fontSize, minLength, Math.min(xRatio, yRatio));
 }
 
 /** Go's `talaFontSizes`: the font sizes the adapter supports, a fresh list each call. */

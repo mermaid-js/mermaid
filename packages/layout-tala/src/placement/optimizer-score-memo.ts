@@ -67,7 +67,7 @@ function emptySlot(): OptimizerScoreSlot {
 const MIN_SCORE_TABLE_SLOTS = 64;
 
 /** Go's `optimizerScoreTable`. */
-interface OptimizerScoreTable {
+export interface OptimizerScoreTable {
   slots: OptimizerScoreSlot[];
 }
 
@@ -116,7 +116,7 @@ export interface OptimizerMutationSets {
 }
 
 /** Go's `optimizerImageNode`. */
-interface OptimizerImageNode {
+export interface OptimizerImageNode {
   node: Node;
   x: number;
   y: number;
@@ -126,7 +126,7 @@ interface OptimizerImageNode {
 }
 
 /** Go's `optimizerImageCluster`. */
-interface OptimizerImageCluster {
+export interface OptimizerImageCluster {
   cluster: Cluster;
   arrangement: ClusterArrangement;
   desired: ClusterArrangement;
@@ -134,7 +134,7 @@ interface OptimizerImageCluster {
 }
 
 /** Go's `optimizerImageHerd`. */
-interface OptimizerImageHerd {
+export interface OptimizerImageHerd {
   herd: HerdAssignment;
   orientation: Orientation;
   val: number;
@@ -198,6 +198,18 @@ function sameImageHerd(a: OptimizerImageHerd, b: OptimizerImageHerd): boolean {
 }
 
 /**
+ * Part of Go's `(*optimizerStateImage).captureGraph`: `add`s `node`'s container, cluster and
+ * sequence members, in that order.
+ */
+function addMembers(graph: Graph, node: Node, add: (node: Node) => void): void {
+  for (const child of graph.containers.get(node) ?? []) add(child);
+  const cluster = graph.clusters.get(node);
+  if (cluster !== undefined) for (const child of cluster.nodes) add(child);
+  const sequence = graph.sequences.get(node);
+  if (sequence !== undefined) for (const child of sequence.nodes) add(child);
+}
+
+/**
  * Go's `optimizerStateImage`: the state of the optimizer's mutation snapshot sets and the routing
  * costs, as bits: what a transpose that opened a transaction could have changed.
  */
@@ -250,19 +262,9 @@ export class OptimizerStateImage {
     };
     for (const node of graph.nodes) add(node);
     // Breadth first: an array iterator also visits the entries pushed while it runs.
-    for (const entry of this.nodes) {
-      const node = entry.node;
-      for (const child of graph.containers.get(node) ?? []) add(child);
-      const cluster = graph.clusters.get(node);
-      if (cluster !== undefined) for (const child of cluster.nodes) add(child);
-      const sequence = graph.sequences.get(node);
-      if (sequence !== undefined) for (const child of sequence.nodes) add(child);
-    }
+    for (const entry of this.nodes) addMembers(graph, entry.node, add);
     for (const cluster of graph.clusters.values()) this.clusters.push(imageClusterOf(cluster));
-    for (const entry of this.nodes) {
-      const herd = entry.node.herdAssignment;
-      if (herd !== undefined) this.herds.push(imageHerdOf(herd));
-    }
+    this.captureHerds();
     const costs = routingCosts(graph);
     this.turn = costs.turn;
     this.crossing = costs.crossing;
@@ -270,6 +272,14 @@ export class OptimizerStateImage {
     this.clock = clock;
     this.graphNodes = graph.nodes.length;
     this.graphClusters = graph.clusters.size;
+  }
+
+  /** Part of Go's `(*optimizerStateImage).captureGraph`: the herd fences of the recorded nodes. */
+  private captureHerds(): void {
+    for (const entry of this.nodes) {
+      const herd = entry.node.herdAssignment;
+      if (herd !== undefined) this.herds.push(imageHerdOf(herd));
+    }
   }
 
   /**
@@ -480,17 +490,26 @@ export class OptimizerScoreMemo {
     }
     let size = old.length;
     if (4 * live > size) size *= 2;
-    let table: OptimizerScoreTable;
-    if (this.spare !== undefined && this.spare.slots.length === size) {
-      table = this.spare;
-      for (let i = 0; i < table.slots.length; i++) table.slots[i] = emptySlot();
-    } else {
-      table = getScoreTable(size);
-    }
+    const table = this.clearedTable(size);
     this.table = table;
     this.slots = table.slots;
     this.spare = oldTable;
     this.used = live;
+    this.reinsertLive(old);
+  }
+
+  /** Part of Go's `grow`: the spare table cleared when it has `size` slots, else a new one. */
+  private clearedTable(size: number): OptimizerScoreTable {
+    if (this.spare !== undefined && this.spare.slots.length === size) {
+      const table = this.spare;
+      for (let i = 0; i < table.slots.length; i++) table.slots[i] = emptySlot();
+      return table;
+    }
+    return getScoreTable(size);
+  }
+
+  /** Part of Go's `grow`: copies the live slots of `old` of this epoch into the table. */
+  private reinsertLive(old: readonly OptimizerScoreSlot[]): void {
     const mask = BigInt(this.slots.length - 1);
     for (const entry of old) {
       if (entry.version !== this.version || !this.live(entry)) continue;

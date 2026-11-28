@@ -123,25 +123,40 @@ export function optimizerMedianLessY(a: Node, b: Node, includeSizes: boolean): b
  */
 export function optimizerMedianOrderUnique(nodes: readonly Node[], includeSizes: boolean): boolean {
   for (const [i, a] of nodes.entries()) {
-    let aX = topLeftOf(a).x;
-    let aY = topLeftOf(a).y;
-    if (includeSizes) {
-      aX += a.width / 2;
-      aY += a.height / 2;
-    }
-    if (Number.isNaN(aX) || Number.isNaN(aY)) return false;
-    for (const b of nodes.slice(0, i)) {
-      if (a === b || a.id !== b.id) continue;
-      let bX = topLeftOf(b).x;
-      let bY = topLeftOf(b).y;
-      if (includeSizes) {
-        bX += b.width / 2;
-        bY += b.height / 2;
-      }
-      if (aX === bX || aY === bY) return false;
-    }
+    const aKey = medianKey(a, includeSizes);
+    if (Number.isNaN(aKey.x) || Number.isNaN(aKey.y)) return false;
+    if (sharesKeyWithEqualId(a, aKey, nodes.slice(0, i), includeSizes)) return false;
   }
   return true;
+}
+
+/** Part of Go's `optimizerMedianOrderUnique`: a node's median keys (its centre with sizes). */
+function medianKey(node: Node, includeSizes: boolean): { x: number; y: number } {
+  let x = topLeftOf(node).x;
+  let y = topLeftOf(node).y;
+  if (includeSizes) {
+    x += node.width / 2;
+    y += node.height / 2;
+  }
+  return { x, y };
+}
+
+/**
+ * Part of Go's `optimizerMedianOrderUnique`: whether another of `earlier` has `a`'s id and an
+ * equal x or y key.
+ */
+function sharesKeyWithEqualId(
+  a: Node,
+  aKey: { x: number; y: number },
+  earlier: readonly Node[],
+  includeSizes: boolean
+): boolean {
+  for (const b of earlier) {
+    if (a === b || a.id !== b.id) continue;
+    const bKey = medianKey(b, includeSizes);
+    if (aKey.x === bKey.x || aKey.y === bKey.y) return true;
+  }
+  return false;
 }
 
 /** Go's `optimizerInsertionSort`. */

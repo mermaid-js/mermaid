@@ -216,44 +216,56 @@ function generatePlacementTail(
   const scratch = optim.placementScratch;
   const add = placementAdder(optim, median, guard);
   const data = node.longDistanceNeighborRequirements;
-  if (data !== undefined) {
-    if (data.size > MAX_TOPOLOGY_REFERENCES) {
-      throw new Error(
-        `TALA ${guard.location} long-distance neighbor references exceed limit ${MAX_TOPOLOGY_REFERENCES}`
-      );
-    }
-    const cell = Math.trunc(optim.cellSize);
-    const neighbors: Node[] = [];
-    for (const adjacent of data.keys()) {
-      guard.step();
-      neighbors.push(adjacent);
-    }
-    guard.addSort(neighbors.length);
-    sortFunc(neighbors, (a, b) => compareEntityIds(nodeEntityId(a), nodeEntityId(b)));
-    for (const adj of neighbors) {
-      guard.step();
-      const requirements = data.get(adj);
-      const topLeft = adj.topLeft;
-      if (requirements === undefined || topLeft === undefined) {
-        throw new Error(`TALA ${guard.location} found an unpositioned long-distance neighbor`);
-      }
-      const maxW = requirements.maxWidth;
-      const maxH = requirements.maxHeight;
-      const ax = topLeft.x - median.x;
-      const ay = topLeft.y - median.y;
-      if (maxW > cell) {
-        add(Math.floor((ax - node.width - maxW) / cell) * cell, ay);
-        add(Math.ceil((ax + adj.width + maxW) / cell) * cell, ay);
-      }
-      if (maxH > cell) {
-        add(ax, Math.floor((ay - node.height - maxH) / cell) * cell);
-        add(ax, Math.ceil((ay + adj.height + maxH) / cell) * cell);
-      }
-    }
-  }
+  if (data !== undefined) addLongDistancePlacements(optim, request, data, add, guard);
   // The current position of a herded node.
   if (node.herdAssignment !== undefined) {
     if (scratch.points.length >= MAX_OPTIMIZER_PLACEMENT_CANDIDATES) throw placementLimitError();
     scratch.points.push(copyPoint(node.topLeft as Point));
+  }
+}
+
+type LongDistanceRequirements = NonNullable<Node['longDistanceNeighborRequirements']>;
+
+/** Part of Go's `generatePlacementTail`: the points beside each long-distance neighbour, by id. */
+function addLongDistancePlacements(
+  optim: SizedOptimizer,
+  request: PlacementRequest,
+  data: LongDistanceRequirements,
+  add: (offX: number, offY: number) => boolean,
+  guard: OptimizationWorkGuard
+): void {
+  const { node, median } = request;
+  if (data.size > MAX_TOPOLOGY_REFERENCES) {
+    throw new Error(
+      `TALA ${guard.location} long-distance neighbor references exceed limit ${MAX_TOPOLOGY_REFERENCES}`
+    );
+  }
+  const cell = Math.trunc(optim.cellSize);
+  const neighbors: Node[] = [];
+  for (const adjacent of data.keys()) {
+    guard.step();
+    neighbors.push(adjacent);
+  }
+  guard.addSort(neighbors.length);
+  sortFunc(neighbors, (a, b) => compareEntityIds(nodeEntityId(a), nodeEntityId(b)));
+  for (const adj of neighbors) {
+    guard.step();
+    const requirements = data.get(adj);
+    const topLeft = adj.topLeft;
+    if (requirements === undefined || topLeft === undefined) {
+      throw new Error(`TALA ${guard.location} found an unpositioned long-distance neighbor`);
+    }
+    const maxW = requirements.maxWidth;
+    const maxH = requirements.maxHeight;
+    const ax = topLeft.x - median.x;
+    const ay = topLeft.y - median.y;
+    if (maxW > cell) {
+      add(Math.floor((ax - node.width - maxW) / cell) * cell, ay);
+      add(Math.ceil((ax + adj.width + maxW) / cell) * cell, ay);
+    }
+    if (maxH > cell) {
+      add(ax, Math.floor((ay - node.height - maxH) / cell) * cell);
+      add(ax, Math.ceil((ay + adj.height + maxH) / cell) * cell);
+    }
   }
 }

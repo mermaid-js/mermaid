@@ -54,16 +54,32 @@ export interface CompactionOptions {
   moveWorkLimit?: number;
 }
 
+/** Part of Go's `compaction`: the axis and the factor must be valid. */
+function assertCompactionOptions(options: CompactionOptions): void {
+  if (!axisValid(options.axis)) throw new Error('TALA Compaction requires an axis');
+  if (options.factor <= 0 || !Number.isFinite(options.factor)) {
+    throw new Error('TALA Compaction requires a finite positive factor');
+  }
+}
+
+/** Part of Go's `compaction`: up to 20 rounds of `shiftSubgraphs`, then of `compactAlongAxis`. */
+function shiftAndCompact(pass: ShiftPass, limit = 0): void {
+  for (let i = 0; i < 20; i++) if (!shiftSubgraphs(pass)) break;
+  let moveWorkLimit = limit;
+  if (moveWorkLimit === 0 || moveWorkLimit > MAX_OPTIMIZATION_WORK_UNITS) {
+    moveWorkLimit = MAX_OPTIMIZATION_WORK_UNITS;
+  }
+  const movesGuard = new OptimizationWorkGuard('CompactionMoves', moveWorkLimit);
+  for (let i = 0; i < 20; i++) if (!compactAlongAxis(pass, movesGuard)) break;
+}
+
 /**
  * Go's `compaction`: inflates along the axis, then (unless transitioning) shifts subgraphs and
  * compacts single nodes, up to 20 rounds each. Puts the positions and routing costs back if it
  * throws.
  */
 export function compaction(ctx: RunContext, graph: Graph, options: CompactionOptions): void {
-  if (!axisValid(options.axis)) throw new Error('TALA Compaction requires an axis');
-  if (options.factor <= 0 || !Number.isFinite(options.factor)) {
-    throw new Error('TALA Compaction requires a finite positive factor');
-  }
+  assertCompactionOptions(options);
   const edgeAbductions = options.edgeAbductions;
   const isHorizontal = axisIsHorizontal(options.axis);
   const includeSizes = options.includeSizes === true;
@@ -80,13 +96,7 @@ export function compaction(ctx: RunContext, graph: Graph, options: CompactionOpt
     // leave temporary overlaps along a dimension.
     if (!transition) {
       const pass: ShiftPass = { graph, isHorizontal, includeSizes, factor, edgeAbductions, vEdges };
-      for (let i = 0; i < 20; i++) if (!shiftSubgraphs(pass)) break;
-      let moveWorkLimit = options.moveWorkLimit ?? 0;
-      if (moveWorkLimit === 0 || moveWorkLimit > MAX_OPTIMIZATION_WORK_UNITS) {
-        moveWorkLimit = MAX_OPTIMIZATION_WORK_UNITS;
-      }
-      const movesGuard = new OptimizationWorkGuard('CompactionMoves', moveWorkLimit);
-      for (let i = 0; i < 20; i++) if (!compactAlongAxis(pass, movesGuard)) break;
+      shiftAndCompact(pass, options.moveWorkLimit);
     }
     complete = true;
   } finally {

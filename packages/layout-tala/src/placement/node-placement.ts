@@ -103,6 +103,23 @@ function shiftAncestorObstacles(
   return () => shift(-dx, -dy);
 }
 
+/** Part of Go's `placeNodes`: places the cluster's members that are containers. */
+function placeClusterContainers(
+  level: Level,
+  vessel: Node,
+  childrenGraph: Graph,
+  fixedObstacles: Box[]
+): void {
+  const { ctx, g, randomSeed, edgeAbductions } = level;
+  const cluster = g.clusters.get(vessel);
+  if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+  for (const n of cluster.nodes) {
+    if (!n.isContainer) continue;
+    placeNodes(ctx, g, n, randomSeed, edgeAbductions, fixedObstacles);
+    childrenGraph.containers = g.containers;
+  }
+}
+
 /** Containers and cluster members that are containers are placed first, innermost first. */
 function placeNestedChildren(level: Level, childrenGraph: Graph, fixedObstacles: Box[]): void {
   const { ctx, g, root, randomSeed, edgeAbductions } = level;
@@ -114,15 +131,7 @@ function placeNestedChildren(level: Level, childrenGraph: Graph, fixedObstacles:
       // A descendant may have placed trees: share the containers again.
       childrenGraph.containers = g.containers;
     }
-    if (child.isClusterVessel) {
-      const cluster = g.clusters.get(child);
-      if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
-      for (const n of cluster.nodes) {
-        if (!n.isContainer) continue;
-        placeNodes(ctx, g, n, randomSeed, edgeAbductions, fixedObstacles);
-        childrenGraph.containers = g.containers;
-      }
-    }
+    if (child.isClusterVessel) placeClusterContainers(level, child, childrenGraph, fixedObstacles);
   }
 }
 
@@ -310,6 +319,62 @@ function childConnections(
   return { expected, connected };
 }
 
+/** What `PlaceChildrenOrder` builds up: Go's locals. */
+interface ChildOrdering {
+  expected: Set<Node>;
+  connected: Map<Node, Set<Node>>;
+  edgeAbductions: readonly (EdgeAbduction | undefined)[] | undefined;
+  ordered: Node[];
+  orderedSet: Set<Node>;
+}
+
+/** Part of Go's `PlaceChildrenOrder`: its `appendNode`. */
+function appendChild(o: ChildOrdering, node: Node): void {
+  o.ordered.push(node);
+  o.orderedSet.add(node);
+  o.connected.delete(node);
+}
+
+/** Part of Go's `PlaceChildrenOrder`: the first unordered child with the fewest connections. */
+function leastConnectedChild(o: ChildOrdering, nodes: readonly Node[]): Node {
+  let leastDegree = nodes.length + 1;
+  let start: Node | undefined;
+  for (const node of nodes) {
+    const adjacentNodes = o.connected.get(node);
+    if (adjacentNodes !== undefined && adjacentNodes.size < leastDegree) {
+      leastDegree = adjacentNodes.size;
+      start = node;
+    }
+  }
+  if (start === undefined) throw new InvariantError('could not order all container children');
+  return start;
+}
+
+/** Part of Go's `PlaceChildrenOrder`: queues the children joined to `current` by an abduction. */
+function queueAbductedNeighbours(o: ChildOrdering, current: Node, queue: Node[]): void {
+  for (const edgeAbduction of o.edgeAbductions ?? []) {
+    const e = edgeAbduction as EdgeAbduction;
+    let other: Node | undefined;
+    if (e.currentFrom === current) other = e.currentTo;
+    else if (e.currentTo === current) other = e.currentFrom;
+    if (other !== undefined && o.expected.has(other)) queue.push(other);
+  }
+}
+
+/** Part of Go's `PlaceChildrenOrder`: orders the children breadth first from `start`. */
+function orderBreadthFirst(o: ChildOrdering, start: Node): void {
+  const visited = new Set<Node>();
+  const queue: Node[] = [start];
+  while (queue.length > 0) {
+    const current = queue.shift() as Node;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    if (o.orderedSet.has(current)) continue;
+    appendChild(o, current);
+    queueAbductedNeighbours(o, current, queue);
+  }
+}
+
 /**
  * Go's `PlaceChildrenOrder`: the children of a container in the order they are placed: those
  * without abducted edges to a sibling first, then breadth first from the least connected.
@@ -320,41 +385,15 @@ export function placeChildrenOrder(
   edgeAbductions: readonly (EdgeAbduction | undefined)[] | undefined
 ): Node[] {
   const { expected, connected } = childConnections(nodes, edgeAbductions);
-  const ordered: Node[] = [];
-  const orderedSet = new Set<Node>();
-  const appendNode = (node: Node): void => {
-    ordered.push(node);
-    orderedSet.add(node);
-    connected.delete(node);
+  const o: ChildOrdering = {
+    expected,
+    connected,
+    edgeAbductions,
+    ordered: [],
+    orderedSet: new Set<Node>(),
   };
-  for (const node of nodes as Node[]) if ((connected.get(node)?.size ?? 0) === 0) appendNode(node);
-  while (ordered.length < nodes.length) {
-    let leastDegree = nodes.length + 1;
-    let start: Node | undefined;
-    for (const node of nodes as Node[]) {
-      const adjacentNodes = connected.get(node);
-      if (adjacentNodes !== undefined && adjacentNodes.size < leastDegree) {
-        leastDegree = adjacentNodes.size;
-        start = node;
-      }
-    }
-    if (start === undefined) throw new InvariantError('could not order all container children');
-    const visited = new Set<Node>();
-    const queue: Node[] = [start];
-    while (queue.length > 0) {
-      const current = queue.shift() as Node;
-      if (visited.has(current)) continue;
-      visited.add(current);
-      if (orderedSet.has(current)) continue;
-      appendNode(current);
-      for (const edgeAbduction of edgeAbductions ?? []) {
-        const e = edgeAbduction as EdgeAbduction;
-        let other: Node | undefined;
-        if (e.currentFrom === current) other = e.currentTo;
-        else if (e.currentTo === current) other = e.currentFrom;
-        if (other !== undefined && expected.has(other)) queue.push(other);
-      }
-    }
-  }
-  return ordered;
+  const children = nodes as Node[];
+  for (const node of children) if ((connected.get(node)?.size ?? 0) === 0) appendChild(o, node);
+  while (o.ordered.length < nodes.length) orderBreadthFirst(o, leastConnectedChild(o, children));
+  return o.ordered;
 }

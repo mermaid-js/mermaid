@@ -122,6 +122,66 @@ function runGapOperation(
   throw error;
 }
 
+/** What one node of `gapNormalization` reads: Go's locals. */
+interface GapNormalizationRun {
+  ctx: RunContext;
+  txn: Transaction;
+  g: Graph;
+  options: GapNormalizationOptions;
+  noops: GapNoopReplay;
+  guard: WorkGuard;
+}
+
+/** Part of Go's `gapNormalization`: the axis and the direction must be valid. */
+function assertGapNormalizationOptions(options: GapNormalizationOptions): void {
+  if (!axisValid(options.axis)) throw new Error('TALA GapNormalization requires an axis');
+  if (!traversalDirectionValid(options.direction)) {
+    throw new Error('TALA GapNormalization requires a direction');
+  }
+}
+
+/** Part of Go's `gapNormalization`: the carried no-op replay state, or a fresh one. */
+function gapNoops(noops: GapNoopReplay | undefined, guard: WorkGuard): GapNoopReplay {
+  if (noops === undefined || (!noops.disabled && noops.guard !== guard)) {
+    return new GapNoopReplay(guard);
+  }
+  return noops;
+}
+
+/** Part of Go's `gapNormalization`: the loop body for one node. Returns whether it changed. */
+function normalizeGapNode(run: GapNormalizationRun, node: Node): boolean {
+  const { ctx, txn, g, options, noops, guard } = run;
+  // Whole trees can move towards other nodes, but nothing moves within a tree.
+  if (g.nodeToTree.has(node)) return false;
+  if (node.hierarchy !== undefined) return false;
+  const reductionOptions: GapReductionOptions = {
+    axis: options.axis,
+    direction: options.direction,
+    attemptRecoverSymmetry: true,
+    costTxn: options.costTxn,
+  };
+  // reduceGapToNeighbors starts with this prelude; when it finds no connected node ahead
+  // the operation changes nothing (see GapNoopReplay). The prelude fails only where Go
+  // panics.
+  const preludeNoop = gapReductionPrelude(ctx, node, reductionOptions).nearestAhead === undefined;
+  if (preludeNoop && noops.replayable()) {
+    noops.replay();
+    return true;
+  }
+  noops.begin(g);
+  const candidateTxn = cloneGeometryTransaction(txn);
+  // The operation runs here rather than as the outer transaction's operation: the commit
+  // would run it first (after charging one step for it) and then check what it left, which
+  // the commit below does with an operation that changes nothing, charging that same step.
+  if (!preludeNoop) runGapOperation(ctx, node, txn, candidateTxn, reductionOptions);
+  const operationUnchanged = preludeNoop || noops.unchangedSinceBegin(g);
+  if (operationUnchanged && noops.replayable()) {
+    noops.replay();
+    return true;
+  }
+  return commitGapNode(txn, g, noops, guard, operationUnchanged);
+}
+
 /**
  * Go's `placement.gapNormalization`: reduces the gaps ahead of each node, the most connected
  * nodes first, so that central nodes pull the isolated ones and not the other way round.
@@ -134,10 +194,7 @@ export function placementGapNormalization(
   g: Graph,
   options: GapNormalizationOptions
 ): boolean {
-  if (!axisValid(options.axis)) throw new Error('TALA GapNormalization requires an axis');
-  if (!traversalDirectionValid(options.direction)) {
-    throw new Error('TALA GapNormalization requires a direction');
-  }
+  assertGapNormalizationOptions(options);
   const guard = ensureTransactionWorkGuard(ctx);
   const sortedByConnections = [...nodes];
   sortFunc(sortedByConnections, (a, b) => {
@@ -146,43 +203,10 @@ export function placementGapNormalization(
   });
 
   let changed = false;
-  let noops = options.noops;
-  if (noops === undefined || (!noops.disabled && noops.guard !== guard)) {
-    noops = new GapNoopReplay(guard);
-  }
-
-  // Whole trees can move towards other nodes, but nothing moves within a tree.
+  const noops = gapNoops(options.noops, guard);
+  const run: GapNormalizationRun = { ctx, txn, g, options, noops, guard };
   for (const node of sortedByConnections) {
-    if (g.nodeToTree.has(node)) continue;
-    if (node.hierarchy !== undefined) continue;
-    const reductionOptions: GapReductionOptions = {
-      axis: options.axis,
-      direction: options.direction,
-      attemptRecoverSymmetry: true,
-      costTxn: options.costTxn,
-    };
-    // reduceGapToNeighbors starts with this prelude; when it finds no connected node ahead
-    // the operation changes nothing (see GapNoopReplay). The prelude fails only where Go
-    // panics.
-    const preludeNoop = gapReductionPrelude(ctx, node, reductionOptions).nearestAhead === undefined;
-    if (preludeNoop && noops.replayable()) {
-      noops.replay();
-      changed = true;
-      continue;
-    }
-    noops.begin(g);
-    const candidateTxn = cloneGeometryTransaction(txn);
-    // The operation runs here rather than as the outer transaction's operation: the commit
-    // would run it first (after charging one step for it) and then check what it left, which
-    // the commit below does with an operation that changes nothing, charging that same step.
-    if (!preludeNoop) runGapOperation(ctx, node, txn, candidateTxn, reductionOptions);
-    const operationUnchanged = preludeNoop || noops.unchangedSinceBegin(g);
-    if (operationUnchanged && noops.replayable()) {
-      noops.replay();
-      changed = true;
-      continue;
-    }
-    if (commitGapNode(txn, g, noops, guard, operationUnchanged)) changed = true;
+    if (normalizeGapNode(run, node)) changed = true;
   }
   return changed;
 }
@@ -370,6 +394,34 @@ function tryPull(
   return { edgeLength: candidateEdgeLength };
 }
 
+/**
+ * Part of Go's `reduceGapToNeighbors`: if nearestAhead is less nested, move it only to the
+ * candidate's ancestor in its container. That container is always reached: nearestAhead is the
+ * outermost connected node.
+ */
+function ancestorBeside(start: Node, nearestAhead: Node): Node | undefined {
+  let candidate: Node | undefined = start;
+  while (candidate !== undefined && owningContainer(candidate) !== owningContainer(nearestAhead)) {
+    candidate = owningContainer(candidate);
+  }
+  return candidate;
+}
+
+/** Part of Go's `reduceGapToNeighbors`: the pull that leaves an ideal gap, or `undefined`. */
+function pullDelta(
+  run: GapRun,
+  node: Node,
+  candidate: Node,
+  nearestAhead: Node
+): number | undefined {
+  const gapSize = gapAhead(run, candidate, nearestAhead);
+  if (gapSize <= LARGE_GAP_THRESHOLD * graphOf(node).cellSize) return undefined;
+  let delta = IDEAL_GAP_SIZE - gapSize;
+  if (!run.forwards) delta = -delta;
+  if (delta === 0) return undefined;
+  return delta;
+}
+
 /** Pulls the nearest node ahead (and what is connected to it) towards the node or a blocker. */
 function pullNearestAhead(
   run: GapRun,
@@ -379,22 +431,10 @@ function pullNearestAhead(
   between: readonly Node[]
 ): void {
   for (const start of [node, ...between]) {
-    // If nearestAhead is less nested, move it only to the candidate's ancestor in its
-    // container. That container is always reached: nearestAhead is the outermost connected
-    // node.
-    let candidate: Node | undefined = start;
-    while (
-      candidate !== undefined &&
-      owningContainer(candidate) !== owningContainer(nearestAhead)
-    ) {
-      candidate = owningContainer(candidate);
-    }
+    const candidate = ancestorBeside(start, nearestAhead);
     if (candidate === undefined) continue;
-    const gapSize = gapAhead(run, candidate, nearestAhead);
-    if (gapSize <= LARGE_GAP_THRESHOLD * graphOf(node).cellSize) continue;
-    let delta = IDEAL_GAP_SIZE - gapSize;
-    if (!run.forwards) delta = -delta;
-    if (delta === 0) continue;
+    const delta = pullDelta(run, node, candidate, nearestAhead);
+    if (delta === undefined) continue;
     const txn = readyTransaction(run, node);
     const outcome = tryPull(run, txn, { ...pull, delta });
     if ('edgeLength' in outcome) {

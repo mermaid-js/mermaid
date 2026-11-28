@@ -17,6 +17,21 @@ function positionSnapshot(node: Node): NodePositionSnapshot {
   return { node, topLeft: snapshotPointer(node.topLeft) };
 }
 
+/** Part of Go's `optimizerDescendants`: pushes `nodes` backwards within the node limit. */
+function pushBoundedBackwards(
+  nodes: readonly Node[],
+  kind: string,
+  guard: OptimizationWorkGuard,
+  push: (child: Node) => void
+): void {
+  if (nodes.length > MAX_ENGINE_NODES) {
+    throw new Error(
+      `TALA ${guard.location} ${kind} child references exceed node limit ${MAX_ENGINE_NODES}`
+    );
+  }
+  for (let i = nodes.length - 1; i >= 0; i--) push(nodes[i] as Node);
+}
+
 /** Pushes the children of `parent` (sequence, cluster, then container members) backwards. */
 function pushChildren(
   g: Graph,
@@ -25,33 +40,12 @@ function pushChildren(
   push: (child: Node) => void
 ): void {
   const sequence = parent === undefined ? undefined : g.sequences.get(parent);
-  if (sequence !== undefined) {
-    if (sequence.nodes.length > MAX_ENGINE_NODES) {
-      throw new Error(
-        `TALA ${guard.location} sequence child references exceed node limit ${MAX_ENGINE_NODES}`
-      );
-    }
-    for (let i = sequence.nodes.length - 1; i >= 0; i--) push(sequence.nodes[i] as Node);
-  }
-  if (parent !== undefined && isClusterVessel(parent)) {
-    const cluster = g.clusters.get(parent);
-    if (cluster !== undefined) {
-      if (cluster.nodes.length > MAX_ENGINE_NODES) {
-        throw new Error(
-          `TALA ${guard.location} cluster child references exceed node limit ${MAX_ENGINE_NODES}`
-        );
-      }
-      for (let i = cluster.nodes.length - 1; i >= 0; i--) push(cluster.nodes[i] as Node);
-    }
-  }
+  if (sequence !== undefined) pushBoundedBackwards(sequence.nodes, 'sequence', guard, push);
+  const cluster =
+    parent !== undefined && isClusterVessel(parent) ? g.clusters.get(parent) : undefined;
+  if (cluster !== undefined) pushBoundedBackwards(cluster.nodes, 'cluster', guard, push);
   if (parent === undefined || isContainerNode(parent)) {
-    const children = g.containers.get(parent) ?? [];
-    if (children.length > MAX_ENGINE_NODES) {
-      throw new Error(
-        `TALA ${guard.location} container child references exceed node limit ${MAX_ENGINE_NODES}`
-      );
-    }
-    for (let i = children.length - 1; i >= 0; i--) push(children[i] as Node);
+    pushBoundedBackwards(g.containers.get(parent) ?? [], 'container', guard, push);
   }
 }
 
@@ -163,34 +157,43 @@ export function captureOptimizerNodePositions(
   nodes: readonly Node[],
   guard: OptimizationWorkGuard
 ): NodePositionSnapshot[] {
-  if (nodes.length <= 2) {
-    let leaves = true;
-    for (const node of nodes) {
-      if (!optimizerLeaf(node)) {
-        leaves = false;
-        break;
-      }
-    }
-    if (leaves) {
-      const snapshots: NodePositionSnapshot[] = [];
-      for (const node of nodes) {
-        if (snapshots.some((snapshot) => snapshot.node === node)) continue;
-        guard.step();
-        snapshots.push(positionSnapshot(node));
-      }
-      return snapshots;
-    }
+  if (nodes.length <= 2 && nodes.every((node) => optimizerLeaf(node))) {
+    return captureLeafPositions(nodes, guard);
   }
-  if (nodes.length === 1) {
-    const root = nodes[0] as Node;
-    const descendants = optimizerDescendants(root, guard);
-    const snapshots: NodePositionSnapshot[] = [];
-    for (let i = 0; i < descendants.length + 1; i++) {
-      guard.step();
-      snapshots.push(positionSnapshot(i > 0 ? (descendants[i - 1] as Node) : root));
-    }
-    return snapshots;
+  if (nodes.length === 1) return captureSubtreePositions(nodes[0] as Node, guard);
+  return captureDistinctPositions(nodes, guard);
+}
+
+/** Part of Go's `captureOptimizerNodePositions`: up to two leaves, each once. */
+function captureLeafPositions(
+  nodes: readonly Node[],
+  guard: OptimizationWorkGuard
+): NodePositionSnapshot[] {
+  const snapshots: NodePositionSnapshot[] = [];
+  for (const node of nodes) {
+    if (snapshots.some((snapshot) => snapshot.node === node)) continue;
+    guard.step();
+    snapshots.push(positionSnapshot(node));
   }
+  return snapshots;
+}
+
+/** Part of Go's `captureOptimizerNodePositions`: one node and its descendants. */
+function captureSubtreePositions(root: Node, guard: OptimizationWorkGuard): NodePositionSnapshot[] {
+  const descendants = optimizerDescendants(root, guard);
+  const snapshots: NodePositionSnapshot[] = [];
+  for (let i = 0; i < descendants.length + 1; i++) {
+    guard.step();
+    snapshots.push(positionSnapshot(i > 0 ? (descendants[i - 1] as Node) : root));
+  }
+  return snapshots;
+}
+
+/** Part of Go's `captureOptimizerNodePositions`: several nodes and their descendants, each once. */
+function captureDistinctPositions(
+  nodes: readonly Node[],
+  guard: OptimizationWorkGuard
+): NodePositionSnapshot[] {
   const seen = new Set<Node>();
   const snapshots: NodePositionSnapshot[] = [];
   for (const node of nodes) {

@@ -28,7 +28,7 @@ import { sortFunc } from '../xsort/index.ts';
 import { groupVessel } from './nears.ts';
 
 /** Go's `GroupSheep` result: root's children by uncle, and each child's cousins by uncle. */
-interface Sheep {
+export interface Sheep {
   grouped: Map<Node, Node[]>;
   cousins: Map<Node, Map<Node, Node[]>>;
 }
@@ -100,6 +100,57 @@ function uncleChildren(graph: Graph, uncle: Node): Node[] {
   return children;
 }
 
+/** The sides a connected herd may still use, and the side its first placed cousin prefers. */
+interface SideChoice {
+  sides: Orientation[];
+  preferred: Orientation;
+}
+
+/** Part of Go's `AssignHerds`: narrows the herd's sides by one placed cousin. */
+function narrowByCousin(choice: SideChoice, uncle: Node, cousin: Node): void {
+  const assignment = cousin.herdAssignment;
+  if (assignment === undefined) return;
+  const orientation = assignment.orientation;
+  if (!isHorizontal(orientation) && !isVertical(orientation)) {
+    throw new InvariantError(`cousin ${nodeDebugId(cousin)} has an invalid herd orientation`);
+  }
+  const bothSides = canUseBothSides(uncle, orientation);
+  const opposite = getOpposite(orientation);
+  choice.sides = choice.sides.filter(
+    (side) => side === opposite || (bothSides && side === orientation)
+  );
+  if (choice.preferred !== Orientation.NONE) return;
+  choice.preferred = opposite;
+  if (bothSides && sameSidePairCount(assignment) < oppositeSidePairCount(assignment)) {
+    choice.preferred = orientation;
+  }
+}
+
+/**
+ * Part of Go's `AssignHerds`. Overlapping groups describe a single equality constraint: every
+ * member must use the same side. Choose that side only after intersecting all placed cousins'
+ * available sides, so a later uncle cannot change one member and invalidate an earlier group.
+ */
+function componentSides(
+  graph: Graph,
+  component: HerdComponent,
+  grouped: Map<Node, Node[]>,
+  cousins: Map<Node, Map<Node, Node[]>>
+): SideChoice {
+  const choice: SideChoice = {
+    sides: [Orientation.Top, Orientation.Right, Orientation.Bottom, Orientation.Left],
+    preferred: Orientation.NONE,
+  };
+  for (const uncle of component.uncles) {
+    const children = uncleChildren(graph, uncle);
+    if ((children[0] as Node).topLeft === undefined) continue;
+    for (const { cousin } of cousinPairs(grouped, cousins, uncle)) {
+      narrowByCousin(choice, uncle, cousin);
+    }
+  }
+  return choice;
+}
+
 /** The loop body of `AssignHerds` for one connected herd. */
 function assignComponent(
   graph: Graph,
@@ -108,42 +159,14 @@ function assignComponent(
   cousins: Map<Node, Map<Node, Node[]>>,
   unbiased: { side: number }
 ): void {
-  // Overlapping groups describe a single equality constraint: every member must use the same
-  // side. Choose that side only after intersecting all placed cousins' available sides, so a
-  // later uncle cannot change one member and invalidate an earlier group.
-  let sides: Orientation[] = [
-    Orientation.Top,
-    Orientation.Right,
-    Orientation.Bottom,
-    Orientation.Left,
-  ];
-  let preferred: Orientation = Orientation.NONE;
-  for (const uncle of component.uncles) {
-    const children = uncleChildren(graph, uncle);
-    if ((children[0] as Node).topLeft === undefined) continue;
-    for (const { cousin } of cousinPairs(grouped, cousins, uncle)) {
-      const assignment = cousin.herdAssignment;
-      if (assignment === undefined) continue;
-      const orientation = assignment.orientation;
-      if (!isHorizontal(orientation) && !isVertical(orientation)) {
-        throw new InvariantError(`cousin ${nodeDebugId(cousin)} has an invalid herd orientation`);
-      }
-      const bothSides = canUseBothSides(uncle, orientation);
-      const opposite = getOpposite(orientation);
-      sides = sides.filter((side) => side === opposite || (bothSides && side === orientation));
-      if (preferred !== Orientation.NONE) continue;
-      preferred = opposite;
-      if (bothSides && sameSidePairCount(assignment) < oppositeSidePairCount(assignment)) {
-        preferred = orientation;
-      }
-    }
-  }
+  const { sides, preferred: first } = componentSides(graph, component, grouped, cousins);
   if (sides.length === 0) {
     // Herding is a placement preference. Cousins on incompatible sides can make that
     // preference impossible for a valid graph; then the whole connected herd places freely.
     for (const node of component.nodes) node.herdAssignment = undefined;
     return;
   }
+  let preferred = first;
   if (preferred === Orientation.NONE) {
     preferred = sides[unbiased.side % sides.length] as Orientation;
     unbiased.side++;
@@ -253,28 +276,34 @@ export function applyVirally(
   for (;;) {
     let end = true;
     for (const uncle of herdOrder) {
-      const nodes = herds.get(uncle) ?? [];
-      const assignment = nodes.find(
-        (node) =>
-          node.herdAssignment !== undefined && node.herdAssignment.orientation !== Orientation.NONE
-      )?.herdAssignment;
-      if (assignment === undefined) continue;
-      for (const node of nodes) {
-        if (node.herdAssignment === undefined) {
-          end = false;
-          node.herdAssignment = copyHerdAssignment(assignment);
-        } else if (
-          node.herdAssignment.orientation !== Orientation.NONE &&
-          node.herdAssignment.orientation !== assignment.orientation
-        ) {
-          throw new InvariantError(
-            `node ${nodeDebugId(node)} has herd orientation ${orientationToString(node.herdAssignment.orientation)}; expected ${orientationToString(assignment.orientation)}`
-          );
-        }
-      }
+      if (spreadHerd(herds.get(uncle) ?? [])) end = false;
     }
     if (end) return;
   }
+}
+
+/** Part of Go's `ApplyVirally`: one group takes its first known side; whether any node took it. */
+function spreadHerd(nodes: readonly Node[]): boolean {
+  const assignment = nodes.find(
+    (node) =>
+      node.herdAssignment !== undefined && node.herdAssignment.orientation !== Orientation.NONE
+  )?.herdAssignment;
+  if (assignment === undefined) return false;
+  let spread = false;
+  for (const node of nodes) {
+    if (node.herdAssignment === undefined) {
+      spread = true;
+      node.herdAssignment = copyHerdAssignment(assignment);
+    } else if (
+      node.herdAssignment.orientation !== Orientation.NONE &&
+      node.herdAssignment.orientation !== assignment.orientation
+    ) {
+      throw new InvariantError(
+        `node ${nodeDebugId(node)} has herd orientation ${orientationToString(node.herdAssignment.orientation)}; expected ${orientationToString(assignment.orientation)}`
+      );
+    }
+  }
+  return spread;
 }
 
 /**
@@ -290,27 +319,33 @@ export function canUseBothSides(node: Node, orientation: Orientation): boolean {
   );
 }
 
+/** A cousin an abduction reaches, and the endpoint it now has. */
+interface FoundCousin {
+  cousin: Node;
+  current: Node | undefined;
+}
+
 /** The cousin an abduction connects `node` to, and the endpoint it now has. */
-function abductionCousin(
-  abduction: EdgeAbduction,
-  node: Node
-): { cousin: Node; current: Node | undefined } | undefined {
+function abductionCousin(abduction: EdgeAbduction, node: Node): FoundCousin | undefined {
   const from = groupVessel(abduction.originallyFrom);
   const to = groupVessel(abduction.originallyTo);
   if (abduction.originallyTo !== undefined && (from === node || descendantOf(from, node))) {
-    if (abduction.currentTo !== undefined && !isContainerNode(abduction.currentTo))
-      return undefined;
-    if (to === undefined || owningContainer(to) === undefined) return undefined;
-    return { cousin: to, current: abduction.currentTo };
+    return reachedCousin(to, abduction.currentTo);
   }
   if (abduction.originallyFrom !== undefined && (to === node || descendantOf(to, node))) {
-    if (abduction.currentFrom !== undefined && !isContainerNode(abduction.currentFrom)) {
-      return undefined;
-    }
-    if (from === undefined || owningContainer(from) === undefined) return undefined;
-    return { cousin: from, current: abduction.currentFrom };
+    return reachedCousin(from, abduction.currentFrom);
   }
   return undefined;
+}
+
+/** Part of Go's `GroupSheep`: the far end, unless it is gone or now ends on a plain node. */
+function reachedCousin(
+  cousin: Node | undefined,
+  current: Node | undefined
+): FoundCousin | undefined {
+  if (current !== undefined && !isContainerNode(current)) return undefined;
+  if (cousin === undefined || owningContainer(cousin) === undefined) return undefined;
+  return { cousin, current };
 }
 
 /** Go's `GroupSheep` inner loop: climbs from the cousin to the level of `current`. */
@@ -335,8 +370,7 @@ export function groupSheep(
   root: Node | undefined,
   abductions: readonly (EdgeAbduction | undefined)[]
 ): Sheep {
-  const grouped = new Map<Node, Node[]>();
-  const cousins = new Map<Node, Map<Node, Node[]>>();
+  const sheep: Sheep = { grouped: new Map(), cousins: new Map() };
   const used = abductions.map(() => false);
   for (const node of graph.containers.get(root) ?? []) {
     for (let i = 0; i < abductions.length; i++) {
@@ -346,26 +380,31 @@ export function groupSheep(
       const found = abductionCousin(abduction, node);
       if (found === undefined) continue;
       used[i] = true;
-      const cousin = climbToCurrent(found.cousin, found.current);
-      const uncle = owningContainer(cousin);
-      if (uncle === undefined || !isContainerNode(uncle)) continue;
-      let toCousin = cousins.get(uncle);
-      if (toCousin === undefined) {
-        toCousin = new Map();
-        cousins.set(uncle, toCousin);
-      }
-      const list = toCousin.get(node);
-      if (list === undefined) {
-        const byUncle = grouped.get(uncle);
-        if (byUncle === undefined) grouped.set(uncle, [node]);
-        else byUncle.push(node);
-        toCousin.set(node, [cousin]);
-      } else {
-        list.push(cousin);
-      }
+      herdSheep(sheep, node, found);
     }
   }
-  return { grouped, cousins };
+  return sheep;
+}
+
+/** Part of Go's `GroupSheep`: files `node` and its cousin under the cousin's uncle. */
+function herdSheep(sheep: Sheep, node: Node, found: FoundCousin): void {
+  const cousin = climbToCurrent(found.cousin, found.current);
+  const uncle = owningContainer(cousin);
+  if (uncle === undefined || !isContainerNode(uncle)) return;
+  let toCousin = sheep.cousins.get(uncle);
+  if (toCousin === undefined) {
+    toCousin = new Map();
+    sheep.cousins.set(uncle, toCousin);
+  }
+  const list = toCousin.get(node);
+  if (list !== undefined) {
+    list.push(cousin);
+    return;
+  }
+  const byUncle = sheep.grouped.get(uncle);
+  if (byUncle === undefined) sheep.grouped.set(uncle, [node]);
+  else byUncle.push(node);
+  toCousin.set(node, [cousin]);
 }
 
 /** Go's `descendantOf`: `node` is `ancestor` or below it; every node is below the root. */

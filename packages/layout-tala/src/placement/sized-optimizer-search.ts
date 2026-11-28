@@ -148,6 +148,21 @@ export function findUnoccupiedGuarded(
     return true;
   }
   if (!search.minimizingSelf) return false;
+  return findUnoccupiedInBoxGuarded(optim, search, offset, guard);
+}
+
+/**
+ * Part of Go's `(*sizedOptimizer).findUnoccupiedGuarded`: whether the node fits at one of the
+ * offsets of its box around `offset`, other than `offset` itself.
+ */
+function findUnoccupiedInBoxGuarded(
+  optim: SizedOptimizer,
+  search: UnoccupiedSearch,
+  offset: { x: number; y: number },
+  guard: OptimizationWorkGuard
+): boolean {
+  const { node, p, checked } = search;
+  const { x, y } = offset;
   for (let i = x - node.width; i <= x; i += optim.cellSize) {
     for (let j = y - node.height; j <= y; j += optim.cellSize) {
       guard.step();

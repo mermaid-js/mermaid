@@ -14,20 +14,8 @@ import { MAX_ENGINE_EDGES, MAX_ENGINE_NODES } from '../limits/work.ts';
 import { chargeOrReplay } from './optimizer-work.ts';
 import { placementNonNilEquals } from './types.ts';
 
-export {
-  optimizerFixedOrigin,
-  optimizerIsDescendantOf,
-  optimizerTreeRoot,
-} from './optimization-guard-ancestry.ts';
-export {
-  appendBoundedOptimizerNodes,
-  appendOptimizerTreeNears,
-  optimizerAdjacents,
-  optimizerAdjacentsInto,
-  optimizerOrderedNears,
-} from './optimization-guard-adjacents.ts';
+export { optimizerFixedOrigin, optimizerIsDescendantOf } from './optimization-guard-ancestry.ts';
 export { optimizerMedian, optimizerMedianToNeighborsInto } from './optimization-guard-median.ts';
-export type { OptimizerMedianPoint } from './optimization-guard-median.ts';
 export {
   captureOptimizerNodePositions,
   optimizerDescendants,
@@ -116,16 +104,10 @@ export function optimizerScanOverlap(
   for (const otherNode of (node.graph as Graph).nodes) {
     units++;
     if (otherNode === node) continue;
-    let excluded = false;
-    for (const exception of exceptions ?? []) {
-      units++;
-      if (exception === otherNode) {
-        excluded = true;
-        break;
-      }
-    }
+    const exceptionAt = (exceptions ?? []).indexOf(otherNode);
+    units += exceptionAt === -1 ? (exceptions?.length ?? 0) : exceptionAt + 1;
     const otherTopLeft = otherNode.topLeft;
-    if (excluded || otherTopLeft === undefined) continue;
+    if (exceptionAt !== -1 || otherTopLeft === undefined) continue;
     if (beyondSafeDelta(node, point, otherNode, otherTopLeft)) continue;
     const counted = deltaToCounted(node, otherNode, point);
     units += node.edges.length;
@@ -134,6 +116,22 @@ export function optimizerScanOverlap(
     }
   }
   return { overlaps: false, units };
+}
+
+/**
+ * Part of Go's `optimizerDoesOverlapStepped`: whether `otherNode` is one of `exceptions`, one
+ * step per exception compared.
+ */
+function isExceptionStepped(
+  otherNode: Node,
+  exceptions: readonly Node[] | undefined,
+  guard: OptimizationWorkGuard
+): boolean {
+  for (const exception of exceptions ?? []) {
+    guard.step();
+    if (exception === otherNode) return true;
+  }
+  return false;
 }
 
 /** Go's `optimizerDoesOverlapStepped`: the reference scan, charging the guard as it goes. */
@@ -146,14 +144,7 @@ export function optimizerDoesOverlapStepped(
   for (const otherNode of (node.graph as Graph).nodes) {
     guard.step();
     if (otherNode === node) continue;
-    let excluded = false;
-    for (const exception of exceptions ?? []) {
-      guard.step();
-      if (exception === otherNode) {
-        excluded = true;
-        break;
-      }
-    }
+    const excluded = isExceptionStepped(otherNode, exceptions, guard);
     const otherTopLeft = otherNode.topLeft;
     if (excluded || otherTopLeft === undefined) continue;
     if (beyondSafeDelta(node, point, otherNode, otherTopLeft)) continue;

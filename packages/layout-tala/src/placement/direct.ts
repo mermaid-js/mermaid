@@ -187,26 +187,30 @@ function distinctEdgeDirections(edges: ReadonlySet<Edge>): DirectionCounts {
   return counts;
 }
 
+/** Part of Go's `hasFixedDescendant`: one of `nodes` has a fixed descendant. */
+function anyFixedDescendant(nodes: Iterable<Node>): boolean {
+  for (const child of nodes) if (hasFixedDescendant(child)) return true;
+  return false;
+}
+
+/** Part of Go's `hasFixedDescendant`: the cluster's members, or else the sequence's nodes. */
+function groupHasFixedDescendant(graph: Graph, node: Node): boolean {
+  if (node.isClusterVessel) {
+    const cluster = graph.clusters.get(node);
+    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+    return anyFixedDescendant(cluster.nodes);
+  }
+  const sequence = graph.sequences.get(node);
+  return sequence !== undefined && anyFixedDescendant(sequence.nodes);
+}
+
 /** Go's `hasFixedDescendant`: the node or something inside it is pinned. */
 export function hasFixedDescendant(node: Node): boolean {
   if (node.fixedTopLeft !== undefined) return true;
   const graph = node.graph;
   if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
-  if (node.isContainer) {
-    for (const child of graph.containers.get(node) ?? [])
-      if (hasFixedDescendant(child)) return true;
-  }
-  if (node.isClusterVessel) {
-    const cluster = graph.clusters.get(node);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
-    for (const child of cluster.nodes) if (hasFixedDescendant(child)) return true;
-  } else {
-    const sequence = graph.sequences.get(node);
-    if (sequence !== undefined) {
-      for (const child of sequence.nodes) if (hasFixedDescendant(child)) return true;
-    }
-  }
-  return false;
+  if (node.isContainer && anyFixedDescendant(graph.containers.get(node) ?? [])) return true;
+  return groupHasFixedDescendant(graph, node);
 }
 
 /** The containers that the graph's nodes reach through edges, containers and trees. */

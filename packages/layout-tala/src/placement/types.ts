@@ -61,6 +61,49 @@ interface PendingNode {
   graph: Graph | undefined;
 }
 
+/** Go's locals in `snapshotNodePositionsContext`. */
+interface SnapshotWalk {
+  location: string;
+  guard: WorkGuard;
+  seen: Set<Node>;
+  snapshots: NodePositionSnapshot[];
+  queue: PendingNode[];
+}
+
+/** Part of Go's `snapshotNodePositionsContext`: records `node` once and queues it. */
+function enqueueSnapshot(
+  walk: SnapshotWalk,
+  node: Node | undefined,
+  graph: Graph | undefined
+): void {
+  if (node === undefined || walk.seen.has(node)) return;
+  if (walk.snapshots.length >= MAX_ENGINE_NODES) {
+    throw new Error(`TALA ${walk.location} unique node count exceeds limit ${MAX_ENGINE_NODES}`);
+  }
+  walk.guard.step();
+  walk.seen.add(node);
+  walk.snapshots.push({ node, topLeft: snapshotPointer(node.topLeft) });
+  walk.queue.push({ node, graph });
+}
+
+/** Part of Go's `snapshotNodePositionsContext`: queues what is inside `current.node`. */
+function enqueueInside(walk: SnapshotWalk, current: PendingNode): void {
+  const graph = current.graph;
+  if (graph === undefined) return;
+  const node = current.node;
+  if (node.isContainer) {
+    for (const child of graph.containers.get(node) ?? []) enqueueSnapshot(walk, child, graph);
+  }
+  if (node.isClusterVessel) {
+    const cluster = graph.clusters.get(node);
+    if (cluster !== undefined)
+      for (const child of cluster.nodes) enqueueSnapshot(walk, child, graph);
+  }
+  const sequence = graph.sequences.get(node);
+  if (sequence !== undefined)
+    for (const child of sequence.nodes) enqueueSnapshot(walk, child, graph);
+}
+
 /**
  * Go's `snapshotNodePositionsContext`: the positions of `nodes` and of everything inside them
  * (container children, cluster members, sequence steps), each node once, breadth first. One
@@ -71,37 +114,17 @@ export function snapshotNodePositionsContext(
   location: string,
   nodes: readonly (Node | undefined)[]
 ): NodePositionSnapshot[] {
-  const guard = new WorkGuard(location, MAX_ENGINE_WORK_UNITS);
-  const seen = new Set<Node>();
-  const snapshots: NodePositionSnapshot[] = [];
-  const queue: PendingNode[] = [];
-  const enqueue = (node: Node | undefined, graph: Graph | undefined): void => {
-    if (node === undefined || seen.has(node)) return;
-    if (snapshots.length >= MAX_ENGINE_NODES) {
-      throw new Error(`TALA ${location} unique node count exceeds limit ${MAX_ENGINE_NODES}`);
-    }
-    guard.step();
-    seen.add(node);
-    snapshots.push({ node, topLeft: snapshotPointer(node.topLeft) });
-    queue.push({ node, graph });
+  const walk: SnapshotWalk = {
+    location,
+    guard: new WorkGuard(location, MAX_ENGINE_WORK_UNITS),
+    seen: new Set<Node>(),
+    snapshots: [],
+    queue: [],
   };
-  for (const node of nodes) if (node !== undefined) enqueue(node, node.graph);
+  for (const node of nodes) if (node !== undefined) enqueueSnapshot(walk, node, node.graph);
   // The loop reaches the nodes it appends: an array's iterator reads its length each step.
-  for (const current of queue) {
-    const graph = current.graph;
-    if (graph === undefined) continue;
-    const node = current.node;
-    if (node.isContainer) {
-      for (const child of graph.containers.get(node) ?? []) enqueue(child, graph);
-    }
-    if (node.isClusterVessel) {
-      const cluster = graph.clusters.get(node);
-      if (cluster !== undefined) for (const child of cluster.nodes) enqueue(child, graph);
-    }
-    const sequence = graph.sequences.get(node);
-    if (sequence !== undefined) for (const child of sequence.nodes) enqueue(child, graph);
-  }
-  return snapshots;
+  for (const current of walk.queue) enqueueInside(walk, current);
+  return walk.snapshots;
 }
 
 /**

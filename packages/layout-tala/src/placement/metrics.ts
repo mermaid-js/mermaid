@@ -111,6 +111,46 @@ function placementStandIn(graph: Graph, near: Node): Node {
   return add;
 }
 
+/** Part of `abductedEndpoints`: the abduction's original end for the edge `node`–`other`. */
+function abductionOriginal(abduction: EdgeAbduction, node: Node, other: Node): Node | undefined {
+  if (
+    abduction.currentFrom === node &&
+    abduction.currentTo === other &&
+    abduction.originallyTo !== undefined
+  ) {
+    return abduction.originallyTo;
+  }
+  if (
+    abduction.currentFrom === other &&
+    abduction.currentTo === node &&
+    abduction.originallyFrom !== undefined
+  ) {
+    return abduction.originallyFrom;
+  }
+  return undefined;
+}
+
+/**
+ * Part of `abductedEndpoints`: `other`, or the original end of the first unused abduction of
+ * the edge, which it marks used.
+ */
+function originalEndpoint(
+  node: Node,
+  other: Node,
+  list: readonly EdgeAbduction[],
+  used: boolean[]
+): Node {
+  for (let i = 0; i < list.length; i++) {
+    if (used[i] === true) continue;
+    const original = abductionOriginal(list[i] as EdgeAbduction, node, other);
+    if (original !== undefined) {
+      used[i] = true;
+      return original;
+    }
+  }
+  return other;
+}
+
 function abductedEndpoints(node: Node, abductions: readonly EdgeAbduction[] | undefined): Node[] {
   const result: Node[] = [];
   const list = abductions ?? [];
@@ -120,30 +160,7 @@ function abductedEndpoints(node: Node, abductions: readonly EdgeAbduction[] | un
     for (const edge of node.edges) {
       const other = adjacent(node, edge);
       if (other.topLeft === undefined) continue;
-      let add = other;
-      for (let i = 0; i < list.length; i++) {
-        if (used[i] === true) continue;
-        const abduction = list[i] as EdgeAbduction;
-        if (
-          abduction.currentFrom === node &&
-          abduction.currentTo === other &&
-          abduction.originallyTo !== undefined
-        ) {
-          used[i] = true;
-          add = abduction.originallyTo;
-          break;
-        }
-        if (
-          abduction.currentFrom === other &&
-          abduction.currentTo === node &&
-          abduction.originallyFrom !== undefined
-        ) {
-          used[i] = true;
-          add = abduction.originallyFrom;
-          break;
-        }
-      }
-      result.push(add);
+      result.push(originalEndpoint(node, other, list, used));
     }
   } finally {
     returnEdgeAbductionBools(usedScratch);

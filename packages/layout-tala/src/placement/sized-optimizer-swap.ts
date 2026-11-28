@@ -232,23 +232,31 @@ export function syncHerdFencesGuarded(optim: SizedOptimizer, guard: Optimization
   const nodes = optim.g.nodes.length;
   guard.addProduct(nodes, nodes + 1);
   guard.add(optim.g.edges.length);
-  const herds: number[] = [];
-  if (optim.scores.enabled) {
-    for (const node of optim.g.nodes) {
-      if (node.herdAssignment !== undefined) herds.push(node.herdAssignment.val);
-    }
-  }
+  const herds: number[] = optim.scores.enabled ? herdValuesOf(optim.g.nodes) : [];
   syncHerdFences(optim.g);
-  if (optim.scores.enabled) {
-    let i = 0;
-    for (const node of optim.g.nodes) {
-      if (node.herdAssignment === undefined) continue;
-      if (i >= herds.length || !Object.is(herds[i], node.herdAssignment.val)) {
-        optim.scores.invalidate();
-        break;
-      }
-      i++;
-    }
-  }
+  if (optim.scores.enabled && herdValuesChanged(optim.g.nodes, herds)) optim.scores.invalidate();
   optim.herdValues = herds;
+}
+
+/** Part of Go's `syncHerdFencesGuarded`: the herd values of the nodes that have a fence. */
+function herdValuesOf(nodes: readonly Node[]): number[] {
+  const herds: number[] = [];
+  for (const node of nodes) {
+    if (node.herdAssignment !== undefined) herds.push(node.herdAssignment.val);
+  }
+  return herds;
+}
+
+/**
+ * Part of Go's `syncHerdFencesGuarded`: whether a fenced node's value differs from `herds` (or
+ * there are more fenced nodes than values), bit for bit.
+ */
+function herdValuesChanged(nodes: readonly Node[], herds: readonly number[]): boolean {
+  let i = 0;
+  for (const node of nodes) {
+    if (node.herdAssignment === undefined) continue;
+    if (i >= herds.length || !Object.is(herds[i], node.herdAssignment.val)) return true;
+    i++;
+  }
+  return false;
 }

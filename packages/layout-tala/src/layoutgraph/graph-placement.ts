@@ -82,21 +82,24 @@ export function wouldOverlapWithWorkGuard(
 export function syncNestedGeometry(g: Graph): void {
   for (const n of g.nodes) {
     if (n.isContainer) positionContainerChildren(n, true);
-    if (n.isClusterVessel) {
-      const c = g.clusters.get(n);
-      if (c === undefined) throw new TypeError('TALA cluster vessel has no cluster');
-      syncClusterGeometry(c);
-      // A member may be a container: its children keep the container's padding.
-      for (const cn of c.nodes) {
-        if (!cn.isContainer) continue;
-        const padding = containerPadding(g, cn, true);
-        for (const child of g.containers.get(cn) ?? []) {
-          moveNodeWithChildren(child, padding.left, padding.top);
-        }
-      }
-    }
+    if (n.isClusterVessel) syncVesselGeometry(g, n);
     const seq = g.sequences.get(n);
     if (seq !== undefined) syncSequenceGeometry(seq);
+  }
+}
+
+/** Part of Go's `SyncNestedGeometry`: a cluster vessel's cluster, and its members' children. */
+function syncVesselGeometry(g: Graph, n: Node): void {
+  const c = g.clusters.get(n);
+  if (c === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+  syncClusterGeometry(c);
+  // A member may be a container: its children keep the container's padding.
+  for (const cn of c.nodes) {
+    if (!cn.isContainer) continue;
+    const padding = containerPadding(g, cn, true);
+    for (const child of g.containers.get(cn) ?? []) {
+      moveNodeWithChildren(child, padding.left, padding.top);
+    }
   }
 }
 

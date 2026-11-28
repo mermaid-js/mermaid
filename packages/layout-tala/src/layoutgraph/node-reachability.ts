@@ -240,6 +240,23 @@ function queueContainerOwners(
   }
 }
 
+/** Part of Go's `ConnectedNodes`: the other ends of `curr`'s edges, unless excluded. */
+function queueEdgeNeighbours(c: Connected, curr: Node, excludedSet: ReadonlySet<Node>): void {
+  for (const e of curr.edges) {
+    const connected = adjacent(curr, e);
+    if (excludedSet.has(connected)) continue;
+    addQueue(c, connected);
+  }
+}
+
+/** Part of Go's `ConnectedNodes`: the children of a cluster vessel's container members. */
+function queueMemberChildren(c: Connected, curr: Node, mainGraph: Graph): void {
+  for (const n of mainGraph.clusters.get(curr)?.nodes ?? []) {
+    if (!n.isContainer) continue;
+    for (const child of mainGraph.containers.get(n) ?? []) addQueue(c, child);
+  }
+}
+
 /**
  * Go's `(*Node).connectedNodes` (`ConnectedNodes`): the nodes that move with `node`, itself
  * first: by edges, by shared containers and through cluster members that are containers,
@@ -258,18 +275,9 @@ export function connectedNodes(
   for (const curr of c.queue) {
     if (blockedByExcluded(node, curr, excludedNodes)) continue;
     nodes.push(curr);
-    for (const e of curr.edges) {
-      const connected = adjacent(curr, e);
-      if (excludedSet.has(connected)) continue;
-      addQueue(c, connected);
-    }
+    queueEdgeNeighbours(c, curr, excludedSet);
     // A cluster member may be a container: its children come along.
-    if (curr.isClusterVessel) {
-      for (const n of mainGraph.clusters.get(curr)?.nodes ?? []) {
-        if (!n.isContainer) continue;
-        for (const child of mainGraph.containers.get(n) ?? []) addQueue(c, child);
-      }
-    }
+    if (curr.isClusterVessel) queueMemberChildren(c, curr, mainGraph);
     queueClusterOwners(c, curr, mainGraph, excludedSet);
     queueContainerOwners(c, curr, mainGraph, excludedSet);
   }

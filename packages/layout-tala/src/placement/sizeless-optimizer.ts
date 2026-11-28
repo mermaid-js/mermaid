@@ -366,16 +366,7 @@ export class SizelessOptimizer {
 
     for (let curr = 0; curr <= 100; curr++) {
       guard.step();
-      for (let x = curr, y = 0; x >= -curr; x--) {
-        guard.step();
-        if (y !== 0 && free(medianPoint.x + x, medianPoint.y - y)) return curr;
-        if (free(medianPoint.x + x, medianPoint.y + y)) return curr;
-        if (x > 0) {
-          y++;
-        } else {
-          y--;
-        }
-      }
+      if (ringHasFreePoint(curr, medianPoint, free, guard)) return curr;
     }
     throw new Error(`no unoccupied points within d=100 of p=(${medianPoint.x}, ${medianPoint.y})`);
   }
@@ -621,4 +612,27 @@ export function canOptimizeNodeGuarded(
   }
   if (node.fixedTopLeft !== undefined) return false;
   return !g.nodeToTree.has(node);
+}
+
+/**
+ * Part of Go's `findClosestUnoccupiedDistanceGuarded`: whether ring `curr` around `medianPoint`
+ * has a free point, walked from right to left, below before above, one step per column.
+ */
+function ringHasFreePoint(
+  curr: number,
+  medianPoint: Point,
+  free: (x: number, y: number) => boolean,
+  guard: OptimizationWorkGuard
+): boolean {
+  for (let x = curr, y = 0; x >= -curr; x--) {
+    guard.step();
+    if (y !== 0 && free(medianPoint.x + x, medianPoint.y - y)) return true;
+    if (free(medianPoint.x + x, medianPoint.y + y)) return true;
+    if (x > 0) {
+      y++;
+    } else {
+      y--;
+    }
+  }
+  return false;
 }

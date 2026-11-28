@@ -90,6 +90,31 @@ function deltaToSide(run: GapRun, node: Node, container: Node, gapSize: number):
   return run.forwards ? delta : -delta;
 }
 
+/** Part of `leastDistanceAhead`: the room to an ideal gap before a sibling that starts ahead. */
+function gapForwards(otherStart: number, nodeEnd: number): number | undefined {
+  const v = otherStart - IDEAL_GAP_SIZE;
+  return v > nodeEnd ? v - nodeEnd : undefined;
+}
+
+/** Part of `leastDistanceAhead`: the room to an ideal gap after a sibling that ends behind. */
+function gapBackwards(otherEnd: number, nodeStart: number): number | undefined {
+  const v = otherEnd + IDEAL_GAP_SIZE;
+  return v < nodeStart ? nodeStart - v : undefined;
+}
+
+/** Part of `leastDistanceAhead`: the distance to an ideal gap from `otherNode`, if it is ahead. */
+function distanceAhead(run: GapRun, node: Node, tl: Point, otherNode: Node): number | undefined {
+  const other = otherNode.topLeft as Point;
+  if (run.isHorizontal) {
+    return run.forwards
+      ? gapForwards(other.x, tl.x + node.width)
+      : gapBackwards(other.x + otherNode.width, tl.x);
+  }
+  return run.forwards
+    ? gapForwards(other.y, tl.y + node.height)
+    : gapBackwards(other.y + otherNode.height, tl.y);
+}
+
 /**
  * The least distance to an ideal gap before a sibling ahead. If moving to the side of the
  * container obstructs something, the node can still move to an ideal gap from the next thing
@@ -100,23 +125,7 @@ function leastDistanceAhead(run: GapRun, node: Node): number {
   const tl = node.topLeft as Point;
   for (const otherNode of graphOf(node).containers.get(owningContainer(node)) ?? []) {
     if (node === otherNode) continue;
-    const other = otherNode.topLeft as Point;
-    let distance: number | undefined;
-    if (run.isHorizontal) {
-      if (run.forwards) {
-        const x = other.x - IDEAL_GAP_SIZE;
-        if (x > tl.x + node.width) distance = x - (tl.x + node.width);
-      } else {
-        const x = other.x + otherNode.width + IDEAL_GAP_SIZE;
-        if (x < tl.x) distance = tl.x - x;
-      }
-    } else if (run.forwards) {
-      const y = other.y - IDEAL_GAP_SIZE;
-      if (y > tl.y + node.height) distance = y - (tl.y + node.height);
-    } else {
-      const y = other.y + otherNode.height + IDEAL_GAP_SIZE;
-      if (y < tl.y) distance = tl.y - y;
-    }
+    const distance = distanceAhead(run, node, tl, otherNode);
     if (distance !== undefined && distance < leastDistance) leastDistance = distance;
   }
   return leastDistance;
