@@ -71,6 +71,10 @@ describe('hexagonTitleTop', () => {
   it('falls back to the flat-sided band when the title is wider than the frame', () => {
     expect(hexagonTitleTop(300, 400, 16)).toBe(HEXAGON_POINT_DEPTH);
   });
+
+  it('puts the title below the roof of a frame with no width yet', () => {
+    expect(hexagonTitleTop(0, 60, 8)).toBe(HEXAGON_POINT_DEPTH);
+  });
 });
 
 describe('fitHexagonPointDepth', () => {
@@ -116,6 +120,10 @@ describe('fitHexagonPointDepth', () => {
     const child = { x: 0, y: -148, width: 400, height: 4 };
     expect(fitHexagonPointDepth(frame, [child])).toBe(0);
   });
+
+  it('returns a flat frame for a frame with no width', () => {
+    expect(fitHexagonPointDepth({ x: 0, y: 0, width: 0, height: 300 }, [])).toBe(0);
+  });
 });
 
 describe('hexagonFrameDepth', () => {
@@ -145,6 +153,11 @@ describe('hexagonEdgeEnd', () => {
   it('does the same below the floor, for an edge leaving the frame read backwards', () => {
     const end = hexagonEdgeEnd({ x: -100, y: 200 }, { x: -100, y: 150 }, frame);
     expect(end.y).toBeCloseTo(150 - 20);
+  });
+
+  it('leaves an edge of no length where it is', () => {
+    const point = { x: 100, y: -150 };
+    expect(hexagonEdgeEnd(point, point, frame)).toEqual(point);
   });
 
   it('leaves an end on a flat side where it is', () => {

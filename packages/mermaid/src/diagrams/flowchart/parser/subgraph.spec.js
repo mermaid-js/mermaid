@@ -366,6 +366,17 @@ describe('when parsing subgraphs', function () {
       expect(shapeOf('core')).toBe('hexagon');
     });
 
+    it('should merge the @{ shape } of a repeated subgraph id into the first declaration', function () {
+      flow.parser.parse(
+        'graph TB\nsubgraph core[Core]\n  a1\nend\nsubgraph core@{ shape: hex }\n  a2\nend'
+      );
+      const subgraphs = flow.parser.yy.getSubGraphs();
+      expect(subgraphs.length).toBe(1);
+      expect(subgraphs[0].title).toBe('Core');
+      expect(subgraphs[0].nodes.sort()).toEqual(['a1', 'a2']);
+      expect(shapeOf('core')).toBe('hexagon');
+    });
+
     it('should accept an @{ shape } block after a bracketed title', function () {
       flow.parser.parse('graph TB\nsubgraph core["Application core"]@{ shape: hex }\n  a1\nend');
       const [subgraph] = flow.parser.yy.getSubGraphs();
