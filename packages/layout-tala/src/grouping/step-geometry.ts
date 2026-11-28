@@ -53,22 +53,37 @@ export function compatibleStepGeometry(steps: Node[], guard: WorkGuard): boolean
   let x = 0;
   for (let i = 0; i < steps.length; i++) {
     guard.step();
-    const n = steps[i] as Node;
-    const width = sequenceStepWidth(n);
-    const body = { topLeft: { x, y: 0 }, width, height: maxHeight };
-    const items = stepDecorations(n, body);
-    for (let index = 0; index < items.length; index++) {
-      const decoration = faceDecoration(n, index, items[index] as StepDecoration, body);
-      if (decoration === undefined) continue;
-      if (!decoration.fullCoverOnly) decorations.push(decoration.item);
-      const side = decoration.item.side;
-      if (side !== Orientation.Left && side !== Orientation.Right) continue;
-      const face = { x, height: maxHeight, fullCoverOnly: decoration.fullCoverOnly };
-      if (stepFaceCovers(steps, i, face, decoration.item, guard)) return false;
-    }
+    const width = sequenceStepWidth(steps[i] as Node);
+    if (stepDecorationCovered(steps, i, x, maxHeight, decorations, guard)) return false;
     x += sequenceAdvance(width);
   }
   return !decorationsOverlap(decorations, guard);
+}
+
+/**
+ * The decorations of step `i` at `x` in Go's `compatibleStepGeometry`: each located one goes on
+ * `decorations`, and the result tells whether a later opaque step covers one at its side.
+ */
+function stepDecorationCovered(
+  steps: readonly Node[],
+  i: number,
+  x: number,
+  maxHeight: number,
+  decorations: StepDecoration[],
+  guard: WorkGuard
+): boolean {
+  const n = steps[i] as Node;
+  const body = { topLeft: { x, y: 0 }, width: sequenceStepWidth(n), height: maxHeight };
+  const items = stepDecorations(n, body);
+  for (let index = 0; index < items.length; index++) {
+    const decoration = faceDecoration(n, index, items[index] as StepDecoration, body);
+    if (decoration === undefined) continue;
+    if (!decoration.fullCoverOnly) decorations.push(decoration.item);
+    if (!isHorizontalSide(decoration.item.side)) continue;
+    const face = { x, height: maxHeight, fullCoverOnly: decoration.fullCoverOnly };
+    if (stepFaceCovers(steps, i, face, decoration.item, guard)) return true;
+  }
+  return false;
 }
 
 /**

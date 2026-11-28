@@ -214,31 +214,37 @@ class ClusterDiscovery {
       if (this.connectedToCluster(node) || info.toTableColumn) continue;
       const found = this.similarSiblings(node, info, children);
       if (found.nodes.length <= 1) continue;
-      const cluster: Cluster = {
-        // Go leaves the vessel nil until `CreateVessel`; this stands in for it until then.
-        vessel: newNode(ROOT_ID, 0, 0),
-        nodes: found.nodes,
-        arrangement: '',
-        desiredArrangement: '',
-        graph,
-        edgeAbductions: [],
-        padding: 0,
-        fixedSize: false,
-        container,
-      };
-      for (const member of found.nodes) {
-        guard.step();
-        if (aspectRatio1(member.shape)) {
-          cluster.fixedSize = true;
-          break;
-        }
-      }
+      const cluster = this.newCluster(found.nodes, container);
       this.chargeClusterKernel(cluster);
       const initial = assignArrangement(cluster, found.isConnectedToSequence, rng);
       if (!this.maybeCreateCluster(cluster, initial)) {
         this.maybeCreateCluster(cluster, flipArrangement(initial));
       }
     }
+  }
+
+  /** The cluster of `nodes`, with a fixed size when one of them keeps its aspect ratio. */
+  private newCluster(nodes: Node[], container: Node | undefined): Cluster {
+    const cluster: Cluster = {
+      // Go leaves the vessel nil until `CreateVessel`; this stands in for it until then.
+      vessel: newNode(ROOT_ID, 0, 0),
+      nodes,
+      arrangement: '',
+      desiredArrangement: '',
+      graph: this.graph,
+      edgeAbductions: [],
+      padding: 0,
+      fixedSize: false,
+      container,
+    };
+    for (const member of nodes) {
+      this.guard.step();
+      if (aspectRatio1(member.shape)) {
+        cluster.fixedSize = true;
+        break;
+      }
+    }
+    return cluster;
   }
 
   private connectedToCluster(node: Node): boolean {
@@ -265,23 +271,30 @@ class ClusterDiscovery {
         continue;
       }
       if (!similarSizes(info, otherInfo)) continue;
-      let sameAdjacentNodes =
-        info.neighbors.length > 0 && info.neighbors.length === otherInfo.neighbors.length;
-      if (sameAdjacentNodes) {
-        for (const adjacentNode of info.neighbors) {
-          this.guard.step();
-          isConnectedToSequence ||= adjacentNode?.sequence !== undefined;
-          if (!otherInfo.neighborSet.has(adjacentNode)) {
-            sameAdjacentNodes = false;
-            break;
-          }
-        }
-      }
-      if (sameAdjacentNodes && signaturesMatch(info.edgeSignature, otherInfo.edgeSignature)) {
+      const shared = this.sharedNeighbours(info, otherInfo);
+      isConnectedToSequence ||= shared.sequence;
+      if (shared.same && signaturesMatch(info.edgeSignature, otherInfo.edgeSignature)) {
         nodes.push(otherNode);
       }
     }
     return { nodes, isConnectedToSequence };
+  }
+
+  /**
+   * Whether two nodes have the same neighbours, and whether a neighbour compared on the way is
+   * a sequence step (Go's `isConnectedToSequence`, set before the comparison can stop).
+   */
+  private sharedNeighbours(info: ClusterDiscoveryInfo, otherInfo: ClusterDiscoveryInfo) {
+    let sequence = false;
+    if (info.neighbors.length === 0 || info.neighbors.length !== otherInfo.neighbors.length) {
+      return { same: false, sequence };
+    }
+    for (const adjacentNode of info.neighbors) {
+      this.guard.step();
+      sequence ||= adjacentNode?.sequence !== undefined;
+      if (!otherInfo.neighborSet.has(adjacentNode)) return { same: false, sequence };
+    }
+    return { same: true, sequence };
   }
 }
 

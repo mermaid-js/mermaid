@@ -112,14 +112,19 @@ class StepNetwork {
       for (const member of path) part.set(member, paths.length);
       paths.push(path);
     }
+    return this.parallelWithinOnePath(component, part) ? [] : paths;
+  }
+
+  /** The last check of Go's `paths`: a parallel edge joins two members of one path. */
+  private parallelWithinOnePath(component: Node[], part: ReadonlyMap<Node, number>): boolean {
     for (const n of component) {
       for (const e of this.links.get(n) ?? []) {
         this.guard.step();
         // Go's map reads a missing node as part 0.
-        if (this.parallel.has(e) && (part.get(e.from) ?? 0) === (part.get(e.to) ?? 0)) return [];
+        if (this.parallel.has(e) && (part.get(e.from) ?? 0) === (part.get(e.to) ?? 0)) return true;
       }
     }
-    return paths;
+    return false;
   }
 
   /** Go's `orderedPath`: the group as one directed path of implicit transitions, if it is one. */

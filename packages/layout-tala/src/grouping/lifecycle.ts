@@ -43,14 +43,7 @@ export function resetClusters(graph: Graph): void {
 }
 
 function restoreMembers(cluster: Cluster, vessel: Node): void {
-  for (const abduction of cluster.edgeAbductions) {
-    if (abduction.originallyFrom !== undefined) {
-      reconnect(abduction.edge, abduction.originallyFrom, false);
-    }
-    if (abduction.originallyTo !== undefined) {
-      reconnect(abduction.edge, abduction.originallyTo, true);
-    }
-  }
+  restoreAbductions(cluster.edgeAbductions);
   for (const node of cluster.nodes) {
     if (node.cluster === cluster) node.cluster = undefined;
     node.nears.delete(vessel);
@@ -87,14 +80,7 @@ function retireVessel(
   abductions: readonly EdgeAbduction[]
 ): void {
   for (const node of members) addNewNodeToContainer(graph, container, node);
-  for (const abduction of abductions) {
-    if (abduction.originallyFrom !== undefined) {
-      reconnect(abduction.edge, abduction.originallyFrom, false);
-    }
-    if (abduction.originallyTo !== undefined) {
-      reconnect(abduction.edge, abduction.originallyTo, true);
-    }
-  }
+  restoreAbductions(abductions);
   if (vessel.nears.size !== 0) {
     for (const near of orderedNears(vessel)) {
       near.nears.delete(vessel);
@@ -109,4 +95,16 @@ function retireVessel(
   );
   vessel.container = undefined;
   vessel.graph = undefined;
+}
+
+/** Gives each abducted edge back its original ends. */
+function restoreAbductions(abductions: readonly EdgeAbduction[]): void {
+  for (const abduction of abductions) {
+    if (abduction.originallyFrom !== undefined) {
+      reconnect(abduction.edge, abduction.originallyFrom, false);
+    }
+    if (abduction.originallyTo !== undefined) {
+      reconnect(abduction.edge, abduction.originallyTo, true);
+    }
+  }
 }
