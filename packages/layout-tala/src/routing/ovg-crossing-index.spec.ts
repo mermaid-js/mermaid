@@ -12,7 +12,7 @@ import type { OVGCrossingIndex, OVGRouterShared, RouteSearchBudget } from './ovg
 import { newOVGEdge } from './ovg-edge.ts';
 import { OVGEdgeSet } from './ovg-edge-set.ts';
 import { newOVGNode } from './ovg-node.ts';
-import { MAX_ROUTE_SEARCH_WORK_UNITS } from './ovg-hierarchy.ts';
+import { MAX_ROUTE_SEARCH_WORK_UNITS } from './route-search-guard.ts';
 import { TestBudget } from './spec-helpers.ts';
 
 const node = (x: number, y: number) => newOVGNode(newPoint(x, y));

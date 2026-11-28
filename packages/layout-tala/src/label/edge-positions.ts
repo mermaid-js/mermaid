@@ -1,7 +1,7 @@
 // Ported from d2 lib/label/label.go (d2 411e9ce52): `IsOnEdge`, `Mirrored`,
 // `GetPointOnRoute` and `chopPrecision`, what edge labels need, with the named positions an edge
-// label takes. The names and `IsUnlocked` are in position.ts; `IsOutside`, `IsBorder`
-// and `GetPointOnBox` are in geometry.ts.
+// label takes, and `IsEdgePosition` (#1475). The names and `IsUnlocked` are in position.ts;
+// `IsOutside`, `IsBorder` and `GetPointOnBox` are in geometry.ts.
 
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
@@ -151,4 +151,25 @@ export function getPointOnRoute(
   labelCenter.x = chopPrecision(labelCenter.x - width / 2);
   labelCenter.y = chopPrecision(labelCenter.y - height / 2);
   return { point: labelCenter, index };
+}
+
+/**
+ * Go's `Position.IsEdgePosition` (#1475): the positions an edge's label may take, on or beside
+ * its route.
+ */
+export function isEdgePosition(position: Position): boolean {
+  return (
+    position === OUTSIDE_TOP_LEFT ||
+    position === OUTSIDE_TOP_CENTER ||
+    position === OUTSIDE_TOP_RIGHT ||
+    position === INSIDE_MIDDLE_LEFT ||
+    position === INSIDE_MIDDLE_CENTER ||
+    position === INSIDE_MIDDLE_RIGHT ||
+    position === OUTSIDE_BOTTOM_LEFT ||
+    position === OUTSIDE_BOTTOM_CENTER ||
+    position === OUTSIDE_BOTTOM_RIGHT ||
+    position === UNLOCKED_TOP ||
+    position === UNLOCKED_MIDDLE ||
+    position === UNLOCKED_BOTTOM
+  );
 }

@@ -24,6 +24,7 @@ import type { OVGNode } from './ovg-node.ts';
  */
 export class PointMap<V> {
   private readonly byX = new Map<number, Map<number, V>>();
+  private count = 0;
 
   get(point: Point): V | undefined {
     return this.byX.get(point.x)?.get(point.y);
@@ -35,7 +36,13 @@ export class PointMap<V> {
       column = new Map();
       this.byX.set(point.x, column);
     }
+    if (!column.has(point.y)) this.count++;
     column.set(point.y, value);
+  }
+
+  /** Go's `len` of the map (#1475). */
+  get size(): number {
+    return this.count;
   }
 }
 
