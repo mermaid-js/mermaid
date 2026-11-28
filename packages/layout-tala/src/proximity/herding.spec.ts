@@ -5,9 +5,9 @@
 // `TestAssignHerdsRejectsUnindexedUncleChildren`, `TestAssignHerdsReconcilesOverlappingGroups`)
 // and proximity_test.go (`TestSyncHerdFencesUsesGraphBounds`).
 //
-// Not ported: `TestPlaceChildrenOrder`, `TestPlaceChildrenOrderRejectsInvalidInput` and
-// `TestPlaceChildrenOrderPreservesCancellation` test `placement.PlaceChildrenOrder`, which
-// placement/node-placement.ts ports (and the last one tests cancellation).
+// `TestPlaceChildrenOrder` and `TestPlaceChildrenOrderRejectsInvalidInput` test
+// `placement.PlaceChildrenOrder` and are ported in placement/node-placement.spec.ts.
+// `TestPlaceChildrenOrderPreservesCancellation` is not ported: the port has no cancellation.
 import { describe, expect, it } from 'vitest';
 import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
