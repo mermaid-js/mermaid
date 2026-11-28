@@ -150,7 +150,11 @@ func run(out, target, only, check, tryReroute string, keep bool) error {
 		"-out", staging,
 	}
 	if only != "" {
-		args = append(args, "-only", only)
+		inputs, err := filepath.Abs("inputs")
+		if err != nil {
+			return err
+		}
+		args = append(args, "-only", only, "-inputs", inputs)
 	} else {
 		// The hand-made laid-out graphs of cases/, sorted by name.
 		rerouteFiles, err := filepath.Glob(filepath.Join("cases", "*.json"))
@@ -256,6 +260,9 @@ func prepareD2(source, d2 string) error {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Join(talalayout, "taloracle"), 0o755); err != nil {
+		return err
+	}
+	if err := copyFile(filepath.Join("_inject", "authored.go"), filepath.Join(talalayout, "taloracle", "authored.go")); err != nil {
 		return err
 	}
 	if err := copyFile(filepath.Join("_inject", "postprocess.go"), filepath.Join(talalayout, "taloracle", "postprocess.go")); err != nil {

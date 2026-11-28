@@ -12,6 +12,7 @@ import (
 
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/loops"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/routing"
 )
 
@@ -120,7 +121,27 @@ func attachOVGInputs(stage *OracleStage, inputs []routing.OracleOVGInput, built 
 // after every stage. Index -1 ("Input") is the graph after the reset that
 // runAllStages does before its first stage.
 func OracleRunStages(ctx context.Context, graph *layoutgraph.Graph, seed int64, withOVG bool) ([]OracleStage, error) {
+	return OracleRunStagesWith(ctx, graph, seed, withOVG, OracleOptions{})
+}
+
+// OracleOptions are the engine options that change the hierarchy placement
+// (`LayoutOptions.CompactHierarchySpacing` and `LoopClearance`), set on the
+// pipeline as runLayout sets them (#1497).
+type OracleOptions struct {
+	CompactSpacing bool `json:"compactSpacing"`
+	LoopClearance  bool `json:"loopClearance"`
+}
+
+// OracleRunStagesWith is OracleRunStages with options.
+func OracleRunStagesWith(ctx context.Context, graph *layoutgraph.Graph, seed int64, withOVG bool, options OracleOptions) ([]OracleStage, error) {
 	p := newPipeline(graph, seed, withOVG)
+	if options.LoopClearance {
+		if err := loops.EnableSeparateCorners(ctx, graph); err != nil {
+			return nil, err
+		}
+		p.hierarchyPlacement.ClearLoopRanks = true
+	}
+	p.hierarchyPlacement.CompactSpacing = options.CompactSpacing
 	pipelineSource := &countingSource{source: rand.NewSource(seed).(rand.Source64)}
 	hierarchySource := &countingSource{source: rand.NewSource(seed).(rand.Source64)}
 	p.random = rand.New(pipelineSource)

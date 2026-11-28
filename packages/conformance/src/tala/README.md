@@ -17,6 +17,8 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `refinement-cases.spec.ts` | `NodePlacement` and the placement refinement (#1472) on the [refinement cases](#refinementcasejson), through the stage harness. |
 | `postprocess-cases.spec.ts` | Route post-processing (#1477) on the [post-processing cases](#postprocesscasejson), through the stage harness. |
 | `postprocess-built.spec.ts` | Route post-processing (#1477) on [built graphs](#routingpostprocess-builtjson) against Go: what no pipeline input decides. |
+| `authored-cases.spec.ts` | Every ported stage, alone and chained, on the [authored cases](#authoredcasejson) (#1497): directions on the root and on containers, labelled edges, tables and containers in a hierarchy, compact spacing and loop clearance; and their OVGs and route search. |
+| `compound-vector.spec.ts` | `PlaceCompound` against Go on laid-out graphs, [`vectors/compound.json`](#vectorscompoundjson) (#1497). |
 | `tree-cases.spec.ts` | `PreprocessTrees` (#1469) on the [tree cases](#treescasejson), through the stage harness. |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
@@ -28,7 +30,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, authored cases 4.5 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -275,6 +277,25 @@ For #1472: Go's results on small built graphs for the refinement branches no TAL
 ### `placement/cluster-flips.json`
 
 For #1471: node placement's cluster optimization (`optimizeClusterWithRollback`, `cluster_optimization.go`), which Go tests only through the `OptimizeClusters` stage (#1472) and which no stage case reaches past its first test. Each entry is a small graph with one cluster (`TestFlipClustersGapReduce`'s and four variants: a flip alone, a flip a neighbour blocks, an alignment without a flip, a cluster already arranged), the input as nodes, edges, cluster members and vessel, then what Go left: `changed`, `error`, `arrangementAfter`, every node in id order as `after`, and `work`, the units charged to the transaction guard. `packages/layout-tala/src/placement/cluster-optimization.spec.ts` builds the same graphs and compares.
+
+### `authored/<case>.json`
+
+Cases that no TALA input stands for (#1497, from the review of #1494): the engine paths for `directions` (no input in any TALA family has one, so the transpose and mirror paths that Mermaid's `LR`, `RL` and `BT` take had no oracle evidence), and hierarchy features the eight stage cases do not reach. The inputs are written by hand or derived from TALA's `hierarchy_4_levels_1_source` (`zh4`), `hierarchy_subgraphs` (`zhs`) and `large_hierarchy` (`zlh`) in `tools/tala-oracle/inputs/authored/`, with `index.json` saying why each is there; the oracle copies each beside its record as `authored/<case>.input.json`. Each record is a full stage file, as `stages/<case>.json`, with seed 123 and a header `options`: Go's `CompactHierarchySpacing` and `LoopClearance` (`loops.EnableSeparateCorners` and `clearLoopRanks`), set on the pipeline as `runLayout` sets them. The stage harness builds its pipelines with the same options (`preparePipeline`).
+
+| Cases | What they add |
+| --- | --- |
+| `zh4_*`, `zhs_*`, `zlh_*` (12) | The root direction right, up, left and down on the three hierarchies (`down` is also the default). The 14 inputs of the #1494 review. |
+| `zh4_labels`, `zh4_labels_right` | A label on 9 of 26 edges of a hierarchy, top-down and left to right. |
+| `wrap_*` (6) | The hierarchy inside a container `c`, with a direction on the root and another on `c`, in all combinations of the four. `wrap_zh4_labels_right_down` has labels; `wrap_zh4_left_left` has the same direction twice. |
+| `tables_*` (3) | Three nodes of `large_hierarchy` as tables of two columns, with edges ending at columns, top-down, up, and right with a label on every table edge. |
+| `compact_*` (4) | Compact hierarchy spacing, on its own and with labelled edges, in four directions. |
+| `loops_*` (4) | Self-loops on five nodes, two on one, with loop clearance (`clearLoopRanks`), in four directions, with and without labels. `loops_zlh_left` also has compact spacing. |
+
+Only `zh4_labels_right` and `wrap_zh4_left_left` keep the routing snapshots (each 1.2 MB); the OVG and route search specs run on them. In a hierarchy TALA's route search runs the single flavor `TopDownLeftRight` when the first node of the routed subgraph has a `Hierarchy`: no other golden runs it, and these two do, at both `EdgeRouting` stages. The harness checks that the options matter: the placement with them off does not match Go's.
+
+### `vectors/compound.json`
+
+Go's `hierarchy.PlaceCompound` (#1468, #1497), run on fresh reads of laid-out graphs. Its only caller is `engine.CompoundCandidate`, which runs after seed selection and gives it a new stream seeded with 0, not the pipeline's, so each record is one run with `rand.New(rand.NewSource(0))`. `cases`: `id`, `source` (a layout's output file, or `authored/<case>.json` whose last graph is read), `changed`, `randomDraws` (steps taken from the stream), `error` (empty) and `after`, the graph JSON after the call when it changed the graph. Five TALA layouts (`container_escape`, `dejitter_container`, `hierarchy_inside_containers`, `medium_length_chain`, `regression/path_not_found`) and the six `wrap_` cases change; `large_nested` and `simple_container_hierarchy` do not. Found by running it on all 62 layouts.
 
 ### `vectors/rand.json`
 

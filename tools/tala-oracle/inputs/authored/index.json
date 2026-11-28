@@ -1,0 +1,219 @@
+[
+  {
+    "name": "zh4_down",
+    "why": "hierarchy_4_levels_1_source with the root direction down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zh4_labels",
+    "why": "hierarchy_4_levels_1_source with a 21-pixel label on 9 of its 26 edges, no direction (down): labelled edges in a hierarchy.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zh4_labels_right",
+    "why": "hierarchy_4_levels_1_source with a 21-pixel label on 9 of its 26 edges, no direction (down): labelled edges in a hierarchy.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": true
+  },
+  {
+    "name": "zh4_left",
+    "why": "hierarchy_4_levels_1_source with the root direction left.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zh4_right",
+    "why": "hierarchy_4_levels_1_source with the root direction right.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zh4_up",
+    "why": "hierarchy_4_levels_1_source with the root direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zhs_down",
+    "why": "hierarchy_subgraphs with the root direction down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zhs_left",
+    "why": "hierarchy_subgraphs with the root direction left.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zhs_right",
+    "why": "hierarchy_subgraphs with the root direction right.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zhs_up",
+    "why": "hierarchy_subgraphs with the root direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zlh_down",
+    "why": "large_hierarchy with the root direction down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zlh_left",
+    "why": "large_hierarchy with the root direction left.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zlh_right",
+    "why": "large_hierarchy with the root direction right.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "zlh_up",
+    "why": "large_hierarchy with the root direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_zhs_right_down",
+    "why": "hierarchy_subgraphs inside a container c, with the root direction right and the container direction down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_zhs_down_right",
+    "why": "The same, root direction down, container direction right.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_zhs_up_left",
+    "why": "The same, root direction up, container direction left.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_zhs_left_up",
+    "why": "The same, root direction left, container direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_zh4_labels_right_down",
+    "why": "hierarchy_4_levels_1_source inside a container with a label on every third edge: labelled edges in a container hierarchy, root direction right, container direction down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_zh4_left_left",
+    "why": "hierarchy_4_levels_1_source inside a container, the root and the container both direction left.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": true
+  },
+  {
+    "name": "tables_down",
+    "why": "large_hierarchy with three nodes as tables of two columns, edges ending in a column each: tables in a hierarchy, top-down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "tables_right_labels",
+    "why": "The same, root direction right, a label on every edge of a table.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "tables_up",
+    "why": "The same, root direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "compact_zh4_down",
+    "why": "hierarchy_4_levels_1_source with compact hierarchy spacing, top-down.",
+    "seed": 123,
+    "options": { "compactSpacing": true, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "compact_zh4_right",
+    "why": "The same, root direction right.",
+    "seed": 123,
+    "options": { "compactSpacing": true, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "compact_zlh_up",
+    "why": "large_hierarchy with compact hierarchy spacing, root direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": true, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "compact_zlh_labels_left",
+    "why": "large_hierarchy with a label on every fourth edge, compact spacing, root direction left: compact spacing with and without labels in one graph.",
+    "seed": 123,
+    "options": { "compactSpacing": true, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "loops_zhs_down",
+    "why": "hierarchy_subgraphs with a self-loop on five nodes (two on one), and loop clearance (clearLoopRanks and separate corners), top-down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": true },
+    "ovg": false
+  },
+  {
+    "name": "loops_zhs_right",
+    "why": "The same with a label on some loops, root direction right: the horizontal arms of clearLoopRanks.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": true },
+    "ovg": false
+  },
+  {
+    "name": "loops_zh4_up",
+    "why": "hierarchy_4_levels_1_source with loops and loop clearance, root direction up: the reversed vertical arms.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": true },
+    "ovg": false
+  },
+  {
+    "name": "loops_zlh_left",
+    "why": "large_hierarchy with loops and loop clearance, root direction left: the reversed horizontal arms.",
+    "seed": 123,
+    "options": { "compactSpacing": true, "loopClearance": true },
+    "ovg": false
+  }
+]
