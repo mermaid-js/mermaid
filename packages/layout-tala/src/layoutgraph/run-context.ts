@@ -39,3 +39,13 @@ export function newRunContext(
 export function ensureTransactionWorkGuard(ctx: RunContext): WorkGuard {
   return ctx.transactionWork;
 }
+
+/**
+ * Go's `ContextWithTransactionWorkGuard` (packing_access.go): a context whose transaction guard
+ * is `guard`, so that every transaction made with it charges `guard`. Trees (#1469) and bin
+ * packing (#1473) give their stage its own budget this way. Go keeps the context when `guard`
+ * is nil; here `guard` is always set.
+ */
+export function contextWithTransactionWorkGuard(ctx: RunContext, guard: WorkGuard): RunContext {
+  return { ...ctx, transactionWork: guard };
+}

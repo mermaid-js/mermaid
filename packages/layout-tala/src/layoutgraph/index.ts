@@ -35,7 +35,11 @@ export {
   shapeType,
 } from './node.ts';
 export type { Node, StepPaint } from './node.ts';
-export { ensureTransactionWorkGuard, newRunContext } from './run-context.ts';
+export {
+  contextWithTransactionWorkGuard,
+  ensureTransactionWorkGuard,
+  newRunContext,
+} from './run-context.ts';
 export type { RunContext } from './run-context.ts';
 export { isActiveSequence } from './sequence.ts';
 export type { Sequence } from './sequence.ts';

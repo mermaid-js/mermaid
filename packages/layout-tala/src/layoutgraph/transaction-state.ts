@@ -238,7 +238,11 @@ export function geometryChangedAt(state: GraphState, index: number, node: Node):
  * Go's `ChargeTopologySnapshot`: charges what a topology snapshot of `graph` charges, captures
  * nothing, and says whether the snapshot would track `node`.
  */
-export function chargeTopologySnapshot(graph: Graph, guard: WorkGuard, node: Node): boolean {
+export function chargeTopologySnapshot(
+  graph: Graph,
+  guard: WorkGuard,
+  node: Node | undefined
+): boolean {
   const state = newGraphStateSnapshot({ captureTopology: true });
   state.chargeOnly = true;
   updateGraphState(state, graph, guard);
@@ -246,7 +250,9 @@ export function chargeTopologySnapshot(graph: Graph, guard: WorkGuard, node: Nod
 }
 
 /** Go's `(*GraphState).TracksNode`: a topology snapshot holds `node`. */
-export function tracksNode(state: GraphState, node: Node): boolean {
+export function tracksNode(state: GraphState, node: Node | undefined): boolean {
+  // Go's nil node, the root, is never tracked.
+  if (node === undefined) return false;
   if (state.chargeOnly) return state.trackedNodes?.has(node) === true;
   return state.topology?.nodes.has(node) === true;
 }
