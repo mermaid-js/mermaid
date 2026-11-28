@@ -1,9 +1,77 @@
-// TALA's `internal/routing`, as far as it is ported: the orthogonal visibility graph (#1474).
-// Route search (#1475), coordination and self-loops (#1476) and post-processing (#1477) add
+// TALA's `internal/routing`, as far as it is ported: the orthogonal visibility graph (#1474) and
+// route search (#1475). Coordination and self-loops (#1476) and post-processing (#1477) add
 // their files to this folder and their exports here; the package README says what each can
 // rely on.
 
+export { estimateRouteCostGuarded, routeIntersectsNodeGuarded } from './cluster-route-guard.ts';
+export {
+  directedEdgesCanOverlap,
+  edgeCanOverlapEdges,
+  isVerticalOrHorizontalOverlap,
+} from './coordinator-edge-overlap.ts';
+export {
+  DEFAULT_FLAVOR,
+  LONGEST_TO_SHORTEST,
+  SHORTEST_TO_LONGEST,
+  TOP_DOWN_LEFT_RIGHT,
+} from './coordinator-flavors.ts';
+export type { GenerateRouteResponse, RouteGenerationFlavor } from './coordinator-flavors.ts';
+export {
+  hasSharpAngleToBorder,
+  maxSideLength,
+  routeLine,
+  routeLineGuarded,
+  unboundedRouteWork,
+} from './coordinator-route-line.ts';
+export type { RouteLine } from './coordinator-route-line.ts';
+export { isNonSharedCrossing, nonParallelIntersection } from './cost.ts';
+export { isRoutingResult, RoutingError } from './errors.ts';
 export { segmentIntersectsBox } from './geometry.ts';
+export { newSharingOVGEdgeRouter, sortEdges } from './ovg-edge-router.ts';
+export type { OVGEdgeRouter } from './ovg-edge-router.ts';
+export { generateRoutes, routerRouteLine } from './ovg-edge-router-generate.ts';
+export { quickRoute } from './ovg-edge-router-quick.ts';
+export { search } from './ovg-edge-router-search.ts';
+export type { FoundRoute } from './ovg-edge-router-search.ts';
+export { addRoute, bestRoute, findOverlappingRoutes } from './ovg-edge-router-routes.ts';
+export { PriorityQueue } from './priority-queue.ts';
+export { canSwapEdgesGuarded, createSegmentEndpoints, isEntireColinear } from './route.ts';
+export type { Route } from './route.ts';
+export {
+  fixedOverlapsForRoute,
+  MAX_ROUTE_SEARCH_FLAVORS,
+  MAX_ROUTE_SEARCH_WORK_UNITS,
+  routeSearchHasFixedAncestor,
+  routeSearchIsDescendantOf,
+  RouteSearchWorkGuard,
+  RouteSearchWorkLimitError,
+} from './route-search-guard.ts';
+export { releaseRouterScratch } from './route-search-scratch.ts';
+export {
+  captureRouteMutations,
+  MAX_EDGE_ROUTING_STAGE_WORK_UNITS,
+  MAX_ROUTE_STAGE_WORK_UNITS,
+  restoreRouteMutations,
+  RouteStageWorkLimitError,
+  RouteWorkGuard,
+  runAtomicRouteStage,
+  runAtomicRouteStageAfterPreflight,
+  runAtomicRouteStageWithGuard,
+  runAtomicRouteStageWithValidatedGeometry,
+  stableSortRouteValues,
+  validateRouteStageGeometry,
+} from './route-stage-guard.ts';
+export { slingshot } from './slingshot.ts';
+export {
+  edgeCanOverlapEdgesGuarded,
+  edgeHasDuplicateInGuarded,
+  filterEdgeAncestorsGuarded,
+  overlappingEdgesGuarded,
+  portEdgesGuarded,
+  positionedArrowheadLabelCostGuarded,
+  sourceAndTargetClusterNodesGuarded,
+} from './standalone-route-guard.ts';
+export { idealTurnAxes } from './turns.ts';
 export {
   buildOVGFromGraph,
   buildOVGFromGraphWithGuard,
@@ -13,13 +81,14 @@ export { FloatSet, newOVG, PointMap } from './ovg.ts';
 export type { OVG } from './ovg.ts';
 export {
   newOVGCrossingIndex,
+  newOVGRouterShared,
   newSharedOVGCrossingIndex,
   OVGCrossingIndex,
 } from './ovg-crossing-index.ts';
 export type { OVGRouterShared, RouteSearchBudget } from './ovg-crossing-index.ts';
 export type { OVGEdge } from './ovg-edge.ts';
 export { OVGEdgeSet } from './ovg-edge-set.ts';
-export { isCenterPortOf, sharesPortOwner } from './ovg-node.ts';
+export { isCenterPortOf, newOVGNode, sharesPortOwner } from './ovg-node.ts';
 export type { OVGNode } from './ovg-node.ts';
 export { deserializeOVG, serializeOVG } from './ovg-json.ts';
 export type { SerializedOVG } from './ovg-json.ts';

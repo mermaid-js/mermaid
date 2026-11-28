@@ -41,7 +41,7 @@ describe('OptimizationWorkGuard', () => {
     expect(() => guard.step()).toThrow(WorkLimitError);
   });
 
-  it('fails a product exactly when it does not fit (TestAddProductOverflowMatchesDivisionTest)', () => {
+  it('fails a product exactly when it passes the limit (TestAddProductOverflowMatchesDivisionTest)', () => {
     const rng = new GoRand(5);
     const values = [0, 1, 2, 3, 2 ** 32 - 1, 2 ** 32, MAX, Math.floor(MAX / 2), 2 ** 52, 2 ** 26];
     for (let i = 0; i < 500; i++) {

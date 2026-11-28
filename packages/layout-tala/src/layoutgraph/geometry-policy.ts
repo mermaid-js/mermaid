@@ -25,3 +25,9 @@ export const MIN_PORT_CLEARANCE = 20.0;
 export const MIN_ROUTE_NODE_CLEARANCE = 20.0;
 /** Go's `TreeParentSpacing`. */
 export const TREE_PARENT_SPACING = 100.0;
+
+/** Go's `AxisAlignmentTolerance`: the most a coordinate may differ and still be on an axis (#1475). */
+export const AXIS_ALIGNMENT_TOLERANCE = 1.0;
+
+/** Go's `MinArrowheadClearance`: the shortest route that fits an arrowhead (#1475). */
+export const MIN_ARROWHEAD_CLEARANCE = 20.0;

@@ -209,7 +209,7 @@ func downloadD2() (moduleInfo, error) {
 }
 
 // prepareD2 copies the module (the module cache is read-only) and adds the
-// driver: an engine file that reaches the unexported pipeline, and a main
+// driver: engine, routing and placement files that reach unexported code, and a main
 // package inside d2talalayout/internal, the only place that may import it.
 func prepareD2(source, d2 string) error {
 	if err := os.CopyFS(d2, os.DirFS(source)); err != nil {
@@ -220,6 +220,9 @@ func prepareD2(source, d2 string) error {
 		return err
 	}
 	if err := copyFile(filepath.Join("_inject", "routing_oracle.go"), filepath.Join(talalayout, "routing", "zz_taloracle.go")); err != nil {
+		return err
+	}
+	if err := copyFile(filepath.Join("_inject", "placement_oracle.go"), filepath.Join(talalayout, "placement", "zz_taloracle.go")); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Join(talalayout, "taloracle"), 0o755); err != nil {

@@ -81,25 +81,35 @@ export function restoreEdgeAbductions(
   const nodes = reachableMembers(g);
   let remainingAbductions: EdgeAbduction[] | undefined;
   for (const ea of edgeAbductions ?? []) {
-    const fromEnd = ea.originallyFrom ?? ea.currentFrom;
-    const toEnd = ea.originallyTo ?? ea.currentTo;
-    const existsFrom = fromEnd !== undefined && nodes.has(fromEnd);
-    const existsTo = toEnd !== undefined && nodes.has(toEnd);
-    if (!existsFrom || !existsTo) {
+    if (!bothEndsIn(nodes, ea)) {
       (remainingAbductions ??= []).push(ea);
       continue;
     }
-    if (ea.originallyFrom !== undefined) {
-      ea.originallyFrom = vesselOf(ea.originallyFrom);
-      // A plain cluster abduction did not change the edge.
-      if (ea.currentFrom !== ea.originallyFrom) reconnect(ea.edge, ea.originallyFrom, false);
-    }
-    if (ea.originallyTo !== undefined) {
-      ea.originallyTo = vesselOf(ea.originallyTo);
-      if (ea.currentTo !== ea.originallyTo) reconnect(ea.edge, ea.originallyTo, true);
-    }
+    restoreAbduction(ea);
   }
   return remainingAbductions;
+}
+
+/** Part of Go's `restoreEdgeAbductions`: whether both original ends are among `nodes`. */
+function bothEndsIn(nodes: ReadonlySet<Node>, ea: EdgeAbduction): boolean {
+  const fromEnd = ea.originallyFrom ?? ea.currentFrom;
+  const toEnd = ea.originallyTo ?? ea.currentTo;
+  const existsFrom = fromEnd !== undefined && nodes.has(fromEnd);
+  const existsTo = toEnd !== undefined && nodes.has(toEnd);
+  return existsFrom && existsTo;
+}
+
+/** Part of Go's `restoreEdgeAbductions`: gives one abducted edge its original ends back. */
+function restoreAbduction(ea: EdgeAbduction): void {
+  if (ea.originallyFrom !== undefined) {
+    ea.originallyFrom = vesselOf(ea.originallyFrom);
+    // A plain cluster abduction did not change the edge.
+    if (ea.currentFrom !== ea.originallyFrom) reconnect(ea.edge, ea.originallyFrom, false);
+  }
+  if (ea.originallyTo !== undefined) {
+    ea.originallyTo = vesselOf(ea.originallyTo);
+    if (ea.currentTo !== ea.originallyTo) reconnect(ea.edge, ea.originallyTo, true);
+  }
 }
 
 /** Where an edge's ends sit among `container`'s children (Go's six locals). */

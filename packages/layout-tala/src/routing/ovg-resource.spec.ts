@@ -3,7 +3,7 @@
 // context, so Go's cancellation tests have no counterpart, and it charges a stage aggregate
 // unit by unit where Go batches; the aggregate tests check that the charges are the same. The
 // tests that route edges (`TestOVGBuildLimitsPreserveSuccessfulOutputOrder`,
-// `TestRouteEdgesResourceFailurePreservesSelectedRoute`) need #1475 and #1476.
+// `TestRouteEdgesResourceFailurePreservesSelectedRoute`) route a whole graph, which is #1476's.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';

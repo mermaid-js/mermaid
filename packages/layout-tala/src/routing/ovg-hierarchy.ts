@@ -24,10 +24,8 @@ import { portOwners, setPortDirections, transformedDirections } from './ovg-node
 import type { OVGNode } from './ovg-node.ts';
 import { addNodesIntersections, addPorts } from './ovg-points.ts';
 import type { OVGBuildGuard } from './ovg-resource.ts';
+import { MAX_ROUTE_SEARCH_WORK_UNITS } from './route-search-guard.ts';
 import { OVG_PADDING } from './tuning.ts';
-
-/** Go's `maxRouteSearchWorkUnits` (route_search_guard.go): one route search's budget. */
-export const MAX_ROUTE_SEARCH_WORK_UNITS = 120_000_000;
 
 /**
  * Go's `routingHierarchies`: the hierarchy whose lanes each node routes in. A hierarchy keeps
