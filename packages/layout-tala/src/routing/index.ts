@@ -27,6 +27,8 @@ export type { RouteLine } from './coordinator-route-line.ts';
 export { isNonSharedCrossing, nonParallelIntersection } from './cost.ts';
 export { isRoutingResult, RoutingError } from './errors.ts';
 export { segmentIntersectsBox } from './geometry.ts';
+export { routeGraph, routeGraphWithWorkLimit } from './graph-stage.ts';
+export type { GraphRouteOptions } from './graph-stage.ts';
 export { newSharingOVGEdgeRouter, sortEdges } from './ovg-edge-router.ts';
 export type { OVGEdgeRouter } from './ovg-edge-router.ts';
 export { generateRoutes, routerRouteLine } from './ovg-edge-router-generate.ts';

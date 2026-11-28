@@ -4,12 +4,12 @@
 // `graphbounds/`. Go's `guard.finish()` only polls a context.
 
 import { round } from '../go-math/index.ts';
-import type { Bounds } from '../graphbounds/bounds.ts';
 import { fixedBoundingBox } from '../graphbounds/bounds.ts';
 import { UNSET } from '../label/position.ts';
 import { edgeBoundingBoxValues } from '../layoutgraph/edge-labels.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
+import type { Bounds } from '../layoutgraph/node-fit.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 
 /**

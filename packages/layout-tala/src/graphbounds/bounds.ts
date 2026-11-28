@@ -13,16 +13,11 @@ import { isOutside } from '../label/geometry.ts';
 import { PADDING } from '../label/position.ts';
 import { isImage } from '../layoutgraph/labeling-access.ts';
 import { labelTopLeft, nodeFixedOrigin, outsideIconReserve } from '../layoutgraph/node-fit.ts';
+import type { Bounds } from '../layoutgraph/node-fit.ts';
 import { owningContainer } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { modifierElementAdjustments } from '../layoutgraph/nodes-bounds.ts';
 import type { WorkStepper } from '../layoutgraph/work.ts';
-
-/** Bounds as two corners. */
-export interface Bounds {
-  tl: Point;
-  br: Point;
-}
 
 /**
  * Go's `BodyExtrema`: the outermost body coordinates of one unchanged set of peers. Every
@@ -154,8 +149,8 @@ function nodeBounds(
   return bounds;
 }
 
-/** Go's `BoundingBox`: the bounds of a node set; inverted infinities for an empty one. */
-export function boundingBox(nodes: readonly Node[], guard: WorkStepper): Bounds {
+/** Go's `graphbounds.BoundingBox`: the bounds of a node set; inverted infinities for an empty one. */
+export function nodesBoundingBox(nodes: readonly Node[], guard: WorkStepper): Bounds {
   if (nodes.length === 0) {
     return { tl: { x: -Infinity, y: -Infinity }, br: { x: Infinity, y: Infinity } };
   }
@@ -219,7 +214,7 @@ function fixedOrigin(nodes: readonly Node[], guard: WorkStepper): Point | undefi
  * as its top left when one of the relevant children is pinned.
  */
 export function fixedBoundingBox(nodes: readonly Node[], guard: WorkStepper): Bounds {
-  const bounds = boundingBox(nodes, guard);
+  const bounds = nodesBoundingBox(nodes, guard);
   const origin = fixedOrigin(nodes, guard);
   return origin === undefined ? bounds : { tl: origin, br: bounds.br };
 }
