@@ -390,33 +390,6 @@ export class OVGBuildGuard {
   }
 
   /**
-   * Go's `containerRDFSOrder`: the containers under `root`, innermost first, each after its
-   * descendants, children taken last to first; a cluster's member containers count as
-   * children.
-   */
-  containerRDFSOrder(graph: Graph, root: Node | undefined): Node[] {
-    const order: Node[] = [];
-    if (root !== undefined && !root.isContainer) return order;
-    const children = graph.containers.get(root) ?? [];
-    for (let i = children.length - 1; i >= 0; i--) {
-      const child = children[i] as Node;
-      this.step();
-      if (child.isContainer) {
-        order.push(...this.containerRDFSOrder(graph, child), child);
-      } else if (child.isClusterVessel) {
-        const members = graph.clusters.get(child)?.nodes ?? [];
-        for (let j = members.length - 1; j >= 0; j--) {
-          const member = members[j] as Node;
-          this.step();
-          if (!member.isContainer) continue;
-          order.push(...this.containerRDFSOrder(graph, member), member);
-        }
-      }
-    }
-    return order;
-  }
-
-  /**
    * Go's `reserveHierarchyTransform`: the whole cost of a coordinate transform, charged before
    * it changes anything, so that undoing it cannot fail.
    */

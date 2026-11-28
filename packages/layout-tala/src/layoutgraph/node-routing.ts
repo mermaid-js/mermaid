@@ -92,6 +92,40 @@ export function passesThrough(node: Node, p1: Point, p2: Point): boolean {
   return segmentIntersectsNodeBox(p1, p2, node);
 }
 
+/** A box's sides, low before high on each axis. */
+export interface Sides {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * The sides `segmentIntersectsBox` derives from a node: sorted on each axis, or `undefined`
+ * for an unplaced node or a NaN side, which no segment meets.
+ */
+export function nodeSides(node: Node): Sides | undefined {
+  if (node.topLeft === undefined) return undefined;
+  let left = node.topLeft.x;
+  let right = node.topLeft.x + node.width;
+  if (left > right) [left, right] = [right, left];
+  let top = node.topLeft.y;
+  let bottom = node.topLeft.y + node.height;
+  if (top > bottom) [top, bottom] = [bottom, top];
+  if ([left, right, top, bottom].some(Number.isNaN)) return undefined;
+  return { left, right, top, bottom };
+}
+
+/** Both ends lie outside the same side: the segment cannot meet the box. */
+export function outsideOneSide(p1: Point, p2: Point, s: Sides): boolean {
+  return (
+    (p1.x < s.left && p2.x < s.left) ||
+    (p1.x > s.right && p2.x > s.right) ||
+    (p1.y < s.top && p2.y < s.top) ||
+    (p1.y > s.bottom && p2.y > s.bottom)
+  );
+}
+
 /**
  * Go's layoutgraph `segmentIntersectsBox` (node.go): whether the segment crosses the closed
  * box. A tangency in one point does not count; a run along a side does.
@@ -101,27 +135,12 @@ export function segmentIntersectsNodeBox(
   p2: Point | undefined,
   box: Node | undefined
 ): boolean {
-  if (p1 === undefined || p2 === undefined || box?.topLeft === undefined) return false;
-  let left = box.topLeft.x;
-  let right = box.topLeft.x + box.width;
-  if (left > right) [left, right] = [right, left];
-  let top = box.topLeft.y;
-  let bottom = box.topLeft.y + box.height;
-  if (top > bottom) [top, bottom] = [bottom, top];
-  if (Number.isNaN(left) || Number.isNaN(right) || Number.isNaN(top) || Number.isNaN(bottom)) {
-    return false;
-  }
-  if (
-    (p1.x < left && p2.x < left) ||
-    (p1.x > right && p2.x > right) ||
-    (p1.y < top && p2.y < top) ||
-    (p1.y > bottom && p2.y > bottom)
-  ) {
-    return false;
-  }
-  const contains = (p: Point) => left <= p.x && p.x <= right && top <= p.y && p.y <= bottom;
+  if (p1 === undefined || p2 === undefined || box === undefined) return false;
+  const s = nodeSides(box);
+  if (s === undefined || outsideOneSide(p1, p2, s)) return false;
+  const contains = (p: Point) => s.left <= p.x && p.x <= s.right && s.top <= p.y && p.y <= s.bottom;
   if (contains(p1) || contains(p2)) return true;
-  return clipsOpenInterval(p1, p2, left, right, top, bottom);
+  return clipsOpenInterval(p1, p2, s.left, s.right, s.top, s.bottom);
 }
 
 /**

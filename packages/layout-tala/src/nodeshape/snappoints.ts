@@ -9,8 +9,11 @@ import type { RelativePoint } from '../geo/point.ts';
 import { round } from '../go-math/mod.ts';
 import { stepWedgeWidth } from '../shape/step.ts';
 
+/** The snap points of one side. */
+export type SnapSide = readonly RelativePoint[];
+
 /** Snap points by side: top, left, bottom, right. */
-export type SnapPoints = readonly (readonly RelativePoint[])[];
+export type SnapPoints = readonly SnapSide[];
 
 const rp = newRelativePoint;
 
@@ -113,15 +116,17 @@ export function documentSnapPoints(width: number, height: number): SnapPoints {
   ]);
   const rightStart = bezierAt(bottomRightCurve, 0);
   const rightMiddle = bezierAt(bottomRightCurve, 0.5);
+  // The top, left and right sides are a square's.
+  const [top, left, , right] = SQUARE_SNAP_POINTS as [SnapSide, SnapSide, SnapSide, SnapSide];
   return [
-    [rp(0.25, 0), rp(0.5, 0), rp(0.75, 0)],
-    [rp(0, 0.25), rp(0, 0.5), rp(0, 0.75)],
+    top,
+    left,
     [
       rp(bottomLeftMidpoint.x / width, bottomLeftMidpoint.y / height),
       rp(rightStart.x / width, rightStart.y / height),
       rp(rightMiddle.x / width, rightMiddle.y / height),
     ],
-    [rp(1, 0.25), rp(1, 0.5), rp(1, 0.75)],
+    right,
   ];
 }
 

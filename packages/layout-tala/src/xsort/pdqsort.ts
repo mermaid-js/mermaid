@@ -181,20 +181,26 @@ function partialInsertionSort<E>(data: E[], a: number, b: number, less: Less<E>)
     if (i === b) return true;
     if (b - a < SHORTEST_SHIFTING) return false;
     swap(data, i, i - 1);
-    if (i - a >= 2) {
-      for (let j = i - 1; j >= 1; j--) {
-        if (!less(data[j] as E, data[j - 1] as E)) break;
-        swap(data, j, j - 1);
-      }
-    }
-    if (b - i >= 2) {
-      for (let j = i + 1; j < b; j++) {
-        if (!less(data[j] as E, data[j - 1] as E)) break;
-        swap(data, j, j - 1);
-      }
-    }
+    // Shift the smaller one to the left (Go walks down to index 1, not to a).
+    if (i - a >= 2) shiftLeft(data, i - 1, less);
+    // Shift the greater one to the right.
+    if (b - i >= 2) shiftRight(data, i + 1, b, less);
   }
   return false;
+}
+
+function shiftLeft<E>(data: E[], from: number, less: Less<E>): void {
+  for (let j = from; j >= 1; j--) {
+    if (!less(data[j] as E, data[j - 1] as E)) return;
+    swap(data, j, j - 1);
+  }
+}
+
+function shiftRight<E>(data: E[], from: number, b: number, less: Less<E>): void {
+  for (let j = from; j < b; j++) {
+    if (!less(data[j] as E, data[j - 1] as E)) return;
+    swap(data, j, j - 1);
+  }
 }
 
 const UINT64_MASK = (1n << 64n) - 1n;

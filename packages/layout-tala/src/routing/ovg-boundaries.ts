@@ -32,17 +32,21 @@ export function addNewBoundaryLayers(
     const nodes = [...ovg.nodes];
     for (const node of nodes) {
       guard.step();
-      const p = node.point;
-      let point: Point | undefined;
-      if (p.y === tl.y) point = newPoint(p.x, p.y - pad);
-      if (p.y === br.y) point = newPoint(p.x, p.y + pad);
-      if (p.x === tl.x) point = newPoint(p.x - pad, p.y);
-      if (p.x === br.x) point = newPoint(p.x + pad, p.y);
+      const point = ringPoint(node.point, tl, br, pad);
       if (point !== undefined && !guard.pointNearGraphNode(graph, point)) {
         guard.addPoint(ovg, point);
       }
     }
   }
+}
+
+/** The point `pad` out from a point on the bounds; the last side that matches wins, as in Go. */
+function ringPoint(p: Point, tl: Point, br: Point, pad: number): Point | undefined {
+  if (p.x === br.x) return newPoint(p.x + pad, p.y);
+  if (p.x === tl.x) return newPoint(p.x - pad, p.y);
+  if (p.y === br.y) return newPoint(p.x, p.y + pad);
+  if (p.y === tl.y) return newPoint(p.x, p.y - pad);
+  return undefined;
 }
 
 /** Go's `addCornerNodes`: the corners of the three rings. */

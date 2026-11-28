@@ -24,6 +24,7 @@ import { addPortMetadata, addPortOwner, isPortOf, newOVGNode, portOwners } from 
 import type { OVGNode } from './ovg-node.ts';
 import type { OVGBuildGuard } from './ovg-resource.ts';
 import { isSentinelEdgeSourceTree, treeEdgePathForBuild } from './tree-routes.ts';
+import type { TreeEdgePath } from './tree-routes.ts';
 import { buildTunnels } from './tunnel.ts';
 import { OVERSHOOT_AMOUNT } from './tuning.ts';
 
@@ -221,21 +222,31 @@ export function addTreeNodes(ovg: OVG, graph: Graph, guard: OVGBuildGuard): void
     const sentinelEdge = tree.sentinelEdge;
     if (sentinelEdge === undefined) continue;
     const childIsSource = isSentinelEdgeSourceTree(tree);
-    const childPort = childIsSource ? treePath.sourcePortNode : treePath.targetPortNode;
-    const port = guard.addNode(ovg, childPort);
-    if (!isPortOf(port, node)) {
-      const ports = ovg.ports.get(node);
-      if (ports === undefined) ovg.ports.set(node, [port]);
-      else ports.push(port);
-      const toTarget = treePath.sourceOrientationToTarget;
-      addPortOwner(port, node, childIsSource ? getOpposite(toTarget) : toTarget, false);
-    }
+    addTreeChildPort(ovg, node, treePath, childIsSource, guard);
     if (childIsSource) {
       notePortArrowhead(portArrowheads, treePath.targetPortNode, sentinelEdge.targetArrowhead);
     } else {
       notePortArrowhead(portArrowheads, treePath.sourcePortNode, sentinelEdge.sourceArrowhead);
     }
   }
+}
+
+/** The tree path's child port, made the child's port when it is a new, parent-aligned one. */
+function addTreeChildPort(
+  ovg: OVG,
+  node: Node,
+  treePath: TreeEdgePath,
+  childIsSource: boolean,
+  guard: OVGBuildGuard
+): void {
+  const childPort = childIsSource ? treePath.sourcePortNode : treePath.targetPortNode;
+  const port = guard.addNode(ovg, childPort);
+  if (isPortOf(port, node)) return;
+  const ports = ovg.ports.get(node);
+  if (ports === undefined) ovg.ports.set(node, [port]);
+  else ports.push(port);
+  const toTarget = treePath.sourceOrientationToTarget;
+  addPortOwner(port, node, childIsSource ? getOpposite(toTarget) : toTarget, false);
 }
 
 /**

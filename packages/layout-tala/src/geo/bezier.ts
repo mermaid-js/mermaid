@@ -5,7 +5,7 @@
 import { newPoint } from './point.ts';
 import type { Point } from './point.ts';
 
-interface ControlPoint {
+export interface ControlPoint {
   point: { x: number; y: number };
   control: { x: number; y: number };
 }

@@ -122,22 +122,15 @@ export class OVGEdgeSet {
   }
 
   private query(edge: OVGEdge, vertical: boolean, guard: WorkBudget | undefined): boolean {
-    const step = () => guard?.step();
-    const along = (p: { x: number; y: number }) => (vertical ? p.y : p.x);
-    const across = (p: { x: number; y: number }) => (vertical ? p.x : p.y);
-    let lo = along(edge.from.point);
-    let hi = along(edge.to.point);
+    const axes = vertical ? VERTICAL : HORIZONTAL;
+    let lo = axes.along(edge.from.point);
+    let hi = axes.along(edge.to.point);
     if (hi < lo) [lo, hi] = [hi, lo];
+    const at = axes.across(edge.from.point);
     const ownLines = vertical ? this.verticalEdges : this.horizontalEdges;
     // Overlaps on the edge's own line, which is sorted by where its edges start.
-    for (const e of ownLines.get(across(edge.from.point)) ?? []) {
-      step();
-      const [start, end] = ordered(along(e.from.point), along(e.to.point));
-      if (hi <= start) break;
-      if (end <= lo) continue;
-      if (!sharePoints(edge, e)) return true;
-    }
-    const at = across(edge.from.point);
+    const own = { lines: ownLines, at, lo, hi };
+    if (overlapsOnLine(edge, own, axes.along, guard)) return true;
     const others = vertical ? this.horizontals : this.verticals;
     const otherLines = vertical ? this.horizontalEdges : this.verticalEdges;
     // The lines are sorted: charge the skipped prefix as the scan would, then start at the
@@ -145,16 +138,11 @@ export class OVGEdgeSet {
     const start = search(others.length, (i) => !((others[i] as number) < lo));
     chargeSkippedRouteWork(guard, start);
     for (const lineCoordinate of others.slice(start)) {
-      step();
+      guard?.step();
       if (lineCoordinate < lo) continue;
       if (hi < lineCoordinate) break;
-      for (const e of otherLines.get(lineCoordinate) ?? []) {
-        step();
-        const [eStart, eEnd] = ordered(across(e.from.point), across(e.to.point));
-        if (at < eStart) break;
-        if (eEnd < at) continue;
-        if (!sharePoints(edge, e)) return true;
-      }
+      const line = { lines: otherLines, at: lineCoordinate, lo: at, hi: at };
+      if (crossesOnLine(edge, line, axes.across, guard)) return true;
     }
     return false;
   }
@@ -180,6 +168,60 @@ export class OVGEdgeSet {
     }
     return overlapping;
   }
+}
+
+type Axis = (p: { x: number; y: number }) => number;
+
+const VERTICAL = { along: (p: { y: number }) => p.y, across: (p: { x: number }) => p.x };
+const HORIZONTAL = { along: (p: { x: number }) => p.x, across: (p: { y: number }) => p.y };
+
+/** One line of a set to scan: its edges by coordinate, the line, and the query's range on it. */
+interface LineScan {
+  readonly lines: ReadonlyMap<number, readonly OVGEdge[]>;
+  readonly at: number;
+  readonly lo: number;
+  readonly hi: number;
+}
+
+/**
+ * The overlap scan of `intersectsWithChecked`: an edge of the query's own line that overlaps
+ * it with positive length, not sharing an end. The line is sorted by start, so the scan stops
+ * at the first edge that starts at or after the query's end.
+ */
+function overlapsOnLine(
+  edge: OVGEdge,
+  { lines, at, lo, hi }: LineScan,
+  along: Axis,
+  guard: WorkBudget | undefined
+): boolean {
+  for (const e of lines.get(at) ?? []) {
+    guard?.step();
+    const [start, end] = ordered(along(e.from.point), along(e.to.point));
+    if (hi <= start) break;
+    if (end <= lo) continue;
+    if (!sharePoints(edge, e)) return true;
+  }
+  return false;
+}
+
+/**
+ * The crossing scan of `intersectsWithChecked` on one line of the other direction: an edge
+ * whose closed span holds the query's coordinate `lo` (= `hi`), not sharing an end.
+ */
+function crossesOnLine(
+  edge: OVGEdge,
+  { lines, at, lo }: LineScan,
+  across: Axis,
+  guard: WorkBudget | undefined
+): boolean {
+  for (const e of lines.get(at) ?? []) {
+    guard?.step();
+    const [start, end] = ordered(across(e.from.point), across(e.to.point));
+    if (lo < start) break;
+    if (end < lo) continue;
+    if (!sharePoints(edge, e)) return true;
+  }
+  return false;
 }
 
 /** Go's branch on `e.From < e.To`: an edge's ends along an axis, low first. */

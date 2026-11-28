@@ -11,14 +11,17 @@ import {
   isPointNear,
   MIN_PORT_CLEARANCE,
   MIN_ROUTE_NODE_CLEARANCE,
+  nodeSides,
+  outsideOneSide,
   passesThrough,
 } from '../layoutgraph/node-routing.ts';
+import type { Sides } from '../layoutgraph/node-routing.ts';
 import type { Sequence } from '../layoutgraph/sequence.ts';
 import type { OVG } from './ovg.ts';
 import { nonNilEquals } from './ovg-edge.ts';
 import type { OVGPortIndex } from './ovg-index.ts';
 import { hasDirection, ORIENTATIONS, portOwners } from './ovg-node.ts';
-import type { OVGNode } from './ovg-node.ts';
+import type { OVGNode, OVGPortMetadata } from './ovg-node.ts';
 
 /**
  * Go's `coordinateWithinCounted`: whether a sorted list holds a value within `distance` of
@@ -45,29 +48,14 @@ export function coordinateWithinCounted(
 
 /**
  * Go's `ovgSegmentBox`: the box `passesThrough` derives from a node, so that its rejection
- * test runs without the call. An unplaced node or a NaN side never meets a segment.
+ * test runs without the call. An unplaced node or a NaN side never meets a segment
+ * (`undefined`).
  */
-export interface OVGSegmentBox {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly never: boolean;
-}
-
-const NEVER: OVGSegmentBox = { left: 0, right: 0, top: 0, bottom: 0, never: true };
+export type OVGSegmentBox = Sides | undefined;
 
 /** Go's `newOVGSegmentBox`. */
 export function newOVGSegmentBox(node: Node): OVGSegmentBox {
-  if (node.topLeft === undefined) return NEVER;
-  let left = node.topLeft.x;
-  let right = node.topLeft.x + node.width;
-  if (left > right) [left, right] = [right, left];
-  let top = node.topLeft.y;
-  let bottom = node.topLeft.y + node.height;
-  if (top > bottom) [top, bottom] = [bottom, top];
-  if ([left, right, top, bottom].some(Number.isNaN)) return NEVER;
-  return { left, right, top, bottom, never: false };
+  return nodeSides(node);
 }
 
 /** Go's `newOVGSegmentBoxes`. */
@@ -77,19 +65,11 @@ export function newOVGSegmentBoxes(nodes: readonly Node[]): OVGSegmentBox[] {
 
 /** Go's `(*ovgSegmentBox).passesThrough`: `passesThrough` for the box's node. */
 export function boxPassesThrough(box: OVGSegmentBox, node: Node, p1: Point, p2: Point): boolean {
-  if (box.never) return false;
-  if (
-    (p1.x < box.left && p2.x < box.left) ||
-    (p1.x > box.right && p2.x > box.right) ||
-    (p1.y < box.top && p2.y < box.top) ||
-    (p1.y > box.bottom && p2.y > box.bottom)
-  ) {
-    return false;
-  }
+  if (box === undefined || outsideOneSide(p1, p2, box)) return false;
   return passesThrough(node, p1, p2);
 }
 
-interface PortViewPort {
+export interface PortViewPort {
   readonly point: Point;
   readonly x: number;
   readonly y: number;
@@ -99,7 +79,7 @@ interface PortViewPort {
   readonly vBoxes: readonly OVGSegmentBox[];
 }
 
-interface PortViewOwner {
+export interface PortViewOwner {
   readonly node: Node;
   readonly left: number;
   readonly right: number;
@@ -164,6 +144,40 @@ export function newOVGPortView(ovg: OVG, index: OVGPortIndex): OVGPortView {
 }
 
 /**
+ * Go's `ovgAlignedOwners`: the owners of two ascending index lists, merged, each once, with
+ * the steps `next` charges.
+ */
+class AlignedOwners {
+  private ix = 0;
+  private iy = 0;
+  units = 0;
+
+  constructor(
+    private readonly byX: readonly number[],
+    private readonly byY: readonly number[]
+  ) {}
+
+  /** Go's `next`: the next owner index, or `undefined` when both lists are used up. */
+  next(): number | undefined {
+    const { byX, byY } = this;
+    this.units++;
+    const x = byX[this.ix];
+    const y = byY[this.iy];
+    if (x === undefined && y === undefined) return undefined;
+    const owner = y === undefined || (x !== undefined && x < y) ? (x as number) : y;
+    while (byX[this.ix] === owner) {
+      this.units++;
+      this.ix++;
+    }
+    while (byY[this.iy] === owner) {
+      this.units++;
+      this.iy++;
+    }
+    return owner;
+  }
+}
+
+/**
  * Go's `(*ovgPortView).unobstructedCounted`: `hasUnobstructedLineToPorts` for a point whose
  * aligned owners are `byX` and `byY` (ascending owner indexes), without the guard. The point
  * passes when it sees a port of `numNodes` distinct owners on its lines, or when no owner is
@@ -172,68 +186,54 @@ export function newOVGPortView(ovg: OVG, index: OVGPortIndex): OVGPortView {
 export function unobstructedCounted(
   view: OVGPortView,
   point: Point,
-  byXIn: readonly number[] | undefined,
-  byYIn: readonly number[] | undefined,
+  byX: readonly number[] | undefined,
+  byY: readonly number[] | undefined,
   numNodes: number
 ): [boolean, number] {
-  const byX = byXIn ?? [];
-  const byY = byYIn ?? [];
-  let ix = 0;
-  let iy = 0;
+  const aligned = new AlignedOwners(byX ?? [], byY ?? []);
   let units = 0;
   let distinct = 0;
-  const hasAlignedPort = byX.length > 0 || byY.length > 0;
-  for (;;) {
-    // ovgAlignedOwners.next
-    units++;
-    if (ix >= byX.length && iy >= byY.length) break;
-    const ownerIndex =
-      iy >= byY.length || (ix < byX.length && (byX[ix] as number) < (byY[iy] as number))
-        ? (byX[ix] as number)
-        : (byY[iy] as number);
-    while (ix < byX.length && byX[ix] === ownerIndex) {
-      units++;
-      ix++;
-    }
-    while (iy < byY.length && byY[iy] === ownerIndex) {
-      units++;
-      iy++;
-    }
-    const [seen, more] = seesOwner(view.owners[ownerIndex] as PortViewOwner, point);
+  for (let owner = aligned.next(); owner !== undefined; owner = aligned.next()) {
+    const [seen, more] = seesOwner(view.owners[owner] as PortViewOwner, point);
     units += more;
-    if (seen) {
-      distinct++;
-      if (distinct === numNodes) return [true, units];
-    }
+    if (seen && ++distinct === numNodes) return [true, units + aligned.units];
   }
-  return [!hasAlignedPort, units];
+  const hasAlignedPort = (byX?.length ?? 0) > 0 || (byY?.length ?? 0) > 0;
+  return [!hasAlignedPort, units + aligned.units];
+}
+
+/** Whether a port takes no part in the point's view: off its lines, or on its owner's side. */
+function offView(port: PortViewPort, owner: PortViewOwner, px: number, py: number): boolean {
+  if (port.x !== px && port.y !== py) return true;
+  if (port.x === px && (port.x === owner.left || port.x === owner.right)) return true;
+  return port.y === py && (port.y === owner.top || port.y === owner.bottom);
+}
+
+/** Whether a node blocks the segment from the port to the point, and the steps it took. */
+function blockedCounted(port: PortViewPort, owner: PortViewOwner, point: Point): [boolean, number] {
+  const vertical = port.x === point.x;
+  const blockers = vertical ? port.vBlockers : port.hBlockers;
+  const boxes = vertical ? port.vBoxes : port.hBoxes;
+  let units = 0;
+  for (let b = 0; b < blockers.length; b++) {
+    units++;
+    const other = blockers[b] as Node;
+    if (owner.node === other || owner.invisible) continue;
+    if (owner.sequence !== undefined && owner.sequence === other.sequence) continue;
+    if (boxPassesThrough(boxes[b], other, port.point, point)) return [true, units];
+  }
+  return [false, units];
 }
 
 /** The port loop of `unobstructedCounted`: whether the point sees one of the owner's ports. */
 function seesOwner(owner: PortViewOwner, point: Point): [boolean, number] {
   let units = 0;
-  const px = point.x;
-  const py = point.y;
   for (const port of owner.ports) {
     units++;
-    if (port.x !== px && port.y !== py) continue;
-    if (port.x === px && (port.x === owner.left || port.x === owner.right)) continue;
-    if (port.y === py && (port.y === owner.top || port.y === owner.bottom)) continue;
-    const vertical = port.x === px;
-    const blockers = vertical ? port.vBlockers : port.hBlockers;
-    const boxes = vertical ? port.vBoxes : port.hBoxes;
-    let direct = true;
-    for (let b = 0; b < blockers.length; b++) {
-      units++;
-      const other = blockers[b] as Node;
-      if (owner.node === other || owner.invisible) continue;
-      if (owner.sequence !== undefined && owner.sequence === other.sequence) continue;
-      if (boxPassesThrough(boxes[b] as OVGSegmentBox, other, port.point, point)) {
-        direct = false;
-        break;
-      }
-    }
-    if (direct) return [true, units];
+    if (offView(port, owner, point.x, point.y)) continue;
+    const [blocked, more] = blockedCounted(port, owner, point);
+    units += more;
+    if (!blocked) return [true, units];
   }
   return [false, units];
 }
@@ -314,31 +314,38 @@ export interface OVGNearScan {
 
 /** Go's `newOVGNearScan`. */
 export function newOVGNearScan(nodes: readonly Node[]): OVGNearScan {
-  let first = true;
-  let minX = 1;
-  let maxX = 0;
-  let minY = 1;
-  let maxY = 0;
+  // With no node, the bounds stay empty (1 > 0): no point is near.
+  let bounds: Sides | undefined;
   for (const node of nodes) {
     if (node.isContainer) continue;
-    if (node.topLeft === undefined) return { nodes, bounded: false, minX, maxX, minY, maxY };
-    const left = node.topLeft.x - MIN_ROUTE_NODE_CLEARANCE;
-    const right = node.topLeft.x + node.width + MIN_ROUTE_NODE_CLEARANCE;
-    const top = node.topLeft.y - MIN_ROUTE_NODE_CLEARANCE;
-    const bottom = node.topLeft.y + node.height + MIN_ROUTE_NODE_CLEARANCE;
-    if (!(left <= right && top <= bottom)) continue;
-    if (first) {
-      [minX, maxX, minY, maxY] = [left, right, top, bottom];
-      first = false;
-      continue;
-    }
-    if (left < minX) minX = left;
-    if (right > maxX) maxX = right;
-    if (top < minY) minY = top;
-    if (bottom > maxY) maxY = bottom;
+    if (node.topLeft === undefined)
+      return { nodes, bounded: false, minX: 1, maxX: 0, minY: 1, maxY: 0 };
+    const near = nearBox(node.topLeft, node);
+    if (!(near.left <= near.right && near.top <= near.bottom)) continue;
+    bounds = bounds === undefined ? near : union(bounds, near);
   }
-  // With no node, the bounds stay empty (1 > 0): no point is near.
-  return { nodes, bounded: true, minX, maxX, minY, maxY };
+  const { left, right, top, bottom } = bounds ?? { left: 1, right: 0, top: 1, bottom: 0 };
+  return { nodes, bounded: true, minX: left, maxX: right, minY: top, maxY: bottom };
+}
+
+/** The box `isPointNear` accepts points in: the node's, grown by the route clearance. */
+function nearBox(t: Point, node: Node): Sides {
+  return {
+    left: t.x - MIN_ROUTE_NODE_CLEARANCE,
+    right: t.x + node.width + MIN_ROUTE_NODE_CLEARANCE,
+    top: t.y - MIN_ROUTE_NODE_CLEARANCE,
+    bottom: t.y + node.height + MIN_ROUTE_NODE_CLEARANCE,
+  };
+}
+
+/** The union of two boxes, compared as Go does (`<` and `>`, so a NaN never wins). */
+function union(a: Sides, b: Sides): Sides {
+  return {
+    left: b.left < a.left ? b.left : a.left,
+    right: b.right > a.right ? b.right : a.right,
+    top: b.top < a.top ? b.top : a.top,
+    bottom: b.bottom > a.bottom ? b.bottom : a.bottom,
+  };
 }
 
 /** Go's `(*ovgNearScan).nearCounted`. */
@@ -392,25 +399,29 @@ export function rayBlockedCounted(
   for (let k = 0; k < rects.length; k++) {
     units++;
     const rectangle = rects[k] as Node;
-    let exempt = false;
-    const ports = rectPorts[k] ?? [];
-    if (ports.length > 0 && allowsPort) {
-      for (const port of ports) {
-        units++;
-        if (nonNilEquals(port.point, p1) || nonNilEquals(port.point, p2)) {
-          exempt = true;
-          break;
-        }
-      }
-    }
-    if (exempt || !boxPassesThrough(rectBoxes[k] as OVGSegmentBox, rectangle, p1, p2)) continue;
+    const [exempt, scanned] = allowsPort ? endIsPortCounted(rectPorts[k], p1, p2) : [false, 0];
+    units += scanned;
+    if (exempt || !boxPassesThrough(rectBoxes[k], rectangle, p1, p2)) continue;
     // A container of the owner does not block.
-    if (rectangle.isContainer) {
-      const [descendant, more] = isDescendantOfCounted(owner, rectangle);
-      units += more;
-      if (descendant) continue;
-    }
-    return [true, units];
+    const [descendant, more] = rectangle.isContainer
+      ? isDescendantOfCounted(owner, rectangle)
+      : [false, 0];
+    units += more;
+    if (!descendant) return [true, units];
+  }
+  return [false, units];
+}
+
+/** Whether `p1` or `p2` is one of `ports`, with one step per port compared. */
+function endIsPortCounted(
+  ports: readonly OVGNode[] | undefined,
+  p1: Point,
+  p2: Point
+): [boolean, number] {
+  let units = 0;
+  for (const port of ports ?? []) {
+    units++;
+    if (nonNilEquals(port.point, p1) || nonNilEquals(port.point, p2)) return [true, units];
   }
   return [false, units];
 }
@@ -490,22 +501,34 @@ export function isMisdirectedPortPairCounted(
   const secondOwners = portOwners(second);
   if (firstOwners.size === 0 || secondOwners.size === 0) return [false, 0];
   let units = 0;
-  for (const [firstOwner, firstMetadata] of firstOwners) {
+  for (const firstOwner of firstOwners) {
     units++;
-    for (const [secondOwner, secondMetadata] of secondOwners) {
-      units++;
-      if (firstOwner === secondOwner) return [false, units];
-      const correct = isHorizontal
-        ? hasDirection(firstMetadata.directions, Orientation.Right) &&
-          hasDirection(secondMetadata.directions, Orientation.Left)
-        : hasDirection(firstMetadata.directions, Orientation.Bottom) &&
-          hasDirection(secondMetadata.directions, Orientation.Top);
-      const [firstBelowSecond, more] = isDescendantOfCounted(firstOwner, secondOwner);
+    for (const secondOwner of secondOwners) {
+      const [connects, more] = pairConnectsCounted(firstOwner, secondOwner, isHorizontal);
       units += more;
-      const [secondBelowFirst, more2] = isDescendantOfCounted(secondOwner, firstOwner);
-      units += more2;
-      if (correct || firstBelowSecond || secondBelowFirst) return [false, units];
+      if (connects) return [false, units];
     }
   }
   return [true, units];
+}
+
+/**
+ * One owner pair of `isMisdirectedPortPairCounted`: whether it lets the ports connect (one
+ * owner, ports that face each other, or nested owners), with its steps.
+ */
+function pairConnectsCounted(
+  [firstOwner, firstMetadata]: [Node, OVGPortMetadata],
+  [secondOwner, secondMetadata]: [Node, OVGPortMetadata],
+  isHorizontal: boolean
+): [boolean, number] {
+  if (firstOwner === secondOwner) return [true, 1];
+  const [towards, away] = isHorizontal
+    ? [Orientation.Right, Orientation.Left]
+    : [Orientation.Bottom, Orientation.Top];
+  const correct =
+    hasDirection(firstMetadata.directions, towards) &&
+    hasDirection(secondMetadata.directions, away);
+  const [firstBelowSecond, more] = isDescendantOfCounted(firstOwner, secondOwner);
+  const [secondBelowFirst, more2] = isDescendantOfCounted(secondOwner, firstOwner);
+  return [correct || firstBelowSecond || secondBelowFirst, 1 + more + more2];
 }

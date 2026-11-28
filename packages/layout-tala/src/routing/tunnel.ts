@@ -83,14 +83,8 @@ export function tunnelRangesBetweenChecked(
   filterOutShortTunnels: boolean,
   steps: TunnelSteps
 ): { ranges: Range[] | undefined; visibleHorizontally: boolean } {
-  steps.step();
-  const visibleHorizontally = isVisibilityGraphCandidate(nodeA, true, false, true, nodeB, 0);
-  if (!visibleHorizontally) {
-    steps.step();
-    if (!isVisibilityGraphCandidate(nodeA, false, false, true, nodeB, 0)) {
-      return { ranges: undefined, visibleHorizontally: false };
-    }
-  }
+  const visibleHorizontally = facing(nodeA, nodeB, steps);
+  if (visibleHorizontally === undefined) return { ranges: undefined, visibleHorizontally: false };
   steps.step();
   let ranges: Range[] = [sharedSpan(nodeA, nodeB, visibleHorizontally)];
   for (const other of graph.nodes) {
@@ -104,19 +98,40 @@ export function tunnelRangesBetweenChecked(
       return { ranges: undefined, visibleHorizontally: false };
     }
     if (!isBetweenAlong(other, nodeA, nodeB, visibleHorizontally)) continue;
-    const newRanges: Range[] = [];
-    for (const r of ranges) {
-      steps.step();
-      newRanges.push(...cutRange(r, other, visibleHorizontally));
-    }
-    ranges = [];
-    // Drop the ranges too short for one tunnel.
-    for (const s of newRanges) {
-      steps.step();
-      if (!filterOutShortTunnels || s.end - s.start >= SEGMENT_SPACING_BUFFER) ranges.push(s);
-    }
+    const cut = { other, horizontally: visibleHorizontally, filterOutShortTunnels };
+    ranges = cutRanges(ranges, cut, steps);
   }
   return { ranges, visibleHorizontally };
+}
+
+/** Whether the two nodes face each other left to right (true), top to bottom (false), or not. */
+function facing(nodeA: Node, nodeB: Node, steps: TunnelSteps): boolean | undefined {
+  steps.step();
+  if (isVisibilityGraphCandidate(nodeA, true, false, true, nodeB, 0)) return true;
+  steps.step();
+  return isVisibilityGraphCandidate(nodeA, false, false, true, nodeB, 0) ? false : undefined;
+}
+
+/** A node between the ends, and how its cuts are kept. */
+interface Cut {
+  readonly other: Node;
+  readonly horizontally: boolean;
+  readonly filterOutShortTunnels: boolean;
+}
+
+/** The ranges once `other` has cut them, without those too short for one tunnel. */
+function cutRanges(ranges: readonly Range[], cut: Cut, steps: TunnelSteps): Range[] {
+  const newRanges: Range[] = [];
+  for (const r of ranges) {
+    steps.step();
+    newRanges.push(...cutRange(r, cut.other, cut.horizontally));
+  }
+  const kept: Range[] = [];
+  for (const s of newRanges) {
+    steps.step();
+    if (!cut.filterOutShortTunnels || s.end - s.start >= SEGMENT_SPACING_BUFFER) kept.push(s);
+  }
+  return kept;
 }
 
 /** Go's four `isDescendant` calls: `other` is nested with one of the two ends. */
@@ -254,41 +269,42 @@ function placeEntries(tunnel: Tunnel, nodeA: Node, nodeB: Node, horizontally: bo
  */
 export function buildTunnels(graph: Graph, guard: OVGBuildGuard): Tunnel[] {
   const out: Tunnel[] = [];
-  const specialNodes = new Set<Node>();
-  for (const c of graph.clusters.values()) {
-    guard.step();
-    for (const cn of c.nodes) {
-      guard.step();
-      specialNodes.add(cn);
-    }
-  }
-  for (const n of graph.nodeToTree.keys()) {
-    guard.step();
-    specialNodes.add(n);
-  }
+  const specialNodes = specialNodesOf(graph, guard);
   const searched = new Map<Node, Set<Node>>();
-  const searchedOf = (n: Node) => {
-    let set = searched.get(n);
-    if (set === undefined) {
-      set = new Set();
-      searched.set(n, set);
-    }
-    return set;
-  };
   for (const n of graph.nodes) {
     guard.step();
     if (specialNodes.has(n) || isTable(n)) continue;
-    searchedOf(n);
     for (const e of n.edges) {
       guard.step();
       const adj = adjacent(n, e);
-      if (adj === n || specialNodes.has(adj)) continue;
-      searchedOf(adj);
-      if (searchedOf(n).has(adj)) continue;
-      searchedOf(n).add(adj);
-      searchedOf(adj).add(n);
+      if (adj === n || specialNodes.has(adj) || searched.get(n)?.has(adj) === true) continue;
+      markSearched(searched, n, adj);
+      markSearched(searched, adj, n);
       out.push(...buildTunnelsBetween(graph, n, adj, guard));
     }
   }
   return out;
+}
+
+/** The nodes that get no tunnels: cluster members and tree nodes. */
+function specialNodesOf(graph: Graph, guard: OVGBuildGuard): Set<Node> {
+  const special = new Set<Node>();
+  for (const c of graph.clusters.values()) {
+    guard.step();
+    for (const cn of c.nodes) {
+      guard.step();
+      special.add(cn);
+    }
+  }
+  for (const n of graph.nodeToTree.keys()) {
+    guard.step();
+    special.add(n);
+  }
+  return special;
+}
+
+function markSearched(searched: Map<Node, Set<Node>>, from: Node, to: Node): void {
+  const set = searched.get(from);
+  if (set === undefined) searched.set(from, new Set([to]));
+  else set.add(to);
 }

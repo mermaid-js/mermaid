@@ -65,20 +65,25 @@ export function fixedOverlapsForBuild(
   const overlaps = new Set<Node>();
   for (const node of fixedNodes) {
     if (overlaps.has(node)) continue;
-    for (const other of nodes) {
-      guard.step();
-      const nodeBelowOther = guard.isDescendantOf(node, other);
-      const otherBelowNode = guard.isDescendantOf(other, node);
-      if (node === other || nodeBelowOther || otherBelowNode) continue;
-      if (boxesOverlap(node, other)) {
-        overlaps.add(node);
-        if (guard.hasFixedAncestor(other)) overlaps.add(other);
-        break;
-      }
-    }
+    const other = firstOverlap(node, nodes, guard);
+    if (other === undefined) continue;
+    overlaps.add(node);
+    if (guard.hasFixedAncestor(other)) overlaps.add(other);
   }
   ovg.fixedOverlapsCache.push({ graph, nodes: [...nodes], overlaps });
   return overlaps;
+}
+
+/** The first of `nodes` that overlaps `node` and is not nested with it. */
+function firstOverlap(node: Node, nodes: readonly Node[], guard: OVGBuildGuard): Node | undefined {
+  for (const other of nodes) {
+    guard.step();
+    const nodeBelowOther = guard.isDescendantOf(node, other);
+    const otherBelowNode = guard.isDescendantOf(other, node);
+    if (node === other || nodeBelowOther || otherBelowNode) continue;
+    if (boxesOverlap(node, other)) return other;
+  }
+  return undefined;
 }
 
 /**
@@ -147,15 +152,24 @@ function indexBlockers(
     guard.step();
     for (const node of graph.nodes) {
       guard.step();
-      if (node.topLeft === undefined || node.isContainer) continue;
-      if (fixedOverlaps.has(node)) continue;
-      const start = vertical ? node.topLeft.x : node.topLeft.y;
-      const size = vertical ? node.width : node.height;
-      const low = Math.min(start, start + size);
-      const high = Math.max(start, start + size);
-      if (low <= coordinate && coordinate <= high) appendTo(blockers, coordinate, node);
+      if (crossesAxis(node, fixedOverlaps, vertical, coordinate)) {
+        appendTo(blockers, coordinate, node);
+      }
     }
   }
+}
+
+/** A placed node, not a container or fixed overlap, whose span holds the axis coordinate. */
+function crossesAxis(
+  node: Node,
+  fixedOverlaps: ReadonlySet<Node>,
+  vertical: boolean,
+  coordinate: number
+): boolean {
+  if (node.topLeft === undefined || node.isContainer || fixedOverlaps.has(node)) return false;
+  const start = vertical ? node.topLeft.x : node.topLeft.y;
+  const size = vertical ? node.width : node.height;
+  return Math.min(start, start + size) <= coordinate && coordinate <= Math.max(start, start + size);
 }
 
 /**

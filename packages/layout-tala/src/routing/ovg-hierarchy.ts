@@ -54,32 +54,44 @@ export function routingHierarchies(graph: Graph, guard: OVGBuildGuard): Map<Node
     }
     if (keep) membership.set(node, h);
   }
-  if (!needsLocalLanes) return membership;
-  const groups = new Map<Hierarchy, Map<Node | undefined, Hierarchy>>();
-  const groupOf = (h: Hierarchy | undefined, container: Node | undefined) =>
-    h === undefined ? undefined : groups.get(h)?.get(container);
+  if (needsLocalLanes) addLocalLanes(graph, whole, membership, guard);
+  return membership;
+}
+
+/** A hierarchy's local lane groups, by the container they are in. */
+type LaneGroups = Map<Hierarchy, Map<Node | undefined, Hierarchy>>;
+
+/**
+ * The second half of `routingHierarchies`: a local hierarchy for each hierarchy (that lost
+ * its whole lanes) and container with an edge inside it, and its nodes.
+ */
+function addLocalLanes(
+  graph: Graph,
+  whole: ReadonlyMap<Hierarchy, boolean>,
+  membership: Map<Node, Hierarchy>,
+  guard: OVGBuildGuard
+): void {
+  const groups: LaneGroups = new Map();
   for (const edge of graph.edges) {
     guard.step();
     const { from, to } = edge;
     const h = from.hierarchy;
     if (isLoop(edge) || h === undefined || whole.get(h) === true) continue;
     if (h !== to.hierarchy || from.container !== to.container) continue;
-    if (groupOf(h, from.container) !== undefined) continue;
     let byContainer = groups.get(h);
     if (byContainer === undefined) {
       byContainer = new Map();
       groups.set(h, byContainer);
     }
-    byContainer.set(from.container, newHierarchy());
+    if (!byContainer.has(from.container)) byContainer.set(from.container, newHierarchy());
   }
   for (const node of graph.nodes) {
     guard.step();
-    const group = groupOf(node.hierarchy, node.container);
+    const group = node.hierarchy && groups.get(node.hierarchy)?.get(node.container);
     if (group === undefined) continue;
     group.levels.set(node, hierarchyLevel(node));
     membership.set(node, group);
   }
-  return membership;
 }
 
 /**

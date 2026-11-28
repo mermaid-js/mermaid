@@ -63,32 +63,13 @@ export function treeEdgePathForBuild(
   const parentPortIndex = centerPortIndex(parent.shape, t.orientation);
   const childPortIndex = centerPortIndex(child.shape, getOpposite(t.orientation));
   const parentPorts = portNodes.get(parent) ?? [];
-  let parentPortNode = parentPorts[parentPortIndex] as OVGNode;
-  let childPortNode = (portNodes.get(child) ?? [])[childPortIndex] as OVGNode;
-  const arrowheads = portArrowheads.get(parentPortNode);
-  if (arrowheads !== undefined && arrowheads.size > 0) {
-    const edge = t.sentinelEdge as Edge;
-    const arrowhead = isSentinelEdgeSourceTree(t) ? edge.targetArrowhead : edge.sourceArrowhead;
-    if (!arrowheads.has(arrowhead)) {
-      const target = childPortNode.point;
-      const closest = closestMatchingPort(t, parent, parentPortIndex, target, arrowhead, {
-        parentPorts,
-        portArrowheads,
-        guard,
-      });
-      if (closest !== undefined) parentPortNode = closest;
-    }
-  }
-  childPortNode = alignedPortNodeForBuild(t, parentPortNode, childPortNode, guard);
+  const centerPort = childPortsOf(portNodes, child)[childPortIndex] as OVGNode;
+  const choice = { parentPorts, portArrowheads, guard };
+  const parentPortNode = parentPortFor(t, parentPortIndex, centerPort.point, choice);
+  const aligned = alignedPortNodeForBuild(t, parentPortNode, centerPort, guard);
   // An aligned port may be new; resolve it to the child's port at that point, which the build
   // made an OVG node (addTreeNodes), so that later lookups find the canonical node.
-  for (const portNode of portNodes.get(child) ?? []) {
-    guard?.step();
-    if (nonNilEquals(portNode.point, childPortNode.point)) {
-      childPortNode = portNode;
-      break;
-    }
-  }
+  const childPortNode = canonicalPort(childPortsOf(portNodes, child), aligned, guard);
   const [parentMidpoint, childMidpoint] = treeEdgeMidpoints(
     parent,
     t.orientation,
@@ -111,6 +92,47 @@ export function treeEdgePathForBuild(
     targetMidpoint: childMidpoint,
     sourceOrientationToTarget: getOpposite(t.orientation),
   };
+}
+
+function childPortsOf(
+  portNodes: ReadonlyMap<Node, readonly OVGNode[]>,
+  child: Node
+): readonly OVGNode[] {
+  return portNodes.get(child) ?? [];
+}
+
+/** The child's port at the point of `port`, or `port` when the child has none there. */
+function canonicalPort(
+  ports: readonly OVGNode[],
+  port: OVGNode,
+  guard: OVGBuildGuard | undefined
+): OVGNode {
+  for (const portNode of ports) {
+    guard?.step();
+    if (nonNilEquals(portNode.point, port.point)) return portNode;
+  }
+  return port;
+}
+
+/**
+ * The parent's port for the tree edge: its center port on the tree's side, unless that port
+ * already carries other arrowheads and another port of the side, nearest the child's,
+ * carries this edge's or none.
+ */
+function parentPortFor(
+  t: Tree,
+  parentPortIndex: number,
+  target: Point,
+  choice: PortChoice
+): OVGNode {
+  const center = choice.parentPorts[parentPortIndex] as OVGNode;
+  const arrowheads = choice.portArrowheads.get(center);
+  if (arrowheads === undefined || arrowheads.size === 0) return center;
+  const edge = t.sentinelEdge as Edge;
+  const arrowhead = isSentinelEdgeSourceTree(t) ? edge.targetArrowhead : edge.sourceArrowhead;
+  if (arrowheads.has(arrowhead)) return center;
+  const parent = sentinelNode(t);
+  return closestMatchingPort(t, parent, parentPortIndex, target, arrowhead, choice) ?? center;
 }
 
 interface PortChoice {

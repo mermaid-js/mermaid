@@ -175,7 +175,7 @@ function reachBoundary(
   return true;
 }
 
-interface LineRect {
+export interface LineRect {
   readonly node: Node;
   readonly ports: readonly OVGNode[] | undefined;
   readonly box: OVGSegmentBox;
@@ -276,28 +276,33 @@ function scanPair(candidates: readonly LineRect[], pair: Pair): [boolean, number
     const { node: rectangle, box, ports } = candidates[j] as LineRect;
     const t = rectangle.topLeft as Point;
     // The boxes are sorted: none after this one reaches the pair.
-    if ((isHorizontal && t.x > closest.point.x) || (!isHorizontal && t.y > closest.point.y)) break;
+    if ((isHorizontal ? t.x : t.y) > (isHorizontal ? closest.point.x : closest.point.y)) break;
     const [c1, more1] = segmentPassesThroughCounted(node, closest, rectangle, box, ports);
     const [c2, more2] = segmentPassesThroughCounted(closest, node, rectangle, box, ports);
     units += more1 + more2;
-    if (c1 && c2) {
-      // A step's top and bottom ports are overlapped by the step before it.
-      const overlappedStep =
-        rectangle.sequence !== undefined &&
-        !isHorizontal &&
-        (t.y === closest.point.y || t.y + rectangle.height === node.point.y);
-      if (overlappedStep) continue;
-      // Crossing a container is fine when one end is inside it.
-      if (
-        rectangle.isContainer &&
-        (containsPointOnBox(rectangle, node.point) || containsPointOnBox(rectangle, closest.point))
-      ) {
-        continue;
-      }
+    if (!(c1 && c2)) {
+      // The pair cleared this box, so later pairs (further along) need not test those before it.
+      pair.start = j;
+    } else if (blocksPair(rectangle, pair)) {
       return [false, units];
     }
-    // The pair cleared this box, so later pairs (further along) need not test those before it.
-    pair.start = j;
   }
   return [true, units];
+}
+
+/**
+ * Whether a box the segment passes through blocks it: not when it is a sequence step whose
+ * top or bottom port the step before overlaps, nor a container holding either end.
+ */
+function blocksPair(rectangle: Node, { node, closest, isHorizontal }: Pair): boolean {
+  const t = rectangle.topLeft as Point;
+  const overlappedStep =
+    rectangle.sequence !== undefined &&
+    !isHorizontal &&
+    (t.y === closest.point.y || t.y + rectangle.height === node.point.y);
+  if (overlappedStep) return false;
+  return !(
+    rectangle.isContainer &&
+    (containsPointOnBox(rectangle, node.point) || containsPointOnBox(rectangle, closest.point))
+  );
 }

@@ -2,6 +2,7 @@
 // sweeps, `connectNodes`, `mapNodesToContainer` and `flagNodesNearPorts`, and the merges of a
 // hierarchy's OVG, `mergePorts` and `mergeNonPorts`.
 
+import { containerRdfsOrder } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { containsPointOnBox } from '../layoutgraph/node-routing.ts';
@@ -67,7 +68,8 @@ function sweep(
 
 /** Go's `(*OVG).mapNodesToContainer`: each OVG node's innermost container. */
 export function mapNodesToContainer(ovg: OVG, graph: Graph, guard: OVGBuildGuard): void {
-  const dfsContainerOrder = guard.containerRDFSOrder(graph, undefined);
+  // Go's routing `containerRDFSOrder`, which charges as layoutgraph's does.
+  const dfsContainerOrder = containerRdfsOrder(graph, undefined, guard);
   for (const ovgNode of ovg.nodes) {
     guard.step();
     for (const container of dfsContainerOrder) {
