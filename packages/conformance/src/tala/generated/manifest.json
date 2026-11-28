@@ -758,8 +758,8 @@
     },
     {
       "path": "vectors/math.json",
-      "bytes": 387092,
-      "sha256": "20a0055cd327f92aba9c03715ec213a8e1513eb6cd5f7c0d2e401aa6406c011e"
+      "bytes": 451695,
+      "sha256": "60cabbf243cb68c73d58c91d86d4a4a1e8f0dec776762768ee1d352ea8826225"
     },
     {
       "path": "vectors/rand.json",

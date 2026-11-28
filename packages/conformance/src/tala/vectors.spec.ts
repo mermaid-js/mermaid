@@ -112,6 +112,7 @@ const MATH_CASES: Record<string, number> = {
   Pow: 1076,
   Atan2: 1076,
   Mod: 1076,
+  Nextafter: 1076,
   Sin: 447,
   Cos: 447,
   Exp: 447,
@@ -185,6 +186,7 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   Log2: goMath.log2,
   Acos: goMath.acos,
   Mod: goMath.mod,
+  Nextafter: goMath.nextafter,
   Round: goMath.round,
 };
 

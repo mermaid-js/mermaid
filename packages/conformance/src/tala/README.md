@@ -224,6 +224,6 @@ Go's sorts, for #1474. `cases`: records `{key, id}` with tying keys (random keys
 
 ### `vectors/math.json`
 
-Go's `math` functions, for #1465: `Hypot`, `Pow`, `Atan2`, `Sin` and `Cos`, which TALA calls, and `Exp`, `Log`, `Log2`, `Acos`, `Mod` and `Round`. `Pow` calls `Exp` and `Log`, and TALA calls the rest too.
+Go's `math` functions, for #1465: `Hypot`, `Pow`, `Atan2`, `Sin` and `Cos`, which TALA calls, and `Exp`, `Log`, `Log2`, `Acos`, `Mod` and `Round`. `Pow` calls `Exp` and `Log`, and TALA calls the rest too. `Nextafter` (#1475) has the cases of a binary function, with half its random cases stepping towards an infinity.
 
 Each function has `name`, `arity` and `cases`. A case lists the arguments, then the result, each as IEEE 754 bits in 16 hex digits. The cases are edge values first (signed zeros, infinities, NaN, subnormals, the extremes, multiples of π, and the thresholds of `Exp` and of the sine argument reduction), taken pairwise for two-argument functions, then 400 random inputs at mixed scales.
