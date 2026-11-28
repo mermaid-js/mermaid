@@ -8,10 +8,10 @@
 // preflight is not ported yet, so `runAtomicRouteStage` starts after it, as `Clone` and
 // `ValidatePositionedGraphSelection` do; #1479 ports the preflight and adds its call there,
 // in one place. Go's guard polls a context in `check` and `finish`; the port has none, so
-// `RouteWorkGuard` has neither. `routeStageGraphBoundingBox` needs
-// `graphbounds.FixedBoundingBox`, which is #1473's; its one caller is `RouteGraphWithWorkLimit`
-// (graph_stage.go), so #1476 ports it beside that caller. The context helpers
-// (`contextWithRouteAggregateWork`) are gone: the aggregate is passed to each guard.
+// `RouteWorkGuard` has neither. `routeStageGraphBoundingBox` needs `graphbounds/` and is in
+// route-stage-guard-bounds.ts, beside its one caller, `routeGraphWithWorkLimit` (#1476). The
+// context helpers (`contextWithRouteAggregateWork`) are gone: the aggregate is passed to each
+// guard.
 import { InvariantError } from '../invariant/errors.ts';
 import { isEdgePosition } from '../label/edge-positions.ts';
 import { UNSET } from '../label/position.ts';

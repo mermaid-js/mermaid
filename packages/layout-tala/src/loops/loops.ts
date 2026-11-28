@@ -3,8 +3,8 @@
 // `routeLoops`, `reserveFrozenCorners`, `tableRowRoutes`, `tableRowLaneWidth`,
 // `IsTableRowLoop`, `tableRowRoute`, `edgesInOrder`, `findLoopPortsForEdge`, `makeLoopPorts`,
 // `closestPorts`, `routeLoop`, `makeBendPoint`, `makeIntersectionPoint` and
-// `computeEdgeOffset`. Edge routing (#1476) adds `Route`, `RouteSelected` and
-// `EnableSeparateCorners` to this file.
+// `computeEdgeOffset`; and, for edge routing (#1476), `Route`, `RouteSelected` and
+// `EnableSeparateCorners`.
 
 import { round } from '../go-math/index.ts';
 import { isVertical } from '../geo/orientation-methods.ts';
@@ -28,6 +28,26 @@ import { compareNumbers, sortFunc, sortStableFunc } from '../xsort/index.ts';
 import { loopsNonNilEquals } from './geometry.ts';
 
 const SHARED_PORT_LOOP_GAP = 30.0;
+
+/**
+ * Go's `loops.EnableSeparateCorners`: marks the loop hosts of this trial's graph, so that
+ * placement and routing use the same alternative corner assignment.
+ */
+export function enableSeparateCorners(g: Graph): void {
+  for (const edge of g.edges) {
+    if (isLoop(edge)) edge.from.separateLoopCorners = true;
+  }
+}
+
+/** Go's `loops.Route`: routes every self-edge of `n` and returns them. */
+export function route(n: Node): Edge[] {
+  return routeLoops(n, undefined);
+}
+
+/** Go's `loops.RouteSelected`: plans the chosen loops together; the others keep their routes. */
+export function routeSelected(n: Node, selected: ReadonlySet<Edge>): Edge[] {
+  return routeLoops(n, selected);
+}
 
 /**
  * Go's `separateCorners`: equivalent loops (two or more, all with the same arrowheads) may

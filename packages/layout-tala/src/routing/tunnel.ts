@@ -1,8 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/tunnel.go (d2 411e9ce52): the tunnels
 // the OVG build makes, `TunnelEntry`, `Tunnel`, `Range`, `tunnelRangesBetween` with
-// `tunnelRangesBetweenChecked`, `buildTunnelsBetween` and `buildTunnels`. The route-guard
-// variants (`tunnelRangesBetweenGuarded`, `isDescendantOfWithRouteGuard`) come with #1476,
-// which calls them; `tunnelRangesBetweenChecked` takes its steps as parameters for that.
+// `tunnelRangesBetweenChecked`, `buildTunnelsBetween` and `buildTunnels`, and the route-guard
+// variants (`tunnelRangesBetweenGuarded`, `isDescendantOfWithRouteGuard`, #1476), which
+// post-processing (#1477) calls with its stage guard.
 
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
@@ -19,6 +19,7 @@ import { stepWedgeWidth } from '../shape/step.ts';
 import { addPortMetadata } from './ovg-node.ts';
 import type { OVGNode } from './ovg-node.ts';
 import type { OVGBuildGuard } from './ovg-resource.ts';
+import type { RouteWorkGuard } from './route-stage-guard.ts';
 import { SEGMENT_SPACING_BUFFER } from './tuning.ts';
 
 /** Go's `TunnelEntry`: one end of a tunnel, on the side of its node. */
@@ -68,6 +69,44 @@ export function tunnelRangesBetween(
     },
     isDescendant: (descendant, ancestor) => guard.isDescendantOf(descendant, ancestor),
   });
+}
+
+/** Go's `tunnelRangesBetweenGuarded`: the ranges, charged to a routing stage's guard. */
+export function tunnelRangesBetweenGuarded(
+  graph: Graph,
+  nodeA: Node,
+  nodeB: Node,
+  filterOutShortTunnels: boolean,
+  guard: RouteWorkGuard
+): { ranges: Range[] | undefined; visibleHorizontally: boolean } {
+  return tunnelRangesBetweenChecked(graph, nodeA, nodeB, filterOutShortTunnels, {
+    step: () => {
+      guard.step();
+    },
+    isDescendant: (descendant, ancestor) =>
+      isDescendantOfWithRouteGuard(descendant, ancestor, guard),
+  });
+}
+
+/**
+ * Go's `isDescendantOfWithRouteGuard`: `descendant` is `ancestor` or below it, through
+ * containers and the vessels of clusters and sequences, one step for each level. `undefined`
+ * is the root.
+ */
+export function isDescendantOfWithRouteGuard(
+  descendant: Node | undefined,
+  ancestor: Node | undefined,
+  guard: RouteWorkGuard
+): boolean {
+  for (let current = descendant; ; ) {
+    guard.step();
+    if (ancestor === current) return true;
+    if (current === undefined) return false;
+    if (current.container !== undefined) current = current.container;
+    else if (current.cluster !== undefined) current = current.cluster.vessel;
+    else if (current.sequence !== undefined) current = current.sequence.vessel;
+    else return ancestor === undefined;
+  }
 }
 
 /**
