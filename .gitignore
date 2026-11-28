@@ -68,6 +68,8 @@ generated/
 !packages/diagram-*/src/generated/
 # A diagram's grammar artifacts, from its grammar files by `pnpm gen:grammar` (#694)
 !packages/diagram-*/grammar/generated/
+# TALA goldens, written by hand-run tools/tala-oracle (#1464)
+!packages/conformance/src/tala/generated/
 # A diagram's theme alias and kind table, from its src/theme/vocabulary.ts by `pnpm gen:theme`
 !packages/diagram-*/src/theme/generated/
 !packages/mermaid/src/generated/

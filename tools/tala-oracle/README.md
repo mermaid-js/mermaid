@@ -1,0 +1,97 @@
+# tala-oracle
+
+<!-- cspell:ignore talalayout testdata graphjson ovg nosched wasm fmahash FMADD Rosetta autolayout gcflags GOTOOLCHAIN Hypot taloracle Trunc -->
+
+A Go program, run by hand, that runs D2's layout engine TALA and writes the goldens for `@mermaid-js/layout-tala` (#1463, D770). CI never runs it and needs no Go. The goldens and their formats are described in [packages/conformance/src/tala/README.md](../../packages/conformance/src/tala/README.md).
+
+It is not a published package and not a pnpm workspace member.
+
+## Install Go 1.27.4
+
+The goldens are made with Go 1.27.4 exactly. The oracle stops on any other version.
+
+- macOS: `brew install go`, or the installer from <https://go.dev/dl/>.
+- Any platform: `go install golang.org/dl/go1.27.4@latest && go1.27.4 download`, then use `go1.27.4` in place of `go`.
+- With a newer Go already installed: `GOTOOLCHAIN=go1.27.4 go run .` downloads and uses 1.27.4.
+
+Node 22 or newer must be on the `PATH`. The oracle runs its programs in Node as WebAssembly (see below).
+
+## Regenerate
+
+From this folder:
+
+```bash
+go run .
+```
+
+It takes about two and a half minutes. It replaces `packages/conformance/src/tala/generated/` and writes the same bytes each time. Then run the spec:
+
+```bash
+pnpm vitest run packages/conformance/src/tala
+```
+
+Flags, for work on the oracle itself:
+
+| Flag | Meaning |
+| --- | --- |
+| `-out <dir>` | Write somewhere else. Required with `-only` and `-target native`, so that the committed folder stays whole. |
+| `-only <text>` | Run only the cases whose `family/name` contains the text. Skips stages and vectors. |
+| `-target native` | Build for this machine instead of WebAssembly. Only for comparisons: see the platform section. |
+| `-keep` | Keep the temporary build folder and print its path. |
+
+## The pin
+
+`go.mod` requires `github.com/d2lang/d2 v0.10.1-0.20261127151644-411e9ce52315`, the pseudo-version of d2 commit `411e9ce52` (D771 and the spec). `pin.go` imports TALA's package under a build tag that is never set, only so that `go mod tidy` keeps the requirement. `go.sum` holds the module's hash.
+
+To move the pin, change the version in `go.mod` (`go get github.com/d2lang/d2@<commit>`), run `go mod tidy`, regenerate, and update the commit in the spec and in `goldens.spec.ts`.
+
+## How it runs TALA
+
+TALA's engine is in d2's `internal/` tree, so no module outside d2 may import it. Go's `-overlay` flag cannot add files to a module in the module cache either. The oracle therefore:
+
+1. downloads the pinned d2 module with `go mod download`;
+2. copies it to a temporary folder;
+3. adds the two files in `_inject/` to the copy: `engine_oracle.go` joins the `internal/engine` package, so it can reach the unexported pipeline, and `main.go` becomes the package `internal/taloracle`, which may import TALA's internal packages;
+4. builds that package with `-tags scheduler.none` (seeds and route flavors one after another, `seeds_nosched.go` and `routing/flavors_nosched.go`), for `js/wasm`;
+5. runs it in Node with Go's own `lib/wasm/wasm_exec_node.js`;
+6. builds and runs `vectors/` the same way;
+7. checks that each layout output equals TALA's own `graph.exp.json`, and writes `manifest.json`.
+
+The `_inject/` folder starts with an underscore, so the Go tool ignores it in this module. The driver changes no stage. It runs each case the way TALA's tests do:
+
+| Family | Seed | Runner, as in TALA's tests |
+| --- | --- | --- |
+| `layout` | 123 | `newPipeline` and `runAllStages`, as `TestGraphs` |
+| `ovg` | 123 | `runLayout` with validation and routing snapshots, as `TestBuildOVGFromGraph` |
+| `regression` | its own seed | `runLayout` with validation, as `TestAutolayoutRegression` |
+
+The regression seeds are copied from `autolayout_test.go` into `_inject/main.go`. The driver stops if a regression file has no seed there.
+
+Every case also runs once per D2 default seed (1, 2, 3) through `engine.Layout`, and `quality.EvaluateWithArea` scores each result, as D2's seed selection does. `cases.json` keeps the scores and a hash of each result, not the graphs.
+
+## Which platform gives the pure-Go results
+
+The answer is neither arm64 nor amd64. The oracle builds for `js/wasm`. Measured on 2026-11-28 with Go 1.27.4 on an Apple M-series Mac:
+
+- **arm64 fuses multiply-adds.** The Go compiler turns `x*y + z` into one `FMADD` instruction on arm64, as the Go spec allows. A fused result is rounded once, so it can differ in the last bit. JavaScript never fuses. This applies to all of TALA's arithmetic and to the pure-Go code inside `math`. arm64 also uses assembly for `math.Exp`, which `Pow` calls.
+- **amd64 uses assembly** for `Hypot`, `Exp` and `Log`, and its `Exp` uses FMA when the CPU has it. amd64 was not measured: this Mac has no Rosetta.
+- **js/wasm** uses the pure-Go code for every function except the exact ones (`Sqrt`, `Floor`, `Ceil`, `Trunc`), and WebAssembly has no fused multiply-add. Each operation is rounded once, as in JavaScript.
+
+What differed between `-target native` (darwin/arm64) and js/wasm:
+
+- Math vectors with the same inputs: Hypot 3 of 1,020 results, Pow 1 of 956, Sin 1 of 300, Cos 2 of 316, Exp 2 of 241, Log 2 of 423, Log2 14 of 421, Acos 30 of 447. Atan2, Mod and Round did not differ. Many random inputs differed too, since the generator's own arithmetic was fused.
+- Layouts: one of 62 final layouts (`regression/node_placement_shift_1`, one label position). The rest, the stage snapshots and every seed score were equal.
+- A native arm64 build with fusion turned off (`-gcflags=all=-d=fmahash=n`) gave the same layouts as js/wasm. So fusion alone caused the layout difference.
+- TALA's own layout goldens in d2 (`graph.exp.json`) are equal to the js/wasm output.
+
+The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, which is what JavaScript does (D774).
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `main.go` | Prepares the d2 copy, builds, runs, checks and writes the manifest. |
+| `_inject/engine_oracle.go` | Added to `internal/engine`: runs a case, records stage snapshots. |
+| `_inject/main.go` | Added as `internal/taloracle`: lists the cases and writes the goldens. |
+| `vectors/main.go` | Test vectors for `math/rand` v1 and the `math` functions (#1465). |
+| `pin.go` | Keeps the d2 requirement in `go.mod`. |

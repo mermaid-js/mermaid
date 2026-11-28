@@ -1,0 +1,364 @@
+// This file is not part of the oracle module. The oracle adds it to the d2
+// module as the package internal/taloracle with `go build -overlay`, so that
+// it may import TALA's internal packages. See ../README.md.
+
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+
+	"github.com/d2lang/util-go/xjson"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/engine"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/quality"
+	"github.com/d2lang/d2/lib/log"
+)
+
+// talaSeed is the seed of TestGraphs and TestBuildOVGFromGraph
+// (internal/engine/pipeline_test.go).
+const talaSeed = 123
+
+// regressionSeeds is the table of TestAutolayoutRegression
+// (internal/engine/autolayout_test.go). Each case has its own seed.
+var regressionSeeds = map[string]int64{
+	"container_escape_1":        4397197029139916149,
+	"container_escape_2":        2314505960588799500,
+	"container_escape_3":        5902913841169428614,
+	"container_escape_4":        3171783035589032342,
+	"container_escape_5":        7778691377623283929,
+	"container_escape_6":        1636470363569335365,
+	"container_escape_7":        139599530801109251,
+	"node_placement_shift_1":    1654996031387964605,
+	"node_placement_shift_2":    2432142976454602351,
+	"clustering_near":           4970705388244523053,
+	"cloud_port_index":          1475938678302850746,
+	"edge_balance_never_ending": 123,
+	"edge_balance_1":            9034163656351675339,
+	"edge_balance_2":            4429140665999086830,
+	"edge_balance_3":            8661428079105679616,
+	"cluster_overlap":           2029887799644317101,
+	"cluster_overlap_2":         4483618397761874234,
+	"path_not_found":            562018869481995924,
+}
+
+// defaultSeeds are D2's default TALA seeds (d2talalayout.DefaultOptions).
+var defaultSeeds = []int64{1, 2, 3}
+
+type testCase struct {
+	family string
+	name   string
+	input  string
+	seed   int64
+}
+
+type caseRecord struct {
+	Family string       `json:"family"`
+	Name   string       `json:"name"`
+	Seed   int64        `json:"seed,string"`
+	Runner string       `json:"runner"`
+	Input  string       `json:"input"`
+	Output string       `json:"output"`
+	OVG    int          `json:"ovgSnapshots,omitempty"`
+	Seeds  []seedRecord `json:"seeds"`
+}
+
+type seedRecord struct {
+	Seed    int64   `json:"seed,string"`
+	Penalty float64 `json:"penalty"`
+	Area    float64 `json:"area"`
+	SHA256  string  `json:"outputSha256"`
+	Error   string  `json:"error,omitempty"`
+}
+
+func main() {
+	testdata := flag.String("testdata", "", "TALA's internal/testdata folder")
+	out := flag.String("out", "", "output folder")
+	stageCases := flag.String("stages", "", "comma-separated family/name cases that get stage snapshots")
+	only := flag.String("only", "", "run only the cases whose family/name contains this text")
+	flag.Parse()
+	if *testdata == "" || *out == "" {
+		fail(fmt.Errorf("-testdata and -out are required"))
+	}
+	ctx := log.Leveled(log.WithDefault(context.Background()), slog.LevelError)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	cases, err := listCases(*testdata)
+	if err != nil {
+		fail(err)
+	}
+	var records []caseRecord
+	for _, c := range cases {
+		id := c.family + "/" + c.name
+		if *only != "" && !strings.Contains(id, *only) {
+			continue
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: %s (seed %d)\n", id, c.seed)
+		record, err := runCase(ctx, c, *out)
+		if err != nil {
+			fail(fmt.Errorf("%s: %w", id, err))
+		}
+		records = append(records, record)
+	}
+	for _, id := range splitList(*stageCases) {
+		c, ok := findCase(cases, id)
+		if !ok {
+			fail(fmt.Errorf("stage case %s not found", id))
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: stages %s\n", id)
+		if err := runStages(ctx, c, *out); err != nil {
+			fail(fmt.Errorf("stages %s: %w", id, err))
+		}
+	}
+	index := map[string]any{
+		"goos":   runtime.GOOS,
+		"goarch": runtime.GOARCH,
+		"cases":  records,
+	}
+	if err := writeFile(filepath.Join(*out, "cases.json"), append(xjson.Marshal(index), '\n')); err != nil {
+		fail(err)
+	}
+}
+
+func fail(err error) {
+	fmt.Fprintln(os.Stderr, "tala-oracle:", err)
+	os.Exit(1)
+}
+
+func splitList(list string) []string {
+	var items []string
+	for _, item := range strings.Split(list, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			items = append(items, item)
+		}
+	}
+	return items
+}
+
+func findCase(cases []testCase, id string) (testCase, bool) {
+	for _, c := range cases {
+		if c.family+"/"+c.name == id {
+			return c, true
+		}
+	}
+	return testCase{}, false
+}
+
+// listCases finds TALA's layout, ovg and regression cases, in that order and
+// sorted by name within a family.
+func listCases(testdata string) ([]testCase, error) {
+	var cases []testCase
+	for _, family := range []string{"layout", "ovg"} {
+		entries, err := os.ReadDir(filepath.Join(testdata, family))
+		if err != nil {
+			return nil, err
+		}
+		for _, entry := range entries {
+			input := filepath.Join(testdata, family, entry.Name(), "graph.input.json")
+			if !entry.IsDir() {
+				continue
+			}
+			if _, err := os.Stat(input); err != nil {
+				return nil, fmt.Errorf("%s/%s has no graph.input.json", family, entry.Name())
+			}
+			cases = append(cases, testCase{family: family, name: entry.Name(), input: input, seed: talaSeed})
+		}
+	}
+	entries, err := os.ReadDir(filepath.Join(testdata, "regression"))
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, entry := range entries {
+		name, ok := strings.CutSuffix(entry.Name(), ".json")
+		if entry.IsDir() || !ok {
+			continue
+		}
+		seed, known := regressionSeeds[name]
+		if !known {
+			return nil, fmt.Errorf("regression case %s has no seed in the table", name)
+		}
+		names = append(names, name)
+		cases = append(cases, testCase{
+			family: "regression",
+			name:   name,
+			input:  filepath.Join(testdata, "regression", entry.Name()),
+			seed:   seed,
+		})
+	}
+	if len(names) != len(regressionSeeds) {
+		return nil, fmt.Errorf("regression folder has %d cases, the seed table %d", len(names), len(regressionSeeds))
+	}
+	return cases, nil
+}
+
+func readGraph(ctx context.Context, data []byte) (*layoutgraph.Graph, error) {
+	var graph layoutgraph.Graph
+	if err := graphjson.Unmarshal(ctx, data, &graph); err != nil {
+		return nil, err
+	}
+	return &graph, nil
+}
+
+// goldenBytes formats a graph as TALA's compareGraphGolden does, so that a
+// layout golden is byte-equal to TALA's graph.exp.json when both come from
+// the same platform.
+func goldenBytes(ctx context.Context, graph *layoutgraph.Graph) ([]byte, error) {
+	raw, err := engine.OracleGraphJSON(ctx, graph)
+	if err != nil {
+		return nil, err
+	}
+	return append(xjson.Marshal(raw), '\n'), nil
+}
+
+func runCase(ctx context.Context, c testCase, out string) (caseRecord, error) {
+	data, err := os.ReadFile(c.input)
+	if err != nil {
+		return caseRecord{}, err
+	}
+	graph, err := readGraph(ctx, data)
+	if err != nil {
+		return caseRecord{}, err
+	}
+	record := caseRecord{Family: c.family, Name: c.name, Seed: c.seed}
+	switch c.family {
+	case "layout":
+		record.Runner = "pipeline"
+		err = engine.OracleRunGolden(ctx, graph, c.seed)
+	case "ovg":
+		record.Runner = "runLayout+snapshots"
+		record.OVG, err = engine.OracleRunLayout(ctx, graph, c.seed, true)
+	default:
+		record.Runner = "runLayout"
+		_, err = engine.OracleRunLayout(ctx, graph, c.seed, false)
+	}
+	if err != nil {
+		return caseRecord{}, err
+	}
+	output, err := goldenBytes(ctx, graph)
+	if err != nil {
+		return caseRecord{}, err
+	}
+	record.Input = filepath.ToSlash(filepath.Join(c.family, c.name+".input.json"))
+	record.Output = filepath.ToSlash(filepath.Join(c.family, c.name+".output.json"))
+	if err := writeFile(filepath.Join(out, record.Input), data); err != nil {
+		return caseRecord{}, err
+	}
+	if err := writeFile(filepath.Join(out, record.Output), output); err != nil {
+		return caseRecord{}, err
+	}
+	record.Seeds, err = runSeeds(ctx, data)
+	return record, err
+}
+
+// runSeeds lays the input out once per default seed with engine.Layout and
+// scores each result as the seed selection does (quality.EvaluateWithArea).
+func runSeeds(ctx context.Context, data []byte) ([]seedRecord, error) {
+	var records []seedRecord
+	for _, seed := range defaultSeeds {
+		graph, err := readGraph(ctx, data)
+		if err != nil {
+			return nil, err
+		}
+		record := seedRecord{Seed: seed}
+		laidOut, err := engine.OracleLayout(ctx, graph, seed)
+		if err == nil {
+			record.Penalty, record.Area, err = quality.EvaluateWithArea(ctx, laidOut)
+		}
+		if err != nil {
+			record.Error = err.Error()
+			records = append(records, record)
+			continue
+		}
+		output, err := goldenBytes(ctx, laidOut)
+		if err != nil {
+			return nil, err
+		}
+		sum := sha256.Sum256(output)
+		record.SHA256 = hex.EncodeToString(sum[:])
+		records = append(records, record)
+	}
+	return records, nil
+}
+
+func runStages(ctx context.Context, c testCase, out string) error {
+	data, err := os.ReadFile(c.input)
+	if err != nil {
+		return err
+	}
+	graph, err := readGraph(ctx, data)
+	if err != nil {
+		return err
+	}
+	if c.family != "layout" {
+		return fmt.Errorf("stage snapshots follow the layout runner; %s is a %s case", c.name, c.family)
+	}
+	stages, err := engine.OracleRunStages(ctx, graph, c.seed, true)
+	if err != nil {
+		return err
+	}
+	// The instrumented run must end where the plain run ends.
+	final, err := goldenBytes(ctx, graph)
+	if err != nil {
+		return err
+	}
+	plain, err := readGraph(ctx, data)
+	if err != nil {
+		return err
+	}
+	if err := engine.OracleRunGolden(ctx, plain, c.seed); err != nil {
+		return err
+	}
+	golden, err := goldenBytes(ctx, plain)
+	if err != nil {
+		return err
+	}
+	if !slices.Equal(final, golden) {
+		return fmt.Errorf("the stage run of %s differs from its final golden", c.name)
+	}
+	header, err := json.Marshal(map[string]string{
+		"family": c.family,
+		"name":   c.name,
+		"seed":   fmt.Sprint(c.seed),
+		"input":  filepath.ToSlash(filepath.Join(c.family, c.name+".input.json")),
+	})
+	if err != nil {
+		return err
+	}
+	// One stage per line, so that a diff names the stages that changed.
+	var document strings.Builder
+	document.Write(header[:len(header)-1])
+	document.WriteString(",\"stages\":[\n")
+	for index, stage := range stages {
+		encoded, err := json.Marshal(stage)
+		if err != nil {
+			return err
+		}
+		if index > 0 {
+			document.WriteString(",\n")
+		}
+		document.Write(encoded)
+	}
+	document.WriteString("\n]}\n")
+	return writeFile(filepath.Join(out, "stages", c.name+".json"), []byte(document.String()))
+}
+
+func writeFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}

@@ -206,4 +206,4 @@ Each ticket is worked in a fresh session and gets its own PR to the integration 
 - **Licence** (D770): settled by Knut before release.
 - **D771** (pins): whether `x` and `y` mean the top-left corner or the centre, to be settled before beta.
 - **Default seeds**: revisited with the numbers from #1480.
-- **Go math on the oracle's platform**: #1464 settles which platform gives the pure-Go results.
+- **Go math on the oracle's platform**: settled by D774. The oracle runs Go as `js/wasm`: arm64 fuses multiply-adds and amd64 uses assembly, so neither gives the pure-Go, unfused results.
