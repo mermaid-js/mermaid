@@ -14,7 +14,13 @@ import {
 } from '@mermaid-js/layout-tala/engine';
 import type { Pipeline, PipelineStage, StageName } from '@mermaid-js/layout-tala/engine';
 import { newRunContext } from '@mermaid-js/layout-tala/layoutgraph';
-import type { EntityId, Graph, Node, RunContext } from '@mermaid-js/layout-tala/layoutgraph';
+import type {
+  EntityId,
+  Graph,
+  HerdAssignment,
+  Node,
+  RunContext,
+} from '@mermaid-js/layout-tala/layoutgraph';
 import { deserialize, parseLossless, serialize } from '../graphjson/index.ts';
 import type { SerializedGraph } from '../graphjson/index.ts';
 
@@ -80,6 +86,11 @@ const record = (c: StageCase, index: number): StageRecord => {
   if (found === undefined) throw new RangeError(`${c.name} has no stage ${index}`);
   return found;
 };
+
+/** Whether the case keeps the entry of stage `index`. */
+function hasEntry(c: StageCase, index: number): boolean {
+  return c.stages.some((stage) => stage.index === index);
+}
 
 /** The graph JSON after stage `index`: the last one recorded at or before it. */
 function graphAfter(c: StageCase, index: number): SerializedGraph {
@@ -181,13 +192,46 @@ function everyNode(graph: Graph): Map<EntityId, Node> {
 }
 
 /**
+ * Copies the herd assignments of `from`'s nodes to the nodes of `to` with the same ids. An
+ * assignment that several nodes share stays shared, and its paired nodes are `to`'s.
+ */
+function carryHerds(from: Map<EntityId, Node>, to: Map<EntityId, Node>): void {
+  const copies = new Map<HerdAssignment, HerdAssignment>();
+  const mapped = (nodes: Set<Node>): Set<Node> =>
+    new Set([...nodes].map((node) => to.get(node.id)).filter((node) => node !== undefined));
+  for (const source of from.values()) {
+    const target = to.get(source.id);
+    if (target === undefined) continue;
+    const assignment = source.herdAssignment;
+    if (assignment === undefined) {
+      target.herdAssignment = undefined;
+      continue;
+    }
+    let copy = copies.get(assignment);
+    if (copy === undefined) {
+      copy = {
+        oppositeSidePaired: mapped(assignment.oppositeSidePaired),
+        sameSidePaired: mapped(assignment.sameSidePaired),
+        orientation: assignment.orientation,
+        val: assignment.val,
+      };
+      copies.set(assignment, copy);
+    }
+    target.herdAssignment = copy;
+  }
+}
+
+/**
  * Copies the state graph JSON does not hold from the nodes and edges of `from` to those of `to`
- * with the same id: a node's margin, padding and loop offsets, and whether a label or icon
- * position was fixed by the caller. It is what `Preprocess` leaves that no snapshot shows.
+ * with the same id: a node's margin, padding and loop offsets, whether a label or icon position
+ * was fixed by the caller (what `Preprocess` leaves), and its herd assignment (what
+ * `NodePlacement` leaves). No snapshot shows any of it.
  */
 export function carryHiddenState(from: Graph, to: Graph): void {
   const targets = everyNode(to);
-  for (const source of everyNode(from).values()) {
+  const sources = everyNode(from);
+  carryHerds(sources, targets);
+  for (const source of sources.values()) {
     const target = targets.get(source.id);
     if (target === undefined) continue;
     target.margin = { ...source.margin };
@@ -213,8 +257,25 @@ export function afterOwnRun(c: StageCase, name: StageName, ctx: RunContext): Pip
   const stage = DEFAULT_PIPELINE_STAGES[index];
   if (stage?.run === undefined) throw new RangeError(`${name} is not ported`);
   const pipeline = pipelineBefore(c, index);
+  // The stage finds what the stages always needed before it leave, as a later stage does.
+  runPrelude(undefined, pipeline, ctx, c, index);
   runStage(pipeline, stage, ctx);
   return pipeline;
+}
+
+/**
+ * The graphs of `afterOwnRun`, kept for each case: a stage's own run is the same every time,
+ * and `NodePlacement` would otherwise run again before every later stage of every case. Only
+ * the hidden state is read from them.
+ */
+const ownRuns = new WeakMap<StageCase, Map<StageName, Graph>>();
+
+function ownRunGraph(c: StageCase, name: StageName, ctx: RunContext): Graph {
+  let runs = ownRuns.get(c);
+  if (runs === undefined) ownRuns.set(c, (runs = new Map<StageName, Graph>()));
+  let graph = runs.get(name);
+  if (graph === undefined) runs.set(name, (graph = afterOwnRun(c, name, ctx).graph));
+  return graph;
 }
 
 /**
@@ -235,10 +296,10 @@ export interface StagePrelude {
 
 /**
  * The stages every later stage takes hidden state from, once they are ported: `Preprocess`
- * sets margins, paddings, loop offsets and fixed label positions, and its snapshot entry shows
- * none of it.
+ * sets margins, paddings, loop offsets and fixed label positions, and `NodePlacement` herd
+ * assignments; their snapshot entries show none of it.
  */
-export const ALWAYS_NEEDED: readonly StageName[] = ['Preprocess'];
+export const ALWAYS_NEEDED: readonly StageName[] = ['Preprocess', 'NodePlacement'];
 
 /** The stages `prelude` names that are not ported yet. */
 export function waitingFor(prelude: StagePrelude | undefined): StageName[] {
@@ -252,10 +313,15 @@ function runPrelude(
   c: StageCase,
   index: number
 ): void {
-  const needs = new Set([...ALWAYS_NEEDED.filter(isPorted), ...(prelude?.needs ?? [])]);
+  // A case that keeps only some entries (the route cases) may lack the one an always-needed
+  // stage starts from; that stage's hidden state is then not carried.
+  const always = ALWAYS_NEEDED.filter(
+    (name) => isPorted(name) && hasEntry(c, firstIndexOf(name) - 1)
+  );
+  const needs = new Set([...always, ...(prelude?.needs ?? [])]);
   for (const name of needs) {
     if (firstIndexOf(name) >= index) continue;
-    carryHiddenState(afterOwnRun(c, name, ctx).graph, pipeline.graph);
+    carryHiddenState(ownRunGraph(c, name, ctx), pipeline.graph);
   }
   prelude?.prepare?.(pipeline, ctx, c, index);
 }
