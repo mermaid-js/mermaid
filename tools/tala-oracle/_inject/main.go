@@ -174,6 +174,9 @@ func main() {
 		if err := writeTreeCases(ctx, cases, *out); err != nil {
 			fail(err)
 		}
+		if err := writeGroupingCases(ctx, cases, *out); err != nil {
+			fail(err)
+		}
 	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
@@ -1159,14 +1162,16 @@ func writeRefinementCases(ctx context.Context, cases []testCase, testdata, out s
 			return fmt.Errorf("refinement case %s not found", rc.id)
 		}
 		fmt.Fprintf(os.Stderr, "tala-oracle: refinement %s\n", rc.id)
-		if err := runRefinementCase(ctx, c, rc.indexes, out); err != nil {
+		if err := runRefinementCase(ctx, c, rc.indexes, out, "refinement"); err != nil {
 			return fmt.Errorf("refinement %s: %w", rc.id, err)
 		}
 	}
 	return nil
 }
 
-func runRefinementCase(ctx context.Context, c testCase, indexes []int, out string) error {
+// runRefinementCase writes `<folder>/<name>.json`: the shape of a stage file
+// with only the entries of indexes, each with its graph.
+func runRefinementCase(ctx context.Context, c testCase, indexes []int, out, folder string) error {
 	data, err := os.ReadFile(c.input)
 	if err != nil {
 		return err
@@ -1224,7 +1229,49 @@ func runRefinementCase(ctx context.Context, c testCase, indexes []int, out strin
 		document.Write(encoded)
 	}
 	document.WriteString("\n]}\n")
-	return writeFile(filepath.Join(out, "refinement", c.name+".json"), []byte(document.String()))
+	return writeFile(filepath.Join(out, folder, c.name+".json"), []byte(document.String()))
+}
+
+// groupingCases get records of the discovery stages (#1467) without full stage
+// snapshots: the inputs besides the stage cases in which PreprocessSequences or
+// PreprocessClusters reaches code that the stage cases do not (found by running
+// all 53 distinctly named inputs as stage cases and comparing the coverage of
+// grouping/): parallel transitions between step rows and step rows that a
+// remembered or merged run takes apart (tree-n-seq, container_escape_7,
+// dejitter_sequence), clusters in nested containers, of tall nodes, with
+// labels and icons, next to a cluster or a sequence (large_nested,
+// container_escape_2, self_edges_all_shapes, dense).
+var groupingCases = []string{
+	"layout/container_escape_2",
+	"layout/dejitter_sequence",
+	"layout/dense",
+	"layout/large_nested",
+	"layout/self_edges_all_shapes",
+	"layout/tree-n-seq",
+	"regression/container_escape_7",
+}
+
+// groupingCaseIndexes are the entries a grouping case keeps: Prescale (the state
+// before PreprocessSequences), PreprocessSequences (also the state before
+// Preprocess, so that the port can run Preprocess for its hidden state),
+// PreprocessHierarchies (the state before PreprocessClusters) and
+// PreprocessClusters.
+var groupingCaseIndexes = []int{0, 1, 4, 5}
+
+// writeGroupingCases writes `grouping/<name>.json`, as writeRefinementCases
+// writes `refinement/<name>.json`.
+func writeGroupingCases(ctx context.Context, cases []testCase, out string) error {
+	for _, id := range groupingCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("grouping case %s not found", id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: grouping %s\n", id)
+		if err := runRefinementCase(ctx, c, groupingCaseIndexes, out, "grouping"); err != nil {
+			return fmt.Errorf("grouping %s: %w", id, err)
+		}
+	}
+	return nil
 }
 
 // writeRefinementBuilt writes placement/refinement-built.json: Go's results for

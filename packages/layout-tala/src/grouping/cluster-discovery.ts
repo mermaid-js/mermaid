@@ -117,11 +117,12 @@ export class ClusterDiscoveryIndex {
       byEdge = new Map();
       for (const abduction of sequence.edgeAbductions) {
         guard.step();
-        if (abduction.currentFrom === sequence.vessel) {
-          if (!byEdge.has(abduction.edge)) byEdge.set(abduction.edge, abduction.originallyFrom);
-        } else if (abduction.currentTo === sequence.vessel) {
-          if (!byEdge.has(abduction.edge)) byEdge.set(abduction.edge, abduction.originallyTo);
-        }
+        // The first abduction of an edge at the vessel names its step.
+        let original: Node | undefined;
+        if (abduction.currentFrom === sequence.vessel) original = abduction.originallyFrom;
+        else if (abduction.currentTo === sequence.vessel) original = abduction.originallyTo;
+        else continue;
+        if (!byEdge.has(abduction.edge)) byEdge.set(abduction.edge, original);
       }
       this.sequenceEdges.set(sequence, byEdge);
     }
@@ -184,7 +185,8 @@ export function clusterIsDescendantOfGuarded(
     if (ancestor === current) return true;
     if (current === undefined) return false;
     if (seen.has(current)) throw new Error('TALA AddClusters found a cycle in node ancestry');
-    if (seen.size >= MAX_ENGINE_NODES) throw new Error('TALA AddClusters ancestry exceeds node limit');
+    if (seen.size >= MAX_ENGINE_NODES)
+      throw new Error('TALA AddClusters ancestry exceeds node limit');
     seen.add(current);
     if (current.container !== undefined) current = current.container;
     else if (current.cluster !== undefined) current = current.cluster.vessel;

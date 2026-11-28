@@ -179,7 +179,12 @@ describe('sequences_test.go', () => {
     expect(a[0]?.originallyFrom).toBe(last);
     expect(a[1]?.edge).toBe(into);
     expect(a[1]?.originallyTo).toBe(first);
-    expect([out.from, into.to, unrelated.from, unrelated.to]).toEqual([vessel, vessel, left, right]);
+    expect([out.from, into.to, unrelated.from, unrelated.to]).toEqual([
+      vessel,
+      vessel,
+      left,
+      right,
+    ]);
     expect([internal.from, internal.to]).toEqual([first, last]);
   });
 });

@@ -2,9 +2,9 @@
 // clusters_atomicity_test.go and cluster_discovery_parity_test.go.
 //
 // Not here: TestJointDistancedClustersWithNears and TestDistanceClustersChargesNearTreeDepth,
-// which test `Nodes.DistanceClusters` and are in layoutgraph/nodes-clusters.spec.ts (#1471), and
-// TestClustersDFSOrder, which tests `Graph.ClusterRDFSOrder` and is in
-// layoutgraph/refinement-access.spec.ts (#1472) beside that function.
+// which test `Nodes.DistanceClusters` and are in layoutgraph/nodes-clusters.spec.ts (#1471).
+// TestClustersDFSOrder is here too: it tests `Graph.ClusterRDFSOrder`, which #1472 ported
+// (layoutgraph/refinement-access.ts).
 //
 // Go's cancellation and panic probes fail the run from inside its context once a cluster is
 // installed. Here a probe on the cluster map throws at the same point; Go's two tests differ only
@@ -26,7 +26,12 @@ import type { Edge } from '../layoutgraph/edge.ts';
 import { isSequenceVessel } from '../layoutgraph/graph-costs.ts';
 import { isTreeSentinel } from '../layoutgraph/graph-placement.ts';
 import { addNode } from '../layoutgraph/graph-validation.ts';
-import { addNewNodeToContainer, connect, containerRdfsOrder, newGraph } from '../layoutgraph/graph.ts';
+import {
+  addNewNodeToContainer,
+  connect,
+  containerRdfsOrder,
+  newGraph,
+} from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { entityId } from '../layoutgraph/id.ts';
 import { newHierarchy } from '../layoutgraph/hierarchy.ts';
@@ -34,7 +39,7 @@ import { isTable } from '../layoutgraph/node-geometry.ts';
 import { isBidirectional, isUndirected } from '../layoutgraph/node-placement-access.ts';
 import { addEdgeToNode, newNode, removeEdgeFromNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { hasLeakyEdge } from '../layoutgraph/refinement-access.ts';
+import { clusterRdfsOrder, hasLeakyEdge } from '../layoutgraph/refinement-access.ts';
 import { contextWithTransactionWorkGuard, newRunContext } from '../layoutgraph/run-context.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
 import type { Sequence } from '../layoutgraph/sequence.ts';
@@ -137,6 +142,41 @@ describe('clusters_test.go', () => {
     g.containers = new Map([[undefined, [a, b, c, d]]]);
     addClusters(ctx(), g, 1, new GoRand(1));
     expect(g.clusters.size).toBe(1);
+  });
+
+  it('TestClustersDFSOrder', () => {
+    const graph = newGraph();
+    const [c1, c2, c3, c4, a, b, c, d, e, f, g] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((id) =>
+      newNode(id, 100, 100)
+    );
+    for (const n of [a, b, c, d, e, f, g, c1, c2, c3, c4] as Node[]) graph.nodes.push(n);
+    graph.containers = new Map<Node | undefined, Node[]>([
+      [undefined, [c1, a] as Node[]],
+      [c1, [c2, b] as Node[]],
+      [c2, [c3, c] as Node[]],
+      [c3, [c4, d] as Node[]],
+      // This order is kept in the result.
+      [c4, [e, g, f] as Node[]],
+    ]);
+    for (const [container, children] of graph.containers) {
+      for (const child of children) child.container = container;
+      if (container !== undefined) container.isContainer = true;
+    }
+    for (const vessel of [a, b, c, d, e, f, g] as Node[]) {
+      vessel.isClusterVessel = true;
+      graph.clusters.set(vessel, {
+        vessel,
+        nodes: [],
+        arrangement: '',
+        desiredArrangement: '',
+        graph: undefined,
+        edgeAbductions: [],
+        padding: 0,
+        fixedSize: false,
+        container: undefined,
+      });
+    }
+    expect(clusterRdfsOrder(graph).map((n) => n.id)).toEqual([9, 11, 10, 8, 7, 6, 5]);
   });
 });
 
@@ -420,7 +460,9 @@ describe('cluster_discovery_parity_test.go', () => {
       const children = g.containers.get(undefined) ?? [];
       for (const node of children) {
         const info = infos.get(node);
-        expect(info?.neighbors, `seed ${seed} node ${node.id}`).toEqual(legacyUniqueNeighbors(node));
+        expect(info?.neighbors, `seed ${seed} node ${node.id}`).toEqual(
+          legacyUniqueNeighbors(node)
+        );
         const legacy = legacyClusterSignature(g, node);
         expect(info?.edgeSignature, `seed ${seed} node ${node.id}`).toEqual(legacy);
         const legacyTableColumn = node.edges.some(
@@ -430,7 +472,10 @@ describe('cluster_discovery_parity_test.go', () => {
       }
       for (const first of children) {
         for (const second of children) {
-          const want = legacyMatches(legacyClusterSignature(g, first), legacyClusterSignature(g, second));
+          const want = legacyMatches(
+            legacyClusterSignature(g, first),
+            legacyClusterSignature(g, second)
+          );
           const a = infos.get(first)?.edgeSignature as ClusterEdgeSignature;
           const b = infos.get(second)?.edgeSignature as ClusterEdgeSignature;
           expect(signaturesMatch(a, b), `seed ${seed} ${first.id}/${second.id}`).toBe(want);
@@ -463,7 +508,13 @@ describe('cluster_discovery_parity_test.go', () => {
           currentFrom: first,
           currentTo: vessel,
         },
-        { edge, originallyFrom: undefined, originallyTo: step, currentFrom: first, currentTo: vessel },
+        {
+          edge,
+          originallyFrom: undefined,
+          originallyTo: step,
+          currentFrom: first,
+          currentTo: vessel,
+        },
       ],
     };
     g.sequences.set(vessel, sequence);

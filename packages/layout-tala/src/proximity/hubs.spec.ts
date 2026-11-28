@@ -4,7 +4,12 @@
 // second context poll; here the work limit ends the scan at the same place.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
-import { addNewNodeToContainer, addNodeUnchecked, connect, newGraph } from '../layoutgraph/graph.ts';
+import {
+  addNewNodeToContainer,
+  addNodeUnchecked,
+  connect,
+  newGraph,
+} from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { WorkGuard, WorkLimitError } from '../limits/work.ts';

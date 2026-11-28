@@ -8,7 +8,7 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Seventeen stages are ported so far: `PreprocessTrees` (#1469), `PreprocessHierarchies` (#1468), `PlaceLabels` (#1478), `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471), `EdgeRouting` (#1476), and `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter` and `Normalize` (#1472).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Twenty-one stages are ported so far: `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs` and `CleanupStuff` (#1467), `PreprocessTrees` (#1469), `PreprocessHierarchies` (#1468), `PlaceLabels` (#1478), `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471), `EdgeRouting` (#1476), and `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter` and `Normalize` (#1472).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
 The placement cost functions (#1470) are in, with what they read of `layoutgraph`. Node placement (#1471) calls them. See [Placement cost API](#placement-cost-api).
 
@@ -23,6 +23,8 @@ Routing's visibility graph (#1474) and route search (#1475) are in: `routing/` b
 Routing's coordination (#1476) is in: the `EdgeRouting` stage splits the graph, routes each subgraph's tree edges and self-loops by rule, runs the flavor routers on the rest and takes the shortest flavor's routes. Both of its runs match the oracle on all eight stage cases and on the four route cases. The coordinator of TALA's standalone router is ported and matches Go's reroutes, also where a node label changes a route. See [Coordination (#1476), for #1477](#coordination-1476-for-1477).
 
 The hierarchy (#1468) is in: `hierarchy/` finds layered parts of a graph, ranks them by network simplex and places them. `PreprocessHierarchies` is registered and matches the oracle on all eight stage cases. See [Hierarchy](#hierarchy).
+
+Discovery (#1467) is in: `grouping/` finds runs of steps (sequences) and interchangeable siblings (clusters) and puts a vessel in their place for node placement, `proximity/hubs.ts` finds hubs, and `Cleanup` puts the members back after placement. The four stages match the oracle on all eight stage cases, on all 53 TALA inputs run as stage cases, on seven more kept (`generated/grouping/`) and against Go on 3,000 random graphs. See [Discovery](#discovery).
 
 Trees (#1469) are in: `trees/` finds the parts of a graph that are trees, takes them out, and keeps the ones that branch. `PreprocessTrees` is registered and matches the oracle on all eight stage cases and on four more (`generated/trees/`). See [Trees](#trees).
 
@@ -64,13 +66,13 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` (#1471: `OptimizationWorkGuard`, `shuffle`); `arithmetic.go` with the first stage that needs it |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds, their ports and label policy | done: kinds; ports and snap points (#1474: `ports.ts`, `snappoints.ts`); label tiers and `Kind.String` (#1478, `label-policy.ts`), `MirroredPortIndices` (#1478, in `ports.ts`), `TablePortIndex` (#1475, in `table.ts`) |
-| `labelgeom/` | `internal/labelgeom`, with the part of d2's `d2target` it calls | `ArrowheadTopLeft` (#1478); `IconSize` with #1467, whose `PreprocessSequences` reaches its only caller, `(*Node).StepDecorations` of `sequence.go` |
+| `labelgeom/` | `internal/labelgeom`, with the part of d2's `d2target` it calls | done: `ArrowheadTopLeft` (#1478); `IconSize` (#1467, `icon.ts`), with d2target's `GetIconSize` |
 | `labeling/` | `internal/labeling` | done (#1478), [API](#label-api) |
 | `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`; `routing-access.ts`, #1475: the ports by side, center and mirrored ports, an edge's duplicates, styles and arrowheads); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
-| `grouping/` | `internal/grouping` | `ResetClusters`. #1471: all of `join.go` (`join.ts`), with five of its eight tests; `averageClusterDimensions` and `PaddingBetween` of `clusters.go` (`clusters.ts`). Left for #1467, which adds to those files: the rest of `clusters.go`, `cluster_discovery.go`, `sequences.go`, `step_paths.go`, the rest of `lifecycle.go` (`Cleanup` included) and all of `clusters_test.go` but `TestDistanceClustersChargesNearTreeDepth` and the guarded half of `TestJointDistancedClustersWithNears`, which test `layoutgraph/nodes-clusters.ts` and are ported beside it |
+| `grouping/` | `internal/grouping` | done: `ResetClusters` (#1466); `join.go` and `PaddingBetween` (#1471); the rest (#1467, [Discovery](#discovery)) |
 | `placement/` | `internal/placement` | done: node placement (#1471, [API](#node-placement-api)) and its refinement (#1472, [API](#placement-refinement-api)) |
-| `proximity/` | `internal/proximity` | #1471: all of `common_uncle.go`, `nears.go` and `herding.go`, with their tests. Left for #1467: `hubs.go` (`AddHubs`) |
+| `proximity/` | `internal/proximity` | done: `common_uncle.go`, `nears.go` and `herding.go` (#1471); `hubs.go` (#1467, `hubs.ts`) |
 | `packing/` | `internal/packing` | #1471: all of `combine.go`, `combine_snapshot.go` and `snapshot.go`; `captionTile` of `score.go`; `binPackOrderedNears` of `guard.go`; `binpack.go`'s `SUBGRAPH_PADDING` and `SUBGRAPH_SQUARE_DAMPENER`, which live in `combine.ts`. Left for #1473, which adds to those files: `binpack.go`, `bounds.go`, `candidate_order.go`, `routed_container.go`, the rest of `score.go` and `guard.go`, and every test but `TestCombineNearRespectsFixedAndAncestorObstacles`. The rollback of `combineSubgraphs` is reached by no test yet |
 | `trees/` | `internal/trees` | done. #1471: all of `geometry.go`, `types.go` and `traversal.go`, and `Place` with what it calls. #1469: `Preprocess` (`treesPreprocess`), `preprocessTreesWithWorkLimit`, `putBackNonBranchingTrees` (`layout.ts`), `extractTrees`, `extractTreesInContainer` and `handleTreeSubgraph` (`layout-extract.ts`) and the rest of `preprocess_helpers.go` (`preprocess-helpers.ts`). Go's `layoutgraph.Validate` preflight before `Preprocess` and `Place` is #1479's |
 | `loops/` | `internal/loops` | done (#1471; `Route`, `RouteSelected` and `EnableSeparateCorners` with #1476). `enableSeparateCorners` has no caller until #1479 ports the engine's `LoopClearance` option |
@@ -334,7 +336,7 @@ Three parts of the out pass are provisional in the same way: the points of a gro
 
 | Stage | Ticket |
 | --- | --- |
-| `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs`, `CleanupStuff` | #1467 |
+| `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs`, `CleanupStuff` | #1467 (done) |
 | `PreprocessHierarchies` | #1468 (done) |
 | `PreprocessTrees` | #1469 (done) |
 | `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization`, `Rescale` | #1471 |
@@ -355,6 +357,32 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 - **Anything else a stage ticket needs from `layoutgraph`, it ports in a file of its own**, named after the Go file and its own domain where the Go file is shared: the methods of `node.go` that #1469 needs go in `layoutgraph/node-trees.ts`, not in `node.ts`. It does not edit a file another open ticket made. If the function it needs is already in another ticket's open PR, it waits for that PR or agrees with the coordinator who ports it; it never ports it a second time.
 - `layoutgraph/index.ts` and `layoutgraph/run-context.ts` are shared and additive: a ticket adds its exports, or the field for a `context.WithValue` it ports, and touches no other line.
 - `layoutgraph/bounds.ts` is Go's `Graph.bounds` (#1478): the nodes' `fixedBounds` of `node-fit.ts`, which has the outside labels, icons and fixed origin, and each edge's `edgeBoundingBoxValues`, label and arrowhead labels included.
+
+## Discovery
+
+`grouping/` and `proximity/hubs.ts` (#1467, with what #1471 ported of them for placement) are TALA's discovery stages.
+
+| TS file | Go file | Holds |
+| --- | --- | --- |
+| `sequences.ts` | `sequences.go` | `addSequences` (`PreprocessSequences`): the remembered sequences that still hold, then each container's new runs, each replaced by a vessel; `buildSequence`, `addSequence`, `abductSequenceEdges`, `nextAvailableNodeId` |
+| `sequence-edges.ts` | `sequences.go` | `sequenceDefiningEdges`, for the result validation of #1479 |
+| `step-paths.ts`, `step-geometry.ts` | `step_paths.go`, `sequences.go` | the step network and its paths (`identifySequences`); the geometry a fused row needs (`compatibleStepGeometry`: one height, matching wedges, captions no later opaque step covers), `sequenceStepWidth` |
+| `add-clusters.ts` | `clusters.go` | `addClusters` (`PreprocessClusters`): each container's siblings of one shape and like size, neighbours and edges, in a row or a column, with a stream of their own per container |
+| `clusters.ts`, `cluster-discovery.ts` | `clusters.go`, `cluster_discovery.go` | `assignArrangement`, `paddingBetween`, `createVessel`, `addCluster`, `abductClusterEdges`; the discovery index (neighbours, edge signatures, size estimates) |
+| `lifecycle.ts` | `lifecycle.go` | `resetClusters`; `cleanup` (`CleanupStuff`) |
+| `../proximity/hubs.ts` | `proximity/hubs.go` | `addHubs` (`PreprocessHubs`) |
+
+- **Shape kinds.** Go's `SameShape` and `IsSequenceStep` compare shape kinds, not type names: the empty type and `Square` are one shape (`layoutgraph/node-sequences.ts`). No TALA input tells the two apart; the random differential does.
+- **Rollback.** `addSequences` and `addClusters` take a topology snapshot first and put the graph back when they throw, as Go does on an error or a panic. `addHubs` sets the graph's hubs only once its scan is done.
+- **Preflight.** Go's `layoutgraph.Validate` before each stage is #1479's, as for the other stages.
+- **Evidence.** The stage snapshots of the eight stage cases; all 53 distinctly named TALA inputs run as stage cases (each stage alone, and chained from the input); seven of them that reach code the eight do not, kept as `generated/grouping/<case>.json` (`grouping-cases.spec.ts`); 3,000 random graphs against Go through each stage in turn (`grouping/differential.spec.ts`, from `tools/tala-oracle/overlay/grouping_differential_test.go.txt`); and the Go unit tests, ported beside the code. Go's tests of nil clusters and of `ResetClusters`' three filter paths are not ported (the port has neither); its cancellation and panic probes are probes on the graph or work limits (see each spec's header). `TestClustersDFSOrder` tests `ClusterRDFSOrder` (#1472's `refinement-access.ts`) and is in `clusters.spec.ts`.
+
+What #1467 added elsewhere:
+
+| File | Go source | Holds |
+| --- | --- | --- |
+| `layoutgraph/node-sequences.ts` | `structure_api.go`, `node.go`, `sequence.go`, `graph.go`, `cluster.go` | `isSequenceStep`, `sameShape`, `connectionTo`, `removeNode`, `disconnect`, `flipArrangement`, `placeSequenceVessel`, `plainCaptionSpacing`, `stepDecorationSide`, `stepDecorations` |
+| `labelgeom/icon.ts` | `labelgeom/icon.go`, d2's `d2target` | `iconSize` |
 
 ## Hierarchy
 

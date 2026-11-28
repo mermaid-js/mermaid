@@ -134,10 +134,14 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
 /**
  * Edges that only a `.spec.ts` of the folder takes, as Go's `_test.go` files of the package do
  * (the table above lists non-test imports only): hierarchy's `discovery_correctness_test.go`
- * runs `trees.Preprocess` (#1469).
+ * runs `trees.Preprocess` (#1469), and `grouping.AddSequences`, `loops.ComputeOffsets` and
+ * `labeling.Initialize` before it (#1467).
  */
 const SPEC_ONLY: Readonly<Record<string, readonly string[]>> = {
-  hierarchy: ['trees'],
+  hierarchy: ['grouping', 'labeling', 'loops', 'trees'],
+  // grouping's random differential (#1467) is a Go test in internal/grouping
+  // (tools/tala-oracle/overlay/grouping_differential_test.go.txt) that runs `proximity.AddHubs`.
+  grouping: ['proximity'],
   // routing's `tree_routing_test.go` lays a tree out with `trees.Preprocess` and `trees.Place`.
   routing: ['trees'],
 };

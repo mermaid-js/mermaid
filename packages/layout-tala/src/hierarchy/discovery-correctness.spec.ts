@@ -2,14 +2,30 @@
 // (d2 411e9ce52). TestAssignNodeHierarchyRecomputeRollbackRestoresMembership cancels through
 // the context and has no counterpart: the port has no context.
 // TestAssignNodeHierarchyClearsMembershipOfExtractedTreeNodes is ported with #1469.
+// TestAssignNodeHierarchyRecomputesContainerMembership is ported with #1467: Go reads its
+// fixture with graphjson, which is test-only and lives in packages/conformance, so
+// `simpleContainerHierarchy` reads the same file's few fields here and fails on any other.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { GoRand } from '../go-rand/index.ts';
+import { addSequences } from '../grouping/sequences.ts';
+import { positionFromString } from '../label/position.ts';
+import { initialize } from '../labeling/model.ts';
 import { TRIANGLE_ARROWHEAD, NO_ARROWHEAD } from '../layoutgraph/edge-style.ts';
 import { addNode } from '../layoutgraph/graph-validation.ts';
-import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.ts';
+import {
+  addNewNodeToContainer,
+  addNodeUnchecked,
+  connect,
+  newGraph,
+} from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { entityId } from '../layoutgraph/id.ts';
-import { newNode } from '../layoutgraph/node.ts';
+import { newNode, setShape } from '../layoutgraph/node.ts';
+import { computeNodeSpacing } from '../layoutgraph/node-spacing.ts';
+import { computeOffsets } from '../loops/loops.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import { treesPreprocess } from '../trees/layout.ts';
@@ -21,6 +37,78 @@ import { isSink, isSource } from './placement-geometry.ts';
 import { newHierarchyWithLevels } from './testing/discovery-graphs.ts';
 
 const ctx = () => newRunContext('test');
+
+const FIXTURE = join(
+  import.meta.dirname,
+  '../../../conformance/src/tala/generated/layout/simple_container_hierarchy.input.json'
+);
+
+interface FixtureNode {
+  id: number;
+  d2id: string;
+  width: number;
+  height: number;
+  topLeft: null;
+  shapeType: string;
+  label: { Text: string; Position: string; Width: number; Height: number };
+}
+interface FixtureEdge {
+  id: number;
+  from: number;
+  to: number;
+  sourceArrowhead: string;
+  targetArrowhead: string;
+}
+
+/**
+ * The graph of TALA's testdata/layout/simple_container_hierarchy (TALA's input file, byte for
+ * byte, in the oracle's goldens), read as graphjson.Deserialize reads it. The file has only
+ * these fields, all of their values plain; anything else fails.
+ */
+function simpleContainerHierarchy(): Graph {
+  const file = JSON.parse(readFileSync(FIXTURE, 'utf8')) as {
+    nodes: FixtureNode[];
+    edges: FixtureEdge[];
+    containers: Record<string, number[]>;
+  };
+  const g = newGraph();
+  const byId = new Map<number, Node>();
+  for (const n of file.nodes) {
+    expect(Object.keys(n).sort()).toEqual(
+      ['d2id', 'height', 'id', 'label', 'shapeType', 'topLeft', 'width'].sort()
+    );
+    expect(n.topLeft).toBeNull();
+    const node = newNode(entityId(n.id), n.width, n.height);
+    node.d2Id = n.d2id;
+    setShape(node, n.shapeType);
+    node.label = {
+      text: n.label.Text,
+      position: positionFromString(n.label.Position),
+      width: n.label.Width,
+      height: n.label.Height,
+      positionFixed: false,
+    };
+    byId.set(n.id, node);
+    addNodeUnchecked(g, node);
+  }
+  const ids = Object.keys(file.containers)
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const id of ids) {
+    const container = id === 0 ? undefined : byId.get(id);
+    if (container !== undefined) container.isContainer = true;
+    const children = (file.containers[String(id)] ?? []).map((child) => byId.get(child) as Node);
+    for (const child of children) child.container = container;
+    g.containers.set(container, children);
+  }
+  for (const e of file.edges) {
+    const edge = connect(g, byId.get(e.from) as Node, byId.get(e.to) as Node);
+    edge.id = entityId(e.id);
+    edge.sourceArrowhead = e.sourceArrowhead;
+    edge.targetArrowhead = e.targetArrowhead;
+  }
+  return g;
+}
 
 function assignAll(g: Graph): void {
   assign(ctx(), g, undefined, candidates(g));
@@ -67,9 +155,25 @@ describe('hierarchy discovery correctness (discovery_correctness_test.go)', () =
     expect(second?.levels.size).toBe(0);
   });
 
-  it.todo(
-    'TestAssignNodeHierarchyRecomputesContainerMembership: needs grouping.AddSequences (#1467)'
-  );
+  it('TestAssignNodeHierarchyRecomputesContainerMembership', () => {
+    const g = simpleContainerHierarchy();
+    addSequences(g, new GoRand(1));
+    computeOffsets(g);
+    initialize(g);
+    computeNodeSpacing(g);
+    treesPreprocess(g);
+    assignAll(g);
+    const first = new Map<Node, unknown>();
+    for (const node of g.nodes) {
+      if (node.isContainer && node.hierarchy !== undefined) first.set(node, node.hierarchy);
+    }
+    expect(first.size).toBeGreaterThan(0);
+    assignAll(g);
+    for (const [node, previous] of first) {
+      expect(node.hierarchy).toBeDefined();
+      expect(node.hierarchy).not.toBe(previous);
+    }
+  });
 
   it('TestAssignNodeHierarchyCreatesDistinctHierarchiesForDisconnectedComponents', () => {
     const g = newGraph();

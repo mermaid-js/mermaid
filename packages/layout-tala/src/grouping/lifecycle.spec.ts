@@ -43,7 +43,8 @@ function resetClustersLegacy(graph: Graph): void {
       if (abduction.originallyFrom !== undefined) {
         reconnect(abduction.edge, abduction.originallyFrom, false);
       }
-      if (abduction.originallyTo !== undefined) reconnect(abduction.edge, abduction.originallyTo, true);
+      if (abduction.originallyTo !== undefined)
+        reconnect(abduction.edge, abduction.originallyTo, true);
     }
     for (const node of cluster.nodes) {
       if (node.cluster === cluster) node.cluster = undefined;
