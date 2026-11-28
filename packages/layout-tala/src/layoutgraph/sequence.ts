@@ -1,0 +1,20 @@
+// Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/sequence.go (d2 411e9ce52): the
+// sequence record and `isActive`. Laying a sequence out comes with #1467.
+
+import type { EdgeAbduction } from './cluster.ts';
+import type { Graph } from './graph.ts';
+import type { Node } from './node.ts';
+
+/** Go's `layoutgraph.Sequence`: a chain of nodes laid out as one unit. */
+export interface Sequence {
+  vessel: Node;
+  nodes: Node[];
+  graph: Graph | undefined;
+  edgeAbductions: EdgeAbduction[];
+  container: Node | undefined;
+}
+
+/** Go's `(*Sequence).isActive`: the sequence's vessel is in a graph. */
+export function isActiveSequence(sequence: Sequence | undefined): boolean {
+  return sequence?.vessel.graph !== undefined;
+}

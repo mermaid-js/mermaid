@@ -1024,6 +1024,15 @@ Known only while `@mermaid-js/layout-elk` is registered.
 | `elk.keepEntryNodeOnTop` | boolean | `false` | honoured |  | Elk specific option that keeps the entry node of a recursive flow at the top of the layout. When a flow loops back on itself (a back-edge to an earlier node), ELK's degree-based cycle-breaking has no notion of an "entry point" and may rank the first-declared node in the middle, scrambling the reading order. When enabled, the entry node of each cyclic component is pinned to the first layer so the diagram still reads from its entry. Acyclic flows always have a natural source, so this has no effect on them. Only applies when the cyclic flow has no node without incoming edges: if the loop is fed from outside (e.g. a start node pointing into it), that component already has a natural source and nothing is pinned. Detection is also scoped per container, so cycles that cross a subgraph boundary are not detected. |
 | `elk.orientFeedbackEdges` | boolean | `true` | honoured |  | Routes an edge that re-enters a subgraph downstream instead of around the subgraph. ELK lays out a subgraph as one node of its parent graph. A node outside a subgraph that both receives an edge from it and sends one back into it therefore closes a cycle there, even when the nodes inside do not. ELK breaks that cycle by reversing one of the edges and routes it into the subgraph's input side, around the outside of the subgraph. When enabled, such edges are found before layout, on the graph with each subgraph collapsed, and handed to ELK in the other direction. The edge is drawn with its arrowhead at its real target. Cycles between plain nodes are left to `cycleBreakingStrategy`. |
 
+## `tala` (plugin `@mermaid-js/layout-tala`)
+
+Known only while `@mermaid-js/layout-tala` is registered.
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `tala` | object |  | honoured |  | Options of the TALA layout (`layout: tala`), a port of D2's TALA engine (D770). |
+| `tala.seeds` | array |  | honoured |  | The seeds of the TALA layout. TALA lays the diagram out once for each seed, one after another, and keeps the best result: the lowest penalty, then the smallest area, and on an exact tie the later seed. More seeds take more time. A list of 1 to 16 distinct integers; a seed given twice counts once. Without the key the seeds are 1, 2 and 3, as in D2. An empty list, more than 16 seeds or a value that is not an integer gives the warning `TALA_SEEDS_INVALID`, and those default seeds are used. The key has no default in the schema, because config sources merge lists as v12 did, by union: a default list would be added to every list an author writes. |
+
 ## `handDrawn` (plugin `@mermaid-js/plugin-hand-drawn`)
 
 Known only while `@mermaid-js/plugin-hand-drawn` is registered.

@@ -27,6 +27,19 @@ export class GoRand {
     this.src = new RngSource(seed);
   }
 
+  /**
+   * How many steps the source has taken. The oracle records this count after each pipeline
+   * stage, so a stage test can start a stream at the place the stage found it.
+   */
+  get draws(): number {
+    return this.src.draws;
+  }
+
+  /** Takes `steps` steps and drops the values. Not in Go: for a stage test, with `draws`. */
+  discard(steps: number): void {
+    for (let i = 0; i < steps; i++) this.src.nextWords();
+  }
+
   /** Go's `Int63`: a non-negative 63-bit integer. */
   int63(): bigint {
     this.src.nextWords();

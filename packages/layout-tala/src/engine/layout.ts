@@ -1,0 +1,75 @@
+// Ported from d2 d2layouts/d2talalayout/internal/engine/pipeline.go (d2 411e9ce52): `Layout`,
+// `LayoutOptions` and `runLayout`.
+//
+// Left out until a stage needs them: `PortLengths` (`placement.ReservePortLengths`) and
+// `LoopClearance` (`loops.EnableSeparateCorners`), which only D2's adapter sets, and the
+// validation `runLayout` can do first (`layoutgraph.Validate`, with the preflight, #1479).
+
+import { clone } from '../layoutgraph/clone.ts';
+import type { Graph } from '../layoutgraph/graph.ts';
+import type { RunContext } from '../layoutgraph/run-context.ts';
+import { newPipeline, runAllStages } from './pipeline.ts';
+import type { Pipeline, PipelineStage } from './pipeline.ts';
+import { completeSkeleton } from './skeleton.ts';
+import { DEFAULT_PIPELINE_STAGES, isFullyPorted } from './stages.ts';
+
+/** Go's `engine.LayoutOptions`: what one layout attempt is run with. */
+export interface LayoutOptions {
+  /** The seed of the attempt's random streams, an int64. */
+  readonly seed: bigint | number;
+  readonly compactHierarchySpacing?: boolean;
+  /** The stages to run. Only tests give their own; Go's tests set `pipeline.stages`. */
+  readonly stages?: readonly PipelineStage[];
+}
+
+/**
+ * Go's `runLayout`, up to the run itself: the pipeline of one attempt on `graph`. A graph with
+ * no nodes has none and is left as it is.
+ */
+export function preparePipeline(
+  graph: Graph,
+  options: LayoutOptions,
+  skipDirectedSplitJoins = false
+): Pipeline | undefined {
+  if (graph.nodes.length === 0) return undefined;
+  const pipeline = newPipeline(graph, options.seed);
+  pipeline.hierarchyPlacement.compactSpacing = options.compactHierarchySpacing === true;
+  pipeline.hierarchyDiscovery.skipDirectedSplitJoins = skipDirectedSplitJoins;
+  return pipeline;
+}
+
+/** Go's `runLayout`, the run: every stage on the pipeline's graph, which it changes in place. */
+export function runPipeline(ctx: RunContext, pipeline: Pipeline, options: LayoutOptions): void {
+  const stages = options.stages ?? DEFAULT_PIPELINE_STAGES;
+  runAllStages(pipeline, stages, ctx);
+  // Until every stage is ported, the stand-in gives each node a place and each edge a route.
+  if (!isFullyPorted(stages)) completeSkeleton(ctx, pipeline.graph);
+}
+
+/**
+ * Go's `engine.Layout`: one complete layout of `graph` for one seed, in a new graph. The input
+ * is not changed, so the caller can use it for the next seed.
+ *
+ * The attempt works on one direct `clone` of the input. Only when a run stops because the
+ * drawing grew past `MAX_GRAPH_SIZE` after a directed split join, TALA tries the same seed
+ * once more without split joins, on a second clone.
+ */
+export function layout(ctx: RunContext, graph: Graph, options: LayoutOptions): Graph {
+  let skipDirectedSplitJoins = false;
+  for (;;) {
+    const workspace = clone(graph);
+    const pipeline = preparePipeline(workspace, options, skipDirectedSplitJoins);
+    if (pipeline === undefined) return workspace;
+    try {
+      runPipeline(ctx, pipeline, options);
+      return workspace;
+    } catch (error) {
+      const retry =
+        pipeline.retrySplitJoin &&
+        !skipDirectedSplitJoins &&
+        options.compactHierarchySpacing !== true;
+      if (!retry) throw error;
+      skipDirectedSplitJoins = true;
+    }
+  }
+}
