@@ -8,7 +8,7 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **No stage is ported yet.** Until every stage is, a render is laid out by a stand-in (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **No stage is ported yet.** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
 ## Use
 
@@ -30,7 +30,7 @@ Discovery finds the package through its `mermaid` manifest in `package.json`, as
 | `TALA_FAILED` | TALA found one of its invariants broken (a drawing wider than 30,000, for example). `layered` lays the diagram out. |
 | `TALA_INPUT` | The graph is beyond TALA's limits (10,000 nodes, 50,000 edges) or is not a graph (a group inside itself). `layered` lays the diagram out. |
 
-Pins (`LayoutNode.pin`) reach TALA's graph as `FixedTopLeft`. The loader does not declare `supports: ['pin']` yet and there is no `tala.pins` key: both come with #1482, when the engine honours pins.
+Pins (`LayoutNode.pin`) reach TALA's graph as `FixedTopLeft`. The loader does not declare `supports: ['pin']` yet and there is no `tala.pins` key: `supports` comes with #1479, when the engine honours pins, and `tala.pins` with #1482 (D775).
 
 ## Folders
 
@@ -45,8 +45,8 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds | kinds only; ports and label policy with #1478 |
-| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; geometry and transactions with the stages |
-| `grouping/` | `internal/grouping` | `ResetClusters` only (#1467) |
+| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; transactions with #1488, the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
+| `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
 | `adapter/` | nothing: the Mermaid adapter, in place of TALA's root package | in pass, out pass, seeds, engine |
 
@@ -78,20 +78,49 @@ LayoutGraph -> adapter/in.ts -> TALA graph -> layoutgraph/clone.ts, once for eac
 
 ### The stand-in
 
-A stage that is not ported passes through: the pipeline leaves the graph as it is. While any stage passes through, `engine/layout.ts` calls `completeSkeleton` after the pipeline, which places every node and routes every edge. When the last stage is ported, `isFullyPorted` turns true, the stand-in is no longer called, and #1479 deletes `engine/skeleton.ts`.
+While any stage is unported, a render runs **no stage at all**. `engine/layout.ts` lays the clone out with `completeSkeleton` alone, which places every node and routes every edge. A ported stage cannot run on the live path before the others are in: TALA's stages leave the graph in states that only a later stage undoes (`PreprocessTrees` takes nodes out of the graph, `NodePlacement` puts them back), and those stages belong to different tickets.
 
-So a stage ticket does not change what `layout: tala` draws. Its stage is checked alone against the oracle (below), and the picture changes once, at #1479.
+So a stage ticket does not change what `layout: tala` draws. Its stage is registered in its stage file and checked by the conformance harness (below). When the last stage is ported, `isFullyPorted` turns true and the pipeline runs: the picture changes once, at #1479, which deletes `engine/skeleton.ts`.
 
 Three parts of the out pass are provisional in the same way, until #1478 ports TALA's label geometry: the points of a group's title, an edge's label and its end labels.
 
 ## Porting a stage
 
 1. Port the Go package into its folder. Each file starts with a comment naming the TALA file it comes from.
-2. Put the stage's function in `src/engine/stages/<stage>.ts`, in place of `undefined`. That file's header names the Go method and what it calls. Change nothing else in `engine/`: `stages.ts` imports every stage file and is the same for every ticket, so two tickets never edit one list.
-3. Run `pnpm vitest run --maxWorkers=4 packages/conformance/src/tala`. `stages.spec.ts` picks the stage up by itself and runs it on each of the four snapshot cases: the oracle's state before the stage in, the oracle's state after it compared. See [the conformance README](../conformance/src/tala/README.md#the-stage-harness).
-4. If your folder is new, add its row to `src/package-boundaries.spec.ts`.
+2. Put the stage's function in `src/engine/stages/<stage>.ts`, in place of `undefined`. That file's header names the Go method, what it calls and the ticket. Change nothing else in `engine/`: `stages.ts` imports every stage file and is the same for every ticket, so two tickets never edit one list. (The one exception: #1468 moves `HierarchyPlacement` and `HierarchyDiscovery` out of `engine/pipeline.ts`.)
+3. Run `pnpm vitest run --maxWorkers=4 packages/conformance/src/tala`. `stages.spec.ts` picks the stage up by itself: it runs it alone on each snapshot case (the oracle's state before the stage in, the oracle's state after it compared), and chained from the input with the ported stages before it. See [the conformance README](../conformance/src/tala/README.md#the-stage-harness).
+4. If the stage reads state that graph JSON does not hold and an earlier stage sets, add `packages/conformance/src/tala/harness/preludes/<stage>.ts` naming that stage. See [the same README](../conformance/src/tala/README.md#hidden-state-and-preludes), also for what to do when that stage is not merged yet.
+5. If your folder is new, add its row to `src/package-boundaries.spec.ts`.
 
 `AlignAxes`, `BinPack` and `EdgeRouting` run more than once. Each has one file.
+
+"Switched on in the pipeline frame", in a ticket's acceptance criteria, means steps 2 and 3: registered in the stage file and checked by the harness. It does not mean the stage runs in a render (D775).
+
+### Who ports what
+
+| Stage | Ticket |
+| --- | --- |
+| `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs`, `CleanupStuff` | #1467 |
+| `PreprocessHierarchies` | #1468 |
+| `PreprocessTrees` | #1469 |
+| `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization`, `Rescale` | #1471 |
+| `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter`, `Normalize` | #1472 |
+| `BinPack` | #1473 |
+| `EdgeRouting` | #1476 |
+| `Crosshatch`, `SimplifyEdgeRoutes`, `SwapEdgePorts`, `StraightEdgesFallback`, `BalanceEdgeSegments`, `FixClusterEdgeBranching`, `TraceEdgesToShapeBorder`, `ReorderDuplicates`, `NudgeEdgeChannels`, `ShortcutEdgeRoutes` | #1477 |
+| `PlaceLabels` | #1478 |
+
+`Preprocess` (`placement.Prepare`) calls `loops.ComputeOffsets` and `labeling.Initialize`. #1471 ports what of `loops` and `labeling` it calls, in files named after their Go files; #1476 and #1478 add to those files.
+
+### Shared code in `layoutgraph`
+
+Most stage tickets need more of `layoutgraph` than is here. So that two tickets do not write the same file:
+
+- **The records and the clone are the skeleton's** (#1466): `graph.ts`, `node.ts`, `edge.ts`, `cluster.ts`, `sequence.ts`, `tree.ts`, `hierarchy.ts`, `label.ts`, `edge-style.ts`, `id.ts`, `clone.ts`, `bounds.ts`, `run-context.ts`, `work.ts`. A ticket adds a field to a record where Go has it, and changes nothing else in these files.
+- **The transaction layer is #1488's**: `transaction.go`, `transaction_snapshot.go`, `transaction_marks.go`, `transaction_prefilter.go` and what they need. #1468, #1469, #1471 and #1473 start after it.
+- **Anything else a stage ticket needs from `layoutgraph`, it ports in a file of its own**, named after the Go file and its own domain where the Go file is shared: the methods of `node.go` that #1469 needs go in `layoutgraph/node-trees.ts`, not in `node.ts`. It does not edit a file another open ticket made. If the function it needs is already in another ticket's open PR, it waits for that PR or agrees with the coordinator who ports it; it never ports it a second time.
+- `layoutgraph/index.ts` and `layoutgraph/run-context.ts` are shared and additive: a ticket adds its exports, or the field for a `context.WithValue` it ports, and touches no other line.
+- `layoutgraph/bounds.ts` is finished by two tickets: #1478 adds the label parts and #1473 the fixed origin of pinned nodes. Each adds its own lines.
 
 ## Conventions
 

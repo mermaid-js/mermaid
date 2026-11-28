@@ -3,7 +3,9 @@
 // p.hierarchyDiscovery.Assign, p.hierarchyPlacement.Place and hierarchy.RemoveIsolatedMemberships.
 //
 // Not ported yet (#1468): `undefined` makes the stage pass through. The ticket that ports it
-// replaces `undefined` with the stage's function and changes nothing else in `engine/`.
+// replaces `undefined` with the stage's function. It also moves `HierarchyPlacement` and
+// `HierarchyDiscovery` out of `engine/pipeline.ts` into `hierarchy/`, the one change another
+// file of `engine/` gets from a stage ticket.
 
 import type { StageRun } from '../pipeline.ts';
 

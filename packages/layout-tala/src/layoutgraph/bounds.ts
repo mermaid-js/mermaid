@@ -3,9 +3,11 @@
 //
 // What is missing: Go's node extent also covers a label or icon outside the node
 // (`Node.boundingBoxValues`), the fixed origin of pinned nodes (`Nodes.fixedOrigin`), and an
-// edge's label and arrowhead labels (`Edge.boundingBoxValues`). Those need the label geometry
-// of #1478 and the pin handling of #1473. Until then this extent can be smaller than Go's for
-// a graph with such labels, and the pipeline's size check is that much less strict.
+// edge's label and arrowhead labels (`Edge.boundingBoxValues`). #1478 adds the label parts to
+// this file with its label geometry, and #1473 adds the fixed origin with its pin handling;
+// each adds its own lines to the one function and the other's stay as they are. Until then
+// this extent can be smaller than Go's for a graph with such labels, and the pipeline's size
+// check is that much less strict.
 
 import { round } from '../go-math/index.ts';
 import { newPoint } from '../geo/point.ts';
