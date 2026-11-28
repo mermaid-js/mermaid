@@ -18,12 +18,12 @@ import { COLUMN, ROW } from '../layoutgraph/cluster.ts';
 import type { Cluster, EdgeAbduction } from '../layoutgraph/cluster.ts';
 import { TRIANGLE_ARROWHEAD } from '../layoutgraph/edge-style.ts';
 import { reconnect } from '../layoutgraph/edge.ts';
-import type { Edge } from '../layoutgraph/edge.ts';
 import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
+import { replaceEdgesUnchecked } from '../layoutgraph/hierarchy-access.ts';
 import { containerPadding } from '../layoutgraph/node-fit.ts';
 import { fitToGraph } from '../layoutgraph/node-fit-placement.ts';
-import { addEdgeToNode, newNode } from '../layoutgraph/node.ts';
+import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
@@ -33,19 +33,6 @@ export interface ContainerOrientationFixture {
   graph: Graph;
   root: Node;
   nodes: Node[];
-}
-
-/** Go's `(*Graph).ReplaceEdgesUnchecked`. */
-export function replaceEdgesUnchecked(g: Graph, edges: Edge[]): void {
-  for (const edge of g.edges) {
-    edge.from.edges = [];
-    edge.to.edges = [];
-  }
-  g.edges = edges;
-  for (const edge of edges) {
-    addEdgeToNode(edge.from, edge);
-    addEdgeToNode(edge.to, edge);
-  }
 }
 
 /**

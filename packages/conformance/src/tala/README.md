@@ -13,6 +13,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
+| `hierarchy-cases.spec.ts` | `PreprocessHierarchies` (#1468) on the [hierarchy cases](#hierarchycasejson), through the stage harness. |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
 | `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
@@ -23,7 +24,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.7 MB, reroute records 0.1 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.7 MB, reroute records 0.1 MB, hierarchy records 0.1 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -219,6 +220,10 @@ The oracle makes `routeSearch` on a clone of the graph. TALA's `Clone` leaves th
 Reroute records (#1476), for [the reroute harness](#the-reroute-harness). `graph` names the laid-out graph, relative to `generated/`: the output file of a TALA case (`layout/self_edges_large`: loops with labels; `layout/large_nested`: containers; `ovg/sql_tables`: tables), or `reroutes/<case>.graph.json`, a copy of a graph made by hand in `tools/tala-oracle/cases/`. No node label of TALA's testdata changes a route, so `node_label_detour` was made for that: an edge whose shortest way round an obstacle runs through another node's caption. The oracle stops unless the node labels change a route in every hand-made case.
 
 `selections` has one record for each choice of edges: `select` (`all`, or `odd` for every second edge of the graph, so that the others keep their routes and kept loops reserve their corners), `edges` (their ids, in graph order), `guard` (the OVG build guard's `work`, `nodes`, `edges` and `candidates` after the reroute, which counts the OVG nodes and edges added for kept routes), `routes` (each rerouted edge's points) and `withoutNodeLabels` (the routes of the same reroute on the graph with every node label's text cleared). Each reroute starts from a fresh read of the graph and sets the cell size first, as `RouteEdges` does.
+
+### `hierarchy/<case>.json`
+
+`PreprocessHierarchies` records (#1468) for the six TALA inputs besides `layout/hierarchy_subgraphs` in which that stage changes something: `one_container`, `simple_container_hierarchy`, `hierarchy_4_levels_1_source`, `all_shapes`, `hierarchy_container_no_crossings` and `large_hierarchy` (6 to 20 hierarchy draws). Their full stage files would add about 4.4 MB. The file has the shape of a stage file with three entries, each with its graph (never `null`): after `PreprocessSequences`, so that the harness can run `Preprocess` for its hidden state; after `PreprocessTrees`, the state the stage finds; and the stage's own. `hierarchy-cases.spec.ts` runs the stage on each (`loadHierarchyCase`, `hierarchyCaseNames`).
 
 ### `objectives/<case>.json`
 

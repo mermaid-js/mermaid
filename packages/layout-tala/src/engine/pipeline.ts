@@ -6,6 +6,8 @@
 
 import { GoRand } from '../go-rand/index.ts';
 import { resetClusters } from '../grouping/lifecycle.ts';
+import type { HierarchyDiscovery } from '../hierarchy/discovery.ts';
+import type { HierarchyPlacement } from '../hierarchy/placement.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { isUnlocked, UNSET } from '../label/position.ts';
 import { boundingBox } from '../layoutgraph/bounds.ts';
@@ -58,30 +60,14 @@ export interface PipelineStage {
   readonly run: StageRun | undefined;
 }
 
-/**
- * Go's `hierarchy.Placement`, as far as the pipeline sets it. #1468 moves this record to
- * `hierarchy/` and adds what placement keeps.
- */
-export interface HierarchyPlacement {
-  /** A stream of its own, from the layout seed. Ranking does not draw from `Pipeline.random`. */
-  random: GoRand;
-  clearLoopRanks: boolean;
-  compactSpacing: boolean;
-}
-
-/** Go's `hierarchy.Discovery`, as far as the pipeline reads and sets it (#1468). */
-export interface HierarchyDiscovery {
-  skipDirectedSplitJoins: boolean;
-  usedDirectedSplitJoin: boolean;
-}
-
 /** Go's `pipeline`: the state of one layout attempt on one graph. */
 export interface Pipeline {
   graph: Graph;
   seed: bigint | number;
   /** Go's `pipeline.random`: the stream the grouping stages draw from. */
   random: GoRand;
-  hierarchyPlacement: HierarchyPlacement;
+  /** Go's `hierarchy.Placement`; its stream is set from the seed. Ranking does not draw. */
+  hierarchyPlacement: HierarchyPlacement & { random: GoRand };
   hierarchyDiscovery: HierarchyDiscovery;
   /** Set when the run stopped on its size and may be tried again without split joins. */
   retrySplitJoin: boolean;

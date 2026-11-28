@@ -158,6 +158,9 @@ func main() {
 		if err := writeRerouteCases(ctx, cases, splitList(*reroutes), *out); err != nil {
 			fail(err)
 		}
+		if err := writeHierarchyCases(ctx, cases, *out); err != nil {
+			fail(err)
+		}
 	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
@@ -973,4 +976,99 @@ func runRouteCase(ctx context.Context, c testCase, out string) error {
 	}
 	document.WriteString("\n]}\n")
 	return writeFile(filepath.Join(out, "routes", c.name+".json"), []byte(document.String()))
+}
+
+// hierarchyCases get PreprocessHierarchies records (#1468) without full stage
+// snapshots: they are the cases besides the stage case hierarchy_subgraphs in
+// which that stage changes something. Their full stage files would add about
+// 4.4 MB.
+var hierarchyCases = []string{
+	"layout/one_container",
+	"layout/simple_container_hierarchy",
+	"layout/hierarchy_4_levels_1_source",
+	"layout/all_shapes",
+	"layout/hierarchy_container_no_crossings",
+	"layout/large_hierarchy",
+}
+
+// hierarchyCaseStages are the entries a hierarchy case keeps: the state before
+// Preprocess (so that the port can run Preprocess for its hidden state), the
+// state before PreprocessHierarchies, and its own entry.
+var hierarchyCaseStages = []string{"PreprocessSequences", "PreprocessTrees", "PreprocessHierarchies"}
+
+// writeHierarchyCases writes `hierarchy/<name>.json`: the shape of a stage file
+// with only the entries of hierarchyCaseStages, each with the graph as it was
+// after that stage.
+func writeHierarchyCases(ctx context.Context, cases []testCase, out string) error {
+	for _, id := range hierarchyCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("hierarchy case %s not found", id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: hierarchy %s\n", id)
+		if err := runHierarchyCase(ctx, c, out); err != nil {
+			return fmt.Errorf("hierarchy %s: %w", id, err)
+		}
+	}
+	return nil
+}
+
+func runHierarchyCase(ctx context.Context, c testCase, out string) error {
+	data, err := os.ReadFile(c.input)
+	if err != nil {
+		return err
+	}
+	graph, err := readGraph(ctx, data)
+	if err != nil {
+		return err
+	}
+	stages, err := engine.OracleRunStages(ctx, graph, c.seed, false)
+	if err != nil {
+		return err
+	}
+	var kept []engine.OracleStage
+	var last json.RawMessage
+	for _, stage := range stages {
+		if stage.Graph != nil {
+			last = stage.Graph
+		}
+		if !slices.Contains(hierarchyCaseStages, stage.Name) {
+			continue
+		}
+		if stage.Name == "PreprocessHierarchies" && stage.Graph == nil {
+			return fmt.Errorf("PreprocessHierarchies changes nothing in %s", c.name)
+		}
+		stage.Graph = last
+		stage.OVG = nil
+		stage.OVGInputs = nil
+		stage.RouteSearch = nil
+		kept = append(kept, stage)
+	}
+	if len(kept) != len(hierarchyCaseStages) {
+		return fmt.Errorf("%s has %d of the %d hierarchy entries", c.name, len(kept), len(hierarchyCaseStages))
+	}
+	header, err := json.Marshal(map[string]string{
+		"family": c.family,
+		"name":   c.name,
+		"seed":   fmt.Sprint(c.seed),
+		"input":  filepath.ToSlash(filepath.Join(c.family, c.name+".input.json")),
+	})
+	if err != nil {
+		return err
+	}
+	var document strings.Builder
+	document.Write(header[:len(header)-1])
+	document.WriteString(",\"stages\":[\n")
+	for index, stage := range kept {
+		encoded, err := json.Marshal(stage)
+		if err != nil {
+			return err
+		}
+		if index > 0 {
+			document.WriteString(",\n")
+		}
+		document.Write(encoded)
+	}
+	document.WriteString("\n]}\n")
+	return writeFile(filepath.Join(out, "hierarchy", c.name+".json"), []byte(document.String()))
 }

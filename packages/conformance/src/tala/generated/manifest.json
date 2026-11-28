@@ -22,6 +22,36 @@
       "sha256": "e46d2e28c77fecaa754e03e511557c5c64e74285da58e1df3a14aac5361fac5c"
     },
     {
+      "path": "hierarchy/all_shapes.json",
+      "bytes": 16246,
+      "sha256": "4da7e11abc7630d509b7deb5586c1d5993371f63de97034300ea113487e3264b"
+    },
+    {
+      "path": "hierarchy/hierarchy_4_levels_1_source.json",
+      "bytes": 18466,
+      "sha256": "cf4078b09ce3bf0c3c099ebbf3115e837b4516aa35303d4a71d5ffe6c7eeef8b"
+    },
+    {
+      "path": "hierarchy/hierarchy_container_no_crossings.json",
+      "bytes": 21173,
+      "sha256": "09a01c7ffac0e24ab412c6601b641c541bb53b518646fcf49e3b979f662a299e"
+    },
+    {
+      "path": "hierarchy/large_hierarchy.json",
+      "bytes": 19591,
+      "sha256": "6300f75c17b6f39366e30ed6141602d5618a67728286286c45efee928187f373"
+    },
+    {
+      "path": "hierarchy/one_container.json",
+      "bytes": 7199,
+      "sha256": "8a122e8ed3709297499ec3ede814c8f245f876e52eff0f6204f969d3dad19fd3"
+    },
+    {
+      "path": "hierarchy/simple_container_hierarchy.json",
+      "bytes": 11523,
+      "sha256": "d35c137e3ceabcc6b0819b643f1a2553200e16d12475d37d01f34d2001fbcb1e"
+    },
+    {
       "path": "layout/all_shapes.input.json",
       "bytes": 6349,
       "sha256": "edccdac2789a46823e1943af45aa20499f4220ef6eb8458b38381e3d5dc9589f"

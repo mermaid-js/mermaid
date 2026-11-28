@@ -1,0 +1,183 @@
+// Ported from d2 d2layouts/d2talalayout/internal/hierarchy/discovery_correctness_test.go
+// (d2 411e9ce52). TestAssignNodeHierarchyRecomputeRollbackRestoresMembership cancels through
+// the context and has no counterpart: the port has no context.
+
+import { describe, expect, it } from 'vitest';
+import { TRIANGLE_ARROWHEAD, NO_ARROWHEAD } from '../layoutgraph/edge-style.ts';
+import { addNode } from '../layoutgraph/graph-validation.ts';
+import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.ts';
+import type { Graph } from '../layoutgraph/graph.ts';
+import { entityId } from '../layoutgraph/id.ts';
+import { newNode } from '../layoutgraph/node.ts';
+import type { Node } from '../layoutgraph/node.ts';
+import { newRunContext } from '../layoutgraph/run-context.ts';
+import { countEdgeDirection } from './discovery-checks.ts';
+import { makeSimpleDAG } from './discovery-dag.ts';
+import { assign } from './discovery.ts';
+import { candidates } from './eligibility.ts';
+import { isSink, isSource } from './placement-geometry.ts';
+import { newHierarchyWithLevels } from './testing/discovery-graphs.ts';
+
+const ctx = () => newRunContext('test');
+
+function assignAll(g: Graph): void {
+  assign(ctx(), g, undefined, candidates(g));
+}
+
+/** Go's `newHierarchyRecomputeGraph`. */
+function newHierarchyRecomputeGraph(): { g: Graph; nodes: Node[] } {
+  const g = newGraph();
+  const nodes: Node[] = [];
+  for (let index = 0; index < 6; index++) {
+    const node = newNode(entityId(index + 1), 10, 10);
+    nodes.push(node);
+    addNewNodeToContainer(g, undefined, node);
+  }
+  for (const [a, b] of [
+    [0, 2],
+    [0, 3],
+    [1, 3],
+    [2, 4],
+    [3, 5],
+  ] as const) {
+    connect(g, nodes[a] as Node, nodes[b] as Node).targetArrowhead = TRIANGLE_ARROWHEAD;
+  }
+  return { g, nodes };
+}
+
+describe('hierarchy discovery correctness (discovery_correctness_test.go)', () => {
+  it('TestAssignNodeHierarchyRecomputesDerivedMembership', () => {
+    const { g, nodes } = newHierarchyRecomputeGraph();
+    assignAll(g);
+    const first = (nodes[0] as Node).hierarchy;
+    expect(first).toBeDefined();
+    for (const node of nodes) expect(node.hierarchy).toBe(first);
+    // The map-only stale membership PreprocessHierarchies used to leave for isolated descendants.
+    (nodes[nodes.length - 1] as Node).hierarchy = undefined;
+    assignAll(g);
+    const second = (nodes[0] as Node).hierarchy;
+    expect(second).toBeDefined();
+    expect(second).not.toBe(first);
+    expect(first?.levels.size).toBe(0);
+    for (const edge of g.edges) edge.targetArrowhead = NO_ARROWHEAD;
+    assignAll(g);
+    for (const node of nodes) expect(node.hierarchy).toBeUndefined();
+    expect(second?.levels.size).toBe(0);
+  });
+
+  it.todo(
+    'TestAssignNodeHierarchyRecomputesContainerMembership: needs grouping.AddSequences (#1467), loops.ComputeOffsets and ComputeNodeSpacing (#1471) and trees.Preprocess (#1469)'
+  );
+
+  it('TestAssignNodeHierarchyCreatesDistinctHierarchiesForDisconnectedComponents', () => {
+    const g = newGraph();
+    // Forced, so that only component ownership is under test.
+    g.isRootHierarchy = true;
+    const addComponent = (base: number): Node[] => {
+      const nodes = [0, 1, 2].map((i) => newNode(entityId(base + i), 10, 10));
+      for (const node of nodes) addNewNodeToContainer(g, undefined, node);
+      for (let index = 1; index < nodes.length; index++) {
+        connect(g, nodes[index - 1] as Node, nodes[index] as Node).targetArrowhead =
+          TRIANGLE_ARROWHEAD;
+      }
+      return nodes;
+    };
+    const first = addComponent(1);
+    const second = addComponent(10);
+    assignAll(g);
+    const assertComponent = (nodes: Node[]) => {
+      const hierarchy = (nodes[0] as Node).hierarchy;
+      expect(hierarchy).toBeDefined();
+      for (const node of nodes) {
+        expect(node.hierarchy).toBe(hierarchy);
+        expect(hierarchy?.levels.has(node)).toBe(true);
+      }
+      expect(hierarchy?.levels.size).toBe(nodes.length);
+      return hierarchy;
+    };
+    expect(assertComponent(first)).not.toBe(assertComponent(second));
+  });
+
+  it.todo(
+    'TestAssignNodeHierarchyClearsMembershipOfExtractedTreeNodes: needs trees.Preprocess (#1469)'
+  );
+
+  it('TestAssignNodeHierarchyDoesNotClearExternalNearMembership', () => {
+    const g = newGraph();
+    const local = newNode(1, 10, 10);
+    addNewNodeToContainer(g, undefined, local);
+    const externalOwner = newGraph();
+    const external = newNode(2, 10, 10);
+    addNewNodeToContainer(externalOwner, undefined, external);
+    const externalHierarchy = newHierarchyWithLevels(
+      new Map([
+        [local, 0],
+        [external, 0],
+      ])
+    );
+    local.hierarchy = externalHierarchy;
+    external.hierarchy = externalHierarchy;
+    local.nears.add(external);
+    assignAll(g);
+    expect(external.hierarchy).toBe(externalHierarchy);
+    expect(local.hierarchy).toBeUndefined();
+    expect(externalHierarchy.levels.has(local)).toBe(false);
+    expect(externalHierarchy.levels.get(external)).toBe(0);
+  });
+
+  it('TestAssignNodeHierarchyRestoresExternalEdgeOwner', () => {
+    const graph = newGraph();
+    graph.isRootHierarchy = true;
+    const local = newNode(1, 10, 10);
+    addNewNodeToContainer(graph, undefined, local);
+    const externalOwner = newGraph();
+    const external = newNode(2, 10, 10);
+    addNewNodeToContainer(externalOwner, undefined, external);
+    connect(graph, local, external);
+    assignAll(graph);
+    expect(local.graph).toBe(graph);
+    expect(external.graph).toBe(externalOwner);
+  });
+
+  it('TestMakeSimpleDAGPreservesSourcesAndSinks', () => {
+    const g = newGraph();
+    const [a, b, c] = [1, 2, 3].map((id) => addNode(g, newNode(id, 10, 10))) as [Node, Node, Node];
+    for (const [from, to] of [
+      [a, b],
+      [b, c],
+    ] as const) {
+      connect(g, from, to).targetArrowhead = TRIANGLE_ARROWHEAD;
+    }
+    for (let i = 0; i < 2; i++) {
+      const dag = makeSimpleDAG(g);
+      let sources = 0;
+      let sinks = 0;
+      for (const node of dag.nodes) {
+        if (isSource(node)) sources++;
+        else if (isSink(node)) sinks++;
+      }
+      expect([sources, sinks]).toEqual([1, 1]);
+    }
+  });
+
+  it('TestHierarchyRespectsSourceArrowDirection', () => {
+    const g = newGraph();
+    const a = addNode(g, newNode(1, 10, 10));
+    const b = addNode(g, newNode(2, 10, 10));
+    // Declared a <- b: the semantic direction is b to a.
+    const edge = connect(g, a, b);
+    edge.sourceArrowhead = TRIANGLE_ARROWHEAD;
+    edge.targetArrowhead = NO_ARROWHEAD;
+    const hierarchy = newHierarchyWithLevels(
+      new Map([
+        [b, 0],
+        [a, 1],
+      ])
+    );
+    expect(countEdgeDirection(hierarchy, g)).toEqual({ forward: 1, backOrNeutral: 0 });
+    const dag = makeSimpleDAG(g);
+    expect(dag.edges.length).toBe(1);
+    expect(dag.edges[0]?.from.id).toBe(b.id);
+    expect(dag.edges[0]?.to.id).toBe(a.id);
+  });
+});
