@@ -1,13 +1,15 @@
 // Ported from d2 lib/shape (d2 411e9ce52): what TALA's container fit asks of a shape.
 // `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1` and
 // `IsRectangular` of shape.go, with each kind's `innerBox`, `insidePlacement` and
-// `dimensionsToFit` from its shape_<kind>.go file, `ellipseInnerBox` and `LimitAR`. The
-// outlines, perimeters and SVG paths are not here (#1478 ports what routing and labels need).
+// `dimensionsToFit` from its shape_<kind>.go file, `ellipseInnerBox` and `LimitAR`.
+// `StepWedgeWidth` and `STEP_WEDGE_WIDTH` are in step.ts. The outlines, perimeters and SVG
+// paths are not here (#1478 ports what routing and labels need).
 // cspell:ignore Sqrt
 
 import { atan2, cos, pow, round, sin } from '../go-math/index.ts';
 import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
+import { STEP_WEDGE_WIDTH } from './step.ts';
 
 /**
  * What the fit geometry reads of a shape: d2's type name (the empty type is a square) and the
@@ -39,7 +41,6 @@ interface FitKind {
 const DEFAULT_ARC_DEPTH = 24;
 const DEFAULT_TIP_HEIGHT = 45;
 const PARALLEL_WEDGE_WIDTH = 26;
-const STEP_WEDGE_WIDTH = 35;
 const STORED_DATA_WEDGE_WIDTH = 15;
 const PAGE_CORNER_WIDTH = 20.8164;
 const PAGE_CORNER_HEIGHT = 20.348;
@@ -73,11 +74,6 @@ const boxAt = (topLeft: Point, width: number, height: number): ShapeBox => ({
   height,
 });
 const copy = (point: Point): Point => ({ x: point.x, y: point.y });
-
-/** d2's `StepWedgeWidth` (shape_step.go): a narrow step's wedge is half its width. */
-export function stepWedgeWidth(width: number): number {
-  return width <= STEP_WEDGE_WIDTH ? width / 2 : STEP_WEDGE_WIDTH;
-}
 
 /** d2's `LimitAR`: keeps the aspect ratio at most `aspectRatio`. */
 export function limitAR(width: number, height: number, aspectRatio: number): Size {

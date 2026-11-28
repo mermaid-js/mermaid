@@ -19,6 +19,8 @@ describe('truncateDecimals', () => {
   it('keeps three digits, truncating toward zero', () => {
     expect(truncateDecimals(0.12399)).toBe(0.123);
     expect(truncateDecimals(-0.12399)).toBe(-0.123);
+    // Go's int() has no -0: a value just below 0 gives +0.
+    expect(Object.is(truncateDecimals(-0.0004), 0)).toBe(true);
     expect(truncateDecimals(5)).toBe(5);
   });
 });
