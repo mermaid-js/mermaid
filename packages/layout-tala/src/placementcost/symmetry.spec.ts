@@ -1,7 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placementcost/symmetry_test.go,
 // symmetry_obstructed_test.go and the reference in symmetry_reference_test.go (d2 411e9ce52).
-// Not ported: the cancellation, pool and Go-only membership-representation tests. The scoring
-// polls of Go have no counterpart (D775).
+// Not ported: the cancellation and pool tests. The scoring polls of Go have no counterpart
+// (D775). TestSymmetryFrameMembershipRepresentationsAgree is ported without its threshold loop:
+// the port has no set threshold, so the comparison with the reference runs once.
 
 import { describe, expect, it } from 'vitest';
 import { Orientation } from '../geo/orientation.ts';
@@ -18,7 +19,18 @@ import {
   newGraph,
 } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
-import { center, isDescendantOf, passesThrough } from '../layoutgraph/node-geometry.ts';
+import { isActiveCluster } from '../layoutgraph/cluster.ts';
+import type { Cluster, EdgeAbduction } from '../layoutgraph/cluster.ts';
+import { isActiveSequence } from '../layoutgraph/sequence.ts';
+import type { Sequence } from '../layoutgraph/sequence.ts';
+import type { Point } from '../geo/point.ts';
+import {
+  center,
+  distanceTo,
+  isDescendantOf,
+  overlapsAlongDimension,
+  passesThrough,
+} from '../layoutgraph/node-geometry.ts';
 import { newNode, setNodeNumColumns, setShape } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { axisScore } from './axis.ts';
@@ -27,6 +39,8 @@ import { nodeEdgeLength } from './edge-length.ts';
 import { excludesNode, includingBounds, scoringNodeBounds } from './obstruction-bounds.ts';
 import {
   columnCrossingCost,
+  isMirrored,
+  nodeSymmetry,
   nodeSymmetryWith,
   nodesSymmetry,
   obstructed,
@@ -251,6 +265,16 @@ describe('axisScore', () => {
     at(n3, 30, 200);
     expect(axisScore([n1, n2, n3])).toBe((0.66 + 0.66) / 2);
   });
+
+  it('scores a vertical axis with the 3x and 2x size multipliers', () => {
+    // n1 is the tallest. n2 (30 high, between 25% and 75%) is reached by one sample line
+    // (y = 50): 0.33 * 2. n3 (20 high, under 25%... no: under 25 = 25% of 100) is reached by
+    // one line (y = 25): 0.33 * 3 = 0.99, which counts as 1.
+    const n1 = at(newNode(1, 10, 100), 0, 0);
+    const n2 = at(newNode(2, 10, 30), 100, 35);
+    const n3 = at(newNode(3, 10, 20), -100, 20);
+    expect(axisScore([n1, n2, n3])).toBe((0.33 * 2 + 1) / 2);
+  });
 });
 
 describe('edgeLength with arrows', () => {
@@ -461,5 +485,325 @@ describe('obstructed', () => {
     expect(compared).toBeGreaterThanOrEqual(1000);
     expect(obstructedCount).toBeGreaterThanOrEqual(50);
     expect(compared - obstructedCount).toBeGreaterThanOrEqual(50);
+  });
+});
+
+/** Go's `newWideSymmetryGraph`: a hub with many neighbors and a container with protruding children. */
+function newWideSymmetryGraph(): Graph {
+  const g = newGraph();
+  const hub = at(newNode(1, 40, 40), 1000, 1000);
+  addNewNodeToContainer(g, undefined, hub);
+  let id = 2;
+  let previous: Node | undefined;
+  for (let i = 0; i < 20; i++) {
+    for (const side of [-1, 1]) {
+      const n = newNode(id++, 30, 30);
+      const offset = 100 + 40 * (i % 5);
+      if (i % 2 === 0) at(n, 1005 + side * offset, 1005 + Math.trunc(i / 5) * 50);
+      else at(n, 1005 + Math.trunc(i / 5) * 50, 1005 + side * offset);
+      addNewNodeToContainer(g, undefined, n);
+      connect(g, hub, n);
+      if (i % 7 === 0) connect(g, n, hub);
+      if (previous !== undefined && i % 3 === 0) connect(g, previous, n);
+      previous = n;
+    }
+  }
+  const container = at(newNode(id++, 300, 300), 1500, 1500);
+  container.isContainer = true;
+  addNewNodeToContainer(g, undefined, container);
+  for (let i = 0; i < 3; i++) {
+    const child = at(newNode(id++, 30, 30), 1550 + i * 60, 1550);
+    addNewNodeToContainer(g, container, child);
+    connect(g, child, hub);
+    connect(g, child, g.nodes[2 + i] as Node);
+  }
+  connect(g, container, hub);
+  computeCellSize(g);
+  return g;
+}
+
+// The original symmetry implementation of symmetry_reference_test.go, translated literally
+// (no context, polling or scratch pools), as the reference for the frame-based one.
+function refNodesSymmetry(
+  nodes: readonly Node[],
+  abductions: readonly EdgeAbduction[] | undefined
+): number {
+  let sum = 0;
+  for (const node of nodes) sum += refNodeSymmetry(node, abductions, true);
+  return sum;
+}
+
+function refExportedNodeSymmetry(
+  node: Node,
+  abductions: readonly EdgeAbduction[] | undefined
+): number {
+  return refNodeSymmetry(node, abductions, true);
+}
+
+function refNodeSymmetry(
+  node: Node,
+  edgeAbductions: readonly EdgeAbduction[] | undefined,
+  checkNeighbors: boolean
+): number {
+  let total = 0;
+  let maxScore = 0;
+  const abds = edgeAbductions ?? [];
+  const used: boolean[] = abds.map(() => false);
+  let deduped: Node[] = [];
+  const added = new Set<Node>();
+  const graph = node.graph as Graph;
+
+  if (node.isContainer) {
+    const childNodes: Node[] = [];
+    if (edgeAbductions === undefined) {
+      for (const child of graph.containers.get(node) ?? []) {
+        for (const e of child.edges) {
+          const adj = e.from === child ? e.to : e.from;
+          if (!isDescendantOf(adj.container, node)) {
+            added.add(child);
+            childNodes.push(child);
+            break;
+          }
+        }
+      }
+    } else {
+      for (let i = 0; i < abds.length; i++) {
+        const abd = abds[i] as EdgeAbduction;
+        if (used[i] === true) continue;
+        if (abd.currentFrom === node && abd.originallyFrom !== undefined) {
+          used[i] = true;
+          if (added.has(abd.originallyFrom)) continue;
+          added.add(abd.originallyFrom);
+          childNodes.push(abd.originallyFrom);
+        }
+        if (abd.currentTo === node && abd.originallyTo !== undefined) {
+          used[i] = true;
+          if (added.has(abd.originallyTo)) continue;
+          added.add(abd.originallyTo);
+          childNodes.push(abd.originallyTo);
+        }
+      }
+    }
+    for (const child of childNodes) {
+      total += refNodeSymmetry(child, edgeAbductions, checkNeighbors);
+      maxScore++;
+    }
+  }
+
+  for (const e of node.edges) {
+    const adjacentNode = e.from === node ? e.to : e.from;
+    let replacement = adjacentNode;
+    let connectedToChild = false;
+    if (node.isContainer) {
+      for (let i = 0; i < abds.length; i++) {
+        const abd = abds[i] as EdgeAbduction;
+        if (
+          abd.currentFrom === node &&
+          abd.currentTo === adjacentNode &&
+          abd.originallyFrom !== undefined
+        ) {
+          connectedToChild = true;
+          break;
+        }
+        if (abd.currentFrom === adjacentNode && abd.currentTo === node) {
+          used[i] = true;
+          if (abd.originallyTo !== undefined) {
+            connectedToChild = true;
+            break;
+          }
+        }
+      }
+    }
+    if (connectedToChild) continue;
+
+    for (let i = 0; i < abds.length; i++) {
+      const abd = abds[i] as EdgeAbduction;
+      if (used[i] === true) continue;
+      if (abd.currentFrom?.isClusterVessel === true) continue;
+      if (abd.currentTo?.isClusterVessel === true) continue;
+      if (
+        (abd.currentFrom !== undefined && graph.sequences.has(abd.currentFrom)) ||
+        (abd.currentTo !== undefined && graph.sequences.has(abd.currentTo))
+      ) {
+        continue;
+      }
+      if (abd.currentFrom === node && abd.currentTo === adjacentNode) {
+        used[i] = true;
+        if (abd.originallyTo !== undefined) replacement = abd.originallyTo;
+        break;
+      }
+      if (abd.currentFrom === adjacentNode && abd.currentTo === node) {
+        used[i] = true;
+        if (abd.originallyFrom !== undefined) replacement = abd.originallyFrom;
+        break;
+      }
+    }
+    if (isActiveCluster(replacement.cluster)) replacement = (replacement.cluster as Cluster).vessel;
+    else if (isActiveSequence(replacement.sequence)) {
+      replacement = (replacement.sequence as Sequence).vessel;
+    }
+    if (added.has(replacement)) continue;
+    deduped.push(replacement);
+    added.add(replacement);
+  }
+
+  for (const abd of abds) {
+    let connected: Node | undefined;
+    if (abd.originallyFrom === node) {
+      connected =
+        abd.originallyTo !== undefined &&
+        abd.currentTo !== undefined &&
+        !abd.currentTo.isClusterVessel &&
+        !graph.sequences.has(abd.currentTo)
+          ? abd.originallyTo
+          : abd.currentTo;
+    }
+    if (abd.originallyTo === node) {
+      connected =
+        abd.originallyFrom !== undefined &&
+        abd.currentFrom !== undefined &&
+        !abd.currentFrom.isClusterVessel &&
+        !graph.sequences.has(abd.currentFrom)
+          ? abd.originallyFrom
+          : abd.currentFrom;
+    }
+    if (connected !== undefined) {
+      if (added.has(connected)) continue;
+      deduped.push(connected);
+      added.add(connected);
+    }
+  }
+
+  for (let i = 0; i < deduped.length; i++) {
+    const d = distanceTo(node, deduped[i] as Node, true);
+    if (d > 1200) {
+      deduped = [...deduped.slice(0, i), ...deduped.slice(i + 1)];
+      i--;
+    }
+  }
+
+  const matched: boolean[] = deduped.map(() => false);
+  total += refComputeSymmetryScoreInto(node, deduped, matched);
+  maxScore += deduped.length;
+
+  if (checkNeighbors) {
+    deduped.forEach((adjacentNode, i) => {
+      if (matched[i] === true) return;
+      total += refNodeSymmetry(adjacentNode, edgeAbductions, false);
+    });
+  }
+  if (maxScore === 0) return 0.0;
+  return total / maxScore;
+}
+
+function refComputeSymmetryScoreInto(
+  node: Node,
+  neigh: readonly Node[],
+  matched: boolean[]
+): number {
+  const n = neigh.length;
+  if (n < 2) return 0;
+  matched.fill(false);
+  let total = 0;
+  const graph = node.graph as Graph;
+  const ownSiblings = graph.containers.get(node.container) ?? [];
+  let otherSiblings: readonly Node[] = [];
+  for (let i = 0; i < n; i++) {
+    const n1 = neigh[i] as Node;
+    if (matched[i] === true) continue;
+    otherSiblings =
+      n1.container !== node.container ? (graph.containers.get(n1.container) ?? []) : [];
+    let bestIdx = -1;
+    let best = 0;
+    for (let j = i + 1; j < n; j++) {
+      if (matched[j] === true) continue;
+      const n2 = neigh[j] as Node;
+      if (n1.container !== n2.container) continue;
+      const area1 = n1.width * n1.height;
+      const area2 = n2.width * n2.height;
+      if (area1 > 2 * area2 || area2 > 2 * area1) continue;
+      let ms = -Infinity;
+      for (const isX of [true, false]) {
+        const tl = node.topLeft as Point;
+        const axis = isX ? tl.x + node.width / 2 : tl.y + node.height / 2;
+        if (isMirrored(n1, n2, isX, axis)) {
+          ms =
+            overlapsAlongDimension(node, n1, isX, true) &&
+            overlapsAlongDimension(node, n2, isX, true)
+              ? 2
+              : 0.5;
+          break;
+        }
+      }
+      if (ms < 0) continue;
+      if (refObstructed(node, n1, n2, ownSiblings, otherSiblings)) continue;
+      if (ms > best) {
+        best = ms;
+        bestIdx = j;
+        if (ms === 2) break;
+      }
+    }
+    if (bestIdx !== -1) {
+      matched[i] = true;
+      matched[bestIdx] = true;
+      total += best;
+    }
+  }
+  return total;
+}
+
+describe('TestSymmetryFrameMembershipRepresentationsAgree', () => {
+  const g = newWideSymmetryGraph();
+  const abductions: EdgeAbduction[] = [];
+  for (const e of g.edges) {
+    if (e.from.container !== undefined) {
+      abductions.push({
+        edge: e,
+        originallyFrom: e.from,
+        originallyTo: undefined,
+        currentFrom: e.from.container,
+        currentTo: e.to,
+      });
+    }
+  }
+
+  // The children's edges abducted to their container with both originals set.
+  const bothEnds: EdgeAbduction[] = abductions.map((abd) => ({
+    ...abd,
+    originallyTo: abd.edge.to,
+  }));
+  // The same edges as seen from the hub: the hub's end is the current source, the container
+  // the current target, so that the container's neighbor resolves to the child.
+  const reversed: EdgeAbduction[] = abductions.map((abd) => ({
+    edge: abd.edge,
+    originallyFrom: abd.edge.to,
+    originallyTo: abd.edge.from,
+    currentFrom: abd.edge.to,
+    currentTo: abd.edge.from.container,
+  }));
+
+  it.each([
+    ['no abductions', undefined],
+    ['abductions', abductions],
+    ['abductions at both ends', bothEnds],
+    ['reversed abductions', reversed],
+  ] as const)('matches the reference with %s', (_name, abd) => {
+    const got: number[] = [];
+    const want: number[] = [];
+    for (const node of g.nodes) {
+      for (const checkNeighbors of [true, false]) {
+        got.push(nodeSymmetryWith(node, abd, checkNeighbors));
+        want.push(refNodeSymmetry(node, abd, checkNeighbors));
+      }
+      expect(nodeSymmetry(node, abd)).toBe(refExportedNodeSymmetry(node, abd));
+    }
+    got.push(nodesSymmetry(g.nodes, abd));
+    want.push(refNodesSymmetry(g.nodes, abd));
+    expect(got.length).toBe(want.length);
+    got.forEach((value, i) => expect(Object.is(value, want[i]), `value ${i}`).toBe(true));
+    expect(
+      want.some((v) => v !== 0),
+      'fixture produced no symmetry'
+    ).toBe(true);
   });
 });
