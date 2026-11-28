@@ -54,13 +54,13 @@ function graphOfNodes(topLefts: readonly (readonly [number, number])[]): {
   return { g, getNode, connectDirected, connectUndirected };
 }
 
-interface Made {
+export interface TreeGraph {
   g: Graph;
   getNode: Map<number, Node>;
 }
 
 /** Go's `createDirectedTreeGraph`. */
-export function createDirectedTreeGraph(): Made {
+export function createDirectedTreeGraph(): TreeGraph {
   const { g, getNode, connectDirected } = graphOfNodes([
     [200, 0],
     [0, 200],
@@ -85,7 +85,7 @@ export function createDirectedTreeGraph(): Made {
 }
 
 /** Go's `createUndirectedTreeGraph`. */
-export function createUndirectedTreeGraph(): Made {
+export function createUndirectedTreeGraph(): TreeGraph {
   const { g, getNode, connectUndirected } = graphOfNodes([
     [200, 0],
     [0, 200],
@@ -110,7 +110,7 @@ export function createUndirectedTreeGraph(): Made {
 }
 
 /** Go's `createMixedTreeGraph`. */
-export function createMixedTreeGraph(): Made {
+export function createMixedTreeGraph(): TreeGraph {
   const { g, getNode, connectDirected, connectUndirected } = graphOfNodes([
     [300, 0],
     [500, 0],
@@ -152,7 +152,7 @@ export function createMixedTreeGraph(): Made {
 }
 
 /** Go's `createDirectedPairGraph`. */
-export function createDirectedPairGraph(): Made {
+export function createDirectedPairGraph(): TreeGraph {
   const { g, getNode, connectDirected } = graphOfNodes([
     [0, 0],
     [200, 0],
@@ -162,7 +162,7 @@ export function createDirectedPairGraph(): Made {
 }
 
 /** Go's `createLineGraph`. */
-export function createLineGraph(): Made {
+export function createLineGraph(): TreeGraph {
   const { g, getNode, connectDirected } = graphOfNodes([
     [0, 0],
     [200, 0],
@@ -174,7 +174,7 @@ export function createLineGraph(): Made {
 }
 
 /** Go's `createDirectedGraph1`. */
-export function createDirectedGraph1(): Made {
+export function createDirectedGraph1(): TreeGraph {
   const { g, getNode, connectDirected } = graphOfNodes([
     [200, 0],
     [400, 0],
@@ -195,7 +195,7 @@ export function createDirectedGraph1(): Made {
 }
 
 /** Go's `createDirectedGraph2`. */
-export function createDirectedGraph2(): Made {
+export function createDirectedGraph2(): TreeGraph {
   const { g, getNode, connectDirected } = graphOfNodes([
     [200, 0],
     [400, 0],
@@ -216,7 +216,7 @@ export function createDirectedGraph2(): Made {
 }
 
 /** Go's `createDirectedGraph3`. */
-export function createDirectedGraph3(): Made {
+export function createDirectedGraph3(): TreeGraph {
   const { g, getNode, connectDirected } = graphOfNodes([
     [600, 0],
     [600, 200],

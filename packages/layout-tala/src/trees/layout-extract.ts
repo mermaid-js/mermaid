@@ -111,28 +111,35 @@ function extractTreesInContainer(
   guard: WorkGuard
 ): Map<Node, Tree[]> {
   const x = newExtraction(graph, container, guard);
-  for (;;) {
-    const fringeNodes: Node[] = [];
-    for (const fn of treeFringeNodes(x.containerNodes, guard)) {
-      guard.step();
-      if (!x.isTerminal.has(fn)) fringeNodes.push(fn);
-    }
-    if (fringeNodes.length === 0) break;
-    for (const fn of fringeNodes) {
-      guard.step();
-      // fn can be terminal if it is the sentinel of another fringe node in this set whose
-      // incoming edge directions do not match the sentinel edge.
-      if (!x.isTerminal.has(fn)) visitFringeNode(x, fn);
-    }
-    for (const fn of fringeNodes) {
-      guard.step();
-      if (x.isTerminal.has(fn)) continue;
-      removeNodeFromGraph(fn, graph, guard);
-      disconnectTreeEdge(graph, (x.nodeToTree.get(fn) as Tree).sentinelEdge, guard);
-      removeNodeFromContainer(graph, container, fn, guard);
-    }
+  while (pruneFringe(x)) {
+    // Each round takes the current fringe off the graph, which can make new fringe nodes.
   }
   return collectRoots(x);
+}
+
+/** One round of the loop of Go's `extractTreesInContainer`: whether it pruned anything. */
+function pruneFringe(x: Extraction): boolean {
+  const { graph, container, guard } = x;
+  const fringeNodes: Node[] = [];
+  for (const fn of treeFringeNodes(x.containerNodes, guard)) {
+    guard.step();
+    if (!x.isTerminal.has(fn)) fringeNodes.push(fn);
+  }
+  if (fringeNodes.length === 0) return false;
+  for (const fn of fringeNodes) {
+    guard.step();
+    // fn can be terminal if it is the sentinel of another fringe node in this set whose
+    // incoming edge directions do not match the sentinel edge.
+    if (!x.isTerminal.has(fn)) visitFringeNode(x, fn);
+  }
+  for (const fn of fringeNodes) {
+    guard.step();
+    if (x.isTerminal.has(fn)) continue;
+    removeNodeFromGraph(fn, graph, guard);
+    disconnectTreeEdge(graph, (x.nodeToTree.get(fn) as Tree).sentinelEdge, guard);
+    removeNodeFromContainer(graph, container, fn, guard);
+  }
+  return true;
 }
 
 /** One fringe node of Go's `extractTreesInContainer`: makes it a root of its sentinel. */

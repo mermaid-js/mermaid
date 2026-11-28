@@ -311,27 +311,37 @@ function putBackNonBranchingTrees(graph: Graph, guard: WorkGuard): void {
     guard.step();
     for (const node of graph.containers.get(container) ?? []) {
       guard.step();
-      const roots = graph.trees.get(node);
-      if (roots === undefined) continue;
-      if (roots.length === 0) {
-        throw treePreprocessBadState(`tree sentinel ${String(node.id)} has no roots`);
-      }
-      if (keepsBranchingTrees(graph, node, roots, guard)) continue;
-      const branchingRoots: Tree[] = [];
-      for (const root of roots) {
-        guard.step();
-        if (treeBranches(root, guard)) {
-          branchingRoots.push(root);
-          continue;
-        }
-        const reconnectionTree = newTree(node);
-        addTreeChild(reconnectionTree, root, guard);
-        reconnectTreeGuarded(graph, reconnectionTree, container, guard);
-      }
-      if (branchingRoots.length > 0) graph.trees.set(node, branchingRoots);
-      else graph.trees.delete(node);
+      putBackNodeTrees(graph, container, node, guard);
     }
   }
+}
+
+/** The body of `putBackNonBranchingTrees` for one node of a container. */
+function putBackNodeTrees(
+  graph: Graph,
+  container: Node | undefined,
+  node: Node,
+  guard: WorkGuard
+): void {
+  const roots = graph.trees.get(node);
+  if (roots === undefined) return;
+  if (roots.length === 0) {
+    throw treePreprocessBadState(`tree sentinel ${String(node.id)} has no roots`);
+  }
+  if (keepsBranchingTrees(graph, node, roots, guard)) return;
+  const branchingRoots: Tree[] = [];
+  for (const root of roots) {
+    guard.step();
+    if (treeBranches(root, guard)) {
+      branchingRoots.push(root);
+      continue;
+    }
+    const reconnectionTree = newTree(node);
+    addTreeChild(reconnectionTree, root, guard);
+    reconnectTreeGuarded(graph, reconnectionTree, container, guard);
+  }
+  if (branchingRoots.length > 0) graph.trees.set(node, branchingRoots);
+  else graph.trees.delete(node);
 }
 
 /** Whether `node` is an isolated branching tree that stays pruned (sequence vessels excepted). */

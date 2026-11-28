@@ -102,6 +102,17 @@ export function addTreeChild(
   parent.children.push(child);
 }
 
+/** Pops the next tree of a walk, one unit, and rejects a tree the walk has already seen. */
+function takeNextTree(stack: Tree[], seen: Set<Tree>, guard: WorkGuard): Tree {
+  guard.step();
+  const current = stack.pop() as Tree;
+  if (seen.has(current)) {
+    throw treePreprocessBadState('tree preprocessing encountered a repeated tree node');
+  }
+  seen.add(current);
+  return current;
+}
+
 /** Go's `treeSize`: the number of trees in `root`, root included. */
 export function treeSize(root: Tree | undefined, guard: WorkGuard): number {
   if (root === undefined) throw treePreprocessBadState('tree preprocessing cannot size a nil tree');
@@ -109,12 +120,7 @@ export function treeSize(root: Tree | undefined, guard: WorkGuard): number {
   const seen = new Set<Tree>();
   let size = 0;
   while (stack.length > 0) {
-    guard.step();
-    const current = stack.pop() as Tree;
-    if (seen.has(current)) {
-      throw treePreprocessBadState('tree preprocessing encountered a repeated tree node');
-    }
-    seen.add(current);
+    const current = takeNextTree(stack, seen, guard);
     size++;
     pushTreesBackward(stack, current.children, guard);
   }
@@ -177,12 +183,7 @@ export function reconnectTreeGuarded(
   const stack: Tree[] = [tree];
   const seen = new Set<Tree>();
   while (stack.length > 0) {
-    guard.step();
-    const current = stack.pop() as Tree;
-    if (seen.has(current)) {
-      throw treePreprocessBadState('tree preprocessing encountered a repeated tree node');
-    }
-    seen.add(current);
+    const current = takeNextTree(stack, seen, guard);
     if (current.parent !== undefined) {
       const edge = current.sentinelEdge;
       if (edge === undefined) {
@@ -230,6 +231,29 @@ export function isIsolatedTreeGuarded(
   return true;
 }
 
+/** A step of `treeContainerRdfsOrder`: visit `node`, or emit it after its descendants. */
+interface RdfsTask {
+  node: Node;
+  emit: boolean;
+}
+
+/** The cluster vessel part of `treeContainerRdfsOrder`: its members that are containers. */
+function pushClusterContainers(
+  graph: Graph,
+  vessel: Node,
+  stack: RdfsTask[],
+  guard: WorkGuard
+): void {
+  const cluster = graph.clusters.get(vessel);
+  if (cluster === undefined) {
+    throw treePreprocessBadState(`cluster vessel ${String(vessel.id)} has no cluster record`);
+  }
+  for (const clusterNode of cluster.nodes) {
+    guard.step();
+    if (isContainerNode(clusterNode)) stack.push({ node: clusterNode, emit: false });
+  }
+}
+
 /**
  * Go's `treeContainerRDFSOrder`: the containers under `root`, each after its descendants, the
  * bounded iterative form of `containerRDFSOrder`. A cluster vessel's member containers count
@@ -241,11 +265,7 @@ export function treeContainerRdfsOrder(
   guard: WorkGuard
 ): Node[] {
   if (root !== undefined && !isContainerNode(root)) return [];
-  interface Task {
-    node: Node;
-    emit: boolean;
-  }
-  const stack: Task[] = [];
+  const stack: RdfsTask[] = [];
   for (const child of graph.containers.get(root) ?? []) {
     guard.step();
     stack.push({ node: child, emit: false });
@@ -253,7 +273,7 @@ export function treeContainerRdfsOrder(
   const order: Node[] = [];
   while (stack.length > 0) {
     guard.step();
-    const current = stack.pop() as Task;
+    const current = stack.pop() as RdfsTask;
     if (current.emit) {
       order.push(current.node);
       continue;
@@ -266,18 +286,7 @@ export function treeContainerRdfsOrder(
       }
       continue;
     }
-    if (isClusterVessel(current.node)) {
-      const cluster = graph.clusters.get(current.node);
-      if (cluster === undefined) {
-        throw treePreprocessBadState(
-          `cluster vessel ${String(current.node.id)} has no cluster record`
-        );
-      }
-      for (const clusterNode of cluster.nodes) {
-        guard.step();
-        if (isContainerNode(clusterNode)) stack.push({ node: clusterNode, emit: false });
-      }
-    }
+    if (isClusterVessel(current.node)) pushClusterContainers(graph, current.node, stack, guard);
   }
   return order;
 }
@@ -371,21 +380,30 @@ export function candidateTreeRoots(roots: readonly Tree[], guard: WorkGuard): Tr
 }
 
 /**
- * Go's `treeEndOfLine`: the last tree of the chain that starts at `root`, or `undefined` where
- * the chain branches.
+ * The walk `treeEndOfLine` and `treeBranches` share: down the chain that starts at `root`, one
+ * unit per tree, to its last tree (`end`) or to a tree with several children (`branches`).
  */
-export function treeEndOfLine(root: Tree, guard: WorkGuard): Tree | undefined {
+function walkChain(root: Tree, guard: WorkGuard): { end: Tree | undefined; branches: boolean } {
   const seen = new Set<Tree>();
   let current = root;
   for (;;) {
     guard.step();
-    if (seen.has(current))
+    if (seen.has(current)) {
       throw treePreprocessBadState('tree preprocessing encountered a tree cycle');
+    }
     seen.add(current);
-    if (current.children.length === 0) return current;
-    if (current.children.length !== 1) return undefined;
+    if (current.children.length === 0) return { end: current, branches: false };
+    if (current.children.length !== 1) return { end: undefined, branches: true };
     current = current.children[0] as Tree;
   }
+}
+
+/**
+ * Go's `treeEndOfLine`: the last tree of the chain that starts at `root`, or `undefined` where
+ * the chain branches.
+ */
+export function treeEndOfLine(root: Tree, guard: WorkGuard): Tree | undefined {
+  return walkChain(root, guard).end;
 }
 
 /**
@@ -420,17 +438,7 @@ export function reverseTreeChain(root: Tree | undefined, guard: WorkGuard): void
 
 /** Go's `treeBranches`: whether the chain that starts at `root` reaches a tree with two children. */
 export function treeBranches(root: Tree, guard: WorkGuard): boolean {
-  const seen = new Set<Tree>();
-  let current = root;
-  for (;;) {
-    guard.step();
-    if (seen.has(current))
-      throw treePreprocessBadState('tree preprocessing encountered a tree cycle');
-    seen.add(current);
-    if (current.children.length === 0) return false;
-    if (current.children.length !== 1) return true;
-    current = current.children[0] as Tree;
-  }
+  return walkChain(root, guard).branches;
 }
 
 /** Go's `removeNodeFromGraph`: a new node list without `node`. */
