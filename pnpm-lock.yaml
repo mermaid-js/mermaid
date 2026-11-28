@@ -371,6 +371,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@mermaid-js/plugin-math':
         specifier: workspace:^
         version: link:../plugin-math
@@ -1179,6 +1182,8 @@ importers:
       mermaid:
         specifier: workspace:*
         version: link:../mermaid
+
+  packages/layout-tala: {}
 
   packages/mermaid:
     dependencies:
