@@ -71,7 +71,8 @@ const ROUTE_EDGE_OVERLAPPED = 2;
 /**
  * What a router knows of where its routes are: Go's `classSlot`, `classRoutes`,
  * `pointToRoute`, `edgeFlags`, `hasNearbyEdge` and `overlappingRoutes`. `edges` is the edge
- * list of the router's crossing index.
+ * list of the router's crossing index, as it was when the router was made: an edge added to
+ * the OVG later has no slot (Go's slot -1), and the maps answer for it.
  */
 export class RouteSearchIndex {
   private readonly classSlot: number[];

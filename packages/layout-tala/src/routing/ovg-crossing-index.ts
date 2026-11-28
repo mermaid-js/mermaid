@@ -53,7 +53,7 @@ export function ovgEdgeSlot(edges: readonly OVGEdge[], edge: OVGEdge): number {
 export class OVGCrossingIndex {
   readonly horizontal: GridLines;
   readonly vertical: GridLines;
-  /** The OVG's edges when the index was made; a crossed one is marked by position. */
+  /** The OVG's edges when the index was made (a copy); a crossed one is marked by position. */
   readonly edges: readonly OVGEdge[];
   readonly crossedSlots: boolean[];
   crossedOther: Set<OVGEdge> | undefined;
@@ -62,7 +62,9 @@ export class OVGCrossingIndex {
   constructor(ovg: OVG, horizontal: GridLines, vertical: GridLines) {
     this.horizontal = horizontal;
     this.vertical = vertical;
-    this.edges = ovg.edges;
+    // Go keeps the slice header of this moment: an edge the OVG gains later has no slot, and
+    // the maps answer for it (#1475). A copy is that header.
+    this.edges = [...ovg.edges];
     this.crossedSlots = Array.from({ length: ovg.edges.length }, () => false);
   }
 

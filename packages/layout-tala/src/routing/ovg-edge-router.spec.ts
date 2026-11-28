@@ -379,6 +379,28 @@ describe('RouteSearchWorkGuard', () => {
 });
 
 describe('route search index', () => {
+  // Go's slots are positions in the OVG's edges as the router found them; an edge the OVG
+  // gains afterwards (#1476's routeAdditionalEdges connects some) has slot -1 and the maps
+  // answer for it.
+  it('answers from the maps for an edge added after the router was made', () => {
+    const { graph } = routingTestGraph(100, 100);
+    const ovg = buildOVGFromGraph(graph, []);
+    const router = newRouter('Default', ovg, graph, [], []);
+    const a = ovg.nodes[0] as OVGNode;
+    const b = ovg.nodes[1] as OVGNode;
+    const late = connectOVG(ovg, a, b) as OVGEdge;
+    expect(ovg.edges.at(-1)).toBe(late);
+    const route = { gEdge: undefined } as unknown as Route;
+    expect(router.index.isNearbyEdge(late)).toBe(false);
+    router.index.markNearbyEdge(late);
+    router.index.addOverlappingRoute(late, route);
+    router.crossings.markCrossed(late);
+    expect(router.index.isNearbyEdge(late)).toBe(true);
+    expect(router.index.overlappingRoutesOf(late)).toStrictEqual([route]);
+    expect(router.crossings.isCrossed(late)).toBe(true);
+    expect(router.crossings.crossedOther?.has(late)).toBe(true);
+  });
+
   // The slot and class lookups answer as the maps they replace: the same route lists in the
   // same order per point (coincident nodes, -0 and +0, points of no OVG node), and the same
   // edge memberships (edges outside the OVG's list too). Go draws from seed 17 of math/rand.
