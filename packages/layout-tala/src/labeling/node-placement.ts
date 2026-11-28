@@ -165,49 +165,70 @@ function breakTie(
   return { position, box };
 }
 
+/** The label search so far, across the tiers: Go's `bestScore` and `bestLabelPosition`. */
+interface LabelSearch {
+  score: number;
+  position: Position;
+  /** The equally good outside positions of the current tier, and their boxes. */
+  tied: Position[];
+  tiedBoxes: Node[];
+}
+
+/** One candidate of a tier: kept when better, or added to the ties when as good and outside. */
+function considerLabel(
+  p: NodePass,
+  s: LabelSearch,
+  best: Best,
+  position: Position,
+  box: Node,
+  fixed: number
+): void {
+  const score = labelScore(p, box, fixed);
+  if (score < s.score) {
+    s.position = position;
+    best.box = box;
+    s.score = score;
+    const outside = isOutside(position);
+    s.tied = outside ? [position] : [];
+    s.tiedBoxes = outside ? [box] : [];
+    return;
+  }
+  const tie =
+    score === s.score &&
+    compareLabelPositions(p.node, position, s.position) === 0 &&
+    isOutside(s.position) &&
+    isOutside(position);
+  if (tie) {
+    s.tied.push(position);
+    s.tiedBoxes.push(box);
+  }
+}
+
 /** The label pass: the best place over the preference tiers, ties broken by room. */
 function placeLabel(p: NodePass, label: Label, best: Best): void {
   const { node, guard } = p;
   const fixed =
     node.container !== undefined && hasWideCaptionWithFixedIcon(node) ? p.fixedCaptionCount : 0;
-  let bestScore = Infinity;
-  let bestPosition: Position = UNSET;
+  const s: LabelSearch = { score: Infinity, position: UNSET, tied: [], tiedBoxes: [] };
   for (const tranche of labelPositionPreferenceTranches(node)) {
     guard.step();
-    let tied: Position[] = [];
-    let tiedBoxes: Node[] = [];
+    s.tied = [];
+    s.tiedBoxes = [];
     for (const position of tranche) {
       guard.step();
       if (position === best.iconPosition) continue;
       const box = labelBox(p, label, position, 1);
-      if (box === undefined) continue;
-      const score = labelScore(p, box, fixed);
-      if (score < bestScore) {
-        bestPosition = position;
-        best.box = box;
-        bestScore = score;
-        const outside = isOutside(position);
-        tied = outside ? [position] : [];
-        tiedBoxes = outside ? [box] : [];
-      } else if (
-        score === bestScore &&
-        compareLabelPositions(node, position, bestPosition) === 0 &&
-        isOutside(bestPosition) &&
-        isOutside(position)
-      ) {
-        tied.push(position);
-        tiedBoxes.push(box);
-      }
+      if (box !== undefined) considerLabel(p, s, best, position, box, fixed);
     }
-    if (tied.length > 1) {
-      const tie = breakTie(p, label, tied, tiedBoxes);
-      bestPosition = tie.position;
+    if (s.tied.length > 1) {
+      const tie = breakTie(p, label, s.tied, s.tiedBoxes);
+      s.position = tie.position;
       best.box = tie.box;
     }
   }
   guard.step();
   p.placed.push(best.box as Node);
-  label.position = bestPosition;
+  label.position = s.position;
 }
 
 /**

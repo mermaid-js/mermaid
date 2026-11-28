@@ -4,7 +4,14 @@
 // have no Go test of their own; the checks below are worked out from policy.go.
 import { describe, expect, it } from 'vitest';
 import { positionFromString } from '../label/position.ts';
-import { BAD, GOOD, kindString, labelPositionPreferences, OK, UNIDEAL } from './label-policy.ts';
+import {
+  BAD,
+  GOOD,
+  kindString,
+  shapeLabelPositionPreferences,
+  OK,
+  UNIDEAL,
+} from './label-policy.ts';
 import { mirroredPortIndices } from './ports.ts';
 import { KIND_TYPES, newShape, setNumColumns } from './shape.ts';
 import type { Shape } from './shape.ts';
@@ -50,7 +57,7 @@ describe('LabelPositionPreferences', () => {
   it('gives every kind four tiers that do not share a position', () => {
     for (const type of KIND_TYPES) {
       const s = shape(type);
-      const tiers = [GOOD, OK, UNIDEAL, BAD].map((tier) => labelPositionPreferences(s, tier));
+      const tiers = [GOOD, OK, UNIDEAL, BAD].map((tier) => shapeLabelPositionPreferences(s, tier));
       const all = tiers.flatMap((tier) => [...tier]);
       expect(new Set(all).size, type).toBe(all.length);
       expect(tiers[0]?.size, type).toBeGreaterThan(0);
@@ -58,24 +65,24 @@ describe('LabelPositionPreferences', () => {
   });
 
   it('prefers the centre and the top and bottom middles of a square', () => {
-    const good = labelPositionPreferences(shape('Square'), GOOD);
+    const good = shapeLabelPositionPreferences(shape('Square'), GOOD);
     expect(good.has(at('INSIDE_MIDDLE_CENTER'))).toBe(true);
     expect(good.has(at('OUTSIDE_TOP_CENTER'))).toBe(true);
     expect(good.has(at('INSIDE_TOP_LEFT'))).toBe(true);
-    expect(labelPositionPreferences(shape('Square'), BAD).size).toBe(0);
+    expect(shapeLabelPositionPreferences(shape('Square'), BAD).size).toBe(0);
   });
 
   it('puts a person label below it first, and a C4 person label inside', () => {
-    expect([...labelPositionPreferences(shape('Person'), GOOD)]).toEqual([
+    expect([...shapeLabelPositionPreferences(shape('Person'), GOOD)]).toEqual([
       at('OUTSIDE_BOTTOM_CENTER'),
     ]);
-    expect([...labelPositionPreferences(shape('C4Person'), GOOD)]).toEqual([
+    expect([...shapeLabelPositionPreferences(shape('C4Person'), GOOD)]).toEqual([
       at('INSIDE_MIDDLE_CENTER'),
     ]);
   });
 
   it('keeps a page label off its folded corner', () => {
-    expect([...labelPositionPreferences(shape('Page'), BAD)].sort()).toEqual(
+    expect([...shapeLabelPositionPreferences(shape('Page'), BAD)].sort()).toEqual(
       [at('INSIDE_TOP_RIGHT'), at('OUTSIDE_RIGHT_TOP')].sort()
     );
   });

@@ -14,7 +14,7 @@ import type { Node } from '../layoutgraph/node.ts';
 import {
   BAD,
   GOOD,
-  labelPositionPreferences as shapePreferences,
+  shapeLabelPositionPreferences as shapePreferences,
   OK,
   UNIDEAL,
 } from '../nodeshape/label-policy.ts';

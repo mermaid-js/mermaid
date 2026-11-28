@@ -158,18 +158,19 @@ export function place(graph: Graph, workLimit: number = MAX_LABEL_PLACEMENT_WORK
   });
 }
 
-/** What `PlaceNewEdges` reserves: every label it keeps, and the nodes' icons and captions. */
-function reserveForNewEdges(
+/** The edge labels `PlaceNewEdges` keeps: those not asked for, the fixed ones, and loops'. */
+function keptEdgeLabels(
   graph: Graph,
   newEdges: ReadonlySet<Edge>,
-  guard: LabelPlacementWorkGuard
-): Node[] {
-  const placed: Node[] = [];
+  guard: LabelPlacementWorkGuard,
+  placed: Node[]
+): void {
   for (const edge of graph.edges) {
     guard.step();
     arrowheadObstacles(graph, edge, guard, placed);
-    if (edge.label === undefined || isLoop(edge)) continue;
-    if (newEdges.has(edge) && !edge.label.positionFixed) continue;
+    const label = edge.label;
+    if (label === undefined || isLoop(edge)) continue;
+    if (newEdges.has(edge) && !label.positionFixed) continue;
     placed.push(edgeLabelObstacle(graph, edge, guard));
   }
   for (const edge of graph.edges) {
@@ -177,6 +178,16 @@ function reserveForNewEdges(
     if (isLoop(edge) && edge.label !== undefined)
       placed.push(edgeLabelObstacle(graph, edge, guard));
   }
+}
+
+/** What `PlaceNewEdges` reserves: every label it keeps, and the nodes' icons and captions. */
+function reserveForNewEdges(
+  graph: Graph,
+  newEdges: ReadonlySet<Edge>,
+  guard: LabelPlacementWorkGuard
+): Node[] {
+  const placed: Node[] = [];
+  keptEdgeLabels(graph, newEdges, guard, placed);
   for (const node of graph.nodes) {
     guard.step();
     if (node.icon !== undefined && !isImage(node)) placed.push(iconObstacle(graph, node));

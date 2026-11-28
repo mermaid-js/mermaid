@@ -19,18 +19,15 @@ import { fixedBounds } from './node-fit.ts';
 export function boundingBox(graph: Graph): { tl: Point; br: Point } | undefined {
   const nodes = fixedBounds(graph.nodes);
   if (nodes === undefined) return undefined;
-  let minX = nodes.tl.x;
-  let minY = nodes.tl.y;
-  let maxX = nodes.br.x;
-  let maxY = nodes.br.y;
+  const { tl, br } = nodes;
   for (const edge of graph.edges) {
-    const { tl, br } = edgeBoundingBoxValues(edge);
-    if (Math.abs(tl.x) !== Infinity) {
-      minX = Math.min(minX, tl.x);
-      minY = Math.min(minY, tl.y);
-      maxX = Math.max(maxX, br.x);
-      maxY = Math.max(maxY, br.y);
-    }
+    const edgeBox = edgeBoundingBoxValues(edge);
+    // Go skips an edge without points, whose box is infinite.
+    if (Math.abs(edgeBox.tl.x) === Infinity) continue;
+    tl.x = Math.min(tl.x, edgeBox.tl.x);
+    tl.y = Math.min(tl.y, edgeBox.tl.y);
+    br.x = Math.max(br.x, edgeBox.br.x);
+    br.y = Math.max(br.y, edgeBox.br.y);
   }
-  return { tl: newPoint(round(minX), round(minY)), br: newPoint(round(maxX), round(maxY)) };
+  return { tl: newPoint(round(tl.x), round(tl.y)), br: newPoint(round(br.x), round(br.y)) };
 }

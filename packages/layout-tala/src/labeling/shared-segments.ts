@@ -12,39 +12,49 @@ import type { Segment } from '../geo/segment.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { sortSharedSegmentGroup } from './guard.ts';
 
-type Step = (() => void) | undefined;
+/** A unit of work, or nothing to charge. */
+export type Step = (() => void) | undefined;
 
-/** Each axis-aligned segment of the routes, top to bottom or left to right, by its line. */
+/**
+ * The segment from `a` to `b`, top to bottom or left to right, and the line it lies on;
+ * `undefined` for a point or a slanted segment.
+ */
+function orientedSegment(a: Point, b: Point): { segment: Segment; vertical: boolean } | undefined {
+  const segment = newSegment(copyPoint(a), copyPoint(b));
+  const { start, end } = segment;
+  if (start.x === end.x && start.y === end.y) return undefined;
+  if (start.x === end.x) {
+    if (end.y < start.y) [end.y, start.y] = [start.y, end.y];
+    return { segment, vertical: true };
+  }
+  if (start.y === end.y) {
+    if (end.x < start.x) [end.x, start.x] = [start.x, end.x];
+    return { segment, vertical: false };
+  }
+  return undefined;
+}
+
+function addToGroup(map: Map<number, Segment[]>, key: number, segment: Segment): void {
+  const list = map.get(key);
+  if (list === undefined) map.set(key, [segment]);
+  else list.push(segment);
+}
+
+/** Each axis-aligned segment of the routes, grouped by the line it lies on. */
 function groupSegments(
   edges: readonly Edge[],
   step: Step
 ): { vertical: Map<number, Segment[]>; horizontal: Map<number, Segment[]> } {
   const vertical = new Map<number, Segment[]>();
   const horizontal = new Map<number, Segment[]>();
-  const add = (map: Map<number, Segment[]>, key: number, segment: Segment): void => {
-    const list = map.get(key);
-    if (list === undefined) map.set(key, [segment]);
-    else list.push(segment);
-  };
   for (const edge of edges) {
     step?.();
     for (let i = 0; i < edge.points.length - 1; i++) {
       step?.();
-      const segment = newSegment(
-        copyPoint(edge.points[i] as Point),
-        copyPoint(edge.points[i + 1] as Point)
-      );
-      const { start, end } = segment;
-      if (start.x === end.x && start.y === end.y) continue;
-      if (start.x === end.x) {
-        // Always top to bottom.
-        if (end.y < start.y) [end.y, start.y] = [start.y, end.y];
-        add(vertical, start.x, segment);
-      } else if (start.y === end.y) {
-        // Always left to right.
-        if (end.x < start.x) [end.x, start.x] = [start.x, end.x];
-        add(horizontal, start.y, segment);
-      }
+      const oriented = orientedSegment(edge.points[i] as Point, edge.points[i + 1] as Point);
+      if (oriented === undefined) continue;
+      if (oriented.vertical) addToGroup(vertical, oriented.segment.start.x, oriented.segment);
+      else addToGroup(horizontal, oriented.segment.start.y, oriented.segment);
     }
   }
   return { vertical, horizontal };

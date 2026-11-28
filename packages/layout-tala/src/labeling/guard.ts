@@ -32,8 +32,12 @@ import {
   overlapsLine,
 } from '../layoutgraph/node-geometry.ts';
 import { doesOverlapExact } from '../layoutgraph/node-overlap.ts';
-import { labelTopLeft, outsideIconReserve } from '../layoutgraph/node-fit.ts';
-import { modifierElementAdjustments } from '../layoutgraph/nodes-bounds.ts';
+import {
+  labelledBoundingBoxValues,
+  labelTopLeft,
+  outsideIconReserve,
+} from '../layoutgraph/node-fit.ts';
+import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import {
@@ -41,7 +45,6 @@ import {
   MAX_LABEL_PLACEMENT_WORK_UNITS,
   WorkLimitError,
 } from '../limits/work.ts';
-import { round } from '../go-math/index.ts';
 import { positionArrowheadLabel } from './arrowhead.ts';
 import type { PositionedArrowheadLabel } from './arrowhead.ts';
 
@@ -90,7 +93,8 @@ export class LabelPlacementWorkGuard {
   }
 }
 
-interface PlacementSnapshot {
+/** Go's `labelPlacementSnapshot`. */
+export interface PlacementSnapshot {
   labels: { label: Label; position: Position }[];
   icons: { icon: Icon; position: Position }[];
   edgePercentages: { edge: Edge; percentage: number }[];
@@ -276,14 +280,6 @@ export function collectLabelPlacementAncestors(node: Node, guard: LabelPlacement
   return ancestors;
 }
 
-/** One step up the ancestry `isLabelPlacementDescendantOf` follows. */
-function ancestryParent(node: Node): Node | undefined {
-  if (node.container !== undefined) return node.container;
-  if (node.cluster !== undefined) return node.cluster.vessel;
-  if (node.sequence !== undefined) return node.sequence.vessel;
-  return undefined;
-}
-
 /** Go's `isLabelPlacementDescendantOf`, bounded by the ancestry depth. */
 export function isLabelPlacementDescendantOf(
   maybeDescendant: Node | undefined,
@@ -304,6 +300,16 @@ export function isLabelPlacementDescendantOf(
   }
 }
 
+/** For each side, whether `other` reaches past `node` there. */
+const REACHES_PAST: Partial<
+  Record<Orientation, (node: Node, tl: Point, other: Node, o: Point) => boolean>
+> = {
+  [Orientation.Left]: (_n, tl, _o, o) => o.x < tl.x,
+  [Orientation.Top]: (_n, tl, _o, o) => o.y < tl.y,
+  [Orientation.Right]: (n, tl, other, o) => o.x + other.width > tl.x + n.width,
+  [Orientation.Bottom]: (n, tl, other, o) => o.y + other.height > tl.y + n.height,
+};
+
 /** Go's `clusterBoundaryNodePlacement`: no other node reaches past `node` on that side. */
 function clusterBoundaryNodePlacement(
   node: Node,
@@ -312,14 +318,12 @@ function clusterBoundaryNodePlacement(
   guard: LabelPlacementWorkGuard
 ): boolean {
   const tl = node.topLeft as Point;
+  const reachesPast = REACHES_PAST[side];
   for (const other of nodes) {
     guard.step();
     const o = other.topLeft;
     if (other === node || o === undefined) continue;
-    if (side === Orientation.Left && o.x < tl.x) return false;
-    if (side === Orientation.Top && o.y < tl.y) return false;
-    if (side === Orientation.Right && o.x + other.width > tl.x + node.width) return false;
-    if (side === Orientation.Bottom && o.y + other.height > tl.y + node.height) return false;
+    if (reachesPast?.(node, tl, other, o) === true) return false;
   }
   return true;
 }
@@ -369,19 +373,9 @@ export function clusterNodeBoundingBoxPlacement(
     throw new Error(`TALA ${guard.location} cluster contains an unplaced node`);
   }
   guard.step();
-  const tl = { x: node.topLeft.x, y: node.topLeft.y };
-  const br = { x: round(tl.x + node.width), y: round(tl.y + node.height) };
-  const { dx, dy } = modifierElementAdjustments(node);
-  if (dx !== 0 || dy !== 0) {
-    tl.y -= dy;
-    br.x += dx;
-  }
-  const loops = node.loopOffsets;
-  tl.x -= loops?.get(Orientation.Left) ?? 0;
-  tl.y -= loops?.get(Orientation.Top) ?? 0;
-  br.x += loops?.get(Orientation.Right) ?? 0;
-  br.y += loops?.get(Orientation.Bottom) ?? 0;
-  const bounds = { tl, br };
+  // Go's box, 3D or multiple faces and loop offsets, without the peer set: node-fit's.
+  const bounds = labelledBoundingBoxValues(node, undefined, true);
+  const { tl, br } = bounds;
   if (node.label !== undefined && isOutside(node.label.position)) {
     growForLabel(node, nodes, bounds, guard);
   }
@@ -472,9 +466,37 @@ export function guardedArrowheadLabel(
   return positionArrowheadLabel(edge, isTarget, edge.points);
 }
 
+/** One merge of the sort: the runs `[start, middle)` and `[middle, end)` of `source` into `buffer`. */
+function mergeRuns<T>(
+  source: readonly T[],
+  buffer: T[],
+  bounds: { start: number; middle: number; end: number },
+  less: (left: T, right: T) => boolean,
+  step: (() => void) | undefined
+): void {
+  const { start, middle, end } = bounds;
+  let left = start;
+  let right = middle;
+  let output = start;
+  while (left < middle && right < end) {
+    step?.();
+    // The left item on a tie, as `sort.SliceStable` keeps it.
+    if (less(source[right] as T, source[left] as T)) buffer[output++] = source[right++] as T;
+    else buffer[output++] = source[left++] as T;
+  }
+  while (left < middle) {
+    step?.();
+    buffer[output++] = source[left++] as T;
+  }
+  while (right < end) {
+    step?.();
+    buffer[output++] = source[right++] as T;
+  }
+}
+
 /**
- * Go's bottom-up merge sort of `sortLabelPlacementEdges` and `sortSharedSegmentGroup`: stable
- * (ties keep the left item, as `sort.SliceStable` does), a unit of work for each item moved.
+ * Go's bottom-up merge sort of `sortLabelPlacementEdges` and `sortSharedSegmentGroup`: stable,
+ * a unit of work for each item moved.
  */
 export function guardedMergeSort<T>(
   items: T[],
@@ -487,22 +509,7 @@ export function guardedMergeSort<T>(
     for (let start = 0; start < source.length; start += 2 * width) {
       const middle = Math.min(start + width, source.length);
       const end = Math.min(start + 2 * width, source.length);
-      let left = start;
-      let right = middle;
-      let output = start;
-      while (left < middle && right < end) {
-        step?.();
-        if (less(source[right] as T, source[left] as T)) buffer[output++] = source[right++] as T;
-        else buffer[output++] = source[left++] as T;
-      }
-      while (left < middle) {
-        step?.();
-        buffer[output++] = source[left++] as T;
-      }
-      while (right < end) {
-        step?.();
-        buffer[output++] = source[right++] as T;
-      }
+      mergeRuns(source, buffer, { start, middle, end }, less, step);
     }
     [source, buffer] = [buffer, source];
     if (width > Math.trunc(source.length / 2)) break;

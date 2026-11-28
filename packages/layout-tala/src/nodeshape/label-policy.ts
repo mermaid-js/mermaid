@@ -404,7 +404,7 @@ const LABELS: Readonly<Record<ShapeType, Tiers>> = {
 };
 
 /** Go's `(*Shape).LabelPositionPreferences`: the label positions of one preference tier. */
-export function labelPositionPreferences(shape: Shape, tier: LabelTier): LabelSet {
+export function shapeLabelPositionPreferences(shape: Shape, tier: LabelTier): LabelSet {
   return LABELS[KIND_TYPES[shape.kind] as ShapeType][tier];
 }
 
