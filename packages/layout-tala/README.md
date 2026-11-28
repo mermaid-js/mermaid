@@ -1,4 +1,4 @@
-<!-- cspell:ignore Eades Kosaraju gapreduction sizeless strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty -->
+<!-- cspell:ignore Eades Kosaraju Nextafter gapreduction sizeless strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty -->
 
 # @mermaid-js/layout-tala
 
