@@ -34,11 +34,11 @@ describe('EdgeRouting', () => {
     '$id: the stage builds the OVG of each routing snapshot',
     ({ c, stage }) => {
       const ovgs: SerializedOVG[] = [];
-      let routes = false;
+      const pass = { routes: false };
       runStageCase(c, stage.index, {
         name: 'EdgeRouting',
         run: (pipeline) => {
-          routes = pipeline.forceReroute || !pipeline.edgeRoutingComplete;
+          pass.routes = pipeline.forceReroute || !pipeline.edgeRoutingComplete;
           pipeline.edgeRoutingComplete = routeGraph(pipeline.graph, {
             forceReroute: pipeline.forceReroute,
             routesPreviouslyCompleted: pipeline.edgeRoutingComplete,
@@ -49,7 +49,7 @@ describe('EdgeRouting', () => {
       });
       // A second pass that finds every route complete builds nothing; Go's pipeline then still
       // holds the snapshots of the first pass.
-      expect(ovgs).toStrictEqual(routes ? stage.ovg : []);
+      expect(ovgs).toStrictEqual(pass.routes ? stage.ovg : []);
     }
   );
 

@@ -714,8 +714,8 @@ func writeClusterFlips(out string) error {
 }
 
 // routeCases get route search records (#1475) without full stage snapshots:
-// they have what the stage cases lack, tables (sql_tables has no edge at a
-// column). Adding them to the stage cases would check every ported stage on
+// they have what the stage cases lack: tables (sql_tables has no edge at a
+// column) and self-loops on every shape. Adding them to the stage cases would check every ported stage on
 // them too. `routeBenchmarkCases` are TALA's benchmark inputs with edges that
 // end at table columns, laid out as a layout case is (seed 123).
 var routeCases = []string{"ovg/sql_tables", "layout/self_edges_all_shapes"}
@@ -724,7 +724,8 @@ var routeBenchmarkCases = []string{"18tables", "tables_slow_edge_routing"}
 
 // writeRouteCases writes `routes/<name>.json`: for each EdgeRouting stage that
 // routed something, the stage entry before it (with its graph) and the
-// EdgeRouting entry with its OVG inputs and route search. The file has the
+// EdgeRouting entry with its OVG inputs and route search; and the same two
+// entries for Preprocess. The file has the
 // shape of a stage file with only those entries. The OVG snapshots are left
 // out for their size: the routes hold the OVG points they pass.
 func writeRouteCases(ctx context.Context, cases []testCase, testdata, out string) error {
@@ -932,7 +933,11 @@ func runRouteCase(ctx context.Context, c testCase, out string) error {
 	var kept []engine.OracleStage
 	var last json.RawMessage
 	for index, stage := range stages {
-		if stage.Name == "EdgeRouting" && stage.RouteSearch != nil && index > 0 {
+		routed := stage.Name == "EdgeRouting" && stage.RouteSearch != nil
+		// Preprocess sets state that graph JSON does not hold and routing reads
+		// (loop offsets, margins): its entry and the one before let the harness
+		// run it alone and carry that state over (#1476).
+		if (routed || stage.Name == "Preprocess") && index > 0 {
 			before := stages[index-1]
 			before.Graph = last
 			before.OVG = nil

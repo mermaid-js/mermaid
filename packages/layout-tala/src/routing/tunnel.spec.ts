@@ -1,6 +1,4 @@
-// Ported from d2 d2layouts/d2talalayout/internal/routing/tunnel_test.go (d2 411e9ce52). Go's
-// `TestNarrowSequenceStepKeepsVerticalTunnel` calls the route-guard variant (#1476); the
-// checked function it wraps is tested here with plain steps.
+// Ported from d2 d2layouts/d2talalayout/internal/routing/tunnel_test.go (d2 411e9ce52).
 import { describe, expect, it } from 'vitest';
 import { connect, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -9,7 +7,13 @@ import type { Node } from '../layoutgraph/node.ts';
 import type { Sequence } from '../layoutgraph/sequence.ts';
 import { portOwners } from './ovg-node.ts';
 import { newTestGuard, placedNode } from './spec-helpers.ts';
-import { buildTunnels, tunnelRangesBetweenChecked } from './tunnel.ts';
+import { RouteWorkGuard } from './route-stage-guard.ts';
+import {
+  buildTunnels,
+  isDescendantOfWithRouteGuard,
+  tunnelRangesBetweenChecked,
+  tunnelRangesBetweenGuarded,
+} from './tunnel.ts';
 import { SEGMENT_SPACING_BUFFER } from './tuning.ts';
 
 const tunnelsOf = (g: Graph) => buildTunnels(g, newTestGuard());
@@ -82,6 +86,28 @@ describe('tunnels', () => {
       });
       expect(visibleHorizontally).toBe(false);
       expect(ranges).toEqual([{ start: 0, end: 15 }]);
+      // Go's test: the same through the stage guard's variant.
+      const guard = new RouteWorkGuard('test', 100);
+      expect(tunnelRangesBetweenGuarded(g, from, to, false, guard)).toEqual({
+        ranges: [{ start: 0, end: 15 }],
+        visibleHorizontally: false,
+      });
+      expect(guard.used).toBeGreaterThan(0);
     }
+  });
+
+  it('walks the ancestry on the stage guard, a step for each level', () => {
+    const g = newGraph();
+    const outer = placedNode(g, 0, [300, 300], [0, 0]);
+    const inner = placedNode(g, 1, [100, 100], [50, 50]);
+    const leaf = placedNode(g, 2, [10, 10], [60, 60]);
+    inner.container = outer;
+    leaf.container = inner;
+    const guard = new RouteWorkGuard('test', 100);
+    expect(isDescendantOfWithRouteGuard(leaf, outer, guard)).toBe(true);
+    expect(guard.used).toBe(3);
+    expect(isDescendantOfWithRouteGuard(outer, leaf, guard)).toBe(false);
+    expect(isDescendantOfWithRouteGuard(leaf, undefined, guard)).toBe(true);
+    expect(isDescendantOfWithRouteGuard(leaf, leaf, guard)).toBe(true);
   });
 });

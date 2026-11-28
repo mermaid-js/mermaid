@@ -14,6 +14,8 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
+| `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
+| `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
@@ -21,7 +23,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.4 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.7 MB, reroute records 0.1 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -115,6 +117,20 @@ for (const stage of searchedStages(c)) expect(searchStage(c, stage)).toStrictEqu
 
 The route cases ([`routes/<case>.json`](#routescasejson)) are checked the same way (`loadRouteCase`, `routeCaseNames`). A route node is recorded with its point and where it comes from (`kind`): 0 a node of its own (a quick route's port, a loop's point), 1 the OVG node at its point, 2 and 3 the centers of the edge's ends.
 
+## The reroute harness
+
+`harness/reroute-case.ts` checks `routeAdditionalEdgesWithLimits` (#1476), the coordinator of TALA's standalone router: it routes chosen edges of a laid-out graph again, keeps every other edge's route as an obstacle, plans the chosen self-loops by rule, and is the one place where the flavor routers go round placed node labels. For each [reroute case](#reroutescasejson) and selection, `reroute(c, selection, clearNodeLabels)` reads the laid-out graph afresh, reroutes as the oracle did, and gives the routes and the OVG build guard's counts in the oracle's form:
+
+```ts
+import { loadRerouteCase, reroute } from './harness/reroute-case.ts';
+
+const c = loadRerouteCase('node_label_detour');
+for (const selection of c.selections) {
+  expect(reroute(c, selection, false).routes).toStrictEqual(selection.routes);
+  expect(reroute(c, selection, true).routes).toStrictEqual(selection.withoutNodeLabels);
+}
+```
+
 ## Mermaid cases
 
 `harness/mermaid-graphs.ts` renders a fixture of `e2e/diagrams/` with `tala` as the default layout, through `createMermaid().render()`, and records the `LayoutGraph` and the `LayoutModel` of each engine call.
@@ -194,7 +210,15 @@ The graph JSON does not hold all of a graph's state, such as placement costs, so
 
 ### `routes/<case>.json`
 
-Route search records (#1475) for cases with tables, which the stage cases lack: `ovg/sql_tables` (tables, no edge at a column), and TALA's benchmark inputs `18tables` and `tables_slow_edge_routing` (66 and 58 edge ends at table columns), laid out as a `layout` case with seed 123. Adding them to the stage cases would check every ported stage on them too. The file has the shape of a stage file with only two entries for each routed `EdgeRouting` stage: the entry before it, whose `graph` is the graph the stage found (never `null`), and the stage's entry with `ovgInputs` and `routeSearch` but without the routing snapshots (`ovg`), which are left out for their size. `route-search.spec.ts` runs them as it runs the stage cases.
+Route search records (#1475) for cases with what the stage cases lack. Tables: `ovg/sql_tables` (no edge at a column), and TALA's benchmark inputs `18tables` and `tables_slow_edge_routing` (66 and 58 edge ends at table columns), laid out as a `layout` case with seed 123. Self-loops on every shape: `layout/self_edges_all_shapes` (#1476), 22 nodes with three loops each, which the stage routes as 22 subgraphs, each round the nodes of others nearby. Adding them to the stage cases would check every ported stage on them too. The file has the shape of a stage file with only two entries for each routed `EdgeRouting` stage: the entry before it, whose `graph` is the graph the stage found (never `null`), and the stage's entry with `ovgInputs` and `routeSearch` but without the routing snapshots (`ovg`), which are left out for their size. It has the same two entries for `Preprocess` (#1476), so that the harness can run `Preprocess` alone and carry its hidden state over, as it does for a stage case: routing reads the loop offsets through each subgraph's bounds. `route-search.spec.ts` runs the route cases as it runs the stage cases, and `edge-routing.spec.ts` runs the `EdgeRouting` stage on them: the stage's entry holds the graph it left.
+
+The oracle makes `routeSearch` on a clone of the graph. TALA's `Clone` leaves the loop offsets out, so the oracle copies them to the clone (#1476); without them a graph of many subgraphs with self-loops is searched on other OVGs than the stage's.
+
+### `reroutes/<case>.json`
+
+Reroute records (#1476), for [the reroute harness](#the-reroute-harness). `graph` names the laid-out graph, relative to `generated/`: the output file of a TALA case (`layout/self_edges_large`: loops with labels; `layout/large_nested`: containers; `ovg/sql_tables`: tables), or `reroutes/<case>.graph.json`, a copy of a graph made by hand in `tools/tala-oracle/cases/`. No node label of TALA's testdata changes a route, so `node_label_detour` was made for that: an edge whose shortest way round an obstacle runs through another node's caption. The oracle stops unless the node labels change a route in every hand-made case.
+
+`selections` has one record for each choice of edges: `select` (`all`, or `odd` for every second edge of the graph, so that the others keep their routes and kept loops reserve their corners), `edges` (their ids, in graph order), `guard` (the OVG build guard's `work`, `nodes`, `edges` and `candidates` after the reroute, which counts the OVG nodes and edges added for kept routes), `routes` (each rerouted edge's points) and `withoutNodeLabels` (the routes of the same reroute on the graph with every node label's text cleared). Each reroute starts from a fresh read of the graph and sets the cell size first, as `RouteEdges` does.
 
 ### `objectives/<case>.json`
 

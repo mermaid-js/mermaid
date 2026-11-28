@@ -35,7 +35,10 @@ import {
 } from './coordinator-flavors.ts';
 import type { GenerateRouteResponse, RouteGenerationFlavor } from './coordinator-flavors.ts';
 import { routeSentinelEdge } from './coordinator-sentinel.ts';
-import { obscuresOpposingTreeCaptions, treeCaptionsClearNodes } from './coordinator-tree-captions.ts';
+import {
+  obscuresOpposingTreeCaptions,
+  treeCaptionsClearNodes,
+} from './coordinator-tree-captions.ts';
 import type { TreeAnnotations } from './coordinator-tree-captions.ts';
 import {
   generateRouteFlavorResponses,
@@ -230,7 +233,7 @@ function makeRouters(input: SearchInput, treeFallback: Route[] | undefined): Rou
  */
 function checkedOnBudget(work: RouteSearchWorkGuard, check: () => boolean): boolean | 'limit' {
   let result: boolean | 'limit' = 'limit';
-  let failure: unknown;
+  let failure: Error | undefined;
   try {
     result = check();
   } catch (error) {

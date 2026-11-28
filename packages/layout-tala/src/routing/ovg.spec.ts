@@ -1,7 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_test.go (d2 411e9ce52). Where a Go
 // test goes on to search a route on the OVG, the search is #1475's and is asserted as Go does.
-// `TestTinyNodeRoutesDirectlyToNodeAbove` routes the whole graph (`routeEdges`, #1476), so its
-// route half waits for that ticket. `TestFixedOverlapsCacheConcurrentSubsets` is not ported:
+// The route half of `TestTinyNodeRoutesDirectlyToNodeAbove` routes the whole graph and is in
+// coordinator-route-edges.spec.ts (#1476). `TestFixedOverlapsCacheConcurrentSubsets` is not ported:
 // it tests the cache's mutex under goroutines, and one run owns its OVG here.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';

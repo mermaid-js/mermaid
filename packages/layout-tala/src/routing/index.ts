@@ -1,7 +1,7 @@
-// TALA's `internal/routing`, as far as it is ported: the orthogonal visibility graph (#1474) and
-// route search (#1475). Coordination and self-loops (#1476) and post-processing (#1477) add
-// their files to this folder and their exports here; the package README says what each can
-// rely on.
+// TALA's `internal/routing`, as far as it is ported: the orthogonal visibility graph (#1474),
+// route search (#1475), and coordination with the `EdgeRouting` stage (#1476). Post-processing
+// (#1477) adds its files to this folder and its exports here; the package README says what it
+// can rely on.
 
 export { estimateRouteCostGuarded, routeIntersectsNodeGuarded } from './cluster-route-guard.ts';
 export {
@@ -9,6 +9,17 @@ export {
   edgeCanOverlapEdges,
   isVerticalOrHorizontalOverlap,
 } from './coordinator-edge-overlap.ts';
+export {
+  routeAdditionalEdgesWithLimits,
+  routeAdditionalEdgesWithResourceLimits,
+} from './coordinator-additional.ts';
+export {
+  applyRouteUpdates,
+  finalizeSelectedRoutes,
+  prepareSelectedRoutes,
+  reorderSelectedRoutes,
+} from './coordinator-finalize.ts';
+export type { SelectedRouteUpdate } from './coordinator-finalize.ts';
 export {
   DEFAULT_FLAVOR,
   LONGEST_TO_SHORTEST,
@@ -24,11 +35,26 @@ export {
   unboundedRouteWork,
 } from './coordinator-route-line.ts';
 export type { RouteLine } from './coordinator-route-line.ts';
+export { routeEdgesWithResourceGuards, routeFlavorsOf } from './coordinator-route-edges.ts';
+export { routeInSShape, routeSentinelEdge } from './coordinator-sentinel.ts';
+export {
+  obscuresOpposingTreeCaptions,
+  treeCaptionsClearNodes,
+} from './coordinator-tree-captions.ts';
+export type { TreeAnnotations } from './coordinator-tree-captions.ts';
+export {
+  generateRouteFlavorResponses,
+  generateRouteFlavorResponsesWith,
+  runRouteFlavorWorker,
+  successfulRouteFlavorResponses,
+} from './coordinator-workers.ts';
+export type { RouteFlavorResult, RouteFlavorWorker } from './coordinator-workers.ts';
 export { isNonSharedCrossing, nonParallelIntersection } from './cost.ts';
 export { isRoutingResult, RoutingError } from './errors.ts';
 export { segmentIntersectsBox } from './geometry.ts';
 export { routeGraph, routeGraphWithWorkLimit } from './graph-stage.ts';
 export type { GraphRouteOptions } from './graph-stage.ts';
+export { makeLoopRoute } from './loop-router.ts';
 export { newSharingOVGEdgeRouter, sortEdges } from './ovg-edge-router.ts';
 export type { OVGEdgeRouter } from './ovg-edge-router.ts';
 export { generateRoutes, routerRouteLine } from './ovg-edge-router-generate.ts';
@@ -63,7 +89,9 @@ export {
   stableSortRouteValues,
   validateRouteStageGeometry,
 } from './route-stage-guard.ts';
+export { routeStageGraphBoundingBox } from './route-stage-guard-bounds.ts';
 export { slingshot } from './slingshot.ts';
+export { hasCompleteEdgeRoute } from './standalone-router.ts';
 export {
   edgeCanOverlapEdgesGuarded,
   edgeHasDuplicateInGuarded,
@@ -104,6 +132,7 @@ export {
   OVGResourceLimitError,
 } from './ovg-resource.ts';
 export type { OVGBuildLimits } from './ovg-resource.ts';
+export { isDescendantOfWithRouteGuard, tunnelRangesBetweenGuarded } from './tunnel.ts';
 export { treeEdgePath } from './tree-routes.ts';
 export type { TreeEdgePath } from './tree-routes.ts';
 export * from './tuning.ts';
