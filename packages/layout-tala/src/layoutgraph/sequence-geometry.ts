@@ -1,24 +1,17 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/sequence.go (d2 411e9ce52):
 // `SyncGeometry`, `SyncGeometryWithWork`, `resizeWithWork`, `arrangeStepsWithWork`,
-// `SequenceAdvance` and `SyncSequences`, with `StepWedgeWidth` of d2 lib/shape/shape_step.go.
+// `SequenceAdvance` and `SyncSequences`. `StepWedgeWidth` is in shape/fit.ts.
 // A transaction syncs every sequence after each operation (#1488); #1467 uses the same
 // functions.
 
 import { copyPoint } from '../geo/point.ts';
+import { stepWedgeWidth } from '../shape/fit.ts';
 import type { Graph } from './graph.ts';
 import { rdfsWalk } from './graph-walk.ts';
 import type { Node } from './node.ts';
 import type { Sequence } from './sequence.ts';
 import { UNBOUNDED_WORK } from './work.ts';
 import type { WorkStepper } from './work.ts';
-
-/** d2's `shape.STEP_WEDGE_WIDTH`. */
-const STEP_WEDGE_WIDTH = 35;
-
-/** d2's `shape.StepWedgeWidth`: the wedge clamps to half the width of a narrow step. */
-function stepWedgeWidth(width: number): number {
-  return width <= STEP_WEDGE_WIDTH ? width / 2 : STEP_WEDGE_WIDTH;
-}
 
 /** Go's `SequenceAdvance`: from one step's top-left to the next one's. */
 export function sequenceAdvance(width: number): number {
