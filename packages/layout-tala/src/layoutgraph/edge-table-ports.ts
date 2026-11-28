@@ -1,20 +1,13 @@
-// Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/edge.go and node.go
-// (d2 411e9ce52): `facingTablePorts` (exported as `FacingTablePortValues`) and
-// `tableColumnPortValue`.
-//
-// What is missing: Go's `tableColumnPortValue` falls back to the n-th snap point of the shape
-// (`nthPortOnSideValue`) when the node is not a table. Snap points come with #1478 (the port
-// and label policy of `nodeshape`). Only an edge with a table column index reaches this, and
-// the Mermaid adapter writes none; until #1478 a column index on a node that is not a table
-// is an invariant violation here.
+// Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/edge.go (d2 411e9ce52):
+// `facingTablePorts` (exported as `FacingTablePortValues`). The node's column port, with the
+// fallback to the n-th snap point of a shape that is not a table, is node-ports.ts's (#1478).
 
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
-import { InvariantError } from '../invariant/errors.ts';
-import { tableColumnPortValue } from '../nodeshape/table.ts';
 import { hasTableColumn } from './edge-arrows.ts';
 import type { Edge } from './edge.ts';
 import { orientation } from './node-geometry.ts';
+import { nodeTableColumnPortValue } from './node-ports.ts';
 import type { Node } from './node.ts';
 
 /** Go's `facingTablePortValues`: the ports of two facing tables and how they face. */
@@ -25,17 +18,6 @@ export interface FacingTablePorts {
   hasFrom: boolean;
   hasTo: boolean;
   orientation: Orientation;
-}
-
-/** Go's `(Node).tableColumnPortValue`: the table's port on `side` for a column. */
-function nodeTableColumnPort(
-  node: Node,
-  side: Orientation,
-  columnIndex: number
-): Point | undefined {
-  const port = tableColumnPortValue(node.shape, side, columnIndex);
-  if (port !== undefined) return port;
-  throw new InvariantError(`a table column port needs a table, got shape "${node.shape.type}"`);
 }
 
 /**
@@ -82,11 +64,11 @@ export function facingTablePorts(
       return none;
   }
   if (edge.fromTableColumnIndex !== undefined) {
-    ports.from = nodeTableColumnPort(from, fromSide, edge.fromTableColumnIndex);
+    ports.from = nodeTableColumnPortValue(from, fromSide, edge.fromTableColumnIndex);
     ports.hasFrom = ports.from !== undefined;
   }
   if (edge.toTableColumnIndex !== undefined) {
-    ports.to = nodeTableColumnPort(to, toSide, edge.toTableColumnIndex);
+    ports.to = nodeTableColumnPortValue(to, toSide, edge.toTableColumnIndex);
     ports.hasTo = ports.to !== undefined;
   }
   return ports;
