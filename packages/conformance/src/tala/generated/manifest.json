@@ -703,43 +703,43 @@
     },
     {
       "path": "stages/basic_tree.json",
-      "bytes": 214551,
-      "sha256": "d3ce88a8f45b63acc7d9e4a14307391613e7d9471ec49d7302a3f3f1acac0257"
+      "bytes": 232799,
+      "sha256": "bec02d213367041e3a4a15ab324bc4e4d14e4a10251f45e2eb7c5560d72aa7c2"
     },
     {
       "path": "stages/cluster_overlap.json",
-      "bytes": 580279,
-      "sha256": "0f6614ee1310e4e7e22fc3ae851d5bfdbd225d21582f5300c91a4537f23a6017"
+      "bytes": 603225,
+      "sha256": "3fa3655dca49b04ae7051c345f1fbe1b5f7721f81a61883d4253572da46787c3"
     },
     {
       "path": "stages/cluster_overlap_2.json",
-      "bytes": 1798868,
-      "sha256": "da8d5db34da55adde3e2cb78ed4fa4c6515a158836f3f992bf8cdb4cf4e0f82d"
+      "bytes": 1822346,
+      "sha256": "1762731f0f1d1aec057fff28d2064d59869a15e61a5ce7f640258db4f6ed2e1f"
     },
     {
       "path": "stages/clusters.json",
-      "bytes": 356948,
-      "sha256": "b8d9d7b5620b2ee994057df28905c5cb8540124de9cca132d35f994e0dfbe4e2"
+      "bytes": 373720,
+      "sha256": "55d6d163552b9b848863392eb18361736c1ef19046225fa19fccb570f1b06fc2"
     },
     {
       "path": "stages/dejitter_container.json",
-      "bytes": 268810,
-      "sha256": "dcb9609f7a4b20427921cf9aa3c5bcbfddbd7d6874b496e72111e49315540b9c"
+      "bytes": 286796,
+      "sha256": "89fa4560c0ac62955f47e7f87a8cbaabbfb04fbb372a2394eb99b1648a7a0599"
     },
     {
       "path": "stages/hierarchy_subgraphs.json",
-      "bytes": 375574,
-      "sha256": "33cbeb10cb5d65abf2f09f7bb298329b3067cb91fba8cb987f965166c6737104"
+      "bytes": 406162,
+      "sha256": "a5c6e5356929bd0160c5ff04ef5f93d1e5cdbe8dc2e6935ed2338b6524ed90da"
     },
     {
       "path": "stages/self_edges_large.json",
-      "bytes": 820391,
-      "sha256": "58567945b836c312e2149eddc54dfb82680570438f69b59400e12a9383159304"
+      "bytes": 914854,
+      "sha256": "cf3b613a5e8a2e9f9f2b9ea69697db8fed193fdcec709fc8ae685f487093b730"
     },
     {
       "path": "stages/sequence.json",
-      "bytes": 68772,
-      "sha256": "12f7bfb4e75b35ded990e741a8b18f2bac3601f9ba164599055091b6f1bb7c95"
+      "bytes": 71388,
+      "sha256": "7fff8f7db742f3fc1e4c78453f3c202fd9dafaff780f000932414b2581eae114"
     },
     {
       "path": "vectors/math.json",
