@@ -2,7 +2,8 @@
 // atomicity_test.go (d2 411e9ce52): TestEquidistanceDoesNotReportAlreadyCenteredNodeAsMoved and
 // TestEquidistanceMidReachabilityCancellationIsAtomic. Go cancels the second from a context's
 // `Err` while the reachability walk runs; the port has no cancellation (README "Context"), so a
-// node of the walk throws instead. The centring case is the port's own.
+// node of the walk throws instead. The centring case and the rollback after a committed move
+// (review of #1498) are the port's own: nothing has moved yet when Go's test cancels.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
@@ -77,5 +78,35 @@ describe('placementEquidistance', () => {
       expect(n.topLeft).toBe(pointer);
       expect(pointer).toEqual(value);
     }
+  });
+
+  it('puts a node it already centred back when a later node throws', () => {
+    // A ---------------- B ------ C, and D after them: B is centred, then D's edges throw.
+    const g = newGraph();
+    const a = addNode(g, placed(1, 0, 0, 40));
+    const b = addNode(g, placed(2, 200, 0, 40));
+    const c = addNode(g, placed(3, 280, 0, 40));
+    const d = addNode(g, placed(4, 0, 400, 40));
+    connect(g, a, b);
+    connect(g, b, c);
+    const bTopLeft = b.topLeft as Point;
+    const sentinel = new Error('after the first move');
+    let observed = false;
+    const edges = d.edges;
+    Object.defineProperty(d, 'edges', {
+      get: () => {
+        // Only where the stage reads D's neighbours itself, not inside a commit of B's move,
+        // which would roll B back on its own; Go's probes look at the stack the same way.
+        if (bTopLeft.x === 200 || !String(new Error().stack).includes('nearestNeighbours')) {
+          return edges;
+        }
+        observed = true;
+        throw sentinel;
+      },
+    });
+    expect(() => placementEquidistance(newRunContext('Test'), g)).toThrow(sentinel);
+    expect(observed).toBe(true);
+    expect(b.topLeft).toBe(bTopLeft);
+    expect(bTopLeft).toEqual({ x: 200, y: 0 });
   });
 });
