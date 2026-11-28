@@ -271,6 +271,7 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 | `discovery-dag.ts`, `discovery-cycles.ts` | `discovery.go` | `makeSimpleDAG` and its steps; the feedback edges (Kosaraju, then Eades' heuristic) |
 | `rank.ts`, `rank-problem.ts`, `rank-graph.ts`, `rank-simplex.ts`, `rank-simplex-tree.ts`, `rank-queue.ts` | `rank.go`, `rank_graph.go`, `rank_simplex.go`, `rank_queue.go` | `rankDAG`: network simplex with Bland's rule and its optimality certificate. It draws nothing from a random stream |
 | `placement.ts` | `placement.go` | `HierarchyPlacement`, `place`, `placeHierarchies` |
+| `scope.ts` | `discovery.go`, `placement.go` | the container scope `assign` and `place` share: the children's graph, its split, the deferred restore |
 | `placement-node.ts`, `placement-levels.ts`, `placement-geometry.ts` | `placement.go` | the placement nodes, the dummy chains, the rows and their spacing, transpose and mirror |
 | `crossing.ts`, `sifting.ts` | `crossing.go`, `sifting.go` | crossing reduction and global sifting |
 | `brandes-kopf.ts`, `brandes-kopf-nodes.ts`, `brandes-kopf-compaction.ts` | `brandes_kopf.go` | the four alignment sweeps and their balance |
