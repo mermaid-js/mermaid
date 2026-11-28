@@ -1,12 +1,15 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placement/metrics.go (d2 411e9ce52):
-// `occupied`, `median`, `medianToNeighbors` and `adjacents`.
+// `occupied`, `median`, `medianToNeighbors` and `adjacents`; `withinMaxSize` and
+// `intersectsOtherNode` (#1472).
 
 import type { Point } from '../geo/point.ts';
 import { isActiveCluster } from '../layoutgraph/cluster.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
-import { adjacent, isDescendantOf } from '../layoutgraph/node-geometry.ts';
+import { boundingBox } from '../layoutgraph/bounds.ts';
+import { adjacent, center, isDescendantOf, passesThrough } from '../layoutgraph/node-geometry.ts';
+import { MAX_GRAPH_SIZE } from '../limits/work.ts';
 import { sentinelNode } from '../layoutgraph/node-routing.ts';
 import { orderedNears } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -211,4 +214,29 @@ export function adjacents(node: Node, abductions: readonly EdgeAbduction[] | und
     if (add.topLeft !== undefined) nearResult.push(add);
   }
   return nearResult;
+}
+
+/** Go's `withinMaxSize`: the graph fits inside the supported placement bounds. */
+export function withinMaxSize(graph: Graph): boolean {
+  const bounds = boundingBox(graph);
+  if (bounds === undefined) throw new TypeError('TALA withinMaxSize found an unplaced node');
+  const width = bounds.br.x - bounds.tl.x;
+  const height = bounds.br.y - bounds.tl.y;
+  return width <= MAX_GRAPH_SIZE && height <= MAX_GRAPH_SIZE;
+}
+
+/**
+ * Go's `intersectsOtherNode`: the segment between the two centres crosses a node that is
+ * neither of them, nor an ancestor or descendant of either.
+ */
+export function intersectsOtherNode(graph: Graph, first: Node, second: Node): boolean {
+  const firstCenter = center(first);
+  const secondCenter = center(second);
+  for (const other of graph.nodes) {
+    if (other === first || other === second) continue;
+    if (isDescendantOf(first, other) || isDescendantOf(second, other)) continue;
+    if (isDescendantOf(other, first) || isDescendantOf(other, second)) continue;
+    if (passesThrough(other, firstCenter, secondCenter)) return true;
+  }
+  return false;
 }

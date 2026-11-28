@@ -161,7 +161,11 @@ func run(out, target, only, check, tryReroute string, keep bool) error {
 		if err != nil {
 			return err
 		}
-		args = append(args, "-stages", strings.Join(stageCases, ","), "-reroutes", reroutes)
+		refinement, err := filepath.Abs(filepath.Join("built", "refinement.json"))
+		if err != nil {
+			return err
+		}
+		args = append(args, "-stages", strings.Join(stageCases, ","), "-reroutes", reroutes, "-refinement", refinement)
 	}
 	if err := execute(target, engine, args...); err != nil {
 		return err

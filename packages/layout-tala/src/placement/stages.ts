@@ -1,7 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placement/stages.go (d2 411e9ce52): the node
 // placement stages `Prescale` (with `scaleBasedOnEdges` and `talaFontSizes`), `Prepare`,
-// `Place`, `NormalizeGaps` (with its rollback) and `Pad`. `Normalize`, `Align`, `Swap`,
-// `TransposeAll` and `ReservePortLengths` come with #1472.
+// `Place`, `NormalizeGaps` (with its rollback) and `Pad` (#1471); `ReservePortLengths`,
+// `Align`, `Swap`, `TransposeAll` and `Normalize` (#1472).
 // cspell:ignore gapreduction Noops noops
 
 import { InvariantError } from '../invariant/errors.ts';
@@ -25,9 +25,13 @@ import type { Node } from '../layoutgraph/node.ts';
 import { ensureTransactionWorkGuard } from '../layoutgraph/run-context.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
 import { syncSequences } from '../layoutgraph/sequence-geometry.ts';
+import { edgeLabelTopLeft } from '../layoutgraph/edge-labels.ts';
+import type { EntityId } from '../layoutgraph/id.ts';
+import { graphHasFixedNode } from '../layoutgraph/node-fit-placement.ts';
 import {
   newRequestTransaction,
   preservePriorGraphState,
+  releaseTransaction,
   restoreGraphState,
   restoreTransactionPlacementCosts,
 } from '../layoutgraph/transaction.ts';
@@ -38,7 +42,11 @@ import { SIDE_EDGE_SPACING } from '../placementcost/index.ts';
 import { commonUncleSiblings } from '../proximity/common-uncle.ts';
 import { aspectRatio1 } from '../shape/fit.ts';
 import type { LayoutAxis } from './axis.ts';
+import { placementAlignAxes } from './alignment.ts';
 import { BACKWARD_DIRECTION, FORWARD_DIRECTION, HORIZONTAL_AXIS, VERTICAL_AXIS } from './axis.ts';
+import { direct } from './direct.ts';
+import { swapOptimize } from './swap.ts';
+import { placementTranspose } from './transpose.ts';
 import { orientationContext } from './container-orientation.ts';
 import { GapNoopReplay } from './gap-noop-replay.ts';
 import { placementGapNormalization } from './gapreduction.ts';
@@ -158,6 +166,22 @@ function scaleBasedOnEdges(node: Node): void {
   const { xRatio, yRatio } = growToSideLength(node, minLength);
   if (node.fontSize === undefined) return;
   scaleFont(node, node.fontSize, minLength, Math.min(xRatio, yRatio));
+}
+
+/**
+ * Go's `ReservePortLengths`: grows ordinary rectangles on their unconstrained side to the
+ * measured port demand in `lengths`. Prescale keeps their font size.
+ */
+export function reservePortLengths(graph: Graph, lengths: ReadonlyMap<EntityId, number>): void {
+  for (const n of graph.nodes) {
+    const length = lengths.get(n.id);
+    if (length === undefined) continue;
+    if (n.desiredHeight !== undefined && n.desiredWidth === undefined) {
+      n.width = Math.max(n.width, length);
+    } else if (n.desiredWidth !== undefined && n.desiredHeight === undefined) {
+      n.height = Math.max(n.height, length);
+    }
+  }
 }
 
 /** Go's `talaFontSizes`: the font sizes the adapter supports, a fresh list each call. */
@@ -294,5 +318,82 @@ export function placementPad(graph: Graph): void {
     if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
     topLeft.x += PLACEMENT_PADDING;
     topLeft.y += PLACEMENT_PADDING;
+  }
+}
+
+/** Go's `Align`: `alignAxes` until it changes nothing, at most 100 times. */
+export function placementAlign(ctx: RunContext, graph: Graph): void {
+  if (graph.cellSize === 0) computeCellSize(graph);
+  const txn = newRequestTransaction(graph, ctx, { affectContainers: true });
+  try {
+    for (let i = 0; i < 100; i++) {
+      if (!placementAlignAxes(ctx, graph, txn)) break;
+    }
+  } finally {
+    releaseTransaction(txn);
+  }
+}
+
+/** Go's `Swap`: up to four rounds of `swapOptimize`, then `direct` with the edge-length check. */
+export function placementSwap(ctx: RunContext, graph: Graph): void {
+  computeCellSize(graph);
+  for (let i = 0; i < 4; i++) {
+    if (!swapOptimize(ctx, graph.nodes, graph)) break;
+  }
+  direct(ctx, graph, graph.nodes, undefined, { checkEdgeLength: true });
+}
+
+/** Go's `TransposeAll`: `transpose` on every node, without abductions. */
+export function transposeAll(ctx: RunContext, graph: Graph): void {
+  computeCellSize(graph);
+  for (const node of graph.nodes) placementTranspose(ctx, graph, node, undefined);
+}
+
+/** The lowest coordinates of the drawing, floored for routes and edge labels. */
+function drawingMinimum(graph: Graph): { x: number; y: number } {
+  let minX = Infinity;
+  let minY = Infinity;
+  for (const node of graph.nodes) {
+    const topLeft = node.topLeft;
+    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+    minX = Math.min(minX, topLeft.x);
+    minY = Math.min(minY, topLeft.y);
+  }
+  for (const edge of graph.edges) {
+    for (const point of edge.points) {
+      minX = Math.min(minX, Math.floor(point.x));
+      minY = Math.min(minY, Math.floor(point.y));
+    }
+    const label = edge.label;
+    if (label === undefined) continue;
+    const topLeft = edgeLabelTopLeft(edge, label.position, label.width, label.height);
+    // Go dereferences the point: a label without one is a broken graph.
+    if (topLeft === undefined)
+      throw new TypeError(`TALA edge ${String(edge.id)} label has no point`);
+    minX = Math.min(minX, Math.floor(topLeft.x));
+    minY = Math.min(minY, Math.floor(topLeft.y));
+  }
+  return { x: minX, y: minY };
+}
+
+/**
+ * Go's `Normalize`: moves the drawing so its top-left is at the origin, or, with a pinned
+ * node, by `PLACEMENT_PADDING` back from `Pad`.
+ */
+export function placementNormalize(graph: Graph): void {
+  const min = graphHasFixedNode(graph)
+    ? { x: PLACEMENT_PADDING, y: PLACEMENT_PADDING }
+    : drawingMinimum(graph);
+  for (const node of graph.nodes) {
+    const topLeft = node.topLeft;
+    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+    topLeft.x -= min.x;
+    topLeft.y -= min.y;
+  }
+  for (const edge of graph.edges) {
+    for (const point of edge.points) {
+      point.x -= min.x;
+      point.y -= min.y;
+    }
   }
 }
