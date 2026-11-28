@@ -1,10 +1,10 @@
 // The `PlaceLabels` stage: Go's `(*pipeline).placeLabels` in d2
 // d2layouts/d2talalayout/internal/engine/pipeline.go (d2 411e9ce52). It runs labeling.Place(ctx,
-// p.graph).
-//
-// Not ported yet (#1478): `undefined` makes the stage pass through. The ticket that ports it
-// replaces `undefined` with the stage's function and changes nothing else in `engine/`.
+// p.graph), ported in `labeling/placement.ts` (#1478).
 
+import { place } from '../../labeling/placement.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const placeLabels: StageRun | undefined = undefined;
+export const placeLabels: StageRun | undefined = (pipeline) => {
+  place(pipeline.graph);
+};

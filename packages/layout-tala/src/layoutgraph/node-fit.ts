@@ -300,7 +300,7 @@ function needsCenteredLabelWidth(node: Node, wideAutomatic: boolean): boolean {
 }
 
 /** Go's `(*Node).HasWideCaptionWithFixedIcon`. */
-function hasWideCaptionWithFixedIcon(node: Node): boolean {
+export function hasWideCaptionWithFixedIcon(node: Node): boolean {
   return (
     hasIconDecoration(node) &&
     node.icon?.positionFixed === true &&
