@@ -1,0 +1,30 @@
+{
+  "name": "@mermaid-js/layout-tala",
+  "version": "13.0.0-alpha.0",
+  "private": true,
+  "description": "TALA layout for Mermaid v13, a TypeScript port of D2's TALA engine (#1463). In progress: holds the bit-exact Go math/rand and math ports so far.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid-v13",
+    "directory": "packages/layout-tala"
+  },
+  "sideEffects": false,
+  "exports": {
+    "./go-rand": {
+      "mermaid-source": "./src/go-rand/index.ts",
+      "default": "./src/go-rand/index.ts"
+    },
+    "./go-math": {
+      "mermaid-source": "./src/go-math/index.ts",
+      "default": "./src/go-math/index.ts"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
