@@ -95,6 +95,8 @@ func main() {
 	reroutes := flag.String("reroutes", "", "comma-separated laid-out graph JSON files that get reroute records")
 	tryReroutes := flag.String("try-reroute", "", "comma-separated laid-out graph JSON files to reroute; writes nothing")
 	refinementBuilt := flag.String("refinement", "", "the built refinement graphs (built/refinement.json)")
+	inputs := flag.String("inputs", "", "the oracle's own inputs (inputs/)")
+	postprocessBuilt := flag.String("postprocess", "", "the built post-processing graphs (built/postprocess.json)")
 	flag.Parse()
 	ctx := log.Leveled(log.WithDefault(context.Background()), slog.LevelError)
 	ctx, cancel := context.WithCancel(ctx)
@@ -172,6 +174,15 @@ func main() {
 			fail(err)
 		}
 		if err := writeTreeCases(ctx, cases, *out); err != nil {
+			fail(err)
+		}
+		if *inputs == "" || *postprocessBuilt == "" {
+			fail(fmt.Errorf("-inputs and -postprocess are required"))
+		}
+		if err := writePostprocessCases(ctx, cases, *testdata, *inputs, *out); err != nil {
+			fail(err)
+		}
+		if err := writePostprocessBuilt(ctx, *postprocessBuilt, *out); err != nil {
 			fail(err)
 		}
 	}
@@ -1159,14 +1170,17 @@ func writeRefinementCases(ctx context.Context, cases []testCase, testdata, out s
 			return fmt.Errorf("refinement case %s not found", rc.id)
 		}
 		fmt.Fprintf(os.Stderr, "tala-oracle: refinement %s\n", rc.id)
-		if err := runRefinementCase(ctx, c, rc.indexes, out); err != nil {
+		if err := runRefinementCase(ctx, c, rc.indexes, out, "refinement", ""); err != nil {
 			return fmt.Errorf("refinement %s: %w", rc.id, err)
 		}
 	}
 	return nil
 }
 
-func runRefinementCase(ctx context.Context, c testCase, indexes []int, out string) error {
+// runRefinementCase writes `<folder>/<name>.json` with the kept entries of the
+// case's stage run. inputPath, when set, is the header's `input` (relative to
+// the output folder); otherwise it is the case's own file there.
+func runRefinementCase(ctx context.Context, c testCase, indexes []int, out, folder, inputPath string) error {
 	data, err := os.ReadFile(c.input)
 	if err != nil {
 		return err
@@ -1201,6 +1215,9 @@ func runRefinementCase(ctx context.Context, c testCase, indexes []int, out strin
 	if c.family == "benchmark" {
 		input = filepath.ToSlash(filepath.Join("benchmark", c.name+".json"))
 	}
+	if inputPath != "" {
+		input = inputPath
+	}
 	header, err := json.Marshal(map[string]string{
 		"family": c.family,
 		"name":   c.name,
@@ -1224,7 +1241,7 @@ func runRefinementCase(ctx context.Context, c testCase, indexes []int, out strin
 		document.Write(encoded)
 	}
 	document.WriteString("\n]}\n")
-	return writeFile(filepath.Join(out, "refinement", c.name+".json"), []byte(document.String()))
+	return writeFile(filepath.Join(out, folder, c.name+".json"), []byte(document.String()))
 }
 
 // writeRefinementBuilt writes placement/refinement-built.json: Go's results for

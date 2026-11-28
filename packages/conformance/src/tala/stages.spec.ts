@@ -38,6 +38,12 @@ import {
   waitingFor,
 } from './harness/stage-case.ts';
 import { UNCHANGING_STAGES } from './harness/unchanging-stages.ts';
+import {
+  compactChanged,
+  loadPostprocessCase,
+  postprocessCaseNames,
+} from './harness/postprocess-case.ts';
+import { loadRefinementCase, refinementCaseNames } from './harness/refinement-case.ts';
 
 const cases = stageCaseIds().map((id) => loadStageCase(id));
 const indexed = DEFAULT_PIPELINE_STAGES.map((stage, index) => ({ stage, index }));
@@ -111,11 +117,32 @@ describe('TALA stages, each alone on the oracle state before it', () => {
 
 describe('the evidence for each stage', () => {
   const stageNames = [...new Set(DEFAULT_PIPELINE_STAGES.map((stage) => stage.name))];
-  /** The cases in which Go's stage changed the graph, an offset or a flag, at any of its places. */
-  const changing = (name: StageName): string[] =>
-    cases
+  /**
+   * The compact records (`refinement/`, `postprocess/`): a stage's entry counts only where the
+   * entry before it is kept too.
+   */
+  const compact = [
+    ...refinementCaseNames().map(loadRefinementCase),
+    ...postprocessCaseNames().map(loadPostprocessCase),
+  ];
+  const keeps = (c: (typeof compact)[number], index: number): boolean =>
+    c.stages.some((s) => s.index === index) && c.stages.some((s) => s.index === index - 1);
+  /**
+   * The cases in which Go's stage changed the graph, an offset or a flag, at any of its places:
+   * the stage cases and the compact records.
+   */
+  const changing = (name: StageName): string[] => [
+    ...cases
       .filter((c) => indexed.some(({ stage, index }) => stage.name === name && goChanged(c, index)))
-      .map((c) => c.name);
+      .map((c) => c.name),
+    ...compact
+      .filter((c) =>
+        indexed.some(
+          ({ stage, index }) => stage.name === name && keeps(c, index) && compactChanged(c, index)
+        )
+      )
+      .map((c) => c.name),
+  ];
 
   it.each(stageNames.filter((name) => !(name in UNCHANGING_STAGES)))(
     '%s changes something in at least one case, so a stage that does nothing fails',
