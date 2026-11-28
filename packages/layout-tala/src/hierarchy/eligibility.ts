@@ -1,0 +1,80 @@
+// Ported from d2 d2layouts/d2talalayout/internal/hierarchy/eligibility.go (d2 411e9ce52):
+// `Candidates`, `isSimpleCandidate`, `shapeCanBeContainer` and `isEligibleContainer`.
+
+import { allDescendantNodes, isTreeSentinel } from '../layoutgraph/graph-placement.ts';
+import { isSequenceVessel } from '../layoutgraph/graph-costs.ts';
+import type { Graph } from '../layoutgraph/graph.ts';
+import { adjacent, isDescendantOf } from '../layoutgraph/node-geometry.ts';
+import type { Node } from '../layoutgraph/node.ts';
+import type { Shape } from '../nodeshape/shape.ts';
+import { aspectRatio1 } from '../shape/fit.ts';
+import { isHierarchyStructuralEdge } from './placement-node.ts';
+
+/** D2's shape types a hierarchy container may have: they grow sideways without distortion. */
+const CONTAINER_SHAPE_TYPES: ReadonlySet<string> = new Set([
+  '',
+  'Square',
+  'Package',
+  'StoredData',
+  'Queue',
+  'Step',
+]);
+
+/**
+ * Go's `hierarchy.Candidates`: the nodes that may join a hierarchy. Membership of an earlier
+ * hierarchy does not count against a node, so a later layout can reconsider it.
+ */
+export function candidates(graph: Graph): Set<Node> {
+  const result = new Set<Node>();
+  for (const node of graph.nodes) {
+    if (graph.nodeToTree.has(node)) continue;
+    if (isTreeSentinel(graph, node) || node.sequence !== undefined) continue;
+    if (node.fixedTopLeft !== undefined) continue;
+    if (isSimpleCandidate(graph, node)) {
+      result.add(node);
+      continue;
+    }
+    if (
+      node.isContainer &&
+      shapeCanBeContainer(node.shape) &&
+      !aspectRatio1(node.shape) &&
+      isEligibleContainer(graph, node)
+    ) {
+      result.add(node);
+    }
+  }
+  return result;
+}
+
+/** Go's `isSimpleCandidate`: a plain node, not a container, vessel or cluster member. */
+export function isSimpleCandidate(graph: Graph, node: Node): boolean {
+  return !(
+    node.isContainer ||
+    isTreeSentinel(graph, node) ||
+    node.isClusterVessel ||
+    isSequenceVessel(graph, node) ||
+    node.cluster !== undefined
+  );
+}
+
+/** Go's `shapeCanBeContainer`: hierarchy containers grow only sideways. */
+export function shapeCanBeContainer(candidate: Shape): boolean {
+  return CONTAINER_SHAPE_TYPES.has(candidate.type);
+}
+
+/**
+ * Go's `isEligibleContainer`: no edge inside it, and no descendant that is pinned or belongs
+ * to another layout structure.
+ */
+export function isEligibleContainer(graph: Graph, root: Node): boolean {
+  for (const child of allDescendantNodes(graph, root, false)) {
+    if (child.fixedTopLeft !== undefined || graph.nodeToTree.has(child)) return false;
+    if (isTreeSentinel(graph, child) || child.sequence !== undefined) return false;
+    if (!child.isContainer && !isSimpleCandidate(graph, child)) return false;
+    for (const edge of child.edges) {
+      if (!isHierarchyStructuralEdge(edge)) continue;
+      if (isDescendantOf(adjacent(child, edge), root)) return false;
+    }
+  }
+  return true;
+}
