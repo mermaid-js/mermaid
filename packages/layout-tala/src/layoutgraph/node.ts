@@ -8,7 +8,7 @@
 import type { Box } from '../geo/box.ts';
 import type { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
-import { newShape, setNumColumns as setShapeColumns } from '../nodeshape/shape.ts';
+import { newShape, setNumColumns } from '../nodeshape/shape.ts';
 import type { Shape } from '../nodeshape/shape.ts';
 import type { Cluster } from './cluster.ts';
 import type { Edge } from './edge.ts';
@@ -149,9 +149,9 @@ export function shapeType(node: Node): string {
   return node.shape.type;
 }
 
-/** Go's `(*Node).SetNumColumns`. */
-export function setNumColumns(node: Node, numColumns: number): void {
-  setShapeColumns(node.shape, numColumns);
+/** Go's `(*Node).SetNumColumns`. Go's `nodeshape.SetNumColumns` keeps the plain name. */
+export function setNodeNumColumns(node: Node, numColumns: number): void {
+  setNumColumns(node.shape, numColumns);
 }
 
 /** Go's `(*Node).AddNear`: joins the two nodes both ways. */

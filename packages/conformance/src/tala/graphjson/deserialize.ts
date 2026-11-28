@@ -19,7 +19,7 @@ import {
   newEdge,
   newGraph,
   newNode,
-  setNumColumns,
+  setNodeNumColumns,
   setShape,
 } from '@mermaid-js/layout-tala/layoutgraph';
 import type {
@@ -170,7 +170,7 @@ function deserializeNode(owner: Graph, s: SerializedNode, guard: WorkGuard): Nod
   node.desiredWidth = s.desiredWidth;
   node.desiredHeight = s.desiredHeight;
   setShape(node, s.shapeType);
-  setNumColumns(node, s.numColumns ?? 0);
+  setNodeNumColumns(node, s.numColumns ?? 0);
   node.label = label(s.label, guard);
   if (s.icon !== undefined) {
     guard.step();

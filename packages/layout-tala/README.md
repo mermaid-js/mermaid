@@ -97,7 +97,7 @@ Three parts of the out pass are provisional in the same way, until #1478 ports T
 
 These hold for every ported file. They are what #1466 settled (D775).
 
-- **Names.** Go's names in camelCase. A method `(n *Node) AddNear(o)` is a function `addNear(node, o)` in the file named after its Go file. Records are plain objects made by `newGraph`, `newNode`, `newEdge`. Fields Go leaves unexported are plain fields: outside their folder, write them only where Go has an exported function for it.
+- **Names.** Go's names in camelCase. A method `(n *Node) AddNear(o)` is a function `addNear(node, o)` in the file named after its Go file. Where a method and a function of another folder share a name, the method takes its receiver's name (`setNodeNumColumns` beside `nodeshape`'s `setNumColumns`): two exports of one name fail the structural audit. Records are plain objects made by `newGraph`, `newNode`, `newEdge`. Fields Go leaves unexported are plain fields: outside their folder, write them only where Go has an exported function for it.
 - **nil.** Go's `nil` is `undefined`. The root container, Go's `nil` node, is the map key `undefined` and the id 0.
 - **Maps and sets.** `map[*Node]T` is `Map<Node, T>`, keyed by the object. A JavaScript map iterates in insertion order, which is one of the orders Go allows. Where Go sorts before it iterates, sort.
 - **Pointers.** A `*geo.Point` is a mutable `{ x, y }`. Share the object where Go shares the pointer, and copy where Go calls `Copy`.

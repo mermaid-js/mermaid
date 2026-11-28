@@ -57,15 +57,21 @@ function sideOf(box: Box, point: Point): Side {
   return best[0];
 }
 
-/** The route's points, each with the axis the route runs along into it. */
+/** Whether the segment from `a` to `b` runs more across than down. TALA's run one way only. */
+const runsAcross = (a: Point, b: Point): boolean => Math.abs(b.x - a.x) > Math.abs(b.y - a.y);
+
+/**
+ * The route's points, each with the axis of the segment that reaches it. The first point takes
+ * the axis of the segment that leaves it.
+ */
 function routePoints(points: readonly Point[]): RoutePoint[] {
-  const axis = (a: Point, b: Point): 'v' | 'h' =>
-    Math.abs(b.y - a.y) >= Math.abs(b.x - a.x) ? 'v' : 'h';
-  return points.map((p, i) => ({
-    x: p.x,
-    y: p.y,
-    axis: axis(points[i === 0 ? 0 : i - 1] as Point, points[i === 0 ? 1 : i] as Point),
-  }));
+  const out: RoutePoint[] = [];
+  for (const [index, point] of points.entries()) {
+    const from = points[Math.max(index - 1, 0)] as Point;
+    const to = points[Math.max(index, 1)] as Point;
+    out.push({ x: point.x, y: point.y, axis: runsAcross(from, to) ? 'h' : 'v' });
+  }
+  return out;
 }
 
 /** Provisional: an end label sits on the route, clear of the end's node by its own size. */

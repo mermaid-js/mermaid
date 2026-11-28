@@ -30,7 +30,7 @@ export {
   nodeEntityId,
   orderedNears,
   owningContainer,
-  setNumColumns,
+  setNodeNumColumns,
   setShape,
   shapeType,
 } from './node.ts';

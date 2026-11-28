@@ -18,7 +18,9 @@ import {
   shapeType,
   treeOrder,
 } from '@mermaid-js/layout-tala/layoutgraph';
+import type { Point } from '@mermaid-js/layout-tala/geo';
 import type {
+  Cluster,
   Edge,
   EdgeAbduction,
   EntityId,
@@ -26,6 +28,7 @@ import type {
   Hierarchy,
   Label,
   Node,
+  Sequence,
   Tree,
 } from '@mermaid-js/layout-tala/layoutgraph';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '@mermaid-js/layout-tala/limits';
@@ -39,6 +42,7 @@ import type {
   SerializedHierarchy,
   SerializedLabel,
   SerializedNode,
+  SerializedPoint,
   SerializedSequence,
   SerializedStyle,
   SerializedTree,
@@ -102,42 +106,48 @@ function* treeWalk(roots: readonly Tree[]): Generator<Tree> {
   }
 }
 
-/** Every edge an id could be taken by: the graph's, each node's, and those of trees and abductions. */
-function* everyEdge(graph: Graph): Generator<Edge> {
-  yield* graph.edges;
+/** The clusters, then the sequences, each in the order of its vessel's id. */
+function groupsInOrder(graph: Graph): (Cluster | Sequence)[] {
+  const clusters = clusterOrder(graph).map((vessel) => graph.clusters.get(vessel));
+  const sequences = sequenceOrder(graph).map((vessel) => graph.sequences.get(vessel));
+  return [...clusters, ...sequences].filter((group) => group !== undefined);
+}
+
+/** Every tree of the graph, from each sentinel in id order. */
+function* treesInOrder(graph: Graph): Generator<Tree> {
+  for (const sentinel of treeOrder(graph)) yield* treeWalk(graph.trees.get(sentinel) ?? []);
+}
+
+/** Every node the graph holds or names: its own, and those of containers, groups and trees. */
+function everyNode(graph: Graph): Set<Node> {
   const nodes = new Set<Node>(graph.nodes);
   for (const [container, children] of graph.containers) {
     if (container !== undefined) nodes.add(container);
     for (const child of children) nodes.add(child);
   }
-  for (const group of [...graph.clusters.values(), ...graph.sequences.values()]) {
+  for (const group of groupsInOrder(graph)) {
     nodes.add(group.vessel);
     for (const node of group.nodes) nodes.add(node);
-    for (const abduction of group.edgeAbductions) yield abduction.edge;
   }
-  for (const roots of graph.trees.values()) {
-    for (const tree of treeWalk(roots)) {
-      nodes.add(tree.node);
-      if (tree.sentinelEdge !== undefined) yield tree.sentinelEdge;
-    }
-  }
-  for (const node of nodes) yield* node.edges;
+  for (const tree of treesInOrder(graph)) nodes.add(tree.node);
+  return nodes;
 }
 
 /** The edges in the order Go gives unset ids their references. */
 function* referencedEdges(graph: Graph): Generator<Edge> {
   yield* graph.edges;
-  for (const vessel of clusterOrder(graph)) {
-    for (const abduction of graph.clusters.get(vessel)?.edgeAbductions ?? []) yield abduction.edge;
+  for (const group of groupsInOrder(graph)) {
+    for (const abduction of group.edgeAbductions) yield abduction.edge;
   }
-  for (const vessel of sequenceOrder(graph)) {
-    for (const abduction of graph.sequences.get(vessel)?.edgeAbductions ?? []) yield abduction.edge;
+  for (const tree of treesInOrder(graph)) {
+    if (tree.sentinelEdge !== undefined) yield tree.sentinelEdge;
   }
-  for (const sentinel of treeOrder(graph)) {
-    for (const tree of treeWalk(graph.trees.get(sentinel) ?? [])) {
-      if (tree.sentinelEdge !== undefined) yield tree.sentinelEdge;
-    }
-  }
+}
+
+/** Every edge an id could be taken by: the referenced ones, and those each node lists. */
+function* everyEdge(graph: Graph): Generator<Edge> {
+  yield* referencedEdges(graph);
+  for (const node of everyNode(graph)) yield* node.edges;
 }
 
 function serializeLabel(label: Label): SerializedLabel {
@@ -149,42 +159,52 @@ function serializeLabel(label: Label): SerializedLabel {
   };
 }
 
+/** A copy of `record` without the keys whose value is `undefined`: Go's `omitempty`. */
+function omitEmpty<T extends object>(record: T): T {
+  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined)) as T;
+}
+
+/** `value` unless it is Go's zero value, which `omitempty` leaves out. */
+const unlessZero = <T extends boolean | number>(value: T): T | undefined =>
+  value === false || value === 0 ? undefined : value;
+
+const pointOf = (point: Point | undefined): SerializedPoint | undefined =>
+  point === undefined ? undefined : { x: point.x, y: point.y };
+
 /** Go's `serializeNode`, with the keys in the order of Go's struct. */
 function serializeNode(node: Node, guard: WorkGuard): SerializedNode {
   const nears = orderedNears(node).map((near) => {
     guard.step();
     return near.id;
   });
-  const numColumns = node.shape.numColumns;
-  return {
+  const paint = node.stepPaint;
+  return omitEmpty<SerializedNode>({
     id: node.id,
-    ...(node.d2Id !== undefined && { d2id: node.d2Id }),
-    ...(node.isInvisible && { isInvisible: true }),
+    d2id: node.d2Id,
+    isInvisible: unlessZero(node.isInvisible),
     width: node.width,
     height: node.height,
-    topLeft: node.topLeft === undefined ? null : { x: node.topLeft.x, y: node.topLeft.y },
-    ...(node.fixedTopLeft !== undefined && {
-      fixedTopLeft: { x: node.fixedTopLeft.x, y: node.fixedTopLeft.y },
-    }),
-    ...(node.desiredWidth !== undefined && { desiredWidth: node.desiredWidth }),
-    ...(node.desiredHeight !== undefined && { desiredHeight: node.desiredHeight }),
-    ...(nears.length > 0 && { nears }),
-    ...(node.fontSize !== undefined && { fontSize: node.fontSize }),
+    topLeft: pointOf(node.topLeft) ?? null,
+    fixedTopLeft: pointOf(node.fixedTopLeft),
+    desiredWidth: node.desiredWidth,
+    desiredHeight: node.desiredHeight,
+    nears: nears.length > 0 ? nears : undefined,
+    fontSize: node.fontSize,
     shapeType: shapeType(node),
-    ...(node.label !== undefined && { label: serializeLabel(node.label) }),
-    ...(node.icon !== undefined && { icon: { Position: positionString(node.icon.position) } }),
-    ...(numColumns !== 0 && { numColumns }),
-    ...(node.is3D && { is3D: true }),
-    ...(node.isMultiple && { isMultiple: true }),
-    ...(node.forceHierarchy && { forceHierarchy: true }),
-    ...(node.stepPaint !== undefined && {
-      stepPaint: {
-        order: node.stepPaint.order,
-        ...(node.stepPaint.zIndex !== 0 && { zIndex: node.stepPaint.zIndex }),
-        ...(node.stepPaint.opaque && { opaque: true }),
-      },
-    }),
-  };
+    label: node.label && serializeLabel(node.label),
+    icon: node.icon && { Position: positionString(node.icon.position) },
+    numColumns: unlessZero(node.shape.numColumns),
+    is3D: unlessZero(node.is3D),
+    isMultiple: unlessZero(node.isMultiple),
+    forceHierarchy: unlessZero(node.forceHierarchy),
+    stepPaint:
+      paint &&
+      omitEmpty({
+        order: paint.order,
+        zIndex: unlessZero(paint.zIndex),
+        opaque: unlessZero(paint.opaque),
+      }),
+  });
 }
 
 function serializeStyle(edge: Edge): SerializedStyle {
@@ -203,34 +223,28 @@ function serializeEdge(edge: Edge, ids: EdgeIds, guard: WorkGuard): SerializedEd
     return { x: point.x, y: point.y };
   });
   const id = ids.reference(edge);
-  return {
+  return omitEmpty<SerializedEdge>({
     id,
-    ...(id !== edge.id && { originalId: edge.id }),
-    ...(edge.d2Id !== undefined && { d2id: edge.d2Id }),
+    originalId: id === edge.id ? undefined : edge.id,
+    d2id: edge.d2Id,
     from: nodeEntityId(edge.from),
-    ...(edge.isInvisible && { isInvisible: true }),
+    isInvisible: unlessZero(edge.isInvisible),
     to: nodeEntityId(edge.to),
     points,
     minWidth: edge.minWidth,
     minHeight: edge.minHeight,
     labelPercentage: edge.labelPercentage,
-    ...(edge.label !== undefined && { label: serializeLabel(edge.label) }),
-    ...(edge.fromTableColumnIndex !== undefined && {
-      fromTableColumnIndex: edge.fromTableColumnIndex,
-    }),
-    ...(edge.toTableColumnIndex !== undefined && { toTableColumnIndex: edge.toTableColumnIndex }),
+    label: edge.label && serializeLabel(edge.label),
+    fromTableColumnIndex: edge.fromTableColumnIndex,
+    toTableColumnIndex: edge.toTableColumnIndex,
     style: serializeStyle(edge),
-    ...(edge.reversedForLayout && { reversedForLayout: true }),
-    ...(edge.keepExplicit && { keepExplicit: true }),
+    reversedForLayout: unlessZero(edge.reversedForLayout),
+    keepExplicit: unlessZero(edge.keepExplicit),
     sourceArrowhead: edge.sourceArrowhead,
     targetArrowhead: edge.targetArrowhead,
-    ...(edge.sourceArrowheadLabel !== undefined && {
-      sourceArrowheadLabel: serializeLabel(edge.sourceArrowheadLabel),
-    }),
-    ...(edge.targetArrowheadLabel !== undefined && {
-      targetArrowheadLabel: serializeLabel(edge.targetArrowheadLabel),
-    }),
-  };
+    sourceArrowheadLabel: edge.sourceArrowheadLabel && serializeLabel(edge.sourceArrowheadLabel),
+    targetArrowheadLabel: edge.targetArrowheadLabel && serializeLabel(edge.targetArrowheadLabel),
+  });
 }
 
 /** Go's `serializeTree`. */
@@ -277,12 +291,7 @@ function serializeNodes(w: Writing): SerializedNode[] {
     w.guard.step();
     add(node);
   }
-  const groups = [
-    ...clusterOrder(w.graph).map((vessel) => w.graph.clusters.get(vessel)),
-    ...sequenceOrder(w.graph).map((vessel) => w.graph.sequences.get(vessel)),
-  ];
-  for (const group of groups) {
-    if (group === undefined) continue;
+  for (const group of groupsInOrder(w.graph)) {
     w.guard.step();
     w.listed.add(group.vessel);
     for (const node of group.nodes) {

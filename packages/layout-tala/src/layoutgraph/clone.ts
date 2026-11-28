@@ -29,7 +29,7 @@ import {
   addNear,
   newNode,
   orderedNears,
-  setNumColumns,
+  setNodeNumColumns,
   setShape,
   shapeType,
 } from './node.ts';
@@ -498,7 +498,7 @@ function copyNodeRecord(source: Node, owner: Graph): Node {
   cloned.desiredWidth = source.desiredWidth;
   cloned.desiredHeight = source.desiredHeight;
   setShape(cloned, shapeType(source));
-  setNumColumns(cloned, source.shape.numColumns);
+  setNodeNumColumns(cloned, source.shape.numColumns);
   cloned.forceHierarchy = source.forceHierarchy;
   cloned.label = copyLabel(source.label);
   cloned.icon = copyIcon(source.icon);
