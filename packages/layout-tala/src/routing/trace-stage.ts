@@ -7,7 +7,7 @@ import { MAX_ROUTE_STAGE_WORK_UNITS, runAtomicRouteStage } from './route-stage-g
 import { traceToShapeBorderGuarded } from './standalone-route-guard-trace.ts';
 
 /** Go's `TraceEdgesToShapeBorder`: trims every route endpoint to the drawn shape. */
-export function traceEdgesToShapeBorder(graph: Graph): void {
+export function routingTraceEdgesToShapeBorder(graph: Graph): void {
   traceEdgesToShapeBorderWithWorkLimit(graph, MAX_ROUTE_STAGE_WORK_UNITS);
 }
 

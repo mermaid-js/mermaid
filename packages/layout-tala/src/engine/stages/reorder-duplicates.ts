@@ -3,7 +3,7 @@
 // routing.ReorderDuplicates(ctx, p.graph) (`routing/coordinator-reorder-duplicates.ts`, #1477):
 // a labeled straight edge inside a bundle of duplicates trades routes with an outer one.
 
-import { reorderDuplicates as routeReorderDuplicates } from '../../routing/coordinator-reorder-duplicates.ts';
+import { routingReorderDuplicates as routeReorderDuplicates } from '../../routing/coordinator-reorder-duplicates.ts';
 import type { StageRun } from '../pipeline.ts';
 
 export const reorderDuplicates: StageRun | undefined = (pipeline) => {

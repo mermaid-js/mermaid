@@ -159,23 +159,27 @@ function swapEdgesOnSameSide(
  * Go's `edgesIntersect`: the first two segments of `e1` and `e2` at `n`, leaving by side `o`,
  * cross.
  */
+/**
+ * For each side Go's `edgesIntersect` handles: the axis along the side's ports, whether the
+ * first edge's bend comes first when its coordinate is smaller, and the other axis.
+ */
+const INTERSECT_AXES: ReadonlyMap<Orientation, { along: 'x' | 'y'; smaller: boolean }> = new Map([
+  [Orientation.Left, { along: 'x', smaller: true }],
+  [Orientation.Right, { along: 'x', smaller: false }],
+  [Orientation.Top, { along: 'y', smaller: true }],
+  [Orientation.Bottom, { along: 'y', smaller: false }],
+]);
+
 function edgesIntersect(e1: Edge, e2: Edge, n: Node, o: Orientation): boolean {
+  const axes = INTERSECT_AXES.get(o);
+  if (axes === undefined) return false;
   const [p1, p2, p3] = pointsAt(e1, n);
   const [q1, q2, q3] = pointsAt(e2, n);
-  switch (o) {
-    case Orientation.Left:
-      return (p2.x < q2.x && q3.y < p1.y) || (q2.x < p2.x && p3.y > q1.y);
-    case Orientation.Bottom:
-      return (p2.y > q2.y && q3.x < p1.x) || (q2.y > p2.y && p3.x > q1.x);
-    case Orientation.Top:
-      return (p2.y < q2.y && q3.x < p1.x) || (q2.y < p2.y && p3.x > q1.x);
-    case Orientation.Right:
-      return (p2.x > q2.x && q3.y < p1.y) || (q2.x > p2.x && p3.y > q1.y);
-    case Orientation.TopLeft:
-    case Orientation.TopRight:
-    case Orientation.BottomLeft:
-    case Orientation.BottomRight:
-    case Orientation.NONE:
-      return false;
-  }
+  const { along, smaller } = axes;
+  const across = along === 'x' ? 'y' : 'x';
+  const before = (a: number, b: number): boolean => (smaller ? a < b : a > b);
+  return (
+    (before(p2[along], q2[along]) && q3[across] < p1[across]) ||
+    (before(q2[along], p2[along]) && p3[across] > q1[across])
+  );
 }

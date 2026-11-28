@@ -51,6 +51,21 @@ function measureNodeOverlaps(
   }
 }
 
+/** Whether a segment of `edge` enters `node`, a step per segment up to the first that does. */
+function routeEntersNode(edge: Edge, node: Node, guard: WorkGuard): boolean {
+  const last = edge.points.length - 1;
+  for (let i = 1; i < edge.points.length; i++) {
+    guard.step();
+    // The first and last approach may begin inside a shape before border tracing.
+    const approach = (i === 1 && edge.from === node) || (i === last && edge.to === node);
+    if (approach) continue;
+    const a = edge.points[i - 1] as Point;
+    // One obstruction per edge and node, independent of subdivision.
+    if (segmentEntersBox(node as PlacedBox, a, edge.points[i] as Point)) return true;
+  }
+  return false;
+}
+
 /** The routes that enter `node`, at most one obstruction per edge. */
 function measureRouteObstructions(
   g: Graph,
@@ -65,25 +80,10 @@ function measureRouteObstructions(
     if (edge.isInvisible || edge.isCurve) continue;
     const ancestor = endpointAncestor(edge, node, guard);
     if (ancestor && edge.from !== node && edge.to !== node) continue;
-    for (let i = 1; i < edge.points.length; i++) {
-      guard.step();
-      // The first and last approach may begin inside a shape before border tracing.
-      if ((i === 1 && edge.from === node) || (i === edge.points.length - 1 && edge.to === node)) {
-        continue;
-      }
-      if (
-        segmentEntersBox(node as PlacedBox, edge.points[i - 1] as Point, edge.points[i] as Point)
-      ) {
-        if (rectangular) score.routeObstructions++;
-        issues?.add(
-          nodeItem(node),
-          routeItem(edge),
-          1,
-          rectangular && (isLoop(edge) || hasLoopOffsets(node))
-        );
-        break; // One obstruction per edge and node, independent of subdivision.
-      }
-    }
+    if (!routeEntersNode(edge, node, guard)) continue;
+    if (rectangular) score.routeObstructions++;
+    const concernsLoop = rectangular && (isLoop(edge) || hasLoopOffsets(node));
+    issues?.add(nodeItem(node), routeItem(edge), 1, concernsLoop);
   }
 }
 

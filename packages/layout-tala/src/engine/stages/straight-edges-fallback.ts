@@ -3,7 +3,7 @@
 // routing.StraightEdgesFallback(ctx, p.graph) (`routing/coordinator-straight-fallback.ts`,
 // #1477): an edge whose best straight line costs less than its route takes the line.
 
-import { straightEdgesFallback as routeStraightEdgesFallback } from '../../routing/coordinator-straight-fallback.ts';
+import { routingStraightEdgesFallback as routeStraightEdgesFallback } from '../../routing/coordinator-straight-fallback.ts';
 import type { StageRun } from '../pipeline.ts';
 
 export const straightEdgesFallback: StageRun | undefined = (pipeline) => {

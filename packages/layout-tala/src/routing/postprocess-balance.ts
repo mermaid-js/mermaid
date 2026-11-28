@@ -22,7 +22,7 @@ import {
 import type { BalanceSegmentBounds } from './balance-route-guard.ts';
 import { balanceBatch, eq, EdgeSegmentValueSet } from './postprocess-balance-batch.ts';
 import type { BalanceAxis } from './postprocess-balance-batch.ts';
-import { hasFixedBalancingPorts } from './port-interior-balance.ts';
+import { hasFixedBalancingPorts } from './port-interior-balance-ports.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 import type { Range } from './tunnel.ts';
 import { UNBOUNDED_SEGMENT_MOVE } from './tuning.ts';

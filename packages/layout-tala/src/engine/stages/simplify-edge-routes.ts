@@ -3,7 +3,7 @@
 // routing.SimplifyEdgeRoutes (`routing/edge-simplify.ts`, #1477). No case of TALA's testdata
 // changes the graph at this stage; its ported Go unit tests are the proof.
 
-import { simplifyEdgeRoutes as simplify } from '../../routing/edge-simplify.ts';
+import { routingSimplifyEdgeRoutes as simplify } from '../../routing/edge-simplify.ts';
 import type { StageRun } from '../pipeline.ts';
 
 export const simplifyEdgeRoutes: StageRun | undefined = (pipeline) => {

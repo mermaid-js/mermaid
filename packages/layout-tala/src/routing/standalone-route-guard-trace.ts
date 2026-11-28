@@ -7,7 +7,7 @@ import type { Point } from '../geo/point.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 import { restorePointer, snapshotPointer } from './snapshot.ts';
-import { routeTouchingPins, traceToShapeBorder } from './trace.ts';
+import { routeTouchingPins, routingTraceToShapeBorder } from './trace.ts';
 
 /**
  * Go's `traceToShapeBorderGuarded`: one step, the trace, and a second step. A route the trace
@@ -20,7 +20,7 @@ export function traceToShapeBorderGuarded(edge: Edge | undefined, guard: RouteWo
   const fromPosition = snapshotPointer(edge.from.topLeft);
   const toPosition = snapshotPointer(edge.to.topLeft);
   try {
-    traceToShapeBorder(edge);
+    routingTraceToShapeBorder(edge);
     const [first, second] = edge.points as [Point, Point];
     if (edge.points.length === 2 && first.x === second.x && first.y === second.y) {
       routeTouchingPins(edge);

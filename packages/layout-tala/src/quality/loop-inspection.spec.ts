@@ -6,13 +6,13 @@ import { addNodeUnchecked, connect, newGraph } from '../layoutgraph/graph.ts';
 import { newNode, setShape } from '../layoutgraph/node.ts';
 import {
   EDGE_ROUTE,
-  inspectLoopClearance,
   LoopInspection,
   NODE_BODY,
   NODE_TEXT,
   SOURCE_TEXT,
   TARGET_TEXT,
 } from './loop-inspection.ts';
+import { inspectLoopClearance } from './loop-inspection-clearance.ts';
 
 describe('LoopInspection', () => {
   it('keeps existing clearances (TestLoopRepairKeepsExistingClearances)', () => {

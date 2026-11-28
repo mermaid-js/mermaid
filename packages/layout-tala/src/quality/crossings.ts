@@ -83,11 +83,7 @@ export function classifyCrossing(a: Point, b: Point, c: Point, d: Point): [boole
 
 /** Go's `orientation`: positive for a clockwise turn, negative counter-clockwise, 0 collinear. */
 export function orientation(p: Point, q: Point, r: Point): number {
-  const pqX = q.x - p.x;
-  const pqY = q.y - p.y;
-  const prX = r.x - p.x;
-  const prY = r.y - p.y;
-  return pqY * prX - pqX * prY;
+  return (q.y - p.y) * (r.x - p.x) - (q.x - p.x) * (r.y - p.y);
 }
 
 function equalSigns(a: number, b: number): boolean {

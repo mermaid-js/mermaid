@@ -122,6 +122,24 @@ export function balanceReversalRemovesCrossings(
 ): boolean {
   const pointCopies = proposedPointCopies(batch, proposed, isHorizontal, guard);
   if (pointCopies === undefined) return false;
+  const moved = movedRoutes(g, pointCopies, guard);
+  if (moved === false) return false;
+  let improved = false;
+  for (const i of moved.affected) {
+    guard.step();
+    const result = routeImproves(g, i, moved.candidates, guard);
+    if (result === false) return false;
+    improved = improved || result === 'fewer';
+  }
+  return improved;
+}
+
+/** Each moved route's candidate, by its index in the graph; false when one cannot move. */
+function movedRoutes(
+  g: Graph,
+  pointCopies: ReadonlyMap<Point, Point>,
+  guard: RouteWorkGuard
+): { candidates: (Edge | undefined)[]; affected: number[] } | false {
   guard.add(g.edges.length);
   const candidates: (Edge | undefined)[] = Array.from({ length: g.edges.length });
   const affected: number[] = [];
@@ -133,27 +151,31 @@ export function balanceReversalRemovesCrossings(
     candidates[i] = candidate;
     affected.push(i);
   }
-  let improved = false;
-  for (const i of affected) {
+  return { candidates, affected };
+}
+
+/**
+ * Route `i` against every other route, each pair once: false when a pair gains a crossing or a
+ * shared run (or the other route is a curve), `'fewer'` when one loses a crossing.
+ */
+function routeImproves(
+  g: Graph,
+  i: number,
+  candidates: readonly (Edge | undefined)[],
+  guard: RouteWorkGuard
+): 'fewer' | 'same' | false {
+  const edge = g.edges[i] as Edge;
+  let result: 'fewer' | 'same' = 'same';
+  for (const [j, other] of g.edges.entries()) {
     guard.step();
-    const edge = g.edges[i] as Edge;
-    for (const [j, other] of g.edges.entries()) {
-      guard.step();
-      if (i === j || (candidates[j] !== undefined && j < i)) continue;
-      // A curve's control polygon cannot prove its rendered crossings.
-      if (other.isCurve) return false;
-      const counts = pairCrossings(
-        edge,
-        candidates[i] as Edge,
-        other,
-        candidates[j] ?? other,
-        guard
-      );
-      if (counts === false || counts[1] > counts[0]) return false;
-      improved = improved || counts[1] < counts[0];
-    }
+    if (i === j || (candidates[j] !== undefined && j < i)) continue;
+    // A curve's control polygon cannot prove its rendered crossings.
+    if (other.isCurve) return false;
+    const counts = pairCrossings(edge, candidates[i] as Edge, other, candidates[j] ?? other, guard);
+    if (counts === false || counts[1] > counts[0]) return false;
+    if (counts[1] < counts[0]) result = 'fewer';
   }
-  return improved;
+  return result;
 }
 
 /** Go's `balanceCollinearOverlap`: the length two collinear axis segments share. */

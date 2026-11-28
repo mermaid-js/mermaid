@@ -58,14 +58,21 @@ function routeScale(graph: Graph, guard: WorkGuard): number {
   return Math.max(1, scale / Math.max(1, nodeCount));
 }
 
-function measureRoute(score: Metrics, edge: Edge, scale: number, guard: WorkGuard): void {
+/** The route's length, a step for each segment, summed from the first. */
+function polylineLength(points: readonly Point[], guard: WorkGuard): number {
   let length = 0;
-  for (let i = 1; i < edge.points.length; i++) {
+  let previous = points[0];
+  for (const point of points.slice(1)) {
     guard.step();
-    const a = edge.points[i - 1] as Point;
-    const b = edge.points[i] as Point;
-    length += hypot(b.x - a.x, b.y - a.y);
+    const a = previous as Point;
+    length += hypot(point.x - a.x, point.y - a.y);
+    previous = point;
   }
+  return length;
+}
+
+function measureRoute(score: Metrics, edge: Edge, scale: number, guard: WorkGuard): void {
+  const length = polylineLength(edge.points, guard);
   score.routeLength += length / scale;
   if (edge.points.length < 2 || isLoop(edge)) return;
   const first = edge.points[0] as Point;

@@ -24,7 +24,7 @@ import {
   routeChanged,
 } from './coordinator-spec-helpers.ts';
 import { unboundedRouteWork } from './coordinator-route-line.ts';
-import { reorderDuplicates } from './coordinator-reorder-duplicates.ts';
+import { routingReorderDuplicates } from './coordinator-reorder-duplicates.ts';
 import {
   edgeHasOverlappingEndGuarded,
   edgeIsStraightGuarded,
@@ -87,7 +87,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     for (const reverseUnlabeled of [false, true]) {
       const { g, edges } = newFinalDuplicateEdgeTestGraph(reverseUnlabeled);
       const want = edges.map((edge) => [...edge.points]);
-      reorderDuplicates(g);
+      routingReorderDuplicates(g);
       if (reverseUnlabeled) {
         want[1]?.reverse();
         want[2]?.reverse();
@@ -100,7 +100,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
   it('swaps the labeled middle route outward on the three-edge graph', () => {
     const { g, edges } = newDuplicateEdgeTestGraph();
     const want = edges.map((edge) => [...edge.points]);
-    reorderDuplicates(g);
+    routingReorderDuplicates(g);
     expectSamePoints(edges, [want[0]!, want[2]!, want[1]!]);
   });
 
@@ -114,7 +114,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
         throw new ProbeError('route swapped');
       }
     });
-    expect(() => reorderDuplicates(g, guard)).toThrow(ProbeError);
+    expect(() => routingReorderDuplicates(g, guard)).toThrow(ProbeError);
     expect(observed).toBe(true);
     for (const snapshot of snapshots) expect(routeChanged(snapshot)).toBe(false);
   });
@@ -132,7 +132,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     });
     let thrown: unknown;
     try {
-      reorderDuplicates(g, guard);
+      routingReorderDuplicates(g, guard);
     } catch (error) {
       thrown = error;
     }
@@ -146,7 +146,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     // The first route crosses the labeled one: x 10 at the source, 25 at the target.
     (edges[0] as Edge).points = [newPoint(10, 40), newPoint(25, 200)];
     const want = edges.map((edge) => [...edge.points]);
-    reorderDuplicates(g);
+    routingReorderDuplicates(g);
     expectSamePoints(edges, want);
   });
 
@@ -155,14 +155,14 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     (both.edges[0] as Edge).label = label('a');
     (both.edges[2] as Edge).label = label('b');
     const bothWant = both.edges.map((edge) => [...edge.points]);
-    reorderDuplicates(both.g);
+    routingReorderDuplicates(both.g);
     expectSamePoints(both.edges, bothWant);
 
     const outer = newDuplicateEdgeTestGraph();
     (outer.edges[1] as Edge).label = undefined;
     (outer.edges[0] as Edge).label = label('outer');
     const outerWant = outer.edges.map((edge) => [...edge.points]);
-    reorderDuplicates(outer.g);
+    routingReorderDuplicates(outer.g);
     expectSamePoints(outer.edges, outerWant);
   });
 
@@ -170,7 +170,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     const { g, edges } = newDuplicateEdgeTestGraph();
     (edges[2] as Edge).label = label('last');
     const want = edges.map((edge) => [...edge.points]);
-    reorderDuplicates(g);
+    routingReorderDuplicates(g);
     expectSamePoints(edges, [want[1]!, want[0]!, want[2]!]);
   });
 
@@ -190,7 +190,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     });
     (edges[1] as Edge).label = label('labeled');
     const want = edges.map((edge) => [...edge.points]);
-    reorderDuplicates(g);
+    routingReorderDuplicates(g);
     expectSamePoints(edges, [want[0]!, want[2]!, want[1]!]);
   });
 
@@ -198,13 +198,13 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     const bent = newDuplicateEdgeTestGraph();
     (bent.edges[1] as Edge).points = [newPoint(20, 40), newPoint(20, 100), newPoint(25, 200)];
     const bentWant = bent.edges.map((edge) => [...edge.points]);
-    reorderDuplicates(bent.g);
+    routingReorderDuplicates(bent.g);
     expectSamePoints(bent.edges, bentWant);
 
     const table = newDuplicateEdgeTestGraph();
     (table.edges[1] as Edge).toTableColumnIndex = 0;
     const tableWant = table.edges.map((edge) => [...edge.points]);
-    reorderDuplicates(table.g);
+    routingReorderDuplicates(table.g);
     expectSamePoints(table.edges, tableWant);
 
     // The last route shares the labeled one's source port, and its arrowheads differ: it is
@@ -213,7 +213,7 @@ describe('ReorderDuplicates (coordinator.go)', () => {
     (shared.edges[2] as Edge).points = [newPoint(20, 40), newPoint(20, 200)];
     (shared.edges[2] as Edge).targetArrowhead = 'arrow';
     const sharedWant = shared.edges.map((edge) => [...edge.points]);
-    reorderDuplicates(shared.g);
+    routingReorderDuplicates(shared.g);
     expectSamePoints(shared.edges, sharedWant);
   });
 });

@@ -18,7 +18,7 @@ import type { Node } from '../layoutgraph/node.ts';
 import { captureExactRoute, routeChanged } from './coordinator-spec-helpers.ts';
 import { unboundedRouteWork } from './coordinator-route-line.ts';
 import {
-  crosshatch,
+  routingCrosshatch,
   crosshatchWithWorkLimit,
   externalEdgesForClusterGuarded,
   findLineBorderIntersection,
@@ -103,7 +103,7 @@ function succeeds(limit: number): boolean {
 describe('Crosshatch (coordinator.go)', () => {
   it('straightens the external edges that share a port', () => {
     const { g, first, second } = crosshatchMutationGraph();
-    crosshatch(g);
+    routingCrosshatch(g);
     expect(first.points).toStrictEqual([newPoint(100, 50), newPoint(400, 50)]);
     expect(second.points).toStrictEqual([newPoint(100, 250), newPoint(400, 250)]);
   });
@@ -136,7 +136,7 @@ describe('Crosshatch (coordinator.go)', () => {
     blocker.topLeft = newPoint(200, 40);
     addNewNodeToContainer(g, undefined, blocker);
     const firstPoints = first.points;
-    crosshatch(g);
+    routingCrosshatch(g);
     expect(first.points).toBe(firstPoints);
     expect(second.points).toHaveLength(2);
     expect(second.points).toStrictEqual([newPoint(100, 250), newPoint(400, 250)]);
@@ -146,14 +146,14 @@ describe('Crosshatch (coordinator.go)', () => {
     const apart = crosshatchMutationGraph();
     apart.second.points = [newPoint(100, 300), newPoint(400, 250)];
     const before = [apart.first.points, apart.second.points];
-    crosshatch(apart.g);
+    routingCrosshatch(apart.g);
     expect([apart.first.points, apart.second.points]).toStrictEqual(before);
     expect(apart.first.points).toBe(before[0]);
 
     const lone = crosshatchMutationGraph();
     lone.cluster.edgeAbductions.pop();
     const lonePoints = lone.first.points;
-    crosshatch(lone.g);
+    routingCrosshatch(lone.g);
     expect(lone.first.points).toBe(lonePoints);
   });
 
@@ -161,7 +161,7 @@ describe('Crosshatch (coordinator.go)', () => {
     const { g, cluster, first } = crosshatchMutationGraph();
     const snapshot = captureExactRoute(first);
     cluster.edgeAbductions.push(undefined as never);
-    expect(() => crosshatch(g)).toThrow(InvariantError);
+    expect(() => routingCrosshatch(g)).toThrow(InvariantError);
     expect(routeChanged(snapshot)).toBe(false);
   });
 

@@ -4,7 +4,7 @@
 // ends moved from the node's box to its drawn shape (d2's `shape.TraceToShapeBorder`,
 // `shape/trace.ts`).
 
-import { traceEdgesToShapeBorder as traceEdges } from '../../routing/trace-stage.ts';
+import { routingTraceEdgesToShapeBorder as traceEdges } from '../../routing/trace-stage.ts';
 import type { StageRun } from '../pipeline.ts';
 
 export const traceEdgesToShapeBorder: StageRun | undefined = (pipeline) => {

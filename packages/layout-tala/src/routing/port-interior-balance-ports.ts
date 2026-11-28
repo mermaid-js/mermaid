@@ -1,0 +1,19 @@
+// Ported from d2 d2layouts/d2talalayout/internal/routing/port_interior_balance.go
+// (d2 411e9ce52): `hasFixedBalancingPorts` (#1477). It is a file of its own because the balance
+// (postprocess-balance.ts) reads it and port-interior-balance.ts runs the balance: one Go file,
+// but no import cycle here.
+
+import type { Edge } from '../layoutgraph/edge.ts';
+import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
+
+/** Go's `shape.DIAMOND_TYPE`. */
+export const DIAMOND_TYPE = 'Diamond';
+
+/** Go's `hasFixedBalancingPorts`: table columns and diamonds fix their ports. */
+export function hasFixedBalancingPorts(edge: Edge): boolean {
+  return (
+    hasTableColumn(edge) ||
+    edge.from.shape.type === DIAMOND_TYPE ||
+    edge.to.shape.type === DIAMOND_TYPE
+  );
+}

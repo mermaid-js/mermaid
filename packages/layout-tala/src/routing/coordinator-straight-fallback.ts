@@ -61,18 +61,19 @@ export function isStraightEdgeFallbackCandidate(
  * Go's `StraightEdgesFallback`, under Go's unbounded `EdgeRouting` guard. `guard` is there
  * for the specs, which observe the stage through it as Go's tests do through the context.
  */
-export function straightEdgesFallback(
+export function routingStraightEdgesFallback(
   g: Graph,
   guard: RouteWorkGuard = unboundedRouteWork('EdgeRouting')
 ): void {
+  // Go's set of cluster members: a step for each cluster and each member.
   const clusterNodes = new Set<Node>();
-  for (const cluster of g.clusters.values()) {
+  g.clusters.forEach((cluster) => {
     guard.step();
-    for (const node of cluster.nodes) {
+    cluster.nodes.forEach((node) => {
       guard.step();
       clusterNodes.add(node);
-    }
-  }
+    });
+  });
   const isTreeEdge = treeEdgeMap(g);
   addIsolatedTreeEdges(g, isTreeEdge);
   for (const [index, edge] of g.edges.entries()) {

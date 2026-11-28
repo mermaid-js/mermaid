@@ -14,8 +14,11 @@ import { newNode, setShape } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { RouteStageWorkLimitError, RouteWorkGuard } from './route-stage-guard.ts';
 import { traceToShapeBorderGuarded } from './standalone-route-guard-trace.ts';
-import { routeTouchingPins, traceToShapeBorder } from './trace.ts';
-import { traceEdgesToShapeBorder, traceEdgesToShapeBorderWithWorkLimit } from './trace-stage.ts';
+import { routeTouchingPins, routingTraceToShapeBorder } from './trace.ts';
+import {
+  routingTraceEdgesToShapeBorder,
+  traceEdgesToShapeBorderWithWorkLimit,
+} from './trace-stage.ts';
 
 function node(g: Graph, id: number, at: [number, number], type: string, size = 100): Node {
   const n = newNode(id, size, size);
@@ -50,14 +53,14 @@ describe('TraceEdgesToShapeBorder (trace.go)', () => {
   it('moves both ends of a route onto the circles', () => {
     const { g, edge } = traceMutationGraph();
     edge.points = [newPoint(100, 25), newPoint(300, 25)];
-    traceEdgesToShapeBorder(g);
+    routingTraceEdgesToShapeBorder(g);
     expect(edge.points).toStrictEqual([newPoint(93, 25), newPoint(307, 25)]);
   });
 
   it('gives each end a new point, also where the line misses the shape', () => {
     const { g, edge } = traceMutationGraph();
     const [start, end] = edge.points as [Point, Point];
-    traceEdgesToShapeBorder(g);
+    routingTraceEdgesToShapeBorder(g);
     expect(edge.points).toStrictEqual([newPoint(100, 0), newPoint(300, 100)]);
     expect(edge.points[0]).not.toBe(start);
     expect(edge.points[1]).not.toBe(end);
@@ -118,7 +121,7 @@ describe('traceToShapeBorder (trace.go)', () => {
     const start = newPoint(100, 50);
     edge.points = [start, newPoint(300, 50)];
     const topLeft = from.topLeft as Point;
-    traceToShapeBorder(edge);
+    routingTraceToShapeBorder(edge);
     expect(edge.points).toStrictEqual([newPoint(115, 50), newPoint(300, 50)]);
     expect(edge.points[0]).toBe(start);
     expect(from.topLeft).toBe(topLeft);
@@ -132,7 +135,7 @@ describe('traceToShapeBorder (trace.go)', () => {
     to.isMultiple = true;
     const edge = connect(g, from, to);
     edge.points = [newPoint(50, 100), newPoint(50, 300)];
-    traceToShapeBorder(edge);
+    routingTraceToShapeBorder(edge);
     expect(edge.points).toStrictEqual([newPoint(50, 100), newPoint(50, 290)]);
     expect(to.topLeft).toStrictEqual(newPoint(0, 300));
   });
@@ -144,7 +147,7 @@ describe('traceToShapeBorder (trace.go)', () => {
     from.is3D = true;
     const edge = connect(g, from, to);
     edge.points = [newPoint(10, 100), newPoint(10, 300)];
-    traceToShapeBorder(edge);
+    routingTraceToShapeBorder(edge);
     expect(edge.points).toStrictEqual([newPoint(10, 100), newPoint(10, 300)]);
   });
 
@@ -152,8 +155,8 @@ describe('traceToShapeBorder (trace.go)', () => {
     const g = newGraph();
     const edge = connect(g, node(g, 1, [0, 0], 'Circle'), node(g, 2, [300, 0], 'Circle'));
     edge.points = [newPoint(100, 50)];
-    traceToShapeBorder(edge);
-    traceToShapeBorder(undefined);
+    routingTraceToShapeBorder(edge);
+    routingTraceToShapeBorder(undefined);
     expect(edge.points).toStrictEqual([newPoint(100, 50)]);
   });
 });
@@ -175,7 +178,7 @@ function touchingPins(type = 'Square'): { g: Graph; edge: Edge; from: Node; to: 
 describe('routeTouchingPins (trace.go)', () => {
   it('routes a pinned pair above each other round their left sides', () => {
     const { g, edge } = touchingPins();
-    traceEdgesToShapeBorder(g);
+    routingTraceEdgesToShapeBorder(g);
     expect(edge.points).toStrictEqual([
       newPoint(0, 50),
       newPoint(-20, 50),

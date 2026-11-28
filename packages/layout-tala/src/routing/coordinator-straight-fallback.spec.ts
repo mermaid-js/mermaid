@@ -27,7 +27,7 @@ import {
 import { unboundedRouteWork } from './coordinator-route-line.ts';
 import {
   isStraightEdgeFallbackCandidate,
-  straightEdgesFallback,
+  routingStraightEdgesFallback,
 } from './coordinator-straight-fallback.ts';
 import { MAX_ROUTE_STAGE_WORK_UNITS, RouteWorkGuard } from './route-stage-guard.ts';
 import { tryStraightEdgeFallbackGuarded } from './standalone-route-guard-straight.ts';
@@ -76,7 +76,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
   it('commits a replacement (TestStraightEdgesFallbackCommitsSuccessfulReplacement)', () => {
     const { graph, edges } = straightFallbackMutationGraph(1);
     const original = captureExactRoute(edges[0] as Edge);
-    straightEdgesFallback(graph);
+    routingStraightEdgesFallback(graph);
     expect(routeChanged(original)).toBe(true);
     expect(edges[0]?.points).toHaveLength(2);
     expect(routingCosts(graph).nonCenterPort).not.toBe(0);
@@ -93,7 +93,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
         throw new ProbeError('straight-edge fallback mutation probe');
       }
     });
-    expect(() => straightEdgesFallback(graph, guard)).toThrow(ProbeError);
+    expect(() => routingStraightEdgesFallback(graph, guard)).toThrow(ProbeError);
     expect(observed).toBe(true);
     for (const snapshot of snapshots) expect(routeChanged(snapshot)).toBe(false);
     expect(routingCosts(graph)).toStrictEqual(wantCosts);
@@ -110,7 +110,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
         throw new ProbeError('routing costs changed');
       }
     });
-    expect(() => straightEdgesFallback(graph, guard)).toThrow(ProbeError);
+    expect(() => routingStraightEdgesFallback(graph, guard)).toThrow(ProbeError);
     expect(observed).toBe(true);
     expect(routeChanged(snapshot)).toBe(false);
     expect(routingCosts(graph)).toStrictEqual(wantCosts);
@@ -125,7 +125,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
     let charges = 0;
     const counted = straight();
     const kept = captureExactRoute(counted.edge);
-    straightEdgesFallback(counted.graph, new ProbeGuard('EdgeRouting', () => charges++));
+    routingStraightEdgesFallback(counted.graph, new ProbeGuard('EdgeRouting', () => charges++));
     expect(routeChanged(kept)).toBe(false);
     // Fail on the last charge: the costs are set by then, and the straight route is kept.
     const { graph, edge } = straight();
@@ -136,7 +136,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
     const guard = new ProbeGuard('EdgeRouting', () => {
       if (--remaining === 0) throw new ProbeError('last charge');
     });
-    expect(() => straightEdgesFallback(graph, guard)).toThrow(ProbeError);
+    expect(() => routingStraightEdgesFallback(graph, guard)).toThrow(ProbeError);
     expect(routeChanged(snapshot)).toBe(false);
     expect(routingCosts(graph)).toStrictEqual(wantCosts);
   });
@@ -154,7 +154,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
     edge.from.hierarchy = newHierarchy();
     expect(isStraightEdgeFallbackCandidate(edge, none, none)).toBe(false);
     const before = edge.points;
-    straightEdgesFallback(graph);
+    routingStraightEdgesFallback(graph);
     expect(edge.points).toBe(before);
   });
 
@@ -173,7 +173,7 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
       container: undefined,
     });
     const before = edge.points;
-    straightEdgesFallback(graph);
+    routingStraightEdgesFallback(graph);
     expect(edge.points).toBe(before);
   });
 });

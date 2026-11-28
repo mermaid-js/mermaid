@@ -22,7 +22,7 @@ interface RouteSnapshot {
  * Go's `ReorderDuplicates`. `guard` is there for the specs, which observe the stage through
  * it as Go's tests do through the context.
  */
-export function reorderDuplicates(
+export function routingReorderDuplicates(
   g: Graph,
   guard: RouteWorkGuard = unboundedRouteWork('ReorderDuplicates')
 ): void {

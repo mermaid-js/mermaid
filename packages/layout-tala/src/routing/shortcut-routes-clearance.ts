@@ -9,6 +9,7 @@ import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
+import type { Node } from '../layoutgraph/node.ts';
 import { isImage } from '../layoutgraph/labeling-access.ts';
 import { iconSize, labelTopLeft } from '../layoutgraph/node-fit.ts';
 import { routeLabelBox } from './labeled-lanes-box.ts';
@@ -46,11 +47,61 @@ function oldWallGap(
       continue;
     }
     const [oldLo, oldHi] = span(u, v, horizontal);
-    if (Math.min(oldHi, nodeSpan[1]) - Math.max(oldLo, nodeSpan[0]) > SHORTCUT_EPSILON) {
+    if (spansOverlap([oldLo, oldHi], nodeSpan)) {
       minimum = Math.min(minimum, Math.abs(oldPosition - wall));
     }
   }
   return minimum;
+}
+
+/** A new leg: its axis, its position across it and its span along it. */
+interface Leg {
+  readonly horizontal: boolean;
+  readonly position: number;
+  readonly span: [lo: number, hi: number];
+}
+
+function legOf(a: Point, b: Point): Leg {
+  const horizontal = a.y === b.y;
+  return { horizontal, position: channelCoordinate(a, !horizontal), span: span(a, b, horizontal) };
+}
+
+/** How much the two spans share (negative when apart). */
+function sharedLength(a: readonly [number, number], b: readonly [number, number]): number {
+  return Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
+}
+
+/** The two spans share more than `SHORTCUT_EPSILON`. */
+function spansOverlap(a: readonly [number, number], b: readonly [number, number]): boolean {
+  return sharedLength(a, b) > SHORTCUT_EPSILON;
+}
+
+/** The two spans share at most `SHORTCUT_EPSILON` (not `!spansOverlap`, as Go tests it). */
+function spansApart(a: readonly [number, number], b: readonly [number, number]): boolean {
+  return sharedLength(a, b) <= SHORTCUT_EPSILON;
+}
+
+/** The leg keeps its clearance to both walls of `n` that run along it. */
+function nodeWallsClear(
+  leg: Leg,
+  n: Node,
+  before: readonly Point[],
+  guard: RouteWorkGuard
+): boolean {
+  const { horizontal, position } = leg;
+  const topLeft = n.topLeft as Point;
+  const nlo = channelCoordinate(topLeft, horizontal);
+  const nhi = horizontal ? nlo + n.width : nlo + n.height;
+  const wall = horizontal ? topLeft.y : topLeft.x;
+  const walls = horizontal ? [wall, wall + n.height] : [wall, wall + n.width];
+  if (spansApart(leg.span, [nlo, nhi])) return true;
+  for (const side of walls) {
+    const gap = Math.abs(position - side);
+    if (gap >= SEGMENT_SPACING_BUFFER - SHORTCUT_EPSILON) continue;
+    const minimum = oldWallGap(before, side, position, [nlo, nhi], horizontal, guard);
+    if (gap + SHORTCUT_EPSILON < minimum) return false;
+  }
+  return true;
 }
 
 /**
@@ -65,23 +116,10 @@ export function shortcutWallClearance(
   b: Point,
   guard: RouteWorkGuard
 ): boolean {
-  const horizontal = a.y === b.y;
-  const position = channelCoordinate(a, !horizontal);
-  const [lo, hi] = span(a, b, horizontal);
+  const leg = legOf(a, b);
   for (const n of g.nodes) {
     guard.step();
-    const topLeft = n.topLeft as Point;
-    const nlo = channelCoordinate(topLeft, horizontal);
-    const nhi = horizontal ? nlo + n.width : nlo + n.height;
-    const wall = horizontal ? topLeft.y : topLeft.x;
-    const walls = horizontal ? [wall, wall + n.height] : [wall, wall + n.width];
-    if (Math.min(hi, nhi) - Math.max(lo, nlo) <= SHORTCUT_EPSILON) continue;
-    for (const side of walls) {
-      const gap = Math.abs(position - side);
-      if (gap >= SEGMENT_SPACING_BUFFER - SHORTCUT_EPSILON) continue;
-      const minimum = oldWallGap(before, side, position, [nlo, nhi], horizontal, guard);
-      if (gap + SHORTCUT_EPSILON < minimum) return false;
-    }
+    if (!nodeWallsClear(leg, n, before, guard)) return false;
   }
   return true;
 }
@@ -103,14 +141,23 @@ function oldParallelGap(
     if (oldPosition !== channelCoordinate(v, !horizontal)) continue;
     const [oldLo, oldHi] = span(u, v, horizontal);
     const oldGap = Math.abs(oldPosition - wall);
-    if (
-      oldGap > SHORTCUT_EPSILON &&
-      Math.min(oldHi, otherSpan[1]) - Math.max(oldLo, otherSpan[0]) > SHORTCUT_EPSILON
-    ) {
+    if (oldGap > SHORTCUT_EPSILON && spansOverlap([oldLo, oldHi], otherSpan)) {
       minimum = Math.min(minimum, oldGap);
     }
   }
   return minimum;
+}
+
+/** The leg keeps its clearance to the other route's segment `c`-`d`, when that runs along it. */
+function parallelLegClear(leg: Leg, e: Edge, c: Point, d: Point, guard: RouteWorkGuard): boolean {
+  const { horizontal, position } = leg;
+  const wall = channelCoordinate(c, !horizontal);
+  if (wall !== channelCoordinate(d, !horizontal)) return true;
+  const otherSpan = span(c, d, horizontal);
+  if (spansApart(leg.span, otherSpan)) return true;
+  const gap = Math.abs(position - wall);
+  if (gap <= SHORTCUT_EPSILON || gap >= SEGMENT_SPACING_BUFFER - SHORTCUT_EPSILON) return true;
+  return !(gap + SHORTCUT_EPSILON < oldParallelGap(e, wall, otherSpan, horizontal, guard));
 }
 
 /**
@@ -125,24 +172,14 @@ export function shortcutParallelClearance(
   b: Point,
   guard: RouteWorkGuard
 ): boolean {
-  const horizontal = a.y === b.y;
-  const position = channelCoordinate(a, !horizontal);
-  const [lo, hi] = span(a, b, horizontal);
+  const leg = legOf(a, b);
   for (const other of g.edges) {
     if (other === e) continue;
     for (let j = 1; j < other.points.length; j++) {
       guard.step();
       const c = other.points[j - 1] as Point;
       const d = other.points[j] as Point;
-      const wall = channelCoordinate(c, !horizontal);
-      if (wall !== channelCoordinate(d, !horizontal)) continue;
-      const otherSpan = span(c, d, horizontal);
-      if (Math.min(hi, otherSpan[1]) - Math.max(lo, otherSpan[0]) <= SHORTCUT_EPSILON) continue;
-      const gap = Math.abs(position - wall);
-      if (gap <= SHORTCUT_EPSILON || gap >= SEGMENT_SPACING_BUFFER - SHORTCUT_EPSILON) continue;
-      if (gap + SHORTCUT_EPSILON < oldParallelGap(e, wall, otherSpan, horizontal, guard)) {
-        return false;
-      }
+      if (!parallelLegClear(leg, e, c, d, guard)) return false;
     }
   }
   return true;

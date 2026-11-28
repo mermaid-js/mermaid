@@ -18,7 +18,7 @@ import {
   lineIntersectsUnrelatedNode,
   orthogonalSegmentEntersNode,
   sameRouteDirection,
-  simplifyEdgeRoutes,
+  routingSimplifyEdgeRoutes,
   simplifyEdgeRoutesWithLimit,
   simplifyPoints,
 } from './edge-simplify.ts';
@@ -81,7 +81,7 @@ describe('SimplifyEdgeRoutes', () => {
           const [g, e] = legsGraph(obstruction);
           if (transpose) transposeGraph(g);
           const restored = capture(e);
-          simplifyEdgeRoutes(g);
+          routingSimplifyEdgeRoutes(g);
           if (obstruction === 'clear') expect(e.points).toHaveLength(4);
           else restored();
         });
@@ -97,14 +97,14 @@ describe('SimplifyEdgeRoutes', () => {
     e.points = [P(0, 0), P(10, 0), P(10, 10), P(20, 10), P(20, 0)];
     placed(g, 3, 16, -4, 8, 8);
     const restored = capture(e);
-    simplifyEdgeRoutes(g);
+    routingSimplifyEdgeRoutes(g);
     restored();
   });
 
   it('turns the clear S into an L that keeps the end points', () => {
     const [g, e] = legsGraph('clear');
     const [first, , , , , last] = e.points;
-    simplifyEdgeRoutes(g);
+    routingSimplifyEdgeRoutes(g);
     expect(e.points).toStrictEqual([P(40, 20), P(200, 20), P(200, 70), P(240, 70)]);
     expect(e.points[0]).toBe(first);
     expect(e.points[3]).toBe(last);
@@ -138,7 +138,7 @@ describe('SimplifyEdgeRoutes', () => {
       P(40, 10),
       P(40, 0),
     ]);
-    simplifyEdgeRoutes(g);
+    routingSimplifyEdgeRoutes(g);
     expect(e.points.length).toBeLessThan(6);
   });
 

@@ -36,19 +36,20 @@ import {
   updateBalanceSegmentBounds,
 } from './balance-route-guard.ts';
 import {
-  balanceEdgeSegments,
+  routingBalanceEdgeSegments,
   balanceEdgeSegmentsGuarded,
   balanceEdgeSegmentsWithLimit,
   isSpecialEdgeForBalancing,
 } from './postprocess.ts';
 import {
-  fixClusterEdgeBranching,
+  routingFixClusterEdgeBranching,
   fixClusterEdgeBranchingGuarded,
   fixClusterEdgeBranchingWithLimit,
 } from './postprocess-cluster-branching.ts';
 import { captureExactRoute, routeChanged } from './coordinator-spec-helpers.ts';
 import type { ExactRouteSnapshot } from './coordinator-spec-helpers.ts';
-import { changedRouteIsClear, hasFixedBalancingPorts } from './port-interior-balance.ts';
+import { changedRouteIsClear } from './port-interior-balance.ts';
+import { hasFixedBalancingPorts } from './port-interior-balance-ports.ts';
 import {
   MAX_ROUTE_STAGE_WORK_UNITS,
   RouteStageWorkLimitError,
@@ -161,7 +162,7 @@ describe('BalanceEdgeSegments', () => {
       [1, 1000],
       [1, 2000],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(e1.points.map((p) => p.x)).toEqual([500, 500]);
   });
 
@@ -175,7 +176,7 @@ describe('BalanceEdgeSegments', () => {
       [3, 1000],
       [3, 2000],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(e1.points.map((p) => p.x)).toEqual([333, 333]);
     expect(e2.points.map((p) => p.x)).toEqual([666, 666]);
   });
@@ -190,7 +191,7 @@ describe('BalanceEdgeSegments', () => {
       [3, 2000],
       [3, 1000],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(e1.points.map((p) => p.x)).toEqual([333, 333]);
     expect(e2.points.map((p) => p.x)).toEqual([666, 666]);
   });
@@ -208,7 +209,7 @@ describe('BalanceEdgeSegments', () => {
       [501, 1000],
       [501, 2000],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(e1.points.map((p) => p.x)).toEqual([100, 100]);
     expect(e2.points.map((p) => p.x)).toEqual([600, 600]);
   });
@@ -221,7 +222,7 @@ describe('BalanceEdgeSegments', () => {
       [300, 1300],
       [300, 2000],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(e.points.slice(0, 3).map((p) => p.x)).toEqual([500, 500, 500]);
   });
 
@@ -241,7 +242,7 @@ describe('BalanceEdgeSegments', () => {
       [1500, 2500],
       [2000, 2500],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(e1.points.map(xy)).toEqual([
       [1000, 500],
       [1333, 500],
@@ -276,7 +277,7 @@ describe('BalanceEdgeSegments', () => {
     ]);
     placed(g, 0, 1000, 1000, 1000, 7500);
     placed(g, 0, 1000, 10000, 5000, 0);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     const mid2 = Math.floor((1000 + 1000 + 5000) / 2);
     expect(e2.points.map(xy)).toEqual([
       [1000, 3500],
@@ -307,7 +308,7 @@ describe('BalanceEdgeSegments', () => {
       [3, 2000],
       [3, 1000],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect([...e1.points, ...e2.points].map((p) => p.x)).toEqual([333, 333, 333, 333]);
     expect(e3.points.map((p) => p.x)).toEqual([666, 666]);
   });
@@ -326,7 +327,7 @@ describe('BalanceEdgeSegments', () => {
       [4510, 2500],
       [1000, 2500],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     const x = 4500 + round(1000 / 2);
     expect(ab.points.map(xy)).toEqual([
       [x, 1000],
@@ -416,7 +417,7 @@ describe('BalanceEdgeSegments', () => {
     };
     g.clusters = new Map([[vessel, cluster]]);
     for (const n of cluster.nodes) n.cluster = cluster;
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     const vals = evenlyDistribute(1000 + 160, 1349, 1);
     expect(vals).toHaveLength(1);
     expect((bf.points[1] as Point).x).toBe(vals[0]);
@@ -430,7 +431,7 @@ describe('BalanceEdgeSegments', () => {
       [1, 2000],
     ]);
     const e2 = route(g, a, b, [[1, 1000]]);
-    expect(() => balanceEdgeSegments(g)).toThrow();
+    expect(() => routingBalanceEdgeSegments(g)).toThrow();
     expect(e1.points.map(xy)).toEqual([
       [1, 1000],
       [1, 2000],
@@ -474,7 +475,7 @@ describe('BalanceEdgeSegments', () => {
       [3000, 1500],
       [500, 1500],
     ]);
-    balanceEdgeSegments(g);
+    routingBalanceEdgeSegments(g);
     expect(toDiamond.points.map(xy)).toEqual([
       [1, 1000],
       [1, 2000],
@@ -646,7 +647,7 @@ describe('FixClusterEdgeBranching', () => {
 
   it('chooses the lowest-cost branch point (TestFixClusterEdgeBranchingChoosesLowestCostPoint)', () => {
     const { g, leftEdge, rightEdge } = branching();
-    fixClusterEdgeBranching(g);
+    routingFixClusterEdgeBranching(g);
     expect((leftEdge.points[1] as Point).y).toBe(10);
     expect((rightEdge.points[1] as Point).y).toBe(10);
     expect((leftEdge.points[2] as Point).y).toBe(10);
@@ -655,7 +656,7 @@ describe('FixClusterEdgeBranching', () => {
   it('leaves the routes when the cluster is not in its desired arrangement', () => {
     const { g, leftEdge, cluster } = branching();
     cluster.arrangement = COLUMN;
-    fixClusterEdgeBranching(g);
+    routingFixClusterEdgeBranching(g);
     expect((leftEdge.points[1] as Point).y).toBe(-10);
   });
 
@@ -693,7 +694,7 @@ describe('FixClusterEdgeBranching', () => {
       [10, 0],
       [0, 0],
     ]);
-    fixClusterEdgeBranching(g);
+    routingFixClusterEdgeBranching(g);
     expect((up.points[2] as Point).x).toBe((down.points[2] as Point).x);
     expect((up.points[1] as Point).x).toBe((up.points[2] as Point).x);
   });

@@ -1,16 +1,12 @@
 // Ported from d2 d2layouts/d2talalayout/internal/quality/loop_inspection.go (d2 411e9ce52):
 // the identities of colliding shapes, routes, labels and icons during a loop trial
-// (`LoopInspection`) and `InspectLoopClearance`. Go's context poll per edge is gone: the port
-// has no cancellation.
+// (`LoopInspection`). `InspectLoopClearance` is in loop-inspection-clearance.ts, so that this
+// record does not import the inspection that fills it.
 
-import type { Graph } from '../layoutgraph/graph.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { EntityId } from '../layoutgraph/id.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { QualityError } from './errors.ts';
-import { MAX_EVALUATION_WORK_UNITS } from './evaluation-guard.ts';
-import { inspectWithIssues } from './inspection.ts';
 
 /** Go's `nodeBody`, `nodeText`, … `interiorRoute`: the part of an entity an item is. */
 export const NODE_BODY = 0;
@@ -84,19 +80,4 @@ export class LoopInspection {
     }
     return true;
   }
-}
-
-/** Go's `InspectLoopClearance`. A visible curve makes the inspection incomplete. */
-export function inspectLoopClearance(g: Graph | undefined): LoopInspection {
-  if (g === undefined) throw new QualityError('cannot inspect loop clearance on a nil graph');
-  for (const edge of g.edges) {
-    if (!edge.isInvisible && edge.isCurve) {
-      const result = new LoopInspection();
-      result.incomplete = true;
-      return result;
-    }
-  }
-  const result = new LoopInspection();
-  inspectWithIssues(g, MAX_EVALUATION_WORK_UNITS, result);
-  return result;
 }

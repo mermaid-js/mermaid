@@ -212,20 +212,28 @@ export function shortcutContactsPreserved(
   for (let i = 1; i < after.length; i++) {
     for (let j = 1; j < other.length; j++) {
       guard.step();
-      const a = after[i - 1] as Point;
-      const b = after[i] as Point;
-      const c = other[j - 1] as Point;
-      const d = other[j] as Point;
-      if (!shortcutSegmentsMeet(a, b, c, d)) continue;
-      if ((a.x === b.x) !== (c.x === d.x)) {
-        if (!crossingContactPreserved({ before, after, other }, a, c, a.y === b.y, guard))
-          return false;
-        continue;
-      }
-      if (!sharedIntervalCovered(before, a, b, c, d, guard)) return false;
+      if (!contactPreserved({ before, after, other }, i, j, guard)) return false;
     }
   }
   return true;
+}
+
+/** Leg `i` of the new route and leg `j` of the other keep any contact the old route had. */
+function contactPreserved(
+  routes: { before: readonly Point[]; after: readonly Point[]; other: readonly Point[] },
+  i: number,
+  j: number,
+  guard: RouteWorkGuard
+): boolean {
+  const a = routes.after[i - 1] as Point;
+  const b = routes.after[i] as Point;
+  const c = routes.other[j - 1] as Point;
+  const d = routes.other[j] as Point;
+  if (!shortcutSegmentsMeet(a, b, c, d)) return true;
+  if ((a.x === b.x) !== (c.x === d.x)) {
+    return crossingContactPreserved(routes, a, c, a.y === b.y, guard);
+  }
+  return sharedIntervalCovered(routes.before, a, b, c, d, guard);
 }
 
 /**

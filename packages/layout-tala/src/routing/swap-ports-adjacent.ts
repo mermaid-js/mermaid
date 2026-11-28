@@ -99,14 +99,26 @@ export function swapEdgesOnAdjacentSides(
   ];
   for (const aEdge of topBottomEdges) {
     guard.step();
-    for (const bEdge of leftRightEdges) {
-      guard.step();
-      // An earlier swap may have made a route straight.
-      if (aEdge.points.length <= 2) break;
-      if (bEdge.points.length <= 2) continue;
-      if (!canSwapPorts(aEdge, bEdge, n, portToEdges)) continue;
-      if (trySwapPair(n.graph as Graph, n, aEdge, bEdge, guard)) swapped = true;
-    }
+    if (swapWithSideEdges(n, aEdge, leftRightEdges, portToEdges, guard)) swapped = true;
+  }
+  return swapped;
+}
+
+/** One top or bottom edge against every left or right edge: true when a swap is kept. */
+function swapWithSideEdges(
+  n: Node,
+  aEdge: Edge,
+  leftRightEdges: readonly Edge[],
+  portToEdges: PortToEdges,
+  guard: RouteWorkGuard
+): boolean {
+  let swapped = false;
+  for (const bEdge of leftRightEdges) {
+    guard.step();
+    // An earlier swap may have made a route straight.
+    if (aEdge.points.length <= 2) break;
+    if (bEdge.points.length <= 2 || !canSwapPorts(aEdge, bEdge, n, portToEdges)) continue;
+    if (trySwapPair(n.graph as Graph, n, aEdge, bEdge, guard)) swapped = true;
   }
   return swapped;
 }

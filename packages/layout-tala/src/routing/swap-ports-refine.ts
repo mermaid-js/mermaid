@@ -76,16 +76,29 @@ function makeStraightLineGuarded(
     // Avoid edges aligned with the node boundaries.
     for (let v = r.start + step; v <= r.end - step; v += step) {
       guard.step();
-      const from = visibleHorizontally ? newPoint(fromPort.x, v) : newPoint(v, fromPort.y);
-      const to = visibleHorizontally ? newPoint(toPort.x, v) : newPoint(v, toPort.y);
-      if (occupiedPorts.has.get(from) !== undefined) continue;
-      if (occupiedPorts.has.get(to) !== undefined) continue;
+      const line = freeLine(fromPort, toPort, v, visibleHorizontally, occupiedPorts);
+      if (line === undefined) continue;
       // The ports are free and the tunnel holds no node between: a straight line.
-      e.points = [from, to];
+      e.points = line;
       return true;
     }
   }
   return false;
+}
+
+/** The straight line at `v` between the two ports' sides, unless one of its ports is taken. */
+function freeLine(
+  fromPort: Point,
+  toPort: Point,
+  v: number,
+  visibleHorizontally: boolean,
+  occupiedPorts: PortSet
+): [Point, Point] | undefined {
+  const from = visibleHorizontally ? newPoint(fromPort.x, v) : newPoint(v, fromPort.y);
+  const to = visibleHorizontally ? newPoint(toPort.x, v) : newPoint(v, toPort.y);
+  if (occupiedPorts.has.get(from) !== undefined) return undefined;
+  if (occupiedPorts.has.get(to) !== undefined) return undefined;
+  return [from, to];
 }
 
 /** The first three segments of `e` are an S: try to make them an L. */

@@ -29,21 +29,22 @@ function finitePoint(p: Point | undefined): p is Point {
 export function shortcutOrthogonal(points: readonly (Point | undefined)[]): boolean {
   for (const [i, p] of points.entries()) {
     if (!finitePoint(p)) return false;
-    if (i === 0) continue;
-    const previous = points[i - 1] as Point;
-    if (samePoint(p, previous) || (p.x !== previous.x && p.y !== previous.y)) return false;
-    if (i > 1) {
-      const first = points[i - 2] as Point;
-      // A U-turn is not a harmless collinear vertex.
-      if (
-        !sameRouteDirection(first, previous, previous, p) &&
-        (first.x === p.x || first.y === p.y)
-      ) {
-        return false;
-      }
-    }
+    if (i > 0 && !orthogonalLeg(points, i, p)) return false;
   }
   return points.length >= 2;
+}
+
+/** The leg into point `i` is axis-parallel, not empty, and no U-turn after the leg before. */
+function orthogonalLeg(points: readonly (Point | undefined)[], i: number, p: Point): boolean {
+  const previous = points[i - 1] as Point;
+  if (samePoint(p, previous) || (p.x !== previous.x && p.y !== previous.y)) return false;
+  if (i === 1) return true;
+  const first = points[i - 2] as Point;
+  // A U-turn is not a harmless collinear vertex.
+  return !(
+    !sameRouteDirection(first, previous, previous, p) &&
+    (first.x === p.x || first.y === p.y)
+  );
 }
 
 /** Go's `shortcutLength`: the route's Manhattan length. */

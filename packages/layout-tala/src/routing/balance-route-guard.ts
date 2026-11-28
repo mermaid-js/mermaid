@@ -165,26 +165,23 @@ export function routeSegmentBounds(
   buffer: number,
   guard: RouteWorkGuard
 ): [floor: number, ceil: number] {
-  let ceil = Infinity;
-  let floor = -Infinity;
   if (segment.start.x === segment.end.x && segment.start.y === segment.end.y) {
     guard.step();
-    return [floor, ceil];
+    return [-Infinity, Infinity];
   }
+  // A vertical segment moves along x and spans y; a horizontal one the other way round.
   const isHorizontal = segment.start.x === segment.end.x;
+  const across = isHorizontal ? (p: Point) => p.x : (p: Point) => p.y;
+  const along = isHorizontal ? (p: Point) => p.y : (p: Point) => p.x;
+  let ceil = Infinity;
+  let floor = -Infinity;
   for (const other of segments) {
     guard.step();
-    if (isHorizontal) {
-      if (other.end.y < segment.start.y - buffer) continue;
-      if (other.start.y > segment.end.y + buffer) continue;
-      if (other.start.x <= segment.start.x) floor = Math.max(floor, other.start.x);
-      if (other.start.x > segment.start.x) ceil = Math.min(ceil, other.start.x);
-    } else {
-      if (other.end.x < segment.start.x - buffer) continue;
-      if (other.start.x > segment.end.x + buffer) continue;
-      if (other.start.y <= segment.start.y) floor = Math.max(floor, other.start.y);
-      if (other.start.y > segment.start.y) ceil = Math.min(ceil, other.start.y);
-    }
+    if (along(other.end) < along(segment.start) - buffer) continue;
+    if (along(other.start) > along(segment.end) + buffer) continue;
+    const position = across(other.start);
+    if (position <= across(segment.start)) floor = Math.max(floor, position);
+    if (position > across(segment.start)) ceil = Math.min(ceil, position);
   }
   return [floor, ceil];
 }

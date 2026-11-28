@@ -3,7 +3,7 @@
 // routing.Crosshatch(ctx, p.graph) (`routing/coordinator-crosshatch.ts`, #1477): a cluster's
 // external edges that share a member's port become straight lines between node borders.
 
-import { crosshatch as routeCrosshatch } from '../../routing/coordinator-crosshatch.ts';
+import { routingCrosshatch as routeCrosshatch } from '../../routing/coordinator-crosshatch.ts';
 import type { StageRun } from '../pipeline.ts';
 
 export const crosshatch: StageRun | undefined = (pipeline) => {

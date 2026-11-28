@@ -21,7 +21,7 @@ import { MAX_ROUTE_STAGE_WORK_UNITS, runAtomicRouteStage } from './route-stage-g
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 
 /** Go's `FixClusterEdgeBranching`: resolves route branching at cluster boundaries. */
-export function fixClusterEdgeBranching(g: Graph): void {
+export function routingFixClusterEdgeBranching(g: Graph): void {
   fixClusterEdgeBranchingWithLimit(g, MAX_ROUTE_STAGE_WORK_UNITS);
 }
 

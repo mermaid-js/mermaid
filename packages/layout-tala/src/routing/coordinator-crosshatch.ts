@@ -22,7 +22,7 @@ import type { RouteWorkGuard } from './route-stage-guard.ts';
 import { isDescendantOfWithRouteGuard } from './tunnel.ts';
 
 /** Go's `Crosshatch`. */
-export function crosshatch(g: Graph): void {
+export function routingCrosshatch(g: Graph): void {
   crosshatchWithWorkLimit(g, MAX_ROUTE_STAGE_WORK_UNITS);
 }
 

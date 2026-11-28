@@ -18,7 +18,7 @@ import type { RouteWorkGuard } from './route-stage-guard.ts';
 export type ChannelProposal = Map<Point, Point>;
 
 /** The earliest and latest feasible positions for one gap. */
-interface GapSolution {
+export interface GapSolution {
   readonly earliest: number[];
   readonly latest: number[];
 }
@@ -219,18 +219,27 @@ export function channelPointProposal(
     for (const s of group.segments) {
       for (const point of [s.start, s.end]) {
         guard.step();
-        const candidate = { x: point.x, y: point.y };
-        if (horizontal) candidate.x = positions[i] as number;
-        else candidate.y = positions[i] as number;
-        const old = proposal.get(point);
-        if (old !== undefined && (old.x !== candidate.x || old.y !== candidate.y)) {
-          return undefined;
-        }
-        proposal.set(point, candidate);
+        if (!propose(proposal, point, positions[i] as number, horizontal)) return undefined;
       }
     }
   }
   return proposal;
+}
+
+/** Adds `point` at `position` to the proposal; false when it holds the point elsewhere. */
+function propose(
+  proposal: ChannelProposal,
+  point: Point,
+  position: number,
+  horizontal: boolean
+): boolean {
+  const candidate = { x: point.x, y: point.y };
+  if (horizontal) candidate.x = position;
+  else candidate.y = position;
+  const old = proposal.get(point);
+  if (old !== undefined && (old.x !== candidate.x || old.y !== candidate.y)) return false;
+  proposal.set(point, candidate);
+  return true;
 }
 
 /** Go's `channelWireLength`: the routes' length, with the proposal's points. */

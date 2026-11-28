@@ -25,7 +25,7 @@ import {
 import type { ChannelProblem } from './nudge-channels-problem.ts';
 import { channelProposalSafe } from './nudge-channels-safety.ts';
 import { channelGap, solveChannelGap } from './nudge-channels-solve.ts';
-import { nudgeChannelsWithLimit, nudgeEdgeChannels } from './nudge-channels-stage.ts';
+import { nudgeChannelsWithLimit, routingNudgeEdgeChannels } from './nudge-channels-stage.ts';
 import {
   captureRouteMutations,
   RouteStageWorkLimitError,
@@ -95,7 +95,7 @@ describe('TestNudgeChannelsDoesNotTradeNodeClearanceForShorterWire', () => {
         newPoint(425, originalY),
         newPoint(425, 300),
       ];
-      nudgeEdgeChannels(g);
+      routingNudgeEdgeChannels(g);
       const gap = container.topLeft.y - e.points[1]!.y;
       expect(gap + CHANNEL_EPSILON).toBeGreaterThanOrEqual(
         Math.min(initialGap, SEGMENT_SPACING_BUFFER)
@@ -138,7 +138,7 @@ describe('TestNudgeChannelsBalancesFourPointRoutesAndPreservesPorts', () => {
       const last = value(e.points[3]!);
       const from = value(e.from.topLeft!);
       const to = value(e.to.topLeft!);
-      nudgeEdgeChannels(g);
+      routingNudgeEdgeChannels(g);
       expect(
         [e.points[0], e.points[3], e.from.topLeft, e.to.topLeft].map((p) => value(p!))
       ).toStrictEqual([first, last, from, to]);
@@ -148,7 +148,7 @@ describe('TestNudgeChannelsBalancesFourPointRoutesAndPreservesPorts', () => {
       expect(e.points[2]!.y).toBe(last.y);
       // Settled: a second run changes nothing.
       const before = captureExactRoute(e);
-      nudgeEdgeChannels(g);
+      routingNudgeEdgeChannels(g);
       expect(routeChanged(before)).toBe(false);
     });
   }
@@ -163,7 +163,7 @@ describe('nudgeEdgeChannels', () => {
     const p = newPoint(50, 50);
     loop.points = [p, p];
     const locked = captureExactRoute(loop);
-    nudgeEdgeChannels(g);
+    routingNudgeEdgeChannels(g);
     expect(routeChanged(locked)).toBe(false);
     expect(e.points.map(value)).toStrictEqual(duplicate.points.map(value));
     expect(Math.abs(e.points[1]!.x - 200)).toBeLessThanOrEqual(CHANNEL_EPSILON);
@@ -174,7 +174,7 @@ describe('nudgeEdgeChannels', () => {
     e.to.topLeft!.x = 0;
     e.points = [newPoint(100, 50), newPoint(160, 50), newPoint(160, 250), newPoint(100, 250)];
     const snapshot = captureExactRoute(e);
-    nudgeEdgeChannels(g);
+    routingNudgeEdgeChannels(g);
     expect(routeChanged(snapshot)).toBe(false);
   });
 
@@ -194,7 +194,7 @@ describe('nudgeEdgeChannels', () => {
     e.from.edges.push(external);
     const original = captureExactRoute(e);
     const outside = captureExactRoute(external);
-    nudgeEdgeChannels(g);
+    routingNudgeEdgeChannels(g);
     expect(routeChanged(original)).toBe(false);
     expect(routeChanged(outside)).toBe(false);
     const snapshot = captureRouteMutations(g, [], new RouteWorkGuard('t', 1e6));
@@ -259,7 +259,7 @@ describe('TestNudgeChannelsSkipsOversizedInputWithoutSnapshotAllocations', () =>
       const snapshot = captureExactRoute(e);
       // A one-unit budget cannot validate or snapshot this graph: admission skips it first.
       nudgeChannelsWithLimit(g, 1);
-      nudgeEdgeChannels(g);
+      routingNudgeEdgeChannels(g);
       expect(routeChanged(snapshot)).toBe(false);
     });
   }

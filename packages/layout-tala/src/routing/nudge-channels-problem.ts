@@ -18,7 +18,7 @@ import {
   routeSegmentBounds,
 } from './balance-route-guard.ts';
 import { channelCoordinate, channelRoot } from './nudge-channels.ts';
-import { hasFixedBalancingPorts } from './port-interior-balance.ts';
+import { hasFixedBalancingPorts } from './port-interior-balance-ports.ts';
 import { isSpecialEdgeForBalancing } from './postprocess.ts';
 import { stableSortRouteValues } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
@@ -190,32 +190,43 @@ function setNodeClearance(
  * walls do not hold its position, is fixed and becomes a wall. Two passes, as in Go.
  */
 function setWalls(groups: readonly ChannelGroup[], fixed: Segment[], guard: RouteWorkGuard): void {
-  const appendFixed = (group: ChannelGroup): void => {
-    fixed.push(...group.segments);
-  };
-  for (const group of groups) if (group.fixed) appendFixed(group);
+  for (const group of groups) if (group.fixed) fixed.push(...group.segments);
   for (let pass = 0; pass < 2; pass++) {
     for (const group of groups) {
       if (group.fixed) continue;
-      group.lower = -Infinity;
-      group.upper = Infinity;
-      for (const s of group.segments) {
-        const [lo, hi] = routeSegmentBounds(s, fixed, SEGMENT_SPACING_BUFFER, guard);
-        group.lower = Math.max(group.lower, lo);
-        group.upper = Math.min(group.upper, hi);
-      }
-      if (
-        Math.abs(group.lower) === Infinity ||
-        Math.abs(group.upper) === Infinity ||
-        group.lower > group.position ||
-        group.upper < group.position ||
-        group.lower >= group.upper
-      ) {
+      setGroupWalls(group, fixed, guard);
+      if (!wallsHold(group)) {
         group.fixed = true;
-        appendFixed(group);
+        fixed.push(...group.segments);
       }
     }
   }
+}
+
+/** A free group's walls: the nearest fixed segments on each side of every segment. */
+function setGroupWalls(
+  group: ChannelGroup,
+  fixed: readonly Segment[],
+  guard: RouteWorkGuard
+): void {
+  group.lower = -Infinity;
+  group.upper = Infinity;
+  for (const s of group.segments) {
+    const [lo, hi] = routeSegmentBounds(s, fixed, SEGMENT_SPACING_BUFFER, guard);
+    group.lower = Math.max(group.lower, lo);
+    group.upper = Math.min(group.upper, hi);
+  }
+}
+
+/** The group has a real wall on each side, and they hold its position between them. */
+function wallsHold(group: ChannelGroup): boolean {
+  return !(
+    Math.abs(group.lower) === Infinity ||
+    Math.abs(group.upper) === Infinity ||
+    group.lower > group.position ||
+    group.upper < group.position ||
+    group.lower >= group.upper
+  );
 }
 
 function soleOwner(a: ChannelGroup, b: ChannelGroup): boolean {
@@ -226,22 +237,39 @@ function soleOwner(a: ChannelGroup, b: ChannelGroup): boolean {
   return sameOwner;
 }
 
+/** Whether a segment of `a` overlaps one of `b`; one step for each pair, as in Go. */
+function groupsLinked(
+  a: ChannelGroup,
+  b: ChannelGroup,
+  horizontal: boolean,
+  buffer: number,
+  guard: RouteWorkGuard
+): boolean {
+  let linked = false;
+  for (const s of a.segments) {
+    for (const t of b.segments) {
+      guard.step();
+      linked = linked || segmentOverlaps(s, t, horizontal, buffer);
+    }
+  }
+  return linked;
+}
+
 /** The arcs between free groups (sorted by position) that overlap. */
-function arcsOf(groups: readonly ChannelGroup[], horizontal: boolean, guard: RouteWorkGuard) {
+function arcsOf(
+  groups: readonly ChannelGroup[],
+  horizontal: boolean,
+  guard: RouteWorkGuard
+): ChannelArc[] {
   const arcs: ChannelArc[] = [];
   for (const [i, a] of groups.entries()) {
     for (let j = i + 1; j < groups.length; j++) {
       const b = groups[j] as ChannelGroup;
       const sameOwner = soleOwner(a, b);
       const buffer = sameOwner ? 0 : SEGMENT_SPACING_BUFFER;
-      let linked = false;
-      for (const s of a.segments) {
-        for (const t of b.segments) {
-          guard.step();
-          linked = linked || segmentOverlaps(s, t, horizontal, buffer);
-        }
+      if (groupsLinked(a, b, horizontal, buffer, guard)) {
+        arcs.push({ from: i, to: j, separate: !sameOwner });
       }
-      if (linked) arcs.push({ from: i, to: j, separate: !sameOwner });
     }
   }
   return arcs;

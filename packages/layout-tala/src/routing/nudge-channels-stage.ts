@@ -26,7 +26,7 @@ import {
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 
 /** Go's `NudgeEdgeChannels`: a stage work limit leaves the drawing as it was, without error. */
-export function nudgeEdgeChannels(g: Graph): void {
+export function routingNudgeEdgeChannels(g: Graph): void {
   try {
     nudgeChannelsWithLimit(g, MAX_ROUTE_STAGE_WORK_UNITS);
   } catch (error) {

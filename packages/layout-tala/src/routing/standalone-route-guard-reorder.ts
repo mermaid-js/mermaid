@@ -66,16 +66,17 @@ function straightDuplicates(
     if (other === edge || !isDuplicateOf(other, edge)) continue;
     if (!edgeIsStraightGuarded(other, guard)) continue;
     const otherHasOverlappingEnd = hasOverlappingEnd || edgeHasOverlappingEndGuarded(other, guard);
-    if (otherHasOverlappingEnd) {
-      let sourceArrow = edge.sourceArrowhead;
-      let targetArrow = edge.targetArrowhead;
-      if (other.from === edge.to) [sourceArrow, targetArrow] = [targetArrow, sourceArrow];
-      if (other.targetArrowhead === targetArrow && other.sourceArrowhead === sourceArrow) {
-        duplicates.push(index);
-      }
-    } else duplicates.push(index);
+    if (!otherHasOverlappingEnd || sameArrowheads(edge, other)) duplicates.push(index);
   }
   return duplicates;
+}
+
+/** `other` has `edge`'s arrowheads, each at the same node. */
+function sameArrowheads(edge: Edge, other: Edge): boolean {
+  let sourceArrow = edge.sourceArrowhead;
+  let targetArrow = edge.targetArrowhead;
+  if (other.from === edge.to) [sourceArrow, targetArrow] = [targetArrow, sourceArrow];
+  return other.targetArrowhead === targetArrow && other.sourceArrowhead === sourceArrow;
 }
 
 function lastPoint(edge: Edge): Point {

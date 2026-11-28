@@ -17,7 +17,7 @@ import type { RouteWorkGuard } from './route-stage-guard.ts';
  * Go's `SimplifyEdgeRoutes`: removes unnecessary bends that the OVG left in each route, one
  * simplification per pass until a pass removes nothing. Atomic: a throw restores every route.
  */
-export function simplifyEdgeRoutes(g: Graph): void {
+export function routingSimplifyEdgeRoutes(g: Graph): void {
   simplifyEdgeRoutesWithLimit(g, MAX_ROUTE_STAGE_WORK_UNITS);
 }
 

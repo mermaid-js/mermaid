@@ -23,7 +23,7 @@ import {
 } from './route-stage-guard.ts';
 import {
   shortcutCandidateSafe,
-  shortcutEdgeRoutes,
+  routingShortcutEdgeRoutes,
   shortcutInputTooLarge,
   shortcutRoutesGuarded,
   shortcutRoutesWithLimit,
@@ -79,7 +79,7 @@ describe('shortcutEdgeRoutes', () => {
     }
     const before = [...e.points];
     expect(simplifyPoints(g, e, guardFor('old simplify'))).toHaveLength(before.length);
-    shortcutEdgeRoutes(g);
+    routingShortcutEdgeRoutes(g);
     expect(shortcutBends(e.points)).toBe(2);
     expect(shortcutLength(e.points)).toBe(shortcutLength(before));
     expect(e.points[0]).toBe(before[0]);
@@ -87,7 +87,7 @@ describe('shortcutEdgeRoutes', () => {
     expect(sameRouteDirection(before[0]!, before[1]!, e.points[0]!, e.points[1]!)).toBe(true);
     expect(sameRouteDirection(before[4]!, before[5]!, e.points[2]!, e.points[3]!)).toBe(true);
     const after = captureExactRoute(e);
-    shortcutEdgeRoutes(g);
+    routingShortcutEdgeRoutes(g);
     expect(routeChanged(after)).toBe(false);
   });
 
@@ -178,7 +178,7 @@ describe('shortcutEdgeRoutes', () => {
         e.from.edges.push(other);
       }
       const before = captureExactRoute(e);
-      shortcutEdgeRoutes(g);
+      routingShortcutEdgeRoutes(g);
       expect(routeChanged(before)).toBe(false);
     }
   );
@@ -206,14 +206,14 @@ describe('shortcutEdgeRoutes', () => {
     const big = newGraph();
     for (let i = 0; i <= MAX_SHORTCUT_INPUT; i++) big.nodes.push(newNode(i + 1, 1, 1));
     expect(shortcutInputTooLarge(big)).toBe(true);
-    expect(() => shortcutEdgeRoutes(big)).not.toThrow();
+    expect(() => routingShortcutEdgeRoutes(big)).not.toThrow();
     expect(shortcutInputTooLarge(undefined)).toBe(false);
     const { g, e } = shortcutTestGraph();
     const before = captureExactRoute(e);
     expect(() => shortcutRoutesWithLimit(g, 1)).toThrow(RouteStageWorkLimitError);
     expect(routeChanged(before)).toBe(false);
     // The stage itself swallows its own work limit.
-    expect(() => shortcutEdgeRoutes(g)).not.toThrow();
+    expect(() => routingShortcutEdgeRoutes(g)).not.toThrow();
   });
 
   it('honors the budget on the admitted envelope', () => {
@@ -320,7 +320,7 @@ describe('shortcut geometry', () => {
     curve.points = pts(900, 900, 950, 950);
     curve.isCurve = true;
     const before = captureExactRoute(e);
-    shortcutEdgeRoutes(g);
+    routingShortcutEdgeRoutes(g);
     expect(routeChanged(before)).toBe(false);
   });
 });

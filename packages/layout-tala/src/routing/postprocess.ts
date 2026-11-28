@@ -11,12 +11,13 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import type { Point } from '../geo/point.ts';
 import { RoutingError } from './errors.ts';
 import { balanceRegularEdgesGuarded } from './postprocess-balance.ts';
-import { balancePortInteriorsGuarded, DIAMOND_TYPE } from './port-interior-balance.ts';
+import { balancePortInteriorsGuarded } from './port-interior-balance.ts';
+import { DIAMOND_TYPE } from './port-interior-balance-ports.ts';
 import { MAX_ROUTE_STAGE_WORK_UNITS, runAtomicRouteStage } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 
 /** Go's `BalanceEdgeSegments`: spreads parallel route segments evenly in their corridors. */
-export function balanceEdgeSegments(g: Graph): void {
+export function routingBalanceEdgeSegments(g: Graph): void {
   balanceEdgeSegmentsWithLimit(g, MAX_ROUTE_STAGE_WORK_UNITS);
 }
 

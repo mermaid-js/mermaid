@@ -38,7 +38,7 @@ import { shortcutGeometrySafe } from './shortcut-routes-safety.ts';
  * (https://arxiv.org/html/2309.01671v2#S2), but not a shortest-path solver: the routing grid
  * is not changed. A stage work limit leaves the drawing as it was and is not an error.
  */
-export function shortcutEdgeRoutes(g: Graph): void {
+export function routingShortcutEdgeRoutes(g: Graph): void {
   try {
     shortcutRoutesWithLimit(g, MAX_ROUTE_STAGE_WORK_UNITS);
   } catch (error) {
@@ -123,32 +123,56 @@ interface Best {
 }
 
 /** The safe candidate with the fewest bends, then the shortest; the route itself if none. */
-function bestShortcut(g: Graph, e: Edge, boxes: readonly Box[], guard: RouteWorkGuard): Best {
+/** Whether a candidate could beat both the route and the best so far, before its safety. */
+function improves(
+  best: Best,
+  routeLength: number,
+  beforeBends: number,
+  length: number,
+  bends: number
+): boolean {
+  return !(
+    bends >= beforeBends ||
+    bends > best.bends ||
+    length > routeLength + SHORTCUT_EPSILON ||
+    (bends === best.bends && length >= best.length - SHORTCUT_EPSILON)
+  );
+}
+
+/** Both Ls of the run from `start` to `end`, each kept when it improves and is safe. */
+function tryRun(
+  g: Graph,
+  e: Edge,
+  boxes: readonly Box[],
+  best: Best,
+  run: [start: number, end: number],
+  guard: RouteWorkGuard
+): void {
   const routeLength = shortcutLength(e.points);
   const beforeBends = shortcutBends(e.points);
-  const best: Best = { points: e.points, length: routeLength, bends: beforeBends };
-  for (let start = 0; start + 3 < e.points.length; start++) {
-    for (let end = start + 3; end < e.points.length; end++) {
-      for (const horizontal of [true, false]) {
-        guard.add(e.points.length);
-        const candidate = shortcutCandidate(e.points, start, end, horizontal);
-        const length = shortcutLength(candidate);
-        const bends = shortcutBends(candidate);
-        if (
-          bends >= beforeBends ||
-          bends > best.bends ||
-          length > routeLength + SHORTCUT_EPSILON ||
-          (bends === best.bends && length >= best.length - SHORTCUT_EPSILON)
-        ) {
-          continue;
-        }
-        if (shortcutCandidateSafe(g, e, candidate, boxes, guard)) {
-          best.points = candidate;
-          best.length = length;
-          best.bends = bends;
-        }
-      }
+  for (const horizontal of [true, false]) {
+    guard.add(e.points.length);
+    const candidate = shortcutCandidate(e.points, run[0], run[1], horizontal);
+    const length = shortcutLength(candidate);
+    const bends = shortcutBends(candidate);
+    if (!improves(best, routeLength, beforeBends, length, bends)) continue;
+    if (shortcutCandidateSafe(g, e, candidate, boxes, guard)) {
+      best.points = candidate;
+      best.length = length;
+      best.bends = bends;
     }
+  }
+}
+
+function bestShortcut(g: Graph, e: Edge, boxes: readonly Box[], guard: RouteWorkGuard): Best {
+  const best: Best = {
+    points: e.points,
+    length: shortcutLength(e.points),
+    bends: shortcutBends(e.points),
+  };
+  for (let start = 0; start + 3 < e.points.length; start++) {
+    for (let end = start + 3; end < e.points.length; end++)
+      tryRun(g, e, boxes, best, [start, end], guard);
   }
   return best;
 }

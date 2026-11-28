@@ -66,7 +66,7 @@ function restorePosition(node: Node, moved: MovedPosition | undefined): void {
  * Go's `traceToShapeBorder`: each end of the route moved from the node's box to its shape's
  * border. A 3D or multiple node is traced on its box moved to the front face, then put back.
  */
-export function traceToShapeBorder(edge: Edge | undefined): void {
+export function routingTraceToShapeBorder(edge: Edge | undefined): void {
   if (edge === undefined || edge.points.length < 2) return;
   const fromNode = edge.from;
   const toNode = edge.to;
@@ -95,36 +95,41 @@ export function traceToShapeBorder(edge: Edge | undefined): void {
   }
 }
 
-/** Go's guard of `routeTouchingPins`: the pair and the edge it applies to. */
-function touchingPinsApply(edge: Edge): boolean {
+/** The edge joins the only two nodes of its graph, both pinned and at the root. */
+function isPinnedPair(edge: Edge): boolean {
   const { from, to } = edge;
+  return (
+    from !== to &&
+    from.graph?.nodes.length === 2 &&
+    from.graph.edges.length === 1 &&
+    from.fixedTopLeft !== undefined &&
+    to.fixedTopLeft !== undefined &&
+    from.container === undefined &&
+    to.container === undefined
+  );
+}
+
+/** An end has no authored decoration on its border and is a square or a hexagon. */
+function hasFreeBorder(n: Node): boolean {
+  // An authored decoration on the border can occupy the exterior lane.
+  const label = n.label;
   if (
-    from === to ||
-    from.graph?.nodes.length !== 2 ||
-    from.graph.edges.length !== 1 ||
-    from.fixedTopLeft === undefined ||
-    to.fixedTopLeft === undefined ||
-    from.container !== undefined ||
-    to.container !== undefined ||
-    edge.isCurve ||
-    !(from.is3D || from.isMultiple || to.is3D || to.isMultiple)
+    n.icon !== undefined ||
+    (label !== undefined &&
+      label.positionFixed &&
+      (isOutside(label.position) || isBorder(label.position)))
   ) {
     return false;
   }
-  for (const n of [from, to]) {
-    // An authored decoration on the border can occupy the exterior lane.
-    const label = n.label;
-    if (
-      n.icon !== undefined ||
-      (label !== undefined &&
-        label.positionFixed &&
-        (isOutside(label.position) || isBorder(label.position)))
-    ) {
-      return false;
-    }
-    if (n.shape.type !== 'Square' && n.shape.type !== 'Hexagon') return false;
-  }
-  return true;
+  return n.shape.type === 'Square' || n.shape.type === 'Hexagon';
+}
+
+/** Go's guard of `routeTouchingPins`: the pair and the edge it applies to. */
+function touchingPinsApply(edge: Edge): boolean {
+  const { from, to } = edge;
+  if (!isPinnedPair(edge) || edge.isCurve) return false;
+  if (!(from.is3D || from.isMultiple || to.is3D || to.isMultiple)) return false;
+  return hasFreeBorder(from) && hasFreeBorder(to);
 }
 
 /**
@@ -160,5 +165,5 @@ export function routeTouchingPins(edge: Edge): void {
     return;
   }
   edge.points = [start, first, last, end];
-  traceToShapeBorder(edge);
+  routingTraceToShapeBorder(edge);
 }

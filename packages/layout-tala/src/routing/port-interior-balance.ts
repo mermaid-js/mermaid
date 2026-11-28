@@ -1,31 +1,20 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/port_interior_balance.go
-// (d2 411e9ce52): `hasFixedBalancingPorts`, `balancePortInteriorsGuarded` (the separate,
-// conservative balance of routes with fixed ports), `copyRoutePoints` and
-// `changedRouteIsClear`. Go passes the guard's context to `quality.Inspect`, which only polls
-// it; the port has no cancellation, so no context.
+// (d2 411e9ce52): `balancePortInteriorsGuarded` (the separate, conservative balance of routes
+// with fixed ports), `copyRoutePoints` and `changedRouteIsClear`. `hasFixedBalancingPorts` is
+// in port-interior-balance-ports.ts, which the balance imports without this file. Go passes
+// the guard's context to `quality.Inspect`, which only polls it; the port has no cancellation,
+// so no context.
 
 import type { Point } from '../geo/point.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { isLoop } from '../layoutgraph/edge.ts';
-import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { inspect } from '../quality/inspection.ts';
 import { lineIntersectsUnrelatedNode, sameRouteDirection } from './edge-simplify.ts';
 import { balanceRegularEdgesGuarded } from './postprocess-balance.ts';
+import { hasFixedBalancingPorts } from './port-interior-balance-ports.ts';
 import { captureRouteMutations, restoreRouteMutations } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
-
-/** Go's `shape.DIAMOND_TYPE`. */
-export const DIAMOND_TYPE = 'Diamond';
-
-/** Go's `hasFixedBalancingPorts`: table columns and diamonds fix their ports. */
-export function hasFixedBalancingPorts(edge: Edge): boolean {
-  return (
-    hasTableColumn(edge) ||
-    edge.from.shape.type === DIAMOND_TYPE ||
-    edge.to.shape.type === DIAMOND_TYPE
-  );
-}
 
 /**
  * Go's `balancePortInteriorsGuarded`: balances the long fixed-port routes on their own, with
