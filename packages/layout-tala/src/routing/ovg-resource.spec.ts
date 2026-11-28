@@ -10,7 +10,6 @@ import { Orientation } from '../geo/orientation.ts';
 import { connect, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Hierarchy } from '../layoutgraph/hierarchy.ts';
-import { WorkGuard, WorkLimitError } from '../limits/work.ts';
 import { FloatSet, newBuildOVG } from './ovg.ts';
 import { buildOVGFromGraphWithGuard } from './ovg-build.ts';
 import { connectNodes } from './ovg-connect.ts';
@@ -24,7 +23,7 @@ import {
   OVGResourceLimitError,
 } from './ovg-resource.ts';
 import type { OVGBuildLimits } from './ovg-resource.ts';
-import { hierarchyWithLevels, placedNode } from './spec-helpers.ts';
+import { hierarchyWithLevels, placedNode, TestBudget } from './spec-helpers.ts';
 import { buildTunnels } from './tunnel.ts';
 
 const small = (changes: Partial<OVGBuildLimits>): OVGBuildLimits => ({
@@ -187,26 +186,62 @@ describe('OVG build limits', () => {
 
 describe('OVG build guard on a stage aggregate', () => {
   it('charges the aggregate what it charges itself', () => {
-    const aggregate = new WorkGuard('EdgeRouting', 1_000_000_000);
+    const aggregate = new TestBudget(1_000_000_000);
     const guard = new OVGBuildGuard(defaultOVGBuildLimits(), aggregate);
     buildOVGFromGraphWithGuard(twoNodes(200, 100), [], guard);
     expect(guard.work).toBeGreaterThan(0);
     expect(aggregate.used).toBe(guard.work);
   });
 
-  it('fails at the aggregate unit that does not fit, single steps and batches alike', () => {
-    const run = (limit: number) => {
-      const aggregate = new WorkGuard('EdgeRouting', limit);
-      const guard = new OVGBuildGuard(defaultOVGBuildLimits(), aggregate);
-      expect(() => buildOVGFromGraphWithGuard(twoNodes(200, 100), [], guard)).toThrow(
-        WorkLimitError
-      );
-      return guard.work;
-    };
-    const total = new OVGBuildGuard(defaultOVGBuildLimits());
-    buildOVGFromGraphWithGuard(twoNodes(200, 100), [], total);
-    for (const limit of [0, 1, 17, Math.floor(total.work / 2), total.work - 1]) {
-      expect(run(limit)).toBeGreaterThan(limit);
+  // Go's TestOVGBuildGuardBatchesAgainstCurrentStageRoom: the stage is charged directly
+  // between batches of steps, as RouteGraph does between the builds of its subgraphs, and
+  // single steps and stepN exhaust it at the same unit, with the same error and counts, as one
+  // reserveWork(1) per unit.
+  type Mode = 'literal' | 'step' | 'stepN';
+  const limit = 10_000;
+  function run(mode: Mode, between: readonly number[], steps: number) {
+    const stage = new TestBudget(limit);
+    const guard = new OVGBuildGuard(defaultOVGBuildLimits(), stage);
+    const outcome = (error: string) => ({ error, stageUsed: stage.used, work: guard.work });
+    try {
+      for (const charge of between) {
+        stage.add(charge);
+        for (let done = 0; done < steps; ) {
+          const n = mode === 'stepN' ? Math.min(7, steps - done) : 1;
+          if (mode === 'literal') guard.reserveWork(1);
+          else if (mode === 'step') guard.step();
+          else guard.stepN(n);
+          done += n;
+        }
+      }
+    } catch (error) {
+      return outcome(String(error));
     }
+    return outcome('');
+  }
+
+  it.each([
+    { between: [9_990], steps: 100, fails: true },
+    { between: [100, 9_000, 601], steps: 100, fails: true },
+    { between: [100, 9_000, 600], steps: 100, fails: false },
+    { between: [5_000, 4_000, 700], steps: 150, fails: true },
+    { between: [0, 9_995], steps: 3, fails: true },
+    { between: [0, 9_994], steps: 3, fails: false },
+    { between: [3_000, 3_000, 1_001], steps: 1_000, fails: true },
+    { between: [1, 1, 1], steps: 1_200, fails: false },
+  ])('batches against the room left now: $between, $steps steps', ({ between, steps, fails }) => {
+    const want = run('literal', between, steps);
+    expect(want.error !== '').toBe(fails);
+    expect(run('step', between, steps)).toEqual(want);
+    expect(run('stepN', between, steps)).toEqual(want);
+  });
+
+  it('leaves the stepped counts when a batch passes the stage limit', () => {
+    const stage = new TestBudget(5);
+    const guard = new OVGBuildGuard(defaultOVGBuildLimits(), stage);
+    expect(() => guard.stepN(10)).toThrow('work exceeds limit 5');
+    // As ten steps: five fit, the sixth is counted here and refused by the stage.
+    expect(guard.work).toBe(6);
+    expect(stage.used).toBe(5);
   });
 });

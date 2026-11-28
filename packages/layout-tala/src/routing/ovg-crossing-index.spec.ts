@@ -4,7 +4,6 @@
 // `TestRouteLabelBoxesHitsMatchScan` tests route_label_boxes.go, which #1475 ports.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
-import { WorkGuard } from '../limits/work.ts';
 import { bitLength } from '../xsort/pdqsort.ts';
 import { connectOVG, newOVG } from './ovg.ts';
 import type { OVG } from './ovg.ts';
@@ -14,16 +13,18 @@ import { newOVGEdge } from './ovg-edge.ts';
 import { OVGEdgeSet } from './ovg-edge-set.ts';
 import { newOVGNode } from './ovg-node.ts';
 import { MAX_ROUTE_SEARCH_WORK_UNITS } from './ovg-hierarchy.ts';
+import { TestBudget } from './spec-helpers.ts';
 
 const node = (x: number, y: number) => newOVGNode(newPoint(x, y));
 
 function searchBudget(limit = MAX_ROUTE_SEARCH_WORK_UNITS): RouteSearchBudget & {
   readonly used: number;
 } {
-  const guard = new WorkGuard('route search', limit);
+  const guard = new TestBudget(limit, 'route search');
   return {
     step: () => guard.step(),
     add: (units) => guard.add(units),
+    remaining: () => guard.remaining(),
     reserveSort: (length) => {
       if (length < 2) guard.step();
       else guard.add(length * bitLength(length - 1));
