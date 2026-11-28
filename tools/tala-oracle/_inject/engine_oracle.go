@@ -12,6 +12,7 @@ import (
 
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/routing"
 )
 
 // OracleGraphJSON serializes a graph the way TALA's own layout goldens do
@@ -84,6 +85,30 @@ type OracleStage struct {
 	// OVG holds the routing snapshots (the engine's storeSnapshots option)
 	// taken by an EdgeRouting stage, one per routed subgraph.
 	OVG []json.RawMessage `json:"ovg,omitempty"`
+	// OVGInputs says, for each routing snapshot, what its OVG was built from:
+	// the subgraph's nodes and edges and the nearby nodes, by id. The oracle
+	// builds each OVG from them before the stage runs and checks that it is
+	// the snapshot the stage took.
+	OVGInputs []routing.OracleOVGInput `json:"ovgInputs,omitempty"`
+}
+
+// attachOVGInputs keeps the inputs of an EdgeRouting stage that took routing
+// snapshots, after checking that the OVG built from each is that snapshot.
+// A stage that routed nothing (its routes were complete) took none.
+func attachOVGInputs(stage *OracleStage, inputs []routing.OracleOVGInput, built []json.RawMessage) error {
+	if len(stage.OVG) == 0 {
+		return nil
+	}
+	if len(built) != len(stage.OVG) {
+		return fmt.Errorf("stage %d: built %d OVGs, the stage took %d snapshots", stage.Index, len(built), len(stage.OVG))
+	}
+	for i := range built {
+		if string(built[i]) != string(stage.OVG[i]) {
+			return fmt.Errorf("stage %d: the OVG built for subgraph %d is not the stage's snapshot", stage.Index, i)
+		}
+	}
+	stage.OVGInputs = inputs
+	return nil
 }
 
 // OracleRunStages runs one case like OracleRunGolden and records the state
@@ -140,10 +165,25 @@ func OracleRunStages(ctx context.Context, graph *layoutgraph.Graph, seed int64, 
 						return err
 					}
 				}
+				var inputs []routing.OracleOVGInput
+				var built []json.RawMessage
+				if withOVG && stage.name == "EdgeRouting" {
+					var err error
+					inputs, built, err = routing.OracleOVGInputs(ctx, p.graph)
+					if err != nil {
+						return fmt.Errorf("OVG inputs before %s: %w", stage.name, err)
+					}
+				}
 				if err := stage.run(p, ctx); err != nil {
 					return err
 				}
-				return record(index, stage.name)
+				if err := record(index, stage.name); err != nil {
+					return err
+				}
+				if inputs != nil {
+					return attachOVGInputs(&stages[len(stages)-1], inputs, built)
+				}
+				return nil
 			},
 		}
 	}

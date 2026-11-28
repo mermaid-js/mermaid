@@ -219,6 +219,9 @@ func prepareD2(source, d2 string) error {
 	if err := copyFile(filepath.Join("_inject", "engine_oracle.go"), filepath.Join(talalayout, "engine", "zz_taloracle.go")); err != nil {
 		return err
 	}
+	if err := copyFile(filepath.Join("_inject", "routing_oracle.go"), filepath.Join(talalayout, "routing", "zz_taloracle.go")); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Join(talalayout, "taloracle"), 0o755); err != nil {
 		return err
 	}

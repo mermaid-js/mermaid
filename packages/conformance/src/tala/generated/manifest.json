@@ -633,43 +633,43 @@
     },
     {
       "path": "stages/basic_tree.json",
-      "bytes": 213939,
-      "sha256": "610e5bba150dd7f495977e095d0d4ea704fd9a24c33c1f1ccfd187ff18bde3ae"
+      "bytes": 214421,
+      "sha256": "00f33ed8c1a22b7d32129f42a3a73ebb8c2bc970cd4504b2312870099fdbadac"
     },
     {
       "path": "stages/cluster_overlap.json",
-      "bytes": 579411,
-      "sha256": "ca48c1b2b17db99f26cee24f6b9c4cbbb8b2ab94999ab665138bb8d8c0b3947f"
+      "bytes": 579871,
+      "sha256": "b02341ab1a21ed9fbd1153f68ffbe0dc2a9687f78894c41139db66f8c7ac82dc"
     },
     {
       "path": "stages/cluster_overlap_2.json",
-      "bytes": 1797858,
-      "sha256": "dd69c7ccaeeaae1e73e19c0e91a83f4645c4787feffa75fd3ad72fb7827e3574"
+      "bytes": 1798448,
+      "sha256": "3fd9a86f0794c8b85aa5d97c7516adb2f784540e604a13178c8e94735b6b3a6b"
     },
     {
       "path": "stages/clusters.json",
-      "bytes": 356096,
-      "sha256": "e7eb69aded4bec61234d19afc80637c40a7fb37b9aa1198c46a9e27e694fa735"
+      "bytes": 356812,
+      "sha256": "c34366e1df21292894caa4c0692b25b15ba8256baa8c61095462193919691ef8"
     },
     {
       "path": "stages/dejitter_container.json",
-      "bytes": 268106,
-      "sha256": "e949c889df9b37da188df10d5df79020319cb325ea77d6ac89d144946842d3de"
+      "bytes": 268676,
+      "sha256": "394f846e31979a2d6dd5bedb78a9107f9e8da39f935074f6c2bd501789111abb"
     },
     {
       "path": "stages/hierarchy_subgraphs.json",
-      "bytes": 374694,
-      "sha256": "be396bfdd61ddc7661d44158d7276995cd2e713d19d173114e5469721dd4af10"
+      "bytes": 375438,
+      "sha256": "6daf5bc005d3e618cff1e80441ad507a5e34ab65f69829f7f93f112ddb88e336"
     },
     {
       "path": "stages/self_edges_large.json",
-      "bytes": 818565,
-      "sha256": "f60112ac43fb8acfbed6cb44a96df1a938b0d0dd73f633b4c26a78581e9b3cfd"
+      "bytes": 820119,
+      "sha256": "a21bbfbe33795bd0ce6488bdf0bec2d4c1fb440617e8431e2852289e989316e2"
     },
     {
       "path": "stages/sequence.json",
-      "bytes": 68382,
-      "sha256": "8f9252f78ede693bf6f0e3be9dd373d392035d3f27e848c57ad89ceedf51a733"
+      "bytes": 68644,
+      "sha256": "0223c977130ebe0a6df3a88e6418646a8a00f468acd37912e223256b6cf209c1"
     },
     {
       "path": "vectors/math.json",
@@ -680,6 +680,11 @@
       "path": "vectors/rand.json",
       "bytes": 315397,
       "sha256": "3952c6cfed00a97cdc2bf546505e818b57f90ded13fa176876fa2e1b7e9a1cea"
+    },
+    {
+      "path": "vectors/sort.json",
+      "bytes": 97784,
+      "sha256": "8316a00c6d1a22bb6fdcd092eadb04b808978fee6e0df0130299c2bb5d413122"
     }
   ],
   "generator": "tools/tala-oracle",
