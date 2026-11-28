@@ -74,6 +74,11 @@ const boxAt = (topLeft: Point, width: number, height: number): ShapeBox => ({
 });
 const copy = (point: Point): Point => ({ x: point.x, y: point.y });
 
+/** d2's `StepWedgeWidth` (shape_step.go): a narrow step's wedge is half its width. */
+export function stepWedgeWidth(width: number): number {
+  return width <= STEP_WEDGE_WIDTH ? width / 2 : STEP_WEDGE_WIDTH;
+}
+
 /** d2's `LimitAR`: keeps the aspect ratio at most `aspectRatio`. */
 export function limitAR(width: number, height: number, aspectRatio: number): Size {
   if (width > aspectRatio * height) return [width, round(width / aspectRatio)];

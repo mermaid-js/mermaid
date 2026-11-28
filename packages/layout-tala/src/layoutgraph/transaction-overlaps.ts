@@ -294,6 +294,21 @@ function addCandidatePair(
   references.count += 2;
 }
 
+/** `addCandidatePair`, with the pending units charged before its limit error (Go's `flushWith`). */
+function addPairFlushing(
+  t: Transaction,
+  first: number,
+  second: number,
+  references: { count: number },
+  steps: BatchedSteps
+): void {
+  try {
+    addCandidatePair(t, first, second, references);
+  } catch (error) {
+    steps.flushThrow(error);
+  }
+}
+
 /** The sparse broad phase: each changed node against every node. */
 function dirtyScan(t: Transaction, steps: BatchedSteps, references: { count: number }): void {
   const nodes = t.graph.nodes;
@@ -344,7 +359,7 @@ function sweepScan(
       kept.push(other);
       if (other.node === current.node || !nodesMayInteract(other.node, current.node)) continue;
       if (dirtyOnly && marks[other.index] !== true && marks[current.index] !== true) continue;
-      addCandidatePair(t, other.index, current.index, references);
+      addPairFlushing(t, other.index, current.index, references, steps);
     }
     kept.push(current);
     active = kept;
@@ -376,7 +391,7 @@ function invalidBoxScan(
       ) {
         continue;
       }
-      addCandidatePair(t, first, second, references);
+      addPairFlushing(t, first, second, references, steps);
     }
   }
 }

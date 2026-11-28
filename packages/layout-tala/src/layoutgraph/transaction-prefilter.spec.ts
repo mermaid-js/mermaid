@@ -279,18 +279,22 @@ function commitOutcome(txn: Transaction): CandidateRejection | 'error' | undefin
   }
 }
 
-const counts = { trials: 0, rejections: 0, predictions: 0 };
+const counts = { trials: 0, rejections: 0, predictions: 0, units: 0 };
 
 function runSeed(seed: number): void {
   const r = new GoRand(seed);
   const graph = prefilterGraph(r);
   const options = randomOptions(r);
+  const ctx = newRunContext('Transaction');
   let txn: Transaction;
   try {
-    txn = newTransaction(newRunContext('Transaction'), graph, options);
+    txn = newTransaction(ctx, graph, options);
   } catch {
+    counts.units += ctx.transactionWork.used;
     return;
   }
+  // The units after the constructor, then after each trial's commit, as Go's dump reads them.
+  let units = ctx.transactionWork.used;
   for (let step = 0; step < 12; step++) {
     perturb(r, txn, graph, options);
     const trial = r.intn(2) === 0 ? translateTrial(r, graph) : moveTrial(r, graph);
@@ -300,6 +304,7 @@ function runSeed(seed: number): void {
     clearTransaction(txn);
     addOp(txn, trial.op);
     const result = commitOutcome(txn);
+    units = ctx.transactionWork.used;
     if (predicted) {
       counts.predictions++;
       expect(
@@ -314,6 +319,7 @@ function runSeed(seed: number): void {
       if (after === 1) tryIt(() => updateTransactionState(txn));
     }
   }
+  counts.units += units;
 }
 
 describe('PlacementRejected', () => {
@@ -327,7 +333,15 @@ describe('PlacementRejected', () => {
     );
     // Go's test logs these counts at d2 411e9ce52; equal counts mean every commit decided as
     // Go's did, from the same random graphs (Go's math/rand stream).
-    expect(counts).toEqual({ trials: 32476, rejections: 27720, predictions: 15098 });
+    // The units: for each seed, the guard's count after its last commit (after the constructor
+    // for the 122 seeds whose constructor fails, in Go and here). Go's run of this loop with one
+    // guard per seed, dumped trial by trial at d2 411e9ce52, sums to 3,149,204.
+    expect(counts).toEqual({
+      trials: 32476,
+      rejections: 27720,
+      predictions: 15098,
+      units: 3149204,
+    });
   });
 
   // A child moved onto its own container (which did not contain or come near it at the

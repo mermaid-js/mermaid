@@ -142,9 +142,10 @@ function restoreNode(node: Node, s: NodeSnapshot): void {
     node.loopOffsets = restoreMap(loopOffsets, s.loopOffsets);
   }
   if (longDistanceNeighborRequirements !== undefined && s.longDistance !== undefined) {
+    // Go's map holds structs: restore copies, so a later change in place reaches no snapshot.
     node.longDistanceNeighborRequirements = restoreMap(
       longDistanceNeighborRequirements,
-      s.longDistance
+      new Map([...s.longDistance].map(([key, value]) => [key, { ...value }]))
     );
   }
 }
