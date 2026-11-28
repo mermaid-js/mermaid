@@ -9,3 +9,5 @@ go test -overlay /tmp/overlay.json -gcflags=all=-d=fmahash=n -run TestPrintMinim
 ```
 
 `preprocess_work_test.go.txt` prints the smallest work limit at which `PreprocessTrees` and `PlaceTrees` succeed on the graphs of `atomicity_test.go` with every slice at its exact capacity. `packages/layout-tala/src/trees/work-units.spec.ts` holds the values.
+
+`packing_ordering_test.go.txt` (#1473) packs the 1,500 random graphs of `TestPackCandidateOrderingMatchesPlainLoop` and prints, for each seed, the units `Pack`'s guard charged, the first 16 hex digits of the SHA-256 of `orderingFingerprint` after the pack, and the error or `ok`. Put it in `internal/packing` as `zz_ordering_test.go` and run `TestPrintOrderingGraphPacks`; `packages/layout-tala/src/packing/testing/go-ordering-graphs.txt` holds the output (the lines that start with a seed), and `packages/layout-tala/src/packing/ordering-graphs.spec.ts` compares.
