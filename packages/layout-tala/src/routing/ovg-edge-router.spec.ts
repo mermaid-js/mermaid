@@ -27,7 +27,11 @@ import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { RouteGenerationFlavor } from './coordinator-flavors.ts';
 import { buildOVGFromGraph } from './ovg-build.ts';
-import { OVGCrossingIndex } from './ovg-crossing-index.ts';
+import {
+  newOVGRouterShared,
+  newSharedOVGCrossingIndex,
+  OVGCrossingIndex,
+} from './ovg-crossing-index.ts';
 import { newOVGEdge } from './ovg-edge.ts';
 import type { OVGEdge } from './ovg-edge.ts';
 import { addRoute } from './ovg-edge-router-routes.ts';
@@ -379,6 +383,24 @@ describe('RouteSearchWorkGuard', () => {
 });
 
 describe('route search index', () => {
+  it("rebuilding the shared lines for another OVG drops the old OVG's point classes", () => {
+    const shared = newOVGRouterShared();
+    const first = routingTestGraph(100, 100);
+    const ovg = buildOVGFromGraph(first.graph, []);
+    newSharingOVGEdgeRouter(
+      new RouteSearchWorkGuard('Default', MAX_ROUTE_SEARCH_WORK_UNITS),
+      ovg,
+      first.graph,
+      [],
+      [],
+      shared
+    );
+    expect(shared.classes?.ovg).toBe(ovg);
+    const other = buildOVGFromGraph(routingTestGraph(200, 0).graph, []);
+    newSharedOVGCrossingIndex(other, shared, new RouteSearchWorkGuard('Default', 1e9));
+    expect(shared.classes).toBeUndefined();
+  });
+
   // Go's slots are positions in the OVG's edges as the router found them; an edge the OVG
   // gains afterwards (#1476's routeAdditionalEdges connects some) has slot -1 and the maps
   // answer for it.

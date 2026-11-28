@@ -8,9 +8,11 @@ import type { Point } from '../geo/point.ts';
 import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
 import { newEdge } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
-import { MIN_ROUTE_NODE_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
+import {
+  MIN_ARROWHEAD_CLEARANCE,
+  MIN_ROUTE_NODE_CLEARANCE,
+} from '../layoutgraph/geometry-policy.ts';
 import { distanceTo } from '../layoutgraph/node-geometry.ts';
-import { MIN_ARROWHEAD_CLEARANCE } from '../layoutgraph/routing-access.ts';
 import { routeLineGuarded } from './coordinator-route-line.ts';
 import { isRoutingResult } from './errors.ts';
 import type { FoundRoute } from './ovg-edge-router-search.ts';

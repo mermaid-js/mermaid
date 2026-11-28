@@ -11,12 +11,14 @@ import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
 import { INVALID_CANDIDATE } from '../layoutgraph/errors.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
-import { MIN_ROUTE_NODE_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
+import {
+  MIN_ARROWHEAD_CLEARANCE,
+  MIN_ROUTE_NODE_CLEARANCE,
+} from '../layoutgraph/geometry-policy.ts';
 import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import { distanceTo, orientation } from '../layoutgraph/node-geometry.ts';
-import { MIN_ARROWHEAD_CLEARANCE } from '../layoutgraph/routing-access.ts';
 import { hasSharpAngleToBorder, routeLine, routeLineGuarded } from './coordinator-route-line.ts';
 import type { RouteLine } from './coordinator-route-line.ts';
 import { buildOVGFromGraph } from './ovg-build.ts';
@@ -85,7 +87,7 @@ describe('routeLine', () => {
   );
 
   it('is no candidate between overlapping nodes', () => {
-    const { graph, edge } = routingTestGraph(10, 10);
+    const { graph, edge } = routingTestGraph(0, 0);
     expect(routeLine(graph, edge, graph.edges, undefined)).toBe(INVALID_CANDIDATE);
   });
 

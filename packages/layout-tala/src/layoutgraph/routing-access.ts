@@ -1,10 +1,9 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/routing_access.go, node.go,
-// edge.go, structure_api.go and geometry_policy.go (d2 411e9ce52): what route search (#1475)
+// edge.go and structure_api.go (d2 411e9ce52): what route search (#1475)
 // asks of nodes and edges. Nodes: `PortsByOrientation`, `CenterPorts`, `MirroredPorts`,
 // `OverlappingPorts` and `distance`. Edges: `IsDuplicateOf`, `EuclideanDistance`, `SourcePort`,
 // `TargetPort`, `EquivalentStyles`, `IsBidirectional`, `IsUndirected`, `OwnArrowheadsMatch`,
-// `MatchingArrowheads` and `DebugID`. The constants `AxisAlignmentTolerance` and
-// `MinArrowheadClearance`.
+// `MatchingArrowheads` and `DebugID`.
 //
 // Go's maps keyed by `geo.Point` (`MirroredPorts`, `OverlappingPorts`) are lists of points
 // here: layoutgraph cannot use routing's `PointMap`, so a caller keys them.
@@ -18,12 +17,6 @@ import type { Edge } from './edge.ts';
 import type { Node } from './node.ts';
 import { distanceTo, isDescendantOf } from './node-geometry.ts';
 import { nodePorts } from './node-ports.ts';
-
-/** Go's `AxisAlignmentTolerance` (geometry_policy.go): how far off an axis a line may be. */
-export const AXIS_ALIGNMENT_TOLERANCE = 1.0;
-
-/** Go's `MinArrowheadClearance` (geometry_policy.go). */
-export const MIN_ARROWHEAD_CLEARANCE = 20.0;
 
 const at = (ports: readonly Point[], index: number): Point => {
   const port = ports[index];

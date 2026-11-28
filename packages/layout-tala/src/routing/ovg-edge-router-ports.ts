@@ -167,9 +167,11 @@ function columnPorts(
     // Deriving the port index scans the node's edges for loop offsets first.
     router.work.add(node.edges.length + 1);
     const portIndex =
-      tablePortIndex(node.shape, o, columnIndex) ??
-      (portIndices(node.shape, o)[columnIndex] as number);
-    ports.add((router.ovg.ports.get(node) as OVGNode[])[portIndex] as OVGNode);
+      tablePortIndex(node.shape, o, columnIndex) ?? portIndices(node.shape, o)[columnIndex];
+    const port = portIndex === undefined ? undefined : router.ovg.ports.get(node)?.[portIndex];
+    // Go's index panics here.
+    if (port === undefined) throw new RangeError(`TALA column ${columnIndex} has no port`);
+    ports.add(port);
   }
   return ports;
 }
