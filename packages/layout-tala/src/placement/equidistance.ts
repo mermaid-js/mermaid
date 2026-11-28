@@ -143,6 +143,19 @@ function related(a: Node, b: Node): boolean {
   return isDescendantOf(a, b) || isDescendantOf(b, a);
 }
 
+/** A neighbour of `n` whose reach moves with it: across the axis, apart from the two nearest. */
+function movesAlong(
+  adj: Node,
+  n: Node,
+  horizontal: boolean,
+  ends: { back: Node; front: Node }
+): boolean {
+  if (adj === ends.back || adj === ends.front) return false;
+  const facing = orientation(adj, n);
+  if (horizontal ? !isVertical(facing) : !isHorizontal(facing)) return false;
+  return !related(adj, ends.back) && !related(adj, ends.front);
+}
+
 /**
  * The nodes that move with `n`: whatever its other neighbours across the axis reach without
  * passing `n` or the two nearest. None when one of them is fixed.
@@ -156,10 +169,7 @@ function otherConnectedNodes(
   const otherConnected: Node[] = [];
   for (const e of n.edges) {
     const adj = adjacent(n, e);
-    if (adj === ends.back || adj === ends.front) continue;
-    const facing = orientation(adj, n);
-    if (horizontal ? !isVertical(facing) : !isHorizontal(facing)) continue;
-    if (related(adj, ends.back) || related(adj, ends.front)) continue;
+    if (!movesAlong(adj, n, horizontal, ends)) continue;
     const reachable = allReachableNodesContext(
       adj,
       { includeContainers: false, includeNears: true, traverseTrees: true },

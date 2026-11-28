@@ -166,17 +166,21 @@ function plannedSegments(node: Node, edge: Edge, jitter: Jitter): Map<Edge, Poin
   return segments;
 }
 
+/** Whether `segment` of `segmentEdge` would cross `otherNode`, one it may not cross. */
+function crosses(otherNode: Node, segmentEdge: Edge, segment: Point[]): boolean {
+  // A segment may cross a container one of its ends is in.
+  if (isDescendantOf(segmentEdge.from, otherNode)) return false;
+  if (isDescendantOf(segmentEdge.to, otherNode)) return false;
+  // It may touch the nodes it connects.
+  if (otherNode === segmentEdge.to || otherNode === segmentEdge.from) return false;
+  return passesThrough(otherNode, segment[0], segment[1]);
+}
+
 /** A planned segment would pass through a node it may not cross. */
 function intersectsANode(g: Graph, node: Node, segments: Map<Edge, Point[]>): boolean {
   for (const [segmentEdge, segment] of segments) {
     for (const otherNode of g.nodes) {
-      if (otherNode === node) continue;
-      // A segment may cross a container one of its ends is in.
-      if (isDescendantOf(segmentEdge.from, otherNode)) continue;
-      if (isDescendantOf(segmentEdge.to, otherNode)) continue;
-      // It may touch the nodes it connects.
-      if (otherNode === segmentEdge.to || otherNode === segmentEdge.from) continue;
-      if (passesThrough(otherNode, segment[0], segment[1])) return true;
+      if (otherNode !== node && crosses(otherNode, segmentEdge, segment)) return true;
     }
   }
   return false;

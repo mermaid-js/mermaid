@@ -234,26 +234,29 @@ function take(choice: SwapChoice, trial: Trial, smart: boolean, candidate: Node)
 }
 
 /**
+ * Whether the smart swap's score wins over the plain swap's: the one that is not 0 (rejected),
+ * or the lower; on a tie, `tieSmart`.
+ */
+function prefersSmart(plainScore: number, smartScore: number, tieSmart: boolean): boolean {
+  if (smartScore === 0) return false;
+  if (plainScore === 0) return true;
+  const order = precisionCompare(smartScore, plainScore, PRECISION);
+  return order < 0 || (tieSmart && order === 0);
+}
+
+/**
  * The decision of Go's `swapOptimize` between the plain swap and the smart swap of one
- * candidate. A score of 0 means the swap was rejected; a container's own cost is 0, and then
- * the graph's lengths decide.
+ * candidate. A score of 0 means the swap was rejected. The node's own costs decide; when both
+ * are 0 (a container's own cost is 0) the graph's lengths decide, and then the node's own cost
+ * is not asked to improve.
  */
 function chooseSwap(choice: SwapChoice, plain: Trial, smart: Trial, candidate: Node): void {
   if (plain.globalL === 0 && smart.globalL === 0) return;
-  let useSmart: boolean;
-  let local = true;
-  if (plain.l1 !== 0 && smart.l1 === 0) {
-    useSmart = false;
-  } else if (smart.l1 !== 0 && plain.l1 === 0) {
-    useSmart = true;
-  } else if (plain.l1 !== 0 && smart.l1 !== 0) {
-    useSmart = precisionCompare(smart.l1, plain.l1, PRECISION) < 0;
-  } else {
-    local = false;
-    if (plain.globalL !== 0 && smart.globalL === 0) useSmart = false;
-    else if (plain.globalL === 0 && smart.globalL !== 0) useSmart = true;
-    else useSmart = !(precisionCompare(plain.globalL, smart.globalL, PRECISION) < 0);
-  }
+  const local = plain.l1 !== 0 || smart.l1 !== 0;
+  // Go keeps the plain swap on a tie of the node's costs, and the smart one on a tie of lengths.
+  const useSmart = local
+    ? prefersSmart(plain.l1, smart.l1, false)
+    : prefersSmart(plain.globalL, smart.globalL, true);
   const trial = useSmart ? smart : plain;
   if (improves(choice, trial, local)) take(choice, trial, useSmart, candidate);
 }

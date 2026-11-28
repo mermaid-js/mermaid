@@ -81,31 +81,25 @@ export function isAxisAligned(edge: Edge): boolean {
   );
 }
 
+/** What `dfsWalk` visits under `node`: its children, then its cluster's members or sequence's steps. */
+function walkChildren(node: Node): readonly Node[] {
+  const graph = node.graph;
+  const children = node.isContainer ? (graph?.containers.get(node) ?? []) : [];
+  if (node.isClusterVessel) {
+    const cluster = graph?.clusters.get(node);
+    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+    return [...children, ...cluster.nodes];
+  }
+  return [...children, ...(graph?.sequences.get(node)?.nodes ?? [])];
+}
+
 /**
  * Go's `(*Node).dfsWalk`: `apply` on the node, then on its children, cluster members or
  * sequence steps, depth first; stops at the first `true`. Reads the node's own graph, as Go.
  */
 function dfsWalk(node: Node, apply: (node: Node) => boolean): boolean {
   if (apply(node)) return true;
-  const graph = node.graph;
-  if (node.isContainer) {
-    for (const child of graph?.containers.get(node) ?? []) {
-      if (dfsWalk(child, apply)) return true;
-    }
-  }
-  if (node.isClusterVessel) {
-    const cluster = graph?.clusters.get(node);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
-    for (const member of cluster.nodes) {
-      if (dfsWalk(member, apply)) return true;
-    }
-  } else {
-    const sequence = graph?.sequences.get(node);
-    for (const step of sequence?.nodes ?? []) {
-      if (dfsWalk(step, apply)) return true;
-    }
-  }
-  return false;
+  return walkChildren(node).some((child) => dfsWalk(child, apply));
 }
 
 /** Go's `(*Node).HasLeakyEdge`: a container with a descendant whose edge leaves it. */
