@@ -506,6 +506,48 @@ describe('runOnionLayoutCore on other shapes of input', FIXTURE_TIMEOUT, () => {
     expect(result.conflictReport).toEqual(['edge e6 through node rest']);
   });
 
+  it.each(ARRANGEMENTS)(
+    'ends an edge to a subgraph on its ring, from outside or from a child (%s)',
+    (arrangement) => {
+      const data = hexagonal(
+        [leaf('monitor')],
+        [
+          ['monitor', 'core'],
+          ['uc', 'app'],
+        ]
+      );
+      const result = runOnionLayoutCore(data, arrangement);
+      const byId = new Map(data.nodes.map((n) => [n.id, n]));
+      const onOutline = (poly: readonly { x: number; y: number }[], p: { x: number; y: number }) =>
+        pointInConvex(poly, p, -0.5) && !pointInConvex(poly, p, 0.5);
+      for (const [start, ring] of [
+        ['monitor', 'core'],
+        ['uc', 'app'],
+      ]) {
+        const edge = data.edges.find((e) => e.start === start && e.end === ring)!;
+        expect(edge.points).toHaveLength(2);
+        const node = byId.get(start)!;
+        const outline = nodeOutline(node, node.width!, node.height!).map((p) => ({
+          x: node.x! + p.x,
+          y: node.y! + p.y,
+        }));
+        expect(onOutline(outline, edge.points![0])).toBe(true);
+        expect(onOutline(result.frames.get(ring)!.poly, edge.points![1])).toBe(true);
+      }
+    }
+  );
+
+  it('shrinks an edge to an empty subgraph to a point instead of failing', () => {
+    const data = hexagonal([group('empty', 'adapters')], [['rest', 'empty']]);
+    runOnionLayoutCore(data, 'vertical');
+    const rest = leafBoxes(data).get('rest')!;
+    const edge = data.edges.find((e) => e.end === 'empty')!;
+    expect(edge.points).toEqual([
+      { x: rest.x, y: rest.y },
+      { x: rest.x, y: rest.y },
+    ]);
+  });
+
   it('lays out a domain ring with nothing in it', () => {
     const data = hexagonal([], []);
     data.nodes = data.nodes.filter((n) => n.id !== 'entity');

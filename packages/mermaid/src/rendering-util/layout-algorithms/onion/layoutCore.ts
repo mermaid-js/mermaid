@@ -5,6 +5,7 @@ import {
   clipSegmentToConvex,
   hexagonPolygon,
   pointAlong,
+  pointInConvex,
   segmentsCross,
   type Box,
   type Vec,
@@ -947,6 +948,46 @@ function edgeStats(
 }
 
 /** Writes node centres, frame sizes and straight edge routes onto `data`; reads only measured sizes. */
+/** What an edge can end on: a placed leaf's outline, a ring's hexagon or a side group's box. */
+interface EdgeEnd {
+  centre: Vec;
+  poly: readonly Vec[];
+}
+
+/** How far past a child a ray is cast to find where it leaves its own ring. */
+const RAY_REACH = 1e5;
+
+/**
+ * Points of an edge with a subgraph at one or both ends. Such an edge takes no part in the
+ * search: it runs straight between the two centres and stops on the outline of each end. An
+ * edge between a child and a ring around it leaves the ring across the arrangement's main
+ * axis, on the child's side, clear of the ports and the edges along that axis.
+ */
+function routeToGroup(a: EdgeEnd, b: EdgeEnd, arrangement: OnionArrangement): [Vec, Vec] {
+  const exitOf = (end: EdgeEnd, towards: Vec): Vec => {
+    const hit = clipSegmentToConvex(end.centre, towards, end.poly);
+    return pointAlong(end.centre, towards, hit ? hit[1] : 0);
+  };
+  const sideways = (child: Vec, ring: EdgeEnd): Vec => {
+    const vertical = arrangement === 'vertical';
+    const sign = (vertical ? child.x - ring.centre.x : child.y - ring.centre.y) < 0 ? -1 : 1;
+    const far = vertical
+      ? { x: child.x + sign * RAY_REACH, y: child.y }
+      : { x: child.x, y: child.y + sign * RAY_REACH };
+    // The child is inside the ring, so the ray always leaves it.
+    return pointAlong(child, far, clipSegmentToConvex(child, far, ring.poly)![1]);
+  };
+  if (pointInConvex(b.poly, a.centre, 0)) {
+    const onB = sideways(a.centre, b);
+    return [exitOf(a, onB), onB];
+  }
+  if (pointInConvex(a.poly, b.centre, 0)) {
+    const onA = sideways(b.centre, a);
+    return [onA, exitOf(b, onA)];
+  }
+  return [exitOf(a, b.centre), exitOf(b, a.centre)];
+}
+
 export function runOnionLayoutCore(
   data: LayoutData,
   arrangement: OnionArrangement,
@@ -1026,6 +1067,33 @@ export function runOnionLayoutCore(
     ];
     edge.x = rx + 52 + (e.label?.width ?? 0) / 2;
     edge.y = box.y;
+  }
+  const endOf = (id: string | undefined): EdgeEnd | undefined => {
+    const box = best.boxes.get(id ?? '');
+    if (box) {
+      return { centre: { x: box.x, y: box.y }, poly: outlineAt(ctx, id!, box) };
+    }
+    const frame = best.frames.get(id ?? '');
+    if (frame) {
+      return { centre: { x: 0, y: 0 }, poly: frame.poly };
+    }
+    const group = byId.get(id ?? '');
+    if (group?.isGroup && group.width && group.height) {
+      const centre = { x: group.x ?? 0, y: group.y ?? 0 };
+      return { centre, poly: boxCorners({ ...centre, width: group.width, height: group.height }) };
+    }
+    return undefined;
+  };
+  const routed = new Set([...ctx.edges, ...ctx.loops].map((e) => e.id));
+  for (const edge of data.edges.filter((e) => !routed.has(e.id))) {
+    const a = endOf(edge.start);
+    const b = endOf(edge.end);
+    // An empty subgraph has nothing to end on: the edge shrinks to a point at its other end.
+    const at = a?.centre ?? b?.centre ?? { x: 0, y: 0 };
+    const ends = a && b ? routeToGroup(a, b, arrangement) : [at, at];
+    edge.points = ends;
+    edge.x = (ends[0].x + ends[1].x) / 2;
+    edge.y = (ends[0].y + ends[1].y) / 2;
   }
   const stats = edgeStats(ctx, best.boxes);
   return {
