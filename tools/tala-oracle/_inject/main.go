@@ -23,6 +23,7 @@ import (
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/engine"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/placement"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/placementcost"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/quality"
 	"github.com/d2lang/d2/lib/log"
@@ -135,6 +136,9 @@ func main() {
 	}
 	if *only == "" {
 		if err := writeBenchmarkObjectives(ctx, *testdata, *out); err != nil {
+			fail(err)
+		}
+		if err := writeClusterFlips(*out); err != nil {
 			fail(err)
 		}
 	}
@@ -628,4 +632,66 @@ func writeFile(path string, data []byte) error {
 		return err
 	}
 	return os.WriteFile(path, data, 0o644)
+}
+
+// clusterFlipInputs are the graphs of placement/cluster-flips.json: the graph
+// of TestFlipClustersGapReduce (internal/placement/cluster_optimization_test.go)
+// and variants of it, each with one cluster that node placement's
+// optimizeCluster may flip.
+func clusterFlipInputs() []placement.OracleClusterFlipInput {
+	box := func(id int64, x, y, w, h float64) placement.OracleBox {
+		return placement.OracleBox{ID: id, X: x, Y: y, Width: w, Height: h}
+	}
+	gapReduce := placement.OracleClusterFlipInput{
+		Name: "flip-gap-reduce",
+		Nodes: []placement.OracleBox{
+			box(1, 1000, 1000, 200, 100), box(2, 1000, 1660, 200, 100),
+			box(3, 1000, 1220, 200, 100), box(4, 1000, 1440, 200, 100),
+		},
+		Edges:              [][2]int64{{1, 3}, {1, 4}, {3, 2}, {4, 2}},
+		ClusterNodes:       []int64{3, 4},
+		Vessel:             box(5, 1000, 1220, 200, 320),
+		Arrangement:        "Column",
+		DesiredArrangement: "Row",
+	}
+	onlyFlip := gapReduce
+	onlyFlip.Name = "flip-only"
+	onlyFlip.OnlyFlip = true
+	blocked := gapReduce
+	blocked.Name = "flip-blocked"
+	blocked.Nodes = append(slices.Clone(gapReduce.Nodes), box(6, 1220, 1220, 200, 100))
+	sideways := placement.OracleClusterFlipInput{
+		Name: "flip-sideways",
+		Nodes: []placement.OracleBox{
+			box(1, 600, 1220, 200, 100), box(2, 1400, 1220, 200, 100),
+			box(3, 1000, 1220, 200, 100), box(4, 1000, 1440, 200, 100),
+		},
+		Edges:              [][2]int64{{1, 3}, {1, 4}, {3, 2}, {4, 2}},
+		ClusterNodes:       []int64{3, 4},
+		Vessel:             box(5, 1000, 1220, 200, 320),
+		Arrangement:        "Column",
+		DesiredArrangement: "Column",
+	}
+	settled := gapReduce
+	settled.Name = "no-flip"
+	settled.Arrangement = "Row"
+	settled.Nodes = []placement.OracleBox{
+		box(1, 1000, 1000, 200, 100), box(2, 1000, 1440, 200, 100),
+		box(3, 900, 1220, 200, 100), box(4, 1120, 1220, 200, 100),
+	}
+	settled.Vessel = box(5, 900, 1220, 420, 100)
+	return []placement.OracleClusterFlipInput{gapReduce, onlyFlip, blocked, sideways, settled}
+}
+
+// writeClusterFlips writes placement/cluster-flips.json.
+func writeClusterFlips(out string) error {
+	results, err := placement.OracleClusterFlips(clusterFlipInputs())
+	if err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(map[string]any{"cases": results}, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeFile(filepath.Join(out, "placement", "cluster-flips.json"), append(data, '\n'))
 }

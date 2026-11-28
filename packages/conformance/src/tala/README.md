@@ -192,6 +192,10 @@ An entry is made for each stage entry whose `graph` is not `null` and whose node
 
 The oracle scores each of the four `edgeLength` values on a fresh read of the snapshot and the rest on one shared read, in the order the spec scores them (the turn and crossing costs are derived on first use). The context cannot be cancelled, so Go runs its plain paths (D776). Hidden state that graph JSON does not hold (cluster abductions, herd fences) is absent, as it is after the stages that use it. Values are JSON numbers: Go writes the shortest text that reads back to the same double.
 
+### `placement/cluster-flips.json`
+
+For #1471: node placement's cluster optimization (`optimizeClusterWithRollback`, `cluster_optimization.go`), which Go tests only through the `OptimizeClusters` stage (#1472) and which no stage case reaches past its first test. Each entry is a small graph with one cluster (`TestFlipClustersGapReduce`'s and four variants: a flip alone, a flip a neighbour blocks, an alignment without a flip, a cluster already arranged), the input as nodes, edges, cluster members and vessel, then what Go left: `changed`, `error`, `arrangementAfter`, every node in id order as `after`, and `work`, the units charged to the transaction guard. `packages/layout-tala/src/placement/cluster-optimization.spec.ts` builds the same graphs and compares.
+
 ### `vectors/rand.json`
 
 Go `math/rand` v1, for #1465. Every stream starts from `rand.New(rand.NewSource(seed))`.

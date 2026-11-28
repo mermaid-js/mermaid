@@ -91,7 +91,7 @@ export function newContainerOrientationFixture(
 }
 
 /** Go's `grouping.AddCluster`. */
-function addCluster(graph: Graph, cluster: Cluster): void {
+export function addCluster(graph: Graph, cluster: Cluster): void {
   addNewNodeToContainer(graph, cluster.container, cluster.vessel);
   for (const node of cluster.nodes) node.cluster = cluster;
   const children = graph.containers.get(cluster.container) ?? [];
@@ -107,7 +107,7 @@ function addCluster(graph: Graph, cluster: Cluster): void {
 }
 
 /** Go's `abductClusterEdgesForOptimizationFixture` (cluster_optimization_test.go). */
-function abductClusterEdges(cluster: Cluster): void {
+export function abductClusterEdges(cluster: Cluster): void {
   const abductions: EdgeAbduction[] = [];
   for (const edge of (cluster.graph as Graph).edges) {
     if (edge.from.cluster === cluster) {
