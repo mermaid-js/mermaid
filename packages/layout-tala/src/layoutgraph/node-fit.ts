@@ -174,8 +174,8 @@ function growForOutsideIcon(node: Node, position: number, bounds: Bounds): void 
 
 /**
  * Go's `(*Node).boundingBoxValues` with every part: the box with its 3D or multiple style and
- * loop offsets and, among `allNodes`, its outside label and icon. `nodeBoundingBoxValues`
- * (#1470) is the same without the label and icon, and throws for a node that has them.
+ * loop offsets and, among `allNodes`, its outside label and icon. It is the only port of Go's
+ * `boundingBoxValues`: #1478 removed #1470's copy without the label parts.
  */
 export function labelledBoundingBoxValues(
   node: Node,

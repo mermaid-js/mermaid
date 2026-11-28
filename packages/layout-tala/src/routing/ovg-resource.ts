@@ -11,6 +11,7 @@ import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
+import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 import { owningContainer } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { isPointNear, sequenceFirst, sequenceLast } from '../layoutgraph/node-routing.ts';
@@ -186,22 +187,33 @@ export class OVGBuildGuard {
 
   /** Go's `step`: one unit. */
   step(): void {
-    this.reserveWork(1);
+    this.stepN(1);
   }
 
   /**
-   * Go's `stepN`: `n` units, exactly as `n` calls of `step` charge them. On a failure the
-   * units that fit are charged and the next one fails, as one at a time would.
+   * Go's `stepN` (ovg_fastpath.go) and the batching of Go's `step`: `n` units, exactly as `n`
+   * single `reserveWork(1)` calls charge them. The units that fit both this guard's limit and
+   * the aggregate's room are charged at once; the next unit goes through `reserveWork(1)`,
+   * which fails on this guard's limit (work unchanged) or on the aggregate (work counts it,
+   * the aggregate does not), as in Go.
    */
   stepN(n: number): void {
-    if (n === 0) return;
-    const room = this.limits.work - this.work;
-    if (n <= room) {
-      this.reserveWork(n);
-      return;
+    let left = n;
+    while (left > 0) {
+      const fits = Math.min(
+        left,
+        this.limits.work - this.work,
+        this.aggregate?.remaining() ?? Infinity
+      );
+      if (fits > 0) {
+        this.work += fits;
+        this.aggregate?.add(fits);
+        left -= fits;
+        continue;
+      }
+      this.reserveWork(1);
+      left--;
     }
-    if (room > 0) this.reserveWork(room);
-    this.reserveWork(1);
   }
 
   /** Go's `reserveSortWork`: n log n units for sorting `length` values. */
@@ -412,12 +424,4 @@ function placed(node: Node): Point {
     throw new InvariantError(`OVG bounding box contains unplaced node ${String(node.id)}`);
   }
   return node.topLeft;
-}
-
-/** Go's `ancestryParent` (layoutgraph topology_preflight.go), as `isDescendantOf` walks. */
-export function ancestryParent(node: Node): Node | undefined {
-  if (node.container !== undefined) return node.container;
-  if (node.cluster !== undefined) return node.cluster.vessel;
-  if (node.sequence !== undefined) return node.sequence.vessel;
-  return undefined;
 }

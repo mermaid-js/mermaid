@@ -17,7 +17,8 @@ const RUNTIME = ['go-math', 'go-rand'];
 const D2_LIB: Readonly<Record<string, readonly string[]>> = {
   geo: [],
   label: ['geo'],
-  // Go's lib/shape also imports d2's internal/geomath and lib/svg; #1478 decides their folders.
+  // Go's lib/shape also imports d2's internal/geomath and lib/svg, for the outlines; #1477, which
+  // ports them for TraceEdgesToShapeBorder, decides their folders.
   shape: ['geo'],
   xsort: [],
 };

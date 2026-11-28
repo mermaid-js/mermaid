@@ -23,11 +23,20 @@ import {
 } from './stage-case.ts';
 import type { StageCase, StageRecord } from './stage-case.ts';
 
-/** Go's `routing.OracleOVGInput`: one routed subgraph, by id. */
+/** Go's `routing.OracleOVGGuard`: what the build guard has counted. */
+export interface OVGGuardCounts {
+  readonly work: number;
+  readonly nodes: number;
+  readonly edges: number;
+  readonly candidates: number;
+}
+
+/** Go's `routing.OracleOVGInput`: one routed subgraph, by id, and the guard after its build. */
 export interface OVGInput {
   readonly nodes: readonly EntityId[];
   readonly edges: readonly EntityId[];
   readonly nearby: readonly EntityId[];
+  readonly guard: OVGGuardCounts;
 }
 
 /** A stage entry with the oracle's OVG inputs (EdgeRouting stages that routed something). */
@@ -92,12 +101,19 @@ export function subgraphOf(graph: Graph, input: OVGInput): { subgraph: Graph; ne
   return { subgraph, nearby };
 }
 
+/** The OVGs of a stage in snapshot form, and the build guard's counts after each. */
+export interface StageOVGs {
+  readonly ovgs: SerializedOVG[];
+  readonly guards: OVGGuardCounts[];
+}
+
 /**
  * The OVGs of EdgeRouting stage `index` of `c`, built from the oracle's state before the stage
  * (with the hidden state of the ported stages that always carry it), in the form of the
- * stage's routing snapshots: JSON, read back, JSON again, as the engine takes them.
+ * stage's routing snapshots: JSON, read back, JSON again, as the engine takes them. The
+ * subgraphs share one build guard, as RouteGraph's do; its counts after each build are kept.
  */
-export function buildStageOVGs(c: StageCase, stage: RoutedStageRecord): SerializedOVG[] {
+export function buildStageOVGs(c: StageCase, stage: RoutedStageRecord): StageOVGs {
   const pipeline = pipelineBefore(c, stage.index);
   const ctx = newRunContext('AutolayoutTransactions');
   for (const name of ALWAYS_NEEDED.filter(isPorted)) {
@@ -105,11 +121,15 @@ export function buildStageOVGs(c: StageCase, stage: RoutedStageRecord): Serializ
       carryHiddenState(afterOwnRun(c, name, ctx).graph, pipeline.graph);
     }
   }
-  // The stage's subgraphs share one build guard, as RouteGraph's do.
   const guard = new OVGBuildGuard(defaultOVGBuildLimits());
-  return stage.ovgInputs.map((input) => {
+  const ovgs: SerializedOVG[] = [];
+  const guards: OVGGuardCounts[] = [];
+  for (const input of stage.ovgInputs) {
     const { subgraph, nearby } = subgraphOf(pipeline.graph, input);
     const ovg = buildOVGFromGraphWithGuard(subgraph, nearby, guard);
-    return serializeOVG(deserializeOVG(serializeOVG(ovg)));
-  });
+    ovgs.push(serializeOVG(deserializeOVG(serializeOVG(ovg))));
+    const { work, nodes, edges, candidates } = guard;
+    guards.push({ work, nodes, edges, candidates });
+  }
+  return { ovgs, guards };
 }

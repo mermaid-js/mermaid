@@ -11,6 +11,7 @@ import type { Node } from '../layoutgraph/node.ts';
 import type { OVG } from './ovg.ts';
 import type { OVGNode } from './ovg-node.ts';
 import { defaultOVGBuildLimits, OVGBuildGuard } from './ovg-resource.ts';
+import type { WorkBudget } from './work.ts';
 
 /** Go's `newBackgroundOVGBuildGuardForTest`: a guard with the default limits. */
 export function newTestGuard(): OVGBuildGuard {
@@ -61,4 +62,33 @@ export function ovgEquals(g: OVG, other: OVG): boolean {
     edges.delete(`${formatted(e.to)}:${formatted(e.from)}`);
   }
   return edges.size === 0;
+}
+
+/**
+ * A budget that charges as Go's `routeWorkGuard` does (route_stage_guard.go): `add` refuses a
+ * batch that does not fit and leaves `used` as it was. It stands in for the routing stage's
+ * guard (#1475) and the route search's in the specs.
+ */
+export class TestBudget implements WorkBudget {
+  used = 0;
+
+  constructor(
+    readonly limit: number,
+    private readonly location = 'EdgeRouting'
+  ) {}
+
+  step(): void {
+    this.add(1);
+  }
+
+  add(units: number): void {
+    if (this.used > this.limit || units > this.limit - this.used) {
+      throw new Error(`TALA ${this.location} work exceeds limit ${this.limit}`);
+    }
+    this.used += units;
+  }
+
+  remaining(): number {
+    return Math.max(0, this.limit - this.used);
+  }
 }

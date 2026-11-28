@@ -8,7 +8,7 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **No stage is ported yet.** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **One stage is ported so far, `PlaceLabels` (#1478).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
 The placement cost functions (#1470) are in, with what they read of `layoutgraph`. No stage calls them yet: node placement (#1471) is the first. See [Placement cost API](#placement-cost-api).
 
@@ -50,18 +50,18 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `go-math/` | Go's pure-Go `math`: `Hypot`, `Pow`, `Atan2`, `Sin`, `Cos` and what they call | done (#1465) |
 | `geo/` | d2 `lib/geo`: point, box, orientation, route, `RelativePoint`, Bezier `At`, segment, unit normal | what the frame, the OVG and the labels need |
 | `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488, `geometry.ts`); `GetPointOnRoute`, `Mirrored`, `IsOnEdge` (#1478, `edge-positions.ts`) | what the engine needs; `Transposed` and `ReserveBorderHalf` with the stages that call them |
-| `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | done: `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1`, `IsRectangular`, `LimitAR` and `StepWedgeWidth` for every kind. Not yet: the outlines (`Perimeter`, the SVG paths) and `TraceToShapeBorder`, which only routing's `TraceEdgesToShapeBorder` (#1477) calls; labels read none of them |
+| `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | done: `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1`, `IsRectangular`, `LimitAR` for every kind; `StepWedgeWidth` is in `step.ts` (#1474). Not yet: the outlines (`Perimeter`, the SVG paths) and `TraceToShapeBorder`, which routing's `TraceEdgesToShapeBorder` (#1477) calls, and TALA's root package in `step_connectors.go` (no ticket yet); labels read none of them |
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds, their ports and label policy | done: kinds; ports and snap points (#1474: `ports.ts`, `snappoints.ts`); label tiers and `Kind.String` (#1478, `label-policy.ts`), `MirroredPortIndices` (#1478, in `ports.ts`) |
-| `labelgeom/` | `internal/labelgeom`, with the part of d2's `d2target` it calls | `ArrowheadTopLeft` (#1478); `IconSize` with the stage that ports `sequence.go`'s step geometry, its only caller |
+| `labelgeom/` | `internal/labelgeom`, with the part of d2's `d2target` it calls | `ArrowheadTopLeft` (#1478); `IconSize` with #1467, whose `PreprocessSequences` reaches its only caller, `(*Node).StepDecorations` of `sequence.go` |
 | `labeling/` | `internal/labeling` | done (#1478), [API](#label-api) |
 | `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
 | `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
 | `hierarchy/` | `internal/hierarchy` | `IsHorizontal` (#1474); the rest with #1468 |
 | `routing/` | `internal/routing` | the visibility graph (#1474); route search, coordination and post-processing with #1475 to #1477 ([Routing](#routing)) |
-| `xsort/` | d2 `lib/xsort`, and Go's `pdqsort` and `sort.Search` it stands for | done (#1474) |
+| `xsort/` | d2 `lib/xsort`, and the Go sorts it stands for: `pdqsort` (`Func`, `Ordered`, `sort.Slice`, `sort.Float64s`), the stable sort (`StableFunc`, `sort.SliceStable`) and `sort.Search` | done (#1474) |
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
 | `adapter/` | nothing: the Mermaid adapter, in place of TALA's root package | in pass, out pass, seeds, engine |
 
@@ -128,14 +128,15 @@ import { getPointOnRoute, mirrored, isOnEdge } from './label/edge-positions.ts';
 - **`place(graph, workLimit?)`** is the `PlaceLabels` stage; **`placeNewEdges(graph, edges, workLimit?)`** places only `edges`' labels, every other label kept as an obstacle. Both run `validatePositionedGraphSelection` first and put every label position and percentage back if they throw. They take no context: Go's context only carries cancellation (D776). The work limit is Go's (`MAX_LABEL_PLACEMENT_WORK_UNITS`) and a run over it throws `WorkLimitError`.
 - **An edge label's point**, for `Normalize` (#1472): Go's `Edge.LabelTopLeft` is `edgeLabelTopLeft(edge, position, width, height)`, `label.Position.GetPointOnRoute(route, strokeWidth, percentage, width, height)` is `getPointOnRoute(position, route, strokeWidth, percentage, width, height)`, which returns `{ point, index }` (`point` is `undefined` where Go returns nil, and the index is 0 for the offset positions, as Go's shadowed variable makes it). `arrowheadLabelTopLeft(edge, route, isTarget, label)` is `Edge.ArrowheadLabelTopLeft`.
 - **A node label's point** is #1488's `labelTopLeft(node, position, width, height)` and `iconSize(node, position)` in `node-fit.ts`.
-- **Shape policy:** `labelPositionPreferences(shape, tier)` of `nodeshape/label-policy.ts` gives a tier's positions as a `ReadonlySet` (Go's `LabelSet` bits do not fit JavaScript's 32-bit operators).
+- **Other callers:** routing (#1475 to #1477) takes `positionArrowheadLabel`, `PositionedArrowheadLabel` and `placeNewEdges`; quality (#1479) takes `scoreEdgeLabelOverlaps` and `SHARED_SEGMENT_CLEARANCE`; and Go's `engine/compound_routes.go` calls `Place` a second time.
+- **Shape policy:** `shapeLabelPositionPreferences(shape, tier)` of `nodeshape/label-policy.ts` gives a tier's positions as a `ReadonlySet` (Go's `LabelSet` bits do not fit JavaScript's 32-bit operators).
 
 What `labeling/` added elsewhere, each in a file of its own:
 
 | File | Go source | Holds |
 | --- | --- | --- |
 | `layoutgraph/edge-labels.ts` | `edge.go`, `labeling_access.go` | `EDGE_STROKE_WIDTH`, `edgeLabelTopLeft`, `arrowheadLabelTopLeft`, `isClusterEdge`, `edgeBoundingBoxValues` |
-| `layoutgraph/labeling-access.ts` | `labeling_access.go`, `node.go`, `quality_api.go` | `labelBoxFits`, `nodeCovers`, `padLabelCandidate` (Go's `pad`: #1471 uses it rather than a second port), `labelBoxesOverlap`, `labelOverlapArea`, `isImage` |
+| `layoutgraph/labeling-access.ts` | `labeling_access.go`, `node.go`, `quality_api.go` | `labelBoxFits`, `nodeCovers`, `padLabelCandidate` (with Go's `pad`, whose only caller it is; only labeling calls it, so #1471 neither ports nor calls `pad`: the `Pad` stage is `placement.Pad`, a function of its own), `labelBoxesOverlap`, `labelOverlapArea`, `isImage` |
 | `layoutgraph/node-ports.ts` | `node.go` | `nodePorts`, `nthPortValue`, `nthPortOnSideValue`, `nodeTableColumnPortValue` |
 | `layoutgraph/positioned-validation.ts` | `positioned_validation.go` | `validatePositionedGraphSelection`, without the topology preflight (#1479) |
 | `label/edge-positions.ts` | d2 `lib/label/label.go` | `getPointOnRoute`, `mirrored`, `isOnEdge`, the edge positions |
@@ -185,7 +186,7 @@ import type { Transaction, TransactionOp, TransactionOptions, GraphState } from 
 | `graph-validation.ts` | `graph.go`, `packing_access.go` | `structurallyBad`, `hasBadOverlapState`, `doesOverlapWithDimensions`, `isBadState`, `FixedOriginCache`, `containerFixedOrigin`, `isPointPastFixedOrigin`, `addNode` |
 | `graph-walk.ts` | `graph.go`, `node.go` | `appendDescendantNodesGuarded`, `forEachDescendant`, `appendAncestorsGuarded`, `rdfsWalk` |
 | `node-overlap.ts` | `node.go`, `hierarchy_access.go`, `placement_access.go` | `deltaToCounted`, `deltaTo`, `orientationAtPoint`, `doesOverlap`, `doesOverlapExact`, `surrounds`, `translate`, `moveNodeWithChildren`, `moveNodeAbsWithChildren` |
-| `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (Go's `boundingBoxValues` with the outside label and icon parts), `labelledNodesBoundingBox`, `nodesFixedOrigin`, `nodeFixedOrigin`, `expandForLabels`, `fitToBoundingBox`, `needsAutomaticCaptionRoom`, `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve`, `hasIconDecoration`. Go's `unroundedFixedBounds`, `fitNodeToGraph`, `CanContain`, `UpdateSpacing` and `pad` stay with #1471, in a file of its own |
+| `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (Go's `boundingBoxValues` with the outside label and icon parts), `labelledNodesBoundingBox`, `nodesFixedOrigin`, `nodeFixedOrigin`, `expandForLabels`, `fitToBoundingBox`, `needsAutomaticCaptionRoom`, `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve`, `hasIconDecoration`. Go's `unroundedFixedBounds`, `fitNodeToGraph`, `CanContain` and `UpdateSpacing` stay with #1471, in a file of its own. Go's `pad` is #1478's (`padLabelCandidate`, `labeling-access.ts`): only labeling calls it, and #1471's `Pad` stage is `placement.Pad`, which does not |
 | `cluster-geometry.ts`, `sequence-geometry.ts` | `cluster.go`, `group_geometry.go`, `sequence.go` | `syncClusters`, `syncClusterGeometry`, `resizeCluster`, `arrangeClusterNodes`, `syncSequences`, `syncSequenceGeometry`, `sequenceAdvance` |
 | `geometry-gaps.ts` | `geometry_policy.go` | `NODE_GAP`, `TABLE_NODE_GAP`, `CONTAINER_PADDING`, `MAX_ICON_SIZE` (the rest is #1470's `geometry-policy.ts`) |
 
@@ -245,7 +246,7 @@ Three parts of the out pass are provisional in the same way: the points of a gro
 | `Crosshatch`, `SimplifyEdgeRoutes`, `SwapEdgePorts`, `StraightEdgesFallback`, `BalanceEdgeSegments`, `FixClusterEdgeBranching`, `TraceEdgesToShapeBorder`, `ReorderDuplicates`, `NudgeEdgeChannels`, `ShortcutEdgeRoutes` | #1477 |
 | `PlaceLabels` | #1478 |
 
-`Preprocess` (`placement.Prepare`) calls `loops.ComputeOffsets` and `labeling.Initialize`. #1471 ports what of `loops` and `labeling` it calls, in files named after their Go files; #1476 and #1478 add to those files.
+`Preprocess` (`placement.Prepare`) calls `loops.ComputeOffsets` and `labeling.Initialize`. `initialize` is ported (#1478, `labeling/model.ts`) and #1471 imports it. #1471 ports what of `loops` it calls, in files named after their Go files, and #1476 adds to those files.
 
 ### Shared code in `layoutgraph`
 
@@ -280,17 +281,21 @@ A TS file is named after its Go file. A Go file longer than the readability limi
 | `tree-routes.ts` | `tree_routes.go` | a tree edge's S-shaped path |
 | `geometry.ts`, `tuning.ts`, `work.ts` | the same names | segment tests, tuning constants, the `WorkBudget` interface and `chargeSkippedRouteWork` |
 
-Changes to the cut of the epic, made here: `ovg_fastpath.go` is #1474's, not #1475's, because the build cannot run without it. `hierarchy_corridors.go` is #1477's: it is route post-processing, nothing in the build calls it, and every function it calls (`shortcut_routes.go`, `hierarchy_fan_clearance.go`, `nudge_channels.go`, `runAtomicRouteStage`) is post-processing. `snapshot.go` (route mutation snapshots) goes with `route_stage_guard.go`, #1475 or #1476.
+Changes to the cut of the epic, made here:
+
+- `ovg_fastpath.go` is #1474's, not #1475's, because the build cannot run without it.
+- `route_stage_guard.go` (the stage's `routeWorkGuard`, which the build guard's `aggregate` is) and `snapshot.go` (route mutation snapshots) are #1475's: `route_search_guard.go` asserts its aggregate is a `routeWorkGuard`, and #1475 ports "the route guards".
+- The `selected_routes.go` family is not a pipeline stage: `hierarchy_corridors.go`, `hierarchy_fan_clearance.go`, `ordinary_detours.go`, `ordinary_fan_lanes.go`, `selected_label_clearance.go` and `labeled_lanes.go` are called only from the root package's `selected_routes.go` (and `ordinary_fan_lanes.go` also from `adapter.go`), which refines the routes after seed selection. They are adapter-level, and the spec has #1480 check those cases one by one, so they go with #1480's check, not with #1477.
 
 ### What the later tickets can rely on
 
 - **The OVG is exact.** `harness/ovg-case.ts` in the conformance suite builds each routed subgraph's OVG from the oracle's state before an `EdgeRouting` stage, and `ovg.spec.ts` compares it with the stage's routing snapshot: all 17 checks match on the eight stage cases. The oracle records each subgraph's nodes, edges and nearby nodes (`ovgInputs`) and checks that its own build of them is the snapshot. A route search ticket starts from an OVG it can trust.
 - **The OVG's lists are Go's.** `ovg.nodes`, `ovg.edges`, each node's `edges` and `ovg.ports` hold their members in the order Go appends them, wherever Go's order does not come from a map. `ovg.ports` iterates in insertion order, one of the orders Go's map allows; the build's result does not depend on it, and TALA's determinism rules say route search's must not either.
 - **Points are shared as Go shares them.** An `OVGNode` holds its `point` object (Go embeds a `*geo.Point`); `node.point.x` is Go's `node.X`. `-0` is kept where Go keeps it, and `PointMap` and `FloatSet` key by value as Go's maps do.
-- **Guards.** `OVGBuildGuard` charges exactly what Go's charges and fails at the same unit. Its optional `aggregate` (a `WorkBudget`) is the routing stage's guard, which Go finds in the context: #1476 passes its `routeWorkGuard` there and to every subgraph's build, as `RouteGraph` does. Route search's guard (#1475) implements `RouteSearchBudget` (`ovg-crossing-index.ts`): `step`, `add` and `reserveSort`. A budget with `stepN` gets the fast path of `chargeSkippedRouteWork`.
-- **Sorting.** Go's sorts are not stable. Every `sort.Slice`, `slices.SortFunc`, `xsort.Func`, `slices.Sort` and `sort.Float64s` is ported with `xsort/`, which runs Go's `pdqsort` comparison for comparison (`sort-vectors.spec.ts` checks it against Go); never `Array.prototype.sort` where keys can tie.
+- **Guards.** `OVGBuildGuard` charges exactly what Go's charges and fails at the same unit. Its optional `aggregate` (a `WorkBudget`) is the routing stage's guard, which Go finds in the context: #1476 passes its `routeWorkGuard` there and to every subgraph's build, as `RouteGraph` does. Route search's guard (#1475) implements `RouteSearchBudget` (`ovg-crossing-index.ts`): `step`, `add` and `reserveSort`. Every `WorkBudget` reports its `remaining` room, which the build guard reads to charge a batch of steps as single steps would (Go's `syncStageRoom`), and refuses a charge that does not fit without counting it, as Go's guards do. A budget with `stepN` gets the fast path of `chargeSkippedRouteWork`; Go takes it only for a route search guard without a live aggregate (`work.go`). The build guard's counts (work, nodes, edges, candidates) match the oracle's after every subgraph of the stage cases (`ovg.spec.ts`).
+- **Sorting.** Go's unstable sorts are not stable. Every `sort.Slice`, `slices.SortFunc`, `xsort.Func`, `slices.Sort` and `sort.Float64s` is ported with `xsort/`'s `pdqsort`, and every `xsort.StableFunc`, `slices.SortStableFunc` and `sort.SliceStable` with its `stable` (`sortStableFunc`, `sortSliceStable`). Both run Go's algorithm comparison for comparison: `sort-vectors.spec.ts` checks them against Go, with ties and with a comparison that is no order. Never `Array.prototype.sort`: it gives Go's order only for a stable sort with a consistent comparison.
 - **Constants and limits.** `tuning.ts` is the whole of `tuning.go`. `MAX_ROUTE_SEARCH_WORK_UNITS` of `route_search_guard.go` is in `ovg-hierarchy.ts` for the lane estimate: #1475 moves it to its guard's file and imports it here.
-- **Not ported here:** subgraph splitting (`SplitSubgraphsTracked`) and the nearby-node search of `RouteGraph` (#1476), the OVG edge router and everything that searches (#1475). Go's unit tests that search a route on a built OVG are ported to the end of their OVG half; the search half is #1475's to add.
+- **Not ported here:** subgraph splitting (`SplitSubgraphsTracked`) and the nearby-node search of `RouteGraph` (#1476), the OVG edge router and everything that searches (#1475). Go's unit tests that search a route on a built OVG are ported to the end of their OVG half, with assertions of this port's own where Go's are about the route (in `routing/ovg.spec.ts`, the tests on a crowded container and on corner nodes); #1475 replaces those with Go's search assertions.
 
 The Go unit tests of these files are ported as specs beside them. Go's cancellation tests have no counterpart (the port has no context), and Go's tests that compare the counted loops with the stepped reference of `ovg_stepped_test.go` are replaced by the OVG snapshots.
 

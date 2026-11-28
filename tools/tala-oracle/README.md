@@ -97,7 +97,7 @@ The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, whic
 | --- | --- |
 | `main.go` | Prepares the d2 copy, builds, runs, checks and writes the manifest. |
 | `_inject/engine_oracle.go` | Added to `internal/engine`: runs a case, records stage snapshots. |
-| `_inject/routing_oracle.go` | Added to `internal/routing`: before an EdgeRouting stage, splits the graph as `RouteGraph` does and builds each subgraph's OVG, so the stage file can say what each routing snapshot was built from (#1474). The oracle stops if a build is not the stage's snapshot. |
+| `_inject/routing_oracle.go` | Added to `internal/routing`: before an EdgeRouting stage, splits the graph as `RouteGraph` does and builds each subgraph's OVG, so the stage file can say what each routing snapshot was built from and what the build guard counted (#1474). The oracle stops if a build is not the stage's snapshot. |
 | `_inject/main.go` | Added as `internal/taloracle`: lists the cases and writes the goldens. |
 | `vectors/main.go` | Test vectors for `math/rand` v1 and the `math` functions (#1465). |
 | `vectors/sort.go` | Test vectors for Go's sorts, ties included (#1474). |

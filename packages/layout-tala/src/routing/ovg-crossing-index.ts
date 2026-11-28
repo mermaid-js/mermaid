@@ -181,6 +181,8 @@ export function newSharedOVGCrossingIndex(
   if (shared === undefined) return newOVGCrossingIndex(ovg, guard);
   if (shared.ovg !== ovg || shared.edgeCount !== ovg.edges.length) {
     const index = newOVGCrossingIndex(ovg, guard);
+    // Go replaces the whole struct here, which also clears its point classes: a field added
+    // to `OVGRouterShared` (#1475's `classes`) must be reset here too.
     shared.ovg = ovg;
     shared.edgeCount = ovg.edges.length;
     shared.horizontal = index.horizontal;

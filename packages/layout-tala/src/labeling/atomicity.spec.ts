@@ -1,4 +1,5 @@
-// Ported from d2 d2layouts/d2talalayout/internal/labeling/atomicity_test.go (d2 411e9ce52).
+// Ported from d2 d2layouts/d2talalayout/internal/labeling/atomicity_test.go (d2 411e9ce52). The
+// smallest limits that pass (2029 and 346) were measured in Go on the same graph.
 //
 // Not ported: the cancellation and nil-context tests (the port has no context, D776), and
 // `TestLabelPlacementRunsFullTopologyPreflightBeforeScratchAllocation`, which tests the
@@ -80,24 +81,66 @@ function capture(g: Graph, edges: Edge[]): State {
 }
 
 describe('label placement atomicity', () => {
-  it('fails at exactly the PlaceLabels work limit and restores the label state', () => {
-    const { g, edges } = atomicityGraph();
-    const want = capture(g, edges);
-    expect(() => place(g, 160)).toThrow(new WorkLimitError('PlaceLabels', 160));
-    expect(capture(g, edges)).toEqual(want);
-    // With the full budget the same graph is placed, and the state changes.
-    place(g);
-    expect(capture(g, edges)).not.toEqual(want);
-  });
+  /**
+   * Go's `ctx.observed`: records whether any label state that placement owns changed from
+   * where it started, before the run threw. Without it a limit spent before the first write
+   * would pass too.
+   */
+  function watchWrites(g: Graph, edges: Edge[]): { changed: () => boolean } {
+    let changed = false;
+    const watch = <T extends object>(record: T, key: keyof T & string): void => {
+      let value = record[key];
+      const initial = value;
+      Object.defineProperty(record, key, {
+        get: () => value,
+        set: (next: T[typeof key]) => {
+          if (next !== initial) changed = true;
+          value = next;
+        },
+      });
+    };
+    const node = g.nodes[0] as Node;
+    watch(node.label as Label, 'position');
+    if (node.icon !== undefined) watch(node.icon, 'position');
+    for (const edge of edges) {
+      watch(edge.label as Label, 'position');
+      watch(edge, 'labelPercentage');
+    }
+    return { changed: () => changed };
+  }
 
-  it('fails at exactly the PlaceNewEdgeLabels work limit and restores the label state', () => {
-    const { g, edges } = atomicityGraph();
-    const want = capture(g, edges);
-    expect(() => placeNewEdges(g, edges, 320)).toThrow(
-      new WorkLimitError('PlaceNewEdgeLabels', 320)
-    );
-    expect(capture(g, edges)).toEqual(want);
-  });
+  it.each([
+    ['PlaceLabels', (g: Graph, _e: Edge[], limit: number) => place(g, limit), 160],
+    ['PlaceNewEdgeLabels', (g: Graph, e: Edge[], limit: number) => placeNewEdges(g, e, limit), 320],
+  ] as const)(
+    '%s fails at its work limit after the state changed, and restores it',
+    (name, run, limit) => {
+      const { g, edges } = atomicityGraph();
+      const want = capture(g, edges);
+      const writes = watchWrites(g, edges);
+      expect(() => run(g, edges, limit)).toThrow(new WorkLimitError(name, limit));
+      expect(writes.changed(), 'the limit came after placement wrote a label').toBe(true);
+      expect(capture(g, edges)).toEqual(want);
+    }
+  );
+
+  it.each([
+    ['PlaceLabels', (g: Graph, _e: Edge[], limit: number) => place(g, limit), 2029],
+    ['PlaceNewEdgeLabels', (g: Graph, e: Edge[], limit: number) => placeNewEdges(g, e, limit), 346],
+  ] as const)(
+    '%s needs exactly the work Go needs: %i units pass and one fewer fails',
+    (name, run, smallestPassing) => {
+      const short = atomicityGraph();
+      const want = capture(short.g, short.edges);
+      expect(() => run(short.g, short.edges, smallestPassing - 1)).toThrow(
+        new WorkLimitError(name, smallestPassing - 1)
+      );
+      expect(capture(short.g, short.edges)).toEqual(want);
+      const enough = atomicityGraph();
+      expect(() => run(enough.g, enough.edges, smallestPassing)).not.toThrow();
+      expect(capture(enough.g, enough.edges)).not.toEqual(want);
+    }
+  );
 
   it.each([
     ['PlaceLabels', (g: Graph) => place(g)],
