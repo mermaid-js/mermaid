@@ -25,6 +25,7 @@ import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.t
 import { center } from '../layoutgraph/node-geometry.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
+import { replaceEdgesUnchecked } from '../layoutgraph/hierarchy-access.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import { MAX_GRAPH_SIZE } from '../limits/work.ts';
 import {
@@ -33,7 +34,6 @@ import {
   newContainerOrientationFixture,
   observeClusterTurn,
   orient,
-  replaceEdgesUnchecked,
   unrestoredNodes,
 } from './container-orientation-spec-helpers.ts';
 import type { ContainerOrientationFixture } from './container-orientation-spec-helpers.ts';
