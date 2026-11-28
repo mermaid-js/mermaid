@@ -1,7 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/graph.go and node.go
 // (d2 411e9ce52): the descendant and ancestor walks (`appendDescendantNodesGuarded`,
-// `forEachDescendant`, `appendAncestorsGuarded`) and `rdfsWalk`. Go's pooled walk scratch
-// (`descendantWalkScratch`) is a set made for each walk.
+// `forEachDescendant`, `appendAncestorsGuarded`), `rdfsWalk` and `dfsWalk` (#1472). Go's
+// pooled walk scratch (`descendantWalkScratch`) is a set made for each walk.
 
 import { InvariantError } from '../invariant/errors.ts';
 import { MAX_ENGINE_NODES } from '../limits/work.ts';
@@ -155,4 +155,19 @@ export function rdfsWalk(node: Node, fn: (node: Node) => void): void {
   }
   for (const member of groupMembers(graph, node)) rdfsWalk(member, fn);
   fn(node);
+}
+
+/**
+ * Go's `(*Node).dfsWalk` (#1472): `apply` on the node, then on its children, then on its
+ * cluster members or sequence steps, depth first; stops at the first `true` and reports it.
+ * Each node is looked up in its own graph, as in Go.
+ */
+export function dfsWalk(node: Node, apply: (node: Node) => boolean): boolean {
+  if (apply(node)) return true;
+  const graph = node.graph;
+  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (node.isContainer && (graph.containers.get(node) ?? []).some((c) => dfsWalk(c, apply))) {
+    return true;
+  }
+  return groupMembers(graph, node).some((member) => dfsWalk(member, apply));
 }

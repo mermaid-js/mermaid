@@ -1,7 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placement/cluster_optimization.go (d2
 // 411e9ce52): the rollback of the cluster optimizations, `alignConnectedNodes`, `alignVessel`,
-// `optimizeCluster` and `optimizeClusterWithRollback`. `OptimizeClusters` and
-// `optimizeClustersAtomic` come with #1472.
+// `optimizeCluster` and `optimizeClusterWithRollback` (#1471); `OptimizeClusters` and
+// `optimizeClustersAtomic` (#1472).
 // cspell:ignore gapreduction
 
 import { Orientation } from '../geo/orientation.ts';
@@ -27,6 +27,8 @@ import {
 } from '../layoutgraph/node-fit.ts';
 import { center, orientation, overlapsAlongDimension } from '../layoutgraph/node-geometry.ts';
 import { moveNodeWithChildren } from '../layoutgraph/node-overlap.ts';
+import type { Node } from '../layoutgraph/node.ts';
+import { clusterRdfsOrder } from '../layoutgraph/refinement-access.ts';
 import { MAX_TOPOLOGY_REFERENCES } from '../layoutgraph/structure-limits.ts';
 import { ensureTransactionWorkGuard } from '../layoutgraph/run-context.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
@@ -369,4 +371,36 @@ export function optimizeClusterWithRollback(
     return { changed: run.changed, rejection };
   }
   return { changed: run.changed, rejection: undefined };
+}
+
+/**
+ * Go's `OptimizeClusters`: turns each cluster to the arrangement its connections ask for (a
+ * row when they are above or below it) and aligns it, innermost first. Reports whether a
+ * cluster changed. A failure puts every cluster back.
+ */
+export function placementOptimizeClusters(ctx: RunContext, g: Graph): boolean {
+  const order = clusterRdfsOrder(g);
+  if (order.length === 0) return false;
+  return optimizeClustersAtomic(ctx, g, order);
+}
+
+/** Go's `optimizeClustersAtomic`: every cluster of `order`, or none. */
+function optimizeClustersAtomic(ctx: RunContext, g: Graph, order: readonly Node[]): boolean {
+  const rollback = new OptimizeClustersRollback(g);
+  let complete = false;
+  try {
+    let changed = false;
+    for (const vessel of order) {
+      const cluster = g.clusters.get(vessel);
+      if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+      const result = optimizeClusterWithRollback(ctx, cluster, false, rollback);
+      // Go returns the rejection of a commit it expected to pass as the stage's error.
+      if (result.rejection !== undefined) throw new Error(result.rejection);
+      if (result.changed) changed = true;
+    }
+    complete = true;
+    return changed;
+  } finally {
+    if (!complete) rollback.restore();
+  }
 }
