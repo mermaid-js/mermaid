@@ -1,7 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placement/container_orientation.go (d2
 // 411e9ce52): turning a small source container's interior to its surrounding flow:
-// `WithOrientationTrial`, `orientationContext`, `orientSourceInterior`, `interiorFlow` and
-// `orientationFootprintSize`. Go's `OrientationTrial` is in layoutgraph/run-context.ts.
+// `orientationContext`, `orientSourceInterior`, `interiorFlow` and `orientationFootprintSize`.
+// Go's `WithOrientationTrial` is the `RunContext.orientationTrial` field, and Go's
+// `OrientationTrial` is in layoutgraph/run-context.ts.
 
 import type { Box } from '../geo/box.ts';
 import { isHorizontal, isVertical } from '../geo/orientation-methods.ts';

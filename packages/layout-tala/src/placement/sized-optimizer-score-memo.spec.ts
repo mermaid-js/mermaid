@@ -1,9 +1,11 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placement/optimizer_search3_test.go (d2
 // 411e9ce52): `TestScoreMemoOptimizeCallsMatchWithout`, with its graphs `rowSpacingGraph` and
-// `crossingRowGraph`. The memo never answers a score in the port (see optimizer-score-memo.ts),
-// so Go's demand for memo hits and lower-bound hits is left out; what the comparison still
-// tests is the memo's bookkeeping, whose epochs and clock the quiet skips of the swap search
-// and the transpose read (optimizer-quiet.ts), checked in verify mode.
+// `crossingRowGraph`. The memo never answers a score in the port: its `usable()` always says no,
+// as Go's does without a cancellable context (see optimizer-score-memo.ts). So this spec can see
+// no memo hit, and Go's demand for memo hits and lower-bound hits is left out. What it checks is
+// the memo's epoch and clock bookkeeping, which the quiet skips of the swap search and the
+// transpose read (optimizer-quiet.ts), in verify mode; the memo's lookup, store and growth are
+// checked by optimizer-score-memo.spec.ts alone.
 //
 // Not ported from the same file, Go-only paths the port does not have:
 // `TestCountedMoveAndSwapMatchSteppedWithDone`, `TestCountedMoveWithDescendantsMatchesStepped`
@@ -220,7 +222,7 @@ const SLOW_TRIALS = new Set([0, 5, 8, 10, 18, 31, 35, 40, 55, 56, 72, 75]);
 
 describe('sized optimizer score memo', () => {
   it(
-    'optimizes as without the memo (TestScoreMemoOptimizeCallsMatchWithout)',
+    'keeps the memo bookkeeping that the quiet skips read, as without the memo (TestScoreMemoOptimizeCallsMatchWithout)',
     { timeout: 60_000 },
     () => {
       const on = newStats({ verify: true });
