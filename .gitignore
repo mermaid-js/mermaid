@@ -70,12 +70,15 @@ generated/
 !packages/diagram-*/grammar/generated/
 # TALA goldens, written by hand-run tools/tala-oracle (#1464)
 !packages/conformance/src/tala/generated/
+# The Mermaid adapter's graphs as oracle input, written by mermaid.spec.ts with `-u` (#1466)
+!packages/conformance/src/tala/mermaid/generated/
 # A diagram's theme alias and kind table, from its src/theme/vocabulary.ts by `pnpm gen:theme`
 !packages/diagram-*/src/theme/generated/
 !packages/mermaid/src/generated/
 !packages/language-service/src/generated/
 !packages/plugin-autoload/src/generated/
 !packages/layout-elk/src/generated/
+!packages/layout-tala/src/generated/
 !packages/plugin-hand-drawn/src/generated/
 !packages/plugin-html-labels/src/generated/
 # The adapters' per-type Lezer parsers and Monarch files (#35, D134), checked by freshness specs

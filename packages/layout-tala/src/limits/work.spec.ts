@@ -1,0 +1,64 @@
+// The work guard (limits/work.go), with the cases of Go's work_test.go that do not need a
+// context: the port has no cancellation, only the limit.
+import { describe, expect, it } from 'vitest';
+import { MAX_ENGINE_WORK_UNITS, WorkGuard, WorkLimitError } from './work.ts';
+
+describe('WorkGuard', () => {
+  it('allows work up to its limit and stops at the next unit', () => {
+    // TestWorkGuardPreservesLimitAndCancellationErrors
+    const guard = new WorkGuard('test', 2);
+    guard.step();
+    guard.step();
+    expect(() => guard.step()).toThrow('TALA test work exceeds limit 2');
+    expect(() => guard.step()).toThrow(WorkLimitError);
+  });
+
+  it('refuses a negative limit, and allows no work with a limit of zero', () => {
+    // TestWorkGuardRejectsInvalidOrExceededZeroLimit
+    expect(() => new WorkGuard('negative test', -1)).toThrow(/work limit/);
+    const guard = new WorkGuard('zero test', 0);
+    expect(() => guard.add(0)).not.toThrow();
+    expect(() => guard.step()).toThrow('TALA zero test work exceeds limit 0');
+  });
+
+  it('charges several units at once', () => {
+    const guard = new WorkGuard('add', 10);
+    guard.add(4);
+    guard.add(6);
+    expect(guard.used).toBe(10);
+    expect(() => guard.add(1)).toThrow('TALA add work exceeds limit 10');
+  });
+
+  it('reports the first rejected unit when a charge does not fit', () => {
+    // TestWorkGuardAddLimitPrecedesCancellationWithoutAcceptedBoundary: Used is limit + 1.
+    const guard = new WorkGuard('add', 10);
+    guard.add(7);
+    expect(() => guard.add(100)).toThrow(WorkLimitError);
+    expect(guard.used).toBe(11);
+  });
+
+  it('refuses a negative charge', () => {
+    expect(() => new WorkGuard('add', 10).add(-1)).toThrow(/must not be negative/);
+  });
+
+  it('keeps the work charged when its limit changes', () => {
+    const guard = new WorkGuard('limit', 2);
+    guard.step();
+    guard.setLimit(1);
+    expect(() => guard.step()).toThrow('TALA limit work exceeds limit 1');
+  });
+
+  it("names its place and limit in the error, as TALA's message does", () => {
+    const guard = new WorkGuard('BinPack', 0);
+    try {
+      guard.step();
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toMatchObject({ location: 'BinPack', limit: 0 });
+    }
+  });
+
+  it("has TALA's default budget", () => {
+    expect(MAX_ENGINE_WORK_UNITS).toBe(61_440_000);
+  });
+});

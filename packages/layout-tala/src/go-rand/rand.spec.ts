@@ -4,6 +4,29 @@ import { GoRand } from './rand.ts';
 import { RngSource } from './source.ts';
 
 describe('GoRand', () => {
+  it('counts the steps its source has taken, as the oracle counts them', () => {
+    const r = new GoRand(123);
+    expect(r.draws).toBe(0);
+    r.intn(1000);
+    r.float64();
+    r.int63();
+    expect(r.draws).toBe(3);
+    // Perm(3) and Shuffle(3) step once for each swap they consider: i = 0, 1, 2 and i = 2, 1.
+    r.perm(3);
+    expect(r.draws).toBe(6);
+    r.shuffle(3, () => undefined);
+    expect(r.draws).toBe(8);
+  });
+
+  it('discards steps to reach a place in the stream', () => {
+    const walked = new GoRand(123);
+    for (let i = 0; i < 40; i++) walked.int63();
+    const skipped = new GoRand(123);
+    skipped.discard(40);
+    expect(skipped.draws).toBe(40);
+    expect(skipped.int63()).toBe(walked.int63());
+  });
+
   it('gives one stream for one seed, from independent instances', () => {
     const a = new GoRand(123);
     const b = new GoRand(123);

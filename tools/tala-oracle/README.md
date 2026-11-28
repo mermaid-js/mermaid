@@ -38,6 +38,7 @@ Flags, for work on the oracle itself:
 | `-only <text>` | Run only the cases whose `family/name` contains the text. Skips stages and vectors. |
 | `-target native` | Build for this machine instead of WebAssembly. Only for comparisons: see the platform section. |
 | `-keep` | Keep the temporary build folder and print its path. |
+| `-check <files>` | Read each graph JSON file (comma-separated) with TALA's own decoder and lay it out with seeds 1, 2 and 3. Prints each seed's penalty and area, and writes nothing. For graphs that something other than TALA wrote: the Mermaid adapter's (`packages/conformance/src/tala/mermaid/generated/`). |
 
 ## The pin
 
@@ -66,6 +67,8 @@ The `_inject/` folder starts with an underscore, so the Go tool ignores it in th
 | `regression` | its own seed | `runLayout` with validation, as `TestAutolayoutRegression` |
 
 The regression seeds are copied from `autolayout_test.go` into `_inject/main.go`. The driver stops if a regression file has no seed there.
+
+Eight cases also get a snapshot after every pipeline stage (`stageCases` in `main.go`). They are chosen so that every stage changes something in at least one of them, which is what a stage's port is checked against. To find a case for a stage, put every case in `stageCases`, run with `-out <dir>`, and look for the stage entries whose `graph` is not `null`. No case of TALA's testdata changes anything at `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` or `ShortcutEdgeRoutes`. A stage case may be of any family: it runs through the stage runner with its own seed, and `goldens.spec.ts` checks that its last snapshot equals the case's output file.
 
 Every case also runs once per D2 default seed (1, 2, 3) through `engine.Layout`, and `quality.EvaluateWithArea` scores each result, as D2's seed selection does. `cases.json` keeps the scores and a hash of each result, not the graphs.
 

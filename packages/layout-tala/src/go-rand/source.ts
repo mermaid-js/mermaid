@@ -27,6 +27,11 @@ export class RngSource {
   hi = 0;
   /** The low 32 bits of the last value from `nextWords`. */
   lo = 0;
+  /**
+   * The steps taken since the source was made. Go's `Int63` and `Uint64` each take one, so
+   * this is the count TALA's oracle records after each pipeline stage (`randomDraws`).
+   */
+  draws = 0;
   private readonly vec = new Uint32Array(2 * RNG_LEN);
   private tap = 0;
   private feed = RNG_LEN - RNG_TAP;
@@ -73,6 +78,7 @@ export class RngSource {
 
   /** Go's `rngSource.Uint64`: the next 64 bits, left in `hi` and `lo`. */
   nextWords(): void {
+    this.draws += 1;
     this.tap = this.tap === 0 ? RNG_LEN - 1 : this.tap - 1;
     this.feed = this.feed === 0 ? RNG_LEN - 1 : this.feed - 1;
     const f = 2 * this.feed;

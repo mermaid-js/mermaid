@@ -1,0 +1,186 @@
+// #1466: `layout: tala` draws a flowchart through the public seam, in Node with no DOM, once
+// the plugin is registered; the manifest activates it as `registerLayoutLoaders` does.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { readManifest } from '@mermaid-js/core';
+import { createMermaid } from 'mermaid';
+import { talaEngineWith } from './adapter/engine.ts';
+import { configFragment } from './generated/config-fragment.ts';
+import talaLayouts, { talaExtension } from './index.ts';
+import * as eager from './plugin.ts';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  mermaid: unknown;
+  private?: boolean;
+  license?: string;
+  dependencies?: unknown;
+  peerDependencies: unknown;
+};
+const FLOW =
+  'flowchart TD\n  A[Start] --> B{Choice}\n  B -->|yes| C[Done]\n  B -->|no| D[Again]\n  subgraph G [Group]\n    C\n    D\n  end\n  D --> A\n';
+const withConfig = (config: string, flow = FLOW): string => `---\nconfig:\n${config}---\n${flow}`;
+const TALA = withConfig('  layout: tala\n');
+
+const registered = (): ReturnType<typeof createMermaid> => {
+  const m = createMermaid();
+  m.registerLayoutLoaders(talaLayouts);
+  return m;
+};
+
+describe('layout: tala', () => {
+  it('renders a flowchart with render()', async () => {
+    const r = await registered().render('d', TALA);
+    expect(r.warnings).toEqual([]);
+    expect(r.svg).toContain('<svg');
+    for (const label of ['Start', 'Choice', 'Done', 'Again', 'Group']) {
+      expect(r.svg).toContain(label);
+    }
+  });
+
+  it('lays the diagram out itself, not with layered', async () => {
+    const m = registered();
+    const tala = await m.render('d', TALA);
+    const layered = await m.render('d', FLOW);
+    expect(tala.svg).not.toBe(layered.svg);
+  });
+
+  it('renders with renderSync() once the layout is preloaded', async () => {
+    const m = registered();
+    await m.preload({ types: ['flowchart'], layouts: ['tala'] });
+    const sync = m.renderSync(TALA, { id: 'd' });
+    expect(sync.warnings).toEqual([]);
+    expect(sync.svg).toBe((await m.render('d', TALA)).svg);
+  });
+
+  it('is unknown without the plugin, and layered draws', async () => {
+    const r = await createMermaid().render('d', TALA);
+    expect(r.warnings.map((w) => w.code)).toEqual(['LAYOUT_UNKNOWN']);
+    expect(r.svg).toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('gives the same drawing every time', async () => {
+    const first = await registered().render('d', TALA);
+    const second = await registered().render('d', TALA);
+    expect(second.svg).toBe(first.svg);
+  });
+});
+
+describe('the layout manifest (D177)', () => {
+  it('names tala, the entry and the eager config module', () => {
+    expect(readManifest(pkg.mermaid)).toEqual({
+      plugin: 'layout',
+      names: talaLayouts.map((l) => l.name),
+      entry: './dist/index.js',
+      config: './dist/plugin.js',
+    });
+  });
+
+  it('has a config module that exports the fragment and the extension', () => {
+    expect(eager.config).toBe(configFragment);
+    expect(eager.extension).toBe(talaExtension);
+  });
+
+  it('activates as registerLayoutLoaders does', async () => {
+    const byManifest = createMermaid();
+    await byManifest.registerExternalDiagrams([
+      {
+        manifest: pkg.mermaid,
+        load: () => import('./index.ts'),
+        config: eager.config,
+        extension: eager.extension,
+      },
+    ]);
+    const r = await byManifest.render('d', TALA);
+    expect(r.warnings).toEqual([]);
+    expect(r.svg).toBe((await registered().render('d', TALA)).svg);
+  });
+
+  it('depends on nothing but core, as a peer (D770)', () => {
+    expect(pkg.dependencies).toBeUndefined();
+    expect(pkg.peerDependencies).toEqual({ '@mermaid-js/core': 'workspace:*' });
+  });
+});
+
+describe('the package (D770)', () => {
+  it('is private and carries no licence yet', () => {
+    expect(pkg.private).toBe(true);
+    expect(pkg.license).toBeUndefined();
+    const files = readdirSync(new URL('..', import.meta.url));
+    expect(files.filter((f) => /^(licen[cs]e|notice|third_party)/i.test(f))).toEqual([]);
+  });
+
+  it.each(['core', 'mermaid', 'shared'])(
+    'is not named by %s, which is the same without it',
+    (dir) => {
+      const src = new URL(`../../${dir}/src/`, import.meta.url);
+      const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
+        (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts')
+      );
+      expect(files.length).toBeGreaterThan(10);
+      expect(
+        files.filter((f) => readFileSync(new URL(f, src), 'utf8').includes('layout-tala'))
+      ).toEqual([]);
+      const manifest = new URL(`../../${dir}/package.json`, import.meta.url);
+      expect(existsSync(manifest)).toBe(true);
+      expect(readFileSync(manifest, 'utf8')).not.toContain('layout-tala');
+    }
+  );
+});
+
+describe('tala.seeds', () => {
+  const codes = async (seeds: string): Promise<string[]> => {
+    const r = await registered().render(
+      'd',
+      withConfig(`  layout: tala\n  tala:\n    seeds: ${seeds}\n`)
+    );
+    expect(r.svg).toContain('Start');
+    return r.warnings.map((w) => w.code);
+  };
+
+  it('takes a list of integers', async () => {
+    expect(await codes('[7]')).toEqual([]);
+    expect(await codes('[3, 3, 9, -4]')).toEqual([]);
+  });
+
+  it.each([
+    ['an empty list', '[]'],
+    ['more than 16 seeds', `[${Array.from({ length: 17 }, (_, i) => i).join(', ')}]`],
+    ['a fraction', '[1, 2.5]'],
+    ['text', '[one]'],
+    ['a value that is not a list', '4'],
+  ])('warns of %s and still draws with tala', async (_name, seeds) => {
+    expect(await codes(seeds)).toEqual(['TALA_SEEDS_INVALID']);
+  });
+});
+
+describe('the work budget', () => {
+  const withEngine = (workLimit: number): ReturnType<typeof createMermaid> => {
+    const m = createMermaid();
+    m.registerLayoutLoaders([
+      {
+        name: 'tala',
+        config: configFragment,
+        extension: talaExtension,
+        loader: () => Promise.resolve(talaEngineWith({ workLimit })),
+      },
+    ]);
+    return m;
+  };
+
+  it('stops a run that exceeds it, warns, and falls back to layered', async () => {
+    const r = await withEngine(3).render('d', TALA);
+    expect(r.warnings).toEqual([
+      {
+        code: 'TALA_WORK_LIMIT',
+        message:
+          'TALA AutolayoutTransactions work exceeds limit 3; using the built-in layered engine.',
+      },
+    ]);
+    expect(r.svg).toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('does not warn when the run stays inside it', async () => {
+    const r = await withEngine(1000).render('d', TALA);
+    expect(r.warnings).toEqual([]);
+  });
+});
