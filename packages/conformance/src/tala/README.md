@@ -10,14 +10,14 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | --- | --- |
 | `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). |
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
-| `stages.spec.ts` | The pipeline frame and every ported stage, each alone, through [the stage harness](#the-stage-harness). |
+| `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
 ## Size
 
-3.2 MB in 132 files: final layouts 1.5 MB, stage snapshots 1.0 MB, test vectors 0.7 MB, indexes 0.1 MB.
+6.6 MB in 136 files: stage snapshots 4.5 MB, final layouts 1.3 MB, test vectors 0.7 MB, indexes 0.1 MB.
 
 ## Graph JSON
 
@@ -47,11 +47,44 @@ expect(run.actual).toStrictEqual(run.expected);
 
 `runStageCase` builds a pipeline in the state the stage found it in (`pipelineBefore`): the graph after the stage before, both random streams advanced to where they were (`randomDraws`, `hierarchyRandomDraws`), and the pipeline's flags. It runs the stage and returns what the stage left beside what the oracle recorded: the graph JSON, the two stream offsets and the three flags. A stage that takes one random step too many fails on the offset, even when its graph is right.
 
-A stage ticket does not call it. `stages.spec.ts` runs every stage that has a function in `packages/layout-tala/src/engine/stages/`, on all four cases, so a stage is checked as soon as it is plugged in. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
-
-What it cannot give: graph JSON does not hold all of a graph's state (herd assignments, placement costs, what the hierarchy placement keeps between stages). A stage that needs such state from an earlier stage runs that stage first, on the pipeline `pipelineBefore` returns.
+A stage ticket does not call it. `stages.spec.ts` runs every stage that has a function in `packages/layout-tala/src/engine/stages/`, on all eight cases, so a stage is checked as soon as it is registered. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
 
 `pipelineAtInput` is the same for the entry before the first stage: the case's input file after the reset every layout starts with.
+
+### Chained
+
+`stages.spec.ts` also runs the ported stages **chained**: from each case's input, the longest run of stages from the start of the pipeline that are all ported, on one pipeline, compared with the oracle after each (`runChain`). Nothing is reloaded between stages, so this is the check that sees state passed from one stage to the next outside graph JSON. It grows by itself as stages land and needs no edit. With every stage ported it is the whole layout.
+
+### Evidence: a stage that does nothing must fail
+
+Where the oracle's entry for a stage has `graph: null` and the same offsets and flags as the entry before, a stage that does nothing passes. So `stages.spec.ts` requires, for every stage, at least one case in which Go changed the graph, an offset or a flag. Four of the eight stage cases are there for that (see [`stages/<case>.json`](#stagescasejson)).
+
+Four stages have no such case in any of TALA's 62 cases: `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` and `ShortcutEdgeRoutes`. They are listed in `harness/unchanging-stages.ts`, and the spec accepts only those. For them the snapshot check proves nothing, and the Go unit tests ported with the stage are the proof. If a new case makes one of them change, the spec fails until it is taken off the list.
+
+A stage that changes something in one case only is checked on that case only. Several stages do; the table under [`stages/<case>.json`](#stagescasejson) names them.
+
+### Hidden state and preludes
+
+Graph JSON does not hold all of a graph's state: a node's margin, padding and loop offsets, whether a label position was fixed by the caller, herd assignments, placement costs, what the hierarchy placement keeps between stages. A stage that reads such state, set by an earlier stage, does not find it in `pipelineBefore`.
+
+`Preprocess` is the main case: it sets margins, paddings, loop offsets and fixed label positions, and its snapshot shows none of them. Once `Preprocess` is ported, the harness runs it alone at its own place for the case and carries that state over to every later stage's pipeline, by node and edge id (`ALWAYS_NEEDED`, `carryHiddenState`). No ticket does anything for this.
+
+For any other hidden state, the stage's ticket adds a prelude, `harness/preludes/<stage>.ts`, named as the stage's file in `engine/stages/` is. `stages.spec.ts` finds it by its name; no list is edited.
+
+```ts
+// harness/preludes/bin-pack.ts
+import type { StagePrelude } from '../stage-case.ts';
+
+/** Stages whose hidden state BinPack reads. */
+export const needs: StagePrelude['needs'] = ['Rescale'];
+
+/** Optional: anything else, on the pipeline before the stage runs. */
+export const prepare: StagePrelude['prepare'] = (pipeline, ctx, c, index) => {};
+```
+
+Each stage in `needs` runs alone at its own place, on the oracle's state before it, and its hidden state is carried over. This is close to what a layout does, not the same: a stage between the two may change hidden state again. The chained check is the exact one.
+
+**When the stage you need is in a ticket that is not merged yet:** name it in `needs` anyway. While a needed stage is unported, your stage's snapshot checks are skipped, and each shows in the test output as `… waits for <stage>`. Say so in your PR. Port and merge the rest: your Go unit tests carry the proof until then. When the other ticket lands on the integration branch, the checks run by themselves, and whoever merges second fixes what they show. Do not port the other ticket's stage to get your check running, and do not write its state by hand in `prepare`: a hand-written state is a second, untested port. Once every stage is ported nothing may wait; the spec checks that.
 
 ## Mermaid cases
 
@@ -69,7 +102,7 @@ What it cannot give: graph JSON does not hold all of a graph's state (herd assig
 
 ## Reading the JSON
 
-- **Entity ids are 64-bit.** Some ids are above 2^53. Read them without loss: `goldens.spec.ts` has a `JSON.parse` reviver that turns them into `bigint` from the number's source text.
+- **Entity ids are 64-bit.** Some ids are above 2^53. Read them without loss: `parseLossless` of `graphjson/json.ts` turns them into `bigint` from the number's source text.
 - **Floats are exact.** Go writes the shortest text that reads back to the same double, so `JSON.parse` gives the exact bits. Go writes exponents as `1e-07` where JavaScript writes `1e-7`. Compare parsed numbers, not text.
 
 ## Files
@@ -103,7 +136,20 @@ Every `layout` output is byte-equal to TALA's own `graph.exp.json`. The oracle c
 
 ### `stages/<case>.json`
 
-The state after each pipeline stage, for four `layout` cases: `basic_tree` (trees), `clusters` (clusters), `sequence` (sequences) and `hierarchy_subgraphs` (a hierarchy in containers). A ported stage can then be tested alone: load the snapshot before it, run the stage, compare with the snapshot after it.
+The state after each pipeline stage, for eight cases.
+
+| Case | Why it is here |
+| --- | --- |
+| `layout/basic_tree` | trees |
+| `layout/clusters` | clusters |
+| `layout/sequence` | sequences |
+| `layout/hierarchy_subgraphs` | a hierarchy in containers |
+| `layout/self_edges_large` | 38 edge labels and 24 self-loops: the only stage case in which `Preprocess`, `Dejitter`, `SwapEdgePorts`, `TraceEdgesToShapeBorder` and `PlaceLabels` change anything |
+| `layout/dejitter_container` | the only one for `Transpose` and `OptimizeClusters` |
+| `regression/cluster_overlap` | the only one for `NudgeEdgeChannels` |
+| `regression/cluster_overlap_2` | the only one for `FixClusterEdgeBranching` |
+
+Every case runs through the stage runner (every stage of a new pipeline, no validation, no clone) with its own seed. For the two regression cases that gives the graph their own runner gives: the spec compares the last snapshot with the case's output file. A ported stage can then be tested alone: load the snapshot before it, run the stage, compare with the snapshot after it.
 
 The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line. Entry `-1` is `Input`, the graph after the reset that `runAllStages` does before its first stage. Entries `0` to `36` follow `defaultPipelineStages` in `internal/engine/pipeline.go`. Each has:
 

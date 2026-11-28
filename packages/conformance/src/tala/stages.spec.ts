@@ -7,39 +7,44 @@
  *   after it: graph, random stream offsets and pipeline flags. A stage ticket gets this check
  *   by putting its function in `engine/stages/<stage>.ts`; it adds nothing here.
  * - A stage that is not ported passes through.
+ * - The ported stages from the start of the pipeline also run chained on one pipeline.
+ * - Every stage has a case in which Go changes something, so a stage that does nothing cannot
+ *   pass; the stages for which TALA's cases have none are listed, with the reason.
  */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIPELINE_STAGES, isFullyPorted } from '@mermaid-js/layout-tala/engine';
-import type { PipelineStage } from '@mermaid-js/layout-tala/engine';
+import type { PipelineStage, StageName } from '@mermaid-js/layout-tala/engine';
+import { serialize } from './graphjson/index.ts';
 import {
+  carryHiddenState,
   expectedAfter,
+  goChanged,
   INPUT,
+  isPorted,
+  loadPreludes,
   loadStageCase,
   pipelineAtInput,
   pipelineBefore,
+  portedPrefix,
+  PRELUDES,
+  runChain,
   runStageCase,
   stageCaseIds,
+  stageFileName,
   stateOf,
+  waitingFor,
 } from './harness/stage-case.ts';
+import { UNCHANGING_STAGES } from './harness/unchanging-stages.ts';
 
 const cases = stageCaseIds().map((id) => loadStageCase(id));
 const indexed = DEFAULT_PIPELINE_STAGES.map((stage, index) => ({ stage, index }));
 const ported = indexed.filter(({ stage }) => stage.run !== undefined);
 const passingThrough = indexed.filter(({ stage }) => stage.run === undefined);
 
-/** Whether the oracle's stage `index` left everything it records as it was. */
-const unchangedInGo = (c: (typeof cases)[number], index: number): boolean => {
-  const before = expectedAfter(c, index - 1);
-  const after = expectedAfter(c, index);
-  return (
-    c.stages.find((s) => s.index === index)?.graph === null &&
-    before.randomDraws === after.randomDraws &&
-    before.hierarchyRandomDraws === after.hierarchyRandomDraws &&
-    before.alignAxesNeeded === after.alignAxesNeeded &&
-    before.forceReroute === after.forceReroute &&
-    before.edgeRoutingComplete === after.edgeRoutingComplete
-  );
-};
+const preludes = await loadPreludes(PRELUDES);
 
 describe('TALA pipeline frame', () => {
   it('lists every stage of defaultPipelineStages, in order', () => {
@@ -65,11 +70,20 @@ describe('TALA pipeline frame', () => {
 });
 
 describe('TALA stages, each alone on the oracle state before it', () => {
-  // One test for each ported stage and case. Empty until the first stage ticket lands.
+  // For each ported stage: one test for each case, with the stage's prelude if it has one.
+  // Empty until the first stage ticket lands.
   for (const { stage, index } of ported) {
+    const prelude = preludes.get(stageFileName(stage.name));
+    const waiting = waitingFor(prelude);
     for (const c of cases) {
-      it(`${index} ${stage.name} on ${c.name}`, () => {
-        const run = runStageCase(c, index);
+      const name = `${index} ${stage.name} on ${c.name}`;
+      if (waiting.length > 0) {
+        // Shown as skipped in every run until the needed stage is ported.
+        it.skip(`${name} waits for ${waiting.join(', ')}`, () => undefined);
+        continue;
+      }
+      it(name, () => {
+        const run = runStageCase(c, index, stage, undefined, prelude);
         expect(run.actual).toStrictEqual(run.expected);
       });
     }
@@ -83,6 +97,53 @@ describe('TALA stages, each alone on the oracle state before it', () => {
       }
     }
   });
+
+  it.each(cases.map((c) => [c.name, c] as const))(
+    '%s: the ported stages from Input, chained on one pipeline',
+    (_name, c) => {
+      // Nothing is reloaded between stages, so this sees state that graph JSON does not hold.
+      for (const step of runChain(c)) {
+        expect(step.actual, `${step.index} ${step.name}`).toStrictEqual(step.expected);
+      }
+    }
+  );
+});
+
+describe('the evidence for each stage', () => {
+  const stageNames = [...new Set(DEFAULT_PIPELINE_STAGES.map((stage) => stage.name))];
+  /** The cases in which Go's stage changed the graph, an offset or a flag, at any of its places. */
+  const changing = (name: StageName): string[] =>
+    cases
+      .filter((c) => indexed.some(({ stage, index }) => stage.name === name && goChanged(c, index)))
+      .map((c) => c.name);
+
+  it.each(stageNames.filter((name) => !(name in UNCHANGING_STAGES)))(
+    '%s changes something in at least one case, so a stage that does nothing fails',
+    (name) => {
+      expect(changing(name)).not.toEqual([]);
+    }
+  );
+
+  it.each(Object.keys(UNCHANGING_STAGES) as StageName[])(
+    '%s is listed as changing nothing, and that is still so',
+    (name) => {
+      // When a case comes in which it does change, take it off the list.
+      expect(changing(name)).toEqual([]);
+      expect(UNCHANGING_STAGES[name]).toMatch(/\S/);
+    }
+  );
+
+  it('has a stage file for each prelude', () => {
+    const files = new Set(DEFAULT_PIPELINE_STAGES.map((stage) => stageFileName(stage.name)));
+    expect([...preludes.keys()].filter((file) => !files.has(file))).toEqual([]);
+  });
+
+  it('leaves no stage waiting once every stage is ported', () => {
+    if (!isFullyPorted(DEFAULT_PIPELINE_STAGES)) return;
+    expect(
+      ported.filter(({ stage }) => waitingFor(preludes.get(stageFileName(stage.name))).length)
+    ).toEqual([]);
+  });
 });
 
 describe('the stage harness', () => {
@@ -93,7 +154,7 @@ describe('the stage harness', () => {
     let checked = 0;
     for (const c of cases) {
       for (const { stage, index } of passingThrough) {
-        if (!unchangedInGo(c, index)) continue;
+        if (goChanged(c, index)) continue;
         const run = runStageCase(c, index, stage);
         expect(run.actual, `${c.name} ${index} ${stage.name}`).toStrictEqual(run.expected);
         checked++;
@@ -132,6 +193,97 @@ describe('the stage harness', () => {
     const run = runStageCase(clusters, 10, { name: 'AlignAxes', run: undefined });
     expect(run.expected.alignAxesNeeded).toBe(false);
     expect(run.actual.alignAxesNeeded).toBe(true);
+  });
+
+  it('runs a prelude on the state before the stage', () => {
+    const run = runStageCase(clusters, 8, { name: 'SwapStuff', run: undefined }, undefined, {
+      prepare: (pipeline) => {
+        pipeline.forceReroute = true;
+      },
+    });
+    expect(run.expected.forceReroute).toBe(false);
+    expect(run.actual.forceReroute).toBe(true);
+  });
+
+  it('finds a prelude by its stage file name, and knows what it waits for', async () => {
+    // A prelude as a stage ticket writes one, in a folder of its own.
+    const dir = mkdtempSync(join(tmpdir(), 'tala-preludes-'));
+    writeFileSync(
+      join(dir, 'swap-stuff.ts'),
+      "export const needs = ['NodePlacement'];\n" +
+        'export const prepare = (pipeline) => {\n  pipeline.forceReroute = true;\n};\n'
+    );
+    const found = await loadPreludes(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect([...found.keys()]).toEqual(['swap-stuff']);
+    expect(stageFileName('SwapStuff')).toBe('swap-stuff');
+    expect(stageFileName('FixClusterEdgeBranching')).toBe('fix-cluster-edge-branching');
+    const prelude = found.get('swap-stuff');
+    expect(prelude?.needs).toEqual(['NodePlacement']);
+    // NodePlacement is not ported, so SwapStuff's checks would wait for it.
+    expect(waitingFor(prelude)).toEqual(isPorted('NodePlacement') ? [] : ['NodePlacement']);
+    const run = runStageCase(clusters, 8, { name: 'SwapStuff', run: undefined }, undefined, {
+      prepare: prelude?.prepare,
+    });
+    expect(run.actual.forceReroute).toBe(true);
+    expect((await loadPreludes(join(dir, 'gone'))).size).toBe(0);
+  });
+
+  it('carries the state graph JSON does not hold from one graph to another', () => {
+    const from = pipelineBefore(clusters, 3).graph;
+    const to = pipelineBefore(clusters, 8).graph;
+    const source = from.nodes[0];
+    if (source === undefined) throw new Error('a node');
+    source.margin.top = 12;
+    source.padding.left = 7;
+    source.loopOffsets = new Map([[4, 30]]);
+    carryHiddenState(from, to);
+    const target = [...to.nodes, ...[...to.clusters.values()].flatMap((cl) => cl.nodes)].find(
+      (node) => node.id === source.id
+    );
+    expect(target?.margin.top).toBe(12);
+    expect(target?.padding.left).toBe(7);
+    expect(target?.loopOffsets).toEqual(new Map([[4, 30]]));
+    expect(target?.loopOffsets).not.toBe(source.loopOffsets);
+    // What graph JSON holds is not touched.
+    expect(serialize(to)).toStrictEqual(expectedAfter(clusters, 7).graph);
+  });
+
+  it('chains stages on one pipeline and compares after each', () => {
+    // Stages that do nothing, said to be ported: right until Go's first change.
+    const idle = DEFAULT_PIPELINE_STAGES.map(({ name }) => ({ name, run: () => undefined }));
+    expect(portedPrefix(idle)).toBe(idle.length);
+    expect(
+      portedPrefix([
+        { name: 'Prescale', run: () => undefined },
+        { name: 'Preprocess', run: undefined },
+        { name: 'Normalize', run: () => undefined },
+      ])
+    ).toBe(1);
+    const steps = runChain(clusters, idle, 6);
+    expect(steps.map((step) => step.name)).toEqual(idle.slice(0, 6).map((stage) => stage.name));
+    const firstChange = indexed.find(({ index }) => goChanged(clusters, index))?.index ?? -1;
+    for (const step of steps.slice(0, firstChange)) {
+      expect(step.actual).toStrictEqual(step.expected);
+    }
+    expect(steps[firstChange]?.actual).not.toEqual(steps[firstChange]?.expected);
+    // Hidden state set by one stage is there for the next: nothing is reloaded.
+    const seen: number[] = [];
+    runChain(
+      clusters,
+      [
+        {
+          name: 'Prescale',
+          run: (p) => void ((p.graph.nodes[0] as { margin: { top: number } }).margin.top = 9),
+        },
+        {
+          name: 'PreprocessSequences',
+          run: (p) => void seen.push(p.graph.nodes[0]?.margin.top ?? 0),
+        },
+      ],
+      2
+    );
+    expect(seen).toEqual([9]);
   });
 
   it('refuses a stage under the wrong index', () => {
