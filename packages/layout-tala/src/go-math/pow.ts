@@ -66,37 +66,10 @@ function powInfBase(x: number, y: number): number {
   return y < 0 ? 0 : Infinity;
 }
 
-/** Go's `math.Pow`. */
-export function pow(x: number, y: number): number {
-  const special = powSpecial(x, y);
-  if (special !== undefined) {
-    return special;
-  }
-  let { integer: yi, fractional: yf } = modf(Math.abs(y));
-  if (yf !== 0 && x < 0) {
-    return NaN;
-  }
-  if (yi >= 2 ** 63) {
-    if (x === -1) {
-      return 1;
-    }
-    return Math.abs(x) < 1 === y > 0 ? 0 : Infinity;
-  }
-
-  // ans = a1 * 2**ae (= 1 for now).
-  let a1 = 1.0;
+/** The `x**yi` part of `pow`: repeated squaring on the frexp parts, scaled into `a1 * 2**ae`. */
+function powInteger(x: number, yi: number, a1In: number): { a1: number; ae: number } {
+  let a1 = a1In;
   let ae = 0;
-
-  // ans *= x**yf
-  if (yf !== 0) {
-    if (yf > 0.5) {
-      yf--;
-      yi++;
-    }
-    a1 = exp(yf * log(x));
-  }
-
-  // ans *= x**yi, by repeated squaring on the frexp parts.
   const fr = frexp(x);
   let x1 = fr.frac;
   let xe = fr.exp;
@@ -117,6 +90,42 @@ export function pow(x: number, y: number): number {
       xe--;
     }
   }
+  return { a1, ae };
+}
+
+/** Go's `math.Pow`. */
+export function pow(x: number, y: number): number {
+  const special = powSpecial(x, y);
+  if (special !== undefined) {
+    return special;
+  }
+  let { integer: yi, fractional: yf } = modf(Math.abs(y));
+  if (yf !== 0 && x < 0) {
+    return NaN;
+  }
+  if (yi >= 2 ** 63) {
+    if (x === -1) {
+      return 1;
+    }
+    return Math.abs(x) < 1 === y > 0 ? 0 : Infinity;
+  }
+
+  // ans = a1 * 2**ae (= 1 for now).
+  let a1 = 1.0;
+
+  // ans *= x**yf
+  if (yf !== 0) {
+    if (yf > 0.5) {
+      yf--;
+      yi++;
+    }
+    a1 = exp(yf * log(x));
+  }
+
+  // ans *= x**yi
+  const part = powInteger(x, yi, a1);
+  a1 = part.a1;
+  let ae = part.ae;
 
   if (y < 0) {
     a1 = 1 / a1;

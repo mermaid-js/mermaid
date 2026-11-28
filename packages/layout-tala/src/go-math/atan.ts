@@ -48,6 +48,14 @@ export function atan(x: number): number {
   return -satan(-x);
 }
 
+/** `atan2` when `x` is infinite (and `y` is not NaN or zero). */
+function atan2InfX(y: number, x: number): number {
+  if (isInf(x, 1)) {
+    return isInf(y, 0) ? copysign(PI_4, y) : copysign(0, y);
+  }
+  return isInf(y, 0) ? copysign(THREE_PI_4, y) : copysign(PI, y);
+}
+
 function atan2Special(y: number, x: number): number | undefined {
   if (Number.isNaN(y) || Number.isNaN(x)) {
     return NaN;
@@ -55,19 +63,11 @@ function atan2Special(y: number, x: number): number | undefined {
   if (y === 0) {
     return x >= 0 && !signbit(x) ? copysign(0, y) : copysign(PI, y);
   }
-  if (x === 0) {
-    return copysign(PI_2, y);
+  if (x === 0 || isInf(y, 0)) {
+    // x === 0, or y infinite with x finite (an infinite x is answered below).
+    return isInf(x, 0) ? atan2InfX(y, x) : copysign(PI_2, y);
   }
-  if (isInf(x, 0)) {
-    if (isInf(x, 1)) {
-      return isInf(y, 0) ? copysign(PI_4, y) : copysign(0, y);
-    }
-    return isInf(y, 0) ? copysign(THREE_PI_4, y) : copysign(PI, y);
-  }
-  if (isInf(y, 0)) {
-    return copysign(PI_2, y);
-  }
-  return undefined;
+  return isInf(x, 0) ? atan2InfX(y, x) : undefined;
 }
 
 /** Go's `math.Atan2`. */
