@@ -45,8 +45,8 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `go-rand/` | Go `math/rand` v1 (`rand.go`, `rng.go` of Go 1.27.4) | done (#1465) |
 | `go-math/` | Go's pure-Go `math`: `Hypot`, `Pow`, `Atan2`, `Sin`, `Cos` and what they call | done (#1465) |
 | `geo/` | d2 `lib/geo`: point, box, orientation, route | what the frame needs |
-| `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488) | what the frame and the container fit need |
-| `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | the fit geometry of every kind; outlines and perimeters with #1478 |
+| `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488, `geometry.ts`, done) | what the frame and the container fit need; the route positions (`GetPointOnRoute`) with #1478 |
+| `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | done: `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1`, `IsRectangular`, `LimitAR` and `StepWedgeWidth` for every kind. Left for #1478: the outlines (`Perimeter` and the SVG paths) and `TraceToShapeBorder` |
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
 | `nodeshape/` | `internal/nodeshape`: the shape kinds | kinds only; ports and label policy with #1478 |
@@ -91,7 +91,7 @@ Per the rule below, each in a file of its own; #1471 and later import these and 
 | File | Go source | Holds |
 | --- | --- | --- |
 | `node-geometry.ts` | `node.go`, `layout.go`, `hierarchy_access.go` | `center`, `area`, `orientation`, `overlapsAlongDimension`, `overlapsLine`, `passesThrough`, `distanceTo`, `distanceBetweenBoxes`, `isDescendantOf`, `containerLevel`, `nearestSharedAncestor`, `containerDirection`, `adjacent`, `effectiveContainer`, `isContainerNode`, `isTable`, `isClusterVessel` |
-| `nodes-bounds.ts` | `node.go` | `nodesBoundingBox`, `nodeBoundingBoxValues`, `modifierElementAdjustments`. A node with an outside label or icon throws until #1478 adds those parts here. |
+| `nodes-bounds.ts` | `node.go` | `nodesBoundingBox`, `nodeBoundingBoxValues`, `modifierElementAdjustments`. A node with an outside label or icon throws: those parts are done in `node-fit.ts` (`labelledBoundingBoxValues`, #1488), and #1478 makes `nodeBoundingBoxValues` call it, porting none of it again. |
 | `edge-arrows.ts` | `edge.go`, `hierarchy_access.go` | `hasSourceArrow`, `hasTargetArrow`, `isDirected`, `directedEndpoints`, `isBetweenTableColumns`, `hasTableColumn`, `hasLargeArrowheadLabel` |
 | `edge-table-ports.ts` | `edge.go`, `node.go` | `facingTablePorts`. A column index on a node that is not a table throws until #1478 ports the snap points. |
 | `graph-costs.ts` | `graph.go`, `routing_access.go`, `placement_cost.go` | `graphTurnCost`, `graphCrossingCost`, `graphNonCenterPortCost`, `routingCosts`, `restoreRoutingCosts`, `halveTurnCost`, `resetTurnCost`, `isSequenceVessel`, the edge-length cache, `snapshotPlacementCosts`, `restorePlacementCosts` |
@@ -107,7 +107,7 @@ The transaction layer (#1488) is what hierarchy (#1468), trees (#1469), placemen
 
 ```ts
 import {
-  newRequestTransaction, newRequestTransactionWithWorkGuard,   // Go's NewRequestTransaction[WithWorkGuard]
+  newRequestTransaction, newRequestTransactionWithWorkGuard, contextWithTransactionWorkGuard,   // Go's NewRequestTransaction[WithWorkGuard]
   addOp, clearTransaction, commitTransaction, rollbackTransaction,
   updateTransactionState, cloneGeometryTransaction, preservePriorGraphState, releaseTransaction,
   captureTransactionPlacementCosts, restoreTransactionPlacementCosts, // CapturePlacementCosts, RestorePlacementCosts
@@ -120,7 +120,9 @@ import {
 import type { Transaction, TransactionOp, TransactionOptions, GraphState } from './layoutgraph/index.ts';
 ```
 
-- **Making one.** `newRequestTransaction(graph, ctx, options)` charges the run's transaction guard (`ctx.transactionWork`, Go's guard in the context); `newRequestTransactionWithWorkGuard(graph, ctx, guard, options)` charges `guard`. Options are Go's, in camelCase: `affectContainers`, `ignoreContainerEscape`, `affectEdgeRoutes`, `stableStructure` (accepted, without effect: [D777](../../v13/docs/decisions/D777.md)).
+- **Making one.** `newRequestTransaction(graph, ctx, options)` charges the run's transaction guard (`ctx.transactionWork`, Go's guard in the context); `newRequestTransactionWithWorkGuard(graph, ctx, guard, options)` charges `guard`. Options are Go's, in camelCase: `affectContainers`, `ignoreContainerEscape`, `affectEdgeRoutes`, `stableStructure` (Go replays memoised container wraps under it; the port recomputes them, with the same result while the caller keeps the promise: [D777](../../v13/docs/decisions/D777.md)).
+- **A stage's own budget.** Go's trees and bin packing put their own guard in the context (`ContextWithTransactionWorkGuard`), and every transaction made with that context charges it. Here: `const stageCtx = contextWithTransactionWorkGuard(ctx, guard)`, then `newRequestTransaction(graph, stageCtx, options)`.
+- **The root.** `chargeTopologySnapshot(graph, guard, node)` and `tracksNode(state, node)` take `Node | undefined`, as Go passes a nil container; the root is never tracked.
 - **Operations return a rejection or nothing.** `addOp(t, () => …)`: an operation returns `INVALID_CANDIDATE` or `NON_IMPROVING_CANDIDATE` where Go's returns `ErrInvalidCandidate` or `ErrNonImprovingCandidate`, and throws any other error.
 - **Commit.** `commitTransaction(t)` takes no context (there is no cancellation). It returns `undefined` (accepted), or a rejection after rolling the graph back; it rethrows any other error after rolling back. The rollback point stays where it was after an accepted commit: call `updateTransactionState(t)` to move it, as Go's callers do.
 - **Placement costs** are not part of a rollback: `captureTransactionPlacementCosts(t, location)` and `restoreTransactionPlacementCosts(t)` keep and restore them, as Go's stages do. The snapshot itself is `snapshotPlacementCosts` and `restorePlacementCosts` of `graph-costs.ts` (#1470).
@@ -141,7 +143,7 @@ import type { Transaction, TransactionOp, TransactionOptions, GraphState } from 
 | `graph-validation.ts` | `graph.go`, `packing_access.go` | `structurallyBad`, `hasBadOverlapState`, `doesOverlapWithDimensions`, `isBadState`, `FixedOriginCache`, `containerFixedOrigin`, `isPointPastFixedOrigin`, `addNode` |
 | `graph-walk.ts` | `graph.go`, `node.go` | `appendDescendantNodesGuarded`, `forEachDescendant`, `appendAncestorsGuarded`, `rdfsWalk` |
 | `node-overlap.ts` | `node.go`, `hierarchy_access.go`, `placement_access.go` | `deltaToCounted`, `deltaTo`, `orientationAtPoint`, `doesOverlap`, `doesOverlapExact`, `surrounds`, `translate`, `moveNodeWithChildren`, `moveNodeAbsWithChildren` |
-| `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (Go's `boundingBoxValues` with the outside label and icon parts), `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve` |
+| `node-fit.ts` | `node.go`, `graph.go`, `quality_api.go` | `wrapChildren`, `positionContainerChildren`, `containerPadding`, `fittedDimensions`, `fixedBounds`, `labelledBoundingBoxValues` (Go's `boundingBoxValues` with the outside label and icon parts), `labelledNodesBoundingBox`, `nodesFixedOrigin`, `nodeFixedOrigin`, `expandForLabels`, `fitToBoundingBox`, `needsAutomaticCaptionRoom`, `insidePlacement`, `innerBox`, `labelTopLeft`, `iconSize`, `outsideIconReserve`, `hasIconDecoration`. Go's `unroundedFixedBounds`, `fitNodeToGraph`, `CanContain`, `UpdateSpacing` and `pad` stay with #1471, in a file of its own |
 | `cluster-geometry.ts`, `sequence-geometry.ts` | `cluster.go`, `group_geometry.go`, `sequence.go` | `syncClusters`, `syncClusterGeometry`, `resizeCluster`, `arrangeClusterNodes`, `syncSequences`, `syncSequenceGeometry`, `sequenceAdvance` |
 | `geometry-gaps.ts` | `geometry_policy.go` | `NODE_GAP`, `TABLE_NODE_GAP`, `CONTAINER_PADDING`, `MAX_ICON_SIZE` (the rest is #1470's `geometry-policy.ts`) |
 
@@ -211,7 +213,7 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 - **The transaction layer is #1488's**: `transaction.go`, `transaction_snapshot.go`, `transaction_marks.go`, `transaction_prefilter.go` and what they need, listed [above](#what-1488-added-to-layoutgraph). It took the container fit (`node-fit.ts`) and the cluster and sequence syncs from #1471 and #1467, which use those files (D777).
 - **Anything else a stage ticket needs from `layoutgraph`, it ports in a file of its own**, named after the Go file and its own domain where the Go file is shared: the methods of `node.go` that #1469 needs go in `layoutgraph/node-trees.ts`, not in `node.ts`. It does not edit a file another open ticket made. If the function it needs is already in another ticket's open PR, it waits for that PR or agrees with the coordinator who ports it; it never ports it a second time.
 - `layoutgraph/index.ts` and `layoutgraph/run-context.ts` are shared and additive: a ticket adds its exports, or the field for a `context.WithValue` it ports, and touches no other line.
-- `layoutgraph/bounds.ts` is finished by two tickets: #1478 adds the label parts and #1473 the fixed origin of pinned nodes. Each adds its own lines.
+- `layoutgraph/bounds.ts` is finished by two tickets: #1478 makes its label parts call `labelledBoundingBoxValues`, `labelTopLeft` and `outsideIconReserve` of `node-fit.ts` (#1488), which hold them already, and #1473 adds the fixed origin of pinned nodes. Each adds its own lines.
 
 ## Conventions
 
