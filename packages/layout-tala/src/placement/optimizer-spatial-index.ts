@@ -24,6 +24,7 @@ import {
   optimizerIsOccupied,
 } from './optimization-guard.ts';
 import type { SizedOptimizer } from './sized-optimizer.ts';
+import { sortStableFunc } from '../xsort/index.ts';
 
 /** Go's `optimizerSpatialIndexMinNodes`: the interval tree is used from this many nodes. */
 const OPTIMIZER_SPATIAL_INDEX_MIN_NODES = 96;
@@ -114,9 +115,8 @@ export class OptimizerSpatialIndex {
 
     if (!this.spatialUsable || this.entries.length === 0) return;
     guard.addSort(this.entries.length);
-    // Go's xsort.StableFunc; the order is total (graph indices are distinct), so any stable
-    // sort gives it.
-    this.entries.sort((a, b) => {
+    // Go's xsort.StableFunc.
+    sortStableFunc(this.entries, (a, b) => {
       if (a.left !== b.left) {
         if (a.left < b.left) return -1;
         if (b.left < a.left) return 1;
@@ -223,19 +223,11 @@ export class OptimizerSpatialIndex {
   /** Go's `(*optimizerSpatialIndex).doesOverlap`. */
   doesOverlap(
     node: Node,
-    point: Point,
+    at: Point | undefined,
     exceptions: readonly Node[] | undefined,
     guard: OptimizationWorkGuard
   ): boolean {
-    const graph = node.graph;
-    if (graph === undefined) {
-      throw new Error(`TALA ${guard.location} overlap check requires a node, graph, and point`);
-    }
-    if (graph.nodes.length > MAX_ENGINE_NODES || (exceptions?.length ?? 0) > MAX_ENGINE_NODES) {
-      throw new Error(
-        `TALA ${guard.location} overlap inputs exceed node limit ${MAX_ENGINE_NODES}`
-      );
-    }
+    const { graph, point } = checkOverlapInputs(node, at, exceptions, guard);
     if (!this.indexAnswers(node, point)) {
       return optimizerDoesOverlap(node, point, exceptions, guard);
     }
@@ -348,11 +340,31 @@ export function indexedIsOccupied(
 export function indexedDoesOverlap(
   optim: SizedOptimizer,
   node: Node,
-  point: Point,
+  point: Point | undefined,
   exceptions: readonly Node[] | undefined,
   guard: OptimizationWorkGuard
 ): boolean {
   return optim.spatialIndex.doesOverlap(node, point, exceptions, guard);
+}
+
+/**
+ * Part of Go's `(*optimizerSpatialIndex).doesOverlap`: the checks of its inputs, which return
+ * Go's errors for a node without a graph, a missing point, or too many nodes.
+ */
+function checkOverlapInputs(
+  node: Node,
+  point: Point | undefined,
+  exceptions: readonly Node[] | undefined,
+  guard: OptimizationWorkGuard
+): { graph: Graph; point: Point } {
+  const graph = node.graph;
+  if (graph === undefined || point === undefined) {
+    throw new Error(`TALA ${guard.location} overlap check requires a node, graph, and point`);
+  }
+  if (graph.nodes.length > MAX_ENGINE_NODES || (exceptions?.length ?? 0) > MAX_ENGINE_NODES) {
+    throw new Error(`TALA ${guard.location} overlap inputs exceed node limit ${MAX_ENGINE_NODES}`);
+  }
+  return { graph, point };
 }
 
 /** Go's `(*sizedOptimizer).nodeMayMoveDescendants`: a container, cluster or sequence vessel. */

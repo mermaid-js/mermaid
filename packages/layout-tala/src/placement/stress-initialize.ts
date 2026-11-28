@@ -8,6 +8,7 @@ import { cos, hypot, pow, round, sin } from '../go-math/index.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
 import { graphHasFixedNode } from '../layoutgraph/node-fit-placement.ts';
+import { sortSliceStable } from '../xsort/index.ts';
 
 /** Go folds `.02/.7` at arbitrary precision: the double nearest 1/35. */
 const ETA_RATIO = 1 / 35;
@@ -148,8 +149,11 @@ export function initializeByGraphDistance(ctx: RunContext, graph: Graph): boolea
   if (d === undefined) return false;
   const { x, y } = relax(d, n);
   const order = Array.from({ length: n }, (_, i) => i);
-  // Go's sort.SliceStable: any stable sort gives its order.
-  order.sort((a, b) => (graph.nodes[b]?.edges.length ?? 0) - (graph.nodes[a]?.edges.length ?? 0));
+  // Go's sort.SliceStable.
+  sortSliceStable(
+    order,
+    (a, b) => (graph.nodes[a]?.edges.length ?? 0) > (graph.nodes[b]?.edges.length ?? 0)
+  );
   const occupiedCells = new Set<string>();
   const points: Point[] = new Array<Point>(n);
   for (const i of order) {

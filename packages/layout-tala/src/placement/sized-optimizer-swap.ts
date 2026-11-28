@@ -3,7 +3,6 @@
 // `syncHerdFencesGuarded`. `SizedOptimizer` calls these from its methods of the same names.
 // cspell:ignore optim precharging
 
-import type { Point } from '../geo/point.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { isAdjacentTo } from '../layoutgraph/node-placement-access.ts';
@@ -138,14 +137,8 @@ function isSwapCandidate(
   if (candidate.fixedTopLeft !== undefined) return false;
   if (!isAdjacentTo(candidate, node, true)) return false;
   if (optim.g.nodeToTree.has(candidate)) return false;
-  const firstOverlap = indexedDoesOverlap(optim, candidate, node.topLeft as Point, [node], guard);
-  const secondOverlap = indexedDoesOverlap(
-    optim,
-    node,
-    candidate.topLeft as Point,
-    [candidate],
-    guard
-  );
+  const firstOverlap = indexedDoesOverlap(optim, candidate, node.topLeft, [node], guard);
+  const secondOverlap = indexedDoesOverlap(optim, node, candidate.topLeft, [candidate], guard);
   return !(firstOverlap || secondOverlap);
 }
 

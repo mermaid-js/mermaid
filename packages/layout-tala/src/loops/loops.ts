@@ -24,7 +24,7 @@ import { nodePorts } from '../layoutgraph/node-ports.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { portIndices } from '../nodeshape/ports.ts';
 import { tableColumnPortValue } from '../nodeshape/table.ts';
-import { compareNumbers, sortFunc } from '../xsort/index.ts';
+import { compareNumbers, sortFunc, sortStableFunc } from '../xsort/index.ts';
 import { loopsNonNilEquals } from './geometry.ts';
 
 const SHARED_PORT_LOOP_GAP = 30.0;
@@ -372,11 +372,12 @@ function labelArea(e: Edge): number {
 
 /**
  * Go's `edgesInOrder`: a copy of `edges` by arrowheads, then by label area, so the smallest
- * labels take the routes closest to the shape. Go's sort is stable, as JavaScript's is.
+ * labels take the routes closest to the shape. Go sorts with `xsort.StableFunc`, and so does the
+ * port: the comparison is not transitive, so only Go's stable algorithm leaves Go's order.
  */
 export function edgesInOrder(edges: readonly Edge[]): Edge[] {
   const sortedEdges = [...edges];
-  sortedEdges.sort((a, b) => {
+  sortStableFunc(sortedEdges, (a, b) => {
     if (hasSourceArrow(a) !== hasSourceArrow(b) || hasTargetArrow(a) !== hasTargetArrow(b)) {
       const aScore = arrowheadScore(a);
       const bScore = arrowheadScore(b);

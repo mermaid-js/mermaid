@@ -27,6 +27,7 @@ import type { Tree } from '../layoutgraph/tree.ts';
 import { MAX_ENGINE_EDGES, MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
 import { edgeLength } from '../placementcost/index.ts';
 import { restoreNodePositions, snapshotNodePositionsContext } from './types.ts';
+import { sortStableFunc } from '../xsort/index.ts';
 
 /** Go's `directionCounts`. */
 export interface DirectionCounts {
@@ -119,8 +120,8 @@ export function transformsTo(counts: DirectionCounts, dir: Orientation): Directi
     { direction: Orientation.Left, count: counts.left },
     { direction: Orientation.Top, count: counts.top },
   ];
-  // Go's xsort.StableFunc: any stable sort gives its order.
-  values.sort((a, b) => compareDirectionCounts(a, b, dir));
+  // Go's xsort.StableFunc.
+  sortStableFunc(values, (a, b) => compareDirectionCounts(a, b, dir));
   const primary = values[0] as DirectionCount;
   let secondary = values[1] as DirectionCount;
   if (secondary.direction === getOpposite(primary.direction))
