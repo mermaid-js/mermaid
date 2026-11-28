@@ -9,6 +9,7 @@
 // bottom-right) each align nodes with a median neighbour into blocks and compact the blocks;
 // the narrowest sweep sets the frame the others are shifted to, and each node takes the median
 // of its four positions. Only leaves are aligned; containers are wrapped round them after.
+// cspell:ignore Carstens Köpf Zink
 
 import { round } from '../go-math/index.ts';
 import { Orientation } from '../geo/orientation.ts';

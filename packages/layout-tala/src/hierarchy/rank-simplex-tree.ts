@@ -2,6 +2,7 @@
 // spanning-tree steps of the network simplex, `feasibleTree`, `computeCutValues`,
 // `computeHeadComponent` and `certify`. `feasibleTree` is split into its tight-tree growth and
 // its boundary shift.
+// cspell:ignore Gansner
 
 import { InvariantError } from '../invariant/errors.ts';
 import { nodeDebugId } from '../layoutgraph/node-placement-access.ts';

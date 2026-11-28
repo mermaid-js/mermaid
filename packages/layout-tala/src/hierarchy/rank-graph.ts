@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/rank_graph.go (d2 411e9ce52):
 // `newRankProblem`, which checks the DAG and indexes it, and `longestPathLevels`, the first
 // feasible ranking.
+// cspell:ignore indegree
 
 import { hasSourceArrow, hasTargetArrow } from '../layoutgraph/edge-arrows.ts';
 import type { Edge } from '../layoutgraph/edge.ts';

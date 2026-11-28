@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/discovery.go (d2 411e9ce52): the
 // simple DAG that ranking takes: `makeSimpleDAG`, `topologicalOrder`,
 // `reverseEdges`, `removeDuplicateEdges` and `mapDAGToGraphLevels`.
+// cspell:ignore indegree
 
 import { InvariantError } from '../invariant/errors.ts';
 import { directedEndpoints } from '../layoutgraph/edge-arrows.ts';

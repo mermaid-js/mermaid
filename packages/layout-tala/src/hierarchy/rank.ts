@@ -2,6 +2,7 @@
 // `rankDAG`, `rankDAGWithLimit` and `makeResult`. The problem's records and the checked
 // arithmetic are in rank-problem.ts; the problem is built in rank-graph.ts and solved in
 // rank-simplex.ts.
+// cspell:ignore Gansner
 
 import { InvariantError } from '../invariant/errors.ts';
 import type { Node } from '../layoutgraph/node.ts';

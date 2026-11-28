@@ -6,6 +6,7 @@
 // The graphical network simplex of Gansner, Koutsofios, North and Vo, "A Technique for Drawing
 // Directed Graphs", IEEE TSE 19(3), 1993, section 2.3, with Bland's smallest-index rule for
 // degenerate pivots. It draws nothing from a random stream.
+// cspell:ignore Gansner Koutsofios
 
 import { InvariantError } from '../invariant/errors.ts';
 import type { OptimizationWorkGuard } from '../limits/optimization.ts';

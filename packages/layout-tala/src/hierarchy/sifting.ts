@@ -6,6 +6,7 @@
 // Each node, by descending degree, is swapped all the way right, then all the way left, and
 // left at the best place seen. Unlike the paper, the edge length breaks ties; a round without
 // improvement is repeated once accepting equal crossings, and then the sifting stops.
+// cspell:ignore Matuszewski Straightline
 
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { compareNumbers, sortStableFunc } from '../xsort/index.ts';

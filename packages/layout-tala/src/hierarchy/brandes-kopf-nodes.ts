@@ -3,6 +3,7 @@
 // `newAlignmentNode`, `createAlignmentNodes`, `leafNodesContext`, `containerPadding`,
 // `sortAlignmentNodes` and `medianNeighborsContext`. Only leaves are aligned: a container's
 // edges are moved to the child whose rank is closest to the other end.
+// cspell:ignore Köpf's
 
 import { Orientation } from '../geo/orientation.ts';
 import { containerPadding as graphContainerPadding } from '../layoutgraph/node-fit.ts';

@@ -145,7 +145,7 @@ function hasPinnedMember(g: Graph): boolean {
  * Go's `(Placement).placeNodesInHierarchy`: orders and places the ranks of one hierarchy. A
  * hierarchy with a pinned member is left as it is. On a throw the routes and geometry roll back.
  */
-function placeNodesInHierarchy(p: HierarchyPlacement, ctx: RunContext, g: Graph): void {
+export function placeNodesInHierarchy(p: HierarchyPlacement, ctx: RunContext, g: Graph): void {
   if (hasPinnedMember(g)) return;
   const guard = ensureTransactionWorkGuard(ctx);
   const state = newGraphStateSnapshot({ captureEdgeRoutes: true });

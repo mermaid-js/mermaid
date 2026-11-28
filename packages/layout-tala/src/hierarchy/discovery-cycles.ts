@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/discovery.go (d2 411e9ce52):
 // `findCycleEdges`, `findCycleEdgesGuarded` and `markComponentFeedback`: the feedback edges
 // whose reversal makes the directed graph acyclic; and `chargeHierarchySort`.
+// cspell:ignore Eades Kosaraju's indegree outdegree
 
 import { directedEndpoints } from '../layoutgraph/edge-arrows.ts';
 import type { Edge } from '../layoutgraph/edge.ts';

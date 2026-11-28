@@ -1,11 +1,11 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/placement.go and discovery.go
 // (d2 411e9ce52): the spacing constants, `placementNode` with `newPlacementNode`, `degree`,
-// `findNonDummyNode`, `connect` and `DebugID`, and the structural-edge tests
+// `findNonDummyNode` and `connect` (`DebugID` is for Go's logs), and the structural-edge tests
 // `isHierarchyStructuralEdge` and `countHierarchyStructuralEdges`.
+// cspell:ignore Chainning
 
 import { isLoop } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
-import { nodeDebugId } from '../layoutgraph/node-placement-access.ts';
 import type { Node } from '../layoutgraph/node.ts';
 
 /** Go's `crossingSpacing`: the room one crossing between two ranks takes. */
@@ -107,9 +107,4 @@ export function connectPlacementNode(node: PlacementNode, other: PlacementNode):
   const [below, above] = other.level > node.level ? [other, node] : [node, other];
   below.aboves.add(above);
   above.belows.add(below);
-}
-
-/** Go's `(*placementNode).DebugID`. */
-export function placementNodeDebugId(pn: PlacementNode): string {
-  return `${nodeDebugId(pn.graphNode)}[${pn.level}, ${pn.rank}]`;
 }

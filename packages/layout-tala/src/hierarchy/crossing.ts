@@ -7,6 +7,7 @@
 // Unlike the paper, containers are ordered as blocks and then their children among
 // themselves, an equal crossing count is broken by the total edge length, and one direction is
 // counted at a time.
+// cspell:ignore Adacency Gansner
 
 import { euclideanDistance } from '../geo/route.ts';
 import { precisionCompare } from '../geo/precision.ts';

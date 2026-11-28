@@ -1,4 +1,4 @@
-<!-- cspell:ignore strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty -->
+<!-- cspell:ignore Eades Kosaraju strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty -->
 
 # @mermaid-js/layout-tala
 
@@ -8,13 +8,15 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **One stage is ported so far, `PlaceLabels` (#1478).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Two stages are ported so far, `PreprocessHierarchies` (#1468) and `PlaceLabels` (#1478).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
 The placement cost functions (#1470) are in, with what they read of `layoutgraph`. No stage calls them yet: node placement (#1471) is the first. See [Placement cost API](#placement-cost-api).
 
 The layout graph's transaction layer (#1488) is in: speculative operations, their checks and their rollback, with the container fit and the cluster and sequence syncs a commit runs. See [Transaction API](#transaction-api).
 
 Routing's visibility graph (#1474) is in: `routing/` builds TALA's OVG, and it equals the oracle's routing snapshot on every subgraph of every EdgeRouting stage of the stage cases. No stage runs it yet: `EdgeRouting` is #1476's. See [Routing](#routing).
+
+The hierarchy (#1468) is in: `hierarchy/` finds layered parts of a graph, ranks them by network simplex and places them. `PreprocessHierarchies` is registered and matches the oracle on all eight stage cases. See [Hierarchy](#hierarchy).
 
 Labels and shape ports (#1478) are in: `labeling/`, `labelgeom/`, the label half of `nodeshape/` and the edge label geometry of `layoutgraph/`. `PlaceLabels` is registered and matches the oracle on all eight stage cases. See [Label API](#label-api).
 
@@ -49,7 +51,7 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `go-rand/` | Go `math/rand` v1 (`rand.go`, `rng.go` of Go 1.27.4) | done (#1465) |
 | `go-math/` | Go's pure-Go `math`: `Hypot`, `Pow`, `Atan2`, `Sin`, `Cos` and what they call | done (#1465) |
 | `geo/` | d2 `lib/geo`: point, box, orientation, route, `RelativePoint`, Bezier `At`, segment, unit normal | what the frame, the OVG and the labels need |
-| `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488, `geometry.ts`); `GetPointOnRoute`, `Mirrored`, `IsOnEdge` (#1478, `edge-positions.ts`) | what the engine needs; `Transposed` and `ReserveBorderHalf` with the stages that call them |
+| `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488, `geometry.ts`); `GetPointOnRoute`, `Mirrored`, `IsOnEdge` (#1478, `edge-positions.ts`) | what the engine needs; `Transposed` (#1468, `transposed.ts`); `ReserveBorderHalf` with the stage that calls it |
 | `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | done: `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1`, `IsRectangular`, `LimitAR` for every kind; `StepWedgeWidth` is in `step.ts` (#1474). Not yet: the outlines (`Perimeter`, the SVG paths) and `TraceToShapeBorder`, which routing's `TraceEdgesToShapeBorder` (#1477) calls, and TALA's root package in `step_connectors.go` (no ticket yet); labels read none of them |
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
@@ -59,7 +61,7 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
 | `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
-| `hierarchy/` | `internal/hierarchy` | `IsHorizontal` (#1474); the rest with #1468 |
+| `hierarchy/` | `internal/hierarchy` | done (#1468, [Hierarchy](#hierarchy)), without `handoffs.go` and `centered_branches.go` (D778) |
 | `routing/` | `internal/routing` | the visibility graph (#1474); route search, coordination and post-processing with #1475 to #1477 ([Routing](#routing)) |
 | `xsort/` | d2 `lib/xsort`, and the Go sorts it stands for: `pdqsort` (`Func`, `Ordered`, `sort.Slice`, `sort.Float64s`), the stable sort (`StableFunc`, `sort.SliceStable`) and `sort.Search` | done (#1474) |
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
@@ -237,7 +239,7 @@ Three parts of the out pass are provisional in the same way: the points of a gro
 | Stage | Ticket |
 | --- | --- |
 | `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs`, `CleanupStuff` | #1467 |
-| `PreprocessHierarchies` | #1468 |
+| `PreprocessHierarchies` | #1468 (done) |
 | `PreprocessTrees` | #1469 |
 | `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization`, `Rescale` | #1471 |
 | `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter`, `Normalize` | #1472 |
@@ -257,6 +259,30 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 - **Anything else a stage ticket needs from `layoutgraph`, it ports in a file of its own**, named after the Go file and its own domain where the Go file is shared: the methods of `node.go` that #1469 needs go in `layoutgraph/node-trees.ts`, not in `node.ts`. It does not edit a file another open ticket made. If the function it needs is already in another ticket's open PR, it waits for that PR or agrees with the coordinator who ports it; it never ports it a second time.
 - `layoutgraph/index.ts` and `layoutgraph/run-context.ts` are shared and additive: a ticket adds its exports, or the field for a `context.WithValue` it ports, and touches no other line.
 - `layoutgraph/bounds.ts` is Go's `Graph.bounds` (#1478): the nodes' `fixedBounds` of `node-fit.ts`, which has the outside labels, icons and fixed origin, and each edge's `edgeBoundingBoxValues`, label and arrowhead labels included.
+
+## Hierarchy
+
+`hierarchy/` (#1468) is TALA's `internal/hierarchy`. The `PreprocessHierarchies` stage runs `assignHierarchies` on `candidates(graph)`, then `placeHierarchies`, then `removeIsolatedMemberships`.
+
+| TS file | Go file | Holds |
+| --- | --- | --- |
+| `eligibility.ts` | `eligibility.go` | `candidates`: the nodes that may join a hierarchy |
+| `discovery.ts`, `discovery-checks.ts` | `discovery.go` | `HierarchyDiscovery`, `assign`, `assignHierarchies`, `build`, `removeIsolatedMemberships`; `isValid`, `is1N1`, `countEdgeDirection`, `minimumWorkflowExtentFits` |
+| `discovery-dag.ts`, `discovery-cycles.ts` | `discovery.go` | `makeSimpleDAG` and its steps; the feedback edges (Kosaraju, then Eades' heuristic) |
+| `rank.ts`, `rank-problem.ts`, `rank-graph.ts`, `rank-simplex.ts`, `rank-simplex-tree.ts`, `rank-queue.ts` | `rank.go`, `rank_graph.go`, `rank_simplex.go`, `rank_queue.go` | `rankDAG`: network simplex with Bland's rule and its optimality certificate. It draws nothing from a random stream |
+| `placement.ts` | `placement.go` | `HierarchyPlacement`, `place`, `placeHierarchies` |
+| `placement-node.ts`, `placement-levels.ts`, `placement-geometry.ts` | `placement.go` | the placement nodes, the dummy chains, the rows and their spacing, transpose and mirror |
+| `crossing.ts`, `sifting.ts` | `crossing.go`, `sifting.go` | crossing reduction and global sifting |
+| `brandes-kopf.ts`, `brandes-kopf-nodes.ts`, `brandes-kopf-compaction.ts` | `brandes_kopf.go` | the four alignment sweeps and their balance |
+| `loop-clearance.ts` | `loop_clearance.go` | `clearLoopRanks` |
+| `compound.ts`, `compound-order.ts` | `compound.go` | `placeCompound`, for the engine's `CompoundCandidate` (#1479) |
+| `orientation.ts` | `orientation.go` | `isHorizontalHierarchy` (#1474) |
+
+- **Two random streams.** Ranking draws nothing. Placement draws from `HierarchyPlacement.random`, the pipeline's second stream (Go's `hierarchy.Placement.Random`), in `createPlacementNodes`'s shuffles; the stage snapshots record it as `hierarchyRandomDraws`. `HierarchyPlacement` and `HierarchyDiscovery` are the pipeline's fields (`engine/pipeline.ts` imports them from here).
+- **Ranks are numbers**, exact below 2^53, which TALA's limits never reach (D778).
+- **Built on #1471's `layoutgraph` files:** the subgraph split, the edge abductions, `copyEntitiesFrom`, `detachPlacementNears`, `setGraphReference`, `nodesCenter` and `limits/optimization.ts`.
+
+What #1468 added to `layoutgraph`: `hierarchy-access.ts` (from `hierarchy_access.go`: `forcesHierarchy`, `replaceEdgesUnchecked`, `uniformSpacing`, `hierarchyRankWeight`, `setHierarchyRankWeight`).
 
 ## Routing
 

@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/placement.go (d2 411e9ce52): the
 // layered model of one hierarchy: `createPlacementNodes`, `connectPlacementNodes`,
 // `breakLongConnections`, `groupPlacementNodesByLevel` and `removeTableColumnNodes`.
+// cspell:ignore Chainning
 
 import type { GoRand } from '../go-rand/index.ts';
 import { isBetweenTableColumns } from '../layoutgraph/edge-arrows.ts';

@@ -2,6 +2,7 @@
 // three passes of one Brandes-Köpf sweep: `markConflicts`, `verticalAlignment`,
 // `horizontalCompaction` (with the class shifts of the 2020 erratum by Brandes, Walter and
 // Zink, Alg. 3b), `placeBlock` and `alignmentGap`.
+// cspell:ignore Köpf Zink
 
 import { Orientation } from '../geo/orientation.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
