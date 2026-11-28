@@ -847,6 +847,26 @@
       "sha256": "7fff8f7db742f3fc1e4c78453f3c202fd9dafaff780f000932414b2581eae114"
     },
     {
+      "path": "trees/dejitter_sequence.json",
+      "bytes": 3570,
+      "sha256": "248ee2781ecf4ae0f9e3ac4738e88a6746580d78a43a31504b7d55341c1e3efb"
+    },
+    {
+      "path": "trees/edge_balance_2.json",
+      "bytes": 16551,
+      "sha256": "d486e5f54ba4cc25a32207f1b2772ff8b5112a546799c0d97206206b7d6d6cf0"
+    },
+    {
+      "path": "trees/sql_tables.json",
+      "bytes": 4687,
+      "sha256": "f3ceecd8664f9bdcb648e5cbbd06be88e5df6e5c4890d2aa78a2ac03d1ae1bc0"
+    },
+    {
+      "path": "trees/tree_sentinel_merge.json",
+      "bytes": 18684,
+      "sha256": "a526d636141817cba786f919ca286248cb3fe2f1b8ce1148802b8eb67cf04a86"
+    },
+    {
       "path": "vectors/math.json",
       "bytes": 451695,
       "sha256": "60cabbf243cb68c73d58c91d86d4a4a1e8f0dec776762768ee1d352ea8826225"

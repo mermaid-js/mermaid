@@ -1,0 +1,84 @@
+package trees
+
+// An overlay test for `go test -overlay`, not part of the oracle's run (see README.md here).
+// It prints the smallest work limit at which preprocessTreesWithWorkLimit succeeds on the
+// reconnect graph of atomicity_test.go (treePreprocessReconnectGraph) with every slice at its
+// exact capacity, which is what the port's arrays are, and the same for placeTreesWithWorkLimit.
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/lib/geo"
+)
+
+func exact[T any](values []T) []T {
+	out := make([]T, len(values))
+	copy(out, values)
+	return out
+}
+
+func exactGraph(g *layoutgraph.Graph) {
+	g.Nodes = exact(g.Nodes)
+	g.Edges = exact(g.Edges)
+	g.Containers[nil] = exact(g.Containers[nil])
+	for _, n := range g.Nodes {
+		n.Edges = exact(n.Edges)
+	}
+	for _, e := range g.Edges {
+		e.Points = exact([]*geo.Point{e.Points[0], e.Points[1]})
+	}
+	// The nodes and edges that Preprocess took out of the graph are in its trees.
+	for _, roots := range g.Trees {
+		stack := append([]*layoutgraph.Tree(nil), roots...)
+		for len(stack) > 0 {
+			tree := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			tree.Node.Edges = exact(tree.Node.Edges)
+			tree.Children = exact(tree.Children)
+			if e := tree.SentinelEdge; e != nil {
+				e.Points = exact([]*geo.Point{e.Points[0], e.Points[1]})
+			}
+			stack = append(stack, tree.Children...)
+		}
+	}
+}
+
+func minLimit(build func() *layoutgraph.Graph, run func(*layoutgraph.Graph, int64) error) int64 {
+	lo, hi := int64(0), int64(1)<<30
+	for lo < hi {
+		mid := (lo + hi) / 2
+		if run(build(), mid) == nil {
+			hi = mid
+		} else {
+			lo = mid + 1
+		}
+	}
+	return lo
+}
+
+func TestPrintMinimumWorkLimits(t *testing.T) {
+	ctx := context.Background()
+	for _, line := range []int{0, 1, 8, 80} {
+		build := func() *layoutgraph.Graph {
+			g, _ := treePreprocessReconnectGraph(line)
+			exactGraph(g)
+			return g
+		}
+		fmt.Printf("preprocess line=%d min=%d\n", line, minLimit(build, func(g *layoutgraph.Graph, limit int64) error {
+			return preprocessTreesWithWorkLimit(ctx, g, limit)
+		}))
+	}
+	for _, count := range []int{1, 4, 12} {
+		build := func() *layoutgraph.Graph {
+			g, _ := manyBranchingPlacementTreesGraph(t, count)
+			exactGraph(g)
+			return g
+		}
+		fmt.Printf("place trees=%d min=%d\n", count, minLimit(build, func(g *layoutgraph.Graph, limit int64) error {
+			return placeTreesWithWorkLimit(ctx, g, nil, limit)
+		}))
+	}
+}

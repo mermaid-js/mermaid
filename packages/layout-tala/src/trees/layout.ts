@@ -1,8 +1,9 @@
 // Ported from d2 d2layouts/d2talalayout/internal/trees/layout.go (d2 411e9ce52): `Place` (as
 // `treesPlace`), `placeTreesWithWorkLimit`, `hasTreeRootSentinel`, `placeTrees`,
-// `sortedTreeDirections` and `buildPlacementTrees`. The placement of one tree is in
-// layout-place-tree.ts. `PreprocessTrees` (`Preprocess`, `extractTrees` and the rest of this
-// Go file) comes with #1469.
+// `sortedTreeDirections` and `buildPlacementTrees` (#1471), and `Preprocess` (as
+// `treesPreprocess`), `preprocessTreesWithWorkLimit` and `putBackNonBranchingTrees` (#1469).
+// The placement of one tree is in layout-place-tree.ts, the extraction of trees (`extractTrees`,
+// `handleTreeSubgraph`) in layout-extract.ts.
 //
 // Go's `guard.Check()` and `guard.Finish()` only poll the context, which the port does not
 // have, so they are gone.
@@ -23,14 +24,19 @@ import {
 } from '../layoutgraph/transaction-state.ts';
 import { newTree } from '../layoutgraph/tree.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
-import { MAX_PLACE_TREES_WORK_UNITS } from '../limits/work.ts';
+import { MAX_ENGINE_WORK_UNITS, MAX_PLACE_TREES_WORK_UNITS } from '../limits/work.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import { compareNumbers, sortFunc } from '../xsort/xsort.ts';
+import { extractTrees } from './layout-extract.ts';
 import { placeTree } from './layout-place-tree.ts';
 import {
   addTreeChild,
+  buildNodeToTreeGuarded,
   isIsolatedTreeGuarded,
+  reconnectTreeGuarded,
   rootsByTreeDirection,
+  treeBranches,
+  treeContainerRdfsOrder,
   treePreprocessBadState,
   treeSize,
 } from './preprocess-helpers.ts';
@@ -58,7 +64,7 @@ export function treesPlace(ctx: RunContext, graph: Graph, container: Node | unde
  * (`validateEngineGraph`, topology_preflight.go), which #1479 ports. It charges a guard of its
  * own, not this one, and changes nothing on a valid graph, so it is left out until then.
  */
-function placeTreesWithWorkLimit(
+export function placeTreesWithWorkLimit(
   ctx: RunContext,
   graph: Graph,
   container: Node | undefined,
@@ -107,7 +113,7 @@ function hasTreeRootSentinel(graph: Graph): boolean {
  * Go's `placeTrees`: places every placement tree, larger trees first, then detaches the roots
  * from their placement trees.
  */
-function placeTrees(
+export function placeTrees(
   ctx: RunContext,
   graph: Graph,
   container: Node | undefined,
@@ -268,7 +274,7 @@ function addIsolatedPlacementTrees(
  * Go's `buildPlacementTrees`: for each root sentinel, placement trees whose node is the
  * sentinel and whose children are its roots.
  */
-function buildPlacementTrees(graph: Graph, guard: WorkGuard): Tree[] {
+export function buildPlacementTrees(graph: Graph, guard: WorkGuard): Tree[] {
   const placementTrees: Tree[] = [];
   for (const rootSentinel of graph.nodes) {
     guard.step();
@@ -288,4 +294,99 @@ function buildPlacementTrees(graph: Graph, guard: WorkGuard): Tree[] {
     }
   }
   return placementTrees;
+}
+
+const PREPROCESS_LOCATION = 'PreprocessTrees';
+
+/**
+ * Go's `putBackNonBranchingTrees`: trees look nicer for their internal relative placement and
+ * consistent edges, but they have fixed placement options on the sides of the root sentinel
+ * they connect to. A tree that does not branch at all gains little over node placement, so it
+ * goes back into the graph.
+ */
+function putBackNonBranchingTrees(graph: Graph, guard: WorkGuard): void {
+  const containerOrder: (Node | undefined)[] = treeContainerRdfsOrder(graph, undefined, guard);
+  containerOrder.push(undefined);
+  for (const container of containerOrder) {
+    guard.step();
+    // Go ranges over the slice as it is here: nodes that reconnection adds to the container are
+    // not visited, so the loop takes a copy.
+    for (const node of [...(graph.containers.get(container) ?? [])]) {
+      guard.step();
+      putBackNodeTrees(graph, container, node, guard);
+    }
+  }
+}
+
+/** The body of `putBackNonBranchingTrees` for one node of a container. */
+function putBackNodeTrees(
+  graph: Graph,
+  container: Node | undefined,
+  node: Node,
+  guard: WorkGuard
+): void {
+  const roots = graph.trees.get(node);
+  if (roots === undefined) return;
+  if (roots.length === 0) {
+    throw treePreprocessBadState(`tree sentinel ${String(node.id)} has no roots`);
+  }
+  if (keepsBranchingTrees(graph, node, roots, guard)) return;
+  const branchingRoots: Tree[] = [];
+  for (const root of roots) {
+    guard.step();
+    if (treeBranches(root, guard)) {
+      branchingRoots.push(root);
+      continue;
+    }
+    const reconnectionTree = newTree(node);
+    addTreeChild(reconnectionTree, root, guard);
+    reconnectTreeGuarded(graph, reconnectionTree, container, guard);
+  }
+  if (branchingRoots.length > 0) graph.trees.set(node, branchingRoots);
+  else graph.trees.delete(node);
+}
+
+/** Whether `node` is an isolated branching tree that stays pruned (sequence vessels excepted). */
+function keepsBranchingTrees(
+  graph: Graph,
+  node: Node,
+  roots: readonly Tree[],
+  guard: WorkGuard
+): boolean {
+  const isolated = isIsolatedTreeGuarded(graph, node, guard);
+  const firstBranches =
+    isolated && roots.length === 1 ? treeBranches(roots[0] as Tree, guard) : false;
+  if (!(isolated && (roots.length > 1 || firstBranches))) return false;
+  // For a sequence vessel sentinel the non-branching roots go back, since tree placement is not
+  // tailored for sequences and only branching roots are worth keeping.
+  return !graph.sequences.has(node);
+}
+
+/**
+ * Go's `preprocessTreesWithWorkLimit`: prunes the trees from `graph` and records them, under
+ * its own guard, and rolls the graph back when it fails.
+ *
+ * Go first calls `layoutgraph.Validate(ctx, "PreprocessTrees", g)`, the engine's topology
+ * preflight, which #1479 ports (as it does for `placeTreesWithWorkLimit`).
+ */
+export function preprocessTreesWithWorkLimit(graph: Graph, workLimit: number): void {
+  const guard = newWorkGuard(PREPROCESS_LOCATION);
+  guard.setLimit(workLimit);
+  const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });
+  updateGraphState(state, graph, guard);
+  let complete = false;
+  try {
+    graph.trees = extractTrees(graph, guard);
+    guard.step();
+    putBackNonBranchingTrees(graph, guard);
+    buildNodeToTreeGuarded(graph, guard);
+    complete = true;
+  } finally {
+    if (!complete) restoreGraphState(graph, state);
+  }
+}
+
+/** Go's `trees.Preprocess`: prunes the trees from `graph`, to be placed back by `treesPlace`. */
+export function treesPreprocess(graph: Graph): void {
+  preprocessTreesWithWorkLimit(graph, MAX_ENGINE_WORK_UNITS);
 }

@@ -9,8 +9,7 @@
 // `TestAnnotatedTreeKeepsReadyRoutesWhenAlternateSearchExhausts` (tree_routing_test.go) makes
 // its tree with `trees.Preprocess` and `trees.Place`; `Preprocess` is #1469's, so the tree is
 // made by hand here, as those leave it: the hub is the root sentinel of three leaves below it.
-// Not ported yet, for the same reason: `TestTreePathAlignment`, whose tree `trees.Place` must
-// place.
+// `TestTreePathAlignment` is in tree-path-alignment.spec.ts, with `trees.Preprocess` (#1469).
 import { describe, expect, it } from 'vitest';
 import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
