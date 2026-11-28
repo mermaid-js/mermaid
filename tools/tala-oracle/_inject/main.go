@@ -94,6 +94,7 @@ func main() {
 	check := flag.String("check", "", "comma-separated graph JSON files to read and lay out; writes nothing")
 	reroutes := flag.String("reroutes", "", "comma-separated laid-out graph JSON files that get reroute records")
 	tryReroutes := flag.String("try-reroute", "", "comma-separated laid-out graph JSON files to reroute; writes nothing")
+	refinementBuilt := flag.String("refinement", "", "the built refinement graphs (built/refinement.json)")
 	flag.Parse()
 	ctx := log.Leveled(log.WithDefault(context.Background()), slog.LevelError)
 	ctx, cancel := context.WithCancel(ctx)
@@ -159,6 +160,18 @@ func main() {
 			fail(err)
 		}
 		if err := writeHierarchyCases(ctx, cases, *out); err != nil {
+			fail(err)
+		}
+		if err := writeRefinementCases(ctx, cases, *testdata, *out); err != nil {
+			fail(err)
+		}
+		if *refinementBuilt == "" {
+			fail(fmt.Errorf("-refinement is required"))
+		}
+		if err := writeRefinementBuilt(*refinementBuilt, *out); err != nil {
+			fail(err)
+		}
+		if err := writeTreeCases(ctx, cases, *out); err != nil {
 			fail(err)
 		}
 	}
@@ -1006,14 +1019,17 @@ func writeHierarchyCases(ctx context.Context, cases []testCase, out string) erro
 			return fmt.Errorf("hierarchy case %s not found", id)
 		}
 		fmt.Fprintf(os.Stderr, "tala-oracle: hierarchy %s\n", id)
-		if err := runHierarchyCase(ctx, c, out); err != nil {
+		if err := runRecordCase(ctx, c, out, "hierarchy", hierarchyCaseStages, true); err != nil {
 			return fmt.Errorf("hierarchy %s: %w", id, err)
 		}
 	}
 	return nil
 }
 
-func runHierarchyCase(ctx context.Context, c testCase, out string) error {
+// runRecordCase writes `<folder>/<name>.json`: the entries of keptStages, the
+// last of which must change the graph when mustChange is set, each with the graph as it was after it.
+func runRecordCase(ctx context.Context, c testCase, out, folder string, keptStages []string, mustChange bool) error {
+	own := keptStages[len(keptStages)-1]
 	data, err := os.ReadFile(c.input)
 	if err != nil {
 		return err
@@ -1032,11 +1048,11 @@ func runHierarchyCase(ctx context.Context, c testCase, out string) error {
 		if stage.Graph != nil {
 			last = stage.Graph
 		}
-		if !slices.Contains(hierarchyCaseStages, stage.Name) {
+		if !slices.Contains(keptStages, stage.Name) {
 			continue
 		}
-		if stage.Name == "PreprocessHierarchies" && stage.Graph == nil {
-			return fmt.Errorf("PreprocessHierarchies changes nothing in %s", c.name)
+		if mustChange && stage.Name == own && stage.Graph == nil {
+			return fmt.Errorf("%s changes nothing in %s", own, c.name)
 		}
 		stage.Graph = last
 		stage.OVG = nil
@@ -1044,8 +1060,8 @@ func runHierarchyCase(ctx context.Context, c testCase, out string) error {
 		stage.RouteSearch = nil
 		kept = append(kept, stage)
 	}
-	if len(kept) != len(hierarchyCaseStages) {
-		return fmt.Errorf("%s has %d of the %d hierarchy entries", c.name, len(kept), len(hierarchyCaseStages))
+	if len(kept) != len(keptStages) {
+		return fmt.Errorf("%s has %d of the %d %s entries", c.name, len(kept), len(keptStages), folder)
 	}
 	header, err := json.Marshal(map[string]string{
 		"family": c.family,
@@ -1070,5 +1086,175 @@ func runHierarchyCase(ctx context.Context, c testCase, out string) error {
 		document.Write(encoded)
 	}
 	document.WriteString("\n]}\n")
-	return writeFile(filepath.Join(out, "hierarchy", c.name+".json"), []byte(document.String()))
+	return writeFile(filepath.Join(out, folder, c.name+".json"), []byte(document.String()))
+}
+
+// treeCases get PreprocessTrees records (#1469) without full stage snapshots:
+// inputs besides the eight stage cases in which the stage reaches code that
+// those eight do not: the branches of a table in the container (sql_tables),
+// the merge of tree parts (tree_sentinel_merge), the near and fixed-position
+// terminals and the sequence sentinels (dejitter_sequence, edge_balance_2).
+var treeCases = []string{
+	"layout/dejitter_sequence",
+	"layout/tree_sentinel_merge",
+	"ovg/sql_tables",
+	"regression/edge_balance_2",
+}
+
+// treeCaseStages are the entries a tree case keeps: the state before
+// Preprocess (so that the port can run Preprocess for its hidden state), the
+// state before PreprocessTrees, and its own entry.
+var treeCaseStages = []string{"PreprocessSequences", "Preprocess", "PreprocessTrees"}
+
+// writeTreeCases writes `trees/<name>.json`, as writeHierarchyCases writes
+// `hierarchy/<name>.json`.
+func writeTreeCases(ctx context.Context, cases []testCase, out string) error {
+	for _, id := range treeCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("tree case %s not found", id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: trees %s\n", id)
+		if err := runRecordCase(ctx, c, out, "trees", treeCaseStages, id != "ovg/sql_tables"); err != nil {
+			return fmt.Errorf("trees %s: %w", id, err)
+		}
+	}
+	return nil
+}
+
+// refinementCase is a TALA input that decides branches of the placement
+// refinement (#1472) that the stage cases leave undecided, with the stage
+// entries it keeps: the entries 1 (before Preprocess) and 6 (before
+// NodePlacement), so that the port can run those two stages for the hidden
+// state it carries (margins, loop offsets, herd assignments), NodePlacement's
+// own entry 7, and for each refinement stage the entry before it and its own.
+type refinementCase struct {
+	id      string
+	indexes []int
+}
+
+// refinementCases are the inputs the review of #1498 found deciding them:
+// 18tables is the only input that runs the table deltas of alignAxes, its tie
+// rule and Dejitter's sign flip along the move; cluster_edge_balance the only
+// one in which the third AlignAxes (14) changes the graph; dense decides
+// BalanceSymmetry's uneven neighbours; container_escape_6 Dejitter's node
+// intersection.
+var refinementCases = []refinementCase{
+	{"benchmark/18tables", []int{1, 6, 7, 9, 10, 22, 23}},
+	{"ovg/cluster_edge_balance", []int{1, 6, 7, 12, 13, 14, 15, 16, 17}},
+	{"layout/dense", []int{1, 6, 7, 14, 15, 16}},
+	{"regression/container_escape_6", []int{1, 6, 7, 22, 23}},
+}
+
+// writeRefinementCases writes `refinement/<name>.json`, in the shape of a
+// stage file with only the kept entries, each with its graph.
+func writeRefinementCases(ctx context.Context, cases []testCase, testdata, out string) error {
+	for _, rc := range refinementCases {
+		family, name, _ := strings.Cut(rc.id, "/")
+		c, ok := findCase(cases, rc.id)
+		if family == "benchmark" {
+			c, ok = testCase{family: family, name: name, seed: talaSeed, input: filepath.Join(testdata, "benchmark", name+".json")}, true
+		}
+		if !ok {
+			return fmt.Errorf("refinement case %s not found", rc.id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: refinement %s\n", rc.id)
+		if err := runRefinementCase(ctx, c, rc.indexes, out); err != nil {
+			return fmt.Errorf("refinement %s: %w", rc.id, err)
+		}
+	}
+	return nil
+}
+
+func runRefinementCase(ctx context.Context, c testCase, indexes []int, out string) error {
+	data, err := os.ReadFile(c.input)
+	if err != nil {
+		return err
+	}
+	graph, err := readGraph(ctx, data)
+	if err != nil {
+		return err
+	}
+	stages, err := engine.OracleRunStages(ctx, graph, c.seed, false)
+	if err != nil {
+		return err
+	}
+	var kept []engine.OracleStage
+	var last json.RawMessage
+	for _, stage := range stages {
+		if stage.Graph != nil {
+			last = stage.Graph
+		}
+		if !slices.Contains(indexes, stage.Index) {
+			continue
+		}
+		stage.Graph = last
+		stage.OVG = nil
+		stage.OVGInputs = nil
+		stage.RouteSearch = nil
+		kept = append(kept, stage)
+	}
+	if len(kept) != len(indexes) {
+		return fmt.Errorf("%s has %d of the %d entries", c.name, len(kept), len(indexes))
+	}
+	input := filepath.ToSlash(filepath.Join(c.family, c.name+".input.json"))
+	if c.family == "benchmark" {
+		input = filepath.ToSlash(filepath.Join("benchmark", c.name+".json"))
+	}
+	header, err := json.Marshal(map[string]string{
+		"family": c.family,
+		"name":   c.name,
+		"seed":   fmt.Sprint(c.seed),
+		"input":  input,
+	})
+	if err != nil {
+		return err
+	}
+	var document strings.Builder
+	document.Write(header[:len(header)-1])
+	document.WriteString(",\"stages\":[\n")
+	for index, stage := range kept {
+		encoded, err := json.Marshal(stage)
+		if err != nil {
+			return err
+		}
+		if index > 0 {
+			document.WriteString(",\n")
+		}
+		document.Write(encoded)
+	}
+	document.WriteString("\n]}\n")
+	return writeFile(filepath.Join(out, "refinement", c.name+".json"), []byte(document.String()))
+}
+
+// writeRefinementBuilt writes placement/refinement-built.json: Go's results for
+// the built graphs of tools/tala-oracle/built/refinement.json, the branches of
+// the placement refinement that no TALA input decides.
+func writeRefinementBuilt(path, out string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var inputs []placement.OracleRefinementInput
+	if err := json.Unmarshal(data, &inputs); err != nil {
+		return err
+	}
+	results, err := placement.OracleRefinements(inputs)
+	if err != nil {
+		return err
+	}
+	var document strings.Builder
+	document.WriteString("{\"cases\":[\n")
+	for index, result := range results {
+		encoded, err := json.Marshal(result)
+		if err != nil {
+			return err
+		}
+		if index > 0 {
+			document.WriteString(",\n")
+		}
+		document.Write(encoded)
+	}
+	document.WriteString("\n]}\n")
+	return writeFile(filepath.Join(out, "placement", "refinement-built.json"), []byte(document.String()))
 }

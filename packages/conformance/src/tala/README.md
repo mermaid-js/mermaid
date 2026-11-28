@@ -14,6 +14,8 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `hierarchy-cases.spec.ts` | `PreprocessHierarchies` (#1468) on the [hierarchy cases](#hierarchycasejson), through the stage harness. |
+| `refinement-cases.spec.ts` | `NodePlacement` and the placement refinement (#1472) on the [refinement cases](#refinementcasejson), through the stage harness. |
+| `tree-cases.spec.ts` | `PreprocessTrees` (#1469) on the [tree cases](#treescasejson), through the stage harness. |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
 | `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
@@ -24,7 +26,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.7 MB, reroute records 0.1 MB, hierarchy records 0.1 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -74,7 +76,16 @@ A stage that changes something in one case only is checked on that case only. Se
 
 Graph JSON does not hold all of a graph's state: a node's margin, padding and loop offsets, whether a label position was fixed by the caller, herd assignments, placement costs, what the hierarchy placement keeps between stages. A stage that reads such state, set by an earlier stage, does not find it in `pipelineBefore`.
 
-`Preprocess` is the main case: it sets margins, paddings, loop offsets and fixed label positions, and its snapshot shows none of them. Once `Preprocess` is ported, the harness runs it alone at its own place for the case and carries that state over to every later stage's pipeline, by node and edge id (`ALWAYS_NEEDED`, `carryHiddenState`). No ticket does anything for this.
+Two stages leave hidden state that every later stage may read. The harness runs each alone at its own place for the case and carries what it left over to every later stage's pipeline, by node and edge id (`ALWAYS_NEEDED`, `carryHiddenState`). No ticket does anything for this. What it carries:
+
+| Stage | Hidden state |
+| --- | --- |
+| `Preprocess` | each node's margin, padding, loop offsets and `separateLoopCorners`; whether a node label, an icon or an edge label position was fixed by the caller |
+| `NodePlacement` | each node's herd assignment (`herdAssignment`): its side, value and paired nodes, an assignment shared by several nodes staying shared. `SwapStuff`, `AlignAxes`, `Equidistance` and `GapNormalization` read it through the transaction's checks |
+
+`NodePlacement`'s own run gets `Preprocess`'s state first, as a later stage does. A case that is not a full stage file keeps the entries these runs start from (1 before `Preprocess`, 6 before `NodePlacement`) when its stages read that state; one that lacks such an entry (the route cases have no entry 6) gets no hidden state from that stage. Each stage's own run is kept for the case, so `NodePlacement` runs once per case and not before every later stage.
+
+Nothing else is carried. A stage that reads other hidden state needs a prelude.
 
 For any other hidden state, the stage's ticket adds a prelude, `harness/preludes/<stage>.ts`, named as the stage's file in `engine/stages/` is. `stages.spec.ts` finds it by its name; no list is edited.
 
@@ -225,6 +236,10 @@ Reroute records (#1476), for [the reroute harness](#the-reroute-harness). `graph
 
 `PreprocessHierarchies` records (#1468) for the six TALA inputs besides `layout/hierarchy_subgraphs` in which that stage changes something: `one_container`, `simple_container_hierarchy`, `hierarchy_4_levels_1_source`, `all_shapes`, `hierarchy_container_no_crossings` and `large_hierarchy` (6 to 20 hierarchy draws). Their full stage files would add about 4.4 MB. The file has the shape of a stage file with three entries, each with its graph (never `null`): after `PreprocessSequences`, so that the harness can run `Preprocess` for its hidden state; after `PreprocessTrees`, the state the stage finds; and the stage's own. `hierarchy-cases.spec.ts` runs the stage on each (`loadHierarchyCase`, `hierarchyCaseNames`).
 
+### `trees/<case>.json`
+
+`PreprocessTrees` records (#1469) for four TALA inputs besides the eight stage cases that take that stage through code the eight do not reach (found by running all 53 distinctly named inputs as stage cases and comparing the coverage of `trees/`): `dejitter_sequence`, `edge_balance_2`, `sql_tables` (where the stage leaves the graph as it is: its tables keep every node out of a tree) and `tree_sentinel_merge`. The file has the shape of a stage file with three entries, each with its graph (never `null`): after `PreprocessSequences` and after `Preprocess`, so that the harness can run `Preprocess` for its hidden state, and the stage's own. `tree-cases.spec.ts` runs the stage on each (`loadTreeCase`, `treeCaseNames`).
+
 ### `objectives/<case>.json`
 
 For the eight stage cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
@@ -238,6 +253,14 @@ An entry is made for each stage entry whose `graph` is not `null` and whose node
 - `nodes`, one record for each node in graph order: `id` (a decimal string), `nodeEdgeLength` (without sizes), `nodeEdgeLengthSized`, `nodeSymmetry` and `columnCrossingCost`.
 
 The oracle scores each of the four `edgeLength` values on a fresh read of the snapshot and the rest on one shared read, in the order the spec scores them (the turn and crossing costs are derived on first use). The context cannot be cancelled, so Go runs its plain paths (D776). Hidden state that graph JSON does not hold (cluster abductions, herd fences) is absent, as it is after the stages that use it. Values are JSON numbers: Go writes the shortest text that reads back to the same double.
+
+### `refinement/<case>.json`
+
+Placement refinement records (#1472, from the review of #1498) for four TALA inputs that decide branches the stage cases leave undecided: `benchmark/18tables` at `AlignAxes` 10 and `Dejitter` 23 (the only input that runs the table deltas and tie rule of `alignAxes` and `Dejitter`'s sign flip along the move), `ovg/cluster_edge_balance` at 13 to 17 (the only one in which the third `AlignAxes`, index 14, changes the graph), `layout/dense` at 15 and 16 (`BalanceSymmetry` refuses uneven neighbours) and `regression/container_escape_6` at 23 (`Dejitter` refuses a moved end that would cross a node). The file has the shape of a stage file with only some entries, each with its graph: 1 and 6, the states `Preprocess` and `NodePlacement` start from, so that the harness can run both for the hidden state it carries; `NodePlacement`'s own entry 7; and for each stage checked, the entry before it and its own. `refinement-cases.spec.ts` runs every stage whose entry before it is kept, `NodePlacement` included (`loadRefinementCase`, `checkedIndexes`). The benchmark input is laid out as a `layout` case is, with seed 123.
+
+### `placement/refinement-built.json`
+
+For #1472: Go's results on small built graphs for the refinement branches no TALA input decides. Each input of `tools/tala-oracle/built/refinement.json` is a graph (nodes with a container id, edges with a route) and one stage (`Dejitter`, `Swap`, `Align`, `Equidistance` after `ComputeCellSize`, `BalanceSymmetry` or `TransposeAll`), with `why`, the branch it decides. Twelve were chosen from the reviewer's random differential so that the mutant of each branch fails; two are built by hand (the review's diagonal edge, and a `Dejitter` move that makes its node less symmetrical). The oracle runs each twelve times and stops if the runs disagree, since a result that hangs on Go's map order is no evidence (D780). Each entry adds `result`, `after` (every node as x, y, width, height), `routes` and `work`, the units charged to the transaction guard. A built route's capacity is its length, so the units are the port's too (D777). `packages/layout-tala/src/placement/refinement-built.spec.ts` builds the same graphs and compares.
 
 ### `placement/cluster-flips.json`
 

@@ -8,11 +8,13 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Eighteen stages are ported so far: `PreprocessHierarchies` (#1468), `PlaceLabels` (#1478), `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471), `EdgeRouting` (#1476), and the ten post-processing stages of routing (#1477).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Twenty-seven stages are ported so far: `PreprocessTrees` (#1469), `PreprocessHierarchies` (#1468), `PlaceLabels` (#1478), `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471), `EdgeRouting` (#1476), and `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter` and `Normalize` (#1472), and the ten post-processing stages of routing (#1477).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
 The placement cost functions (#1470) are in, with what they read of `layoutgraph`. Node placement (#1471) calls them. See [Placement cost API](#placement-cost-api).
 
 Node placement (#1471) is in: `placement/` holds `Prepare`, `Place` with its sizeless and sized optimizers, compaction, moves, the score memo and spatial index, pinned nodes and gap normalisation, and what they reach in `proximity/`, `grouping/`, `packing/` (`CombineSubgraphs`), `trees/` (`Place`) and `loops/` (`ComputeOffsets`). Its five stages match the oracle on all eight stage cases. See [Node placement API](#node-placement-api) and [D779](../../v13/docs/decisions/D779.md).
+
+Placement refinement (#1472) is in: swaps, transposes, axis alignment, cluster optimization, symmetry balancing, equidistance, dejitter and normalization, the eight stages that refine node placement. They match the oracle on all eight stage cases. See [Placement refinement API](#placement-refinement-api).
 
 The layout graph's transaction layer (#1488) is in: speculative operations, their checks and their rollback, with the container fit and the cluster and sequence syncs a commit runs. See [Transaction API](#transaction-api).
 
@@ -23,6 +25,8 @@ Routing's coordination (#1476) is in: the `EdgeRouting` stage splits the graph, 
 Routing's post-processing (#1477) is in: `Crosshatch`, `SimplifyEdgeRoutes`, `SwapEdgePorts`, `StraightEdgesFallback`, `BalanceEdgeSegments`, `FixClusterEdgeBranching`, `TraceEdgesToShapeBorder`, `ReorderDuplicates`, `NudgeEdgeChannels` and `ShortcutEdgeRoutes`, with d2's shape outlines and the part of `quality` they call (`Inspect`). All ten match the oracle on all eight stage cases, and on all 84 TALA inputs run as stage cases. See [Post-processing (#1477)](#post-processing-1477).
 
 The hierarchy (#1468) is in: `hierarchy/` finds layered parts of a graph, ranks them by network simplex and places them. `PreprocessHierarchies` is registered and matches the oracle on all eight stage cases. See [Hierarchy](#hierarchy).
+
+Trees (#1469) are in: `trees/` finds the parts of a graph that are trees, takes them out, and keeps the ones that branch. `PreprocessTrees` is registered and matches the oracle on all eight stage cases and on four more (`generated/trees/`). See [Trees](#trees).
 
 Labels and shape ports (#1478) are in: `labeling/`, `labelgeom/`, the label half of `nodeshape/` and the edge label geometry of `layoutgraph/`. `PlaceLabels` is registered and matches the oracle on all eight stage cases. See [Label API](#label-api).
 
@@ -68,10 +72,10 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`; `routing-access.ts`, #1475: the ports by side, center and mirrored ports, an edge's duplicates, styles and arrowheads); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
 | `grouping/` | `internal/grouping` | `ResetClusters`. #1471: all of `join.go` (`join.ts`), with five of its eight tests; `averageClusterDimensions` and `PaddingBetween` of `clusters.go` (`clusters.ts`). Left for #1467, which adds to those files: the rest of `clusters.go`, `cluster_discovery.go`, `sequences.go`, `step_paths.go`, the rest of `lifecycle.go` (`Cleanup` included) and all of `clusters_test.go` but `TestDistanceClustersChargesNearTreeDepth` and the guarded half of `TestJointDistancedClustersWithNears`, which test `layoutgraph/nodes-clusters.ts` and are ported beside it |
-| `placement/` | `internal/placement` | node placement (#1471, [API](#node-placement-api)). Left for #1472: `OptimizeClusters`, `optimizeClustersAtomic`, `TransposeAll`, `Normalize`, `Align`, `Swap`, `ReservePortLengths`, `withinMaxSize`, `intersectsOtherNode`, the constants `jitterThreshold` and `signFlipPadding` of `tuning.go`, and the files of its stages (`alignment.go`, `swap.go`, `symmetry.go`, `equidistance.go`, `dejitter.go`). `OptimizeClusters` and `TransposeAll` add to `cluster-optimization.ts` and `transpose.ts`, where the rollback type and the nil-abductions branch already are |
+| `placement/` | `internal/placement` | done: node placement (#1471, [API](#node-placement-api)) and its refinement (#1472, [API](#placement-refinement-api)) |
 | `proximity/` | `internal/proximity` | #1471: all of `common_uncle.go`, `nears.go` and `herding.go`, with their tests. Left for #1467: `hubs.go` (`AddHubs`) |
 | `packing/` | `internal/packing` | #1471: all of `combine.go`, `combine_snapshot.go` and `snapshot.go`; `captionTile` of `score.go`; `binPackOrderedNears` of `guard.go`; `binpack.go`'s `SUBGRAPH_PADDING` and `SUBGRAPH_SQUARE_DAMPENER`, which live in `combine.ts`. Left for #1473, which adds to those files: `binpack.go`, `bounds.go`, `candidate_order.go`, `routed_container.go`, the rest of `score.go` and `guard.go`, and every test but `TestCombineNearRespectsFixedAndAncestorObstacles`. The rollback of `combineSubgraphs` is reached by no test yet |
-| `trees/` | `internal/trees` | #1471: all of `geometry.go`, `types.go` and `traversal.go`. Of `layout.go`: `Place` (`treesPlace`), `placeTrees`, `placeTreesWithWorkLimit`, `placeTree`, `placeAtOrientationGuarded`, `positionTreeEdgeLabels`, `buildPlacementTrees`, `sortedTreeDirections`, `hasTreeRootSentinel`, `treePlacementFixedOrigin`, `normalizedAspectRatio`, `constructToOrientation`, `invertOrientationToBottom`. Of `preprocess_helpers.go`: `treePreprocessBadState`, `dominantTreeEdgeDirection`, `removeTreeChild`, `addTreeChild`, `treeSize`, `treeDescendants`, `rootsByTreeDirection`, `reconnectTreeGuarded`, `isIsolatedTreeGuarded`. Port-only helpers: `requireSentinelEdge`, `requireTopLeft`, `pushTreesBackward`. Left for #1469, which adds to those files: `Preprocess`, `preprocessTreesWithWorkLimit`, `extractTrees`, `extractTreesInContainer`, `handleTreeSubgraph`, `putBackNonBranchingTrees`, the other 13 functions of `preprocess_helpers.go`, and the tests that need them |
+| `trees/` | `internal/trees` | done. #1471: all of `geometry.go`, `types.go` and `traversal.go`, and `Place` with what it calls. #1469: `Preprocess` (`treesPreprocess`), `preprocessTreesWithWorkLimit`, `putBackNonBranchingTrees` (`layout.ts`), `extractTrees`, `extractTreesInContainer` and `handleTreeSubgraph` (`layout-extract.ts`) and the rest of `preprocess_helpers.go` (`preprocess-helpers.ts`). Go's `layoutgraph.Validate` preflight before `Preprocess` and `Place` is #1479's |
 | `loops/` | `internal/loops` | done (#1471; `Route`, `RouteSelected` and `EnableSeparateCorners` with #1476). `enableSeparateCorners` has no caller until #1479 ports the engine's `LoopClearance` option |
 | `hierarchy/` | `internal/hierarchy` | done (#1468, [Hierarchy](#hierarchy)), without `handoffs.go` and `centered_branches.go` (D778) |
 | `routing/` | `internal/routing` | the visibility graph (#1474), route search (#1475), coordination with the `EdgeRouting` stage (#1476) and post-processing (#1477) ([Routing](#routing)); the `selected_routes.go` family and `tree_caption_lanes.go`, which the root package calls after seed selection, with #1480 |
@@ -234,7 +238,7 @@ import { snapshotNodePositionsContext, restoreNodePositions, roundToPreviousCell
 ```
 
 - **Names.** Go's names in camelCase. Where one would clash with another export of the package it takes the Go package's name: `placementPlace`, `placementPrescale`, `placementPrepare`, `placementPad`, `placementTranspose` (the engine exports the stage `transpose`), `placementGapNormalization`, `treesPlace` (`trees.Place`). `trees.Descendants` is `descendants` (`trees/traversal.ts`).
-- **Not ported yet**, because no stage of #1471 reaches them: `OptimizeClusters`, `optimizeClustersAtomic`, `TransposeAll`, `Normalize`, `Align`, `Swap`, `ReservePortLengths`, `withinMaxSize`, `intersectsOtherNode`, and the rest of cluster_optimization.go and transpose.go. #1472 adds them to the files named after their Go files.
+- **The rest of `placement/`** is the refinement's (#1472): see [Placement refinement API](#placement-refinement-api).
 - **Rejections.** `optimizeCluster` returns `{ changed, rejection }`; a transaction's rejection stays a value (`INVALID_CANDIDATE`, `NON_IMPROVING_CANDIDATE`) as in the Transaction API.
 - **Context values** that Go keeps in its `context.Context` are optional `RunContext` fields: `scoreMemoStats` (Go's `scoreMemoContextKey`), `containerOrientationDisabled`, `orientationTrial`, and the test switches `skipIdlePasses` and `skipKnownNoOpCompactions` (Go's package variables; unset is Go's default, `true`).
 - **One path.** The optimizers run the stepped path only: the counted unoccupied search and the counted candidate fill are not ported. Go documents each as giving the stepped path's result and work. The score memo never answers a score: Go uses it, on the stepped path too, only when the context can be cancelled, and the port's `usable()` always says no, as Go's does under `context.Background()`; results and charges are the same. See [D779](../../v13/docs/decisions/D779.md).
@@ -256,6 +260,38 @@ import { snapshotNodePositionsContext, restoreNodePositions, roundToPreviousCell
 | `geometry-image.ts`, `node-graph-ownership.ts`, `structure-limits.ts` | the Go files of the same names, `geometry_policy.go` | `GeometryImage`, the ownership snapshot, `MAX_TOPOLOGY_REFERENCES`, `MIN_ARROWHEAD_CLEARANCE` |
 
 Outside `layoutgraph`: `geo/point-median.ts` (`getMedian`, `getOrientation`), `geo/orientation-string.ts`, `limits/optimization.ts`.
+
+### Placement refinement API
+
+The refinement stages (#1472) run after `NodePlacement`, and `Dejitter` and `Normalize` after routing. Each stage file of `engine/stages/` calls one function. Import relatively from the file named after the Go file.
+
+```ts
+import { placementSwap, transposeAll, placementAlign, placementNormalize, reservePortLengths } from './placement/stages.ts';
+import { placementOptimizeClusters } from './placement/cluster-optimization.ts'; // Go's OptimizeClusters
+import { placementBalanceSymmetry, isSimple } from './placement/symmetry.ts';
+import { placementEquidistance } from './placement/equidistance.ts';
+import { placementDejitter } from './placement/dejitter.ts';
+import { placementAlignAxes, alignmentDeltas } from './placement/alignment.ts';  // Go's alignAxes
+import { swapOptimize, nearestSwapCandidates, swapPositions, smartSwapPositions } from './placement/swap.ts';
+import { withinMaxSize, intersectsOtherNode } from './placement/metrics.ts';
+import { JITTER_THRESHOLD, SIGN_FLIP_PADDING } from './placement/tuning.ts';
+```
+
+- **Names.** Go's `Align`, `Swap`, `Normalize`, `BalanceSymmetry`, `Equidistance`, `Dejitter`, `OptimizeClusters` and `alignAxes` share a name with a stage of `engine/` or another export, so they take the `placement` prefix, as the node placement API's do.
+- **Results.** `placementOptimizeClusters` and `placementEquidistance` return whether anything changed (the stage keeps it in `alignAxesNeeded`), and `placementDejitter` whether a route changed (the stage keeps it in `forceReroute`). A commit that Go expects to pass and returns as the stage's error when it is rejected throws an `Error` with the rejection as its message.
+- **Atomic.** Each stage puts the graph back when it throws, as Go's do on an error or a panic: `OptimizeClusters` its rollback record, `BalanceSymmetry` and `Dejitter` the first transaction's rollback point (with the routes for `Dejitter`), `Equidistance` the node positions.
+- **Go's map order** ([D780](../../v13/docs/decisions/D780.md)). `BalanceSymmetry` collects a node's neighbours in a Go map and reads them back unsorted, so with three or more neighbours Go's own result is random from run to run. The port reads them in insertion order, which is always one of the orders Go can take. In all 64 TALA inputs every node that passes the stage's checks has two neighbours, which is why the goldens are stable. `alignAxes` joins the sequences' abductions in map order too (`alignment.ts`, `newAlignRun`); there the order cannot change the result.
+- **The graph preflight** that `Equidistance` runs first (`layoutgraph.Validate`) is left out until #1479, as for node placement.
+- **Checked** by the stage snapshots (all eight stages on all eight cases; each changes something in at least one) and by the Go unit tests of `dejitter_test.go`, `dejitter_atomicity_test.go`, `swap_neighbourhood_test.go`, `centered_neighbors_test.go`, `symmetry_resource_test.go`, `cluster_optimization_test.go`, `cluster_optimization_atomicity_test.go` and the equidistance test of `atomicity_test.go`, ported beside the code. Go's cancellation tests interrupt from a context's `Err`; the port has no cancellation, so where a test checks a rollback it throws from a probe at the same moment, and the rest are not ported.
+- **More oracle evidence** (review of #1498): four TALA inputs that decide branches the stage cases do not (`generated/refinement/<case>.json`, checked by `packages/conformance/src/tala/refinement-cases.spec.ts`): `benchmark/18tables` at `AlignAxes` 10 and `Dejitter` 23 (the table deltas and tie rule of `alignAxes`, `Dejitter`'s sign flip along the move), `ovg/cluster_edge_balance` at 13 to 17, `layout/dense` at 15 and 16, `regression/container_escape_6` at 23 (`Dejitter`'s node intersection). And Go's results on built graphs for what no TALA input decides (`generated/placement/refinement-built.json`, from `tools/tala-oracle/built/refinement.json`, checked by `placement/refinement-built.spec.ts`): each refusal of `Dejitter`, the diagonal edge, the ties of `chooseSwap`, `tryMove` and `moveToCentre`, and more, each with the branch it decides. Three branches are still decided by no Go result: the final table check of `alignAxes`, whether its second slide keeps its length, and the `floor` of the label point in `Normalize`.
+- **Not ported**: `TestOptimizationHelpersCanceledBeforeWork` (`cancellation_test.go`, which calls `tryMove`), cancellation only.
+
+#### What #1472 added outside `placement/`
+
+| File | Go source | Holds |
+| --- | --- | --- |
+| `layoutgraph/refinement-access.ts` | `edge.go`, `node.go`, `sequence.go`, `layout.go`, `placement_access.go` | `numSegments`, `isAxisAligned`, `hasLeakyEdge` (with `dfsWalk`, added to `graph-walk.ts` beside `rdfsWalk`), `orthogonalDistanceTo`, `spillsOutOf`, `abductedNodeByEdge`, `clusterRdfsOrder` |
+| `geo/orientation-sides.ts` | d2 `lib/geo/orientation.go` | `sameSide` |
 
 ### Dependency direction
 
@@ -305,7 +341,7 @@ Three parts of the out pass are provisional in the same way: the points of a gro
 | --- | --- |
 | `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs`, `CleanupStuff` | #1467 |
 | `PreprocessHierarchies` | #1468 (done) |
-| `PreprocessTrees` | #1469 |
+| `PreprocessTrees` | #1469 (done) |
 | `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization`, `Rescale` | #1471 |
 | `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter`, `Normalize` | #1472 |
 | `BinPack` | #1473 |
@@ -349,6 +385,23 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 - **Built on #1471's `layoutgraph` files:** the subgraph split, the edge abductions, `copyEntitiesFrom`, `detachPlacementNears`, `setGraphReference`, `nodesCenter` and `limits/optimization.ts`.
 
 What #1468 added to `layoutgraph`: `hierarchy-access.ts` (from `hierarchy_access.go`: `forcesHierarchy`, `replaceEdgesUnchecked`, `uniformSpacing`, `hierarchyRankWeight`, `setHierarchyRankWeight`).
+
+## Trees
+
+`trees/` (#1469, with #1471's part) is TALA's `internal/trees`. The `PreprocessTrees` stage runs `treesPreprocess`: it takes the trees out of the graph (`extractTrees`), puts back the ones that do not branch (`putBackNonBranchingTrees`) and records what is left in `graph.trees` and `graph.nodeToTree`. `NodePlacement` puts the trees back round their sentinels with `treesPlace`.
+
+| TS file | Go file | Holds |
+| --- | --- | --- |
+| `types.ts`, `traversal.ts`, `geometry*.ts` | `types.go`, `traversal.go`, `geometry.go` | the edge directions, `descendants`, the tree layout kernel (#1471) |
+| `layout.ts` | `layout.go` | `treesPlace`, `placeTrees`, `buildPlacementTrees` (#1471); `treesPreprocess`, `preprocessTreesWithWorkLimit`, `putBackNonBranchingTrees` |
+| `layout-place-tree.ts` | `layout.go` | `placeTree`, `placeAtOrientationGuarded`, `positionTreeEdgeLabels` (#1471) |
+| `layout-extract.ts` | `layout.go` | `extractTrees`, `extractTreesInContainer` (split into the steps `newExtraction`, `markTerminals`, `visitFringeNode`, `mergeRootsBelow`, `collectRoots`) and `handleTreeSubgraph` |
+| `preprocess-helpers.ts` | `preprocess_helpers.go` | the guarded helpers: tree and graph surgery, `treeContainerRdfsOrder`, `candidateTreeRoots`, `reverseTreeChain` and the rest |
+| `testing/tree-graphs.ts` | `domain_test.go`, `atomicity_test.go`, `test_helpers_test.go` | the graphs and the rollback check of the specs |
+
+- **Preflight.** Go's `Preprocess` and `Place` first call `layoutgraph.Validate(ctx, …)`, the engine's topology preflight. It changes nothing on a valid graph and #1479 ports it, for both.
+- **Cancellation.** Go's tests that cancel or panic through the context are not ported; `atomicity.spec.ts` fails the run from a probe on the graph or lets the work limit end it, and checks the same exact rollback.
+- **Evidence beyond the eight stage cases.** All 53 inputs with distinct names were run as stage cases: `PreprocessTrees` matches on each. Four reach code the eight do not and are kept as `generated/trees/<case>.json` (`tree-cases.spec.ts`): a table that keeps its component out of every tree (`sql_tables`), the merge of tree parts at a sentinel (`tree_sentinel_merge`) and sequence sentinels and near terminals (`dejitter_sequence`, `edge_balance_2`).
 
 ## Routing
 

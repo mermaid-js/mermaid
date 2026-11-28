@@ -557,6 +557,31 @@
       "sha256": "5c52cd5315adfca33124b9e78303c9fd75bce674d33273bff02b5c16d4987586"
     },
     {
+      "path": "placement/refinement-built.json",
+      "bytes": 10268,
+      "sha256": "d3e9cbc60e8629443b39d874de2d3a81213a61adde34d34647056520f96430ce"
+    },
+    {
+      "path": "refinement/18tables.json",
+      "bytes": 74429,
+      "sha256": "8476d41504c2d7eda6eee1e3e14c4549172b5be0fa2d9d3240411e1889021b21"
+    },
+    {
+      "path": "refinement/cluster_edge_balance.json",
+      "bytes": 24491,
+      "sha256": "8d1dcb027a24472d26fdb449ec3995816ca8b9bd81bdfed5b599566e4a21e6f8"
+    },
+    {
+      "path": "refinement/container_escape_6.json",
+      "bytes": 28025,
+      "sha256": "6b286f9c10e4355d4b2535199cb6940bf81d8d87998671c0080f3d6ed81f682c"
+    },
+    {
+      "path": "refinement/dense.json",
+      "bytes": 40838,
+      "sha256": "dbb04eca9ab3848a842ae46142a39d3eccc0553431d26cef7b50cafcdcc9a228"
+    },
+    {
       "path": "regression/cloud_port_index.input.json",
       "bytes": 8586,
       "sha256": "76cf9cc7e47f2ec90073f95d06b3a0e4cb835356c3a6d40a456a7d336b7fa900"
@@ -820,6 +845,26 @@
       "path": "stages/sequence.json",
       "bytes": 71388,
       "sha256": "7fff8f7db742f3fc1e4c78453f3c202fd9dafaff780f000932414b2581eae114"
+    },
+    {
+      "path": "trees/dejitter_sequence.json",
+      "bytes": 3570,
+      "sha256": "248ee2781ecf4ae0f9e3ac4738e88a6746580d78a43a31504b7d55341c1e3efb"
+    },
+    {
+      "path": "trees/edge_balance_2.json",
+      "bytes": 16551,
+      "sha256": "d486e5f54ba4cc25a32207f1b2772ff8b5112a546799c0d97206206b7d6d6cf0"
+    },
+    {
+      "path": "trees/sql_tables.json",
+      "bytes": 4687,
+      "sha256": "f3ceecd8664f9bdcb648e5cbbd06be88e5df6e5c4890d2aa78a2ac03d1ae1bc0"
+    },
+    {
+      "path": "trees/tree_sentinel_merge.json",
+      "bytes": 18684,
+      "sha256": "a526d636141817cba786f919ca286248cb3fe2f1b8ce1148802b8eb67cf04a86"
     },
     {
       "path": "vectors/math.json",

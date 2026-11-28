@@ -36,6 +36,7 @@ export {
   shapeType,
 } from './node.ts';
 export type { Node, StepPaint } from './node.ts';
+export type { HerdAssignment } from './node.ts';
 export {
   contextWithTransactionWorkGuard,
   ensureTransactionWorkGuard,

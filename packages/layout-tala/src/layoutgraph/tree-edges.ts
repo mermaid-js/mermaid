@@ -30,8 +30,10 @@ export function treeEdgeMap(graph: Graph): Set<Edge> {
 
 /** Go's `(*Graph).isIsolatedTree`: every edge of the node goes to one of its trees. */
 function isIsolatedTree(graph: Graph, node: Node | undefined): boolean {
-  // Go reads the nil root sentinel's `isContainer`; the root is never a tree sentinel.
-  if (node === undefined || node.isContainer) return false;
+  // Go dereferences the sentinel (`isContainer` of nil panics); a tree without one is a
+  // broken graph.
+  if (node === undefined) throw new TypeError('TALA tree has no sentinel');
+  if (node.isContainer) return false;
   const roots = graph.trees.get(node) ?? [];
   return node.edges.every((edge) => roots.some((root) => edge === root.sentinelEdge));
 }
