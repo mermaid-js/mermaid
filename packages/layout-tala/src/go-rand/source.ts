@@ -38,6 +38,10 @@ export class RngSource {
 
   /** Go's `rngSource.Seed`. */
   seed(seedIn: bigint | number): void {
+    if (typeof seedIn === 'number' && !Number.isSafeInteger(seedIn)) {
+      // A larger number was already rounded by JavaScript; only a bigint holds an int64 exactly.
+      throw new RangeError('a number seed must be a safe integer; pass a bigint for larger seeds');
+    }
     this.tap = 0;
     this.feed = RNG_LEN - RNG_TAP;
 

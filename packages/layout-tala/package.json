@@ -4,7 +4,6 @@
   "private": true,
   "description": "TALA layout for Mermaid v13, a TypeScript port of D2's TALA engine (#1463). In progress: holds the bit-exact Go math/rand and math ports so far.",
   "type": "module",
-  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/mermaid-js/mermaid-v13",

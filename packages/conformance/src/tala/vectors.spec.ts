@@ -98,6 +98,64 @@ function streamValues(s: Stream): (string | number | number[])[] {
   return s.values.map(() => run(r, s.op, s.arg, 0));
 }
 
+const OPS = ['Int63', 'Uint64', 'Int31', 'Intn', 'Int31n', 'Int63n', 'Float64', 'Perm', 'Shuffle'];
+const SEEDS = 15;
+/** Streams per seed: Int63, Uint64, Int31, 13 Intn bounds, 7 Int31n, 6 Int63n, Float64, Perm, Shuffle. */
+const STREAMS_PER_SEED = 33;
+const LONG_STREAMS = 4;
+const LONG_VALUES = 1500;
+const MIXED_SCRIPTS = 2;
+const MIXED_STEPS = 700;
+/** Cases per function of the vectors: the binary ones carry 1,076, the unary ones 447. */
+const MATH_CASES: Record<string, number> = {
+  Hypot: 1076,
+  Pow: 1076,
+  Atan2: 1076,
+  Mod: 1076,
+  Sin: 447,
+  Cos: 447,
+  Exp: 447,
+  Log: 447,
+  Log2: 447,
+  Acos: 447,
+  Round: 447,
+};
+
+describe('the vectors are whole', () => {
+  it('holds every seed, op and stream of math/rand', () => {
+    const seeds = new Set(rand.streams.map((s) => s.seed));
+    expect(seeds.size).toBe(SEEDS);
+    expect([...new Set(rand.streams.map((s) => s.op))].sort()).toEqual([...OPS].sort());
+    const short = rand.streams.filter((s) => s.arg !== 'long');
+    expect(short.length).toBe(SEEDS * STREAMS_PER_SEED);
+    for (const seed of seeds) {
+      expect(short.filter((s) => s.seed === seed).length, `seed ${seed}`).toBe(STREAMS_PER_SEED);
+    }
+    const long = rand.streams.filter((s) => s.arg === 'long');
+    expect(long.length).toBe(LONG_STREAMS);
+    for (const s of long) {
+      expect(s.values.length).toBe(LONG_VALUES);
+    }
+    expect(rand.streams.length).toBe(SEEDS * STREAMS_PER_SEED + LONG_STREAMS);
+    for (const s of rand.streams) {
+      expect(s.values.length, `${s.op} ${s.arg ?? ''} from seed ${s.seed}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('holds the mixed scripts at full length', () => {
+    expect(rand.mixed.length).toBe(MIXED_SCRIPTS);
+    for (const m of rand.mixed) {
+      expect(m.steps.length).toBe(MIXED_STEPS);
+    }
+  });
+
+  it('holds every case of every math function', () => {
+    expect(Object.fromEntries(math.functions.map((f) => [f.name, f.cases.length]))).toEqual(
+      MATH_CASES
+    );
+  });
+});
+
 describe('Go math/rand v1 vectors', () => {
   for (const s of rand.streams) {
     it(`${s.op} ${s.arg ?? ''} from seed ${s.seed}`, () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BigIntSource } from './bigint-reference.ts';
 import { GoRand } from './rand.ts';
+import { RngSource } from './source.ts';
 
 describe('GoRand', () => {
   it('gives one stream for one seed, from independent instances', () => {
@@ -51,5 +52,23 @@ describe('GoRand', () => {
       expect(f >= 0 && f < 1).toBe(true);
     }
     expect(r.perm(40).sort((x, y) => x - y)).toEqual(Array.from({ length: 40 }, (_, i) => i));
+  });
+
+  it('rejects a number seed that is not a safe integer instead of rounding it', () => {
+    expect(() => new GoRand(Number(4397197029139916149n))).toThrow(RangeError);
+    expect(() => new GoRand(2 ** 53)).toThrow(RangeError);
+    expect(() => new GoRand(1.5)).toThrow(RangeError);
+    expect(() => new GoRand(Number.NaN)).toThrow(RangeError);
+    expect(() => new GoRand(Number.MAX_SAFE_INTEGER)).not.toThrow();
+    expect(() => new GoRand(4397197029139916149n)).not.toThrow();
+    expect(() => new RngSource(1).seed(2 ** 60)).toThrow(RangeError);
+  });
+
+  it('rejects an intn bound that is not a safe integer', () => {
+    const r = new GoRand(1);
+    expect(() => r.intn(2 ** 53)).toThrow(RangeError);
+    expect(() => r.intn(2.5)).toThrow(RangeError);
+    expect(() => r.intn(Number.NaN)).toThrow(RangeError);
+    expect(() => r.intn(Number.MAX_SAFE_INTEGER)).not.toThrow();
   });
 });

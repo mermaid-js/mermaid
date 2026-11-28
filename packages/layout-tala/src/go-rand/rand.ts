@@ -99,6 +99,9 @@ export class GoRand {
 
   /** Go's `Intn`: a number in `[0, n)`. `n` is an integer, `0 < n <= 2^53`. */
   intn(n: number): number {
+    if (!Number.isSafeInteger(n)) {
+      throw new RangeError('Intn takes a safe integer; use int63n with a bigint for larger bounds');
+    }
     if (n <= 0) {
       throw new RangeError('invalid argument to Intn');
     }
