@@ -1,0 +1,309 @@
+{
+ "entries": [
+  {
+   "index": -2,
+   "name": "Output",
+   "options": [
+    {
+     "includeNodeSizes": false,
+     "enforceMinimumGap": false,
+     "penalizeDirection": false
+    },
+    {
+     "includeNodeSizes": true,
+     "enforceMinimumGap": false,
+     "penalizeDirection": false
+    },
+    {
+     "includeNodeSizes": true,
+     "enforceMinimumGap": true,
+     "penalizeDirection": true
+    },
+    {
+     "includeNodeSizes": false,
+     "enforceMinimumGap": false,
+     "penalizeDirection": true
+    }
+   ],
+   "edgeLength": [
+    73243.20351385123,
+    61482.7371580632,
+    63494.737158063195,
+    73256.70351385123
+   ],
+   "graphEdgeCrossings": 3,
+   "containerAlignmentCost": 0,
+   "nodesSymmetry": 6.033333333333333,
+   "nodesEdgeLength": 48478.572112729875,
+   "nodes": [
+    {
+     "id": "3607948159",
+     "nodeEdgeLength": 3548.98798432041,
+     "nodeEdgeLengthSized": 2392.5652018354835,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "2134253229",
+     "nodeEdgeLength": 6321.560603417456,
+     "nodeEdgeLengthSized": 4489.048724491561,
+     "nodeSymmetry": 0.5,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "2117475610",
+     "nodeEdgeLength": 914.5588532443057,
+     "nodeEdgeLengthSized": 524.8895121832784,
+     "nodeSymmetry": 0.5,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "2033587515",
+     "nodeEdgeLength": 558,
+     "nodeEdgeLengthSized": 163,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "2016809896",
+     "nodeEdgeLength": 1615.182216939455,
+     "nodeEdgeLengthSized": 1256.204466276873,
+     "nodeSymmetry": 0.25,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "2067142753",
+     "nodeEdgeLength": 13656.136716266074,
+     "nodeEdgeLengthSized": 11209.042980301554,
+     "nodeSymmetry": 0.11666666666666665,
+     "columnCrossingCost": 184.68864,
+     "abductedColumnCrossingCost": 184.68864
+    },
+    {
+     "id": "2050365134",
+     "nodeEdgeLength": 2563.206618549632,
+     "nodeEdgeLengthSized": 1942.5017564262303,
+     "nodeSymmetry": 0.3333333333333333,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1966477039",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1949699420",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1294634892",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1311412511",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1328190130",
+     "nodeEdgeLength": 2672.2373994160207,
+     "nodeEdgeLengthSized": 2426.8503799660994,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 18.468864,
+     "abductedColumnCrossingCost": 18.468864
+    },
+    {
+     "id": "1344967749",
+     "nodeEdgeLength": 1331.019853185077,
+     "nodeEdgeLengthSized": 1178.5843202758128,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1227524416",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1244302035",
+     "nodeEdgeLength": 2774.2582895827263,
+     "nodeEdgeLengthSized": 2344.109773448296,
+     "nodeSymmetry": 0.16666666666666666,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1261079654",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1277857273",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1428855844",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "1445633463",
+     "nodeEdgeLength": 2036.176704059446,
+     "nodeEdgeLengthSized": 1221.3386964654846,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3744608551",
+     "nodeEdgeLength": 1084.087869921415,
+     "nodeEdgeLengthSized": 690.0384047283166,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3727830932",
+     "nodeEdgeLength": 3409.6534655297937,
+     "nodeEdgeLengthSized": 2247.7988369133673,
+     "nodeSymmetry": 0.6666666666666666,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3778163789",
+     "nodeEdgeLength": 587.9308830525728,
+     "nodeEdgeLengthSized": 224.47494292236718,
+     "nodeSymmetry": 0.6666666666666666,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3761386170",
+     "nodeEdgeLength": 4728.825713450282,
+     "nodeEdgeLengthSized": 6334.444211186343,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3677498075",
+     "nodeEdgeLength": 1495.8856603278282,
+     "nodeEdgeLengthSized": 1322.7107542816989,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3660720456",
+     "nodeEdgeLength": 1547.7384797219738,
+     "nodeEdgeLengthSized": 1691.6320281609803,
+     "nodeSymmetry": 0.3333333333333333,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3711053313",
+     "nodeEdgeLength": 1328.7862803887524,
+     "nodeEdgeLengthSized": 1031.9498858447344,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3694275694",
+     "nodeEdgeLength": 1164.6307837775223,
+     "nodeEdgeLengthSized": 738.0605912847093,
+     "nodeSymmetry": 0.3333333333333333,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3610387599",
+     "nodeEdgeLength": 2136.5322174144085,
+     "nodeEdgeLengthSized": 1947.7427336009553,
+     "nodeSymmetry": 0.6666666666666666,
+     "columnCrossingCost": 18.468864,
+     "abductedColumnCrossingCost": 18.468864
+    },
+    {
+     "id": "3593609980",
+     "nodeEdgeLength": 1300.0507886430426,
+     "nodeEdgeLengthSized": 2657.5839121357267,
+     "nodeSymmetry": 0.5,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3643795742",
+     "nodeEdgeLength": 1208.0507886430426,
+     "nodeEdgeLengthSized": 444,
+     "nodeSymmetry": 1,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3660573361",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3610240504",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    },
+    {
+     "id": "3627018123",
+     "nodeEdgeLength": 0,
+     "nodeEdgeLengthSized": 0,
+     "nodeSymmetry": 0,
+     "columnCrossingCost": 0,
+     "abductedColumnCrossingCost": 0
+    }
+   ]
+  }
+ ],
+ "family": "benchmark",
+ "graphFile": "benchmark/tables_slow_edge_routing.output.json",
+ "name": "tables_slow_edge_routing"
+}
