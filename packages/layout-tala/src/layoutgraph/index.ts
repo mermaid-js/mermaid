@@ -18,6 +18,7 @@ export {
   treeOrder,
 } from './graph.ts';
 export type { Graph } from './graph.ts';
+export { computeCellSize } from './graph-cell-size.ts';
 export { newHierarchy } from './hierarchy.ts';
 export type { Hierarchy } from './hierarchy.ts';
 export { compareEntityIds, entityId } from './id.ts';

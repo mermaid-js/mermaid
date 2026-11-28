@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/routing/coordinator.go (d2 411e9ce52): the
 // route flavors (`RouteGenerationFlavor`) and what a flavor router answers
-// (`GenerateRouteResponse`). Running the flavors and choosing among them is #1476's.
+// (`GenerateRouteResponse`). Running the flavors is in coordinator-workers.ts, choosing among
+// them in coordinator-route-edges.ts (#1476).
 
 import type { Route } from './route.ts';
 import type { RouteSearchWorkGuard } from './route-search-guard.ts';

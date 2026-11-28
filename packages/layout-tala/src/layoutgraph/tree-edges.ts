@@ -1,7 +1,7 @@
-// Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/tree.go (d2 411e9ce52):
-// `recordInternalTreeEdges`, `buildIsTreeEdgeMap` (exported as `TreeEdgeMap`), `isIsolatedTree`
-// and `addIsolatedTreeEdgesToMap` (`AddIsolatedTreeEdges`), for the placement refinement
-// (#1472). Go's `map[*Edge]bool` is a set: every entry Go writes is `true`.
+// Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/tree.go and placement_access.go
+// (d2 411e9ce52): which edges are tree edges (`recordInternalTreeEdges`, `buildIsTreeEdgeMap`
+// as `TreeEdgeMap`, `isIsolatedTree`, `addIsolatedTreeEdgesToMap` as `AddIsolatedTreeEdges`).
+// Edge routing (#1476) routes those first; the alignment of placement (#1472) reads them too.
 
 import type { Edge } from './edge.ts';
 import { treeOrder } from './graph.ts';
@@ -9,17 +9,14 @@ import type { Graph } from './graph.ts';
 import type { Node } from './node.ts';
 import type { Tree } from './tree.ts';
 
-/** Go's `(*Tree).recordInternalTreeEdges`: the sentinel edges of the tree's inner trees. */
-function recordInternalTreeEdges(tree: Tree, isTreeEdge: Set<Edge>): void {
-  if (tree.parent !== undefined && tree.sentinelEdge !== undefined) {
-    isTreeEdge.add(tree.sentinelEdge);
-  }
-  for (const child of tree.children) recordInternalTreeEdges(child, isTreeEdge);
+function recordInternalTreeEdges(t: Tree, isTreeEdge: Set<Edge>): void {
+  if (t.parent !== undefined && t.sentinelEdge !== undefined) isTreeEdge.add(t.sentinelEdge);
+  for (const c of t.children) recordInternalTreeEdges(c, isTreeEdge);
 }
 
 /**
- * Go's `(*Graph).TreeEdgeMap`: the internal edges of every tree. The edge between a root and
- * its sentinel is not one of them.
+ * Go's `(*Graph).TreeEdgeMap`: the edges inside trees. The edge between a tree's root and its
+ * root sentinel is not one of them. Go's map only ever holds `true`, so it is a set.
  */
 export function treeEdgeMap(graph: Graph): Set<Edge> {
   const isTreeEdge = new Set<Edge>();
@@ -31,9 +28,10 @@ export function treeEdgeMap(graph: Graph): Set<Edge> {
   return isTreeEdge;
 }
 
-/** Go's `(*Graph).isIsolatedTree`: a node that is not a container, all of whose edges are trees'. */
+/** Go's `(*Graph).isIsolatedTree`: every edge of the node goes to one of its trees. */
 function isIsolatedTree(graph: Graph, node: Node | undefined): boolean {
-  // Go dereferences the sentinel; a tree without one is a broken graph.
+  // Go dereferences the sentinel (`isContainer` of nil panics); a tree without one is a
+  // broken graph.
   if (node === undefined) throw new TypeError('TALA tree has no sentinel');
   if (node.isContainer) return false;
   const roots = graph.trees.get(node) ?? [];
@@ -41,8 +39,8 @@ function isIsolatedTree(graph: Graph, node: Node | undefined): boolean {
 }
 
 /**
- * Go's `(*Graph).AddIsolatedTreeEdges`: adds the sentinel edges of every isolated tree, a
- * sentinel whose edges all go to its trees.
+ * Go's `(*Graph).AddIsolatedTreeEdges`: adds the root edges of the sentinels that have nothing
+ * but trees.
  */
 export function addIsolatedTreeEdges(graph: Graph, isTreeEdge: Set<Edge>): void {
   for (const rootSentinel of treeOrder(graph)) {
