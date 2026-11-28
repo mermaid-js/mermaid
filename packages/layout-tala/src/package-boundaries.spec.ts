@@ -3,7 +3,8 @@
 // importing only the folders its Go package imports. This is the port of TALA's own
 // `TestInternalPackageDependencies` (internal/engine/package_boundaries_test.go,
 // d2 411e9ce52), as an allow-list: the table below is what each Go package's non-test files
-// import at that commit.
+// import at that commit, plus the edges a comment explains (a Go method that is a free function
+// in the port, a spec helper that is not a `.spec.ts` file).
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,8 @@ const RUNTIME = ['go-math', 'go-rand'];
 
 /** D2's `lib/` packages that the engine uses. */
 const D2_LIB: Readonly<Record<string, readonly string[]>> = {
-  geo: [],
+  // Go's lib/geo imports Go's sort (`Points.GetMedian`), which xsort ports.
+  geo: ['xsort'],
   label: ['geo'],
   // Go's lib/shape also imports d2's internal/geomath and lib/svg, for the outlines; #1477, which
   // ports them for TraceEdgesToShapeBorder, decides their folders.
@@ -50,10 +52,19 @@ const TALA: Readonly<Record<string, readonly string[]>> = {
   hierarchy: ['geo', 'label', 'shape', 'xsort', 'invariant', 'layoutgraph', 'limits', 'nodeshape'],
   labeling: ['geo', 'label', 'shape', 'layoutgraph', 'limits', 'nodeshape'],
   loops: ['geo', 'label', 'xsort', 'layoutgraph', 'nodeshape'],
-  packing: ['geo', 'label', 'xsort', 'graphbounds', 'invariant', 'layoutgraph', 'limits'],
+  // Go's packing calls `node.Shape.IsRectangular()`, a method on a value it gets through
+  // layoutgraph; in the port that method is a free function of shape/fit.ts, so packing imports
+  // shape.
+  packing: ['geo', 'label', 'shape', 'xsort', 'graphbounds', 'invariant', 'layoutgraph', 'limits'],
   placementcost: ['geo', 'xsort', 'layoutgraph', 'typedpool'],
   placement: [
     'geo',
+    // Go's placement imports lib/label only in its tests; here a spec helper that is not a
+    // `.spec.ts` file (placement/optimizer-spec-helpers.ts) imports it.
+    'label',
+    // Go calls `node.Shape.AspectRatio1()` (stages.go), a method on a value it gets through
+    // layoutgraph; in the port it is a free function of shape/fit.ts.
+    'shape',
     'xsort',
     'grouping',
     'invariant',

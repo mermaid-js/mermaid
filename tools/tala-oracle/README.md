@@ -52,7 +52,7 @@ TALA's engine is in d2's `internal/` tree, so no module outside d2 may import it
 
 1. downloads the pinned d2 module with `go mod download`;
 2. copies it to a temporary folder;
-3. adds the three files in `_inject/` to the copy: `engine_oracle.go` joins the `internal/engine` package, so it can reach the unexported pipeline, `routing_oracle.go` joins `internal/routing`, so it can reach the unexported OVG builder, and `main.go` becomes the package `internal/taloracle`, which may import TALA's internal packages;
+3. adds the four files in `_inject/` to the copy: `engine_oracle.go` joins the `internal/engine` package, so it can reach the unexported pipeline, `routing_oracle.go` joins `internal/routing`, so it can reach the unexported OVG builder, `placement_oracle.go` joins `internal/placement`, so it can reach the unexported cluster optimization, and `main.go` becomes the package `internal/taloracle`, which may import TALA's internal packages;
 4. builds that package with `-tags scheduler.none` (seeds and route flavors one after another, `seeds_nosched.go` and `routing/flavors_nosched.go`), for `js/wasm`;
 5. runs it in Node with Go's own `lib/wasm/wasm_exec_node.js`;
 6. builds and runs `vectors/` the same way;
@@ -98,6 +98,7 @@ The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, whic
 | `main.go` | Prepares the d2 copy, builds, runs, checks and writes the manifest. |
 | `_inject/engine_oracle.go` | Added to `internal/engine`: runs a case, records stage snapshots. |
 | `_inject/routing_oracle.go` | Added to `internal/routing`: before an EdgeRouting stage, splits the graph as `RouteGraph` does and builds each subgraph's OVG, so the stage file can say what each routing snapshot was built from and what the build guard counted (#1474). The oracle stops if a build is not the stage's snapshot. On a clone of the graph, it also runs `routeEdgesWithResourceGuards` up to the flavor responses and records each flavor router's routes, distance and work (`routeSearch`, #1475). `_inject/main.go` writes the same records for a few more cases with tables to `routes/` (`routeCases`). |
+| `_inject/placement_oracle.go` | Added to `internal/placement`: builds the graph of `TestFlipClustersGapReduce` and four variants, each with one cluster, runs node placement's `optimizeClusterWithRollback` on each with a context that cannot be cancelled, and returns every node, the arrangement, the result and the transaction guard's units, for `placement/cluster-flips.json` (#1471). |
 | `_inject/main.go` | Added as `internal/taloracle`: lists the cases and writes the goldens. |
 | `vectors/main.go` | Test vectors for `math/rand` v1 and the `math` functions (#1465). |
 | `vectors/sort.go` | Test vectors for Go's sorts, ties included (#1474). |
