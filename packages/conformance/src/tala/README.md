@@ -9,8 +9,10 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | Spec | Checks |
 | --- | --- |
 | `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). |
+| `sort-vectors.spec.ts` | Go's sorts (`slices.SortFunc`, `sort.Slice`, `slices.Sort`), ties included (#1474). |
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
+| `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
@@ -18,7 +20,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.5 MB, final layouts 1.3 MB, test vectors 0.7 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.5 MB, final layouts 1.3 MB, test vectors 0.8 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -86,6 +88,19 @@ export const prepare: StagePrelude['prepare'] = (pipeline, ctx, c, index) => {};
 Each stage in `needs` runs alone at its own place, on the oracle's state before it, and its hidden state is carried over. This is close to what a layout does, not the same: a stage between the two may change hidden state again. The chained check is the exact one.
 
 **When the stage you need is in a ticket that is not merged yet:** name it in `needs` anyway. While a needed stage is unported, your stage's snapshot checks are skipped, and each shows in the test output as `… waits for <stage>`. Say so in your PR. Port and merge the rest: your Go unit tests carry the proof until then. When the other ticket lands on the integration branch, the checks run by themselves, and whoever merges second fixes what they show. Do not port the other ticket's stage to get your check running, and do not write its state by hand in `prepare`: a hand-written state is a second, untested port. Once every stage is ported nothing may wait; the spec checks that.
+
+## The OVG harness
+
+`harness/ovg-case.ts` checks routing's visibility graph (#1474) on the routing snapshots. For an `EdgeRouting` entry it takes the oracle's state before the stage (`pipelineBefore`, with the hidden state of the ported stages that always carry it), makes each routed subgraph from `ovgInputs` as Go's split makes it (the entity maps of the whole graph, the subgraph's nodes and edges in order, each node pointing at it), builds the OVGs with one shared guard, and gives them in the snapshot's form: JSON, read back, JSON again, as the engine takes the snapshot.
+
+```ts
+import { buildStageOVGs, routedStages } from './harness/ovg-case.ts';
+
+const c = loadStageCase('layout/clusters');
+for (const stage of routedStages(c)) expect(buildStageOVGs(c, stage)).toStrictEqual(stage.ovg);
+```
+
+The route search (#1475) and the `EdgeRouting` stage (#1476) are checked on the same entries: the stage by `stages.spec.ts`, once its file has a function.
 
 ## Mermaid cases
 
@@ -159,6 +174,7 @@ The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line
 - `alignAxesNeeded`, `forceReroute`, `edgeRoutingComplete`: pipeline flags that later stages read;
 - `graph`: the graph in TALA's graph JSON, or `null` when the stage left that JSON unchanged;
 - `ovg`, on `EdgeRouting` stages: the routing snapshots that TALA's `storeSnapshots` option takes, one per routed subgraph, as TALA's OVG JSON.
+- `ovgInputs`, beside `ovg`: what each snapshot's OVG was built from, by id: the subgraph's `nodes` and `edges` in its order and the `nearby` nodes of other subgraphs it routes round. The oracle builds each OVG from them before the stage runs and stops if one is not the stage's snapshot.
 
 The graph JSON does not hold all of a graph's state, such as placement costs, so a stage may change state that its entry does not show. The last non-null `graph` equals the case's output file.
 
@@ -183,6 +199,10 @@ Go `math/rand` v1, for #1465. Every stream starts from `rand.New(rand.NewSource(
 - `streams`: `seed`, `op`, an optional `arg`, and `values`. The ops are `Int63`, `Uint64`, `Int31`, `Intn`, `Int31n`, `Int63n`, `Float64`, `Perm` and `Shuffle`. There are 15 seeds: zero, negative values, values beyond 32 bits, the extremes, 1, 2, 3, 123 and two regression seeds. `Intn`, `Int31n` and `Int63n` have one stream per bound in `arg`. `Perm` and `Shuffle` take the sizes in `arg` one after another from one stream; `Shuffle` starts from `[0, 1, …, n-1]`. Four `Int63` streams with `arg: "long"` have 1,500 values, which wraps the 607-word state twice.
 - `mixed`: one stream per seed (1 and 123) that calls every method in a fixed order, 100 rounds.
 - Values that can exceed 2^53 (`Int63`, `Uint64`, `Int63n`) are decimal strings. `Float64` values are IEEE 754 bits as 16 hex digits.
+
+### `vectors/sort.json`
+
+Go's sorts, for #1474. `cases`: records `{key, id}` with tying keys (random keys from small and large ranges, and the patterns that make `pdqsort` reverse, break patterns or fall back to heapsort), sorted by key with `slices.SortFunc`; `ids` is their order after the sort. The oracle checks that `sort.Slice` leaves the same order. `floats`: `slices.Sort` of floats with NaN and both zeros, as IEEE 754 bits.
 
 ### `vectors/math.json`
 

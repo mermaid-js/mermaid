@@ -2,13 +2,20 @@ autolayout
 binpack
 crosshatch
 dejitter
+errorf
+fastpath
+goroutines
 graphbounds
 graphjson
+heapsort
 labelgeom
 layoutgraph
+ninther
 nodeshape
 nosched
 omitempty
+ovgs
+pdqsort
 placementcost
 prefilter
 rdfs
@@ -17,4 +24,6 @@ talalayout
 testdata
 typedpool
 unmarshal
+xorshift
 xsort
+zsortanyfunc

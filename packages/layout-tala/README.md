@@ -14,6 +14,8 @@ The placement cost functions (#1470) are in, with what they read of `layoutgraph
 
 The layout graph's transaction layer (#1488) is in: speculative operations, their checks and their rollback, with the container fit and the cluster and sequence syncs a commit runs. See [Transaction API](#transaction-api).
 
+Routing's visibility graph (#1474) is in: `routing/` builds TALA's OVG, and it equals the oracle's routing snapshot on every subgraph of every EdgeRouting stage of the stage cases. No stage runs it yet: `EdgeRouting` is #1476's. See [Routing](#routing).
+
 ## Use
 
 ```ts
@@ -44,19 +46,22 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | --- | --- | --- |
 | `go-rand/` | Go `math/rand` v1 (`rand.go`, `rng.go` of Go 1.27.4) | done (#1465) |
 | `go-math/` | Go's pure-Go `math`: `Hypot`, `Pow`, `Atan2`, `Sin`, `Cos` and what they call | done (#1465) |
-| `geo/` | d2 `lib/geo`: point, box, orientation, route | what the frame needs |
+| `geo/` | d2 `lib/geo`: point, box, orientation, route, `RelativePoint`, Bezier `At` | what the frame and the OVG need |
 | `label/` | d2 `lib/label`: the positions; `GetPointOnBox`, `IsOutside`, `IsBorder` (#1488) | what the frame and the container fit need |
-| `shape/` | d2 `lib/shape`: what a container fit asks of a shape (#1488, `fit.ts`) | the fit geometry of every kind; outlines and perimeters with #1478 |
 | `limits/` | `internal/limits`: the work guard and TALA's ceilings | `work.go`; `optimization.go` and `arithmetic.go` with the first stage that needs them |
 | `invariant/` | `internal/invariant` | done |
-| `nodeshape/` | `internal/nodeshape`: the shape kinds | kinds only; ports and label policy with #1478 |
-| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
+| `nodeshape/` | `internal/nodeshape`: the shape kinds and their ports | kinds; ports and snap points (#1474: `ports.ts`, `snappoints.ts`); label policy and `MirroredPortIndices` with #1478 |
+| `layoutgraph/` | `internal/layoutgraph`: graph, node, edge, cluster, sequence, tree, hierarchy, `Clone` | records and clone; what placement scoring reads (#1470, [list](#what-1470-added-to-layoutgraph)); what else routing reads (`node-routing.ts`, #1474, beside `node-geometry.ts`); transactions (#1488, [API](#transaction-api)), the rest with the stages ([rule](#shared-code-in-layoutgraph)) |
 | `placementcost/` | `internal/placementcost`: the objectives that compare candidate geometry | done (#1470), [API](#placement-cost-api) |
 | `grouping/` | `internal/grouping` | `ResetClusters` only; the rest, `Cleanup` included, with #1467 |
+| `hierarchy/` | `internal/hierarchy` | `IsHorizontal` (#1474); the rest with #1468 |
+| `routing/` | `internal/routing` | the visibility graph (#1474); route search, coordination and post-processing with #1475 to #1477 ([Routing](#routing)) |
+| `shape/` | d2 `lib/shape` | the fit geometry of every kind (#1488, `fit.ts`), `StepWedgeWidth` (#1474); outlines and perimeters with the stages that call them |
+| `xsort/` | d2 `lib/xsort`, and Go's `pdqsort` and `sort.Search` it stands for | done (#1474) |
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
 | `adapter/` | nothing: the Mermaid adapter, in place of TALA's root package | in pass, out pass, seeds, engine |
 
-Still to come, each with the ticket that ports it: `graphbounds`, `proximity`, `trees`, `hierarchy`, `placement`, `packing`, `loops`, `routing`, `labeling`, `labelgeom`, `quality`, `typedpool` (as per-run scratch, never module state), the rest of d2's `lib/shape`, and `lib/xsort`.
+Still to come, each with the ticket that ports it: `graphbounds`, `proximity`, `trees`, `placement`, `packing`, `loops`, `labeling`, `labelgeom`, `quality` and `typedpool` (as per-run scratch, never module state).
 
 `graphjson` is not in this package. It is test-only and lives in `packages/conformance/src/tala/graphjson/`.
 
@@ -212,6 +217,43 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 - **Anything else a stage ticket needs from `layoutgraph`, it ports in a file of its own**, named after the Go file and its own domain where the Go file is shared: the methods of `node.go` that #1469 needs go in `layoutgraph/node-trees.ts`, not in `node.ts`. It does not edit a file another open ticket made. If the function it needs is already in another ticket's open PR, it waits for that PR or agrees with the coordinator who ports it; it never ports it a second time.
 - `layoutgraph/index.ts` and `layoutgraph/run-context.ts` are shared and additive: a ticket adds its exports, or the field for a `context.WithValue` it ports, and touches no other line.
 - `layoutgraph/bounds.ts` is finished by two tickets: #1478 adds the label parts and #1473 the fixed origin of pinned nodes. Each adds its own lines.
+
+## Routing
+
+`routing/` is TALA's `internal/routing`. The four routing tickets fill it one after another: #1474 the visibility graph (OVG), #1475 route search, #1476 coordination, self-loops and the `EdgeRouting` stage, #1477 post-processing. Each adds its own files and its exports to `routing/index.ts`; a later ticket may add to an earlier ticket's file where Go has the function in that file (for example `tunnel.ts`), and changes nothing else in it.
+
+### Files
+
+A TS file is named after its Go file. A Go file longer than the readability limits is split into files that share its name as a prefix; each file's header names the Go file and functions it holds.
+
+| TS file | Go file | Holds |
+| --- | --- | --- |
+| `ovg.ts` | `ovg.go` | the `OVG` record, `PointMap` and `FloatSet` (Go's float-keyed maps), `addOVGNode`, `connectOVG`, `removeIsolatedNodes`, `reindexOccupiedPoints` |
+| `ovg-build.ts` | `ovg.go` | `buildOVGFromGraph` and its variants: the entry #1476 calls for each subgraph |
+| `ovg-points.ts`, `ovg-edge-points.ts`, `ovg-boundaries.ts`, `ovg-connect.ts`, `ovg-json.ts` | `ovg.go` | the build's steps and the JSON form (`serializeOVG`, the routing snapshot) |
+| `ovg-node.ts`, `ovg-edge.ts`, `ovg-lines.ts` | the same names | OVG nodes with their port roles, edges, line grouping |
+| `ovg-resource.ts`, `ovg-index.ts` | `ovg_resource.go` | the build guard and limits; the port, proximity and fixed-overlap indexes |
+| `ovg-fastpath.ts`, `ovg-fastpath-loops.ts` | `ovg_fastpath.go` | the counted predicates and the loops that use them |
+| `ovg-hierarchy.ts`, `ovg-hierarchy-levels.ts` | `ovg_hierarchy.go` | hierarchy lanes |
+| `ovg-edge-set.ts` | `ovg_edge_set.go` | `OVGEdgeSet`, for route search |
+| `ovg-crossing-index.ts` | `ovg_crossing_index.go`, `ovgEdgeSlot` of `route_search_index.go` | the crossing index of route search; `OVGRouterShared` without its point classes |
+| `tunnel.ts` | `tunnel.go` | the tunnels the build makes; #1476 adds the route-guard variants |
+| `tree-routes.ts` | `tree_routes.go` | a tree edge's S-shaped path |
+| `geometry.ts`, `tuning.ts`, `work.ts` | the same names | segment tests, tuning constants, the `WorkBudget` interface and `chargeSkippedRouteWork` |
+
+Changes to the cut of the epic, made here: `ovg_fastpath.go` is #1474's, not #1475's, because the build cannot run without it. `hierarchy_corridors.go` is #1477's: it is route post-processing, nothing in the build calls it, and every function it calls (`shortcut_routes.go`, `hierarchy_fan_clearance.go`, `nudge_channels.go`, `runAtomicRouteStage`) is post-processing. `snapshot.go` (route mutation snapshots) goes with `route_stage_guard.go`, #1475 or #1476.
+
+### What the later tickets can rely on
+
+- **The OVG is exact.** `harness/ovg-case.ts` in the conformance suite builds each routed subgraph's OVG from the oracle's state before an `EdgeRouting` stage, and `ovg.spec.ts` compares it with the stage's routing snapshot: all 17 checks match on the eight stage cases. The oracle records each subgraph's nodes, edges and nearby nodes (`ovgInputs`) and checks that its own build of them is the snapshot. A route search ticket starts from an OVG it can trust.
+- **The OVG's lists are Go's.** `ovg.nodes`, `ovg.edges`, each node's `edges` and `ovg.ports` hold their members in the order Go appends them, wherever Go's order does not come from a map. `ovg.ports` iterates in insertion order, one of the orders Go's map allows; the build's result does not depend on it, and TALA's determinism rules say route search's must not either.
+- **Points are shared as Go shares them.** An `OVGNode` holds its `point` object (Go embeds a `*geo.Point`); `node.point.x` is Go's `node.X`. `-0` is kept where Go keeps it, and `PointMap` and `FloatSet` key by value as Go's maps do.
+- **Guards.** `OVGBuildGuard` charges exactly what Go's charges and fails at the same unit. Its optional `aggregate` (a `WorkBudget`) is the routing stage's guard, which Go finds in the context: #1476 passes its `routeWorkGuard` there and to every subgraph's build, as `RouteGraph` does. Route search's guard (#1475) implements `RouteSearchBudget` (`ovg-crossing-index.ts`): `step`, `add` and `reserveSort`. A budget with `stepN` gets the fast path of `chargeSkippedRouteWork`.
+- **Sorting.** Go's sorts are not stable. Every `sort.Slice`, `slices.SortFunc`, `xsort.Func`, `slices.Sort` and `sort.Float64s` is ported with `xsort/`, which runs Go's `pdqsort` comparison for comparison (`sort-vectors.spec.ts` checks it against Go); never `Array.prototype.sort` where keys can tie.
+- **Constants and limits.** `tuning.ts` is the whole of `tuning.go`. `MAX_ROUTE_SEARCH_WORK_UNITS` of `route_search_guard.go` is in `ovg-hierarchy.ts` for the lane estimate: #1475 moves it to its guard's file and imports it here.
+- **Not ported here:** subgraph splitting (`SplitSubgraphsTracked`) and the nearby-node search of `RouteGraph` (#1476), the OVG edge router and everything that searches (#1475). Go's unit tests that search a route on a built OVG are ported to the end of their OVG half; the search half is #1475's to add.
+
+The Go unit tests of these files are ported as specs beside them. Go's cancellation tests have no counterpart (the port has no context), and Go's tests that compare the counted loops with the stepped reference of `ovg_stepped_test.go` are replaced by the OVG snapshots.
 
 ## Conventions
 
