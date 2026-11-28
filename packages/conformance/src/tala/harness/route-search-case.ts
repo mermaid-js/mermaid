@@ -2,7 +2,8 @@
 // Go's `routeEdgesWithResourceGuards` searches it, from what the oracle recorded before the
 // stage (`routeSearch`): the routes the coordinator had already (tree and loop routes), the
 // edges left to route, and for each flavor router its work, its routes and their distance.
-// The coordinator itself, which makes the existing routes and picks a flavor, is #1476's.
+// The coordinator itself, which makes the existing routes and picks a flavor, is checked as
+// part of the stage (stages.spec.ts, edge-routing.spec.ts).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

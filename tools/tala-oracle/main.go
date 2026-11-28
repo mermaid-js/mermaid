@@ -59,6 +59,7 @@ func main() {
 	only := flag.String("only", "", "run only the cases whose family/name contains this text; skips stages and vectors")
 	keep := flag.Bool("keep", false, "keep the temporary build folder")
 	check := flag.String("check", "", "comma-separated graph JSON files to read and lay out with TALA; writes nothing")
+	tryReroute := flag.String("try-reroute", "", "comma-separated laid-out graph JSON files to reroute with and without node labels; writes nothing")
 	flag.Parse()
 	if runtime.Version() != goVersion {
 		fail(fmt.Errorf("this is %s; run the oracle with GOTOOLCHAIN=%s", runtime.Version(), goVersion))
@@ -68,7 +69,7 @@ func main() {
 	}
 	outGiven := false
 	flag.Visit(func(f *flag.Flag) { outGiven = outGiven || f.Name == "out" })
-	if (*only != "" || *target != "wasm") && !outGiven && *check == "" {
+	if (*only != "" || *target != "wasm") && !outGiven && *check == "" && *tryReroute == "" {
 		fail(fmt.Errorf("-only and -target native need their own -out, so the committed goldens stay whole"))
 	}
 	names := map[string]bool{}
@@ -79,7 +80,7 @@ func main() {
 		}
 		names[name] = true
 	}
-	if err := run(*out, *target, *only, *check, *keep); err != nil {
+	if err := run(*out, *target, *only, *check, *tryReroute, *keep); err != nil {
 		fail(err)
 	}
 }
@@ -96,7 +97,7 @@ type moduleInfo struct {
 	Origin  struct{ Hash string }
 }
 
-func run(out, target, only, check string, keep bool) error {
+func run(out, target, only, check, tryReroute string, keep bool) error {
 	if _, err := os.Stat(filepath.Join("_inject", "main.go")); err != nil {
 		return fmt.Errorf("run the oracle from tools/tala-oracle: %w", err)
 	}
@@ -136,6 +137,14 @@ func run(out, target, only, check string, keep bool) error {
 		}
 		return execute(target, engine, "-check", paths)
 	}
+	if tryReroute != "" {
+		// Only reads the files and reroutes them: nothing is written.
+		paths, err := absolutePaths(tryReroute)
+		if err != nil {
+			return err
+		}
+		return execute(target, engine, "-try-reroute", paths)
+	}
 	args := []string{
 		"-testdata", filepath.Join(d2, "d2layouts", "d2talalayout", "internal", "testdata"),
 		"-out", staging,
@@ -143,7 +152,16 @@ func run(out, target, only, check string, keep bool) error {
 	if only != "" {
 		args = append(args, "-only", only)
 	} else {
-		args = append(args, "-stages", strings.Join(stageCases, ","))
+		// The hand-made laid-out graphs of cases/, sorted by name.
+		rerouteFiles, err := filepath.Glob(filepath.Join("cases", "*.json"))
+		if err != nil {
+			return err
+		}
+		reroutes, err := absolutePaths(strings.Join(rerouteFiles, ","))
+		if err != nil {
+			return err
+		}
+		args = append(args, "-stages", strings.Join(stageCases, ","), "-reroutes", reroutes)
 	}
 	if err := execute(target, engine, args...); err != nil {
 		return err

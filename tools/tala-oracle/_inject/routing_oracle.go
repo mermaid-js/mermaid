@@ -13,6 +13,7 @@ import (
 
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/loops"
+	"github.com/d2lang/d2/lib/geo"
 )
 
 // OracleOVGInput is one subgraph that RouteGraph builds an OVG for: its nodes
@@ -155,7 +156,7 @@ func oracleNearbyNodes(subgraph *layoutgraph.Graph, subgraphs []*layoutgraph.Gra
 // routes), the edges left to search in the subgraph's order, and for each
 // flavor router what it found.
 type OracleRouteSearch struct {
-	Existing []OracleRoute         `json:"existing"`
+	Existing []OracleRoute          `json:"existing"`
 	Edges    []layoutgraph.EntityID `json:"edges"`
 	Flavors  []OracleFlavorSearch   `json:"flavors"`
 }
@@ -219,6 +220,7 @@ func OracleRouteSearches(ctx context.Context, graph *layoutgraph.Graph) ([]Oracl
 	if err != nil {
 		return nil, err
 	}
+	oracleCopyLoopOffsets(graph, clone)
 	guard, err := newRouteWorkGuard(ctx, "EdgeRouting", maxEdgeRoutingStageWorkUnits)
 	if err != nil {
 		return nil, err
@@ -258,6 +260,49 @@ func OracleRouteSearches(ctx context.Context, graph *layoutgraph.Graph) ([]Oracl
 		searches = append(searches, search)
 	}
 	return searches, nil
+}
+
+// oracleCopyLoopOffsets gives the clone's nodes the loop offsets of the
+// graph's (#1476). Clone leaves them out, and the stage's choice of nearby
+// nodes reads them through each subgraph's bounds: without them a graph of
+// many subgraphs with self-loops is searched on other OVGs than the stage's.
+func oracleCopyLoopOffsets(graph, clone *layoutgraph.Graph) {
+	offsets := make(map[layoutgraph.EntityID]map[geo.Orientation]float64)
+	record := func(node *layoutgraph.Node) {
+		if node != nil && node.LoopOffsets != nil {
+			offsets[node.ID] = node.LoopOffsets
+		}
+	}
+	apply := func(node *layoutgraph.Node) {
+		if node == nil {
+			return
+		}
+		if source, ok := offsets[node.ID]; ok {
+			node.LoopOffsets = make(map[geo.Orientation]float64, len(source))
+			for orientation, offset := range source {
+				node.LoopOffsets[orientation] = offset
+			}
+		}
+	}
+	each := func(g *layoutgraph.Graph, visit func(*layoutgraph.Node)) {
+		for _, node := range g.Nodes {
+			visit(node)
+		}
+		for vessel, cluster := range g.Clusters {
+			visit(vessel)
+			for _, node := range cluster.Nodes {
+				visit(node)
+			}
+		}
+		for vessel, sequence := range g.Sequences {
+			visit(vessel)
+			for _, node := range sequence.Nodes {
+				visit(node)
+			}
+		}
+	}
+	each(graph, record)
+	each(clone, apply)
 }
 
 // oracleRouteSearch is routeEdgesWithResourceGuards from its existing routes
@@ -405,4 +450,45 @@ func oracleRouteSearch(ctx context.Context, g *layoutgraph.Graph, ovg *OVG, ovgG
 	}
 	releaseRouterScratch(routers)
 	return out, nil
+}
+
+// OracleEdgeRoute is one edge's route after a reroute, by its points.
+type OracleEdgeRoute struct {
+	Edge   layoutgraph.EntityID `json:"edge"`
+	Points []OraclePoint        `json:"points"`
+}
+
+// OraclePoint is one route point.
+type OraclePoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// OracleRouteAdditional reroutes edges of a laid-out graph as the standalone
+// router does before its post-processing (#1476): ComputeCellSize, then
+// routeAdditionalEdgesWithLimits, which keeps every other edge's route as an
+// obstacle and is the one place where routers go round node labels
+// (considerNodeLabels). It returns the rerouted edges' points and what the
+// OVG build guard counted. The graph is changed.
+func OracleRouteAdditional(ctx context.Context, graph *layoutgraph.Graph, edges []*layoutgraph.Edge) ([]OracleEdgeRoute, OracleOVGGuard, error) {
+	graph.ComputeCellSize()
+	ovg, err := routeAdditionalEdgesWithLimits(ctx, graph, edges, defaultOVGBuildLimits())
+	if err != nil {
+		return nil, OracleOVGGuard{}, err
+	}
+	guard := OracleOVGGuard{
+		Work:       ovg.buildGuard.work,
+		Nodes:      ovg.buildGuard.nodes,
+		Edges:      ovg.buildGuard.edges,
+		Candidates: ovg.buildGuard.candidates,
+	}
+	routes := make([]OracleEdgeRoute, 0, len(edges))
+	for _, edge := range edges {
+		route := OracleEdgeRoute{Edge: edge.ID, Points: []OraclePoint{}}
+		for _, point := range edge.Points {
+			route.Points = append(route.Points, OraclePoint{X: point.X, Y: point.Y})
+		}
+		routes = append(routes, route)
+	}
+	return routes, guard, nil
 }

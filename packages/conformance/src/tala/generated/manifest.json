@@ -737,19 +737,49 @@
       "sha256": "39260efa3f5c0a6cfbe6ad7659538afb2653b954187523b70a87f9fe27fcd7cb"
     },
     {
+      "path": "reroutes/large_nested.json",
+      "bytes": 26362,
+      "sha256": "81d541528f116eabc13df95f55a9f2dbe59b22cc0dadab2023d80f5460b787bf"
+    },
+    {
+      "path": "reroutes/node_label_detour.graph.json",
+      "bytes": 2172,
+      "sha256": "e09c1ab45350aafd619bc368adcd4aae5015584cbcef4c33d923307c2c0574f9"
+    },
+    {
+      "path": "reroutes/node_label_detour.json",
+      "bytes": 2765,
+      "sha256": "4c85e26344048036d7f46572603148ffff8d233e5a47fa50b484c41112ac1159"
+    },
+    {
+      "path": "reroutes/self_edges_large.json",
+      "bytes": 54650,
+      "sha256": "595d21605eff6ba7c810f6bcf97a8720a7c4760dc6374a36f89035118a893943"
+    },
+    {
+      "path": "reroutes/sql_tables.json",
+      "bytes": 2555,
+      "sha256": "9740bdb0b08c0234a55608c6fd6ed2656f85a9070fc13dbcdf7c81bdbec8ef65"
+    },
+    {
       "path": "routes/18tables.json",
-      "bytes": 154805,
-      "sha256": "09a3dc3ed792513ef2e82b2b15d26bfba02accbec4a42e3aa34a802ab36067a5"
+      "bytes": 164666,
+      "sha256": "6a7b80cee274f09251353bde6c215eec1d76b3a29b167f12f30c8a9fa850df5e"
+    },
+    {
+      "path": "routes/self_edges_all_shapes.json",
+      "bytes": 260616,
+      "sha256": "1c10c93835431b6b171d44950895f13c2bc92e1ddebc5ed531895cdd24ac123c"
     },
     {
       "path": "routes/sql_tables.json",
-      "bytes": 10496,
-      "sha256": "fbfa6e16a11bc5ab71485636c07c750b1561495b0b104cc8ed10b3222f04a0e0"
+      "bytes": 12189,
+      "sha256": "26f4ddc83ca07d3fc31ee3d703eeea691bef27cc188d4984800ee4397fe5499e"
     },
     {
       "path": "routes/tables_slow_edge_routing.json",
-      "bytes": 223134,
-      "sha256": "fae29aac4fa8b7a3dcf871f9290ad158bf34e3937656197d1da5ac8643f659a7"
+      "bytes": 233971,
+      "sha256": "681b8deb9e0d5408affa0f647c2193911833bbd4902b0dd20be13bf57856b945"
     },
     {
       "path": "stages/basic_tree.json",

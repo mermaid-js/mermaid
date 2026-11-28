@@ -3,7 +3,7 @@
 // asks of nodes and edges. Nodes: `PortsByOrientation`, `CenterPorts`, `MirroredPorts`,
 // `OverlappingPorts` and `distance`. Edges: `IsDuplicateOf`, `EuclideanDistance`, `SourcePort`,
 // `TargetPort`, `EquivalentStyles`, `IsBidirectional`, `IsUndirected`, `OwnArrowheadsMatch`,
-// `MatchingArrowheads` and `DebugID`.
+// `MatchingArrowheads` and `DebugID`. `IsWithinBounds` is the routing stage's (#1476).
 //
 // Go's maps keyed by `geo.Point` (`MirroredPorts`, `OverlappingPorts`) are lists of points
 // here: layoutgraph cannot use routing's `PointMap`, so a caller keys them.
@@ -161,4 +161,15 @@ export function edgeDebugId(edge: Edge): string {
   const to = name(edge.to, edge.toTableColumnIndex);
   const label = edge.label === undefined ? '' : ': ' + edge.label.text;
   return `${from} ${arrow} ${to}${label}`;
+}
+
+/** Go's `(*Node).IsWithinBounds`: the node's box touches the box from `tl` to `br`. */
+export function isWithinBounds(node: Node, tl: Point, br: Point): boolean {
+  const topLeft = node.topLeft as Point;
+  return !(
+    topLeft.x > br.x ||
+    topLeft.y > br.y ||
+    topLeft.x + node.width < tl.x ||
+    topLeft.y + node.height < tl.y
+  );
 }
