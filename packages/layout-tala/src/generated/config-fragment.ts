@@ -4,10 +4,10 @@ import type { ConfigFragment } from '@mermaid-js/core/config';
 
 /** The config fragment of `@mermaid-js/layout-tala` (D153): core knows these keys while it is registered. */
 export const configFragment: ConfigFragment = {
-  id: 'layout-tala',
-  keys: {
-    tala: {
-      seeds: 0,
-    },
-  },
+  "id": "layout-tala",
+  "keys": {
+    "tala": {
+      "seeds": 0
+    }
+  }
 };
