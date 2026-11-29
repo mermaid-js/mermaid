@@ -48,3 +48,4 @@
                                                         │ vitaminC  53.2mg │
                                                         └──────────────────┘
 
+ASCII_DROPPED: Text output has no colours and styles (style, classDef, class); dropped.

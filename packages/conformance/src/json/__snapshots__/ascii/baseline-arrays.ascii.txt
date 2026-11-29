@@ -41,3 +41,4 @@
                                  | number  646 555-4567 |
                                  +----------------------+
 
+ASCII_DROPPED: Text output has no colours and styles (style, classDef, class); dropped.

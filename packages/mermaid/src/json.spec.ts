@@ -133,6 +133,15 @@ describe('JSON diagrams through the public API (#1521)', () => {
     expect((prepared as MermaidError).diagnostics[0]?.code).toBe('JSON_PARSE');
   });
 
+  it('warns that text output drops classDef, class and style (D800)', async () => {
+    const src =
+      'json\nclassDef hot fill:#fff5ad\nclass fruits hot\nstyle fruits stroke:#f00\n{ "fruits": { "a": 1 } }';
+    const out = await createMermaid().render('j7', src, { format: 'ascii' });
+    expect(out.warnings.map((w) => w.code)).toEqual(['ASCII_DROPPED']);
+    expect(out.warnings[0]!.message).toContain('style, classDef, class');
+    expect(out.text).toContain('fruits');
+  });
+
   it('honours json.useMaxWidth', async () => {
     const m = createMermaid();
     expect((await m.render('j5', TEXT)).svg).toMatch(/<svg[^>]* width="100%"/);
