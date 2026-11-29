@@ -1,2 +1,3 @@
+e2e/diagrams/json/baseline/dark-theme.mmd 1 22cf801128ba6a7f
 e2e/diagrams/json/pr-check/flat-object.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/pr-check/fruits-objects.mmd 1 e2b1c84126b345f9
