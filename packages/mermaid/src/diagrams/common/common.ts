@@ -47,7 +47,8 @@ function allowsTargetRestoration(dompurifyConfig?: MermaidConfig['dompurifyConfi
   }
   if (
     Array.isArray(dompurifyConfig.ALLOWED_ATTR) &&
-    !dompurifyConfig.ALLOWED_ATTR.includes('target')
+    !dompurifyConfig.ALLOWED_ATTR.includes('target') &&
+    !(Array.isArray(dompurifyConfig.ADD_ATTR) && dompurifyConfig.ADD_ATTR.includes('target'))
   ) {
     return false;
   }

@@ -131,6 +131,20 @@ describe('Sanitize text', () => {
     expect(sanitizeText(htmlLink, config)).not.toContain('target=');
     expect(sanitizeText(svgLink, config)).not.toContain('target=');
     expect(
+      sanitizeText(htmlLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: { ALLOWED_ATTR: ['href'], ADD_ATTR: ['target'] },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(svgLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: { ALLOWED_ATTR: ['href'], ADD_ATTR: ['target'] },
+      })
+    ).toContain('target="_blank"');
+    expect(
       sanitizeText(svgLink, {
         securityLevel: 'strict',
         flowchart: { htmlLabels: true },
