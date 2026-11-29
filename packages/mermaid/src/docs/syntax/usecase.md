@@ -326,9 +326,9 @@ User --> Login
 
 Notes cannot target JSON nodes, boundaries, edges, or other notes. Notes do not have placement keywords, aliases, direct links, standalone forms, or multiple attachments.
 
-## Links (v<MERMAID_RELEASE_VERSION>+)
+## Links
 
-A `click` statement turns one actor or use case into a link. The target can be declared after the `click`. Write the URL as a plain string in double or single quotes.
+A `click` statement (v<MERMAID_RELEASE_VERSION>+) turns one actor or use case into a link. The target can be declared after the `click`. Write the URL as a plain string in double or single quotes.
 
 ```mermaid-example
 usecase-beta
