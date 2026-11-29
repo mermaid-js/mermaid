@@ -361,6 +361,36 @@ row2`;
     const tasks = parser.yy.getTasks();
     expect(tasks).toHaveLength(1);
     expect(tasks[0].task.trim()).toEqual('A task');
-    expect(parser.yy.getDiagramTitle()).toEqual('Project: phase 1');
+        expect(parser.yy.getDiagramTitle()).toEqual('Project: phase 1');
+  });
+  it('should allow a task named gantt gantt (CodeRabbit review on #8906)', function () {
+    const str =
+      'gantt\n' +
+      '    dateFormat YYYY-MM-DD\n' +
+      '    section Section\n' +
+      '    gantt gantt :a1, 2014-01-01, 30d\n' +
+      '    gantt gantt chart :a2, 2014-01-01, 30d\n';
+    expect(parserFnConstructor(str)).not.toThrow();
+    const tasks = parser.yy.getTasks();
+    expect(tasks).toHaveLength(2);
+    expect(tasks[0].task.trim()).toEqual('gantt gantt');
+    expect(tasks[0].id).toEqual('a1');
+    expect(tasks[1].task.trim()).toEqual('gantt gantt chart');
+    expect(tasks[1].id).toEqual('a2');
+  });
+  it('should keep a task name starting with gantt without a space intact (CodeRabbit review on #8906)', function () {
+    const str =
+      'gantt\n' +
+      '    dateFormat YYYY-MM-DD\n' +
+      '    section Section\n' +
+      '    ganttchart :a1, 2014-01-01, 30d\n' +
+      '    gantt50% done :a2, 2014-01-01, 30d\n';
+    expect(parserFnConstructor(str)).not.toThrow();
+    const tasks = parser.yy.getTasks();
+    expect(tasks).toHaveLength(2);
+    expect(tasks[0].task.trim()).toEqual('ganttchart');
+    expect(tasks[0].id).toEqual('a1');
+    expect(tasks[1].task.trim()).toEqual('gantt50% done');
+    expect(tasks[1].id).toEqual('a2');
   });
 });
