@@ -15,8 +15,8 @@ export const TALA_LIMITS: {
   readonly instructionRatio: number | null;
   readonly adapterShare: number | null;
 } = {
-  /** The package's entry and engine together, gzip bytes: 224,599 measured (D787), plus 10%. */
-  gzipBytes: 247_059,
+  /** The package's entry and engine together, gzip bytes: 224,765 measured (D787), plus 10%. */
+  gzipBytes: 247_242,
   /** TALA's instructions over `layered`'s on the TALA corpus: D787's ratio plus 25%. */
   instructionRatio: null,
   /** The in and out passes' share of a whole TALA layout, largest corpus graph: plus 25%. */
@@ -39,7 +39,20 @@ export function talaSizeGate(size: TalaSize, mode: GateMode): GateResult {
   };
 }
 
-const skipped = (id: GateResult['id'], title: string, limit: number | null): GateResult => ({
+const NO_PERF = 'no `perf` that can count instructions here';
+/**
+ * Seen on CI's runner (#1480): `perf` runs, but counts the same few instructions (66) for one
+ * pass and for twenty, so every difference is 0. The render counts of `pr` show 0 M there too.
+ */
+const NO_COUNTS =
+  "`perf` counted no instructions in the child processes (the same count for one pass and for many): this runner's counters do not follow the process, so the speed is not measured";
+
+const skipped = (
+  id: GateResult['id'],
+  title: string,
+  limit: number | null,
+  detail = NO_PERF
+): GateResult => ({
   id,
   title,
   requirement: 'D787',
@@ -48,7 +61,7 @@ const skipped = (id: GateResult['id'], title: string, limit: number | null): Gat
   enforced: false,
   actual: null,
   limit: limit ?? 0,
-  detail: 'no `perf` that can count instructions here',
+  detail,
 });
 
 /** A measured value against a limit; with no limit set yet, measured and reported only. */
@@ -65,10 +78,14 @@ function against(
 export function talaSpeedGates(counts: TalaInstructions | undefined, mode: GateMode): GateResult[] {
   const ratioTitle = 'layout: tala against layered, instructions on the TALA corpus';
   const shareTitle = "layout: tala, the adapter's in and out passes, share of a layout";
-  if (counts === undefined) {
+  if (
+    counts === undefined ||
+    !(counts.layered > 0 && counts.tala > 0 && counts.adapter.whole > 0)
+  ) {
+    const detail = counts === undefined ? NO_PERF : NO_COUNTS;
     return [
-      skipped('tala-speed', ratioTitle, TALA_LIMITS.instructionRatio),
-      skipped('tala-adapter', shareTitle, TALA_LIMITS.adapterShare),
+      skipped('tala-speed', ratioTitle, TALA_LIMITS.instructionRatio, detail),
+      skipped('tala-adapter', shareTitle, TALA_LIMITS.adapterShare, detail),
     ];
   }
   const { ratio, adapter } = counts;

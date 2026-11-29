@@ -102,6 +102,16 @@ describe('the TALA gates (D787)', () => {
     ]);
   });
 
+  it('skips them, saying why, where perf counts nothing (CI, #1480)', () => {
+    const none = { ...counts, layered: 0, tala: 0, ratio: Number.NaN };
+    const gates = talaSpeedGates(none, 'enforce');
+    expect(gates.map((g) => [g.status, g.enforced])).toEqual([
+      ['skip', false],
+      ['skip', false],
+    ]);
+    expect(gates[0]?.detail).toContain('counted no instructions');
+  });
+
   it('holds the ratio and the share to their caps', () => {
     const gates = talaSpeedGates(counts, 'enforce');
     const limits = [TALA_LIMITS.instructionRatio, TALA_LIMITS.adapterShare];
