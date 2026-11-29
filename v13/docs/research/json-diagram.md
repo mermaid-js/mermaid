@@ -80,7 +80,7 @@ Another engine can be chosen with `layout:`. TALA maps ports onto its table-colu
 Everything goes through `SvgWriter`. One `<g>` per box. Each row is a `<g>` with a stable class (`json-row`, `json-key`, `json-value json-<type>`). Every box and every row, a summary row included, carries the path of its value in `data-id`; there is no `data-path` attribute, because `data-id` is already on core's SVG allow-list and a new attribute would cost core bytes. The edges are drawn under the boxes, one `path.json-edge` each in `g.json-edges`, and a row with a child box holds its port dot, `circle.json-port`.
 
 - **Box.** The redux tokens: a 2 px border, the theme's radius, the drop shadow.
-- **Port dot.** A white circle of radius 4 with a 2 px ring in its box's border colour (the class stroke, if a class sets one).
+- **Port dot.** A circle of radius 4 filled as its box is (D803) with a 2 px ring in its box's border colour (the class stroke, if a class sets one).
 - **Collapsed row.** Three dots instead of the port dot (D796).
 - **Swatch.** A 12 px rounded square filled with the value, after `checkColor`. A value that fails the check is drawn as plain text with no swatch.
 

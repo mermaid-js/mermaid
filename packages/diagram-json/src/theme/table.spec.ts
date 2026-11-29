@@ -52,7 +52,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
   });
 
   it('gives a dark box its own key, number and boolean hues, not one ink for all', async () => {
-    const { svg } = await renderJsonForTest('json\n{"k":1,"b":true}', {
+    const { svg } = await renderJsonForTest('json\n{"k":1,"b":true,"z":null,"o":{"x":1}}', {
       cssVariables: false,
       config: { theme } as never,
     });
@@ -60,6 +60,40 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
     const dark = ratio(boxFill, '#000000') < ratio(boxFill, '#ffffff');
     const fill = (cls: string): string =>
       attr(new RegExp(`<text class="json-[^"]*${cls}"[^>]*>`).exec(svg)![0], 'fill')!;
-    if (dark) expect(new Set([fill('key'), fill('number'), fill('boolean')]).size).toBe(3);
+    if (dark) {
+      const hues = ['key', 'number', 'boolean', 'null', 'summary'].map(fill);
+      expect(new Set(hues).size).toBe(5);
+    }
+  });
+});
+
+describe('the port dot (#1529, D803)', () => {
+  it.each(['redux-color', 'redux-dark-color'])(
+    'is filled as the box is, under %s',
+    async (theme) => {
+      const { svg } = await renderJsonForTest('json\n{"a":{"b":1}}', {
+        cssVariables: false,
+        config: { theme } as never,
+      });
+      const boxFill = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill')!;
+      const dot = attr(/<circle class="json-port"[^>]*>/.exec(svg)![0], 'fill')!;
+      expect(dot).toBe(boxFill);
+    }
+  );
+
+  it('keeps the dark values of the dark rules', async () => {
+    const { svg } = await renderJsonForTest('json\n{"k":1,"b":true,"z":null,"o":{"x":1}}', {
+      cssVariables: false,
+      config: { theme: 'redux-dark' } as never,
+    });
+    const ink = (cls: string): string | undefined =>
+      attr(new RegExp(`<text class="json-[^"]*${cls}"[^>]*>`).exec(svg)![0], 'fill');
+    expect(['key', 'number', 'boolean', 'null', 'summary'].map(ink)).toEqual([
+      '#a5b4fc',
+      '#fdba74',
+      '#5eead4',
+      '#a8a5be',
+      '#b4b2c6',
+    ]);
   });
 });
