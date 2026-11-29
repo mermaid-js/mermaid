@@ -90,7 +90,11 @@ function setupDompurifyHooks() {
       if (allowsTargetRestoration(activeDompurifyConfig, node.tagName)) {
         node.setAttribute('target', target);
         if (target === '_blank') {
-          node.setAttribute('rel', 'noopener');
+          const relTokens = (node.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean);
+          if (!relTokens.some((token) => token.toLowerCase() === 'noopener')) {
+            relTokens.push('noopener');
+          }
+          node.setAttribute('rel', relTokens.join(' '));
         }
       }
     }

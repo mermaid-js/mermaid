@@ -179,6 +179,26 @@ describe('Sanitize text', () => {
       })
     ).toContain('target="_blank"');
   });
+
+  it('preserves existing rel tokens when adding noopener to SVG links with target="_blank"', () => {
+    const svgWithNoreferrer =
+      '<svg><a href="https://example.com" target="_blank" rel="noreferrer">link</a></svg>';
+    const sanitized = sanitizeText(svgWithNoreferrer, {
+      securityLevel: 'strict',
+      flowchart: { htmlLabels: true },
+    });
+    expect(sanitized).toContain('target="_blank"');
+    expect(sanitized).toContain('rel="noreferrer noopener"');
+
+    const svgWithNoopener =
+      '<svg><a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></svg>';
+    expect(
+      sanitizeText(svgWithNoopener, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+      })
+    ).toContain('rel="noopener noreferrer"');
+  });
 });
 
 describe('generic parser', () => {
