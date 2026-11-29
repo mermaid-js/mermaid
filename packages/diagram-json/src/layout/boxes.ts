@@ -4,6 +4,12 @@
  * port. An object, and an array of scalars or of mixed items, is a box of its own (#1522, #1523).
  * An array whose items are all non-empty objects or arrays has no box: its row fans out to one
  * box per item (#1523).
+ *
+ * A folded box (#1527, D796) and everything under it are left out: the row that led to it keeps
+ * its summary and is marked `folded` once none of its boxes is left. A box folds when a
+ * `path@{ view: collapsed }` names its value (or an array that fans out to it), or when it is
+ * deeper than `json.collapseDepth`. The document's box is never folded: it has no row to show the
+ * marker.
  */
 import { codePointEnd } from '@mermaid-js/core/parser-kit';
 import type { JsonModel, JsonValue } from '../model.ts';
@@ -29,6 +35,11 @@ export interface JsonRow {
    * or one per item of an array that fans out.
    */
   readonly children?: readonly string[];
+  /**
+   * The value has boxes, and every one of them is folded (#1527): the row shows the collapsed
+   * marker instead of a port.
+   */
+  readonly folded?: true;
 }
 
 export interface JsonBox {
@@ -143,34 +154,55 @@ function boxesOf(value: JsonValue, depth: number, name: string, header: string):
   return [{ value, depth, name, header }];
 }
 
+/** What folds (#1527): the values `path@{ view: collapsed }` names, and the deepest box drawn. */
+export interface JsonFolds {
+  /** The AST ids of the folded values (`JsonModel.folded`). */
+  readonly folded: ReadonlySet<string>;
+  /** `json.collapseDepth`: boxes deeper than it fold; unset, none fold by depth. */
+  readonly depth?: number;
+}
+
+/** Whether the box `box`, from the row whose value is `value`, folds. */
+const folds = (box: Pending, value: JsonValue, f: JsonFolds): boolean =>
+  f.folded.has(value.ast) || f.folded.has(box.value.ast) || box.depth > (f.depth ?? Infinity);
+
 /** The rows of the box `box`, and the boxes its rows lead to, in row order. */
-function rows(box: Pending): { rows: JsonRow[]; next: Pending[] } {
+function rows(box: Pending, f: JsonFolds): { rows: JsonRow[]; next: Pending[] } {
   const { value, depth, name } = box;
   const next: Pending[] = [];
-  const joined = (r: JsonRow, children: Pending[]): JsonRow => {
+  const joined = (r: JsonRow, of: JsonValue, all: Pending[]): JsonRow => {
+    const children = all.filter((c) => !folds(c, of, f));
     next.push(...children);
-    return children.length === 0 ? r : { ...r, children: children.map((c) => c.value.ast) };
+    if (children.length > 0) return { ...r, children: children.map((c) => c.value.ast) };
+    return all.length > 0 ? { ...r, folded: true } : r;
   };
   if (value.type === 'object') {
     const out = value.members.map((m) => {
       const key = drawn(m.key);
-      return joined(row(m.value, m.key), boxesOf(m.value, depth + 1, key, key));
+      return joined(row(m.value, m.key), m.value, boxesOf(m.value, depth + 1, key, key));
     });
     return { rows: out, next };
   }
   if (value.type === 'array') {
     const out = value.items.map((item, i) =>
-      joined(row(item, String(i), true), boxesOf(item, depth + 1, String(i), `${name}[${i}]`))
+      joined(row(item, String(i), true), item, boxesOf(item, depth + 1, String(i), `${name}[${i}]`))
     );
     return { rows: out, next };
   }
   return { rows: [row(value)], next };
 }
 
-/** The boxes of the document in document order: the root first, each box before its children. */
-export function jsonBoxes(model: JsonModel): JsonBox[] {
+/**
+ * The boxes of the document in document order, the root first, each box before its children;
+ * the folded ones left out. `collapseDepth` is `json.collapseDepth`.
+ */
+export function jsonBoxes(model: JsonModel, collapseDepth?: number): JsonBox[] {
   const { root, title } = model;
   if (!root) return [];
+  const f: JsonFolds = {
+    folded: new Set(model.folded),
+    ...(collapseDepth === undefined ? {} : { depth: collapseDepth }),
+  };
   const out: JsonBox[] = [];
   // Boxes still to add; the next one is the last.
   const todo: Pending[] = [
@@ -184,7 +216,7 @@ export function jsonBoxes(model: JsonModel): JsonBox[] {
   while (todo.length > 0) {
     const box = todo.pop()!;
     const { value, depth, header } = box;
-    const drawnRows = rows(box);
+    const drawnRows = rows(box, f);
     out.push({
       path: value.path,
       ast: value.ast,

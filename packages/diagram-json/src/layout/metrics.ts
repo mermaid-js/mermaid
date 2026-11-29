@@ -29,6 +29,15 @@ export const JSON_METRICS = Object.freeze({
   /** A port dot's radius and the width of its ring. */
   portRadius: 4,
   portRing: 2,
+  /**
+   * The collapsed marker of a folded row (#1527, D795, D796): three dots `dot` px wide, `dotGap`
+   * apart, `markerGap` after the value's text, at the right of the row.
+   */
+  dot: 4,
+  dotGap: 3,
+  markerGap: 8,
+  /** The room a folded row takes for its marker: before the value's text, and after it. */
+  fold: Object.freeze({ before: 0, after: 8 + 3 * 4 + 2 * 3 }),
   /** Between boxes in a rank, between ranks, and between edges. */
   spacing: Object.freeze({ node: 24, rank: 80, edge: 20 }),
   /** Around the drawing. */
@@ -51,6 +60,11 @@ export interface JsonBoxMetrics {
   readonly swatch: number;
   readonly swatchGap: number;
   readonly headerWeight: number;
+  /**
+   * The room a folded row's collapsed marker takes (#1527): before the value's text (the text
+   * output's `+ `) and after it (the SVG's three dots).
+   */
+  readonly fold: { readonly before: number; readonly after: number };
   readonly spacing: { readonly node: number; readonly rank: number; readonly edge: number };
   readonly diagramPadding: number;
   readonly frame?: number;

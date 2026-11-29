@@ -278,3 +278,19 @@ describe('routes over the fixtures', () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe('folded rows (#1527)', () => {
+  it('draws a folded row as `+` before its summary, with no edge and no box', async () => {
+    const src =
+      'json\nmore@{ view: collapsed }\n{ "name": "Apple", "more": { "a": 1 }, "tags": { "b": 2 } }';
+    expect(await text(src)).toBe(
+      lines(
+        '┌─────────────────┐    ┌──────┐',
+        '│ name  Apple     │ ┌──┤ tags │',
+        '│ more  + {1 key} │ │  ├──────┤',
+        '│ tags  {1 key}   ├─┘  │ b  2 │',
+        '└─────────────────┘    └──────┘'
+      )
+    );
+  });
+});

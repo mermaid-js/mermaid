@@ -52,6 +52,10 @@ export const T = {
   ClassName: F + 20,
   /** The styles of a `classDef` or `style`: the rest of the line, `fill:#f96,stroke:#333`. */
   Styles: F + 21,
+  /** The path before `@{` in a fold, `fruits[2].nutrients@{ view: collapsed }` (#1527). */
+  FoldPath: F + 22,
+  /** The `@{ … }` of a fold, to its `}` or the end of the line. */
+  FoldData: F + 23,
 } as const;
 
 /** Trivia for the JSON parser: `%%` comments and directives outside the JSON value. */

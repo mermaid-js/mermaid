@@ -188,4 +188,41 @@ describe('JSON diagrams through the public API (#1521)', () => {
     expect(result.warnings.map((w) => w.code)).toContain('JSON_DUPLICATE_KEY');
     expect(result.svg.match(/<g class="json-row"/g)).toHaveLength(3);
   });
+
+  it('folds a subtree by path and by json.collapseDepth, and warns at a scalar path (#1527)', async () => {
+    const body = '{ "a": { "b": { "c": 1 } }, "d": { "e": 2 }, "f": 3 }';
+    const m = createMermaid();
+    const boxes = (svg: string) => svg.match(/<g class="json-box"/g)?.length ?? 0;
+    const markers = (svg: string) => svg.match(/<g class="json-collapsed"/g)?.length ?? 0;
+    const open = await m.render(
+      'jf1',
+      `json
+${body}`
+    );
+    expect([boxes(open.svg), markers(open.svg)]).toEqual([4, 0]);
+    const folded = await m.render(
+      'jf2',
+      `json
+a@{ view: collapsed }
+${body}`
+    );
+    expect([boxes(folded.svg), markers(folded.svg)]).toEqual([2, 1]);
+    expect(folded.warnings).toEqual([]);
+    assertInert(folded.svg);
+    const depth = await m.render(
+      'jf3',
+      `json
+${body}`,
+      { config: { json: { collapseDepth: 1 } } }
+    );
+    expect([boxes(depth.svg), markers(depth.svg)]).toEqual([3, 1]);
+    const scalar = await m.render(
+      'jf4',
+      `json
+f@{ view: collapsed }
+${body}`
+    );
+    expect(scalar.warnings.map((w) => w.code)).toEqual(['JSON_PATH_UNKNOWN']);
+    expect(boxes(scalar.svg)).toBe(4);
+  });
 });

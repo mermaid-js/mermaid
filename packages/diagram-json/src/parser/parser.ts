@@ -4,11 +4,12 @@
 //
 //     json   = { NEWLINE } Header { NEWLINE { NEWLINE } line } { NEWLINE } EOF
 //     line   = statement | value          (one value at most)
-//     statement = Direction | ClassDef | Class | Style
+//     statement = Direction | ClassDef | Class | Style | Fold
 //     Direction = DIRECTION DIRECTION_VALUE
 //     ClassDef  = CLASS_DEF CLASS_NAMES STYLES
 //     Class     = CLASS PATHS CLASS_NAME
 //     Style     = STYLE PATH STYLES
+//     Fold      = FOLD_PATH FOLD_DATA      (`fruits[2]@{ view: collapsed }`)
 //     value  = Object | Array | STRING | NUMBER | TRUE | FALSE | NULL
 //     Object = LBRACE [ Member { COMMA Member } ] RBRACE
 //     Member = STRING COLON value
@@ -17,8 +18,8 @@
 // The document is strict RFC 8259 JSON: no comments, no trailing commas, no unquoted keys. The
 // first problem in it is one `JSON_PARSE` error at its line and column, and the parse of the
 // document stops there: what follows a broken value cannot be read reliably. A repeated key is
-// kept, in source order. A statement (`direction`, `classDef`, `class`, `style`) stands on a
-// line of its own, before or after the value (#1524, #1525). Paths are resolved once the value
+// kept, in source order. A statement (`direction`, `classDef`, `class`, `style`, a fold) stands on
+// a line of its own, before or after the value (#1524, #1525, #1527). Paths are resolved once the value
 // is read (`styles.ts`).
 import type { Dir } from '@mermaid-js/core/layout';
 import {
@@ -34,12 +35,14 @@ import {
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
+import { isCollapsedView } from '@mermaid-js/shared/parser/fold';
 import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
   JsonArrayNode,
   JsonDirectionNode,
   JsonDocument,
+  JsonFoldNode,
   JsonMemberNode,
   JsonStyleNode,
   JsonObjectNode,
@@ -66,7 +69,7 @@ const VALUE_START = [T.LBrace, T.LBracket, T.String, T.Number, T.True, T.False, 
 const HEAD = [T.Header, Kind.Newline];
 const LINE_END = [Kind.Newline, Kind.EOF];
 const STYLE_STATEMENTS = [T.ClassDef, T.Class, T.Style];
-const STATEMENT_START = [T.Direction, ...STYLE_STATEMENTS, ...LINE_END];
+const STATEMENT_START = [T.Direction, ...STYLE_STATEMENTS, T.FoldPath, ...LINE_END];
 const LINE_START = [...VALUE_START, ...STATEMENT_START];
 const DIRECTION_VALUE = [T.DirectionValue];
 /** A class name: what `classDef` defines and `class` applies. */
@@ -98,6 +101,8 @@ const FOUND: Readonly<Record<number, string>> = {
   [T.Path]: 'a path',
   [T.ClassName]: 'a class name',
   [T.Styles]: 'styles',
+  [T.FoldPath]: 'a path',
+  [T.FoldData]: '`@{ … }`',
   [Kind.Newline]: 'a line break',
   [Kind.EOF]: 'the end of the text',
 };
@@ -185,13 +190,17 @@ class JsonParser {
     }
     const title = pre.frontMatter?.title;
     // After an error, what the paths name is unknown: they are not reported.
-    const { classDefs, styled } = this.styles.resolve(root, stopped ? undefined : st.diagnostics);
+    const { classDefs, styled, folded } = this.styles.resolve(
+      root,
+      stopped ? undefined : st.diagnostics
+    );
     const model: JsonModel = {
       ...(root === undefined ? {} : { root }),
       ...(title === undefined ? {} : { title }),
       direction: this.direction,
       classDefs,
       styled,
+      folded,
       accTitle: '',
       accDescr: '',
       warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
@@ -285,6 +294,7 @@ class JsonParser {
     const { c } = this;
     if (c.at(T.Direction)) this.directionStatement();
     else if (STYLE_STATEMENTS.includes(c.kind)) this.styleStatement();
+    else if (c.at(T.FoldPath)) this.foldStatement();
     else return false;
     return true;
   }
@@ -313,6 +323,29 @@ class JsonParser {
     this.children.push(node);
     this.st.statement('direction', range);
     this.direction = direction;
+  }
+
+  /**
+   * `FOLD_PATH FOLD_DATA` (#1527, D796): `path@{ view: collapsed }`, the syntax of folded blocks.
+   * What the path names is resolved once the value is read.
+   */
+  private foldStatement(): void {
+    const { c } = this;
+    const text = c.text;
+    const pathRange = c.range;
+    const path = readPath(text);
+    if (typeof path !== 'string') this.problem(path);
+    c.next();
+    c.tested([T.FoldData]);
+    if (!isCollapsedView(c.text)) {
+      this.fail('`@{ … }` in a JSON diagram takes only `view: collapsed`, which folds a subtree');
+    }
+    const range = { start: pathRange.start, end: c.end };
+    c.next();
+    this.styles.fold({ path, text, range: pathRange });
+    const node: JsonFoldNode = { id: this.ids.statement('fold'), type: 'Fold', range, path };
+    this.children.push(node);
+    this.st.statement('fold', range);
   }
 
   /**

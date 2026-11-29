@@ -33,7 +33,10 @@ export interface RowView {
   readonly value: MeasuredLabel;
   /** The colour of the swatch before the value: a hex colour that passes the colour check. */
   readonly swatch?: SafeColor;
-  /** How far the value's text starts after the value column's left edge: past the swatch. */
+  /**
+   * How far the value's text starts after the value column's left edge: past the swatch, or the
+   * text output's fold marker.
+   */
   readonly offset: number;
   /** The row's top. */
   readonly y: number;
@@ -133,10 +136,12 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure, M: JsonBoxMetrics):
     const italic = row.kind === 'null' ? Style.Italic : 0;
     const value = wrapped(row.text, maxValueWidth, rowFont, measurer, rowBits | italic);
     const swatch = swatchOf(row);
-    const offset = swatch ? M.swatch + M.swatchGap : 0;
+    // A folded row's marker (#1527) takes room before or after the summary, by the table.
+    const fold = row.folded ? M.fold : { before: 0, after: 0 };
+    const offset = (swatch ? M.swatch + M.swatchGap : 0) + fold.before;
     const height = Math.max(key?.height ?? 0, value.height, swatch ? M.swatch : 0) + 2 * M.rowPadY;
     keyWidth = Math.max(keyWidth, key?.width ?? 0);
-    valueWidth = Math.max(valueWidth, offset + value.width);
+    valueWidth = Math.max(valueWidth, offset + value.width + fold.after);
     const view = {
       row,
       ...(key ? { key } : {}),
@@ -260,7 +265,7 @@ export function prepareJson(
   // `json.maxValueWidth` is px: in cells it is that many px over a cell's width.
   const maxValueWidth =
     (ctx.config.json?.maxValueWidth ?? jsonConfigDefaults.maxValueWidth!) / (M.pxPerUnit ?? 1);
-  const views = jsonBoxes(model);
+  const views = jsonBoxes(model, ctx.config.json?.collapseDepth);
   const boxed = new Set(views.map((b) => b.ast));
   const measure = { measurer, maxValueWidth, styleOf: stylesOf(model, ctx), boxed };
   const boxes = views.map((box) => measureBox(box, font, measure, M));

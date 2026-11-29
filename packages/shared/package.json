@@ -41,6 +41,11 @@
       "types": "./dist/parser/generic-types.d.ts",
       "default": "./dist/parser/generic-types.js"
     },
+    "./parser/fold": {
+      "mermaid-source": "./src/parser/fold.ts",
+      "types": "./dist/parser/fold.d.ts",
+      "default": "./dist/parser/fold.js"
+    },
     "./parser/drop": {
       "mermaid-source": "./src/parser/drop.ts",
       "types": "./dist/parser/drop.d.ts",

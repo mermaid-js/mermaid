@@ -1009,6 +1009,7 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | --- | --- | --- | --- | --- | --- |
 | `json` | object |  | honoured (13.0.0) |  | Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it. |
 | `json.maxValueWidth` | number | `300` | honoured (13.0.0) | A value wider than this wraps at spaces; a word wider than it is broken between characters. The row takes the height of its lines. | The widest a value's text may be, in px, before it wraps onto more lines and its row grows taller. A single word longer than this is broken. |
+| `json.collapseDepth` | integer |  | honoured (13.0.0) | `0` draws only the document's box, `1` also its children's, and so on. A fold statement folds a box above the depth as well. | Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the document's box is depth 0. A folded box and everything under it are not drawn, and its row shows the collapsed marker. Unset, nothing is folded by depth. |
 | `json.useMaxWidth` | boolean | `true` | honoured (13.0.0) | `false` gives the root its drawn width and height; any other value keeps `width="100%"` and a `max-width`. | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
 
 ## `elk` (plugin `@mermaid-js/layout-elk`)

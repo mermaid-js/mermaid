@@ -12,10 +12,11 @@ A JSON diagram is the header `json` (or `json-beta`, which means the same) on a 
 then one JSON value: an object, an array, a string, a number, `true`, `false` or `null`. The
 value is strict JSON as RFC 8259 defines it: keys and strings in double quotes, no comments, no
 comma after the last entry. An object is drawn as a box with one row per key, and the front
-matter's `title` heads the box of the document. A statement, such as `direction TB` or
-`class fruits[1] hot`, stands on a line of its own, before or after the value.
+matter's `title` heads the box of the document. A statement, such as `direction TB`,
+`class fruits[1] hot` or `fruits[2].nutrients@{ view: collapsed }`, stands on a line of its own,
+before or after the value.
 
-**Paths.** `class` and `style` name values by their paths, written as the box headers write them:
+**Paths.** `class`, `style` and a fold name values by their paths, written as the box headers write them:
 `fruits`, `fruits[0].details`, `["first name"]` for a key that is not an identifier (in double
 quotes, with JSON escapes), and `$` for the document. A path that names no value is the warning
 `JSON_PATH_UNKNOWN`, and the statement leaves it out; a path through a repeated key names the
@@ -28,7 +29,8 @@ case-sensitive.
 **Modes.** Outside the JSON value a line break is a token, and a `%%` comment or a `%%{…}%%`
 directive is skipped. Inside `{ … }` or `[ … ]` all white space is skipped, line breaks too, and
 `%%` starts no comment: JSON has none. After `classDef`, `class` or `style` the rest of the line
-is the statement's: its names, paths and styles, each mode the next thing to read.
+is the statement's: its names, paths and styles, each mode the next thing to read. A path right
+before `@{` starts a fold, and its `@{ … }` follows in the `fold` mode.
 
 ## Grammar
 
@@ -50,7 +52,8 @@ Header @Header = HEADER ;
 statement = Direction
           | ClassDef
           | Class
-          | Style ;
+          | Style
+          | Fold ;
 ```
 
 `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
@@ -76,6 +79,12 @@ Class @Class = CLASS PATHS CLASS_NAME ;
 
 ```ebnf
 Style @Style = STYLE PATH STYLES ;
+```
+
+`fruits[2].nutrients@{ view: collapsed }`: folds the object or array at the path.
+
+```ebnf
+Fold @Fold = FOLD_PATH FOLD_DATA ;
 ```
 
 ```ebnf
@@ -135,19 +144,21 @@ Null @Null = NULL ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `body`, `classDef`, `class`, `className`, `style`, `styles`.
+Modes: `INITIAL`, `body`, `classDef`, `class`, `className`, `style`, `styles`, `fold`, `foldEnd`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
+| INITIAL | FOLD_PATH | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | push(fold) | `fruits[2].nutrients@{ view: collapsed }`: the path of a fold, right before its `@{`. It folds the object or array at the path: the box and everything under it are not drawn, and its row shows the collapsed marker. A path to a scalar is the warning `JSON_PATH_UNKNOWN`. |
 | INITIAL | HEADER | `json(?:-beta)?(?![\w-])` |  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same. |
 | INITIAL | DIRECTION | `direction(?![\w-])` |  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins. |
 | INITIAL | DIRECTION_VALUE | `(?:TB\|TD\|BT\|LR\|RL)(?![\w-])` |  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). |
 | INITIAL | CLASS_DEF | `classDef(?![\w-])` | push(classDef) | `classDef hot fill:#fff5ad,stroke:#ca8a04`: defines a class of styles, as in flowchart. A repeat adds styles. |
 | INITIAL | CLASS | `class(?![\w-])` | push(class) | `class fruits[1],address.city hot`: gives the values at the paths a class. A path to an object or an array styles its box, a path to a scalar or an empty value its row. |
 | INITIAL | STYLE | `style(?![\w-])` | push(style) | `style address stroke:#ca8a04`: styles the value at one path, over its classes. |
-| classDef, class, className, style, styles | — | `[\t ]+` |  |  |
-| classDef, class, className, style, styles | NEWLINE | `\r\n\|\n\|\r` | pop |  |
-| classDef, class, className, style, styles | COMMENT | `%%[^\n\r]*` |  | `%%` after a statement's parts, to the end of the line: a comment. |
+| classDef, class, className, style, styles, foldEnd | — | `[\t ]+` |  |  |
+| classDef, class, className, style, styles, foldEnd | NEWLINE | `\r\n\|\n\|\r` | pop |  |
+| classDef, class, className, style, styles, foldEnd | COMMENT | `%%[^\n\r]*` |  | `%%` after a statement's parts, to the end of the line: a comment. |
+| fold | FOLD_DATA | `@\{[^\n\r}]*\}?` | pop push(foldEnd) | `@{ view: collapsed }`: what a fold does, with the syntax of folded blocks; nothing else is allowed in it. |
 | classDef | CLASS_NAMES | `[A-Za-z_][\w-]*(?:,[A-Za-z_][\w-]*)*(?![^\t\n\r ])` | pop push(styles) | The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_` and `-`, starting with a letter or `_`. |
 | class | PATHS | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | pop push(className) | The paths a `class` names, joined by commas: `fruits[1],address.city`. |
 | className | CLASS_NAME | `[A-Za-z_][\w-]*(?![^\t\n\r ])` |  | The class a `class` statement gives. |

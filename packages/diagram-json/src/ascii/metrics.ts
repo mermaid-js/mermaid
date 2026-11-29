@@ -7,6 +7,9 @@
 import type { UnitProfile } from '@mermaid-js/core/layout';
 import type { JsonBoxMetrics } from '../layout/metrics.ts';
 
+/** What a folded row draws before its summary (#1527): the folded subgraph's `+`, and a blank. */
+export const FOLD_MARKER = '+ ';
+
 /** The cells between the key column and the value column. */
 const COLUMN_GAP = 2;
 
@@ -22,6 +25,8 @@ export function cellMetrics(units: UnitProfile): JsonBoxMetrics {
     swatch: 0,
     swatchGap: 0,
     headerWeight: 400,
+    // A folded row's marker is `+ ` before its summary, as a folded subgraph's `+` (#1527).
+    fold: { before: FOLD_MARKER.length, after: 0 },
     spacing: b.spacing,
     diagramPadding: b.diagramPadding,
     frame: 1,
