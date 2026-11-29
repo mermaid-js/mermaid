@@ -84,7 +84,7 @@ Everything goes through `SvgWriter`. One `<g>` per box. Each row is a `<g>` with
 - **Collapsed row.** Three dots instead of the port dot (D796).
 - **Swatch.** A 12 px rounded square filled with the value, after `checkColor`. A value that fails the check is drawn as plain text with no swatch.
 
-Colours come from the `json*` theme variables (D795). The diagram never checks a theme name or `look` (D152).
+Colours come from the `json*` theme variables (D795). The diagram never checks a theme name or `look` (D152). Every shape is an outline (D302), so `look: handDrawn` sketches the boxes, header bands, separators, port dots and edges through `plugin-hand-drawn` (D800); text output drops highlights (D800).
 
 ## Collapse
 
