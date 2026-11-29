@@ -16,8 +16,8 @@ properties:
         description: |
           Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the
           stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or
-          `path@{ view: expanded }` line in the diagram text and draws the diagram again. The
-          only the integrator or viewer sets it (diagram text cannot). Off, the plugin binds no toggle.
+          `path@{ view: expanded }` line in the diagram text and draws the diagram again. Only the
+          integrator or viewer sets it; diagram text cannot. Off, the plugin binds no toggle.
         type: boolean
         default: true
         x-mermaid: { status: honoured, since: 13.0.0 }

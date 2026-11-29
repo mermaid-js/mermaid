@@ -290,6 +290,42 @@ properties:
     });
   });
 
+  describe('secure fragment keys (D811)', () => {
+    const src = (secure: string) => `
+x-mermaid-fragment:
+  id: fixture
+  secure: ${secure}
+properties:
+  fixture:
+    type: object
+    x-mermaid: { status: honoured }
+    properties:
+      mode:
+        type: boolean
+        default: true
+        x-mermaid: { status: honoured }
+`;
+    const readPkg = () => undefined;
+    const schema = tinySchema('    x-mermaid: { status: pending }');
+    const pkg = (source: string) => [{ pkg: 'packages/plugin-fixture', source }];
+
+    it('writes the secure keys into the fragment', async () => {
+      const { files } = await generate(schema, readPkg, pkg(src('[fixture]')));
+      expect(files.get('packages/plugin-fixture/src/generated/config-fragment.ts')).toContain(
+        '"secure": [\n    "fixture"\n  ]'
+      );
+    });
+
+    it('refuses a secure key the fragment does not have, or a list that is not one', async () => {
+      await expect(generate(schema, readPkg, pkg(src('[other]')))).rejects.toThrow(
+        /x-mermaid-fragment.secure must list top-level keys of the fragment/
+      );
+      await expect(generate(schema, readPkg, pkg(src('fixture')))).rejects.toThrow(
+        /x-mermaid-fragment.secure/
+      );
+    });
+  });
+
   it('splices the MIGRATION.md config section between its markers', () => {
     const doc = `# Migrating\n\nBefore.\n\n${MIGRATION_BEGIN}\nold\n${MIGRATION_END}\n\nAfter.\n`;
     expect(spliceMigration(doc, `${MIGRATION_BEGIN}\nnew\n${MIGRATION_END}`)).toBe(
