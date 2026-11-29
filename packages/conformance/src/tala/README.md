@@ -25,7 +25,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `label-cases.spec.ts` | `PlaceLabels` (#1478) and every other ported stage on the [label cases](#labelscasejson) and on the stage case where Go moves container labels: each stage alone, chained, the OVGs and the route search, and what each case is for (#1493). |
-| `packages/layout-tala/src/label/label-vectors.spec.ts` | `GetPointOnRoute`, `ArrowheadTopLeft` and the label position tiers against [`vectors/label.json`](#vectorslabeljson), bit for bit (#1493). |
+| `packages/layout-tala/src/label-vectors.spec.ts` | `GetPointOnRoute`, `ArrowheadTopLeft` and the label position tiers against [`vectors/label.json`](#vectorslabeljson), bit for bit (#1493). |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
@@ -334,7 +334,7 @@ The label geometry from the js/wasm build (#1493, `tools/tala-oracle/_inject/lab
 - `arrowheads`: `labelgeom.ArrowheadTopLeft`, d2's `GetArrowheadLabelPosition` as TALA calls it, 480 rows: the route, whether it is the target end, the source and target arrowhead (all of d2target's, `none`, none and an unknown one), the label's width and height, the stroke width (`-1` for none) and the top-left point.
 - `tiers`: the positions of each of the four preference tiers of every shape type (the 24 types of `nodeshape`, with the empty one) and the kind's `String()`.
 
-`packages/layout-tala/src/label/label-vectors.spec.ts` checks the port against all of it, bit for bit.
+`packages/layout-tala/src/label-vectors.spec.ts` checks the port against all of it, bit for bit.
 
 ### `vectors/math.json`
 

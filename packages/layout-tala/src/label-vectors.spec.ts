@@ -12,19 +12,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { newPoint } from '../geo/point.ts';
-import type { Point } from '../geo/point.ts';
-import { arrowheadTopLeft } from '../labelgeom/arrowhead.ts';
-import { kindString, shapeLabelPositionPreferences } from '../nodeshape/label-policy.ts';
-import type { LabelTier } from '../nodeshape/label-policy.ts';
-import { newShape } from '../nodeshape/shape.ts';
-import { getPointOnRoute } from './edge-positions.ts';
-import { positionFromString, positionString } from './position.ts';
+import { newPoint } from './geo/point.ts';
+import type { Point } from './geo/point.ts';
+import { arrowheadTopLeft } from './labelgeom/arrowhead.ts';
+import { kindString, shapeLabelPositionPreferences } from './nodeshape/label-policy.ts';
+import type { LabelTier } from './nodeshape/label-policy.ts';
+import { newShape } from './nodeshape/shape.ts';
+import { getPointOnRoute } from './label/edge-positions.ts';
+import { positionFromString, positionString } from './label/position.ts';
 
-const GOLDEN = join(
-  import.meta.dirname,
-  '../../../conformance/src/tala/generated/vectors/label.json'
-);
+const GOLDEN = join(import.meta.dirname, '../../conformance/src/tala/generated/vectors/label.json');
 
 interface TierRow {
   readonly type: string;
