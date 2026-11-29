@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { build } from 'esbuild';
 import { SITE_DIR } from './driver.ts';
 import { nodeInstructions } from './instruction-counts.ts';
+import { probePerf } from './perf-probe.ts';
 import { sizeOfGraph } from './layout-tala.ts';
 import type { CorpusGraph } from './layout-tala.ts';
 
@@ -72,6 +73,8 @@ function perPass(
     nodeInstructions(perf, [BUNDLE, mode, file, String(passes)]);
   const [long, short] = [run(warm + measured), run(warm)];
   log?.(`  ${mode}: ${short} instructions for ${warm} pass, ${long} for ${warm + measured}`);
+  // Flat counts: the counters do not see the child's work. Say what perf does count here.
+  if (log && long === short) for (const line of probePerf(perf)) log(`    perf probe: ${line}`);
   return (long - short) / measured;
 }
 
