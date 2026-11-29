@@ -119,6 +119,7 @@ class UsecaseParser extends CstParser {
   declare classDefStatement: () => CstNode;
   declare classStatement: () => CstNode;
   declare styleStatement: () => CstNode;
+  declare clickStatement: () => CstNode;
   declare styles: () => CstNode;
   declare styleValue: () => CstNode;
 
@@ -163,6 +164,10 @@ class UsecaseParser extends CstParser {
         { ALT: () => this.SUBRULE(this.classDefStatement) },
         { ALT: () => this.SUBRULE(this.classStatement) },
         { ALT: () => this.SUBRULE(this.styleStatement) },
+        {
+          GATE: () => this.isClickStatement(),
+          ALT: () => this.SUBRULE(this.clickStatement),
+        },
         {
           GATE: () => this.isMetadataAssignment(),
           ALT: () => this.SUBRULE(this.metadataAssignmentStatement),
@@ -615,6 +620,18 @@ class UsecaseParser extends CstParser {
       this.SUBRULE(this.lineEnd);
     });
 
+    // `click` and `href` are contextual: both stay ordinary identifiers everywhere else,
+    // so existing diagrams that use either word as an ID keep parsing. `isClickStatement`
+    // has already checked the two words by the time this rule runs.
+    this.RULE('clickStatement', () => {
+      this.CONSUME(Identifier);
+      this.CONSUME2(Identifier);
+      this.CONSUME3(Identifier);
+      this.CONSUME(PlainString);
+      this.OPTION(() => this.CONSUME4(Identifier));
+      this.SUBRULE(this.lineEnd);
+    });
+
     this.RULE('styles', () => {
       this.SUBRULE(this.styleValue);
       this.MANY(() => {
@@ -670,6 +687,21 @@ class UsecaseParser extends CstParser {
     return (
       (target === Identifier || target === PlainString || target === MarkdownString) &&
       this.LA(2).tokenType === MetadataStart
+    );
+  }
+
+  /**
+   * `click <id> href` cannot begin any other statement: a declaration is followed by a
+   * label, a suffix, or an arrow, and an explicit edge ID is followed by `@`.
+   */
+  private isClickStatement(): boolean {
+    const [keyword, target, href] = [this.LA(1), this.LA(2), this.LA(3)];
+    return (
+      keyword.tokenType === Identifier &&
+      keyword.image === 'click' &&
+      target.tokenType === Identifier &&
+      href.tokenType === Identifier &&
+      href.image === 'href'
     );
   }
 

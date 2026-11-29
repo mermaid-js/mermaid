@@ -12,6 +12,7 @@ import type {
   GraphAST,
   GraphStatement,
   LabelType,
+  LinkTarget,
   MetadataOccurrence,
   Relationship,
   RelationshipType,
@@ -97,6 +98,14 @@ export interface DraftNote {
   label: DraftLabel;
   location: DraftLocation;
 }
+export interface DraftClick {
+  target: string;
+  targetLocation: DraftLocation;
+  href: string;
+  hrefLocation: DraftLocation;
+  linkTarget?: string;
+  linkTargetLocation?: DraftLocation;
+}
 interface DraftMetadataAssignment {
   target: string;
   targetLocation: DraftLocation;
@@ -150,6 +159,9 @@ interface EdgeState {
   relationship: Relationship;
 }
 
+const LINK_TARGETS: readonly string[] = ['_self', '_blank', '_parent', '_top'];
+const isLinkTarget = (value: string): value is LinkTarget => LINK_TARGETS.includes(value);
+
 const locationText = (location: DraftLocation): string =>
   `line ${location.line}, column ${location.column} [${location.span[0]},${location.span[1]})`;
 /**
@@ -181,6 +193,7 @@ export class UsecaseModelBuilder implements UsecaseModelReader {
   private readonly metadataAssignments: DraftMetadataAssignment[] = [];
   private readonly classAssignments: DraftClassAssignment[] = [];
   private readonly styleAssignments: DraftStyleAssignment[] = [];
+  private readonly clickDrafts: DraftClick[] = [];
   private readonly classDefinitions: { ids: string[]; styles: string[] }[] = [];
   private readonly directions: Direction[] = [];
 
@@ -199,6 +212,7 @@ export class UsecaseModelBuilder implements UsecaseModelReader {
     this.metadataAssignments.length = 0;
     this.classAssignments.length = 0;
     this.styleAssignments.length = 0;
+    this.clickDrafts.length = 0;
     this.classDefinitions.length = 0;
     this.directions.length = 0;
   }
@@ -233,6 +247,9 @@ export class UsecaseModelBuilder implements UsecaseModelReader {
   }
   addStyleAssignment(target: string, location: DraftLocation, styles: string[]): void {
     this.styleAssignments.push({ target, location, styles });
+  }
+  addClick(value: DraftClick): void {
+    this.clickDrafts.push(value);
   }
   setDirection(direction: Direction): void {
     this.directions.push(direction === 'TD' ? 'TB' : direction);
@@ -347,6 +364,7 @@ export class UsecaseModelBuilder implements UsecaseModelReader {
     this.materializeNotes(symbols);
     this.applyClassDefinitions();
     this.applyClassesAndStyles(symbols, edges);
+    this.applyClicks(symbols);
     this.model.direction = this.directions.at(-1) ?? this.model.direction;
     this.model.symbols = new Map([...symbols].map(([id, origin]) => [id, origin.kind]));
     const ast = buildUsecaseGraphAST(this, this.source, headerSpan, this.statements);
@@ -893,6 +911,46 @@ export class UsecaseModelBuilder implements UsecaseModelReader {
       );
     }
     return target;
+  }
+  /** Runs after every element is final, so a `click` may precede the declaration it targets. */
+  private applyClicks(symbols: Map<string, SymbolOrigin>): void {
+    for (const draft of this.clickDrafts) {
+      const origin = symbols.get(draft.target);
+      if (!origin) {
+        throw new Error(
+          `Click target '${draft.target}' is unresolved at ${locationText(draft.targetLocation)}`
+        );
+      }
+      if (origin.kind !== 'actor' && origin.kind !== 'usecase') {
+        this.conflict(
+          `Click target '${draft.target}' must be an actor or use case, not ${origin.kind}`,
+          draft.targetLocation,
+          origin.location
+        );
+      }
+      const href = draft.href.trim();
+      if (!href) {
+        throw new Error(
+          `Click href for '${draft.target}' is empty at ${locationText(draft.hrefLocation)}`
+        );
+      }
+      if (draft.linkTarget !== undefined && !isLinkTarget(draft.linkTarget)) {
+        throw new Error(
+          `Click link target '${draft.linkTarget}' for '${draft.target}' must be one of ${LINK_TARGETS.join(', ')} at ${locationText(draft.linkTargetLocation!)}`
+        );
+      }
+      const element =
+        origin.kind === 'actor'
+          ? this.model.actors.get(draft.target)!
+          : this.model.useCases.get(draft.target)!;
+      // A later `click` replaces an earlier one outright, link target included.
+      element.link = href;
+      if (draft.linkTarget === undefined) {
+        delete element.linkTarget;
+      } else {
+        element.linkTarget = draft.linkTarget;
+      }
+    }
   }
   private validateRelationship(
     draft: DraftRelationship,

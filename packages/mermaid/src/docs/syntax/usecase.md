@@ -326,6 +326,29 @@ User --> Login
 
 Notes cannot target JSON nodes, boundaries, edges, or other notes. Notes do not have placement keywords, aliases, direct links, standalone forms, or multiple attachments.
 
+## Links (v<MERMAID_RELEASE_VERSION>+)
+
+A `click` statement turns one actor or use case into a link. The target can be declared after the `click`. Write the URL as a plain string in double or single quotes.
+
+```mermaid-example
+usecase-beta
+actor Customer
+Checkout("Place order")
+Track("Track delivery")
+Customer --> Checkout
+Customer --> Track
+click Checkout href "https://example.com/checkout"
+click Track href "https://example.com/tracking" _blank
+```
+
+A link opens in the same tab or window by default. Add `_self`, `_blank`, `_parent`, or `_top` after the URL to choose a link target; any other value is an error. When one element has several `click` statements, the last one wins, link target included.
+
+At the default `securityLevel: 'strict'` the URL is sanitized, so a `javascript:` URL does not survive, and the link target is not carried into the rendered diagram. Set `securityLevel: 'loose'` to keep the URL and the link target as written. Flowchart and class diagram links behave the same way.
+
+`click` and `href` are reserved only inside this statement, so both remain valid identifiers elsewhere: `click --> href` is still an association between two elements.
+
+Links cannot target boundaries, notes, JSON nodes, or edges. A `click` statement takes one target, has no tooltip, and cannot call a JavaScript callback.
+
 ## JSON tables
 
 A top-level JSON declaration creates a table whose title is its identifier. Its body must be a strict JSON object.
@@ -578,6 +601,7 @@ A PlantUML use case diagram needs these changes before it renders as Mermaid:
 - Undeclared relationship endpoints become ellipse use cases. Declare every actor with `actor ID` somewhere in the document because source position does not imply an actor.
 - An association label containing `include` or `extend` remains an association. Use `..> : include` or `..> : extend` for UML include and extend semantics.
 - Replace actor `fillColor`, `strokeColor`, `strokeWidth`, and other arbitrary metadata with `classDef`, `class`, or `style`.
+- Replace a `[[url]]` link on an actor or use case with a separate `click ID href "url"` statement, as described under [Links](#links).
 - Replace these constructs, which are outside the grammar and raise a parse error: separators and titled separators, `as` aliases, colon actors, standalone `package` and `rectangle` blocks, `skinparam`, `<style>` blocks, `allowmixing`, left, right, up, or down link hints, note placement keywords, standalone notes, multi-target notes, and `newpage`. Style the diagram with `classDef`, `class`, `style`, and `:::` instead, as described under [Styling](#styling).
 - Rewrite backslash escapes and plain `\n` multiline text. They parse, so no error points at them. See [Constructs that parse but mean something else](#constructs-that-parse-but-mean-something-else).
 

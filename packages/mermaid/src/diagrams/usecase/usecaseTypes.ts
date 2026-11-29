@@ -8,6 +8,7 @@ export type UseCaseShape = 'ellipse' | 'rect';
 export type BoundaryType = 'rect' | 'package';
 export type RelationshipType = 'association' | 'include' | 'extend' | 'generalization';
 export type Animation = 'fast' | 'slow';
+export type LinkTarget = '_self' | '_blank' | '_parent' | '_top';
 
 export interface Actor {
   id: string;
@@ -18,6 +19,8 @@ export interface Actor {
   business: boolean;
   stereotype?: string;
   parentId?: string;
+  link?: string;
+  linkTarget?: LinkTarget;
   classes: string[];
   styles: string[];
 }
@@ -30,6 +33,8 @@ export interface UseCase {
   business: boolean;
   stereotype?: string;
   parentId?: string;
+  link?: string;
+  linkTarget?: LinkTarget;
   classes: string[];
   styles: string[];
 }

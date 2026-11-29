@@ -49,6 +49,8 @@ const actorNode = (actor: Actor): GraphNode => ({
     ...(actor.icon ? { icon: actor.icon } : {}),
     ...(actor.stereotype ? { stereotype: actor.stereotype } : {}),
     ...(actor.parentId ? { parentId: actor.parentId } : {}),
+    ...(actor.link ? { link: actor.link } : {}),
+    ...(actor.linkTarget ? { linkTarget: actor.linkTarget } : {}),
   },
 });
 
@@ -64,6 +66,8 @@ const useCaseNode = (useCase: UseCase): GraphNode => ({
     labelType: useCase.labelType,
     ...(useCase.stereotype ? { stereotype: useCase.stereotype } : {}),
     ...(useCase.parentId ? { parentId: useCase.parentId } : {}),
+    ...(useCase.link ? { link: useCase.link } : {}),
+    ...(useCase.linkTarget ? { linkTarget: useCase.linkTarget } : {}),
   },
 });
 
