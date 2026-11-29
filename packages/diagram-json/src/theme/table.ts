@@ -10,8 +10,9 @@
  *   written out, not built in a loop: `gen:theme` reads which shared variables they name.
  * - **Edges** are `lineColor`, as flowchart's are; they do not go by depth.
  * - **Text colours** are redux-color's (D795) wherever they read on the box: `contrast()` keeps
- *   each one that meets AA on `jsonBoxBkg` and takes `textColor` where it does not, so a dark
- *   theme stays readable until it gets values of its own (#1529).
+ *   each one that meets AA on `jsonBoxBkg` and takes `textColor` where it does not (classic's
+ *   forest and default, for one). The `dark` rules give every dark theme lighter hues of its own
+ *   (#1529); a spec holds every theme to 4.5:1.
  */
 import type { DiagramThemeTable } from '@mermaid-js/core/theme';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
@@ -53,6 +54,15 @@ export const theme: DiagramThemeTable = {
       jsonNullColor: 'contrast(jsonBoxBkg, #6b6880, textColor)',
       jsonSummaryColor: 'contrast(jsonBoxBkg, #5c5a72, textColor)',
       jsonEdgeColor: 'lineColor',
+    },
+    // Under a dark theme the value colours are Tailwind-300 (the light ones are 700 and darker).
+    // `contrast()` still keeps each only where it reads on `jsonBoxBkg`.
+    dark: {
+      jsonKeyColor: 'contrast(jsonBoxBkg, #a5b4fc, textColor)',
+      jsonNumberColor: 'contrast(jsonBoxBkg, #fdba74, textColor)',
+      jsonBooleanColor: 'contrast(jsonBoxBkg, #5eead4, textColor)',
+      jsonNullColor: 'contrast(jsonBoxBkg, #a8a5be, textColor)',
+      jsonSummaryColor: 'contrast(jsonBoxBkg, #b4b2c6, textColor)',
     },
   },
 };
