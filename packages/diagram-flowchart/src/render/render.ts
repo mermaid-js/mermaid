@@ -116,14 +116,30 @@ const outlineInset = (view: NodeView, side: number, t: number, pads: Pads): numb
     ? iconInset(view, side, t, pads.pad)
     : shapeInset(view.shape, view.w, view.h, side, t, framed(pads, view.frame));
 
+/**
+ * The node as it is drawn in its layout box: at the box's size where the layout grew the box
+ * past the measured size (TALA grows a node whose sides are too short for its ports, and ends
+ * the routes on the box it grew, D785), else as measured. An image, an icon and a block keep
+ * their measured picture; a cloud's frame grows with its box.
+ */
+function drawnView(view: NodeView, box: LayoutModelNode | undefined): NodeView {
+  if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
+  if (box.width <= view.w && box.height <= view.h) return view;
+  const w = Math.max(view.w, box.width);
+  const h = Math.max(view.h, box.height);
+  const frame = view.frame && { w: (view.frame.w * w) / view.w, h: (view.frame.h * h) / view.h };
+  return { ...view, w, h, frame };
+}
+
 // Moves a route end from the node's box onto the outline of the shape drawn in it.
 function inset(
   p: RoutePoint,
-  view: NodeView | undefined,
+  measured: NodeView | undefined,
   box: LayoutModelNode | undefined,
   pads: Pads
 ): RoutePoint {
-  if (!view || !box || view.group) return p;
+  if (!measured || !box || measured.group) return p;
+  const view = drawnView(measured, box);
   const dx = p.x - box.x;
   const dy = p.y - box.y;
   if (Math.abs(Math.abs(dy) - box.height / 2) < 0.5) {
@@ -631,7 +647,7 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
     w.close();
     return;
   }
-  drawNodeBody(scene, view, nodeAttrs(paint, view, slot));
+  drawNodeBody(scene, drawnView(view, box), nodeAttrs(paint, view, slot));
   const fill = view.style.shape.fill;
   const ink =
     fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block
