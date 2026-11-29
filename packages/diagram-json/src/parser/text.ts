@@ -30,10 +30,22 @@ const CONTROL =
 const BAD_ESCAPE =
   'unknown escape; a `\\` is followed by one of `"`, `\\`, `/`, `b`, `f`, `n`, `r`, `t` or `u` and four hex digits';
 
-/** The end of the four hex digits of a `\u` escape that starts at `at`, or -1. */
-function unicodeEnd(image: string, at: number): number {
-  for (let k = at + 2; k < at + 6; k++) if (!isHex(image.charCodeAt(k))) return -1;
-  return at + 6;
+/** An escape read: the character it stands for and where it ends. */
+interface Escape {
+  readonly char: string;
+  readonly end: number;
+}
+
+/** The escape that starts with the backslash at `at`, or undefined when RFC 8259 has no such escape. */
+function escapeAt(image: string, at: number): Escape | undefined {
+  const letter = image.charAt(at + 1);
+  if (letter !== 'u') {
+    const char = ESCAPES[letter];
+    return char === undefined ? undefined : { char, end: at + 2 };
+  }
+  const end = at + 6;
+  for (let k = at + 2; k < end; k++) if (!isHex(image.charCodeAt(k))) return undefined;
+  return { char: String.fromCharCode(parseInt(image.slice(at + 2, end), 16)), end };
 }
 
 /**
@@ -53,16 +65,10 @@ export function readString(image: string): string | TextProblem {
       j++;
       continue;
     }
-    const letter = image[j + 1] ?? '';
-    const end = letter === 'u' ? unicodeEnd(image, j) : j + 2;
-    const char =
-      letter === 'u' && end > 0
-        ? String.fromCharCode(parseInt(image.slice(j + 2, end), 16))
-        : ESCAPES[letter];
-    if (char === undefined)
-      return { at: j, length: Math.min(2, image.length - j), message: BAD_ESCAPE };
-    out += image.slice(from, j) + char;
-    from = j = end;
+    const escape = escapeAt(image, j);
+    if (!escape) return { at: j, length: Math.min(2, image.length - j), message: BAD_ESCAPE };
+    out += image.slice(from, j) + escape.char;
+    from = j = escape.end;
   }
   return { at: 0, length: 1, message: UNCLOSED };
 }

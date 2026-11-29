@@ -1,11 +1,12 @@
 /**
  * The JSON diagram model (spec #1519, D793): what the parser produces and the layout and the
- * renderer read. Plain, frozen data (R-ARCH-7). Every value keeps its path, which is also its
+ * renderer read. Plain data (R-ARCH-7). Every value keeps its path, which is also its
  * AST id, and its range in the source.
  */
 import type { Diagnostic, Range } from '@mermaid-js/core/parser-kit';
 
-interface ValueBase {
+/** What every value has. */
+export interface JsonValueBase {
   /** The value's path (D793): `$` for the document, then `fruits[0].details`. */
   readonly path: string;
   /** The value's AST id: its path, with `@n` on the later ones of a repeated key. */
@@ -13,24 +14,24 @@ interface ValueBase {
   readonly range: Range;
 }
 
-export interface JsonString extends ValueBase {
+export interface JsonString extends JsonValueBase {
   readonly type: 'string';
   /** The string's text, escapes decoded. */
   readonly value: string;
 }
 
-export interface JsonNumber extends ValueBase {
+export interface JsonNumber extends JsonValueBase {
   readonly type: 'number';
   /** The number as written (`1.0`, `1e3`): it is drawn as the author wrote it. */
   readonly text: string;
 }
 
-export interface JsonBoolean extends ValueBase {
+export interface JsonBoolean extends JsonValueBase {
   readonly type: 'boolean';
   readonly value: boolean;
 }
 
-export interface JsonNull extends ValueBase {
+export interface JsonNull extends JsonValueBase {
   readonly type: 'null';
 }
 
@@ -41,13 +42,13 @@ export interface JsonMember {
   readonly value: JsonValue;
 }
 
-export interface JsonObject extends ValueBase {
+export interface JsonObject extends JsonValueBase {
   readonly type: 'object';
   /** In source order; a repeated key is kept (D793). */
   readonly members: readonly JsonMember[];
 }
 
-export interface JsonArray extends ValueBase {
+export interface JsonArray extends JsonValueBase {
   readonly type: 'array';
   readonly items: readonly JsonValue[];
 }

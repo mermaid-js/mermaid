@@ -112,14 +112,20 @@ class JsonParser {
   ) {
     const pre = (this.pre = options.preprocessed ?? preprocess(src));
     if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const directives = pre.directives.map((d) => d.range);
-    if (options.probe === undefined) {
-      this.c = new TokenCursor(lex(src, pre.bodyStart, directives), JSON_TRIVIA);
-      return;
-    }
-    const probe = (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
-    if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-    this.c = new ProbeCursor(lex(src, pre.bodyStart, directives, probe), probe, JSON_TRIVIA);
+    const probe =
+      options.probe === undefined ? undefined : new Probe(src, options.probe, PROBE_FOLLOWS);
+    if (probe && pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
+    const tokens = lex(
+      src,
+      pre.bodyStart,
+      pre.directives.map((d) => d.range),
+      probe
+    );
+    // With a probe, the cursor marks an offset inside a comment or directive as outside code.
+    this.c = probe
+      ? new ProbeCursor(tokens, probe, JSON_TRIVIA)
+      : new TokenCursor(tokens, JSON_TRIVIA);
+    this.probe = probe;
   }
 
   parse(): JsonParseResult {
@@ -151,13 +157,14 @@ class JsonParser {
       accDescr: '',
       warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
     };
-    const ast: JsonDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: pre.bodyStart, end: src.length },
-      children,
-    };
-    return st.result(model, ast, c.tokens, this.options, this.probe);
+    const range = { start: pre.bodyStart, end: src.length };
+    return st.result(
+      model,
+      { id: 'doc', type: 'Document', range, children },
+      c.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   // ---- errors ---------------------------------------------------------------------------
@@ -306,31 +313,9 @@ class JsonParser {
     const seen = new Map<string, number>();
     if (!c.at(T.RBrace)) {
       do {
-        if (!c.at(T.String)) {
-          this.expected(
-            members.length === 0 ? 'a key in double quotes or `}`' : 'a key in double quotes',
-            c.at(T.RBrace) ? NO_TRAILING_COMMA : ''
-          );
-        }
-        const keyRange = c.range;
-        const key = this.string();
-        if (!c.eat(T.Colon)) this.expected('`:` after the key');
-        const n = (seen.get(key) ?? 0) + 1;
-        seen.set(key, n);
-        const path = keyPath(place.path, key);
-        const read = this.value({
-          path,
-          ast: n === 1 ? path : `${path}@${n}`,
-          depth: place.depth + 1,
-        });
-        members.push({ key, keyRange, value: read.value });
-        children.push({
-          id: `key:${read.node.id}`,
-          type: 'Member',
-          range: { start: keyRange.start, end: read.node.range.end },
-          keyRange,
-          children: [read.node],
-        });
+        const read = this.member(place, seen, members.length === 0);
+        members.push(read.member);
+        children.push(read.node);
       } while (c.eat(T.Comma));
       if (!c.at(T.RBrace)) this.expected('`,` or `}`');
     }
@@ -339,6 +324,39 @@ class JsonParser {
     return {
       value: { type: 'object', members, path, ast, range },
       node: { id: ast, type: 'Object', range, children },
+    };
+  }
+
+  /** `STRING COLON value`: a key of the object at `place` and its value. */
+  private member(
+    place: Place,
+    seen: Map<string, number>,
+    first: boolean
+  ): { member: JsonMember; node: JsonMemberNode } {
+    const { c } = this;
+    if (!c.at(T.String)) {
+      this.expected(
+        first ? 'a key in double quotes or `}`' : 'a key in double quotes',
+        c.at(T.RBrace) ? NO_TRAILING_COMMA : ''
+      );
+    }
+    const keyRange = c.range;
+    const key = this.string();
+    if (!c.eat(T.Colon)) this.expected('`:` after the key');
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    const path = keyPath(place.path, key);
+    const ast = n === 1 ? path : `${path}@${n}`;
+    const read = this.value({ path, ast, depth: place.depth + 1 });
+    return {
+      member: { key, keyRange, value: read.value },
+      node: {
+        id: `key:${ast}`,
+        type: 'Member',
+        range: { start: keyRange.start, end: read.node.range.end },
+        keyRange,
+        children: [read.node],
+      },
     };
   }
 

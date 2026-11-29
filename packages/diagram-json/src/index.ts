@@ -30,6 +30,7 @@ export type {
   JsonScalar,
   JsonString,
   JsonValue,
+  JsonValueBase,
 } from './model.ts';
 export { layoutJson } from './layout/layout.ts';
 export type {
