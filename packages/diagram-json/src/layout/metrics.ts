@@ -16,6 +16,10 @@ export const JSON_METRICS = Object.freeze({
   headerPadY: 10,
   /** Between the key column and the value column. */
   columnGap: 16,
+  /** A colour swatch's side, and the gap between it and the value's text. */
+  swatch: 12,
+  swatchGap: 8,
+  swatchRadius: 3,
   /** The header's font weight: bold. */
   headerWeight: 700,
   /** The width of the rule under the header and of the rules between rows. */
@@ -38,18 +42,22 @@ export const JSON_METRICS = Object.freeze({
  * header takes (0 in px, where it is drawn on the header's bottom), and `grid` the layout's
  * grid (`LayoutGraph.grid`, cells only).
  */
-
 export interface JsonBoxMetrics {
   readonly padX: number;
   readonly rowPadY: number;
   readonly headerPadY: number;
   readonly columnGap: number;
+  /** A colour swatch's side and its gap to the text; 0 in cells, where there are no colours. */
+  readonly swatch: number;
+  readonly swatchGap: number;
   readonly headerWeight: number;
   readonly spacing: { readonly node: number; readonly rank: number; readonly edge: number };
   readonly diagramPadding: number;
   readonly frame?: number;
   readonly headerRule?: number;
   readonly grid?: number;
+  /** px per unit across, for `json.maxValueWidth` (px): the cell's width in cells, 1 in px. */
+  readonly pxPerUnit?: number;
   /** The engine's lengths (`LayoutGraph.metrics`): the cell profile's; px by default. */
   readonly engine?: LayoutMetrics;
 }

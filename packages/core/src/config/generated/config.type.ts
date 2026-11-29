@@ -3105,6 +3105,12 @@ markerRadius?: number
  */
 export interface JSONDiagramConfig {
 /**
+ * The widest a value's text may be, in px, before it wraps onto more lines and its row
+ * grows taller. A single word longer than this is broken.
+ * 
+ */
+maxValueWidth?: number
+/**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.

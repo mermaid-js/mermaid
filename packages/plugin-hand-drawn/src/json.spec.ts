@@ -1,7 +1,7 @@
 /**
  * The JSON diagram with the hand-drawn look (D800, #1536), through `createMermaid().render()`
  * over every JSON fixture: each box outline (`node`), header band (`part`), header rule and row
- * separator (`divider`), port dot (`mark`) and edge (`edge`) draws through `w.outline`, so it is
+ * separator (`divider`), port dot and colour swatch (`mark`) and edge (`edge`) draws through `w.outline`, so it is
  * sketched under `handDrawn` in every theme family (D307). The text and the bounds are as before.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -34,6 +34,8 @@ const all = (s: string, re: RegExp): string[] => s.match(re) ?? [];
 const tags = (svg: string, cls: string): string[] =>
   [...svg.matchAll(new RegExp(`<(\\w+) class="${cls}"`, 'g'))].map(([, t]) => t!);
 const SHAPES = ['json-box-outline', 'json-header-bkg', 'json-header-rule', 'json-row-separator'];
+// The fixture of #1526 repeats a key on purpose (D801), so that warning is expected.
+const warned = (w: readonly { code: string }[]) => w.filter((x) => x.code !== 'JSON_DUPLICATE_KEY');
 
 describe('JSON hand-drawn (D800)', () => {
   it('has fixtures with edges and ports to sketch', () => {
@@ -44,8 +46,8 @@ describe('JSON hand-drawn (D800)', () => {
     it.each(FIXTURES)('sketches every shape of %s', async (_, source) => {
       const plain = await render(source, theme);
       const r = await render(source, theme, 'handDrawn');
-      expect(r.warnings).toEqual([]);
-      for (const cls of [...SHAPES, 'json-port']) {
+      expect(warned(r.warnings)).toEqual([]);
+      for (const cls of [...SHAPES, 'json-port', 'json-swatch']) {
         const before = tags(plain.svg, cls);
         expect(tags(r.svg, cls)).toEqual(before.map(() => 'g'));
       }

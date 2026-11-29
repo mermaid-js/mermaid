@@ -172,4 +172,11 @@ describe('JSON diagrams through the public API (#1521)', () => {
     expect(other.svg.match(/<path class="json-edge"/g)).toHaveLength(1);
     expect(other.warnings.map((w) => w.code)).toEqual(['LAYOUT_PORT_IGNORED']);
   });
+
+  it('warns JSON_DUPLICATE_KEY at a repeated key and draws every row (#1526)', async () => {
+    const text = 'json\n{ "a": 1, "b": 2, "a": 3 }';
+    const result = await createMermaid().render('j-dup', text);
+    expect(result.warnings.map((w) => w.code)).toContain('JSON_DUPLICATE_KEY');
+    expect(result.svg.match(/<g class="json-row"/g)).toHaveLength(3);
+  });
 });

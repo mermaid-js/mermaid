@@ -18,7 +18,7 @@
 import { snapRoute, type CellRect } from '@mermaid-js/core/ascii';
 import type { Dir, LayoutModel, Point, Side } from '@mermaid-js/core/layout';
 import { cellRect } from '@mermaid-js/shared/ascii';
-import { edgeId, type BoxView, type JsonPrepared } from '../layout/layout.ts';
+import { edgeId, type BoxView, type JsonPrepared, type RowView } from '../layout/layout.ts';
 
 /** A route in cells, corners only, and the side each end meets its box by. */
 export interface CellRoute {
@@ -32,6 +32,9 @@ export interface CellDrawing {
   readonly rects: ReadonlyMap<string, CellRect>;
   readonly routes: ReadonlyMap<string, CellRoute>;
 }
+
+/** The line of a row its key and its port are on, from the row's top: the middle one. */
+export const middle = (row: RowView): number => Math.floor((row.height - 1) / 2);
 
 /** Whether routes in this direction leave from their rows. */
 export const fromRows = (direction: Dir): boolean => direction === 'LR' || direction === 'RL';
@@ -191,7 +194,7 @@ function portsOf(rank: readonly BoxView[], at: (id: string) => CellRect): Port[]
       const ids = r.row.children ?? [];
       if (ids.length === 0) continue;
       const children = ids.map((id) => ({ edge: edgeId(id), id, y: at(id).y + 1 }));
-      const y = top + r.y;
+      const y = top + r.y + middle(r);
       const ys = [y, ...children.map((c) => c.y)];
       ports.push({ box, y, children, lo: Math.min(...ys), hi: Math.max(...ys), column: 0 });
     }

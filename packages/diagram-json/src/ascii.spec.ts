@@ -36,6 +36,22 @@ describe('boxes', () => {
     );
   });
 
+  it('wraps a value at json.maxValueWidth (px over the cell width), the key on the middle line', async () => {
+    const src =
+      '---\nconfig:\n  json:\n    maxValueWidth: 80\n---\njson\n{ "note": "one two three four five", "n": 1, "more": { "a": 1 } }';
+    expect(await text(src)).toBe(
+      lines(
+        '┌──────────────────┐',
+        '│       one two    │    ┌──────┐',
+        '│ note  three four │ ┌──┤ more │',
+        '│       five       │ │  ├──────┤',
+        '│ n     1          │ │  │ a  1 │',
+        '│ more  {1 key}    ├─┘  └──────┘',
+        '└──────────────────┘'
+      )
+    );
+  });
+
   it('draws a root without a title with no header, and summaries and empty values inline', async () => {
     const t = await text('json\n{ "a": [], "b": {}, "c": "x" }');
     expect(t).toBe(lines('┌────────┐', '│ a  [ ] │', '│ b  { } │', '│ c  x   │', '└────────┘'));
@@ -101,18 +117,18 @@ describe('edges', () => {
     );
     expect(out).toBe(
       lines(
-        '                      ┌──────┐',
-        '               ┌──────┤ a    │',
-        '               │      ├──────┤',
-        '               │      │ x  1 │',
-        '               │      └──────┘',
+        '                   ┌──────┐',
+        '               ┌───┤ a    │',
+        '               │   ├──────┤',
+        '               │   │ x  1 │',
+        '               │   └──────┘',
         '               │',
         '┌────────────┐ │',
-        '│ a  {1 key} ├─┘      ┌──────┐',
-        '│ b  {1 key} ├────────┤ b    │',
-        '│ c  {1 key} ├───┐    ├──────┤',
-        '└────────────┘   │    │ y  2 │',
-        '                 │    └──────┘',
+        '│ a  {1 key} ├─┘   ┌──────┐',
+        '│ b  {1 key} ├─────┤ b    │',
+        '│ c  {1 key} ├───┐ ├──────┤',
+        '└────────────┘   │ │ y  2 │',
+        '                 │ └──────┘',
         '                 │',
         '                 │',
         '                 │ ┌────────────┐    ┌────────────┐',
@@ -245,7 +261,8 @@ describe('routes over the fixtures', () => {
           const last = route.points[route.points.length - 1]!;
           const side = dir === 'LR' ? from.x + from.width : from.x - 1;
           const into = dir === 'LR' ? to.x - 1 : to.x + to.width;
-          if (first.x !== side || first.y !== from.y + row.y) problems.push(`${id} start`);
+          if (first.x !== side || first.y !== from.y + row.y + Math.floor((row.height - 1) / 2))
+            problems.push(`${id} start`);
           if (last.x !== into || last.y !== to.y + 1) problems.push(`${id} end`);
           for (const c of cellsOf(route.points)) {
             if (inBox(c.x, c.y)) problems.push(`${id} through a box at ${c.x},${c.y}`);

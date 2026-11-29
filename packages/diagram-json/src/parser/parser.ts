@@ -29,7 +29,7 @@ import {
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
-import { JSON_PARSE } from '../codes.ts';
+import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
   JsonArrayNode,
@@ -398,6 +398,13 @@ class JsonParser {
     if (!c.eat(T.Colon)) this.expected('`:` after the key');
     const n = (seen.get(key) ?? 0) + 1;
     seen.set(key, n);
+    if (n > 1) {
+      this.st.diagnostics.warning(
+        JSON_DUPLICATE_KEY,
+        `The key "${key}" is used more than once; every row is drawn.`,
+        keyRange
+      );
+    }
     const path = keyPath(place.path, key);
     const ast = n === 1 ? path : `${path}@${n}`;
     const read = this.value({ path, ast, depth: place.depth + 1 });
