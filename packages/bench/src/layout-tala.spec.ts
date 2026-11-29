@@ -11,6 +11,7 @@ import {
   measureTalaSize,
   measureTalaSpeed,
   talaCorpus,
+  TALA_CORPUS_MAX_NODES,
   type CorpusGraph,
   type TalaSize,
 } from './layout-tala.ts';
@@ -38,6 +39,25 @@ describe('layout-tala size', () => {
     expect(size.entry.gzip).toBeGreaterThan(0);
     expect(size.engine.gzip).toBeGreaterThan(size.entry.gzip);
   });
+});
+
+describe('the TALA corpus (D787)', () => {
+  it('is the 77 bench flowcharts of at most 200 nodes and groups; four are left out', async () => {
+    const corpus = await talaCorpus();
+    expect(corpus).toHaveLength(77);
+    const ids = new Set(corpus.map((c) => c.id));
+    for (const left of [
+      'perf/medium2#0',
+      'perf/medium3#0',
+      'perf/medium4#0',
+      'compare/flowchart-500#0',
+    ])
+      expect(ids.has(left), left).toBe(false);
+    expect(ids.has('perf/medium5#0')).toBe(true);
+    expect(
+      Math.max(...corpus.map((c) => c.graph.nodes.length + c.graph.groups.length))
+    ).toBeLessThanOrEqual(TALA_CORPUS_MAX_NODES);
+  }, 120_000);
 });
 
 describe('layout-tala speed', () => {
