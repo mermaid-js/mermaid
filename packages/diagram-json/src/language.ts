@@ -4,10 +4,11 @@
  * imports the layout or the renderer; the import-boundary lint and the bench's language bundle
  * spec hold that in place.
  *
- * This is the minimal facet of the tracer (#1521): it knows the header and the JSON value. No
- * symbols: nothing in the document is a name yet, so definition and references are empty and
- * rename is refused. Completion offers the header and the names `true`, `false` and `null`; hover
- * shows each one's doc from the grammar file.
+ * Completion offers the header, `true`, `false` and `null`, the statements and `direction`'s
+ * values, the paths of the document after `class` and `style`, and the `classDef` names after a
+ * `class` path (#1530). Hover shows each keyword's doc from the grammar file, a class's
+ * `classDef` and the value a path names. No symbols: nothing in the document is a name that can
+ * be renamed, so definition and references are empty and rename is refused.
  */
 import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { jsonCompletions } from './facet/completions.ts';
