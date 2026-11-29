@@ -298,7 +298,10 @@ row2`;
     expect(tasks).toHaveLength(2);
     expect(tasks[0].startTime).toEqual(new Date('2023-07-21 8:00'));
     expect(tasks[0].endTime).toEqual(new Date('2023-07-22 18:00'));
-    expect(tasks[1].startTime).toEqual(new Date('2023-07-21'));
-    expect(tasks[1].endTime).toEqual(new Date('2023-07-24'));
+    // Local-date constructors: `new Date('2023-07-21')` is UTC midnight,
+    // while the parser produces local midnight, so the expectations would
+    // fail outside UTC.
+    expect(tasks[1].startTime).toEqual(new Date(2023, 6, 21));
+    expect(tasks[1].endTime).toEqual(new Date(2023, 6, 24));
   });
 });
