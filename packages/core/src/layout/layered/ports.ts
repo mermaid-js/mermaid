@@ -8,7 +8,8 @@
 // right or bottom. `facing` takes the side the flow leaves by in LR and RL. In TB and BT the rows
 // of a node's facing ends split: the half furthest from the other rank go left, the rest right,
 // and all of them right when they reach one node. Once placed, where a facing end's side does not
-// agree with where the other end's box landed, the graph is laid out again with the sides that do.
+// agree with where the other end's box landed, the graph is laid out again with the sides that do,
+// up to 4 times (D799).
 import type {
   Dir,
   LayoutGraph,
@@ -237,6 +238,10 @@ export function misfits(
   }
   return wrong ? want : undefined;
 }
+
+/** Every point of every route of `model`. */
+export const routePoints = (model: LayoutModel): Point[] =>
+  [...model.edges.values()].flatMap((r) => r.points);
 
 // Grows the drawing where the `drawn` points reach into its `margin`, moving everything over.
 export function grow(model: LayoutModel, drawn: readonly Point[], margin: number): LayoutModel {
