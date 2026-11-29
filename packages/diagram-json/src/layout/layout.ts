@@ -11,7 +11,7 @@ import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
 import type { JsonModel } from '../model.ts';
 import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
-import { JSON_METRICS as M } from './metrics.ts';
+import { JSON_METRICS, type JsonBoxMetrics } from './metrics.ts';
 
 /** What the layout and the renderer read from the render context. */
 export type JsonRenderContext = Pick<
@@ -83,15 +83,16 @@ function line(
   };
 }
 
-function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
+function measureBox(box: JsonBox, font: FontKey, measurer: Measurer, M: JsonBoxMetrics): BoxView {
+  const frame = M.frame ?? 0;
   const header =
     box.header === undefined
       ? undefined
       : line(box.header, { ...font, weight: M.headerWeight }, measurer);
-  const headerHeight = header ? header.height + 2 * M.headerPadY : 0;
+  const headerHeight = header ? frame + header.height + 2 * M.headerPadY + (M.headerRule ?? 0) : 0;
   let keyWidth = 0;
   let valueWidth = 0;
-  let y = headerHeight;
+  let y = header ? headerHeight : frame;
   const rows = box.rows.map((row): RowView => {
     const key = row.key === undefined ? undefined : line(row.key, font, measurer);
     const value = line(row.text, font, measurer, row.kind === 'null' ? Style.Italic : 0);
@@ -103,17 +104,18 @@ function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
     return view;
   });
   const keyed = rows.some((r) => r.key !== undefined);
-  const valueX = M.padX + (keyed ? keyWidth + M.columnGap : 0);
+  const keyX = frame + M.padX;
+  const valueX = keyX + (keyed ? keyWidth + M.columnGap : 0);
   return {
     id: box.ast,
     box,
     ...(header ? { header } : {}),
     headerHeight,
-    keyX: M.padX,
+    keyX,
     valueX,
     rows,
-    width: Math.max(valueX + valueWidth, M.padX + (header?.width ?? 0)) + M.padX,
-    height: y,
+    width: Math.max(valueX + valueWidth, keyX + (header?.width ?? 0)) + M.padX + frame,
+    height: y + frame,
   };
 }
 
@@ -167,15 +169,22 @@ function edge(box: BoxView, child: BoxView, offset: number, direction: Dir): Lay
   };
 }
 
-/** Measures the model's boxes and builds the graph. */
-export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepared {
+/**
+ * Measures the model's boxes and builds the graph. `metrics` are the px table, or the text
+ * output's cell table (`ascii/metrics.ts`), which the SVG chunk never loads.
+ */
+export function prepareJson(
+  model: JsonModel,
+  ctx: JsonRenderContext,
+  M: JsonBoxMetrics = JSON_METRICS
+): JsonPrepared {
   const { theme, measurer } = ctx;
   const font: FontKey = {
     family: theme.value('fontFamily'),
     size: theme.number('fontSize'),
     weight: 400,
   };
-  const boxes = jsonBoxes(model).map((box) => measureBox(box, font, measurer));
+  const boxes = jsonBoxes(model).map((box) => measureBox(box, font, measurer, M));
   const graph: LayoutGraph = {
     direction: model.direction,
     nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),
@@ -184,12 +193,18 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
     spacing: { ...M.spacing },
     diagramPadding: M.diagramPadding,
     routing: 'stepped',
+    ...(M.grid === undefined ? {} : { grid: M.grid }),
+    ...(M.engine === undefined ? {} : { metrics: M.engine }),
   };
   return { boxes, graph };
 }
 
-/** Measures the model and lays it out. */
-export function layoutJson(model: JsonModel, ctx: JsonRenderContext): JsonLayout {
-  const json = prepareJson(model, ctx);
+/** Measures the model and lays it out, in px unless `metrics` says otherwise. */
+export function layoutJson(
+  model: JsonModel,
+  ctx: JsonRenderContext,
+  metrics?: JsonBoxMetrics
+): JsonLayout {
+  const json = prepareJson(model, ctx, metrics);
   return { ...ctx.layout(json.graph), json };
 }

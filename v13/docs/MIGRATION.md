@@ -3332,8 +3332,10 @@ What is drawn so far (spec #1519):
 
 - A flat object is one box with a row per key: the key and the value in two aligned columns, strings without their quotes, numbers as written, and each value coloured by its type from the `json*` theme variables (D795). The front-matter `title` heads the box; without one it has no header.
 - A nested object or array is a summary in its row (`{2 keys}`, `[3 items]`), with no box of its own yet.
+- With `@mermaid-js/plugin-hand-drawn` registered, `look: handDrawn` sketches the boxes, header bands, separators, port dots and edges; the text stays plain (D800).
 - Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem.
-- The `json` config section has `useMaxWidth`. There is no text output (`format: 'ascii'`) yet.
+- The `json` config section has `useMaxWidth`.
+- Text output (`format: 'ascii'`) draws each box as a frame with its header and aligned rows. In LR and RL each edge leaves from its row on the frame's side and enters its child at the header; the items of an array that fans out fork from one line. In TB and BT the edges leave from the middle of the frame, with one `ASCII_DROPPED` warning. `classDef`, `class` and `style` have no effect there (D800).
 
 ## Railroad diagram
 

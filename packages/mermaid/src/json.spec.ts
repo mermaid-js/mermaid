@@ -140,9 +140,22 @@ describe('JSON diagrams through the public API (#1521)', () => {
     expect(fixed.svg).toMatch(/<svg[^>]* width="\d+" height="\d+"/);
   });
 
-  it('has no text output yet', async () => {
-    const e = await rejection(createMermaid().render('j6', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(Error);
+  it('renders as text: a frame headed by the title, with aligned rows (#1532)', async () => {
+    const out = await createMermaid().render('j6', TEXT, { format: 'ascii' });
+    expect(out.diagramType).toBe('json');
+    expect(out.text).toBe(
+      [
+        '┌─────────────────┐',
+        '│ Apple           │',
+        '├─────────────────┤',
+        '│ name      Apple │',
+        '│ calories  52    │',
+        '│ ripe      true  │',
+        '│ origin    null  │',
+        '└─────────────────┘',
+      ].join('\n')
+    );
+    expect(out.warnings).toEqual([]);
   });
 
   it('draws a nested object as a box joined to its row, and warns when the engine has no ports (#1522)', async () => {
