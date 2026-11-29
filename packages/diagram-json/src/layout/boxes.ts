@@ -1,11 +1,13 @@
 /**
  * From the model to what is drawn (D793): boxes of rows. A box is an object or an array; a row
- * is a key (or an index) and a value. A non-empty object that is the value of a key is a summary
- * in its row and a box of its own, headed by the key (#1522). A nested array, and an object in
- * an array, is only a summary so far (#1523).
+ * is a key (or an index) and a value. A non-empty nested value is a summary in its row, with a
+ * port. An object, and an array of scalars or of mixed items, is a box of its own (#1522, #1523).
+ * An array whose items are all non-empty objects or arrays has no box: its row fans out to one
+ * box per item (#1523).
  */
 import { codePointEnd } from '@mermaid-js/core/parser-kit';
-import type { JsonModel, JsonObject, JsonValue } from '../model.ts';
+import type { JsonModel, JsonValue } from '../model.ts';
+import { ROOT_PATH } from '../parser/path.ts';
 
 /** What a row's value is drawn as: a scalar by its type, a summary of a nested value, or an empty one. */
 export type RowKind = 'string' | 'number' | 'boolean' | 'null' | 'summary' | 'empty';
@@ -22,8 +24,11 @@ export interface JsonRow {
   /** The value as drawn. */
   readonly text: string;
   readonly kind: RowKind;
-  /** The AST id of the box that draws the value, when it has one: the row has a port. */
-  readonly child?: string;
+  /**
+   * The AST ids of the boxes that draw the value, when it has any: the row has a port. One box,
+   * or one per item of an array that fans out.
+   */
+  readonly children?: readonly string[];
 }
 
 export interface JsonBox {
@@ -100,20 +105,66 @@ const row = (value: JsonValue, key?: string, index?: boolean): JsonRow => ({
   ...cell(value),
 });
 
-/** Whether the value of a key gets a box of its own: a non-empty object. */
-const boxed = (value: JsonValue): value is JsonObject =>
-  value.type === 'object' && value.members.length > 0;
+/** Whether `value` is a non-empty object or array: a summary row with a port. */
+const nested = (value: JsonValue): boolean =>
+  (value.type === 'object' && value.members.length > 0) ||
+  (value.type === 'array' && value.items.length > 0);
 
-/** The rows of the box of `value`: a row per key or index, or the one row of a scalar. */
-function rows(value: JsonValue): JsonRow[] {
-  if (value.type === 'object') {
-    return value.members.map((m) => {
-      const r = row(m.value, m.key);
-      return boxed(m.value) ? { ...r, child: m.value.ast } : r;
-    });
+/** Whether an array fans out from its row: every item is a non-empty object or array. */
+const fansOut = (value: JsonValue): boolean =>
+  value.type === 'array' && value.items.length > 0 && value.items.every(nested);
+
+/**
+ * A box still to add. `name` is how its items are headed, `name[i]`: its key, its index in an
+ * array, or `$` for the root.
+ */
+interface Pending {
+  readonly value: JsonValue;
+  readonly depth: number;
+  readonly name: string;
+  readonly header?: string;
+}
+
+/**
+ * The boxes that draw the value of a row: none for a scalar or an empty value, one per item for
+ * an array that fans out, else one. `name` is the row's key or index, `header` the header of a
+ * box for the value itself.
+ */
+function boxesOf(value: JsonValue, depth: number, name: string, header: string): Pending[] {
+  if (!nested(value)) return [];
+  if (value.type === 'array' && fansOut(value)) {
+    return value.items.map((item, i) => ({
+      value: item,
+      depth,
+      name: String(i),
+      header: `${name}[${i}]`,
+    }));
   }
-  if (value.type === 'array') return value.items.map((item, i) => row(item, String(i), true));
-  return [row(value)];
+  return [{ value, depth, name, header }];
+}
+
+/** The rows of the box `box`, and the boxes its rows lead to, in row order. */
+function rows(box: Pending): { rows: JsonRow[]; next: Pending[] } {
+  const { value, depth, name } = box;
+  const next: Pending[] = [];
+  const joined = (r: JsonRow, children: Pending[]): JsonRow => {
+    next.push(...children);
+    return children.length === 0 ? r : { ...r, children: children.map((c) => c.value.ast) };
+  };
+  if (value.type === 'object') {
+    const out = value.members.map((m) => {
+      const key = drawn(m.key);
+      return joined(row(m.value, m.key), boxesOf(m.value, depth + 1, key, key));
+    });
+    return { rows: out, next };
+  }
+  if (value.type === 'array') {
+    const out = value.items.map((item, i) =>
+      joined(row(item, String(i), true), boxesOf(item, depth + 1, String(i), `${name}[${i}]`))
+    );
+    return { rows: out, next };
+  }
+  return { rows: [row(value)], next };
 }
 
 /** The boxes of the document in document order: the root first, each box before its children. */
@@ -122,24 +173,27 @@ export function jsonBoxes(model: JsonModel): JsonBox[] {
   if (!root) return [];
   const out: JsonBox[] = [];
   // Boxes still to add; the next one is the last.
-  const todo: { value: JsonValue; depth: number; header?: string }[] = [
-    { value: root, depth: 0, ...(title === undefined || title === '' ? {} : { header: title }) },
+  const todo: Pending[] = [
+    {
+      value: root,
+      depth: 0,
+      name: ROOT_PATH,
+      ...(title === undefined || title === '' ? {} : { header: title }),
+    },
   ];
   while (todo.length > 0) {
-    const { value, depth, header } = todo.pop()!;
+    const box = todo.pop()!;
+    const { value, depth, header } = box;
+    const drawnRows = rows(box);
     out.push({
       path: value.path,
       ast: value.ast,
       depth,
       ...(header === undefined ? {} : { header }),
-      rows: rows(value),
+      rows: drawnRows.rows,
     });
-    if (value.type !== 'object') continue;
     // Pushed last first, so the first child is the next box.
-    for (let i = value.members.length - 1; i >= 0; i--) {
-      const m = value.members[i]!;
-      if (boxed(m.value)) todo.push({ value: m.value, depth: depth + 1, header: drawn(m.key) });
-    }
+    todo.push(...drawnRows.next.reverse());
   }
   return out;
 }
