@@ -361,7 +361,7 @@ row2`;
     const tasks = parser.yy.getTasks();
     expect(tasks).toHaveLength(1);
     expect(tasks[0].task.trim()).toEqual('A task');
-        expect(parser.yy.getDiagramTitle()).toEqual('Project: phase 1');
+    expect(parser.yy.getDiagramTitle()).toEqual('Project: phase 1');
   });
   it('should allow a task named gantt gantt (CodeRabbit review on #8906)', function () {
     const str =
