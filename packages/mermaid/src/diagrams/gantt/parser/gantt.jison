@@ -164,9 +164,16 @@ statement
   /* A task whose name is (or starts with) `gantt`: the lexer emits a
      `gantt` token for the name, so the task is spelled out here instead
      of as `taskTxt taskData`. `$1 + ' ' + $2` restores the space the
-     lexer skipped between the name parts. */
+     lexer skipped between the name parts. A name
+     without a space after
+     `gantt` (e.g. `ganttchart`) never reaches these productions: jison
+     adds a word boundary to the `gantt` rule, so it lexes as one
+     `taskTxt` token instead. The doubled forms cover a name that starts
+     with two `gantt` words (e.g. `gantt gantt`). */
   | gantt taskData {yy.addTask($1,$2);$$='task';}
   | gantt taskTxt taskData {yy.addTask($1 + ' ' + $2,$3);$$='task';}
+  | gantt gantt taskData {yy.addTask($1 + ' ' + $2,$3);$$='task';}
+  | gantt gantt taskTxt taskData {yy.addTask($1 + ' ' + $2 + ' ' + $3,$4);$$='task';}
   ;
 
 
