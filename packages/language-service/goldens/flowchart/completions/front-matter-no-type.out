@@ -47,6 +47,7 @@
   wardley-beta property (object) 3:3-3:5 "se" -> "wardley-beta:\n    "
   cynefin property (object) 3:3-3:5 "se" -> "cynefin:\n    "
   railroad property (object) 3:3-3:5 "se" -> "railroad:\n    "
+  json property (object) 3:3-3:5 "se" -> "json:\n    "
   wrap property (boolean) 3:3-3:5 "se" -> "wrap: "
   fontSize property (number) 3:3-3:5 "se" -> "fontSize: "
   markdownAutoWrap property (boolean) 3:3-3:5 "se" -> "markdownAutoWrap: "

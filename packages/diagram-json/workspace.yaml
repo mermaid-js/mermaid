@@ -1,0 +1,32 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# grammars: tools/gen-grammar's targets, one per grammar file (`grammar/<grammar>.ebnf`): the
+# type names the generated tables, `title` the syntax page, `kinds` the token kinds (D94).
+grammars:
+  - type: json
+    title: JSON diagram syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+      # Completion offers the three names where a value may start, each with its doc.
+      documented:
+        - 'True'
+        - 'False'
+        - 'Null'
+
+# languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
+languageBundle:
+  renderer:
+    - render/
+    - layout/
+    - theme/
+    - plugin.ts
+    - index.ts
+    - testing.ts
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The JSON diagram plugin (SVG; `json`, `json-beta`).'
+  install: 'with `mermaid/slim`'

@@ -309,10 +309,18 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     detector: (text) => /^\s*usecase-beta(?:\s|$)/.test(text),
     load: () => import('@mermaid-js/diagram-usecase/language').then((m) => m.language),
   },
+  {
+    type: 'json',
+    id: 'json',
+    section: 'json',
+    pattern: /^\s*json(?:-beta)?(?![\w-])/,
+    detector: (text) => /^\s*json(?:-beta)?(?![\w-])/.test(text),
+    load: () => import('@mermaid-js/diagram-json/language').then((m) => m.language),
+  },
 ];
 
 /**
  * The ids of the first-party types with a language facet, in detector order. Each editor
  * adapter's highlighter map has one row per id (D134), so a new facet fails to compile there.
  */
-export type FirstPartyFacetId = 'flowchart' | 'mindmap' | 'architecture' | 'agentflow' | 'c4' | 'kanban' | 'class' | 'er' | 'gantt' | 'info' | 'pie' | 'requirement' | 'sequence' | 'timeline' | 'gitGraph' | 'state' | 'journey' | 'quadrantChart' | 'sankey' | 'packet' | 'xychart' | 'block' | 'eventmodeling' | 'treeView' | 'radar' | 'ishikawa' | 'treemap' | 'railroad' | 'venn' | 'wardley' | 'cynefin' | 'usecase';
+export type FirstPartyFacetId = 'flowchart' | 'mindmap' | 'architecture' | 'agentflow' | 'c4' | 'kanban' | 'class' | 'er' | 'gantt' | 'info' | 'pie' | 'requirement' | 'sequence' | 'timeline' | 'gitGraph' | 'state' | 'journey' | 'quadrantChart' | 'sankey' | 'packet' | 'xychart' | 'block' | 'eventmodeling' | 'treeView' | 'radar' | 'ishikawa' | 'treemap' | 'railroad' | 'venn' | 'wardley' | 'cynefin' | 'usecase' | 'json';

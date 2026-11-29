@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { assertInert } from '@mermaid-js/core/svg';
+import { json } from '@mermaid-js/diagram-json';
+import { createMermaid, MermaidError } from './index.ts';
+import { createMermaid as createSlim } from './slim.ts';
+import { DETECTORS } from './generated/detectors.gen.ts';
+
+// The JSON diagram is a first-party type (spec #1519, #1521, D793): `json` and `json-beta` go
+// to `@mermaid-js/diagram-json` through the generated registry. v12 has no such type, so its
+// row is the last of the detector table.
+const TEXT = [
+  '---',
+  'title: Apple',
+  '---',
+  'json',
+  '{',
+  '  "name": "Apple",',
+  '  "calories": 52,',
+  '  "ripe": true,',
+  '  "origin": null',
+  '}',
+  '',
+].join('\n');
+
+const rejection = (p: Promise<unknown>): Promise<unknown> =>
+  p.then(
+    () => undefined,
+    (x: unknown) => x
+  );
+
+/** The text of every `<text>` drawn, in order. */
+const texts = (svg: string): string[] =>
+  [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]!);
+
+describe('JSON diagrams through the public API (#1521)', () => {
+  it('renders a flat object as one box, headed by the front-matter title', async () => {
+    const result = await createMermaid().render('j1', TEXT);
+    expect(result.diagramType).toBe('json');
+    expect(result.svg).toContain('aria-roledescription="json"');
+    expect(result.svg).toContain('class="mermaid mermaid-json"');
+    expect(result.svg.match(/<g class="json-box"/g)).toHaveLength(1);
+    expect(result.svg.match(/<g class="json-row"/g)).toHaveLength(4);
+    expect(texts(result.svg)).toEqual([
+      'Apple',
+      'name',
+      'Apple',
+      'calories',
+      '52',
+      'ripe',
+      'true',
+      'origin',
+      'null',
+    ]);
+    expect(result.warnings).toEqual([]);
+    assertInert(result.svg);
+  });
+
+  it('colours the values by type under the default theme (D795)', async () => {
+    const m = createMermaid();
+    const { svg } = await m.render('j2', TEXT, { config: { output: { cssVariables: false } } });
+    expect(svg).toMatch(/<text class="json-key" fill="#4b48c9"/);
+    expect(svg).toMatch(/<text class="json-value json-string" fill="#28253d"/);
+    expect(svg).toMatch(/<text class="json-value json-number" fill="#b4530a"/);
+    expect(svg).toMatch(/<text class="json-value json-boolean" fill="#0b7a5c"/);
+    expect(svg).toMatch(/<text class="json-value json-null" fill="#6b6880"/);
+  });
+
+  it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
+    const slim = createSlim({ diagrams: [json] });
+    expect((await slim.render('j3', TEXT)).svg).toBe(
+      (await createMermaid().render('j3', TEXT)).svg
+    );
+  });
+
+  it('renders synchronously once prepared', async () => {
+    const m = createMermaid();
+    await m.prepare(TEXT);
+    const result = m.renderSync(TEXT);
+    expect(result.diagramType).toBe('json');
+    expect(result.svg.match(/<g class="json-row"/g)).toHaveLength(4);
+  });
+
+  it('detects `json` and `json-beta` after front matter, directives and comments', () => {
+    const m = createMermaid();
+    for (const text of [
+      'json\n{}',
+      'json-beta\n{}',
+      '  json  \n{}',
+      'json',
+      '---\ntitle: T\n---\njson\n{}',
+      '%%{init: {"theme": "dark"}}%%\njson\n{}',
+      '%% a comment\njson-beta\n{}',
+      'json %% a comment\n{}',
+      '---\ntitle: T\n---\n%%{init: {}}%%\n\n  json-beta\n[1]',
+    ]) {
+      expect(m.detectType(text), text).toBe('json');
+    }
+    expect(DETECTORS.at(-1)?.type).toBe('json');
+    expect(DETECTORS.at(-1)?.pattern.source).toBe('^\\s*json(?:-beta)?(?![\\w-])');
+  });
+
+  it('does not detect a JSON document with no header (D793)', () => {
+    const m = createMermaid();
+    for (const text of [
+      '{ "a": 1 }',
+      '[1, 2]',
+      '"json"',
+      '---\ntitle: T\n---\n{ "a": 1 }',
+      'jsonx\n{}',
+      'json-betas\n{}',
+      'JSON\n{}',
+      'json5\n{}',
+      'json_x\n{}',
+    ]) {
+      expect(() => m.detectType(text), text).toThrow();
+    }
+  });
+
+  it('reports invalid JSON as one JSON_PARSE error at its line and column', async () => {
+    const text = 'json\n{\n  "name": "Apple",\n  "calories": 52,\n}\n';
+    const e = await rejection(createMermaid().render('j4', text));
+    expect(e).toBeInstanceOf(MermaidError);
+    const { diagnostics, message, line, column, code } = e as MermaidError;
+    expect(code).toBe('SYNTAX');
+    expect(diagnostics.map((d) => [d.code, d.severity])).toEqual([['JSON_PARSE', 'error']]);
+    expect([line, column]).toEqual([5, 1]);
+    // The range is the `}` after the trailing comma.
+    expect(text.slice(diagnostics[0]!.range.start, diagnostics[0]!.range.end)).toBe('}');
+    expect(message).toContain('Error at line 5, column 1: Invalid JSON: ');
+    expect(message).toContain('no comma after the last entry');
+    // `prepare` rejects the same way, so nothing invalid reaches `renderSync`.
+    const prepared = await rejection(createMermaid().prepare(text));
+    expect((prepared as MermaidError).diagnostics[0]?.code).toBe('JSON_PARSE');
+  });
+
+  it('honours json.useMaxWidth', async () => {
+    const m = createMermaid();
+    expect((await m.render('j5', TEXT)).svg).toMatch(/<svg[^>]* width="100%"/);
+    const fixed = await m.render('j5', TEXT, { config: { json: { useMaxWidth: false } } });
+    expect(fixed.svg).toMatch(/<svg[^>]* width="\d+" height="\d+"/);
+  });
+
+  it('has no text output yet', async () => {
+    const e = await rejection(createMermaid().render('j6', TEXT, { format: 'ascii' }));
+    expect(e).toBeInstanceOf(Error);
+  });
+});
