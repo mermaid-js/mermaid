@@ -101,7 +101,7 @@ describe('rank alignment (#1539)', () => {
   });
 
   // Seeded documents shaped like the ports fuzz (packages/core/src/layout/layered/ports-fuzz.spec.ts):
-  // at most 30 boxes over 4 levels, keys and values of mixed lengths.
+  // about 30 boxes at most over 4 levels, keys and values of mixed lengths, some rows fanning out.
   it.each(DIRS)('aligns and keeps edges valid over %s seeded documents', async (dir) => {
     for (let seed = 1; seed <= SEEDS; seed++) {
       const r = await render(dir, document(seed));
@@ -138,8 +138,11 @@ function document(seed: number): string {
     const members = Array.from({ length: int(1, 6) }, (_, i) => {
       const key = JSON.stringify(`${word()}${i}`);
       if (depth < 4 && boxes < 30 && r() < 0.45) {
-        boxes++;
-        return `${key}: ${object(depth + 1)}`;
+        // Some rows fan out to several boxes, as an array of objects does (#1523).
+        const fan = r() < 0.3 ? int(2, 4) : 0;
+        boxes += Math.max(fan, 1);
+        if (fan === 0) return `${key}: ${object(depth + 1)}`;
+        return `${key}: [${Array.from({ length: fan }, () => object(depth + 1)).join(', ')}]`;
       }
       return `${key}: ${r() < 0.5 ? JSON.stringify(word()) : String(int(0, 99999))}`;
     });
