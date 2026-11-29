@@ -1,3 +1,4 @@
+e2e/diagrams/kanban/baseline/accessibility/acc-title-descr.mmd 1 7427c4dc6ae72ef2
 e2e/diagrams/kanban/baseline/cards/priorities.mmd 6 552fc1b7fec272f1
 e2e/diagrams/kanban/baseline/columns/palette-overrides.mmd 1 d983f95996775b6d
 e2e/diagrams/kanban/baseline/columns/shared-ids.mmd 1 ffae834f50759c00
@@ -32,6 +33,7 @@ e2e/diagrams/kanban/nightly-check/knsv2-31-kanban-tickets.mmd 6 bca511a382fa086e
 e2e/diagrams/kanban/nightly-check/knsv2-45-kanban-tickets.mmd 2 3d5930ccaa227636
 e2e/diagrams/kanban/nightly-check/knsv2-46-kanban-tickets.mmd 6 160f3c62fc55a9cf
 e2e/diagrams/kanban/nightly-check/long-ticket-and-assignee.mmd 2 e6b769e3d63d4c44
+e2e/diagrams/kanban/nightly-check/long-words.mmd 2 981b44eb4d0faa5e
 e2e/diagrams/kanban/nightly-check/misplaced-indent.mmd 1 f04c1a5dd2dc84be
 e2e/diagrams/kanban/nightly-check/plain-vs-markdown.mmd 2 14237b12d2bab514
 e2e/diagrams/kanban/nightly-check/priority-other-values.mmd 5 ca93afd3415fd547

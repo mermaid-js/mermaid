@@ -141,10 +141,20 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./layout/grown": {
+      "mermaid-source": "./src/layout/grown.ts",
+      "types": "./dist/layout/grown.d.ts",
+      "default": "./dist/layout/grown.js"
+    },
     "./layout/pin": {
       "mermaid-source": "./src/layout/pin.ts",
       "types": "./dist/layout/pin.d.ts",
       "default": "./dist/layout/pin.js"
+    },
+    "./layout/symbol-end": {
+      "mermaid-source": "./src/layout/symbol-end.ts",
+      "types": "./dist/layout/symbol-end.d.ts",
+      "default": "./dist/layout/symbol-end.js"
     },
     "./layout/segment-clip": {
       "mermaid-source": "./src/layout/segment-clip.ts",

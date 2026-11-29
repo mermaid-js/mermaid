@@ -26,6 +26,7 @@ import {
   titledViewBox,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -382,13 +383,15 @@ function drawClass(
   if (!box) return;
   const node = view.node;
   const slot = paint.slotOf(order);
+  // A box the layout grew (TALA, D785) is drawn whole, the content centred in it.
+  const frame = grownBox(view, box);
   const at = placed(box);
   w.open('g', {
     class: 'node' + cls(node.classes),
     'data-id': view.id,
     'data-ast': view.ast,
     'data-color-id': slot?.id,
-    transform: translate(at.x, at.y),
+    transform: translate(at.x + frame.dx, at.y + frame.dy),
     cursor: clickCursor(node.classes),
   });
   if (node.tooltip) textElement(w, 'title', node.tooltip);
@@ -411,10 +414,10 @@ function drawClass(
   };
   w.outline('node', 'rect', {
     class: 'outer-path',
-    x: 0,
-    y: 0,
-    width: view.width,
-    height: view.height,
+    x: -frame.dx,
+    y: -frame.dy,
+    width: frame.width,
+    height: frame.height,
     filter: paint.shadow,
     ...shape,
   });
@@ -426,8 +429,8 @@ function drawClass(
       class: 'divider',
       d: w
         .path()
-        .moveTo(0, y)
-        .lineTo(view.width, y + lift)
+        .moveTo(-frame.dx, y)
+        .lineTo(frame.width - frame.dx, y + lift)
         .done(),
       fill: 'none',
       stroke: shape.stroke,
@@ -466,19 +469,20 @@ function drawNote({ w, layout, paint }: Scene, view: NoteView): void {
   const box = layout.nodes.get(view.layoutId);
   if (!box) return;
   const note = paint.note!;
+  const frame = grownBox(view, box);
   const at = placed(box);
   w.open('g', {
     class: 'node note',
     'data-id': view.id,
     'data-ast': view.ast,
-    transform: translate(at.x, at.y),
+    transform: translate(at.x + frame.dx, at.y + frame.dy),
   });
   w.outline('node', 'rect', {
     class: 'outer-path',
-    x: 0,
-    y: 0,
-    width: view.width,
-    height: view.height,
+    x: -frame.dx,
+    y: -frame.dy,
+    width: frame.width,
+    height: frame.height,
     fill: note.fill,
     stroke: note.stroke,
     'stroke-width': paint.strokeWidth,

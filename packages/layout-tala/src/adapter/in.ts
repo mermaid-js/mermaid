@@ -119,9 +119,46 @@ function checkGroupTree(source: LayoutGraph): void {
   }
 }
 
-function addEdge(graph: Graph, byId: ReadonlyMap<string, Node>, e: LayoutEdge, id: number): void {
-  let from = byId.get(e.source);
-  let to = byId.get(e.target);
+/** Whether `id` is `ancestor` or sits somewhere inside it. */
+function within(
+  parents: ReadonlyMap<string, string | undefined>,
+  id: string,
+  ancestor: string
+): boolean {
+  for (let at: string | undefined = id; at !== undefined; at = parents.get(at)) {
+    if (at === ancestor) return true;
+  }
+  return false;
+}
+
+/**
+ * The node an end is drawn to: the node, or, for an end that meets the border of the group its
+ * node sits in (`LayoutEdge.border`, architecture's `{group}`), that group. D2 joins containers
+ * the same way. The other end inside the group keeps the node, as there is no border to meet.
+ */
+function endNode(
+  byId: ReadonlyMap<string, Node>,
+  parents: ReadonlyMap<string, string | undefined>,
+  id: string,
+  other: string,
+  border: boolean | undefined
+): Node | undefined {
+  const group = border === true ? parents.get(id) : undefined;
+  if (group === undefined || !byId.has(group) || within(parents, other, group)) {
+    return byId.get(id);
+  }
+  return byId.get(group);
+}
+
+function addEdge(
+  graph: Graph,
+  byId: ReadonlyMap<string, Node>,
+  parents: ReadonlyMap<string, string | undefined>,
+  e: LayoutEdge,
+  id: number
+): void {
+  let from = endNode(byId, parents, e.source, e.target, e.border?.source);
+  let to = endNode(byId, parents, e.target, e.source, e.border?.target);
   if (from === undefined || to === undefined) {
     throw new TalaInputError(
       `edge "${e.id}" joins "${e.source}" and "${e.target}", one of which is not in the graph`
@@ -202,7 +239,11 @@ export function toTala(source: LayoutGraph): TalaInput {
     addNewNodeToContainer(graph, container(g.parent, g.id), node);
     if (g.direction !== undefined) graph.directions.set(node, DIRECTIONS[g.direction]);
   }
-  for (const [index, e] of source.edges.entries()) addEdge(graph, byId, e, index + 1);
+  const parents = new Map<string, string | undefined>([
+    ...source.nodes.map((n): [string, string | undefined] => [n.id, n.parent]),
+    ...source.groups.map((g): [string, string | undefined] => [g.id, g.parent]),
+  ]);
+  for (const [index, e] of source.edges.entries()) addEdge(graph, byId, parents, e, index + 1);
   if (hasPlainTextLoop(source)) {
     // As Go's `newSeedInput`: a lone text label with one loop needs no competing ports, so its
     // measured size is its desired size on every seed.

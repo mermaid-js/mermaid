@@ -290,6 +290,11 @@ e2e/diagrams/flowchart/nightly-check/icon/08-should-render-icons-from-fontawesom
 e2e/diagrams/flowchart/nightly-check/icon/09-should-render-icons-from-fontawesome-library-on-theme-neutral.mmd 1 da60d0004e723710
 e2e/diagrams/flowchart/nightly-check/icon/10-should-render-registered-icons-on-theme-neutral.mmd 1 29f9f2f3b88a8ae1
 e2e/diagrams/flowchart/nightly-check/layered/subgraph-to-member-edge.mmd 1 e60d4e064690d273
+e2e/diagrams/flowchart/nightly-check/layout-tala-branches.mmd 1 6ed264241190ad2f
+e2e/diagrams/flowchart/nightly-check/layout-tala-edge-ends.mmd 1 12595373c86280bd
+e2e/diagrams/flowchart/nightly-check/layout-tala-pins.mmd 5 0c3ce593ec9e0ec4
+e2e/diagrams/flowchart/nightly-check/layout-tala-subgraphs.mmd 1 3024641a9e6f7962
+e2e/diagrams/flowchart/nightly-check/misspelt-style-colour.mmd 1 10436d070d553bd6
 e2e/diagrams/flowchart/nightly-check/redux-color-subgraphs/01-should-render-subgraphs-subgraph-containers.mmd 1 50e6d2f5bfb0336d
 e2e/diagrams/flowchart/nightly-check/redux-color-subgraphs/02-should-render-nested-subgraph-containers.mmd 1 a98d439021cfcc73
 e2e/diagrams/flowchart/nightly-check/redux-color-subgraphs/03-should-render-collapsed-subgraph-containers.mmd 3 ea7fe308947e34eb

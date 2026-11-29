@@ -30,6 +30,7 @@ e2e/diagrams/railroad/nightly-check/ebnf-optional-postfix-and-define.mmd 1 5dd54
 e2e/diagrams/railroad/nightly-check/ir-blank-and-spaced-terminals.mmd 1 800bf6f98fb6654e
 e2e/diagrams/railroad/nightly-check/ir-duplicate-and-undefined-rules.mmd 1 9d83ee32e94b68f9
 e2e/diagrams/railroad/nightly-check/ir-empty-diagram.mmd 1 6b701bf96fab9668
+e2e/diagrams/railroad/nightly-check/ir-misspelt-colours.mmd 1 e0a97f07ebf6eb7c
 e2e/diagrams/railroad/nightly-check/ir-railroad-config.mmd 1 4ac55e5430e30310
 e2e/diagrams/railroad/nightly-check/ir-specials-quotes-and-escapes.mmd 1 6262d930fea737f3
 e2e/diagrams/railroad/nightly-check/ir-title-and-accessibility.mmd 1 273fcbfa583afa04

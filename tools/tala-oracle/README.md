@@ -115,5 +115,5 @@ The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, whic
 | `vectors/shape.go` | Test vectors for d2's shape code as TALA runs it (#1477): unrounded Bezier and ellipse intersections, and `TraceToShapeBorder` over every shape type with the shape wrapped as TALA's `nodeshape.Shape` wraps it. |
 | `_inject/root_oracle.go` | Added to d2's root package `d2layouts/d2talalayout` (#1480, D785): `OracleMermaidLayout`, D2's `Layout` as the Mermaid plugin runs it on a graph JSON input: the seeds, the trials, the branch order on the adapter's records and `refineSelectedRoutes`. |
 | `_inject/mermaid.go` | Added to `internal/taloracle` (#1480): writes `mermaid/<case>.json` for each input of `inputs/mermaid/`, with the input copied beside as `<case>.input.json`. `-only mermaid` runs only these. |
-| `inputs/mermaid/*.json` | The Mermaid adapter's graphs of the chosen flowchart fixtures, written by `packages/conformance/src/tala/mermaid.spec.ts` (`-u`). |
+| `inputs/mermaid/*.json` | The Mermaid adapter's graphs of the chosen fixtures: flowchart's, written by `packages/conformance/src/tala/mermaid.spec.ts`, and one or two of each other graph diagram type (#1483), by `diagram-types.spec.ts` (`-u`). `class-all-types` has the first edge laid out turned round (`reversedForLayout`). |
 | `pin.go` | Keeps the d2 requirement in `go.mod`. |

@@ -17,8 +17,9 @@ flowchart LR
   B --> B
 ```
 
-Flowchart is the diagram type TALA is checked on. Other graph diagrams (class, state, ER and the
-rest) can name it too; their checks come later (#1483).
+Flowchart is the diagram type TALA is checked on. The other graph diagrams (class, state, ER,
+requirement, use case and agentflow, and mindmap and architecture, which use TALA only when it is
+named) can name it too, and pass the same checks (D789).
 
 > **Status.** The package is not published yet: it ships when its licence is settled (D783). Until
 > then it is built from this repository.
@@ -119,6 +120,18 @@ Problems are warnings and never stop the drawing:
 | `PIN_INVALID` | `x` or `y` is missing, is not an integer, or is beyond 1,000,000,000 either way (D2's range for `top` and `left`), or `tala.pins` is not a map. The block does not pin the node (an earlier whole pin of the same node stays). |
 | `PIN_UNKNOWN_NODE` | `tala.pins` names an id that is not a node (a group is none). The entry is ignored. |
 | `LAYOUT_PIN_IGNORED` | The layout that draws does not place pins: `layered`, `tree`, `compass` and ELK ignore them. Text output too. |
+
+## The other diagram types
+
+Every graph diagram draws a node TALA grew at the grown size and brings each edge to the outline it
+draws (D789). What TALA cannot honour, per type:
+
+| Type | Not honoured |
+| --- | --- |
+| Class, ER | The end labels (multiplicities, cardinalities) are TALA's, moved along their line where two would overlap. |
+| Use case | An actor keeps the size of its glyph and name; a line meets the actor's measured box, not the grown box TALA gave it. |
+| Mindmap | The tree shape of the default `tree` layout. TALA lays the map out as a graph. |
+| Architecture | TALA does not place the services by the sides a line names (`L`, `R`, `T`, `B`), and it ignores `align`. After the layout, `honourSides` draws each line again so that it leaves and enters the service by the side it names, as with `layered`. A `{group}` end meets the service, not the group. The render warns `ARCHITECTURE_PLACEMENT_IGNORED`. |
 
 ## When TALA cannot lay a diagram out
 

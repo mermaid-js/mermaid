@@ -52,6 +52,41 @@ function startOnBox(points: readonly Point[], b: EndBox): readonly Point[] {
 }
 
 /**
+ * How far outside its box TALA leaves an end it traced to a shape's outline: a diamond's vertex
+ * and a cloud's tip come out a pixel past the box, because TALA's sizes and positions are whole
+ * numbers and the outline is not. Such an end is put back on the side; one further out is not
+ * a rounding and stays.
+ */
+const REACH = 2;
+
+const clamp = (v: number, low: number, high: number): number => Math.min(Math.max(v, low), high);
+
+/**
+ * `p`, the end of a segment that runs to `next`, moved onto the box along that segment when it
+ * lies outside the box by at most {@link REACH}: an orthogonal segment stays orthogonal, so
+ * only the coordinate it runs along changes; a slanted one is clamped on both axes.
+ */
+function snapped(b: EndBox, p: Point, next: Point): Point {
+  const along = p.y === next.y ? 'x' : undefined;
+  const down = p.x === next.x && along === undefined;
+  const x = down ? p.x : clamp(p.x, b.x, b.x + b.width);
+  const y = along === 'x' ? p.y : clamp(p.y, b.y, b.y + b.height);
+  if (Math.abs(x - p.x) > REACH || Math.abs(y - p.y) > REACH) return p;
+  return x === p.x && y === p.y ? p : { x, y };
+}
+
+/** `points` with the end at `index` snapped onto `b`. */
+function snapEnd(points: readonly Point[], index: number, b: EndBox | undefined): readonly Point[] {
+  if (b === undefined) return points;
+  const at = points.at(index) as Point;
+  const to = snapped(b, at, points.at(index === 0 ? 1 : -2) as Point);
+  if (to === at) return points;
+  const out = [...points];
+  out[(index + points.length) % points.length] = to;
+  return out;
+}
+
+/**
  * `points` with each end on the side of its box (`from`, `to`; none for a group's end, which
  * TALA ends on the group's side already).
  */
@@ -60,7 +95,10 @@ export function endsOnBoxes(
   from: EndBox | undefined,
   to: EndBox | undefined
 ): readonly Point[] {
-  const out = from === undefined ? points : startOnBox(points, from);
-  if (to === undefined || !inside(to, out.at(-1) as Point)) return out;
-  return [...startOnBox([...out].reverse(), to)].reverse();
+  const first = from === undefined ? points : startOnBox(points, from);
+  const out =
+    to === undefined || !inside(to, first.at(-1) as Point)
+      ? first
+      : [...startOnBox([...first].reverse(), to)].reverse();
+  return snapEnd(snapEnd(out, 0, from), -1, to);
 }

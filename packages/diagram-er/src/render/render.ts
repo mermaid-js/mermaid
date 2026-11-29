@@ -19,6 +19,7 @@ import {
   titledViewBox,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { ErLayout } from '../layout/layout.ts';
@@ -345,8 +346,11 @@ function drawEntity(scene: Scene, view: EntityView): void {
     'data-color-id': slot?.id,
     transform: translate(box.x, box.y),
   });
-  const left = -view.width / 2;
-  const top = -view.height / 2;
+  // A box the layout grew (TALA, D785) is drawn whole: the rows keep their size from the
+  // top-left corner and the bands and rules run on to the frame's sides.
+  const frame = grownBox(view, box);
+  const left = -frame.width / 2;
+  const top = -frame.height / 2;
   // The author's `style` / `classDef` still wins over the palette (spread after).
   const outline: Attrs = {
     fill: slot?.fill ?? t.fill,
@@ -358,8 +362,8 @@ function drawEntity(scene: Scene, view: EntityView): void {
     class: 'outer-path',
     x: left,
     y: top,
-    width: view.width,
-    height: view.height,
+    width: frame.width,
+    height: frame.height,
     filter: t.shadow,
     ...outline,
   });
@@ -370,8 +374,8 @@ function drawEntity(scene: Scene, view: EntityView): void {
     w.close();
     return;
   }
-  drawRows(scene, view, slot, left, top, text);
-  drawDividers(w, view, outline, left, top);
+  drawRows(scene, view, slot, { left, top, width: frame.width }, text);
+  drawDividers(w, view, outline, { left, top, width: frame.width, height: frame.height });
   const h = view.header;
   w.label(view.label, 0, top + h.at + h.size / 2, { class: 'name', ...text });
   w.close();
@@ -399,8 +403,7 @@ function drawRows(
   { w, paint, padX }: Scene,
   view: EntityView,
   slot: PaletteTint | undefined,
-  left: number,
-  top: number,
+  { left, top, width }: { left: number; top: number; width: number },
   text: Attrs
 ): void {
   // An author's fill fills every row, in every theme (D117), before a palette slot's.
@@ -417,7 +420,7 @@ function drawRows(
     w.outline('part', 'rect', {
       x: left,
       y: top + row.band.at,
-      width: view.width,
+      width,
       height: row.band.size,
       fill,
       stroke: 'none',
@@ -448,11 +451,10 @@ function drawDividers(
   w: SvgWriter,
   view: EntityView,
   outline: Attrs,
-  left: number,
-  top: number
+  { left, top, width, height }: { left: number; top: number; width: number; height: number }
 ): void {
-  const right = left + view.width;
-  const bottom = top + view.height;
+  const right = left + width;
+  const bottom = top + height;
   const under = top + view.header.at + view.header.size;
   const b = w
     .path()

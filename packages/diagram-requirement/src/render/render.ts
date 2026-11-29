@@ -21,6 +21,7 @@ import {
   titledViewBox,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { RequirementRenderContext } from '../layout/context.ts';
@@ -210,6 +211,8 @@ function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
     'data-color-id': slot?.id,
     transform: translate(placed.x, placed.y),
   });
+  // A box the layout grew (TALA, D785) is drawn whole, the content centred in it.
+  const frame = grownBox(view, placed);
   const left = -view.width / 2;
   const top = -view.height / 2;
   // The author's `style` / `classDef` wins over the palette (v12 put them inline, over the
@@ -222,10 +225,10 @@ function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
   };
   w.outline('node', 'rect', {
     class: 'basic label-container outer-path',
-    x: left,
-    y: top,
-    width: view.width,
-    height: view.height,
+    x: left - frame.dx,
+    y: top - frame.dy,
+    width: frame.width,
+    height: frame.height,
     filter: boxPaint.shadow,
     ...outline,
   });
@@ -241,7 +244,7 @@ function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
   if (view.divider !== undefined) {
     // Lifted only where the gradient strokes it; an author's or the palette's stroke is plain.
     const lift = outline.stroke === boxPaint.stroke ? boxPaint.lift : 0;
-    drawDivider(w, view, outline, left, top, lift);
+    drawDivider(w, view, outline, { left: left - frame.dx, top, width: frame.width }, lift);
   }
   w.close();
 }
@@ -256,15 +259,14 @@ function drawDivider(
   w: SvgWriter,
   view: BoxView,
   outline: Attrs,
-  left: number,
-  top: number,
+  { left, top, width }: { left: number; top: number; width: number },
   lift: number
 ): void {
   const y = top + view.divider!;
   const rule = w
     .path()
     .moveTo(left, y)
-    .lineTo(left + view.width, y - lift)
+    .lineTo(left + width, y - lift)
     .done();
   w.open('g', { class: 'divider' });
   w.outline('divider', 'path', {

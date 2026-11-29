@@ -52,4 +52,23 @@ describe('endsOnBoxes (D785)', () => {
     ];
     expect(endsOnBoxes(route, box, box)).toEqual(route);
   });
+
+  it('puts an end a pixel outside its box back on the side, and leaves one far outside', () => {
+    // A diamond's vertex, as TALA traces it: one pixel past the box.
+    const route = [
+      { x: 101, y: 20 },
+      { x: 300, y: 20 },
+      { x: 300, y: 12 },
+    ];
+    expect(endsOnBoxes(route, box, far)).toEqual([
+      { x: 100, y: 20 },
+      { x: 300, y: 20 },
+      { x: 300, y: 12 },
+    ]);
+    const away = [
+      { x: 130, y: 20 },
+      { x: 300, y: 20 },
+    ];
+    expect(endsOnBoxes(away, box, far)).toBe(away);
+  });
 });

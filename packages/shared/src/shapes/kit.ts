@@ -501,3 +501,26 @@ export function personFigure(W: number, H: number): { r: number; bodyTop: number
   const r = personHead(W);
   return { r, bodyTop: -H / 2 + 2 * r - r * OVERLAP };
 }
+
+/**
+ * The fraction of the way from `p` (about the node's centre, as a layout box's side) to the
+ * centre at which the line first meets the outline `polygons` (flat coordinates about the
+ * centre); 1 when it meets none (a shape that draws nothing: the end meets the centre).
+ */
+export function towardCentre(p: { x: number; y: number }, polygons: readonly number[][]): number {
+  let best = 1;
+  for (const c of polygons) {
+    // Each side runs from corner `j` to the next one, `i`.
+    for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) {
+      // p + s (-p) = a + u (b - a), for s and u in [0, 1].
+      const [ex, ey] = [c[i]! - c[j]!, c[i + 1]! - c[j + 1]!];
+      const [ax, ay] = [c[j]! - p.x, c[j + 1]! - p.y];
+      const den = ey * -p.x + ex * p.y;
+      if (den === 0) continue;
+      const s = (ax * ey - ay * ex) / den;
+      const u = (ay * p.x - ax * p.y) / den;
+      if (s >= 0 && s <= 1 && u >= 0 && u <= 1) best = Math.min(best, s);
+    }
+  }
+  return best;
+}
