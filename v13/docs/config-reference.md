@@ -1008,6 +1008,7 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | Key | Type | Default | Status | Notes | Description |
 | --- | --- | --- | --- | --- | --- |
 | `json` | object |  | honoured (13.0.0) |  | Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it. |
+| `json.maxValueWidth` | number | `300` | honoured (13.0.0) | A value wider than this wraps at spaces; a word wider than it is broken between characters. The row takes the height of its lines. | The widest a value's text may be, in px, before it wraps onto more lines and its row grows taller. A single word longer than this is broken. |
 | `json.useMaxWidth` | boolean | `true` | honoured (13.0.0) | `false` gives the root its drawn width and height; any other value keeps `width="100%"` and a `max-width`. | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
 
 ## `elk` (plugin `@mermaid-js/layout-elk`)

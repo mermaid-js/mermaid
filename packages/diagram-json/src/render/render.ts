@@ -269,7 +269,21 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
       fill: paint.key,
     });
   }
-  text(w, row.value, view.valueX, y, {
+  if (row.swatch) {
+    w.leaf('rect', {
+      class: 'json-swatch',
+      x: view.valueX,
+      y: y - M.swatch / 2,
+      width: M.swatch,
+      height: M.swatch,
+      rx: M.swatchRadius,
+      ry: M.swatchRadius,
+      fill: row.swatch,
+      stroke: paint.border(view.box.depth),
+      'stroke-width': M.rule,
+    });
+  }
+  text(w, row.value, view.valueX + row.offset, y, {
     class: `json-value json-${kind}`,
     fill: paint.value(kind),
     // `null` is in italics (D795); the layout measured it so.
@@ -285,10 +299,10 @@ const KEPT_BLANKS = /^ | $| {2}/;
  * its ends and runs of blanks are data, so they are kept as written.
  */
 function text(w: SvgWriter, label: MeasuredLabel, x: number, y: number, attrs: Attrs): void {
-  const content = label.lines[0]?.[0]?.text ?? '';
-  if (content === '') return;
+  const contents = label.lines.map((l) => l[0]?.text ?? '');
+  if (contents.every((c) => c === '')) return;
   w.label(label, x + label.width / 2, y, {
     ...attrs,
-    'xml:space': KEPT_BLANKS.test(content) ? 'preserve' : undefined,
+    'xml:space': contents.some((c) => KEPT_BLANKS.test(c)) ? 'preserve' : undefined,
   });
 }

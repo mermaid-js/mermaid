@@ -7,4 +7,6 @@ What is drawn so far (spec #1519):
 - A flat object is one box with a row per key: the key and the value in two aligned columns, strings without their quotes, numbers as written, and each value coloured by its type from the `json*` theme variables (D795). The front-matter `title` heads the box; without one it has no header.
 - A nested object or array is a summary in its row (`{2 keys}`, `[3 items]`), with no box of its own yet.
 - Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem.
-- The `json` config section has `useMaxWidth`. There is no text output (`format: 'ascii'`) yet.
+- A value wider than `json.maxValueWidth` (default 300 px) wraps at spaces, and a word wider than it breaks between characters; the row grows taller and its port stays at the row's centre. A string that is a hex colour (`#` and three or six hex digits) and passes core's colour check gets a swatch before its text; any other string is text only.
+- A key used twice in an object keeps both rows in source order, and warns `JSON_DUPLICATE_KEY` at the later key.
+- The `json` config section has `useMaxWidth` and `maxValueWidth`. There is no text output (`format: 'ascii'`) yet.

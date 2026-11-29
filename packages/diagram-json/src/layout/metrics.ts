@@ -14,6 +14,10 @@ export const JSON_METRICS = Object.freeze({
   headerPadY: 10,
   /** Between the key column and the value column. */
   columnGap: 16,
+  /** A colour swatch's side, and the gap between it and the value's text. */
+  swatch: 14,
+  swatchGap: 8,
+  swatchRadius: 3,
   /** The header's font weight: bold. */
   headerWeight: 700,
   /** The width of the rule under the header and of the rules between rows. */
