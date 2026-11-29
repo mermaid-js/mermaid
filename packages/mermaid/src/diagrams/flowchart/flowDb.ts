@@ -156,7 +156,7 @@ export class FlowDB implements DiagramDB {
   }
 
   private sanitizeText(txt: string) {
-    return unescapeLineContinuations(common.sanitizeText(txt, this.config));
+    return common.sanitizeText(unescapeLineContinuations(txt), this.config);
   }
 
   private sanitizeNodeLabelType(labelType?: string) {
