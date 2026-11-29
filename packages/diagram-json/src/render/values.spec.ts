@@ -51,8 +51,10 @@ describe('a long value wraps at json.maxValueWidth (#1526)', () => {
       { config: { json: { maxValueWidth: 100 } } }
     );
     const [root] = layout.json!.boxes;
-    for (const r of root!.rows.filter((x) => x.row.child !== undefined)) {
-      const e = layout.edges.get(`edge:${r.row.child}`)!;
+    const joined = root!.rows.filter((x) => x.row.children !== undefined);
+    expect(joined).toHaveLength(2);
+    for (const r of joined) {
+      const e = layout.edges.get(`edge:${r.row.children![0]}`)!;
       expect(e.points[0]!.y - (layout.nodes.get(root!.id)!.y - root!.height / 2)).toBeCloseTo(
         r.y + r.height / 2,
         3
