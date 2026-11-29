@@ -9,6 +9,7 @@
  */
 import type { AstId, Diagnostic, EmbeddedBlock, Range } from '@mermaid-js/core/parser-kit';
 import { isYamlMap } from '@mermaid-js/core/preprocess';
+import { readPin, type PinValues } from '@mermaid-js/shared/layout/pin';
 import type { YamlMap } from '@mermaid-js/core/preprocess';
 import {
   countChar,
@@ -57,6 +58,8 @@ export interface FlowVertex {
   pos?: string;
   img?: string;
   constraint?: string;
+  /** `@{ x, y }`: the pinned top-left corner in pixels (D784). */
+  pin?: PinValues;
   assetWidth?: number;
   assetHeight?: number;
   /** A folded embedded block (`id@{ view: collapsed }`, #670): drawn without its diagram. */
@@ -277,6 +280,19 @@ export class FlowBuilder extends FlowBuilderBase<
     if (doc === undefined) return;
     this.vertexShape(vertex, doc, at);
     applyVertexDoc(vertex, doc);
+    this.vertexPin(vertex, doc, at);
+  }
+
+  /** The metadata `x` and `y` of a vertex; a value that is no pin is reported and ignored. */
+  private vertexPin(vertex: FlowVertex, doc: YamlMap, at: Range): void {
+    const { values, problem } = readPin(doc);
+    if (values) vertex.pin = values;
+    else if (problem)
+      this.options.warn(
+        'PIN_INVALID',
+        `Node "${vertex.id}": ${problem}; this block does not pin it.`,
+        at
+      );
   }
 
   /** The vertex `id`, created when new; undefined when the node limit stops it. */

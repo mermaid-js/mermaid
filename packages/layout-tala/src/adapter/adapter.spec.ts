@@ -132,16 +132,24 @@ describe('the in pass', () => {
     ]);
   });
 
-  it('pins a node by its top-left corner (D784)', () => {
-    const pinned = graph();
-    pinned.nodes[0] = {
-      ...pinned.nodes[0],
-      id: 'start',
-      width: 80.4,
-      height: 40,
-      pin: { x: 100, y: 50 },
-    };
-    expect(toTala(pinned).graph.nodes[0]?.fixedTopLeft).toEqual({ x: 100 - 81 / 2, y: 30 });
+  it('pins a node by the whole corner the author wrote (D784)', () => {
+    // 40.1 and 80.4 are measured sizes: corner -> centre -> corner is not exact in floats, so
+    // 120 came back as 120.00000000000001 before `pinCorner`.
+    for (const [x, y] of [
+      [60, 120],
+      [-7, 110],
+      [0, 0],
+    ] as const) {
+      const pinned = graph();
+      const size = { width: 80.4, height: 40.1 };
+      pinned.nodes[0] = {
+        ...pinned.nodes[0],
+        id: 'start',
+        ...size,
+        pin: { x: x + size.width / 2, y: y + size.height / 2 },
+      };
+      expect(toTala(pinned).graph.nodes[0]?.fixedTopLeft).toEqual({ x, y });
+    }
   });
 
   it.each([

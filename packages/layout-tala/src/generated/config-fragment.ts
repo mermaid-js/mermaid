@@ -7,7 +7,8 @@ export const configFragment: ConfigFragment = {
   "id": "layout-tala",
   "keys": {
     "tala": {
-      "seeds": 0
+      "seeds": 0,
+      "pins": "open"
     }
   }
 };

@@ -3,6 +3,7 @@
 // title-less group in its composite (#140, `research/state-regions.md`), and a note is a node
 // joined to its state by an edge. Every length comes from the unit profile (ADR-13, D77): the
 // shared builder metrics, plus state's own shape table (D108, `metrics.ts`).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, labelledEdge, sideways } from '@mermaid-js/shared/layout';
@@ -281,7 +282,11 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     ),
   ];
   const curve = curveResolver(ctx.config.curve, STATE_CURVE, (w) => ctx.warn(w))(cfg.curve);
-  const graph = layoutGraph(model, { nodes, groups, edges, curve }, regionsOf, groupDir, m, length);
+  const graph = withConfigPins(
+    layoutGraph(model, { nodes, groups, edges, curve }, regionsOf, groupDir, m, length),
+    ctx.config,
+    (w) => ctx.warn(w)
+  );
   return { graph, curve, nodes, groups, edges, views, regions: regionsOf };
 }
 

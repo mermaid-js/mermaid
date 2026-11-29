@@ -25,6 +25,28 @@ properties:
         items:
           type: integer
         x-mermaid: { status: honoured }
+      pins:
+        description: |
+          Pins nodes to a position (D784), by node id: `pins: { A: { x: 40, y: 120 } }`. `x` and
+          `y` are integer pixels in absolute diagram coordinates, also for a node inside a group,
+          and may be negative. They are the top-left corner of the node's box, as in D2. The key
+          works for every graph diagram; a layout that does not place pins (`layered`, `tree`,
+          `compass`, `elk`) ignores it and warns `LAYOUT_PIN_IGNORED`.
+
+          A flowchart or agentflow node can also say `A@{ x: 40, y: 120 }`; that wins over this
+          key. An id that is not a node, or names a group, gives the warning `PIN_UNKNOWN_NODE`, and an
+          entry whose `x` or `y` is not a finite integer, or a `pins` that is not a map, gives
+          `PIN_INVALID`; the entries are ignored. A pin inside a group is relative to the group
+          (D788). C4 (beta) takes no pins.
+        type: object
+        additionalProperties:
+          type: object
+          properties:
+            x:
+              type: integer
+            y:
+              type: integer
+        x-mermaid: { status: honoured }
     description: |
       Options of the TALA layout (`layout: tala`), a port of D2's TALA engine (D783).
     x-mermaid: { status: honoured }
