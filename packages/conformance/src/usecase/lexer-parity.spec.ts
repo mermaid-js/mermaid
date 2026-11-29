@@ -210,7 +210,7 @@ describe('usecase lexer parity with mermaid@12.2.0 (Chevrotain)', () => {
     // Every e2e fixture reaches the usecase lexer: 34 in `nightly-check/` (8 of them the
     // parser's, `parser-*.mmd`, #563, two the actor spreads of #650, one `usecase.curve`, #1379),
     // 11 in `pr-check/` (one from #649), 17 in `baseline/` (#567, and the entity names of #778).
-    expect(e2e).toBe(62);
+    expect(e2e).toBe(63);
     expect(errors).toBeGreaterThan(20);
     expect(compared).toBe(items.length - notReached.size);
   }, 300_000);

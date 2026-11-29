@@ -20,6 +20,7 @@ e2e/diagrams/journey/nightly-check/default-theme-base-colour-overrides.mmd 1 a71
 e2e/diagrams/journey/nightly-check/left-margin-150px.mmd 1 c012d7b7fb1fd210
 e2e/diagrams/journey/nightly-check/legend-diagram-spacing-long-labels.mmd 1 d7150a74e056d001
 e2e/diagrams/journey/nightly-check/markdown-strings.mmd 1 193e2805cd43d51f
+e2e/diagrams/journey/nightly-check/misspelt-colours.mmd 1 ceca27b4f339cc69
 e2e/diagrams/journey/nightly-check/single-word-hyphenation.mmd 1 a205e04077e6bebb
 e2e/diagrams/journey/nightly-check/title-styling.mmd 1 e775a4da6b710537
 e2e/diagrams/journey/nightly-check/usemaxwidth-true.mmd 1 f6d4ebeb2d3f72bc

@@ -78,6 +78,7 @@ e2e/diagrams/requirement/nightly-check/an-element-with-type-and-docref-neo-look-
 e2e/diagrams/requirement/nightly-check/an-element-with-type-and-docref-neo-look-redux-dark-theme.mmd 1 48b09b71cf5cb33f
 e2e/diagrams/requirement/nightly-check/an-element-with-type-and-docref-neo-look-redux-theme.mmd 1 9a5d1caea1a036e7
 e2e/diagrams/requirement/nightly-check/comments.mmd 1 2512410457be85a5
+e2e/diagrams/requirement/nightly-check/curve-key.mmd 1 33f70d97ebb2c71d
 e2e/diagrams/requirement/nightly-check/dark-theme-base-colour-overrides.mmd 1 cc47fea029f8a379
 e2e/diagrams/requirement/nightly-check/diagram-with-bt-direction-neo-look-neo-dark-theme.mmd 1 bf9d8b1424934bcd
 e2e/diagrams/requirement/nightly-check/diagram-with-bt-direction-neo-look-neo-theme.mmd 1 430fc9c725d9f66e
@@ -108,6 +109,7 @@ e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-html
 e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-htmllabels-is-false-elk-layout.mmd 1 7049edcff3fe2b38
 e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-htmllabels-is-false-handdrawn-look.mmd 1 c2baafd6221ed949
 e2e/diagrams/requirement/nightly-check/html-dropped-title.mmd 1 08d282c7b5f8f229
+e2e/diagrams/requirement/nightly-check/layout-tala.mmd 1 a9b8d43efa904554
 e2e/diagrams/requirement/nightly-check/monospace-font-family-issue-759.mmd 1 9eae6e5e0c7523f6
 e2e/diagrams/requirement/nightly-check/multi-line-text.mmd 1 53d207d6c1284500
 e2e/diagrams/requirement/nightly-check/relationship-using-reverse-arrow-direction-neo-look-neo-dark-theme.mmd 1 7fa15a588c783800
