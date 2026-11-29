@@ -270,7 +270,15 @@ function directionOf(cnodes: CNode[], i: number): Dir | undefined {
 }
 
 // `sides`: the sides of the facing ports (D794) when a first layout put one on the wrong side.
-function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks, sides?: Sides) {
+// `tries`: how many more times a facing side that the placement disagrees with may be laid out again.
+function run(
+  graph: LayoutGraph,
+  rootDir: Dir,
+  tight: boolean,
+  hooks?: GridHooks,
+  sides?: Sides,
+  tries = 4
+): LayoutModel {
   const M = graph.metrics ?? pxProfile.engine;
   // A length scaled for a tight layout; on the grid it stays a whole multiple of the cell.
   const scaled = (v: number, scale: number): number =>
@@ -432,8 +440,8 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
     groups,
     direction: rootDir,
   };
-  const again = plans && !sides && misfits(graph, plans, ends, dirOf, (i) => boxes[i]!);
-  if (again) return run(graph, rootDir, tight, hooks, again);
+  const again = plans && tries > 0 && misfits(graph, plans, ends, dirOf, (i) => boxes[i]!);
+  if (again) return run(graph, rootDir, tight, hooks, again, tries - 1);
   // A route out of a port's side may reach past the margin: the drawing grows to hold it.
   if (plans)
     grow(
