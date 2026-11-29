@@ -4,8 +4,9 @@
 // A port on the side the flow leaves by (`right` in LR) is held at the port itself. One on a side
 // along the flow (`left` or `right` in TB) is held past that side, further out the further its row
 // is from the other end's rank, and the route runs out of the side to there: the edges nest and
-// never cross. The node is laid out wider by as much, and `corner` more, so no other box is in the way. One on the side the flow comes in by goes out of it and round, outermost on the
-// right or bottom. `facing` takes the side the flow leaves by in LR and RL. In TB and BT the rows
+// never cross. The node is laid out wider by as much, and `corner` more, so no other box is in
+// the way. One on the side the flow comes in by goes out of it and round, outermost on the right
+// or bottom. `facing` takes the side the flow leaves by in LR and RL. In TB and BT the rows
 // of a node's facing ends split: the half furthest from the other rank go left, the rest right,
 // and all of them right when they reach one node. Once placed, where a facing end's side does not
 // agree with where the other end's box landed, the graph is laid out again with the sides that do,

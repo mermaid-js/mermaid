@@ -297,7 +297,7 @@ function layoutCall(
     if (ports && graph.edges.some((e) => e.ports)) {
       warn({
         code: 'LAYOUT_PORT_IGNORED',
-        message: 'This layout ignores edge ports: edges leave from the middle of their boxes.',
+        message: 'This layout ignores edge ports.',
       });
       ports = false;
     }
