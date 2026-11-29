@@ -5,7 +5,7 @@
 // colour is a `json*` theme variable (D795, D152); the border's width, the corner radius and the
 // drop shadow are the theme's own tokens. A box's border and header fill go by its depth. The
 // edges are drawn first, under the boxes: `path.json-edge` in `g.json-edges`, a plain line with
-// no arrowhead. A row whose value has a box of its own ends in its port, `circle.json-port`, on
+// no arrowhead. A row whose value has boxes of its own ends in its port, `circle.json-port`, on
 // the side its edge leaves by: white, ringed in its box's border colour (#1522). The shapes are plain elements, not outlines (D301): v12
 // has no JSON diagram, so nothing says it is sketched under `handDrawn`.
 import { checkColor, translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
@@ -99,7 +99,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     if (box.header !== undefined) headed.add(box.depth);
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
-      joined ||= row.child !== undefined;
+      joined ||= row.children !== undefined;
     }
   }
   return {
@@ -198,8 +198,9 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   for (const [i, row] of view.rows.entries()) {
     w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
     drawRow(w, view, row, i > 0, paint);
-    const { child } = row.row;
-    if (child !== undefined && layout.nodes.has(child)) {
+    // One dot, however many edges leave the row.
+    const child = row.row.children?.find((id) => layout.nodes.has(id));
+    if (child !== undefined) {
       w.leaf('circle', {
         class: 'json-port',
         // On the side the edge leaves by: the right one, unless the layout took the left.

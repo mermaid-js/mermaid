@@ -2,7 +2,8 @@
  * The JSON diagram's layout (spec #1519, D793): measures every box and its rows, builds the
  * `LayoutGraph` and lays it out with `ctx.layout` (core's `layered` by default). A box is a
  * `LayoutNode`. A row whose value has a box of its own is joined to it by a `LayoutEdge` that
- * leaves from the row's port (D794) and ends at the middle of the child's header (#1522).
+ * leaves from the row's port (D794) and ends at the middle of the child's header (#1522); a row
+ * whose array fans out has one edge per item, all from its one port (#1523).
  */
 import type { RenderContext } from '@mermaid-js/core';
 import type { LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
@@ -120,32 +121,38 @@ function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
 export const edgeId = (child: string): string => `edge:${child}`;
 
 /**
- * An edge from each row with a box of its own to that box. It leaves the row's middle on the
- * side that faces the child, and enters the middle of the child's header on the left: the
- * direction is `LR`.
+ * An edge from each row with boxes of its own to each of them; the items of an array that fans
+ * out share their row's port. It leaves the row's middle on the side that faces the child, and
+ * enters the middle of the child's header on the left: the direction is `LR`.
  */
 function edgesOf(boxes: readonly BoxView[]): LayoutEdge[] {
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const edges: LayoutEdge[] = [];
   for (const box of boxes) {
     for (const { row, y, height } of box.rows) {
-      const child = row.child === undefined ? undefined : byId.get(row.child);
-      if (!child) continue;
-      edges.push({
-        id: edgeId(child.id),
-        source: box.id,
-        target: child.id,
-        minLen: 1,
-        // No arrowhead (D795), so the line is not shortened at either end.
-        heads: { source: false, target: false },
-        ports: {
-          source: { offset: y + height / 2, side: 'facing' },
-          target: { offset: child.headerHeight / 2, side: 'left' },
-        },
-      });
+      for (const id of row.children ?? []) {
+        const child = byId.get(id);
+        if (child) edges.push(edge(box, child, y + height / 2));
+      }
     }
   }
   return edges;
+}
+
+/** The edge from the row of `box` at `offset` to `child`. */
+function edge(box: BoxView, child: BoxView, offset: number): LayoutEdge {
+  return {
+    id: edgeId(child.id),
+    source: box.id,
+    target: child.id,
+    minLen: 1,
+    // No arrowhead (D795), so the line is not shortened at either end.
+    heads: { source: false, target: false },
+    ports: {
+      source: { offset, side: 'facing' },
+      target: { offset: child.headerHeight / 2, side: 'left' },
+    },
+  };
 }
 
 /** Measures the model's boxes and builds the graph. */
