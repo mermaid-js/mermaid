@@ -3,7 +3,7 @@ import { PIN_IS_CORNER, pinFor } from './pin.ts';
 
 const size = { width: 80, height: 40 };
 
-describe('pinFor (D771)', () => {
+describe('pinFor (D784)', () => {
   it('reads x and y as the top-left corner for now', () => {
     expect(PIN_IS_CORNER).toBe(true);
     expect(pinFor({ x: 40, y: 120 }, size)).toEqual({ x: 80, y: 140 });

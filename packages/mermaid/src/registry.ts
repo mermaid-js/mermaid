@@ -104,7 +104,7 @@ export interface LayoutLoader {
    */
   readonly extension?: ExtensionPlugin;
   /**
-   * What the engine honours beyond the plain graph (D771): `pin` for `LayoutNode.pin`. A graph
+   * What the engine honours beyond the plain graph (D784): `pin` for `LayoutNode.pin`. A graph
    * with a pin laid out by an engine without it warns `LAYOUT_PIN_IGNORED`.
    */
   readonly supports?: readonly LayoutSupport[];
@@ -433,7 +433,7 @@ export class Registry {
   private readonly plugins = new Map<string, AnyPlugin>();
   private readonly loading = new Map<string, Promise<AnyPlugin>>();
   private readonly asciiHooks = new Map<string, AnyAsciiHook>();
-  /** Explicitly registered layouts by name, with their extension (D174) and supports (D771). */
+  /** Explicitly registered layouts by name, with their extension (D174) and supports (D784). */
   private readonly layoutLoaders = new Map<string, LayoutLoader>();
   /** Whether any ELK name (`elk`, `elk.*`) has a registered or discovered loader. */
   private elkRegistered = false;
@@ -947,7 +947,7 @@ export class Registry {
 
   /**
    * The registered or discovered layout `name`, an explicit loader first: its extension (D174)
-   * and what it supports (D771). First-party engines have none.
+   * and what it supports (D784). First-party engines have none.
    */
   layoutEntry(name: string): Pick<LayoutLoader, 'extension' | 'supports'> | undefined {
     return this.layoutLoaders.get(name) ?? this.discoveredLayouts.find((d) => d.name === name);

@@ -81,7 +81,7 @@ export interface Node extends Box {
   hierarchy: Hierarchy | undefined;
   label: Label | undefined;
   icon: Icon | undefined;
-  /** Where the author pinned the node's top-left corner (D771). */
+  /** Where the author pinned the node's top-left corner (D784). */
   fixedTopLeft: Point | undefined;
   desiredWidth: number | undefined;
   desiredHeight: number | undefined;

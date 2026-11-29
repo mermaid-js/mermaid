@@ -222,7 +222,7 @@ interface LayoutChoice {
   readonly engine?: LayoutEngine;
   readonly part?: unknown;
   readonly elkName?: string;
-  /** Whether the engine that draws ignores `LayoutNode.pin` (D771). */
+  /** Whether the engine that draws ignores `LayoutNode.pin` (D784). */
   readonly ignoresPins?: boolean;
 }
 
@@ -272,7 +272,7 @@ function chooseLayout(
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(asked, name, found, textOutput, warn);
   return {
-    // D771: text output lays out with core's `layered`, whatever loader has the name.
+    // D784: text output lays out with core's `layered`, whatever loader has the name.
     ignoresPins: textOutput || !registry.layoutEntry(name)?.supports?.includes('pin'),
     engine: found.engine,
     // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
@@ -297,7 +297,7 @@ function layoutCall(
   let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
-    // D771: an engine has no warning channel, so `mermaid` says once per diagram that the
+    // D784: an engine has no warning channel, so `mermaid` says once per diagram that the
     // layout that draws places pinned nodes itself.
     if (pins && graph.nodes.some((n) => n.pin)) {
       warn({

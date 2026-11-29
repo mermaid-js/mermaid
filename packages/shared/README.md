@@ -37,7 +37,7 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/testing/render-harness` | `createRenderHarness(plugin, spec)`: a source or a model through the plugin's parse, layout and render, for a package's `render<Type>ForTest`. Workspace-only |
 | `/random` | `seededRandom`, the seeded generator (mulberry32) code uses in place of `Math.random` |
 | `/layout` | Spacing, group padding and bounds helpers for graph layouts |
-| `/layout/pin` | `pinFor`: an author's pin (`x`, `y`) and the node's measured size as `LayoutNode.pin`, the pinned centre (D771). The only code that knows whether `x` and `y` are the corner or the centre |
+| `/layout/pin` | `pinFor`: an author's pin (`x`, `y`) and the node's measured size as `LayoutNode.pin`, the pinned centre (D784). The only code that knows whether `x` and `y` are the corner or the centre |
 | `/layout/segment-clip` | Liang–Barsky clipping of a segment against a box, for layouts and layout checks that ask whether a line runs through a shape or a label (C4, event modeling) |
 | `/ascii` | Line, label, frame and title drawing and the shapes' text forms for ASCII output |
 

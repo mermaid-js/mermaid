@@ -1,5 +1,5 @@
 /**
- * `@mermaid-js/layout-tala`: the TALA layout for Mermaid (D770), a port of D2's TALA engine.
+ * `@mermaid-js/layout-tala`: the TALA layout for Mermaid (D783), a port of D2's TALA engine.
  * The default export is a `LayoutLoader[]`, as `@mermaid-js/layout-elk`'s is:
  *
  * ```ts

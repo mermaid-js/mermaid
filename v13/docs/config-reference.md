@@ -1030,7 +1030,7 @@ Known only while `@mermaid-js/layout-tala` is registered.
 
 | Key | Type | Default | Status | Notes | Description |
 | --- | --- | --- | --- | --- | --- |
-| `tala` | object |  | honoured |  | Options of the TALA layout (`layout: tala`), a port of D2's TALA engine (D770). |
+| `tala` | object |  | honoured |  | Options of the TALA layout (`layout: tala`), a port of D2's TALA engine (D783). |
 | `tala.seeds` | array |  | honoured |  | The seeds of the TALA layout. TALA lays the diagram out once for each seed, one after another, and keeps the best result: the lowest penalty, then the smallest area, and on an exact tie the later seed. More seeds take more time. A list of 1 to 16 distinct integers; a seed given twice counts once. Without the key the seeds are 1, 2 and 3, as in D2. An empty list, more than 16 seeds or a value that is not an integer gives the warning `TALA_SEEDS_INVALID`, and those default seeds are used. The key has no default in the schema, because config sources merge lists as v12 did, by union: a default list would be added to every list an author writes. |
 
 ## `handDrawn` (plugin `@mermaid-js/plugin-hand-drawn`)

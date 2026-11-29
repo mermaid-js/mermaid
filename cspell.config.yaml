@@ -43,7 +43,7 @@ overrides:
   - filename: '**/package.json'
     ignoreRegExpList:
       - json-property
-  # The TALA port keeps the names of TALA's packages and functions (D770).
+  # The TALA port keeps the names of TALA's packages and functions (D783).
   - filename:
       - 'packages/layout-tala/**'
       - 'packages/conformance/src/tala/**'

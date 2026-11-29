@@ -132,7 +132,7 @@ describe('the in pass', () => {
     ]);
   });
 
-  it('pins a node by its top-left corner (D771)', () => {
+  it('pins a node by its top-left corner (D784)', () => {
     const pinned = graph();
     pinned.nodes[0] = {
       ...pinned.nodes[0],

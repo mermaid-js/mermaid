@@ -34,7 +34,7 @@ export interface ExtensionManifest {
 
 /**
  * A layout package (D177): `{ "plugin": "layout", "names": [...], "entry", "export"?, "config"? }`,
- * and `"supports"?` (D771).
+ * and `"supports"?` (D784).
  * Each name is registered lazily, as `registerLayoutLoaders` does.
  */
 export interface LayoutManifest {
@@ -58,13 +58,13 @@ export interface LayoutManifest {
    */
   readonly config?: string;
   /**
-   * What the layouts honour beyond the plain graph (D771): `pin` for `LayoutNode.pin`. Without
+   * What the layouts honour beyond the plain graph (D784): `pin` for `LayoutNode.pin`. Without
    * it, a pinned node draws where the layout puts it and `mermaid` warns `LAYOUT_PIN_IGNORED`.
    */
   readonly supports?: readonly LayoutSupport[];
 }
 
-/** A `LayoutGraph` feature a layout may declare it honours (D771). */
+/** A `LayoutGraph` feature a layout may declare it honours (D784). */
 export type LayoutSupport = 'pin';
 
 export type PluginManifest = DiagramManifest | ExtensionManifest | LayoutManifest;
@@ -147,7 +147,7 @@ function readLayout(m: Record<string, unknown>): LayoutManifest {
   const exp = optionalString(m, 'export');
   const config = optionalString(m, 'config');
   const supports = m.supports;
-  // `pin` is the one thing a layout can support so far (D771).
+  // `pin` is the one thing a layout can support so far (D784).
   if (supports !== undefined && JSON.stringify(supports) !== '["pin"]')
     fail('"supports" must be ["pin"]');
   return {

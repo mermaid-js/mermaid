@@ -56,7 +56,7 @@ export interface LayoutNode {
    */
   anchorY?: number;
   /**
-   * Where the author pinned the node (D771): its centre, in absolute layout units, as in
+   * Where the author pinned the node (D784): its centre, in absolute layout units, as in
    * `LayoutModel`. Diagrams fill it with `pinFor` of the shared package's `layout/pin`, the only
    * code that knows what the syntax's `x` and `y` mean. Only a layout whose loader lists
    * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.

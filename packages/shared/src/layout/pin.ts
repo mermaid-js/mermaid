@@ -1,5 +1,5 @@
 /**
- * `@mermaid-js/shared/layout/pin`: an author's pin as `LayoutNode.pin` (D771). The only code that
+ * `@mermaid-js/shared/layout/pin`: an author's pin as `LayoutNode.pin` (D784). The only code that
  * knows what the syntax's `x` and `y` mean; every diagram that reads pins calls it.
  */
 import type { Size } from '@mermaid-js/core/layout';
@@ -11,7 +11,7 @@ export interface PinValues {
 }
 
 /**
- * Whether `x` and `y` name the node's top-left corner (true) or its centre (false). D771 keeps
+ * Whether `x` and `y` name the node's top-left corner (true) or its centre (false). D784 keeps
  * the corner, as D2 and TALA do, until it is settled before beta.
  */
 export const PIN_IS_CORNER = true;
