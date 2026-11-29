@@ -339,14 +339,14 @@ describe('agentflow diagnostics (D461)', () => {
   });
 
   it('names the trailing comma a plain shape name keeps (D464)', () => {
-    const { diagnostics } = parse(af(' a@{', '  shape: tool,', '  x: 1', ' }'));
+    const { diagnostics } = parse(af(' a@{', '  shape: tool,', '  z: 1', ' }'));
     expect(diagnostics.map((d) => d.message)).toEqual([
       'No such shape: tool,. The comma is part of the name: remove it (`shape: tool`), or quote the name (`shape: "tool",`).',
     ]);
     // Quoted, the comma ends the value, and v12's retry without line-ending commas reads it.
-    const quoted = parse(af(' a@{', '  shape: "tool",', '  x: 1,', ' }'));
+    const quoted = parse(af(' a@{', '  shape: "tool",', '  z: 1,', ' }'));
     expect(quoted.diagnostics).toEqual([]);
-    expect(quoted.model.vertices[0]?.metadata).toEqual({ shape: 'subroutine', x: 1 });
+    expect(quoted.model.vertices[0]?.metadata).toEqual({ shape: 'subroutine', z: 1 });
   });
 });
 
@@ -470,5 +470,15 @@ describe('semanticModel (D465)', () => {
       direction: 'TB',
     });
     expect(JSON.stringify(model)).toBe(before);
+  });
+
+  it('warns PIN_INVALID for x and y that are not a pin (D784), and keeps what is written', () => {
+    expect(warnings(af(' a@{ x: 40, y: -120 }'))).toEqual([]);
+    expect(warnings(af(' a@{ x: 40.5, y: 1 }')).map((w) => w[0])).toEqual(['PIN_INVALID']);
+    expect(warnings(af(' a@{ y: 1 }')).map((w) => w[0])).toEqual(['PIN_INVALID']);
+    expect(parse(af(' a@{ x: 40, y: -120 }')).model.vertices[0]?.metadata).toMatchObject({
+      x: 40,
+      y: -120,
+    });
   });
 });

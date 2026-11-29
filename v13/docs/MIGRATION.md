@@ -3334,6 +3334,11 @@ an author opts in. See [layout-tala.md](./layout-tala.md).
   export, as for `@mermaid-js/layout-elk`. Without it `layout: tala` draws with `layered` and
   warns `LAYOUT_UNKNOWN`.
 - **Config.** `tala.seeds`, a list of 1 to 16 integers, default `[1, 2, 3]`.
+- **Pins.** `A@{ x: 40, y: 120 }` in a flowchart or agentflow node, and `tala.pins` in the config
+  of any graph diagram, pin a node's top-left corner (D784). v12 has no such syntax and ignored
+  `x` and `y` in shape data; v13 reads them, and a node with an `x` or `y` that is not a whole
+  number, or with only one of them, warns `PIN_INVALID`. Layouts other than `tala` ignore pins and
+  warn `LAYOUT_PIN_IGNORED`.
 - **Fallback.** When TALA cannot lay a diagram out, `layered` draws it and the render warns
   `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`. Text output keeps `layered` (D179).
 - **Grown nodes.** A flowchart node that its layout grows for room for its edges is drawn at the

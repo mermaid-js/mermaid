@@ -20,6 +20,7 @@
  */
 import type { AstId, Diagnostic, Range, RelatedInfo } from '@mermaid-js/core/parser-kit';
 import type { YamlMap } from '@mermaid-js/core/preprocess';
+import { readPin } from '@mermaid-js/shared/layout/pin';
 import {
   countChar,
   FlowBuilderBase,
@@ -383,6 +384,13 @@ export class AgentflowBuilder extends FlowBuilderBase<
     if ('view' in doc) marks.view = mark;
     if (doc.shape) this.dataShape(vertex, authored, doc.shape, mark);
     if (doc.label) this.dataLabel(vertex, doc, at);
+    const { problem } = readPin(doc);
+    if (problem)
+      this.options.warn(
+        'PIN_INVALID',
+        `Node ${JSON.stringify(id)}: ${problem}; it is not pinned.`,
+        at
+      );
   }
 
   /**

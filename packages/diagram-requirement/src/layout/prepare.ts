@@ -1,6 +1,7 @@
 // RequirementModel → LayoutGraph (DESIGN §6.1): every box and every relation label measured
 // before layout. The box is v12's `requirementBox.ts`; every length comes from the metrics
 // table (`metrics.ts`) or the px unit profile (pitfall 13).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
   type LayoutEdge,
   type LayoutGraph,
@@ -428,7 +429,12 @@ export function prepareRequirement(
   const title = model.title?.trim();
   const inline = cells ? undefined : tagsOnly(ctx.inline);
   return {
-    graph,
+    graph: withConfigPins(
+      graph,
+      ctx.config,
+      (w) => ctx.warn(w),
+      (id) => [`requirement:${id}`, `element:${id}`]
+    ),
     boxes,
     relations,
     curve,

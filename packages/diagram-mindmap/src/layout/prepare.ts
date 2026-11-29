@@ -4,6 +4,7 @@
  * formulas (D287), reserves the `::icon()` slot (D297), and joins each node to its parent.
  * Every length comes from the metrics table through the render's unit profile (pitfall 13).
  */
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { LayoutEdge, LayoutGraph, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx } from '@mermaid-js/core/layout';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
@@ -342,5 +343,5 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
     // v12's margin round the drawing is `mindmap.padding` (`setupViewPortForSVG`).
     diagramPadding: b.padding.x,
   };
-  return { graph, nodes, edges };
+  return { graph: withConfigPins(graph, ctx.config, (w) => ctx.warn(w)), nodes, edges };
 }

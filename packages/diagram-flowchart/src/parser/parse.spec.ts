@@ -282,4 +282,30 @@ describe('flowchart parse', () => {
     parse('graph LR\n  X[unclosed\n  P --> Q');
     expect(parse(src)).toEqual(a1);
   });
+
+  describe('pins (D784)', () => {
+    const pins = (src: string) =>
+      Object.fromEntries(parse(src).model.vertices.map((v) => [v.id, v.pin]));
+    const pinCodes = (src: string) =>
+      parse(src)
+        .diagnostics.filter((d) => d.code === 'PIN_INVALID')
+        .map((d) => d.severity);
+
+    it('reads x and y of a node: integers, negative ones too', () => {
+      const src = 'flowchart TD\n  A@{ x: 40, y: 120 }\n  B@{ shape: diamond, x: -5, y: 0 }\n  C\n';
+      expect(pins(src)).toEqual({ A: { x: 40, y: 120 }, B: { x: -5, y: 0 }, C: undefined });
+      expect(parse(src).diagnostics).toEqual([]);
+    });
+
+    it.each([
+      ['a decimal', 'A@{ x: 1.5, y: 2 }'],
+      ['a string', 'A@{ x: "left", y: 2 }'],
+      ['one key only', 'A@{ x: 1 }'],
+      ['a value out of range', 'A@{ x: 1, y: 2000000000 }'],
+    ])('warns PIN_INVALID for %s, and does not pin', (_why, node) => {
+      const src = `flowchart TD\n  ${node}\n`;
+      expect(pinCodes(src)).toEqual(['warning']);
+      expect(pins(src).A).toBeUndefined();
+    });
+  });
 });

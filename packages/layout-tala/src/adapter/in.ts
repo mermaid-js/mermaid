@@ -84,8 +84,9 @@ function makeNodes(source: LayoutGraph): Map<string, Node> {
     node.d2Id = n.id;
     setShape(node, talaShape(n.shape));
     if (n.pin !== undefined) {
-      // `pin` is the centre (D784); TALA pins the top-left corner.
-      node.fixedTopLeft = newPoint(n.pin.x - node.width / 2, n.pin.y - node.height / 2);
+      // `pin` is the centre (D784); TALA pins the top-left corner. The measured size, not the
+      // whole size TALA gets, so that a corner the author wrote comes back as written.
+      node.fixedTopLeft = newPoint(n.pin.x - n.width / 2, n.pin.y - n.height / 2);
     }
     byId.set(n.id, node);
   }

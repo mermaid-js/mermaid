@@ -937,6 +937,86 @@
       "sha256": "8aa644078896d716f43e8f24b37dc61770db05746bd4aac66c93b4967b6bb10d"
     },
     {
+      "path": "mermaid/pins-config.input.json",
+      "bytes": 1981,
+      "sha256": "261ec524576e5bfecbcd7e648e140475b9bf476eef4ec7d10880ffa869fa384b"
+    },
+    {
+      "path": "mermaid/pins-config.json",
+      "bytes": 2802,
+      "sha256": "a708c94962312ab5e306002b3722cb08ec07af0e56847c2b6e4f49260ea5c7a5"
+    },
+    {
+      "path": "mermaid/pins-fixture.input.json",
+      "bytes": 3641,
+      "sha256": "0f43da548ec7dbecf001283abea749394013054e1e68ef58a875c0f7871083a0"
+    },
+    {
+      "path": "mermaid/pins-fixture.json",
+      "bytes": 5202,
+      "sha256": "b31749262baf84d8ac202530c119020a54c6cd9bb32701c0f3819a5d02ebea83"
+    },
+    {
+      "path": "mermaid/pins-inline-wins.input.json",
+      "bytes": 1304,
+      "sha256": "668f276a34ab463bfb9b011b5ea362d0affc31bd946d97d2021ed0e7eaa6f5b0"
+    },
+    {
+      "path": "mermaid/pins-inline-wins.json",
+      "bytes": 1761,
+      "sha256": "fccdcd1f2b7cbb270072924fedaefa0bb193674b9b5cb21997c08321c2fc3fd1"
+    },
+    {
+      "path": "mermaid/pins-inline.input.json",
+      "bytes": 1999,
+      "sha256": "f6f2b9562c6750007c79374c31c5058a141c914b288693580278f1de0bfc580c"
+    },
+    {
+      "path": "mermaid/pins-inline.json",
+      "bytes": 2792,
+      "sha256": "bc02e06ded699e713391959331187ed288b8f51738421d800ab163fd0f5890f4"
+    },
+    {
+      "path": "mermaid/pins-negative.input.json",
+      "bytes": 1572,
+      "sha256": "fa9514964b880d743b4aa075607435a0bf6a80b083700f06923ce7052e1d045b"
+    },
+    {
+      "path": "mermaid/pins-negative.json",
+      "bytes": 2217,
+      "sha256": "20d927321e562063ea7361657198e088a94678294e0fd9b1efa9691b4c33de60"
+    },
+    {
+      "path": "mermaid/pins-outside-group.input.json",
+      "bytes": 1920,
+      "sha256": "32f64b830eb867105320dd7e6b7457325144b4aaf87ad82cb7f1d8bece2a72bc"
+    },
+    {
+      "path": "mermaid/pins-outside-group.json",
+      "bytes": 2544,
+      "sha256": "a81d54e5ffed8d28b9a5518cef6aea72622b9126a583eb518698e6d51e22cf8e"
+    },
+    {
+      "path": "mermaid/pins-overlap.input.json",
+      "bytes": 1587,
+      "sha256": "0bbeca8a6809fe0f4d27d2be058ec7105d1d2c39317a126c4c27e5afcd1c9051"
+    },
+    {
+      "path": "mermaid/pins-overlap.json",
+      "bytes": 2351,
+      "sha256": "cfb5b1c983d5bc429264dff3917c7a6f8090fe33b40bb32f5a0517580182a8b8"
+    },
+    {
+      "path": "mermaid/pins-subgraph.input.json",
+      "bytes": 2605,
+      "sha256": "aa4e4ae21e50abbdcde5df9c54e706952b513a0415ead27e28771b1bde4b9297"
+    },
+    {
+      "path": "mermaid/pins-subgraph.json",
+      "bytes": 3448,
+      "sha256": "bfd6bdb5f721193e7159bd643adbc2577a9372d41b6033d96d965613c8ce7d40"
+    },
+    {
       "path": "mermaid/selected-shape-wrapping.input.json",
       "bytes": 6292,
       "sha256": "93d25d7ecd2a25e3bf967b1e0cc065a287ef0a30d7f89c0f295d5ab95b8fcde8"

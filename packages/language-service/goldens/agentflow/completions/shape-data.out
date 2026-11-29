@@ -2,6 +2,8 @@
   shape property 2:7-2:7 "" -> "shape: "
   label property 2:7-2:7 "" -> "label: "
   labelType property 2:7-2:7 "" -> "labelType: "
+  x property 2:7-2:7 "" -> "x: "
+  y property 2:7-2:7 "" -> "y: "
 @ 3:14  b@{ shape: | }
   task shape (task, drawn rounded) 3:14-3:14 "" -> "task"
   tool shape (tool, drawn fr-rect) 3:14-3:14 "" -> "tool"
