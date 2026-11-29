@@ -60,11 +60,19 @@ async function bundleEntry(): Promise<void> {
 }
 
 /** Instructions of one warm pass of `mode` over the graphs in `file`, `measured` passes counted. */
-function perPass(perf: string, mode: string, file: string, measured: number): number {
+function perPass(
+  perf: string,
+  mode: string,
+  file: string,
+  measured: number,
+  log?: (line: string) => void
+): number {
   const warm = 1;
   const run = (passes: number): number =>
     nodeInstructions(perf, [BUNDLE, mode, file, String(passes)]);
-  return (run(warm + measured) - run(warm)) / measured;
+  const [long, short] = [run(warm + measured), run(warm)];
+  log?.(`  ${mode}: ${short} instructions for ${warm} pass, ${long} for ${warm + measured}`);
+  return (long - short) / measured;
 }
 
 /** Counts TALA, `layered` and the adapter, `repeats` times each, interleaved. */
@@ -85,10 +93,11 @@ export async function countTalaInstructions(o: TalaInstructionOptions): Promise<
   };
   for (let k = 0; k < o.repeats; k++) {
     // `layered` is fast: more passes keep its count clear of a process's own noise.
-    counts.layered.push(perPass(o.perf, 'layered', all, 20));
-    counts.tala.push(perPass(o.perf, 'tala', all, 1));
-    counts.adapter.push(perPass(o.perf, 'adapter', one, 20));
-    counts.whole.push(perPass(o.perf, 'whole', one, 1));
+    const log = k === 0 ? o.log : undefined;
+    counts.layered.push(perPass(o.perf, 'layered', all, 20, log));
+    counts.tala.push(perPass(o.perf, 'tala', all, 1, log));
+    counts.adapter.push(perPass(o.perf, 'adapter', one, 20, log));
+    counts.whole.push(perPass(o.perf, 'whole', one, 1, log));
   }
   const layered = median(counts.layered);
   const tala = median(counts.tala);
