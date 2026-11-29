@@ -49,3 +49,5 @@
   wardley-beta keyword 1:1-1:1 "" -> "wardley-beta"
   cynefin-beta keyword 1:1-1:1 "" -> "cynefin-beta"
   usecase-beta keyword 1:1-1:1 "" -> "usecase-beta"
+  json keyword 1:1-1:1 "" -> "json"
+  json-beta keyword 1:1-1:1 "" -> "json-beta"

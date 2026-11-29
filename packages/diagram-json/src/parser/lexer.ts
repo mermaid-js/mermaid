@@ -1,0 +1,176 @@
+/**
+ * JSON diagram lexer (spec #1519, D793): the token rules of `grammar/json.ebnf`, in its two
+ * modes. Outside the JSON value (`INITIAL`) a line break is a token, blanks are skipped, and a
+ * `%%` comment or a `%%{…}%%` directive is trivia. Inside `{…}` or `[…]` (`body`) all white
+ * space is skipped, as RFC 8259 reads it, and a `%%` is no token: JSON has no comments.
+ *
+ * It lexes the source as written. Nothing is rewritten before it, so a `%%` or a `#` inside a
+ * string stays the string's text. The lexer is loose where the parser is exact: a string runs
+ * to its closing quote or the end of its line, a number is a run of number characters and a
+ * name a run of letters. The parser checks each against RFC 8259 and reports the first
+ * problem at its line and column.
+ */
+import {
+  BACKSLASH,
+  codePointEnd,
+  CR,
+  DASH,
+  DOT,
+  DQUOTE,
+  isBlank,
+  isDigit,
+  isLetter,
+  Kind,
+  LF,
+  lineEnd,
+  LOWER_E,
+  newlineAt,
+  PERCENT,
+  PLUS,
+  scanWhile,
+  SPACE,
+  TAB,
+  TokenWriter,
+  UNDERSCORE,
+} from '@mermaid-js/core/parser-kit';
+import type { Probe, Range, TokenStream } from '@mermaid-js/core/parser-kit';
+import { T } from './tokens.ts';
+
+const UPPER_E = 0x45;
+
+/** The names a word can be, by its text. */
+const WORDS: Readonly<Record<string, number>> = {
+  json: T.Header,
+  'json-beta': T.Header,
+  true: T.True,
+  false: T.False,
+  null: T.Null,
+};
+
+const PUNCTUATION: Readonly<Record<string, number>> = {
+  '{': T.LBrace,
+  '}': T.RBrace,
+  '[': T.LBracket,
+  ']': T.RBracket,
+  ':': T.Colon,
+  ',': T.Comma,
+};
+
+/** White space as RFC 8259 defines it: nothing else separates the tokens of a JSON value. */
+const isJsonSpace = (c: number): boolean => c === SPACE || c === TAB || c === LF || c === CR;
+/** A character of a number, valid or not: digits, a sign, the point and the exponent mark. */
+const isNumberChar = (c: number): boolean =>
+  isDigit(c) || c === DASH || c === PLUS || c === DOT || c === UPPER_E || c === LOWER_E;
+/** A character of a name: `true`, `false`, `null` and the header are runs of these. */
+const isWordChar = (c: number): boolean =>
+  isLetter(c) || isDigit(c) || c === DASH || c === UNDERSCORE;
+
+/** The end of the string that opens at `i`: after its closing quote, or the end of its line. */
+function stringEnd(src: string, i: number): number {
+  const stop = lineEnd(src, i);
+  let j = i + 1;
+  while (j < stop) {
+    const c = src.charCodeAt(j);
+    if (c === DQUOTE) return j + 1;
+    j += c === BACKSLASH ? 2 : 1;
+  }
+  return stop;
+}
+
+/** One lex. `kind` and `end` hold the token the last {@link JsonLexer.scan} read. */
+class JsonLexer {
+  /** The kind of the token read; undefined for skipped white space. */
+  kind: number | undefined;
+  end = 0;
+  /** How many `{` and `[` are open: the mode is `body` while any is. */
+  depth = 0;
+  private readonly directiveEnd: ReadonlyMap<number, number>;
+
+  constructor(
+    private readonly src: string,
+    directives: readonly Range[]
+  ) {
+    this.directiveEnd = new Map(directives.map((d) => [d.start, d.end]));
+  }
+
+  private take(kind: number | undefined, end: number): void {
+    this.kind = kind;
+    this.end = end;
+  }
+
+  /** Read the token at `i`. */
+  scan(i: number): void {
+    const { src } = this;
+    const c = src.charCodeAt(i);
+    const inside = this.depth > 0;
+    const space = inside ? isJsonSpace : isBlank;
+    if (space(c)) this.take(undefined, scanWhile(src, i, space));
+    else if (inside || !this.outside(i, c)) this.value(i, c);
+  }
+
+  /** A token only the text outside the JSON value has: a line break, a comment, a directive. */
+  private outside(i: number, c: number): boolean {
+    const { src } = this;
+    const nl = newlineAt(src, i);
+    if (nl > 0) {
+      this.take(Kind.Newline, i + nl);
+      return true;
+    }
+    if (c !== PERCENT || src.charCodeAt(i + 1) !== PERCENT) return false;
+    const directive = this.directiveEnd.get(i);
+    if (directive === undefined) this.take(Kind.Comment, lineEnd(src, i));
+    else this.take(Kind.Directive, directive);
+    return true;
+  }
+
+  /** A token of the JSON value, or of the header; one unknown character is an `Error` token. */
+  private value(i: number, c: number): void {
+    const { src } = this;
+    const punctuation = PUNCTUATION[src.charAt(i)];
+    if (c === DQUOTE) this.take(T.String, stringEnd(src, i));
+    else if (punctuation !== undefined) this.punctuation(punctuation, i);
+    else if (isDigit(c) || c === DASH) this.take(T.Number, scanWhile(src, i, isNumberChar));
+    else if (isLetter(c)) this.word(i);
+    else this.take(Kind.Error, codePointEnd(src, i));
+  }
+
+  private punctuation(kind: number, i: number): void {
+    if (kind === T.LBrace || kind === T.LBracket) this.depth++;
+    else if ((kind === T.RBrace || kind === T.RBracket) && this.depth > 0) this.depth--;
+    this.take(kind, i + 1);
+  }
+
+  private word(i: number): void {
+    const end = scanWhile(this.src, i, isWordChar);
+    const kind = WORDS[this.src.slice(i, end)];
+    // The header is a word only outside the JSON value.
+    this.take(kind === undefined || (kind === T.Header && this.depth > 0) ? Kind.Error : kind, end);
+  }
+}
+
+/**
+ * Lex `src[from…]`. `directives` are the preprocess layer's directive ranges: one that starts
+ * outside the JSON value is one trivia token. With a probe, the lexer reports its mode for each
+ * step: `INITIAL`, `body`, or `string` inside a string.
+ */
+export function lex(
+  src: string,
+  from: number,
+  directives: readonly Range[],
+  probe?: Probe
+): TokenStream {
+  const w = new TokenWriter();
+  const lexer = new JsonLexer(src, directives);
+  const mode = (): string => (lexer.depth > 0 ? 'body' : 'INITIAL');
+  let i = from;
+  while (i < src.length) {
+    const outer = mode();
+    lexer.scan(i);
+    const { kind, end } = lexer;
+    if (kind !== undefined) w.push(kind, i, end);
+    probe?.lexed(i, end, kind === T.String ? 'string' : outer);
+    i = end;
+  }
+  probe?.lexed(i, i, mode());
+  return w.finish(src);
+}

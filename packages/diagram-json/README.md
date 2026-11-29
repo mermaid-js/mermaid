@@ -1,0 +1,24 @@
+# @mermaid-js/diagram-json (v13 alpha)
+
+The JSON diagram plugin for Mermaid v13: lexer, parser, model, layout and SVG renderer for `json` (and `json-beta`, which means the same), plus the language facet at `@mermaid-js/diagram-json/language`. It draws a strict RFC 8259 JSON document as boxes of rows, laid out with the pipeline's engine (`layered` unless `layout` names another). There is no text output (`format: 'ascii'`) for JSON diagrams yet.
+
+```
+json
+{
+  "name": "Apple",
+  "calories": 52,
+  "ripe": true
+}
+```
+
+`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-json@v13-alpha` is the version the newest `mermaid@v13-alpha` depends on:
+
+```js
+import { createMermaid } from 'mermaid/slim';
+import { json } from '@mermaid-js/diagram-json';
+
+const mermaid = createMermaid({ diagrams: [json] });
+```
+
+> [!WARNING]
+> Alpha: APIs can change between builds. Pin an exact version.

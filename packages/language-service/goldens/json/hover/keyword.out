@@ -1,0 +1,17 @@
+@ 1:3  js|on
+  1:1-1:5 "json"
+  | **`json`**
+  |
+  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same.
+@ 3:6  "na|me": "Apple",
+  none
+@ 4:13  "ripe": tr|ue,
+  4:11-4:15 "true"
+  | **`true`**
+  |
+  | `true` or `false`: a boolean value.
+@ 5:15  "origin": nu|ll
+  5:13-5:17 "null"
+  | **`null`**
+  |
+  | `null`: the empty value, drawn in italics.

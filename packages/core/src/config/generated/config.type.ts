@@ -279,6 +279,7 @@ venn?: VennDiagramConfig
 "wardley-beta"?: WardleyDiagramConfig
 cynefin?: CynefinDiagramConfig
 railroad?: RailroadDiagramConfig
+json?: JSONDiagramConfig
 wrap?: boolean
 fontSize?: number
 markdownAutoWrap?: boolean
@@ -3092,6 +3093,24 @@ showMarkers?: boolean
  * Radius of start/end markers
  */
 markerRadius?: number
+}
+/**
+ * Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The
+ * section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)
+ * applies to it.
+ * 
+ * 
+ * This interface was referenced by `MermaidConfig`'s JSON-Schema
+ * via the `definition` "JsonDiagramConfig".
+ */
+export interface JSONDiagramConfig {
+/**
+ * When this flag is set to `true`, the height and width is set to 100%
+ * and is then scaled with the available space.
+ * If set to `false`, the absolute space required is used.
+ * 
+ */
+useMaxWidth?: boolean
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

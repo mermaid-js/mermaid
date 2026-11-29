@@ -1375,6 +1375,13 @@ export const configSchema: ConfigSchema = {
         "since": "13.0.0"
       }
     },
+    "json": {
+      "$ref": "#/$defs/JsonDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
     "dompurifyConfig": {
       "title": "DOM Purify Configuration",
       "description": "Configuration options to pass to the `dompurify` library.",
@@ -7708,6 +7715,24 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "v12 hashed the SVG element id, which changed with every render id; v13 hashes the render's `idPrefix` with v12's hash (D362). A value that is not a finite number counts as 0, with one `CYNEFIN_CONFIG_INVALID` warning (D366)."
+          }
+        }
+      }
+    },
+    "JsonDiagramConfig": {
+      "title": "JSON Diagram Config",
+      "description": "Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The\nsection holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)\napplies to it.\n",
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": {
+        "useMaxWidth": {
+          "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
+          "type": "boolean",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
           }
         }
       }
