@@ -95,9 +95,9 @@ describe('path@{ view: collapsed } (#1527)', () => {
     expect(box.width).toBeGreaterThanOrEqual(before.width);
   });
 
-  it('folds everything under a folded box too', async () => {
+  it('folds everything under a folded box too (a fan-out item stays as a stub, D812)', async () => {
     const { layout } = await render('fruits[0]@{ view: collapsed }');
-    expect(layout.nodes.has('fruits[0]')).toBe(false);
+    expect(layout.nodes.has('fruits[0]')).toBe(true);
     expect(layout.nodes.has('fruits[0].details')).toBe(false);
     expect(layout.nodes.has('fruits[0].nutrients')).toBe(false);
     expect(layout.nodes.has('fruits[1]')).toBe(true);

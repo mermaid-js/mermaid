@@ -1,4 +1,4 @@
-e2e/diagrams/json/baseline/collapse-depth.mmd 1 b933b15b62fe8906
+e2e/diagrams/json/baseline/collapse-depth.mmd 2 a66c6a02e6a22db8
 e2e/diagrams/json/baseline/dark-theme.mmd 1 22cf801128ba6a7f
 e2e/diagrams/json/baseline/direction-bt.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-rl.mmd 1 8f8cb850588b6544
@@ -9,5 +9,5 @@ e2e/diagrams/json/baseline/handdrawn/neo.mmd 1 902ce33db7b31331
 e2e/diagrams/json/baseline/handdrawn/redux.mmd 1 cece51045170b3b2
 e2e/diagrams/json/nightly-check/values.mmd 1 b2145b53e8e41aa7
 e2e/diagrams/json/pr-check/flat-object.mmd 1 8f8cb850588b6544
-e2e/diagrams/json/pr-check/fruits.mmd 2 f94317df57662242
+e2e/diagrams/json/pr-check/fruits.mmd 3 fa35198fb12ca8d8
 e2e/diagrams/json/pr-check/person-tb.mmd 1 d2ef0a16e27a6218

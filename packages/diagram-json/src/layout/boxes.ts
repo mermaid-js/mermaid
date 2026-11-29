@@ -51,6 +51,11 @@ export interface JsonBox {
   /** The header; the root has one only when the front matter has a `title`. */
   readonly header?: string;
   readonly rows: readonly JsonRow[];
+  /**
+   * A fan-out item that `path@{ view: collapsed }` folds (#1528, D812): a box that is just its
+   * header and the collapsed marker, still joined by its edge. It has no rows.
+   */
+  readonly stub?: true;
 }
 
 const count = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -136,6 +141,8 @@ interface Pending {
   readonly header?: string;
   /** Under a `view: expanded` value (or one itself): `json.collapseDepth` does not fold it. */
   readonly open?: true;
+  /** A folded fan-out item, drawn as a header-only stub (D812). */
+  readonly stub?: true;
 }
 
 /**
@@ -172,6 +179,16 @@ const folds = (box: Pending, value: JsonValue, f: JsonFolds): boolean =>
   f.folded.has(box.value.ast) ||
   (box.depth > (f.depth ?? Infinity) && box.open !== true);
 
+/**
+ * Whether `box`, an item of the fan-out array `value`, is folded on its own: only its own
+ * statement folds it, so it stays as a header-only stub (D812).
+ */
+const stubs = (box: Pending, value: JsonValue, f: JsonFolds): boolean =>
+  box.value !== value &&
+  f.folded.has(box.value.ast) &&
+  !f.folded.has(value.ast) &&
+  !(box.depth > (f.depth ?? Infinity) && box.open !== true);
+
 /** `box` with `open` set when it, its row's value or the box it leads from is expanded. */
 const opened = (box: Pending, value: JsonValue, from: Pending, f: JsonFolds): Pending =>
   from.open === true || f.expanded.has(value.ast) || f.expanded.has(box.value.ast)
@@ -183,7 +200,10 @@ function rows(box: Pending, f: JsonFolds): { rows: JsonRow[]; next: Pending[] } 
   const { value, depth, name } = box;
   const next: Pending[] = [];
   const joined = (r: JsonRow, of: JsonValue, all: Pending[]): JsonRow => {
-    const children = all.map((c) => opened(c, of, box, f)).filter((c) => !folds(c, of, f));
+    const children = all
+      .map((c) => opened(c, of, box, f))
+      .map((c) => (stubs(c, of, f) ? { ...c, stub: true as const } : c))
+      .filter((c) => c.stub === true || !folds(c, of, f));
     next.push(...children);
     if (children.length > 0) return { ...r, children: children.map((c) => c.value.ast) };
     return all.length > 0 ? { ...r, folded: true } : r;
@@ -230,8 +250,9 @@ export function jsonBoxes(model: JsonModel, collapseDepth?: number): JsonBox[] {
   while (todo.length > 0) {
     const box = todo.pop()!;
     const { value, depth, header } = box;
-    const drawnRows = rows(box, f);
+    const drawnRows = box.stub ? { rows: [], next: [] } : rows(box, f);
     out.push({
+      ...(box.stub ? { stub: true as const } : {}),
       path: value.path,
       ast: value.ast,
       depth,

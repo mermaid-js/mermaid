@@ -1,43 +1,28 @@
-                                                         ┌──────────────┐
-                                                   ┌─────┤ details      │
-                                                   │     ├──────────────┤
-                         ┌─────────────────────┐   │     │ type    Pome │
-                      ┌──┤ fruits[0]           │   │     │ season  Fall │
-                      │  ├─────────────────────┤   │     └──────────────┘
-                      │  │ name       Apple    │   │
-                      │  │ color      #FF0000  │   │
-                      │  │ details    {2 keys} ├───┘     ┌─────────────────┐
-                      │  │ nutrients  {3 keys} ├─────────┤ nutrients       │
-                      │  └─────────────────────┘         ├─────────────────┤
-                      │                                  │ calories  52    │
-                      │                                  │ fiber     2.4g  │
-                      │                                  │ vitaminC  4.6mg │
-                      │                                  └─────────────────┘
-                      │
-                      │
-                      │                                  ┌────────────────────┐
-                      │                              ┌───┤ details            │
-                      │                              │   ├────────────────────┤
-                      │  ┌─────────────────────┐     │   │ type    Berry      │
-┌───────────────────┐ ├──┤ fruits[1]           │     │   │ season  Year-round │
-│ Fruits            │ │  ├─────────────────────┤     │   └────────────────────┘
-├───────────────────┤ │  │ name       Banana   │     │
-│ fruits  [3 items] ├─┤  │ color      #FFFF00  │     │
-└───────────────────┘ │  │ details    {2 keys} ├─────┘   ┌──────────────────┐
-                      │  │ nutrients  {3 keys} ├─────────┤ nutrients        │
-                      │  └─────────────────────┘         ├──────────────────┤
-                      │                                  │ calories   89    │
-                      │                                  │ fiber      2.6g  │
-                      │                                  │ potassium  358mg │
-                      │                                  └──────────────────┘
+                         ┌─────────────┐
+                      ┌──┤ + fruits[0] │
+                      │  └─────────────┘               ┌────────────────────┐
+                      │                            ┌───┤ details            │
+                      │                            │   ├────────────────────┤
+                      │  ┌─────────────────────┐   │   │ type    Berry      │
+┌───────────────────┐ ├──┤ fruits[1]           │   │   │ season  Year-round │
+│ Fruits            │ │  ├─────────────────────┤   │   └────────────────────┘
+├───────────────────┤ │  │ name       Banana   │   │
+│ fruits  [3 items] ├─┤  │ color      #FFFF00  │   │
+└───────────────────┘ │  │ details    {2 keys} ├───┘   ┌──────────────────┐
+                      │  │ nutrients  {3 keys} ├───────┤ nutrients        │
+                      │  └─────────────────────┘       ├──────────────────┤
+                      │                                │ calories   89    │
+                      │                                │ fiber      2.6g  │
+                      │                                │ potassium  358mg │
+                      │                                └──────────────────┘
                       │
                       │  ┌───────────────────────┐
-                      └──┤ fruits[2]             │       ┌────────────────┐
-                         ├───────────────────────┤     ┌─┤ details        │
-                         │ name       Orange     │     │ ├────────────────┤
-                         │ color      #FFA500    │     │ │ type    Citrus │
-                         │ details    {2 keys}   ├─────┘ │ season  Winter │
-                         │ nutrients  + {3 keys} │       └────────────────┘
+                      └──┤ fruits[2]             │     ┌────────────────┐
+                         ├───────────────────────┤   ┌─┤ details        │
+                         │ name       Orange     │   │ ├────────────────┤
+                         │ color      #FFA500    │   │ │ type    Citrus │
+                         │ details    {2 keys}   ├───┘ │ season  Winter │
+                         │ nutrients  + {3 keys} │     └────────────────┘
                          └───────────────────────┘
 
 ASCII_DROPPED: Text output has no colours and styles (style, classDef, class); dropped.
