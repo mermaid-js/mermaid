@@ -57,7 +57,7 @@ describe('when using the ganttDb', function () {
       const tasks = ganttDb.getTasks();
       expect(tasks).toHaveLength(1);
       expect(tasks[0].startTime.getFullYear()).toBe(990);
-            expect(tasks[0].endTime.getFullYear()).toBe(998);
+      expect(tasks[0].endTime.getFullYear()).toBe(998);
     });
     it('should not silently roll an impossible end date over to the next month (CodeRabbit review on #8926)', function () {
       ganttDb.setDateFormat('YYYY-MM-DD');

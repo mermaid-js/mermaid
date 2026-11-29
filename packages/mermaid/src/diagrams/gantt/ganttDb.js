@@ -483,7 +483,7 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
   // strict parsing but is a valid date. Without this, the string falls
   // through to parseDuration, which returns NaN and the task gets a zero
   // duration. The same ±10,000-year guard applies, and anything that still
-    // does not parse falls through to the duration path below unchanged.
+  // does not parse falls through to the duration path below unchanged.
   // An impossible leading date (e.g. `2023-02-30`) is rejected too:
   // native parsing would silently roll it over to March 2, while before
   // this fallback it reached the warn-and-zero-duration path instead.
