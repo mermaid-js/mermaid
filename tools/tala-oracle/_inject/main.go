@@ -191,6 +191,12 @@ func main() {
 		if err := writePostprocessBuilt(ctx, *postprocessBuilt, *out); err != nil {
 			fail(err)
 		}
+		if err := writeLabelCases(ctx, *inputs, *out); err != nil {
+			fail(err)
+		}
+		if err := writeLabelVectors(*out); err != nil {
+			fail(err)
+		}
 	}
 	if *only == "" || *only == "authored" {
 		finals, err := writeAuthoredCases(ctx, *inputs, *out)

@@ -13,7 +13,7 @@ const GENERATED = join(import.meta.dirname, 'generated');
 
 const FIX = 'run `go run .` in tools/tala-oracle and commit what it writes';
 
-/** The source files and where the oracle copies each to (`writePostprocessCases`, `writeAuthoredCase`). */
+/** The source files and where the oracle copies each to (`writePostprocessCases`, `writeAuthoredCase`, `writeLabelCase`). */
 const copies = [
   ...readdirSync(INPUTS)
     .filter((file) => file.endsWith('.json'))
@@ -26,6 +26,12 @@ const copies = [
     .map((file) => ({
       source: join('inputs', 'authored', file),
       copy: join('authored', `${file.slice(0, -'.json'.length)}.input.json`),
+    })),
+  ...readdirSync(join(INPUTS, 'labels'))
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => ({
+      source: join('inputs', 'labels', file),
+      copy: join('labels', `${file.slice(0, -'.json'.length)}.input.json`),
     })),
 ];
 

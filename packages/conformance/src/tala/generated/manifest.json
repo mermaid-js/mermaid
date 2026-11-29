@@ -517,6 +517,76 @@
       "sha256": "d35c137e3ceabcc6b0819b643f1a2553200e16d12475d37d01f34d2001fbcb1e"
     },
     {
+      "path": "labels/arrowhead_search.input.json",
+      "bytes": 7592,
+      "sha256": "812e824340f32299626e4745120203dc9f56f06c086918126b6b1b1233378f67"
+    },
+    {
+      "path": "labels/arrowhead_search.json",
+      "bytes": 116570,
+      "sha256": "4626d410201dec086227e0f2147d3c47f65ac3288ad041849cceb6233bdcbf90"
+    },
+    {
+      "path": "labels/authored_edge_labels.input.json",
+      "bytes": 6248,
+      "sha256": "82dba5513dc351404408329498afc0fb667cc7f3af0f2ad80799238ad90904d6"
+    },
+    {
+      "path": "labels/authored_edge_labels.json",
+      "bytes": 81902,
+      "sha256": "2d0ec02c376d429c5c400dbb7e3333c4cb672edf4ef9f51247cf74d6d98583bc"
+    },
+    {
+      "path": "labels/authored_node_labels.input.json",
+      "bytes": 5699,
+      "sha256": "0365eb8276d35a390916ba9227f17f561bc4c01a3cb85f1d5ccadb011afd3fd7"
+    },
+    {
+      "path": "labels/authored_node_labels.json",
+      "bytes": 81567,
+      "sha256": "4442f8db7a66f07523e9673b5b8ec082d3fc8d189214191ef31642920a663a80"
+    },
+    {
+      "path": "labels/hierarchy_arrowheads.input.json",
+      "bytes": 6318,
+      "sha256": "41dcf1c70eea0db18529027e22295ec20d8169e5249d4f2c197de59309021382"
+    },
+    {
+      "path": "labels/hierarchy_arrowheads.json",
+      "bytes": 75644,
+      "sha256": "0c8e3ad89fb0d69b0d0e2b16e62571237b5f7fedf1cc3f32dd29f6a3589e3a5d"
+    },
+    {
+      "path": "labels/tree_captions_three.input.json",
+      "bytes": 2729,
+      "sha256": "4ee4610574721fa0b5d35949df7edcbecea3957e202ec32d62d6e903614c37c4"
+    },
+    {
+      "path": "labels/tree_captions_three.json",
+      "bytes": 44251,
+      "sha256": "4c8eb28f0b4b28d4b3c904a92d36cd5714e4abd03cefaf0126cd85e3bcdd0dde"
+    },
+    {
+      "path": "labels/tree_captions_two.input.json",
+      "bytes": 2118,
+      "sha256": "e8efbee02cd5ffa4740d7a8af352a05b33fe37cf797732c85a7684642774d718"
+    },
+    {
+      "path": "labels/tree_captions_two.json",
+      "bytes": 34841,
+      "sha256": "3f009c840e6eef64a60b8a719745d6686d34b88e89204c7bdf02bc59abee539f"
+    },
+    {
+      "path": "labels/tree_edge_labels.input.json",
+      "bytes": 4635,
+      "sha256": "8561545b4edffd98d7e4475ac111431b18ac6c5d719f2953f9fa501684800bb8"
+    },
+    {
+      "path": "labels/tree_edge_labels.json",
+      "bytes": 76226,
+      "sha256": "dea4970cfd15294177631f33127ee2b6511ae03a30a76a1ea51540d2d6e5288e"
+    },
+    {
       "path": "layout/all_shapes.input.json",
       "bytes": 6349,
       "sha256": "edccdac2789a46823e1943af45aa20499f4220ef6eb8458b38381e3d5dc9589f"
@@ -900,6 +970,11 @@
       "path": "objectives/final-tables_slow_edge_routing.json",
       "bytes": 7940,
       "sha256": "ee0eaa217e65563af455bfe90a5c07f34b1762b505337e0112699aab435aad81"
+    },
+    {
+      "path": "objectives/hierarchy_container_no_crossings.json",
+      "bytes": 53162,
+      "sha256": "0bb8896dc6612eecaeeb5a2e9f5adafe28878bb18d1c7e5d3150fe589286b060"
     },
     {
       "path": "objectives/hierarchy_subgraphs.json",
@@ -1402,6 +1477,11 @@
       "sha256": "89fa4560c0ac62955f47e7f87a8cbaabbfb04fbb372a2394eb99b1648a7a0599"
     },
     {
+      "path": "stages/hierarchy_container_no_crossings.json",
+      "bytes": 613459,
+      "sha256": "42e75c2c47203506376e0a8a5f4e29a996b71e7746c78894ac735af42f91b7c5"
+    },
+    {
       "path": "stages/hierarchy_subgraphs.json",
       "bytes": 406162,
       "sha256": "a5c6e5356929bd0160c5ff04ef5f93d1e5cdbe8dc2e6935ed2338b6524ed90da"
@@ -1442,6 +1522,11 @@
       "sha256": "212b8912549e716e95e1262b0157b0ed944b25e11fd60e0be272562f7315500a"
     },
     {
+      "path": "vectors/label.json",
+      "bytes": 199858,
+      "sha256": "6b21fac79f40d15461b99d9f07aa127faddaa4c6d3c98f819708df923c27ed66"
+    },
+    {
       "path": "vectors/math.json",
       "bytes": 451695,
       "sha256": "60cabbf243cb68c73d58c91d86d4a4a1e8f0dec776762768ee1d352ea8826225"
@@ -1472,6 +1557,7 @@
     "layout/hierarchy_subgraphs",
     "layout/self_edges_large",
     "layout/dejitter_container",
+    "layout/hierarchy_container_no_crossings",
     "regression/cluster_overlap",
     "regression/cluster_overlap_2"
   ]
