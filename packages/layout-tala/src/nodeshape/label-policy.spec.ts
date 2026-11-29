@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/nodeshape), Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/nodeshape (d2 411e9ce52):
 // `TestMirroredPortIndices` and `TestMirroredPortIndicesWithoutColumns` of shape_table_test.go,
 // `TestUnknownKindString` and the kind strings of `TestNew` in shape_test.go. The label tiers

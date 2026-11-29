@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // The Go `math` functions TALA calls, as pure-Go ports (D774). Names follow Go, in camelCase.
 // cspell:ignore copysign frexp frombits ldexp modf nextafter signbit
 

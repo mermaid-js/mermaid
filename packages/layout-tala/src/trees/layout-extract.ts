@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/trees/layout.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/trees/layout.go (d2 411e9ce52): the extraction
 // half of `PreprocessTrees`: `extractTreesInContainer`, `extractTrees` and `handleTreeSubgraph`.
 // Go's `extractTreesInContainer` is one function; it is split into the steps below, each

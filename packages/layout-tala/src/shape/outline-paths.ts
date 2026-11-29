@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from d2 (lib/shape), Copyright 2022 Terrastruct Inc.
 // Ported from d2 lib/shape (d2 411e9ce52): the outline of each shape kind that has one, as
 // drawn by its `<kind>Outline` function into an `svg.SvgPathContext` (`<kind>Path` in Go):
 // shape_callout.go, shape_cloud.go, shape_cylinder.go (`cylinderOuterPath`), shape_diamond.go,

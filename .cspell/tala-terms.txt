@@ -24,6 +24,7 @@ rdfs
 snappoints
 strconv
 talalayout
+Terrastruct
 testdata
 typedpool
 unmarshal

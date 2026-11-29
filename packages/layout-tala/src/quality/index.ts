@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // TALA's `internal/quality`: the diagnostics of a positioned drawing (`inspect`, #1477) and the
 // completed-layout score that orders seed results (`evaluateWithArea`, #1479).
 

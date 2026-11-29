@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/packing/binpack.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/packing/binpack.go (d2 411e9ce52): `Pack`,
 // `packAtomic` and `packGuarded`, with `packWithWorkLimit` of binpack_test_helpers_test.go.
 // The rest of the file: the subgraph kinds in binpack-discovery.ts, the greedy loop and

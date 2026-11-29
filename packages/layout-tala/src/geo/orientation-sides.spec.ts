@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Checks `sameSide` (orientation-sides.ts, from d2 lib/geo/orientation.go, d2 411e9ce52) against
 // Go's definition: two orientations share a side when one of the four side lists holds both.
 // Go's lib/geo has no test of its own for it.

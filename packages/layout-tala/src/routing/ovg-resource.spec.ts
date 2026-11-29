@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_resource_test.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_resource_test.go,
 // ovg_resource_stage_test.go and ovg_stage_room_test.go (d2 411e9ce52). The port has no
 // context, so Go's cancellation tests have no counterpart, and it charges a stage aggregate

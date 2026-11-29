@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Checks d2's shape code as the port has it against Go's own results (#1477, review of #1501):
 // `generated/vectors/shape.json` of the conformance suite, which the oracle's vectors program
 // (tools/tala-oracle/vectors/shape.go) writes on js/wasm, where Go's `math` runs its pure-Go

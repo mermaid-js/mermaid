@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_crossing_index_test.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_crossing_index_test.go and
 // `TestSharedCrossingIndexMatchesOwnIndex` of ovg_crossing_index_shared_test.go (d2 411e9ce52).
 // `searchBudget` charges as the route search guard's `reserveSort` does. Go's

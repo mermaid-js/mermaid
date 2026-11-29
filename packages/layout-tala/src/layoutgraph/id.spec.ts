@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Entity ids (layoutgraph/id.go): exact int64 values, some beyond 2^53.
 import { describe, expect, it } from 'vitest';
 import { compareEntityIds, entityId } from './id.ts';

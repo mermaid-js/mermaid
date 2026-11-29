@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // The Mermaid adapter, for the conformance harness and the bench. A render reaches the engine
 // through the package's loader (`src/index.ts`).
 

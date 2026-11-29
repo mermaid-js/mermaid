@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // TALA's `internal/placementcost`: what the placement stages call (#1471, #1472). Inside the
 // folder, import the file that has what you need; this list is for the code that uses scoring.
 

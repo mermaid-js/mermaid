@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // d2's lib/geo tests use PrecisionCompare only inside vector tests; these cover the functions
 // themselves (lib/geo/math.go, d2 411e9ce52).
 import { describe, expect, it } from 'vitest';

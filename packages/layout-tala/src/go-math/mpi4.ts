@@ -1,3 +1,5 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
 // Ported from Go 1.27.4 src/math/trig_reduce.go: mPi4, the binary digits of 4/pi as 20 uint64
 // values. They are bigint because only arguments of 2^29 and more reach them.
 

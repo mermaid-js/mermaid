@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
 // Ports TestCountSegmentCrossingsEndpointContract of d2's layoutgraph/segment_crossing_test.go
 // (d2 411e9ce52). The cancellation test has no counterpart: the port has no cancellation.
 import { describe, expect, it } from 'vitest';

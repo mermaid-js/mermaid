@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/compaction.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/placement/compaction.go (d2 411e9ce52): the
 // compaction stage of node placement: `compaction`, `shiftSubgraphs`,
 // `snapshotCoversSubgraphMoves` and `snapshotHolds`. The per-axis steps (ordering, inflating,

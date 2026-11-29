@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // #1466: the adapter boundary. One pass in, one clone and one run for each seed, one pass
 // out; ids, sizes, groups and labels survive; nothing is serialized on the way.
 import { afterEach, describe, expect, it, vi } from 'vitest';

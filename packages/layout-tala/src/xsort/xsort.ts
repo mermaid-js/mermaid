@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from d2 (lib/xsort/xsort.go), Copyright 2022 Terrastruct Inc.
 // Ported from d2 lib/xsort/xsort.go (d2 411e9ce52): the sorter of D2's own code. `sortFunc` and
 // `sortOrdered` are Go's `xsort.Func` (`slices.SortFunc`) and `xsort.Ordered` (`slices.Sort`),
 // and `sortStableFunc` is `xsort.StableFunc` (`slices.SortStableFunc`). They run Go's own sorts

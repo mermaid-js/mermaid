@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from d2 (lib/svg/path_test.go), Copyright 2022 Terrastruct Inc.
 // The Go tests of d2 lib/svg/path_test.go (d2 411e9ce52) that apply to the port (#1477):
 // `TestSVGPathContextTypedCommandsPreservePathData`, on the perimeter the same path draws (the
 // SVG text and typed commands are not ported). `chopPrecision` has no Go test of its own.

@@ -1,3 +1,5 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
 // Ported from Go 1.27.4 src/slices/zsortanyfunc.go: `stableCmpFunc`, `symMergeCmpFunc`,
 // `rotateCmpFunc` and `swapRangeCmpFunc`, the stable sort that Go's `slices.SortStableFunc`,
 // `sort.SliceStable` and `sort.Stable` run (one template, sort/gen_sort_variants.go): insertion

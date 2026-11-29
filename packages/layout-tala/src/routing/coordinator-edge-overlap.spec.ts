@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Specs of this port's own for the overlap rules of d2 coordinator.go, the route helpers of
 // route.go and the box intersections of lib/geo (d2 411e9ce52), which Go tests only through
 // whole layouts; and of the label positions an edge's label may take (lib/label).

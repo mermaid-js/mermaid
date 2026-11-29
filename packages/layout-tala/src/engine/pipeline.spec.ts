@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // #1466, #1479: the pipeline frame (engine/pipeline.go). Every stage in TALA's order, each with
 // its function, and a run stops when the drawing grows too large or its work budget is
 // used up. The stages themselves are checked against the oracle's snapshots in

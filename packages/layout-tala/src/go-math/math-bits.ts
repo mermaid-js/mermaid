@@ -1,3 +1,5 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
 // Ported from Go 1.27.4 src/math/bits/bits.go: `bits.Len`, the one port of it. Go's sorts call
 // it (`go-sort/pdqsort.ts`), and TALA charges its work guards by it (`AddSort` of
 // d2 d2layouts/d2talalayout/internal/limits/optimization.go, d2 411e9ce52, and the sort

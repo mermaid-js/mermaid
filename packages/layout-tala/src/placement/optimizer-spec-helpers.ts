@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/optimizer_work_test.go),
+// Copyright 2022 Terrastruct Inc.
 // The random graphs of d2 d2layouts/d2talalayout/internal/placement/optimizer_work_test.go
 // (`randomOptimizerGraph`) and optimizer_unoccupied_test.go (`randomSpacingGraph`) (d2 411e9ce52),
 // for the optimizer specs. They draw from the generator in Go's order, so a seed gives Go's graph.

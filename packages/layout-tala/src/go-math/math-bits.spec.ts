@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Specs for `bitsLen`, the port of Go's `math/bits.Len` (Go 1.27.4 src/math/bits/bits.go) that
 // d2 d2layouts/d2talalayout/internal/limits/optimization.go calls in `AddSort`. Expected values
 // are Go's `bits.Len(uint(n))`.

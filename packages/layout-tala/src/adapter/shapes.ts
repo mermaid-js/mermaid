@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // The Mermaid adapter's shape table (spec "Mapping"): the D2 shape type TALA lays a v13 node
 // shape out as. Not from TALA.
 //

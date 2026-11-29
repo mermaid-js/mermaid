@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // #1466: `layout: tala` draws a flowchart through the public seam, in Node with no DOM, once
 // the plugin is registered; the manifest activates it as `registerLayoutLoaders` does.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
   mermaid: unknown;
   private?: boolean;
   license?: string;
+  files?: string[];
   dependencies?: unknown;
   peerDependencies: unknown;
 };
@@ -150,12 +152,16 @@ describe('the layout manifest (D177)', () => {
   });
 });
 
-describe('the package (D783)', () => {
-  it('is private and carries no licence yet', () => {
+describe('the package (D783, D797)', () => {
+  it('is private, and ships its LICENSE and NOTICE under its three licences', () => {
     expect(pkg.private).toBe(true);
-    expect(pkg.license).toBeUndefined();
+    expect(pkg.license).toBe('MPL-2.0 AND BSD-3-Clause AND MIT');
+    expect(pkg.files).toEqual(['dist', 'LICENSE', 'NOTICE']);
     const files = readdirSync(new URL('..', import.meta.url));
-    expect(files.filter((f) => /^(licen[cs]e|notice|third_party)/i.test(f))).toEqual([]);
+    expect(files.filter((f) => /^(licen[cs]e|notice|third_party)/i.test(f)).sort()).toEqual([
+      'LICENSE',
+      'NOTICE',
+    ]);
   });
 
   it.each(['core', 'mermaid', 'shared'])(

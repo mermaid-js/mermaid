@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_test.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_test.go (d2 411e9ce52). Where a Go
 // test goes on to search a route on the OVG, the search is #1475's and is asserted as Go does.
 // The route half of `TestTinyNodeRoutesDirectlyToNodeAbove` routes the whole graph and is in

@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/labeling/guard.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/labeling/guard.go (d2 411e9ce52): the work
 // guard of label placement, the snapshot that rolls a failed placement back, and the bounded
 // counting kernels the search runs: overlaps, ancestry, cluster boxes, route lengths and the

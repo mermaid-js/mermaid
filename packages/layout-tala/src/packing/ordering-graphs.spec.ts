@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
 // `Pack` against Go on 1,500 random graphs: the graphs of Go's
 // `TestPackCandidateOrderingMatchesPlainLoop` (`orderingGraph`, built from Go's `math/rand`
 // stream), with containers, outside labels, icons, pins, edges with minimum sizes and, in a

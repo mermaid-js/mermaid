@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Specs of this port for the tree caption checks of d2
 // d2layouts/d2talalayout/internal/routing/coordinator.go (d2 411e9ce52),
 // `treeCaptionsClearNodes` and `obscuresOpposingTreeCaptions`, and for the flavor selection

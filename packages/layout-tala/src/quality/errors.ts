@@ -1,3 +1,6 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/quality), Copyright 2022 Terrastruct Inc.
 // The errors TALA's internal/quality returns with `fmt.Errorf` and no sentinel of its own
 // (d2 d2layouts/d2talalayout/internal/quality, d2 411e9ce52). Go's callers tell an error from
 // a panic; the port throws both, so these errors have a class of their own.

@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Go's `strconv.ParseFloat(s, 64)` on the forms a corner radius can take. The expected values are
 // what Go 1.27.4 returns for each text.
 import { describe, expect, it } from 'vitest';

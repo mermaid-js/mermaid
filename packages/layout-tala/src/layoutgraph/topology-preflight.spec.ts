@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/atomicity_p1_test.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/atomicity_p1_test.go,
 // topology_limit_text_test.go and preflight_hints_test.go (d2 411e9ce52):
 // TestEnginePreflightFindsHiddenOversizedTopologyAndAllowsNilTreeRoot,

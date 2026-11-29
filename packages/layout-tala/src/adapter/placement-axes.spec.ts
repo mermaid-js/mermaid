@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/placement_port_clearance_test.go),
+// Copyright 2022 Terrastruct Inc.
 // Ported from d2 d2layouts/d2talalayout/placement_port_clearance_test.go (d2 411e9ce52):
 // `TestPortClearanceChecksEachPairAtMixedPeer`. Not ported, from placement_axes_test.go: each
 // of its tests compiles D2 text and lays the diagram out (`hierarchyGeometry`,

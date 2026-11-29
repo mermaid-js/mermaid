@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // The work limits of the two post-processing stages that carry on past theirs (review of
 // #1501): Go's `NudgeEdgeChannels` and `ShortcutEdgeRoutes` swallow `errRouteStageWorkLimit`
 // (nudge_channels.go, shortcut_routes.go, d2 411e9ce52), so the drawing comes back as it was

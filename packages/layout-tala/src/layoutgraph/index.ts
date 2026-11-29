@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // TALA's `internal/layoutgraph`: what the folder gives the other folders and the conformance
 // harness (the test-only `graphjson` port is there). Inside the package, import the file that
 // has what you need; this list is for code outside it.

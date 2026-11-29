@@ -1,3 +1,4 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
 // Checks the refinement stage functions of stages.ts (from d2
 // d2layouts/d2talalayout/internal/placement/stages.go, d2 411e9ce52) that are not pass-throughs
 // to a function with tests of its own: `Normalize`, `ReservePortLengths` and `Align`. Go tests

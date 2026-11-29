@@ -1,3 +1,5 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
 // cspell:ignore atof subnormals
 // Go's `strconv.ParseFloat(s, 64)` (Go 1.27.4, strconv/atof.go), for the edge corner radius
 // that `routedContainerRoundedCornersStayInsideShrink` (routed-container.ts) reads from a style.
