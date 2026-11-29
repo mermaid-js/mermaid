@@ -8,15 +8,18 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 
 | Spec | Checks |
 | --- | --- |
-| `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). |
+| `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). The shape vectors are checked by `packages/layout-tala/src/shape/shape-vectors.spec.ts` (#1477). |
 | `sort-vectors.spec.ts` | Go's sorts (`slices.SortFunc`, `sort.Slice`, `slices.Sort`), ties included (#1474). |
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
 | `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `hierarchy-cases.spec.ts` | `PreprocessHierarchies` (#1468) on the [hierarchy cases](#hierarchycasejson), through the stage harness. |
 | `refinement-cases.spec.ts` | `NodePlacement` and the placement refinement (#1472) on the [refinement cases](#refinementcasejson), through the stage harness. |
+| `postprocess-cases.spec.ts` | Route post-processing (#1477) on the [post-processing cases](#postprocesscasejson), through the stage harness. |
+| `postprocess-built.spec.ts` | Route post-processing (#1477) on [built graphs](#routingpostprocess-builtjson) against Go: what no pipeline input decides. |
 | `tree-cases.spec.ts` | `PreprocessTrees` (#1469) on the [tree cases](#treescasejson), through the stage harness. |
 | `packing-cases.spec.ts` | `BinPack` (#1473) on the [packing cases](#packingcasejson), through the stage harness. |
+| `packing-pins.spec.ts` | `Pack` (#1473) on Go's [pin graphs](#overlaypacking-pinsjsonl): result, work units and geometry. |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
 | `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
@@ -27,7 +30,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 0.8 MB, route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -69,7 +72,7 @@ A stage ticket does not call it. `stages.spec.ts` runs every stage that has a fu
 
 Where the oracle's entry for a stage has `graph: null` and the same offsets and flags as the entry before, a stage that does nothing passes. So `stages.spec.ts` requires, for every stage, at least one case in which Go changed the graph, an offset or a flag. Four of the eight stage cases are there for that (see [`stages/<case>.json`](#stagescasejson)).
 
-Four stages have no such case in any of TALA's 62 cases: `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` and `ShortcutEdgeRoutes`. They are listed in `harness/unchanging-stages.ts`, and the spec accepts only those. For them the snapshot check proves nothing, and the Go unit tests ported with the stage are the proof. If a new case makes one of them change, the spec fails until it is taken off the list.
+One stage has no such case in any pipeline input: `ShortcutEdgeRoutes` changes nothing in TALA's 84 inputs (the 62 cases, its 19 benchmark inputs and the 3 Mermaid inputs, each run through the stage runner, #1477) nor in 3,000 random inputs run through Go's pipeline (review of #1501). It is listed in `harness/unchanging-stages.ts`, and the spec accepts only that. For it the snapshot check proves nothing; its ported Go unit tests and Go's results on built graphs ([`routing/postprocess-built.json`](#routingpostprocess-builtjson)) are the proof. If a new case makes it change, the spec fails until it is taken off the list. The evidence check counts the compact records too ([`refinement/`](#refinementcasejson), [`postprocess/`](#postprocesscasejson)): `Crosshatch`, `SimplifyEdgeRoutes` and `ReorderDuplicates` change only in small random inputs, which `postprocess/` holds.
 
 A stage that changes something in one case only is checked on that case only. Several stages do; the table under [`stages/<case>.json`](#stagescasejson) names them.
 
@@ -245,6 +248,10 @@ Reroute records (#1476), for [the reroute harness](#the-reroute-harness). `graph
 
 `BinPack` records (#1473) for seven TALA inputs besides the eight stage cases that take the stage through code the eight do not reach. All 53 distinctly named inputs were run as stage cases (`BinPack` matches on each, at both of its places) and the coverage of `packing/` compared: `simple_container_hierarchy` (packing beside a placed hierarchy, a routed container's shrink), `container_escape_7` (a square container's fit, a refused fit, moved leaves against fixed routes), `container_escape_6` (a diagonal route at a container), and `container_escape_2`, `large_nested`, `routing_through_center` and `self_edges_all_shapes` (branches of the same parts). The file has the shape of a stage file with six entries, each with its graph: 1 and 6, so that the harness can run `Preprocess` and `NodePlacement` for the hidden state it carries, and the entries before and after both `BinPack` stages (17 and 18, 31 and 32). `packing-cases.spec.ts` runs both stages on each (`loadPackingCase`, `packingCaseNames`).
 
+### `overlay/packing-pins.jsonl`
+
+Not the oracle's: Go's results on 103 random graphs from the overlay test `tools/tala-oracle/overlay/packing_pins_test.go.txt` (#1473, review of #1503), run by hand with FMA off (see the overlay README). `goldens.spec.ts` does not hash it. One JSON line per graph: `seed`, `mode` (`plain`, `pins`, `routed` or `broken`), `root` (a container id, or 0), `limit`, `fixLabels` and `fixIcons` (the nodes whose label or icon position is fixed), `before` (the graph JSON), `used`, `result` (`ok` or Go's error), `after` (every node's box in graph order, `null` when unplaced, and every route) and `stats` (what the graph has). `packing-pins.spec.ts` packs each and compares.
+
 ### `objectives/<case>.json`
 
 For the eight stage cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
@@ -262,6 +269,14 @@ The oracle scores each of the four `edgeLength` values on a fresh read of the sn
 ### `refinement/<case>.json`
 
 Placement refinement records (#1472, from the review of #1498) for four TALA inputs that decide branches the stage cases leave undecided: `benchmark/18tables` at `AlignAxes` 10 and `Dejitter` 23 (the only input that runs the table deltas and tie rule of `alignAxes` and `Dejitter`'s sign flip along the move), `ovg/cluster_edge_balance` at 13 to 17 (the only one in which the third `AlignAxes`, index 14, changes the graph), `layout/dense` at 15 and 16 (`BalanceSymmetry` refuses uneven neighbours) and `regression/container_escape_6` at 23 (`Dejitter` refuses a moved end that would cross a node). The file has the shape of a stage file with only some entries, each with its graph: 1 and 6, the states `Preprocess` and `NodePlacement` start from, so that the harness can run both for the hidden state it carries; `NodePlacement`'s own entry 7; and for each stage checked, the entry before it and its own. `refinement-cases.spec.ts` runs every stage whose entry before it is kept, `NodePlacement` included (`loadRefinementCase`, `checkedIndexes`). The benchmark input is laid out as a `layout` case is, with seed 123.
+
+### `postprocess/<case>.json`
+
+Route post-processing records (#1477, from the review of #1501), in the shape of a refinement record: entries 1, 6 and 7 (for the hidden state of `Preprocess` and `NodePlacement`) and a run of post-processing entries, each with its graph. Five are small random inputs, the oracle's own `inputs/` (from the reviewer's 3,000 random pipeline runs), copied beside their record as `<name>.input.json`, entries 21 to 35: Go's `Crosshatch` changes the graph in `r03625_s7` and `r01985_s2`, `SimplifyEdgeRoutes` in `r03488_s1` and `ReorderDuplicates` in `r01075_s123` and `r03795_s1`, which no TALA input does. Three are TALA inputs, entries 24 to 35, that reach what the stage cases miss: `benchmark/tables_slow_edge_routing` (the fixed-port balance, channel nudging), `layout/routing_through_center` (port swaps, balance crossings) and `benchmark/us_map` (port swaps). `postprocess-cases.spec.ts` runs each ported stage alone on them and pins where Go changed something.
+
+### `routing/postprocess-built.json`
+
+For #1477: Go's results on built graphs for what no pipeline input decides. Each input of `tools/tala-oracle/built/postprocess.json` is a graph in TALA's graph JSON, one post-processing stage and `why`, what it decides. The oracle reads each graph with TALA's decoder, runs the stage twelve times and stops if the runs disagree (D780, D781), and writes the graph as Go's encoder writes it before the stage (`graph`), `ok` or Go's error (`result`), and the graph after the stage, or `null` when it left the graph as it was (`after`). The cases come from the reviewer's perturbed routed graphs and two-node pin graphs (23,349 graphs against Go), each chosen so that a mutant of the port that the stage cases and the other records let through fails here; a few are built by hand.
 
 ### `placement/refinement-built.json`
 
@@ -282,6 +297,16 @@ Go `math/rand` v1, for #1465. Every stream starts from `rand.New(rand.NewSource(
 ### `vectors/sort.json`
 
 Go's sorts, for #1474. `cases`: records `{key, id}` with tying keys (random keys from small and large ranges, sorted, reversed, organ pipe, sawtooth and equal runs), distinct decreasing keys, which make `pdqsort` reverse a decreasing run, and McIlroy's adversary, whose keys keep the pivots bad until `pdqsort` falls back to heapsort; sorted by key with `slices.SortFunc`, `ids` being their order after the sort. The oracle checks that `sort.Slice` leaves the same order. `stable`: the same with `slices.SortStableFunc`, checked against `sort.SliceStable`. `inconsistent`: `slices.SortFunc` and `slices.SortStableFunc` with a comparison that is no order. `floats`: `slices.Sort` of floats with NaN and both zeros, as IEEE 754 bits. The vectors run every line of `xsort/`; two statements of `pdqsort.ts` are unreachable in Go too (the length guards of `breakPatterns` and `choosePivot`, which `pdqsort` only calls on more than 12 elements).
+
+### `vectors/shape.json`
+
+d2's shape code as TALA runs it, for #1477 (review of #1501), from the js/wasm build. One seeded stream (1477) makes every row; every float is its IEEE 754 bits in 16 hex digits.
+
+- `bezier`: 3,000 rows of `geo.ComputeIntersections`: the cubic's four x and four y, the segment's two x and two y, then each intersection's x and y, unrounded. Most segments cross the curve (through a point of it, along an axis, or between two points of it, which gives two or three roots); some cubics are degenerate (collinear, repeated or flat control points). The cubic solver calls `Pow`, `Acos` and `Cos`; these rows are what tie it to go-math, since a trace rounds its result.
+- `ellipse`: 2,000 rows of `(Ellipse).Intersections`: center, radii, segment, then every intersection, unrounded. Vertical and horizontal segments, chords, misses, circles and a zero radius.
+- `traces`: `shape.TraceToShapeBorder` over all 24 types (nodeshape's and the empty one), for 450 boxes as d2's `outline_test.go` draws them: the type, the box, the border point and the previous point, then Go's result and the border point after the call (the trace cuts it to float32 in place). The shape is wrapped as TALA's `nodeshape.Shape` wraps it, so d2's border tracer is not reached and the `Perimeter()` search runs. Rows that leave the point where it was are kept for one box in eight.
+
+`packages/layout-tala/src/shape/shape-vectors.spec.ts` checks the port against all three, bit for bit.
 
 ### `vectors/math.json`
 

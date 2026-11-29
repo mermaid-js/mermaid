@@ -7,6 +7,7 @@
 // label parts; #1478 removed it so that there is one port.
 
 import { MULTIPLE_OFFSET, THREE_D_OFFSET } from './geometry-policy.ts';
+import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
 import type { Node } from './node.ts';
 
 /** Go's `(*Node).modifierElementAdjustments`: the room a 3D or multiple node's extra faces take. */
@@ -15,7 +16,7 @@ export function modifierElementAdjustments(node: Node): { dx: number; dy: number
     return {
       dx: THREE_D_OFFSET,
       // Go divides the integer constant: 15 / 2 is 7.
-      dy: node.shape.type === 'Hexagon' ? Math.trunc(THREE_D_OFFSET / 2) : THREE_D_OFFSET,
+      dy: node.shape.type === SHAPE_TYPES.Hexagon ? Math.trunc(THREE_D_OFFSET / 2) : THREE_D_OFFSET,
     };
   }
   if (node.isMultiple) return { dx: MULTIPLE_OFFSET, dy: MULTIPLE_OFFSET };

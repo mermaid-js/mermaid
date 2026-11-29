@@ -2,8 +2,8 @@
 // `GetBox`, `GetInnerBox`, `GetInsidePlacement`, `GetDimensionsToFit`, `AspectRatio1` and
 // `IsRectangular` of shape.go, with each kind's `innerBox`, `insidePlacement` and
 // `dimensionsToFit` from its shape_<kind>.go file, `ellipseInnerBox` and `LimitAR`.
-// `StepWedgeWidth` and `STEP_WEDGE_WIDTH` are in step.ts. The outlines, perimeters and SVG
-// paths are not here (#1478 ports what routing and labels need).
+// `StepWedgeWidth` and `STEP_WEDGE_WIDTH` are in step.ts. The outlines and perimeters are in
+// outline-paths.ts and trace.ts (#1477).
 // cspell:ignore Sqrt
 
 import { atan2, cos, pow, round, sin } from '../go-math/index.ts';

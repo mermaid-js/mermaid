@@ -138,3 +138,14 @@ export type { TreeEdgePath } from './tree-routes.ts';
 export * from './tuning.ts';
 export { chargeSkippedRouteWork } from './work.ts';
 export type { WorkBudget } from './work.ts';
+// The post-processing stages (#1477), under Go's names.
+export { routingCrosshatch } from './coordinator-crosshatch.ts';
+export { routingReorderDuplicates } from './coordinator-reorder-duplicates.ts';
+export { routingStraightEdgesFallback } from './coordinator-straight-fallback.ts';
+export { routingSimplifyEdgeRoutes } from './edge-simplify.ts';
+export { routingNudgeEdgeChannels } from './nudge-channels-stage.ts';
+export { routingBalanceEdgeSegments } from './postprocess.ts';
+export { routingFixClusterEdgeBranching } from './postprocess-cluster-branching.ts';
+export { routingShortcutEdgeRoutes } from './shortcut-routes.ts';
+export { swapAllEdgePorts } from './swap-ports.ts';
+export { routingTraceEdgesToShapeBorder } from './trace-stage.ts';
