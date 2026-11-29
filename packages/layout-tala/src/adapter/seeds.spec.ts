@@ -104,10 +104,14 @@ describe('coordinateSeeds', () => {
   });
 
   it('does not let a later, worse seed replace the best', () => {
-    const best = coordinateSeeds([1, 2, 3], (seed) => seed, (seed) => ({
-      penalty: 1,
-      area: seed === 2 ? 10 : 20,
-    }));
+    const best = coordinateSeeds(
+      [1, 2, 3],
+      (seed) => seed,
+      (seed) => ({
+        penalty: 1,
+        area: seed === 2 ? 10 : 20,
+      })
+    );
     expect(best.seed).toBe(2);
   });
 

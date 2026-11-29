@@ -102,7 +102,6 @@ function considerCompound(input: SeedInput, best: SeedResult): SeedResult {
   });
 }
 
-
 /**
  * Go's `Layout`, from the seeds to the result it applies: runs every seed, selects the best
  * complete result, and gives it the trials that work on TALA's records. `observe` sees each

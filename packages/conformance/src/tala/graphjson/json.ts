@@ -39,6 +39,12 @@ export function idOfKey(key: string): EntityId {
   return entityId(BigInt(key));
 }
 
+/** Go's order of map keys: by the bytes of their text, which for digits is by code unit. */
+const byText = (a: string, b: string): number => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
+
 const isIdMap = (keys: readonly string[]): boolean =>
   keys.length > 0 && keys.every((key) => /^-?\d+$/.test(key));
 
@@ -66,7 +72,7 @@ function goValue(value: unknown, indent: string, depth: string): string {
   if (keys.length === 0) return '{}';
   // Go writes a map's keys in byte order of their text; a JavaScript object keeps small
   // integer keys in numeric order.
-  if (isIdMap(keys)) keys = keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  if (isIdMap(keys)) keys = keys.sort(byText);
   const colon = indent === '' ? ':' : ': ';
   const fields = keys.map(
     (key) =>

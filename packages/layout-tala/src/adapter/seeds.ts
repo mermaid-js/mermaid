@@ -68,11 +68,7 @@ export interface SeedResult<T> {
  */
 export const isAttemptFailure = (error: unknown): error is Error =>
   error instanceof Error &&
-  !(
-    error instanceof TypeError ||
-    error instanceof RangeError ||
-    error instanceof ReferenceError
-  );
+  !(error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError);
 
 /**
  * Go's `coordinateLocalSeeds`: runs every seed, one after another, and keeps the best result.

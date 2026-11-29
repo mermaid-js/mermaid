@@ -194,13 +194,7 @@ function scoreEdgeLabel(p: Pass, edge: Edge, sharedSegmentBoxes: readonly Placed
   }
   const [ancestors, nonAncestors] = splitByAncestry(p, edge);
   const ancestorOverlapArea = nodeOverlapArea(edgeLabelBox, ancestors, PADDING, true, guard);
-  const nonAncestorOverlapArea = nodeOverlapArea(
-    edgeLabelBox,
-    nonAncestors,
-    PADDING,
-    false,
-    guard
-  );
+  const nonAncestorOverlapArea = nodeOverlapArea(edgeLabelBox, nonAncestors, PADDING, false, guard);
   const edgeOverlaps = edgeOverlapCount(edgeLabelBox, otherEdges, PADDING, guard);
   const labelOverlaps = boxOverlapCount(edgeLabelBox, placedBoxes, 0, guard);
   const almostLabelOverlaps = boxOverlapCount(edgeLabelBox, placedBoxes, PADDING, guard);

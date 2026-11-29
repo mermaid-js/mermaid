@@ -168,14 +168,44 @@ describe('the out pass', () => {
   const source = graph();
   const model = layoutWithTala(source, [1, 2, 3]);
 
-  it('gives back every id, and each node its measured size', () => {
+  it("gives back every id in the graph's order, and each node the box TALA placed", () => {
     expect([...model.nodes.keys()]).toEqual(['start', 'choice', 'done', 'odd']);
-    expect([...model.groups.keys()].sort()).toEqual(['inner', 'outer']);
+    expect([...model.groups.keys()]).toEqual(source.groups.map((g) => g.id));
     expect([...model.edges.keys()]).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
     for (const n of source.nodes) {
-      expect(model.nodes.get(n.id)).toMatchObject({ width: n.width, height: n.height });
+      // TALA's sizes are whole numbers, and it may grow a node for its ports: never smaller
+      // than what was measured.
+      const box = model.nodes.get(n.id);
+      if (box === undefined) throw new Error(`${n.id} is placed`);
+      expect(Number.isInteger(box.width) && Number.isInteger(box.height)).toBe(true);
+      expect(box.width).toBeGreaterThanOrEqual(n.width);
+      expect(box.height).toBeGreaterThanOrEqual(n.height);
     }
     expect(model.direction).toBe('LR');
+  });
+
+  it('reports the box TALA grew for a node with more ports than its side holds', () => {
+    // Three edges to one peer and a self-loop: TALA makes the sides long enough for them, and
+    // the routes end on that box.
+    const edge = (id: string, from: string, to: string): LayoutGraph['edges'][number] => ({
+      id,
+      source: from,
+      target: to,
+      minLen: 1,
+    });
+    const crowded: LayoutGraph = {
+      direction: 'LR',
+      spacing: SPACING,
+      nodes: [
+        { id: 'a', width: 152, height: 41 },
+        { id: 'b', width: 152, height: 41 },
+      ],
+      groups: [],
+      edges: [edge('1', 'a', 'b'), edge('2', 'a', 'b'), edge('3', 'b', 'a'), edge('4', 'a', 'a')],
+    };
+    const grown = layoutWithTala(crowded, [1, 2, 3]);
+    expect(grown.nodes.get('a')?.height).toBeGreaterThan(41);
+    expect(validateLayout(crowded, grown)).toEqual([]);
   });
 
   it('gives every label a place', () => {

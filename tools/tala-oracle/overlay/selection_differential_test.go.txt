@@ -2,8 +2,9 @@ package d2talalayout
 
 // Overlay test for @mermaid-js/layout-tala (#1479). It reads graph JSON inputs, runs TALA's
 // seed coordination and the engine-level steps that follow it in Layout (layout.go), and
-// writes one JSON line per input to $TALA_SELECTION_OUT: each seed's result, and the selected
-// result after each step. The steps are those of Layout that read TALA's own records only:
+// writes one JSON line per input to $TALA_SELECTION_OUT: each seed's result, the result of an
+// orientation trial for each seed that recorded an alternative, and the selected result after
+// each step. The steps are those of Layout that read TALA's own records only:
 // runLocalSeeds, considerPlacementAxes, engine.CompoundCandidate with
 // engine.PreserveCompoundRoutes, considerCompactHierarchy and considerLoopClearance. Layout
 // gates the loop clearance on supportsRouteRefinements, which reads D2 records; here its size
@@ -31,6 +32,7 @@ import (
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/engine"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
 	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/placement"
 )
 
 type zzResult struct {
@@ -47,10 +49,39 @@ type zzResult struct {
 }
 
 type zzLine struct {
-	ID    string     `json:"id"`
-	Error string     `json:"error,omitempty"`
-	Seeds []zzResult `json:"seeds,omitempty"`
-	Steps []zzResult `json:"steps,omitempty"`
+	ID     string     `json:"id"`
+	Error  string     `json:"error,omitempty"`
+	Seeds  []zzResult `json:"seeds,omitempty"`
+	Trials []zzTrial  `json:"trials,omitempty"`
+	Steps  []zzResult `json:"steps,omitempty"`
+}
+
+// zzTrial is one run of engine.Layout under an orientation trial that turns: the run
+// considerPlacementAxes makes for a selected seed, made here for every seed that recorded an
+// alternative, so that the trial's own graph is compared and not only whether it was kept.
+type zzTrial struct {
+	Seed              int64  `json:"seed"`
+	TurnSources       bool   `json:"turnSources,omitempty"`
+	Distinct          bool   `json:"distinctDirections,omitempty"`
+	SourceEligible    bool   `json:"sourceEligible,omitempty"`
+	DirectionEligible bool   `json:"directionEligible,omitempty"`
+	SHA256            string `json:"sha256,omitempty"`
+	SameAsSeed        bool   `json:"sameAsSeed,omitempty"`
+	Error             string `json:"error,omitempty"`
+}
+
+func zzRunTrial(ctx context.Context, input seedInput, seed int64, turn, distinct bool, seedHash string) zzTrial {
+	record := zzTrial{Seed: seed, TurnSources: turn, Distinct: distinct}
+	trial := placement.OrientationTrial{TurnSources: turn, DistinctDirections: distinct}
+	graph, err := engine.Layout(placement.WithOrientationTrial(ctx, &trial), input.graph, engine.LayoutOptions{Seed: seed})
+	if err != nil {
+		record.Error = err.Error()
+		return record
+	}
+	record.SourceEligible, record.DirectionEligible = trial.SourceEligible, trial.DirectionEligible
+	record.SHA256 = zzHash(ctx, graph)
+	record.SameAsSeed = record.SHA256 == seedHash
+	return record
 }
 
 func zzHash(ctx context.Context, g *layoutgraph.Graph) string {
@@ -98,7 +129,14 @@ func zzSelect(ctx context.Context, data []byte, seeds []int64) (line zzLine) {
 			continue
 		}
 		attempt.result.seed = seed
-		line.Seeds = append(line.Seeds, zzRecord(ctx, "", attempt.result, nil))
+		seedRecord := zzRecord(ctx, "", attempt.result, nil)
+		line.Seeds = append(line.Seeds, seedRecord)
+		if attempt.result.horizontalSource {
+			line.Trials = append(line.Trials, zzRunTrial(ctx, input, seed, true, false, seedRecord.SHA256))
+		}
+		if attempt.result.directionEligible {
+			line.Trials = append(line.Trials, zzRunTrial(ctx, input, seed, false, true, seedRecord.SHA256))
+		}
 	}
 	best, err := runLocalSeeds(ctx, input, seeds, 1)
 	if err != nil {

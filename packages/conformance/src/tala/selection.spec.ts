@@ -69,8 +69,8 @@ describe('what the selection records reach', () => {
 
   it('has trials that follow each distinct direction once', () => {
     // The `distinctDirections` branch of `containerTransforms` (placement/direct.ts).
-    expect(
-      trials((t) => t.distinctDirections === true && t.sameAsSeed !== true)
-    ).toBeGreaterThan(0);
+    expect(trials((t) => t.distinctDirections === true && t.sameAsSeed !== true)).toBeGreaterThan(
+      0
+    );
   });
 });

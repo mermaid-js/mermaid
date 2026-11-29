@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/compact_hierarchy.go (d2 411e9ce52):
 // `considerCompactHierarchy` and `hasCompactableRanks`. Go's context checks are cancellation,
 // which the port does not have.
+// cspell:ignore Compactable
 
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Hierarchy } from '../layoutgraph/hierarchy.ts';

@@ -196,7 +196,9 @@ describe('layout', () => {
   it('stops when the run uses more work than its budget', () => {
     const ctx = newRunContext('AutolayoutTransactions', 5);
     expect(() => layout(ctx, chain(4), { seed: 1 })).toThrow(WorkLimitError);
-    expect(() => layout(newRunContext('AutolayoutTransactions'), chain(4), { seed: 1 })).not.toThrow();
+    expect(() =>
+      layout(newRunContext('AutolayoutTransactions'), chain(4), { seed: 1 })
+    ).not.toThrow();
   });
 
   it('tries a seed once more without split joins when one made the drawing too large', () => {

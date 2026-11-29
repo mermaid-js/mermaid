@@ -31,12 +31,7 @@ import { traceEdgesToShapeBorder } from './stages/trace-edges-to-shape-border.ts
 /** Whether the drawing is small enough, and has the containers, for a compound trial. */
 function admitsCompoundTrial(graph: Graph): boolean {
   const top = graph.containers.get(undefined) ?? [];
-  if (
-    graph.nodes.length > 128 ||
-    graph.edges.length > 256 ||
-    top.length < 3 ||
-    top.length > 64
-  ) {
+  if (graph.nodes.length > 128 || graph.edges.length > 256 || top.length < 3 || top.length > 64) {
     return false;
   }
   return top.some((node) => node.isContainer) && !graphHasFixedNode(graph);

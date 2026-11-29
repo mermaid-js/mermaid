@@ -157,26 +157,36 @@ function groupTitlePoint(node: Node, at: Point, titleHeight: number): ModelPoint
   return { x: at.x + node.width / 2, y: at.y + PADDING + titleHeight / 2 };
 }
 
+/**
+ * Writes the nodes and the groups in the order the `LayoutGraph` has them: TALA's stages
+ * reorder its node list. A box is TALA's, whole numbers and all. TALA grows a node whose sides
+ * are too short for its ports (several edges to one peer, a self-loop), and the routes end on
+ * the box it grew; the model reports that box, as `LayoutModelNode` allows (D140), and the
+ * renderer brings each end in to the outline it draws.
+ */
 function writeNodes(result: Graph, source: LayoutGraph, model: LayoutModel, extent: Extent): void {
-  const nodeCount = source.nodes.length;
-  for (const node of result.nodes) {
-    // Dense ids are small numbers. Anything else is a node the engine made for itself.
-    const index = typeof node.id === 'number' ? node.id - 1 : -1;
+  // Dense ids are small numbers. Anything else is a node the engine made for itself.
+  const byIndex = new Map<number, Node>();
+  for (const node of result.nodes) if (typeof node.id === 'number') byIndex.set(node.id - 1, node);
+  const box = (node: Node): { at: Point; x: number; y: number } => {
     const at = placed(node);
     const x = at.x + node.width / 2;
     const y = at.y + node.height / 2;
-    const leaf = source.nodes[index];
-    const group = source.groups[index - nodeCount];
-    if (index >= 0 && leaf !== undefined) {
-      // The node keeps its measured size, centred in the whole-number box TALA placed.
-      model.nodes.set(leaf.id, { x, y, width: leaf.width, height: leaf.height });
-    } else if (group !== undefined) {
-      const title = groupTitlePoint(node, at, group.title?.height ?? 0);
-      model.groups.set(group.id, { x, y, width: node.width, height: node.height, title });
-    } else {
-      continue;
-    }
     grow(extent, x, y, node.width, node.height);
+    return { at, x, y };
+  };
+  for (const [index, leaf] of source.nodes.entries()) {
+    const node = byIndex.get(index);
+    if (node === undefined) continue;
+    const { x, y } = box(node);
+    model.nodes.set(leaf.id, { x, y, width: node.width, height: node.height });
+  }
+  for (const [index, group] of source.groups.entries()) {
+    const node = byIndex.get(source.nodes.length + index);
+    if (node === undefined) continue;
+    const { at, x, y } = box(node);
+    const title = groupTitlePoint(node, at, group.title?.height ?? 0);
+    model.groups.set(group.id, { x, y, width: node.width, height: node.height, title });
   }
 }
 

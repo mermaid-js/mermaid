@@ -30,8 +30,9 @@ const TIMEOUT = 120_000;
 describe('TALA cases with the default seeds', () => {
   it('holds all 62, each with three seeds that succeed in Go', () => {
     expect(lines).toHaveLength(62);
-    expect(lines.every((line) => line.seeds?.filter((s) => s.error === undefined).length === 3))
-      .toBe(true);
+    expect(
+      lines.every((line) => line.seeds?.filter((s) => s.error === undefined).length === 3)
+    ).toBe(true);
   });
 
   it.each(lines.map((line) => [line.id, line] as const))(

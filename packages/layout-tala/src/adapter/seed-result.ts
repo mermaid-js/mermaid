@@ -2,6 +2,7 @@
 // `seedResult`, `seedInput`, `runSeed`, `evaluateSeedResult`, `considerSeedCandidate` and
 // `refineSeedResult`. Go's `seedInput.bindings` are D2's records and are not ported: the
 // Mermaid adapter keeps its own (`TalaInput`).
+// cspell:ignore seedgraph
 
 import { layout } from '../engine/layout.ts';
 import type { LayoutOptions } from '../engine/layout.ts';
