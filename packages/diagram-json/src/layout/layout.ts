@@ -1,10 +1,11 @@
 /**
  * The JSON diagram's layout (spec #1519, D793): measures every box and its rows, builds the
  * `LayoutGraph` and lays it out with `ctx.layout` (core's `layered` by default). A box is a
- * `LayoutNode`; the tracer (#1521) has one and no edges.
+ * `LayoutNode`. A row whose value has a box of its own is joined to it by a `LayoutEdge` that
+ * leaves from the row's port (D794) and ends at the middle of the child's header (#1522).
  */
 import type { RenderContext } from '@mermaid-js/core';
-import type { LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
+import type { LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
 import type { JsonModel } from '../model.ts';
@@ -115,6 +116,38 @@ function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
   };
 }
 
+/** The id of the edge into the box `child`: every box but the root has one. */
+export const edgeId = (child: string): string => `edge:${child}`;
+
+/**
+ * An edge from each row with a box of its own to that box. It leaves the row's middle on the
+ * side that faces the child, and enters the middle of the child's header on the left: the
+ * direction is `LR`.
+ */
+function edgesOf(boxes: readonly BoxView[]): LayoutEdge[] {
+  const byId = new Map(boxes.map((b) => [b.id, b]));
+  const edges: LayoutEdge[] = [];
+  for (const box of boxes) {
+    for (const { row, y, height } of box.rows) {
+      const child = row.child === undefined ? undefined : byId.get(row.child);
+      if (!child) continue;
+      edges.push({
+        id: edgeId(child.id),
+        source: box.id,
+        target: child.id,
+        minLen: 1,
+        // No arrowhead (D795), so the line is not shortened at either end.
+        heads: { source: false, target: false },
+        ports: {
+          source: { offset: y + height / 2, side: 'facing' },
+          target: { offset: child.headerHeight / 2, side: 'left' },
+        },
+      });
+    }
+  }
+  return edges;
+}
+
 /** Measures the model's boxes and builds the graph. */
 export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepared {
   const { theme, measurer } = ctx;
@@ -127,7 +160,7 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
   const graph: LayoutGraph = {
     direction: 'LR',
     nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),
-    edges: [],
+    edges: edgesOf(boxes),
     groups: [],
     spacing: { ...M.spacing },
     diagramPadding: M.diagramPadding,

@@ -193,26 +193,24 @@ describe('invalid JSON draws nothing (#1521)', () => {
   });
 });
 
-describe('what the tracer does not draw yet still renders (#1521)', () => {
-  it('shows a nested value as a summary in its row', async () => {
+describe('summaries, empty values and documents that are no object (#1521)', () => {
+  it('shows a nested value as a summary in its row, and an empty one inline', async () => {
     const { svg } = await renderJsonForTest(
       'json\n{ "o": { "a": 1, "b": 2 }, "one": { "a": 1 }, "l": [1, 2, 3], "e": {}, "n": [] }'
     );
-    expect(all(svg, /<g class="json-box"/g)).toHaveLength(1);
-    expect(texts(svg).filter(([c]) => c.startsWith('json-value'))).toEqual([
+    expect(texts(svg).filter(([c]) => /json-(?:summary|empty)$/.test(c))).toEqual([
       ['json-value json-summary', '{2 keys}'],
       ['json-value json-summary', '{1 key}'],
       ['json-value json-summary', '[3 items]'],
       ['json-value json-empty', '{ }'],
       ['json-value json-empty', '[ ]'],
     ]);
-    expect(all(svg, /<g class="json-row" data-id="([^"]*)"/g).map((m) => m[1])).toEqual([
-      'o',
-      'one',
-      'l',
-      'e',
-      'n',
-    ]);
+    // The root's rows come first; the boxes of `o` and `one` follow (#1522).
+    expect(
+      all(svg, /<g class="json-row" data-id="([^"]*)"/g)
+        .map((m) => m[1])
+        .slice(0, 5)
+    ).toEqual(['o', 'one', 'l', 'e', 'n']);
   });
 
   it('draws a top-level array as index rows and a top-level scalar as one row with no key', async () => {

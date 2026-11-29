@@ -144,4 +144,19 @@ describe('JSON diagrams through the public API (#1521)', () => {
     const e = await rejection(createMermaid().render('j6', TEXT, { format: 'ascii' }));
     expect(e).toBeInstanceOf(Error);
   });
+
+  it('draws a nested object as a box joined to its row, and warns when the engine has no ports (#1522)', async () => {
+    const nested = 'json\n{ "name": "Apple", "details": { "type": "Pome" } }\n';
+    const m = createMermaid();
+    const drawn = await m.render('j3', nested);
+    expect(drawn.svg.match(/<g class="json-box"/g)).toHaveLength(2);
+    expect(drawn.svg.match(/<path class="json-edge"/g)).toHaveLength(1);
+    expect(drawn.svg.match(/<circle class="json-port"/g)).toHaveLength(1);
+    expect(drawn.warnings).toEqual([]);
+    assertInert(drawn.svg);
+    // `compass` ignores edge ports (D794): the diagram still draws, with one warning.
+    const other = await m.render('j4', `---\nconfig:\n  layout: compass\n---\n${nested}`);
+    expect(other.svg.match(/<path class="json-edge"/g)).toHaveLength(1);
+    expect(other.warnings.map((w) => w.code)).toEqual(['LAYOUT_PORT_IGNORED']);
+  });
 });
