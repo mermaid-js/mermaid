@@ -103,7 +103,7 @@ Colours come from the `json*` theme variables (D795). The diagram never checks a
 
 ## Text output
 
-Text output (`ascii`) is its own ticket, the last in the epic. Boxes become frames with aligned rows, and ports become cells on the side of the frame. Until it lands, text output of a JSON diagram gives the diagnostic that types without text output already give.
+Text output (`ascii`, #1532) draws boxes as frames with aligned rows; ports become cells on the side of the frame. On the grid `layered` ignores ports, so in LR and RL the text entry routes each edge from its row itself, a column per row in the gap between two ranks (`ascii/route.ts`). TB and BT keep `layered`'s routes from the middle of the frame and warn `ASCII_DROPPED` (feature `ports`). Highlights have no effect (D800).
 
 ## Embedding
 

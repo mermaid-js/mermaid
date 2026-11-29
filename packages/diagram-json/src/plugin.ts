@@ -16,7 +16,7 @@ import { theme } from './theme/table.ts';
  */
 export const json = {
   id: 'json',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'graph' as const,
   configDefaults: jsonConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectJson(text),

@@ -27,6 +27,7 @@ import {
   cellRect,
   cellsOf,
   clearGaps,
+  drawRule,
   drawEdgeLabels,
   drawFrames,
   drawLineCells,
@@ -121,7 +122,6 @@ function drawEntity(
   pad: number
 ): void {
   drawBox(canvas, glyphs, r);
-  const right = r.x + r.width - 1;
   const bottom = r.y + r.height - 1;
   const inner = r.width - 2;
   if (view.columns.length === 0) {
@@ -131,10 +131,7 @@ function drawEntity(
   writeCentred(canvas, view.label, r.x + 1, r.y + view.header.at, inner);
   const rule = r.y + view.header.at + view.header.size;
   // Stubs merged into what is drawn: the sides become tees, the dividers cross the rules.
-  for (let x = r.x; x <= right; x++) {
-    const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
-    canvas.draw(x, rule, glyphFor(arms, glyphs)!);
-  }
+  drawRule(canvas, glyphs, r, rule);
   view.columns.forEach((col, c) => {
     if (c === 0 || col.size === 0) return;
     const x = r.x + col.at - 1;
