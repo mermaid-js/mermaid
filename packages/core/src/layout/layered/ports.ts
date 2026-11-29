@@ -8,7 +8,8 @@
 // the way. One on the side the flow comes in by goes out of it and round, outermost on the right
 // or bottom. `facing` takes the side the flow leaves by in LR and RL. In TB and BT the rows
 // of a node's facing ends split: the half furthest from the other rank go left, the rest right,
-// and all of them right when they reach one node. Once placed, where a facing end's side does not
+// and all of them right when they reach one node. The ends that share a port take one side, from
+// the mean centre of their other ends (D807). Once placed, where a facing end's side does not
 // agree with where the other end's box landed, the graph is laid out again with the sides that do,
 // up to 4 times (D799).
 import type {
