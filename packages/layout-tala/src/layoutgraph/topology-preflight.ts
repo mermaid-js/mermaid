@@ -26,6 +26,7 @@ import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
 import { ancestryParent } from './graph-walk.ts';
 import type { Graph } from './graph.ts';
 import { owningContainer } from './node.ts';
+import type { Node } from './node.ts';
 import { MAX_TOPOLOGY_REFERENCES } from './structure-limits.ts';
 import { validateDescendantRelation } from './topology-preflight-descendants.ts';
 import { TopologyError } from './topology-preflight-errors.ts';
@@ -68,12 +69,26 @@ function queueGraphLists(graph: Graph, inventory: TopologyInventory): void {
   }
 }
 
+/**
+ * One of the node-list maps of Go's `validateEngineGraphWith` (containers, hubs, common
+ * siblings): each key, then the nodes listed under it.
+ */
+function queueNodeLists(
+  inventory: TopologyInventory,
+  lists: Iterable<readonly [Node | undefined, Iterable<Node>]>,
+  keyRequired: boolean,
+  keyWhat: string,
+  memberWhat: string
+): void {
+  for (const [key, members] of lists) {
+    inventory.queueNode(key, keyRequired, keyWhat);
+    for (const member of members) inventory.queueNode(member, true, memberWhat);
+  }
+}
+
 /** Queues what the graph's maps hold, map by map in Go's order. */
 function queueGraphMaps(graph: Graph, inventory: TopologyInventory): void {
-  for (const [container, children] of graph.containers) {
-    inventory.queueNode(container, false, 'container key');
-    for (const child of children) inventory.queueNode(child, true, 'container child');
-  }
+  queueNodeLists(inventory, graph.containers, false, 'container key', 'container child');
   for (const [vessel, cluster] of graph.clusters) {
     inventory.queueNode(vessel, true, 'cluster vessel key');
     inventory.queueCluster(cluster, true, 'cluster record');
@@ -91,15 +106,15 @@ function queueGraphMaps(graph: Graph, inventory: TopologyInventory): void {
     inventory.queueNode(node, true, 'node-to-tree key');
     inventory.queueTree(tree, true, 'node-to-tree value');
   }
-  for (const [hub, spokes] of graph.hubs) {
-    inventory.queueNode(hub, true, 'hub key');
-    for (const spoke of spokes) inventory.queueNode(spoke, true, 'hub spoke');
-  }
+  queueNodeLists(inventory, graph.hubs, true, 'hub key', 'hub spoke');
   for (const node of graph.directions.keys()) inventory.queueNode(node, false, 'direction key');
-  for (const [node, siblings] of graph.commonUncleSiblings ?? []) {
-    inventory.queueNode(node, true, 'common-sibling key');
-    for (const sibling of siblings) inventory.queueNode(sibling, true, 'common sibling');
-  }
+  queueNodeLists(
+    inventory,
+    graph.commonUncleSiblings ?? [],
+    true,
+    'common-sibling key',
+    'common sibling'
+  );
 }
 
 /**

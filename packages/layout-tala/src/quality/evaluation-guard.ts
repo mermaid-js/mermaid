@@ -5,6 +5,7 @@
 
 import { isOutside } from '../label/geometry.ts';
 import { UNSET } from '../label/position.ts';
+import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { MAX_ENGINE_TREE_DEPTH, WorkGuard } from '../limits/work.ts';
 import { ancestryParent } from '../layoutgraph/graph-walk.ts';
@@ -64,17 +65,23 @@ export function newEvaluationWorkGuard(limit: number): WorkGuard {
 export function chargeEvaluationAreaWork(g: Graph, guard: WorkGuard): void {
   chargeEvaluationWork(guard, g.nodes.length);
   for (const node of g.nodes) {
-    if (node.label !== undefined && isOutside(node.label.position)) {
-      for (let i = 0; i < 4; i++) chargeEvaluationWork(guard, g.nodes.length);
-    }
+    if (node.label === undefined || !isOutside(node.label.position)) continue;
+    for (let i = 0; i < 4; i++) chargeEvaluationWork(guard, g.nodes.length);
   }
   for (const edge of g.edges) {
-    let multiplier = 1;
-    if (edge.label !== undefined && edge.points.length !== 0 && edge.label.position !== UNSET) {
-      multiplier++;
-    }
-    if (edge.sourceArrowheadLabel !== undefined) multiplier++;
-    if (edge.targetArrowheadLabel !== undefined) multiplier++;
-    for (let i = 0; i < multiplier; i++) chargeEvaluationWork(guard, edge.points.length);
+    const walks = routeWalks(edge);
+    for (let i = 0; i < walks; i++) chargeEvaluationWork(guard, edge.points.length);
   }
+}
+
+/** How often an edge's bounding box walks its route: once, and once more for each label. */
+function routeWalks(edge: Edge): number {
+  const labelled =
+    edge.label !== undefined && edge.points.length !== 0 && edge.label.position !== UNSET;
+  return (
+    1 +
+    (labelled ? 1 : 0) +
+    (edge.sourceArrowheadLabel === undefined ? 0 : 1) +
+    (edge.targetArrowheadLabel === undefined ? 0 : 1)
+  );
 }

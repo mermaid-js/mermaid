@@ -22,6 +22,7 @@ import { isTreeSentinel, syncNestedGeometry } from '../layoutgraph/graph-placeme
 import { direction as graphDirection } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { containerPadding } from '../layoutgraph/node-fit.ts';
+import { NodePairs } from '../layoutgraph/node-pairs.ts';
 import { fitToGraph } from '../layoutgraph/node-fit-placement.ts';
 import { center } from '../layoutgraph/node-geometry.ts';
 import { flipClusterArrangement } from '../layoutgraph/node-placement-access.ts';
@@ -62,20 +63,14 @@ function interiorFlow(
   guard: WorkGuard
 ): ContainerFlow {
   const flow: ContainerFlow = { x: 0, y: 0, across: 0, along: 0 };
-  const seen = new Map<Node, Set<Node>>();
+  const seen = new NodePairs();
   for (const e of graph.edges) {
     guard.step();
     const ends = directedEndpoints(e);
     if (ends === undefined) continue;
     const { from, to } = ends;
     if (from === to || local.get(from) !== true || local.get(to) !== true) continue;
-    let targets = seen.get(from);
-    if (targets === undefined) {
-      targets = new Set();
-      seen.set(from, targets);
-    }
-    if (targets.has(to)) continue;
-    targets.add(to);
+    if (!seen.add(from, to)) continue;
     const a = center(from);
     const b = center(to);
     const dx = b.x - a.x;

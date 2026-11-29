@@ -5,6 +5,7 @@
 import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
 import { clipsBox } from '../layoutgraph/node-geometry.ts';
+import { segmentsIntersect } from '../quality/labels.ts';
 
 /** Go's routing `segmentIntersectsBox`: the segment crosses the closed box. */
 export function segmentIntersectsBox(
@@ -43,41 +44,15 @@ export function turnOrientation(first: Point, second: Point, third: Point): numb
   return firstSecondY * firstThirdX - firstSecondX * firstThirdY;
 }
 
-/** Go's `intersects`: the closed segments share a point. */
+/**
+ * Go's `intersects`: the closed segments share a point. Go's quality package has the same test
+ * as `segmentsIntersect`, on the same turn test; the port keeps one.
+ */
 export function intersects(
   firstStart: Point,
   firstEnd: Point,
   secondStart: Point,
   secondEnd: Point
 ): boolean {
-  const secondStartSide = turnOrientation(firstStart, firstEnd, secondStart);
-  const secondEndSide = turnOrientation(firstStart, firstEnd, secondEnd);
-  const firstStartSide = turnOrientation(secondStart, secondEnd, firstStart);
-  const firstEndSide = turnOrientation(secondStart, secondEnd, firstEnd);
-  if (secondStartSide === 0 && secondEndSide === 0 && firstStartSide === 0 && firstEndSide === 0) {
-    return (
-      closedIntervalsOverlap(firstStart.x, firstEnd.x, secondStart.x, secondEnd.x) &&
-      closedIntervalsOverlap(firstStart.y, firstEnd.y, secondStart.y, secondEnd.y)
-    );
-  }
-  return (
-    straddlesLine(secondStartSide, secondEndSide) && straddlesLine(firstStartSide, firstEndSide)
-  );
-}
-
-function straddlesLine(first: number, second: number): boolean {
-  return first === 0 || second === 0 || first < 0 !== second < 0;
-}
-
-function closedIntervalsOverlap(
-  firstStart: number,
-  firstEnd: number,
-  secondStart: number,
-  secondEnd: number
-): boolean {
-  const firstMin = Math.min(firstStart, firstEnd);
-  const firstMax = Math.max(firstStart, firstEnd);
-  const secondMin = Math.min(secondStart, secondEnd);
-  const secondMax = Math.max(secondStart, secondEnd);
-  return firstMin <= secondMax && secondMin <= firstMax;
+  return segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd);
 }

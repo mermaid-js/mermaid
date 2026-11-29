@@ -52,8 +52,8 @@ export function normalizeSeeds(raw: unknown): SeedList {
  */
 export type LayoutScore = Score;
 
-/** The result of the seed that won. */
-export interface SeedResult<T> {
+/** Go's `coordinateLocalSeeds` result: the seed that won, with what its run gave. */
+export interface SeedChoice<T> {
   readonly seed: number;
   readonly result: T;
   readonly score: LayoutScore;
@@ -80,8 +80,8 @@ export function coordinateSeeds<T>(
   seeds: readonly number[],
   run: (seed: number) => T,
   score: (result: T) => LayoutScore
-): SeedResult<T> {
-  let best: SeedResult<T> | undefined;
+): SeedChoice<T> {
+  let best: SeedChoice<T> | undefined;
   let firstFailure: Error | undefined;
   for (const seed of seeds) {
     try {

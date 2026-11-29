@@ -32,31 +32,57 @@ function closedHeight(tree: Tree, treeHeight: ReadonlyMap<Tree, number>): number
   return height;
 }
 
+/** The stack loop of Go's child-link walk, from one tree no earlier walk has seen. */
+function walkTreeChildLinks(
+  start: Tree,
+  treeColor: Map<Tree, number>,
+  treeHeight: Map<Tree, number>,
+  guard: WorkStepper
+): void {
+  treeColor.set(start, OPEN);
+  const stack: TreeFrame[] = [{ tree: start, index: 0 }];
+  for (let frame = stack.at(-1); frame !== undefined; frame = stack.at(-1)) {
+    const child = frame.tree.children[frame.index];
+    if (child === undefined) {
+      treeHeight.set(frame.tree, closedHeight(frame.tree, treeHeight));
+      treeColor.set(frame.tree, DONE);
+      stack.pop();
+      continue;
+    }
+    frame.index++;
+    guard.step();
+    const color = treeColor.get(child) ?? UNSEEN;
+    if (color === OPEN) throw new TopologyError('TALA engine tree child cycle detected');
+    if (color !== UNSEEN) continue;
+    treeColor.set(child, OPEN);
+    stack.push({ tree: child, index: 0 });
+  }
+}
+
 /** Go's walk of the child links: no cycle, and no tree deeper than the limit. */
 function validateTreeChildLinks(trees: readonly Tree[], guard: WorkStepper): void {
   const treeColor = new Map<Tree, number>();
   const treeHeight = new Map<Tree, number>();
   for (const start of trees) {
     if ((treeColor.get(start) ?? UNSEEN) !== UNSEEN) continue;
-    treeColor.set(start, OPEN);
-    const stack: TreeFrame[] = [{ tree: start, index: 0 }];
-    for (let frame = stack.at(-1); frame !== undefined; frame = stack.at(-1)) {
-      const child = frame.tree.children[frame.index];
-      if (child === undefined) {
-        treeHeight.set(frame.tree, closedHeight(frame.tree, treeHeight));
-        treeColor.set(frame.tree, DONE);
-        stack.pop();
-        continue;
-      }
-      frame.index++;
-      guard.step();
-      const color = treeColor.get(child) ?? UNSEEN;
-      if (color === OPEN) throw new TopologyError('TALA engine tree child cycle detected');
-      if (color === UNSEEN) {
-        treeColor.set(child, OPEN);
-        stack.push({ tree: child, index: 0 });
-      }
-    }
+    walkTreeChildLinks(start, treeColor, treeHeight, guard);
+  }
+}
+
+/** The end of Go's parent-link walk: the depth of each tree on the path, from the top down. */
+function settleTreeParentDepths(
+  path: readonly Tree[],
+  above: number,
+  parentDepth: Map<Tree, number>,
+  parentState: Map<Tree, number>
+): void {
+  let depth = above;
+  for (let i = path.length - 1; i >= 0; i--) {
+    const p = path[i] as Tree;
+    depth++;
+    if (depth > MAX_ENGINE_TREE_DEPTH) throw depthError();
+    parentDepth.set(p, depth);
+    parentState.set(p, DONE);
   }
 }
 
@@ -77,14 +103,8 @@ function validateTreeParentLinks(trees: readonly Tree[], guard: WorkStepper): vo
     if (current !== undefined && parentState.get(current) === OPEN) {
       throw new TopologyError('TALA engine tree parent cycle detected');
     }
-    let depth = current === undefined ? 0 : (parentDepth.get(current) ?? 0);
-    for (let i = path.length - 1; i >= 0; i--) {
-      const p = path[i] as Tree;
-      depth++;
-      if (depth > MAX_ENGINE_TREE_DEPTH) throw depthError();
-      parentDepth.set(p, depth);
-      parentState.set(p, DONE);
-    }
+    const above = current === undefined ? 0 : (parentDepth.get(current) ?? 0);
+    settleTreeParentDepths(path, above, parentDepth, parentState);
   }
 }
 
@@ -150,6 +170,26 @@ function validateTreeOwnership(graph: Graph, guard: WorkStepper): Forest {
   return forest;
 }
 
+/** The body of Go's root loop: one root's parent, if it has one; one unit per sibling. */
+function validateRootPlacementParent(
+  root: Tree,
+  ownedTrees: ReadonlyMap<Tree, Tree | undefined>,
+  guard: WorkStepper
+): void {
+  if (root.parent === undefined) return;
+  if (ownedTrees.has(root.parent)) {
+    throw new TopologyError('TALA engine tree root also has an installed parent');
+  }
+  let occurrences = 0;
+  for (const child of root.parent.children) {
+    guard.step();
+    if (child === root) occurrences++;
+  }
+  if (occurrences !== 1) {
+    throw new TopologyError('TALA engine tree root has an inconsistent placement parent');
+  }
+}
+
 /**
  * Go's check of a root with a parent. Tree placement hangs an installed root under a wrapper
  * that is not in `graph.trees`; the wrapper must list the root once. An installed parent
@@ -161,20 +201,7 @@ function validateRootPlacementParents(
   guard: WorkStepper
 ): void {
   for (const roots of graph.trees.values()) {
-    for (const root of roots) {
-      if (root.parent === undefined) continue;
-      if (ownedTrees.has(root.parent)) {
-        throw new TopologyError('TALA engine tree root also has an installed parent');
-      }
-      let occurrences = 0;
-      for (const child of root.parent.children) {
-        guard.step();
-        if (child === root) occurrences++;
-      }
-      if (occurrences !== 1) {
-        throw new TopologyError('TALA engine tree root has an inconsistent placement parent');
-      }
-    }
+    for (const root of roots) validateRootPlacementParent(root, ownedTrees, guard);
   }
 }
 

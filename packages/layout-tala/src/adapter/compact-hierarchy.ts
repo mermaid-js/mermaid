@@ -73,6 +73,42 @@ function singletonRanks(g: Graph): Ranks | undefined {
 }
 
 /**
+ * Counts the edges over each boundary between two neighbouring ranks of one hierarchy. `true`
+ * as soon as an edge spans more than one rank: a long edge adds a lane on an interior rank,
+ * also with one real node on each level.
+ */
+function countBoundaryEdges(g: Graph, ranks: Ranks): boolean {
+  for (const e of g.edges) {
+    const h = e.from.hierarchy;
+    if (h === undefined || h !== e.to.hierarchy) continue;
+    const a = hierarchyLevel(e.from);
+    const b = hierarchyLevel(e.to);
+    if (a === b) continue;
+    if (Math.max(a, b) - Math.min(a, b) > 1) return true;
+    // Go's map gives a zero boundary for a rank it has not seen, and stores it.
+    const gap = boundaryOf(ranks, h, Math.min(a, b));
+    gap.edges++;
+    gap.labeled = gap.labeled || e.label !== undefined;
+  }
+  return false;
+}
+
+/** The boundary below `level` in `h`, made when it is not there. */
+function boundaryOf(ranks: Ranks, h: Hierarchy, level: number): Boundary {
+  let levels = ranks.get(h);
+  if (levels === undefined) {
+    levels = new Map();
+    ranks.set(h, levels);
+  }
+  let gap = levels.get(level);
+  if (gap === undefined) {
+    gap = { edges: 0, labeled: false };
+    levels.set(level, gap);
+  }
+  return gap;
+}
+
+/**
  * Go's `hasCompactableRanks`: a rank with two members, an edge over more than one rank, or a
  * boundary that a single unlabelled edge crosses.
  */
@@ -80,28 +116,8 @@ export function hasCompactableRanks(g: Graph): boolean {
   const ranks = singletonRanks(g);
   if (ranks === undefined) return true;
   if (ranks.size === 0) return false;
-  for (const e of g.edges) {
-    const h = e.from.hierarchy;
-    if (h === undefined || h !== e.to.hierarchy) continue;
-    const a = hierarchyLevel(e.from);
-    const b = hierarchyLevel(e.to);
-    if (a === b) continue;
-    // A long edge adds a lane on an interior rank, also with one real node on each level.
-    if (Math.max(a, b) - Math.min(a, b) > 1) return true;
-    let levels = ranks.get(h);
-    if (levels === undefined) {
-      levels = new Map();
-      ranks.set(h, levels);
-    }
-    const key = Math.min(a, b);
-    // Go's map gives a zero boundary for a rank it has not seen, and stores it.
-    const gap = levels.get(key) ?? { edges: 0, labeled: false };
-    gap.edges++;
-    gap.labeled = gap.labeled || e.label !== undefined;
-    levels.set(key, gap);
-  }
-  for (const levels of ranks.values()) {
-    for (const gap of levels.values()) if (gap.edges === 1 && !gap.labeled) return true;
-  }
-  return false;
+  if (countBoundaryEdges(g, ranks)) return true;
+  return [...ranks.values()].some((levels) =>
+    [...levels.values()].some((gap) => gap.edges === 1 && !gap.labeled)
+  );
 }

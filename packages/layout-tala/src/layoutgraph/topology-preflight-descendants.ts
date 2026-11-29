@@ -80,28 +80,42 @@ class DescendantWalk {
    * members of a cluster vessel, then the steps of a sequence vessel.
    */
   appendChildren(node: Node | undefined): void {
-    const { graph, childBuffer } = this;
+    const { childBuffer } = this;
     const start = childBuffer.length;
-    if (node === undefined || node.isContainer) {
-      for (const child of graph.containers.get(node) ?? []) childBuffer.push(child);
-    }
-    if (node?.isClusterVessel === true) {
-      const cluster = graph.clusters.get(node);
-      if (cluster === undefined) {
-        throw new TopologyError(
-          `TALA engine cluster vessel ${String(node.id)} has no cluster record`
-        );
-      }
-      for (const member of cluster.nodes) childBuffer.push(member);
-    }
-    if (node !== undefined && graph.sequences.has(node)) {
-      const sequence = graph.sequences.get(node);
-      if (sequence === undefined) throw this.inventory.structuralNil('sequence record');
-      for (const step of sequence.nodes) childBuffer.push(step);
+    this.appendContained(node);
+    if (node !== undefined) {
+      this.appendClusterMembers(node);
+      this.appendSequenceSteps(node);
     }
     for (let i = start; i < childBuffer.length; i++) {
       this.childSlots.push(this.slotOf(childBuffer[i]));
     }
+  }
+
+  /** The first part of Go's `appendDescendantChildren`: a container's or the root's children. */
+  private appendContained(node: Node | undefined): void {
+    if (node !== undefined && !node.isContainer) return;
+    for (const child of this.graph.containers.get(node) ?? []) this.childBuffer.push(child);
+  }
+
+  /** The second part of Go's `appendDescendantChildren`: the members of a cluster vessel. */
+  private appendClusterMembers(node: Node): void {
+    if (node.isClusterVessel !== true) return;
+    const cluster = this.graph.clusters.get(node);
+    if (cluster === undefined) {
+      throw new TopologyError(
+        `TALA engine cluster vessel ${String(node.id)} has no cluster record`
+      );
+    }
+    for (const member of cluster.nodes) this.childBuffer.push(member);
+  }
+
+  /** The last part of Go's `appendDescendantChildren`: the steps of a sequence vessel. */
+  private appendSequenceSteps(node: Node): void {
+    if (!this.graph.sequences.has(node)) return;
+    const sequence = this.graph.sequences.get(node);
+    if (sequence === undefined) throw this.inventory.structuralNil('sequence record');
+    for (const step of sequence.nodes) this.childBuffer.push(step);
   }
 
   /** Go's end of a frame: the node's height from its children's, and the depth limit. */

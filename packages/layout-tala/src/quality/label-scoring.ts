@@ -3,12 +3,12 @@
 // labels and icons ended up. The box helpers are in labels.ts and `findSharedSegments` in
 // shared-segments.ts.
 
-import { copyPoint } from '../geo/point.ts';
 import { PADDING } from '../label/position.ts';
 import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 import { scoreEdgeLabelOverlaps, scoreNodeLabelOverlaps } from '../labeling/edge-search.ts';
 import { SHARED_SEGMENT_CLEARANCE } from '../labeling/placement.ts';
+import { sharedSegmentBox } from '../labeling/shared-segments.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { isLoop } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -151,17 +151,7 @@ function sharedSegmentBoxesOf(p: Pass): PlacedBox[] {
   const boxes: PlacedBox[] = [];
   for (const segment of findSharedSegments(p.g.edges, p.guard)) {
     p.guard.step();
-    const topLeft = copyPoint(segment.start);
-    let width = segment.end.x - segment.start.x;
-    let height = segment.end.y - segment.start.y;
-    if (segment.end.x === segment.start.x) {
-      width = 2 * SHARED_SEGMENT_CLEARANCE;
-      topLeft.x -= SHARED_SEGMENT_CLEARANCE;
-    } else {
-      height = 2 * SHARED_SEGMENT_CLEARANCE;
-      topLeft.y -= SHARED_SEGMENT_CLEARANCE;
-    }
-    boxes.push({ topLeft, width, height });
+    boxes.push(sharedSegmentBox(segment, SHARED_SEGMENT_CLEARANCE));
   }
   return boxes;
 }

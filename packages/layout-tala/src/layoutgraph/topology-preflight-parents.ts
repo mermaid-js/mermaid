@@ -55,6 +55,25 @@ class ParentRelationScratch {
 }
 
 /**
+ * The end of Go's `validateNodeParentRelation` loop: the depth of each node on the path, from
+ * the top down, under a parent of depth `above`.
+ */
+function settlePathDepths(scratch: ParentRelationScratch, relation: string, above: number): void {
+  let depth = above;
+  for (let i = scratch.path.length - 1; i >= 0; i--) {
+    const p = scratch.path[i] as ParentPathEntry;
+    depth++;
+    if (depth > MAX_ENGINE_TREE_DEPTH) {
+      throw new TopologyError(
+        `TALA engine ${relation} depth exceeds limit ${MAX_ENGINE_TREE_DEPTH}`
+      );
+    }
+    scratch.setDepth(p.node, p.slot, depth);
+    scratch.setState(p.node, p.slot, DONE);
+  }
+}
+
+/**
  * Go's `validateNodeParentRelation`: walks the parent chain of every inventory node once.
  * `slotOf` gives an inventory node's slot in `order`, and -1 for any other node and for the
  * root. One unit per node. Throws Go's error for a cycle and for a chain deeper than
@@ -85,17 +104,7 @@ export function validateNodeParentRelation(
         `TALA engine ${relation} cycle detected at node ${String(current.id)}`
       );
     }
-    let depth = current === undefined ? 0 : scratch.depthOf(current, slot);
-    for (let i = scratch.path.length - 1; i >= 0; i--) {
-      const p = scratch.path[i] as ParentPathEntry;
-      depth++;
-      if (depth > MAX_ENGINE_TREE_DEPTH) {
-        throw new TopologyError(
-          `TALA engine ${relation} depth exceeds limit ${MAX_ENGINE_TREE_DEPTH}`
-        );
-      }
-      scratch.setDepth(p.node, p.slot, depth);
-      scratch.setState(p.node, p.slot, DONE);
-    }
+    const above = current === undefined ? 0 : scratch.depthOf(current, slot);
+    settlePathDepths(scratch, relation, above);
   }
 }
