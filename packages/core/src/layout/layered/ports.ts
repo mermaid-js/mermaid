@@ -197,7 +197,17 @@ export function portEnds(
   let pts: Point[] = edge.points;
   if (s?.way) pts = [...lead(s, boxes[0]!, pts[0]!, M).slice(0, -1), ...pts];
   if (t?.way) pts = [...pts, ...lead(t, boxes[1]!, pts.at(-1)!, M).reverse().slice(1)];
-  if (pts !== edge.points)
+  // A run that `layered` took as straight, under a pixel off square between two held ends, gets a
+  // jog halfway along it (#1541).
+  pts = pts.flatMap((p, i) => {
+    const q = pts[i + 1];
+    const [dx, dy] = q ? [Math.abs(q.x - p.x), Math.abs(q.y - p.y)] : [0, 0];
+    if (Math.min(dx, dy) < 1e-9 || Math.min(dx, dy) >= 1) return [p];
+    const x = (p.x + q!.x) / 2;
+    const y = (p.y + q!.y) / 2;
+    return dx > dy ? [p, { x, y: p.y }, { x, y: q!.y }] : [p, { x: p.x, y }, { x: q!.x, y }];
+  });
+  if (pts.length !== edge.points.length)
     edge.points = pts.map((p, i) => {
       const q = pts[i ? i - 1 : 1]!;
       return { x: p.x, y: p.y, axis: Math.abs(q.y - p.y) < 1e-9 ? 'h' : 'v' };
@@ -232,8 +242,12 @@ export function misfits(
   const want: Sides = new Map();
   let wrong = 0;
   for (const [key, u] of keyed) {
-    const all = vertical(dirOf(u.i)) && one(facing.get(2 * u.i + (key & 1))!);
-    const side = all || box(u.o).x >= box(u.i).x ? 'right' : 'left';
+    const list = facing.get(2 * u.i + (key & 1))!;
+    // The ends that share this one's port take one side, from the middle of their other ends
+    // (D807).
+    const row = list.filter((v) => v.plan.offset === u.plan.offset);
+    const mid = row.reduce((x, v) => x + box(v.o).x, 0) / row.length;
+    const side = (vertical(dirOf(u.i)) && one(list)) || mid >= box(u.i).x ? 'right' : 'left';
     want.set(key, side);
     wrong += +(side !== u.plan.side);
   }
