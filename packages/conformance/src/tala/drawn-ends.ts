@@ -24,6 +24,8 @@ export interface DrawnEnds {
   readonly outlines: Pt[][];
   /** The origin of each node's `<g>` by its `data-id`, in page coordinates. */
   readonly centres: Map<string, Pt>;
+  /** The first point of each arrowhead path of an edge: its tip, by the edge's `data-id`. */
+  readonly tips: Map<string, Pt[]>;
   /** Each edge's line ends by its `data-id`. */
   readonly edges: Map<string, { start: Pt; end: Pt }>;
 }
@@ -188,11 +190,23 @@ function lineOf(at: Open, tag: string, attr: (k: string) => string): Line | unde
 
 /** What one shape element adds: the line of an edge, or the outlines of a node. */
 function readShape(at: Open, tag: string, attr: (k: string) => string, into: DrawnEnds): void {
-  if (at.skip || isMarker(attr('class')) || !SHAPES.test(tag)) return;
+  if (at.skip || !SHAPES.test(tag)) return;
+  if (isMarker(attr('class'))) {
+    addTip(into, at, tag, attr);
+    return;
+  }
   const line = lineOf(at, tag, attr);
   const id = at.edge ?? attr('data-id');
   if (line) addLine(into, id, moved(line, at));
   else if (at.node) addOutlines(into, at, outlinesOf(tag, attr));
+}
+
+/** Records the tip of an arrowhead path in an edge group: its first point. */
+function addTip(into: DrawnEnds, at: Open, tag: string, attr: (k: string) => string): void {
+  const id = at.edge ?? attr('data-id');
+  const [x, y] = numbersIn(attr('d'));
+  if (tag !== 'path' || id === '' || x === undefined || y === undefined) return;
+  into.tips.set(id, [...(into.tips.get(id) ?? []), [x + at.dx, y + at.dy]]);
 }
 
 function addLine(into: DrawnEnds, id: string, line: Line): void {
@@ -212,7 +226,7 @@ function noteCentre(at: Open, tag: string, attr: (k: string) => string, into: Dr
 
 /** Reads the outlines and edge ends of `svg`. */
 export function drawnEnds(svg: string): DrawnEnds {
-  const found: DrawnEnds = { outlines: [], centres: new Map(), edges: new Map() };
+  const found: DrawnEnds = { outlines: [], centres: new Map(), tips: new Map(), edges: new Map() };
   const stack: Open[] = [];
   // Attribute values hold no `>`: the writer escapes it.
   for (const m of svg.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>/g)) {
@@ -238,20 +252,35 @@ export function distanceToOutlines(outlines: readonly Pt[][], p: Pt): number {
   return best;
 }
 
+/** How far an arrowhead's tip may be from the end of its line and still be that line's. */
+const TIP_REACH = 12;
+
+/** Where an edge meets its node at `end`: the tip of the arrowhead there, or the line's end. */
+function meeting(end: Pt, tips: readonly Pt[] | undefined): Pt {
+  let best = end;
+  let near = TIP_REACH;
+  for (const tip of tips ?? []) {
+    const d = Math.hypot(tip[0] - end[0], tip[1] - end[1]);
+    if (d < near) [best, near] = [tip, d];
+  }
+  return best;
+}
+
 /**
- * Each edge end's distance to the nearest outline, by `<id>@source` and `<id>@target`. `extra`
- * gives outlines of its own for the nodes of the drawing, from where each node sits.
+ * Each edge end's distance to the nearest outline, by `<id>@source` and `<id>@target`: from the
+ * tip of the arrowhead at the end, so that a line trimmed for its arrowhead is not read short.
+ * `extra` gives outlines of its own for the nodes of the drawing, from where each node sits.
  */
 export function endDistances(
   svg: string,
   extra?: (centres: ReadonlyMap<string, Pt>) => Pt[][]
 ): Map<string, number> {
-  const { outlines, centres, edges } = drawnEnds(svg);
+  const { outlines, centres, tips, edges } = drawnEnds(svg);
   const all = [...outlines, ...(extra?.(centres) ?? [])];
   const out = new Map<string, number>();
   for (const [id, { start, end }] of edges) {
-    out.set(`${id}@source`, distanceToOutlines(all, start));
-    out.set(`${id}@target`, distanceToOutlines(all, end));
+    out.set(`${id}@source`, distanceToOutlines(all, meeting(start, tips.get(id))));
+    out.set(`${id}@target`, distanceToOutlines(all, meeting(end, tips.get(id))));
   }
   return out;
 }

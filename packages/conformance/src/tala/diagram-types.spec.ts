@@ -32,12 +32,8 @@ const INPUTS = join(
   'mermaid'
 );
 
-/**
- * How much further from an outline than under `layered` an end may be. An arrowhead trims its
- * line by up to 8 px along the line, so two routes that reach one outline at different angles
- * end up to 3 px apart there; an end that is not on its outline is tens of px off.
- */
-const TOLERANCE = 3;
+/** How much further from an outline than under `layered` an end may be. */
+const TOLERANCE = 2;
 const TIMEOUT = 180_000;
 
 /** The folders of `e2e/diagrams/` that hold a graph diagram type's fixtures. */
@@ -91,17 +87,21 @@ function worseThanLayered(talaSvg: string, layeredSvg: string, graph: LayoutGrap
   return worse;
 }
 
-/**
- * Fixtures whose ends are not checked, each skipped by name below (a skipped test is listed in
- * `allowlists/skips.json`, so a run reports it).
- */
-const SKIPPED = new Set([
-  'class-diagram/baseline/relationships/two-way-and-lollipop.mmd',
-  'architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd',
-]);
+/** The ends of a fixture's TALA drawing that are further from an outline than `layered`'s. */
+async function endsWorseThanLayered(type: string, file: string): Promise<string[]> {
+  const text = fixtureText(type, file);
+  const render = await renderWithTala(text);
+  const first = render.laid[0];
+  // A fixture that names another layout itself has no TALA drawing to check.
+  if (!first) return [];
+  const mermaid = createMermaid();
+  mermaid.initialize({ deterministic: true });
+  return worseThanLayered(render.svg, (await mermaid.render('d', text)).svg, first.graph);
+}
 
-it.skip('class-diagram/baseline/relationships/two-way-and-lollipop.mmd: a lollipop interface draws no outline', () => {});
-it.skip('architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd: T and B ends of a service read 23 px from its icon', () => {});
+const LOLLIPOP = 'class-diagram/baseline/relationships/two-way-and-lollipop.mmd';
+const GROUP_EDGES =
+  'architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd';
 
 describe.each(TYPES)('%s with layout: tala', (type) => {
   const fixtures = fixturesOf(type, ['pr-check', 'baseline']);
@@ -120,25 +120,37 @@ describe.each(TYPES)('%s with layout: tala', (type) => {
     TIMEOUT
   );
 
-  for (const file of fixtures) {
-    const check = SKIPPED.has(`${type}/${file}`) ? it.skip : it;
-    check(
-      `${file}: edge ends at the drawn outlines`,
-      async () => {
-        const text = fixtureText(type, file);
-        const render = await renderWithTala(text);
-        const first = render.laid[0];
-        // A fixture that names another layout itself has no TALA drawing to check.
-        if (!first) return;
-        const mermaid = createMermaid();
-        mermaid.initialize({ deterministic: true });
-        const layered = (await mermaid.render('d', text)).svg;
-        expect(worseThanLayered(render.svg, layered, first.graph)).toEqual([]);
-      },
-      TIMEOUT
-    );
-  }
+  // Every fixture but the two skipped below, which have a test of their own.
+  it.each(fixtures.filter((file) => ![LOLLIPOP, GROUP_EDGES].includes(`${type}/${file}`)))(
+    '%s: edge ends at the drawn outlines',
+    async (file) => {
+      expect(await endsWorseThanLayered(type, file)).toEqual([]);
+    },
+    TIMEOUT
+  );
 });
+
+// Skipped, and listed in `allowlists/skips.json`: a skipped test holds the real check, so that
+// removing the entry and the `.skip` runs it.
+it.skip(
+  'class-diagram lollipop: a lollipop interface draws no outline for its end to meet',
+  async () => {
+    expect(
+      await endsWorseThanLayered('class-diagram', LOLLIPOP.split('/').slice(1).join('/'))
+    ).toEqual([]);
+  },
+  TIMEOUT
+);
+
+it.skip(
+  'architecture group edges: a {group} end meets the service, not the group (D789)',
+  async () => {
+    expect(
+      await endsWorseThanLayered('architecture', GROUP_EDGES.split('/').slice(1).join('/'))
+    ).toEqual([]);
+  },
+  TIMEOUT
+);
 
 /**
  * The fixtures of the Mermaid goldens of the other types (#1483, D789) and the name of each one's

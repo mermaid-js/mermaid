@@ -16,6 +16,7 @@ import type { MindmapModel } from '../model.ts';
 import { drawIcon, iconsNotRendered } from './assets.ts';
 import type { MindmapRenderContext } from './context.ts';
 import { drawEdge } from './edges.ts';
+import { endsOnOutlines } from './ends.ts';
 import { paints, type Paints } from './paint.ts';
 import { nodeOutline } from './shapes.ts';
 
@@ -58,13 +59,31 @@ function openRoot({ w, layout, ctx }: Scene): void {
   });
 }
 
+/** A cloud or bang the layout grew, as drawn and as placed, by layout id; others are absent. */
+function grownOutlines(
+  layout: MindmapLayout
+): Map<string, { view: MindmapNodeView; box: LayoutModelNode }> {
+  const out = new Map<string, { view: MindmapNodeView; box: LayoutModelNode }>();
+  for (const v of layout.mindmap.nodes) {
+    const box = layout.nodes.get(v.id);
+    const view = box && v.outline ? grown(v, box) : undefined;
+    if (box && view && view !== v) out.set(v.id, { view, box });
+  }
+  return out;
+}
+
 function drawEdges({ w, model, layout, paint }: Scene): void {
   const { edges } = layout.mindmap;
   if (edges.length === 0) return;
+  const clouds = grownOutlines(layout);
   w.open('g', { class: 'mindmap-edges' });
   for (const e of edges) {
-    const route = layout.edges.get(e.id);
-    if (!route || route.points.length < 2) continue;
+    const placed = layout.edges.get(e.id);
+    if (!placed || placed.points.length < 2) continue;
+    const route =
+      clouds.size === 0
+        ? placed
+        : endsOnOutlines(placed, clouds.get(e.source), clouds.get(e.target));
     const child = model.nodes[e.child]!;
     const section = child.section ?? 0;
     // v12 `edge-depth-<parent.level + 1>`: the raw indent, not the tree depth.

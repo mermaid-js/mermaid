@@ -3,8 +3,8 @@
     "TB: a long title is not crossed either": "#730"
   },
   "packages/conformance/src/tala/diagram-types.spec.ts": {
-    "class-diagram/baseline/relationships/two-way-and-lollipop.mmd: a lollipop interface draws no outline": "D789",
-    "architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd: T and B ends of a service read 23 px from its icon": "D789"
+    "class-diagram lollipop: a lollipop interface draws no outline for its end to meet": "D789",
+    "architecture group edges: a {group} end meets the service, not the group (D789)": "D789"
   },
   "packages/core/src/layout/swimlane/__tests__/terminalGeometry.spec.ts": {
     "8-query-process-2: \"No\" leaves the diamond vertex and enters the middle of Investigate": "#677",

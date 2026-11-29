@@ -9,26 +9,22 @@ import { endsOnSymbols, rectPolygon } from '@mermaid-js/shared/layout/symbol-end
 import { ellipsePolygon } from '@mermaid-js/shared/shapes/kit';
 import type { StateNodeView } from './prepare.ts';
 
-/** The outline `drawShape` draws for a pseudo-state of `w` × `h`, about its centre. */
-function outlineOf(view: StateNodeView): number[][] | undefined {
-  switch (view.shape) {
-    case 'start':
-    case 'end':
-      return [ellipsePolygon(0, 0, view.w / 2, view.w / 2)];
-    case 'choice': {
-      const s = view.w / 2;
-      return [[0, -s, s, 0, 0, s, -s, 0]];
-    }
-    case 'fork':
-    case 'join':
-      return rectPolygon(view.w, view.h);
-    case 'state':
-    case 'described':
-    case 'note':
-    case 'embed':
-      return undefined;
-  }
-}
+const circle = (v: StateNodeView): number[][] => [ellipsePolygon(0, 0, v.w / 2, v.w / 2)];
+const diamond = (v: StateNodeView): number[][] => [
+  [0, -v.w / 2, v.w / 2, 0, 0, v.w / 2, -v.w / 2, 0],
+];
+const bar = (v: StateNodeView): number[][] => rectPolygon(v.w, v.h);
+
+/** The outline `drawShape` draws for each pseudo-state, about its centre. */
+const OUTLINES: Readonly<
+  Partial<Record<StateNodeView['shape'], (v: StateNodeView) => number[][]>>
+> = {
+  start: circle,
+  end: circle,
+  choice: diamond,
+  fork: bar,
+  join: bar,
+};
 
 /** The model with every edge end on a grown pseudo-state taken to the symbol's outline. */
 export function endsOnPseudoStates(
@@ -39,6 +35,6 @@ export function endsOnPseudoStates(
   return endsOnSymbols(model, ends, (id, box) => {
     const view = views.get(id);
     const frame = view && grownBox({ width: view.w, height: view.h }, box);
-    return frame && (frame.dx !== 0 || frame.dy !== 0) ? outlineOf(view) : undefined;
+    return frame && (frame.dx !== 0 || frame.dy !== 0) ? OUTLINES[view.shape]?.(view) : undefined;
   });
 }
