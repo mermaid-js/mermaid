@@ -8,3 +8,6 @@ export const JSON_DUPLICATE_KEY = 'JSON_DUPLICATE_KEY';
 
 /** A `class` or `style` path names no value: a warning, and the path is ignored (#1525). */
 export const JSON_PATH_UNKNOWN = 'JSON_PATH_UNKNOWN';
+
+/** `$@{ view: collapsed }`: the root has no row to show a fold, so it cannot fold (D809). */
+export const JSON_FOLD_ROOT = 'JSON_FOLD_ROOT';

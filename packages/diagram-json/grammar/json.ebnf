@@ -57,8 +57,8 @@ STYLE                     /style(?![\w-])/                push(style) :keyword ;
 <classDef,class,className,style,styles,foldEnd> NEWLINE /\r\n|\n|\r/ pop ;
 (** `%%` after a statement's parts, to the end of the line: a comment. *)
 <classDef,class,className,style,styles,foldEnd> COMMENT /%%[^\n\r]*/ :comment ;
-(** `@{ view: collapsed }`: what a fold does, with the syntax of folded blocks; nothing else is
-allowed in it. *)
+(** `@{ view: collapsed }` folds, with the syntax of folded blocks; `@{ view: expanded }` keeps the
+subtree open under `json.collapseDepth` (D809). Nothing else is allowed in it. *)
 <fold> FOLD_DATA          /@\{[^\n\r}]*\}?/ pop push(foldEnd) :meta ;
 (** The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_`
 and `-`, starting with a letter or `_`. *)
@@ -122,7 +122,9 @@ Class @Class = CLASS PATHS CLASS_NAME ;
 (** `style address stroke:#ca8a04`: styles the value at one path. *)
 Style @Style = STYLE PATH STYLES ;
 
-(** `fruits[2].nutrients@{ view: collapsed }`: folds the object or array at the path. *)
+(** `fruits[2].nutrients@{ view: collapsed }` folds the object or array at the path; `view: expanded`
+keeps it and what is below it open under `json.collapseDepth`. The last statement for a path wins;
+folding the root is the warning `JSON_FOLD_ROOT` (D809). *)
 Fold @Fold = FOLD_PATH FOLD_DATA ;
 
 value = Object | Array | String | Number | Boolean | Null ;

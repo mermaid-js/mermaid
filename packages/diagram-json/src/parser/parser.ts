@@ -9,7 +9,7 @@
 //     ClassDef  = CLASS_DEF CLASS_NAMES STYLES
 //     Class     = CLASS PATHS CLASS_NAME
 //     Style     = STYLE PATH STYLES
-//     Fold      = FOLD_PATH FOLD_DATA      (`fruits[2]@{ view: collapsed }`)
+//     Fold      = FOLD_PATH FOLD_DATA      (`fruits[2]@{ view: collapsed }` or `expanded`)
 //     value  = Object | Array | STRING | NUMBER | TRUE | FALSE | NULL
 //     Object = LBRACE [ Member { COMMA Member } ] RBRACE
 //     Member = STRING COLON value
@@ -35,7 +35,7 @@ import {
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
-import { isCollapsedView } from '@mermaid-js/shared/parser/fold';
+import { foldView } from '@mermaid-js/shared/parser/fold';
 import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
@@ -190,7 +190,7 @@ class JsonParser {
     }
     const title = pre.frontMatter?.title;
     // After an error, what the paths name is unknown: they are not reported.
-    const { classDefs, styled, folded } = this.styles.resolve(
+    const { classDefs, styled, folded, expanded } = this.styles.resolve(
       root,
       stopped ? undefined : st.diagnostics
     );
@@ -201,6 +201,7 @@ class JsonParser {
       classDefs,
       styled,
       folded,
+      expanded,
       accTitle: '',
       accDescr: '',
       warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
@@ -337,12 +338,15 @@ class JsonParser {
     if (typeof path !== 'string') this.problem(path);
     c.next();
     c.tested([T.FoldData]);
-    if (!isCollapsedView(c.text)) {
-      this.fail('`@{ … }` in a JSON diagram takes only `view: collapsed`, which folds a subtree');
+    const view = foldView(c.text, ['collapsed', 'expanded']);
+    if (view === undefined) {
+      this.fail(
+        '`@{ … }` in a JSON diagram takes only `view: collapsed` or `view: expanded`, which fold or open a subtree'
+      );
     }
     const range = { start: pathRange.start, end: c.end };
     c.next();
-    this.styles.fold({ path, text, range: pathRange });
+    this.styles.fold({ path, text, range: pathRange, view });
     const node: JsonFoldNode = { id: this.ids.statement('fold'), type: 'Fold', range, path };
     this.children.push(node);
     this.st.statement('fold', range);

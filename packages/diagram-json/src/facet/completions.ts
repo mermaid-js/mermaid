@@ -36,8 +36,8 @@ const ITEMS: readonly TypedKeywordItem[] = [
 /** Where a word ends: at a blank or at JSON's punctuation. */
 const STOP = /[\s{}[\]:,"]/;
 
-/** What a fold's `@{ … }` holds: the one thing it may (D796). */
-const COLLAPSED = 'view: collapsed';
+/** What a fold's `@{ … }` holds: the two things it may (D796, D809). */
+const VIEWS = ['view: collapsed', 'view: expanded'];
 
 /** The text inside the `@{ … }` around `offset`, blanks at its ends left out. */
 function foldInside(doc: DocumentView<JsonDocument>, offset: number): Range | undefined {
@@ -60,11 +60,17 @@ function foldInside(doc: DocumentView<JsonDocument>, offset: number): Range | un
   return undefined;
 }
 
-/** `view: collapsed`, inside a fold's `@{ … }` (#1527). */
+/** `view: collapsed` and `view: expanded`, inside a fold's `@{ … }` (#1527, D809). */
 function foldCompletions(probe: ProbeResult, doc: DocumentView<JsonDocument>): CompletionItem[] {
   const range = foldInside(doc, probe.offset);
-  if (!range || !COLLAPSED.startsWith(doc.text.slice(range.start, probe.offset))) return [];
-  return [{ label: COLLAPSED, kind: 'value', insertText: COLLAPSED, range }];
+  if (!range) return [];
+  const typed = doc.text.slice(range.start, probe.offset);
+  return VIEWS.filter((v) => v.startsWith(typed)).map((v) => ({
+    label: v,
+    kind: 'value',
+    insertText: v,
+    range,
+  }));
 }
 
 export function jsonCompletions(

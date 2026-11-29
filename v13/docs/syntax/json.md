@@ -81,7 +81,9 @@ Class @Class = CLASS PATHS CLASS_NAME ;
 Style @Style = STYLE PATH STYLES ;
 ```
 
-`fruits[2].nutrients@{ view: collapsed }`: folds the object or array at the path.
+`fruits[2].nutrients@{ view: collapsed }` folds the object or array at the path; `view: expanded`
+keeps it and what is below it open under `json.collapseDepth`. The last statement for a path wins;
+folding the root is the warning `JSON_FOLD_ROOT` (D809).
 
 ```ebnf
 Fold @Fold = FOLD_PATH FOLD_DATA ;
@@ -158,7 +160,7 @@ Modes: `INITIAL`, `body`, `classDef`, `class`, `className`, `style`, `styles`, `
 | classDef, class, className, style, styles, foldEnd | — | `[\t ]+` |  |  |
 | classDef, class, className, style, styles, foldEnd | NEWLINE | `\r\n\|\n\|\r` | pop |  |
 | classDef, class, className, style, styles, foldEnd | COMMENT | `%%[^\n\r]*` |  | `%%` after a statement's parts, to the end of the line: a comment. |
-| fold | FOLD_DATA | `@\{[^\n\r}]*\}?` | pop push(foldEnd) | `@{ view: collapsed }`: what a fold does, with the syntax of folded blocks; nothing else is allowed in it. |
+| fold | FOLD_DATA | `@\{[^\n\r}]*\}?` | pop push(foldEnd) | `@{ view: collapsed }` folds, with the syntax of folded blocks; `@{ view: expanded }` keeps the subtree open under `json.collapseDepth` (D809). Nothing else is allowed in it. |
 | classDef | CLASS_NAMES | `[A-Za-z_][\w-]*(?:,[A-Za-z_][\w-]*)*(?![^\t\n\r ])` | pop push(styles) | The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_` and `-`, starting with a letter or `_`. |
 | class | PATHS | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | pop push(className) | The paths a `class` names, joined by commas: `fruits[1],address.city`. |
 | className | CLASS_NAME | `[A-Za-z_][\w-]*(?![^\t\n\r ])` |  | The class a `class` statement gives. |
