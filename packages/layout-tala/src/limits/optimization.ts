@@ -8,8 +8,9 @@
 // cspell:ignore Lemire's
 
 import type { GoRand } from '../go-rand/index.ts';
-import { bitsLen } from './bits.ts';
+import { bitsLen, mulHigh32 } from '../go-math/math-bits.ts';
 import { WorkLimitError } from './work.ts';
+import { swap } from '../go-sort/pdqsort.ts';
 
 /** Go's `limits.MaxOptimizationWorkUnits`: one hierarchy or placement optimization. */
 export const MAX_OPTIMIZATION_WORK_UNITS = 250_000_000;
@@ -97,13 +98,6 @@ export class OptimizationWorkGuard {
   }
 }
 
-/** The high 32 bits of `a * b` for uint32 `a` and `b` (the product has up to 64 bits). */
-function mulHigh32(a: number, b: number): number {
-  const t1 = (a & 0xffff) * b;
-  const t2 = (a >>> 16) * b;
-  return Math.floor((t2 + Math.floor(t1 / 65536)) / 65536);
-}
-
 /**
  * Go's `limits.Shuffle`: `math/rand.Shuffle`'s Fisher-Yates with a guard step before every
  * random draw, in the same order, so a seeded run draws what Go draws.
@@ -119,12 +113,6 @@ export function shuffle(values: unknown[], random: GoRand, guard: OptimizationWo
     const j = shuffleIndex(random, i + 1, guard);
     swap(values, i, j);
   }
-}
-
-function swap(values: unknown[], i: number, j: number): void {
-  const t = values[i];
-  values[i] = values[j];
-  values[j] = t;
 }
 
 /** Go's `shuffleIndex`: Lemire's multiply-and-reject with a guard step before each draw. */

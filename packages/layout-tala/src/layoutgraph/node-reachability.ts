@@ -3,7 +3,6 @@
 // (exported as `AllReachableNodesContext`), `reachableNodesGuarded` (`ReachableNodesContext`),
 // `reachabilityIsDescendantOf` and `connectedNodes` (`ConnectedNodes`).
 
-import { GoPanic } from '../go-runtime/panic.ts';
 import { isActiveCluster } from './cluster.ts';
 import type { Graph } from './graph.ts';
 import { ancestryParent } from './graph-walk.ts';
@@ -13,12 +12,7 @@ import type { Node } from './node.ts';
 import { sentinelNode } from './node-routing.ts';
 import { isActiveSequence } from './sequence.ts';
 import type { WorkStepper } from './work.ts';
-
-function graphOf(node: Node): Graph {
-  const graph = node.graph;
-  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
-  return graph;
-}
+import { graphOf } from './node-deref.ts';
 
 /**
  * Go's `reachabilityIsDescendantOf`: `isDescendantOf`'s ancestry order, one unit per hop, so

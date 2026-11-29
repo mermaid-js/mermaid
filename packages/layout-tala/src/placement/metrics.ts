@@ -16,20 +16,9 @@ import { orderedNears } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { isActiveSequence } from '../layoutgraph/sequence.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 import { borrowEdgeAbductionBools, returnEdgeAbductionBools } from './edge-abduction-scratch.ts';
-
-function topLeftOf(node: Node): Point {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
-}
-
-function graphOf(node: Node): Graph {
-  const graph = node.graph;
-  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
-  return graph;
-}
+import { graphOf, placedTopLeft } from '../layoutgraph/node-deref.ts';
 
 /** Go's `occupied`: the node whose top-left is `point`, if any. */
 export function occupied(graph: Graph, point: Point | undefined): Node | undefined {
@@ -50,7 +39,7 @@ export function occupied(graph: Graph, point: Point | undefined): Node | undefin
 function axisOrder(nodes: readonly Node[], includeSizes: boolean, isX: boolean): Node[] {
   const ordered = [...nodes];
   const value = (node: Node): number => {
-    const topLeft = topLeftOf(node);
+    const topLeft = placedTopLeft(node);
     if (isX) return includeSizes ? topLeft.x + node.width / 2 : topLeft.x;
     return includeSizes ? topLeft.y + node.height / 2 : topLeft.y;
   };
@@ -74,20 +63,20 @@ export function median(nodes: readonly Node[], includeSizes: boolean): [number, 
   const atX = (i: number): Node => orderedByX[i] as Node;
   const atY = (i: number): Node => orderedByY[i] as Node;
   if (includeSizes) {
-    let medianX = topLeftOf(atX(middle)).x + atX(middle).width / 2;
-    let medianY = topLeftOf(atY(middle)).y + atY(middle).height / 2;
+    let medianX = placedTopLeft(atX(middle)).x + atX(middle).width / 2;
+    let medianY = placedTopLeft(atY(middle)).y + atY(middle).height / 2;
     if (nodes.length % 2 === 0) {
-      medianX = (medianX + topLeftOf(atX(middle - 1)).x + atX(middle - 1).width / 2) / 2;
-      medianY = (medianY + topLeftOf(atY(middle - 1)).y + atY(middle - 1).height / 2) / 2;
+      medianX = (medianX + placedTopLeft(atX(middle - 1)).x + atX(middle - 1).width / 2) / 2;
+      medianY = (medianY + placedTopLeft(atY(middle - 1)).y + atY(middle - 1).height / 2) / 2;
     }
     const cellSize = graphOf(nodes[0] as Node).cellSize;
     return [medianX / cellSize, medianY / cellSize];
   }
-  let medianX = topLeftOf(atX(middle)).x + 0.5;
-  let medianY = topLeftOf(atY(middle)).y + 0.5;
+  let medianX = placedTopLeft(atX(middle)).x + 0.5;
+  let medianY = placedTopLeft(atY(middle)).y + 0.5;
   if (nodes.length % 2 === 0) {
-    medianX = (medianX + topLeftOf(atX(middle - 1)).x) / 2;
-    medianY = (medianY + topLeftOf(atY(middle - 1)).y) / 2;
+    medianX = (medianX + placedTopLeft(atX(middle - 1)).x) / 2;
+    medianY = (medianY + placedTopLeft(atY(middle - 1)).y) / 2;
   }
   return [medianX, medianY];
 }

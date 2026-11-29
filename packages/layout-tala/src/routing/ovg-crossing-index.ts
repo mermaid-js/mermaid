@@ -8,9 +8,10 @@
 // is #1475's (route-search-guard.ts): this file needs only its `reserveSort`, `step` and `add`
 // (`RouteSearchBudget`).
 
-import { bitLength } from '../xsort/pdqsort.ts';
-import { search } from '../xsort/search.ts';
-import { compareNumbers, sortFunc } from '../xsort/xsort.ts';
+import { bitsLen } from '../go-math/math-bits.ts';
+import { search } from '../go-sort/search.ts';
+import { compareNumbers } from '../go-sort/sort.ts';
+import { sortFunc } from '../xsort/xsort.ts';
 import type { OVG } from './ovg.ts';
 import { isHorizontalEdge, isVerticalEdge, sharePoints } from './ovg-edge.ts';
 import type { OVGEdge } from './ovg-edge.ts';
@@ -167,7 +168,7 @@ export function newOVGRouterShared(): OVGRouterShared {
 /** Go's `routeSortUnits`: what `reserveSort` charges. */
 export function routeSortUnits(length: number): number {
   if (length < 2) return 1;
-  return length * bitLength(length - 1);
+  return length * bitsLen(length - 1);
 }
 
 /** Go's `gridLinesUnits`: what `indexGridLines` charged for `lines`. */
@@ -230,13 +231,13 @@ export function visitGridLines(
   guard: RouteSearchBudget,
   match: (coordinate: number, interval: GridInterval) => void
 ): void {
-  guard.add(bitLength(lines.length));
+  guard.add(bitsLen(lines.length));
   const i = search(lines.length, (k) => (lines[k] as GridLine).coordinate >= first);
   for (const line of lines.slice(i)) {
     guard.step();
     if (line.coordinate > last) break;
     const { intervals } = line;
-    guard.add(bitLength(intervals.length));
+    guard.add(bitsLen(intervals.length));
     const j = search(intervals.length, (k) => (intervals[k] as GridInterval).maxEnd >= start);
     for (const interval of intervals.slice(j)) {
       guard.step();

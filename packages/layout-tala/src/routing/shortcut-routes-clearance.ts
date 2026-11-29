@@ -6,7 +6,6 @@ import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
 import { UNSET } from '../label/position.ts';
 import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
-import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -17,6 +16,7 @@ import { channelCoordinate } from './nudge-channels.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 import { SHORTCUT_EPSILON } from './shortcut-routes-geometry.ts';
 import { SEGMENT_SPACING_BUFFER } from './tuning.ts';
+import { arrowheadBox } from '../quality/labels.ts';
 
 /** A segment's span along `horizontal`'s axis. */
 function span(a: Point, b: Point, horizontal: boolean): [lo: number, hi: number] {
@@ -183,12 +183,6 @@ export function shortcutParallelClearance(
     }
   }
   return true;
-}
-
-function arrowheadBox(label: PositionedArrowheadLabel | undefined): Box {
-  // Go reads the box of the value `PositionArrowheadLabel` returns; the caller checked the label.
-  const l = label as PositionedArrowheadLabel;
-  return { topLeft: l.topLeft, width: l.width, height: l.height };
 }
 
 function nodeLabelBoxes(g: Graph, boxes: Box[], guard: RouteWorkGuard): void {

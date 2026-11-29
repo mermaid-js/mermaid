@@ -1,13 +1,13 @@
 // Ported from d2 d2layouts/d2talalayout/internal/placement/sort_exact_test.go (d2 411e9ce52):
 // TestSortSliceExactMatchesSortSlice and TestSnapshotNodePositionsDedup. Go's `sort.Slice` is
-// `sortSlice` (xsort), and `rand.New(rand.NewSource(seed))` is `new GoRand(seed)`, so the trials
+// `sortSlice` (go-sort), and `rand.New(rand.NewSource(seed))` is `new GoRand(seed)`, so the trials
 // are Go's.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import { GoRand } from '../go-rand/index.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 import { snapshotHolds } from './compaction.ts';
 import { placementSortSliceExact, snapshotNodePositionsContext, snapshotPointer } from './types.ts';
 import type { NodePositionSnapshot } from './types.ts';

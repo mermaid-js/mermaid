@@ -2,7 +2,7 @@
 // route (`Route`), its turn points (`createSegmentEndpoints`), `isEntireColinear` and
 // `canSwapEdgesGuarded`.
 
-import { copyPoint } from '../geo/point.ts';
+import { copyPoint, samePoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { isDiagonal, isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
@@ -69,8 +69,6 @@ export function isEntireColinear(r: Route, from: OVGNode, to: OVGNode): boolean 
   }
   return false;
 }
-
-const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
 function sameEnds(r: Route, r2: Route): boolean {
   const a = r.gEdge;

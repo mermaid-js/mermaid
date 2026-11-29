@@ -6,6 +6,7 @@
 // (`pending`, `room`, `flushStage`). The port has no context, and charging the aggregate unit
 // by unit fails at the same unit as Go's batches do, so the guard charges it directly.
 
+import { bitsLen } from '../go-math/math-bits.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
@@ -125,13 +126,6 @@ export function checkedOVGEdgeCapacity(
   return checkedUint64ToInt(capacity, intLimit);
 }
 
-/** Go's `bits.Len(uint(n))` for a non-negative count below 2^53. */
-function bitLength(n: number): number {
-  let levels = 0;
-  for (let remaining = n; remaining > 0; remaining = Math.floor(remaining / 2)) levels++;
-  return levels;
-}
-
 /**
  * Go's `ovgBuildGuard`: the resource account of one OVG build. When it has an aggregate (the
  * routing stage's guard), every unit of work is charged there too, so the OVGs of a stage and
@@ -219,7 +213,7 @@ export class OVGBuildGuard {
   /** Go's `reserveSortWork`: n log n units for sorting `length` values. */
   reserveSortWork(length: number): void {
     if (length < 2) return;
-    this.reserveWork(length * bitLength(length - 1));
+    this.reserveWork(length * bitsLen(length - 1));
   }
 
   /** Go's `addNode`: the node, or the node already at its point. */

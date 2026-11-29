@@ -66,7 +66,7 @@ export interface OVGEdgeRouter {
 }
 
 /** The three-way switch of Go's comparators: 0 for equal values and for NaN. */
-function compareNumbers(a: number, b: number): number {
+function threeWay(a: number, b: number): number {
   if (a < b) return -1;
   if (b < a) return 1;
   return 0;
@@ -79,10 +79,10 @@ function compareTopDown(a: Edge, b: Edge): number {
   const ends = (e: Edge): [Node, Node] => (y(e.from) > y(e.to) ? [e.to, e.from] : [e.from, e.to]);
   const [aFrom, aTo] = ends(a);
   const [bFrom, bTo] = ends(b);
-  if (y(aFrom) !== y(bFrom)) return compareNumbers(y(aFrom), y(bFrom));
-  if (aFrom !== bFrom) return compareNumbers(x(aFrom), x(bFrom));
-  if (y(aTo) === y(bTo)) return compareNumbers(x(aTo), x(bTo));
-  return compareNumbers(y(aTo), y(bTo));
+  if (y(aFrom) !== y(bFrom)) return threeWay(y(aFrom), y(bFrom));
+  if (aFrom !== bFrom) return threeWay(x(aFrom), x(bFrom));
+  if (y(aTo) === y(bTo)) return threeWay(x(aTo), x(bTo));
+  return threeWay(y(aTo), y(bTo));
 }
 
 /**
@@ -95,13 +95,9 @@ export function sortEdges(
   clusterNodes: ReadonlySet<Node>
 ): void {
   if (flavor === 'ShortestToLongest') {
-    sortStableFunc(edges, (a, b) =>
-      compareNumbers(edgeEuclideanDistance(a), edgeEuclideanDistance(b))
-    );
+    sortStableFunc(edges, (a, b) => threeWay(edgeEuclideanDistance(a), edgeEuclideanDistance(b)));
   } else if (flavor === 'LongestToShortest') {
-    sortStableFunc(edges, (a, b) =>
-      compareNumbers(edgeEuclideanDistance(b), edgeEuclideanDistance(a))
-    );
+    sortStableFunc(edges, (a, b) => threeWay(edgeEuclideanDistance(b), edgeEuclideanDistance(a)));
   } else if (flavor === 'TopDownLeftRight') {
     sortStableFunc(edges, compareTopDown);
   }

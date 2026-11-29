@@ -3340,9 +3340,11 @@ an author opts in. See [layout-tala.md](./layout-tala.md).
   them in the semantic model. v13 now reads them as a pin, and a node with an `x` or `y` that is
   not a whole number, or with only one of them, warns `PIN_INVALID`. Layouts other than `tala`
   ignore pins and warn `LAYOUT_PIN_IGNORED`. A pin inside a subgraph is relative to the
-  subgraph, as in D2 (D788).
+  subgraph, as in D2 (D791).
 - **Fallback.** When TALA cannot lay a diagram out, `layered` draws it and the render warns
-  `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`. Text output keeps `layered` (D179).
+  `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`, and `LAYOUT_PIN_IGNORED` too when the diagram
+  has pins. A diagram of more than 200 nodes and subgraphs together, or of more than 200 edges, is
+  not given to TALA: it warns `TALA_INPUT` (D790). Text output keeps `layered` (D179).
 - **Grown nodes.** A flowchart node that its layout grows for room for its edges is drawn at the
   grown size (D785). Only TALA grows nodes today; `layered` and ELK draw as before.
 - **Not published yet.** The package ships once its licence is settled (D783).

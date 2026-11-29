@@ -32,7 +32,6 @@
 // `geo.Point`) is compared field by field, as Go's `==` on the struct does.
 
 import type { Orientation } from '../geo/orientation.ts';
-import type { Point } from '../geo/point.ts';
 import { sequenceDefiningEdges } from '../grouping/sequence-edges.ts';
 import { UNSET } from '../label/position.ts';
 import { EDGE_STYLE_KEYS } from '../layoutgraph/edge-style.ts';
@@ -44,6 +43,7 @@ import type { Label } from '../layoutgraph/label.ts';
 import { shapeType } from '../layoutgraph/node.ts';
 import type { Node, StepPaint } from '../layoutgraph/node.ts';
 import { ResultValidationError } from './result-validate-errors.ts';
+import { samePoint } from '../geo/point.ts';
 
 /** Go's `maxResultCoordinate` (limits.go): the largest coordinate or dimension of a result. */
 const MAX_RESULT_COORDINATE = 1_000_000_000;
@@ -515,11 +515,6 @@ function sameStepPaint(expected: StepPaint, actual: StepPaint): boolean {
     expected.zIndex === actual.zIndex &&
     expected.opaque === actual.opaque
   );
-}
-
-/** Go's `==` on two `geo.Point` values. */
-function samePoint(expected: Point, actual: Point): boolean {
-  return expected.x === actual.x && expected.y === actual.y;
 }
 
 /** Go's `isValidResultFontSize`: the input's size, or one of the sizes a layout may choose. */

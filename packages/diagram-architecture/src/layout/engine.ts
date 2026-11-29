@@ -5,7 +5,8 @@
  * down the flow instead: it reads a side only for where a line leaves and enters its node (D503)
  * and reads neither `{group}` ends nor `align` (core `LayoutGraph`: only `compass` does). It
  * still draws the diagram, and the layout says what it left out with one
- * {@link ARCHITECTURE_PLACEMENT_IGNORED} warning. ELK maps the sides to fixed ports (D503).
+ * {@link ARCHITECTURE_PLACEMENT_IGNORED} warning. So does any other engine that reads no side,
+ * a layout plugin's included. ELK maps the sides to fixed ports (D503).
  */
 import type { LayoutGraph } from '@mermaid-js/core/layout';
 import { ARCHITECTURE_PLACEMENT_IGNORED } from '../codes.ts';
@@ -17,15 +18,26 @@ export const architectureLayoutEngine = { default: 'compass' } as const satisfie
 };
 
 /**
- * The engines that place nodes by their own rules and read no side: `layered` and its v12 name,
- * and TALA (which has no port constraint to give a side to, #1483). Their models go through
- * `honourSides`.
+ * Whether `name` is an engine that reads `LayoutEdge.sides` itself: the diagram's own `compass`,
+ * `swimlane`, and ELK, which maps the sides to fixed ports (D503).
  */
-const FLOW_ENGINES: ReadonlySet<unknown> = new Set(['layered', 'dagre', 'tala']);
+const readsSides = (name: string): boolean =>
+  name === 'compass' || name === 'swimlane' || name === 'elk' || name.startsWith('elk.');
 
-/** Whether `config.layout` names `layered`, `dagre` or `tala`, which place services by their own rules. */
-export const flowEngine = (ctx: ArchitectureLayoutContext): boolean =>
-  FLOW_ENGINES.has(ctx.config.layout);
+/**
+ * Whether a flow engine draws: one that places nodes by its own rules and reads no side, so its
+ * model goes through `honourSides`. That is every engine but the ones `readsSides` names, a
+ * layout plugin's included, and only when the name found a layout: a name that found none is
+ * drawn by `compass` (`ctx.layoutFound`, D792). While a registered layout is not loaded and
+ * `layered` draws in its place, the name counts as found, and `layered` is a flow engine too. A context that does not say whether
+ * the name was found (one `mermaid` did not make) has `layered` and its v12 name `dagre`, which
+ * are part of core.
+ */
+export function flowEngine(ctx: ArchitectureLayoutContext): boolean {
+  const name = ctx.config.layout;
+  if (typeof name !== 'string' || readsSides(name)) return false;
+  return ctx.layoutFound ?? (name === 'layered' || name === 'dagre');
+}
 
 /** What `graph` asks of placement that a flow engine leaves out, as clauses of the warning. */
 function ignoredBy(graph: LayoutGraph): string[] {
@@ -37,8 +49,8 @@ function ignoredBy(graph: LayoutGraph): string[] {
 }
 
 /**
- * One {@link ARCHITECTURE_PLACEMENT_IGNORED} warning when `config.layout` names `layered`,
- * `dagre` or `tala` and `graph` has an edge or an `align`: what that engine does not honour. `path` is
+ * One {@link ARCHITECTURE_PLACEMENT_IGNORED} warning when a flow engine draws ({@link flowEngine})
+ * and `graph` has an edge or an `align`: what that engine does not honour. `path` is
  * `architecture.layout` when the section set it.
  */
 export function warnPlacementIgnored(graph: LayoutGraph, ctx: ArchitectureLayoutContext): void {

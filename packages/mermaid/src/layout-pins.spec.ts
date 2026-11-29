@@ -119,6 +119,24 @@ describe('pins (D784)', () => {
     expect(seen[0]!.nodes.find((n) => n.id === 'A')!.pin).toEqual({ x: 40, y: 120 });
   });
 
+  it('reads `supports` as an offer: a value it does not know is not asked for (#1515)', async () => {
+    const m = await withPinned();
+    // A layout built for a later Mermaid: it still loads, and its `pin` still counts.
+    const later = ['pin', 'ports'] as unknown as LayoutLoader['supports'];
+    m.registerLayoutLoaders([recorder('later', later).loader]);
+    expect(codes(await m.render('p', withLayout('later')))).toEqual([]);
+    // Only unknown values, or no list at all (`'pinning'.includes('pin')` is true): no offer.
+    for (const [name, supports] of [
+      ['ports', ['ports']],
+      ['text', 'pinning'],
+    ] as const) {
+      m.registerLayoutLoaders([
+        recorder(name, supports as unknown as LayoutLoader['supports']).loader,
+      ]);
+      expect(codes(await m.render('p', withLayout(name)))).toEqual(['LAYOUT_PIN_IGNORED']);
+    }
+  });
+
   it('warns for a registered layout that lists nothing, naming it', async () => {
     const m = await withPinned();
     const { seen, loader } = recorder('plain');

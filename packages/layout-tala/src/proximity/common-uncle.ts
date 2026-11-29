@@ -6,7 +6,8 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import { adjacent } from '../layoutgraph/node-geometry.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { UNBOUNDED_WORK } from '../layoutgraph/work.ts';
-import { compareNumbers, sortFunc } from '../xsort/index.ts';
+import { compareNumbers } from '../go-sort/index.ts';
+import { sortFunc } from '../xsort/index.ts';
 
 /**
  * Edges are visited together for each sibling, so a repeated sibling is always the last

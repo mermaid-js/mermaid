@@ -135,10 +135,10 @@ describe('tala.pins in every graph type (D784)', () => {
 
 /**
  * A pin inside a group is relative to where the group lands, plus its 60 px padding (D2's
- * `ContainerPadding`), not absolute (D788). With the group at the origin the two readings give
+ * `ContainerPadding`), not absolute (D791). With the group at the origin the two readings give
  * the same result (`pins-subgraph`); with another pinned node pushing the group down they do not.
  */
-describe('a pin inside a group (D788)', () => {
+describe('a pin inside a group (D791)', () => {
   const out = JSON.parse(
     readFileSync(join(HERE, 'generated', 'mermaid', 'pins-nested-away.json'), 'utf8')
   ) as { nodes: { d2id: string; topLeft: { x: number; y: number } }[] };

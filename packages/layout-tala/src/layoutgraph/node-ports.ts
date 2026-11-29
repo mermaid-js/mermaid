@@ -8,12 +8,7 @@ import { GoPanic } from '../go-runtime/panic.ts';
 import { portIndices, snapPointPercentages } from '../nodeshape/ports.ts';
 import { tableColumnPortValue } from '../nodeshape/table.ts';
 import type { Node } from './node.ts';
-
-function placedTopLeft(node: Node): Point {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
-}
+import { placedTopLeft } from './node-deref.ts';
 
 /** Go's `(Node).ports`: every snap point of the node, in top, left, bottom and right order. */
 export function nodePorts(node: Node): Point[] {

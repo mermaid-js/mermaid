@@ -8,7 +8,7 @@ import { cos, hypot, pow, round, sin } from '../go-math/index.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
 import { graphHasFixedNode } from '../layoutgraph/node-fit-placement.ts';
-import { sortSliceStable } from '../xsort/index.ts';
+import { sortSliceStable } from '../go-sort/index.ts';
 import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go folds `.02/.7` at arbitrary precision: the double nearest 1/35. */

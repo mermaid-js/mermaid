@@ -13,18 +13,19 @@ import type { WorkGuard } from '../limits/work.ts';
 import { sortOrdered } from '../xsort/index.ts';
 import { orientation } from './crossings.ts';
 import { NilDereferenceError } from './errors.ts';
+import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 
 /**
  * Go's `geo.Box` as the quality code holds it: its `TopLeft` is a pointer and may be nil. A
  * placed node, an icon and an arrowhead label always have one; an edge label's box has none
  * when the label's position is not an edge position (`labelBox`).
  */
-export interface PlacedBox extends Box {
+export interface QualityBox extends Box {
   topLeft: Point | undefined;
 }
 
 /** The corner of `box`. Go dereferences the pointer, and panics on a nil one; the port throws. */
-export function corner(box: PlacedBox): Point {
+export function corner(box: QualityBox): Point {
   if (box.topLeft === undefined) {
     throw new NilDereferenceError('TALA quality read a box with a nil corner');
   }
@@ -35,7 +36,7 @@ export function corner(box: PlacedBox): Point {
  * Go's `labelBox`: the edge label's box. Its corner is nil, as in Go, when the label's
  * position is not an edge position; only a later read of the corner fails.
  */
-export function labelBox(edge: Edge): PlacedBox {
+export function labelBox(edge: Edge): QualityBox {
   const label = edge.label as Label;
   return {
     topLeft: edgeLabelTopLeft(edge, label.position, label.width, label.height),
@@ -46,8 +47,8 @@ export function labelBox(edge: Edge): PlacedBox {
 
 /** Go's `boxesOverlapWithPadding`. */
 export function boxesOverlapWithPadding(
-  first: PlacedBox,
-  second: PlacedBox,
+  first: QualityBox,
+  second: QualityBox,
   padding: number
 ): boolean {
   const a = corner(first);
@@ -61,7 +62,7 @@ export function boxesOverlapWithPadding(
 }
 
 /** Go's `boxCovers`: `inner` lies inside `outer`, borders included. */
-export function boxCovers(outer: PlacedBox, inner: PlacedBox): boolean {
+export function boxCovers(outer: QualityBox, inner: QualityBox): boolean {
   const i = corner(inner);
   const o = corner(outer);
   return (
@@ -74,7 +75,7 @@ export function boxCovers(outer: PlacedBox, inner: PlacedBox): boolean {
 
 /** Go's `nodeOverlapCount`: the nodes whose box is within `padding` of `box`. */
 export function nodeOverlapCount(
-  box: PlacedBox,
+  box: QualityBox,
   nodes: readonly Node[],
   padding: number,
   guard: WorkGuard
@@ -89,7 +90,7 @@ export function nodeOverlapCount(
 
 /** Go's `partialNodeOverlapCount`: as `nodeOverlapCount`, without the nodes that cover `box`. */
 export function partialNodeOverlapCount(
-  box: PlacedBox,
+  box: QualityBox,
   nodes: readonly Node[],
   padding: number,
   guard: WorkGuard
@@ -104,8 +105,8 @@ export function partialNodeOverlapCount(
 
 /** Go's `boxOverlapCount`. */
 export function boxOverlapCount(
-  box: PlacedBox,
-  others: readonly PlacedBox[],
+  box: QualityBox,
+  others: readonly QualityBox[],
   padding: number,
   guard: WorkGuard
 ): number {
@@ -123,7 +124,7 @@ export function boxOverlapCount(
  * out.
  */
 export function nodeOverlapArea(
-  box: PlacedBox,
+  box: QualityBox,
   nodes: readonly Node[],
   padding: number,
   partial: boolean,
@@ -143,7 +144,7 @@ export function nodeOverlapArea(
 
 /** Go's `edgeOverlapCount`: the route segments within `padding` of `box`. */
 export function edgeOverlapCount(
-  box: PlacedBox,
+  box: QualityBox,
   edges: readonly Edge[],
   padding: number,
   guard: WorkGuard
@@ -161,7 +162,7 @@ export function edgeOverlapCount(
 }
 
 /** Go's `boxOverlapArea`: the area between the middle two of the four borders on each axis. */
-export function boxOverlapArea(first: PlacedBox, second: PlacedBox): number {
+export function boxOverlapArea(first: QualityBox, second: QualityBox): number {
   const a = corner(first);
   const b = corner(second);
   const xs = [a.x, a.x + first.width, b.x, b.x + second.width];
@@ -173,7 +174,7 @@ export function boxOverlapArea(first: PlacedBox, second: PlacedBox): number {
 
 /** Go's `boxOverlapsLine`: the segment touches `box` grown by `padding`. */
 export function boxOverlapsLine(
-  box: PlacedBox,
+  box: QualityBox,
   first: Point,
   second: Point,
   padding: number
@@ -236,4 +237,13 @@ export function segmentsIntersect(
   return (
     straddlesLine(secondStartSide, secondEndSide) && straddlesLine(firstStartSide, firstEndSide)
   );
+}
+
+/**
+ * The box of an arrowhead label as `PositionArrowheadLabel` returns it. Go reads the box of the
+ * returned value unchecked; the caller checked that the edge has the label.
+ */
+export function arrowheadBox(label: PositionedArrowheadLabel | undefined): QualityBox {
+  const placed = label as PositionedArrowheadLabel;
+  return { topLeft: placed.topLeft, width: placed.width, height: placed.height };
 }

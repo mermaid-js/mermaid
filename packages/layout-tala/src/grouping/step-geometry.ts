@@ -16,7 +16,7 @@ import { sequenceAdvance } from '../layoutgraph/sequence-geometry.ts';
 import { compareFloats } from '../layoutgraph/transaction.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import { STEP_WEDGE_WIDTH, stepWedgeWidth } from '../shape/step.ts';
-import { bitLength } from '../xsort/pdqsort.ts';
+import { bitsLen } from '../go-math/math-bits.ts';
 import { sortFunc } from '../xsort/xsort.ts';
 
 /**
@@ -121,7 +121,7 @@ function goIsBlank(text: string): boolean {
  */
 function decorationsOverlap(decorations: StepDecoration[], guard: WorkGuard): boolean {
   if (decorations.length <= 1) return false;
-  guard.add(decorations.length * bitLength(decorations.length - 1));
+  guard.add(decorations.length * bitsLen(decorations.length - 1));
   const left = (d: StepDecoration): number => (d.box.topLeft as Point).x;
   sortFunc(decorations, (a, b) => compareFloats(left(a), left(b)));
   for (let i = 0; i < decorations.length; i++) {

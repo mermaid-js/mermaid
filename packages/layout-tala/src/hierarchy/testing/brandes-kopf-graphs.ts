@@ -10,7 +10,7 @@ import { connect, newGraph } from '../../layoutgraph/graph.ts';
 import { newHierarchy } from '../../layoutgraph/hierarchy.ts';
 import { newNode } from '../../layoutgraph/node.ts';
 import type { Node } from '../../layoutgraph/node.ts';
-import { sortSlice } from '../../xsort/index.ts';
+import { sortSlice } from '../../go-sort/index.ts';
 import { markConflicts } from '../brandes-kopf-compaction.ts';
 import type { Conflicts } from '../brandes-kopf-compaction.ts';
 import { createAlignmentNodes } from '../brandes-kopf-nodes.ts';

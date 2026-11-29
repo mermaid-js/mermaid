@@ -11,18 +11,22 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = import.meta.dirname;
 
-/** Go's runtime, ported: every folder may import these, and they import nothing. */
-const RUNTIME = ['go-math', 'go-rand', 'go-runtime'];
+/**
+ * Go's runtime, ported: every folder may import these, and they import nothing but each other
+ * (`go-sort` and `go-rand` import `go-math`, for `bits.Len` and the high word of a product).
+ */
+const RUNTIME = ['go-math', 'go-rand', 'go-runtime', 'go-sort'];
 
 /** D2's `lib/` packages that the engine uses. */
 const D2_LIB: Readonly<Record<string, readonly string[]>> = {
-  // Go's lib/geo imports Go's sort (`Points.GetMedian`), which xsort ports.
-  geo: ['xsort'],
+  // Go's lib/geo imports Go's sort (`Points.GetMedian`), which is `go-sort`, part of the runtime.
+  geo: [],
   label: ['geo'],
   // Go's lib/shape also imports d2's internal/geomath, only for the border tracer of d2's own
   // shapes, which TALA's shapes never reach (shape/trace.ts); it is not ported (#1477).
   shape: ['geo', 'svg'],
   svg: ['geo'],
+  // d2's lib/xsort wraps Go's `slices` sorts: `go-sort`, part of the runtime.
   xsort: [],
 };
 

@@ -3,7 +3,7 @@
 // oracle's goldens are this form.
 
 import { newPoint } from '../geo/point.ts';
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 import { addOVGNodeUnchecked, connectOVG, newOVG, PointMap } from './ovg.ts';
 import type { OVG } from './ovg.ts';
 import { newOVGNode } from './ovg-node.ts';

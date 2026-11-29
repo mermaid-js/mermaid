@@ -55,6 +55,11 @@ it pays nothing for it.
 
 The default seeds are D2's (D787).
 
+**Seeds from several config sources are joined.** Config sources merge lists by union, as v12 did.
+`initialize({ tala: { seeds: [1] } })` and a diagram whose front matter says `seeds: [7]` run
+seeds 1 and 7, not seed 7 alone. That is why the key has no default in the schema: a default list
+would be added to every list an author writes.
+
 ## What TALA does with a flowchart
 
 - **Directions.** `TD`, `LR`, `BT` and `RL`, and a subgraph's own `direction`, are TALA's
@@ -68,6 +73,19 @@ The default seeds are D2's (D787).
 - **Edges.** Routes are TALA's, at right angles. The diagram's `curve` is applied to them, as
   with ELK.
 - **Pins.** An author can fix a node's position: see [Pinning nodes](#pinning-nodes).
+
+### What TALA does not read
+
+TALA places and spaces nodes by its own rules. These parts of a flowchart have no effect with
+`layout: tala`, and give no warning:
+
+| Ignored | What an author wrote |
+| --- | --- |
+| The length of a link | The extra dashes of `--->` or `====>` (a link's minimum length in ranks). Every link is as long as TALA makes it. |
+| `nodeSpacing`, `rankSpacing` | The `flowchart` spacing keys, and the same keys of the other graph diagrams. TALA's own gaps are used. |
+| A subgraph's padding and title position | `flowchart.subGraphTitleMargin` and the padding the diagram gives a group. TALA pads a group by 60 px and puts its title where it has room. |
+| The available width | A drawing is not turned or narrowed to fit the width it is given. |
+| The side a line names | Architecture's `L`, `R`, `T` and `B`: see [The other diagram types](#the-other-diagram-types). |
 
 ## Pinning nodes
 
@@ -97,7 +115,10 @@ flowchart LR
 - If a node has both, the one in the diagram wins.
 
 `x` and `y` are the **top-left corner** of the node's box, in whole pixels of the diagram. They can
-be negative. Both are needed: a node with only one is not pinned. This is how D2's `top` and
+be negative. **Pinned nodes can be at most 30,000 px apart.** TALA draws nothing wider or taller
+than 30,000 px, although each value may be as large as 1,000,000,000: with pins further apart
+than that, `layered` draws the diagram and the render warns `TALA_FAILED` and
+`LAYOUT_PIN_IGNORED`. Both are needed: a node with only one is not pinned. This is how D2's `top` and
 `left` read; it may change to the centre of the box before beta (D784), so do not rely on it for
 long. The drawing is moved so that it starts at the diagram padding, so the SVG coordinates are
 not the numbers you wrote: pinned nodes keep their positions relative to each other.
@@ -107,10 +128,11 @@ What TALA does with them, as D2's TALA does it:
 - Pinned nodes that overlap stay where they are and overlap.
 - **A pin inside a subgraph is relative to the subgraph.** The node lands at the subgraph's
   top-left corner, plus 60 px of padding, plus the pin, and the subgraph lands wherever the
-  layout puts it, so such a node is not at the position you wrote (D788). A node pinned far from
+  layout puts it, so such a node is not at the position you wrote (D791). A node pinned far from
   its group's other members can end up outside the group.
-- Subgraphs, agentflow flows and connectors cannot be pinned: `x` and `y` on them are ignored,
-  and an id of a group in `tala.pins` is no node: it warns `PIN_UNKNOWN_NODE`.
+- Subgraphs, agentflow flows and connectors cannot be pinned. `x` and `y` written on one of them
+  in the diagram (`G@{ x: 0, y: 0 }`) are ignored without a warning. The same id in `tala.pins`
+  is no node, and warns `PIN_UNKNOWN_NODE`.
 - A C4 diagram (beta) always uses `layered` and takes no pins.
 
 Problems are warnings and never stop the drawing:
@@ -119,7 +141,10 @@ Problems are warnings and never stop the drawing:
 | --- | --- |
 | `PIN_INVALID` | `x` or `y` is missing, is not an integer, or is beyond 1,000,000,000 either way (D2's range for `top` and `left`), or `tala.pins` is not a map. The block does not pin the node (an earlier whole pin of the same node stays). |
 | `PIN_UNKNOWN_NODE` | `tala.pins` names an id that is not a node (a group is none). The entry is ignored. |
-| `LAYOUT_PIN_IGNORED` | The layout that draws does not place pins: `layered`, `tree`, `compass` and ELK ignore them. Text output too. |
+| `LAYOUT_PIN_IGNORED` | The layout that draws does not place pins: `layered`, `tree`, `compass` and ELK ignore them. Also when `layout: tala` is named and TALA could not lay the diagram out, so that `layered` drew it: the warning then follows `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`. |
+
+Text output (`format: 'ascii'`) ignores pins without this warning: pixels mean nothing on the
+character grid.
 
 ## The other diagram types
 
@@ -131,7 +156,7 @@ draws (D789). What TALA cannot honour, per type:
 | Class, ER | The end labels (multiplicities, cardinalities) are TALA's, moved along their line where two would overlap. |
 | Use case | An actor keeps the size of its glyph and name; a line meets the actor's measured box, not the grown box TALA gave it. |
 | Mindmap | The tree shape of the default `tree` layout. TALA lays the map out as a graph. |
-| Architecture | TALA does not place the services by the sides a line names (`L`, `R`, `T`, `B`), and it ignores `align`. After the layout, `honourSides` draws each line again so that it leaves and enters the service by the side it names, as with `layered`. A `{group}` end meets the service, not the group. The render warns `ARCHITECTURE_PLACEMENT_IGNORED`. |
+| Architecture | TALA does not place the services by the sides a line names (`L`, `R`, `T`, `B`), and it ignores `align`. After the layout, `honourSides` draws each line again so that it leaves and enters the service by the side it names, as with `layered`. A `{group}` end meets the service, not the group. The render warns `ARCHITECTURE_PLACEMENT_IGNORED`. Without the package registered, `compass` draws the diagram as it does by default, and the render warns `LAYOUT_UNKNOWN` only (D792). |
 
 ## When TALA cannot lay a diagram out
 
@@ -140,10 +165,27 @@ warns:
 
 | Warning | When |
 | --- | --- |
-| `TALA_WORK_LIMIT` | Every seed used more work than TALA allows. Large diagrams reach it: TALA is meant for diagrams of up to a few hundred nodes, and it is much slower than `layered` (D787). |
-| `TALA_FAILED` | Every seed failed one of TALA's own checks, or the port stopped on an internal error. |
-| `TALA_INPUT` | The graph is beyond TALA's limits (10,000 nodes, 50,000 edges). |
+| `TALA_INPUT` | The diagram has more than 200 nodes and subgraphs together, or more than 200 edges (D790). TALA is not started. |
+| `TALA_WORK_LIMIT` | Every seed used more work than TALA allows. |
+| `TALA_FAILED` | Every seed failed one of TALA's own checks (a drawing wider or taller than 30,000 px is one), or the port stopped on an internal error. |
 | `TALA_SEEDS_INVALID` | `tala.seeds` is not a list of 1 to 16 integers. The default seeds are used. |
+
+A seed that fails is left out, and the others still decide: these warnings are for a diagram on
+which every seed failed. The warning is then the first failed seed's. When seed 1 fails a check and
+seeds 2 and 3 run out of work, the render warns `TALA_FAILED`, not `TALA_WORK_LIMIT`.
+
+### How large a diagram TALA takes
+
+TALA is much slower than `layered`, and its time grows quickly with the number of nodes and with
+the edges that close cycles. The port has no way to stop a layout that takes too long, so a
+render gives TALA only a diagram of **at most 200 nodes and subgraphs together, and at most 200
+edges** (D790). A larger one is drawn by `layered` at once, with `TALA_INPUT`.
+
+Inside that limit a layout can still take long, and the edges that close cycles are what costs.
+Measured with the default three seeds against a tree-like flowchart of 184 nodes (D790): a tree
+of 200 nodes takes 4 to 7 times as long, a graph of 100 nodes and 125 edges about 14 times, and
+one of 150 nodes and 188 edges about 38 times. `layered` is thousands of times faster on all of
+them. One seed (`tala.seeds: [1]`) takes about a third of the default's time.
 
 ## Text output
 

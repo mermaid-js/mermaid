@@ -8,7 +8,7 @@ import type { Point } from '../geo/point.ts';
 import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { isDuplicateOf } from '../layoutgraph/routing-access.ts';
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 import { turnOrientation } from './geometry.ts';
 import { nonNilEquals } from './ovg-edge.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';

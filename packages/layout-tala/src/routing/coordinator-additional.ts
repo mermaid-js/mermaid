@@ -3,7 +3,10 @@
 // some edges of a graph whose other edges keep their routes. The kept routes join the OVG as
 // obstacles, the chosen loops are planned by rule, and the flavor routers search the rest,
 // going round placed node labels (`considerNodeLabels`). Go's standalone router `RouteEdges`
-// is its only caller.
+// is its only caller, and `RouteEdges` is not ported (D783), so no render reaches this file and
+// it is not in the engine's bundle. It stays for the reroute cases of the conformance harness
+// (`packages/conformance/src/tala/reroutes.spec.ts`): they are the only oracle evidence for the
+// route search with node-label boxes, which is ported and which nothing else switches on.
 
 import type { Point } from '../geo/point.ts';
 import { precisionCompare, PRECISION } from '../geo/precision.ts';

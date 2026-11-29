@@ -4,8 +4,8 @@
 //
 // A layout that cannot finish is reported and laid out by core's `layered`, whatever stopped
 // it: every seed passing a work guard's limit (TALA's way to stop a run, in place of
-// cancellation), failing an invariant or panicking, a graph beyond TALA's limits, or a mistake
-// in the port.
+// cancellation), failing an invariant or panicking, a graph beyond TALA's limits or beyond the
+// size a render takes (D790), or a mistake in the port.
 
 import { layered } from '@mermaid-js/core/layout';
 import type {
@@ -16,12 +16,21 @@ import type {
 } from '@mermaid-js/core/layout';
 import type { PipelineStage } from '../engine/pipeline.ts';
 import { TopologyError } from '../layoutgraph/topology-preflight-errors.ts';
-import { WorkLimitError } from '../limits/work.ts';
+import { GraphSizeError } from '../invariant/errors.ts';
+import { MAX_GRAPH_SIZE, WorkLimitError } from '../limits/work.ts';
 import { TalaInputError, toTala } from './in.ts';
 import { note } from './notes.ts';
 import { toModel } from './out.ts';
 import { DEFAULT_SEEDS, isAttemptFailure, normalizeSeeds } from './seeds.ts';
 import { selectLayout } from './select.ts';
+import { checkRenderSize } from './size-cap.ts';
+import type { SizeCap } from './size-cap.ts';
+
+/** `mermaid`'s own warning for a pin that the layout that draws does not place (D784). */
+const PINS_IGNORED = {
+  code: 'LAYOUT_PIN_IGNORED',
+  message: 'The layout that draws ignores pins.',
+};
 
 /** What a test or the bench changes about a run. A render uses the defaults. */
 export interface TalaEngineOptions {
@@ -29,6 +38,8 @@ export interface TalaEngineOptions {
   readonly workLimit?: number;
   /** The pipeline's stages, in place of TALA's own. */
   readonly stages?: readonly PipelineStage[];
+  /** The size of diagram the engine takes, in place of a render's (D790). */
+  readonly sizeCap?: SizeCap;
 }
 
 /** The `tala.seeds` of the render's config, or the defaults with a note when it is invalid. */
@@ -48,9 +59,18 @@ function seedsOf(ctx: LayoutContext | undefined): readonly number[] {
  * The warning a failed layout is reported with. Every failure has one: a render never fails
  * because TALA did, it is drawn by `layered` and says so (D786).
  */
-function fallbackNote(error: unknown): { code: string; message: string } {
+function fallbackNote(error: unknown, pinned: boolean): { code: string; message: string } {
   const using = 'using the built-in layered engine';
   const text = error instanceof Error ? error.message : String(error);
+  if (error instanceof GraphSizeError) {
+    // The one invariant an author can break: said in plain words, not as the engine reports it.
+    const size = `${Math.round(error.width)} by ${Math.round(error.height)}`;
+    const pins = pinned ? ' Pins that are more than that apart do this.' : '';
+    return {
+      code: 'TALA_FAILED',
+      message: `TALA draws nothing wider or taller than ${MAX_GRAPH_SIZE} px, and this diagram came to ${size}; ${using}.${pins}`,
+    };
+  }
   if (error instanceof WorkLimitError) {
     return { code: 'TALA_WORK_LIMIT', message: `${text}; ${using}.` };
   }
@@ -96,9 +116,16 @@ export function layoutWithTala(
 export function talaEngineWith(options: TalaEngineOptions): LayoutEngine {
   return (graph, ctx) => {
     try {
+      // D790: a diagram past the cap is not started. `layoutWithTala` itself has no cap, for
+      // the bench and for measurements.
+      checkRenderSize(graph, options.sizeCap);
       return layoutWithTala(graph, seedsOf(ctx), options);
     } catch (error) {
-      note(ctx?.config, fallbackNote(error));
+      const pinned = graph.nodes.some((n) => n.pin !== undefined);
+      note(ctx?.config, fallbackNote(error, pinned));
+      // `mermaid` asked the layout that was named, which places pins (`supports`), so it does
+      // not warn. `layered` draws and places none: the engine says so itself (#1515).
+      if (pinned) note(ctx?.config, PINS_IGNORED);
       return layered(graph, ctx);
     }
   };

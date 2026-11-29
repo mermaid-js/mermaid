@@ -4,6 +4,7 @@
 // cspell:ignore sizeless Sizeless
 
 import type { Node } from '../layoutgraph/node.ts';
+import { pointKey } from './optimizer-unoccupied.ts';
 
 /** Go's `sizelessOccupiedChange`: a key's entry before a pass changed it. */
 export interface SizelessOccupiedChange {
@@ -11,11 +12,6 @@ export interface SizelessOccupiedChange {
   y: number;
   previous: Node | undefined;
   existed: boolean;
-}
-
-/** The key of a point without a NaN component; -0 and +0 give the same key, as in Go. */
-function pointKey(x: number, y: number): string {
-  return `${x},${y}`;
 }
 
 /**

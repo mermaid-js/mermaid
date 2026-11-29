@@ -81,7 +81,9 @@ export interface CorpusGraph {
 /**
  * The largest graph of the TALA corpus, in nodes and groups (D787). The four bench graphs above
  * it (205 to 500 nodes) take D2's own TALA, in Go, 15 to 28 s each, three of them end in TALA's
- * work limits in Go too, and the port takes up to 87 s: too long to count on every PR.
+ * work limits in Go too, and the port takes up to 87 s: too long to count on every PR. A render
+ * gives TALA no more either (D790, `MAX_RENDER_NODES` of the adapter): the spec holds the two
+ * together.
  */
 export const TALA_CORPUS_MAX_NODES = 200;
 

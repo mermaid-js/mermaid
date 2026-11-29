@@ -7,7 +7,6 @@ import type { Point } from '../geo/point.ts';
 import { isOutside } from '../label/geometry.ts';
 import { UNSET } from '../label/position.ts';
 import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
-import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { isLoop } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -19,8 +18,8 @@ import { isRectangular } from '../shape/fit.ts';
 import { chargeEvaluationWork, evaluationIsDescendantOf } from './evaluation-guard.ts';
 import type { Metrics } from './inspection.ts';
 import { endpointAncestor, segmentEntersBox } from './inspection-geometry.ts';
-import { boxCovers, boxesOverlapWithPadding, labelBox } from './labels.ts';
-import type { PlacedBox } from './labels.ts';
+import { arrowheadBox, boxCovers, boxesOverlapWithPadding, labelBox } from './labels.ts';
+import type { QualityBox } from './labels.ts';
 import {
   EDGE_TEXT,
   NODE_ICON,
@@ -34,7 +33,7 @@ import type { InspectionItem, LoopInspection } from './loop-inspection.ts';
 
 /** Go's `positionedLabel`: a label or icon box and the node or edge it belongs to. */
 interface PositionedLabel {
-  readonly box: PlacedBox;
+  readonly box: QualityBox;
   readonly node: Node | undefined;
   readonly edge: Edge | undefined;
   readonly item: InspectionItem;
@@ -55,7 +54,7 @@ interface Collection {
 
 function appendLabel(
   c: Collection,
-  box: PlacedBox,
+  box: QualityBox,
   node: Node | undefined,
   edge: Edge | undefined,
   item: InspectionItem
@@ -80,11 +79,6 @@ function collectNodeLabels(c: Collection, g: Graph, node: Node): void {
       part: NODE_ICON,
     });
   }
-}
-
-function arrowheadBox(label: PositionedArrowheadLabel | undefined): PlacedBox {
-  const placed = label as PositionedArrowheadLabel;
-  return { topLeft: placed.topLeft, width: placed.width, height: placed.height };
 }
 
 function collectEdgeLabels(c: Collection, edge: Edge): void {
@@ -133,7 +127,7 @@ interface Measure {
 function labelOverlapsNode(m: Measure, placed: PositionedLabel, node: Node): void {
   const rectangular = isRectangular(node.shape);
   if (node.isInvisible || (!rectangular && m.issues === undefined)) return;
-  if (!boxesOverlapWithPadding(placed.box, node as PlacedBox, 0)) return;
+  if (!boxesOverlapWithPadding(placed.box, node as QualityBox, 0)) return;
   let ancestor: boolean;
   if (placed.node !== undefined) {
     ancestor = evaluationIsDescendantOf(placed.node, node, m.guard);
@@ -143,7 +137,7 @@ function labelOverlapsNode(m: Measure, placed: PositionedLabel, node: Node): voi
     // Labels may be inside enclosing containers, but stay outside the shapes their edge joins.
     ancestor = ancestor && node !== edge.from && node !== edge.to;
   }
-  if (ancestor && boxCovers(node as PlacedBox, placed.box)) return;
+  if (ancestor && boxCovers(node as QualityBox, placed.box)) return;
   if (rectangular) m.score.textOcclusions++;
   const loopOffsets = node.loopOffsets !== undefined && node.loopOffsets.size !== 0;
   m.issues?.add(placed.item, nodeItem(node), 1, rectangular && (onLoop(placed) || loopOffsets));

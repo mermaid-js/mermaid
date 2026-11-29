@@ -11,3 +11,19 @@ export class InvariantError extends Error {
     this.name = 'InvariantError';
   }
 }
+
+/**
+ * The violation Go's `runAllStages` reports when a stage leaves the graph wider or taller than
+ * `limits.MaxGraphSize`. Not a type of its own in Go: the port gives it one so that the adapter
+ * can say it in plain words (#1515). The message and the name are the violation's, as in Go.
+ */
+export class GraphSizeError extends InvariantError {
+  readonly width: number;
+  readonly height: number;
+
+  constructor(width: number, height: number, stage: string) {
+    super(`Dimensions w:${width}, h:${height} reached after stage ${stage}`);
+    this.width = width;
+    this.height = height;
+  }
+}

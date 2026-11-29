@@ -13,6 +13,7 @@ import { hypot } from '../go-math/index.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import { parseGoFloat } from './parse-float.ts';
+import { utf8Length } from '../layoutgraph/edge-arrows.ts';
 
 /** Go's `routedContainerSide` bits. */
 const TOP = 1;
@@ -136,19 +137,6 @@ function controlHullIsPreserved(original: Box, proposed: Box, points: readonly P
     allBottom = allBottom && point.y > o.bottom;
   }
   return allInsideProposed || allLeft || allTop || allRight || allBottom;
-}
-
-/** Go's `len` of a string: its length in UTF-8 bytes. */
-function utf8Length(text: string): number {
-  let bytes = 0;
-  for (const char of text) {
-    const code = char.codePointAt(0) as number;
-    if (code < 0x80) bytes += 1;
-    else if (code < 0x800) bytes += 2;
-    else if (code < 0x10000) bytes += 3;
-    else bytes += 4;
-  }
-  return bytes;
 }
 
 /** The edge's corner radius, or `undefined` when its style's text is not a usable radius. */

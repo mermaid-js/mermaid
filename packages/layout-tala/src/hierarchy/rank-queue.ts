@@ -1,6 +1,8 @@
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/rank_queue.go (d2 411e9ce52):
 // `nodeMinHeap`, the binary min-heap of node indexes behind the stable Kahn traversals.
 
+import { swap } from '../go-sort/pdqsort.ts';
+
 /** Go's `nodeMinHeap`: node indexes, which already follow entity-id order. */
 export type NodeMinHeap = number[];
 
@@ -32,10 +34,4 @@ export function heapPop(heap: NodeMinHeap): number {
     parent = child;
   }
   return root;
-}
-
-function swap(heap: NodeMinHeap, i: number, j: number): void {
-  const t = heap[i] as number;
-  heap[i] = heap[j] as number;
-  heap[j] = t;
 }

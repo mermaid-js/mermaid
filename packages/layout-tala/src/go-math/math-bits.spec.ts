@@ -2,7 +2,7 @@
 // d2 d2layouts/d2talalayout/internal/limits/optimization.go calls in `AddSort`. Expected values
 // are Go's `bits.Len(uint(n))`.
 import { describe, expect, it } from 'vitest';
-import { bitsLen } from './bits.ts';
+import { bitsLen } from './math-bits.ts';
 
 describe('bitsLen', () => {
   it.each([

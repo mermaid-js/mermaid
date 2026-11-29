@@ -5,7 +5,6 @@
 // `hasBadOverlapStateContext`, `doesOverlapWithDimensionsContext`, `AddNode` and
 // `isOccupied`; `IsBadStateWithWorkGuard` of packing_access.go.
 
-import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
@@ -20,6 +19,7 @@ import type { Node } from './node.ts';
 import type { SnapshotSlots } from './snapshot-slots.ts';
 import { BatchedSteps } from './work-batch.ts';
 import type { WorkStepper } from './work.ts';
+import { graphOf } from './node-deref.ts';
 
 /** What the checks read of a transaction's rollback point. */
 export interface CheckedState {
@@ -35,12 +35,6 @@ export function containerFixedOrigin(graph: Graph, container: Node | undefined):
     if (origin !== undefined) return origin;
   }
   return undefined;
-}
-
-function graphOf(node: Node): Graph {
-  const graph = node.graph;
-  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
-  return graph;
 }
 
 /** Go's `(*Node).isPointPastFixedOrigin`. */

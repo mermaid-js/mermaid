@@ -8,17 +8,11 @@
 
 import { GoPanic } from '../go-runtime/panic.ts';
 import { RngSource } from './source.ts';
+import { mulHigh32 } from '../go-math/math-bits.ts';
 
 const INT31_MASK = 0x7fffffff;
 const TWO_POW_32 = 4294967296;
 const TWO_POW_63 = 9223372036854775808;
-
-/** The high 32 bits of `a * b` for uint32 `a` and `b` (the product has up to 64 bits). */
-function mulHigh32(a: number, b: number): number {
-  const t1 = (a & 0xffff) * b;
-  const t2 = (a >>> 16) * b;
-  return Math.floor((t2 + Math.floor(t1 / 65536)) / 65536);
-}
 
 export class GoRand {
   private readonly src: RngSource;

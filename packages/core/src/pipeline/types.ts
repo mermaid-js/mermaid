@@ -122,6 +122,16 @@ export interface RenderContext {
    */
   readonly layoutPart?: unknown;
   /**
+   * Whether the name in `config.layout` found a layout: a built-in one, or one that is
+   * registered. False when the name is unknown or its plugin is not registered
+   * (`LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED`): the diagram's own default engine then draws, or
+   * `layered`. True also while a registered layout is not loaded yet and `layered` draws in its
+   * place (`placeholders`). Absent outside a graph layout and in a context that `mermaid` did
+   * not make. A diagram that treats engines differently reads it with the name (D792), not the
+   * name alone.
+   */
+  readonly layoutFound?: boolean;
+  /**
    * The diagrams this one embeds (ADR-15), rendered before the draw: the block with this id
    * (`ParseResult.embeds`), for `SvgWriter.embed()`. Absent when there are none, in text
    * output ({@link TextRenderContext.embedText} instead), and when the plugin is called without

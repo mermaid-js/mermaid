@@ -60,6 +60,8 @@ export interface LayoutManifest {
   /**
    * What the layouts honour beyond the plain graph (D784): `pin` for `LayoutNode.pin`. Without
    * it, a pinned node draws where the layout puts it and `mermaid` warns `LAYOUT_PIN_IGNORED`.
+   * An offer, not a requirement: a value this Mermaid does not know is left out when the
+   * manifest is read, so a layout built for a later Mermaid still loads.
    */
   readonly supports?: readonly LayoutSupport[];
 }
@@ -146,10 +148,7 @@ function readLayout(m: Record<string, unknown>): LayoutManifest {
     if (m[key] !== undefined) fail(`a layout has no "${key}"`);
   const exp = optionalString(m, 'export');
   const config = optionalString(m, 'config');
-  const supports = m.supports;
-  // `pin` is the one thing a layout can support so far (D784).
-  if (supports !== undefined && JSON.stringify(supports) !== '["pin"]')
-    fail('"supports" must be ["pin"]');
+  const supports = offered(m.supports);
   return {
     plugin: 'layout',
     ...(id !== undefined ? { id: id as string } : {}),
@@ -157,6 +156,18 @@ function readLayout(m: Record<string, unknown>): LayoutManifest {
     entry: entry as string,
     ...(exp !== undefined ? { export: exp } : {}),
     ...(config !== undefined ? { config } : {}),
-    ...(supports !== undefined ? { supports: supports as LayoutSupport[] } : {}),
+    ...(supports !== undefined ? { supports } : {}),
   };
+}
+
+/**
+ * What a layout offers (`supports`, D784), as the values this Mermaid knows. It is an offer, not
+ * a requirement: a value from a later Mermaid is left out, so the layout still loads. `pin` is
+ * the one value known so far. Anything but an array of strings is an invalid manifest.
+ */
+function offered(offers: unknown): LayoutSupport[] | undefined {
+  if (offers === undefined) return undefined;
+  if (!Array.isArray(offers) || offers.some((v) => typeof v !== 'string'))
+    fail('"supports" must be an array of strings');
+  return [...new Set(offers as string[])].filter((v): v is LayoutSupport => v === 'pin');
 }

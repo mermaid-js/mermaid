@@ -11,13 +11,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  sortFunc,
-  sortOrdered,
-  sortSlice,
-  sortSliceStable,
-  sortStableFunc,
-} from '@mermaid-js/layout-tala/xsort';
+import { sortFunc, sortOrdered, sortStableFunc } from '@mermaid-js/layout-tala/xsort';
+import { sortSlice, sortSliceStable } from '@mermaid-js/layout-tala/go-sort';
 
 interface SortCase {
   readonly name: string;

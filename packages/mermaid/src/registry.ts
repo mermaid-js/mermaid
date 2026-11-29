@@ -106,6 +106,7 @@ export interface LayoutLoader {
   /**
    * What the engine honours beyond the plain graph (D784): `pin` for `LayoutNode.pin`. A graph
    * with a pin laid out by an engine without it warns `LAYOUT_PIN_IGNORED`.
+   * An offer: a value this Mermaid does not know is never asked for.
    */
   readonly supports?: readonly LayoutSupport[];
 }
