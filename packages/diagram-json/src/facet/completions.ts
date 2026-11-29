@@ -1,7 +1,8 @@
 /**
  * JSON diagram completion (DESIGN §4.5, D95, R-LANG-7): the probe's expected kinds mapped to
  * items. An item is offered only when the parser tests its kind at the cursor: the header at the
- * start, and `true`, `false` and `null` where a value may start. Inside a string, a comment or
+ * start, `true`, `false` and `null` where a value may start, and `direction` and its values
+ * outside the value. Inside a string, a comment or
  * the front matter nothing is offered.
  */
 import type { CompletionItem, DocumentView, ProbeResult } from '@mermaid-js/core/parser-kit';
@@ -21,6 +22,12 @@ const ITEMS: readonly TypedKeywordItem[] = [
   { kind: T.True, label: 'true', item: 'keyword' },
   { kind: T.False, label: 'false', item: 'keyword' },
   { kind: T.Null, label: 'null', item: 'keyword' },
+  { kind: T.Direction, label: 'direction', item: 'keyword' },
+  { kind: T.DirectionValue, label: 'TB', item: 'keyword' },
+  { kind: T.DirectionValue, label: 'TD', item: 'keyword' },
+  { kind: T.DirectionValue, label: 'BT', item: 'keyword' },
+  { kind: T.DirectionValue, label: 'LR', item: 'keyword' },
+  { kind: T.DirectionValue, label: 'RL', item: 'keyword' },
 ];
 
 /** Where a word ends: at a blank or at JSON's punctuation. */

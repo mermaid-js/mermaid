@@ -8,7 +8,8 @@ A JSON diagram is the header `json` (or `json-beta`, which means the same) on a 
 then one JSON value: an object, an array, a string, a number, `true`, `false` or `null`. The
 value is strict JSON as RFC 8259 defines it: keys and strings in double quotes, no comments, no
 comma after the last entry. An object is drawn as a box with one row per key, and the front
-matter's `title` heads the box of the document.
+matter's `title` heads the box of the document. A statement, such as `direction TB`, stands on a
+line of its own, before or after the value.
 
 **Lexer input.** The lexer reads the text after the front matter as written; nothing is
 rewritten before it, so `%%` and `#` inside a string are the string's text. Keywords are
@@ -25,6 +26,12 @@ directive is skipped. Inside `{ … }` or `[ … ]` all white space is skipped, 
 (** `json`: starts a JSON diagram, which draws the JSON document on the lines after it.
 `json-beta` means the same. *)
 HEADER                    /json(?:-beta)?(?![\w-])/        :keyword ;
+(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
+`TD`) or `BT`. The last one wins. *)
+DIRECTION                 /direction(?![\w-])/            :keyword ;
+(** `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left
+to right) or `RL` (right to left). *)
+DIRECTION_VALUE           /(?:TB|TD|BT|LR|RL)(?![\w-])/   :keyword ;
 (** `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. *)
 <*> LBRACE                /\{/                             push(body) :punctuation ;
 <body> RBRACE             /\}/                             pop :punctuation ;
@@ -57,11 +64,16 @@ COMMENT                   /%%[^\n\r]*/                     :comment ;
 
 @grammar
 
-(** A diagram is the header on a line of its own, then one JSON value. Blank lines may stand
-before the header, between it and the value, and after the value. The `DIRECTIVE` and `COMMENT`
-tokens of the lexer are skipped before parsing. *)
-json = { NEWLINE } Header [ NEWLINE { NEWLINE } [ value { NEWLINE } ] ] EOF ;
+(** A diagram is the header on a line of its own, then one JSON value, with statements on lines
+of their own before and after it. Blank lines may stand between any of them. The `DIRECTIVE` and
+`COMMENT` tokens of the lexer are skipped before parsing. *)
+json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } [ NEWLINE { NEWLINE } value { NEWLINE { NEWLINE } statement } ] { NEWLINE } EOF ;
 Header @Header = HEADER ;
+
+statement = Direction ;
+(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
+`TD`) or `BT`. The last one wins. *)
+Direction @Direction = DIRECTION DIRECTION_VALUE ;
 
 value = Object | Array | String | Number | Boolean | Null ;
 
