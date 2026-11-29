@@ -59,8 +59,8 @@ interface Paints {
   /** The edges' colour; undefined when nothing is joined. */
   readonly edge: Color | undefined;
   readonly separator: Color;
-  /** The outline of a colour swatch; undefined when none is drawn. */
-  readonly swatchBorder: Color;
+  /** The outline of a colour swatch; undefined when none is drawn (nothing is declared then). */
+  readonly swatchBorder: Color | undefined;
   readonly key: Color;
   /** A value's colour by its kind, read once each. */
   readonly value: (kind: RowKind) => Color;
@@ -120,7 +120,9 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     headerText: theme.color('primaryTextColor'),
     edge: joined ? theme.color('jsonEdgeColor') : undefined,
     separator: theme.color('jsonRowSeparator'),
-    swatchBorder: theme.color('jsonSwatchBorder'),
+    swatchBorder: boxes.some((b) => b.rows.some((r) => r.swatch))
+      ? theme.color('jsonSwatchBorder')
+      : undefined,
     key: theme.color('jsonKeyColor'),
     value: (kind) => values.get(kind)!,
   };
