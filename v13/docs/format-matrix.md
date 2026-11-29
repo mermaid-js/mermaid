@@ -46,3 +46,4 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `wardley` | `@mermaid-js/diagram-wardley` | yes | no |
 | `cynefin` | `@mermaid-js/diagram-cynefin` | yes | no |
 | `usecase` | `@mermaid-js/diagram-usecase` | yes | yes |
+| `json` | `@mermaid-js/diagram-json` | yes | no |

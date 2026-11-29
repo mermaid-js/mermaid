@@ -1,0 +1,10 @@
+## JSON diagram
+
+New in v13; v12 has no JSON diagram, so there is nothing to migrate (D793). `json` (or `json-beta`, which means the same) on a line of its own, then one strict RFC 8259 JSON value, draws the document as boxes of rows; the grammar is in [syntax/json.md](./syntax/json.md). The header is required: a text that starts with `{` is not detected as a JSON diagram.
+
+What is drawn so far (spec #1519):
+
+- A flat object is one box with a row per key: the key and the value in two aligned columns, strings without their quotes, numbers as written, and each value coloured by its type from the `json*` theme variables (D795). The front-matter `title` heads the box; without one it has no header.
+- A nested object or array is a summary in its row (`{2 keys}`, `[3 items]`), with no box of its own yet.
+- Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem.
+- The `json` config section has `useMaxWidth`. There is no text output (`format: 'ascii'`) yet.

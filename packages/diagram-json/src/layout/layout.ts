@@ -1,0 +1,143 @@
+/**
+ * The JSON diagram's layout (spec #1519, D793): measures every box and its rows, builds the
+ * `LayoutGraph` and lays it out with `ctx.layout` (core's `layered` by default). A box is a
+ * `LayoutNode`; the tracer (#1521) has one and no edges.
+ */
+import type { RenderContext } from '@mermaid-js/core';
+import type { LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
+import { Style } from '@mermaid-js/core/text';
+import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
+import type { JsonModel } from '../model.ts';
+import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
+import { JSON_METRICS as M } from './metrics.ts';
+
+/** What the layout and the renderer read from the render context. */
+export type JsonRenderContext = Pick<
+  RenderContext,
+  'config' | 'measurer' | 'theme' | 'layout' | 'idPrefix' | 'version'
+>;
+
+/** A measured row. Lengths are px, from the box's top-left corner. */
+export interface RowView {
+  readonly row: JsonRow;
+  /** The key or the index; absent in a box with no key column. */
+  readonly key?: MeasuredLabel;
+  readonly value: MeasuredLabel;
+  /** The row's top. */
+  readonly y: number;
+  readonly height: number;
+}
+
+/** A measured box. */
+export interface BoxView {
+  /** The box's node id in the layout: its AST id. */
+  readonly id: string;
+  readonly box: JsonBox;
+  readonly header?: MeasuredLabel;
+  /** The header's height; 0 without one. */
+  readonly headerHeight: number;
+  /** Where the key column starts, and the value column. */
+  readonly keyX: number;
+  readonly valueX: number;
+  readonly rows: readonly RowView[];
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The measured views and the graph made from them. */
+export interface JsonPrepared {
+  readonly boxes: readonly BoxView[];
+  readonly graph: LayoutGraph;
+}
+
+/** The JSON layout: the engine's `LayoutModel`, plus the measured views when they are fresh. */
+export interface JsonLayout extends LayoutModel {
+  /** Set by {@link layoutJson}; a `postLayout` hook that builds a new model drops it. */
+  readonly json?: JsonPrepared;
+}
+
+/**
+ * One line of text as a label, drawn exactly as given: a JSON string is data, so no markup,
+ * entity or line break in it is read (`layoutLabel` reads them even in its plain mode). `style`
+ * is what it is measured in; the renderer sets the matching attribute on the text.
+ */
+function line(
+  text: string,
+  font: FontKey,
+  measurer: Measurer,
+  style: StyleBits = 0
+): MeasuredLabel {
+  const width = measurer.width(text, font, style);
+  const { ascent, lineHeight } = measurer.metrics(font);
+  return {
+    lines: [[{ text, style, width }]],
+    indents: [0],
+    widths: [width],
+    width,
+    height: lineHeight,
+    lineHeight,
+    baseline: ascent,
+    left: true,
+  };
+}
+
+function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
+  const header =
+    box.header === undefined
+      ? undefined
+      : line(box.header, { ...font, weight: M.headerWeight }, measurer);
+  const headerHeight = header ? header.height + 2 * M.headerPadY : 0;
+  let keyWidth = 0;
+  let valueWidth = 0;
+  let y = headerHeight;
+  const rows = box.rows.map((row): RowView => {
+    const key = row.key === undefined ? undefined : line(row.key, font, measurer);
+    const value = line(row.text, font, measurer, row.kind === 'null' ? Style.Italic : 0);
+    const height = Math.max(key?.height ?? 0, value.height) + 2 * M.rowPadY;
+    keyWidth = Math.max(keyWidth, key?.width ?? 0);
+    valueWidth = Math.max(valueWidth, value.width);
+    const view = { row, ...(key ? { key } : {}), value, y, height };
+    y += height;
+    return view;
+  });
+  const keyed = rows.some((r) => r.key !== undefined);
+  const valueX = M.padX + (keyed ? keyWidth + M.columnGap : 0);
+  return {
+    id: box.ast,
+    box,
+    ...(header ? { header } : {}),
+    headerHeight,
+    keyX: M.padX,
+    valueX,
+    rows,
+    width: Math.max(valueX + valueWidth, M.padX + (header?.width ?? 0)) + M.padX,
+    height: y,
+  };
+}
+
+/** Measures the model's boxes and builds the graph. */
+export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepared {
+  const { theme, measurer } = ctx;
+  const font: FontKey = {
+    family: theme.value('fontFamily'),
+    size: theme.number('fontSize'),
+    weight: 400,
+  };
+  const boxes = jsonBoxes(model).map((box) => measureBox(box, font, measurer));
+  const graph: LayoutGraph = {
+    direction: 'LR',
+    nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),
+    edges: [],
+    groups: [],
+    spacing: { ...M.spacing },
+    diagramPadding: M.diagramPadding,
+    routing: 'stepped',
+  };
+  return { boxes, graph };
+}
+
+/** Measures the model and lays it out. */
+export function layoutJson(model: JsonModel, ctx: JsonRenderContext): JsonLayout {
+  const json = prepareJson(model, ctx);
+  return { ...ctx.layout(json.graph), json };
+}

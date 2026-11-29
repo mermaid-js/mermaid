@@ -1,0 +1,47 @@
+/**
+ * JSON diagram AST (R-PARSE-8, DESIGN §4.2 adapted, spec #1519). Every node has a semantic id
+ * and a range into the original source:
+ *
+ * | element                              | id                                   |
+ * | ------------------------------------ | ------------------------------------ |
+ * | `json` / `json-beta`                 | `header`                             |
+ * | the JSON document                    | `$`                                  |
+ * | the value of key `name` of the root  | `name`                               |
+ * | a nested key, an array item          | `fruits[0].details`                  |
+ * | a key that is not an identifier      | `["first name"]`, `address["zip"]`   |
+ * | a key repeated in its object         | `name@2`, `name@3`, …                |
+ * | a key with its value, `"name": …`    | `key:` and its value's id: `key:name` |
+ *
+ * The id of a value is its path (D793), as a `class` or `style` statement writes it. A path
+ * names the first of a repeated key, so only the later ones take a suffix.
+ */
+import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
+
+/** `json` or `json-beta`. */
+export type JsonHeaderNode = AstNode<'Header'>;
+
+/** A string, a number, `true`, `false` or `null`. */
+export type JsonScalarNode = AstNode<'String' | 'Number' | 'Boolean' | 'Null'>;
+
+/** A key and its value. Its id is `key:` and the value's id; its range runs from the key to the value. */
+export interface JsonMemberNode extends AstNode<'Member'> {
+  /** The key, quotes included. */
+  keyRange: Range;
+  children: [JsonValueNode];
+}
+
+/** `{ … }`. */
+export interface JsonObjectNode extends AstNode<'Object'> {
+  children: JsonMemberNode[];
+}
+
+/** `[ … ]`. */
+export interface JsonArrayNode extends AstNode<'Array'> {
+  children: JsonValueNode[];
+}
+
+export type JsonValueNode = JsonScalarNode | JsonObjectNode | JsonArrayNode;
+
+export interface JsonDocument extends AstNode<'Document'> {
+  children: (JsonHeaderNode | JsonValueNode)[];
+}

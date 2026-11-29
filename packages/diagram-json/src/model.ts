@@ -1,0 +1,67 @@
+/**
+ * The JSON diagram model (spec #1519, D793): what the parser produces and the layout and the
+ * renderer read. Plain, frozen data (R-ARCH-7). Every value keeps its path, which is also its
+ * AST id, and its range in the source.
+ */
+import type { Diagnostic, Range } from '@mermaid-js/core/parser-kit';
+
+interface ValueBase {
+  /** The value's path (D793): `$` for the document, then `fruits[0].details`. */
+  readonly path: string;
+  /** The value's AST id: its path, with `@n` on the later ones of a repeated key. */
+  readonly ast: string;
+  readonly range: Range;
+}
+
+export interface JsonString extends ValueBase {
+  readonly type: 'string';
+  /** The string's text, escapes decoded. */
+  readonly value: string;
+}
+
+export interface JsonNumber extends ValueBase {
+  readonly type: 'number';
+  /** The number as written (`1.0`, `1e3`): it is drawn as the author wrote it. */
+  readonly text: string;
+}
+
+export interface JsonBoolean extends ValueBase {
+  readonly type: 'boolean';
+  readonly value: boolean;
+}
+
+export interface JsonNull extends ValueBase {
+  readonly type: 'null';
+}
+
+export interface JsonMember {
+  /** The key, escapes decoded. */
+  readonly key: string;
+  readonly keyRange: Range;
+  readonly value: JsonValue;
+}
+
+export interface JsonObject extends ValueBase {
+  readonly type: 'object';
+  /** In source order; a repeated key is kept (D793). */
+  readonly members: readonly JsonMember[];
+}
+
+export interface JsonArray extends ValueBase {
+  readonly type: 'array';
+  readonly items: readonly JsonValue[];
+}
+
+export type JsonScalar = JsonString | JsonNumber | JsonBoolean | JsonNull;
+export type JsonValue = JsonScalar | JsonObject | JsonArray;
+
+export interface JsonModel {
+  /** The document; absent when the text has none or it did not parse. */
+  readonly root?: JsonValue;
+  /** The front-matter `title`: the root box's header (D793). */
+  readonly title?: string;
+  readonly accTitle: string;
+  readonly accDescr: string;
+  /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */
+  readonly warnings: readonly Diagnostic[];
+}

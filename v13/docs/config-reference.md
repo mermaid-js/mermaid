@@ -1003,6 +1003,13 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `railroad.showMarkers` | boolean | `true` | ignored (13.0.0) | v12 read it and drew the start and end markers either way (D515). | Show start/end markers |
 | `railroad.markerRadius` | number | `5` | honoured (13.0.0) | A number, or a string read with `parseFloat` as v12 read it (`"12px"` is 12), from 0 up to 10000; anything else lays out with the default and one `RAILROAD_CONFIG_INVALID` warning (v12 fell back silently, and drew 10000 or more). | Radius of start/end markers |
 
+## `json`
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `json` | object |  | honoured (13.0.0) |  | Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it. |
+| `json.useMaxWidth` | boolean | `true` | honoured (13.0.0) | `false` gives the root its drawn width and height; any other value keeps `width="100%"` and a `max-width`. | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
+
 ## `elk` (plugin `@mermaid-js/layout-elk`)
 
 Known only while `@mermaid-js/layout-elk` is registered.

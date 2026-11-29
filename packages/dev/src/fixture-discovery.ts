@@ -38,6 +38,7 @@ export const FIXTURE_FOLDER_TYPES: Readonly<Record<string, readonly string[]>> =
   info: ['info'],
   ishikawa: ['ishikawa'],
   journey: ['journey'],
+  json: ['json'],
   kanban: ['kanban'],
   katex: ['flowchart-v2'],
   mindmap: ['mindmap'],
