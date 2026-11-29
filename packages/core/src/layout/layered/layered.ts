@@ -1747,7 +1747,9 @@ function assignTracks(
   for (let k = 0; k < total; k++) {
     track.push(-1);
     levels.push(0);
-    if (Math.abs(from[k]! - to[k]!) < IN_LINE) continue;
+    // A piece of an edge with a port (D794) runs straight only when it is: one less than
+    // `IN_LINE` across gets a track too, so that its route stays square (#1541).
+    if (Math.abs(from[k]! - to[k]!) < (port[k] ? 1e-9 : IN_LINE)) continue;
     const list = byRank.get(rank[k]!);
     if (list) list.push(k);
     else byRank.set(rank[k]!, [k]);
