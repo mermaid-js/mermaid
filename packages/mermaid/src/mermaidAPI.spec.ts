@@ -1681,4 +1681,40 @@ flowchart TD
       }
     );
   });
+
+  describe('click link target sanitization', () => {
+    jsdomIt(
+      'preserves _blank target with rel="noopener" on click links in strict mode',
+      async () => {
+        const { svg } = await mermaidAPI.render(
+          'mermaid-click-blank',
+          'graph\na\nclick a "https://www.google.com" _blank'
+        );
+
+        expect(svg).toContain('target="_blank"');
+        expect(svg).toContain('rel="noopener"');
+      }
+    );
+
+    jsdomIt('preserves _blank target even when htmlLabels is false', async () => {
+      mermaidAPI.initialize({ htmlLabels: false, securityLevel: 'strict' });
+      const { svg } = await mermaidAPI.render(
+        'mermaid-click-blank-svg-label',
+        'graph\na\nclick a "https://www.google.com" _blank'
+      );
+
+      expect(svg).toContain('target="_blank"');
+      expect(svg).toContain('rel="noopener"');
+    });
+
+    jsdomIt('preserves _self target without adding rel="noopener"', async () => {
+      const { svg } = await mermaidAPI.render(
+        'mermaid-click-self',
+        'graph\na\nclick a "https://www.google.com" _self'
+      );
+
+      expect(svg).toContain('target="_self"');
+      expect(svg).not.toContain('rel="noopener"');
+    });
+  });
 });

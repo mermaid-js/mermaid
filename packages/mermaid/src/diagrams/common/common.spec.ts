@@ -59,6 +59,14 @@ describe('when securityLevel is antiscript, all script must be removed', () => {
     );
   });
 
+  it('should preserve target and add rel="noopener" on SVG anchor elements', () => {
+    const sanitized = removeScript(
+      `<svg><a href="https://mermaid.js.org/" target="_blank">note about mermaid</a></svg>`
+    );
+    expect(sanitized).toContain('target="_blank"');
+    expect(sanitized).toContain('rel="noopener"');
+  });
+
   it('should detect iframes', () => {
     compareRemoveScript(
       `<iframe src="http://abc.com/script1.js"></iframe>
