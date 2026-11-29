@@ -73,7 +73,8 @@ describe('the TALA corpus (D787)', () => {
     mermaid.initialize({ layout: 'tala' });
     mermaid.registerLayoutLoaders(talaLayouts);
     const r = await mermaid.render('d', fixture!.source);
-    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_INPUT']);
+    // The fixture's own warnings (icons, HTML labels) follow the layout's.
+    expect(r.warnings[0]!.code).toBe('TALA_INPUT');
     expect(r.warnings[0]!.message).toContain(
       '260 nodes and groups are more than the 200 that layout "tala" takes'
     );
