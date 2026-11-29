@@ -44,8 +44,9 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   jsonSummaryColor: { alias: 'jmc', kind: 'color', usedBy: JSON },
   jsonSwatchBorder: { alias: 'jsb', kind: 'color', usedBy: JSON },
   jsonEdgeColor: { alias: 'jec', kind: 'color', usedBy: JSON },
+  jsonCollapsedColor: { alias: 'jcc', kind: 'color', usedBy: JSON },
 };
 
 /** The inventory doc's note (`v13/docs/theme-variables.md`): what the rows below do not show. */
 export const THEME_NOTE =
-  'A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and `jsonBorder<n>` are slot `n` of `bkgColorArray` and `borderColorArray`, and a box deeper than the last slot starts again at the first. A theme with empty palettes draws every depth alike. A port dot is white, ringed in its box’s border colour.';
+  'A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and `jsonBorder<n>` are slot `n` of `bkgColorArray` and `borderColorArray`, and a box deeper than the last slot starts again at the first. A theme with empty palettes draws every depth alike. A port dot is white, ringed in its box’s border colour. A folded row shows three dots in `jsonCollapsedColor` instead of its port.';

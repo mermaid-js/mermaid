@@ -13,9 +13,9 @@ import {
   span,
 } from '@mermaid-js/shared/parser/facet';
 import { jsonDocs } from '../generated/docs.ts';
+import type { JsonModel } from '../model.ts';
 import type { JsonDocument } from '../parser/ast.ts';
 import { readPath } from '../parser/path.ts';
-import { parseJson } from '../parser/parser.ts';
 import { T } from '../parser/tokens.ts';
 import { definedClasses } from './classes.ts';
 import { describeValue, documentPaths, pathList } from './paths.ts';
@@ -57,7 +57,7 @@ function pathHover(
   doc: DocumentView<JsonDocument>
 ): Hover | undefined {
   const written = pathList(text, range).find((p) => covers(offset, p.range));
-  const root = parseJson(doc.text).model.root;
+  const root = (doc.result.model as JsonModel).root;
   if (!written || !root) return undefined;
   const path = readPath(written.text);
   const value =
@@ -73,6 +73,7 @@ export function jsonHover(at: HoverTarget, doc: DocumentView<JsonDocument>): Hov
     const n = nameAt(doc.text, t.range, at.offset);
     return n ? classHover(n.name, n.at, doc) : undefined;
   }
-  if (t.kind === T.Paths || t.kind === T.Path) return pathHover(doc.text, t.range, at.offset, doc);
+  if (t.kind === T.Paths || t.kind === T.Path || t.kind === T.FoldPath)
+    return pathHover(doc.text, t.range, at.offset, doc);
   return keywordHover(doc.text, at.offset, t.range, undefined, jsonDocs[t.kind]);
 }

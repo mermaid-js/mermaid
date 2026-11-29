@@ -30,7 +30,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `nodeBorder` | `--mermaid-nodeBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, kanban, agentflow, block, c4, requirement, usecase |
 | `nodeTextColor` | `--mermaid-nodeTextColor` | derived | color | `contrast(mainBkg, textColor, background)` | `contrast(mainBkg, textColor, background)` | redux-dark, redux-dark-color, neo-dark | core, flowchart, state, er, agentflow, block, requirement |
 | `clusterBkg` | `--mermaid-clusterBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral | flowchart, class, er, block, json, railroad, usecase |
-| `clusterBorder` | `--mermaid-clusterBorder` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral | flowchart, class, er, block, usecase |
+| `clusterBorder` | `--mermaid-clusterBorder` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral | flowchart, class, er, block, json, usecase |
 | `titleColor` | `--mermaid-titleColor` | derived | color | `contrast(clusterBkg, textColor, background)` | `contrast(clusterBkg, textColor, background)` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | flowchart, class, state, er, gantt, treemap, venn, agentflow, railroad, usecase |
 | `edgeLabelBackground` | `--mermaid-edgeLabelBackground` | derived | color | `background` | `background` | | flowchart, state, agentflow, block, c4, class, usecase |
 | `arrowheadColor` | `--mermaid-arrowheadColor` | derived | color | `lineColor` | `lineColor` | | flowchart, state, agentflow, block |
@@ -337,7 +337,7 @@ flags and opacities, which are read literally.
 
 ### json
 
-A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and `jsonBorder<n>` are slot `n` of `bkgColorArray` and `borderColorArray`, and a box deeper than the last slot starts again at the first. A theme with empty palettes draws every depth alike. A port dot is white, ringed in its box’s border colour.
+A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and `jsonBorder<n>` are slot `n` of `bkgColorArray` and `borderColorArray`, and a box deeper than the last slot starts again at the first. A theme with empty palettes draws every depth alike. A port dot is white, ringed in its box’s border colour. A folded row shows three dots in `jsonCollapsedColor` instead of its port.
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -375,6 +375,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `jsonSummaryColor` | | color | `#5c5a72` | `#5c5a72` | `#b4b2c6` | `#b4b2c6` | `#5c5a72` | `#b4b2c6` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#b4b2c6` |
 | `jsonSwatchBorder` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `jsonCollapsedColor` | | color | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#aaaa33` | `#ffffff40` | `#6eaa49` | `#707070` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
 
 ### kanban
 

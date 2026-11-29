@@ -96,6 +96,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './parser/facet',
         './parser/flow',
         './parser/flow-facet',
+        './parser/fold',
         './parser/generic-types',
         './parser/line-tokens',
         './parser/rule',

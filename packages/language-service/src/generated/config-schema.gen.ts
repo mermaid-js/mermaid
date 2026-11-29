@@ -7736,6 +7736,16 @@ export const configSchema: ConfigSchema = {
             "reason": "A value wider than this wraps at spaces; a word wider than it is broken between characters. The row takes the height of its lines."
           }
         },
+        "collapseDepth": {
+          "description": "Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the\ndocument's box is depth 0. A folded box and everything under it are not drawn, and its\nrow shows the collapsed marker. Unset, nothing is folded by depth.\n",
+          "type": "integer",
+          "minimum": 0,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`0` draws only the document's box, `1` also its children's, and so on. A fold statement folds a box above the depth as well."
+          }
+        },
         "useMaxWidth": {
           "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
           "type": "boolean",

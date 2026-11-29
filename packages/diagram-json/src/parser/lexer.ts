@@ -58,9 +58,10 @@ const WORDS: Readonly<Record<string, number>> = {
 
 /**
  * The rest of a `classDef`, `class` or `style` line, one mode per thing still to read (#1525),
- * as the grammar file names them: the class names, the paths, the path, the styles, the class.
+ * as the grammar file names them: the class names, the paths, the path, the styles, the class;
+ * and of a fold (#1527): its `@{ … }`, then nothing but a comment.
  */
-type StatementMode = 'classDef' | 'class' | 'style' | 'styles' | 'className';
+type StatementMode = 'classDef' | 'class' | 'style' | 'styles' | 'className' | 'fold' | 'foldEnd';
 
 /** The mode each statement keyword starts. */
 const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
@@ -68,6 +69,39 @@ const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
   [T.Class]: 'class',
   [T.Style]: 'style',
 };
+
+const AT = 0x40;
+const LBRACE = 0x7b;
+const DOLLAR = 0x24;
+const LBRACKET = 0x5b;
+const RBRACKET = 0x5d;
+
+/** A character a path may hold outside a quoted key: `fruits[2].nutrients`, `$`. */
+const isPathChar = (c: number): boolean =>
+  isLetter(c) ||
+  isDigit(c) ||
+  c === UNDERSCORE ||
+  c === DOLLAR ||
+  c === DOT ||
+  c === LBRACKET ||
+  c === RBRACKET;
+
+/**
+ * Where the path at `i` ends when `@{` follows it right away, the start of a fold (#1527); -1
+ * when no fold starts at `i`. A quoted key may hold anything but a line break. The parser reads
+ * the path again (`readPath`) and reports a bad one. Only outside the JSON value, so a `[` that
+ * starts no fold opens the value.
+ */
+function foldPathEnd(src: string, i: number): number {
+  let j = i;
+  while (j < src.length) {
+    const c = src.charCodeAt(j);
+    if (c === DQUOTE) j = stringEnd(src, j);
+    else if (isPathChar(c)) j++;
+    else break;
+  }
+  return j > i && src.charCodeAt(j) === AT && src.charCodeAt(j + 1) === LBRACE ? j : -1;
+}
 
 /** The kinds a word may be inside the JSON value: the rest are statement words, outside it. */
 const VALUE_WORDS: ReadonlySet<number> = new Set([T.True, T.False, T.Null]);
@@ -150,7 +184,16 @@ class JsonLexer {
     const inside = this.depth > 0;
     const space = inside ? isJsonSpace : isBlank;
     if (space(c)) this.take(undefined, scanWhile(src, i, space));
-    else if (inside || !this.outside(i, c)) this.value(i, c);
+    else if (inside || !(this.outside(i, c) || this.foldPath(i))) this.value(i, c);
+  }
+
+  /** A path before `@{` (#1527): the fold's data comes next. */
+  private foldPath(i: number): boolean {
+    const end = foldPathEnd(this.src, i);
+    if (end < 0) return false;
+    this.statement = 'fold';
+    this.take(T.FoldPath, end);
+    return true;
   }
 
   /**
@@ -170,6 +213,7 @@ class JsonLexer {
     if (c === PERCENT && src.charCodeAt(i + 1) === PERCENT) {
       return this.take(Kind.Comment, lineEnd(src, i));
     }
+    if (this.statement === 'fold' || this.statement === 'foldEnd') return this.foldToken(i);
     switch (this.statement) {
       case 'classDef':
         this.statement = 'styles';
@@ -191,6 +235,19 @@ class JsonLexer {
       case undefined:
         return this.take(T.ClassName, wordEnd(src, i));
     }
+  }
+
+  /**
+   * A fold's `@{ … }` (#1527), to its `}` or, when it is not closed there, the end of the line;
+   * after it nothing but a comment or the line break, so anything else is an `Error` token.
+   */
+  private foldToken(i: number): void {
+    const { src } = this;
+    if (this.statement === 'foldEnd') return this.take(Kind.Error, wordEnd(src, i));
+    this.statement = 'foldEnd';
+    const stop = lineEnd(src, i);
+    const close = src.indexOf('}', i);
+    this.take(T.FoldData, close >= 0 && close < stop ? close + 1 : stop);
   }
 
   /** A token only the text outside the JSON value has: a line break, a comment, a directive. */

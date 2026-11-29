@@ -86,6 +86,12 @@ export interface JsonModel {
   readonly classDefs: readonly JsonClassDef[];
   /** The values `class` and `style` name, in the order they are first named. */
   readonly styled: readonly JsonStyled[];
+  /**
+   * The AST ids of the objects and arrays a `path@{ view: collapsed }` folds (#1527, D796), in
+   * the order they are first folded. Plain data, as a folded block's `folded` flag is: what is
+   * drawn folded is this list and `json.collapseDepth` together (`layout/boxes.ts`).
+   */
+  readonly folded: readonly string[];
   readonly accTitle: string;
   readonly accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */
