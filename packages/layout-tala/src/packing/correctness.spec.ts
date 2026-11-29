@@ -2,9 +2,9 @@
 // every test, each named after its Go test. A Go `error` return is a throw here.
 //
 // Go's nil edge and nil route point are holes the port's types do not allow. Its transaction
-// snapshot (#1488), which `pack` takes first, reads every edge and throws on a hole before
-// packing's own inventory check; Go's skips a nil. So those two cases check that `pack`
-// throws and restores, and that the inventory check gives Go's message.
+// snapshot (#1488), which `pack` takes first, reads every edge and throws a `TypeError` on a
+// hole before packing's own inventory check; Go's skips a nil. So those two cases check that
+// `pack` throws and restores, and that the inventory check gives Go's message.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
@@ -165,28 +165,32 @@ describe('pack on routed containers', () => {
   });
 
   describe('rejects a malformed route (TestPackRejectsMalformedRoute)', () => {
-    const cases: [string, (Point | undefined)[], string][] = [
-      ['one point', [newPoint(10, 5)], 'incomplete route'],
-      ['nil point', [newPoint(10, 5), undefined], 'nil route point'],
-    ];
-    for (const [name, points, want] of cases) {
-      it(name, () => {
-        const graph = newGraph();
-        const from = addTo(graph, undefined, placedNode(1, 10, 10, 0, 0));
-        const to = addTo(graph, undefined, placedNode(2, 10, 10, 100, 0));
-        const edge = routed(graph, from, to, []);
-        // Go's nil point: a hole the type does not allow.
-        edge.points = points as Point[];
-        const position = capturePosition(from);
+    const build = (points: (Point | undefined)[]) => {
+      const graph = newGraph();
+      const from = addTo(graph, undefined, placedNode(1, 10, 10, 0, 0));
+      const to = addTo(graph, undefined, placedNode(2, 10, 10, 100, 0));
+      const edge = routed(graph, from, to, []);
+      // Go's nil point: a hole the type does not allow.
+      edge.points = points as Point[];
+      return { graph, position: capturePosition(from) };
+    };
 
-        expect(() => pack(packContext(), graph, undefined)).toThrow();
-        expect(() =>
-          allEdgesHaveCompleteRoutesGuarded(graph, undefined, newWorkGuard(1_000_000))
-        ).toThrow(want);
+    it('one point', () => {
+      const { graph, position } = build([newPoint(10, 5)]);
+      expect(() => pack(packContext(), graph, undefined)).toThrow(
+        'layout invariant violated: BinPack edge 0 has an incomplete route with 1 point(s)'
+      );
+      expect(positionRestored(position)).toBe(true);
+    });
 
-        expect(positionRestored(position)).toBe(true);
-      });
-    }
+    it('nil point', () => {
+      const { graph, position } = build([newPoint(10, 5), undefined]);
+      expect(() => pack(packContext(), graph, undefined)).toThrow();
+      expect(() =>
+        allEdgesHaveCompleteRoutesGuarded(graph, undefined, newWorkGuard(1_000_000))
+      ).toThrow('BinPack edge 0 has a nil route point at index 1');
+      expect(positionRestored(position)).toBe(true);
+    });
   });
 
   it('rejects a nil edge (TestPackRejectsNilEdge)', () => {

@@ -8,6 +8,7 @@ import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { allDescendantNodesWithWorkGuard } from '../layoutgraph/graph-placement.ts';
 import { isBadState } from '../layoutgraph/graph-validation.ts';
+import { labelBoxFits } from '../layoutgraph/labeling-access.ts';
 import { innerBox } from '../layoutgraph/node-fit.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { aspectRatio1 } from '../shape/fit.ts';
@@ -21,18 +22,6 @@ import {
 } from './routed-container.ts';
 import { compareScores, frameScore, WORST_PACKING_SCORE } from './score.ts';
 import { packingSnapshotPointer } from './snapshot.ts';
-
-/** Go's `Covers`: `outer` holds `inner`. */
-function covers(outer: Box, inner: Box): boolean {
-  const o = outer.topLeft as Point;
-  const i = inner.topLeft as Point;
-  return (
-    i.x >= o.x &&
-    i.y >= o.y &&
-    i.x + inner.width <= o.x + outer.width &&
-    i.y + inner.height <= o.y + outer.height
-  );
-}
 
 /** Puts every node saved for the level back where it was. */
 function restorePositions(level: PackLevel): void {
@@ -110,7 +99,8 @@ function childrenFit(level: PackLevel, root: Node): boolean {
   const inside = innerBox(root);
   for (const child of level.run.g.containers.get(root) ?? []) {
     level.run.guard.step();
-    if (!covers(inside, child)) return false;
+    // Go's `layoutgraph.Covers`, which `labelBoxFits` is.
+    if (!labelBoxFits(inside, child)) return false;
   }
   return true;
 }
