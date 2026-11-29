@@ -18,6 +18,8 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `postprocess-cases.spec.ts` | Route post-processing (#1477) on the [post-processing cases](#postprocesscasejson), through the stage harness. |
 | `postprocess-built.spec.ts` | Route post-processing (#1477) on [built graphs](#routingpostprocess-builtjson) against Go: what no pipeline input decides. |
 | `tree-cases.spec.ts` | `PreprocessTrees` (#1469) on the [tree cases](#treescasejson), through the stage harness. |
+| `packing-cases.spec.ts` | `BinPack` (#1473) on the [packing cases](#packingcasejson), through the stage harness. |
+| `packing-pins.spec.ts` | `Pack` (#1473) on Go's [pin graphs](#overlaypacking-pinsjsonl): result, work units and geometry. |
 | `route-search.spec.ts` | Route search on those OVGs: each flavor router's routes, distance and work against the oracle's, through [the route search harness](#the-route-search-harness) (#1475). |
 | `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
 | `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
@@ -28,7 +30,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -241,6 +243,14 @@ Reroute records (#1476), for [the reroute harness](#the-reroute-harness). `graph
 ### `trees/<case>.json`
 
 `PreprocessTrees` records (#1469) for four TALA inputs besides the eight stage cases that take that stage through code the eight do not reach (found by running all 53 distinctly named inputs as stage cases and comparing the coverage of `trees/`): `dejitter_sequence`, `edge_balance_2`, `sql_tables` (where the stage leaves the graph as it is: its tables keep every node out of a tree) and `tree_sentinel_merge`. The file has the shape of a stage file with three entries, each with its graph (never `null`): after `PreprocessSequences` and after `Preprocess`, so that the harness can run `Preprocess` for its hidden state, and the stage's own. `tree-cases.spec.ts` runs the stage on each (`loadTreeCase`, `treeCaseNames`).
+
+### `packing/<case>.json`
+
+`BinPack` records (#1473) for seven TALA inputs besides the eight stage cases that take the stage through code the eight do not reach. All 53 distinctly named inputs were run as stage cases (`BinPack` matches on each, at both of its places) and the coverage of `packing/` compared: `simple_container_hierarchy` (packing beside a placed hierarchy, a routed container's shrink), `container_escape_7` (a square container's fit, a refused fit, moved leaves against fixed routes), `container_escape_6` (a diagonal route at a container), and `container_escape_2`, `large_nested`, `routing_through_center` and `self_edges_all_shapes` (branches of the same parts). The file has the shape of a stage file with six entries, each with its graph: 1 and 6, so that the harness can run `Preprocess` and `NodePlacement` for the hidden state it carries, and the entries before and after both `BinPack` stages (17 and 18, 31 and 32). `packing-cases.spec.ts` runs both stages on each (`loadPackingCase`, `packingCaseNames`).
+
+### `overlay/packing-pins.jsonl`
+
+Not the oracle's: Go's results on 103 random graphs from the overlay test `tools/tala-oracle/overlay/packing_pins_test.go.txt` (#1473, review of #1503), run by hand with FMA off (see the overlay README). `goldens.spec.ts` does not hash it. One JSON line per graph: `seed`, `mode` (`plain`, `pins`, `routed` or `broken`), `root` (a container id, or 0), `limit`, `fixLabels` and `fixIcons` (the nodes whose label or icon position is fixed), `before` (the graph JSON), `used`, `result` (`ok` or Go's error), `after` (every node's box in graph order, `null` when unplaced, and every route) and `stats` (what the graph has). `packing-pins.spec.ts` packs each and compares.
 
 ### `objectives/<case>.json`
 
