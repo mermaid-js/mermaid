@@ -60,7 +60,7 @@ describe('a nested object is a summary row and a box of its own (#1522)', () => 
       const route = layout.edges.get(e.id)!;
       const parent = layout.nodes.get(e.source)!;
       const child = layout.nodes.get(e.target)!;
-      const row = views.get(e.source)!.rows.find((r) => r.row.child === e.target)!;
+      const row = views.get(e.source)!.rows.find((r) => r.row.children?.includes(e.target))!;
       const start = route.points[0]!;
       const end = route.points.at(-1)!;
       expect(route.ports).toEqual({ source: 'right', target: 'left' });
@@ -245,16 +245,5 @@ describe('a box’s border and header go by its depth (#1522, D795)', () => {
       ['#e879f9', undefined],
       ['#123456', '#abcdef'],
     ]);
-  });
-});
-
-describe('what has no box of its own yet (#1523)', () => {
-  it('keeps a nested array, and an object in an array, as a summary with no port', async () => {
-    const { svg, layout } = await renderJsonForTest(
-      'json\n{ "list": [1, 2], "items": [{ "a": 1 }], "empty": {}, "o": { "in": [{ "b": 2 }] } }'
-    );
-    expect(first(svg, /<g class="json-box" data-id="([^"]*)"/g)).toEqual(['$', 'o']);
-    expect(all(svg, /<circle class="json-port"/g)).toHaveLength(1);
-    expect(layout.edges.size).toBe(1);
   });
 });

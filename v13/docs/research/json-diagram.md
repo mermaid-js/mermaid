@@ -63,6 +63,7 @@ PlantUML's `#highlight` and `<style>` block are not supported. Classes cover bot
 - **Fan-out.** An array whose items are all non-empty objects or arrays has no box of its own. Its summary row's port fans out straight to one box per item.
 - **Other arrays.** An array of scalars, or of mixed items, gets its own box with `0`, `1`, … rows. A nested item is a summary row with a port.
 - **Top-level scalar.** A one-row box with no key column.
+- **Top-level array.** It has no parent row, so it never fans out: it is a box of index rows, and each nested item is a summary row with a port to its box, headed `$[0]`, `$[1]`, … (D806).
 
 ## Layout
 
@@ -84,7 +85,7 @@ Everything goes through `SvgWriter`. One `<g>` per box. Each row is a `<g>` with
 - **Collapsed row.** Three dots instead of the port dot (D796).
 - **Swatch.** A 12 px rounded square filled with the value, after `checkColor`. A value that fails the check is drawn as plain text with no swatch.
 
-Colours come from the `json*` theme variables (D795). The diagram never checks a theme name or `look` (D152).
+Colours come from the `json*` theme variables (D795). The diagram never checks a theme name or `look` (D152). Every shape is an outline (D302), so `look: handDrawn` sketches the boxes, header bands, separators, port dots and edges through `plugin-hand-drawn` (D800); text output drops highlights (D800).
 
 ## Collapse
 

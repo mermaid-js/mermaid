@@ -6,8 +6,11 @@
 // drop shadow are the theme's own tokens. A box's border and header fill go by its depth. The
 // edges are drawn first, under the boxes: `path.json-edge` in `g.json-edges`, a plain line with
 // no arrowhead. A row whose value has a box of its own ends in its port, `circle.json-port`, on
-// the side its edge leaves by: white, ringed in its box's border colour (#1522). The shapes are plain elements, not outlines (D301): v12
-// has no JSON diagram, so nothing says it is sketched under `handDrawn`.
+// the side its edge leaves by: white, ringed in its box's border colour (#1522). Every shape is an
+// outline (D302), so the hand-drawn plugin sketches it under `handDrawn` (D800): the box is a
+// `node`, the header band a `part`, the header rule and the row separators `divider`s, the port a
+// `mark` and the edge an `edge`. Without an active drawer an outline is the plain leaf, and the
+// renderer never asks which look is on (D152).
 import { checkColor, translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
@@ -94,14 +97,18 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
   const depths = new Set<number>();
   const headed = new Set<number>();
   let joined = false;
+  let indexed = false;
   for (const { box } of boxes) {
     depths.add(box.depth);
     if (box.header !== undefined) headed.add(box.depth);
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
-      joined ||= row.child !== undefined;
+      joined ||= row.children !== undefined;
+      indexed ||= row.index === true;
     }
   }
+  // An index is drawn in the summary colour, as `{n keys}` and `[n items]` are (D795).
+  if (indexed && !values.has('summary')) values.set('summary', theme.color(VALUE_COLOR.summary));
   return {
     font: theme.font(),
     fontSize: theme.length('fontSize'),
@@ -157,7 +164,7 @@ function drawEdges(
   for (const { id } of boxes) {
     const route = layout.edges.get(edgeId(id));
     if (!route || route.points.length < 2) continue;
-    w.leaf('path', {
+    w.outline('edge', 'path', {
       class: 'json-edge',
       d: routePath(w, route.points, 'step', 0, 0).d,
       fill: 'none',
@@ -181,7 +188,7 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
     // The box is drawn from its top-left corner.
     transform: translate(placed.x - width / 2, placed.y - height / 2),
   });
-  w.leaf('rect', {
+  w.outline('node', 'rect', {
     class: 'json-box-outline',
     x: 0,
     y: 0,
@@ -198,9 +205,10 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   for (const [i, row] of view.rows.entries()) {
     w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
     drawRow(w, view, row, i > 0, paint);
-    const { child } = row.row;
-    if (child !== undefined && layout.nodes.has(child)) {
-      w.leaf('circle', {
+    // One dot, however many edges leave the row.
+    const child = row.row.children?.find((id) => layout.nodes.has(id));
+    if (child !== undefined) {
+      w.outline('mark', 'circle', {
         class: 'json-port',
         // On the side the edge leaves by: the right one, unless the layout took the left.
         cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : width,
@@ -229,7 +237,7 @@ function drawHeader(w: SvgWriter, view: BoxView, paint: Paints): void {
   if (r > 0) fill.arcTo(r, r, 0, false, true, inset + r, inset);
   fill.lineTo(right - r, inset);
   if (r > 0) fill.arcTo(r, r, 0, false, true, right, inset + r);
-  w.leaf('path', {
+  w.outline('part', 'path', {
     class: 'json-header-bkg',
     d: fill.lineTo(right, bottom).close().done(),
     fill: paint.headerFill(view.box.depth),
@@ -245,7 +253,7 @@ function drawHeader(w: SvgWriter, view: BoxView, paint: Paints): void {
 
 /** A horizontal rule across the box at `y`. */
 function rule(w: SvgWriter, cls: string, x1: number, x2: number, y: number, attrs: Attrs): void {
-  w.leaf('path', {
+  w.outline('divider', 'path', {
     class: cls,
     d: w.path().moveTo(x1, y).lineTo(x2, y).done(),
     fill: 'none',
@@ -266,7 +274,7 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
   if (row.key) {
     text(w, row.key, view.keyX, y, {
       class: index ? 'json-key json-index' : 'json-key',
-      fill: paint.key,
+      fill: index ? paint.value('summary') : paint.key,
     });
   }
   text(w, row.value, view.valueX, y, {
