@@ -1,3 +1,4 @@
+// cspell:ignore layoutgraph
 // Entry of the bundle that `tala-instructions.ts` counts the instructions of (#1480, D787): run
 // as `node tala.js <mode> <graphs.json> <passes>`, it lays the graphs out `passes` times. The
 // counted process runs only Node and this bundle, as the render counts run only Node and

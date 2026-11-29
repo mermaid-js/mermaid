@@ -1,3 +1,4 @@
+// cspell:ignore seedgraph
 // The Mermaid adapter's in pass: one walk that turns a `LayoutGraph` into TALA's graph. It
 // stands where D2's `translateGraph` (d2 d2layouts/d2talalayout/adapter.go, d2 411e9ce52)
 // stands, and follows it where the two inputs have the same thing: an edge with its arrow at
@@ -146,7 +147,7 @@ function addEdge(graph: Graph, byId: ReadonlyMap<string, Node>, e: LayoutEdge, i
 }
 
 /**
- * Go's `hasPlainTextLoop` (seedgraph.go): a lone text node with one self-loop that has an arrow
+ * Go's `hasPlainTextLoop` (`seedgraph.go`): a lone text node with one self-loop that has an arrow
  * at one end and nothing else. Go also asks that the text is plain and the node and the edge
  * carry no style, class, link, tooltip, icon or authored size; the `LayoutGraph` has none of
  * those, and a pin stands for D2's `top` and `left` (D785).

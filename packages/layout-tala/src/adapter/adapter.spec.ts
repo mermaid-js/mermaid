@@ -342,6 +342,7 @@ describe('the run', () => {
 describe('a lone text node with a self-loop (D785)', () => {
   const loop = (shape: string, heads = { source: false, target: true }): LayoutGraph => ({
     direction: 'TB',
+    spacing: SPACING,
     nodes: [{ id: 't', width: 80.5, height: 20, shape }],
     edges: [{ id: 'e', source: 't', target: 't', minLen: 1, heads }],
     groups: [],

@@ -1,3 +1,4 @@
+// cspell:ignore MLQA MLQAZ
 // What a flowchart's SVG draws: each node's outlines and each edge's line ends and arrowhead
 // tip, read from the markup `createMermaid().render()` writes. The checks that edge ends lie on
 // the outline a node draws use it (`flowchart-shape-ends.spec.ts`, and `tala/mermaid.spec.ts`
