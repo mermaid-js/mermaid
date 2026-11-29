@@ -68,6 +68,7 @@ To add an integration to this list, see the [Integrations - create page](./integ
 - [LiveBook](https://livebook.dev) ✅
 - [Slidev](https://sli.dev) ✅
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
+- [Caldera](https://calderacanvas.com/) - Browser-based visual Mermaid editor with live source sync and support for local Mermaid and Markdown files.
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
 - [Mermerd](https://github.com/KarnerTh/mermerd)
