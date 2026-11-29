@@ -50,6 +50,7 @@ it pays nothing for it.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `tala.seeds` | `[1, 2, 3]` | The seeds. TALA lays the diagram out once for each, one after another, and keeps the best result. 1 to 16 distinct integers. More seeds take longer; one seed is about a third of the default's time. |
+| `tala.pins` | none | Pins nodes by id: `{ A: { x: 40, y: 120 } }`. See [Pinning nodes](#pinning-nodes). |
 
 The default seeds are D2's (D787).
 
@@ -65,7 +66,59 @@ The default seeds are D2's (D787).
   the node at the grown size (D785).
 - **Edges.** Routes are TALA's, at right angles. The diagram's `curve` is applied to them, as
   with ELK.
-- **Pins.** Not yet: pinning a node with `A@{ x, y }` or `tala.pins` comes with #1482. Until then `x` and `y` in a node's shape data are ignored.
+- **Pins.** An author can fix a node's position: see [Pinning nodes](#pinning-nodes).
+
+## Pinning nodes
+
+A pinned node is placed where the author says, and TALA lays everything else out around it
+(D784). There are two ways to say it. Both work in a diagram that names `layout: tala`.
+
+```mermaid
+---
+config:
+  layout: tala
+  tala:
+    pins:
+      D: { x: 420, y: 200 }
+---
+flowchart LR
+  A@{ x: 0, y: 120 }
+  B@{ x: 200, y: 0 }
+  A --> B --> C --> D
+```
+
+- **In the diagram** (flowchart and agentflow): `A@{ x: 40, y: 120 }`. It can sit with the other
+  shape data: `B@{ shape: diamond, label: "Check", x: 260, y: 20 }`.
+- **In the config, for every graph diagram:** `tala.pins`, a map from a node's id to `{ x, y }`.
+  In a class diagram the id is the class name, in an ER diagram the entity name, in a
+  requirement diagram the requirement or element name, in a mind map the node's id, in a use
+  case diagram the id of the element.
+- If a node has both, the one in the diagram wins.
+
+`x` and `y` are the **top-left corner** of the node's box, in whole pixels of the diagram. They can
+be negative. Both are needed: a node with only one is not pinned. This is how D2's `top` and
+`left` read; it may change to the centre of the box before beta (D784), so do not rely on it for
+long. The drawing is moved so that it starts at the diagram padding, so the SVG coordinates are
+not the numbers you wrote: pinned nodes keep their positions relative to each other.
+
+What TALA does with them, as D2's TALA does it:
+
+- Pinned nodes that overlap stay where they are and overlap.
+- **A pin inside a subgraph is relative to the subgraph.** The node lands at the subgraph's
+  top-left corner, plus 60 px of padding, plus the pin, and the subgraph lands wherever the
+  layout puts it, so such a node is not at the position you wrote (D788). A node pinned far from
+  its group's other members can end up outside the group.
+- Subgraphs, agentflow flows and connectors cannot be pinned: `x` and `y` on them are ignored,
+  and an id of a group in `tala.pins` is no node: it warns `PIN_UNKNOWN_NODE`.
+- A C4 diagram (beta) always uses `layered` and takes no pins.
+
+Problems are warnings and never stop the drawing:
+
+| Code | Meaning |
+| --- | --- |
+| `PIN_INVALID` | `x` or `y` is missing, is not an integer, or is beyond 1,000,000,000 either way (D2's range for `top` and `left`), or `tala.pins` is not a map. The block does not pin the node (an earlier whole pin of the same node stays). |
+| `PIN_UNKNOWN_NODE` | `tala.pins` names an id that is not a node (a group is none). The entry is ignored. |
+| `LAYOUT_PIN_IGNORED` | The layout that draws does not place pins: `layered`, `tree`, `compass` and ELK ignore them. Text output too. |
 
 ## When TALA cannot lay a diagram out
 

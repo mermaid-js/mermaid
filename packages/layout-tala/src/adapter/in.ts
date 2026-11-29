@@ -76,6 +76,9 @@ function checkSize(source: LayoutGraph): void {
   }
 }
 
+/** `v` without the float error of a sum (an ulp), to 1e-6. */
+const exactly = (v: number): number => Math.round(v * 1e6) / 1e6;
+
 /** One TALA node for each node and group, by string id. Only the in pass keeps this map. */
 function makeNodes(source: LayoutGraph): Map<string, Node> {
   const byId = new Map<string, Node>();
@@ -84,8 +87,10 @@ function makeNodes(source: LayoutGraph): Map<string, Node> {
     node.d2Id = n.id;
     setShape(node, talaShape(n.shape));
     if (n.pin !== undefined) {
-      // `pin` is the centre (D784); TALA pins the top-left corner.
-      node.fixedTopLeft = newPoint(n.pin.x - node.width / 2, n.pin.y - node.height / 2);
+      // `pin` is the centre (D784); TALA pins the top-left corner. Centre minus half the
+      // measured size is the corner the author wrote up to an ulp (`120` comes back as
+      // `120.00000000000001`), so it is cleaned to 1e-6, as D2 hands TALA whole numbers.
+      node.fixedTopLeft = newPoint(exactly(n.pin.x - n.width / 2), exactly(n.pin.y - n.height / 2));
     }
     byId.set(n.id, node);
   }
