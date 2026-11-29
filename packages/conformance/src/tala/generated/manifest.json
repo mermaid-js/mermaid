@@ -452,6 +452,41 @@
       "sha256": "e46d2e28c77fecaa754e03e511557c5c64e74285da58e1df3a14aac5361fac5c"
     },
     {
+      "path": "grouping/container_escape_2.json",
+      "bytes": 7503,
+      "sha256": "0474d20fbb666c7ca6d417354305b810212215c3e0de179ee12404094798e845"
+    },
+    {
+      "path": "grouping/container_escape_7.json",
+      "bytes": 39989,
+      "sha256": "b387b6b5ee4b65f5ff00bd7b36a632576e693562eb9a3706f721fd21f5008f54"
+    },
+    {
+      "path": "grouping/dejitter_sequence.json",
+      "bytes": 4446,
+      "sha256": "11f32eaf2b5c77a1e3d03c0acda33931d2d522dbc302f916d980cdaf6f09e201"
+    },
+    {
+      "path": "grouping/dense.json",
+      "bytes": 26820,
+      "sha256": "7d10a1a4b990579577190976c6e91bd802df3e9d1f4207fb80aa8c1595b6adf3"
+    },
+    {
+      "path": "grouping/large_nested.json",
+      "bytes": 45586,
+      "sha256": "da5e6c7b3278960b05a1f20c5f12715fd0b8573f24595f5945603e7ad2e2ee60"
+    },
+    {
+      "path": "grouping/self_edges_all_shapes.json",
+      "bytes": 78706,
+      "sha256": "d933d2dc6ef5b9a766f89b4e82e996b90408a5b18f078636cef253ac953dbc97"
+    },
+    {
+      "path": "grouping/tree-n-seq.json",
+      "bytes": 5582,
+      "sha256": "48ae10c26a7e8e681e6efc4c8f8bfb5f99fd2657f39d224489111bf92cfbd941"
+    },
+    {
       "path": "hierarchy/all_shapes.json",
       "bytes": 16246,
       "sha256": "4da7e11abc7630d509b7deb5586c1d5993371f63de97034300ea113487e3264b"

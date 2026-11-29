@@ -126,8 +126,5 @@
   },
   "packages/diagram-usecase/src/v12-specs/usecase.parser.spec.ts": {
     "publishes a complete serializable AST v1 with ordered statements and exact spans": "D476"
-  },
-  "packages/layout-tala/src/hierarchy/discovery-correctness.spec.ts": {
-    "TestAssignNodeHierarchyRecomputesContainerMembership: needs grouping.AddSequences (#1467)": "D778: a Go test of the hierarchy that needs sequences (grouping.AddSequences, #1467), which is not merged yet."
   }
 }
