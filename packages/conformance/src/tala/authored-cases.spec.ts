@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The authored cases (#1497, `generated/authored/`): inputs with what no TALA input has, a
  * direction on the root and on containers, labelled edges, tables and containers in a

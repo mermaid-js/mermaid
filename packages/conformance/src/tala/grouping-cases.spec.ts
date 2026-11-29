@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * `PreprocessSequences` and `PreprocessClusters` (#1467) on the grouping cases
  * (`generated/grouping/`): seven TALA inputs besides the stage cases that take the two stages

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // TALA's `internal/routing`, as far as it is ported: the orthogonal visibility graph (#1474),
 // route search (#1475), and coordination with the `EdgeRouting` stage (#1476). Post-processing
 // (#1477) adds its files to this folder and its exports here; the package README says what it

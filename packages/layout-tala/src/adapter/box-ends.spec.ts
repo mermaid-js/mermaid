@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 import { describe, expect, it } from 'vitest';
 import { endsOnBoxes } from './box-ends.ts';
 

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package main
 
 // The evidence for TALA's label code (#1493): stage records of inputs with the

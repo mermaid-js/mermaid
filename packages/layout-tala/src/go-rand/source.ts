@@ -1,3 +1,6 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/math/rand/rng.go: the additive lagged Fibonacci source
 // (DP Mitchell and JA Reeds) behind `rand.NewSource`.
 //

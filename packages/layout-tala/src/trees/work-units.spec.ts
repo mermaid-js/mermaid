@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // The work units of `PreprocessTrees` and `PlaceTrees` against Go's, at the boundary: the
 // smallest work limit at which each succeeds. The expected values come from Go, with FMA off,
 // through the overlay test in tools/tala-oracle/overlay (its README says how to run it), on the

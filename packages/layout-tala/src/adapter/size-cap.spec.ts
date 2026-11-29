@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // D790 (#1515): a render lays out with TALA only a diagram of at most 200 nodes and groups and
 // 200 edges. Past that the engine does not start: `layered` draws, with `TALA_INPUT`.
 import { describe, expect, it } from 'vitest';

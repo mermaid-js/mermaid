@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * TALA's reroute of chosen edges (#1476) against the oracle: `routeAdditionalEdgesWithLimits`
  * on a laid-out graph, with every other edge's route kept as an obstacle. Each selection's

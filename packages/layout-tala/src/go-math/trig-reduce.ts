@@ -1,3 +1,6 @@
+// Copyright 2018 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/math/trig_reduce.go: Payne-Hanek reduction for |x| >= 2^29.
 // cspell:ignore bitshift frombits Hanek
 

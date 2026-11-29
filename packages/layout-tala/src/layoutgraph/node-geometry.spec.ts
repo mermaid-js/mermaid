@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // Ports of d2 layoutgraph tests (d2 411e9ce52): TestNodeDistance, TestPassesThrough,
 // TestSegmentIntersectsBoxIsSymmetric, TestIntersects (through overlapsLine, since the port
 // keeps `intersects` private), TestIsDescendantOfMatchesRecursion, TestIsDescendantOfClusterVessel,

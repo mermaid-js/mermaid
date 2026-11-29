@@ -1,3 +1,6 @@
+// Copyright 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/math/hypot.go (the pure-Go `hypot`, D774).
 
 /** Go's `math.Hypot`: `sqrt(p*p + q*q)` that overflows only if the result does. */

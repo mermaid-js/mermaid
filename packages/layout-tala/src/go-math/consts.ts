@@ -1,3 +1,6 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Constants of Go 1.27.4 src/math/const.go that are the rounded value of an exact constant
 // expression. Go folds these at arbitrary precision, so the JavaScript expression (which
 // rounds at every step) can differ by one bit; they are written as the rounded results.

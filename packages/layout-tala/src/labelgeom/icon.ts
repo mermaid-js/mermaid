@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/labelgeom/icon.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/labelgeom/icon.go (d2 411e9ce52): `IconSize`,
 // with what it calls of d2's d2target/d2target.go: `GetIconSize` and its constants. Only
 // labelgeom calls d2target, so the part TALA needs lives here.

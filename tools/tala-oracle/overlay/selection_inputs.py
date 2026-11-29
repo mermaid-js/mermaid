@@ -1,3 +1,5 @@
+# Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 """Random small inputs for selection_differential_test.go.txt (#1479), in the graph JSON the
 Mermaid adapter writes (packages/layout-tala/src/adapter/in.ts). Two families:
 

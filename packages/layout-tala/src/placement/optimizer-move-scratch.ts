@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/optimizer_move_scratch.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/optimizer_move_scratch.go (d2
 // 411e9ce52): `optimizerMoveScratch`, the descendant walks, position snapshots and moves of the
 // nodes that carry descendants (containers, cluster and sequence vessels), with the guard steps,

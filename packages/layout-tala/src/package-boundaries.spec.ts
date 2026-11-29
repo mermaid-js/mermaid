@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // The package's folders keep TALA's dependency direction (spec "Code rules for the port").
 // One folder for each TALA `internal/` package and each D2 `lib/` package the engine uses,
 // importing only the folders its Go package imports. This is the port of TALA's own

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The authored cases (#1497): inputs written for the oracle where no TALA input has the feature
 // (`tools/tala-oracle/inputs/authored/`): a direction on the root and on containers, labelled
 // edges, tables and containers in a hierarchy, compact hierarchy spacing, loops with loop

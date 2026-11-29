@@ -1197,6 +1197,9 @@ importers:
       mermaid:
         specifier: workspace:*
         version: link:../mermaid
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
   packages/mermaid:
     dependencies:

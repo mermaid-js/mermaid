@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Go has no direct test of Nodes.BoundingBox; these values are worked out from node.go
 // (boundingBoxValues, modifierElementAdjustments), with the outside label and icon parts.
 import { describe, expect, it } from 'vitest';

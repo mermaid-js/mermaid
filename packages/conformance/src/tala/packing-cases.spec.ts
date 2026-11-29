@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * `BinPack` (#1473) on the packing cases (`generated/packing/`): TALA inputs in which the stage
  * reaches code the eight stage cases do not (found by running all 53 distinctly named inputs as

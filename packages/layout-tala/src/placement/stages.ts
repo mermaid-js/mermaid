@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/stages.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/stages.go (d2 411e9ce52): the node
 // placement stages `Prescale` (with `scaleBasedOnEdges` and `talaFontSizes`), `Prepare`,
 // `Place`, `NormalizeGaps` (with its rollback) and `Pad` (#1471); `ReservePortLengths`,

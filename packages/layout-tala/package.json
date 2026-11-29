@@ -4,6 +4,7 @@
   "private": true,
   "description": "The TALA layout for Mermaid v13 (`layout: tala`): a TypeScript port of D2's TALA layout engine, as a layout plugin.",
   "type": "module",
+  "license": "MPL-2.0 AND BSD-3-Clause AND MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/mermaid-js/mermaid-v13",
@@ -82,6 +83,11 @@
       "default": "./src/quality/index.ts"
     }
   },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -94,7 +100,8 @@
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
-    "mermaid": "workspace:*"
+    "mermaid": "workspace:*",
+    "typescript": "~6.0.3"
   },
   "mermaid": {
     "plugin": "layout",

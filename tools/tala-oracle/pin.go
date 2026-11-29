@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 //go:build taloracle_pin
 
 // This file never builds. It imports d2's TALA package so that go.mod keeps

@@ -1,3 +1,6 @@
+// Copyright 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/sort/search.go: `sort.Search` and `sort.SearchFloat64s`.
 
 /** Go's `sort.Search`: the smallest `i` in [0, n] for which `f(i)` is true. */

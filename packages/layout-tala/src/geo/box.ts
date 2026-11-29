@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from d2 (lib/geo/box.go), Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 lib/geo/box.go (d2 411e9ce52): the box record and `Overlaps`. A layout node embeds a box in
 // Go (`geo.Box` inside `layoutgraph.Node`), so a node is a `Box` here, and a shape that keeps a
 // pointer to its node's box keeps the node.

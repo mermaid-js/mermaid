@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * `Pack` (#1473) against Go on the pin graphs of the review of #1503: random graphs that reach
  * what the ordering graphs of `packages/layout-tala/src/packing/ordering-graphs.spec.ts` do not.

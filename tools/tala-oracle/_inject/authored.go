@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package main
 
 // The evidence for directions and hierarchy features (#1497): authored inputs

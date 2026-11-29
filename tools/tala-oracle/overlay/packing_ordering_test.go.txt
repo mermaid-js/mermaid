@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported in part from TALA (d2 d2layouts/d2talalayout/internal/packing/candidate_order_test.go),
+// Copyright 2022 Terrastruct Inc.
+
 package packing
 
 // Overlay test for @mermaid-js/layout-tala (#1473). It packs the 1,500 random graphs of

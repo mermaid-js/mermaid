@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/result.go), Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/result.go, seedgraph.go and layout.go (d2 411e9ce52):
 // `seedResult`, `seedInput`, `runSeed`, `evaluateSeedResult`, `considerSeedCandidate` and
 // `refineSeedResult`. Go's `seedInput.bindings` are D2's records and are not ported: the

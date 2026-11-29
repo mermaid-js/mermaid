@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // TALA's graph JSON for the conformance specs: read a golden, write a graph.
 
 import type { Graph } from '@mermaid-js/layout-tala/layoutgraph';

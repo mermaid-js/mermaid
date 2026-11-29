@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // The Mermaid adapter's edge ends: each one on the side of its node's box. Not from TALA.
 //
 // TALA ends a route on the outline of its own shape (`TraceEdgesToShapeBorder`): on the

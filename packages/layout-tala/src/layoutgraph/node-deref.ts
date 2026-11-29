@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Not from one TALA file: the two pointers of a node that Go's code reads unchecked. Go
 // dereferences `node.Graph` and `node.TopLeft` wherever it needs them and panics on a nil one;
 // the port throws `GoPanic` there, from these two functions, so that every caller fails the same

@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/edge_test.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/edge_test.go
 // (TestIsTargetedToSourceArrowEndpoint) and node_test.go (TestIsMajorityTarget)
 // (d2 411e9ce52). Go has no unit test in layoutgraph of `DebugID`.

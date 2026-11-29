@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // d2 lib/label (d2 411e9ce52) has no test of `GetPointOnRoute`; the values are d2's own at
 // that commit, run as js/wasm, on a route of three segments with a percentage of 0.37.
 import { describe, expect, it } from 'vitest';

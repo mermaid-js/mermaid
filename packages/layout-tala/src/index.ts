@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 /**
  * `@mermaid-js/layout-tala`: the TALA layout for Mermaid (D783), a port of D2's TALA engine.
  * The default export is a `LayoutLoader[]`, as `@mermaid-js/layout-elk`'s is:

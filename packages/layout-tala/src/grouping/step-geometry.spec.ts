@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // Branches of step_paths.go, sequence.go and cluster_discovery.go (d2 411e9ce52) that the random
 // differential reaches but whose results it rarely tells apart: where a step covers a caption
 // (`stepCoversDecoration`, both modes, at its edges), the band of a side caption whose text is

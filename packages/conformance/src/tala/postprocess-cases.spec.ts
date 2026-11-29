@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Route post-processing (#1477) on the post-processing cases (`generated/postprocess/`): inputs
  * that decide what the eight stage cases leave undecided (review of #1501). Each kept entry of a

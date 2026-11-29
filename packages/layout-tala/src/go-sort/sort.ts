@@ -1,3 +1,6 @@
+// Copyright 2009, 2017, 2023 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/sort/slice.go (`sort.Slice`, `sort.SliceStable`), src/sort/sort.go
 // (`sort.Float64s`) and src/cmp/cmp.go (`cmp.Less`, `cmp.Compare`). `sortSlice` and
 // `sortFloat64s` run Go's pattern-defeating quicksort (`pdqsort.ts`) and consult their

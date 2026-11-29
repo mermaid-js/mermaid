@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Go's quality functions return the units their guard charged beside the result, also when
 // they fail (`return Metrics{}, guard.Used(), err`). The port throws its errors, so the units
 // of a failed pass travel on the error.

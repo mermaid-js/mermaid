@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/swap_ports.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/swap_ports.go (d2 411e9ce52):
 // `swapEdgesOnAdjacentSides`, which swaps the first segments of two crossing edges that leave
 // `n` on adjacent sides (top or bottom with left or right) and keeps the swap when one of the

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The whole engine against the oracle's final layouts (#1479): every TALA golden (layout, ovg
  * and regression), run from its input file with the seed and the runner of TALA's own test for

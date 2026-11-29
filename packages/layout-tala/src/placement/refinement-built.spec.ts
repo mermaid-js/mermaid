@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Checks the placement refinement (#1472) against the Go oracle on small built graphs: the
 // branches of `Dejitter`, `Swap`, `Align`, `Equidistance` and `BalanceSymmetry` that none of
 // TALA's inputs decides (review of #1498). The oracle (tools/tala-oracle,

@@ -20,11 +20,13 @@
  * - the notices of a package in `BUNDLED_CREDITS` hold the license text and copyright lines of
  *   each upstream listed for it, as for a file of its own.
  * Spec files are not published and are skipped. Tools are not published either, so only their
- * headers are checked.
+ * headers are checked. MPL-2.0 code is allowed in `@mermaid-js/layout-tala` and in the
+ * conformance suite's TALA folder only (D797, `licenses-mpl.ts`).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { workspaceDiagrams } from '../../workspace/diagrams.ts';
+import { checkMpl } from './licenses-mpl.ts';
 
 interface Upstream {
   /** The section heading in THIRD_PARTY_NOTICES. */
@@ -320,6 +322,7 @@ export function checkLicenses(root: string): string[] {
   }
 
   for (const toolDir of childDirs(join(root, 'tools'))) derivedFiles(root, toolDir, problems);
+  problems.push(...checkMpl(root));
 
   return problems;
 }

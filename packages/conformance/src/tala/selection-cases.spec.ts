@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Seeds, scoring and selection on every TALA case (#1479, D786): with the D2 default seeds
  * (1, 2, 3), each seed gives the penalty, the area and the result the oracle recorded in

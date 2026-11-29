@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // lib/geo/orientation.go (d2 411e9ce52): the predicates and the opposite.
 import { describe, expect, it } from 'vitest';
 import { getOpposite, isDiagonal, isHorizontal, isVertical } from './orientation-methods.ts';

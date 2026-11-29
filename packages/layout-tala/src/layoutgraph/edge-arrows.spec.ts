@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Go tests these through callers; the cases are worked out from edge.go and hierarchy_access.go
 // (d2 411e9ce52).
 import { describe, expect, it } from 'vitest';

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // The safe-integer bound of the checked arithmetic of rank-problem.ts (D778). Go's
 // `checkedSubInt64`, `checkedAddInt64` and `checkedMulInt64` (rank.go) test against the int64
 // range and Go's hierarchy tests reach none of their overflow paths; the port's bound is

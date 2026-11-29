@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // What the specs of the selected-route refinements share (hierarchy-corridors.spec.ts,
 // hierarchy-fan-clearance.spec.ts, ordinary-detours.spec.ts, ordinary-fan-lanes.spec.ts and
 // adapter/selected-routes.spec.ts): Go's `shortcutTestPoints` (shortcut_routes_test.go,

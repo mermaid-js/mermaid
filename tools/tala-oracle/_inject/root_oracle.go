@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported in part from TALA (d2 d2layouts/d2talalayout/sibling_order.go),
+// Copyright 2022 Terrastruct Inc.
+
 package d2talalayout
 
 // Added to TALA's root package by tools/tala-oracle (#1480): OracleMermaidLayout runs D2's

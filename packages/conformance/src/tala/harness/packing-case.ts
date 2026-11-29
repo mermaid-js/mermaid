@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The packing cases (#1473): TALA inputs besides the stage cases in which `BinPack` reaches
 // code the stage cases do not. The oracle keeps only some entries of each
 // (`generated/packing/<case>.json`): 1 and 6, the states before `Preprocess` and

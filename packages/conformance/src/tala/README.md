@@ -38,6 +38,16 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
+## Licence
+
+This folder is one of the three places where MPL-2.0 code may be, with `@mermaid-js/layout-tala` and `tools/tala-oracle` (D797, approved by Knut on 2026-11-29). The conformance package is private and never published.
+
+- `graphjson/deserialize.ts`, `representation.ts` and `serialize.ts` are ported from TALA's `internal/graphjson` and have the MPL-2.0 header. Every other `.ts` file is Mermaid's own, with an MIT note.
+- `generated/` is MPL-2.0. 104 of its files are byte copies of TALA's test data (`internal/testdata`): the inputs and outputs of the `layout` family, the inputs and eight of the ten outputs of `ovg`, and the inputs of `regression`. The rest is what the oracle wrote by running TALA, most of it on those inputs.
+- `overlay/*.json` and `*.jsonl` are what the oracle's overlay tests wrote from TALA's runs: MPL-2.0. `pins/*.mmd` and the READMEs are MIT.
+
+`licence-headers.spec.ts` checks every file against this. A new `.ts` file needs one of the two headers and a blank line after it; a file of another kind needs a row there.
+
 ## Size
 
 Stage snapshots 5.1 MB, authored cases 4.7 MB, label cases 0.5 MB, final layouts 1.3 MB, test vectors 4.0 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, grouping records 0.2 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.

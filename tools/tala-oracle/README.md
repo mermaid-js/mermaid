@@ -93,6 +93,10 @@ What differed between `-target native` (darwin/arm64) and js/wasm:
 
 The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, which is what JavaScript does (D774).
 
+## Licence
+
+The oracle is one of the three places where MPL-2.0 code may be (D797): it is used only for tests and never published. Ten of its sources hold code taken from TALA or D2, or are in doubt, and have the MPL-2.0 header: `_inject/routing_oracle.go`, `root_oracle.go`, `engine_oracle.go`, `placement_oracle.go` and `main.go`, `vectors/shape.go`, and the overlays `selection_differential`, `packing_pins`, `packing_ordering` and `preprocess_work`. The other thirteen have an MIT note. `built/`, `inputs/authored/` and `inputs/labels/` are MPL-2.0, since they hold TALA's test graphs, edited or as they are; the random inputs, `inputs/mermaid/` and `cases/` are the oracle's own and MIT. `packages/conformance/src/tala/licence-headers.spec.ts` checks every file here. A file that copies a line of TALA or D2, production code or test, takes the MPL-2.0 header.
+
 ## Files
 
 | File | Purpose |

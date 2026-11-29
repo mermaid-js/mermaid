@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported in part from TALA (d2 d2layouts/d2talalayout/internal/routing/coordinator.go,
+// graph_stage.go), Copyright 2022 Terrastruct Inc.
+
 // This file is not part of the oracle module. The oracle copies it into TALA's
 // internal/routing package, so that it can reach the unexported OVG builder.
 // It changes no stage: it builds the OVGs that an EdgeRouting stage is about

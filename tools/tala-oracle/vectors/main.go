@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // Command vectors writes test vectors for Go's math/rand (v1) and for the
 // math functions TALA calls. The oracle builds it for js/wasm, where Go's
 // math package runs its pure-Go code and no multiply-add is fused (see the

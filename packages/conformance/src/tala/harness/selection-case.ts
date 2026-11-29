@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The selection harness (#1479, D786): one input of `overlay/selection.jsonl` run through the
  * port's seeds and selection, beside what Go recorded for it. The records are made by the

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The pipeline frame against the oracle's stage snapshots (#1466), through the stage harness.
  *

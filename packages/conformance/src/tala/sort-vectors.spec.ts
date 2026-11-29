@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Go's sorts (`slices.SortFunc`, `sort.Slice`, `slices.Sort`), which d2's `lib/xsort` calls,
  * against the oracle's vectors (`generated/vectors/sort.json`, #1474). The sorts are not

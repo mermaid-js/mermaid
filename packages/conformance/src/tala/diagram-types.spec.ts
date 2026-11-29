@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The other graph diagram types with `layout: tala` (#1483, D789): class, state, ER,
  * requirement, usecase, agentflow, and mindmap and architecture, which choose TALA only when

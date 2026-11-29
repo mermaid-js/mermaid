@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The refinement cases (#1472, review of #1498): TALA inputs besides the stage cases that decide
 // branches of the placement refinement which the stage cases leave undecided. The oracle keeps
 // only some entries of each (`generated/refinement/<case>.json`): 1 and 6, the states before

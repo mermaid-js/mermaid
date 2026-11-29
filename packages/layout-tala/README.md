@@ -2,7 +2,7 @@
 
 # @mermaid-js/layout-tala
 
-A TypeScript port of D2's TALA layout engine (epic #1463, D783), as a Mermaid layout plugin: `layout: tala`. The spec is [v13/docs/research/layout-tala.md](../../v13/docs/research/layout-tala.md). The package is private until the final merge (D783, D772) and has no licence file yet.
+A TypeScript port of D2's TALA layout engine (epic #1463, D783), as a Mermaid layout plugin: `layout: tala`. The spec is [v13/docs/research/layout-tala.md](../../v13/docs/research/layout-tala.md). The package is private until the final merge (D783, D772). It is under MPL-2.0, with Go's BSD-3-Clause and Mermaid's MIT for some files ([Licence](#licence), D797).
 
 TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52`.
 
@@ -622,6 +622,18 @@ These hold for every ported file. They are what #1466 settled (D775).
 - **No module state.** A generator, a guard and any scratch storage belong to the run. Go's pools (`typedpool`, `sync.Pool`) become fields of the pipeline, the graph or the `RunContext`.
 - **Slices.** A Go slice whose header and backing array a snapshot keeps is the array object and its elements. Where Go charges a unit per slot of a slice's capacity, charge one per element: an array has no spare capacity (D777).
 - **Readability limits hold.** Long Go functions are split. The goldens check each split.
+
+## Licence
+
+The package is under three licences (D797), `MPL-2.0 AND BSD-3-Clause AND MIT`; `LICENSE` holds the MPL-2.0 text and `NOTICE` the copyright lines, the notices Go keeps and the BSD and MIT texts. Every file starts with the header of its class, and a blank line after the header (without it, `tsc` drops the header from `dist` when the next line is an `import type`):
+
+| Class | Licence | Header |
+| --- | --- | --- |
+| Ported from TALA or from the parts of D2 it uses (`lib/geo`, `lib/label`, `lib/shape`, `lib/svg`, `lib/xsort`, `d2target`), and specs and helpers that port TALA's Go tests | MPL-2.0 | MPL Exhibit A, then `// Ported from TALA (d2 d2layouts/d2talalayout/<file>), Copyright 2022 Terrastruct Inc.` (or `d2 (lib/<file>)`) |
+| Ported from Go 1.27.4's standard library (`go-math/`, `go-rand/`, `go-sort/`, `packing/parse-float.ts`) | BSD-3-Clause | `// Copyright <years> The Go Authors. All rights reserved.` with the years of the Go files it comes from, and the line that points at `NOTICE`. `exp.ts` and `log.ts` keep Sun's notice and `atan.ts` and `sin.ts` the Cephes notice, word for word, as Go does |
+| Mermaid's own: the adapter's own files, the size cap, the plugin, the index files, the schema and its generated module, specs of the port's own | MIT | `// Mermaid's own code, under the MIT License: see the NOTICE file.` |
+
+A new file takes the header of what it holds: a file with any line ported from TALA, a TALA test helper included, is MPL-2.0. Its own "Ported from" line stays below the header, as before. `src/licence-headers.spec.ts` fails a file without one of the three, an MIT note on a file whose comments say it is ported, a Go file without the notices Go keeps, and a header that `tsc` would drop. `pnpm check:licenses` fails MPL-2.0 code anywhere but here, `packages/conformance/src/tala` and `tools/tala-oracle`. The headers are plain `//` comments, which a minifier drops; the engine chunk keeps one `/*!` notice (`adapter/engine.ts`) that names the licences and where the source of each version is (MPL-2.0 §3.2).
 
 ## Go's runtime
 

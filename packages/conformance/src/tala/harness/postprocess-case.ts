@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The post-processing cases (#1477, review of #1501): inputs besides the stage cases that decide
 // what the eight stage cases leave undecided in route post-processing. Five are small random
 // inputs (the oracle's `inputs/`, copied beside their record as `<name>.input.json`), in which

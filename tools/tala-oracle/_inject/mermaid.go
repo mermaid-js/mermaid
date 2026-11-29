@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package main
 
 // The Mermaid goldens (#1480): for each file of `inputs/mermaid/`, the Mermaid adapter's graph

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Seeds, scoring and selection against Go (#1479, D786), beyond the TALA cases of
  * `selection-cases.spec.ts`: the authored, label and post-processing inputs, the Mermaid

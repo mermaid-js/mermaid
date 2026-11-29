@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Specs for the placement helpers of d2 d2layouts/d2talalayout/internal/layoutgraph (node.go,
 // graph.go, edge.go, label.go, icon.go, subgraph_access.go; d2 411e9ce52) that Go tests only
 // through other packages: `CanContain`, `Nodes.unroundedBounds`, `Nodes.Center`, the rounded

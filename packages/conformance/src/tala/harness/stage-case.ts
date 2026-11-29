@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The stage-snapshot harness (#1466): a pipeline stage is checked alone, on what the Go oracle
 // recorded around it. Load the state before the stage, run the stage, compare with the state
 // after it. The snapshots are `generated/stages/<case>.json`; README.md beside the specs

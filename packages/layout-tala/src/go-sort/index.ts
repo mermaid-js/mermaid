@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Go's sorts, bit for bit (ties included): `slices` and `sort` (the pattern-defeating quicksort,
 // the stable sort, the binary search) and `cmp`. Go's runtime, as `go-math/` and `go-rand/`
 // are: every folder may import it. d2's own `lib/xsort`, three wrappers over these, is `xsort/`.

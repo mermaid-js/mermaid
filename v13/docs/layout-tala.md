@@ -1,5 +1,7 @@
 # The TALA layout
 
+<!-- cspell:ignore Terrastruct Cephes -->
+
 `layout: tala` lays a diagram out with TALA, the layout engine of [D2](https://d2lang.com), ported to
 TypeScript as the optional package `@mermaid-js/layout-tala` (D783). TALA places nodes to keep edges
 short and straight, routes every edge at right angles and keeps labels clear of nodes and other
@@ -21,8 +23,7 @@ Flowchart is the diagram type TALA is checked on. The other graph diagrams (clas
 requirement, use case and agentflow, and mindmap and architecture, which use TALA only when it is
 named) can name it too, and pass the same checks (D789).
 
-> **Status.** The package is not published yet: it ships when its licence is settled (D783). Until
-> then it is built from this repository.
+> **Status.** The package is not published yet. Until it is, it is built from this repository.
 
 ## Using it
 
@@ -186,6 +187,36 @@ Measured with the default three seeds against a tree-like flowchart of 184 nodes
 of 200 nodes takes 4 to 7 times as long, a graph of 100 nodes and 125 edges about 14 times, and
 one of 150 nodes and 188 edges about 38 times. `layered` is thousands of times faster on all of
 them. One seed (`tala.seeds: [1]`) takes about a third of the default's time.
+
+## Licence
+
+`@mermaid-js/layout-tala` is not under Mermaid's MIT licence alone. It is a port of D2's TALA, which
+Terrastruct Inc. releases under the Mozilla Public License 2.0, so the package is
+`MPL-2.0 AND BSD-3-Clause AND MIT` (D797):
+
+| Part | Licence |
+| --- | --- |
+| The files ported from TALA and from D2 | MPL-2.0, Copyright 2022 Terrastruct Inc. |
+| The ports of Go's `math`, `math/rand` and sorts | BSD-3-Clause, Copyright The Go Authors; four `math` files also keep Sun's and Cephes' notices |
+| Mermaid's own code: the adapter, the size cap, the plugin | MIT |
+
+Every source file says in its header which licence covers it. The package ships a `LICENSE` file
+with the MPL-2.0 text and a `NOTICE` file with the copyright lines, the notices and the BSD and
+MIT texts. The MPL-2.0 is a file-level licence: it covers the TALA files and changes to them, not
+the application that uses the package or the rest of Mermaid.
+
+If you bundle the package into an application:
+
+- **Ship `NOTICE`** with your application's third-party notices. The BSD-3-Clause licence of the
+  Go ports asks that a binary form reproduces its copyright notice, conditions and disclaimer,
+  and Sun's notice asks to be preserved; the minified code does not carry them, `NOTICE` does.
+- **Tell your users where the source is.** The MPL-2.0 asks that whoever receives the minified
+  code is told how to get its source (§3.2). The source of each published version is at its
+  release tag:
+  `https://github.com/mermaid-js/mermaid-v13/tree/@mermaid-js/layout-tala@<version>/packages/layout-tala`.
+  The minified engine keeps one `/*!` comment that says so, and most bundlers keep such comments
+  by default. If yours strips them (esbuild with `legalComments: 'none'`, for one), point to the
+  source in your notices instead.
 
 ## Text output
 

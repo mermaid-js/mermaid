@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The oracle copies some of its own inputs (`tools/tala-oracle/inputs/`) into `generated/`, byte
  * for byte, beside the records made from them. A source that is reformatted afterwards (a

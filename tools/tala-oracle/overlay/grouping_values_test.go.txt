@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package grouping
 
 // Values of the step geometry, the vessel ancestry and the side caption band

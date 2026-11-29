@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/labelgeom/arrowhead.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/labelgeom/arrowhead.go (d2 411e9ce52):
 // `ArrowheadTopLeft`, with what it calls of d2's d2target/d2target.go: `BaseConnection`'s
 // stroke width, `(*Connection).GetArrowheadLabelPosition`, `(Arrowhead).Dimensions` and the

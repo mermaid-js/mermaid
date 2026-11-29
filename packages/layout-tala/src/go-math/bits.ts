@@ -1,3 +1,6 @@
+// Copyright 2009, 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/math/bits.go, frexp.go, ldexp.go, modf.go, copysign.go and
 // signbit.go (the pure-Go paths, D774).
 // cspell:ignore copysign Frexp frexp frombits ldexp Ldexp Modf modf signbit subnormals

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The grouping cases (#1467): TALA inputs besides the stage cases in which `PreprocessSequences`
 // or `PreprocessClusters` reaches code that the stage cases do not. The oracle keeps four
 // entries of each (`generated/grouping/<case>.json`): 0 (`Prescale`, the state before
