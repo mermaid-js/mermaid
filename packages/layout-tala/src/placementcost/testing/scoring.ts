@@ -4,9 +4,9 @@
 // `newParallelLabeledEdgeLengthGraph`, `newClusteredSessionGraph`, the container-level crossing
 // graph) and the node moves they use.
 //
-// Go's `grouping.AddClusters` is not ported yet (#1467), so `addTestClusters` builds the same
-// state by hand: a vessel node, members that point at the cluster, and one abduction for each
-// edge that leaves the cluster.
+// Go's tests call `grouping.AddClusters`. `addTestClusters` was written before #1467 ported it
+// (grouping/add-clusters.ts) and builds the state its specs need by hand: a vessel node, members
+// that point at the cluster, and one abduction for each edge that leaves the cluster.
 
 // cspell:ignore intn
 

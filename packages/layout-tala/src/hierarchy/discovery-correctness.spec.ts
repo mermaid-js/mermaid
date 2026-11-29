@@ -101,7 +101,50 @@ function simpleContainerHierarchy(): Graph {
     for (const child of children) child.container = container;
     g.containers.set(container, children);
   }
+  expect(Object.keys(file).sort()).toEqual(
+    [
+      'CellSize',
+      'clusterVessels',
+      'clusters',
+      'containers',
+      'crossingCost',
+      'edges',
+      'nodes',
+      'nonCenterPortCost',
+      'sequenceVessels',
+      'sequences',
+      'trees',
+      'turnCost',
+    ].sort()
+  );
+  const rest = file as unknown as Record<string, unknown>;
+  for (const key of ['CellSize', 'crossingCost', 'turnCost', 'nonCenterPortCost']) {
+    expect(rest[key]).toBe(0);
+  }
+  for (const key of ['clusters', 'sequences', 'clusterVessels', 'sequenceVessels', 'trees']) {
+    expect(rest[key]).toEqual({});
+  }
   for (const e of file.edges) {
+    expect(Object.keys(e).sort()).toEqual(
+      [
+        'from',
+        'id',
+        'labelPercentage',
+        'minHeight',
+        'minWidth',
+        'points',
+        'sourceArrowhead',
+        'targetArrowhead',
+        'to',
+      ].sort()
+    );
+    const plain = e as unknown as Record<string, unknown>;
+    expect([plain.labelPercentage, plain.minWidth, plain.minHeight, plain.points]).toEqual([
+      0,
+      0,
+      0,
+      [],
+    ]);
     const edge = connect(g, byId.get(e.from) as Node, byId.get(e.to) as Node);
     edge.id = entityId(e.id);
     edge.sourceArrowhead = e.sourceArrowhead;

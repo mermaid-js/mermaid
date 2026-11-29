@@ -1,5 +1,6 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/sequence.go (d2 411e9ce52): the
-// sequence record and `isActive`. Laying a sequence out comes with #1467.
+// sequence record and `isActive`. Laying a sequence out is in sequence-geometry.ts (#1488) and
+// node-sequences.ts, finding sequences in grouping/ (#1467).
 
 import type { EdgeAbduction } from './cluster.ts';
 import type { Graph } from './graph.ts';
