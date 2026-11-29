@@ -28,7 +28,7 @@ import { hits, markerRect, OUTWARD, rectOf, type Rect } from './end-markers.ts';
 import { gridHooks, type GridHooks } from './grid.ts';
 import { gridObstacles, type GridBorders } from './grid-obstacles.ts';
 import type { LayeredOptions } from './layered.ts';
-import { grow, misfits, planPorts, portEnds, type PortPlan, type Sides } from './ports.ts';
+import { grow, misfits, planPorts, portEnds, widener, type PortPlan, type Sides } from './ports.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 
 // Length constants (port and loop sizes, corners, the turn breakpoint) come from
@@ -318,7 +318,9 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
 
   const dirOf = (i: number): Dir => directionOf(cnodes, i) ?? rootDir;
   const sideways = (i: number): boolean => runsAcross(dirOf(i));
-  const plans = hooks ? undefined : planPorts(graph, ends, dirOf, M, sides); // D794, off the grid
+  // Edge ports (D794), off the grid. A node grows across the flow for the ends held past it.
+  const widen = widener(cnodes, graph, sideways);
+  const plans = hooks ? undefined : planPorts(graph, ends, dirOf, M, widen, sides);
   graph.nodes.forEach((n, i) => {
     cnodes[i]!.span = n.span ?? Math.max(0, (sideways(i) ? n.height : n.width) - 2 * M.corner);
   });

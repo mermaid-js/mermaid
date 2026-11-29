@@ -4,7 +4,7 @@
 // A port on the side the flow leaves by (`right` in LR) is held at the port itself. One on a side
 // along the flow (`left` or `right` in TB) is held past that side, further out the further its row
 // is from the other end's rank, and the route runs out of the side to there: the edges nest and
-// never cross. One on the side the flow comes in by goes out of it and round, outermost on the
+// never cross. The node is laid out wider by as much, and `corner` more, so no other box is in the way. One on the side the flow comes in by goes out of it and round, outermost on the
 // right or bottom. `facing` takes the side the flow leaves by in LR and RL. In TB and BT the rows
 // of a node's facing ends split: the half furthest from the other rank go left, the rest right,
 // and all of them right when they reach one node. Once placed, where a facing end's side does not
@@ -69,15 +69,34 @@ const rows = (list: readonly End[]): number[] =>
 const one = (list: readonly End[]): boolean => list.every((u) => u.o === list[0]!.o);
 
 /**
+ * The `widen` of {@link planPorts} for `boxes`, the laid-out boxes of `graph`'s nodes: it grows a
+ * box across the flow, its height where `sideways` says the node's flow runs across.
+ */
+export function widener(
+  boxes: { w: number; h: number }[],
+  graph: LayoutGraph,
+  sideways: (i: number) => boolean
+): (i: number, room: number) => void {
+  return (i, room) => {
+    const [c, n] = [boxes[i]!, graph.nodes[i]!];
+    if (sideways(i)) c.h = Math.max(c.h, n.height + 2 * room);
+    else c.w = Math.max(c.w, n.width + 2 * room);
+  };
+}
+
+/**
  * The plan of every end of `graph`'s edges with a port, or undefined where none has one. `ends`
  * gives each edge's source and target index (groups after the nodes, which ignore ports), `dirOf`
  * a node's flow direction, `sides` the sides of the facing ends where a layout is done again.
+ * `widen` gets, for each node that ends are held past, how far past either side of it the room
+ * laid out for it reaches: past its furthest end by `corner`, so that no other box comes nearer.
  */
 export function planPorts(
   graph: LayoutGraph,
   ends: readonly (readonly [number, number])[],
   dirOf: (i: number) => Dir,
   M: LayoutMetrics,
+  widen: (i: number, room: number) => void,
   sides?: Sides
 ): Plans | undefined {
   if (!graph.edges.some((e) => e.ports)) return undefined;
@@ -135,6 +154,7 @@ export function planPorts(
       const step = order.length - 1 - order.indexOf(u.far);
       u.plan.dx = sign * (half(u.i) + M.corner + step * M.portPitch);
     }
+    widen(list[0]!.i, 2 * M.corner + (order.length - 1) * M.portPitch);
   }
   plans.forEach((pair, k) =>
     pair.forEach((plan, end) => {

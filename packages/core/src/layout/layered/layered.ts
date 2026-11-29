@@ -2221,14 +2221,6 @@ export function crossed(targets: Int32Array, t: number, places: number, tree: In
 }
 
 // Returns [final crossings, crossings before grouping or reordering]. Exported for tests.
-// How far an end `dx` off the middle of a node `w` wide leans its neighbour's place in the order:
-// `dx / w` on the node, and for an end held past its side (a port beside its node, D794) a little
-// less than half, further the further out, so that it stays among its own node's ends.
-function leanOf(dx: number, w: number): number {
-  const t = dx / w;
-  return Math.abs(t) <= 0.5 ? t : Math.sign(t) * (0.5 - 0.01 / Math.abs(t));
-}
-
 export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
   const {
     n,
@@ -2399,7 +2391,7 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
         for (let k = from; k < to; k++) {
           const u = other[list[k]!]!;
           sum += pos[u]!;
-          if (offsets && W[u]! > 0) sum += leanOf(otherDx[list[k]!]!, W[u]!);
+          if (offsets && W[u]! > 0) sum += otherDx[list[k]!]! / W[u]!;
         }
         bary[v] = sum / (to - from);
         moving[movable++] = v;
@@ -2436,7 +2428,7 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
   const pinOf = (v: number): number => (v < real ? nodes[v]!.pin : 0);
   const at = (e: number, up: boolean): number => {
     const u = up ? EF[e]! : ET[e]!;
-    return offsets && W[u]! > 0 ? pos[u]! + leanOf(up ? EFD[e]! : ETD[e]!, W[u]!) : pos[u]!;
+    return offsets && W[u]! > 0 ? pos[u]! + (up ? EFD[e]! : ETD[e]!) / W[u]! : pos[u]!;
   };
   // The crossings with a left of b less those with b left of a, counted over the same pairs of
   // ends in one pass: above 0, putting b left of a saves crossings.
