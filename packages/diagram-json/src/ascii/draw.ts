@@ -6,32 +6,19 @@
  * so `classDef`, `class` and `style` have no effect (D800).
  */
 import {
-  armOf,
   Canvas,
   drawBox,
   drawText,
-  glyphFor,
   INTO,
-  LEFT,
-  RIGHT,
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
-import { cellsOf, drawLineCells, finish, tee } from '@mermaid-js/shared/ascii';
+import { cellsOf, drawLineCells, drawRule, finish, tee } from '@mermaid-js/shared/ascii';
 import type { BoxView, JsonPrepared, RowView } from '../layout/layout.ts';
 import type { CellDrawing } from './route.ts';
 
 const textOf = (label: MeasuredLabel): string => (label.lines[0] ?? []).map((r) => r.text).join('');
-
-/** The rule under a header, its ends merged into the frame's sides (`├───┤`). */
-function rule(canvas: Canvas, glyphs: GlyphSet, r: CellRect, y: number): void {
-  const right = r.x + r.width - 1;
-  for (let x = r.x; x <= right; x++) {
-    const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
-    canvas.draw(x, y, glyphFor(arms, glyphs)!);
-  }
-}
 
 /**
  * A row: its key in the key column and its value in the value column. A folded row (#1527)
@@ -47,7 +34,7 @@ function drawJsonBox(canvas: Canvas, glyphs: GlyphSet, view: BoxView, r: CellRec
   drawBox(canvas, glyphs, r);
   if (view.header) {
     drawText(canvas, r.x + view.keyX, r.y + 1, textOf(view.header));
-    rule(canvas, glyphs, r, r.y + view.headerHeight - 1);
+    drawRule(canvas, glyphs, r, r.y + view.headerHeight - 1);
   }
   for (const row of view.rows) drawRow(canvas, view, row, r);
 }

@@ -44,19 +44,6 @@ function rectOf(view: BoxView, layout: LayoutModel): CellRect | undefined {
   return { ...r, height: Math.min(r.height, view.height) };
 }
 
-/** Drops repeated and collinear points. */
-function corners(points: readonly Point[]): Point[] {
-  const out: Point[] = [];
-  for (const p of points) {
-    const last = out[out.length - 1];
-    if (last && last.x === p.x && last.y === p.y) continue;
-    const before = out[out.length - 2];
-    if (before && last && (before.x === last.x) === (last.x === p.x)) out.pop();
-    out.push(p);
-  }
-  return out;
-}
-
 /** A row with children: its port, its children's header lines, and the column it gets. */
 interface Port {
   readonly box: BoxView;
@@ -98,55 +85,81 @@ function ordered(ports: readonly Port[]): Port[] {
 /** Mirrors x for RL, so that the routing below reads LR. */
 const mirror = (r: CellRect): CellRect => ({ ...r, x: -(r.x + r.width - 1) });
 
+/** How the routing reads a box: in LR as it is, in RL mirrored. */
+interface View {
+  readonly at: (id: string) => CellRect;
+  readonly flip: (p: Point) => Point;
+  readonly sides: Pick<CellRoute, 'source' | 'target'>;
+}
+
+function viewFor(rects: ReadonlyMap<string, CellRect>, rl: boolean): View {
+  return rl
+    ? {
+        at: (id) => mirror(rects.get(id)!),
+        flip: (p) => ({ x: -p.x, y: p.y }),
+        sides: { source: 'left', target: 'right' },
+      }
+    : { at: (id) => rects.get(id)!, flip: (p) => p, sides: { source: 'right', target: 'left' } };
+}
+
 /**
- * The routes from the rows, rank by rank (a box's depth is its rank: every edge joins a box to
- * one a level deeper), moving each rank out by what the gaps before it lacked. RL is routed as
- * LR, mirrored.
+ * The routes of one gap: each port's column, from `far + 2` out, and its routes to children
+ * that will sit `shift` further out than they do now.
+ */
+function gapRoutes(
+  ports: readonly Port[],
+  far: number,
+  shift: number,
+  v: View,
+  out: Map<string, CellRoute>
+): void {
+  ordered(ports).forEach((p, i) => void (p.column = far + 2 + i));
+  for (const p of ports) {
+    const r = v.at(p.box.id);
+    const src = { x: r.x + r.width, y: p.y };
+    for (const c of p.children) {
+      const tgt = { x: v.at(c.id).x + shift - 1, y: c.y };
+      const points = snapRoute([
+        { ...src, axis: 'h' },
+        { x: p.column, y: src.y, axis: 'h' },
+        { x: p.column, y: tgt.y, axis: 'v' },
+        { ...tgt, axis: 'h' },
+      ]);
+      out.set(c.edge, { points: points.map(v.flip), ...v.sides });
+    }
+  }
+}
+
+/** The boxes by rank: a box's depth is its rank, as every edge joins a box to one a level deeper. */
+function ranksOf(json: JsonPrepared, rects: ReadonlyMap<string, CellRect>): BoxView[][] {
+  const ranks: BoxView[][] = [];
+  for (const view of json.boxes) if (rects.has(view.id)) (ranks[view.box.depth] ??= []).push(view);
+  return ranks;
+}
+
+/**
+ * The routes from the rows, gap by gap, moving each rank out by what the gaps before it lacked:
+ * a gap holds a cell out of the frame, the columns, and two cells before the child (the route's
+ * corner and the cell into the frame). RL is routed as LR, mirrored.
  */
 function rowRoutes(
   json: JsonPrepared,
   rects: Map<string, CellRect>,
   rl: boolean
 ): Map<string, CellRoute> {
-  const flip = (p: Point): Point => (rl ? { x: -p.x, y: p.y } : p);
-  const at = (id: string): CellRect => (rl ? mirror(rects.get(id)!) : rects.get(id)!);
-  const ranks: BoxView[][] = [];
-  const views = new Map<string, BoxView>();
-  for (const view of json.boxes) {
-    if (!rects.has(view.id)) continue;
-    views.set(view.id, view);
-    (ranks[view.box.depth] ??= []).push(view);
-  }
+  const v = viewFor(rects, rl);
+  const ranks = ranksOf(json, rects);
   const out = new Map<string, CellRoute>();
   let shift = 0;
   ranks.forEach((rank, k) => {
-    const next = ranks[k + 1];
-    // The ranks after a gap too narrow for its columns move out by `shift`.
-    if (shift !== 0) for (const v of rank) moveBy(rects, v.id, rl ? -shift : shift);
-    if (!next) return;
-    const ports = portsOf(rank, views, at);
+    for (const box of rank) moveBy(rects, box.id, rl ? -shift : shift);
+    const next = ranks[k + 1] ?? [];
+    const ports = portsOf(rank, v.at);
     if (ports.length === 0) return;
-    const far = Math.max(...rank.map((v) => at(v.id).x + at(v.id).width - 1));
-    const near = Math.min(...next.map((v) => at(v.id).x)) + shift;
-    // A cell out of the frame, the columns, and two cells before the child: its corner and a
-    // cell into the frame.
-    const need = ports.length + 3 - (near - far);
-    if (need > 0) shift += need;
-    ordered(ports).forEach((p, i) => void (p.column = far + 2 + i));
-    for (const p of ports) {
-      const r = at(p.box.id);
-      const src = { x: r.x + r.width, y: p.y };
-      for (const c of p.children) {
-        const t = at(c.id);
-        const tgt = { x: t.x + shift - 1, y: c.y };
-        const points = corners([src, { x: p.column, y: src.y }, { x: p.column, y: tgt.y }, tgt]);
-        out.set(c.edge, {
-          points: points.map(flip),
-          source: rl ? 'left' : 'right',
-          target: rl ? 'right' : 'left',
-        });
-      }
-    }
+    const far = Math.max(...rank.map((b) => v.at(b.id).x + v.at(b.id).width - 1));
+    const near = Math.min(...next.map((b) => v.at(b.id).x)) + shift;
+    shift += Math.max(0, ports.length + 3 - (near - far));
+    gapRoutes(ports, far, shift, v, out);
   });
   return out;
 }
@@ -166,23 +179,18 @@ function moveBy(rects: Map<string, CellRect>, id: string, dx: number): void {
   rects.set(id, { ...r, x: r.x + dx });
 }
 
-/** The header's line in a box. */
-const headerLine = (view: BoxView): number => (view.header ? 1 : (view.rows[0]?.y ?? 1));
-
-/** The rows with children in a rank, with the lines their columns span. */
-function portsOf(
-  rank: readonly BoxView[],
-  views: ReadonlyMap<string, BoxView>,
-  at: (id: string) => CellRect
-): Port[] {
+/**
+ * The rows with children in a rank, with the lines their columns span. A child is never the
+ * root, so it has a header: its line is the one under the frame's top.
+ */
+function portsOf(rank: readonly BoxView[], at: (id: string) => CellRect): Port[] {
   const ports: Port[] = [];
   for (const box of rank) {
     const top = at(box.id).y;
     for (const r of box.rows) {
-      const children = (r.row.children ?? [])
-        .filter((id) => views.has(id))
-        .map((id) => ({ edge: edgeId(id), id, y: at(id).y + headerLine(views.get(id)!) }));
-      if (children.length === 0) continue;
+      const ids = r.row.children ?? [];
+      if (ids.length === 0) continue;
+      const children = ids.map((id) => ({ edge: edgeId(id), id, y: at(id).y + 1 }));
       const y = top + r.y;
       const ys = [y, ...children.map((c) => c.y)];
       ports.push({ box, y, children, lo: Math.min(...ys), hi: Math.max(...ys), column: 0 });

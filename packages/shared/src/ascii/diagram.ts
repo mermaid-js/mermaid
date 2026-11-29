@@ -100,6 +100,18 @@ export function drawLineCells(
 }
 
 /**
+ * A rule across box `r` on row `y`, its ends merged into the box's sides (`├───┤`): under a
+ * header or a title. What is already drawn on the row merges too (a divider crosses it).
+ */
+export function drawRule(canvas: Canvas, glyphs: GlyphSet, r: CellRect, y: number): void {
+  const right = r.x + r.width - 1;
+  for (let x = r.x; x <= right; x++) {
+    const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
+    canvas.draw(x, y, glyphFor(arms, glyphs)!);
+  }
+}
+
+/**
  * A tee where a line leaves a box: on the border cell `end.into` of `end.cell`. With `merge`
  * (the Unicode set) a one-armed stub towards the edge is merged into the border; else, or when
  * nothing merges, the plain tee of `tees`.
