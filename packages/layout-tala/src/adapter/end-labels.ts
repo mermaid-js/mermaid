@@ -29,8 +29,10 @@ const rectOf = (at: ModelPoint, size: Size): Rect => ({
   y1: at.y + size.height / 2,
 });
 
+/** Whether the two boxes share more than the slack along both axes. */
 const overlaps = (a: Rect, b: Rect): boolean =>
-  a.x0 < b.x1 - SLACK && b.x0 < a.x1 - SLACK && a.y0 < b.y1 - SLACK && b.y0 < a.y1 - SLACK;
+  Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > SLACK &&
+  Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > SLACK;
 
 /** The unit direction of the route's end segment, pointing away from the node. */
 function awayFrom(points: readonly ModelPoint[], atStart: boolean): ModelPoint {

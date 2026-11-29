@@ -4,7 +4,8 @@
 // the glyph; each such end is taken straight toward the actor's centre to the box it was
 // measured at, where `layered` ends it.
 import type { LayoutModel, LayoutModelEdge } from '@mermaid-js/core/layout';
-import { endOnOutline, grownBox, rectPolygon } from '@mermaid-js/shared/layout/grown';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
+import { endOnOutline, rectPolygon } from '@mermaid-js/shared/layout/symbol-end';
 import type { UsecasePrepared } from './prepare.ts';
 
 /** The model with every edge end on a grown actor moved to the actor's measured box. */

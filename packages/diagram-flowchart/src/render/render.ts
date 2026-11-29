@@ -43,7 +43,7 @@ import {
   type Arrowheads,
   type MarkerPaint,
 } from '@mermaid-js/shared/svg/arrowheads';
-import { endOnOutline } from '@mermaid-js/shared/layout/grown';
+import { towardCentre } from '@mermaid-js/shared/shapes/kit';
 import { drawRoute } from '@mermaid-js/shared/svg/route';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
@@ -168,7 +168,9 @@ function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads)
  */
 function symbolEnd(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pads): RoutePoint {
   const polygons = shapeOutline(view.shape, view.w, view.h, framed(pads, view.frame)) ?? [];
-  return endOnOutline(p, box, polygons);
+  const local = { x: p.x - box.x, y: p.y - box.y };
+  const s = towardCentre(local, polygons);
+  return { ...p, x: p.x - s * local.x, y: p.y - s * local.y };
 }
 
 // Moves a route end from the node's box onto the outline of the shape drawn in it.

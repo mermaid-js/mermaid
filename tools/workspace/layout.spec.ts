@@ -92,6 +92,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './layout/grown',
         './layout/pin',
         './layout/segment-clip',
+        './layout/symbol-end',
         './parser/common-values',
         './parser/display-text',
         './parser/drop',
