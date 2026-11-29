@@ -367,12 +367,12 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `jsonBorder11` | | color | `#fb7185` | `#28253d` | `#cccccc` | `#fb7185` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonBoxBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
 | `jsonRowSeparator` | | color | `#e5e5e8` | `#e5e5e8` | `#272729` | `#272729` | `#e8e8fd` | `#343535` | `#c9de98` | `#ebebeb` | `#faf0d9` | `#f6f6f6` | `#3d3535` |
-| `jsonKeyColor` | | color | `#4b48c9` | `#4b48c9` | `#cccccc` | `#cccccc` | `#4b48c9` | `#cccccc` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#cccccc` |
+| `jsonKeyColor` | | color | `#4b48c9` | `#4b48c9` | `#a5b4fc` | `#a5b4fc` | `#4b48c9` | `#a5b4fc` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#a5b4fc` |
 | `jsonStringColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `jsonNumberColor` | | color | `#b4530a` | `#b4530a` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#b4530a` | `#b4530a` | `#cccccc` |
-| `jsonBooleanColor` | | color | `#0b7a5c` | `#0b7a5c` | `#cccccc` | `#cccccc` | `#0b7a5c` | `#cccccc` | `#000000` | `#0b7a5c` | `#0b7a5c` | `#0b7a5c` | `#cccccc` |
-| `jsonNullColor` | | color | `#6b6880` | `#6b6880` | `#cccccc` | `#cccccc` | `#6b6880` | `#cccccc` | `#000000` | `#6b6880` | `#6b6880` | `#6b6880` | `#cccccc` |
-| `jsonSummaryColor` | | color | `#5c5a72` | `#5c5a72` | `#cccccc` | `#cccccc` | `#5c5a72` | `#cccccc` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#cccccc` |
+| `jsonNumberColor` | | color | `#b4530a` | `#b4530a` | `#fdba74` | `#fdba74` | `#333333` | `#fdba74` | `#000000` | `#000000` | `#b4530a` | `#b4530a` | `#fdba74` |
+| `jsonBooleanColor` | | color | `#0b7a5c` | `#0b7a5c` | `#5eead4` | `#5eead4` | `#0b7a5c` | `#5eead4` | `#000000` | `#0b7a5c` | `#0b7a5c` | `#0b7a5c` | `#5eead4` |
+| `jsonNullColor` | | color | `#6b6880` | `#6b6880` | `#a8a5be` | `#a8a5be` | `#6b6880` | `#a8a5be` | `#000000` | `#6b6880` | `#6b6880` | `#6b6880` | `#a8a5be` |
+| `jsonSummaryColor` | | color | `#5c5a72` | `#5c5a72` | `#b4b2c6` | `#b4b2c6` | `#5c5a72` | `#b4b2c6` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#b4b2c6` |
 | `jsonEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 
 ### kanban

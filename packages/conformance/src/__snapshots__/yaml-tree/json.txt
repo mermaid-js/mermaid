@@ -1,3 +1,4 @@
+e2e/diagrams/json/baseline/dark-theme.mmd 1 22cf801128ba6a7f
 e2e/diagrams/json/baseline/direction-bt.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-rl.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-tb.mmd 1 8f8cb850588b6544
@@ -6,5 +7,5 @@ e2e/diagrams/json/baseline/handdrawn/neo-dark.mmd 1 98d2877e723f9627
 e2e/diagrams/json/baseline/handdrawn/neo.mmd 1 902ce33db7b31331
 e2e/diagrams/json/baseline/handdrawn/redux.mmd 1 cece51045170b3b2
 e2e/diagrams/json/pr-check/flat-object.mmd 1 8f8cb850588b6544
-e2e/diagrams/json/pr-check/person-tb.mmd 1 d2ef0a16e27a6218
 e2e/diagrams/json/pr-check/fruits.mmd 1 e2b1c84126b345f9
+e2e/diagrams/json/pr-check/person-tb.mmd 1 d2ef0a16e27a6218

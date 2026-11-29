@@ -6,12 +6,12 @@
 // drop shadow are the theme's own tokens. A box's border and header fill go by its depth. The
 // edges are drawn first, under the boxes: `path.json-edge` in `g.json-edges`, a plain line with
 // no arrowhead. A row whose value has a box of its own ends in its port, `circle.json-port`, on
-// the side its edge leaves by: white, ringed in its box's border colour (#1522). Every shape is an
-// outline (D302), so the hand-drawn plugin sketches it under `handDrawn` (D800): the box is a
+// the side its edge leaves by: filled as its box is (D803), ringed in its box's border colour
+// (#1522). Every shape is an outline (D302), so the hand-drawn plugin sketches it under `handDrawn` (D800): the box is a
 // `node`, the header band a `part`, the header rule and the row separators `divider`s, the port a
 // `mark` and the edge an `edge`. Without an active drawer an outline is the plain leaf, and the
 // renderer never asks which look is on (D152).
-import { checkColor, translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
+import { translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
 import { routePath } from '@mermaid-js/shared/svg/route';
@@ -63,9 +63,6 @@ interface Paints {
   /** A value's colour by its kind, read once each. */
   readonly value: (kind: RowKind) => Color;
 }
-
-/** A port dot's fill (D795): white in every theme. */
-const PORT_FILL = checkColor('#ffffff')!;
 
 /**
  * The colour of each depth in use from the family `name` (`jsonBorder<n>`), which reads
@@ -214,7 +211,7 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
         cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : width,
         cy: row.y + row.height / 2,
         r: M.portRadius,
-        fill: PORT_FILL,
+        fill: paint.fill,
         stroke: border,
         'stroke-width': M.portRing,
       });
