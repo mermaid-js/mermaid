@@ -84,8 +84,8 @@ describe('when using the ganttDb', function () {
       ganttDb.addTask('test1', '2023-07-21 8:00, 2023-2-30');
       const tasks = ganttDb.getTasks();
       expect(tasks).toHaveLength(1);
-        // 2023-2-30 is not a real day either: the fallback must reject it
-        // just like the padded form.
+      // 2023-2-30 is not a real day either: the fallback must reject it
+      // just like the padded form.
       expect(tasks[0].endTime).toEqual(tasks[0].startTime);
     });
     it('should keep a valid non-padded end date with a time (CodeRabbit review on #8926)', function () {
