@@ -3,6 +3,7 @@
  * renderer read. Plain data (R-ARCH-7). Every value keeps its path, which is also its
  * AST id, and its range in the source.
  */
+import type { Dir } from '@mermaid-js/core/layout';
 import type { Diagnostic, Range } from '@mermaid-js/core/parser-kit';
 
 /** What every value has. */
@@ -61,6 +62,8 @@ export interface JsonModel {
   readonly root?: JsonValue;
   /** The front-matter `title`: the root box's header (D793). */
   readonly title?: string;
+  /** The `direction` statement's value, the last one's; `LR` without one (#1524). */
+  readonly direction: Dir;
   readonly accTitle: string;
   readonly accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */

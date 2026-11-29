@@ -2,3 +2,4 @@
   true keyword 2:1-2:1 "" -> "true"
   false keyword 2:1-2:1 "" -> "false"
   null keyword 2:1-2:1 "" -> "null"
+  direction keyword 2:1-2:1 "" -> "direction"

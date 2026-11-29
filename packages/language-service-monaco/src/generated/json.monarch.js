@@ -14,6 +14,18 @@ export default {
         }
       ],
       [
+        "direction(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:TB|TD|BT|LR|RL)(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "\\{",
         {
           "token": "delimiter",

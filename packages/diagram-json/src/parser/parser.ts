@@ -2,7 +2,9 @@
 // `JsonModel`, the typed AST, statement spans and diagnostics (DESIGN §4.2). `grammar/json.ebnf`
 // is the normative form:
 //
-//     json   = { NEWLINE } Header [ NEWLINE { NEWLINE } [ value { NEWLINE } ] ] EOF
+//     json   = { NEWLINE } Header { NEWLINE { NEWLINE } line } { NEWLINE } EOF
+//     line   = Direction | value          (one value at most)
+//     Direction = DIRECTION DIRECTION_VALUE
 //     value  = Object | Array | STRING | NUMBER | TRUE | FALSE | NULL
 //     Object = LBRACE [ Member { COMMA Member } ] RBRACE
 //     Member = STRING COLON value
@@ -11,8 +13,11 @@
 // The document is strict RFC 8259 JSON: no comments, no trailing commas, no unquoted keys. The
 // first problem in it is one `JSON_PARSE` error at its line and column, and the parse of the
 // document stops there: what follows a broken value cannot be read reliably. A repeated key is
-// kept, in source order.
+// kept, in source order. A statement (`direction`) stands on a line of its own, before or after
+// the value (#1524).
+import type { Dir } from '@mermaid-js/core/layout';
 import {
+  AstIds,
   Kind,
   kindSet,
   ParseState,
@@ -28,6 +33,7 @@ import { JSON_PARSE } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
   JsonArrayNode,
+  JsonDirectionNode,
   JsonDocument,
   JsonMemberNode,
   JsonObjectNode,
@@ -51,8 +57,10 @@ export const MAX_JSON_DEPTH = 256;
 /** What may start a value. */
 const VALUE_START = [T.LBrace, T.LBracket, T.String, T.Number, T.True, T.False, T.Null];
 const HEAD = [T.Header, Kind.Newline];
-const AFTER_HEADER = [Kind.Newline, Kind.EOF];
-const DOCUMENT_START = [...VALUE_START, Kind.Newline, Kind.EOF];
+const LINE_END = [Kind.Newline, Kind.EOF];
+const STATEMENT_START = [T.Direction, ...LINE_END];
+const LINE_START = [...VALUE_START, ...STATEMENT_START];
+const DIRECTION_VALUE = [T.DirectionValue];
 /** Kinds a probe's cursor follows rather than extends when the token ends at the offset. */
 const PROBE_FOLLOWS = kindSet(T.LBrace, T.RBrace, T.LBracket, T.RBracket, T.Colon, T.Comma);
 
@@ -70,6 +78,8 @@ const FOUND: Readonly<Record<number, string>> = {
   [T.True]: '`true`',
   [T.False]: '`false`',
   [T.Null]: '`null`',
+  [T.Direction]: '`direction`',
+  [T.DirectionValue]: 'a direction',
   [Kind.Newline]: 'a line break',
   [Kind.EOF]: 'the end of the text',
 };
@@ -105,6 +115,9 @@ class JsonParser {
   private readonly st = new ParseState();
   private readonly c: TokenCursor;
   private readonly probe: Probe | undefined;
+  private readonly ids = new AstIds();
+  private readonly children: JsonDocument['children'] = [];
+  private direction: Dir = 'LR';
 
   constructor(
     private readonly src: string,
@@ -129,8 +142,7 @@ class JsonParser {
   }
 
   parse(): JsonParseResult {
-    const { st, pre, src, c } = this;
-    const children: JsonDocument['children'] = [];
+    const { st, pre, src, c, children } = this;
     let root: JsonValue | undefined;
     try {
       const header = this.header();
@@ -139,7 +151,6 @@ class JsonParser {
       const read = this.document();
       if (read) {
         root = read.value;
-        children.push(read.node);
         // An object or an array has its own span, opened in `open`.
         if (read.value.type !== 'object' && read.value.type !== 'array') {
           st.statement('value', read.node.range);
@@ -153,6 +164,7 @@ class JsonParser {
     const model: JsonModel = {
       ...(root === undefined ? {} : { root }),
       ...(title === undefined ? {} : { title }),
+      direction: this.direction,
       accTitle: '',
       accDescr: '',
       warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
@@ -206,7 +218,7 @@ class JsonParser {
     if (!c.at(T.Header)) this.expected('`json` or `json-beta`');
     const range = c.range;
     c.next();
-    c.tested(AFTER_HEADER);
+    c.tested(LINE_END);
     if (!c.at(Kind.Newline) && !c.at(Kind.EOF)) {
       this.fail(
         `the header stands alone on its line; start the JSON document on the next line, not with ${this.found()} here`
@@ -215,16 +227,57 @@ class JsonParser {
     return range;
   }
 
-  /** `{ NEWLINE } [ value { NEWLINE } ] EOF`. */
+  /**
+   * The lines after the header, each a statement or the value, then `EOF`. Blank lines may
+   * stand between them. Returns the value.
+   */
   private document(): Read | undefined {
     const { c } = this;
-    c.tested(DOCUMENT_START);
-    while (c.eat(Kind.Newline)) c.tested(DOCUMENT_START);
-    if (c.at(Kind.EOF)) return undefined;
-    const read = this.value({ path: ROOT_PATH, ast: ROOT_PATH, depth: 0 });
-    while (c.eat(Kind.Newline));
-    if (!c.at(Kind.EOF)) this.fail(`unexpected ${this.found()} after the JSON value; ${ONE_VALUE}`);
-    return read;
+    let read: Read | undefined;
+    for (;;) {
+      const start = read ? STATEMENT_START : LINE_START;
+      c.tested(start);
+      while (c.eat(Kind.Newline)) c.tested(start);
+      if (c.at(Kind.EOF)) return read;
+      const statement = c.at(T.Direction);
+      if (statement) this.directionStatement();
+      else if (read) this.afterValue();
+      else {
+        read = this.value({ path: ROOT_PATH, ast: ROOT_PATH, depth: 0 });
+        this.children.push(read.node);
+      }
+      c.tested(LINE_END);
+      if (!c.at(Kind.Newline) && !c.at(Kind.EOF)) {
+        if (!statement) this.afterValue();
+        this.expected('the end of the line after the statement');
+      }
+    }
+  }
+
+  private afterValue(): never {
+    return this.fail(`unexpected ${this.found()} after the JSON value; ${ONE_VALUE}`);
+  }
+
+  /** `DIRECTION DIRECTION_VALUE`: the last one wins; `TD` is `TB` (D804). */
+  private directionStatement(): void {
+    const { c } = this;
+    const start = c.start;
+    c.next();
+    c.tested(DIRECTION_VALUE);
+    if (!c.at(T.DirectionValue)) this.expected('`TB`, `TD`, `BT`, `LR` or `RL` after `direction`');
+    // `TD` means `TB`, as in flowchart (D804).
+    const direction = (c.text === 'TD' ? 'TB' : c.text) as Dir;
+    const range = { start, end: c.end };
+    c.next();
+    const node: JsonDirectionNode = {
+      id: this.ids.statement('direction'),
+      type: 'Direction',
+      range,
+      direction,
+    };
+    this.children.push(node);
+    this.st.statement('direction', range);
+    this.direction = direction;
   }
 
   private value(place: Place): Read {

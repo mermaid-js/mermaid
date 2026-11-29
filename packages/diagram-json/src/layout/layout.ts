@@ -5,7 +5,7 @@
  * leaves from the row's port (D794) and ends at the middle of the child's header (#1522).
  */
 import type { RenderContext } from '@mermaid-js/core';
-import type { LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
+import type { Dir, EdgePort, LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
 import type { JsonModel } from '../model.ts';
@@ -120,11 +120,22 @@ function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
 export const edgeId = (child: string): string => `edge:${child}`;
 
 /**
- * An edge from each row with a box of its own to that box. It leaves the row's middle on the
- * side that faces the child, and enters the middle of the child's header on the left: the
- * direction is `LR`.
+ * Where an edge enters its child, by the direction (#1524): the middle of the header's side
+ * that faces the parent in `LR` and `RL`, the middle of the top in `TB` and of the bottom in
+ * `BT`.
  */
-function edgesOf(boxes: readonly BoxView[]): LayoutEdge[] {
+function targetPort(child: BoxView, direction: Dir): EdgePort {
+  if (direction === 'TB' || direction === 'BT') {
+    return { offset: child.width / 2, side: direction === 'TB' ? 'top' : 'bottom' };
+  }
+  return { offset: child.headerHeight / 2, side: direction === 'LR' ? 'left' : 'right' };
+}
+
+/**
+ * An edge from each row with a box of its own to that box. It leaves the row's middle on the
+ * side that faces the child, and enters the child as {@link targetPort} says.
+ */
+function edgesOf(boxes: readonly BoxView[], direction: Dir): LayoutEdge[] {
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const edges: LayoutEdge[] = [];
   for (const box of boxes) {
@@ -140,7 +151,7 @@ function edgesOf(boxes: readonly BoxView[]): LayoutEdge[] {
         heads: { source: false, target: false },
         ports: {
           source: { offset: y + height / 2, side: 'facing' },
-          target: { offset: child.headerHeight / 2, side: 'left' },
+          target: targetPort(child, direction),
         },
       });
     }
@@ -158,9 +169,9 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
   };
   const boxes = jsonBoxes(model).map((box) => measureBox(box, font, measurer));
   const graph: LayoutGraph = {
-    direction: 'LR',
+    direction: model.direction,
     nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),
-    edges: edgesOf(boxes),
+    edges: edgesOf(boxes, model.direction),
     groups: [],
     spacing: { ...M.spacing },
     diagramPadding: M.diagramPadding,

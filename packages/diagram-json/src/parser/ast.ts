@@ -11,14 +11,21 @@
  * | a key that is not an identifier      | `["first name"]`, `address["zip"]`   |
  * | a key repeated in its object         | `name@2`, `name@3`, …                |
  * | a key with its value, `"name": …`    | `key:` and its value's id: `key:name` |
+ * | the `n`th `direction` statement      | `direction:n`                        |
  *
  * The id of a value is its path (D793), as a `class` or `style` statement writes it. A path
  * names the first of a repeated key, so only the later ones take a suffix.
  */
+import type { Dir } from '@mermaid-js/core/layout';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 
 /** `json` or `json-beta`. */
 export type JsonHeaderNode = AstNode<'Header'>;
+
+/** `direction TB`: the layout direction (#1524). */
+export interface JsonDirectionNode extends AstNode<'Direction'> {
+  direction: Dir;
+}
 
 /** A string, a number, `true`, `false` or `null`. */
 export type JsonScalarNode = AstNode<'String' | 'Number' | 'Boolean' | 'Null'>;
@@ -43,5 +50,5 @@ export interface JsonArrayNode extends AstNode<'Array'> {
 export type JsonValueNode = JsonScalarNode | JsonObjectNode | JsonArrayNode;
 
 export interface JsonDocument extends AstNode<'Document'> {
-  children: (JsonHeaderNode | JsonValueNode)[];
+  children: (JsonHeaderNode | JsonDirectionNode | JsonValueNode)[];
 }
