@@ -1,8 +1,11 @@
-// #1466: the seed list and the choice among the seeds' results (layout.go, result.go).
+// #1466, #1479: the seed list and the choice among the seeds' results (layout.go, result.go;
+// Go's TestScoreCompare and the selection cases of seed_selection_test.go).
 import { describe, expect, it } from 'vitest';
 import { InvariantError } from '../invariant/errors.ts';
 import { WorkLimitError } from '../limits/work.ts';
-import { compareScores, coordinateSeeds, normalizeSeeds } from './seeds.ts';
+import { NilDereferenceError, QualityError } from '../quality/errors.ts';
+import { compareScores } from '../quality/score.ts';
+import { coordinateSeeds, normalizeSeeds } from './seeds.ts';
 
 describe('normalizeSeeds', () => {
   it('drops duplicates in first-seen order', () => {
@@ -83,6 +86,78 @@ describe('coordinateSeeds', () => {
       throw seed === 1 ? new WorkLimitError('Stage', 10) : new InvariantError('later');
     };
     expect(() => coordinateSeeds([1, 2], run, scored({}))).toThrow(WorkLimitError);
+  });
+
+  it('leaves out a seed that fails as Go reports it: a score that cannot be read, a nil read', () => {
+    const run = (seed: number): number => {
+      if (seed === 1) throw new QualityError('cannot evaluate');
+      if (seed === 3) throw new NilDereferenceError('nil corner');
+      return seed;
+    };
+    expect(coordinateSeeds([1, 2, 3], run, scored({})).seed).toBe(2);
+  });
+
+  it('gives a tie to the later seed in the list, whatever the seeds are', () => {
+    // Go compares the attempt's index, not the seed's value.
+    expect(coordinateSeeds([9, 4, 7], (seed) => seed, scored({ 9: 2, 4: 1, 7: 1 })).seed).toBe(7);
+    expect(coordinateSeeds([7, 4, 9], (seed) => seed, scored({ 9: 2, 4: 1, 7: 1 })).seed).toBe(4);
+  });
+
+  it('does not let a later, worse seed replace the best', () => {
+    const best = coordinateSeeds([1, 2, 3], (seed) => seed, (seed) => ({
+      penalty: 1,
+      area: seed === 2 ? 10 : 20,
+    }));
+    expect(best.seed).toBe(2);
+  });
+
+  // Go's TestSeedSelectionAcrossCompletionOrders. Go runs the three attempts in every order of
+  // completion; the port runs seeds one after another, so there is one order.
+  it.each([
+    {
+      name: 'near penalties',
+      // Neighbours are within the tolerance Go once had; the first and the last are not.
+      scores: [
+        { penalty: 1 - 1 / 115, area: 300 },
+        { penalty: 1 - 1 / 116, area: 200 },
+        { penalty: 1 - 1 / 117, area: 100 },
+      ],
+      want: 0,
+    },
+    {
+      name: 'adjacent floating point penalties',
+      scores: [
+        { penalty: 1 + Number.EPSILON, area: 1 },
+        { penalty: 1, area: 300 },
+        { penalty: 2, area: 1 },
+      ],
+      want: 1,
+    },
+    {
+      name: 'area breaks exact penalty ties',
+      scores: [
+        { penalty: 1, area: 300 },
+        { penalty: 1, area: 100 },
+        { penalty: 1, area: 200 },
+      ],
+      want: 1,
+    },
+    {
+      name: 'later seed breaks exact score ties',
+      scores: [
+        { penalty: 1, area: 100 },
+        { penalty: 1, area: 100 },
+        { penalty: 1, area: 100 },
+      ],
+      want: 2,
+    },
+  ])('selects as Go does: $name', ({ scores, want }) => {
+    const best = coordinateSeeds(
+      [1, 2, 3],
+      (seed) => seed - 1,
+      (index) => scores[index] as (typeof scores)[number]
+    );
+    expect(best.result).toBe(want);
   });
 
   it('does not hide a bug as a failed seed', () => {

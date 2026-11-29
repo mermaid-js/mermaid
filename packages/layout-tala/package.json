@@ -72,6 +72,10 @@
     "./hierarchy": {
       "mermaid-source": "./src/hierarchy/index.ts",
       "default": "./src/hierarchy/index.ts"
+    },
+    "./quality": {
+      "mermaid-source": "./src/quality/index.ts",
+      "default": "./src/quality/index.ts"
     }
   },
   "engines": {
@@ -94,6 +98,9 @@
       "tala"
     ],
     "entry": "./dist/index.js",
-    "config": "./dist/plugin.js"
+    "config": "./dist/plugin.js",
+    "supports": [
+      "pin"
+    ]
   }
 }

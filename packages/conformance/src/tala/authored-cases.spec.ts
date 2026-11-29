@@ -21,15 +21,12 @@ import {
   runChain,
   runStageCase,
   stageFileName,
-  waitingFor,
 } from './harness/stage-case.ts';
 import type { StageCase } from './harness/stage-case.ts';
 
 const cases = authoredCaseNames().map(loadAuthoredCase);
 const preludes = await loadPreludes(PRELUDES);
-const ported = DEFAULT_PIPELINE_STAGES.map((stage, index) => ({ stage, index })).filter(
-  ({ stage }) => stage.run !== undefined
-);
+const ported = DEFAULT_PIPELINE_STAGES.map((stage, index) => ({ stage, index }));
 
 /** The directions of a case's input: container id to direction. */
 const directionsOf = (c: StageCase): Record<string, string> =>
@@ -121,9 +118,6 @@ describe('the authored cases', () => {
 describe('every ported stage on the authored cases, alone on the oracle state before it', () => {
   for (const { stage, index } of ported) {
     const prelude = preludes.get(stageFileName(stage.name));
-    // A stage whose prelude needs an unported stage is left out here; `stages.spec.ts` shows it
-    // as skipped, and nothing may wait once every stage is ported.
-    if (waitingFor(prelude).length > 0) continue;
     for (const c of cases) {
       it(`${index} ${stage.name} on ${c.name}`, () => {
         const run = runStageCase(c, index, stage, undefined, prelude);

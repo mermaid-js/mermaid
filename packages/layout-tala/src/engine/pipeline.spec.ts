@@ -1,5 +1,5 @@
-// #1466: the pipeline frame (engine/pipeline.go). Every stage in TALA's order, an unported
-// stage passes through, a run stops when the drawing grows too large or its work budget is
+// #1466, #1479: the pipeline frame (engine/pipeline.go). Every stage in TALA's order, each with
+// its function, and a run stops when the drawing grows too large or its work budget is
 // used up. The stages themselves are checked against the oracle's snapshots in
 // packages/conformance/src/tala/stages.spec.ts.
 import { describe, expect, it } from 'vitest';
@@ -10,11 +10,12 @@ import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.t
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
+import type { RunContext } from '../layoutgraph/run-context.ts';
 import { MAX_GRAPH_SIZE, WorkLimitError } from '../limits/work.ts';
-import { layout, LIVE_PIPELINE } from './layout.ts';
+import { layout } from './layout.ts';
 import { newPipeline, resetForFullLayout, runAllStages } from './pipeline.ts';
-import type { PipelineStage, StageName } from './pipeline.ts';
-import { DEFAULT_PIPELINE_STAGES, isFullyPorted } from './stages.ts';
+import type { Pipeline, PipelineStage, StageName } from './pipeline.ts';
+import { DEFAULT_PIPELINE_STAGES } from './stages.ts';
 
 /** `count` nodes in a chain, not placed. */
 function chain(count: number): Graph {
@@ -103,16 +104,6 @@ describe('runAllStages', () => {
     expect(seen).toEqual([pipeline, ctx]);
   });
 
-  it('passes a stage that is not ported through', () => {
-    const graph = chain(3);
-    runAllStages(
-      newPipeline(graph, 1),
-      [{ name: 'NodePlacement', run: undefined }],
-      newRunContext('test')
-    );
-    expect(graph.nodes.every((n) => n.topLeft === undefined)).toBe(true);
-  });
-
   it('starts both random streams from the seed', () => {
     const pipeline = newPipeline(chain(1), 123);
     expect(pipeline.random.intn(1000)).toBe(pipeline.hierarchyPlacement.random.intn(1000));
@@ -176,48 +167,26 @@ describe('layout', () => {
     expect(result.edges.every((e) => e.points.length >= 2)).toBe(true);
   });
 
-  it('uses the stand-in placement only while a stage is unported', () => {
-    const ported: PipelineStage[] = [{ name: 'Normalize', run: () => undefined }];
-    expect(isFullyPorted(ported)).toBe(true);
-    const result = layout(newRunContext('test'), chain(2), { seed: 1, stages: ported });
-    expect(result.nodes.every((n) => n.topLeft === undefined)).toBe(true);
-  });
-
-  it('keeps the live drawing on the stand-in until #1479 switches it (D782)', () => {
-    // Every stage is ported, but the default pipeline does not run live before #1479.
-    expect(isFullyPorted(DEFAULT_PIPELINE_STAGES)).toBe(true);
-    expect(LIVE_PIPELINE).toBe(false);
-    const viaStages = layout(newRunContext('test'), chain(4), {
-      seed: 1,
-      stages: [{ name: 'NodePlacement', run: undefined }],
-    });
+  it("runs TALA's own pipeline: the live path has no stand-in (D775, D782, D786)", () => {
+    const names: string[] = [];
+    const recording = DEFAULT_PIPELINE_STAGES.map((stage) => ({
+      name: stage.name,
+      run: (pipeline: Pipeline, ctx: RunContext): void => {
+        names.push(stage.name);
+        stage.run(pipeline, ctx);
+      },
+    }));
+    const viaStages = layout(newRunContext('test'), chain(4), { seed: 1, stages: recording });
+    expect(names).toEqual(DEFAULT_PIPELINE_STAGES.map((stage) => stage.name));
     const live = layout(newRunContext('test'), chain(4), { seed: 1 });
     expect(live.nodes.map((n) => n.topLeft)).toEqual(viaStages.nodes.map((n) => n.topLeft));
     expect(live.edges.map((e) => e.points)).toEqual(viaStages.edges.map((e) => e.points));
   });
 
-  it('runs no stage while one is unported: a ported stage cannot break the live drawing', () => {
-    // As Go's PreprocessTrees does: it takes nodes and edges out of the graph for a later
-    // stage, here an unported one, to put back.
-    let ran = 0;
-    const prune: PipelineStage = {
-      name: 'PreprocessTrees',
-      run: (pipeline) => {
-        ran += 1;
-        pipeline.graph.nodes = pipeline.graph.nodes.slice(0, 1);
-        pipeline.graph.edges = [];
-      },
-    };
-    const stages: PipelineStage[] = [prune, { name: 'NodePlacement', run: undefined }];
-    const result = layout(newRunContext('test'), chain(4), { seed: 1, stages });
-    expect(ran).toBe(0);
-    expect(result.nodes).toHaveLength(4);
-    expect(result.edges).toHaveLength(3);
-    expect(result.nodes.every((n) => n.topLeft !== undefined)).toBe(true);
-    // The same drawing as with no stage ported at all.
-    const plain = layout(newRunContext('test'), chain(4), { seed: 1 });
-    expect(result.nodes.map((n) => n.topLeft)).toEqual(plain.nodes.map((n) => n.topLeft));
-    expect(result.edges.map((e) => e.points)).toEqual(plain.edges.map((e) => e.points));
+  it('runs the stages it is given, and only those', () => {
+    const only: PipelineStage[] = [{ name: 'Normalize', run: () => undefined }];
+    const result = layout(newRunContext('test'), chain(2), { seed: 1, stages: only });
+    expect(result.nodes.every((n) => n.topLeft === undefined)).toBe(true);
   });
 
   it('returns an empty graph as it is', () => {
@@ -227,9 +196,7 @@ describe('layout', () => {
   it('stops when the run uses more work than its budget', () => {
     const ctx = newRunContext('AutolayoutTransactions', 5);
     expect(() => layout(ctx, chain(4), { seed: 1 })).toThrow(WorkLimitError);
-    expect(() =>
-      layout(newRunContext('AutolayoutTransactions', 7), chain(4), { seed: 1 })
-    ).not.toThrow();
+    expect(() => layout(newRunContext('AutolayoutTransactions'), chain(4), { seed: 1 })).not.toThrow();
   });
 
   it('tries a seed once more without split joins when one made the drawing too large', () => {

@@ -32,6 +32,7 @@ import {
 } from './route-stage-guard.ts';
 import { hasCompleteEdgeRoute } from './standalone-router.ts';
 import { OVERSHOOT_AMOUNT } from './tuning.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go's `GraphRouteOptions`: the route state the pipeline owns around a routing pass. */
 export interface GraphRouteOptions {
@@ -209,7 +210,7 @@ export function routeGraphWithWorkLimit(
   const guard = new RouteWorkGuard('EdgeRouting', workLimit);
   // Routes that are complete already take the early way out below, and still cross the same
   // topology, geometry and resource boundary as routes built here.
-  // #1479: Go's `layoutgraph.Validate(ctx, "EdgeRouting", graph)`, the topology preflight, goes here.
+  validate('EdgeRouting', graph);
   validateRouteStageGeometry(graph, [], guard);
   if (graph.edges.length === 0) return options.routesPreviouslyCompleted;
   if (!options.forceReroute && options.routesPreviouslyCompleted && alreadyRouted(graph, guard)) {

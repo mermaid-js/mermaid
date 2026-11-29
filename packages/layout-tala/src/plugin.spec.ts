@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readManifest } from '@mermaid-js/core';
 import { createMermaid } from 'mermaid';
 import { talaEngineWith } from './adapter/engine.ts';
+import { MAX_TRANSACTION_WORK_UNITS } from './limits/work.ts';
 import { configFragment } from './generated/config-fragment.ts';
 import talaLayouts, { talaExtension } from './index.ts';
 import * as eager from './plugin.ts';
@@ -72,7 +73,13 @@ describe('the layout manifest (D177)', () => {
       names: talaLayouts.map((l) => l.name),
       entry: './dist/index.js',
       config: './dist/plugin.js',
+      supports: ['pin'],
     });
+  });
+
+  it('declares that it honours pins, on the loader and in the manifest (D775, D784)', () => {
+    expect(talaLayouts.map((l) => l.supports)).toEqual([['pin']]);
+    expect(readManifest(pkg.mermaid)).toMatchObject({ supports: talaLayouts[0]?.supports });
   });
 
   it('has a config module that exports the fragment and the extension', () => {
@@ -180,7 +187,7 @@ describe('the work budget', () => {
   });
 
   it('does not warn when the run stays inside it', async () => {
-    const r = await withEngine(1000).render('d', TALA);
+    const r = await withEngine(MAX_TRANSACTION_WORK_UNITS).render('d', TALA);
     expect(r.warnings).toEqual([]);
   });
 });

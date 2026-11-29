@@ -5,7 +5,7 @@ import { validateLayout } from '@mermaid-js/core/layout';
 import type { LayoutGraph } from '@mermaid-js/core/layout';
 import { layout } from '../engine/layout.ts';
 import type { PipelineStage } from '../engine/pipeline.ts';
-import { completeSkeleton } from '../engine/skeleton.ts';
+import { DEFAULT_PIPELINE_STAGES } from '../engine/stages.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
@@ -217,19 +217,51 @@ describe('the out pass', () => {
   });
 });
 
+describe('pins', () => {
+  const pinned = (): LayoutGraph => ({
+    direction: 'TB',
+    spacing: SPACING,
+    nodes: [
+      { id: 'a', width: 80, height: 40, pin: { x: 400, y: 300 } },
+      { id: 'b', width: 60, height: 40, pin: { x: 100, y: 120 } },
+      { id: 'c', width: 60, height: 40 },
+      { id: 'd', width: 60, height: 40 },
+    ],
+    groups: [],
+    edges: [
+      { id: 'ab', source: 'a', target: 'b', minLen: 1 },
+      { id: 'bc', source: 'b', target: 'c', minLen: 1 },
+      { id: 'cd', source: 'c', target: 'd', minLen: 1 },
+    ],
+  });
+
+  it('keeps pinned nodes where the author put them, against each other', () => {
+    const source = pinned();
+    const model = layoutWithTala(source, [1, 2, 3]);
+    const a = model.nodes.get('a');
+    const b = model.nodes.get('b');
+    if (a === undefined || b === undefined) throw new Error('both pinned nodes are placed');
+    // The drawing is moved to start at the origin, so a pin shows as the distance between two.
+    expect([a.x - b.x, a.y - b.y]).toEqual([300, 180]);
+    expect(validateLayout(source, model)).toEqual([]);
+  });
+
+  it('lays the rest out around them', () => {
+    const free = pinned();
+    free.nodes = free.nodes.map(({ pin: _pin, ...node }) => node);
+    const loose = layoutWithTala(free, [1, 2, 3]);
+    const a = loose.nodes.get('a');
+    const b = loose.nodes.get('b');
+    if (a === undefined || b === undefined) throw new Error('both nodes are placed');
+    expect([a.x - b.x, a.y - b.y]).not.toEqual([300, 180]);
+  });
+});
+
 describe('the run', () => {
-  /**
-   * A pipeline of one stage, so every stage of it is ported and it runs. The stage records the
-   * graph and the seed of each run, then lays the graph out as the stand-in does.
-   */
+  /** TALA's own stages, with one in front that records the graph and the seed of each run. */
   const recording = (runs: { graph: Graph; seed: bigint | number }[]): PipelineStage[] => [
-    {
-      name: 'NodePlacement',
-      run: (pipeline, ctx) => {
-        runs.push(pipeline);
-        completeSkeleton(ctx, pipeline.graph);
-      },
-    },
+    { name: 'Prescale', run: (pipeline) => void runs.push(pipeline) },
+    ...DEFAULT_PIPELINE_STAGES,
   ];
 
   it('runs each seed on its own clone, in order, and never on the input', () => {
@@ -248,11 +280,14 @@ describe('the run', () => {
     expect(toModel(input, results[0] as Graph).nodes.size).toBe(4);
   });
 
-  it('makes one clone for each seed', () => {
+  it('makes one clone for each seed, and one for each trial of the selected seed', () => {
     const runs: { graph: Graph; seed: bigint | number }[] = [];
     layoutWithTala(graph(), [1, 2, 3, 4, 5], { stages: recording(runs) });
-    expect(runs.map((r) => r.seed)).toEqual([1, 2, 3, 4, 5]);
-    expect(new Set(runs.map((r) => r.graph)).size).toBe(5);
+    expect(runs.slice(0, 5).map((r) => r.seed)).toEqual([1, 2, 3, 4, 5]);
+    // What follows the seeds are trials of the one that won (select.ts): never another seed.
+    const later = new Set(runs.slice(5).map((r) => r.seed));
+    expect(later.size).toBeLessThanOrEqual(1);
+    expect(new Set(runs.map((r) => r.graph)).size).toBe(runs.length);
   });
 
   it('serializes nothing: no JSON and no structuredClone', () => {

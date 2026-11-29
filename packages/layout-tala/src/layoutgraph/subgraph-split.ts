@@ -11,6 +11,7 @@ import type { Edge } from './edge.ts';
 import type { Node } from './node.ts';
 import { allReachableNodesContext } from './node-reachability.ts';
 import type { WorkStepper } from './work.ts';
+import { validateEngineGraph } from './topology-preflight.ts';
 
 /** Go's `SplitOptions`: what besides edges makes two nodes one subgraph. */
 export interface SplitOptions {
@@ -134,7 +135,7 @@ export function splitSubgraphsWithOwnership(
   options: SplitOptions,
   sharedGuard: WorkStepper | undefined
 ): { graphs: Graph[]; journal: NodeGraphOwnershipJournal } {
-  // Go validates the graph here (validateEngineGraph, topology_preflight.go): #1479 ports it.
+  if (sharedGuard === undefined) validateEngineGraph('SplitSubgraphs', g);
   const guard = sharedGuard ?? new WorkGuard('SplitSubgraphs', MAX_ENGINE_WORK_UNITS);
   const originalGraphReferences = new Map<Node, Graph | undefined>();
   for (const node of g.nodes) {

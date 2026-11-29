@@ -18,7 +18,6 @@ import {
   ALWAYS_NEEDED,
   carryHiddenState,
   firstIndexOf,
-  isPorted,
   pipelineBefore,
 } from './stage-case.ts';
 import type { StageCase, StageRecord } from './stage-case.ts';
@@ -124,7 +123,7 @@ export interface BuiltSubgraph {
 export function buildStageSubgraphs(c: StageCase, stage: RoutedStageRecord): BuiltSubgraph[] {
   const pipeline = pipelineBefore(c, stage.index);
   const ctx = newRunContext('AutolayoutTransactions');
-  for (const name of ALWAYS_NEEDED.filter(isPorted)) {
+  for (const name of ALWAYS_NEEDED) {
     // A route case (generated/routes/) records only the stages around its EdgeRouting stages,
     // so a stage that carries hidden state cannot run alone on it; its OVG is built without.
     const recorded = c.stages.some((s) => s.index === firstIndexOf(name) - 1);

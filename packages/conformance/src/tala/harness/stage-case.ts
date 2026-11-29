@@ -202,11 +202,6 @@ export function firstIndexOf(name: StageName): number {
   return DEFAULT_PIPELINE_STAGES.findIndex((stage) => stage.name === name);
 }
 
-/** Whether the pipeline has a function for the stage `name`. */
-export function isPorted(name: StageName): boolean {
-  return DEFAULT_PIPELINE_STAGES.some((stage) => stage.name === name && stage.run !== undefined);
-}
-
 /** Every node of a graph: its own, and the vessels and members of its clusters and sequences. */
 function everyNode(graph: Graph): Map<EntityId, Node> {
   const nodes = new Map<EntityId, Node>();
@@ -281,7 +276,7 @@ export function carryHiddenState(from: Graph, to: Graph): void {
 export function afterOwnRun(c: StageCase, name: StageName, ctx: RunContext): Pipeline {
   const index = firstIndexOf(name);
   const stage = DEFAULT_PIPELINE_STAGES[index];
-  if (stage?.run === undefined) throw new RangeError(`${name} is not ported`);
+  if (stage === undefined) throw new RangeError(`${name} is not a stage`);
   const pipeline = pipelineBefore(c, index);
   // The stage finds what the stages always needed before it leave, as a later stage does.
   runPrelude(undefined, pipeline, ctx, c, index);
@@ -327,11 +322,6 @@ export interface StagePrelude {
  */
 export const ALWAYS_NEEDED: readonly StageName[] = ['Preprocess', 'NodePlacement'];
 
-/** The stages `prelude` names that are not ported yet. */
-export function waitingFor(prelude: StagePrelude | undefined): StageName[] {
-  return (prelude?.needs ?? []).filter((name) => !isPorted(name));
-}
-
 function runPrelude(
   prelude: StagePrelude | undefined,
   pipeline: Pipeline,
@@ -341,9 +331,7 @@ function runPrelude(
 ): void {
   // A case that keeps only some entries (the route cases) may lack the one an always-needed
   // stage starts from; that stage's hidden state is then not carried.
-  const always = ALWAYS_NEEDED.filter(
-    (name) => isPorted(name) && hasEntry(c, firstIndexOf(name) - 1)
-  );
+  const always = ALWAYS_NEEDED.filter((name) => hasEntry(c, firstIndexOf(name) - 1));
   const needs = new Set([...always, ...(prelude?.needs ?? [])]);
   for (const name of needs) {
     if (firstIndexOf(name) >= index) continue;
@@ -382,12 +370,6 @@ export function runStageCase(
   return { actual: stateOf(pipeline), expected: expectedAfter(c, index), pipeline };
 }
 
-/** How many stages from the start of `stages` are ported, one after another. */
-export function portedPrefix(stages: readonly PipelineStage[]): number {
-  const firstUnported = stages.findIndex((stage) => stage.run === undefined);
-  return firstUnported === -1 ? stages.length : firstUnported;
-}
-
 /**
  * Runs the first `count` stages of `stages` on one pipeline, from the case's input, and returns
  * the state after each beside the oracle's. Nothing is reloaded between stages, so state that
@@ -396,7 +378,7 @@ export function portedPrefix(stages: readonly PipelineStage[]): number {
 export function runChain(
   c: StageCase,
   stages: readonly PipelineStage[] = DEFAULT_PIPELINE_STAGES,
-  count: number = portedPrefix(stages),
+  count: number = stages.length,
   ctx: RunContext = newRunContext('AutolayoutTransactions')
 ): { index: number; name: StageName; actual: StageState; expected: StageState }[] {
   const pipeline = pipelineAtInput(c);

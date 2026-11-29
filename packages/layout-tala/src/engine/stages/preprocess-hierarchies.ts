@@ -10,7 +10,7 @@ import { candidates } from '../../hierarchy/eligibility.ts';
 import { placeHierarchies } from '../../hierarchy/placement.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const preprocessHierarchies: StageRun | undefined = (pipeline, ctx) => {
+export const preprocessHierarchies: StageRun = (pipeline, ctx) => {
   const g = pipeline.graph;
   assignHierarchies(pipeline.hierarchyDiscovery, ctx, g, undefined, candidates(g));
   placeHierarchies(pipeline.hierarchyPlacement, ctx, g, undefined);

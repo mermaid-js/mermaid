@@ -6,6 +6,6 @@
 import { routingStraightEdgesFallback as routeStraightEdgesFallback } from '../../routing/coordinator-straight-fallback.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const straightEdgesFallback: StageRun | undefined = (pipeline) => {
+export const straightEdgesFallback: StageRun = (pipeline) => {
   routeStraightEdgesFallback(pipeline.graph);
 };

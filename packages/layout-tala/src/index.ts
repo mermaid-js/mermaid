@@ -1,5 +1,5 @@
 /**
- * `@mermaid-js/layout-tala`: the TALA layout for Mermaid (D770), a port of D2's TALA engine.
+ * `@mermaid-js/layout-tala`: the TALA layout for Mermaid (D783), a port of D2's TALA engine.
  * The default export is a `LayoutLoader[]`, as `@mermaid-js/layout-elk`'s is:
  *
  * ```ts
@@ -28,6 +28,8 @@ export interface TalaLayoutLoader {
   readonly config: ConfigFragment;
   /** The package's hooks. */
   readonly extension: ExtensionPlugin;
+  /** What the engine honours: a pinned node keeps its place (D784, D775). */
+  readonly supports: readonly 'pin'[];
 }
 
 /**
@@ -47,6 +49,7 @@ const talaLayouts: readonly TalaLayoutLoader[] = [
     name: 'tala',
     config: configFragment,
     extension: talaExtension,
+    supports: ['pin'],
     loader: async () => (await import('./adapter/engine.ts')).talaEngine,
   },
 ];

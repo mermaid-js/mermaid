@@ -38,3 +38,48 @@ export function stringifyLossless(value: unknown, indent?: number): string {
 export function idOfKey(key: string): EntityId {
   return entityId(BigInt(key));
 }
+
+const isIdMap = (keys: readonly string[]): boolean =>
+  keys.length > 0 && keys.every((key) => /^-?\d+$/.test(key));
+
+/** Go's `encoding/json` string: HTML characters and the two line separators are escaped. */
+const goString = (text: string): string =>
+  JSON.stringify(text).replaceAll(
+    /[<>&\u2028\u2029]/g,
+    (c) => `\\u${c.codePointAt(0)?.toString(16).padStart(4, '0')}`
+  );
+
+function goValue(value: unknown, indent: string, depth: string): string {
+  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'string') return goString(value);
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  const inner = depth + indent;
+  const open = indent === '' ? '' : `\n${inner}`;
+  const close = indent === '' ? '' : `\n${depth}`;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '[]';
+    return `[${open}${value.map((v) => goValue(v, indent, inner)).join(`,${open}`)}${close}]`;
+  }
+  let keys = Object.keys(value).filter(
+    (key) => (value as Record<string, unknown>)[key] !== undefined
+  );
+  if (keys.length === 0) return '{}';
+  // Go writes a map's keys in byte order of their text; a JavaScript object keeps small
+  // integer keys in numeric order.
+  if (isIdMap(keys)) keys = keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const colon = indent === '' ? ':' : ': ';
+  const fields = keys.map(
+    (key) =>
+      `${goString(key)}${colon}${goValue((value as Record<string, unknown>)[key], indent, inner)}`
+  );
+  return `{${open}${fields.join(`,${open}`)}${close}}`;
+}
+
+/**
+ * Graph JSON as Go's `json.MarshalIndent` writes it, byte for byte, so that a result can be
+ * compared with a hash the oracle kept of Go's text: map keys in byte order of their text,
+ * Go's string escapes, and `indent` spaces.
+ */
+export function stringifyAsGo(value: unknown, indent = 2): string {
+  return goValue(value, ' '.repeat(indent), '');
+}

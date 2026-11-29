@@ -6,6 +6,6 @@
 import { routingSimplifyEdgeRoutes as simplify } from '../../routing/edge-simplify.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const simplifyEdgeRoutes: StageRun | undefined = (pipeline) => {
+export const simplifyEdgeRoutes: StageRun = (pipeline) => {
   simplify(pipeline.graph);
 };

@@ -5,6 +5,6 @@
 import { treesPreprocess } from '../../trees/layout.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const preprocessTrees: StageRun | undefined = (pipeline) => {
+export const preprocessTrees: StageRun = (pipeline) => {
   treesPreprocess(pipeline.graph);
 };

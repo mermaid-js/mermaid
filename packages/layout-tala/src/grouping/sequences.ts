@@ -33,6 +33,7 @@ import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
 import { sortStableFunc } from '../xsort/xsort.ts';
 import { compatibleStepGeometry, sequenceStepWidth } from './step-geometry.ts';
 import { identifySequences, rightwardStepRow } from './step-paths.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go's `math.MaxInt64`, where an id search wraps round to 0. */
 export const MAX_INT64 = (1n << 63n) - 1n;
@@ -43,6 +44,7 @@ export const MAX_INT64 = (1n << 63n) - 1n;
  * puts the graph back as it was.
  */
 export function addSequences(graph: Graph, random: GoRand): void {
+  validate('AddSequences', graph);
   const guard = new WorkGuard('AddSequences', MAX_ENGINE_WORK_UNITS);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });
   updateGraphState(state, graph, guard);

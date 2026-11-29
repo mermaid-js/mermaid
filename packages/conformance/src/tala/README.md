@@ -11,7 +11,10 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `vectors.spec.ts` | Go's `math/rand` and `math`, bit for bit (#1465). The shape vectors are checked by `packages/layout-tala/src/shape/shape-vectors.spec.ts` (#1477). |
 | `sort-vectors.spec.ts` | Go's sorts (`slices.SortFunc`, `sort.Slice`, `slices.Sort`), ties included (#1474). |
 | `graphjson.spec.ts` | The graph JSON reader and writer, and the layout graph's clone, on every golden. |
-| `stages.spec.ts` | The pipeline frame and every ported stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
+| `stages.spec.ts` | The pipeline frame and every stage, alone and chained, through [the stage harness](#the-stage-harness); and that every stage has a case in which Go changes something. |
+| `end-to-end.spec.ts` | The whole engine (#1479): every TALA golden (layout, ovg, regression), run from its input with its family's seed and runner, gives the oracle's output file byte for byte. |
+| `selection.spec.ts` | Seeds, scoring and selection (#1479) against Go on [`overlay/selection.jsonl`](#overlayselectionjsonl): each default seed's penalty, area and result, the seed selected, and the selected result after each trial that follows; for the TALA cases also against `cases.json`. |
+| `topology-preflight.spec.ts` | TALA's topology preflight (#1479) accepts every input, every output and every stage snapshot. |
 | `ovg.spec.ts` | TALA's visibility graph against the routing snapshots of the stage cases, and the build guard's counts against the oracle's, through [the OVG harness](#the-ovg-harness) (#1474). |
 | `hierarchy-cases.spec.ts` | `PreprocessHierarchies` (#1468) on the [hierarchy cases](#hierarchycasejson), through the stage harness. |
 | `refinement-cases.spec.ts` | `NodePlacement` and the placement refinement (#1472) on the [refinement cases](#refinementcasejson), through the stage harness. |
@@ -66,13 +69,13 @@ expect(run.actual).toStrictEqual(run.expected);
 
 `runStageCase` builds a pipeline in the state the stage found it in (`pipelineBefore`): the graph after the stage before, both random streams advanced to where they were (`randomDraws`, `hierarchyRandomDraws`), and the pipeline's flags. It runs the stage and returns what the stage left beside what the oracle recorded: the graph JSON, the two stream offsets and the three flags. A stage that takes one random step too many fails on the offset, even when its graph is right.
 
-A stage ticket does not call it. `stages.spec.ts` runs every stage that has a function in `packages/layout-tala/src/engine/stages/`, on all nine cases, so a stage is checked as soon as it is registered. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
+A stage ticket does not call it. `stages.spec.ts` runs every stage of `packages/layout-tala/src/engine/stages/` on all nine cases. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
 
 `pipelineAtInput` is the same for the entry before the first stage: the case's input file after the reset every layout starts with.
 
 ### Chained
 
-`stages.spec.ts` also runs the ported stages **chained**: from each case's input, the longest run of stages from the start of the pipeline that are all ported, on one pipeline, compared with the oracle after each (`runChain`). Nothing is reloaded between stages, so this is the check that sees state passed from one stage to the next outside graph JSON. It grows by itself as stages land and needs no edit. With every stage ported it is the whole layout.
+`stages.spec.ts` also runs the stages **chained**: from each case's input, every stage on one pipeline, compared with the oracle after each (`runChain`). Nothing is reloaded between stages, so this is the check that sees state passed from one stage to the next outside graph JSON. It is the whole layout, with the oracle's state beside it after each stage; when an end-to-end golden differs (`end-to-end.spec.ts`), the first step that differs here names the stage.
 
 ### Evidence: a stage that does nothing must fail
 
@@ -112,46 +115,7 @@ export const prepare: StagePrelude['prepare'] = (pipeline, ctx, c, index) => {};
 
 Each stage in `needs` runs alone at its own place, on the oracle's state before it, and its hidden state is carried over. This is close to what a layout does, not the same: a stage between the two may change hidden state again. The chained check is the exact one.
 
-**When the stage you need is in a ticket that is not merged yet:** name it in `needs` anyway. While a needed stage is unported, your stage's snapshot checks are skipped, and each shows in the test output as `… waits for <stage>`. Say so in your PR. Port and merge the rest: your Go unit tests carry the proof until then. When the other ticket lands on the integration branch, the checks run by themselves, and whoever merges second fixes what they show. Do not port the other ticket's stage to get your check running, and do not write its state by hand in `prepare`: a hand-written state is a second, untested port. Once every stage is ported nothing may wait; the spec checks that.
-
-## The OVG harness
-
-`harness/ovg-case.ts` checks routing's visibility graph (#1474) on the routing snapshots. For an `EdgeRouting` entry it takes the oracle's state before the stage (`pipelineBefore`, with the hidden state of the ported stages that always carry it), makes each routed subgraph from `ovgInputs` as Go's split makes it (the entity maps of the whole graph, the subgraph's nodes and edges in order, each node pointing at it), builds the OVGs with one shared guard, and gives them in the snapshot's form, with the guard's counts (work, nodes, edges, candidates) after each build: JSON, read back, JSON again, as the engine takes the snapshot.
-
-```ts
-import { buildStageOVGs, routedStages } from './harness/ovg-case.ts';
-
-const c = loadStageCase('layout/clusters');
-for (const stage of routedStages(c)) expect(buildStageOVGs(c, stage)).toStrictEqual(stage.ovg);
-```
-
-The route search (#1475) and the `EdgeRouting` stage (#1476) are checked on the same entries: the search by [the route search harness](#the-route-search-harness), the stage by `stages.spec.ts`, once its file has a function.
-
-## The route search harness
-
-`harness/route-search-case.ts` checks route search (#1475) on the same subgraphs and OVGs as the OVG harness. For each subgraph, the oracle recorded what `routeEdgesWithResourceGuards` searched (`routeSearch`): the routes the coordinator had made before (tree and loop routes), the edges left, and for each flavor router its work before and after it was made and after `generateRoutes`, its routes and their distance. The harness rebuilds the existing routes (a loop's route also moves its edge, as `loops.Route` did), makes every flavor router with one shared `OVGRouterShared`, runs each, and gives the result in the oracle's form:
-
-```ts
-import { searchedStages, searchStage } from './harness/route-search-case.ts';
-
-for (const stage of searchedStages(c)) expect(searchStage(c, stage)).toStrictEqual(stage.routeSearch);
-```
-
-The route cases ([`routes/<case>.json`](#routescasejson)) are checked the same way (`loadRouteCase`, `routeCaseNames`). A route node is recorded with its point and where it comes from (`kind`): 0 a node of its own (a quick route's port, a loop's point), 1 the OVG node at its point, 2 and 3 the centers of the edge's ends.
-
-## The reroute harness
-
-`harness/reroute-case.ts` checks `routeAdditionalEdgesWithLimits` (#1476), the coordinator of TALA's standalone router: it routes chosen edges of a laid-out graph again, keeps every other edge's route as an obstacle, plans the chosen self-loops by rule, and is the one place where the flavor routers go round placed node labels. For each [reroute case](#reroutescasejson) and selection, `reroute(c, selection, clearNodeLabels)` reads the laid-out graph afresh, reroutes as the oracle did, and gives the routes and the OVG build guard's counts in the oracle's form:
-
-```ts
-import { loadRerouteCase, reroute } from './harness/reroute-case.ts';
-
-const c = loadRerouteCase('node_label_detour');
-for (const selection of c.selections) {
-  expect(reroute(c, selection, false).routes).toStrictEqual(selection.routes);
-  expect(reroute(c, selection, true).routes).toStrictEqual(selection.withoutNodeLabels);
-}
-```
+Every stage is ported (#1479), so a prelude's `needs` always run: the harness no longer has a stage that waits for another, nor one that passes through.
 
 ## Mermaid cases
 
@@ -182,7 +146,7 @@ The d2 module, version and commit, the Go version, the build tags, the platform,
 
 One entry per case, in the order the oracle ran them: `family`, `name`, `seed` (a decimal string), `runner`, the `input` and `output` paths, `ovgSnapshots` for the ovg family, and `seeds`.
 
-`seeds` has one entry per D2 default seed (1, 2, 3). Each is the result of `engine.Layout` with that seed, scored as D2's seed selection scores it: `penalty`, `area`, and `outputSha256`, the SHA-256 of the result in the same format as an output file. A seed that failed has `error` instead. These are for #1479. The graphs are not kept, to save space.
+`seeds` has one entry per D2 default seed (1, 2, 3). Each is the result of `engine.Layout` with that seed, scored as D2's seed selection scores it: `penalty`, `area`, and `outputSha256`, the SHA-256 of the result in the same format as an output file. A seed that failed has `error` instead. `selection.spec.ts` checks them (#1479): `stringifyAsGo` of `graphjson/json.ts` writes a graph as Go's `json.MarshalIndent` does, map keys in byte order, so that the port's result can be hashed. The graphs are not kept, to save space.
 
 ### `<family>/<case>.input.json` and `<case>.output.json`
 
@@ -273,6 +237,17 @@ Reroute records (#1476), for [the reroute harness](#the-reroute-harness). `graph
 ### `overlay/packing-pins.jsonl`
 
 Not the oracle's: Go's results on 103 random graphs from the overlay test `tools/tala-oracle/overlay/packing_pins_test.go.txt` (#1473, review of #1503), run by hand with FMA off (see the overlay README). `goldens.spec.ts` does not hash it. One JSON line per graph: `seed`, `mode` (`plain`, `pins`, `routed` or `broken`), `root` (a container id, or 0), `limit`, `fixLabels` and `fixIcons` (the nodes whose label or icon position is fixed), `before` (the graph JSON), `used`, `result` (`ok` or Go's error), `after` (every node's box in graph order, `null` when unplaced, and every route) and `stats` (what the graph has). `packing-pins.spec.ts` packs each and compares.
+
+### `overlay/selection.jsonl`
+
+Go's seed coordination and what follows it in TALA's `Layout` (#1479, D786), one JSON line per input, written by the overlay test `tools/tala-oracle/overlay/selection_differential_test.go.txt` (see that folder's README for the command). It is not made by the oracle program: the functions are in d2's root package, which the overlay test joins.
+
+- `id`: the input file, from this folder: every TALA case (`generated/layout`, `ovg`, `regression`), the authored, label and post-processing inputs, the Mermaid adapter's graphs (`mermaid/generated/`), and the random graphs of `overlay/selection/`.
+- `seeds`: for each default seed (1, 2, 3), the result of `runLocalSeed`: `penalty`, `area`, `sha256` (of the result as `json.MarshalIndent` writes it, with no line feed at the end), and `horizontalSource` and `directionEligible`, what the seed's orientation trial recorded. A seed that failed has `error`.
+- `steps`: the selected result after `seeds` (`runLocalSeeds`), `axes` (`considerPlacementAxes`), `compound` (`engine.CompoundCandidate`, kept when it scores better), then either `preserve` (`engine.PreserveCompoundRoutes`, when the compound candidate was taken) or `compact` (`considerCompactHierarchy`) and `loops` (`considerLoopClearance`, when the graph has 1 to 256 edges and at most 256 nodes). Each has the result's `seed`, `penalty`, `area`, `sha256`, `compact` (compact spacing was taken) and `changed` (the step replaced the result). Go's `evaluateSeedResult` leaves the seed of a compound candidate at 0, and so does the port.
+- `error`: every seed failed, with Go's text.
+
+`overlay/selection/*.json` are graphs in the format the Mermaid adapter writes, picked from 3,000 random ones (`tools/tala-oracle/overlay/selection_inputs.py`) because Go does something on them that no other input shows: the placement-axes trial replaces the result, a seed records a horizontal source or a direction alternative, the loop clearance replaces the result, or a seed fails. The whole 3,000 matched when #1479 was made; the spec's last test says what the kept ones must reach.
 
 ### `objectives/<case>.json`
 

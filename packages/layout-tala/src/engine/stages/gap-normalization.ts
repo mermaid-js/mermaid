@@ -8,6 +8,6 @@
 import { normalizeGaps } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const gapNormalization: StageRun | undefined = (pipeline, ctx) => {
+export const gapNormalization: StageRun = (pipeline, ctx) => {
   pipeline.alignAxesNeeded = normalizeGaps(ctx, pipeline.graph);
 };

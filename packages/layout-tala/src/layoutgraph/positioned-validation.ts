@@ -2,15 +2,15 @@
 // (d2 411e9ce52): `ValidatePositionedGraphSelection`, the check of a positioned graph that
 // label placement and the completed-layout evaluation run first.
 //
-// Go starts with `validateEngineGraph`, TALA's bounded topology preflight
-// (topology_preflight.go), which #1479 ports; until then this check starts after it, as
-// `clone.ts` does. Go's context checks are gone: the port has no cancellation (D776). Go's
+// It starts with `validateEngineGraph`, TALA's bounded topology preflight
+// (topology-preflight.ts, #1479). Go's context checks are gone: the port has no cancellation (D776). Go's
 // checks for nil nodes, edges, ends, route points and vessels are gone too: the record types
 // rule those out.
 
 import { MAX_ENGINE_EDGES, MAX_ENGINE_NODES } from '../limits/work.ts';
 import type { Edge } from './edge.ts';
 import type { Graph } from './graph.ts';
+import { validateEngineGraph } from './topology-preflight.ts';
 
 const MAX_POSITIONED_ROUTE_POINTS = 1_000_000;
 
@@ -62,6 +62,9 @@ export function validatePositionedGraphSelection(
   graph: Graph | undefined,
   extraEdges: readonly Edge[] = []
 ): void {
+  // The topology preflight comes first: it bounds hidden graph state before anything is
+  // allocated for a candidate.
+  validateEngineGraph(operation, graph);
   if (graph === undefined) throw new Error(`TALA ${operation} requires a graph`);
   if (graph.nodes.length > MAX_ENGINE_NODES) {
     throw new Error(`TALA ${operation} node count exceeds limit ${MAX_ENGINE_NODES}`);
@@ -84,4 +87,12 @@ export function validatePositionedGraphSelection(
   extraEdges.forEach((edge, index) =>
     validateEdge(v, edge, index, 'requested edge', seenRequested)
   );
+}
+
+/**
+ * Go's `ValidatePositionedGraph` (quality_api.go): the check a completed-layout evaluation
+ * runs first.
+ */
+export function validatePositionedGraph(operation: string, graph: Graph | undefined): void {
+  validatePositionedGraphSelection(operation, graph);
 }

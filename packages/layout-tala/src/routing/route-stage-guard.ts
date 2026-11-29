@@ -29,6 +29,7 @@ import { MAX_ROUTE_SEARCH_FLAVORS, MAX_ROUTE_SEARCH_WORK_UNITS } from './route-s
 import { restoreEdge, restorePointer, snapshotEdge, snapshotPointer } from './snapshot.ts';
 import type { EdgeSnapshot, PointerSnapshot } from './snapshot.ts';
 import type { WorkBudget } from './work.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go's `maxRouteStageWorkUnits`: route post-processing's budget. */
 export const MAX_ROUTE_STAGE_WORK_UNITS = 50_000_000;
@@ -324,7 +325,7 @@ export function runAtomicRouteStage(
   workLimit: number,
   fn: (guard: RouteWorkGuard) => void
 ): void {
-  // #1479: Go's `layoutgraph.Validate(ctx, location, g)`, the topology preflight, goes here.
+  validate(location, g);
   runAtomicRouteStageAfterPreflight(location, g, extraEdges, workLimit, fn);
 }
 

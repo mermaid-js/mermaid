@@ -1,11 +1,11 @@
 // Ported from d2 d2layouts/d2talalayout/layout.go and result.go (d2 411e9ce52): the seed list
 // (`normalizeSeeds`, `seedsFromData`), the order of results (`layoutScore.compare`) and the
 // choice among them (`coordinateLocalSeeds` with `attemptSeeds` of seeds_nosched.go: one seed
-// after another). Scoring a finished graph (`quality`, `evaluateSeedResult`) comes with #1479;
-// until then the caller passes its own `score`.
+// after another). What runs for each seed and what follows the choice is in select.ts.
 
 import { InvariantError } from '../invariant/errors.ts';
-import { WorkLimitError } from '../limits/work.ts';
+import { compareScores } from '../quality/score.ts';
+import type { Score } from '../quality/score.ts';
 
 /** Go's `DefaultOptions().Seeds`. */
 export const DEFAULT_SEEDS: readonly number[] = [1, 2, 3];
@@ -45,41 +45,12 @@ export function normalizeSeeds(raw: unknown): SeedList {
   return { seeds: [...unique] };
 }
 
-/** Go's `layoutScore`: a lower penalty is better, then a smaller area. */
-export interface LayoutScore {
-  readonly penalty: number;
-  readonly area: number;
-}
-
-/** Go's `cmp.Compare` on two floats that are not NaN. */
-const compareNumbers = (left: number, right: number): number => {
-  if (left < right) return -1;
-  return left > right ? 1 : 0;
-};
-
-function compareValid(leftValid: boolean, rightValid: boolean): number | undefined {
-  if (leftValid && !rightValid) return -1;
-  if (!leftValid && rightValid) return 1;
-  return leftValid ? undefined : 0;
-}
-
 /**
- * Go's `layoutScore.compare`: negative when `score` is better than `other`. A penalty that is
- * not finite, or an area that is not finite or is negative, loses to one that is. The
- * comparison is exact: a tolerance would not be transitive.
+ * Go's `layoutScore`, the order of completed attempts: a lower penalty is better, then a
+ * smaller area. Its `compare` is `compareScores` of quality/score.ts, which is the same
+ * function in Go too (`layoutScore.compare` and `quality.Score.Compare`).
  */
-export function compareScores(score: LayoutScore, other: LayoutScore): number {
-  const penalty =
-    compareValid(Number.isFinite(score.penalty), Number.isFinite(other.penalty)) ??
-    compareNumbers(score.penalty, other.penalty);
-  if (penalty !== 0) return penalty;
-  return (
-    compareValid(
-      Number.isFinite(score.area) && score.area >= 0,
-      Number.isFinite(other.area) && other.area >= 0
-    ) ?? compareNumbers(score.area, other.area)
-  );
-}
+export type LayoutScore = Score;
 
 /** The result of the seed that won. */
 export interface SeedResult<T> {
@@ -88,9 +59,20 @@ export interface SeedResult<T> {
   readonly score: LayoutScore;
 }
 
-/** An error that ends one seed's attempt but not the layout: TALA's own failures. */
-const isAttemptFailure = (error: unknown): error is Error =>
-  error instanceof WorkLimitError || error instanceof InvariantError;
+/**
+ * An error that ends one attempt but not the layout. Go's `runLocalSeed` takes every error and
+ * every panic as a failed seed. The port takes every error it throws for one of Go's (TALA's
+ * error classes, and the plain `Error` that stands for a `fmt.Errorf`); the errors the
+ * JavaScript runtime throws for a mistake in the code (`TypeError`, `RangeError`,
+ * `ReferenceError`) are bugs of the port and are not hidden as a failed seed (D786).
+ */
+export const isAttemptFailure = (error: unknown): error is Error =>
+  error instanceof Error &&
+  !(
+    error instanceof TypeError ||
+    error instanceof RangeError ||
+    error instanceof ReferenceError
+  );
 
 /**
  * Go's `coordinateLocalSeeds`: runs every seed, one after another, and keeps the best result.

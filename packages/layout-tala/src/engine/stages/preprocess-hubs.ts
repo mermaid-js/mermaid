@@ -6,6 +6,6 @@
 import { addHubs } from '../../proximity/hubs.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const preprocessHubs: StageRun | undefined = (pipeline) => {
+export const preprocessHubs: StageRun = (pipeline) => {
   addHubs(pipeline.graph);
 };

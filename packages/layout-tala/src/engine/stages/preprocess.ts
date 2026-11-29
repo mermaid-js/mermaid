@@ -7,6 +7,6 @@
 import { placementPrepare } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const preprocess: StageRun | undefined = (pipeline) => {
+export const preprocess: StageRun = (pipeline) => {
   placementPrepare(pipeline.graph);
 };

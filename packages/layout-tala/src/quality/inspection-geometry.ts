@@ -11,7 +11,7 @@ import type { WorkGuard } from '../limits/work.ts';
 import { isRectangular } from '../shape/fit.ts';
 import { evaluationIsDescendantOf } from './evaluation-guard.ts';
 import type { Metrics } from './inspection.ts';
-import { boxesOverlapWithPadding } from './labels.ts';
+import { boxesOverlapWithPadding, corner } from './labels.ts';
 import type { PlacedBox } from './labels.ts';
 import { nodeItem, routeItem } from './loop-inspection.ts';
 import type { LoopInspection } from './loop-inspection.ts';
@@ -126,11 +126,12 @@ export function endpointAncestor(edge: Edge, node: Node, guard: WorkGuard): bool
  */
 export function segmentEntersBox(box: PlacedBox, a: Point, b: Point): boolean {
   if (box.width <= 0 || box.height <= 0 || (a.x === b.x && a.y === b.y)) return false;
+  const tl = corner(box);
   let low = 0;
   let high = 1;
   const axes: [number, number, number, number][] = [
-    [a.x, b.x - a.x, box.topLeft.x, box.topLeft.x + box.width],
-    [a.y, b.y - a.y, box.topLeft.y, box.topLeft.y + box.height],
+    [a.x, b.x - a.x, tl.x, tl.x + box.width],
+    [a.y, b.y - a.y, tl.y, tl.y + box.height],
   ];
   for (const [start, delta, minValue, maxValue] of axes) {
     if (delta === 0) {

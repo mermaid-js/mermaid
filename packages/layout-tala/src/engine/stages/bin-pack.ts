@@ -6,6 +6,6 @@
 import { pack } from '../../packing/binpack.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const binPack: StageRun | undefined = (pipeline, ctx) => {
+export const binPack: StageRun = (pipeline, ctx) => {
   pack(ctx, pipeline.graph, undefined);
 };

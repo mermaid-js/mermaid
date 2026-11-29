@@ -6,7 +6,7 @@
 import { placementAlign } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const alignAxes: StageRun | undefined = (pipeline, ctx) => {
+export const alignAxes: StageRun = (pipeline, ctx) => {
   if (!pipeline.alignAxesNeeded) return;
   pipeline.alignAxesNeeded = false;
   placementAlign(ctx, pipeline.graph);

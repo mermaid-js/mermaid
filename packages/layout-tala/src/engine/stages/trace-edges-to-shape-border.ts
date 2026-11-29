@@ -7,6 +7,6 @@
 import { routingTraceEdgesToShapeBorder as traceEdges } from '../../routing/trace-stage.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const traceEdgesToShapeBorder: StageRun | undefined = (pipeline) => {
+export const traceEdgesToShapeBorder: StageRun = (pipeline) => {
   traceEdges(pipeline.graph);
 };

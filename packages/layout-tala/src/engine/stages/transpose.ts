@@ -6,6 +6,6 @@
 import { transposeAll } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const transpose: StageRun | undefined = (pipeline, ctx) => {
+export const transpose: StageRun = (pipeline, ctx) => {
   transposeAll(ctx, pipeline.graph);
 };

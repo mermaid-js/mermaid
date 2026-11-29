@@ -49,6 +49,7 @@ import {
   UNDIRECTED,
 } from './types.ts';
 import type { TreeEdgeDirection } from './types.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 const PLACE_TREES_LOCATION = 'PlaceTrees';
 
@@ -70,6 +71,7 @@ export function placeTreesWithWorkLimit(
   container: Node | undefined,
   workLimit: number
 ): void {
+  validate(PLACE_TREES_LOCATION, graph);
   const guard = newWorkGuard(PLACE_TREES_LOCATION);
   guard.setLimit(workLimit);
   // Without a tree root among graph.nodes, placeTrees only charges its two node scans and
@@ -370,6 +372,7 @@ function keepsBranchingTrees(
  * preflight, which #1479 ports (as it does for `placeTreesWithWorkLimit`).
  */
 export function preprocessTreesWithWorkLimit(graph: Graph, workLimit: number): void {
+  validate(PREPROCESS_LOCATION, graph);
   const guard = newWorkGuard(PREPROCESS_LOCATION);
   guard.setLimit(workLimit);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });

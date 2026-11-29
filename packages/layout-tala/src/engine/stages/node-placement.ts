@@ -5,6 +5,6 @@
 import { placementPlace } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const nodePlacement: StageRun | undefined = (pipeline, ctx) => {
+export const nodePlacement: StageRun = (pipeline, ctx) => {
   placementPlace(ctx, pipeline.graph, pipeline.seed);
 };

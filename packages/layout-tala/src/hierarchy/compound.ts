@@ -33,6 +33,7 @@ import { countEdgeDirection } from './discovery-checks.ts';
 import { build } from './discovery.ts';
 import { candidates } from './eligibility.ts';
 import { place } from './placement.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 // One connected outer graph of rigid blocks: separate outer components must not be expanded
 // into one another before routing.
@@ -193,6 +194,7 @@ function applyPlan(g: Graph, blocks: readonly CompoundBlock[], tl: Point, guard:
  * finished result with ordinary placement: this is a proposal, not an improvement.
  */
 export function placeCompound(ctx: RunContext, g: Graph, random: GoRand | undefined): boolean {
+  validate('PlaceCompound', g);
   const top = g.containers.get(undefined)?.length ?? 0;
   if (top < 3 || top > MAX_COMPOUND_BLOCKS) return false;
   const guard = ensureTransactionWorkGuard(ctx);

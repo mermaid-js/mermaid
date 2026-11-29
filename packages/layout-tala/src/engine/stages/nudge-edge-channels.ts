@@ -5,6 +5,6 @@
 import { routingNudgeEdgeChannels as nudge } from '../../routing/nudge-channels-stage.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const nudgeEdgeChannels: StageRun | undefined = (pipeline) => {
+export const nudgeEdgeChannels: StageRun = (pipeline) => {
   nudge(pipeline.graph);
 };

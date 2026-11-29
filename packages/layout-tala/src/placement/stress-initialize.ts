@@ -9,6 +9,7 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
 import { graphHasFixedNode } from '../layoutgraph/node-fit-placement.ts';
 import { sortSliceStable } from '../xsort/index.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go folds `.02/.7` at arbitrary precision: the double nearest 1/35. */
 const ETA_RATIO = 1 / 35;
@@ -141,7 +142,7 @@ function nearestFreeCell(
  * distances. Reports whether it placed them. It draws no random numbers.
  */
 export function initializeByGraphDistance(ctx: RunContext, graph: Graph): boolean {
-  // Go validates the graph first (`layoutgraph.Validate`, the topology preflight): #1479.
+  validate('GraphDistanceInitialization', graph);
   const n = graph.nodes.length;
   if (n < 4 || n > 64 || graph.edges.length > 256 || graphHasFixedNode(graph)) return false;
   // Near-only or indirect connectivity falls back to ordinary initialization.

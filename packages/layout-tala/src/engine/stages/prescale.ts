@@ -5,6 +5,6 @@
 import { placementPrescale } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const prescale: StageRun | undefined = (pipeline) => {
+export const prescale: StageRun = (pipeline) => {
   placementPrescale(pipeline.graph);
 };

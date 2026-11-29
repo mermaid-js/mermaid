@@ -22,14 +22,13 @@ import {
   runChain,
   runStageCase,
   stageFileName,
-  waitingFor,
 } from './harness/stage-case.ts';
 import type { StageCase } from './harness/stage-case.ts';
 
 const cases = labelCaseNames().map(loadLabelCase);
 const preludes = await loadPreludes(PRELUDES);
 const indexed = DEFAULT_PIPELINE_STAGES.map((stage, index) => ({ stage, index }));
-const ported = indexed.filter(({ stage }) => stage.run !== undefined);
+const ported = indexed;
 
 const byName = (name: string): StageCase => {
   const found = cases.find((c) => c.name === name);
@@ -195,9 +194,6 @@ describe('the label cases', () => {
     describe(c.name, () => {
       for (const { stage, index } of ported) {
         const prelude = preludes.get(stageFileName(stage.name));
-        // A stage that waits for one it needs is left out: stages.spec.ts shows it as a skip (D775)
-        // and fails while any stage stays waiting.
-        if (waitingFor(prelude).length > 0) continue;
         it(`${index} ${stage.name}, alone`, () => {
           const run = runStageCase(c, index, stage, undefined, prelude);
           expect(run.actual).toStrictEqual(run.expected);

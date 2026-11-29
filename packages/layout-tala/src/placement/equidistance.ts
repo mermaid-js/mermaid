@@ -31,6 +31,7 @@ import { newEdgeLengthSession } from '../placementcost/index.ts';
 import type { EdgeLengthSession } from '../placementcost/index.ts';
 import { requireTopLeft } from '../trees/types.ts';
 import { restoreNodePositions, snapshotNodePositionsContext } from './types.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** What one `Equidistance` run shares between its nodes. */
 interface EquidistanceRun {
@@ -62,7 +63,7 @@ function repeatPasses(run: EquidistanceRun, horizontal: boolean): void {
  * every node back.
  */
 export function placementEquidistance(ctx: RunContext, g: Graph): boolean {
-  // Go validates the graph first (`layoutgraph.Validate`, the topology preflight): #1479.
+  validate('Equidistance', g);
   const originalPositions = snapshotNodePositionsContext('Equidistance', g.nodes);
   let complete = false;
   // Only positions change while nodes are tried, so the session re-evaluates only the terms a

@@ -9,3 +9,15 @@ export class QualityError extends Error {
     this.name = 'QualityError';
   }
 }
+
+/**
+ * A read through a pointer that is nil in Go, where Go panics. The port throws it where it
+ * keeps such a read (the corner of an edge label's box whose position is not an edge
+ * position). Go's seed coordination recovers the panic as a failed seed; so does the port.
+ */
+export class NilDereferenceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NilDereferenceError';
+  }
+}

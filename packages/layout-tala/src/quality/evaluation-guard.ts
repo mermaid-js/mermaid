@@ -1,11 +1,12 @@
 // Ported from d2 d2layouts/d2talalayout/internal/quality/evaluation_guard.go (d2 411e9ce52):
-// the evaluation budget, `chargeEvaluationWork` and `evaluationIsDescendantOf`, which
-// inspection uses. `newEvaluationWorkGuard`, `chargeEvaluationAreaWork` and the calibrated
-// corpus range are the scoring's and come with #1479, in this file. Go's guard polls a context;
-// the port has none.
+// the evaluation budget, `chargeEvaluationWork`, `evaluationIsDescendantOf`,
+// `newEvaluationWorkGuard`, `chargeEvaluationAreaWork` and the calibrated corpus range. Go's
+// guard polls a context; the port has none.
 
-import { MAX_ENGINE_TREE_DEPTH } from '../limits/work.ts';
-import type { WorkGuard } from '../limits/work.ts';
+import { isOutside } from '../label/geometry.ts';
+import { UNSET } from '../label/position.ts';
+import type { Graph } from '../layoutgraph/graph.ts';
+import { MAX_ENGINE_TREE_DEPTH, WorkGuard } from '../limits/work.ts';
 import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { QualityError } from './errors.ts';
@@ -38,5 +39,42 @@ export function evaluationIsDescendantOf(
     }
     descendant = ancestryParent(descendant);
     if (descendant === undefined) return maybeAncestor === undefined;
+  }
+}
+
+/**
+ * Go's calibrated range of the work the completed-layout corpus costs to score
+ * (`calibratedPublicEvaluationCorpusFloor`, `…Ceil`): below it work accounting was lost, above
+ * it the limit needs a review.
+ */
+export const CALIBRATED_EVALUATION_CORPUS_FLOOR = 50_000;
+export const CALIBRATED_EVALUATION_CORPUS_CEIL = 75_000;
+
+/** Go's `newEvaluationWorkGuard`. */
+export function newEvaluationWorkGuard(limit: number): WorkGuard {
+  if (limit < 0) throw new QualityError('TALA Evaluate work limit must not be negative');
+  return new WorkGuard('Evaluate', limit);
+}
+
+/**
+ * Go's `chargeEvaluationAreaWork`: an upper bound of what the bounding box costs, charged
+ * before it runs. An outside label can make each of the four extremes scan every node, and an
+ * edge's box walks its route once, and once more for each label it has.
+ */
+export function chargeEvaluationAreaWork(g: Graph, guard: WorkGuard): void {
+  chargeEvaluationWork(guard, g.nodes.length);
+  for (const node of g.nodes) {
+    if (node.label !== undefined && isOutside(node.label.position)) {
+      for (let i = 0; i < 4; i++) chargeEvaluationWork(guard, g.nodes.length);
+    }
+  }
+  for (const edge of g.edges) {
+    let multiplier = 1;
+    if (edge.label !== undefined && edge.points.length !== 0 && edge.label.position !== UNSET) {
+      multiplier++;
+    }
+    if (edge.sourceArrowheadLabel !== undefined) multiplier++;
+    if (edge.targetArrowheadLabel !== undefined) multiplier++;
+    for (let i = 0; i < multiplier; i++) chargeEvaluationWork(guard, edge.points.length);
   }
 }

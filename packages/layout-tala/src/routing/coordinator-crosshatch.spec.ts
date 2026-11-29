@@ -7,7 +7,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
-import { InvariantError } from '../invariant/errors.ts';
 import { ROW } from '../layoutgraph/cluster.ts';
 import type { Cluster } from '../layoutgraph/cluster.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
@@ -15,6 +14,7 @@ import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.t
 import type { Graph } from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
+import { TopologyError } from '../layoutgraph/topology-preflight-errors.ts';
 import { captureExactRoute, routeChanged } from './coordinator-spec-helpers.ts';
 import { unboundedRouteWork } from './coordinator-route-line.ts';
 import {
@@ -157,11 +157,14 @@ describe('Crosshatch (coordinator.go)', () => {
     expect(lone.first.points).toBe(lonePoints);
   });
 
-  it('fails on a missing abduction edge, and rolls back', () => {
+  it('fails on a missing abduction edge, at the topology preflight, and changes nothing', () => {
     const { g, cluster, first } = crosshatchMutationGraph();
     const snapshot = captureExactRoute(first);
     cluster.edgeAbductions.push(undefined as never);
-    expect(() => routingCrosshatch(g)).toThrow(InvariantError);
+    expect(() => routingCrosshatch(g)).toThrow(TopologyError);
+    expect(() => routingCrosshatch(g)).toThrow(
+      'TALA engine topology contains nil cluster edge abduction'
+    );
     expect(routeChanged(snapshot)).toBe(false);
   });
 

@@ -1,0 +1,207 @@
+package d2talalayout
+
+// Overlay test for @mermaid-js/layout-tala (#1479). It reads graph JSON inputs, runs TALA's
+// seed coordination and the engine-level steps that follow it in Layout (layout.go), and
+// writes one JSON line per input to $TALA_SELECTION_OUT: each seed's result, and the selected
+// result after each step. The steps are those of Layout that read TALA's own records only:
+// runLocalSeeds, considerPlacementAxes, engine.CompoundCandidate with
+// engine.PreserveCompoundRoutes, considerCompactHierarchy and considerLoopClearance. Layout
+// gates the loop clearance on supportsRouteRefinements, which reads D2 records; here its size
+// rule alone gates it (1 to 256 edges, at most 256 nodes), as the port's adapter does (D786).
+//
+// $TALA_SELECTION_INPUTS is a file of lines "<id> <path>"; the id is written to the record as
+// it is. $TALA_SELECTION_SEEDS is the seed list, comma-separated; without it the seeds are
+// D2's defaults, 1, 2 and 3. With $TALA_SELECTION_DUMP set to a folder, every graph that is
+// hashed is also written there, named by its hash. Put this file in d2layouts/d2talalayout as
+// zz_selection_test.go and run TestSelectionDifferential with -tags scheduler.none and FMA
+// off (see README.md).
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/engine"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+)
+
+type zzResult struct {
+	Step              string  `json:"step,omitempty"`
+	Seed              int64   `json:"seed"`
+	Penalty           float64 `json:"penalty"`
+	Area              float64 `json:"area"`
+	SHA256            string  `json:"sha256,omitempty"`
+	HorizontalSource  bool    `json:"horizontalSource,omitempty"`
+	DirectionEligible bool    `json:"directionEligible,omitempty"`
+	Compact           bool    `json:"compact,omitempty"`
+	Changed           bool    `json:"changed,omitempty"`
+	Error             string  `json:"error,omitempty"`
+}
+
+type zzLine struct {
+	ID    string     `json:"id"`
+	Error string     `json:"error,omitempty"`
+	Seeds []zzResult `json:"seeds,omitempty"`
+	Steps []zzResult `json:"steps,omitempty"`
+}
+
+func zzHash(ctx context.Context, g *layoutgraph.Graph) string {
+	serialized, err := graphjson.Serialize(ctx, g)
+	if err != nil {
+		return "serialize: " + err.Error()
+	}
+	data, err := json.MarshalIndent(serialized, "", "  ")
+	if err != nil {
+		return "marshal: " + err.Error()
+	}
+	if dump := os.Getenv("TALA_SELECTION_DUMP"); dump != "" {
+		sum := sha256.Sum256(data)
+		_ = os.WriteFile(dump+"/"+hex.EncodeToString(sum[:])+".json", data, 0o644)
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func zzRecord(ctx context.Context, step string, r seedResult, previous *layoutgraph.Graph) zzResult {
+	return zzResult{
+		Step: step, Seed: r.seed, Penalty: r.score.penalty, Area: r.score.area, SHA256: zzHash(ctx, r.graph),
+		HorizontalSource: r.horizontalSource, DirectionEligible: r.directionEligible,
+		Compact: r.compactHierarchySpacing, Changed: r.graph != previous,
+	}
+}
+
+func zzSelect(ctx context.Context, data []byte, seeds []int64) (line zzLine) {
+	defer func() {
+		if r := recover(); r != nil {
+			line.Error = fmt.Sprintf("panic: %v", r)
+		}
+	}()
+	var graph layoutgraph.Graph
+	if err := graphjson.Unmarshal(ctx, data, &graph); err != nil {
+		line.Error = "read: " + err.Error()
+		return line
+	}
+	graph.MarkSharedInput()
+	input := seedInput{graph: &graph}
+	for index, seed := range seeds {
+		attempt := runLocalSeed(ctx, input, index, seed)
+		if attempt.err != nil {
+			line.Seeds = append(line.Seeds, zzResult{Seed: seed, Error: attempt.err.Error()})
+			continue
+		}
+		attempt.result.seed = seed
+		line.Seeds = append(line.Seeds, zzRecord(ctx, "", attempt.result, nil))
+	}
+	best, err := runLocalSeeds(ctx, input, seeds, 1)
+	if err != nil {
+		line.Error = "seeds: " + err.Error()
+		return line
+	}
+	line.Steps = append(line.Steps, zzRecord(ctx, "seeds", best, nil))
+	step := func(name string, next seedResult, err error) bool {
+		if err != nil {
+			line.Steps = append(line.Steps, zzResult{Step: name, Error: err.Error()})
+			return false
+		}
+		line.Steps = append(line.Steps, zzRecord(ctx, name, next, best.graph))
+		best = next
+		return true
+	}
+	next, err := considerPlacementAxes(ctx, input, best)
+	if !step("axes", next, err) {
+		return line
+	}
+	ordinary := best
+	next, err = considerSeedCandidate(ctx, best, func() (seedResult, error) {
+		candidate, err := engine.CompoundCandidate(ctx, best.graph)
+		if err != nil {
+			return seedResult{}, err
+		}
+		if candidate == best.graph {
+			return best, nil
+		}
+		return evaluateSeedResult(ctx, input, candidate)
+	})
+	if !step("compound", next, err) {
+		return line
+	}
+	refineRoutes := len(graph.Edges) != 0 && len(graph.Edges) <= 256 && len(graph.Nodes) <= 256
+	if best.graph != ordinary.graph {
+		selected := best
+		next, err = refineSeedResult(ctx, selected, func() (seedResult, error) {
+			candidate, err := engine.PreserveCompoundRoutes(ctx, ordinary.graph, selected.graph)
+			if err != nil {
+				return seedResult{}, err
+			}
+			return evaluateSeedResult(ctx, input, candidate)
+		})
+		step("preserve", next, err)
+		return line
+	}
+	next, err = considerCompactHierarchy(ctx, input, best)
+	if !step("compact", next, err) {
+		return line
+	}
+	if refineRoutes {
+		next, err = considerLoopClearance(ctx, input, best)
+		step("loops", next, err)
+	}
+	return line
+}
+
+func TestSelectionDifferential(t *testing.T) {
+	list, out := os.Getenv("TALA_SELECTION_INPUTS"), os.Getenv("TALA_SELECTION_OUT")
+	if list == "" || out == "" {
+		t.Skip("set TALA_SELECTION_INPUTS and TALA_SELECTION_OUT")
+	}
+	file, err := os.Open(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	sink, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sink.Close()
+	writer := bufio.NewWriter(sink)
+	defer writer.Flush()
+	seeds := []int64{1, 2, 3}
+	if list := os.Getenv("TALA_SELECTION_SEEDS"); list != "" {
+		seeds = nil
+		for _, text := range strings.Split(list, ",") {
+			seed, err := strconv.ParseInt(text, 10, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			seeds = append(seeds, seed)
+		}
+	}
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		id, path, ok := strings.Cut(scanner.Text(), " ")
+		if !ok {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := zzSelect(context.Background(), data, seeds)
+		line.ID = id
+		encoded, err := json.Marshal(line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writer.Write(encoded)
+		writer.WriteByte('\n')
+	}
+}

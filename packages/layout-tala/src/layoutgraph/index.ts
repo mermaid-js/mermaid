@@ -80,3 +80,5 @@ export {
   updateTransactionState,
 } from './transaction.ts';
 export type { Transaction, TransactionOp, TransactionOptions } from './transaction.ts';
+export { validate, validateSubgraphCombination } from './topology-preflight.ts';
+export { TopologyError } from './topology-preflight-errors.ts';
