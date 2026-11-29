@@ -1,6 +1,7 @@
 // #1466, #1479: the seed list and the choice among the seeds' results (layout.go, result.go;
 // Go's TestScoreCompare and the selection cases of seed_selection_test.go).
 import { describe, expect, it } from 'vitest';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { WorkLimitError } from '../limits/work.ts';
 import { NilDereferenceError, QualityError } from '../quality/errors.ts';
@@ -88,13 +89,22 @@ describe('coordinateSeeds', () => {
     expect(() => coordinateSeeds([1, 2], run, scored({}))).toThrow(WorkLimitError);
   });
 
-  it('leaves out a seed that fails as Go reports it: a score that cannot be read, a nil read', () => {
+  it('leaves out a seed that fails as Go reports it: an error, a panic, a nil read', () => {
     const run = (seed: number): number => {
       if (seed === 1) throw new QualityError('cannot evaluate');
       if (seed === 3) throw new NilDereferenceError('nil corner');
+      if (seed === 4) throw new GoPanic('invalid argument to Intn');
+      if (seed === 5) throw new Error('missed initializing node n19');
       return seed;
     };
-    expect(coordinateSeeds([1, 2, 3], run, scored({})).seed).toBe(2);
+    expect(coordinateSeeds([1, 2, 3, 4, 5], run, scored({})).seed).toBe(2);
+  });
+
+  it('throws the first panic when every seed panics', () => {
+    const run = (seed: number): number => {
+      throw new GoPanic(`seed ${seed}`);
+    };
+    expect(() => coordinateSeeds([1, 2], run, scored({}))).toThrow(new GoPanic('seed 1'));
   });
 
   it('gives a tie to the later seed in the list, whatever the seeds are', () => {
@@ -164,10 +174,20 @@ describe('coordinateSeeds', () => {
     expect(best.result).toBe(want);
   });
 
-  it('does not hide a bug as a failed seed', () => {
-    const run = (): number => {
-      throw new TypeError('bug');
+  it('does not hide a bug as a failed seed: it stops at once', () => {
+    const ran: number[] = [];
+    const run = (seed: number): number => {
+      ran.push(seed);
+      if (seed === 1) throw new TypeError('bug');
+      return seed;
     };
     expect(() => coordinateSeeds([1, 2], run, scored({}))).toThrow(TypeError);
+    expect(ran).toEqual([1]);
+    for (const bug of [new RangeError('bug'), new ReferenceError('bug')]) {
+      const fail = (): number => {
+        throw bug;
+      };
+      expect(() => coordinateSeeds([1, 2], fail, scored({}))).toThrow(bug);
+    }
   });
 });

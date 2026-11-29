@@ -9,6 +9,7 @@
 // have, so they are gone.
 
 import type { Orientation } from '../geo/orientation.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { Arrowhead } from '../layoutgraph/edge-style.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -164,7 +165,7 @@ export function placeTrees(
 
 function firstChild(tree: Tree): Tree {
   const child = tree.children[0];
-  if (child === undefined) throw new TypeError('TALA placement tree has no child');
+  if (child === undefined) throw new GoPanic('TALA placement tree has no child');
   return child;
 }
 

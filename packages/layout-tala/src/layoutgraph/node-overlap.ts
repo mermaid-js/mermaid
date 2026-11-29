@@ -8,6 +8,7 @@
 import { getOpposite } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
 import { NODE_GAP, TABLE_NODE_GAP } from './geometry-gaps.ts';
 import { CONNECTED_NODE_GAP } from './geometry-policy.ts';
@@ -161,7 +162,7 @@ export function boxesOverlapWithPadding(
 
 function placed(node: Node): { topLeft: Point; width: number; height: number } {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return { topLeft, width: node.width, height: node.height };
 }
 
@@ -205,7 +206,7 @@ export function moveNodeWithChildren(node: Node, dx: number, dy: number): void {
   if (dx === 0 && dy === 0) return;
   translate(node, dx, dy);
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   forEachDescendant(graph, node, true, (child) => translate(child, dx, dy));
 }
 

@@ -10,6 +10,7 @@ import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { paddingBetween } from '../grouping/clusters.ts';
 import { boundingBox } from '../layoutgraph/bounds.ts';
 import { resizeCluster, UNMETERED_GROUP_GEOMETRY } from '../layoutgraph/cluster-geometry.ts';
@@ -216,7 +217,7 @@ function turnOperation(t: Turn): CandidateRejection | undefined {
     }
     syncNestedGeometry(graph);
     const box = boundingBox(graph);
-    if (box === undefined) throw new TypeError('TALA ContainerOrientation found an unplaced node');
+    if (box === undefined) throw new GoPanic('TALA ContainerOrientation found an unplaced node');
     const { width, height } = orientationFootprintSize(graph, root);
     if (
       box.br.x - box.tl.x > MAX_GRAPH_SIZE ||

@@ -5,6 +5,7 @@ import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { euclideanDistance } from '../geo/route.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { appendDescendantNodesGuarded } from '../layoutgraph/graph-walk.ts';
@@ -136,8 +137,7 @@ function stepTowards(
   cluster: Node[]
 ): { deltaX: number; deltaY: number } | undefined {
   const bounds = nodesBoundingBoxWithWorkGuard(cluster, state.guard);
-  if (bounds === undefined)
-    throw new TypeError('TALA JoinDistancedClusters found an unplaced node');
+  if (bounds === undefined) throw new GoPanic('TALA JoinDistancedClusters found an unplaced node');
   const { tl: topLeft, br: bottomRight } = bounds;
   const center = newPoint(
     topLeft.x + (bottomRight.x - topLeft.x) / 2,

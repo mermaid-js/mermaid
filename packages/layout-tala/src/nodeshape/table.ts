@@ -6,6 +6,7 @@ import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { truncateDecimals } from '../geo/precision.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { KIND_TYPES } from './shape.ts';
 import type { Shape } from './shape.ts';
 
@@ -30,9 +31,9 @@ export function tableColumnPortValue(
   }
   const numColumns = shape.numColumns;
   if (numColumns === 0) {
-    if (columnIndex !== 0) throw new Error('table column port index out of range');
+    if (columnIndex !== 0) throw new GoPanic('table column port index out of range');
   } else if (columnIndex < 0 || columnIndex >= numColumns) {
-    throw new Error('table column port index out of range');
+    throw new GoPanic('table column port index out of range');
   }
 
   let yPercentage = 0.5;
@@ -64,7 +65,7 @@ export function tablePortIndex(
   if (shape.kind !== TABLE) return undefined;
   const numColumns = shape.numColumns === 0 ? 1 : shape.numColumns;
   if (columnIndex < 0 || columnIndex >= numColumns) {
-    throw new Error('table column port index out of range');
+    throw new GoPanic('table column port index out of range');
   }
   if (orientation === Orientation.Left) return 3 + columnIndex;
   if (orientation === Orientation.Right) return 6 + numColumns + columnIndex;

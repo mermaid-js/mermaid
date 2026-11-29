@@ -3,6 +3,7 @@
 // `forEachDescendant`, `appendAncestorsGuarded`), `rdfsWalk` and `dfsWalk` (#1472). Go's
 // pooled walk scratch (`descendantWalkScratch`) is a set made for each walk.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { MAX_ENGINE_NODES } from '../limits/work.ts';
 import type { Graph } from './graph.ts';
@@ -138,7 +139,7 @@ export function appendAncestorsGuarded(dst: Node[], node: Node, guard: WorkStepp
 function groupMembers(graph: Graph, node: Node): readonly Node[] {
   if (!node.isClusterVessel) return graph.sequences.get(node)?.nodes ?? [];
   const cluster = graph.clusters.get(node);
-  if (cluster === undefined) throw new TypeError('TALA cluster vessel without a cluster');
+  if (cluster === undefined) throw new GoPanic('TALA cluster vessel without a cluster');
   return cluster.nodes;
 }
 
@@ -149,7 +150,7 @@ function groupMembers(graph: Graph, node: Node): readonly Node[] {
  */
 export function rdfsWalk(node: Node, fn: (node: Node) => void): void {
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   if (node.isContainer) {
     for (const child of graph.containers.get(node) ?? []) rdfsWalk(child, fn);
   }
@@ -165,7 +166,7 @@ export function rdfsWalk(node: Node, fn: (node: Node) => void): void {
 export function dfsWalk(node: Node, apply: (node: Node) => boolean): boolean {
   if (apply(node)) return true;
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   if (node.isContainer && (graph.containers.get(node) ?? []).some((c) => dfsWalk(c, apply))) {
     return true;
   }

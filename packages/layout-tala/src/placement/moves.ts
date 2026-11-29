@@ -5,6 +5,7 @@ import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { effectiveContainer } from '../layoutgraph/node-geometry.ts';
@@ -126,7 +127,7 @@ export function moveNodeToBest(
   guard: OptimizationWorkGuard
 ): boolean {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   const fixedOrigin = optimizerFixedOrigin(graph, effectiveContainer(node), guard);
   if (fixedOrigin !== undefined && !includeSizes) {
     fixedOrigin.x = round(fixedOrigin.x / graph.cellSize);

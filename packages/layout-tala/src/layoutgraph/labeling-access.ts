@@ -6,6 +6,7 @@
 // node-fit.ts's.
 
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
 import { doesOverlapCalc, translate } from './node-overlap.ts';
 import type { Node } from './node.ts';
@@ -20,7 +21,7 @@ interface PlacedBox {
 
 function placed(box: { topLeft: Point | undefined; width: number; height: number }): PlacedBox {
   const topLeft = box.topLeft;
-  if (topLeft === undefined) throw new TypeError('TALA label geometry needs a placed box');
+  if (topLeft === undefined) throw new GoPanic('TALA label geometry needs a placed box');
   return { topLeft, width: box.width, height: box.height };
 }
 

@@ -8,6 +8,7 @@ import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { mod, pow } from '../go-math/index.ts';
 import type { GoRand } from '../go-rand/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { joinDistancedClusters } from '../grouping/join.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
@@ -68,7 +69,7 @@ function isEven(seed: bigint | number): boolean {
 
 function fixedTopLeftOf(node: Node): Point {
   const p = node.fixedTopLeft;
-  if (p === undefined) throw new TypeError(`TALA node ${String(node.id)} is not fixed`);
+  if (p === undefined) throw new GoPanic(`TALA node ${String(node.id)} is not fixed`);
   return p;
 }
 

@@ -7,6 +7,7 @@
 
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { COLUMN, isActiveCluster, ROW } from '../layoutgraph/cluster.ts';
 import type { Cluster } from '../layoutgraph/cluster.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
@@ -170,7 +171,7 @@ function columnPorts(
       tablePortIndex(node.shape, o, columnIndex) ?? portIndices(node.shape, o)[columnIndex];
     const port = portIndex === undefined ? undefined : router.ovg.ports.get(node)?.[portIndex];
     // Go's index panics here.
-    if (port === undefined) throw new RangeError(`TALA column ${columnIndex} has no port`);
+    if (port === undefined) throw new GoPanic(`TALA column ${columnIndex} has no port`);
     ports.add(port);
   }
   return ports;

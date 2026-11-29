@@ -11,6 +11,7 @@ import { Orientation } from '../geo/orientation.ts';
 import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import type { GoRand } from '../go-rand/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isSequenceVessel } from '../layoutgraph/graph-costs.ts';
 import { addNewNodeToContainer, connect, direction, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -59,7 +60,7 @@ export interface CompoundInterface {
 }
 
 function placedTopLeft(node: Node): Point {
-  if (node.topLeft === undefined) throw new TypeError('TALA compound block is not placed');
+  if (node.topLeft === undefined) throw new GoPanic('TALA compound block is not placed');
   return node.topLeft;
 }
 
@@ -166,7 +167,7 @@ function rankProxy(proxy: Graph, guard: WorkGuard): boolean {
 /** Moves every block's members to its proxy's place; the blocks form one new hierarchy. */
 function applyPlan(g: Graph, blocks: readonly CompoundBlock[], tl: Point, guard: WorkGuard): void {
   const originalBounds = labelledNodesBoundingBox(g.containers.get(undefined) ?? [], true);
-  if (originalBounds === undefined) throw new TypeError('TALA compound block is not placed');
+  if (originalBounds === undefined) throw new GoPanic('TALA compound block is not placed');
   const originalTL = originalBounds.tl;
   const h = newHierarchy();
   h.levelCount = (blocks[0] as CompoundBlock).proxy.hierarchy?.levelCount ?? 0;
@@ -209,7 +210,7 @@ export function placeCompound(ctx: RunContext, g: Graph, random: GoRand | undefi
   const horizontal = isHorizontal(direction(proxy, undefined));
   orderCompoundInterfaces(blocks, collected.interfaces, horizontal, guard);
   const bounds = labelledNodesBoundingBox(proxy.nodes, true);
-  if (bounds === undefined) throw new TypeError('TALA compound proxy is not placed');
+  if (bounds === undefined) throw new GoPanic('TALA compound proxy is not placed');
   const { tl, br } = bounds;
   if (br.x - tl.x > MAX_GRAPH_SIZE || br.y - tl.y > MAX_GRAPH_SIZE) return false;
   // Planning is isolated; the snapshot keeps the moves atomic.

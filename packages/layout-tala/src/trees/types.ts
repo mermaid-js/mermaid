@@ -2,6 +2,7 @@
 // directions of a tree, `newWorkGuard` and `treeEdgeDirection`.
 
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isBidirectional, isUndirected } from '../layoutgraph/node-placement-access.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -44,7 +45,7 @@ export function treeEdgeDirection(node: Node, edge: Edge): TreeEdgeDirection {
 export function requireSentinelEdge(tree: Tree): Edge {
   const edge = tree.sentinelEdge;
   if (edge === undefined) {
-    throw new TypeError(`TALA tree node ${String(tree.node.id)} has no sentinel edge`);
+    throw new GoPanic(`TALA tree node ${String(tree.node.id)} has no sentinel edge`);
   }
   return edge;
 }
@@ -52,6 +53,6 @@ export function requireSentinelEdge(tree: Tree): Edge {
 /** A node's top-left where Go dereferences it without a check (Go would panic on nil). */
 export function requireTopLeft(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }

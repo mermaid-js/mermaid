@@ -2,6 +2,8 @@
 // (d2 d2layouts/d2talalayout/internal/quality, d2 411e9ce52). Go's callers tell an error from
 // a panic; the port throws both, so these errors have a class of their own.
 
+import { GoPanic } from '../go-runtime/panic.ts';
+
 /** A quality error Go returns as a plain error value. */
 export class QualityError extends Error {
   constructor(message: string) {
@@ -15,7 +17,7 @@ export class QualityError extends Error {
  * keeps such a read (the corner of an edge label's box whose position is not an edge
  * position). Go's seed coordination recovers the panic as a failed seed; so does the port.
  */
-export class NilDereferenceError extends Error {
+export class NilDereferenceError extends GoPanic {
   constructor(message: string) {
     super(message);
     this.name = 'NilDereferenceError';

@@ -6,6 +6,7 @@
 import { getOpposite, isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { directedEndpoints } from '../layoutgraph/edge-arrows.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { rdfsWalk } from '../layoutgraph/graph-walk.ts';
@@ -198,7 +199,7 @@ function anyFixedDescendant(nodes: Iterable<Node>): boolean {
 function groupHasFixedDescendant(graph: Graph, node: Node): boolean {
   if (node.isClusterVessel) {
     const cluster = graph.clusters.get(node);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+    if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
     return anyFixedDescendant(cluster.nodes);
   }
   const sequence = graph.sequences.get(node);
@@ -209,7 +210,7 @@ function groupHasFixedDescendant(graph: Graph, node: Node): boolean {
 export function hasFixedDescendant(node: Node): boolean {
   if (node.fixedTopLeft !== undefined) return true;
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   if (node.isContainer && anyFixedDescendant(graph.containers.get(node) ?? [])) return true;
   return groupHasFixedDescendant(graph, node);
 }

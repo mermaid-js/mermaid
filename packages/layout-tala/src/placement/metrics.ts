@@ -3,6 +3,7 @@
 // `intersectsOtherNode` (#1472).
 
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isActiveCluster } from '../layoutgraph/cluster.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -20,13 +21,13 @@ import { borrowEdgeAbductionBools, returnEdgeAbductionBools } from './edge-abduc
 
 function topLeftOf(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }
 
 function graphOf(node: Node): Graph {
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   return graph;
 }
 
@@ -175,7 +176,7 @@ function memberNears(graph: Graph, node: Node): Node[] {
   const nears: Node[] = [];
   if (node.isClusterVessel) {
     const cluster = graph.clusters.get(node);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+    if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
     for (const child of cluster.nodes) nears.push(...orderedNears(child));
   }
   const sequence = graph.sequences.get(node);
@@ -219,7 +220,7 @@ export function adjacents(node: Node, abductions: readonly EdgeAbduction[] | und
 /** Go's `withinMaxSize`: the graph fits inside the supported placement bounds. */
 export function withinMaxSize(graph: Graph): boolean {
   const bounds = boundingBox(graph);
-  if (bounds === undefined) throw new TypeError('TALA withinMaxSize found an unplaced node');
+  if (bounds === undefined) throw new GoPanic('TALA withinMaxSize found an unplaced node');
   const width = bounds.br.x - bounds.tl.x;
   const height = bounds.br.y - bounds.tl.y;
   return width <= MAX_GRAPH_SIZE && height <= MAX_GRAPH_SIZE;

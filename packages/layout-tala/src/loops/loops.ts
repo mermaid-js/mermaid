@@ -11,6 +11,7 @@ import { isVertical } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { euclideanDistance } from '../geo/route.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { OUTSIDE_TOP_CENTER } from '../label/edge-positions.ts';
 import { hasSourceArrow, hasTableColumn, hasTargetArrow } from '../layoutgraph/edge-arrows.ts';
 import { edgeBoundingBoxValues } from '../layoutgraph/edge-labels.ts';
@@ -210,7 +211,7 @@ function routeCornerLoop(corners: CornerRouting, e: Edge, loopIndex: number): vo
     portsPair = availablePorts[SPLIT_ORDER[(loopIndex - 1) % SPLIT_ORDER.length] as number];
   }
   if (portsPair === undefined) {
-    throw new TypeError('TALA found no loop ports for a self-edge');
+    throw new GoPanic('TALA found no loop ports for a self-edge');
   }
   e.points = routeLoop(portsPair);
   const offset = computeEdgeOffset(e);
@@ -264,7 +265,7 @@ interface Band {
 /** The depth of a kept route's run outside the node, for `frozenBands`. */
 function runDepth(n: Node, p: Point, q: Point): number {
   const topLeft = n.topLeft;
-  if (topLeft === undefined) throw new TypeError('TALA table loop host has no position');
+  if (topLeft === undefined) throw new GoPanic('TALA table loop host has no position');
   if (p.x === q.x) return Math.max(topLeft.x - p.x, p.x - topLeft.x - n.width);
   if (p.y === q.y) return Math.max(topLeft.y - p.y, p.y - topLeft.y - n.height);
   return 0;
@@ -337,7 +338,7 @@ export function isTableRowLoop(e: Edge): boolean {
 function tableRowRoute(e: Edge, gap: number): Point[] {
   const n = e.from;
   const topLeft = n.topLeft;
-  if (topLeft === undefined) throw new TypeError('TALA table loop host has no position');
+  if (topLeft === undefined) throw new GoPanic('TALA table loop host has no position');
   const left = topLeft.x - gap;
   const rowPort = (side: Orientation, index: number): Point => {
     const p = tableColumnPortValue(n.shape, side, index);
@@ -481,7 +482,7 @@ function closestPorts(
     for (const indexB of sideB) {
       const pa = ports[indexA];
       const pb = ports[indexB];
-      if (pa === undefined || pb === undefined) throw new RangeError('port index out of range');
+      if (pa === undefined || pb === undefined) throw new GoPanic('port index out of range');
       const d = euclideanDistance(pa.x, pa.y, pb.x, pb.y);
       if (d < minDistance) {
         minDistance = d;
@@ -520,7 +521,7 @@ function makeBendPoint(port: Point, dir: Orientation, offsets: LoopPorts): Point
     case Orientation.BottomLeft:
     case Orientation.BottomRight:
     case Orientation.NONE:
-      throw new TypeError('TALA loop port has a diagonal direction');
+      throw new GoPanic('TALA loop port has a diagonal direction');
   }
 }
 

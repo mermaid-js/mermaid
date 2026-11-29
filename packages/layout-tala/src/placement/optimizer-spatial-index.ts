@@ -12,6 +12,7 @@
 // cspell:ignore optim unpositioned
 
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { isClusterVessel, isContainerNode } from '../layoutgraph/node-geometry.ts';
 import { deltaTo } from '../layoutgraph/node-overlap.ts';
@@ -388,7 +389,7 @@ export function indexedCanMove(
   const topLeft = node.topLeft;
   if (topLeft === undefined) {
     // Go's nonNilEquals dereferences the node's position.
-    throw new TypeError(`TALA ${guard.location} movement check found an unpositioned node`);
+    throw new GoPanic(`TALA ${guard.location} movement check found an unpositioned node`);
   }
   if (nonNilEquals(topLeft, point)) return true;
   // A container, cluster or sequence vessel moves its descendants during candidate scoring, so

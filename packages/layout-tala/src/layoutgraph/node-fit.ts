@@ -14,6 +14,7 @@
 import { round } from '../go-math/index.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { getPointOnBox, isBorder, isOutside } from '../label/geometry.ts';
 import { PADDING, positionFromString } from '../label/position.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
@@ -55,13 +56,13 @@ export interface Bounds {
 
 function graphOf(node: Node): Graph {
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   return graph;
 }
 
 function placedTopLeft(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }
 
@@ -628,7 +629,7 @@ export function wrapChildren(node: Node): void {
   const padding = containerPadding(graph, node, false);
   const bounds = fixedBounds(children);
   if (bounds === undefined) {
-    throw new TypeError(`TALA container ${String(node.id)} has a child without a position`);
+    throw new GoPanic(`TALA container ${String(node.id)} has a child without a position`);
   }
   expandForLabels(node, bounds);
   fitToBoundingBox(node, bounds, padding);
@@ -654,7 +655,7 @@ export function positionContainerChildren(node: Node, withPadding: boolean): voi
     : { top: 0, bottom: 0, left: 0, right: 0 };
   const bounds = fixedBounds(children);
   if (bounds === undefined) {
-    throw new TypeError(`TALA container ${String(node.id)} has a child without a position`);
+    throw new GoPanic(`TALA container ${String(node.id)} has a child without a position`);
   }
   expandForLabels(node, bounds);
   const innerTL = insidePlacement(

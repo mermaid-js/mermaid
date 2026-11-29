@@ -4,6 +4,7 @@
 import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { pow, round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import {
@@ -141,7 +142,7 @@ export function placementNonNilEquals(
   second: Point | undefined
 ): boolean {
   if (first === undefined || second === undefined) {
-    throw new TypeError('TALA nonNilEquals requires two points');
+    throw new GoPanic('TALA nonNilEquals requires two points');
   }
   return first.x === second.x && first.y === second.y;
 }

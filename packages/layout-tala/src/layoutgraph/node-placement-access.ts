@@ -8,6 +8,7 @@
 // from placement_access.go: `IsClass`; from tree_access.go: `AddIncidentEdgeUnchecked`.
 
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
 import { COLUMN, ROW } from './cluster.ts';
 import type { Cluster, ClusterArrangement } from './cluster.ts';
@@ -61,7 +62,7 @@ export function isAdjacentTo(nodeA: Node, nodeB: Node, includeSizes: boolean): b
   const d = distanceTo(nodeA, nodeB, includeSizes);
   if (includeSizes) {
     const graph = nodeA.graph;
-    if (graph === undefined) throw new TypeError(`TALA node ${String(nodeA.id)} has no graph`);
+    if (graph === undefined) throw new GoPanic(`TALA node ${String(nodeA.id)} has no graph`);
     return d <= graph.cellSize;
   }
   return d <= 1.0;
@@ -69,7 +70,7 @@ export function isAdjacentTo(nodeA: Node, nodeB: Node, includeSizes: boolean): b
 
 function placed(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }
 
@@ -184,7 +185,7 @@ export function nodeDebugId(n: Node | undefined): string {
   if (n.d2Id !== undefined) return n.d2Id;
   if (n.isClusterVessel) {
     const cluster = n.graph?.clusters.get(n);
-    if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+    if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
     return 'Cluster vessel of: ' + clusterDebugId(cluster);
   }
   if (n.graph !== undefined && n.graph.sequences.size > 0) {

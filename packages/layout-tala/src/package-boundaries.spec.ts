@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 const SRC = import.meta.dirname;
 
 /** Go's runtime, ported: every folder may import these, and they import nothing. */
-const RUNTIME = ['go-math', 'go-rand'];
+const RUNTIME = ['go-math', 'go-rand', 'go-runtime'];
 
 /** D2's `lib/` packages that the engine uses. */
 const D2_LIB: Readonly<Record<string, readonly string[]>> = {

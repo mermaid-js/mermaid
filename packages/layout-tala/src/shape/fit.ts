@@ -9,6 +9,7 @@
 import { atan2, cos, pow, round, sin } from '../go-math/index.ts';
 import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { STEP_WEDGE_WIDTH } from './step.ts';
 
 /**
@@ -401,7 +402,7 @@ function kindOf(shape: Shape): FitKind {
 
 function placedBox(box: Box): ShapeBox {
   const topLeft = box.topLeft;
-  if (topLeft === undefined) throw new TypeError('TALA shape geometry needs a placed box');
+  if (topLeft === undefined) throw new GoPanic('TALA shape geometry needs a placed box');
   return { topLeft, width: box.width, height: box.height };
 }
 

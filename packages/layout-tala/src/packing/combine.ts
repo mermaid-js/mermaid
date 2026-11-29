@@ -8,6 +8,7 @@ import { boxesOverlap } from '../geo/box.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { pow, round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isOutside } from '../label/geometry.ts';
 import { positionFromString } from '../label/position.ts';
 import type { Position } from '../label/position.ts';
@@ -132,7 +133,7 @@ interface CombineState {
 /** A graph's corners, as `Graph.BoundingBox` gives them; Go dereferences them unchecked. */
 function graphCorners(graph: Graph): { graphTL: Point; graphBR: Point } {
   const bounds = boundingBox(graph);
-  if (bounds === undefined) throw new TypeError('TALA CombineSubgraphs found an unplaced node');
+  if (bounds === undefined) throw new GoPanic('TALA CombineSubgraphs found an unplaced node');
   return { graphTL: bounds.tl, graphBR: bounds.br };
 }
 

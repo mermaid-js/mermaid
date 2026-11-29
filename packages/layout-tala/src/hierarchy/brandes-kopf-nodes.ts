@@ -6,6 +6,7 @@
 // cspell:ignore Köpf's
 
 import { Orientation } from '../geo/orientation.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { containerPadding as graphContainerPadding } from '../layoutgraph/node-fit.ts';
 import type { Node, Spacing } from '../layoutgraph/node.ts';
 import { CONTAINER_PADDING } from '../layoutgraph/geometry-gaps.ts';
@@ -173,7 +174,7 @@ export function placementContainerPadding(pn: PlacementNode | undefined): Spacin
   if (pn === undefined || pn.isDummy) return uniformSpacing(CONTAINER_PADDING);
   const graphNode = graphNodeOf(pn);
   const container = pn.container?.graphNode;
-  if (graphNode.graph === undefined) throw new TypeError('TALA placement node has no graph');
+  if (graphNode.graph === undefined) throw new GoPanic('TALA placement node has no graph');
   return graphContainerPadding(graphNode.graph, container, true);
 }
 

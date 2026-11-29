@@ -4,13 +4,14 @@
 import type { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { portIndices, snapPointPercentages } from '../nodeshape/ports.ts';
 import { tableColumnPortValue } from '../nodeshape/table.ts';
 import type { Node } from './node.ts';
 
 function placedTopLeft(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }
 
@@ -45,7 +46,7 @@ export function nthPortOnSideValue(
 ): Point | undefined {
   const indices = portIndices(node.shape, orientation);
   const index = indices[n];
-  if (index === undefined) throw new RangeError(`TALA port ${n} is beyond the side's ports`);
+  if (index === undefined) throw new GoPanic(`TALA port ${n} is beyond the side's ports`);
   return nthPortValue(node, index);
 }
 

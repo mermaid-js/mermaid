@@ -16,6 +16,7 @@ import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { boxesOverlap } from '../geo/box.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { CONTAINER_PADDING } from '../layoutgraph/geometry-gaps.ts';
 import { graphTurnCost } from '../layoutgraph/graph-costs.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -197,7 +198,7 @@ function moveNodeToBestWith(
       leastDistance -= scores.symmetry * symmetryCost;
     }
     const topLeft = node.topLeft;
-    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+    if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
     const run: MoveRun = {
       optim,
       node,

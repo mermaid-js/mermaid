@@ -5,6 +5,7 @@
 // `hasBadOverlapStateContext`, `doesOverlapWithDimensionsContext`, `AddNode` and
 // `isOccupied`; `IsBadStateWithWorkGuard` of packing_access.go.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
@@ -38,7 +39,7 @@ export function containerFixedOrigin(graph: Graph, container: Node | undefined):
 
 function graphOf(node: Node): Graph {
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   return graph;
 }
 

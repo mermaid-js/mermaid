@@ -13,6 +13,7 @@
 
 import { round } from '../go-math/index.ts';
 import { Orientation } from '../geo/orientation.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { wrapChildren } from '../layoutgraph/node-fit.ts';
 import { translate } from '../layoutgraph/node-overlap.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -109,7 +110,7 @@ export function alignHierarchy(byLevel: ByLevel, compactSpacing: boolean): void 
     updates.push({ node: graphNodeOf(pn), x: round(median(x)) });
   }
   for (const update of updates) {
-    if (update.node.topLeft === undefined) throw new TypeError('TALA hierarchy node is not placed');
+    if (update.node.topLeft === undefined) throw new GoPanic('TALA hierarchy node is not placed');
     update.node.topLeft.x = update.x;
   }
   for (let level = 0; level < byLevel.size; level++) {
@@ -118,7 +119,7 @@ export function alignHierarchy(byLevel: ByLevel, compactSpacing: boolean): void 
 }
 
 function placedX(node: Node): number {
-  if (node.topLeft === undefined) throw new TypeError('TALA hierarchy node is not placed');
+  if (node.topLeft === undefined) throw new GoPanic('TALA hierarchy node is not placed');
   return node.topLeft.x;
 }
 

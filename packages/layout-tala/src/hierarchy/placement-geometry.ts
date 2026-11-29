@@ -6,6 +6,7 @@
 import { round } from '../go-math/index.ts';
 import { Orientation } from '../geo/orientation.ts';
 import { newPoint } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { transposed } from '../label/transposed.ts';
 import { hasSourceArrow, hasTargetArrow } from '../layoutgraph/edge-arrows.ts';
 import { CONNECTED_NODE_GAP, MIN_PORT_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
@@ -97,7 +98,7 @@ export function placeDescendants(g: Graph, root: PlacementNode): void {
     x += Math.ceil(childNode.width) + SIBLING_SPACING;
   }
   const bounds = labelledNodesBoundingBox(g.containers.get(node) ?? [], true);
-  if (bounds === undefined) throw new TypeError('TALA hierarchy container has an unplaced child');
+  if (bounds === undefined) throw new GoPanic('TALA hierarchy container has an unplaced child');
   fitToBoundingBox(node, bounds, padding);
 }
 
@@ -205,7 +206,7 @@ export function transposeHierarchy(g: Graph): void {
 export function mirrorRankBlocks(g: Graph, direction: Orientation): void {
   for (const block of g.nodes) {
     const topLeft = block.topLeft;
-    if (topLeft === undefined) throw new TypeError('TALA hierarchy block is not placed');
+    if (topLeft === undefined) throw new GoPanic('TALA hierarchy block is not placed');
     const before = { x: topLeft.x, y: topLeft.y };
     mirrorNode(block, direction === Orientation.Left, direction === Orientation.Top);
     const after = block.topLeft as typeof topLeft;

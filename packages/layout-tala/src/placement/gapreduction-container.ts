@@ -5,6 +5,7 @@
 
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import {
   addOp,
   clearTransaction,
@@ -45,7 +46,7 @@ export interface GapRun {
 export function readyTransaction(run: GapRun, node: Node): Transaction {
   if (run.txn === undefined) {
     const graph = node.graph;
-    if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+    if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
     run.txn = newRequestTransaction(graph, run.ctx, { affectContainers: true });
   } else {
     clearTransaction(run.txn);
@@ -67,7 +68,7 @@ function measureOrRollback(txn: Transaction, node: Node): number {
 /** The node's graph; Go reads `node.Graph` unchecked. */
 export function graphOf(node: Node): Graph {
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   return graph;
 }
 
@@ -168,7 +169,7 @@ function commitSideMove(run: GapRun, txn: Transaction, node: Node, clearOnKeep: 
 function moveToSide(run: GapRun, move: SideMove): void {
   const node = move.node;
   const container = node.container;
-  if (container === undefined) throw new TypeError('TALA gap reduction lost the container');
+  if (container === undefined) throw new GoPanic('TALA gap reduction lost the container');
   const gapSize = gapToSide(run, node, container);
   move.delta = deltaToSide(run, node, container, gapSize);
   if (!(gapSize > LARGE_GAP_THRESHOLD * graphOf(node).cellSize && move.delta !== 0)) return;
@@ -199,7 +200,7 @@ export function moveTowardsContainerSide(run: GapRun, start: Node, nearestAhead:
   while (owningContainer(move.node) !== owningContainer(nearestAhead)) {
     moveToSide(run, move);
     const next = owningContainer(move.node);
-    if (next === undefined) throw new TypeError('TALA gap reduction climbed past the root');
+    if (next === undefined) throw new GoPanic('TALA gap reduction climbed past the root');
     move.node = next;
     if (next.container === undefined) break;
   }

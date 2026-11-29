@@ -61,10 +61,13 @@ export interface SeedChoice<T> {
 
 /**
  * An error that ends one attempt but not the layout. Go's `runLocalSeed` takes every error and
- * every panic as a failed seed. The port takes every error it throws for one of Go's (TALA's
- * error classes, and the plain `Error` that stands for a `fmt.Errorf`); the errors the
- * JavaScript runtime throws for a mistake in the code (`TypeError`, `RangeError`,
- * `ReferenceError`) are bugs of the port and are not hidden as a failed seed (D786).
+ * every panic as a failed seed, and so does the port: TALA's error classes, the plain `Error`
+ * that stands for a `fmt.Errorf`, and `GoPanic`, which the port throws where Go panics.
+ *
+ * What is left are the errors the JavaScript runtime throws for a mistake in the port's own
+ * code (`TypeError`, `RangeError`, `ReferenceError`). Those are not a failed seed: they stop
+ * the layout, and the engine draws with `layered` and warns `TALA_FAILED`, so that a bug in one
+ * seed of three does not show only as a slightly different drawing (D786).
  */
 export const isAttemptFailure = (error: unknown): error is Error =>
   error instanceof Error &&
@@ -72,8 +75,8 @@ export const isAttemptFailure = (error: unknown): error is Error =>
 
 /**
  * Go's `coordinateLocalSeeds`: runs every seed, one after another, and keeps the best result.
- * On an exact tie the later seed wins. A seed that fails with one of TALA's errors is left
- * out; when every seed fails, the first failure is thrown. Any other error is a bug and is
+ * On an exact tie the later seed wins. A seed that fails as Go's can (`isAttemptFailure`) is
+ * left out; when every seed fails, the first failure is thrown. Any other error is a bug and is
  * thrown at once.
  */
 export function coordinateSeeds<T>(

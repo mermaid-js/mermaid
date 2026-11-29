@@ -3,6 +3,7 @@
 // `binPackPositionContainerChildren`, `binPackClusterGeometryWork`, `binPackRDFSFrame`,
 // `binPackReverseDFSWalk`, `binPackSyncClusters` and `binPackSyncSequences`.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { fixedBoundingBox } from '../graphbounds/bounds.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import type { ClusterGeometryWork } from '../layoutgraph/cluster-geometry.ts';
@@ -200,7 +201,7 @@ export function binPackSyncClusters(graph: Graph, guard: WorkGuard): void {
         if (!node.isClusterVessel) return;
         const cluster = graph.clusters.get(node);
         // Go calls the method on the nil cluster and panics.
-        if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+        if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
         syncClusterGeometry(cluster, work);
       },
       guard

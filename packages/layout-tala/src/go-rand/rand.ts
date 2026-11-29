@@ -6,6 +6,7 @@
 // (`int31`, `int31n`, `intn`, `float64`, `perm`, `shuffle`) never create a bigint.
 // cspell:ignore intn Intn lemire Lemire's
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { RngSource } from './source.ts';
 
 const INT31_MASK = 0x7fffffff;
@@ -67,7 +68,7 @@ export class GoRand {
   /** Go's `Int63n`: a number in `[0, n)`, for `n > 0`. */
   int63n(n: bigint): bigint {
     if (n <= 0n) {
-      throw new RangeError('invalid argument to Int63n');
+      throw new GoPanic('invalid argument to Int63n');
     }
     if ((n & (n - 1n)) === 0n) {
       return this.int63() & (n - 1n);
@@ -83,7 +84,7 @@ export class GoRand {
   /** Go's `Int31n`: a number in `[0, n)`, for `0 < n < 2^31`. */
   int31n(n: number): number {
     if (n <= 0) {
-      throw new RangeError('invalid argument to Int31n');
+      throw new GoPanic('invalid argument to Int31n');
     }
     if ((n & (n - 1)) === 0) {
       return this.int31() & (n - 1);
@@ -116,7 +117,7 @@ export class GoRand {
       throw new RangeError('Intn takes a safe integer; use int63n with a bigint for larger bounds');
     }
     if (n <= 0) {
-      throw new RangeError('invalid argument to Intn');
+      throw new GoPanic('invalid argument to Intn');
     }
     if (n <= INT31_MASK) {
       return this.int31n(n);
@@ -150,7 +151,7 @@ export class GoRand {
   /** Go's `Shuffle`: Fisher-Yates over `0..n-1`, calling `swap(i, j)`. */
   shuffle(n: number, swap: (i: number, j: number) => void): void {
     if (n < 0) {
-      throw new RangeError('invalid argument to Shuffle');
+      throw new GoPanic('invalid argument to Shuffle');
     }
     let i = n - 1;
     for (; i > INT31_MASK - 1; i--) {

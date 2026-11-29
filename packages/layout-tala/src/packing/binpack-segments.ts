@@ -12,6 +12,7 @@ import type { Point } from '../geo/point.ts';
 import { newSegment } from '../geo/segment.ts';
 import type { Segment } from '../geo/segment.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { COLUMN, ROW } from '../layoutgraph/cluster.ts';
 import type { Cluster } from '../layoutgraph/cluster.ts';
@@ -181,7 +182,7 @@ function addAxisSegments(
 /** Go's `clusterEndpoints` closure: a cluster's two ends along its arrangement. */
 function clusterEndpoints(c: Cluster | undefined): Point[] {
   // Go reads the nil cluster's vessel and panics.
-  if (c === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+  if (c === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
   const middle = center(c.vessel);
   const { tl, br } = labelledBoundingBoxValues(c.vessel, undefined, true);
   if (c.arrangement === ROW) return [newPoint(tl.x, middle.y), newPoint(br.x, middle.y)];

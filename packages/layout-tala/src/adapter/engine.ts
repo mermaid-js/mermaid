@@ -2,9 +2,10 @@
 // the choice among the results with the trials of the selected one (select.ts), and the out pass. It stands where D2's `Layout`
 // (d2 d2layouts/d2talalayout/layout.go, d2 411e9ce52) stands.
 //
-// A run that cannot finish is reported and laid out by core's `layered`: when a work guard's
-// limit is passed (TALA's way to stop a run, in place of cancellation), when TALA finds one of
-// its invariants broken, or when the graph is beyond TALA's limits.
+// A layout that cannot finish is reported and laid out by core's `layered`, whatever stopped
+// it: every seed passing a work guard's limit (TALA's way to stop a run, in place of
+// cancellation), failing an invariant or panicking, a graph beyond TALA's limits, or a mistake
+// in the port.
 
 import { layered } from '@mermaid-js/core/layout';
 import type {
@@ -14,7 +15,6 @@ import type {
   LayoutModel,
 } from '@mermaid-js/core/layout';
 import type { PipelineStage } from '../engine/pipeline.ts';
-import { InvariantError } from '../invariant/errors.ts';
 import { TopologyError } from '../layoutgraph/topology-preflight-errors.ts';
 import { WorkLimitError } from '../limits/work.ts';
 import { TalaInputError, toTala } from './in.ts';
@@ -44,32 +44,35 @@ function seedsOf(ctx: LayoutContext | undefined): readonly number[] {
   return DEFAULT_SEEDS;
 }
 
-function fallbackNote(error: unknown): { code: string; message: string } | undefined {
+/**
+ * The warning a failed layout is reported with. Every failure has one: a render never fails
+ * because TALA did, it is drawn by `layered` and says so (D786).
+ */
+function fallbackNote(error: unknown): { code: string; message: string } {
   const using = 'using the built-in layered engine';
+  const text = error instanceof Error ? error.message : String(error);
   if (error instanceof WorkLimitError) {
-    return { code: 'TALA_WORK_LIMIT', message: `${error.message}; ${using}.` };
-  }
-  if (error instanceof InvariantError) {
-    return {
-      code: 'TALA_FAILED',
-      message: `TALA could not lay the diagram out: ${error.message}; ${using}.`,
-    };
+    return { code: 'TALA_WORK_LIMIT', message: `${text}; ${using}.` };
   }
   if (error instanceof TalaInputError || error instanceof TopologyError) {
-    return {
-      code: 'TALA_INPUT',
-      message: `TALA cannot lay the diagram out: ${error.message}; ${using}.`,
-    };
+    return { code: 'TALA_INPUT', message: `TALA cannot lay the diagram out: ${text}; ${using}.` };
   }
-  // Every seed failed in a way Go reports as an error of the attempt (a result that does not
-  // validate, a score that cannot be read).
+  // Every seed failed as Go reports it: a broken invariant, a panic (`GoPanic`), a result that
+  // does not validate, a score that cannot be read.
   if (isAttemptFailure(error)) {
     return {
       code: 'TALA_FAILED',
-      message: `TALA could not lay the diagram out: ${error.message}; ${using}.`,
+      message: `TALA could not lay the diagram out: ${text}; ${using}.`,
     };
   }
-  return undefined;
+  // Anything else is a mistake in the port (a `TypeError` the runtime threw, say). It stopped
+  // the layout at once, in whichever seed or trial it happened, so that it shows as this
+  // warning and not as a slightly different drawing.
+  const name = error instanceof Error ? error.name : 'error';
+  return {
+    code: 'TALA_FAILED',
+    message: `TALA stopped on an internal error (${name}: ${text}); ${using}.`,
+  };
 }
 
 /**
@@ -95,9 +98,7 @@ export function talaEngineWith(options: TalaEngineOptions): LayoutEngine {
     try {
       return layoutWithTala(graph, seedsOf(ctx), options);
     } catch (error) {
-      const fallback = fallbackNote(error);
-      if (fallback === undefined) throw error;
-      note(ctx?.config, fallback);
+      note(ctx?.config, fallbackNote(error));
       return layered(graph, ctx);
     }
   };

@@ -18,6 +18,7 @@ import type { Point } from '../geo/point.ts';
 import { addLength, addVector, truncateFloat32, vectorTo } from '../geo/point-vector.ts';
 import { euclideanDistance } from '../geo/route.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isRectangular } from './fit.ts';
 import type { Shape } from './fit.ts';
 import {
@@ -83,7 +84,7 @@ const PERIMETERS: ReadonlyMap<string, (box: OutlineBox) => Intersectable[]> = ne
 
 function placedBox(shape: Shape): OutlineBox {
   const { topLeft, width, height } = shape.box;
-  if (topLeft === undefined) throw new TypeError('TALA shape outline needs a placed box');
+  if (topLeft === undefined) throw new GoPanic('TALA shape outline needs a placed box');
   return { topLeft, width, height };
 }
 

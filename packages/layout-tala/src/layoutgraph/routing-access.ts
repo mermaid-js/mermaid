@@ -10,6 +10,7 @@
 
 import type { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { centerPortIndices, mirroredPortIndices, portIndices } from '../nodeshape/ports.ts';
 import { hasSourceArrow, hasTargetArrow } from './edge-arrows.ts';
 import type { EDGE_STYLE_KEYS } from './edge-style.ts';
@@ -20,7 +21,7 @@ import { nodePorts } from './node-ports.ts';
 
 const at = (ports: readonly Point[], index: number): Point => {
   const port = ports[index];
-  if (port === undefined) throw new RangeError(`TALA port ${index} is beyond the node's ports`);
+  if (port === undefined) throw new GoPanic(`TALA port ${index} is beyond the node's ports`);
   return port;
 };
 
