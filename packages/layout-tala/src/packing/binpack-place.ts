@@ -20,6 +20,7 @@ import {
   releaseTransaction,
   rollbackTransaction,
 } from '../layoutgraph/transaction.ts';
+import type { CandidateRejection } from '../layoutgraph/errors.ts';
 import type { Transaction } from '../layoutgraph/transaction.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import { SUBGRAPH_PADDING } from './binpack-constants.ts';
@@ -72,7 +73,8 @@ function nodeCandidates(n: Node, edgesPlaced: boolean, out: Point[], guard: Work
     if (o === Orientation.Left) hasRight = true;
     else if (o === Orientation.Top) hasBottom = true;
     else if (o === Orientation.TopLeft) hasBottomRight = true;
-    // Go's `break` here leaves only its `switch`, so the loop goes on.
+    // Go's `break` (after its `switch`) leaves the loop: no more edges are charged.
+    if (hasRight && hasBottom && hasBottomRight) break;
   }
   if (!hasRight) out.push(right);
   if (!hasBottom) out.push(bottom);
@@ -188,8 +190,10 @@ function entersHierarchy(p: Placement): boolean {
   const { guard } = p.level.run;
   for (const n of p.currPacking) {
     const { tl, br } = packNodeBoundingBox(n, undefined, guard);
-    if (binPackPointInHierarchy(p.hierarchyBoxes, tl, guard)) return true;
-    if (binPackPointInHierarchy(p.hierarchyBoxes, br, guard)) return true;
+    // Go scans for both corners, then tests them.
+    const topLeftInside = binPackPointInHierarchy(p.hierarchyBoxes, tl, guard);
+    const bottomRightInside = binPackPointInHierarchy(p.hierarchyBoxes, br, guard);
+    if (topLeftInside || bottomRightInside) return true;
   }
   return false;
 }
@@ -205,6 +209,20 @@ function translateTo(p: Placement, to: Point): void {
 }
 
 /**
+ * A commit, with Go's `checkCanceled` after a commit that fails with another error than a
+ * rejection: Go charges one more unit before it returns the error (the unit's own limit error
+ * when that one does not fit).
+ */
+function commitFailingAsGo(txn: Transaction, guard: WorkGuard): CandidateRejection | undefined {
+  try {
+    return commitTransaction(txn);
+  } catch (error) {
+    guard.step();
+    throw error;
+  }
+}
+
+/**
  * Go's `evaluate` closure: commits the subgraph's translation to `to` and runs the checks
  * after it; for a valid position, the packing's score there. The transaction is rolled back
  * either way.
@@ -215,7 +233,7 @@ function evaluate(p: Placement, to: Point): PackingScore | undefined {
   addOp(txn, () => translateTo(p, to));
   // A rejected candidate is not valid. (Go would like to catch an overlap with the root
   // before the commit.)
-  if (commitTransaction(txn) !== undefined) return undefined;
+  if (commitFailingAsGo(txn, level.run.guard) !== undefined) return undefined;
   try {
     // A container may not grow.
     if (!fitsRoot(p) || entersHierarchy(p)) return undefined;
@@ -309,8 +327,12 @@ function commitChoice(p: Placement, best: Point): void {
       moveRoutesWith(level, n, moved);
     }
   });
-  const rejection = commitTransaction(txn);
-  if (rejection !== undefined) throw new Error(rejection);
+  const rejection = commitFailingAsGo(txn, guard);
+  if (rejection !== undefined) {
+    // Go returns the rejection as the stage's error, after its `checkCanceled` step.
+    guard.step();
+    throw new Error(rejection);
+  }
   // The transaction is not used again.
   releaseTransaction(txn);
 }

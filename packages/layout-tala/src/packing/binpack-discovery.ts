@@ -97,13 +97,26 @@ function containedSubgraphs(
   marks: { added: Set<Node>; contained: Set<Node> },
   guard: WorkGuard
 ): Node[][] {
-  const shouldVisit =
-    root === undefined ? () => true : (n: Node) => binPackIsDescendantOf(n, root, guard);
+  // Go's closure keeps its first error and refuses every node after it, so the walk goes on to
+  // its end (charging its units) before the error is returned.
+  const visit: { failed: boolean; error: unknown } = { failed: false, error: undefined };
+  const shouldVisit = (n: Node): boolean => {
+    if (root === undefined) return true;
+    if (visit.failed) return false;
+    try {
+      return binPackIsDescendantOf(n, root, guard);
+    } catch (error) {
+      visit.failed = true;
+      visit.error = error;
+      return false;
+    }
+  };
   const subgraphs: Node[][] = [];
   for (const n of children) {
     guard.step();
     if (marks.added.has(n)) continue;
     const reachable = reachableNodesContext(n, shouldVisit, WITH_NEARS, ignoring(root), guard);
+    if (visit.failed) throw visit.error;
     if (crossesContainer(g, reachable, root, edgesPlaced, guard)) continue;
     for (const rn of reachable) {
       guard.step();
