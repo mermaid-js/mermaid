@@ -118,6 +118,25 @@ describe('Sanitize text', () => {
     expect(result).toContain('Hello');
     expect(result).toContain('world');
   });
+
+  it('should respect dompurifyConfig FORBID_ATTR target for both HTML and SVG anchors', () => {
+    const htmlLink = '<a href="https://mermaid.js.org/" target="_blank">note</a>';
+    const svgLink = '<svg><a href="https://mermaid.js.org/" target="_blank">note</a></svg>';
+    const config = {
+      securityLevel: 'strict' as const,
+      flowchart: { htmlLabels: true },
+      dompurifyConfig: { FORBID_ATTR: ['target'] },
+    };
+
+    expect(sanitizeText(htmlLink, config)).not.toContain('target=');
+    expect(sanitizeText(svgLink, config)).not.toContain('target=');
+    expect(
+      sanitizeText(svgLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+      })
+    ).toContain('target="_blank"');
+  });
 });
 
 describe('generic parser', () => {

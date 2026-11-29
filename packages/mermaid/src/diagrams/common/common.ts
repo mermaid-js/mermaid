@@ -33,11 +33,36 @@ export const setupDompurifyHooksIfNotSetup = (() => {
   };
 })();
 
+let shouldRestoreAnchorTarget = true;
+
+function allowsTargetRestoration(dompurifyConfig?: MermaidConfig['dompurifyConfig']): boolean {
+  if (!dompurifyConfig) {
+    return true;
+  }
+  if (
+    Array.isArray(dompurifyConfig.FORBID_ATTR) &&
+    dompurifyConfig.FORBID_ATTR.includes('target')
+  ) {
+    return false;
+  }
+  if (
+    Array.isArray(dompurifyConfig.ALLOWED_ATTR) &&
+    !dompurifyConfig.ALLOWED_ATTR.includes('target')
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function setupDompurifyHooks() {
   const savedTargets = new WeakMap<Element, string>();
 
   DOMPurify.addHook('beforeSanitizeAttributes', (node) => {
-    if ((node.tagName === 'A' || node.tagName === 'a') && node.hasAttribute('target')) {
+    if (
+      shouldRestoreAnchorTarget &&
+      (node.tagName === 'A' || node.tagName === 'a') &&
+      node.hasAttribute('target')
+    ) {
       savedTargets.set(node, node.getAttribute('target') ?? '');
     }
   });
@@ -46,9 +71,11 @@ function setupDompurifyHooks() {
     if ((node.tagName === 'A' || node.tagName === 'a') && savedTargets.has(node)) {
       const target = savedTargets.get(node) ?? '';
       savedTargets.delete(node);
-      node.setAttribute('target', target);
-      if (target === '_blank') {
-        node.setAttribute('rel', 'noopener');
+      if (shouldRestoreAnchorTarget) {
+        node.setAttribute('target', target);
+        if (target === '_blank') {
+          node.setAttribute('rel', 'noopener');
+        }
       }
     }
   });
@@ -87,12 +114,18 @@ export const sanitizeText = (text: string, config: MermaidConfig): string => {
   if (!text) {
     return text;
   }
-  if (config.dompurifyConfig) {
-    text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
-  } else {
-    text = DOMPurify.sanitize(sanitizeMore(text, config), {
-      FORBID_TAGS: ['style'],
-    }).toString();
+  const prevRestoreAnchorTarget = shouldRestoreAnchorTarget;
+  shouldRestoreAnchorTarget = allowsTargetRestoration(config.dompurifyConfig);
+  try {
+    if (config.dompurifyConfig) {
+      text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
+    } else {
+      text = DOMPurify.sanitize(sanitizeMore(text, config), {
+        FORBID_TAGS: ['style'],
+      }).toString();
+    }
+  } finally {
+    shouldRestoreAnchorTarget = prevRestoreAnchorTarget;
   }
   return text;
 };
