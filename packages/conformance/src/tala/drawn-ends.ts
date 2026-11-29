@@ -46,57 +46,79 @@ interface Open {
   readonly edge?: string;
 }
 
-/** The ends of a path's line: its first point and its last. */
-function lineEnds(d: string): { start: Pt; end: Pt } | undefined {
+/** An edge's line: its first point and its last. */
+interface Line {
+  readonly start: Pt;
+  readonly end: Pt;
+}
+
+/** The ends of a path's line. */
+function lineEnds(d: string): Line | undefined {
   const n = numbersIn(d);
   if (n.length < 4) return undefined;
   return { start: [n[0]!, n[1]!], end: [n.at(-2)!, n.at(-1)!] };
 }
 
 /** The line's ends in page coordinates. */
-const moved = (line: { start: Pt; end: Pt }, at: Open): { start: Pt; end: Pt } => ({
+const moved = (line: Line, at: Open): Line => ({
   start: [line.start[0] + at.dx, line.start[1] + at.dy],
   end: [line.end[0] + at.dx, line.end[1] + at.dy],
 });
 
 const isMarker = (cls: string): boolean => /(^|\s)marker(\s|$)/.test(cls);
 
-/**
- * A path of absolute M, L, H, V, C, Q, A and Z commands as points, each curve in 40 steps. The
- * path is cut into one polygon per `M`.
- */
+/** Where a path has got to: the point it is at, the polyline it is drawing, the ones it has drawn. */
+interface PathState {
+  at: Pt;
+  current: Pt[];
+  readonly layers: Pt[][];
+}
+
+/** What each absolute command does with its numbers. Z closes nothing: outlines are closed anyway. */
+const COMMANDS: Readonly<Record<string, (n: number[], st: PathState) => void>> = {
+  M: (n, st) => {
+    finish(st);
+    st.at = [n[0]!, n[1]!];
+    st.current = [st.at];
+  },
+  L: (n, st) => lineTo(st, [n[0]!, n[1]!]),
+  H: (n, st) => lineTo(st, [n[0]!, st.at[1]]),
+  V: (n, st) => lineTo(st, [st.at[0], n[0]!]),
+  A: (n, st) => walk(st, arc(st.at, n)),
+  C: (n, st) => walk(st, curve(st.at, n)),
+  Q: (n, st) => walk(st, curve(st.at, n)),
+};
+
+/** Ends the polyline being drawn. */
+function finish(st: PathState): void {
+  if (st.current.length > 1) st.layers.push(st.current);
+}
+
+function lineTo(st: PathState, to: Pt): void {
+  walk(st, [to]);
+}
+
+/** Adds `points` to the polyline and moves to the last of them. */
+function walk(st: PathState, points: readonly Pt[]): void {
+  st.current.push(...points);
+  st.at = points.at(-1)!;
+}
+
+/** A cubic or quadratic curve from `from`, its control points and end in `n`, in 40 steps. */
+function curve(from: Pt, n: readonly number[]): Pt[] {
+  const ctrl: Pt[] = [from];
+  for (let i = 0; i + 1 < n.length; i += 2) ctrl.push([n[i]!, n[i + 1]!]);
+  return Array.from({ length: 40 }, (_, k) => bezier(ctrl, (k + 1) / 40));
+}
+
+/** A path of absolute M, L, H, V, C, Q, A and Z commands as polylines, one for each `M`. */
 function pathLayers(d: string): Pt[][] {
-  const layers: Pt[][] = [];
-  let at: Pt = [0, 0];
-  let current: Pt[] = [];
-  for (const [, cmd, args] of d.matchAll(/([MLHVCQAZ])([^MLHVCQAZ]*)/g)) {
-    const n = numbersIn(args!);
-    if (cmd === 'M') {
-      if (current.length > 1) layers.push(current);
-      at = [n[0]!, n[1]!];
-      current = [at];
-    } else if (cmd === 'L') {
-      at = [n[0]!, n[1]!];
-      current.push(at);
-    } else if (cmd === 'H') {
-      at = [n[0]!, at[1]];
-      current.push(at);
-    } else if (cmd === 'V') {
-      at = [at[0], n[0]!];
-      current.push(at);
-    } else if (cmd === 'A') {
-      const pts = arc(at, n);
-      current.push(...pts);
-      at = pts.at(-1)!;
-    } else if (cmd === 'C' || cmd === 'Q') {
-      const ctrl: Pt[] = [at];
-      for (let i = 0; i + 1 < n.length; i += 2) ctrl.push([n[i]!, n[i + 1]!]);
-      for (let k = 1; k <= 40; k++) current.push(bezier(ctrl, k / 40));
-      at = ctrl.at(-1)!;
-    }
+  const st: PathState = { at: [0, 0], current: [], layers: [] };
+  for (const [, cmd = '', args = ''] of d.matchAll(/([MLHVCQAZ])([^MLHVCQAZ]*)/g)) {
+    COMMANDS[cmd]?.(numbersIn(args), st);
   }
-  if (current.length > 1) layers.push(current);
-  return layers;
+  finish(st);
+  return st.layers;
 }
 
 /** The point at `u` on the Bezier curve of control points `ctrl` (de Casteljau). */
@@ -121,36 +143,62 @@ function outlinesOf(tag: string, attr: (k: string) => string): Pt[][] {
   return layer.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])) ? [layer] : [];
 }
 
+const ROOT: Open = { dx: 0, dy: 0, node: false, skip: false };
+
+/** The `translate` of a `transform` attribute. */
+function translation(transform: string): [number, number] {
+  const t = /translate\(([^)]*)\)/.exec(transform);
+  const [x = 0, y = 0] = t ? numbersIn(t[1]!) : [];
+  return [x, y];
+}
+
+/** Whether the element is a node's or group's `<g>`, and whether its shapes are not outlines. */
+function kindOf(tag: string, cls: string): { node: boolean; skip: boolean } {
+  const group = tag === 'g';
+  return { node: group && NODE.test(cls), skip: SKIP.test(tag) || (group && isMarker(cls)) };
+}
+
+/** The `data-id` of the edge group an element opens, if it opens one. */
+const edgeGroupOf = (tag: string, cls: string, id: string): string | undefined =>
+  tag === 'g' && EDGE_GROUP.test(cls) ? id : undefined;
+
 /** The element `tag` with `attr` as drawn inside `up`: where it is and what it belongs to. */
 function openedIn(up: Open | undefined, tag: string, attr: (k: string) => string): Open {
-  const cls = attr('class');
-  const t = /translate\(([^)]*)\)/.exec(attr('transform'));
-  const [tx = 0, ty = 0] = t ? numbersIn(t[1]!) : [];
-  const group = tag === 'g';
+  const from = up ?? ROOT;
+  const [tx, ty] = translation(attr('transform'));
+  const kind = kindOf(tag, attr('class'));
   return {
-    dx: (up?.dx ?? 0) + tx,
-    dy: (up?.dy ?? 0) + ty,
-    node: (up?.node ?? false) || (group && NODE.test(cls)),
-    skip: (up?.skip ?? false) || SKIP.test(tag) || (group && isMarker(cls)),
-    edge: up?.edge ?? (group && EDGE_GROUP.test(cls) ? attr('data-id') : undefined),
+    dx: from.dx + tx,
+    dy: from.dy + ty,
+    node: from.node || kind.node,
+    skip: from.skip || kind.skip,
+    edge: from.edge ?? edgeGroupOf(tag, attr('class'), attr('data-id')),
   };
+}
+
+const SHAPES = /^(rect|polygon|circle|ellipse|path)$/;
+
+/** The line an element draws as an edge's, or undefined when it is not an edge's. */
+function lineOf(at: Open, tag: string, attr: (k: string) => string): Line | undefined {
+  const isLine = EDGE_PATH.test(attr('class')) || at.edge !== undefined;
+  return tag === 'path' && isLine ? lineEnds(attr('d')) : undefined;
 }
 
 /** What one shape element adds: the line of an edge, or the outlines of a node. */
 function readShape(at: Open, tag: string, attr: (k: string) => string, into: DrawnEnds): void {
-  if (at.skip || isMarker(attr('class')) || !/^(rect|polygon|circle|ellipse|path)$/.test(tag)) {
-    return;
-  }
-  const isLine = EDGE_PATH.test(attr('class')) || at.edge !== undefined;
-  const line = tag === 'path' && isLine ? lineEnds(attr('d')) : undefined;
+  if (at.skip || isMarker(attr('class')) || !SHAPES.test(tag)) return;
+  const line = lineOf(at, tag, attr);
   const id = at.edge ?? attr('data-id');
-  if (line) {
-    if (id !== '' && !into.edges.has(id)) into.edges.set(id, moved(line, at));
-  } else if (at.node) {
-    for (const o of outlinesOf(tag, attr)) {
-      into.outlines.push(o.map((p): Pt => [p[0] + at.dx, p[1] + at.dy]));
-    }
-  }
+  if (line) addLine(into, id, moved(line, at));
+  else if (at.node) addOutlines(into, at, outlinesOf(tag, attr));
+}
+
+function addLine(into: DrawnEnds, id: string, line: Line): void {
+  if (id !== '' && !into.edges.has(id)) into.edges.set(id, line);
+}
+
+function addOutlines(into: DrawnEnds, at: Open, layers: readonly Pt[][]): void {
+  for (const o of layers) into.outlines.push(o.map((p): Pt => [p[0] + at.dx, p[1] + at.dy]));
 }
 
 /** Reads the outlines and edge ends of `svg`. */
