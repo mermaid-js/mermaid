@@ -100,7 +100,7 @@ function withoutInternalKeys(doc: NodeMetaData): NodeMetaData {
  * does not continue the line and is left as is.
  */
 function unescapeLineContinuations(text: string): string {
-  return text.replace(/(\\+)(\r?\n)[\t ]*/g, (match, backslashes: string) =>
+  return text.replace(/(?<!\\)(\\+)(\r?\n)[\t ]*/g, (match, backslashes: string) =>
     backslashes.length % 2 === 1 ? backslashes.slice(0, -1) : match
   );
 }
