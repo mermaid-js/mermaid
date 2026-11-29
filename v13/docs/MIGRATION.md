@@ -3332,6 +3332,8 @@ What is drawn so far (spec #1519):
 
 - A flat object is one box with a row per key: the key and the value in two aligned columns, strings without their quotes, numbers as written, and each value coloured by its type from the `json*` theme variables (D795). The front-matter `title` heads the box; without one it has no header.
 - A nested object or array is a summary in its row (`{2 keys}`, `[3 items]`), with no box of its own yet.
+- With `@mermaid-js/plugin-hand-drawn` registered, `look: handDrawn` sketches the boxes, header bands, separators, port dots and edges; the text stays plain (D800).
+- `classDef`, `class` and `style` work as in flowchart, before or after the document. A path (`fruits[1]`, `address.city`, `["first name"]`, `$`) to an object or an array styles its box; one to a scalar or an empty value styles its row. A path that names nothing is the warning `JSON_PATH_UNKNOWN` (#1525).
 - Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem.
 - The `json` config section has `useMaxWidth`. There is no text output (`format: 'ascii'`) yet.
 

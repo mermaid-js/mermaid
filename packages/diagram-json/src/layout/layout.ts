@@ -7,8 +7,11 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import type { Dir, EdgePort, LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
+import { styleCache } from '@mermaid-js/shared/svg/document';
+import { textStyle } from '@mermaid-js/shared/svg/graph';
 import type { JsonModel } from '../model.ts';
 import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
 import { JSON_METRICS as M } from './metrics.ts';
@@ -16,7 +19,7 @@ import { JSON_METRICS as M } from './metrics.ts';
 /** What the layout and the renderer read from the render context. */
 export type JsonRenderContext = Pick<
   RenderContext,
-  'config' | 'measurer' | 'theme' | 'layout' | 'idPrefix' | 'version'
+  'config' | 'measurer' | 'theme' | 'layout' | 'idPrefix' | 'version' | 'warn'
 >;
 
 /** A measured row. Lengths are px, from the box's top-left corner. */
@@ -28,6 +31,11 @@ export interface RowView {
   /** The row's top. */
   readonly y: number;
   readonly height: number;
+  /**
+   * The row's classes and style (#1525): set on a scalar's or an empty value's row that a
+   * `class` or `style` names. Its text part is over the box's.
+   */
+  readonly style?: CheckedStyle;
 }
 
 /** A measured box. */
@@ -44,7 +52,12 @@ export interface BoxView {
   readonly rows: readonly RowView[];
   readonly width: number;
   readonly height: number;
+  /** The box's classes and style, when a `class` or `style` names its value (#1525). */
+  readonly style?: CheckedStyle;
 }
+
+/** The checked style of each value a `class` or `style` names, by its AST id. */
+type StyleOf = (ast: string) => CheckedStyle | undefined;
 
 /** The measured views and the graph made from them. */
 export interface JsonPrepared {
@@ -83,22 +96,40 @@ function line(
   };
 }
 
-function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
+/** The style of a row in a box styled `boxStyle`: its own text part over the box's. */
+function rowStyle(own: CheckedStyle | undefined, box: CheckedStyle | undefined) {
+  if (!own || !box) return own;
+  return { shape: own.shape, text: { ...box.text, ...own.text } };
+}
+
+function measureBox(
+  box: JsonBox,
+  base: FontKey,
+  measurer: Measurer,
+  styleOf: StyleOf,
+  boxed: ReadonlySet<string>
+): BoxView {
+  const style = styleOf(box.ast);
+  const [font, bits] = style ? textStyle(style, base) : [base, 0];
   const header =
     box.header === undefined
       ? undefined
-      : line(box.header, { ...font, weight: M.headerWeight }, measurer);
+      : line(box.header, { ...font, weight: M.headerWeight }, measurer, bits & Style.Italic);
   const headerHeight = header ? header.height + 2 * M.headerPadY : 0;
   let keyWidth = 0;
   let valueWidth = 0;
   let y = headerHeight;
   const rows = box.rows.map((row): RowView => {
-    const key = row.key === undefined ? undefined : line(row.key, font, measurer);
-    const value = line(row.text, font, measurer, row.kind === 'null' ? Style.Italic : 0);
+    // A class on a box does not reach the box's summary row in its parent (D793).
+    const own = rowStyle(boxed.has(row.ast) ? undefined : styleOf(row.ast), style);
+    const [rowFont, rowBits] = own ? textStyle(own, base) : [font, bits];
+    const key = row.key === undefined ? undefined : line(row.key, rowFont, measurer, rowBits);
+    const italic = row.kind === 'null' ? Style.Italic : 0;
+    const value = line(row.text, rowFont, measurer, rowBits | italic);
     const height = Math.max(key?.height ?? 0, value.height) + 2 * M.rowPadY;
     keyWidth = Math.max(keyWidth, key?.width ?? 0);
     valueWidth = Math.max(valueWidth, value.width);
-    const view = { row, ...(key ? { key } : {}), value, y, height };
+    const view = { row, ...(key ? { key } : {}), value, y, height, ...(own ? { style: own } : {}) };
     y += height;
     return view;
   });
@@ -114,6 +145,7 @@ function measureBox(box: JsonBox, font: FontKey, measurer: Measurer): BoxView {
     rows,
     width: Math.max(valueX + valueWidth, M.padX + (header?.width ?? 0)) + M.padX,
     height: y,
+    ...(style ? { style } : {}),
   };
 }
 
@@ -167,6 +199,19 @@ function edge(box: BoxView, child: BoxView, offset: number, direction: Dir): Lay
   };
 }
 
+/**
+ * The checked style of each value a `class` or `style` names (#1525): its classes' declarations
+ * in order, then its own, through core's style checks. A dropped declaration is a warning.
+ */
+function stylesOf(model: JsonModel, ctx: JsonRenderContext): StyleOf {
+  if (model.styled.length === 0) return () => undefined;
+  const cache = styleCache(new Map(model.classDefs.map((c) => [c.name, c.styles])), (w) =>
+    ctx.warn(w)
+  );
+  const styled = new Map(model.styled.map((s) => [s.ast, cache(s.classes, s.styles)]));
+  return (ast) => styled.get(ast);
+}
+
 /** Measures the model's boxes and builds the graph. */
 export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepared {
   const { theme, measurer } = ctx;
@@ -175,7 +220,10 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
     size: theme.number('fontSize'),
     weight: 400,
   };
-  const boxes = jsonBoxes(model).map((box) => measureBox(box, font, measurer));
+  const views = jsonBoxes(model);
+  const styleOf = stylesOf(model, ctx);
+  const boxed = new Set(views.map((b) => b.ast));
+  const boxes = views.map((box) => measureBox(box, font, measurer, styleOf, boxed));
   const graph: LayoutGraph = {
     direction: model.direction,
     nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),

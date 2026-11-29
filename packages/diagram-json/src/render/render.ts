@@ -10,8 +10,17 @@
 // outline (D302), so the hand-drawn plugin sketches it under `handDrawn` (D800): the box is a
 // `node`, the header band a `part`, the header rule and the row separators `divider`s, the port a
 // `mark` and the edge an `edge`. Without an active drawer an outline is the plain leaf, and the
-// renderer never asks which look is on (D152).
-import { checkColor, translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
+// renderer never asks which look is on (D152). A `class` or `style` on a box sets its outline,
+// its header rule and its port rings, and its text; on a row it draws the row's band,
+// `path.json-row-bkg` (a `part`), and sets the row's text (#1525). The layout checked them.
+import {
+  checkColor,
+  translate,
+  type Attrs,
+  type OutlinePaint,
+  type PathBuilder,
+  type SvgWriter,
+} from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
 import { routePath } from '@mermaid-js/shared/svg/route';
@@ -180,7 +189,9 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   const placed = layout.nodes.get(view.id);
   if (!placed) return;
   const { box, width, height } = view;
-  const border = paint.border(box.depth);
+  const shape = view.style?.shape;
+  // A class's stroke is the border, the header rule and the port rings (D795).
+  const border: OutlinePaint = shape?.stroke ?? paint.border(box.depth);
   w.open('g', {
     class: 'json-box',
     'data-id': box.path,
@@ -200,10 +211,12 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
     stroke: border,
     'stroke-width': paint.borderWidth,
     filter: paint.shadow,
+    ...shape,
   });
-  if (view.header) drawHeader(w, view, paint);
+  if (view.header) drawHeader(w, view, border, paint);
   for (const [i, row] of view.rows.entries()) {
     w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
+    if (row.style && Object.keys(row.style.shape).length > 0) drawBand(w, view, i, paint);
     drawRow(w, view, row, i > 0, paint);
     // One dot, however many edges leave the row.
     const child = row.row.children?.find((id) => layout.nodes.has(id));
@@ -224,30 +237,79 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   w.close();
 }
 
+/**
+ * A band across the box from `top` to `bottom`, inside the outline: round at the top or the
+ * bottom, by the radius `r` gives, where it meets the outline's round corners.
+ */
+function band(
+  w: SvgWriter,
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+  r: { readonly top: number; readonly bottom: number }
+): PathBuilder {
+  const { top: rTop, bottom: rBottom } = r;
+  const p = w
+    .path()
+    .moveTo(left, bottom - rBottom)
+    .lineTo(left, top + rTop);
+  if (rTop > 0) p.arcTo(rTop, rTop, 0, false, true, left + rTop, top);
+  p.lineTo(right - rTop, top);
+  if (rTop > 0) p.arcTo(rTop, rTop, 0, false, true, right, top + rTop);
+  p.lineTo(right, bottom - rBottom);
+  if (rBottom > 0) {
+    p.arcTo(rBottom, rBottom, 0, false, true, right - rBottom, bottom);
+    p.lineTo(left + rBottom, bottom);
+    p.arcTo(rBottom, rBottom, 0, false, true, left, bottom - rBottom);
+  }
+  return p.close();
+}
+
+/** The radius of a band's corners inside the outline, at most half its height. */
+const bandRadius = (view: BoxView, paint: Paints, height: number): number =>
+  Math.max(0, Math.min(paint.radius - paint.inset, height, view.width / 2 - paint.inset));
+
 /** The header: its fill, inside the outline and round where the outline is, its rule and its text. */
-function drawHeader(w: SvgWriter, view: BoxView, paint: Paints): void {
+function drawHeader(w: SvgWriter, view: BoxView, border: OutlinePaint, paint: Paints): void {
   const { width, headerHeight: bottom } = view;
   const { inset } = paint;
   const right = width - inset;
-  const r = Math.max(0, Math.min(paint.radius - inset, bottom - inset, width / 2 - inset));
-  const fill = w
-    .path()
-    .moveTo(inset, bottom)
-    .lineTo(inset, inset + r);
-  if (r > 0) fill.arcTo(r, r, 0, false, true, inset + r, inset);
-  fill.lineTo(right - r, inset);
-  if (r > 0) fill.arcTo(r, r, 0, false, true, right, inset + r);
+  const r = bandRadius(view, paint, bottom - inset);
   w.outline('part', 'path', {
     class: 'json-header-bkg',
-    d: fill.lineTo(right, bottom).close().done(),
+    d: band(w, inset, right, inset, bottom, { top: r, bottom: 0 }).done(),
     fill: paint.headerFill(view.box.depth),
   });
-  rule(w, 'json-header-rule', inset, right, bottom, { stroke: paint.border(view.box.depth) });
+  rule(w, 'json-header-rule', inset, right, bottom, { stroke: border });
   text(w, view.header!, view.keyX, bottom / 2, {
     class: 'json-header',
     fill: paint.headerText,
     // The layout measured it at `M.headerWeight`.
     'font-weight': 'bold',
+    ...view.style?.text,
+  });
+}
+
+/**
+ * The band of the row `i` that a class or style names (#1525): its fill and stroke, under its
+ * text, round where it meets the outline's corners.
+ */
+function drawBand(w: SvgWriter, view: BoxView, i: number, paint: Paints): void {
+  const row = view.rows[i]!;
+  const { inset } = paint;
+  const r = bandRadius(view, paint, row.height / 2);
+  const radii = {
+    top: i === 0 && !view.header ? r : 0,
+    bottom: i === view.rows.length - 1 ? r : 0,
+  };
+  w.outline('part', 'path', {
+    class: 'json-row-bkg',
+    d: band(w, inset, view.width - inset, row.y, row.y + row.height, radii).done(),
+    fill: 'none',
+    stroke: 'none',
+    'stroke-width': M.rule,
+    ...row.style!.shape,
   });
 }
 
@@ -271,10 +333,13 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
     });
   }
   const y = row.y + row.height / 2;
+  // The row's own text style is over its box's; the layout measured the text in it.
+  const styled = (row.style ?? view.style)?.text;
   if (row.key) {
     text(w, row.key, view.keyX, y, {
       class: index ? 'json-key json-index' : 'json-key',
       fill: index ? paint.value('summary') : paint.key,
+      ...styled,
     });
   }
   text(w, row.value, view.valueX, y, {
@@ -282,6 +347,7 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
     fill: paint.value(kind),
     // `null` is in italics (D795); the layout measured it so.
     'font-style': kind === 'null' ? 'italic' : undefined,
+    ...styled,
   });
 }
 

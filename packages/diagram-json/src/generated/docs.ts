@@ -13,4 +13,7 @@ export const jsonDocs: Readonly<Partial<Record<number, string>>> = {
   [T.Null]: "`null`: the empty value, drawn in italics.",
   [T.Direction]: "`direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins.",
   [T.DirectionValue]: "`TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left).",
+  [T.ClassDef]: "`classDef hot fill:#fff5ad,stroke:#ca8a04`: a class of styles, as in flowchart.",
+  [T.Class]: "`class fruits[1],address.city hot`: gives the values at the paths a class.",
+  [T.Style]: "`style address stroke:#ca8a04`: styles the value at one path.",
 };

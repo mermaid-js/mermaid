@@ -8,8 +8,14 @@ A JSON diagram is the header `json` (or `json-beta`, which means the same) on a 
 then one JSON value: an object, an array, a string, a number, `true`, `false` or `null`. The
 value is strict JSON as RFC 8259 defines it: keys and strings in double quotes, no comments, no
 comma after the last entry. An object is drawn as a box with one row per key, and the front
-matter's `title` heads the box of the document. A statement, such as `direction TB`, stands on a
-line of its own, before or after the value.
+matter's `title` heads the box of the document. A statement, such as `direction TB` or
+`class fruits[1] hot`, stands on a line of its own, before or after the value.
+
+**Paths.** `class` and `style` name values by their paths, written as the box headers write them:
+`fruits`, `fruits[0].details`, `["first name"]` for a key that is not an identifier (in double
+quotes, with JSON escapes), and `$` for the document. A path that names no value is the warning
+`JSON_PATH_UNKNOWN`, and the statement leaves it out; a path through a repeated key names the
+first one.
 
 **Lexer input.** The lexer reads the text after the front matter as written; nothing is
 rewritten before it, so `%%` and `#` inside a string are the string's text. Keywords are
@@ -17,11 +23,12 @@ case-sensitive.
 
 **Modes.** Outside the JSON value a line break is a token, and a `%%` comment or a `%%{…}%%`
 directive is skipped. Inside `{ … }` or `[ … ]` all white space is skipped, line breaks too, and
-`%%` starts no comment: JSON has none. *)
+`%%` starts no comment: JSON has none. After `classDef`, `class` or `style` the rest of the line
+is the statement's: its names, paths and styles, each mode the next thing to read. *)
 
 @lexer
 
-@modes body ;
+@modes body classDef class className style styles ;
 
 (** `json`: starts a JSON diagram, which draws the JSON document on the lines after it.
 `json-beta` means the same. *)
@@ -32,6 +39,28 @@ DIRECTION                 /direction(?![\w-])/            :keyword ;
 (** `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left
 to right) or `RL` (right to left). *)
 DIRECTION_VALUE           /(?:TB|TD|BT|LR|RL)(?![\w-])/   :keyword ;
+(** `classDef hot fill:#fff5ad,stroke:#ca8a04`: defines a class of styles, as in flowchart. A
+repeat adds styles. *)
+CLASS_DEF                 /classDef(?![\w-])/             push(classDef) :keyword ;
+(** `class fruits[1],address.city hot`: gives the values at the paths a class. A path to an object
+or an array styles its box, a path to a scalar or an empty value its row. *)
+CLASS                     /class(?![\w-])/                push(class) :keyword ;
+(** `style address stroke:#ca8a04`: styles the value at one path, over its classes. *)
+STYLE                     /style(?![\w-])/                push(style) :keyword ;
+<classDef,class,className,style,styles> - /[\t ]+/ ;
+<classDef,class,className,style,styles> NEWLINE /\r\n|\n|\r/ pop ;
+(** The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_`
+and `-`, starting with a letter or `_`. *)
+<classDef> CLASS_NAMES    /[A-Za-z_][\w-]*(?:,[A-Za-z_][\w-]*)*(?![^\t\n\r ])/ pop push(styles) :variable ;
+(** The paths a `class` names, joined by commas: `fruits[1],address.city`. *)
+<class> PATHS             /(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*(?:,(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*)*(?![^\t\n\r ])/ pop push(className) :variable ;
+(** The class a `class` statement gives. *)
+<className> CLASS_NAME    /[A-Za-z_][\w-]*(?![^\t\n\r ])/ :variable ;
+(** The path a `style` names: `address`, `fruits[0].details`, `$`. *)
+<style> PATH              /(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*(?![^\t\n\r ])/ pop push(styles) :variable ;
+(** Styles, to the end of the line: `fill:#fff5ad,stroke:#ca8a04`, as in flowchart. They go through
+the style checks; an unknown property or an unsafe value is dropped with a warning. *)
+<styles> STYLES           /[^\t\n\r ](?:[^\n\r]*[^\t\n\r ])?/ :string ;
 (** `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. *)
 <*> LBRACE                /\{/                             push(body) :punctuation ;
 <body> RBRACE             /\}/                             pop :punctuation ;
@@ -70,10 +99,17 @@ of their own before and after it. Blank lines may stand between any of them. The
 json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } [ NEWLINE { NEWLINE } value { NEWLINE { NEWLINE } statement } ] { NEWLINE } EOF ;
 Header @Header = HEADER ;
 
-statement = Direction ;
+statement = Direction | ClassDef | Class | Style ;
 (** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
 `TD`) or `BT`. The last one wins. *)
 Direction @Direction = DIRECTION DIRECTION_VALUE ;
+
+(** `classDef hot fill:#fff5ad,stroke:#ca8a04`: a class of styles, as in flowchart. *)
+ClassDef @ClassDef = CLASS_DEF CLASS_NAMES STYLES ;
+(** `class fruits[1],address.city hot`: gives the values at the paths a class. *)
+Class @Class = CLASS PATHS CLASS_NAME ;
+(** `style address stroke:#ca8a04`: styles the value at one path. *)
+Style @Style = STYLE PATH STYLES ;
 
 value = Object | Array | String | Number | Boolean | Null ;
 

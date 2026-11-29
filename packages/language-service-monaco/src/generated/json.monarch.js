@@ -26,6 +26,27 @@ export default {
         }
       ],
       [
+        "classDef(?![\\w-])",
+        {
+          "token": "keyword",
+          "next": "@classDef"
+        }
+      ],
+      [
+        "class(?![\\w-])",
+        {
+          "token": "keyword",
+          "next": "@class"
+        }
+      ],
+      [
+        "style(?![\\w-])",
+        {
+          "token": "keyword",
+          "next": "@style"
+        }
+      ],
+      [
         "\\{",
         {
           "token": "delimiter",
@@ -169,6 +190,334 @@ export default {
         "[\\t\\n\\r ]+",
         {
           "token": ""
+        }
+      ]
+    ],
+    "classDef": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "[A-Za-z_][\\w-]*(?:,[A-Za-z_][\\w-]*)*(?![^\\t\\n\\r ])",
+        {
+          "token": "variable",
+          "switchTo": "@styles"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "true(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "false(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "null(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ]
+    ],
+    "class": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?:,(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*)*(?![^\\t\\n\\r ])",
+        {
+          "token": "variable",
+          "switchTo": "@className"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "true(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "false(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "null(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ]
+    ],
+    "className": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "[A-Za-z_][\\w-]*(?![^\\t\\n\\r ])",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "true(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "false(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "null(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ]
+    ],
+    "style": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?![^\\t\\n\\r ])",
+        {
+          "token": "variable",
+          "switchTo": "@styles"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "true(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "false(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "null(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ]
+    ],
+    "styles": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "[^\\t\\n\\r ](?:[^\\n\\r]*[^\\t\\n\\r ])?",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@body"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "true(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "false(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "null(?![\\w-])",
+        {
+          "token": "constant"
         }
       ]
     ],

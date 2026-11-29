@@ -3,3 +3,6 @@
   false keyword 2:1-2:1 "" -> "false"
   null keyword 2:1-2:1 "" -> "null"
   direction keyword 2:1-2:1 "" -> "direction"
+  classDef keyword 2:1-2:1 "" -> "classDef"
+  class keyword 2:1-2:1 "" -> "class"
+  style keyword 2:1-2:1 "" -> "style"

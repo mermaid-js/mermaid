@@ -51,6 +51,22 @@ const WORDS: Readonly<Record<string, number>> = {
   BT: T.DirectionValue,
   LR: T.DirectionValue,
   RL: T.DirectionValue,
+  classDef: T.ClassDef,
+  class: T.Class,
+  style: T.Style,
+};
+
+/**
+ * The rest of a `classDef`, `class` or `style` line, one mode per thing still to read (#1525),
+ * as the grammar file names them: the class names, the paths, the path, the styles, the class.
+ */
+type StatementMode = 'classDef' | 'class' | 'style' | 'styles' | 'className';
+
+/** The mode each statement keyword starts. */
+const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
+  [T.ClassDef]: 'classDef',
+  [T.Class]: 'class',
+  [T.Style]: 'style',
 };
 
 /** The kinds a word may be inside the JSON value: the rest are statement words, outside it. */
@@ -86,6 +102,23 @@ function stringEnd(src: string, i: number): number {
   return stop;
 }
 
+/** Whether `c` ends a name or a path: a blank or a line break. */
+const isGap = (c: number): boolean => isBlank(c) || c === LF || c === CR;
+
+/** The end of the name at `i`: the next blank or line break. */
+const wordEnd = (src: string, i: number): number => scanWhile(src, i, (c) => !isGap(c));
+
+/** The end of the path at `i`: the next blank or line break outside a quoted key. */
+function pathEnd(src: string, i: number): number {
+  let j = i;
+  while (j < src.length) {
+    const c = src.charCodeAt(j);
+    if (isGap(c)) break;
+    j = c === DQUOTE ? stringEnd(src, j) : j + 1;
+  }
+  return j;
+}
+
 /** One lex. `kind` and `end` hold the token the last {@link JsonLexer.scan} read. */
 class JsonLexer {
   /** The kind of the token read; undefined for skipped white space. */
@@ -93,6 +126,8 @@ class JsonLexer {
   end = 0;
   /** How many `{` and `[` are open: the mode is `body` while any is. */
   depth = 0;
+  /** Inside a `classDef`, `class` or `style` line: what comes next. Ends at the line break. */
+  statement: StatementMode | undefined;
   private readonly directiveEnd: ReadonlyMap<number, number>;
 
   constructor(
@@ -111,10 +146,45 @@ class JsonLexer {
   scan(i: number): void {
     const { src } = this;
     const c = src.charCodeAt(i);
+    if (this.statement) return this.statementToken(i, c);
     const inside = this.depth > 0;
     const space = inside ? isJsonSpace : isBlank;
     if (space(c)) this.take(undefined, scanWhile(src, i, space));
     else if (inside || !this.outside(i, c)) this.value(i, c);
+  }
+
+  /**
+   * A token of a `classDef`, `class` or `style` line. Names and paths run to the next blank (a
+   * blank inside a quoted key is the key's), the styles to the end of the line; the parser
+   * checks each.
+   */
+  private statementToken(i: number, c: number): void {
+    const { src } = this;
+    const nl = newlineAt(src, i);
+    if (nl > 0) {
+      this.statement = undefined;
+      return this.take(Kind.Newline, i + nl);
+    }
+    if (isBlank(c)) return this.take(undefined, scanWhile(src, i, isBlank));
+    switch (this.statement) {
+      case 'classDef':
+        this.statement = 'styles';
+        return this.take(T.ClassNames, wordEnd(src, i));
+      case 'class':
+        this.statement = 'className';
+        return this.take(T.Paths, pathEnd(src, i));
+      case 'style':
+        this.statement = 'styles';
+        return this.take(T.Path, pathEnd(src, i));
+      case 'styles': {
+        let end = lineEnd(src, i);
+        while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
+        return this.take(T.Styles, end);
+      }
+      case 'className':
+      case undefined:
+        return this.take(T.ClassName, wordEnd(src, i));
+    }
   }
 
   /** A token only the text outside the JSON value has: a line break, a comment, a directive. */
@@ -155,6 +225,7 @@ class JsonLexer {
     // The header and the statement words are words only outside the JSON value.
     const fits = kind !== undefined && (this.depth === 0 || VALUE_WORDS.has(kind));
     this.take(fits ? kind : Kind.Error, end);
+    if (fits) this.statement = STATEMENT_MODE[kind];
   }
 }
 
@@ -171,7 +242,7 @@ export function lex(
 ): TokenStream {
   const w = new TokenWriter();
   const lexer = new JsonLexer(src, directives);
-  const mode = (): string => (lexer.depth > 0 ? 'body' : 'INITIAL');
+  const mode = (): string => lexer.statement ?? (lexer.depth > 0 ? 'body' : 'INITIAL');
   let i = from;
   while (i < src.length) {
     const outer = mode();

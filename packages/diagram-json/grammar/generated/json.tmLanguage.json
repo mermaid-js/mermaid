@@ -27,7 +27,130 @@
       "match": "(?:TB|TD|BT|LR|RL)(?![\\w-])",
       "name": "keyword.control.mermaid-json"
     },
+    "phase-classDef": {
+      "begin": "\\G(?!(?![\\t ]+)(?=[A-Za-z_][\\w-]*(?:,[A-Za-z_][\\w-]*)*(?![^\\t\\n\\r ])))",
+      "end": "(?![\\t ]+)(\\r\\n|\\n|\\r)|(?![\\t ]+)(?=[A-Za-z_][\\w-]*(?:,[A-Za-z_][\\w-]*)*(?![^\\t\\n\\r ]))",
+      "patterns": [
+        {
+          "include": "#mode-classDef"
+        }
+      ]
+    },
+    "switch-classDef-8": {
+      "begin": "(?!\\r\\n|\\n|\\r)(?:\\G|(?!\\r\\n|\\n|\\r))[A-Za-z_][\\w-]*(?:,[A-Za-z_][\\w-]*)*(?![^\\t\\n\\r ])",
+      "end": "(?![\\t ]+)(?=\\r\\n|\\n|\\r)",
+      "patterns": [
+        {
+          "include": "#mode-styles"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "variable.other.mermaid-json"
+        }
+      }
+    },
     "rule-3": {
+      "begin": "classDef(?![\\w-])",
+      "end": "(?!\\G)(\\r\\n|\\n|\\r)|(?!\\G)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#phase-classDef"
+        },
+        {
+          "include": "#switch-classDef-8"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-json"
+        }
+      }
+    },
+    "phase-class": {
+      "begin": "\\G(?!(?![\\t ]+)(?=(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?:,(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*)*(?![^\\t\\n\\r ])))",
+      "end": "(?![\\t ]+)(\\r\\n|\\n|\\r)|(?![\\t ]+)(?=(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?:,(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*)*(?![^\\t\\n\\r ]))",
+      "patterns": [
+        {
+          "include": "#mode-class"
+        }
+      ]
+    },
+    "switch-class-9": {
+      "begin": "(?!\\r\\n|\\n|\\r)(?:\\G|(?!\\r\\n|\\n|\\r))(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?:,(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*)*(?![^\\t\\n\\r ])",
+      "end": "(?![\\t ]+)(?=\\r\\n|\\n|\\r)",
+      "patterns": [
+        {
+          "include": "#mode-className"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "variable.other.mermaid-json"
+        }
+      }
+    },
+    "rule-4": {
+      "begin": "class(?![\\w-])",
+      "end": "(?!\\G)(\\r\\n|\\n|\\r)|(?!\\G)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#phase-class"
+        },
+        {
+          "include": "#switch-class-9"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-json"
+        }
+      }
+    },
+    "phase-style": {
+      "begin": "\\G(?!(?![\\t ]+)(?=(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?![^\\t\\n\\r ])))",
+      "end": "(?![\\t ]+)(\\r\\n|\\n|\\r)|(?![\\t ]+)(?=(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?![^\\t\\n\\r ]))",
+      "patterns": [
+        {
+          "include": "#mode-style"
+        }
+      ]
+    },
+    "switch-style-11": {
+      "begin": "(?!\\r\\n|\\n|\\r)(?:\\G|(?!\\r\\n|\\n|\\r))(?:[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])(?:\\.[A-Za-z_$][\\w$]*|\\[(?:0|[1-9][0-9]*|\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\")\\])*(?![^\\t\\n\\r ])",
+      "end": "(?![\\t ]+)(?=\\r\\n|\\n|\\r)",
+      "patterns": [
+        {
+          "include": "#mode-styles"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "variable.other.mermaid-json"
+        }
+      }
+    },
+    "rule-5": {
+      "begin": "style(?![\\w-])",
+      "end": "(?!\\G)(\\r\\n|\\n|\\r)|(?!\\G)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#phase-style"
+        },
+        {
+          "include": "#switch-style-11"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-json"
+        }
+      }
+    },
+    "rule-13": {
       "begin": "\\{",
       "end": "(\\})|(\\])",
       "patterns": [
@@ -49,7 +172,7 @@
         }
       }
     },
-    "rule-5": {
+    "rule-15": {
       "begin": "\\[",
       "end": "(\\})|(\\])",
       "patterns": [
@@ -71,37 +194,37 @@
         }
       }
     },
-    "rule-9": {
+    "rule-19": {
       "match": "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
       "name": "string.quoted.mermaid-json"
     },
-    "rule-10": {
+    "rule-20": {
       "match": "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?",
       "name": "constant.numeric.mermaid-json"
     },
-    "rule-11": {
+    "rule-21": {
       "match": "true(?![\\w-])",
       "name": "constant.language.mermaid-json"
     },
-    "rule-12": {
+    "rule-22": {
       "match": "false(?![\\w-])",
       "name": "constant.language.mermaid-json"
     },
-    "rule-13": {
+    "rule-23": {
       "match": "null(?![\\w-])",
       "name": "constant.language.mermaid-json"
     },
-    "rule-14": {
+    "rule-24": {
       "match": "\\r\\n|\\n|\\r"
     },
-    "rule-15": {
+    "rule-25": {
       "match": "[\\t ]+"
     },
-    "rule-17": {
+    "rule-27": {
       "match": "%%\\{[\\S\\s]*?\\}%%",
       "name": "meta.embedded.mermaid-json"
     },
-    "rule-18": {
+    "rule-28": {
       "match": "%%[^\\n\\r]*",
       "name": "comment.line.mermaid-json"
     },
@@ -120,25 +243,61 @@
           "include": "#rule-3"
         },
         {
+          "include": "#rule-4"
+        },
+        {
           "include": "#rule-5"
-        },
-        {
-          "include": "#rule-9"
-        },
-        {
-          "include": "#rule-10"
-        },
-        {
-          "include": "#rule-11"
-        },
-        {
-          "include": "#rule-12"
         },
         {
           "include": "#rule-13"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-24"
+        },
+        {
+          "include": "#rule-25"
+        },
+        {
+          "include": "#rule-27"
+        },
+        {
+          "include": "#rule-28"
+        }
+      ]
+    },
+    "rule-17": {
+      "match": ":",
+      "name": "punctuation.definition.mermaid-json"
+    },
+    "rule-18": {
+      "match": ",",
+      "name": "punctuation.definition.mermaid-json"
+    },
+    "rule-26": {
+      "match": "[\\t\\n\\r ]+"
+    },
+    "mode-body": {
+      "patterns": [
+        {
+          "include": "#rule-13"
         },
         {
           "include": "#rule-15"
@@ -148,42 +307,157 @@
         },
         {
           "include": "#rule-18"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-26"
         }
       ]
     },
-    "rule-7": {
-      "match": ":",
-      "name": "punctuation.definition.mermaid-json"
+    "rule-6": {
+      "match": "[\\t ]+"
     },
-    "rule-8": {
-      "match": ",",
-      "name": "punctuation.definition.mermaid-json"
-    },
-    "rule-16": {
-      "match": "[\\t\\n\\r ]+"
-    },
-    "mode-body": {
+    "mode-classDef": {
       "patterns": [
         {
-          "include": "#rule-3"
+          "include": "#rule-6"
         },
         {
-          "include": "#rule-5"
+          "include": "#rule-13"
         },
         {
-          "include": "#rule-7"
+          "include": "#rule-15"
         },
         {
-          "include": "#rule-8"
+          "include": "#rule-19"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
+        }
+      ]
+    },
+    "mode-class": {
+      "patterns": [
+        {
+          "include": "#rule-6"
+        },
+        {
+          "include": "#rule-13"
+        },
+        {
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
+        }
+      ]
+    },
+    "rule-10": {
+      "match": "[A-Za-z_][\\w-]*(?![^\\t\\n\\r ])",
+      "name": "variable.other.mermaid-json"
+    },
+    "mode-className": {
+      "patterns": [
+        {
+          "include": "#rule-6"
         },
         {
           "include": "#rule-10"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-13"
+        },
+        {
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
+        }
+      ]
+    },
+    "mode-style": {
+      "patterns": [
+        {
+          "include": "#rule-6"
+        },
+        {
+          "include": "#rule-13"
+        },
+        {
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
+        }
+      ]
+    },
+    "rule-12": {
+      "match": "[^\\t\\n\\r ](?:[^\\n\\r]*[^\\t\\n\\r ])?",
+      "name": "string.quoted.mermaid-json"
+    },
+    "mode-styles": {
+      "patterns": [
+        {
+          "include": "#rule-6"
         },
         {
           "include": "#rule-12"
@@ -192,7 +466,22 @@
           "include": "#rule-13"
         },
         {
-          "include": "#rule-16"
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-21"
+        },
+        {
+          "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
         }
       ]
     },

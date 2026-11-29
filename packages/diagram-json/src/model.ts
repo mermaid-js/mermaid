@@ -57,6 +57,24 @@ export interface JsonArray extends JsonValueBase {
 export type JsonScalar = JsonString | JsonNumber | JsonBoolean | JsonNull;
 export type JsonValue = JsonScalar | JsonObject | JsonArray;
 
+/** `classDef name styles` (#1525): a repeat of the name adds its styles. */
+export interface JsonClassDef {
+  readonly name: string;
+  /** The declarations as written, `fill:#f96`, in order. */
+  readonly styles: readonly string[];
+}
+
+/**
+ * A value that `class` or `style` names (#1525): its classes and its own styles, in statement
+ * order. Whether that is a box or a row is the view's to say (D793).
+ */
+export interface JsonStyled {
+  /** The value's AST id: a path names the first of a repeated key. */
+  readonly ast: string;
+  readonly classes: readonly string[];
+  readonly styles: readonly string[];
+}
+
 export interface JsonModel {
   /** The document; absent when the text has none or it did not parse. */
   readonly root?: JsonValue;
@@ -64,6 +82,10 @@ export interface JsonModel {
   readonly title?: string;
   /** The `direction` statement's value, the last one's; `LR` without one (#1524). */
   readonly direction: Dir;
+  /** The `classDef` statements, one per name, in the order the names first appear. */
+  readonly classDefs: readonly JsonClassDef[];
+  /** The values `class` and `style` name, in the order they are first named. */
+  readonly styled: readonly JsonStyled[];
   readonly accTitle: string;
   readonly accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */

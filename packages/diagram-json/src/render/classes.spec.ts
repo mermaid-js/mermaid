@@ -1,0 +1,129 @@
+import { assertInert } from '@mermaid-js/core/svg';
+import { describe, expect, it } from 'vitest';
+import { renderJsonForTest } from './harness.ts';
+
+/**
+ * Classes and styles (#1525, D793, D795): a path to an object or an array styles its box (its
+ * fill, its border, the header's rule and the port rings in it); a path to a scalar or an empty
+ * value styles its row. Through the package's render harness, with literal colours.
+ */
+const BODY = [
+  '{',
+  '  "fruits": [',
+  '    { "name": "Apple", "details": { "type": "Pome" } },',
+  '    { "name": "Banana", "details": { "type": "Berry" }, "tags": [] }',
+  '  ],',
+  '  "address": { "city": "New York", "state": "NY" }',
+  '}',
+].join('\n');
+
+const LITERAL = { cssVariables: false };
+const HOT = 'classDef hot fill:#fff5ad,stroke:#ca8a04';
+
+const render = (statements: string, after = '') =>
+  renderJsonForTest(`---\ntitle: Fruits\n---\njson\n${statements}\n${BODY}\n${after}`, LITERAL);
+
+/** The markup of the box `id`: from its group to the next box's. */
+function box(svg: string, id: string): string {
+  const start = svg.indexOf(`<g class="json-box" data-id="${id}"`);
+  expect(start, id).toBeGreaterThanOrEqual(0);
+  const next = svg.indexOf('<g class="json-box" ', start + 1);
+  return svg.slice(start, next < 0 ? undefined : next);
+}
+
+/** The markup of the row `id` inside `markup`. */
+function row(markup: string, id: string): string {
+  const start = markup.indexOf(`<g class="json-row" data-id="${id}"`);
+  expect(start, id).toBeGreaterThanOrEqual(0);
+  const next = markup.indexOf('<g class="json-row" ', start + 1);
+  return markup.slice(start, next < 0 ? undefined : next);
+}
+
+const attr = (markup: string, cls: string, name: string): string[] =>
+  [...markup.matchAll(new RegExp(`<\\w+ class="${cls}"[^>]*?\\s${name}="([^"]*)"`, 'g'))].map(
+    (m) => m[1]!
+  );
+
+describe('a class on an object or array path styles its box (#1525)', () => {
+  it('sets the fill, the border, the header rule and the port rings', async () => {
+    const plain = await render('');
+    const { svg, warnings } = await render(HOT, 'class fruits[1] hot');
+    expect(warnings).toEqual([]);
+    const hot = box(svg, 'fruits[1]');
+    expect(attr(hot, 'json-box-outline', 'fill')).toEqual(['#fff5ad']);
+    expect(attr(hot, 'json-box-outline', 'stroke')).toEqual(['#ca8a04']);
+    expect(attr(hot, 'json-header-rule', 'stroke')).toEqual(['#ca8a04']);
+    expect(attr(hot, 'json-port', 'stroke')).toEqual(['#ca8a04']);
+    // The header band keeps its depth's fill.
+    expect(attr(hot, 'json-header-bkg', 'fill')).toEqual(
+      attr(box(plain.svg, 'fruits[1]'), 'json-header-bkg', 'fill')
+    );
+    // Nothing else changes: not the other boxes, and not the summary row in the parent.
+    for (const id of ['$', 'fruits[0]', 'fruits[0].details', 'fruits[1].details', 'address']) {
+      expect(box(svg, id)).toBe(box(plain.svg, id));
+    }
+    assertInert(svg);
+  });
+
+  it('style sets one box; it wins over the box’s classes', async () => {
+    const { svg } = await render(HOT, 'class address hot\nstyle address stroke:#ff0000');
+    const address = box(svg, 'address');
+    expect(attr(address, 'json-box-outline', 'fill')).toEqual(['#fff5ad']);
+    expect(attr(address, 'json-box-outline', 'stroke')).toEqual(['#ff0000']);
+  });
+});
+
+describe('a class on a scalar or empty path styles its row (#1525)', () => {
+  it('draws the row’s band and leaves the box alone', async () => {
+    const plain = await render('');
+    const { svg, warnings } = await render(HOT, 'class address.city,fruits[1].tags hot');
+    expect(warnings).toEqual([]);
+    const address = box(svg, 'address');
+    const city = row(address, 'address.city');
+    expect(attr(city, 'json-row-bkg', 'fill')).toEqual(['#fff5ad']);
+    expect(attr(city, 'json-row-bkg', 'stroke')).toEqual(['#ca8a04']);
+    expect(attr(row(box(svg, 'fruits[1]'), 'fruits[1].tags'), 'json-row-bkg', 'fill')).toEqual([
+      '#fff5ad',
+    ]);
+    expect(row(address, 'address.state')).toBe(row(box(plain.svg, 'address'), 'address.state'));
+    expect(attr(address, 'json-box-outline', 'fill')).toEqual(
+      attr(box(plain.svg, 'address'), 'json-box-outline', 'fill')
+    );
+    // The band is under the row's text.
+    expect(city.indexOf('json-row-bkg')).toBeLessThan(city.indexOf('json-key'));
+  });
+
+  it('a text colour colours the row’s key and value', async () => {
+    const { svg } = await render('style address.city color:#123456');
+    const city = row(box(svg, 'address'), 'address.city');
+    expect(attr(city, 'json-key', 'fill')).toEqual(['#123456']);
+    expect(attr(city, 'json-value json-string', 'fill')).toEqual(['#123456']);
+    expect(attr(city, 'json-row-bkg', 'fill')).toEqual([]);
+  });
+
+  it('a path to an array that fans out styles its row, which has no box', async () => {
+    const { svg } = await render(HOT, 'class fruits hot');
+    expect(attr(row(box(svg, '$'), 'fruits'), 'json-row-bkg', 'fill')).toEqual(['#fff5ad']);
+  });
+});
+
+describe('what classes leave alone (#1525)', () => {
+  it('an unknown path is JSON_PATH_UNKNOWN and changes nothing', async () => {
+    const plain = await render('');
+    const r = await render(HOT, 'class nope,fruits[9] hot\nstyle address.zip fill:#f00');
+    expect(r.model.warnings.map((d) => d.code)).toEqual([
+      'JSON_PATH_UNKNOWN',
+      'JSON_PATH_UNKNOWN',
+      'JSON_PATH_UNKNOWN',
+    ]);
+    expect(r.svg).toBe(plain.svg);
+  });
+
+  it('an unsafe value is dropped with a warning and never reaches the SVG', async () => {
+    const r = await render('style address fill:url(javascript:alert(1)),stroke:#00ff00');
+    expect(r.warnings.map((d) => d.code)).toContain('STYLE_VALUE_DROPPED');
+    expect(r.svg).not.toContain('javascript');
+    expect(attr(box(r.svg, 'address'), 'json-box-outline', 'stroke')).toEqual(['#00ff00']);
+    assertInert(r.svg);
+  });
+});
