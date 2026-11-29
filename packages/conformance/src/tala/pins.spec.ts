@@ -31,7 +31,7 @@ const CASES: readonly (readonly [name: string, source: () => string])[] = [
 ];
 
 /** Cases whose pins make boxes overlap or leave their group: TALA does what it does. */
-const UNRULY = new Set(['overlap', 'outside-group']);
+const UNRULY = new Set(['overlap', 'outside-group', 'nested-away']);
 
 describe('pinned nodes (D784)', () => {
   it.each(CASES)(
@@ -48,10 +48,14 @@ describe('pinned nodes (D784)', () => {
       const tala = toTala(graph).graph;
       for (const n of pinned) {
         const t = tala.nodes.find((x) => x.d2Id === n.id)!;
-        expect(t.fixedTopLeft, n.id).toEqual({
-          x: n.pin!.x - n.width / 2,
-          y: n.pin!.y - n.height / 2,
-        });
+        // The whole numbers the author wrote, not a float one ulp off.
+        const x = n.pin!.x - n.width / 2;
+        const y = n.pin!.y - n.height / 2;
+        expect(
+          Number.isInteger(t.fixedTopLeft!.x) && Number.isInteger(t.fixedTopLeft!.y),
+          n.id
+        ).toBe(true);
+        expect(t.fixedTopLeft, n.id).toEqual({ x: Math.round(x), y: Math.round(y) });
       }
       const text = `${marshal(tala, 2)}\n`;
       await expect(text).toMatchFileSnapshot(join(INPUTS, `pins-${name}.json`));
@@ -126,5 +130,29 @@ describe('tala.pins in every graph type (D784)', () => {
     const mermaid = createMermaid();
     const { warnings } = await mermaid.render('d', 'flowchart LR\n  A@{ x: 1, y: 2 }\n  A --> B');
     expect(warnings.filter((w) => w.code === 'LAYOUT_PIN_IGNORED')).toHaveLength(1);
+  });
+});
+
+/**
+ * A pin inside a group is relative to where the group lands, plus its 60 px padding (D2's
+ * `ContainerPadding`), not absolute (D788). With the group at the origin the two readings give
+ * the same result (`pins-subgraph`); with another pinned node pushing the group down they do not.
+ */
+describe('a pin inside a group (D788)', () => {
+  const out = JSON.parse(
+    readFileSync(join(HERE, 'generated', 'mermaid', 'pins-nested-away.json'), 'utf8')
+  ) as { nodes: { d2id: string; topLeft: { x: number; y: number } }[] };
+  const at = (id: string) => out.nodes.find((n) => n.d2id === id)!.topLeft;
+
+  it('lands at the group corner plus the padding plus the pin, and the group moved', () => {
+    expect(at('g').y).toBeGreaterThan(0);
+    expect({ x: at('A').x - at('g').x, y: at('A').y - at('g').y }).toEqual({
+      x: 200 + 60,
+      y: 100 + 60,
+    });
+  });
+
+  it('is exact for a pin outside any group', () => {
+    expect(at('X')).toEqual({ x: 0, y: 0 });
   });
 });
