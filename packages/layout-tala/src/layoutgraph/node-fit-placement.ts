@@ -64,12 +64,17 @@ export function nodesUnroundedBounds(nodes: readonly Node[]): Bounds | undefined
   return labelledNodesBoundingBox(nodes, false);
 }
 
-/** Go's `Nodes.center` (`Center`): the centre of the rounded bounds. Every node is placed. */
-export function nodesCenter(nodes: readonly Node[]): Point {
-  const bounds = labelledNodesBoundingBox(nodes, true);
+/** The middle of `bounds`. Go dereferences the nil bounds of an unplaced node; the port throws. */
+function centreOfBounds(bounds: Bounds | undefined): Point {
   if (bounds === undefined) throw new GoPanic('TALA Center found an unplaced node');
   const { tl, br } = bounds;
   return { x: tl.x + (br.x - tl.x) / 2, y: tl.y + (br.y - tl.y) / 2 };
+}
+
+/** Go's `Nodes.center` (`Center`): the centre of the rounded bounds. Every node is placed. */
+export function nodesCenter(nodes: readonly Node[]): Point {
+  const bounds = labelledNodesBoundingBox(nodes, true);
+  return centreOfBounds(bounds);
 }
 
 /**
@@ -108,9 +113,7 @@ export function nodesBoundingBoxWithWorkGuard(
  */
 export function nodesCenterWithWorkGuard(nodes: readonly Node[], guard: WorkGuard): Point {
   const bounds = nodesBoundingBoxWithWorkGuard(nodes, guard);
-  if (bounds === undefined) throw new GoPanic('TALA Center found an unplaced node');
-  const { tl, br } = bounds;
-  return { x: tl.x + (br.x - tl.x) / 2, y: tl.y + (br.y - tl.y) / 2 };
+  return centreOfBounds(bounds);
 }
 
 /**

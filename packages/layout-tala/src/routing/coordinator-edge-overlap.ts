@@ -8,10 +8,9 @@ import type { Point } from '../geo/point.ts';
 import { isDirected } from '../layoutgraph/edge-arrows.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Node } from '../layoutgraph/node.ts';
+import { isBidirectional, isUndirected } from '../layoutgraph/node-placement-access.ts';
 import {
   equivalentStyles,
-  isBidirectional,
-  isUndirected,
   matchingArrowheads,
   ownArrowheadsMatch,
 } from '../layoutgraph/routing-access.ts';
