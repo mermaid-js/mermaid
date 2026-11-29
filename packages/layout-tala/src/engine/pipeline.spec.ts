@@ -11,7 +11,7 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import { MAX_GRAPH_SIZE, WorkLimitError } from '../limits/work.ts';
-import { layout } from './layout.ts';
+import { layout, LIVE_PIPELINE } from './layout.ts';
 import { newPipeline, resetForFullLayout, runAllStages } from './pipeline.ts';
 import type { PipelineStage, StageName } from './pipeline.ts';
 import { DEFAULT_PIPELINE_STAGES, isFullyPorted } from './stages.ts';
@@ -177,11 +177,23 @@ describe('layout', () => {
   });
 
   it('uses the stand-in placement only while a stage is unported', () => {
-    expect(isFullyPorted(DEFAULT_PIPELINE_STAGES)).toBe(false);
     const ported: PipelineStage[] = [{ name: 'Normalize', run: () => undefined }];
     expect(isFullyPorted(ported)).toBe(true);
     const result = layout(newRunContext('test'), chain(2), { seed: 1, stages: ported });
     expect(result.nodes.every((n) => n.topLeft === undefined)).toBe(true);
+  });
+
+  it('keeps the live drawing on the stand-in until #1479 switches it (D782)', () => {
+    // Every stage is ported, but the default pipeline does not run live before #1479.
+    expect(isFullyPorted(DEFAULT_PIPELINE_STAGES)).toBe(true);
+    expect(LIVE_PIPELINE).toBe(false);
+    const viaStages = layout(newRunContext('test'), chain(4), {
+      seed: 1,
+      stages: [{ name: 'NodePlacement', run: undefined }],
+    });
+    const live = layout(newRunContext('test'), chain(4), { seed: 1 });
+    expect(live.nodes.map((n) => n.topLeft)).toEqual(viaStages.nodes.map((n) => n.topLeft));
+    expect(live.edges.map((e) => e.points)).toEqual(viaStages.edges.map((e) => e.points));
   });
 
   it('runs no stage while one is unported: a ported stage cannot break the live drawing', () => {
