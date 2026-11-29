@@ -7725,6 +7725,17 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "maxValueWidth": {
+          "description": "The widest a value's text may be, in px, before it wraps onto more lines and its row\ngrows taller. A single word longer than this is broken.\n",
+          "type": "number",
+          "minimum": 1,
+          "default": 300,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "A value wider than this wraps at spaces; a word wider than it is broken between characters. The row takes the height of its lines."
+          }
+        },
         "useMaxWidth": {
           "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
           "type": "boolean",

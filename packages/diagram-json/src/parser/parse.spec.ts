@@ -170,7 +170,7 @@ describe('valid JSON (#1521)', () => {
   it('gives every value its path, and a repeated key its place in the AST (D793)', () => {
     const source = 'json\n{ "a": 1, "first name": [true, { "b": null }], "a": 2 }';
     const { model, ast, diagnostics } = parseJson(source);
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics.map((d) => d.code)).toEqual(['JSON_DUPLICATE_KEY']);
     const paths: [string, string][] = [];
     const walk = (v: NonNullable<typeof model.root>): void => {
       paths.push([v.path, v.ast]);

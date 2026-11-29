@@ -7,14 +7,17 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import type { Dir, EdgePort, LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
-import type { CheckedStyle } from '@mermaid-js/core/svg';
+import { checkColor, type CheckedStyle, type SafeColor } from '@mermaid-js/core/svg';
 import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
+import { jsonConfigDefaults } from '../generated/config-defaults.ts';
 import type { JsonModel } from '../model.ts';
+import { alignRanks } from './align.ts';
 import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
 import { JSON_METRICS as M } from './metrics.ts';
+import { wrapped } from './wrap.ts';
 
 /** What the layout and the renderer read from the render context. */
 export type JsonRenderContext = Pick<
@@ -28,6 +31,10 @@ export interface RowView {
   /** The key or the index; absent in a box with no key column. */
   readonly key?: MeasuredLabel;
   readonly value: MeasuredLabel;
+  /** The colour of the swatch before the value: a hex colour that passes the colour check. */
+  readonly swatch?: SafeColor;
+  /** How far the value's text starts after the value column's left edge: past the swatch. */
+  readonly offset: number;
   /** The row's top. */
   readonly y: number;
   readonly height: number;
@@ -71,29 +78,18 @@ export interface JsonLayout extends LayoutModel {
   readonly json?: JsonPrepared;
 }
 
-/**
- * One line of text as a label, drawn exactly as given: a JSON string is data, so no markup,
- * entity or line break in it is read (`layoutLabel` reads them even in its plain mode). `style`
- * is what it is measured in; the renderer sets the matching attribute on the text.
- */
-function line(
+/** One line of text as a label, drawn exactly as given (see `wrapped`). */
+const line = (
   text: string,
   font: FontKey,
   measurer: Measurer,
   style: StyleBits = 0
-): MeasuredLabel {
-  const width = measurer.width(text, font, style);
-  const { ascent, lineHeight } = measurer.metrics(font);
-  return {
-    lines: [[{ text, style, width }]],
-    indents: [0],
-    widths: [width],
-    width,
-    height: lineHeight,
-    lineHeight,
-    baseline: ascent,
-    left: true,
-  };
+): MeasuredLabel => wrapped(text, Infinity, font, measurer, style);
+
+/** The colour of a hex colour value that passes core's colour check; none for any other. */
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+function swatchOf(row: JsonRow): SafeColor | undefined {
+  return row.kind === 'string' && HEX.test(row.text) ? checkColor(row.text) : undefined;
 }
 
 /** The style of a row in a box styled `boxStyle`: its own text part over the box's. */
@@ -102,13 +98,17 @@ function rowStyle(own: CheckedStyle | undefined, box: CheckedStyle | undefined) 
   return { shape: own.shape, text: { ...box.text, ...own.text } };
 }
 
-function measureBox(
-  box: JsonBox,
-  base: FontKey,
-  measurer: Measurer,
-  styleOf: StyleOf,
-  boxed: ReadonlySet<string>
-): BoxView {
+/** What a box is measured with besides its font: the value width and the styles (#1525). */
+interface Measure {
+  readonly measurer: Measurer;
+  readonly maxValueWidth: number;
+  readonly styleOf: StyleOf;
+  /** The AST ids of the values that are boxes. */
+  readonly boxed: ReadonlySet<string>;
+}
+
+function measureBox(box: JsonBox, base: FontKey, m: Measure): BoxView {
+  const { measurer, maxValueWidth, styleOf, boxed } = m;
   const style = styleOf(box.ast);
   const [font, bits] = style ? textStyle(style, base) : [base, 0];
   const header =
@@ -125,11 +125,22 @@ function measureBox(
     const [rowFont, rowBits] = own ? textStyle(own, base) : [font, bits];
     const key = row.key === undefined ? undefined : line(row.key, rowFont, measurer, rowBits);
     const italic = row.kind === 'null' ? Style.Italic : 0;
-    const value = line(row.text, rowFont, measurer, rowBits | italic);
-    const height = Math.max(key?.height ?? 0, value.height) + 2 * M.rowPadY;
+    const value = wrapped(row.text, maxValueWidth, rowFont, measurer, rowBits | italic);
+    const swatch = swatchOf(row);
+    const offset = swatch ? M.swatch + M.swatchGap : 0;
+    const height = Math.max(key?.height ?? 0, value.height, swatch ? M.swatch : 0) + 2 * M.rowPadY;
     keyWidth = Math.max(keyWidth, key?.width ?? 0);
-    valueWidth = Math.max(valueWidth, value.width);
-    const view = { row, ...(key ? { key } : {}), value, y, height, ...(own ? { style: own } : {}) };
+    valueWidth = Math.max(valueWidth, offset + value.width);
+    const view = {
+      row,
+      ...(key ? { key } : {}),
+      value,
+      ...(swatch ? { swatch } : {}),
+      offset,
+      y,
+      height,
+      ...(own ? { style: own } : {}),
+    };
     y += height;
     return view;
   });
@@ -220,10 +231,11 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
     size: theme.number('fontSize'),
     weight: 400,
   };
+  const maxValueWidth = ctx.config.json?.maxValueWidth ?? jsonConfigDefaults.maxValueWidth!;
   const views = jsonBoxes(model);
-  const styleOf = stylesOf(model, ctx);
   const boxed = new Set(views.map((b) => b.ast));
-  const boxes = views.map((box) => measureBox(box, font, measurer, styleOf, boxed));
+  const measure = { measurer, maxValueWidth, styleOf: stylesOf(model, ctx), boxed };
+  const boxes = views.map((box) => measureBox(box, font, measure));
   const graph: LayoutGraph = {
     direction: model.direction,
     nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),
@@ -236,8 +248,8 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
   return { boxes, graph };
 }
 
-/** Measures the model and lays it out. */
+/** Measures the model and lays it out, the boxes of a rank aligned on their incoming side (#1539). */
 export function layoutJson(model: JsonModel, ctx: JsonRenderContext): JsonLayout {
   const json = prepareJson(model, ctx);
-  return { ...ctx.layout(json.graph), json };
+  return { ...alignRanks(ctx.layout(json.graph), json.graph.edges), json };
 }

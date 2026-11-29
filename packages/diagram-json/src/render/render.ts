@@ -6,15 +6,14 @@
 // drop shadow are the theme's own tokens. A box's border and header fill go by its depth. The
 // edges are drawn first, under the boxes: `path.json-edge` in `g.json-edges`, a plain line with
 // no arrowhead. A row whose value has a box of its own ends in its port, `circle.json-port`, on
-// the side its edge leaves by: white, ringed in its box's border colour (#1522). Every shape is an
-// outline (D302), so the hand-drawn plugin sketches it under `handDrawn` (D800): the box is a
+// the side its edge leaves by: filled as its box is (D803), ringed in its box's border colour
+// (#1522). Every shape is an outline (D302), so the hand-drawn plugin sketches it under `handDrawn` (D800): the box is a
 // `node`, the header band a `part`, the header rule and the row separators `divider`s, the port a
 // `mark` and the edge an `edge`. Without an active drawer an outline is the plain leaf, and the
 // renderer never asks which look is on (D152). A `class` or `style` on a box sets its outline,
 // its header rule and its port rings, and its text; on a row it draws the row's band,
 // `path.json-row-bkg` (a `part`), and sets the row's text (#1525). The layout checked them.
 import {
-  checkColor,
   translate,
   type Attrs,
   type OutlinePaint,
@@ -68,13 +67,12 @@ interface Paints {
   /** The edges' colour; undefined when nothing is joined. */
   readonly edge: Color | undefined;
   readonly separator: Color;
+  /** The outline of a colour swatch; undefined when none is drawn (nothing is declared then). */
+  readonly swatchBorder: Color | undefined;
   readonly key: Color;
   /** A value's colour by its kind, read once each. */
   readonly value: (kind: RowKind) => Color;
 }
-
-/** A port dot's fill (D795): white in every theme. */
-const PORT_FILL = checkColor('#ffffff')!;
 
 /**
  * The colour of each depth in use from the family `name` (`jsonBorder<n>`), which reads
@@ -131,6 +129,9 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     headerText: theme.color('primaryTextColor'),
     edge: joined ? theme.color('jsonEdgeColor') : undefined,
     separator: theme.color('jsonRowSeparator'),
+    swatchBorder: boxes.some((b) => b.rows.some((r) => r.swatch))
+      ? theme.color('jsonSwatchBorder')
+      : undefined,
     key: theme.color('jsonKeyColor'),
     value: (kind) => values.get(kind)!,
   };
@@ -227,7 +228,7 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
         cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : width,
         cy: row.y + row.height / 2,
         r: M.portRadius,
-        fill: PORT_FILL,
+        fill: paint.fill,
         stroke: border,
         'stroke-width': M.portRing,
       });
@@ -342,7 +343,21 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
       ...styled,
     });
   }
-  text(w, row.value, view.valueX, y, {
+  if (row.swatch) {
+    w.outline('mark', 'rect', {
+      class: 'json-swatch',
+      x: view.valueX,
+      y: y - M.swatch / 2,
+      width: M.swatch,
+      height: M.swatch,
+      rx: M.swatchRadius,
+      ry: M.swatchRadius,
+      fill: row.swatch,
+      stroke: paint.swatchBorder,
+      'stroke-width': M.rule,
+    });
+  }
+  text(w, row.value, view.valueX + row.offset, y, {
     class: `json-value json-${kind}`,
     fill: paint.value(kind),
     // `null` is in italics (D795); the layout measured it so.
@@ -359,10 +374,10 @@ const KEPT_BLANKS = /^ | $| {2}/;
  * its ends and runs of blanks are data, so they are kept as written.
  */
 function text(w: SvgWriter, label: MeasuredLabel, x: number, y: number, attrs: Attrs): void {
-  const content = label.lines[0]?.[0]?.text ?? '';
-  if (content === '') return;
+  const contents = label.lines.map((l) => l[0]?.text ?? '');
+  if (contents.every((c) => c === '')) return;
   w.label(label, x + label.width / 2, y, {
     ...attrs,
-    'xml:space': KEPT_BLANKS.test(content) ? 'preserve' : undefined,
+    'xml:space': contents.some((c) => KEPT_BLANKS.test(c)) ? 'preserve' : undefined,
   });
 }

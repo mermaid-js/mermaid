@@ -4,5 +4,6 @@ import type { JSONDiagramConfig } from '@mermaid-js/core/config';
 
 /** Defaults of the `json` config section. */
 export const jsonConfigDefaults: JSONDiagramConfig = {
+  "maxValueWidth": 300,
   "useMaxWidth": true
 };

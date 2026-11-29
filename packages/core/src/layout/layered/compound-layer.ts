@@ -95,6 +95,7 @@ function layerEdges(c: Compound, level: Level, sized: boolean): LEdge[] {
       edge.tailDx = tail ?? endOffset(c, level, sized, le.a, le.e, true);
       edge.headDx = head ?? endOffset(c, level, sized, le.b, le.e, false);
       edge.tailFixed = tail !== undefined || heldEnd(c, le.a, le.e, true);
+      edge.port = tail !== undefined || head !== undefined;
       edge.headFixed = head !== undefined || heldEnd(c, le.b, le.e, false);
       if (le.a === e.src) edge.tailEnd = endRoom(e.start, vertical);
       if (le.b === e.dst) edge.headEnd = endRoom(e.end, vertical);

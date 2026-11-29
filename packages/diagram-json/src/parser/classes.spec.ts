@@ -20,8 +20,11 @@ const BODY = [
 const parse = (statements: string, after = '') =>
   parseJson(`json\n${statements}\n${BODY}\n${after}`);
 
+/** The diagnostics, but the repeated key's warning, which the body always has (#1526). */
 const codes = (r: ReturnType<typeof parseJson>) =>
-  r.diagnostics.map((d) => `${d.code}/${d.severity}`);
+  r.diagnostics
+    .filter((d) => d.code !== 'JSON_DUPLICATE_KEY')
+    .map((d) => `${d.code}/${d.severity}`);
 
 describe('paths name values (#1525)', () => {
   it.each([
@@ -52,7 +55,7 @@ describe('paths name values (#1525)', () => {
       const source = `json\nclassDef hot fill:#f00\nclass fruits,${path} hot\n${BODY}\n`;
       const r = parseJson(source);
       expect(codes(r)).toEqual(['JSON_PATH_UNKNOWN/warning']);
-      const d = r.diagnostics[0]!;
+      const d = r.diagnostics.find((x) => x.code === 'JSON_PATH_UNKNOWN')!;
       expect(source.slice(d.range.start, d.range.end)).toBe(path);
       expect(r.model.styled).toEqual([{ ast: 'fruits', classes: ['hot'], styles: [] }]);
     }
@@ -100,6 +103,6 @@ describe('classDef, class and style (#1525)', () => {
   ])('%s is JSON_PARSE', (_name, statement, message) => {
     const r = parse(statement);
     expect(codes(r)).toEqual(['JSON_PARSE/error']);
-    expect(r.diagnostics[0]!.message).toContain(message);
+    expect(r.diagnostics.find((d) => d.severity === 'error')!.message).toContain(message);
   });
 });

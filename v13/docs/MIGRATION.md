@@ -3335,7 +3335,9 @@ What is drawn so far (spec #1519):
 - With `@mermaid-js/plugin-hand-drawn` registered, `look: handDrawn` sketches the boxes, header bands, separators, port dots and edges; the text stays plain (D800).
 - `classDef`, `class` and `style` work as in flowchart, before or after the document. A path (`fruits[1]`, `address.city`, `["first name"]`, `$`) to an object or an array styles its box; one to a scalar or an empty value styles its row. A path that names nothing is the warning `JSON_PATH_UNKNOWN` (#1525).
 - Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem.
-- The `json` config section has `useMaxWidth`. There is no text output (`format: 'ascii'`) yet.
+- A value wider than `json.maxValueWidth` (default 300 px) wraps at spaces, and a word wider than it breaks between characters; the row grows taller and its port stays at the row's centre. A string that is a hex colour (`#` and three or six hex digits) and passes core's colour check gets a swatch before its text; any other string is text only.
+- A key used twice in an object keeps both rows in source order, and warns `JSON_DUPLICATE_KEY` at the later key.
+- The `json` config section has `useMaxWidth` and `maxValueWidth`. There is no text output (`format: 'ascii'`) yet.
 
 ## Railroad diagram
 
