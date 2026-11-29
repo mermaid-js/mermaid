@@ -404,7 +404,7 @@ describe('when parsing subgraphs', function () {
   it('should handle an emoji as a node id (issue #8752)', function () {
     flow.parser.parse('graph TD\n🔴 --> B');
     const { nodes, edges } = flow.parser.yy.getData();
-    
+
     expect(nodes.find((n) => n.id === '🔴')).toBeDefined();
     expect(edges).toHaveLength(1);
     expect(edges[0].start).toBe('🔴');
