@@ -321,7 +321,7 @@ export function originalDimensions(t: Transaction, node: Node): { width: number;
 }
 
 /** Go's `cmp.Compare` on floats: NaN sorts first. */
-function compareFloats(a: number, b: number): number {
+export function compareFloats(a: number, b: number): number {
   if (a < b || (Number.isNaN(a) && !Number.isNaN(b))) return -1;
   if (a > b || (!Number.isNaN(a) && Number.isNaN(b))) return 1;
   return 0;

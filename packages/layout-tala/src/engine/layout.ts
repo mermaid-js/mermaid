@@ -52,17 +52,27 @@ export function preparePipeline(
 }
 
 /**
+ * Whether a render runs TALA's own pipeline (D775, D782). Every stage is ported since #1467, but
+ * the live path switches once, at #1479, with the topology preflight, the result validation and
+ * the quality score that make a seed's result safe to draw; #1479 turns this on and deletes the
+ * stand-in. Until then the default pipeline is checked by the conformance harness only.
+ */
+export const LIVE_PIPELINE = false;
+
+/**
  * Go's `runLayout`, the run: every stage on the pipeline's graph, which it changes in place.
  *
- * Until every stage is ported, no stage runs here: the stand-in alone gives each node a place
- * and each edge a route (D775). A ported stage can leave the graph in a state only a later
- * stage undoes (`PreprocessTrees` takes nodes out of the graph and `NodePlacement` puts them
- * back), so running some stages and then the stand-in would draw a broken diagram. Ported
- * stages are checked by the conformance harness until the last one is in (#1479).
+ * Until the live path switches (`LIVE_PIPELINE`), the default pipeline runs no stage here: the
+ * stand-in alone gives each node a place and each edge a route (D775, D782). A list of stages
+ * given in `options.stages` runs when every one of them is ported. A ported stage can leave the
+ * graph in a state only a later stage undoes (`PreprocessTrees` takes nodes out of the graph
+ * and `NodePlacement` puts them back), so running some stages and then the stand-in would draw
+ * a broken diagram.
  */
 export function runPipeline(ctx: RunContext, pipeline: Pipeline, options: LayoutOptions): void {
   const stages = options.stages ?? DEFAULT_PIPELINE_STAGES;
-  if (isFullyPorted(stages)) runAllStages(pipeline, stages, ctx);
+  const live = options.stages !== undefined || LIVE_PIPELINE;
+  if (live && isFullyPorted(stages)) runAllStages(pipeline, stages, ctx);
   else completeSkeleton(ctx, pipeline.graph);
 }
 

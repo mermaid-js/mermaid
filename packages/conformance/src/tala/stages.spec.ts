@@ -178,11 +178,13 @@ describe('the stage harness', () => {
   const stageAt = (index: number): PipelineStage => DEFAULT_PIPELINE_STAGES[index] as PipelineStage;
 
   it('passes an unported stage through, which matches where Go changed nothing', () => {
+    // A stage with no function, at every place, whether or not that place is ported: once
+    // every stage is, no place of the pipeline is left to pass through by itself.
     let checked = 0;
     for (const c of cases) {
-      for (const { stage, index } of passingThrough) {
+      for (const { stage, index } of indexed) {
         if (goChanged(c, index)) continue;
-        const run = runStageCase(c, index, stage);
+        const run = runStageCase(c, index, { name: stage.name, run: undefined });
         expect(run.actual, `${c.name} ${index} ${stage.name}`).toStrictEqual(run.expected);
         checked++;
       }

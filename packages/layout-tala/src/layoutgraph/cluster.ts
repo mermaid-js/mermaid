@@ -1,6 +1,6 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/cluster.go (d2 411e9ce52): the
 // cluster record and `isActive`, and `EdgeAbduction` from layout.go. Resizing and arranging a
-// cluster come with #1467.
+// cluster are in cluster-geometry.ts (#1488), finding clusters in grouping/ (#1467).
 
 import type { Edge } from './edge.ts';
 import type { Graph } from './graph.ts';
