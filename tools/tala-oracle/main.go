@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // Command tala-oracle writes the TALA goldens and test vectors for
 // @mermaid-js/layout-tala. Run it by hand from this folder with `go run .`.
 // See README.md.

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package d2talalayout
 
 // Added to TALA's root package by tools/tala-oracle (#1480): OracleMermaidLayout runs D2's

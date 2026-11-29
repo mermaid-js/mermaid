@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // This file is not part of the oracle module. The oracle copies it into TALA's
 // internal/routing package, so that it can reach the unexported OVG builder.
 // It changes no stage: it builds the OVGs that an EdgeRouting stage is about

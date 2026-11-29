@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package main
 
 // Vectors for d2's shape code as TALA runs it (#1477, review of #1501):

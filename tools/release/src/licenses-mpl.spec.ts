@@ -41,13 +41,15 @@ const tala = (manifest: object = {}): Record<string, string> => ({
   'packages/layout-tala/src/layout.ts': MPL_FILE,
   'packages/conformance/package.json': JSON.stringify({ name: 'conformance', private: true }),
   'packages/conformance/src/tala/graphjson/codec.ts': MPL_FILE,
+  'tools/tala-oracle/_inject/main.go': MPL_FILE.replaceAll('export {};', 'package main'),
 });
 
-const OUTSIDE = 'is allowed only in packages/layout-tala and packages/conformance/src/tala (D797)';
+const OUTSIDE =
+  'is allowed only in packages/layout-tala, packages/conformance/src/tala, tools/tala-oracle (D797)';
 const code = (path: string) => `${path}: MPL-2.0 code ${OUTSIDE}`;
 
-describe('MPL-2.0 in layout-tala and conformance/src/tala only (D797)', () => {
-  it('passes for the two places, with the package licence, LICENSE and NOTICE', () => {
+describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle only (D797)', () => {
+  it('passes for the three places, with the package licence, LICENSE and NOTICE', () => {
     expect(checkLicenses(workspace(tala()))).toEqual([]);
   });
 
@@ -62,6 +64,8 @@ describe('MPL-2.0 in layout-tala and conformance/src/tala only (D797)', () => {
       'packages/core/src/generated/e.ts': MPL_FILE,
       'tools/f.ts': MPL_FILE,
       'tools/x/g.go': MPL_FILE,
+      'tools/tala-oracle-extra/j.go': MPL_FILE,
+      'tools/release/src/k.ts': MPL_FILE,
       'e2e/h.ts': MPL_FILE,
       'scripts/i.mjs': MPL_FILE,
     });
@@ -75,6 +79,8 @@ describe('MPL-2.0 in layout-tala and conformance/src/tala only (D797)', () => {
         'packages/layout-tala-extra/src/d.ts',
         'scripts/i.mjs',
         'tools/f.ts',
+        'tools/release/src/k.ts',
+        'tools/tala-oracle-extra/j.go',
         'tools/x/g.go',
       ].map(code)
     );

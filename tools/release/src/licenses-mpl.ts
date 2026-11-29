@@ -2,15 +2,17 @@
  * Where MPL-2.0 code may be (D797). `@mermaid-js/layout-tala`, a port of D2's TALA, is MPL-2.0
  * where it is ported from TALA and D2, BSD-3-Clause where it is ported from Go's standard
  * library, and MIT for Mermaid's own code. The conformance suite's TALA folder, which is private
- * and never published, holds test-only ports and copies of TALA's test data. Those two places
+ * and never published, holds test-only ports and copies of TALA's test data, and the Go oracle
+ * that writes the goldens holds a few lines translated from TALA's tests. Those three places
  * may hold MPL-2.0 code and nothing else in the repository may:
  * - a source file anywhere else whose first comments carry an MPL notice (Exhibit A, however it
  *   is wrapped, the licence's URL or an SPDX id), after a shebang or a directive or not, fails;
  *   so does a `package.json` anywhere whose `license` names the MPL in any form;
  * - the package (checked though it is private) has the `license` expression listed for it,
  *   Mozilla's text of the licence as its `LICENSE`, a `NOTICE` with every copyright line and
- *   licence text its files are under, and both in its `"files"`. Its own spec and the
- *   conformance folder's check that every file names its licence.
+ *   licence text its files are under, and both in its `"files"`. Its own spec, and the
+ *   conformance folder's for that folder and the oracle, check that every file names its
+ *   licence.
  * The places are paths as the walk finds them: a symlink or a sibling directory is not one.
  */
 import { createHash } from 'node:crypto';
@@ -46,8 +48,8 @@ const MPL_PACKAGE: Readonly<Record<string, MplPackage>> = {
   },
 };
 
-/** The test-only folder allowed MPL-2.0 code, in a private package (Knut, 2026-11-29, D797). */
-const MPL_TEST_FOLDER = 'packages/conformance/src/tala';
+/** The test-only folders allowed MPL-2.0 code, never published (Knut, 2026-11-29, D797). */
+const MPL_TEST_FOLDERS = ['packages/conformance/src/tala', 'tools/tala-oracle'];
 
 /** The SHA-256 of Mozilla's text of the MPL-2.0 (https://www.mozilla.org/media/MPL/2.0/index.txt). */
 const MPL_TEXT_SHA256 = '3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04';
@@ -134,9 +136,8 @@ const inside = (path: string, place: string) => path === place || path.startsWit
 /** Problems with MPL-2.0 code under `root`: where it is, and what its package carries. */
 export function checkMpl(root: string): string[] {
   const problems: string[] = [];
-  const places = [...Object.keys(MPL_PACKAGE), MPL_TEST_FOLDER];
-  const outside =
-    'is allowed only in packages/layout-tala and packages/conformance/src/tala (D797)';
+  const places = [...Object.keys(MPL_PACKAGE), ...MPL_TEST_FOLDERS];
+  const outside = `is allowed only in ${places.join(', ')} (D797)`;
   for (const [pkg, want] of Object.entries(MPL_PACKAGE))
     if (existsSync(join(root, pkg, 'package.json'))) checkMplPackage(root, pkg, want, problems);
   for (const file of walk(root, root, new Set()).sort()) {

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // This file is not part of the oracle module. The oracle adds it to TALA's
 // internal/engine package with `go build -overlay`, so that it can reach the
 // unexported pipeline. It only drives the engine: it changes no stage.

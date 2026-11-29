@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 package main
 
 // The evidence for route post-processing (#1477, review of #1501): compact
