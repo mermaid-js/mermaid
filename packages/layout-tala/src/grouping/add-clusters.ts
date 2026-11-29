@@ -13,7 +13,8 @@ import { entityId, ROOT_ID } from '../layoutgraph/id.ts';
 import type { EntityId } from '../layoutgraph/id.ts';
 import { containerPadding } from '../layoutgraph/node-fit.ts';
 import { adjacent, isContainerNode } from '../layoutgraph/node-geometry.ts';
-import { flipArrangement, sameShape } from '../layoutgraph/node-sequences.ts';
+import { flipClusterArrangement } from '../layoutgraph/node-placement-access.ts';
+import { sameShape } from '../layoutgraph/node-sequences.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { ensureTransactionWorkGuard } from '../layoutgraph/run-context.ts';
@@ -30,6 +31,7 @@ import {
   signaturesMatch,
 } from './cluster-discovery.ts';
 import type { ClusterDiscoveryIndex, ClusterDiscoveryInfo } from './cluster-discovery.ts';
+import { MAX_INT64 } from './sequences.ts';
 import {
   abductClusterEdges,
   addCluster,
@@ -38,7 +40,6 @@ import {
   paddingBetween,
 } from './clusters.ts';
 
-const MAX_INT64 = (1n << 63n) - 1n;
 /** Go's `maxSizeDiff`: how much larger one member may be than another. */
 const MAX_SIZE_DIFF = 4.0;
 
@@ -218,7 +219,7 @@ class ClusterDiscovery {
       this.chargeClusterKernel(cluster);
       const initial = assignArrangement(cluster, found.isConnectedToSequence, rng);
       if (!this.maybeCreateCluster(cluster, initial)) {
-        this.maybeCreateCluster(cluster, flipArrangement(initial));
+        this.maybeCreateCluster(cluster, flipClusterArrangement(initial));
       }
     }
   }

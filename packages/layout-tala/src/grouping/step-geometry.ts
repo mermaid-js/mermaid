@@ -5,6 +5,7 @@
 import { boxesOverlap } from '../geo/box.ts';
 import type { Box } from '../geo/box.ts';
 import { Orientation } from '../geo/orientation.ts';
+import { isHorizontal } from '../geo/orientation-methods.ts';
 import type { Point } from '../geo/point.ts';
 import { getPointOnBox } from '../label/geometry.ts';
 import { PADDING } from '../label/position.ts';
@@ -12,6 +13,7 @@ import { goIsSpace, stepDecorations, stepDecorationSide } from '../layoutgraph/n
 import type { StepDecoration } from '../layoutgraph/node-sequences.ts';
 import type { Node, StepPaint } from '../layoutgraph/node.ts';
 import { sequenceAdvance } from '../layoutgraph/sequence-geometry.ts';
+import { compareFloats } from '../layoutgraph/transaction.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import { STEP_WEDGE_WIDTH, stepWedgeWidth } from '../shape/step.ts';
 import { bitLength } from '../xsort/pdqsort.ts';
@@ -79,7 +81,7 @@ function stepDecorationCovered(
     const decoration = faceDecoration(n, index, items[index] as StepDecoration, body);
     if (decoration === undefined) continue;
     if (!decoration.fullCoverOnly) decorations.push(decoration.item);
-    if (!isHorizontalSide(decoration.item.side)) continue;
+    if (!isHorizontal(decoration.item.side)) continue;
     const face = { x, height: maxHeight, fullCoverOnly: decoration.fullCoverOnly };
     if (stepFaceCovers(steps, i, face, decoration.item, guard)) return true;
   }
@@ -102,15 +104,10 @@ function faceDecoration(
   const l = n.label;
   if (index !== 0 || l === undefined || l.width <= 0 || l.height <= 0) return undefined;
   const side = stepDecorationSide(l.position);
-  if (!isHorizontalSide(side) || goIsBlank(l.text)) return undefined;
+  if (!isHorizontal(side) || goIsBlank(l.text)) return undefined;
   const topLeft = getPointOnBox(l.position, body, PADDING, l.width, l.height);
   const box = { topLeft, width: l.width, height: l.height };
   return { item: { side, box, owner: item.owner }, fullCoverOnly: true };
-}
-
-/** Go's `Orientation.IsHorizontal`: left or right. */
-function isHorizontalSide(side: Orientation): boolean {
-  return side === Orientation.Left || side === Orientation.Right;
 }
 
 /** Go's `strings.TrimSpace(text) == ""`: nothing but Go's white space. */
@@ -136,17 +133,6 @@ function decorationsOverlap(decorations: StepDecoration[], guard: WorkGuard): bo
     }
   }
   return false;
-}
-
-/** Go's `cmp.Compare` on floats: NaN first. */
-function compareFloats(a: number, b: number): number {
-  const aNaN = Number.isNaN(a);
-  const bNaN = Number.isNaN(b);
-  if (aNaN && bNaN) return 0;
-  if (aNaN) return -1;
-  if (bNaN) return 1;
-  if (a < b) return -1;
-  return a > b ? 1 : 0;
 }
 
 /**

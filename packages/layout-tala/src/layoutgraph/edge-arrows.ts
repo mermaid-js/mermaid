@@ -52,7 +52,8 @@ export function hasLargeArrowheadLabel(edge: Edge): boolean {
   );
 }
 
-function utf8Length(text: string): number {
+/** Go's `len` of a string: its length in UTF-8 bytes. */
+export function utf8Length(text: string): number {
   let length = 0;
   for (const char of text) {
     const code = char.codePointAt(0) as number;

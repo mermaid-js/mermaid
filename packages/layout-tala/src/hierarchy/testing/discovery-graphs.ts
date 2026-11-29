@@ -11,7 +11,7 @@ import type { Graph } from '../../layoutgraph/graph.ts';
 import { newHierarchy } from '../../layoutgraph/hierarchy.ts';
 import type { Hierarchy } from '../../layoutgraph/hierarchy.ts';
 import { entityId } from '../../layoutgraph/id.ts';
-import { newNode, removeEdgeFromNode } from '../../layoutgraph/node.ts';
+import { newNode } from '../../layoutgraph/node.ts';
 import type { Node } from '../../layoutgraph/node.ts';
 
 /** Go's `newHierarchyWithLevels`. */
@@ -40,12 +40,8 @@ export function connectDirected(g: Graph, from: Node, to: Node): Edge {
   return e;
 }
 
-/** Go's `(*Graph).Disconnect`. */
-export function disconnect(g: Graph, edge: Edge): void {
-  removeEdgeFromNode(edge.from, edge);
-  removeEdgeFromNode(edge.to, edge);
-  g.edges = g.edges.filter((e) => e !== edge);
-}
+/** Go's `(*Graph).Disconnect` (`layoutgraph/node-sequences.ts`). */
+export { disconnect } from '../../layoutgraph/node-sequences.ts';
 
 /** `count` nodes with ids 1, 2, … added by `addNode`, as Go's tests make them. */
 export function addNodes(g: Graph, count: number, size: number, firstId = 0): Node[] {

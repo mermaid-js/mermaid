@@ -34,7 +34,8 @@ import { sortStableFunc } from '../xsort/xsort.ts';
 import { compatibleStepGeometry, sequenceStepWidth } from './step-geometry.ts';
 import { identifySequences, rightwardStepRow } from './step-paths.ts';
 
-const MAX_INT64 = (1n << 63n) - 1n;
+/** Go's `math.MaxInt64`, where an id search wraps round to 0. */
+export const MAX_INT64 = (1n << 63n) - 1n;
 
 /**
  * Go's `AddSequences`: replaces each discovered step run with a temporary vessel. Sequences

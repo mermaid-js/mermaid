@@ -2,7 +2,7 @@
 // cluster discovery (#1467) read and change of the layout graph: `IsSequenceStep`, `SameShape`
 // and `ConnectionTo` of structure_api.go and node.go; `PlaceVessel`, `PlainCaptionSpacing`,
 // `StepDecorationSide`, `StepDecoration` and `(*Node).StepDecorations` of sequence.go;
-// `RemoveNode` and `Disconnect` of graph.go; `ClusterArrangement.Flip` of cluster.go.
+// `RemoveNode` and `Disconnect` of graph.go.
 
 import type { Box } from '../geo/box.ts';
 import { Orientation } from '../geo/orientation.ts';
@@ -12,10 +12,9 @@ import { PADDING, positionFromString } from '../label/position.ts';
 import type { Position } from '../label/position.ts';
 import { iconSize } from '../labelgeom/icon.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
-import { COLUMN, ROW } from './cluster.ts';
-import type { ClusterArrangement } from './cluster.ts';
 import type { Edge } from './edge.ts';
 import type { Graph } from './graph.ts';
+import { utf8Length } from './edge-arrows.ts';
 import { adjacent } from './node-geometry.ts';
 import { removeEdgeFromNode } from './node.ts';
 import type { Node } from './node.ts';
@@ -54,11 +53,6 @@ export function disconnect(graph: Graph, edge: Edge): void {
   removeEdgeFromNode(edge.from, edge);
   removeEdgeFromNode(edge.to, edge);
   graph.edges = graph.edges.filter((e) => e !== edge);
-}
-
-/** Go's `ClusterArrangement.Flip`: a row becomes a column, anything else a row. */
-export function flipArrangement(arrangement: ClusterArrangement): ClusterArrangement {
-  return arrangement === ROW ? COLUMN : ROW;
 }
 
 /**
@@ -165,19 +159,6 @@ function sideCaptionBand(item: StepDecoration, text: string, height: number): St
   topLeft.x += inset;
   box.width -= 2 * inset;
   return item;
-}
-
-/** Go's `len` of a string: its length in UTF-8 bytes. */
-function utf8Length(text: string): number {
-  let bytes = 0;
-  for (const char of text) {
-    const code = char.codePointAt(0) as number;
-    if (code < 0x80) bytes += 1;
-    else if (code < 0x800) bytes += 2;
-    else if (code < 0x10000) bytes += 3;
-    else bytes += 4;
-  }
-  return bytes;
 }
 
 /** Go's `unicode.IsSpace`, which `strings.TrimSpace` and `strings.Fields` use. */
