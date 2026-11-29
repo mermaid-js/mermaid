@@ -16,6 +16,7 @@ import {
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { cellsOf, drawLineCells, drawRule, finish, tee } from '@mermaid-js/shared/ascii';
 import type { BoxView, JsonPrepared, RowView } from '../layout/layout.ts';
+import { FOLD_MARKER } from './metrics.ts';
 import { middle, type CellDrawing } from './route.ts';
 
 const textOf = (label: MeasuredLabel, line = 0): string =>
@@ -23,12 +24,13 @@ const textOf = (label: MeasuredLabel, line = 0): string =>
 
 /**
  * A row: its value's lines in the value column, and its key in the key column on the row's
- * middle line, where its port is (`route.ts`), as SVG centres both. A folded row (#1527) will
- * draw its marker here, before the summary.
+ * middle line, where its port is (`route.ts`), as SVG centres both. A folded row (#1527) draws
+ * its marker, `+`, before the summary, in the room the cell table leaves for it.
  */
 function drawRow(canvas: Canvas, view: BoxView, row: RowView, r: CellRect): void {
   const y = r.y + row.y;
   if (row.key) drawText(canvas, r.x + view.keyX, y + middle(row), textOf(row.key));
+  if (row.row.folded) drawText(canvas, r.x + view.valueX, y + middle(row), FOLD_MARKER.trimEnd());
   row.value.lines.forEach((_, i) =>
     drawText(canvas, r.x + view.valueX + row.offset, y + i, textOf(row.value, i))
   );

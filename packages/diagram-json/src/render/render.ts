@@ -12,7 +12,10 @@
 // `mark` and the edge an `edge`. Without an active drawer an outline is the plain leaf, and the
 // renderer never asks which look is on (D152). A `class` or `style` on a box sets its outline,
 // its header rule and its port rings, and its text; on a row it draws the row's band,
-// `path.json-row-bkg` (a `part`), and sets the row's text (#1525). The layout checked them.
+// `path.json-row-bkg` (a `part`), and sets the row's text (#1525). The layout checked them. A
+// folded row (#1527, D796) ends in the collapsed marker instead of its port: `g.json-collapsed`,
+// three `circle.json-collapsed-dot` marks in `jsonCollapsedColor` at the row's right, after
+// the summary. It is what tells a viewer, and `plugin-interactions`, that the row is folded.
 import {
   translate,
   type Attrs,
@@ -65,6 +68,8 @@ interface Paints {
   readonly headerText: Color;
   /** The edges' colour; undefined when nothing is joined. */
   readonly edge: Color | undefined;
+  /** The collapsed marker's colour; undefined when no row is folded. */
+  readonly collapsed: Color | undefined;
   readonly separator: Color;
   /** The outline of a colour swatch; undefined when none is drawn (nothing is declared then). */
   readonly swatchBorder: Color | undefined;
@@ -104,12 +109,14 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
   const headed = new Set<number>();
   let joined = false;
   let indexed = false;
+  let folded = false;
   for (const { box } of boxes) {
     depths.add(box.depth);
     if (box.header !== undefined) headed.add(box.depth);
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
       joined ||= row.children !== undefined;
+      folded ||= row.folded === true;
       indexed ||= row.index === true;
     }
   }
@@ -127,6 +134,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     headerFill: byDepth(theme, 'jsonHeaderBkg', 'bkgColorArray', headed),
     headerText: theme.color('primaryTextColor'),
     edge: joined ? theme.color('jsonEdgeColor') : undefined,
+    collapsed: folded ? theme.color('jsonCollapsedColor') : undefined,
     separator: theme.color('jsonRowSeparator'),
     swatchBorder: boxes.some((b) => b.rows.some((r) => r.swatch))
       ? theme.color('jsonSwatchBorder')
@@ -217,21 +225,52 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   for (const [i, row] of view.rows.entries()) {
     w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
     drawRow(w, view, i, paint);
-    // One dot, however many edges leave the row.
-    const child = row.row.children?.find((id) => layout.nodes.has(id));
-    if (child !== undefined) {
-      w.outline('mark', 'circle', {
-        class: 'json-port',
-        // On the side the edge leaves by: the right one, unless the layout took the left.
-        cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : width,
-        cy: row.y + row.height / 2,
-        r: M.portRadius,
-        fill: paint.fill,
-        stroke: border,
-        'stroke-width': M.portRing,
-      });
-    }
+    drawPort(w, layout, view, i, border, paint);
     w.close();
+  }
+  w.close();
+}
+
+/** The end of row `i`: its port, or its collapsed marker when it is folded (#1527). */
+function drawPort(
+  w: SvgWriter,
+  layout: JsonLayout,
+  view: BoxView,
+  i: number,
+  border: OutlinePaint,
+  paint: Paints
+): void {
+  const row = view.rows[i]!;
+  const cy = row.y + row.height / 2;
+  if (row.row.folded) return drawCollapsed(w, view.width, cy, paint.collapsed!);
+  // One dot, however many edges leave the row.
+  const child = row.row.children?.find((id) => layout.nodes.has(id));
+  if (child === undefined) return;
+  w.outline('mark', 'circle', {
+    class: 'json-port',
+    // On the side the edge leaves by: the right one, unless the layout took the left.
+    cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : view.width,
+    cy,
+    r: M.portRadius,
+    fill: paint.fill,
+    stroke: border,
+    'stroke-width': M.portRing,
+  });
+}
+
+/** The collapsed marker (D795, D796): three dots in a row, ending the box's padding from its right. */
+function drawCollapsed(w: SvgWriter, width: number, cy: number, fill: Color): void {
+  const r = M.dot / 2;
+  const last = width - M.padX - r;
+  w.open('g', { class: 'json-collapsed' });
+  for (let k = 2; k >= 0; k--) {
+    w.outline('mark', 'circle', {
+      class: 'json-collapsed-dot',
+      cx: last - k * (M.dot + M.dotGap),
+      cy,
+      r,
+      fill,
+    });
   }
   w.close();
 }

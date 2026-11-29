@@ -3111,6 +3111,13 @@ export interface JSONDiagramConfig {
  */
 maxValueWidth?: number
 /**
+ * Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the
+ * document's box is depth 0. A folded box and everything under it are not drawn, and its
+ * row shows the collapsed marker. Unset, nothing is folded by depth.
+ * 
+ */
+collapseDepth?: number
+/**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.

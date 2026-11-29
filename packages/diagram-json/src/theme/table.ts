@@ -9,6 +9,8 @@
  *   the renderer starts again at the first past the palette's last colour. The rules are
  *   written out, not built in a loop: `gen:theme` reads which shared variables they name.
  * - **Edges** are `lineColor`, as flowchart's are; they do not go by depth.
+ * - **The collapsed marker** of a folded row is `clusterBorder`, as a collapsed subgraph's dots
+ *   are (D154).
  * - **Text colours** are redux-color's (D795) wherever they read on the box: `contrast()` keeps
  *   each one that meets AA on `jsonBoxBkg` and takes `textColor` where it does not (classic's
  *   forest and default, for one). The `dark` rules give every dark theme lighter hues of its own
@@ -55,6 +57,8 @@ export const theme: DiagramThemeTable = {
       jsonSummaryColor: 'contrast(jsonBoxBkg, #5c5a72, textColor)',
       jsonSwatchBorder: 'primaryBorderColor',
       jsonEdgeColor: 'lineColor',
+      // A folded row's three dots: the collapsed subgraph's colour (D154, D795).
+      jsonCollapsedColor: 'clusterBorder',
     },
     // Under a dark theme the value colours are Tailwind-300 (the light ones are 700 and darker).
     // `contrast()` still keeps each only where it reads on `jsonBoxBkg`.
