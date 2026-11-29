@@ -139,3 +139,37 @@ describe('repeated keys and the key `$` (#1525)', () => {
     expect(r.svg.match(/json-row-bkg/g)).toHaveLength(1);
   });
 });
+
+describe('classDef default and the port dot (#1525, D808, D803)', () => {
+  it('`classDef default` styles every box and no row', async () => {
+    const plain = await render('');
+    const { svg } = await render('classDef default fill:#eeeeee,stroke:#333333');
+    for (const id of ['$', 'fruits[0]', 'fruits[1].details', 'address']) {
+      expect(attr(box(svg, id), 'json-box-outline', 'fill'), id).toEqual(['#eeeeee']);
+      expect(attr(box(svg, id), 'json-box-outline', 'stroke'), id).toEqual(['#333333']);
+    }
+    expect(svg).not.toContain('json-row-bkg');
+    // A class on a box and a box's own style are over `default`.
+    const hot = await render(`classDef default fill:#eeeeee\n${HOT}`, 'class fruits[1] hot');
+    expect(attr(box(hot.svg, 'fruits[1]'), 'json-box-outline', 'fill')).toEqual(['#fff5ad']);
+    expect(attr(box(hot.svg, 'fruits[0]'), 'json-box-outline', 'fill')).toEqual(['#eeeeee']);
+    // A class on a row still draws its band; without `default` nothing changes.
+    const row1 = await render(`classDef default fill:#eeeeee\n${HOT}`, 'class address.city hot');
+    expect(attr(row(box(row1.svg, 'address'), 'address.city'), 'json-row-bkg', 'fill')).toEqual([
+      '#fff5ad',
+    ]);
+    expect((await render(HOT)).svg).toBe(plain.svg);
+  });
+
+  it('a classed box’s port dots keep the box colour; their ring takes the class stroke', async () => {
+    const plain = await render('');
+    const { svg } = await render(HOT, 'class fruits[1] hot');
+    const ports = attr(box(svg, 'fruits[1]'), 'json-port', 'fill');
+    expect(ports.length).toBeGreaterThan(0);
+    expect(new Set(ports)).toEqual(new Set(attr(box(plain.svg, 'fruits[1]'), 'json-port', 'fill')));
+    expect(ports).not.toContain('#fff5ad');
+    expect(new Set(attr(box(svg, 'fruits[1]'), 'json-port', 'stroke'))).toEqual(
+      new Set(['#ca8a04'])
+    );
+  });
+});

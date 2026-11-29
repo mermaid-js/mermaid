@@ -64,7 +64,12 @@ export interface BoxView {
 }
 
 /** The checked style of each value a `class` or `style` names, by its AST id. */
-type StyleOf = (ast: string) => CheckedStyle | undefined;
+interface StyleOf {
+  /** A box's: `classDef default` first, as in flowchart (D808), then its classes and style. */
+  readonly box: (ast: string) => CheckedStyle | undefined;
+  /** A row's: only its classes and style; `default` is the boxes'. */
+  readonly row: (ast: string) => CheckedStyle | undefined;
+}
 
 /** The measured views and the graph made from them. */
 export interface JsonPrepared {
@@ -109,7 +114,7 @@ interface Measure {
 
 function measureBox(box: JsonBox, base: FontKey, m: Measure): BoxView {
   const { measurer, maxValueWidth, styleOf, boxed } = m;
-  const style = styleOf(box.ast);
+  const style = styleOf.box(box.ast);
   const [font, bits] = style ? textStyle(style, base) : [base, 0];
   const header =
     box.header === undefined
@@ -121,7 +126,7 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure): BoxView {
   let y = headerHeight;
   const rows = box.rows.map((row): RowView => {
     // A class on a box does not reach the box's summary row in its parent (D793).
-    const own = rowStyle(boxed.has(row.ast) ? undefined : styleOf(row.ast), style);
+    const own = rowStyle(boxed.has(row.ast) ? undefined : styleOf.row(row.ast), style);
     const [rowFont, rowBits] = own ? textStyle(own, base) : [font, bits];
     const key = row.key === undefined ? undefined : line(row.key, rowFont, measurer, rowBits);
     const italic = row.kind === 'null' ? Style.Italic : 0;
@@ -213,14 +218,26 @@ function edge(box: BoxView, child: BoxView, offset: number, direction: Dir): Lay
 /**
  * The checked style of each value a `class` or `style` names (#1525): its classes' declarations
  * in order, then its own, through core's style checks. A dropped declaration is a warning.
+ * `classDef default` is under every box's, as in flowchart (D808), and no row's.
  */
 function stylesOf(model: JsonModel, ctx: JsonRenderContext): StyleOf {
-  if (model.styled.length === 0) return () => undefined;
-  const cache = styleCache(new Map(model.classDefs.map((c) => [c.name, c.styles])), (w) =>
-    ctx.warn(w)
-  );
-  const styled = new Map(model.styled.map((s) => [s.ast, cache(s.classes, s.styles)]));
-  return (ast) => styled.get(ast);
+  const defs = new Map(model.classDefs.map((c) => [c.name, c.styles]));
+  const warn = (w: Parameters<JsonRenderContext['warn']>[0]) => ctx.warn(w);
+  const styled = new Map(model.styled.map((s) => [s.ast, s]));
+  const rows = styleCache(defs, warn);
+  const byDefault = defs.has('default');
+  const boxes = byDefault ? styleCache(defs, warn, ['default']) : rows;
+  return {
+    box: (ast) => {
+      const s = styled.get(ast);
+      if (!s && !byDefault) return undefined;
+      return boxes(s?.classes ?? [], s?.styles ?? []);
+    },
+    row: (ast) => {
+      const s = styled.get(ast);
+      return s && rows(s.classes, s.styles);
+    },
+  };
 }
 
 /** Measures the model's boxes and builds the graph. */
