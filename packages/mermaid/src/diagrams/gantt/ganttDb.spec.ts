@@ -78,6 +78,24 @@ describe('when using the ganttDb', function () {
       expect(tasks).toHaveLength(1);
       expect(tasks[0].endTime).toEqual(new Date('2024-02-29 18:00'));
     });
+    it('should not silently roll an impossible non-padded end date over to the next month (CodeRabbit review on #8926)', function () {
+      ganttDb.setDateFormat('YYYY-MM-DD');
+      ganttDb.addSection('S1');
+      ganttDb.addTask('test1', '2023-07-21 8:00, 2023-2-30');
+      const tasks = ganttDb.getTasks();
+      expect(tasks).toHaveLength(1);
+        // 2023-2-30 is not a real day either: the fallback must reject it
+        // just like the padded form.
+      expect(tasks[0].endTime).toEqual(tasks[0].startTime);
+    });
+    it('should keep a valid non-padded end date with a time (CodeRabbit review on #8926)', function () {
+      ganttDb.setDateFormat('YYYY-MM-DD');
+      ganttDb.addSection('S1');
+      ganttDb.addTask('test1', '2023-02-27 8:00, 2023-2-28 18:00');
+      const tasks = ganttDb.getTasks();
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].endTime).toEqual(new Date('2023-02-28 18:00'));
+    });
   });
   describe('when calling the clear function', function () {
     beforeEach(function () {
