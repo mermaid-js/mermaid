@@ -26,6 +26,38 @@ languageBundle:
     - index.ts
     - testing.ts
 
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals can't see.
+theme:
+  # `byDepth` (render/render.ts) reads `jsonHeaderBkg<n>` and `jsonBorder<n>` by a box's depth (D795).
+  dynamicReads:
+    [
+      'jsonHeaderBkg0',
+      'jsonHeaderBkg1',
+      'jsonHeaderBkg2',
+      'jsonHeaderBkg3',
+      'jsonHeaderBkg4',
+      'jsonHeaderBkg5',
+      'jsonHeaderBkg6',
+      'jsonHeaderBkg7',
+      'jsonHeaderBkg8',
+      'jsonHeaderBkg9',
+      'jsonHeaderBkg10',
+      'jsonHeaderBkg11',
+      'jsonBorder0',
+      'jsonBorder1',
+      'jsonBorder2',
+      'jsonBorder3',
+      'jsonBorder4',
+      'jsonBorder5',
+      'jsonBorder6',
+      'jsonBorder7',
+      'jsonBorder8',
+      'jsonBorder9',
+      'jsonBorder10',
+      'jsonBorder11',
+    ]
+
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
   summary: 'The JSON diagram plugin (SVG; `json`, `json-beta`).'

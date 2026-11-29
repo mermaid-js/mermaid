@@ -3,13 +3,18 @@
 // key and the value as `text.json-key` and `text.json-value json-<type>`. The box and each row
 // carry the path of their value as `data-id` and its AST id as `data-ast` (R-PARSE-8). Every
 // colour is a `json*` theme variable (D795, D152); the border's width, the corner radius and the
-// drop shadow are the theme's own tokens. The shapes are plain elements, not outlines (D301): v12
+// drop shadow are the theme's own tokens. A box's border and header fill go by its depth. The
+// edges are drawn first, under the boxes: `path.json-edge` in `g.json-edges`, a plain line with
+// no arrowhead. A row whose value has a box of its own ends in its port, `circle.json-port`, on
+// the side its edge leaves by: white, ringed in its box's border colour (#1522). The shapes are plain elements, not outlines (D301): v12
 // has no JSON diagram, so nothing says it is sketched under `handDrawn`.
-import { translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
+import { checkColor, translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { routePath } from '@mermaid-js/shared/svg/route';
 import type { RowKind } from '../layout/boxes.ts';
 import {
+  edgeId,
   prepareJson,
   type BoxView,
   type JsonLayout,
@@ -18,6 +23,7 @@ import {
 } from '../layout/layout.ts';
 import { JSON_METRICS as M } from '../layout/metrics.ts';
 import type { JsonModel } from '../model.ts';
+import { DEPTH_SLOTS } from '../theme/depth.ts';
 
 type ThemeOf = JsonRenderContext['theme'];
 type Color = ReturnType<ThemeOf['color']>;
@@ -36,19 +42,47 @@ interface Paints {
   readonly font: ReturnType<ThemeOf['font']>;
   readonly fontSize: ReturnType<ThemeOf['length']>;
   readonly fill: Color;
-  readonly border: Color;
+  /** A box's border by its depth (D795). */
+  readonly border: (depth: number) => Color;
   readonly borderWidth: ReturnType<ThemeOf['length']>;
   /** Half the border's width: how far the header's fill stays inside the outline. */
   readonly inset: number;
   readonly radius: number;
   /** The theme's drop shadow; none in the classic themes. */
   readonly shadow: ReturnType<ThemeOf['filter']> | undefined;
-  readonly headerFill: Color;
+  /** A header's fill by its box's depth. */
+  readonly headerFill: (depth: number) => Color;
   readonly headerText: Color;
+  /** The edges' colour; undefined when nothing is joined. */
+  readonly edge: Color | undefined;
   readonly separator: Color;
   readonly key: Color;
   /** A value's colour by its kind, read once each. */
   readonly value: (kind: RowKind) => Color;
+}
+
+/** A port dot's fill (D795): white in every theme. */
+const PORT_FILL = checkColor('#ffffff')!;
+
+/**
+ * The colour of each depth in use from the family `name` (`jsonBorder<n>`), which reads
+ * `palette` (D795). A depth past the palette's last colour starts again at its first, and so
+ * does one past the family's last variable. With an empty palette every depth reads the first
+ * variable, which is then the theme's one fallback colour.
+ */
+function byDepth(
+  theme: ThemeOf,
+  name: string,
+  palette: 'borderColorArray' | 'bkgColorArray',
+  depths: ReadonlySet<number>
+): (depth: number) => Color {
+  const slots = Math.min(theme.palette(palette).length || 1, DEPTH_SLOTS);
+  const colors = new Map<number, Color>();
+  for (const depth of depths) {
+    const slot = depth % slots;
+    if (!colors.has(slot)) colors.set(slot, theme.color(`${name}${slot}`));
+  }
+  return (depth) => colors.get(depth % slots)!;
 }
 
 /**
@@ -57,22 +91,29 @@ interface Paints {
  */
 function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
   const values = new Map<RowKind, Color>();
-  for (const box of boxes) {
-    for (const { row } of box.rows) {
+  const depths = new Set<number>();
+  const headed = new Set<number>();
+  let joined = false;
+  for (const { box } of boxes) {
+    depths.add(box.depth);
+    if (box.header !== undefined) headed.add(box.depth);
+    for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
+      joined ||= row.child !== undefined;
     }
   }
   return {
     font: theme.font(),
     fontSize: theme.length('fontSize'),
     fill: theme.color('jsonBoxBkg'),
-    border: theme.color('jsonBorder0'),
+    border: byDepth(theme, 'jsonBorder', 'borderColorArray', depths),
     borderWidth: theme.length('strokeWidth'),
     inset: theme.number('strokeWidth') / 2,
     radius: theme.number('radius'),
     shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
-    headerFill: theme.color('jsonHeaderBkg0'),
+    headerFill: byDepth(theme, 'jsonHeaderBkg', 'bkgColorArray', headed),
     headerText: theme.color('primaryTextColor'),
+    edge: joined ? theme.color('jsonEdgeColor') : undefined,
     separator: theme.color('jsonRowSeparator'),
     key: theme.color('jsonKeyColor'),
     value: (kind) => values.get(kind)!,
@@ -96,6 +137,7 @@ export function renderJson(
     desc: model.accDescr,
     attrs: { 'font-family': paint.font, 'font-size': paint.fontSize },
   });
+  if (paint.edge) drawEdges(w, layout, boxes, paint.edge);
   if (boxes.length > 0) {
     w.open('g', { class: 'json-boxes' });
     for (const box of boxes) drawBox(w, layout, box, paint);
@@ -104,10 +146,34 @@ export function renderJson(
   w.close();
 }
 
+/** The edges, in the order of the boxes they reach: straight legs with square corners. */
+function drawEdges(
+  w: SvgWriter,
+  layout: JsonLayout,
+  boxes: readonly BoxView[],
+  stroke: Color
+): void {
+  w.open('g', { class: 'json-edges' });
+  for (const { id } of boxes) {
+    const route = layout.edges.get(edgeId(id));
+    if (!route || route.points.length < 2) continue;
+    w.leaf('path', {
+      class: 'json-edge',
+      d: routePath(w, route.points, 'step', 0, 0).d,
+      fill: 'none',
+      stroke,
+      'stroke-width': M.edge,
+      'stroke-linejoin': 'round',
+    });
+  }
+  w.close();
+}
+
 function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints): void {
   const placed = layout.nodes.get(view.id);
   if (!placed) return;
   const { box, width, height } = view;
+  const border = paint.border(box.depth);
   w.open('g', {
     class: 'json-box',
     'data-id': box.path,
@@ -124,12 +190,29 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
     rx: paint.radius,
     ry: paint.radius,
     fill: paint.fill,
-    stroke: paint.border,
+    stroke: border,
     'stroke-width': paint.borderWidth,
     filter: paint.shadow,
   });
   if (view.header) drawHeader(w, view, paint);
-  for (const [i, row] of view.rows.entries()) drawRow(w, view, row, i > 0, paint);
+  for (const [i, row] of view.rows.entries()) {
+    w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
+    drawRow(w, view, row, i > 0, paint);
+    const { child } = row.row;
+    if (child !== undefined && layout.nodes.has(child)) {
+      w.leaf('circle', {
+        class: 'json-port',
+        // On the side the edge leaves by: the right one, unless the layout took the left.
+        cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : width,
+        cy: row.y + row.height / 2,
+        r: M.portRadius,
+        fill: PORT_FILL,
+        stroke: border,
+        'stroke-width': M.portRing,
+      });
+    }
+    w.close();
+  }
   w.close();
 }
 
@@ -149,9 +232,9 @@ function drawHeader(w: SvgWriter, view: BoxView, paint: Paints): void {
   w.leaf('path', {
     class: 'json-header-bkg',
     d: fill.lineTo(right, bottom).close().done(),
-    fill: paint.headerFill,
+    fill: paint.headerFill(view.box.depth),
   });
-  rule(w, 'json-header-rule', inset, right, bottom, { stroke: paint.border });
+  rule(w, 'json-header-rule', inset, right, bottom, { stroke: paint.border(view.box.depth) });
   text(w, view.header!, view.keyX, bottom / 2, {
     class: 'json-header',
     fill: paint.headerText,
@@ -171,9 +254,9 @@ function rule(w: SvgWriter, cls: string, x1: number, x2: number, y: number, attr
   });
 }
 
+/** A row's rule, key and value, inside its group. */
 function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, paint: Paints): void {
-  const { path, ast, kind, index } = row.row;
-  w.open('g', { class: 'json-row', 'data-id': path, 'data-ast': ast });
+  const { kind, index } = row.row;
   if (ruled) {
     rule(w, 'json-row-separator', paint.inset, view.width - paint.inset, row.y, {
       stroke: paint.separator,
@@ -192,7 +275,6 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
     // `null` is in italics (D795); the layout measured it so.
     'font-style': kind === 'null' ? 'italic' : undefined,
   });
-  w.close();
 }
 
 /** Blanks an SVG reader would drop or merge: at either end, or two in a row. */
