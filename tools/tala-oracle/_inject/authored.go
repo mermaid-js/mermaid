@@ -87,6 +87,8 @@ func writeAuthoredCase(ctx context.Context, inputs, out string, entry authoredEn
 	document.Write(header[:len(header)-1])
 	document.WriteString(",\"stages\":[\n")
 	var final json.RawMessage
+	var firstRouting []byte
+	firstRoutingIndex := 0
 	for index, stage := range stages {
 		if stage.Graph != nil {
 			final = stage.Graph
@@ -96,7 +98,22 @@ func writeAuthoredCase(ctx context.Context, inputs, out string, entry authoredEn
 			stage.OVGInputs = nil
 			stage.RouteSearch = nil
 		}
-		encoded, err := json.Marshal(stage)
+		out := authoredStage{OracleStage: stage}
+		if stage.OVGInputs != nil {
+			// The second EdgeRouting often routes what the first did: write
+			// its snapshots once, and refer to them.
+			routing, err := json.Marshal([]any{stage.OVG, stage.OVGInputs, stage.RouteSearch})
+			if err != nil {
+				return nil, err
+			}
+			if firstRouting != nil && string(routing) == string(firstRouting) {
+				out.OVG, out.OVGInputs, out.RouteSearch = nil, nil, nil
+				out.RoutingSameAs = &firstRoutingIndex
+			} else if firstRouting == nil {
+				firstRouting, firstRoutingIndex = routing, stage.Index
+			}
+		}
+		encoded, err := json.Marshal(out)
 		if err != nil {
 			return nil, err
 		}
@@ -109,12 +126,22 @@ func writeAuthoredCase(ctx context.Context, inputs, out string, entry authoredEn
 	return final, writeFile(filepath.Join(out, "authored", entry.Name+".json"), []byte(document.String()))
 }
 
+// authoredStage is a stage entry that may refer to the routing snapshots of an
+// earlier entry (`routingSameAs`: its index) instead of repeating them.
+type authoredStage struct {
+	engine.OracleStage
+	RoutingSameAs *int `json:"routingSameAs,omitempty"`
+}
+
 // compoundSource is a laid-out graph that PlaceCompound is run on: a TALA
 // case's final layout or an authored case's.
 type compoundSource struct {
 	id     string
 	source string
 	data   func() ([]byte, error)
+	// edit, when set, changes the graph read from the source before the run;
+	// the record then keeps the edited graph as its `input`.
+	edit bool
 }
 
 // compoundRecord is what PlaceCompound did to a fresh read of the graph in
@@ -122,12 +149,14 @@ type compoundSource struct {
 // took from its stream, and the graph after it when it did. Go's
 // CompoundCandidate gives it a new stream seeded with 0, not the pipeline's.
 type compoundRecord struct {
-	ID          string          `json:"id"`
-	Source      string          `json:"source"`
-	Changed     bool            `json:"changed"`
-	RandomDraws uint64          `json:"randomDraws"`
-	Error       string          `json:"error,omitempty"`
-	After       json.RawMessage `json:"after"`
+	ID          string `json:"id"`
+	Source      string `json:"source"`
+	Changed     bool   `json:"changed"`
+	RandomDraws uint64 `json:"randomDraws"`
+	Error       string `json:"error,omitempty"`
+	// Input is the graph the run read, when it is not the file in Source.
+	Input json.RawMessage `json:"input,omitempty"`
+	After json.RawMessage `json:"after"`
 }
 
 // writeCompoundVector writes `vectors/compound.json`.
@@ -164,6 +193,9 @@ func placeCompound(ctx context.Context, s compoundSource, data []byte) (compound
 	source := &countedSource{source: rand.NewSource(0).(rand.Source64)}
 	changed, err := hierarchy.PlaceCompound(ctx, graph, rand.New(source))
 	record := compoundRecord{ID: s.id, Source: s.source, Changed: changed, RandomDraws: source.draws}
+	if s.edit {
+		record.Input = data
+	}
 	if err != nil {
 		record.Error = err.Error()
 		return record, nil
@@ -225,5 +257,36 @@ func compoundSources(cases []testCase, finals map[string][]byte, out string) []c
 		final := finals[name]
 		sources = append(sources, compoundSource{id: "authored/" + name, source: "authored/" + name + ".json", data: func() ([]byte, error) { return final, nil }})
 	}
+	if final, ok := finals["wrap_zhs_right_down"]; ok {
+		// The blocks of the outer flow grow past the limit on a drawing's size
+		// after the placement has drawn from the stream: PlaceCompound
+		// declines, and the graph stays as it was.
+		sources = append(sources, compoundSource{
+			id:     "authored/wrap_zhs_right_down+oversized",
+			source: "authored/wrap_zhs_right_down.json",
+			edit:   true,
+			data:   func() ([]byte, error) { return oversizedBlocks(final) },
+		})
+	}
 	return sources
+}
+
+// oversizedBlocks makes every top-level node of a laid-out graph 20,000 wide.
+func oversizedBlocks(data []byte) ([]byte, error) {
+	var graph map[string]any
+	if err := json.Unmarshal(data, &graph); err != nil {
+		return nil, err
+	}
+	top := map[float64]bool{}
+	containers, _ := graph["containers"].(map[string]any)
+	for _, id := range containers["0"].([]any) {
+		top[id.(float64)] = true
+	}
+	for _, node := range graph["nodes"].([]any) {
+		n := node.(map[string]any)
+		if top[n["id"].(float64)] {
+			n["width"] = 20000.0
+		}
+	}
+	return json.Marshal(graph)
 }

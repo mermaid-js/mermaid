@@ -148,7 +148,7 @@
   },
   {
     "name": "tables_right_labels",
-    "why": "The same, root direction right, a label on every edge of a table.",
+    "why": "The same, root direction right, a label on every edge of a table, and one more edge with both ends at columns.",
     "seed": 123,
     "options": { "compactSpacing": false, "loopClearance": false },
     "ovg": false
@@ -214,6 +214,90 @@
     "why": "large_hierarchy with loops and loop clearance, root direction left: the reversed horizontal arms.",
     "seed": 123,
     "options": { "compactSpacing": true, "loopClearance": true },
+    "ovg": false
+  },
+  {
+    "name": "turn_right",
+    "why": "Root direction right over a container with no direction, its interior a cycle of five: the quarter turn of the container (flowchart LR with a plain subgraph).",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "turn_left",
+    "why": "The same, root direction left, with a label on every node.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "turn_up",
+    "why": "The same, root direction up.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "turn_down",
+    "why": "The same, root direction down, with a label on every node.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "labels_zh4_right",
+    "why": "hierarchy_4_levels_1_source with a label on every node and an icon on one, root direction right: the label and icon branch of transposeHierarchy.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "labels_zhs_left",
+    "why": "hierarchy_subgraphs with a label on every node, root direction left: labels in a transposed and mirrored hierarchy.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "tree_up",
+    "why": "larger_tree (two trees) with the root direction up: the tree part of mirrorAxes.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "tree_left",
+    "why": "basic_tree with the root direction left.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_tree_right_up",
+    "why": "larger_tree inside a container of direction up, root direction right: a tree in a mirrored container.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "wrap_tree_down_left",
+    "why": "basic_tree inside a container of direction left, root direction down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "nested_right_down_left",
+    "why": "hierarchy_subgraphs in a container b in a container a: root right, a down, b left (depth 2, three different directions).",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
+    "ovg": false
+  },
+  {
+    "name": "nested_up_left_down",
+    "why": "The same, root up, a left, b down.",
+    "seed": 123,
+    "options": { "compactSpacing": false, "loopClearance": false },
     "ovg": false
   }
 ]

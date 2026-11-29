@@ -36,19 +36,31 @@ const directionsOf = (c: StageCase): Record<string, string> =>
   (expectedAfter(c, -1).graph as { directions?: Record<string, string> }).directions ?? {};
 
 describe('the authored cases', () => {
-  it('has the 14 inputs of the #1494 review and the cases for each feature', () => {
+  it('has the 14 inputs of the #1494 review and the cases for each feature (43)', () => {
     expect(cases.map((c) => c.name)).toEqual([
       'compact_zh4_down',
       'compact_zh4_right',
       'compact_zlh_labels_left',
       'compact_zlh_up',
+      'labels_zh4_right',
+      'labels_zhs_left',
       'loops_zh4_up',
       'loops_zhs_down',
       'loops_zhs_right',
       'loops_zlh_left',
+      'nested_right_down_left',
+      'nested_up_left_down',
       'tables_down',
       'tables_right_labels',
       'tables_up',
+      'tree_left',
+      'tree_up',
+      'turn_down',
+      'turn_left',
+      'turn_right',
+      'turn_up',
+      'wrap_tree_down_left',
+      'wrap_tree_right_up',
       'wrap_zh4_labels_right_down',
       'wrap_zh4_left_left',
       'wrap_zhs_down_right',
@@ -92,12 +104,16 @@ describe('the authored cases', () => {
     ]);
   });
 
+  // The tree and turn cases are here for what a hierarchy would take away: trees and a
+  // container interior with no source.
+  const noHierarchy = (name: string): boolean => /^(tree_|wrap_tree_|turn_)/.test(name);
+
   it.each(cases.map((c) => [c.name, c] as const))(
-    '%s: Go builds a hierarchy and the stage changes the graph',
-    (_name, c) => {
-      const index = firstIndexOf('PreprocessHierarchies');
-      expect(goChanged(c, index)).toBe(true);
-      expect((finalGraph(c) as { hierarchies?: unknown[] }).hierarchies).toHaveLength(1);
+    '%s: Go builds a hierarchy and the stage changes the graph, or it has none',
+    (name, c) => {
+      const built = (finalGraph(c) as { hierarchies?: unknown[] }).hierarchies ?? [];
+      expect(goChanged(c, firstIndexOf('PreprocessHierarchies'))).toBe(!noHierarchy(name));
+      expect(built).toHaveLength(noHierarchy(name) ? 0 : 1);
     }
   );
 });

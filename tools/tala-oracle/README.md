@@ -37,7 +37,7 @@ Flags, for work on the oracle itself:
 | `-out <dir>` | Write somewhere else. Required with `-only` and `-target native`, so that the committed folder stays whole. |
 | `-only <text>` | Run only the cases whose `family/name` contains the text. Skips stages and vectors. |
 | `-target native` | Build for this machine instead of WebAssembly. Only for comparisons: see the platform section. |
-| `-only authored` | Run only the authored cases and the `PlaceCompound` vector, in about a minute. Needs its own `-out`. |
+| `-only authored` | Run only the authored cases and the `PlaceCompound` vector, in about a minute. Needs its own `-out`. `vectors/compound.json` then has only the records of the authored cases, since TALA's layouts are not written in that run. |
 | `-keep` | Keep the temporary build folder and print its path. |
 | `-check <files>` | Read each graph JSON file (comma-separated) with TALA's own decoder and lay it out with seeds 1, 2 and 3. Prints each seed's penalty and area, and writes nothing. For graphs that something other than TALA wrote: the Mermaid adapter's (`packages/conformance/src/tala/mermaid/generated/`). |
 | `-try-reroute <files>` | Read each laid-out graph JSON file (comma-separated) and reroute its edges as the reroute records do (all of them, then every second one), with the node labels and with their text cleared. Prints both sets of routes and whether the labels change one, and writes nothing. For making a hand-made case in `cases/`. |

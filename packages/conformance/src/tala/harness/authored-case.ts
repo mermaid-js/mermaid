@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseLossless } from '../graphjson/index.ts';
 import type { SerializedGraph } from '../graphjson/index.ts';
-import type { StageCase } from './stage-case.ts';
+import type { StageCase, StageRecord } from './stage-case.ts';
 
 const AUTHORED = join(import.meta.dirname, '..', 'generated', 'authored');
 
@@ -24,7 +24,24 @@ export function authoredCaseNames(): string[] {
 export function loadAuthoredCase(name: string): StageCase {
   const text = readFileSync(join(AUTHORED, `${name}.json`), 'utf8');
   const document = parseLossless(text) as Omit<StageCase, 'seed'> & { seed: string };
-  return { ...document, seed: BigInt(document.seed) };
+  return { ...document, seed: BigInt(document.seed), stages: resolveRouting(document.stages) };
+}
+
+/**
+ * An entry with `routingSameAs` has the routing snapshots (`ovg`, `ovgInputs`, `routeSearch`) of
+ * the entry with that index: the second `EdgeRouting` of a case that routes what the first
+ * routed is written once.
+ */
+function resolveRouting(stages: readonly StageRecord[]): StageRecord[] {
+  return stages.map((stage) => {
+    const same = (stage as { routingSameAs?: number }).routingSameAs;
+    if (same === undefined) return stage;
+    const { routingSameAs: _, ...rest } = stage as StageRecord & { routingSameAs: number };
+    const first = stages.find((s) => s.index === same);
+    if (first === undefined) throw new RangeError(`no entry ${same} to take the routing from`);
+    const { ovg, ovgInputs, routeSearch } = first as unknown as Record<string, unknown>;
+    return { ...rest, ovg, ovgInputs, routeSearch } as StageRecord;
+  });
 }
 
 /** The graph a stage file ends with: the last entry that has one. */

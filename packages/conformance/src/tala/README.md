@@ -18,6 +18,7 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `postprocess-cases.spec.ts` | Route post-processing (#1477) on the [post-processing cases](#postprocesscasejson), through the stage harness. |
 | `postprocess-built.spec.ts` | Route post-processing (#1477) on [built graphs](#routingpostprocess-builtjson) against Go: what no pipeline input decides. |
 | `authored-cases.spec.ts` | Every ported stage, alone and chained, on the [authored cases](#authoredcasejson) (#1497): directions on the root and on containers, labelled edges, tables and containers in a hierarchy, compact spacing and loop clearance; and their OVGs and route search. |
+| `oracle-inputs.spec.ts` | Every input the oracle copies from `tools/tala-oracle/inputs/` into `generated/` is byte-equal to its source (the commit hook formats the sources, so a copy can fall behind). |
 | `compound-vector.spec.ts` | `PlaceCompound` against Go on laid-out graphs, [`vectors/compound.json`](#vectorscompoundjson) (#1497). |
 | `tree-cases.spec.ts` | `PreprocessTrees` (#1469) on the [tree cases](#treescasejson), through the stage harness. |
 | `packing-cases.spec.ts` | `BinPack` (#1473) on the [packing cases](#packingcasejson), through the stage harness. |
@@ -32,7 +33,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Size
 
-Stage snapshots 4.7 MB, authored cases 4.3 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 4.7 MB, authored cases 4.7 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -297,15 +298,19 @@ Cases that no TALA input stands for (#1497, from the review of #1494): the engin
 | `zh4_*`, `zhs_*`, `zlh_*` (12) | The root direction right, up, left and down on the three hierarchies (`down` is also the default). The 14 inputs of the #1494 review. |
 | `zh4_labels`, `zh4_labels_right` | A label on 9 of 26 edges of a hierarchy, top-down and left to right. |
 | `wrap_*` (6) | The hierarchy inside a container `c`, with a direction on the root and another on `c`, in all combinations of the four. `wrap_zh4_labels_right_down` has labels; `wrap_zh4_left_left` has the same direction twice. |
-| `tables_*` (3) | Three nodes of `large_hierarchy` as tables of two columns, with edges ending at columns, top-down, up, and right with a label on every table edge. |
+| `nested_*` (2) | The hierarchy in a container `b` in a container `a`, each with its own direction (right, down, left; up, left, down): depth 2. |
+| `turn_*` (4) | A root direction (`right`, `left`, `up`, `down`) over a container with no direction of its own, its interior a cycle of five (no hierarchy), the container a source of three edges to three nodes: what `flowchart` with a plain `subgraph` gives. In `up` and `down` the container turns (`placement/container-orientation.ts`, Go's `orientSourceInterior`). In `right` and `left` Go only proposes the turn to the selected-seed trial (`ctx.orientationTrial`, #1479), so these two show that nothing turns without it; the horizontal arms of the turn have no evidence until #1479. `turn_left` and `turn_down` have node labels. |
+| `labels_*` (2) | A label on every node of a hierarchy in a horizontal direction (right, with an icon on one node; left): the label and icon branch of `transposeHierarchy`. |
+| `tree_*`, `wrap_tree_*` (4) | `larger_tree` and `basic_tree` under `up` and `left`, on the root and on a container: the tree part of `mirrorAxes`. |
+| `tables_*` (3) | Three nodes of `large_hierarchy` as tables of two columns, with edges ending at columns, top-down, up, and right with a label on every table edge and an edge with both ends at columns. |
 | `compact_*` (4) | Compact hierarchy spacing, on its own and with labelled edges, in four directions. |
 | `loops_*` (4) | Self-loops on five nodes, two on one, with loop clearance (`clearLoopRanks`), in four directions, with and without labels. `loops_zlh_left` also has compact spacing. |
 
-Only `zh4_labels_right` and `wrap_zh4_left_left` keep the routing snapshots (each 1.2 MB); the OVG and route search specs run on them. In a hierarchy TALA's route search runs the single flavor `TopDownLeftRight` when the first node of the routed subgraph has a `Hierarchy`: no other golden runs it, and these two do, at both `EdgeRouting` stages. The harness checks that the options matter: the placement with them off does not match Go's.
+Only `zh4_labels_right` and `wrap_zh4_left_left` keep the routing snapshots (each 0.8 MB). The second `EdgeRouting` routes what the first did, so it has `routingSameAs: 21` (the index of the entry holding the snapshots) and the loader (`harness/authored-case.ts`) gives it the same ones; the OVG and route search specs check both stages. In a hierarchy TALA's route search runs the single flavor `TopDownLeftRight` when the first node of the routed subgraph has a `Hierarchy`: no other golden runs it, and these two do, at both `EdgeRouting` stages. The harness checks that the options matter: the placement with them off does not match Go's.
 
 ### `vectors/compound.json`
 
-Go's `hierarchy.PlaceCompound` (#1468, #1497), run on fresh reads of laid-out graphs. Its only caller is `engine.CompoundCandidate`, which runs after seed selection and gives it a new stream seeded with 0, not the pipeline's, so each record is one run with `rand.New(rand.NewSource(0))`. `cases`: `id`, `source` (a layout's output file, or `authored/<case>.json` whose last graph is read), `changed`, `randomDraws` (steps taken from the stream), `error` (empty) and `after`, the graph JSON after the call when it changed the graph. Five TALA layouts (`container_escape`, `dejitter_container`, `hierarchy_inside_containers`, `medium_length_chain`, `regression/path_not_found`) and the six `wrap_` cases change; `large_nested` and `simple_container_hierarchy` do not. Found by running it on all 62 layouts.
+Go's `hierarchy.PlaceCompound` (#1468, #1497), run on fresh reads of laid-out graphs. Its only caller is `engine.CompoundCandidate`, which runs after seed selection and gives it a new stream seeded with 0, not the pipeline's, so each record is one run with `rand.New(rand.NewSource(0))`. `cases`: `id`, `source` (a layout's output file, or `authored/<case>.json` whose last graph is read), `input` (the graph read, when it is an edit of the source: `wrap_zhs_right_down+oversized` makes the outer blocks 20,000 wide, so that the run draws 2 steps and then declines), `changed`, `randomDraws` (steps taken from the stream), `error` (empty) and `after`, the graph JSON after the call when it changed the graph. With the `-only authored` run the file has only the authored records. Five TALA layouts (`container_escape`, `dejitter_container`, `hierarchy_inside_containers`, `medium_length_chain`, `regression/path_not_found`) and the six `wrap_` cases change; `large_nested`, `simple_container_hierarchy` and the oversized one do not. Found by running it on all 62 layouts.
 
 ### `vectors/rand.json`
 

@@ -136,7 +136,12 @@ export function stateOf(pipeline: Pipeline): StageState {
   };
 }
 
-/** A new pipeline on `graph`, with the options the case was run with, as `runLayout` makes it. */
+/**
+ * A new pipeline on `graph`, with the options the case was run with, as `runLayout` makes it.
+ * Go sets the loop-clearance flag once, on the input; graph JSON does not hold it, so it is set
+ * again on the graph of every stage's state. A loop host whose loop is not in that graph (a node
+ * `PreprocessTrees` took out, an edge grouping redirected) would lose it; no case does.
+ */
 function pipelineFor(c: StageCase, graph: Graph): Pipeline {
   const pipeline = preparePipeline(graph, {
     seed: c.seed,
