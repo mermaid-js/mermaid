@@ -262,6 +262,9 @@ type mathFunction struct {
 	unary  func(float64) float64
 	binary func(float64, float64) float64
 	random func(*rand.Rand) []float64
+	// edges are more one-argument cases, added after the random ones so that the cases
+	// before them stay as they were.
+	edges []float64
 }
 
 func uniform(r *rand.Rand, low, high float64) float64 { return low + (high-low)*r.Float64() }
@@ -340,7 +343,28 @@ var mathFunctions = []mathFunction{
 			return []float64{float64(r.Intn(4001)-2000) / 2} // halves: Go rounds them away from zero
 		}
 		return []float64{mixed(r)}
-	}},
+	}, edges: roundEdges()},
+}
+
+// roundEdges are the values at which a rounding that is not Go's goes wrong (review of
+// #1509, when the port's Round lost its BigInt): the neighbours of a half and of whole
+// numbers, halves up to the last one a double holds (2^52 - 0.5), 2^52 and 2^53 with their
+// neighbours, and the smallest and largest magnitudes, each with both signs.
+func roundEdges() []float64 {
+	positive := []float64{
+		math.Nextafter(0.5, 0), 0.5, math.Nextafter(0.5, 1),
+		math.Nextafter(1, 0), math.Nextafter(1, 2), math.Nextafter(1.5, 1), 1.5, math.Nextafter(1.5, 2),
+		2.5, math.Nextafter(2.5, 2), 3.5, 0.25, 0.75, 1e-320, math.SmallestNonzeroFloat64,
+		2.2250738585072014e-308, math.Nextafter(2.2250738585072014e-308, 0),
+		1<<31 - 0.5, 1 << 31, 1<<31 + 0.5, 1<<32 + 0.5, 1<<51 - 0.5, 1 << 51, 1<<51 + 0.5,
+		1<<52 - 1.5, 1<<52 - 1, 1<<52 - 0.5, 1 << 52, 1<<52 + 1, 1<<52 + 2,
+		1<<53 - 1, 1 << 53, 1<<53 + 2, 1 << 62, 1e19, 1e100, math.MaxFloat64, math.Inf(1),
+	}
+	edges := make([]float64, 0, 2*len(positive)+1)
+	for _, x := range positive {
+		edges = append(edges, x, -x)
+	}
+	return append(edges, math.NaN())
 }
 
 func trigArgument(r *rand.Rand) []float64 {
@@ -389,6 +413,9 @@ func mathCases(f mathFunction) [][]string {
 	r := rand.New(rand.NewSource(seed))
 	for range randomCases {
 		add(f.random(r)...)
+	}
+	for _, x := range f.edges {
+		add(x)
 	}
 	return cases
 }
