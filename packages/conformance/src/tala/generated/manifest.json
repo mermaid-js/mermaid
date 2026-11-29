@@ -862,6 +862,41 @@
       "sha256": "9f8141e46436602cebbed1ea5e39b4786b4bde5d1ee56038813f3281ab4093a2"
     },
     {
+      "path": "packing/container_escape_2.json",
+      "bytes": 67790,
+      "sha256": "b3ac30636b8c831ecb23ebd0cdc066faa64522b86a1c2bdfb0727ea41d6221ed"
+    },
+    {
+      "path": "packing/container_escape_6.json",
+      "bytes": 33219,
+      "sha256": "cc59aefaf3674fbf7353a0558193002ff62687892350787383b37da9bf55abcc"
+    },
+    {
+      "path": "packing/container_escape_7.json",
+      "bytes": 65240,
+      "sha256": "30749e4f2318393522577eb4260d2dbb38151aaf0589e3953554fcf498ec3409"
+    },
+    {
+      "path": "packing/large_nested.json",
+      "bytes": 86558,
+      "sha256": "0a34d52fe50332973c9e27e0f2eeb979e71f7161fc9e64dab101f9dcf0ed0f11"
+    },
+    {
+      "path": "packing/routing_through_center.json",
+      "bytes": 54201,
+      "sha256": "b7f7fbb432f92b5ce40ee5580b0ee7d7c9bf3336f7793e8335d608074b11f121"
+    },
+    {
+      "path": "packing/self_edges_all_shapes.json",
+      "bytes": 135532,
+      "sha256": "6b3937d39717b6cfd15cf37a556b588169d024e9d2dd6d34f3a0f8a84cf74c2e"
+    },
+    {
+      "path": "packing/simple_container_hierarchy.json",
+      "bytes": 25084,
+      "sha256": "41658d1ff731c5e6ded815c52fec55a78128579863bc2b44048bb78055032ff8"
+    },
+    {
       "path": "placement/cluster-flips.json",
       "bytes": 9452,
       "sha256": "5c52cd5315adfca33124b9e78303c9fd75bce674d33273bff02b5c16d4987586"

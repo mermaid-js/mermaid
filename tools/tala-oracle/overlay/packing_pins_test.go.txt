@@ -1,0 +1,541 @@
+package packing
+
+// Overlay test for @mermaid-js/layout-tala (#1473, from the review of #1503). It builds random
+// graphs from Go's math/rand that reach what the ordering graphs of
+// packing_ordering_test.go.txt do not: pins on their place, at negative coordinates, at an
+// offset origin (a fixed origin other than (0, 0)) and outside their container's box, pins
+// moved onto each other, pinned containers, containers nested three deep, edges between and
+// at containers, nodes of degree above two, nears, hierarchies, other shapes, desired sizes,
+// fixed labels and icons, routes with corner radius texts, a container as root, and graphs
+// whose routes are broken (errors). Each graph is written with graphjson, read back (so both
+// sides start from the same JSON, routes clipped to their length, D777) and packed with
+// packAtomic under Pack's guard; every fifth one again under a work limit that stops it part
+// way. A deterministic selection keeps the lines that add a feature, until each feature has
+// eight full runs, plus the review's two work-unit cases and the error results; it writes
+// them to $PACKING_PINS_OUT as JSON lines: the graph before, the root, the limit, the fixed
+// labels and icons, the units charged, the result, and the geometry after (every node's box,
+// every route). packages/conformance/src/tala/overlay/packing-pins.jsonl holds the output.
+
+import (
+		"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"slices"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/limits"
+	"github.com/d2lang/d2/lib/geo"
+	"github.com/d2lang/d2/lib/label"
+)
+
+type zzLine struct {
+	Seed      int64           `json:"seed"`
+	Mode      string          `json:"mode"`
+	Root      int64           `json:"root"`
+	Limit     int64           `json:"limit"`
+	FixLabels []int64         `json:"fixLabels"`
+	FixIcons  []int64         `json:"fixIcons"`
+	Before    json.RawMessage `json:"before"`
+	After     zzAfter         `json:"after"`
+	Used      int64           `json:"used"`
+	Result    string          `json:"result"`
+	Stats     map[string]int  `json:"stats"`
+}
+
+// zzAfter is the geometry a pack can change: each node's box in graph order (nil for an
+// unplaced one) and each edge's route.
+type zzAfter struct {
+	Nodes  []*[4]float64  `json:"nodes"`
+	Routes [][][2]float64 `json:"routes"`
+}
+
+func zzGeometry(g *layoutgraph.Graph) zzAfter {
+	var out zzAfter
+	for _, n := range g.Nodes {
+		if n.TopLeft == nil {
+			out.Nodes = append(out.Nodes, nil)
+			continue
+		}
+		out.Nodes = append(out.Nodes, &[4]float64{n.TopLeft.X, n.TopLeft.Y, n.Width, n.Height})
+	}
+	for _, e := range g.Edges {
+		route := [][2]float64{}
+		for _, p := range e.Points {
+			route = append(route, [2]float64{p.X, p.Y})
+		}
+		out.Routes = append(out.Routes, route)
+	}
+	return out
+}
+
+type zzBuilt struct {
+	g         *layoutgraph.Graph
+	root      int64
+	fixLabels []int64
+	fixIcons  []int64
+	stats     map[string]int
+}
+
+var zzShapes = []string{"Circle", "Oval", "Diamond", "Hexagon", "Cylinder", "Table", "Square"}
+var zzPositions = []label.Position{
+	label.OutsideTopCenter, label.OutsideLeftMiddle, label.OutsideBottomRight, label.InsideTopCenter,
+	label.OutsideRightTop, label.OutsideTopLeft, label.InsideMiddleCenter, label.OutsideBottomCenter, label.BorderTopCenter,
+}
+
+func zzCoord(r *rand.Rand, n, step int, neg bool) float64 {
+	v := float64(step * r.Intn(n))
+	if neg && r.Intn(3) == 0 {
+		v -= float64(step * r.Intn(n))
+	}
+	if r.Intn(25) == 0 {
+		v += float64(r.Intn(8)) / 4
+	}
+	return v
+}
+
+// mode: "plain" (pins like Go's test but richer), "pins" (pin heavy), "routed"
+func zzBuild(seed int64, mode string) *zzBuilt {
+	r := rand.New(rand.NewSource(seed))
+	g := layoutgraph.NewGraph()
+	b := &zzBuilt{g: g, stats: map[string]int{}}
+	id := 0
+	var all []*layoutgraph.Node
+	neg := r.Intn(3) == 0
+	pinHeavy := mode == "pins"
+	newNode := func(parent *layoutgraph.Node, x, y float64, leaf bool) *layoutgraph.Node {
+		id++
+		n := layoutgraph.NewNode(layoutgraph.EntityID(id), float64(20+10*r.Intn(10)), float64(20+10*r.Intn(10)))
+		n.TopLeft = geo.NewPoint(x, y)
+		if leaf && r.Intn(12) == 0 {
+			n.SetShape(zzShapes[r.Intn(len(zzShapes))])
+		}
+		if !leaf && r.Intn(15) == 0 {
+			n.SetShape([]string{"Circle", "Oval", "Square"}[r.Intn(3)])
+		}
+		g.AddNewNodeToContainer(parent, n)
+		all = append(all, n)
+		if r.Intn(4) == 0 {
+			n.Label = &layoutgraph.Label{Text: "l", Position: zzPositions[r.Intn(len(zzPositions))], Width: float64(10 + r.Intn(110)), Height: float64(10 + r.Intn(40))}
+			n.UpdateSpacing()
+			if r.Intn(2) == 0 {
+				b.fixLabels = append(b.fixLabels, int64(id))
+			}
+		}
+		if r.Intn(8) == 0 {
+			n.Icon = &layoutgraph.Icon{Position: []label.Position{label.OutsideTopLeft, label.InsideTopLeft, label.OutsideBottomCenter}[r.Intn(3)]}
+			if r.Intn(2) == 0 {
+				b.fixIcons = append(b.fixIcons, int64(id))
+			}
+		}
+		if leaf && r.Intn(30) == 0 {
+			n.Is3D = true
+		}
+		if leaf && r.Intn(30) == 0 {
+			n.IsMultiple = true
+		}
+		if leaf && r.Intn(40) == 0 {
+			n.IsInvisible = true
+		}
+		return n
+	}
+	// containers, nested up to depth 3
+	var containers []*layoutgraph.Node
+	depth := map[*layoutgraph.Node]int{}
+	nTop := r.Intn(4)
+	for c := 0; c < nTop; c++ {
+		n := newNode(nil, 0, 0, false)
+		containers = append(containers, n)
+		depth[n] = 1
+	}
+	for i := 0; i < len(containers) && len(containers) < 7; i++ {
+		c := containers[i]
+		if depth[c] >= 3 {
+			continue
+		}
+		for k := r.Intn(3); k > 0; k-- {
+			if r.Intn(2) == 0 {
+				n := newNode(c, 0, 0, false)
+				containers = append(containers, n)
+				depth[n] = depth[c] + 1
+			}
+		}
+	}
+	components := 2 + r.Intn(9)
+	routed := mode == "routed" || mode == "broken" || (mode != "pins" && r.Intn(4) == 0)
+	var comps [][]*layoutgraph.Node
+	var pinned []*layoutgraph.Node
+	pin := func(n *layoutgraph.Node) {
+		switch r.Intn(4) {
+		case 0:
+			n.FixedTopLeft = geo.NewPoint(n.TopLeft.X, n.TopLeft.Y)
+		case 1:
+			// negative pins
+			n.FixedTopLeft = geo.NewPoint(-float64(10*r.Intn(40)), -float64(10*r.Intn(40)))
+		case 2:
+			n.FixedTopLeft = geo.NewPoint(float64(10*r.Intn(60))-200, float64(10*r.Intn(60))-200)
+		default:
+			// the pin is where the node is, relative to an offset origin
+			n.FixedTopLeft = geo.NewPoint(n.TopLeft.X-float64(20*r.Intn(10)), n.TopLeft.Y-float64(20*r.Intn(10)))
+		}
+		if r.Intn(3) == 0 {
+			// node sits on its pin, also when the pin is negative
+			n.TopLeft = geo.NewPoint(n.FixedTopLeft.X, n.FixedTopLeft.Y)
+		}
+		pinned = append(pinned, n)
+		b.stats["pins"]++
+		if n.FixedTopLeft.X < 0 || n.FixedTopLeft.Y < 0 {
+			b.stats["negativePins"]++
+		}
+		if n.Container != nil {
+			b.stats["pinsInContainer"]++
+			if n.Container.Container != nil {
+				b.stats["pinsNested"]++
+			}
+		}
+	}
+	for c := 0; c < components; c++ {
+		var parent *layoutgraph.Node
+		if len(containers) > 0 && r.Intn(3) != 0 {
+			parent = containers[r.Intn(len(containers))]
+		}
+		bx := zzCoord(r, 40, 40, neg)
+		by := zzCoord(r, 30, 40, neg)
+		size := 1 + r.Intn(5)
+		var comp []*layoutgraph.Node
+		for i := 0; i < size; i++ {
+			comp = append(comp, newNode(parent, bx+float64(40*r.Intn(6)), by+float64(40*r.Intn(4)), true))
+		}
+		comps = append(comps, comp)
+		pinChance := 10
+		if pinHeavy {
+			pinChance = 3
+		}
+		if r.Intn(pinChance) == 0 {
+			pin(comp[r.Intn(len(comp))])
+			if pinHeavy && r.Intn(3) == 0 && len(comp) > 1 {
+				pin(comp[r.Intn(len(comp))])
+			}
+		}
+	}
+	// overlapping pins: a pinned node put on another pinned node of the same container level, or anywhere
+	if len(pinned) >= 2 && r.Intn(2) == 0 {
+		a, c := pinned[r.Intn(len(pinned))], pinned[r.Intn(len(pinned))]
+		if a != c {
+			c.TopLeft = geo.NewPoint(a.TopLeft.X+float64(10*r.Intn(3)), a.TopLeft.Y+float64(10*r.Intn(3)))
+			if r.Intn(2) == 0 {
+				c.FixedTopLeft = geo.NewPoint(a.FixedTopLeft.X, a.FixedTopLeft.Y)
+			}
+			b.stats["overlappingPins"]++
+		}
+	}
+	type zzE struct{ a, b *layoutgraph.Node }
+	var edges []zzE
+	seen := map[[2]int64]bool{}
+	connect := func(a, c *layoutgraph.Node) {
+		if a == c {
+			return
+		}
+		k := [2]int64{int64(a.ID), int64(c.ID)}
+		if seen[k] {
+			return
+		}
+		seen[k] = true
+		edges = append(edges, zzE{a, c})
+	}
+	for _, comp := range comps {
+		for i := 1; i < len(comp); i++ {
+			if r.Intn(5) == 0 {
+				connect(comp[r.Intn(i)], comp[i]) // a star-like part: higher degrees
+			} else {
+				connect(comp[i-1], comp[i])
+			}
+		}
+		for k := r.Intn(3); k > 0 && len(comp) > 2; k-- {
+			connect(comp[r.Intn(len(comp))], comp[r.Intn(len(comp))])
+		}
+	}
+	// cross-container edges and edges at a container
+	if r.Intn(3) == 0 && len(comps) > 1 {
+		for k := 1 + r.Intn(2); k > 0; k-- {
+			ca, cb := comps[r.Intn(len(comps))], comps[r.Intn(len(comps))]
+			connect(ca[r.Intn(len(ca))], cb[r.Intn(len(cb))])
+			b.stats["crossEdges"]++
+		}
+	}
+	if len(containers) > 0 && r.Intn(3) == 0 {
+		for k := 1 + r.Intn(2); k > 0; k-- {
+			c := containers[r.Intn(len(containers))]
+			o := all[r.Intn(len(all))]
+			if r.Intn(2) == 0 {
+				connect(c, o)
+			} else {
+				connect(o, c)
+			}
+			b.stats["containerEdges"]++
+		}
+	}
+	// nears
+	if r.Intn(3) == 0 {
+		for k := 1 + r.Intn(3); k > 0; k-- {
+			a, c := all[r.Intn(len(all))], all[r.Intn(len(all))]
+			if a == c {
+				continue
+			}
+			a.AddNear(c)
+			if r.Intn(2) == 0 {
+				c.AddNear(a)
+			}
+			b.stats["nears"]++
+		}
+	}
+	// hierarchy: a whole component of leaves
+	if r.Intn(6) == 0 {
+		comp := comps[r.Intn(len(comps))]
+		h := layoutgraph.NewHierarchy()
+		for i, n := range comp {
+			h.Levels()[n] = i
+			n.Hierarchy = h
+		}
+		h.LevelCount = len(comp)
+		b.stats["hierarchies"]++
+	}
+	// container boxes, innermost first
+	for i := len(containers) - 1; i >= 0; i-- {
+		container := containers[i]
+		children := g.Containers[container]
+		if len(children) == 0 {
+			continue
+		}
+		skipPinned := r.Intn(3) == 0
+		minX, minY := math.Inf(1), math.Inf(1)
+		maxX, maxY := math.Inf(-1), math.Inf(-1)
+		for _, c := range children {
+			if skipPinned && c.FixedTopLeft != nil && len(children) > 1 {
+				b.stats["pinsOutsideGroup"]++
+				continue
+			}
+			minX = math.Min(minX, c.TopLeft.X)
+			minY = math.Min(minY, c.TopLeft.Y)
+			maxX = math.Max(maxX, c.TopLeft.X+c.Width)
+			maxY = math.Max(maxY, c.TopLeft.Y+c.Height)
+		}
+		if math.IsInf(minX, 0) {
+			minX, minY, maxX, maxY = 0, 0, 100, 100
+		}
+		pad := float64(10 * (1 + r.Intn(6)))
+		container.TopLeft = geo.NewPoint(minX-pad, minY-pad)
+		container.Width = maxX - minX + 2*pad
+		container.Height = maxY - minY + 2*pad
+		if r.Intn(8) == 0 {
+			w := float64(100 + 20*r.Intn(30))
+			container.DesiredWidth = &w
+		}
+		if r.Intn(8) == 0 {
+			h := float64(100 + 20*r.Intn(30))
+			container.DesiredHeight = &h
+		}
+		pinChance := 14
+		if pinHeavy {
+			pinChance = 4
+		}
+		if r.Intn(pinChance) == 0 {
+			pin(container)
+			b.stats["pinnedContainers"]++
+		}
+	}
+	for _, e := range edges {
+		edge := g.Connect(e.a, e.b)
+		if r.Intn(4) == 0 {
+			edge.MinWidth = 20 + r.Intn(60)
+			edge.MinHeight = 20 + r.Intn(60)
+		}
+		if routed {
+			a, c := e.a.Center(), e.b.Center()
+			start := geo.NewPoint(a.X, a.Y)
+			if e.a.Width > 110 || r.Intn(3) == 0 {
+				// leave from the right or the bottom side
+				if r.Intn(2) == 0 {
+					start = geo.NewPoint(e.a.TopLeft.X+e.a.Width, a.Y)
+				} else {
+					start = geo.NewPoint(a.X, e.a.TopLeft.Y+e.a.Height)
+				}
+			}
+			end := geo.NewPoint(c.X, c.Y)
+			if e.b.Width > 110 || r.Intn(3) == 0 {
+				if r.Intn(2) == 0 {
+					end = geo.NewPoint(e.b.TopLeft.X, c.Y)
+				} else {
+					end = geo.NewPoint(c.X, e.b.TopLeft.Y)
+				}
+			}
+			switch r.Intn(4) {
+			case 0:
+				edge.Points = []*geo.Point{start, end}
+			case 1:
+				edge.Points = []*geo.Point{start, geo.NewPoint(start.X, end.Y), end}
+			default:
+				edge.Points = []*geo.Point{start, geo.NewPoint(end.X, start.Y), end}
+			}
+			if r.Intn(10) == 0 {
+				vals := []string{"0", "5", "20", "1e1", "0x1p3", "-1", "abc", "1_0", "inf", "2.5", " 3", ""}
+				edge.Style.BorderRadius = &layoutgraph.StyleScalar{Value: vals[r.Intn(len(vals))]}
+			}
+		}
+	}
+	if mode == "broken" && len(g.Edges) > 0 {
+		e := g.Edges[r.Intn(len(g.Edges))]
+		switch r.Intn(3) {
+		case 0:
+			// a partly routed graph
+			e.Points = nil
+		case 1:
+			e.Points = e.Points[:1]
+		default:
+			// an edge missing from its node's inventory
+			e.From.Edges = slices.DeleteFunc(slices.Clone(e.From.Edges), func(x *layoutgraph.Edge) bool { return x == e })
+		}
+		b.stats["broken"]++
+	}
+	if routed {
+		b.stats["routed"]++
+	}
+	if len(containers) > 0 && r.Intn(5) == 0 {
+		b.root = int64(containers[r.Intn(len(containers))].ID)
+		b.stats["rootContainer"]++
+	}
+	if len(containers) > 0 {
+		b.stats["withContainers"]++
+	}
+	for _, c := range containers {
+		if depth[c] > 1 {
+			b.stats["nested"]++
+			break
+		}
+	}
+	return b
+}
+
+func zzRunOne(seed int64, mode string, limitOverride int64) (line zzLine, ok bool) {
+	ctx := context.Background()
+	built := zzBuild(seed, mode)
+	before, err := graphjson.Marshal(ctx, built.g)
+	if err != nil {
+		return line, false
+	}
+	g := layoutgraph.NewGraph()
+	if err := graphjson.Unmarshal(ctx, before, g); err != nil {
+		return line, false
+	}
+	for _, e := range g.Edges {
+		e.Points = slices.Clip(e.Points)
+	}
+	byID := map[int64]*layoutgraph.Node{}
+	for _, n := range g.Nodes {
+		byID[int64(n.ID)] = n
+	}
+	for _, id := range built.fixLabels {
+		if n := byID[id]; n != nil && n.Label != nil {
+			n.Label.FixPosition()
+		}
+	}
+	for _, id := range built.fixIcons {
+		if n := byID[id]; n != nil && n.Icon != nil {
+			n.Icon.FixPosition()
+		}
+	}
+	limit := limits.MaxBinPackWorkUnits
+	if limitOverride > 0 {
+		limit = limitOverride
+	}
+	guard, err := newWorkGuard(ctx, limit)
+	if err != nil {
+		return line, false
+	}
+	result := "ok"
+	func() {
+		defer func() {
+			if rec := recover(); rec != nil {
+				result = "panic"
+			}
+		}()
+		if err := packAtomic(ctx, g, byID[built.root], guard); err != nil {
+			result = err.Error()
+		}
+	}()
+	after := zzGeometry(g)
+	return zzLine{Seed: seed, Mode: mode, Root: built.root, Limit: limit, FixLabels: built.fixLabels, FixIcons: built.fixIcons,
+		Before: before, After: after, Used: guard.Used(), Result: result, Stats: built.stats}, true
+}
+
+// zzWanted are the review's two cases where the port first charged other units than Go.
+var zzWanted = map[string]bool{"pins/122": true, "plain/56": true}
+
+func TestPrintPackingPinGraphs(t *testing.T) {
+	out, err := os.Create(os.Getenv("PACKING_PINS_OUT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	const perFeature = 8
+	const maxLimited = 16
+	const maxBroken = 12
+	counts := map[string]int{}
+	limited, broken := 0, 0
+	emit := func(line zzLine) {
+		data, err := json.Marshal(line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out.Write(append(data, '\n'))
+	}
+	for _, mode := range []string{"plain", "pins", "routed", "broken"} {
+		for seed := int64(1); seed <= 1500; seed++ {
+			line, ok := zzRunOne(seed, mode, 0)
+			if !ok {
+				continue
+			}
+			keep := zzWanted[fmt.Sprintf("%s/%d", mode, seed)]
+			if line.Result != "ok" {
+				if broken < maxBroken {
+					keep = true
+					broken++
+				}
+			} else {
+				for k, v := range line.Stats {
+					if v > 0 && counts[k] < perFeature {
+						keep = true
+					}
+				}
+			}
+			// the same graph under a work limit that stops it part way
+			if !keep && seed%25 == 0 && line.Result == "ok" && line.Used > 10 && limited < maxLimited {
+				keep = true
+			}
+			if !keep {
+				continue
+			}
+			if line.Result == "ok" {
+				for k, v := range line.Stats {
+					if v > 0 {
+						counts[k]++
+					}
+				}
+			}
+			emit(line)
+			// the same graph under a work limit that stops it part way
+			if seed%5 == 0 && line.Result == "ok" && line.Used > 10 && limited < maxLimited {
+				cut := 1 + rand.New(rand.NewSource(seed)).Int63n(line.Used)
+				if stopped, ok := zzRunOne(seed, mode, cut); ok {
+					emit(stopped)
+					limited++
+				}
+			}
+		}
+	}
+	fmt.Printf("limited %d, broken %d, features %v\n", limited, broken, counts)
+}

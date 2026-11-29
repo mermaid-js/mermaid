@@ -1,0 +1,33 @@
+package packing
+
+// Overlay test for @mermaid-js/layout-tala (#1473). It packs the 1,500 random graphs of
+// TestPackCandidateOrderingMatchesPlainLoop (orderingGraph, candidate_order_test.go) with
+// Pack's own guard and prints, for each seed: the units the guard charged, the error (or
+// "ok") and the first 16 hex digits of the SHA-256 of orderingFingerprint after the pack.
+// packages/layout-tala/src/packing/testing/go-ordering-graphs.txt holds the output.
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/limits"
+)
+
+func TestPrintOrderingGraphPacks(t *testing.T) {
+	for seed := int64(1); seed <= 1500; seed++ {
+		g, nodes, root := orderingGraph(seed)
+		guard, err := newWorkGuard(context.Background(), limits.MaxBinPackWorkUnits)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := "ok"
+		if err := packAtomic(context.Background(), g, root, guard); err != nil {
+			result = err.Error()
+		}
+		sum := sha256.Sum256([]byte(orderingFingerprint(g, nodes)))
+		fmt.Printf("%d\t%d\t%s\t%s\n", seed, guard.Used(), hex.EncodeToString(sum[:8]), result)
+	}
+}
