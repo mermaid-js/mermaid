@@ -208,6 +208,12 @@ export default {
         }
       ],
       [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
         "[A-Za-z_][\\w-]*(?:,[A-Za-z_][\\w-]*)*(?![^\\t\\n\\r ])",
         {
           "token": "variable",
@@ -271,6 +277,12 @@ export default {
         {
           "token": "",
           "next": "@pop"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
         }
       ],
       [
@@ -340,6 +352,12 @@ export default {
         }
       ],
       [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
         "[A-Za-z_][\\w-]*(?![^\\t\\n\\r ])",
         {
           "token": "variable"
@@ -402,6 +420,12 @@ export default {
         {
           "token": "",
           "next": "@pop"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
         }
       ],
       [
@@ -471,7 +495,13 @@ export default {
         }
       ],
       [
-        "[^\\t\\n\\r ](?:[^\\n\\r]*[^\\t\\n\\r ])?",
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "(?!%%)[^\\t\\n\\r ](?:(?:(?!%%)[^\\n\\r])*(?!%%)[^\\t\\n\\r ])?",
         {
           "token": "string"
         }

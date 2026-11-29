@@ -155,8 +155,8 @@ class JsonLexer {
 
   /**
    * A token of a `classDef`, `class` or `style` line. Names and paths run to the next blank (a
-   * blank inside a quoted key is the key's), the styles to the end of the line; the parser
-   * checks each.
+   * blank inside a quoted key is the key's), the styles to the end of the line or a `%%`, which
+   * starts a comment as after `direction`; the parser checks each.
    */
   private statementToken(i: number, c: number): void {
     const { src } = this;
@@ -166,6 +166,10 @@ class JsonLexer {
       return this.take(Kind.Newline, i + nl);
     }
     if (isBlank(c)) return this.take(undefined, scanWhile(src, i, isBlank));
+    // A `%%` after a blank ends the statement: the rest of the line is a comment.
+    if (c === PERCENT && src.charCodeAt(i + 1) === PERCENT) {
+      return this.take(Kind.Comment, lineEnd(src, i));
+    }
     switch (this.statement) {
       case 'classDef':
         this.statement = 'styles';
@@ -177,7 +181,9 @@ class JsonLexer {
         this.statement = 'styles';
         return this.take(T.Path, pathEnd(src, i));
       case 'styles': {
-        let end = lineEnd(src, i);
+        const comment = src.indexOf('%%', i);
+        const stop = lineEnd(src, i);
+        let end = comment >= 0 && comment < stop ? comment : stop;
         while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
         return this.take(T.Styles, end);
       }

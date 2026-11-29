@@ -89,7 +89,8 @@ describe('a class on a scalar or empty path styles its row (#1525)', () => {
     expect(attr(address, 'json-box-outline', 'fill')).toEqual(
       attr(box(plain.svg, 'address'), 'json-box-outline', 'fill')
     );
-    // The band is under the row's text.
+    // The band is over the rule above it, so its whole ring shows, and under the row's text.
+    expect(city.indexOf('json-row-separator')).toBeLessThan(city.indexOf('json-row-bkg'));
     expect(city.indexOf('json-row-bkg')).toBeLessThan(city.indexOf('json-key'));
   });
 
@@ -125,5 +126,16 @@ describe('what classes leave alone (#1525)', () => {
     expect(r.svg).not.toContain('javascript');
     expect(attr(box(r.svg, 'address'), 'json-box-outline', 'stroke')).toEqual(['#00ff00']);
     assertInert(r.svg);
+  });
+});
+
+describe('repeated keys and the key `$` (#1525)', () => {
+  it('a path under a repeated key styles only the first one’s value', async () => {
+    const r = await renderJsonForTest(
+      'json\n{ "d": { "k": 1 }, "d": { "k": 2, "z": 3 } }\nstyle d.k fill:#00ff00\n',
+      LITERAL
+    );
+    expect(attr(row(box(r.svg, 'd'), 'd.k'), 'json-row-bkg', 'fill')).toEqual(['#00ff00']);
+    expect(r.svg.match(/json-row-bkg/g)).toHaveLength(1);
   });
 });

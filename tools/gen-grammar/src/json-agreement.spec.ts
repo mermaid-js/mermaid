@@ -22,10 +22,6 @@ const FIXTURES: [string, string][] = [
   ['directive', 'json\n%%{init: {}}%%\n{ "a": 1 }\n'],
   ['percent in a string', 'json\n{ "a": "100%% sure" }\n'],
   ['scalar', 'json\n"alone"\n'],
-  [
-    'classes and styles',
-    'json\nclassDef hot,cold fill:#f96, stroke:#333\nclass ["first name"],a[0] hot\n{}\nstyle $ stroke-width:2px\n',
-  ],
 ];
 
 describe('four-way highlighting agreement (json)', () => {

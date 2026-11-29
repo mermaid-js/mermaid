@@ -14,7 +14,10 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 /** The path of key `key` of the object at `parent`. */
 export function keyPath(parent: string, key: string): string {
   const base = parent === ROOT_PATH ? '' : parent;
-  if (!IDENTIFIER.test(key)) return `${base}[${JSON.stringify(key)}]`;
+  // A top-level key `$` is quoted, or its path would be the document's.
+  if (!IDENTIFIER.test(key) || (base === '' && key === ROOT_PATH)) {
+    return `${base}[${JSON.stringify(key)}]`;
+  }
   return base === '' ? key : `${base}.${key}`;
 }
 

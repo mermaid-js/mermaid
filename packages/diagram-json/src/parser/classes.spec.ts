@@ -49,6 +49,23 @@ describe('paths name values (#1525)', () => {
     expect(r.model.styled).toEqual([{ ast: 'dup', classes: [], styles: ['fill:#f00'] }]);
   });
 
+  it('a path under a repeated key goes through the first one only', () => {
+    const source =
+      'json\n{ "d": { "k": 1 }, "d": { "k": 2, "z": 3 } }\nstyle d.z fill:#f00\nstyle d.k fill:#0f0\n';
+    const r = parseJson(source);
+    expect(codes(r)).toEqual(['JSON_PATH_UNKNOWN/warning']);
+    expect(r.model.styled).toEqual([{ ast: 'd.k', classes: [], styles: ['fill:#0f0'] }]);
+  });
+
+  it('a top-level key `$` is `["$"]`, not the document', () => {
+    const r = parseJson('json\n{ "$": { "a": 1 } }\nstyle ["$"] fill:#f00\nstyle $ stroke:#000\n');
+    expect(codes(r)).toEqual([]);
+    expect(r.model.styled).toEqual([
+      { ast: '["$"]', classes: [], styles: ['fill:#f00'] },
+      { ast: '$', classes: [], styles: ['stroke:#000'] },
+    ]);
+  });
+
   it.each(['nope', 'fruits[2]', 'fruits[0].name.x', '["nope"]', '$[0]'])(
     'a path that names nothing (%s) is JSON_PATH_UNKNOWN and is ignored',
     (path) => {
@@ -90,6 +107,19 @@ describe('classDef, class and style (#1525)', () => {
     expect(r.model.styled).toEqual([
       { ast: 'fruits[0]', classes: ['hot', 'cold'], styles: [] },
       { ast: '["first name"]', classes: ['hot'], styles: [] },
+    ]);
+  });
+
+  it('a `%%` comment may follow each statement', () => {
+    const r = parse(
+      'classDef hot fill:#f00 %% hot\nclass fruits hot %% a box\nstyle empty stroke:#000%%x',
+      'direction TB %% too'
+    );
+    expect(codes(r)).toEqual([]);
+    expect(r.model.classDefs).toEqual([{ name: 'hot', styles: ['fill:#f00'] }]);
+    expect(r.model.styled).toEqual([
+      { ast: 'fruits', classes: ['hot'], styles: [] },
+      { ast: 'empty', classes: [], styles: ['stroke:#000'] },
     ]);
   });
 

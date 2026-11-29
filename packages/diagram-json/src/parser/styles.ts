@@ -24,8 +24,15 @@ function astsByPath(root: JsonValue | undefined): Map<string, string> {
   const out = new Map<string, string>();
   const visit = (value: JsonValue): void => {
     if (!out.has(value.path)) out.set(value.path, value.ast);
-    if (value.type === 'object') for (const m of value.members) visit(m.value);
-    else if (value.type === 'array') for (const item of value.items) visit(item);
+    if (value.type === 'object') {
+      // A repeated key's later values, and all under them, are named by no path.
+      const seen = new Set<string>();
+      for (const m of value.members) {
+        if (seen.has(m.key)) continue;
+        seen.add(m.key);
+        visit(m.value);
+      }
+    } else if (value.type === 'array') for (const item of value.items) visit(item);
   };
   if (root) visit(root);
   return out;

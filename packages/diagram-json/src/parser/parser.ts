@@ -532,7 +532,9 @@ class JsonParser {
       );
     }
     const path = keyPath(place.path, key);
-    const ast = n === 1 ? path : `${path}@${n}`;
+    // Under a repeated key the ids go through its `@n`, so no two values share one.
+    const id = keyPath(place.ast, key);
+    const ast = n === 1 ? id : `${id}@${n}`;
     const read = this.value({ path, ast, depth: place.depth + 1 });
     return {
       member: { key, keyRange, value: read.value },
@@ -558,7 +560,8 @@ class JsonParser {
       do {
         if (c.at(T.RBracket)) this.expected('a value', NO_TRAILING_COMMA);
         const path = indexPath(place.path, items.length);
-        const read = this.value({ path, ast: path, depth: place.depth + 1 });
+        const ast = indexPath(place.ast, items.length);
+        const read = this.value({ path, ast, depth: place.depth + 1 });
         items.push(read.value);
         children.push(read.node);
       } while (c.eat(T.Comma));

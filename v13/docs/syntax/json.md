@@ -147,11 +147,12 @@ Modes: `INITIAL`, `body`, `classDef`, `class`, `className`, `style`, `styles`.
 | INITIAL | STYLE | `style(?![\w-])` | push(style) | `style address stroke:#ca8a04`: styles the value at one path, over its classes. |
 | classDef, class, className, style, styles | — | `[\t ]+` |  |  |
 | classDef, class, className, style, styles | NEWLINE | `\r\n\|\n\|\r` | pop |  |
+| classDef, class, className, style, styles | COMMENT | `%%[^\n\r]*` |  | `%%` after a statement's parts, to the end of the line: a comment. |
 | classDef | CLASS_NAMES | `[A-Za-z_][\w-]*(?:,[A-Za-z_][\w-]*)*(?![^\t\n\r ])` | pop push(styles) | The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_` and `-`, starting with a letter or `_`. |
 | class | PATHS | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | pop push(className) | The paths a `class` names, joined by commas: `fruits[1],address.city`. |
 | className | CLASS_NAME | `[A-Za-z_][\w-]*(?![^\t\n\r ])` |  | The class a `class` statement gives. |
 | style | PATH | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | pop push(styles) | The path a `style` names: `address`, `fruits[0].details`, `$`. |
-| styles | STYLES | `[^\t\n\r ](?:[^\n\r]*[^\t\n\r ])?` |  | Styles, to the end of the line: `fill:#fff5ad,stroke:#ca8a04`, as in flowchart. They go through the style checks; an unknown property or an unsafe value is dropped with a warning. |
+| styles | STYLES | `(?!%%)[^\t\n\r ](?:(?:(?!%%)[^\n\r])*(?!%%)[^\t\n\r ])?` |  | Styles, to the end of the line or a `%%` comment: `fill:#fff5ad,stroke:#ca8a04`, as in flowchart. They go through the style checks; an unknown property or an unsafe value is dropped with a warning. |
 | * | LBRACE | `\{` | push(body) | `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. |
 | body | RBRACE | `\}` | pop |  |
 | * | LBRACKET | `\[` | push(body) | `[`: opens an array, `[ value, … ]`. |

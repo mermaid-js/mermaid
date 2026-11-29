@@ -30,7 +30,6 @@ import {
   type BoxView,
   type JsonLayout,
   type JsonRenderContext,
-  type RowView,
 } from '../layout/layout.ts';
 import { JSON_METRICS as M } from '../layout/metrics.ts';
 import type { JsonModel } from '../model.ts';
@@ -217,8 +216,7 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   if (view.header) drawHeader(w, view, border, paint);
   for (const [i, row] of view.rows.entries()) {
     w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
-    if (row.style && Object.keys(row.style.shape).length > 0) drawBand(w, view, i, paint);
-    drawRow(w, view, row, i > 0, paint);
+    drawRow(w, view, i, paint);
     // One dot, however many edges leave the row.
     const child = row.row.children?.find((id) => layout.nodes.has(id));
     if (child !== undefined) {
@@ -293,24 +291,30 @@ function drawHeader(w: SvgWriter, view: BoxView, border: OutlinePaint, paint: Pa
 }
 
 /**
- * The band of the row `i` that a class or style names (#1525): its fill and stroke, under its
- * text, round where it meets the outline's corners.
+ * The band of the row `i` that a class or style names (#1525): its fill and stroke, over the
+ * rule above it and under its text. It stays inside the outline and clear of the rules above
+ * and below, so its whole stroke shows, and is round where it meets the outline's corners.
  */
 function drawBand(w: SvgWriter, view: BoxView, i: number, paint: Paints): void {
   const row = view.rows[i]!;
+  const shape = row.style!.shape;
   const { inset } = paint;
-  const r = bandRadius(view, paint, row.height / 2);
-  const radii = {
-    top: i === 0 && !view.header ? r : 0,
-    bottom: i === view.rows.length - 1 ? r : 0,
-  };
+  const half = (parseFloat(String(shape['stroke-width'] ?? M.rule)) || M.rule) / 2;
+  const first = i === 0 && !view.header;
+  const last = i === view.rows.length - 1;
+  const top = row.y + (first ? inset : M.rule / 2) + half;
+  const bottom = row.y + row.height - (last ? inset : M.rule / 2) - half;
+  const r = Math.max(0, bandRadius(view, paint, row.height / 2) - half);
   w.outline('part', 'path', {
     class: 'json-row-bkg',
-    d: band(w, inset, view.width - inset, row.y, row.y + row.height, radii).done(),
+    d: band(w, inset + half, view.width - inset - half, top, bottom, {
+      top: first ? r : 0,
+      bottom: last ? r : 0,
+    }).done(),
     fill: 'none',
     stroke: 'none',
     'stroke-width': M.rule,
-    ...row.style!.shape,
+    ...shape,
   });
 }
 
@@ -326,13 +330,15 @@ function rule(w: SvgWriter, cls: string, x1: number, x2: number, y: number, attr
 }
 
 /** A row's rule, key and value, inside its group. */
-function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, paint: Paints): void {
+function drawRow(w: SvgWriter, view: BoxView, i: number, paint: Paints): void {
+  const row = view.rows[i]!;
   const { kind, index } = row.row;
-  if (ruled) {
+  if (i > 0) {
     rule(w, 'json-row-separator', paint.inset, view.width - paint.inset, row.y, {
       stroke: paint.separator,
     });
   }
+  if (row.style && Object.keys(row.style.shape).length > 0) drawBand(w, view, i, paint);
   const y = row.y + row.height / 2;
   // The row's own text style is over its box's; the layout measured the text in it.
   const styled = (row.style ?? view.style)?.text;

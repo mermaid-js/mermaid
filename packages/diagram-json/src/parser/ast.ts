@@ -15,7 +15,8 @@
  * | the `n`th `classDef`, `class`, `style` | `classDef:n`, `class:n`, `style:n` |
  *
  * The id of a value is its path (D793), as a `class` or `style` statement writes it. A path
- * names the first of a repeated key, so only the later ones take a suffix.
+ * names the first of a repeated key, so only the later ones take a suffix, and the values under
+ * one go through it: `name@2.type`.
  */
 import type { Dir } from '@mermaid-js/core/layout';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
