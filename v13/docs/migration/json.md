@@ -10,4 +10,5 @@ What is drawn so far (spec #1519):
 - Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem.
 - A value wider than `json.maxValueWidth` (default 300 px) wraps at spaces, and a word wider than it breaks between characters; the row grows taller and its port stays at the row's centre. A string that is a hex colour (`#` and three or six hex digits) and passes core's colour check gets a swatch before its text; any other string is text only.
 - A key used twice in an object keeps both rows in source order, and warns `JSON_DUPLICATE_KEY` at the later key.
-- The `json` config section has `useMaxWidth` and `maxValueWidth`. There is no text output (`format: 'ascii'`) yet.
+- The `json` config section has `useMaxWidth` and `maxValueWidth`.
+- Text output (`format: 'ascii'`) draws each box as a frame with its header and aligned rows. In LR and RL each edge leaves from its row on the frame's side and enters its child at the header; the items of an array that fans out fork from one line. In TB and BT the edges leave from the middle of the frame, with one `ASCII_DROPPED` warning. `classDef`, `class` and `style` have no effect there (D800).

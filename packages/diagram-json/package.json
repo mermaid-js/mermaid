@@ -1,7 +1,7 @@
 {
   "name": "@mermaid-js/diagram-json",
   "version": "13.0.0-alpha.0",
-  "description": "JSON diagram plugin for Mermaid: draws a JSON document as boxes of rows.",
+  "description": "JSON diagram plugin for Mermaid: draws a JSON document as boxes of rows, as SVG or as text.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -15,6 +15,11 @@
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
     },
     "./language": {
       "mermaid-source": "./src/language.ts",
@@ -50,9 +55,11 @@
       "json"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
     "export": "json",
+    "ascii": "./dist/ascii.js",
     "language": "./dist/language.js"
   }
 }

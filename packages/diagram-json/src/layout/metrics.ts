@@ -5,6 +5,8 @@
  * 36 px and 32 px, and there are 14 px of padding at the sides. The border's width, the corner
  * radius and the drop shadow are the theme's (`strokeWidth`, `radius`, `dropShadow`).
  */
+import type { LayoutMetrics } from '@mermaid-js/core/layout';
+
 export const JSON_METRICS = Object.freeze({
   /** Between the box's side and its text. */
   padX: 14,
@@ -32,3 +34,30 @@ export const JSON_METRICS = Object.freeze({
   /** Around the drawing. */
   diagramPadding: 8,
 });
+
+/**
+ * What the box measure and the graph read from a metrics table: {@link JSON_METRICS} in px, or
+ * the text output's cell table. `frame` is the border's thickness inside the box (0 in px,
+ * where the outline is drawn on the box's edge), `headerRule` the room the rule under the
+ * header takes (0 in px, where it is drawn on the header's bottom), and `grid` the layout's
+ * grid (`LayoutGraph.grid`, cells only).
+ */
+export interface JsonBoxMetrics {
+  readonly padX: number;
+  readonly rowPadY: number;
+  readonly headerPadY: number;
+  readonly columnGap: number;
+  /** A colour swatch's side and its gap to the text; 0 in cells, where there are no colours. */
+  readonly swatch: number;
+  readonly swatchGap: number;
+  readonly headerWeight: number;
+  readonly spacing: { readonly node: number; readonly rank: number; readonly edge: number };
+  readonly diagramPadding: number;
+  readonly frame?: number;
+  readonly headerRule?: number;
+  readonly grid?: number;
+  /** px per unit across, for `json.maxValueWidth` (px): the cell's width in cells, 1 in px. */
+  readonly pxPerUnit?: number;
+  /** The engine's lengths (`LayoutGraph.metrics`): the cell profile's; px by default. */
+  readonly engine?: LayoutMetrics;
+}
