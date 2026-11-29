@@ -42,6 +42,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   jsonBooleanColor: { alias: 'jtc', kind: 'color', usedBy: JSON },
   jsonNullColor: { alias: 'jzc', kind: 'color', usedBy: JSON },
   jsonSummaryColor: { alias: 'jmc', kind: 'color', usedBy: JSON },
+  jsonSwatchBorder: { alias: 'jsb', kind: 'color', usedBy: JSON },
   jsonEdgeColor: { alias: 'jec', kind: 'color', usedBy: JSON },
 };
 

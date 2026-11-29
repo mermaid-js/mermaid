@@ -52,6 +52,7 @@ export const theme: DiagramThemeTable = {
       jsonBooleanColor: 'contrast(jsonBoxBkg, #0b7a5c, textColor)',
       jsonNullColor: 'contrast(jsonBoxBkg, #6b6880, textColor)',
       jsonSummaryColor: 'contrast(jsonBoxBkg, #5c5a72, textColor)',
+      jsonSwatchBorder: 'primaryBorderColor',
       jsonEdgeColor: 'lineColor',
     },
   },

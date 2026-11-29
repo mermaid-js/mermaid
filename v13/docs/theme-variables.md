@@ -373,6 +373,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `jsonBooleanColor` | | color | `#0b7a5c` | `#0b7a5c` | `#cccccc` | `#cccccc` | `#0b7a5c` | `#cccccc` | `#000000` | `#0b7a5c` | `#0b7a5c` | `#0b7a5c` | `#cccccc` |
 | `jsonNullColor` | | color | `#6b6880` | `#6b6880` | `#cccccc` | `#cccccc` | `#6b6880` | `#cccccc` | `#000000` | `#6b6880` | `#6b6880` | `#6b6880` | `#cccccc` |
 | `jsonSummaryColor` | | color | `#5c5a72` | `#5c5a72` | `#cccccc` | `#cccccc` | `#5c5a72` | `#cccccc` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#cccccc` |
+| `jsonSwatchBorder` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 
 ### kanban

@@ -56,6 +56,8 @@ interface Paints {
   /** The edges' colour; undefined when nothing is joined. */
   readonly edge: Color | undefined;
   readonly separator: Color;
+  /** The outline of a colour swatch; undefined when none is drawn. */
+  readonly swatchBorder: Color;
   readonly key: Color;
   /** A value's colour by its kind, read once each. */
   readonly value: (kind: RowKind) => Color;
@@ -115,6 +117,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     headerText: theme.color('primaryTextColor'),
     edge: joined ? theme.color('jsonEdgeColor') : undefined,
     separator: theme.color('jsonRowSeparator'),
+    swatchBorder: theme.color('jsonSwatchBorder'),
     key: theme.color('jsonKeyColor'),
     value: (kind) => values.get(kind)!,
   };
@@ -279,7 +282,7 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
       rx: M.swatchRadius,
       ry: M.swatchRadius,
       fill: row.swatch,
-      stroke: paint.border(view.box.depth),
+      stroke: paint.swatchBorder,
       'stroke-width': M.rule,
     });
   }

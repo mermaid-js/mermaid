@@ -8,6 +8,6 @@
   "loaded": {
     "description": "R-PERF-1 / D160, D311, D312, D553, D567, D559, D583, D600, D651, D653, D660, D661, D669, D670, D671, D728, D797, D801: core + flowchart as a browser page loads them for one flowchart render, gzip level 9. Gated by the bench (packages/bench/src/gates.ts, gate `size`).",
     "decision": "D801",
-    "gzipBytes": 163872
+    "gzipBytes": 163848
   }
 }

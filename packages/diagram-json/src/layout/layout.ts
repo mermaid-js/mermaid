@@ -168,7 +168,7 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
     size: theme.number('fontSize'),
     weight: 400,
   };
-  const maxValueWidth = ctx.config.json?.maxValueWidth ?? jsonConfigDefaults.maxValueWidth ?? 300;
+  const maxValueWidth = ctx.config.json?.maxValueWidth ?? jsonConfigDefaults.maxValueWidth!;
   const boxes = jsonBoxes(model).map((box) => measureBox(box, font, measurer, maxValueWidth));
   const graph: LayoutGraph = {
     direction: 'LR',
