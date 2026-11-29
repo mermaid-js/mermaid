@@ -5,6 +5,7 @@ export type {
   Box,
   Dir,
   EdgeRouting,
+  EdgePort,
   EndMarker,
   LayoutContext,
   LayoutEdge,

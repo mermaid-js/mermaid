@@ -100,6 +100,14 @@ export interface LayoutEdge {
    */
   sides?: { source?: Side; target?: Side };
   /**
+   * Where each end meets its node, at a point on a side (D794): a JSON row's port. `layered`
+   * reads it off the grid: it orders the children of a node by where their ports lie, so the
+   * edges of a tree never cross, and each route leaves square to its port's side. For the same
+   * end it wins over `sides`. An end on a group, a self-loop and the grid ignore it, and so do
+   * the other engines (`mermaid` warns `LAYOUT_PORT_IGNORED`).
+   */
+  ports?: { source?: EdgePort; target?: EdgePort };
+  /**
    * Ends that meet the border of the group their node sits in rather than the node (D501,
    * architecture's `{group}`). Only `compass` reads it.
    */
@@ -114,6 +122,21 @@ export type TitlePosition =
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
+
+/** See `LayoutEdge.ports` (D794). */
+export interface EdgePort {
+  /**
+   * Where the end meets the box, measured from the box's top (on `left` and `right`) or its left
+   * (on `top` and `bottom`).
+   */
+  offset: number;
+  /**
+   * The side the end uses. `'facing'` lets the engine pick after placement: `right` when the
+   * other end's box centre lies at or right of this box's centre, `left` otherwise, and `right`
+   * when all of a box's facing ports at that end reach one node.
+   */
+  side: Side | 'facing';
+}
 
 /** See `LayoutEdge.startMarker`. */
 export interface EndMarker {
