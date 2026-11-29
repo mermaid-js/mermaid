@@ -1,6 +1,7 @@
 ---
 '@mermaid-js/core': patch
 '@mermaid-js/diagram-architecture': patch
+'@mermaid-js/shared': patch
 'mermaid': patch
 ---
 

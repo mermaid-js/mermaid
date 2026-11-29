@@ -27,8 +27,9 @@ const readsSides = (name: string): boolean =>
 /**
  * Whether a flow engine draws: one that places nodes by its own rules and reads no side, so its
  * model goes through `honourSides`. That is every engine but the ones `readsSides` names, a
- * layout plugin's included, and only when it is the engine that draws: a name that found no
- * engine is drawn by `compass` (`ctx.layoutFound`, #1515). A context that does not say whether
+ * layout plugin's included, and only when the name found a layout: a name that found none is
+ * drawn by `compass` (`ctx.layoutFound`, D792). While a registered layout is not loaded and
+ * `layered` draws in its place, the name counts as found, and `layered` is a flow engine too. A context that does not say whether
  * the name was found (one `mermaid` did not make) has `layered` and its v12 name `dagre`, which
  * are part of core.
  */

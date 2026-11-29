@@ -221,7 +221,7 @@ function applyMissingPolicy(
 interface LayoutChoice {
   readonly engine?: LayoutEngine;
   readonly part?: unknown;
-  /** Whether the named layout is the engine: false for a stand-in (`RenderContext.layoutFound`). */
+  /** Whether the name found a registered layout (`RenderContext.layoutFound`). */
   readonly found?: boolean;
   readonly elkName?: string;
   /** Whether the engine that draws ignores `LayoutNode.pin` (D784). */
@@ -280,8 +280,10 @@ function chooseLayout(
     // `supports` is an offer: a value this Mermaid does not know is not asked for, and one that
     // is no list (a loader's own mistake) offers nothing.
     ignoresPins: textOutput || !(Array.isArray(offers) && offers.includes('pin')),
+    // Also while `layered` stands in for a registered layout that is not loaded yet: the name
+    // found its layout, and a diagram treats the drawing as that layout's (D792).
+    found: ready || found.state === 'missing',
     engine: found.engine,
-    found: ready,
     // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
     // draws every group, as that warning says.
     elkName: isElkName(name) && (ready || found.state === 'missing') ? name : undefined,

@@ -11,7 +11,10 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = import.meta.dirname;
 
-/** Go's runtime, ported: every folder may import these, and they import nothing. */
+/**
+ * Go's runtime, ported: every folder may import these, and they import nothing but each other
+ * (`go-sort` and `go-rand` import `go-math`, for `bits.Len` and the high word of a product).
+ */
 const RUNTIME = ['go-math', 'go-rand', 'go-runtime', 'go-sort'];
 
 /** D2's `lib/` packages that the engine uses. */

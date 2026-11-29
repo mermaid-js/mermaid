@@ -237,6 +237,19 @@ describe('architecture is laid out by the engine `layout` names (#673, D560)', (
     }
   );
 
+  it('treats the placeholder of a layout that is not loaded yet as a flow engine (#1516)', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    // Registered, never loaded: `renderSync` with placeholders has `layered` draw in its place.
+    m.registerLayoutLoaders([{ name: 'slow', loader: () => new Promise(() => undefined) }]);
+    // A first render loads the diagram and `compass`; only the layout is still missing.
+    await m.render('arch', GROUPED);
+    const r = m.renderSync(GROUPED, { config: { layout: 'slow' }, placeholders: true });
+    expect(codes(r.warnings)).toEqual(['PLACEHOLDER', ARCHITECTURE_PLACEMENT_IGNORED]);
+    const layeredOwn = await render(withFrontMatter('layered', GROUPED));
+    expect(r.svg).toBe(layeredOwn.svg);
+  });
+
   it('takes an installed `elk` by name, its ports on the named sides, with no warning', async () => {
     const r = await render(withFrontMatter('elk', CHAINS), {}, true);
     expect(r.engine).toBe('elk');

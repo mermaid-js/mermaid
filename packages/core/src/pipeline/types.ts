@@ -122,11 +122,13 @@ export interface RenderContext {
    */
   readonly layoutPart?: unknown;
   /**
-   * Whether the layout that `config.layout` names is the engine `layout` runs. False when a
-   * stand-in draws instead: the name is unknown, or its plugin is not registered or not loaded
-   * (`LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED`). Absent outside a graph layout and in a context that
-   * `mermaid` did not make. A diagram that treats engines differently decides by what draws
-   * (#1515), not by the name alone.
+   * Whether the name in `config.layout` found a layout: a built-in one, or one that is
+   * registered. False when the name is unknown or its plugin is not registered
+   * (`LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED`): the diagram's own default engine then draws, or
+   * `layered`. True also while a registered layout is not loaded yet and `layered` draws in its
+   * place (`placeholders`). Absent outside a graph layout and in a context that `mermaid` did
+   * not make. A diagram that treats engines differently reads it with the name (D792), not the
+   * name alone.
    */
   readonly layoutFound?: boolean;
   /**

@@ -4,7 +4,10 @@
  */
 import type { LayoutGraph, LayoutNode, Size } from '@mermaid-js/core/layout';
 
-/** A pin as an author writes it (`A@{ x: 40, y: 120 }`), in absolute diagram pixels. */
+/**
+ * A pin as an author writes it (`A@{ x: 40, y: 120 }`), in diagram pixels: absolute for a node
+ * outside every group, relative to the group for a node inside one (D791).
+ */
 export interface PinValues {
   readonly x: number;
   readonly y: number;
