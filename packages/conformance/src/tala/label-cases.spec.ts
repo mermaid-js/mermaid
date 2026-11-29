@@ -177,13 +177,9 @@ describe('the label cases', () => {
     describe(c.name, () => {
       for (const { stage, index } of ported) {
         const prelude = preludes.get(stageFileName(stage.name));
+        // A stage that waits for one it needs is not run until that stage is ported (D775).
         const waiting = waitingFor(prelude);
-        const name = `${index} ${stage.name}, alone`;
-        if (waiting.length > 0) {
-          it.skip(`${name} waits for ${waiting.join(', ')}`, () => undefined);
-          continue;
-        }
-        it(name, () => {
+        it.skipIf(waiting.length > 0)(`${index} ${stage.name}, alone`, () => {
           const run = runStageCase(c, index, stage, undefined, prelude);
           expect(run.actual).toStrictEqual(run.expected);
         });
