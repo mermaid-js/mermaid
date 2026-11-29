@@ -30,7 +30,7 @@ The hierarchy (#1468) is in: `hierarchy/` finds layered parts of a graph, ranks 
 
 Trees (#1469) are in: `trees/` finds the parts of a graph that are trees, takes them out, and keeps the ones that branch. `PreprocessTrees` is registered and matches the oracle on all eight stage cases and on four more (`generated/trees/`). See [Trees](#trees).
 
-Labels and shape ports (#1478) are in: `labeling/`, `labelgeom/`, the label half of `nodeshape/` and the edge label geometry of `layoutgraph/`. `PlaceLabels` is registered and matches the oracle on all eight stage cases. See [Label API](#label-api).
+Labels and shape ports (#1478) are in: `labeling/`, `labelgeom/`, the label half of `nodeshape/` and the edge label geometry of `layoutgraph/`. `PlaceLabels` is registered and matches the oracle on all eight stage cases. Oracle evidence for the label code (#1493): a ninth stage case where Go moves container labels, six small inputs with arrowhead labels, authored positions, icons, unlocked labels and tree captions (`generated/labels/`), and Go's `GetPointOnRoute`, arrowhead label positions and position tiers as vectors; every ported stage matches on all of them, with no divergence. See [Label API](#label-api).
 
 ## Use
 

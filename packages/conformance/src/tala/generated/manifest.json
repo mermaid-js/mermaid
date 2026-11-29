@@ -52,6 +52,66 @@
       "sha256": "d35c137e3ceabcc6b0819b643f1a2553200e16d12475d37d01f34d2001fbcb1e"
     },
     {
+      "path": "labels/arrowhead_search.input.json",
+      "bytes": 7592,
+      "sha256": "812e824340f32299626e4745120203dc9f56f06c086918126b6b1b1233378f67"
+    },
+    {
+      "path": "labels/arrowhead_search.json",
+      "bytes": 292212,
+      "sha256": "35ab0b46f203d68e1142ecc64ab5255ac752d935aaaa19605c436d43ee24a913"
+    },
+    {
+      "path": "labels/authored_edge_labels.input.json",
+      "bytes": 6256,
+      "sha256": "0db04d816c8c27577e8d89087800d7cd4d91293411aecabcaddde988f72f90bc"
+    },
+    {
+      "path": "labels/authored_edge_labels.json",
+      "bytes": 221860,
+      "sha256": "298a16bc0813ca0ac1e5e6b6cdf78f51b37c59aaf5b0a11cbd572394f54db198"
+    },
+    {
+      "path": "labels/authored_node_labels.input.json",
+      "bytes": 5699,
+      "sha256": "0365eb8276d35a390916ba9227f17f561bc4c01a3cb85f1d5ccadb011afd3fd7"
+    },
+    {
+      "path": "labels/authored_node_labels.json",
+      "bytes": 257263,
+      "sha256": "1a1f4f8c145fa10a2ff100fe1477fd09c659edcc5c7326ad3b2c12fa9a62f2f9"
+    },
+    {
+      "path": "labels/hierarchy_arrowheads.input.json",
+      "bytes": 6318,
+      "sha256": "41dcf1c70eea0db18529027e22295ec20d8169e5249d4f2c197de59309021382"
+    },
+    {
+      "path": "labels/hierarchy_arrowheads.json",
+      "bytes": 334970,
+      "sha256": "e4169f8e618a2545212c2671ccf9f872933958cba389c23b9b74046e079cbc59"
+    },
+    {
+      "path": "labels/tree_captions_three.input.json",
+      "bytes": 2729,
+      "sha256": "4ee4610574721fa0b5d35949df7edcbecea3957e202ec32d62d6e903614c37c4"
+    },
+    {
+      "path": "labels/tree_captions_three.json",
+      "bytes": 105497,
+      "sha256": "0dab8665482a956c9575edc92df2dcb363026b07a64fbc6fd1b29bcc989ca022"
+    },
+    {
+      "path": "labels/tree_captions_two.input.json",
+      "bytes": 2118,
+      "sha256": "e8efbee02cd5ffa4740d7a8af352a05b33fe37cf797732c85a7684642774d718"
+    },
+    {
+      "path": "labels/tree_captions_two.json",
+      "bytes": 85889,
+      "sha256": "c4b27ea2fe08742ba460df98ebe39a74e195e089b5cc59b9c5d0496591a1fb4e"
+    },
+    {
       "path": "layout/all_shapes.input.json",
       "bytes": 6349,
       "sha256": "edccdac2789a46823e1943af45aa20499f4220ef6eb8458b38381e3d5dc9589f"
@@ -435,6 +495,11 @@
       "path": "objectives/final-tables_slow_edge_routing.json",
       "bytes": 7940,
       "sha256": "ee0eaa217e65563af455bfe90a5c07f34b1762b505337e0112699aab435aad81"
+    },
+    {
+      "path": "objectives/hierarchy_container_no_crossings.json",
+      "bytes": 53162,
+      "sha256": "0bb8896dc6612eecaeeb5a2e9f5adafe28878bb18d1c7e5d3150fe589286b060"
     },
     {
       "path": "objectives/hierarchy_subgraphs.json",
@@ -937,6 +1002,11 @@
       "sha256": "89fa4560c0ac62955f47e7f87a8cbaabbfb04fbb372a2394eb99b1648a7a0599"
     },
     {
+      "path": "stages/hierarchy_container_no_crossings.json",
+      "bytes": 613459,
+      "sha256": "42e75c2c47203506376e0a8a5f4e29a996b71e7746c78894ac735af42f91b7c5"
+    },
+    {
       "path": "stages/hierarchy_subgraphs.json",
       "bytes": 406162,
       "sha256": "a5c6e5356929bd0160c5ff04ef5f93d1e5cdbe8dc2e6935ed2338b6524ed90da"
@@ -972,6 +1042,11 @@
       "sha256": "a526d636141817cba786f919ca286248cb3fe2f1b8ce1148802b8eb67cf04a86"
     },
     {
+      "path": "vectors/label.json",
+      "bytes": 199858,
+      "sha256": "6b21fac79f40d15461b99d9f07aa127faddaa4c6d3c98f819708df923c27ed66"
+    },
+    {
       "path": "vectors/math.json",
       "bytes": 451695,
       "sha256": "60cabbf243cb68c73d58c91d86d4a4a1e8f0dec776762768ee1d352ea8826225"
@@ -1002,6 +1077,7 @@
     "layout/hierarchy_subgraphs",
     "layout/self_edges_large",
     "layout/dejitter_container",
+    "layout/hierarchy_container_no_crossings",
     "regression/cluster_overlap",
     "regression/cluster_overlap_2"
   ]

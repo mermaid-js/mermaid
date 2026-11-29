@@ -24,13 +24,15 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `edge-routing.spec.ts` | The `EdgeRouting` stage (#1476) beyond `stages.spec.ts`: the OVGs it builds from its own split against the routing snapshots, and the stage on the [route cases](#routescasejson). |
 | `reroutes.spec.ts` | The reroute of chosen edges on a laid-out graph, with and without node labels, through [the reroute harness](#the-reroute-harness) (#1476). |
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
+| `label-cases.spec.ts` | `PlaceLabels` (#1478) and every other ported stage on the [label cases](#labelscasejson) and on the stage case where Go moves container labels: each stage alone, chained, the OVGs and the route search, and what each case is for (#1493). |
+| `packages/layout-tala/src/label/label-vectors.spec.ts` | `GetPointOnRoute`, `ArrowheadTopLeft` and the label position tiers against [`vectors/label.json`](#vectorslabeljson), bit for bit (#1493). |
 | `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
 ## Size
 
-Stage snapshots 4.7 MB, final layouts 1.3 MB, test vectors 3.7 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
+Stage snapshots 5.3 MB, label cases 1.2 MB, final layouts 1.3 MB, test vectors 3.9 MB (of them 2.9 MB for the shape code), route search records 0.7 MB, reroute records 0.1 MB, hierarchy and tree records 0.2 MB, packing records 0.5 MB, objective values and indexes 0.2 MB; `manifest.json` lists every file with its size.
 
 ## Graph JSON
 
@@ -60,7 +62,7 @@ expect(run.actual).toStrictEqual(run.expected);
 
 `runStageCase` builds a pipeline in the state the stage found it in (`pipelineBefore`): the graph after the stage before, both random streams advanced to where they were (`randomDraws`, `hierarchyRandomDraws`), and the pipeline's flags. It runs the stage and returns what the stage left beside what the oracle recorded: the graph JSON, the two stream offsets and the three flags. A stage that takes one random step too many fails on the offset, even when its graph is right.
 
-A stage ticket does not call it. `stages.spec.ts` runs every stage that has a function in `packages/layout-tala/src/engine/stages/`, on all eight cases, so a stage is checked as soon as it is registered. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
+A stage ticket does not call it. `stages.spec.ts` runs every stage that has a function in `packages/layout-tala/src/engine/stages/`, on all nine cases, so a stage is checked as soon as it is registered. Call the harness yourself for a narrower test, or with a stage of your own as the third argument.
 
 `pipelineAtInput` is the same for the entry before the first stage: the case's input file after the reset every layout starts with.
 
@@ -70,7 +72,7 @@ A stage ticket does not call it. `stages.spec.ts` runs every stage that has a fu
 
 ### Evidence: a stage that does nothing must fail
 
-Where the oracle's entry for a stage has `graph: null` and the same offsets and flags as the entry before, a stage that does nothing passes. So `stages.spec.ts` requires, for every stage, at least one case in which Go changed the graph, an offset or a flag. Four of the eight stage cases are there for that (see [`stages/<case>.json`](#stagescasejson)).
+Where the oracle's entry for a stage has `graph: null` and the same offsets and flags as the entry before, a stage that does nothing passes. So `stages.spec.ts` requires, for every stage, at least one case in which Go changed the graph, an offset or a flag. Five of the nine stage cases are there for that (see [`stages/<case>.json`](#stagescasejson)).
 
 One stage has no such case in any pipeline input: `ShortcutEdgeRoutes` changes nothing in TALA's 84 inputs (the 62 cases, its 19 benchmark inputs and the 3 Mermaid inputs, each run through the stage runner, #1477) nor in 3,000 random inputs run through Go's pipeline (review of #1501). It is listed in `harness/unchanging-stages.ts`, and the spec accepts only that. For it the snapshot check proves nothing; its ported Go unit tests and Go's results on built graphs ([`routing/postprocess-built.json`](#routingpostprocess-builtjson)) are the proof. If a new case makes it change, the spec fails until it is taken off the list. The evidence check counts the compact records too ([`refinement/`](#refinementcasejson), [`postprocess/`](#postprocesscasejson)): `Crosshatch`, `SimplifyEdgeRoutes` and `ReorderDuplicates` change only in small random inputs, which `postprocess/` holds.
 
@@ -197,7 +199,7 @@ Every `layout` output is byte-equal to TALA's own `graph.exp.json`. The oracle c
 
 ### `stages/<case>.json`
 
-The state after each pipeline stage, for eight cases.
+The state after each pipeline stage, for nine cases.
 
 | Case | Why it is here |
 | --- | --- |
@@ -207,6 +209,7 @@ The state after each pipeline stage, for eight cases.
 | `layout/hierarchy_subgraphs` | a hierarchy in containers |
 | `layout/self_edges_large` | 38 edge labels and 24 self-loops: the only stage case in which `Preprocess`, `Dejitter`, `SwapEdgePorts`, `TraceEdgesToShapeBorder` and `PlaceLabels` change anything |
 | `layout/dejitter_container` | the only one for `Transpose` and `OptimizeClusters` |
+| `layout/hierarchy_container_no_crossings` | `PlaceLabels` moves nine container labels (#1493) |
 | `regression/cluster_overlap` | the only one for `NudgeEdgeChannels` |
 | `regression/cluster_overlap_2` | the only one for `FixClusterEdgeBranching` |
 
@@ -223,6 +226,20 @@ The file has `family`, `name`, `seed`, `input`, and `stages`, one stage per line
 - `routeSearch`, beside `ovg`: what route search did on each snapshot's OVG (#1475), made on a clone of the graph before the stage, so the stage is not disturbed: `existing`, the tree and loop routes the coordinator made first; `edges`, the edges left to search, by id, in the subgraph's order; and `flavors`, one record for each flavor router in Go's order, with `flavor`, `before`, `setup` and `work` (the guard's work before the router was made, after, and after `generateRoutes`), `routes` (every route, the existing ones first, by edge and nodes), `distance` and `error`. A route's `nodes` are `{x, y, kind}`, with `kind` as in [the route search harness](#the-route-search-harness).
 
 The graph JSON does not hold all of a graph's state, such as placement costs, so a stage may change state that its entry does not show. The last non-null `graph` equals the case's output file.
+
+### `labels/<case>.json`
+
+Full stage files (the shape of [`stages/<case>.json`](#stagescasejson), with `ovg`, `ovgInputs` and `routeSearch`) for six small inputs of the oracle's own, `tools/tala-oracle/inputs/labels/`, which have what TALA's 62 cases lack: no arrowhead label, no authored label position, one icon, no unlocked edge label and no non-zero percentage (#1493). Each input is copied beside its record as `<case>.input.json`. They are small on purpose: a full file is about 100 to 330 KB. `label-cases.spec.ts` runs every ported stage alone on each, chains them, and checks the OVGs and the route search (`loadLabelCase`, `labelCaseNames`), and first that each case holds what it is there for.
+
+| Case | What it has |
+| --- | --- |
+| `arrowhead_search` | a cyclic graph, no tree and no loop, so route search routes every edge: 14 edges, 11 with arrowhead labels (source, target and both; seven arrowhead kinds; four also with an edge label; one written reversed) |
+| `hierarchy_arrowheads` | TALA's `simple_container_hierarchy` with arrowhead labels on its edges: the only golden whose route search runs the `TopDownLeftRight` flavor |
+| `tree_captions_two`, `tree_captions_three` | a tree whose parent has two, then three captions at its end of the edges, one edge written reversed (`reversedForLayout`, the caption at the parent's source end): the tree caption fallback of routing's coordinator hands the captioned edges to the flavor routers (`obscuresOpposingTreeCaptions` runs for two, and finds one reversed caption) |
+| `authored_node_labels` | nine authored node label positions (inside, outside), five authored icon positions and one unset, in a container too, with the directions `right` (root) and `up` (the container); every node has a label |
+| `authored_edge_labels` | authored edge label positions (inside and outside), `UNLOCKED_TOP`, `UNLOCKED_MIDDLE` and `UNLOCKED_BOTTOM` with non-zero `labelPercentage`, a percentage on a label with no position, and arrowhead labels |
+
+An input with authored positions needs `Preprocess` for what graph JSON does not hold (whether a position was fixed by the caller); the harness carries that (`ALWAYS_NEEDED`). The inputs are written by hand and committed as they are: the oracle copies them byte for byte, so run Prettier on them before `go run .` and never after.
 
 ### `routes/<case>.json`
 
@@ -254,7 +271,7 @@ Not the oracle's: Go's results on 103 random graphs from the overlay test `tools
 
 ### `objectives/<case>.json`
 
-For the eight stage cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
+For the nine stage cases: what TALA's placement cost functions (`internal/placementcost`, #1470) return for the graph of each stage snapshot. They have no stage of their own, so this is their check against Go on whole layouts. `objectives.spec.ts` reads each snapshot with `deserialize`, scores it with the port and compares every value to the bit.
 
 The same file format scores final graphs, in `objectives/final-<case>.json` with `graphFile` naming the graph (`layout/large_nested`, `layout/self_edges_all_shapes`, and two benchmark inputs of TALA, `18tables` and `tables_slow_edge_routing`, laid out by the oracle with seed 123 and kept in `benchmark/`). No stage case has peer containers of one size or an edge between table columns, so without them `containerAlignmentCost` and `columnCrossingCost` would be 0 everywhere. Each node also gets `abductedColumnCrossingCost`: `columnCrossingCost` with one abduction for each of its edges that gives the edge its own ends, which runs the branch that reads an edge's abduction.
 
@@ -307,6 +324,17 @@ d2's shape code as TALA runs it, for #1477 (review of #1501), from the js/wasm b
 - `traces`: `shape.TraceToShapeBorder` over all 24 types (nodeshape's and the empty one), for 450 boxes as d2's `outline_test.go` draws them: the type, the box, the border point and the previous point, then Go's result and the border point after the call (the trace cuts it to float32 in place). The shape is wrapped as TALA's `nodeshape.Shape` wraps it, so d2's border tracer is not reached and the `Perimeter()` search runs. Rows that leave the point where it was are kept for one box in eight.
 
 `packages/layout-tala/src/shape/shape-vectors.spec.ts` checks the port against all three, bit for bit.
+
+### `vectors/label.json`
+
+The label geometry from the js/wasm build (#1493, `tools/tala-oracle/_inject/labels.go`), from one seeded stream (1493) over 60 routes of two to six points, with every float as its IEEE 754 bits in 16 hex digits. A native arm64 build differs from the port by one ulp in some arrowhead points (47 of 800 in the review of #1492), so these values must come from the js/wasm build.
+
+- `routes`: the 60 routes, as x and y bits.
+- `points`: `label.Position.GetPointOnRoute` for the twelve positions on an edge, one that is not on an edge (`OUTSIDE_LEFT_TOP`) and the unset one, on every route: the route, position, stroke width, percentage, width and height, Go's index, and the point (absent where Go returns nil). 840 rows.
+- `arrowheads`: `labelgeom.ArrowheadTopLeft`, d2's `GetArrowheadLabelPosition` as TALA calls it, 480 rows: the route, whether it is the target end, the source and target arrowhead (all of d2target's, `none`, none and an unknown one), the label's width and height, the stroke width (`-1` for none) and the top-left point.
+- `tiers`: the positions of each of the four preference tiers of every shape type (the 24 types of `nodeshape`, with the empty one) and the kind's `String()`.
+
+`packages/layout-tala/src/label/label-vectors.spec.ts` checks the port against all of it, bit for bit.
 
 ### `vectors/math.json`
 

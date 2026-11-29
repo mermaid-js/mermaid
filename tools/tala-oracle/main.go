@@ -38,7 +38,8 @@ const goVersion = "go1.27.4"
 // self_edges_large (edge labels and self-loops: Preprocess, Dejitter,
 // SwapEdgePorts, TraceEdgesToShapeBorder, PlaceLabels), dejitter_container
 // (Transpose, OptimizeClusters), cluster_overlap (NudgeEdgeChannels) and
-// cluster_overlap_2 (FixClusterEdgeBranching). No case of TALA's testdata
+// cluster_overlap_2 (FixClusterEdgeBranching), and hierarchy_container_no_crossings,
+// where PlaceLabels moves nine container labels (#1493). No case of TALA's testdata
 // changes anything at Crosshatch, SimplifyEdgeRoutes, ReorderDuplicates or
 // ShortcutEdgeRoutes. A stage file is named after its case, so two stage
 // cases must not share a name.
@@ -49,6 +50,7 @@ var stageCases = []string{
 	"layout/hierarchy_subgraphs",
 	"layout/self_edges_large",
 	"layout/dejitter_container",
+	"layout/hierarchy_container_no_crossings",
 	"regression/cluster_overlap",
 	"regression/cluster_overlap_2",
 }
@@ -259,6 +261,9 @@ func prepareD2(source, d2 string) error {
 		return err
 	}
 	if err := copyFile(filepath.Join("_inject", "postprocess.go"), filepath.Join(talalayout, "taloracle", "postprocess.go")); err != nil {
+		return err
+	}
+	if err := copyFile(filepath.Join("_inject", "labels.go"), filepath.Join(talalayout, "taloracle", "labels.go")); err != nil {
 		return err
 	}
 	return copyFile(filepath.Join("_inject", "main.go"), filepath.Join(talalayout, "taloracle", "main.go"))

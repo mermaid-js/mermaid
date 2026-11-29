@@ -188,6 +188,12 @@ func main() {
 		if err := writePostprocessBuilt(ctx, *postprocessBuilt, *out); err != nil {
 			fail(err)
 		}
+		if err := writeLabelCases(ctx, *inputs, *out); err != nil {
+			fail(err)
+		}
+		if err := writeLabelVectors(*out); err != nil {
+			fail(err)
+		}
 	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
