@@ -139,9 +139,6 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
  */
 const SPEC_ONLY: Readonly<Record<string, readonly string[]>> = {
   hierarchy: ['grouping', 'labeling', 'loops', 'trees'],
-  // grouping's random differential (#1467) is a Go test in internal/grouping
-  // (tools/tala-oracle/overlay/grouping_differential_test.go.txt) that runs `proximity.AddHubs`.
-  grouping: ['proximity'],
   // routing's `tree_routing_test.go` lays a tree out with `trees.Preprocess` and `trees.Place`.
   routing: ['trees'],
 };

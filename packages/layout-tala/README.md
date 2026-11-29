@@ -24,7 +24,7 @@ Routing's coordination (#1476) is in: the `EdgeRouting` stage splits the graph, 
 
 The hierarchy (#1468) is in: `hierarchy/` finds layered parts of a graph, ranks them by network simplex and places them. `PreprocessHierarchies` is registered and matches the oracle on all eight stage cases. See [Hierarchy](#hierarchy).
 
-Discovery (#1467) is in: `grouping/` finds runs of steps (sequences) and interchangeable siblings (clusters) and puts a vessel in their place for node placement, `proximity/hubs.ts` finds hubs, and `Cleanup` puts the members back after placement. The four stages match the oracle on all eight stage cases, on all 53 TALA inputs run as stage cases, on seven more kept (`generated/grouping/`) and against Go on 3,000 random graphs. See [Discovery](#discovery).
+Discovery (#1467) is in: `grouping/` finds runs of steps (sequences) and interchangeable siblings (clusters) and puts a vessel in their place for node placement, `proximity/hubs.ts` finds hubs, and `Cleanup` puts the members back after placement. The four stages match the oracle on all eight stage cases, on all 53 TALA inputs run as stage cases, on seven more kept (`generated/grouping/`) and against Go on 3,000 random graphs that run every stage twice. See [Discovery](#discovery).
 
 Trees (#1469) are in: `trees/` finds the parts of a graph that are trees, takes them out, and keeps the ones that branch. `PreprocessTrees` is registered and matches the oracle on all eight stage cases and on four more (`generated/trees/`). See [Trees](#trees).
 
@@ -372,16 +372,16 @@ Most stage tickets need more of `layoutgraph` than is here. So that two tickets 
 | `lifecycle.ts` | `lifecycle.go` | `resetClusters`; `cleanup` (`CleanupStuff`) |
 | `../proximity/hubs.ts` | `proximity/hubs.go` | `addHubs` (`PreprocessHubs`) |
 
-- **Shape kinds.** Go's `SameShape` and `IsSequenceStep` compare shape kinds, not type names: the empty type and `Square` are one shape (`layoutgraph/node-sequences.ts`). No TALA input tells the two apart; the random differential does.
+- **Shape kinds.** Go's `SameShape` and `IsSequenceStep` compare shape kinds, not type names: the empty type and `Square` are one shape (`layoutgraph/node-sequences.ts`). No TALA input tells the two apart; the random differential does. For #1480: TALA's root package does the opposite in `pinned_near.go`, `pinned_frame.go` and `frame_clearance.go`, where `GetType() == SQUARE_TYPE` is false for the empty type.
 - **Rollback.** `addSequences` and `addClusters` take a topology snapshot first and put the graph back when they throw, as Go does on an error or a panic. `addHubs` sets the graph's hubs only once its scan is done.
 - **Preflight.** Go's `layoutgraph.Validate` before each stage is #1479's, as for the other stages.
-- **Evidence.** The stage snapshots of the eight stage cases; all 53 distinctly named TALA inputs run as stage cases (each stage alone, and chained from the input); seven of them that reach code the eight do not, kept as `generated/grouping/<case>.json` (`grouping-cases.spec.ts`); 3,000 random graphs against Go through each stage in turn (`grouping/differential.spec.ts`, from `tools/tala-oracle/overlay/grouping_differential_test.go.txt`); and the Go unit tests, ported beside the code. Go's tests of nil clusters and of `ResetClusters`' three filter paths are not ported (the port has neither); its cancellation and panic probes are probes on the graph or work limits (see each spec's header). `TestClustersDFSOrder` tests `ClusterRDFSOrder` (#1472's `refinement-access.ts`) and is in `clusters.spec.ts`.
+- **Evidence.** The stage snapshots of the eight stage cases; all 53 distinctly named TALA inputs run as stage cases (each stage alone, and chained from the input); seven of them that reach code the eight do not, kept as `generated/grouping/<case>.json` (`grouping-cases.spec.ts`); 3,000 random graphs against Go (`engine/discovery-differential.spec.ts`, from `tools/tala-oracle/overlay/grouping_differential_test.go.txt`, built on the generator of the review of #1502): step rows up to seven long, groups of up to eight siblings round shared hubs, containers nested three deep, nears and nears on the vessels at `Cleanup`, `ResetClusters` on live clusters, changes before a second `AddSequences`, and long, multi-line and non-ASCII captions, each case through every discovery stage twice; and the Go unit tests, ported beside the code. Go's tests of nil clusters, nil keys and `ResetClusters`' three filter paths are not ported (the port has neither); the rest of `TestResetClustersPreservesLegacyEdgeCases` is, in `lifecycle.spec.ts`; its cancellation and panic probes are probes on the graph or work limits (see each spec's header). `TestClustersDFSOrder` tests `ClusterRDFSOrder` (#1472's `refinement-access.ts`) and is in `clusters.spec.ts`.
 
 What #1467 added elsewhere:
 
 | File | Go source | Holds |
 | --- | --- | --- |
-| `layoutgraph/node-sequences.ts` | `structure_api.go`, `node.go`, `sequence.go`, `graph.go`, `cluster.go` | `isSequenceStep`, `sameShape`, `connectionTo`, `removeNode`, `disconnect`, `flipArrangement`, `placeSequenceVessel`, `plainCaptionSpacing`, `stepDecorationSide`, `stepDecorations` |
+| `layoutgraph/node-sequences.ts` | `structure_api.go`, `node.go`, `sequence.go`, `graph.go` | `isSequenceStep`, `sameShape`, `connectionTo`, `removeNode`, `disconnect`, `placeSequenceVessel`, `plainCaptionSpacing`, `stepDecorationSide`, `stepDecorations` |
 | `labelgeom/icon.ts` | `labelgeom/icon.go`, d2's `d2target` | `iconSize` |
 
 ## Hierarchy

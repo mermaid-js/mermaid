@@ -263,7 +263,7 @@ Placement refinement records (#1472, from the review of #1498) for four TALA inp
 
 Discovery records (#1467) for seven TALA inputs besides the stage cases in which `PreprocessSequences` or `PreprocessClusters` reaches code the stage cases do not. They were found by running all 53 distinctly named inputs as stage cases (each of the four discovery stages, alone and chained, matched on every one) and comparing the coverage of `grouping/`: `tree-n-seq`, `regression/container_escape_7` and `dejitter_sequence` (parallel transitions between step rows, a step component of one, a sequence whose steps keep no edge), `large_nested`, `container_escape_2`, `self_edges_all_shapes` and `dense` (clusters in nested containers, of tall members, with labels and icons, beside a cluster vessel). The file has the shape of a stage file with four entries, each with its graph: 0 (`Prescale`, the state before `PreprocessSequences`), 1 (`PreprocessSequences`, also the state `Preprocess` starts from, so that the harness can run it for its hidden state), 4 (`PreprocessHierarchies`, the state before `PreprocessClusters`) and 5 (`PreprocessClusters`). `grouping-cases.spec.ts` runs both stages on each (`loadGroupingCase`, `groupingCaseNames`).
 
-The discovery stages are also checked on built graphs: `packages/layout-tala/src/grouping/differential.spec.ts` compares the port with Go on 3,000 random graphs (see `tools/tala-oracle/overlay/`).
+The discovery stages are also checked on built graphs: `packages/layout-tala/src/engine/discovery-differential.spec.ts` compares the port with Go on 3,000 random graphs (see `tools/tala-oracle/overlay/`).
 
 ### `placement/refinement-built.json`
 
