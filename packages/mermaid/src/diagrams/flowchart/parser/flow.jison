@@ -271,13 +271,13 @@ that id.
 [\uFFD2-\uFFD7\uFFDA-\uFFDC]
                       return 'UNICODE_TEXT';
 
-/* Symbols, arrows and dingbats (e.g. ★ → ✅ ⚠), variation selectors,
-   zero-width joiners and astral-plane characters (e.g. 🔴 🚀, matched
-   as a surrogate pair): without these, an emoji or symbol in an
-   unquoted subgraph title or a node id is a lexical error (issue
-   #8752). Inside labels these already work, because the `text` state
-   accepts any character. */
-[\u2190-\u2BFF]|[\uFE00-\uFE0F]|\u200D|[\uD800-\uDBFF][\uDC00-\uDFFF]
+/* Symbols, arrows and dingbats (e.g. ★ → ✅ ⚠ © ®), variation selectors,
+   zero-width joiners, the combining keycap (U+20E3, e.g. 1️⃣) and
+   astral-plane characters (e.g. 🔴 🚀, matched as a surrogate pair):
+   without these, an emoji or symbol in an unquoted subgraph title or a
+   node id is a lexical error (issue #8752). Inside labels these already
+   work, because the `text` state accepts any character. */
+[\u2190-\u2BFF]|[\u00A9\u00AE]|[\uFE00-\uFE0F]|\u200D|\u20E3|[\uD800-\uDBFF][\uDC00-\uDFFF]
                       return 'UNICODE_TEXT';
 
 <text>"|"             { this.popState(); return 'PIPE'; }
