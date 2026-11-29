@@ -9,17 +9,25 @@
 /** Go's packing `pointerSnapshot[T]`: the object a field pointed at, and its fields at the time. */
 export class PackingPointerSnapshot<T extends object> {
   readonly pointer: T | undefined;
-  private readonly value: T | undefined;
+  private readonly saved: T | undefined;
 
   constructor(pointer: T | undefined) {
     this.pointer = pointer;
-    this.value = pointer === undefined ? undefined : { ...pointer };
+    this.saved = pointer === undefined ? undefined : { ...pointer };
+  }
+
+  /**
+   * Go's `value` field: the fields at the time (#1473 reads a node's saved top-left). Go's zero
+   * value for a nil pointer is `undefined` here.
+   */
+  get value(): Readonly<T> | undefined {
+    return this.saved;
   }
 
   /** Go's `restore`: writes the fields back into the same object and returns it. */
   restore(): T | undefined {
-    if (this.pointer === undefined || this.value === undefined) return undefined;
-    Object.assign(this.pointer, this.value);
+    if (this.pointer === undefined || this.saved === undefined) return undefined;
+    Object.assign(this.pointer, this.saved);
     return this.pointer;
   }
 }

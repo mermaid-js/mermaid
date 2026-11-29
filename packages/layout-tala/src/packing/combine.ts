@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/packing/combine.go (d2 411e9ce52):
-// `CombineSubgraphs`, and `subgraphPadding` and `subgraphSquareDampener` of binpack.go. The
-// edge snapshot is in combine-edge.ts and `componentNearCandidates` in combine-near.ts.
+// `CombineSubgraphs`. The edge snapshot is in combine-edge.ts, `componentNearCandidates` in
+// combine-near.ts and binpack.go's `subgraphPadding` and `subgraphSquareDampener` in
+// binpack-constants.ts.
 
 import type { Box } from '../geo/box.ts';
 import { boxesOverlap } from '../geo/box.ts';
@@ -32,16 +33,12 @@ import {
   WorkGuard,
 } from '../limits/work.ts';
 import { sortSlice } from '../xsort/index.ts';
+import { SUBGRAPH_PADDING, SUBGRAPH_SQUARE_DAMPENER } from './binpack-constants.ts';
 import { captureCombineEdge, restoreCombineEdge } from './combine-edge.ts';
 import type { CombineEdgeSnapshot } from './combine-edge.ts';
 import { componentNearCandidates } from './combine-near.ts';
 import { restoreCombineNodePositions, snapshotCombineNodePositions } from './combine-snapshot.ts';
 import { captionTile } from './score.ts';
-
-/** Go's `subgraphPadding` (binpack.go, which #1473 ports; it imports this one). */
-export const SUBGRAPH_PADDING = 20.0;
-/** Go's `subgraphSquareDampener` (binpack.go). */
-export const SUBGRAPH_SQUARE_DAMPENER = 0.5;
 
 /** The outside label positions on a top or bottom face. */
 const TOP_OR_BOTTOM_CAPTIONS: ReadonlySet<Position> = new Set(

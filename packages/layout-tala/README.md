@@ -1,4 +1,4 @@
-<!-- cspell:ignore Eades Kosaraju Nextafter gapreduction sizeless strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty Intersectable intersectable geomath -->
+<!-- cspell:ignore Eades Kosaraju Nextafter gapreduction sizeless strconv Frexp Hypot Intn Ldexp Modf Trunc graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool xsort talalayout nosched iota omitempty Intersectable intersectable geomath atof -->
 
 # @mermaid-js/layout-tala
 
@@ -8,13 +8,15 @@ TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9
 
 ## State
 
-The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **Thirty-one stages are ported so far: `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs` and `CleanupStuff` (#1467), `PreprocessTrees` (#1469), `PreprocessHierarchies` (#1468), `PlaceLabels` (#1478), `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471), `EdgeRouting` (#1476), and `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter` and `Normalize` (#1472), and the ten post-processing stages of routing (#1477).** Until every stage is, a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
+The walking skeleton (#1466) is in: the plugin, the adapter, TALA's layout graph with its clone, and the pipeline frame with all 37 stages listed. **All thirty-two stages are ported: `PreprocessSequences`, `PreprocessClusters`, `PreprocessHubs` and `CleanupStuff` (#1467), `PreprocessTrees` (#1469), `PreprocessHierarchies` (#1468), `PlaceLabels` (#1478), `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization` and `Rescale` (#1471), `EdgeRouting` (#1476), `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter` and `Normalize` (#1472), the ten post-processing stages of routing (#1477), and `BinPack` (#1473).** Until #1479 switches the live path (D775), a render runs no stage and is laid out by a stand-in alone (`src/engine/skeleton.ts`): rows and columns by direction, straight routes. It is valid (it passes v13's layout invariants) and it is not TALA's layout. See [How a render runs](#how-a-render-runs).
 
 The placement cost functions (#1470) are in, with what they read of `layoutgraph`. Node placement (#1471) calls them. See [Placement cost API](#placement-cost-api).
 
 Node placement (#1471) is in: `placement/` holds `Prepare`, `Place` with its sizeless and sized optimizers, compaction, moves, the score memo and spatial index, pinned nodes and gap normalisation, and what they reach in `proximity/`, `grouping/`, `packing/` (`CombineSubgraphs`), `trees/` (`Place`) and `loops/` (`ComputeOffsets`). Its five stages match the oracle on all eight stage cases. See [Node placement API](#node-placement-api) and [D779](../../v13/docs/decisions/D779.md).
 
 Placement refinement (#1472) is in: swaps, transposes, axis alignment, cluster optimization, symmetry balancing, equidistance, dejitter and normalization, the eight stages that refine node placement. They match the oracle on all eight stage cases. See [Placement refinement API](#placement-refinement-api).
+
+Bin packing (#1473) is in: `packing/` packs the disconnected subgraphs of each container level, innermost first, round pinned nodes and the subgraphs that cannot move, before routing and after it. `BinPack` matches the oracle at both of its places on all eight stage cases, on all 53 distinctly named TALA inputs, and against Go on 1,603 random graphs, work units included. See [Packing](#packing).
 
 The layout graph's transaction layer (#1488) is in: speculative operations, their checks and their rollback, with the container fit and the cluster and sequence syncs a commit runs. See [Transaction API](#transaction-api).
 
@@ -76,12 +78,12 @@ One folder for each TALA `internal/` package and each D2 `lib/` package the engi
 | `grouping/` | `internal/grouping` | done: `ResetClusters` (#1466); `join.go` and `PaddingBetween` (#1471); the rest (#1467, [Discovery](#discovery)) |
 | `placement/` | `internal/placement` | done: node placement (#1471, [API](#node-placement-api)) and its refinement (#1472, [API](#placement-refinement-api)) |
 | `proximity/` | `internal/proximity` | done: `common_uncle.go`, `nears.go` and `herding.go` (#1471); `hubs.go` (#1467, `hubs.ts`) |
-| `packing/` | `internal/packing` | #1471: all of `combine.go`, `combine_snapshot.go` and `snapshot.go`; `captionTile` of `score.go`; `binPackOrderedNears` of `guard.go`; `binpack.go`'s `SUBGRAPH_PADDING` and `SUBGRAPH_SQUARE_DAMPENER`, which live in `combine.ts`. Left for #1473, which adds to those files: `binpack.go`, `bounds.go`, `candidate_order.go`, `routed_container.go`, the rest of `score.go` and `guard.go`, and every test but `TestCombineNearRespectsFixedAndAncestorObstacles`. The rollback of `combineSubgraphs` is reached by no test yet |
+| `packing/` | `internal/packing` | done: #1471 ported `combine.go`, `combine_snapshot.go`, `snapshot.go`, `captionTile` and `binPackOrderedNears`; #1473 the rest ([Packing](#packing)), and the test of `combineSubgraphs`' rollback |
 | `trees/` | `internal/trees` | done. #1471: all of `geometry.go`, `types.go` and `traversal.go`, and `Place` with what it calls. #1469: `Preprocess` (`treesPreprocess`), `preprocessTreesWithWorkLimit`, `putBackNonBranchingTrees` (`layout.ts`), `extractTrees`, `extractTreesInContainer` and `handleTreeSubgraph` (`layout-extract.ts`) and the rest of `preprocess_helpers.go` (`preprocess-helpers.ts`). Go's `layoutgraph.Validate` preflight before `Preprocess` and `Place` is #1479's |
 | `loops/` | `internal/loops` | done (#1471; `Route`, `RouteSelected` and `EnableSeparateCorners` with #1476). `enableSeparateCorners` has no caller until #1479 ports the engine's `LoopClearance` option |
 | `hierarchy/` | `internal/hierarchy` | done (#1468, [Hierarchy](#hierarchy)), without `handoffs.go` and `centered_branches.go` (D778) |
 | `routing/` | `internal/routing` | the visibility graph (#1474), route search (#1475), coordination with the `EdgeRouting` stage (#1476) and post-processing (#1477) ([Routing](#routing)); the `selected_routes.go` family and `tree_caption_lanes.go`, which the root package calls after seed selection, with #1480 |
-| `graphbounds/` | `internal/graphbounds` | done (#1476, for the stage's choice of nearby nodes): `nodeBoundingBox`, `nodesBoundingBox` (Go's `BoundingBox`), `fixedBoundingBox`, `BodyExtrema`. Bin packing (#1473) imports them |
+| `graphbounds/` | `internal/graphbounds` | done (#1476, for the stage's choice of nearby nodes): `nodeBoundingBox`, `nodesBoundingBox` (Go's `BoundingBox`), `fixedBoundingBox`, `BodyExtrema`. Bin packing (#1473) uses them as its own `pack…BoundingBox` (`packing/bounds.ts`) |
 | `xsort/` | d2 `lib/xsort`, and the Go sorts it stands for: `pdqsort` (`Func`, `Ordered`, `sort.Slice`, `sort.Float64s`), the stable sort (`StableFunc`, `sort.SliceStable`) and `sort.Search` | done (#1474) |
 | `engine/` | `internal/engine`: the pipeline | frame; one file for each stage in `engine/stages/` |
 | `quality/` | `internal/quality` | `Inspect` with what it reaches (#1477: `inspection*.ts`, `crossings.ts`, `evaluation-guard.ts`, `loop-inspection.ts`, parts of `labels.ts` and `score.ts`); scoring and the rest of `labels.go` with #1479, which adds to those files |
@@ -345,7 +347,7 @@ Three parts of the out pass are provisional in the same way: the points of a gro
 | `PreprocessTrees` | #1469 (done) |
 | `Prescale`, `Preprocess`, `NodePlacement`, `GapNormalization`, `Rescale` | #1471 |
 | `SwapStuff`, `Transpose`, `AlignAxes`, `OptimizeClusters`, `BalanceSymmetry`, `Equidistance`, `Dejitter`, `Normalize` | #1472 |
-| `BinPack` | #1473 |
+| `BinPack` | #1473 (done) |
 | `EdgeRouting` | #1476 |
 | `Crosshatch`, `SimplifyEdgeRoutes`, `SwapEdgePorts`, `StraightEdgesFallback`, `BalanceEdgeSegments`, `FixClusterEdgeBranching`, `TraceEdgesToShapeBorder`, `ReorderDuplicates`, `NudgeEdgeChannels`, `ShortcutEdgeRoutes` | #1477 (done) |
 | `PlaceLabels` | #1478 |
@@ -387,6 +389,33 @@ What #1467 added elsewhere:
 | --- | --- | --- |
 | `layoutgraph/node-sequences.ts` | `structure_api.go`, `node.go`, `sequence.go`, `graph.go` | `isSequenceStep`, `sameShape`, `connectionTo`, `removeNode`, `disconnect`, `placeSequenceVessel`, `plainCaptionSpacing`, `stepDecorationSide`, `stepDecorations` |
 | `labelgeom/icon.ts` | `labelgeom/icon.go`, d2's `d2target` | `iconSize` |
+
+## Packing
+
+`packing/` is TALA's `internal/packing`. The `BinPack` stage (`engine/stages/bin-pack.ts`) calls `pack(ctx, graph, undefined)`; `CombineSubgraphs` (#1471) is the folder's other entry point.
+
+| TS file | Go file | Holds |
+| --- | --- | --- |
+| `binpack.ts` | `binpack.go` | `pack` (Go's `Pack`), `packAtomic`, `packGuarded` and its set-up: the move out of the way, the first subgraph, the packed segments, the sides a routed container may move; `packWithWorkLimit` of `binpack_test_helpers_test.go` |
+| `binpack-discovery.ts` | `binpack.go` | the three kinds of subgraph of a level: pinned nodes and what they reach, subgraphs with a tie to another container, contained ones |
+| `binpack-place.ts` | `binpack.go` | the greedy loop: candidates (`placementCandidatesGuarded`), `evaluate`, the choice and its commit |
+| `binpack-finish.ts` | `binpack.go` | the end of a level: the score test, the container fit, the restore |
+| `binpack-segments.ts` | `binpack.go` | `estimateRouteSegments`, `estimateEdgeSegments`, `routedEdgeSegments`, `blocksRoutesWithDeltasGuarded`, `packedLeavesBlockFixedRoutes` |
+| `binpack-state.ts`, `binpack-constants.ts` | `binpack.go` | `packGuarded`'s locals as one record, Go's point-keyed maps; `subgraphPadding`, `subgraphSquareDampener` |
+| `score.ts` | `score.go` | the packing score and frame, the decoration counts |
+| `candidate-order.ts` | `candidate_order.go` | the score-ordered candidate check |
+| `guard.ts`, `guard-sync.ts`, `guard-routes.ts` | `guard.go` | the guarded helpers; the geometry syncs on the stage's guard; `allEdgesHaveCompleteRoutesGuarded` |
+| `routed-container.ts`, `routed-container-geometry.ts` | `routed_container.go` | whether a routed container may take its smaller box |
+| `parse-float.ts` | Go's `strconv/atof.go` | `strconv.ParseFloat`, for an edge's corner radius |
+| `bounds.ts` | `bounds.go` | Go's value copies of graphbounds' bounds, which are graphbounds' functions here |
+
+- **The stage's own budget.** `pack` makes Go's `BinPack` guard (`MAX_BIN_PACK_WORK_UNITS`) and gives it to every transaction through `contextWithTransactionWorkGuard`, as Go's `packAtomic` swaps the context's guard. A throw anywhere puts back every node and route (`restoreGraphState` of the snapshot taken first).
+- **Pins.** Pinned nodes (`fixedTopLeft`) and what they reach never move; the other subgraphs are packed round them, and a pinned subgraph's fixed origin (its top left minus its pin) is its top left in the bounds (`fixedBoundingBox`). No TALA input pins a node, so the evidence is two random differentials against Go. The ordering graphs (`ordering-graphs.spec.ts`, 1,500) pin a node in 592, always where the node already is, so their fixed origin is (0, 0); they have no nested container, no pinned container, no near and no node of degree above two, and none ends in an error. The pin graphs (`packages/conformance/src/tala/packing-pins.spec.ts`, 103, from the review of #1503) reach the rest: pins at negative coordinates, at an offset origin (47 graphs with a fixed origin other than (0, 0)) and outside their container's box, pins moved onto each other, pinned containers, containers nested three deep with pins in them, nears, hierarchies, nodes of degree above two (82 graphs), routes with corner radius texts, a container as root, and 28 error results (broken routes and work limits).
+- **Test switch.** Go's package variable `candidateOrderingDisabled` is `PackOptions.candidateOrderingDisabled` (no module state).
+- **Checked** by the stage snapshots (`stages.spec.ts`, both places on all eight cases); by seven more TALA inputs that reach branches those miss (`packing-cases.spec.ts`, `generated/packing/`); by Go's results on two sets of random graphs: the 1,500 graphs of Go's `TestPackCandidateOrderingMatchesPlainLoop` (`ordering-graphs.spec.ts`, built from Go's `math/rand` on both sides and compared by work units, error and a hash of the geometry with what `tools/tala-oracle/overlay/packing_ordering_test.go.txt` printed) and the 103 pin graphs (`packing-pins.spec.ts`, read as graph JSON on both sides and compared by result, work units and every node's box and route with what `packing_pins_test.go.txt` wrote), errors included: after a failed commit the port charges Go's `checkCanceled` unit, and a failure inside `shouldVisit` lets the walk end as Go's does; and by the Go unit tests of `correctness_test.go`, `routed_container_test.go`, `candidate_order_test.go`, `guard_test.go` and `atomicity_test.go`, ported beside the code. Go's probes cancel through the context; the port's throw from a probe guard at the same places.
+- **Not ported**: `TestPackValueBoundsMatchGraphbounds` (`bounds_test.go`) compares packing's bounds with graphbounds', which are one function here; `TestBinPackCanceled` and `TestBlocksRoutesMidLoopCancellation`, cancellation only (`TestCombineSubgraphsMidLoopCancellationRestoresExactGeometry` is ported with a probe on the `CombineSubgraphs` guard); `TestCombineSubgraphsValidatesNodeOwnedTopologyAcrossSharedNilMaps`, which needs the preflight (#1479). Go's nil edge and nil route point cannot be built here: the transaction snapshot reads every edge first, so those tests check packing's inventory check directly.
+
+What #1473 changed outside `packing/`: `needsCenteredLabelWidth` of `layoutgraph/node-fit.ts` is exported.
 
 ## Hierarchy
 

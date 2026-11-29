@@ -57,6 +57,10 @@
       "mermaid-source": "./src/go-math/index.ts",
       "default": "./src/go-math/index.ts"
     },
+    "./packing": {
+      "mermaid-source": "./src/packing/index.ts",
+      "default": "./src/packing/index.ts"
+    },
     "./routing": {
       "mermaid-source": "./src/routing/index.ts",
       "default": "./src/routing/index.ts"
@@ -64,6 +68,10 @@
     "./xsort": {
       "mermaid-source": "./src/xsort/index.ts",
       "default": "./src/xsort/index.ts"
+    },
+    "./hierarchy": {
+      "mermaid-source": "./src/hierarchy/index.ts",
+      "default": "./src/hierarchy/index.ts"
     }
   },
   "engines": {

@@ -179,6 +179,9 @@ func main() {
 		if err := writeGroupingCases(ctx, cases, *out); err != nil {
 			fail(err)
 		}
+		if err := writePackingCases(ctx, cases, *out); err != nil {
+			fail(err)
+		}
 		if *inputs == "" || *postprocessBuilt == "" {
 			fail(fmt.Errorf("-inputs and -postprocess are required"))
 		}
@@ -186,6 +189,15 @@ func main() {
 			fail(err)
 		}
 		if err := writePostprocessBuilt(ctx, *postprocessBuilt, *out); err != nil {
+			fail(err)
+		}
+	}
+	if *only == "" || *only == "authored" {
+		finals, err := writeAuthoredCases(ctx, *inputs, *out)
+		if err != nil {
+			fail(err)
+		}
+		if err := writeCompoundVector(ctx, compoundSources(cases, finals, *out), *out); err != nil {
 			fail(err)
 		}
 	}
@@ -1284,6 +1296,43 @@ func writeGroupingCases(ctx context.Context, cases []testCase, out string) error
 		fmt.Fprintf(os.Stderr, "tala-oracle: grouping %s\n", id)
 		if err := runRefinementCase(ctx, c, groupingCaseIndexes, out, "grouping", ""); err != nil {
 			return fmt.Errorf("grouping %s: %w", id, err)
+		}
+	}
+	return nil
+}
+
+// packingCases get BinPack records (#1473) without full stage snapshots: TALA
+// inputs besides the eight stage cases in which BinPack reaches code those
+// eight do not (found by running all 53 distinctly named inputs as stage cases
+// and comparing the coverage of packing/). simple_container_hierarchy packs
+// beside a placed hierarchy and checks a routed container's shrink;
+// container_escape_7 fits a square container, refuses the fit and checks moved
+// leaves against fixed routes; container_escape_6 has a diagonal route at a
+// container; the others decide branches of the same parts. Each keeps the entries 1 and 6, from which the
+// port runs Preprocess and NodePlacement for the hidden state it carries, and
+// the entries before and after both BinPack stages (18 and 32).
+var packingCases = []string{
+	"layout/simple_container_hierarchy",
+	"regression/container_escape_7",
+	"regression/container_escape_2",
+	"regression/container_escape_6",
+	"layout/large_nested",
+	"layout/self_edges_all_shapes",
+	"layout/routing_through_center",
+}
+
+var packingCaseIndexes = []int{1, 6, 17, 18, 31, 32}
+
+// writePackingCases writes `packing/<name>.json`.
+func writePackingCases(ctx context.Context, cases []testCase, out string) error {
+	for _, id := range packingCases {
+		c, ok := findCase(cases, id)
+		if !ok {
+			return fmt.Errorf("packing case %s not found", id)
+		}
+		fmt.Fprintf(os.Stderr, "tala-oracle: packing %s\n", id)
+		if err := runRefinementCase(ctx, c, packingCaseIndexes, out, "packing", ""); err != nil {
+			return fmt.Errorf("packing %s: %w", id, err)
 		}
 	}
 	return nil

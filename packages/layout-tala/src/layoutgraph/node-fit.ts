@@ -290,7 +290,7 @@ export function fixedBounds(nodes: readonly Node[]): Bounds | undefined {
 }
 
 /** Go's `(*Node).NeedsCenteredLabelWidth`. */
-function needsCenteredLabelWidth(node: Node, wideAutomatic: boolean): boolean {
+export function needsCenteredLabelWidth(node: Node, wideAutomatic: boolean): boolean {
   const label = node.label;
   return (
     label !== undefined &&
