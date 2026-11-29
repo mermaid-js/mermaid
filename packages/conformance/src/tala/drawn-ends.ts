@@ -1,3 +1,4 @@
+// cspell:ignore MLHVCQAZ Casteljau
 // What a graph diagram's SVG draws, read for the TALA edge-end check (#1483, D785): the outlines
 // of its nodes and groups and the two ends of each edge line, whatever the diagram type. The
 // check compares a drawing with TALA to the same diagram with `layered`: an end that is as far
@@ -25,7 +26,7 @@ export interface DrawnEnds {
   readonly edges: Map<string, { start: Pt; end: Pt }>;
 }
 
-const nums = (s: string): number[] => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
+const numbersIn = (s: string): number[] => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
 
 function ellipseLayer(cx: number, cy: number, rx: number, ry: number): Pt[] {
   return Array.from({ length: 64 }, (_, i): Pt => {
@@ -47,7 +48,7 @@ interface Open {
 
 /** The ends of a path's line: its first point and its last. */
 function lineEnds(d: string): { start: Pt; end: Pt } | undefined {
-  const n = nums(d);
+  const n = numbersIn(d);
   if (n.length < 4) return undefined;
   return { start: [n[0]!, n[1]!], end: [n.at(-2)!, n.at(-1)!] };
 }
@@ -69,7 +70,7 @@ function pathLayers(d: string): Pt[][] {
   let at: Pt = [0, 0];
   let current: Pt[] = [];
   for (const [, cmd, args] of d.matchAll(/([MLHVCQAZ])([^MLHVCQAZ]*)/g)) {
-    const n = nums(args!);
+    const n = numbersIn(args!);
     if (cmd === 'M') {
       if (current.length > 1) layers.push(current);
       at = [n[0]!, n[1]!];
@@ -124,7 +125,7 @@ function outlinesOf(tag: string, attr: (k: string) => string): Pt[][] {
 function openedIn(up: Open | undefined, tag: string, attr: (k: string) => string): Open {
   const cls = attr('class');
   const t = /translate\(([^)]*)\)/.exec(attr('transform'));
-  const [tx = 0, ty = 0] = t ? nums(t[1]!) : [];
+  const [tx = 0, ty = 0] = t ? numbersIn(t[1]!) : [];
   const group = tag === 'g';
   return {
     dx: (up?.dx ?? 0) + tx,
