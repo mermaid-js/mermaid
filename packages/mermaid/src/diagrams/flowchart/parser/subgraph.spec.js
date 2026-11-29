@@ -409,4 +409,15 @@ describe('when parsing subgraphs', function () {
     expect(edges[0].start).toBe('🔴');
     expect(edges[0].end).toBe('B');
   });
-});
+  it('should handle remaining BMP emoji symbols in an unquoted subgraph title (CodeRabbit review on #8932)', function () {
+    flow.parser.parse('graph TD\nsubgraph ™ Status\nA --> B\nend');
+    let subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('™ Status');
+    flow.parser.yy.clear();
+    flow.parser.parse('graph TD\nsubgraph ‼ Alert ⁉\nA --> B\nend');
+    subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('‼ Alert ⁉');
+  });
+  ;
