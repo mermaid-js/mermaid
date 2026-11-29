@@ -294,3 +294,15 @@ describe('folded rows (#1527)', () => {
     );
   });
 });
+
+describe('a folded fan-out item (#1528, D812)', () => {
+  it('draws the stub as its header after `+`, with no rule and no rows, still joined', async () => {
+    const src = 'json\nitems[0]@{ view: collapsed }\n{ "items": [ { "a": 1 }, { "b": 2 } ] }';
+    const out = await text(src);
+    expect(out).toContain('+ items[0]');
+    expect(out).toContain('items[1]');
+    expect(out).not.toContain('a  1');
+    expect(out).toContain('b  2');
+    expect(out).toMatch(/\+ items\[0\] ?│/);
+  });
+});

@@ -4,6 +4,7 @@
 import type {
   ExtensionPlugin as CoreExtensionPlugin,
   MermaidError,
+  MountContext,
   PluginFormat,
   Warning,
 } from '@mermaid-js/core';
@@ -82,7 +83,7 @@ export interface RenderResult {
    * DESIGN §12.3): runs those hooks on the element the svg was mounted in. The DOM adapter
    * (`run`/`mount`, #16) calls it after inserting the svg.
    */
-  bindFunctions?: (element: Element) => void;
+  bindFunctions?: (element: Element, mount?: MountContext) => void;
 }
 
 /**

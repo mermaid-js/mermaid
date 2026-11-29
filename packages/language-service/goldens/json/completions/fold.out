@@ -1,2 +1,3 @@
 @ 2:5  a@{ |}
   view: collapsed value 2:5-2:5 "" -> "view: collapsed"
+  view: expanded value 2:5-2:5 "" -> "view: expanded"

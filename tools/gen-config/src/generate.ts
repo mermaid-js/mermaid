@@ -582,6 +582,8 @@ interface Fragment {
   readonly id: string;
   readonly aliases: readonly Alias[];
   readonly themeVariables?: Record<string, string>;
+  /** Top-level keys only the integrator sets (`x-mermaid-fragment.secure`). */
+  readonly secure: readonly string[];
 }
 
 const RE_PLUGIN_ID = /^[a-z][a-z0-9-]*$/i;
@@ -605,6 +607,9 @@ function readFragment(
   };
   if (!Array.isArray(aliases) || !aliases.every(isAlias))
     problems.push('x-mermaid-fragment.aliases must be a list of { from, to, when?, value? }');
+  const secure = (meta?.secure ?? []) as string[];
+  if (!Array.isArray(secure) || secure.some((k) => !Object.hasOwn(root.properties ?? {}, k)))
+    problems.push('x-mermaid-fragment.secure must list top-level keys of the fragment');
   const themeVariables = meta?.themeVariables as Record<string, unknown> | undefined;
   if (
     themeVariables !== undefined &&
@@ -625,6 +630,7 @@ function readFragment(
     root,
     id: id as string,
     aliases,
+    secure,
     ...(themeVariables ? { themeVariables: themeVariables as Record<string, string> } : {}),
   };
 }
@@ -666,6 +672,7 @@ function fragmentSource(f: Fragment): string {
     keys: objectValue(f.root, f.root),
     ...(defaults !== undefined ? { defaults } : {}),
     ...(f.aliases.length > 0 ? { aliases: f.aliases } : {}),
+    ...(f.secure.length > 0 ? { secure: f.secure } : {}),
     ...(f.themeVariables ? { themeVariables: f.themeVariables } : {}),
   };
   return (

@@ -92,6 +92,12 @@ export interface JsonModel {
    * drawn folded is this list and `json.collapseDepth` together (`layout/boxes.ts`).
    */
   readonly folded: readonly string[];
+  /**
+   * The AST ids of the objects and arrays a `path@{ view: expanded }` keeps open under
+   * `json.collapseDepth`, with everything below them (#1528, D809). A value is in one list only:
+   * the last statement for it wins.
+   */
+  readonly expanded: readonly string[];
   readonly accTitle: string;
   readonly accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */

@@ -113,6 +113,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
   for (const { box } of boxes) {
     depths.add(box.depth);
     if (box.header !== undefined) headed.add(box.depth);
+    folded ||= box.stub === true;
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
       joined ||= row.children !== undefined;
@@ -222,6 +223,7 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
     ...shape,
   });
   if (view.header) drawHeader(w, view, border, paint);
+  if (box.stub) drawCollapsed(w, width, headerMiddle(view), paint.collapsed!);
   for (const [i, row] of view.rows.entries()) {
     w.open('g', { class: 'json-row', 'data-id': row.row.path, 'data-ast': row.row.ast });
     drawRow(w, view, i, paint);
@@ -308,6 +310,9 @@ function band(
 const bandRadius = (view: BoxView, paint: Paints, height: number): number =>
   Math.max(0, Math.min(paint.radius - paint.inset, height, view.width / 2 - paint.inset));
 
+/** The middle of a stub's header, where its marker is. */
+const headerMiddle = (view: BoxView): number => view.headerHeight / 2;
+
 /** The header: its fill, inside the outline and round where the outline is, its rule and its text. */
 function drawHeader(w: SvgWriter, view: BoxView, border: OutlinePaint, paint: Paints): void {
   const { width, headerHeight: bottom } = view;
@@ -316,10 +321,10 @@ function drawHeader(w: SvgWriter, view: BoxView, border: OutlinePaint, paint: Pa
   const r = bandRadius(view, paint, bottom - inset);
   w.outline('part', 'path', {
     class: 'json-header-bkg',
-    d: band(w, inset, right, inset, bottom, { top: r, bottom: 0 }).done(),
+    d: band(w, inset, right, inset, bottom, { top: r, bottom: view.box.stub ? r : 0 }).done(),
     fill: paint.headerFill(view.box.depth),
   });
-  rule(w, 'json-header-rule', inset, right, bottom, { stroke: border });
+  if (!view.box.stub) rule(w, 'json-header-rule', inset, right, bottom, { stroke: border });
   text(w, view.header!, view.keyX, bottom / 2, {
     class: 'json-header',
     fill: paint.headerText,

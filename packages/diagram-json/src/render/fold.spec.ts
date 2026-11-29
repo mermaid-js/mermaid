@@ -72,7 +72,7 @@ describe('path@{ view: collapsed } (#1527)', () => {
     const marker = dots(folded);
     expect(marker).toHaveLength(3);
     for (const m of marker) {
-      expect(m[0]).toContain('fill="#bdbccc"');
+      expect(m[0]).toContain('fill="#5c5a72"'); // the summary ink: clusterBorder misses AA on the box (D810)
       expect(m[0]).toContain('r="2"');
     }
     // In a row, left to right, 4 px dots 3 px apart.
@@ -95,9 +95,9 @@ describe('path@{ view: collapsed } (#1527)', () => {
     expect(box.width).toBeGreaterThanOrEqual(before.width);
   });
 
-  it('folds everything under a folded box too', async () => {
+  it('folds everything under a folded box too (a fan-out item stays as a stub, D812)', async () => {
     const { layout } = await render('fruits[0]@{ view: collapsed }');
-    expect(layout.nodes.has('fruits[0]')).toBe(false);
+    expect(layout.nodes.has('fruits[0]')).toBe(true);
     expect(layout.nodes.has('fruits[0].details')).toBe(false);
     expect(layout.nodes.has('fruits[0].nutrients')).toBe(false);
     expect(layout.nodes.has('fruits[1]')).toBe(true);
@@ -118,9 +118,10 @@ describe('path@{ view: collapsed } (#1527)', () => {
     expect(dots(fruits)).toHaveLength(3);
   });
 
-  it('a fold on an empty object or the document draws as before', async () => {
+  it('folding the root warns JSON_FOLD_ROOT and draws as before (D809)', async () => {
     const plain = await render('');
     const root = await render('$@{ view: collapsed }');
+    expect(root.model.warnings.map((d) => d.code)).toEqual(['JSON_FOLD_ROOT']);
     expect(root.svg).toBe(plain.svg);
   });
 
@@ -162,5 +163,40 @@ describe('json.collapseDepth (#1527)', () => {
 
   it('a fold statement still folds a box above the depth', async () => {
     expect(await nodes(1, 'address@{ view: collapsed }')).toEqual(['$', 'fruits[0]', 'fruits[1]']);
+  });
+});
+
+describe('path@{ view: expanded } under json.collapseDepth (#1528, D809)', () => {
+  const nodes = async (statements: string, depth = 1) =>
+    [...(await render(statements, { json: { collapseDepth: depth } })).layout.nodes.keys()].sort();
+
+  it('keeps the subtree open, with everything below it', async () => {
+    const plain = await nodes('');
+    expect(plain).toEqual(['$', 'address', 'fruits[0]', 'fruits[1]']);
+    expect(await nodes('address@{ view: expanded }')).toEqual([...plain, 'address.geo'].sort());
+    expect(await nodes('fruits@{ view: expanded }')).toEqual(
+      ALL.filter((id) => id !== 'address.geo').sort()
+    );
+    expect(await nodes('$@{ view: expanded }')).toEqual([...ALL].sort());
+  });
+
+  it('overrides nothing else: an explicit fold inside it still folds', async () => {
+    const got = await nodes('fruits@{ view: expanded }\nfruits[0].nutrients@{ view: collapsed }');
+    expect(got).not.toContain('fruits[0].nutrients');
+    expect(got).toContain('fruits[0].details');
+  });
+
+  it('the last statement for a value wins', async () => {
+    expect(await nodes('address@{ view: collapsed }\naddress@{ view: expanded }')).toContain(
+      'address'
+    );
+    expect(await nodes('address@{ view: expanded }\naddress@{ view: collapsed }')).not.toContain(
+      'address'
+    );
+  });
+
+  it('folds nothing without collapseDepth', async () => {
+    const { layout } = await render('address@{ view: expanded }');
+    expect([...layout.nodes.keys()].sort()).toEqual([...ALL].sort());
   });
 });

@@ -29,7 +29,6 @@ describe('path@{ view: collapsed } folds a value (#1527)', () => {
     ['fruits[0].nutrients@{ view: collapsed }', ['fruits[0].nutrients']],
     ['fruits@{ view: collapsed }', ['fruits']],
     ['fruits[0]@{view: collapsed}', ['fruits[0]']],
-    ['$@{ view: collapsed }', ['$']],
     ['["fruits"][0]@{ view: collapsed }', ['fruits[0]']],
     ['empty@{ view: collapsed }', ['empty']],
     // A path through a repeated key names the first one.
@@ -90,5 +89,41 @@ describe('path@{ view: collapsed } folds a value (#1527)', () => {
   it('inside the value `@` is still an error', () => {
     const r = parseJson('json\n{ "a": a@{ view: collapsed } }');
     expect(codes(r)).toEqual(['JSON_PARSE/error']);
+  });
+});
+
+describe('path@{ view: expanded } and the root (#1528, D809)', () => {
+  it('keeps the value in `expanded`, and a later statement for the same value wins', () => {
+    const r = parse('fruits@{ view: expanded }\nfruits[0]@{ view: collapsed }');
+    expect(codes(r)).toEqual([]);
+    expect(r.model.expanded).toEqual(['fruits']);
+    expect(r.model.folded).toEqual(['fruits[0]']);
+    const flipped = parse('fruits@{ view: collapsed }\nfruits@{ view: expanded }');
+    expect(flipped.model.folded).toEqual([]);
+    expect(flipped.model.expanded).toEqual(['fruits']);
+    const back = parse('fruits@{ view: expanded }\nfruits@{ view: collapsed }');
+    expect(back.model.folded).toEqual(['fruits']);
+    expect(back.model.expanded).toEqual([]);
+  });
+
+  it('a scalar or unknown path is JSON_PATH_UNKNOWN', () => {
+    const r = parse('missing@{ view: expanded }');
+    expect(codes(r)).toEqual(['JSON_PATH_UNKNOWN/warning']);
+    expect(r.model.expanded).toEqual([]);
+  });
+
+  it('may open the root', () => {
+    const r = parse('$@{ view: expanded }');
+    expect(codes(r)).toEqual([]);
+    expect(r.model.expanded).toEqual(['$']);
+  });
+
+  it('folding the root is the warning JSON_FOLD_ROOT, at the path, and is ignored', () => {
+    const statement = '$@{ view: collapsed }';
+    const r = parse(statement);
+    expect(codes(r)).toEqual(['JSON_FOLD_ROOT/warning']);
+    expect(r.model.folded).toEqual([]);
+    const d = r.diagnostics.find((x) => x.code === 'JSON_FOLD_ROOT')!;
+    expect(`json\n${statement}\n`.slice(d.range.start, d.range.end)).toBe('$');
   });
 });

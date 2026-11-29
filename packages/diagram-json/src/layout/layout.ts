@@ -124,7 +124,11 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure, M: JsonBoxMetrics):
     box.header === undefined
       ? undefined
       : line(box.header, { ...font, weight: M.headerWeight }, measurer, bits & Style.Italic);
-  const headerHeight = header ? frame + header.height + 2 * M.headerPadY + (M.headerRule ?? 0) : 0;
+  // A stub (D812) is its header and the collapsed marker: no rule, and room for the marker.
+  const stub = box.stub === true && header !== undefined;
+  const headerHeight = header
+    ? frame + header.height + 2 * M.headerPadY + (stub ? 0 : (M.headerRule ?? 0))
+    : 0;
   let keyWidth = 0;
   let valueWidth = 0;
   let y = header ? headerHeight : frame;
@@ -166,7 +170,13 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure, M: JsonBoxMetrics):
     keyX,
     valueX,
     rows,
-    width: Math.max(valueX + valueWidth, keyX + (header?.width ?? 0)) + M.padX + frame,
+    width:
+      Math.max(
+        valueX + valueWidth,
+        keyX + (header ? header.width + (stub ? M.fold.before + M.fold.after : 0) : 0)
+      ) +
+      M.padX +
+      frame,
     height: y + frame,
     ...(style ? { style } : {}),
   };

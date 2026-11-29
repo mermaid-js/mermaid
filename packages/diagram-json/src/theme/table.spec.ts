@@ -51,6 +51,36 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
     });
   });
 
+  it('draws the collapsed marker at 3:1 on the box (D810)', async () => {
+    const { svg } = await renderJsonForTest(
+      'json\n{"a":{"b":1},"c":{"d":2}}\na@{ view: collapsed }',
+      {
+        cssVariables: false,
+        config: { theme } as never,
+      }
+    );
+    const boxFill = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill')!;
+    const dots = [...svg.matchAll(/<circle class="json-collapsed-dot"[^>]*>/g)].map(
+      (m) => attr(m[0], 'fill')!
+    );
+    expect(dots).toHaveLength(3);
+    for (const d of dots) expect(ratio(d, boxFill), `${d} on ${boxFill}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("draws a stub's collapsed marker at 3:1 on its header fill (D810, D812)", async () => {
+    const { svg } = await renderJsonForTest(
+      'json\nl[0]@{ view: collapsed }\n{"l":[{"a":1},{"b":2}]}',
+      { cssVariables: false, config: { theme } as never }
+    );
+    const stub = svg.slice(svg.indexOf('<g class="json-box" data-id="l[0]"'));
+    const fill = attr(/<path class="json-header-bkg"[^>]*>/.exec(stub)![0], 'fill')!;
+    const dots = [...stub.matchAll(/<circle class="json-collapsed-dot"[^>]*>/g)].map(
+      (m) => attr(m[0], 'fill')!
+    );
+    expect(dots).toHaveLength(3);
+    for (const d of dots) expect(ratio(d, fill), `${d} on ${fill}`).toBeGreaterThanOrEqual(3);
+  });
+
   it('gives a dark box its own key, number and boolean hues, not one ink for all', async () => {
     const { svg } = await renderJsonForTest('json\n{"k":1,"b":true,"z":null,"o":{"x":1}}', {
       cssVariables: false,
