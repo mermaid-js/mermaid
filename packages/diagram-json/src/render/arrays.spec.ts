@@ -179,7 +179,7 @@ describe('a top-level value (#1523)', () => {
     expect(r.layout.edges.size).toBe(0);
   });
 
-  it('draws a top-level array of objects as index rows, each joined to its item headed $[i]', async () => {
+  it('draws a top-level array of objects as index rows, each joined to its item headed $[i] (D806)', async () => {
     const r = await renderJsonForTest('json\n[{ "a": 1 }, { "b": 2 }, { "c": 3 }]');
     expect(boxIds(r.svg)).toEqual(['$', '$[0]', '$[1]', '$[2]']);
     expect(headers(r.svg)).toEqual(['$[0]', '$[1]', '$[2]']);
@@ -188,7 +188,54 @@ describe('a top-level value (#1523)', () => {
       ['$', '$[1]'],
       ['$', '$[2]'],
     ]);
+    // The root keeps its box: index rows, each a summary row with a port, and no header.
+    expect(r.layout.json!.boxes[0]!.box.header).toBeUndefined();
+    expect(
+      r.layout.json!.boxes[0]!.rows.map(({ row }) => [row.key, row.text, row.children])
+    ).toEqual([
+      ['0', '{1 key}', ['$[0]']],
+      ['1', '{1 key}', ['$[1]']],
+      ['2', '{1 key}', ['$[2]']],
+    ]);
     expect(crossings(r)).toEqual([]);
     expect(r.warnings).toEqual([]);
+  });
+
+  it('heads the root array’s box with the front-matter title (D806)', async () => {
+    const r = await renderJsonForTest('---\ntitle: Items\n---\njson\n[{ "a": 1 }, [{ "b": 2 }]]');
+    // Item 1, an array of objects, fans out from its row like any other.
+    expect(boxIds(r.svg)).toEqual(['$', '$[0]', '$[1][0]']);
+    expect(headers(r.svg)).toEqual(['Items', '$[0]', '1[0]']);
+  });
+});
+
+describe('an index is drawn in the summary colour (#1523, D795)', () => {
+  const indexFills = (svg: string): string[] =>
+    first(svg, /<text class="json-key json-index"[^>]*fill="([^"]*)"/g);
+
+  it('fills every index with jsonSummaryColor, also in an array with no summary row', async () => {
+    const { svg } = await renderJsonForTest('json\n[1, 2]', { cssVariables: false });
+    // redux-color's summary colour, as on the design canvas; keys are #4b48c9.
+    expect(indexFills(svg)).toEqual(['#5c5a72', '#5c5a72']);
+    const mixed = await renderJsonForTest('json\n{ "k": 1, "a": ["x", [1]] }', {
+      cssVariables: false,
+    });
+    // Rows 0 and 1 of `a`, and row 0 of `a[1]`.
+    expect(indexFills(mixed.svg)).toEqual(['#5c5a72', '#5c5a72', '#5c5a72']);
+    expect(first(mixed.svg, /<text class="json-key"[^>]*fill="([^"]*)"/g)).toEqual([
+      '#4b48c9',
+      '#4b48c9',
+    ]);
+  });
+
+  it('declares the summary colour in the root style when only indexes use it', async () => {
+    const { svg } = await renderJsonForTest('json\n[1, 2]');
+    const [fill] = indexFills(svg);
+    const alias = /var\((--[^),]+)/.exec(fill!)?.[1];
+    expect(alias).toBeDefined();
+    // The alias is declared in the root style, as jsonSummaryColor.
+    expect(svg).toMatch(
+      new RegExp(`<svg[^>]*style="[^"]*${alias}:var\\(--mermaid-jsonSummaryColor,`)
+    );
   });
 });

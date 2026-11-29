@@ -94,14 +94,18 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
   const depths = new Set<number>();
   const headed = new Set<number>();
   let joined = false;
+  let indexed = false;
   for (const { box } of boxes) {
     depths.add(box.depth);
     if (box.header !== undefined) headed.add(box.depth);
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
       joined ||= row.children !== undefined;
+      indexed ||= row.index === true;
     }
   }
+  // An index is drawn in the summary colour, as `{n keys}` and `[n items]` are (D795).
+  if (indexed && !values.has('summary')) values.set('summary', theme.color(VALUE_COLOR.summary));
   return {
     font: theme.font(),
     fontSize: theme.length('fontSize'),
@@ -267,7 +271,7 @@ function drawRow(w: SvgWriter, view: BoxView, row: RowView, ruled: boolean, pain
   if (row.key) {
     text(w, row.key, view.keyX, y, {
       class: index ? 'json-key json-index' : 'json-key',
-      fill: paint.key,
+      fill: index ? paint.value('summary') : paint.key,
     });
   }
   text(w, row.value, view.valueX, y, {

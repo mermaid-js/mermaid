@@ -63,6 +63,7 @@ PlantUML's `#highlight` and `<style>` block are not supported. Classes cover bot
 - **Fan-out.** An array whose items are all non-empty objects or arrays has no box of its own. Its summary row's port fans out straight to one box per item.
 - **Other arrays.** An array of scalars, or of mixed items, gets its own box with `0`, `1`, … rows. A nested item is a summary row with a port.
 - **Top-level scalar.** A one-row box with no key column.
+- **Top-level array.** It has no parent row, so it never fans out: it is a box of index rows, and each nested item is a summary row with a port to its box, headed `$[0]`, `$[1]`, … (D806).
 
 ## Layout
 
