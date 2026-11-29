@@ -52,7 +52,7 @@ export function describeValue(value: JsonValue): string {
 }
 
 /** The path's segments: `fruits[0].a` has three. A trailing `.` or `[` has begun the next. */
-export function segmentCount(text: string): number {
+function segmentCount(text: string): number {
   let n = 0;
   let i = 0;
   while (i < text.length) {
