@@ -1,4 +1,4 @@
-// cspell:ignore atof
+// cspell:ignore atof subnormals
 // Go's `strconv.ParseFloat(s, 64)` (Go 1.27.4, strconv/atof.go), for the edge corner radius
 // that `routedContainerRoundedCornersStayInsideShrink` (routed-container.ts) reads from a style.
 // Its only caller, so it lives beside it.
@@ -6,8 +6,14 @@
 // The caller only asks whether the text parses, and to a finite value that is not negative.
 // Decimal text is read by `Number`, which rounds correctly as Go does; Go's overflow is an
 // error, and `Number`'s infinity is refused too. Underscores follow Go's `underscoreOK`. A
-// hexadecimal mantissa of more than 13 digits is rounded here in its own way, not Go's; no style
-// holds one.
+// hexadecimal text is scaled exactly with `bigint` and rounded once, ties to even, as Go does,
+// subnormals and a zero mantissa (a signed zero) included; checked against Go on the review of
+// #1503's 310,230 texts.
+//
+// TALA never sees most of this. D2 lets a `border-radius` through only when `strconv.Atoi`
+// reads it and it is not negative (d2graph.go), so a radius is a decimal integer; the Mermaid
+// adapter sets none, and only graph JSON can. #1482 (pins and styles from Mermaid's syntax):
+// check a radius from user input as D2 checks it before it reaches the graph.
 
 /** Go's `special`: an optional sign and `inf` or `infinity`, or `nan` without a sign. */
 function special(s: string): number | undefined {
@@ -38,6 +44,30 @@ function underscoresOK(body: string, hex: boolean): boolean {
   return true;
 }
 
+/** `m * 2^scale` rounded once to the nearest double, ties to even, as Go's `atof` rounds. */
+function scaleExactly(m: bigint, scale: number): number {
+  if (m === 0n) return 0;
+  const top = scale + m.toString(2).length;
+  // Far beyond either end, without shifting by the exponent: Go's overflow, or below half the
+  // smallest subnormal.
+  if (top > 1025) return Infinity;
+  if (top < -1075) return 0;
+  // The exponent of the last bit a double keeps: 53 bits below the top, or the subnormals' end.
+  const lsb = Math.max(top - 53, -1074);
+  const shift = scale - lsb;
+  let q: bigint;
+  if (shift >= 0) {
+    q = m << BigInt(shift);
+  } else {
+    const drop = BigInt(-shift);
+    q = m >> drop;
+    const rest = m - (q << drop);
+    const half = 1n << (drop - 1n);
+    if (rest > half || (rest === half && (q & 1n) === 1n)) q += 1n;
+  }
+  return Number(q) * 2 ** lsb;
+}
+
 /** Go's hexadecimal form: `0x`, a mantissa with an optional point, and a `p` exponent. */
 function parseHex(s: string): number | undefined {
   const match = HEX.exec(s);
@@ -45,7 +75,7 @@ function parseHex(s: string): number | undefined {
   const [, sign, intDigits = '', fracDigits = '', exponent = ''] = match;
   if (intDigits + fracDigits === '') return undefined;
   const scale = Number(exponent) - 4 * fracDigits.length;
-  const value = Number.parseInt(intDigits + fracDigits, 16) * 2 ** scale;
+  const value = scaleExactly(BigInt(`0x${intDigits}${fracDigits}`), scale);
   return sign === '-' ? -value : value;
 }
 

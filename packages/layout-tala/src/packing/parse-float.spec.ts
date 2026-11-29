@@ -31,6 +31,14 @@ describe('parseGoFloat', () => {
     ['1_0e2', 1000],
     ['0x1p1_0', 1024],
     ['0x1.0_8p0', 1.03125],
+    // Scaled exactly: Go's subnormals, its ties to even, and a zero mantissa (review of #1503).
+    ['0x10p-1078', 5e-324],
+    ['0x3p-1076', 5e-324],
+    ['0x1p-1075', 0],
+    ['0x0p1024', 0],
+    ['0x0p99999', 0],
+    ['-0x0p0', -0],
+    ['0x9Fd8bB3ADd.765D27CEF128cP-1042', 1.456826394169892e-302],
   ])('reads %s', (text, want) => {
     expect(parseGoFloat(text)).toBe(want);
   });
@@ -58,6 +66,7 @@ describe('parseGoFloat', () => {
     '0x1_p0',
     '0x.p1',
     '1e400',
+    '0x1.fffffffffffff8p1023',
     ' 1',
   ])('refuses %j, as Go does', (text) => {
     expect(parseGoFloat(text)).toBeUndefined();
