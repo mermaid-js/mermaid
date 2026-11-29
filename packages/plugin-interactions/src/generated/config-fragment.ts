@@ -14,5 +14,8 @@ export const configFragment: ConfigFragment = {
     "interactions": {
       "foldToggle": true
     }
-  }
+  },
+  "secure": [
+    "interactions"
+  ]
 };

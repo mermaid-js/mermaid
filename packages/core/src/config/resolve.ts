@@ -181,7 +181,11 @@ export function resolveSite(
 
   // Secure keys come from the integrator's side only, merged as v12 merged arrays (union),
   // so `initialize({ secure })` can extend the list but not shrink it.
-  const secure = new Set<string>([...INTEGRATOR_ONLY_KEYS, ...stringList(base.secure)]);
+  const secure = new Set<string>([
+    ...INTEGRATOR_ONLY_KEYS,
+    ...stringList(base.secure),
+    ...fragments.flatMap((f) => f.secure ?? []),
+  ]);
   const section = options.section ?? soleKey(plugin);
   // A chained type (D534) resolves every key all its sections' schemas have (`theme`, `layout`,
   // `useMaxWidth`, `useWidth`), each written into every section, so only where the schema has it.

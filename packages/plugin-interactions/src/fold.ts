@@ -6,11 +6,12 @@
  * What is clickable is read from the svg, as the diagram draws it: a row (`g.json-row`, its
  * `data-id` the path) that holds `.json-port` is open, and one that holds `.json-collapsed` is
  * folded; a box (`g.json-box`) that holds `.json-collapsed` and no row is a stub. Folding appends
- * `path@{ view: collapsed }`; unfolding removes the `view: collapsed` lines that spell the path as
- * the svg does, and, when `json.collapseDepth` is set (a row can also be folded by depth),
- * appends `path@{ view: expanded }`, which keeps it open. The last statement for a path wins, so
- * a statement spelled another way is overruled the same way. Off with
- * `interactions.foldToggle: false`. Binds only the JSON diagram, and only where the adapter can draw again.
+ * `path@{ view: collapsed }`; unfolding removes the statements for the path, however spelled
+ * (`["a"]`, `$.a`, quoted YAML), and, when none of them folded it or `json.collapseDepth` is set
+ * (a row can also be folded by depth), appends `path@{ view: expanded }`, which keeps it open.
+ * The text keeps one statement per path. The toggle is the integrator's: `interactions` is a
+ * secure key of the plugin's config fragment, so diagram text can neither turn it on nor off.
+ * Binds only the JSON diagram, and only where the adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
 import { defineFeature } from './feature.ts';
@@ -41,30 +42,38 @@ function target(el: Element): { path: string; folded: boolean } | undefined {
   return undefined;
 }
 
-const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A path as the model writes it: `["a"].b` and `$.a.b` are `a.b` (D793). */
+const plain = (path: string): string =>
+  path
+    .trim()
+    .replace(/\["([A-Za-z_$][\w$]*)"\]/g, '.$1')
+    .replace(/^\.|^\$\./, '');
 
-/** The text with the fold of `path` flipped: see the file's comment. */
+/** A fold statement on a line of its own, YAML quotes and blanks allowed: the path and the view. */
+const STATEMENT =
+  /^[\t ]*(.+?)@\{[\t ]*["']?view["']?[\t ]*:[\t ]*["']?(collapsed|expanded)["']?[\t ]*\}[\t ]*(?:%%.*)?(?:\r?\n|$)/gm;
+
+/**
+ * The text with the fold of `path` flipped, as the file's comment says. Every statement that
+ * names the path, however it is spelled, is dropped first, so the text keeps one line per path.
+ */
 export function toggled(
   source: string,
   path: string,
   folded: boolean,
   collapseDepth: boolean
 ): string {
-  const line = new RegExp(
-    `^[\\t ]*${escape(path)}@\\{[\\t ]*view:[\\t ]*(?:collapsed|expanded)[\\t ]*\\}[\\t ]*(?:%%.*)?(?:\\r?\\n|$)`,
-    'gm'
-  );
   const removed: string[] = [];
-  const stripped = source.replace(line, (text) => {
-    removed.push(text);
+  const stripped = source.replace(STATEMENT, (text, named: string, view: string) => {
+    if (plain(named) !== plain(path)) return text;
+    removed.push(view);
     return '';
   });
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const add = (view: string): string =>
-    `${stripped}${stripped.endsWith('\n') || stripped === '' ? '' : '\n'}${path}@{ view: ${view} }\n`;
+    `${stripped}${stripped === '' || stripped.endsWith('\n') ? '' : eol}${path}@{ view: ${view} }${eol}`;
   if (!folded) return add('collapsed');
-  return removed.some((t) => t.includes('collapsed')) && !collapseDepth
-    ? stripped
-    : add('expanded');
+  return removed.includes('collapsed') && !collapseDepth ? stripped : add('expanded');
 }
 
 interface FoldState {
@@ -75,6 +84,11 @@ interface FoldState {
 /** Binds the toggle to every row and stub of the JSON diagram in `scope`. */
 function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | undefined): void {
   if (mount === undefined) return;
+  // What the clicks so far have made of the text and of each row, so that a click before the
+  // drawing catches up sees the one before it; the draws run one after the other.
+  let source = mount.source;
+  let queue: Promise<unknown> = Promise.resolve();
+  const now = new Map<string, boolean>();
   for (const el of ownIds(scope.svg)) {
     const t = target(el);
     if (t === undefined) continue;
@@ -85,7 +99,11 @@ function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | u
       scope.onTeardown(() => void (style.cursor = before ?? ''));
     }
     scope.listen(el, 'click', () => {
-      mount.rerender(toggled(mount.source, t.path, t.folded, collapseDepth)).catch(() => undefined);
+      const folded = now.get(t.path) ?? t.folded;
+      now.set(t.path, !folded);
+      source = toggled(source, t.path, folded, collapseDepth);
+      const text = source;
+      queue = queue.then(() => mount.rerender(text)).catch(() => undefined);
     });
   }
 }

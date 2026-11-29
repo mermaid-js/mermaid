@@ -68,7 +68,7 @@ test('mount(): with json.collapseDepth, a click opens a depth-folded row', async
   await mountJson(page, `---\nconfig:\n  json:\n    collapseDepth: 0\n---\n${SOURCE}`);
   expect(await boxes(page)).toEqual(['$']);
   await row(page, 'a').click();
-  expect(await boxes(page)).toEqual(['$', 'a']);
+  await expect.poll(() => boxes(page)).toEqual(['$', 'a']);
 });
 
 test('run(): a click rewrites the text and draws into the element', async ({ page }) => {
@@ -94,4 +94,11 @@ test('interactions.foldToggle: false binds nothing', async ({ page }) => {
   await row(page, 'a').click();
   expect(await boxes(page)).toEqual(['$', 'a', 'b', 'list[0]', 'list[1]']);
   await expect(page.locator('#d .json-collapsed')).toHaveCount(0);
+});
+
+test('diagram text cannot turn the toggle off', async ({ page }) => {
+  await open(page);
+  await mountJson(page, `---\nconfig:\n  interactions:\n    foldToggle: false\n---\n${SOURCE}`);
+  await row(page, 'a').click();
+  await expect(row(page, 'a').locator('.json-collapsed-dot')).toHaveCount(3);
 });

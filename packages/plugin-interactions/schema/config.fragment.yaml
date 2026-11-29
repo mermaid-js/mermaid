@@ -2,8 +2,11 @@
 # Core knows this key only while the plugin is registered. `pnpm gen:config` writes
 # `src/generated/config-fragment.ts` and the plugin's section of the config reference. Same
 # `x-mermaid` annotations as core's schema.
+# `interactions` is the integrator's alone: diagram text (front matter, a directive) cannot set
+# it, so an author can neither turn the toggle on nor off (`CONFIG_SECURE_KEY`).
 x-mermaid-fragment:
   id: interactions
+  secure: [interactions]
 properties:
   interactions:
     type: object
@@ -14,8 +17,7 @@ properties:
           Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the
           stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or
           `path@{ view: expanded }` line in the diagram text and draws the diagram again. The
-          diagram text cannot set it; the integrator or viewer does. Off, the plugin binds nothing
-          to folded blocks or rows.
+          only the integrator or viewer sets it (diagram text cannot). Off, the plugin binds no toggle.
         type: boolean
         default: true
         x-mermaid: { status: honoured, since: 13.0.0 }

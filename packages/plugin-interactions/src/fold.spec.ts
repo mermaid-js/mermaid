@@ -11,6 +11,9 @@ import { mounted as mountedDom } from './testing/fake-dom.ts';
  */
 const SOURCE = ['json', '{ "a": { "x": 1 }, "list": [ { "p": 1 }, { "q": 2 } ] }', ''].join('\n');
 
+/** Lets the queued draws reach the mount context. */
+const flush = () => new Promise((done) => setTimeout(done, 0));
+
 async function bound(text: string, config: Record<string, unknown> = {}) {
   const m = createMermaid();
   m.initialize({ securityLevel: 'loose', ...config });
@@ -53,10 +56,33 @@ describe('toggled (D811)', () => {
     expect(toggled(text, 'a', true, false)).toBe('json\nab@{ view: collapsed }\n{}');
   });
 
-  it('appends an expanded line when the folding statement spells the path another way', () => {
-    const text = 'json\n["a"]@{ view: collapsed }\n{}';
-    expect(toggled(text, 'a', true, false)).toBe(
-      'json\n["a"]@{ view: collapsed }\n{}\na@{ view: expanded }\n'
+  it.each([
+    '["a"]@{ view: collapsed }',
+    '$.a@{ view: collapsed }',
+    "a@{ view: 'collapsed' }",
+    'a@{view:"collapsed"}',
+    'a@{ view: collapsed } %% note',
+  ])("takes the statement %s as the path's own: a 3-click cycle ends where it began", (line) => {
+    const text = `json\n${line}\n{}\n`;
+    const open = toggled(text, 'a', true, false);
+    expect(open).toBe('json\n{}\n');
+    const folded = toggled(open, 'a', false, false);
+    expect(folded).toBe('json\n{}\na@{ view: collapsed }\n');
+    expect(toggled(folded, 'a', true, false)).toBe('json\n{}\n');
+  });
+
+  it('keeps one statement per path', () => {
+    const text = 'json\n["a"]@{ view: collapsed }\na@{ view: expanded }\n{}\n';
+    expect(toggled(text, 'a', false, true)).toBe('json\n{}\na@{ view: collapsed }\n');
+  });
+
+  it('keeps CRLF line endings and leaves no stray carriage return', () => {
+    const text = 'json\r\n{}';
+    const folded = toggled(text, 'a', false, false);
+    expect(folded).toBe('json\r\n{}\r\na@{ view: collapsed }\r\n');
+    expect(toggled(folded, 'a', true, false)).toBe('json\r\n{}\r\n');
+    expect(toggled('json\r\na@{ view: collapsed }\r\n{}\r\n', 'a', true, false)).toBe(
+      'json\r\n{}\r\n'
     );
   });
 
@@ -69,9 +95,11 @@ describe('the fold toggle (#1528, D811)', () => {
   it('a click on an open summary row folds it, and on a folded one unfolds it', async () => {
     const t = await bound(SOURCE);
     t.row('a').click();
+    await flush();
     expect(t.asked).toEqual([`${SOURCE}a@{ view: collapsed }\n`]);
     const folded = await bound(`${SOURCE}a@{ view: collapsed }\n`);
     folded.row('a').click();
+    await flush();
     expect(folded.asked).toEqual([SOURCE]);
   });
 
@@ -86,6 +114,7 @@ describe('the fold toggle (#1528, D811)', () => {
     const t = await bound(text);
     expect(t.box('list[0]').clicks).toBe(1);
     t.box('list[0]').click();
+    await flush();
     expect(t.asked).toEqual([SOURCE]);
   });
 
@@ -98,6 +127,7 @@ describe('the fold toggle (#1528, D811)', () => {
     const text = `---\nconfig:\n  json:\n    collapseDepth: 0\n---\n${SOURCE}`;
     const t = await bound(text);
     t.row('a').click();
+    await flush();
     expect(t.asked).toEqual([`${text}a@{ view: expanded }\n`]);
   });
 
@@ -108,5 +138,46 @@ describe('the fold toggle (#1528, D811)', () => {
     const dom = mountedDom(result.svg);
     result.bindFunctions!(dom.el);
     expect(dom.groups('a').every((g) => g.clicks === 0)).toBe(true);
+  });
+});
+
+describe('the switch belongs to the integrator alone (#1528, D811)', () => {
+  const FRONT = (on: boolean) =>
+    `---\nconfig:\n  interactions:\n    foldToggle: ${on}\n---\n${SOURCE}`;
+
+  it('diagram text cannot turn the toggle off, and warns', async () => {
+    const m = createMermaid();
+    await m.registerExternalDiagrams([interactions]);
+    const result = await m.render('d', FRONT(false));
+    expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
+    const dom = mountedDom(result.svg);
+    result.bindFunctions!(dom.el, { source: FRONT(false), rerender: () => Promise.resolve() });
+    expect(dom.groups('a').some((g) => g.clicks > 0)).toBe(true);
+  });
+
+  it('diagram text cannot turn it back on when the integrator turned it off', async () => {
+    const m = createMermaid();
+    m.initialize({ interactions: { foldToggle: false } } as never);
+    await m.registerExternalDiagrams([interactions]);
+    const result = await m.render('d', FRONT(true));
+    expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
+    const dom = mountedDom(result.svg);
+    result.bindFunctions!(dom.el, { source: FRONT(true), rerender: () => Promise.resolve() });
+    expect(dom.groups('a').every((g) => g.clicks === 0)).toBe(true);
+  });
+
+  it("a click straight after another sees the first one's text", async () => {
+    const t = await bound(SOURCE);
+    t.row('a').click();
+    await flush();
+    t.row('list').click();
+    await flush();
+    expect(t.asked).toEqual([
+      `${SOURCE}a@{ view: collapsed }\n`,
+      `${SOURCE}a@{ view: collapsed }\nlist@{ view: collapsed }\n`,
+    ]);
+    t.row('a').click();
+    await flush();
+    expect(t.asked.at(-1)).toBe(`${SOURCE}list@{ view: collapsed }\n`);
   });
 });

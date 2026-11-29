@@ -1102,4 +1102,4 @@ Known only while `@mermaid-js/plugin-interactions` is registered.
 | Key | Type | Default | Status | Notes | Description |
 | --- | --- | --- | --- | --- | --- |
 | `interactions` | object |  | honoured (13.0.0) |  |  |
-| `interactions.foldToggle` | boolean | `true` | honoured (13.0.0) |  | Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again. The diagram text cannot set it; the integrator or viewer does. Off, the plugin binds nothing to folded blocks or rows. |
+| `interactions.foldToggle` | boolean | `true` | honoured (13.0.0) |  | Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again. The only the integrator or viewer sets it (diagram text cannot). Off, the plugin binds no toggle. |
