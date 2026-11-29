@@ -418,6 +418,6 @@ describe('when parsing subgraphs', function () {
     flow.parser.parse('graph TD\nsubgraph ‼ Alert ⁉\nA --> B\nend');
     subgraphs = flow.parser.yy.getSubGraphs();
     expect(subgraphs.length).toBe(1);
-        expect(subgraphs[0].title).toBe('‼ Alert ⁉');
+    expect(subgraphs[0].title).toBe('‼ Alert ⁉');
   });
 });
