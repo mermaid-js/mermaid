@@ -716,7 +716,10 @@ describe('the discovery stages against Go, on random graphs', () => {
     expect(expected.cases).toHaveLength(3000);
   });
 
-  it('gives Go’s graph after every step, in every case', () => {
+  // One test for 3,000 graphs, each through thirteen steps: about 3.5 s here and close to
+  // vitest's default 5 s on CI, where the topology preflight that every stage runs since #1479
+  // (about 7% of this test) took it past. The timeout is the test's patience, not a limit.
+  it('gives Go’s graph after every step, in every case', { timeout: 60_000 }, () => {
     const differing = expected.cases.flatMap((want, c) =>
       hash(trace(generate(c), expected.preflightStops[String(c)])) === want ? [] : [c]
     );
