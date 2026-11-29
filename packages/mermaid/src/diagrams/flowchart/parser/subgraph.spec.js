@@ -352,4 +352,45 @@ describe('when parsing subgraphs', function () {
     expect(edges.find((e) => e.start === 'C' && e.end === 'one')).toBeDefined();
     expect(edges.find((e) => e.end === 'A')).toBeUndefined();
   });
+  it('should handle emoji and symbols in an unquoted subgraph title (issue #8752)', function () {
+    const res = flow.parser.parse('graph TD\nsubgraph 🔴 Breaks\nA --> B\nend');
+    const subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('🔴 Breaks');
+  });
+  it('should handle emoji at the end and middle of an unquoted subgraph title (issue #8752)', function () {
+    flow.parser.parse('graph TD\nsubgraph Breaks 🔴\nA --> B\nend');
+    let subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('Breaks 🔴');
+    flow.parser.yy.clear();
+    flow.parser.parse('graph TD\nsubgraph ✅ Ready 🚀\nA --> B\nend');
+    subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('✅ Ready 🚀');
+  });
+  it('should handle symbols in an unquoted subgraph title (issue #8752)', function () {
+    flow.parser.parse('graph TD\nsubgraph ★ Stars\nA --> B\nend');
+    let subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('★ Stars');
+    flow.parser.yy.clear();
+    flow.parser.parse('graph TD\nsubgraph A → B\nA --> B\nend');
+    subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('A → B');
+    flow.parser.yy.clear();
+    flow.parser.parse('graph TD\nsubgraph ⚠️ Warn\nA --> B\nend');
+    subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('⚠️ Warn');
+  });
+  it('should handle an emoji as a node id (issue #8752)', function () {
+    flow.parser.parse('graph TD\n🔴 --> B');
+    const { nodes, edges } = flow.parser.yy.getData();
+    expect(nodes.find((n) => n.id === '🔴')).toBeDefined();
+    expect(edges).toHaveLength(1);
+    expect(edges[0].start).toBe('🔴');
+    expect(edges[0].end).toBe('B');
+  });
 });
