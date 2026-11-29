@@ -115,10 +115,32 @@ function shared(graph: LayoutGraph, model: LayoutModel): string[] {
   return found;
 }
 
+// The ports whose edges leave by more than one side: each source port takes one (D807).
+function splitPorts(graph: LayoutGraph, model: LayoutModel): string[] {
+  const sides = new Map<string, Set<string>>();
+  for (const e of graph.edges) {
+    const key = `${e.source}@${e.ports?.source?.offset}`;
+    sides.set(key, (sides.get(key) ?? new Set()).add(model.edges.get(e.id)!.ports.source));
+  }
+  return [...sides].filter(([, s]) => s.size > 1).map(([key, s]) => `${key}: ${[...s].join(' ')}`);
+}
+
+// The runs of the routes that are off square by more than 0.01 px (#1541).
+function offSquare(model: LayoutModel): string[] {
+  const found: string[] = [];
+  for (const [id, { points }] of model.edges)
+    points.forEach((p, i) => {
+      const q = points[i + 1];
+      if (q && Math.abs(p.x - q.x) > 0.01 && Math.abs(p.y - q.y) > 0.01)
+        found.push(`${id} ${p.x},${p.y} ${q.x},${q.y}`);
+    });
+  return found;
+}
+
 describe('edge ports over JSON-shaped trees (D794)', () => {
   for (const routing of ROUTINGS)
     for (const direction of DIRS)
-      it(`lays out ${SEEDS} trees ${direction} ${routing} without crossings, runs through boxes or shared tracks`, () => {
+      it(`lays out ${SEEDS} trees ${direction} ${routing} without crossings, runs through boxes, shared tracks or split ports`, () => {
         for (let seed = 1; seed <= SEEDS; seed++) {
           const { nodes, edges } = tree(seed);
           const graph: LayoutGraph = {
@@ -135,7 +157,11 @@ describe('edge ports over JSON-shaped trees (D794)', () => {
           expect(validateLayout(graph, model), at).toEqual([]);
           expect(countCrossings(model), at).toBe(0);
           expect(through(graph, model), at).toEqual([]);
-          if (routing === 'stepped') expect(shared(graph, model), at).toEqual([]);
+          expect(splitPorts(graph, model), at).toEqual([]);
+          if (routing === 'stepped') {
+            expect(shared(graph, model), at).toEqual([]);
+            expect(offSquare(model), at).toEqual([]);
+          }
         }
       });
 });
