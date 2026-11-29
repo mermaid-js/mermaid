@@ -4,16 +4,24 @@
 // lives in packages/conformance, so here the two graphs' nodes, edges, containers and nears are
 // compared by id.
 //
-// Not ported: TestResetClustersPreservesLegacyEdgeCases, TestResetClustersBulkFilterBranches and
-// TestResetClustersSingleEntryEdgeCases. They check the three ways Go's `ResetClusters` filters
-// its node lists, with nil clusters and nil keys; the port filters once, and its records hold no
-// nil cluster or nil key (lifecycle.ts).
+// TestResetClustersPreservesLegacyEdgeCases, without its nil entries: a live vessel listed
+// twice and in another container's list leaves everywhere, a member of another cluster keeps
+// it, both abducted ends reconnect, the vessel leaves its nears and its own fields are reset.
+//
+// Not ported: the nil entries of that test (a nil cluster value, a nil key, nil members and
+// abductions, a nil child list), TestResetClustersBulkFilterBranches and
+// TestResetClustersSingleEntryEdgeCases. They need a nil cluster value or a nil key to reach the
+// three ways Go's `ResetClusters` filters its node lists; the port filters once, and its records
+// hold no nil cluster or nil key (lifecycle.ts). The random differential
+// (engine/discovery-differential.spec.ts) also runs `ResetClusters` on live clusters.
 import { describe, expect, it } from 'vitest';
 import { GoRand } from '../go-rand/index.ts';
 import { reconnect } from '../layoutgraph/edge.ts';
+import type { Cluster } from '../layoutgraph/cluster.ts';
+import { addNode } from '../layoutgraph/graph-validation.ts';
 import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
-import { newNode } from '../layoutgraph/node.ts';
+import { addNear, newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import { addClusters } from './add-clusters.ts';
@@ -128,5 +136,100 @@ describe('ResetClusters after AddClusters and Cleanup', () => {
     expect(vessel?.graph).toBeUndefined();
     expect(first.cluster).toBe(cluster);
     expect(anchor.herdAssignment).toBeUndefined();
+  });
+});
+
+/** A cluster record for the reset tests. */
+function clusterOf(vessel: Node, graph: Graph, nodes: Node[]): Cluster {
+  return {
+    vessel,
+    nodes,
+    arrangement: '',
+    desiredArrangement: '',
+    graph,
+    edgeAbductions: [],
+    padding: 0,
+    fixedSize: false,
+    container: undefined,
+  };
+}
+
+describe('ResetClusters on live clusters', () => {
+  it('TestResetClustersPreservesLegacyEdgeCases, without its nil entries', () => {
+    const graph = newGraph();
+    const [ordinary, survivor, member, mismatchedMember, vesselA, vesselB, root, nested, empty] = [
+      1, 3, 4, 5, 6, 7, 8, 9, 11,
+    ].map((id) => addNode(graph, newNode(id, 10, 10))) as [
+      Node,
+      Node,
+      Node,
+      Node,
+      Node,
+      Node,
+      Node,
+      Node,
+      Node,
+    ];
+    const clusterA = clusterOf(vesselA, graph, [member, mismatchedMember]);
+    const clusterB = clusterOf(vesselB, graph, []);
+    const otherCluster = clusterOf(newNode(12, 10, 10), graph, []);
+    member.cluster = clusterA;
+    mismatchedMember.cluster = otherCluster;
+    vesselA.isClusterVessel = true;
+    vesselB.isClusterVessel = true;
+    vesselA.container = root;
+    vesselB.container = nested;
+    addNear(member, vesselA);
+    addNear(ordinary, vesselA);
+    const fromEdge = connect(graph, vesselA, ordinary);
+    const toEdge = connect(graph, ordinary, vesselA);
+    clusterA.edgeAbductions = [
+      {
+        edge: fromEdge,
+        originallyFrom: member,
+        originallyTo: undefined,
+        currentFrom: undefined,
+        currentTo: undefined,
+      },
+      {
+        edge: toEdge,
+        originallyFrom: undefined,
+        originallyTo: member,
+        currentFrom: undefined,
+        currentTo: undefined,
+      },
+    ];
+    graph.clusters = new Map([
+      [vesselA, clusterA],
+      [vesselB, clusterB],
+    ]);
+    // A vessel listed twice, and in the children of a container it is not in.
+    graph.nodes = [ordinary, vesselA, vesselB, vesselA, survivor];
+    graph.containers = new Map<Node | undefined, Node[]>([
+      [root, [ordinary, vesselB, vesselA, survivor, vesselB]],
+      [nested, [vesselA, ordinary]],
+      [empty, []],
+    ]);
+
+    resetClusters(graph);
+
+    expect(graph.nodes).toEqual([ordinary, survivor]);
+    expect(graph.containers.get(root)).toEqual([ordinary, survivor]);
+    expect(graph.containers.get(nested)).toEqual([ordinary]);
+    expect(graph.containers.get(empty)).toEqual([]);
+    expect(graph.clusters.size).toBe(0);
+    expect(member.cluster).toBeUndefined();
+    expect(mismatchedMember.cluster).toBe(otherCluster);
+    expect(member.nears.has(vesselA)).toBe(false);
+    expect(ordinary.nears.has(vesselA)).toBe(false);
+    expect(vesselA.nears.size).toBe(0);
+    expect(vesselB.nears.size).toBe(0);
+    expect(fromEdge.from).toBe(member);
+    expect(toEdge.to).toBe(member);
+    for (const vessel of [vesselA, vesselB]) {
+      expect(vessel.graph).toBeUndefined();
+      expect(vessel.container).toBeUndefined();
+      expect(vessel.isClusterVessel).toBe(false);
+    }
   });
 });
