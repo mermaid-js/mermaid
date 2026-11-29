@@ -185,6 +185,26 @@ function installFanSlots(
   }
 }
 
+/** Whether two of the sorted values are equal. */
+function hasRepeat(sorted: readonly number[]): boolean {
+  let repeated = false;
+  for (let i = 1; i < sorted.length; i++) repeated = repeated || sorted[i] === sorted[i - 1];
+  return repeated;
+}
+
+/**
+ * Coincident final tracks in the same turning direction would require separating both ends of
+ * a route. Those are left to the general router.
+ */
+function coincidentTracks(lanes: readonly FanLane[]): boolean {
+  for (let i = 1; i < lanes.length; i++) {
+    const a = lanes[i] as FanLane;
+    const b = lanes[i - 1] as FanLane;
+    if (a.positive === b.positive && a.distance === b.distance) return true;
+  }
+  return false;
+}
+
 /**
  * Go's `(fanObstacles).refineFace`. A one-bend face consists of parallel exits and
  * perpendicular turns to the leaves. Within each turning direction, the longer exit must leave
@@ -195,16 +215,9 @@ function refineFace(env: FanObstacles, n: Node, face: Orientation): void {
   if (found === undefined || found.lanes.length < 2) return;
   const { lanes, slots, marked } = found;
   sortOrdered(slots);
-  let repeated = false;
-  for (let i = 1; i < slots.length; i++) repeated = repeated || slots[i] === slots[i - 1];
+  const repeated = hasRepeat(slots);
   stableSortRouteValues(lanes, laneBefore, env.guard);
-  // Coincident final tracks in the same turning direction would require separating both ends
-  // of a route. Leave them to the general router.
-  for (let i = 1; i < lanes.length; i++) {
-    const a = lanes[i] as FanLane;
-    const b = lanes[i - 1] as FanLane;
-    if (a.positive === b.positive && a.distance === b.distance) return;
-  }
+  if (coincidentTracks(lanes)) return;
   const original = lanes.map((l) => channelCoordinate(l.tip, isVertical(face)));
   if (!repeated && sameFloats(slots, original)) return;
   const candidates = [slots];
@@ -336,7 +349,6 @@ function straightLaneSlots(
   lo: number,
   hi: number
 ): { slots: number[]; shared: boolean } {
-  const q = e.points[1] as Point;
   const slots = [lo, hi];
   let shared = false;
   for (const n of [e.from, e.to]) {
@@ -344,14 +356,30 @@ function straightLaneSlots(
     for (const other of n.edges) {
       env.guard.step();
       if (other === e) continue;
-      const [a, b] = fanEndpoint(other, n);
-      if (fanFace(n, a, b) !== side) continue;
-      const t = channelCoordinate(a, isVertical(side));
-      if (t > lo && t < hi) slots.push(t);
-      shared = shared || (n === e.to && a.x === q.x && a.y === q.y && hasArrowTo(other, n));
+      shared = faceSlot(e, n, other, side, slots, { lo, hi }) || shared;
     }
   }
   return { slots, shared };
+}
+
+/**
+ * Adds the port of `other` on `side` of `n` to `slots` when it is strictly inside lo..hi;
+ * whether it arrives with an arrow through `e`'s target port.
+ */
+function faceSlot(
+  e: Edge,
+  n: Node,
+  other: Edge,
+  side: Orientation,
+  slots: number[],
+  span: { lo: number; hi: number }
+): boolean {
+  const [a, b] = fanEndpoint(other, n);
+  if (fanFace(n, a, b) !== side) return false;
+  const t = channelCoordinate(a, isVertical(side));
+  if (t > span.lo && t < span.hi) slots.push(t);
+  const q = e.points[1] as Point;
+  return n === e.to && a.x === q.x && a.y === q.y && hasArrowTo(other, n);
 }
 
 /**
@@ -378,31 +406,35 @@ function slideStraightFanLane(env: FanObstacles, e: Edge): void {
     const below = slots[i - 1] as number;
     const above = slots[i] as number;
     if (above - below < FAN_MARKER_PITCH * 2) continue;
-    const t = (above + below) / 2;
-    const a = copyPoint(p);
-    const b = copyPoint(q);
-    if (isVertical(face)) {
-      a.x = t;
-      b.x = t;
-    } else {
-      a.y = t;
-      b.y = t;
-    }
-    let x = Math.min(a.x, b.x);
-    let y = Math.min(a.y, b.y);
-    let w = Math.abs(a.x - b.x);
-    let h = Math.abs(a.y - b.y);
-    if (isVertical(face)) {
-      x -= FAN_MARKER_PITCH / 2;
-      w = FAN_MARKER_PITCH;
-    } else {
-      y -= FAN_MARKER_PITCH / 2;
-      h = FAN_MARKER_PITCH;
-    }
-    const box: Box = { topLeft: newPoint(x, y), width: w, height: h };
+    const [a, b, box] = slidLane(p, q, face, (above + below) / 2);
     if (fanObstaclesClear(env, box, e.from, e.to, new Set([e]))) {
       e.points = [a, b];
       return;
     }
   }
+}
+
+/** The straight delivery p→q moved to lane `t`, and the marker-wide corridor it sweeps. */
+function slidLane(p: Point, q: Point, face: Orientation, t: number): [Point, Point, Box] {
+  const a = copyPoint(p);
+  const b = copyPoint(q);
+  if (isVertical(face)) {
+    a.x = t;
+    b.x = t;
+  } else {
+    a.y = t;
+    b.y = t;
+  }
+  let x = Math.min(a.x, b.x);
+  let y = Math.min(a.y, b.y);
+  let w = Math.abs(a.x - b.x);
+  let h = Math.abs(a.y - b.y);
+  if (isVertical(face)) {
+    x -= FAN_MARKER_PITCH / 2;
+    w = FAN_MARKER_PITCH;
+  } else {
+    y -= FAN_MARKER_PITCH / 2;
+    h = FAN_MARKER_PITCH;
+  }
+  return [a, b, { topLeft: newPoint(x, y), width: w, height: h }];
 }

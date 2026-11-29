@@ -5,7 +5,6 @@
 // polls have no counterpart (no cancellation).
 // cspell:ignore copysign multiway
 
-import type { Box } from '../geo/box.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { copysign, isInf, round } from '../go-math/index.ts';
@@ -25,6 +24,7 @@ import {
   hierarchyMarkerBox,
   hierarchyRouteObstacles,
   routePoint,
+  shaftBox,
 } from './hierarchy-fan-clearance-obstacles.ts';
 import type { FanObstacles } from './hierarchy-fan-clearance-obstacles.ts';
 import { channelCoordinate } from './nudge-channels.ts';
@@ -113,15 +113,24 @@ function refineHierarchyCorridorsGuarded(g: Graph, guard: RouteWorkGuard): void 
   for (const e of g.edges) {
     guard.step();
     if (!hierarchyCorridorEdge(e) || g.nodeToTree.has(e.from) || g.nodeToTree.has(e.to)) continue;
-    for (const points of corridorCandidates(g, e, guard)) {
-      if (!shorterWithSameEnds(e, points)) continue;
-      if (!shortcutGeometrySafe(g, e, points, env.labels, false, guard)) continue;
-      if (clearHierarchyCorridor(env, e, points)) {
-        e.points = points;
-        break;
-      }
-    }
+    const points = firstClearCorridor(g, env, e, corridorCandidates(g, e, guard));
+    if (points !== undefined) e.points = points;
   }
+}
+
+/** The first candidate that is shorter, keeps both ends' directions and clears all ink. */
+function firstClearCorridor(
+  g: Graph,
+  env: FanObstacles,
+  e: Edge,
+  candidates: readonly Point[][]
+): Point[] | undefined {
+  for (const points of candidates) {
+    if (!shorterWithSameEnds(e, points)) continue;
+    if (!shortcutGeometrySafe(g, e, points, env.labels, false, env.guard)) continue;
+    if (clearHierarchyCorridor(env, e, points)) return points;
+  }
+  return undefined;
 }
 
 /** Go's `atCorridorCoordinate`: a new point with x (or y) set to `coordinate`. */
@@ -292,13 +301,7 @@ export function clearHierarchyCorridor(
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1] as Point;
     const b = points[i] as Point;
-    // The supported 2px stroke occupies 1px on either side of its axis.
-    const strip: Box = {
-      topLeft: newPoint(Math.min(a.x, b.x) - 1, Math.min(a.y, b.y) - 1),
-      width: Math.abs(b.x - a.x) + 2,
-      height: Math.abs(b.y - a.y) + 2,
-    };
-    if (!fanObstaclesClear(env, strip, e.from, e.to, ignore)) return false;
+    if (!fanObstaclesClear(env, shaftBox(a, b), e.from, e.to, ignore)) return false;
     const corner = fanCornerBounds(points, i);
     if (corner !== undefined && !fanObstaclesClear(env, corner, e.from, e.to, ignore)) return false;
   }

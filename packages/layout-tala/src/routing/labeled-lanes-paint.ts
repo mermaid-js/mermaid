@@ -6,14 +6,14 @@
 
 import type { Box } from '../geo/box.ts';
 import { boxesOverlap } from '../geo/box.ts';
-import { copyPoint, newPoint } from '../geo/point.ts';
+import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { UNSET } from '../label/position.ts';
 import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { sourcePort, targetPort } from '../layoutgraph/routing-access.ts';
-import { fanEndpoint, hierarchyMarkerBox } from './hierarchy-fan-clearance-obstacles.ts';
+import { fanEndpoint, hierarchyMarkerBox, shaftBox } from './hierarchy-fan-clearance-obstacles.ts';
 import { routeLabelBox } from './labeled-lanes-box.ts';
 
 /** Go's `labeledLane`: an edge, the lane it runs on and its label boxes. */
@@ -79,16 +79,7 @@ function lanePaint(
   for (const [i, a] of lanes.entries()) {
     const e: Edge = { ...a.edge, points: moveLane(a, slots[i] as number, x) };
     for (const b of laneBoxes(e)) text.push({ owner: i, box: b });
-    const p = sourcePort(e) as Point;
-    const q = targetPort(e) as Point;
-    ink.push({
-      owner: i,
-      box: {
-        topLeft: newPoint(Math.min(p.x, q.x) - 1, Math.min(p.y, q.y) - 1),
-        width: Math.abs(p.x - q.x) + 2,
-        height: Math.abs(p.y - q.y) + 2,
-      },
-    });
+    ink.push({ owner: i, box: shaftBox(sourcePort(e) as Point, targetPort(e) as Point) });
     for (const node of [e.from, e.to]) {
       const [tip, next] = fanEndpoint(e, node);
       const [marker] = hierarchyMarkerBox(e, node, tip, next);
@@ -109,12 +100,17 @@ export function laneLabelsClear(
   g: Graph
 ): boolean {
   const { text, ink } = lanePaint(lanes, slots, x);
-  for (const [i, t] of text.entries()) {
-    for (const other of text.slice(0, i)) if (boxesOverlap(t.box, other.box)) return false;
-    for (const other of ink) {
-      if (t.owner !== other.owner && boxesOverlap(t.box, other.box)) return false;
-    }
-    for (const node of g.nodes) if (boxesOverlap(t.box, node)) return false;
-  }
-  return true;
+  return text.every((t, i) => textClear(t, text.slice(0, i), ink, g));
+}
+
+/** Label `t` overlaps no earlier label, no other lane's ink and no node. */
+function textClear(
+  t: Obstacle,
+  earlier: readonly Obstacle[],
+  ink: readonly Obstacle[],
+  g: Graph
+): boolean {
+  if (earlier.some((other) => boxesOverlap(t.box, other.box))) return false;
+  if (ink.some((other) => t.owner !== other.owner && boxesOverlap(t.box, other.box))) return false;
+  return !g.nodes.some((node) => boxesOverlap(t.box, node));
 }

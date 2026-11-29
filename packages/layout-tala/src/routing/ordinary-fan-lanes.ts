@@ -267,6 +267,21 @@ function cramped(s: Split, start: Point, end: Point, src: number, dst: number, t
 }
 
 /**
+ * Where lane `i` would like to arrive within low..high. When all tips coincide it spreads from
+ * the shared anchor; otherwise it packs from the near end.
+ */
+function desiredTarget(s: Split, i: number, low: number, high: number): number {
+  let desired = high;
+  if (s.key.increasing) desired = low;
+  if (s.sharedTip) {
+    let steps = i;
+    if (s.key.increasing) steps -= s.count - 1;
+    desired = Math.max(low, Math.min(high, s.anchor + steps * s.pitch));
+  }
+  return desired;
+}
+
+/**
  * Lane `i`'s new route: the first offset inside its slot that clears the stationary ink, or
  * `undefined`, which abandons the whole split.
  */
@@ -280,13 +295,7 @@ function arrivalLane(s: Split, e: Edge, i: number): Point[] | undefined {
   const low = Math.max(s.lo + FAN_MARKER_PITCH / 2, s.lastTarget + FAN_MARKER_PITCH);
   const high = s.hi - FAN_MARKER_PITCH / 2 - (s.count - 1 - i) * FAN_MARKER_PITCH;
   if (high < low) return undefined;
-  let desired = high;
-  if (s.key.increasing) desired = low;
-  if (s.sharedTip) {
-    let steps = i;
-    if (s.key.increasing) steps -= s.count - 1;
-    desired = Math.max(low, Math.min(high, s.anchor + steps * s.pitch));
-  }
+  const desired = desiredTarget(s, i, low, high);
   const start = atCorridorCoordinate(routePoint(p, 0), s.axis, src);
   const first = atCorridorCoordinate(start, !s.axis, track);
   for (const offset of ARRIVAL_OFFSETS) {

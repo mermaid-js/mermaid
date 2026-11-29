@@ -9,7 +9,7 @@ import type { Box } from '../geo/box.ts';
 import { boxesOverlap } from '../geo/box.ts';
 import { Orientation } from '../geo/orientation.ts';
 import { isVertical } from '../geo/orientation-methods.ts';
-import { copyPoint, newPoint } from '../geo/point.ts';
+import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { copysign, round } from '../go-math/index.ts';
 import { isOutside } from '../label/geometry.ts';
@@ -35,6 +35,7 @@ import {
   fanFaceSpan,
   markerClearanceBox,
   routePoint,
+  shaftBox,
 } from './hierarchy-fan-clearance-obstacles.ts';
 import { boxInterval, laneBoxes } from './labeled-lanes-paint.ts';
 import { channelCoordinate } from './nudge-channels.ts';
@@ -61,14 +62,7 @@ function edgeLabelInk(e: Edge): LabelInk[] | undefined {
   for (let i = 1; i < p.length; i++) {
     const a = p[i - 1] as Point;
     const b = p[i] as Point;
-    ink.push({
-      box: {
-        topLeft: newPoint(Math.min(a.x, b.x) - 1, Math.min(a.y, b.y) - 1),
-        width: Math.abs(b.x - a.x) + 2,
-        height: Math.abs(b.y - a.y) + 2,
-      },
-      text: false,
-    });
+    ink.push({ box: shaftBox(a, b), text: false });
     const corner = fanCornerBounds(p, i);
     if (corner !== undefined) ink.push({ box: corner, text: false });
   }
@@ -115,23 +109,46 @@ export function textClearanceGain(
   let gain = 0;
   for (const [i, a] of after.entries()) {
     const b = before[i] as LabelInk;
-    // An endpoint annotation follows the changed route. It must also clear its own opposite
-    // terminal and any newly adjacent turn.
-    for (const [j, other] of after.slice(0, i).entries()) {
-      if (
-        (a.text || other.text) &&
-        overlapArea(a.box, other.box) > overlapArea(b.box, (before[j] as LabelInk).box)
-      ) {
-        return -1;
-      }
-    }
+    if (deepensOwnContact(before, after, i)) return -1;
     if (sameBox(a.box, b.box)) continue;
-    for (const o of obstacles) {
-      const was = overlapArea(b.box, o.box);
-      const now = overlapArea(a.box, o.box);
-      if (now > was) return -1;
-      if (was > 0 && now === 0 && (a.text || o.text)) gain++;
+    const cleared = obstacleGain(b, a, obstacles);
+    if (cleared < 0) return -1;
+    gain += cleared;
+  }
+  return gain;
+}
+
+/**
+ * An endpoint annotation follows the changed route. It must also clear its own opposite
+ * terminal and any newly adjacent turn: whether part `i` overlaps an earlier part of its own
+ * edge more than it did.
+ */
+function deepensOwnContact(
+  before: readonly LabelInk[],
+  after: readonly LabelInk[],
+  i: number
+): boolean {
+  const a = after[i] as LabelInk;
+  const b = before[i] as LabelInk;
+  for (const [j, other] of after.slice(0, i).entries()) {
+    if (
+      (a.text || other.text) &&
+      overlapArea(a.box, other.box) > overlapArea(b.box, (before[j] as LabelInk).box)
+    ) {
+      return true;
     }
+  }
+  return false;
+}
+
+/** The text contacts moving part `b` to `a` clears, or -1 when it deepens one. */
+function obstacleGain(b: LabelInk, a: LabelInk, obstacles: readonly LabelInk[]): number {
+  let gain = 0;
+  for (const o of obstacles) {
+    const was = overlapArea(b.box, o.box);
+    const now = overlapArea(a.box, o.box);
+    if (now > was) return -1;
+    if (was > 0 && now === 0 && (a.text || o.text)) gain++;
   }
   return gain;
 }
@@ -220,26 +237,43 @@ export function refineOrdinaryLabelRoutes(g: Graph): void {
   if (g.nodes.length > 32 || g.edges.length > 32 || shortcutInputTooLarge(g)) return;
   const nodes = labelRouteNodes(g);
   if (nodes === undefined) return;
-  const ink: LabelInk[][] = [];
-  for (const e of g.edges) {
-    const paint = edgeLabelInk(e);
-    if (paint === undefined) return;
-    ink.push(paint);
-  }
+  const ink = allEdgeInk(g);
+  if (ink === undefined) return;
   // Repair a singleton at its own corner before moving a neighbouring port.
   for (const loops of [true, false]) {
     for (const [i, e] of g.edges.entries()) {
-      if (isLoop(e) !== loops) continue;
-      const candidates = loops ? labelLoopCorners(e) : labelPortLanes(e);
-      if (candidates.length === 0) continue;
-      const obstacles = [...nodes];
-      for (const [j, other] of ink.entries()) if (i !== j) obstacles.push(...other);
-      const best = bestLabelRoute(e, candidates, ink[i] as LabelInk[], obstacles);
-      if (best !== undefined) {
-        e.points = best.points;
-        ink[i] = best.ink;
-      }
+      if (isLoop(e) === loops) repairLabelRoute(e, i, loops, nodes, ink);
     }
+  }
+}
+
+/** Every edge's ink, or `undefined` when one has a marker the model does not hold. */
+function allEdgeInk(g: Graph): LabelInk[][] | undefined {
+  const ink: LabelInk[][] = [];
+  for (const e of g.edges) {
+    const paint = edgeLabelInk(e);
+    if (paint === undefined) return undefined;
+    ink.push(paint);
+  }
+  return ink;
+}
+
+/** Edge `i`'s best candidate against the nodes and every other edge's ink, installed. */
+function repairLabelRoute(
+  e: Edge,
+  i: number,
+  loops: boolean,
+  nodes: readonly LabelInk[],
+  ink: LabelInk[][]
+): void {
+  const candidates = loops ? labelLoopCorners(e) : labelPortLanes(e);
+  if (candidates.length === 0) return;
+  const obstacles = [...nodes];
+  for (const [j, other] of ink.entries()) if (i !== j) obstacles.push(...other);
+  const best = bestLabelRoute(e, candidates, ink[i] as LabelInk[], obstacles);
+  if (best !== undefined) {
+    e.points = best.points;
+    ink[i] = best.ink;
   }
 }
 

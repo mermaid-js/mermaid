@@ -42,7 +42,7 @@ export const FAN_MARKER_PITCH = 16.0;
 export const FAN_CORNER_RADIUS = 10.0;
 
 /** A marker's box, or none for an end without one, and whether the model supports the end. */
-type MarkerClearance = [box: Box | undefined, supported: boolean];
+export type MarkerClearance = [box: Box | undefined, supported: boolean];
 
 /** Go's `points[i]`, which panics past the route's end. */
 export function routePoint(points: readonly Point[], i: number): Point {
@@ -83,6 +83,19 @@ export function markerClearanceBox(
     return [undefined, false];
   }
   return [{ topLeft: newPoint(x, y), width: FAN_MARKER_PITCH, height: FAN_MARKER_PITCH }, true];
+}
+
+/**
+ * The painted shaft of segment a→b: the supported 2px stroke occupies 1px on either side of
+ * its axis. Go writes this box inline in `clearHierarchyCorridor`, `edgeLabelInk` and
+ * `laneLabelsClear`.
+ */
+export function shaftBox(a: Point, b: Point): Box {
+  return {
+    topLeft: newPoint(Math.min(a.x, b.x) - 1, Math.min(a.y, b.y) - 1),
+    width: Math.abs(b.x - a.x) + 2,
+    height: Math.abs(b.y - a.y) + 2,
+  };
 }
 
 /** Go's `fanObstacles`: the graph whose ink a change must clear, its label boxes and the guard. */

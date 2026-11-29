@@ -189,33 +189,53 @@ function tryBoundaryLane(d: BoundaryDetour, i: number, n: Node, j: number): bool
   return false;
 }
 
+/** Whether `n` is a container around one of `e`'s ends, other than the ends themselves. */
+function endpointAncestor(e: Edge, n: Node): boolean {
+  return (
+    n !== e.from &&
+    n !== e.to &&
+    isContainerNode(n) &&
+    (isDescendantOf(e.from, n) || isDescendantOf(e.to, n))
+  );
+}
+
+/** The ends' ancestors and the other nodes, or `undefined` when an ancestor is not modelled. */
+function splitAncestors(env: FanObstacles, e: Edge): [Node[], Node[]] | undefined {
+  const ancestors: Node[] = [];
+  const obstacles: Node[] = [];
+  for (const n of env.g.nodes) {
+    env.guard.add(1 + 2 * env.g.nodes.length);
+    if (!endpointAncestor(e, n)) {
+      obstacles.push(n);
+      continue;
+    }
+    if (n.isInvisible || !isRectangular(n.shape)) return undefined;
+    ancestors.push(n);
+  }
+  return [ancestors, obstacles];
+}
+
+/** Each ancestor's wall transitions, or `undefined` when one is ambiguous. */
+function wallCounts(points: readonly Point[], ancestors: readonly Node[]): number[] | undefined {
+  const old: number[] = [];
+  for (const n of ancestors) {
+    const [count, ok] = wallTransitions(points, n);
+    if (!ok) return undefined;
+    old.push(count);
+  }
+  return old;
+}
+
 /**
  * Go's `(fanObstacles).repairBoundaryDetour`. Wall scores own the endpoints' ancestors; the
  * ordinary paint checks still include their captions and every unrelated container and child.
  */
 function repairBoundaryDetour(env: FanObstacles, e: Edge): void {
-  const ancestors: Node[] = [];
-  const obstacles: Node[] = [];
-  for (const n of env.g.nodes) {
-    env.guard.add(1 + 2 * env.g.nodes.length);
-    if (
-      n !== e.from &&
-      n !== e.to &&
-      isContainerNode(n) &&
-      (isDescendantOf(e.from, n) || isDescendantOf(e.to, n))
-    ) {
-      if (n.isInvisible || !isRectangular(n.shape)) return;
-      ancestors.push(n);
-    } else {
-      obstacles.push(n);
-    }
-  }
-  const old: number[] = [];
-  for (const n of ancestors) {
-    const [count, ok] = wallTransitions(e.points, n);
-    if (!ok) return;
-    old.push(count);
-  }
+  const split = splitAncestors(env, e);
+  if (split === undefined) return;
+  const [ancestors, obstacles] = split;
+  const old = wallCounts(e.points, ancestors);
+  if (old === undefined) return;
   const paint = { ...env, g: obstacleGraph(obstacles, env.g.edges) };
   const d: BoundaryDetour = { env, paint, e, ancestors, old, obstacles: obstacles.length };
   for (const [i, n] of ancestors.entries()) {
@@ -361,33 +381,44 @@ function exteriorLane(env: FanObstacles, e: Edge, face: Orientation): number {
 /** Go's `(fanObstacles).repairCrossedDogleg`: an exterior lane for a dogleg crossed twice. */
 function repairCrossedDogleg(env: FanObstacles, e: Edge): void {
   if (!plainDogleg(e) || !crossedTwice(env, e)) return;
-  let best: Point[] | undefined;
   // Limit the extra wire to two channel spacings and one third of this route.
   const oldLength = shortcutLength(e.points);
-  let bestLength = oldLength + Math.min(2 * SEGMENT_SPACING_BUFFER, oldLength / 3);
-  for (const face of DOGLEG_FACES) {
-    const xAxis = isHorizontal(face);
-    const lane = exteriorLane(env, e, face);
-    const from = portsByOrientation(e.from, face);
-    const to = portsByOrientation(e.to, face);
-    for (const p of from) {
-      for (const q of to) {
-        const points = [
-          p,
-          atCorridorCoordinate(p, xAxis, lane),
-          atCorridorCoordinate(q, xAxis, lane),
-          q,
-        ];
-        const length = shortcutLength(points);
-        if (!shortcutOrthogonal(points) || length >= bestLength) continue;
-        if (detourClear(env, e, points, false)) {
-          best = points;
-          bestLength = length;
-        }
+  const best: DoglegBest = {
+    points: undefined,
+    length: oldLength + Math.min(2 * SEGMENT_SPACING_BUFFER, oldLength / 3),
+  };
+  for (const face of DOGLEG_FACES) tryExteriorFace(env, e, face, best);
+  if (best.points !== undefined) e.points = best.points;
+}
+
+/** The shortest clear exterior route so far, and the length a new one must beat. */
+interface DoglegBest {
+  points: Point[] | undefined;
+  length: number;
+}
+
+/** Every pair of `face` ports joined round the outside lane on that side. */
+function tryExteriorFace(env: FanObstacles, e: Edge, face: Orientation, best: DoglegBest): void {
+  const xAxis = isHorizontal(face);
+  const lane = exteriorLane(env, e, face);
+  const from = portsByOrientation(e.from, face);
+  const to = portsByOrientation(e.to, face);
+  for (const p of from) {
+    for (const q of to) {
+      const points = [
+        p,
+        atCorridorCoordinate(p, xAxis, lane),
+        atCorridorCoordinate(q, xAxis, lane),
+        q,
+      ];
+      const length = shortcutLength(points);
+      if (!shortcutOrthogonal(points) || length >= best.length) continue;
+      if (detourClear(env, e, points, false)) {
+        best.points = points;
+        best.length = length;
       }
     }
   }
-  if (best !== undefined) e.points = best;
 }
 
 /**
