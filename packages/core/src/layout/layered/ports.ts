@@ -33,7 +33,7 @@ export interface PortPlan {
 }
 
 /** Each edge's two ends, source first, where it has a port. */
-type Plans = (PortPlan | undefined)[][];
+export type Plans = (PortPlan | undefined)[][];
 
 /** The facing ends' sides, by `edge * 2 + end` (end 0 the source, 1 the target). */
 export type Sides = Map<number, Side>;
