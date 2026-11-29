@@ -23,4 +23,12 @@ export const jsonCategories = /* @__PURE__ */ kindCategories(T, {
   Null: 'Constant',
   Direction: 'Keyword',
   DirectionValue: 'Keyword',
+  ClassDef: 'Keyword',
+  Class: 'Keyword',
+  Style: 'Keyword',
+  ClassNames: 'Variable',
+  Paths: 'Variable',
+  Path: 'Variable',
+  ClassName: 'Variable',
+  Styles: 'String',
 });

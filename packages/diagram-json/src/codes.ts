@@ -5,3 +5,6 @@ export const JSON_PARSE = 'JSON_PARSE';
 
 /** An object has a key twice: a warning at the later key; both rows are kept (D793). */
 export const JSON_DUPLICATE_KEY = 'JSON_DUPLICATE_KEY';
+
+/** A `class` or `style` path names no value: a warning, and the path is ignored (#1525). */
+export const JSON_PATH_UNKNOWN = 'JSON_PATH_UNKNOWN';

@@ -12,9 +12,11 @@
  * | a key repeated in its object         | `name@2`, `name@3`, …                |
  * | a key with its value, `"name": …`    | `key:` and its value's id: `key:name` |
  * | the `n`th `direction` statement      | `direction:n`                        |
+ * | the `n`th `classDef`, `class`, `style` | `classDef:n`, `class:n`, `style:n` |
  *
  * The id of a value is its path (D793), as a `class` or `style` statement writes it. A path
- * names the first of a repeated key, so only the later ones take a suffix.
+ * names the first of a repeated key, so only the later ones take a suffix, and the values under
+ * one go through it: `name@2.type`.
  */
 import type { Dir } from '@mermaid-js/core/layout';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
@@ -26,6 +28,9 @@ export type JsonHeaderNode = AstNode<'Header'>;
 export interface JsonDirectionNode extends AstNode<'Direction'> {
   direction: Dir;
 }
+
+/** `classDef hot fill:#f96`, `class fruits[1] hot`, `style $ stroke:#333` (#1525). */
+export type JsonStyleNode = AstNode<'ClassDef' | 'Class' | 'Style'>;
 
 /** A string, a number, `true`, `false` or `null`. */
 export type JsonScalarNode = AstNode<'String' | 'Number' | 'Boolean' | 'Null'>;
@@ -50,5 +55,5 @@ export interface JsonArrayNode extends AstNode<'Array'> {
 export type JsonValueNode = JsonScalarNode | JsonObjectNode | JsonArrayNode;
 
 export interface JsonDocument extends AstNode<'Document'> {
-  children: (JsonHeaderNode | JsonDirectionNode | JsonValueNode)[];
+  children: (JsonHeaderNode | JsonDirectionNode | JsonStyleNode | JsonValueNode)[];
 }

@@ -36,6 +36,22 @@ export const T = {
   Direction: F + 12,
   /** `TB`, `BT`, `LR` or `RL`: the value of a `direction` statement. */
   DirectionValue: F + 13,
+  /** `classDef`, before class names and styles (#1525). */
+  ClassDef: F + 14,
+  /** `class`, before paths and a class name. */
+  Class: F + 15,
+  /** `style`, before a path and styles. */
+  Style: F + 16,
+  /** The names a `classDef` defines, `hot` or `hot,cold`: one token. */
+  ClassNames: F + 17,
+  /** The paths a `class` statement names, `fruits[1],address.city`: one token. */
+  Paths: F + 18,
+  /** The path a `style` statement names. */
+  Path: F + 19,
+  /** The class a `class` statement applies. */
+  ClassName: F + 20,
+  /** The styles of a `classDef` or `style`: the rest of the line, `fill:#f96,stroke:#333`. */
+  Styles: F + 21,
 } as const;
 
 /** Trivia for the JSON parser: `%%` comments and directives outside the JSON value. */

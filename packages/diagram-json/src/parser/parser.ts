@@ -3,8 +3,12 @@
 // is the normative form:
 //
 //     json   = { NEWLINE } Header { NEWLINE { NEWLINE } line } { NEWLINE } EOF
-//     line   = Direction | value          (one value at most)
+//     line   = statement | value          (one value at most)
+//     statement = Direction | ClassDef | Class | Style
 //     Direction = DIRECTION DIRECTION_VALUE
+//     ClassDef  = CLASS_DEF CLASS_NAMES STYLES
+//     Class     = CLASS PATHS CLASS_NAME
+//     Style     = STYLE PATH STYLES
 //     value  = Object | Array | STRING | NUMBER | TRUE | FALSE | NULL
 //     Object = LBRACE [ Member { COMMA Member } ] RBRACE
 //     Member = STRING COLON value
@@ -13,8 +17,9 @@
 // The document is strict RFC 8259 JSON: no comments, no trailing commas, no unquoted keys. The
 // first problem in it is one `JSON_PARSE` error at its line and column, and the parse of the
 // document stops there: what follows a broken value cannot be read reliably. A repeated key is
-// kept, in source order. A statement (`direction`) stands on a line of its own, before or after
-// the value (#1524).
+// kept, in source order. A statement (`direction`, `classDef`, `class`, `style`) stands on a
+// line of its own, before or after the value (#1524, #1525). Paths are resolved once the value
+// is read (`styles.ts`).
 import type { Dir } from '@mermaid-js/core/layout';
 import {
   AstIds,
@@ -36,11 +41,13 @@ import type {
   JsonDirectionNode,
   JsonDocument,
   JsonMemberNode,
+  JsonStyleNode,
   JsonObjectNode,
   JsonValueNode,
 } from './ast.ts';
 import { lex } from './lexer.ts';
-import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { indexPath, keyPath, readPath, ROOT_PATH } from './path.ts';
+import { StyleStatements } from './styles.ts';
 import { numberProblem, readString, type TextProblem } from './text.ts';
 import { JSON_TRIVIA, T } from './tokens.ts';
 
@@ -58,9 +65,12 @@ export const MAX_JSON_DEPTH = 256;
 const VALUE_START = [T.LBrace, T.LBracket, T.String, T.Number, T.True, T.False, T.Null];
 const HEAD = [T.Header, Kind.Newline];
 const LINE_END = [Kind.Newline, Kind.EOF];
-const STATEMENT_START = [T.Direction, ...LINE_END];
+const STYLE_STATEMENTS = [T.ClassDef, T.Class, T.Style];
+const STATEMENT_START = [T.Direction, ...STYLE_STATEMENTS, ...LINE_END];
 const LINE_START = [...VALUE_START, ...STATEMENT_START];
 const DIRECTION_VALUE = [T.DirectionValue];
+/** A class name: what `classDef` defines and `class` applies. */
+const CLASS_NAME = /^[A-Za-z_][\w-]*$/;
 /** Kinds a probe's cursor follows rather than extends when the token ends at the offset. */
 const PROBE_FOLLOWS = kindSet(T.LBrace, T.RBrace, T.LBracket, T.RBracket, T.Colon, T.Comma);
 
@@ -80,6 +90,14 @@ const FOUND: Readonly<Record<number, string>> = {
   [T.Null]: '`null`',
   [T.Direction]: '`direction`',
   [T.DirectionValue]: 'a direction',
+  [T.ClassDef]: '`classDef`',
+  [T.Class]: '`class`',
+  [T.Style]: '`style`',
+  [T.ClassNames]: 'a class name',
+  [T.Paths]: 'a path',
+  [T.Path]: 'a path',
+  [T.ClassName]: 'a class name',
+  [T.Styles]: 'styles',
   [Kind.Newline]: 'a line break',
   [Kind.EOF]: 'the end of the text',
 };
@@ -118,6 +136,9 @@ class JsonParser {
   private readonly ids = new AstIds();
   private readonly children: JsonDocument['children'] = [];
   private direction: Dir = 'LR';
+  private readonly styles = new StyleStatements();
+  /** The end of the last token a statement's part consumed. */
+  private lastEnd = 0;
 
   constructor(
     private readonly src: string,
@@ -144,6 +165,7 @@ class JsonParser {
   parse(): JsonParseResult {
     const { st, pre, src, c, children } = this;
     let root: JsonValue | undefined;
+    let stopped = true;
     try {
       const header = this.header();
       children.push({ id: 'header', type: 'Header', range: header });
@@ -156,15 +178,20 @@ class JsonParser {
           st.statement('value', read.node.range);
         }
       }
+      stopped = false;
     } catch (error) {
       if (error !== STOP) throw error;
       c.recovering();
     }
     const title = pre.frontMatter?.title;
+    // After an error, what the paths name is unknown: they are not reported.
+    const { classDefs, styled } = this.styles.resolve(root, stopped ? undefined : st.diagnostics);
     const model: JsonModel = {
       ...(root === undefined ? {} : { root }),
       ...(title === undefined ? {} : { title }),
       direction: this.direction,
+      classDefs,
+      styled,
       accTitle: '',
       accDescr: '',
       warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
@@ -239,10 +266,9 @@ class JsonParser {
       c.tested(start);
       while (c.eat(Kind.Newline)) c.tested(start);
       if (c.at(Kind.EOF)) return read;
-      const statement = c.at(T.Direction);
-      if (statement) this.directionStatement();
-      else if (read) this.afterValue();
-      else {
+      const statement = this.statement();
+      if (!statement) {
+        if (read) this.afterValue();
         read = this.value({ path: ROOT_PATH, ast: ROOT_PATH, depth: 0 });
         this.children.push(read.node);
       }
@@ -252,6 +278,15 @@ class JsonParser {
         this.expected('the end of the line after the statement');
       }
     }
+  }
+
+  /** The statement at the cursor, if one starts there; says whether one did. */
+  private statement(): boolean {
+    const { c } = this;
+    if (c.at(T.Direction)) this.directionStatement();
+    else if (STYLE_STATEMENTS.includes(c.kind)) this.styleStatement();
+    else return false;
+    return true;
   }
 
   private afterValue(): never {
@@ -278,6 +313,97 @@ class JsonParser {
     this.children.push(node);
     this.st.statement('direction', range);
     this.direction = direction;
+  }
+
+  /**
+   * `CLASS_DEF CLASS_NAMES STYLES`, `CLASS PATHS CLASS_NAME` or `STYLE PATH STYLES` (#1525):
+   * what it names is resolved once the value is read.
+   */
+  private styleStatement(): void {
+    const { c } = this;
+    const kind = c.kind;
+    const start = c.start;
+    c.next();
+    if (kind === T.ClassDef) {
+      const names = this.classNames(T.ClassNames);
+      const styles = this.styleList();
+      this.styles.define(names, styles);
+      this.endStyleStatement('ClassDef', 'classDef', start);
+      return;
+    }
+    const paths = this.paths(kind === T.Class ? T.Paths : T.Path);
+    if (kind === T.Class) {
+      const [className] = this.classNames(T.ClassName);
+      for (const p of paths) this.styles.name({ ...p, className: className! });
+      this.endStyleStatement('Class', 'class', start);
+    } else {
+      const styles = this.styleList();
+      for (const p of paths) this.styles.name({ ...p, styles });
+      this.endStyleStatement('Style', 'style', start);
+    }
+  }
+
+  private endStyleStatement(type: JsonStyleNode['type'], kind: string, start: number): void {
+    const range = { start, end: this.lastEnd };
+    this.children.push({ id: this.ids.statement(kind), type, range });
+    this.st.statement(kind, range);
+  }
+
+  /** The class names of the token `kind` at the cursor, which it consumes: `hot` or `hot,cold`. */
+  private classNames(kind: number): string[] {
+    const { c } = this;
+    c.tested([kind]);
+    if (!c.at(kind)) this.expected('a class name');
+    const names = kind === T.ClassName ? [c.text] : c.text.split(',');
+    for (const name of names) {
+      if (!CLASS_NAME.test(name)) {
+        this.fail(
+          `\`${name}\` is not a class name; a class name is letters, digits, \`_\` and \`-\`, starting with a letter or \`_\``
+        );
+      }
+    }
+    this.lastEnd = c.end;
+    c.next();
+    return names;
+  }
+
+  /**
+   * The paths of the token `kind` at the cursor, which it consumes: a `class` takes a list, a
+   * `style` one path.
+   */
+  private paths(kind: number): { path: string; text: string; range: Range }[] {
+    const { c } = this;
+    c.tested([kind]);
+    if (!c.at(kind)) this.expected('a path');
+    const token = c.text;
+    const out: { path: string; text: string; range: Range }[] = [];
+    let from = 0;
+    while (from <= token.length) {
+      const end = kind === T.Paths ? listEnd(token, from) : token.length;
+      if (kind === T.Path && listEnd(token, from) < token.length) {
+        this.fail('`style` names one path; use `class` and a `classDef` for several');
+      }
+      const text = token.slice(from, end);
+      const path = readPath(text);
+      if (typeof path !== 'string') this.problem({ ...path, at: path.at + from });
+      const start = c.start + from;
+      out.push({ path, text, range: { start, end: start + text.length } });
+      from = end + 1;
+    }
+    this.lastEnd = c.end;
+    c.next();
+    return out;
+  }
+
+  /** The styles at the cursor, split at each comma, which it consumes. */
+  private styleList(): string[] {
+    const { c } = this;
+    c.tested([T.Styles]);
+    if (!c.at(T.Styles)) this.expected('the styles, such as `fill:#f96,stroke:#333`');
+    const styles = c.text.split(',').map((s) => s.trim());
+    this.lastEnd = c.end;
+    c.next();
+    return styles;
   }
 
   private value(place: Place): Read {
@@ -406,7 +532,9 @@ class JsonParser {
       );
     }
     const path = keyPath(place.path, key);
-    const ast = n === 1 ? path : `${path}@${n}`;
+    // Under a repeated key the ids go through its `@n`, so no two values share one.
+    const id = keyPath(place.ast, key);
+    const ast = n === 1 ? id : `${id}@${n}`;
     const read = this.value({ path, ast, depth: place.depth + 1 });
     return {
       member: { key, keyRange, value: read.value },
@@ -432,7 +560,8 @@ class JsonParser {
       do {
         if (c.at(T.RBracket)) this.expected('a value', NO_TRAILING_COMMA);
         const path = indexPath(place.path, items.length);
-        const read = this.value({ path, ast: path, depth: place.depth + 1 });
+        const ast = indexPath(place.ast, items.length);
+        const read = this.value({ path, ast, depth: place.depth + 1 });
         items.push(read.value);
         children.push(read.node);
       } while (c.eat(T.Comma));
@@ -445,4 +574,16 @@ class JsonParser {
       node: { id: ast, type: 'Array', range, children },
     };
   }
+}
+
+/** Where the path that starts at `from` of a `class` list ends: at a comma outside a quoted key. */
+function listEnd(token: string, from: number): number {
+  let quoted = false;
+  for (let j = from; j < token.length; j++) {
+    const ch = token[j];
+    if (quoted && ch === '\\') j++;
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === ',' && !quoted) return j;
+  }
+  return token.length;
 }

@@ -12,8 +12,14 @@ A JSON diagram is the header `json` (or `json-beta`, which means the same) on a 
 then one JSON value: an object, an array, a string, a number, `true`, `false` or `null`. The
 value is strict JSON as RFC 8259 defines it: keys and strings in double quotes, no comments, no
 comma after the last entry. An object is drawn as a box with one row per key, and the front
-matter's `title` heads the box of the document. A statement, such as `direction TB`, stands on a
-line of its own, before or after the value.
+matter's `title` heads the box of the document. A statement, such as `direction TB` or
+`class fruits[1] hot`, stands on a line of its own, before or after the value.
+
+**Paths.** `class` and `style` name values by their paths, written as the box headers write them:
+`fruits`, `fruits[0].details`, `["first name"]` for a key that is not an identifier (in double
+quotes, with JSON escapes), and `$` for the document. A path that names no value is the warning
+`JSON_PATH_UNKNOWN`, and the statement leaves it out; a path through a repeated key names the
+first one.
 
 **Lexer input.** The lexer reads the text after the front matter as written; nothing is
 rewritten before it, so `%%` and `#` inside a string are the string's text. Keywords are
@@ -21,7 +27,8 @@ case-sensitive.
 
 **Modes.** Outside the JSON value a line break is a token, and a `%%` comment or a `%%{…}%%`
 directive is skipped. Inside `{ … }` or `[ … ]` all white space is skipped, line breaks too, and
-`%%` starts no comment: JSON has none.
+`%%` starts no comment: JSON has none. After `classDef`, `class` or `style` the rest of the line
+is the statement's: its names, paths and styles, each mode the next thing to read.
 
 ## Grammar
 
@@ -40,7 +47,10 @@ Header @Header = HEADER ;
 ```
 
 ```ebnf
-statement = Direction ;
+statement = Direction
+          | ClassDef
+          | Class
+          | Style ;
 ```
 
 `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
@@ -48,6 +58,24 @@ statement = Direction ;
 
 ```ebnf
 Direction @Direction = DIRECTION DIRECTION_VALUE ;
+```
+
+`classDef hot fill:#fff5ad,stroke:#ca8a04`: a class of styles, as in flowchart.
+
+```ebnf
+ClassDef @ClassDef = CLASS_DEF CLASS_NAMES STYLES ;
+```
+
+`class fruits[1],address.city hot`: gives the values at the paths a class.
+
+```ebnf
+Class @Class = CLASS PATHS CLASS_NAME ;
+```
+
+`style address stroke:#ca8a04`: styles the value at one path.
+
+```ebnf
+Style @Style = STYLE PATH STYLES ;
 ```
 
 ```ebnf
@@ -107,13 +135,24 @@ Null @Null = NULL ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `body`.
+Modes: `INITIAL`, `body`, `classDef`, `class`, `className`, `style`, `styles`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
 | INITIAL | HEADER | `json(?:-beta)?(?![\w-])` |  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same. |
 | INITIAL | DIRECTION | `direction(?![\w-])` |  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins. |
 | INITIAL | DIRECTION_VALUE | `(?:TB\|TD\|BT\|LR\|RL)(?![\w-])` |  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). |
+| INITIAL | CLASS_DEF | `classDef(?![\w-])` | push(classDef) | `classDef hot fill:#fff5ad,stroke:#ca8a04`: defines a class of styles, as in flowchart. A repeat adds styles. |
+| INITIAL | CLASS | `class(?![\w-])` | push(class) | `class fruits[1],address.city hot`: gives the values at the paths a class. A path to an object or an array styles its box, a path to a scalar or an empty value its row. |
+| INITIAL | STYLE | `style(?![\w-])` | push(style) | `style address stroke:#ca8a04`: styles the value at one path, over its classes. |
+| classDef, class, className, style, styles | — | `[\t ]+` |  |  |
+| classDef, class, className, style, styles | NEWLINE | `\r\n\|\n\|\r` | pop |  |
+| classDef, class, className, style, styles | COMMENT | `%%[^\n\r]*` |  | `%%` after a statement's parts, to the end of the line: a comment. |
+| classDef | CLASS_NAMES | `[A-Za-z_][\w-]*(?:,[A-Za-z_][\w-]*)*(?![^\t\n\r ])` | pop push(styles) | The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_` and `-`, starting with a letter or `_`. |
+| class | PATHS | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | pop push(className) | The paths a `class` names, joined by commas: `fruits[1],address.city`. |
+| className | CLASS_NAME | `[A-Za-z_][\w-]*(?![^\t\n\r ])` |  | The class a `class` statement gives. |
+| style | PATH | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | pop push(styles) | The path a `style` names: `address`, `fruits[0].details`, `$`. |
+| styles | STYLES | `(?!%%)[^\t\n\r ](?:(?:(?!%%)[^\n\r])*(?!%%)[^\t\n\r ])?` |  | Styles, to the end of the line or a `%%` comment: `fill:#fff5ad,stroke:#ca8a04`, as in flowchart. They go through the style checks; an unknown property or an unsafe value is dropped with a warning. |
 | * | LBRACE | `\{` | push(body) | `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. |
 | body | RBRACE | `\}` | pop |  |
 | * | LBRACKET | `\[` | push(body) | `[`: opens an array, `[ value, … ]`. |
