@@ -189,6 +189,15 @@ func main() {
 			fail(err)
 		}
 	}
+	if *only == "" || *only == "authored" {
+		finals, err := writeAuthoredCases(ctx, *inputs, *out)
+		if err != nil {
+			fail(err)
+		}
+		if err := writeCompoundVector(ctx, compoundSources(cases, finals, *out), *out); err != nil {
+			fail(err)
+		}
+	}
 	index := map[string]any{
 		"goos":   runtime.GOOS,
 		"goarch": runtime.GOARCH,
