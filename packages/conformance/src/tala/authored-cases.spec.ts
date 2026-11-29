@@ -105,14 +105,11 @@ describe('the authored cases', () => {
 describe('every ported stage on the authored cases, alone on the oracle state before it', () => {
   for (const { stage, index } of ported) {
     const prelude = preludes.get(stageFileName(stage.name));
-    const waiting = waitingFor(prelude);
+    // A stage whose prelude needs an unported stage is left out here; `stages.spec.ts` shows it
+    // as skipped, and nothing may wait once every stage is ported.
+    if (waitingFor(prelude).length > 0) continue;
     for (const c of cases) {
-      const name = `${index} ${stage.name} on ${c.name}`;
-      if (waiting.length > 0) {
-        it.skip(`${name} waits for ${waiting.join(', ')}`, () => undefined);
-        continue;
-      }
-      it(name, () => {
+      it(`${index} ${stage.name} on ${c.name}`, () => {
         const run = runStageCase(c, index, stage, undefined, prelude);
         expect(run.actual).toStrictEqual(run.expected);
       });
