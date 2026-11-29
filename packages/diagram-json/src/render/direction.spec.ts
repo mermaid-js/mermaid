@@ -33,7 +33,7 @@ function ends(r: RenderedJson) {
     const route = layout.edges.get(e.id)!;
     const parent = layout.nodes.get(e.source)!;
     const child = layout.nodes.get(e.target)!;
-    const row = views.get(e.source)!.rows.find((v) => v.row.child === e.target)!;
+    const row = views.get(e.source)!.rows.find((v) => v.row.children?.includes(e.target))!;
     return {
       route,
       parent,
