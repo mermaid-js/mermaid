@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * `PreprocessHierarchies` (#1468) on the hierarchy cases (`generated/hierarchy/`): the six TALA
  * inputs besides the stage case `hierarchy_subgraphs` in which Go's stage changes something.

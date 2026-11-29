@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/route_search_index.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/route_search_index.go (d2 411e9ce52):
 // route search's lookups, by point class and by edge position instead of map keys
 // (`ovgPointClasses`, `pointClassesFor`, `routesAtNode`, `addRouteAtPoint`, `markNearbyEdge`,

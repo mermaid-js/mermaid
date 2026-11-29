@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // The Mermaid adapter's end labels: each one clear of the nodes and of every other label. Not
 // from TALA.
 //

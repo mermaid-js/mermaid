@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/swap_neighbourhood_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/swap_neighbourhood_test.go (d2
 // 411e9ce52): TestNearestSwapCandidatesMatchesSort, with Go's random stream (seed 11). The swap
 // cases after it are the port's own: Go tests `swapOptimize` only through the `SwapStuff` stage,

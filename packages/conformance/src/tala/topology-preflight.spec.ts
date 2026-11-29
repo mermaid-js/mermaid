@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * TALA's bounded topology preflight (`validate`, Go's `layoutgraph.Validate`, #1479) accepts
  * every graph of the goldens: each case's input and output, and each stage snapshot.

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The label code (#1478) against the label cases (#1493, `generated/labels/`): inputs with what
  * TALA's 62 cases lack, which oracle's `PlaceLabels` and every stage around it must still

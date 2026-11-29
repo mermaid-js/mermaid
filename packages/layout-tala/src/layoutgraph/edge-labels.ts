@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph (d2 411e9ce52): an edge's label
 // geometry. From edge.go: `edgeStrokeWidth`, `LabelTopLeft`, `ArrowheadLabelTopLeft`,
 // `isClusterEdge` and `boundingBoxValues`; `IsClusterEdge` is labeling_access.go's name.

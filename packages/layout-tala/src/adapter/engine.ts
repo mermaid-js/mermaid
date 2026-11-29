@@ -1,8 +1,9 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 /*!
  * @mermaid-js/layout-tala: MPL-2.0 AND BSD-3-Clause AND MIT. TALA (c) 2022 Terrastruct Inc.,
- * Go (c) 2009 The Go Authors. Source and licences:
- * https://github.com/mermaid-js/mermaid-v13/tree/mermaid-v13/packages/layout-tala
+ * Go (c) The Go Authors; NOTICE in the npm package. Source of each version, by its release tag:
+ * https://github.com/mermaid-js/mermaid-v13/tree/@mermaid-js/layout-tala@<version>/packages/layout-tala
  */
 // A minifier keeps the comment above: it is the notice the engine chunk carries (D797, MPL §3.2).
 // The plugin's `LayoutEngine`: the in pass, one TALA layout for each seed on its own clone,

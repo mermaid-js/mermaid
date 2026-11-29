@@ -1,6 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from d2 (lib/geo/segment.go), Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 lib/geo/segment.go (d2 411e9ce52): the segment record, `NewSegment` and
 // `Overlaps` (#1477).
 

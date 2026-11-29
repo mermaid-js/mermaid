@@ -1,4 +1,8 @@
-// Mermaid's own code, under the MIT License: see the NOTICE file.
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/nudge_channels_test.go and
+// shortcut_routes_test.go), Copyright 2022 Terrastruct Inc.
+
 // The work limits of the two post-processing stages that carry on past theirs (review of
 // #1501): Go's `NudgeEdgeChannels` and `ShortcutEdgeRoutes` swallow `errRouteStageWorkLimit`
 // (nudge_channels.go, shortcut_routes.go, d2 411e9ce52), so the drawing comes back as it was

@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/engine/compound_candidate_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/engine/compound_candidate_test.go and
 // compound_admission_test.go (d2 411e9ce52). Not ported:
 // `TestCompoundCandidateCancellationPreservesInput` cancels a context, which the port does not

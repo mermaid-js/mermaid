@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 /**
  * The eager module of the package's `layout` manifest (`"config": "./dist/plugin.js"`, D177):
  * discovery imports it when it finds the package, before any diagram names `tala`. It is as

@@ -1,6 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // Specs of routing's trace to the shape border (#1477): trace.go, the stage and
 // `traceToShapeBorderGuarded`. Go's one test of them, `TestTraceEdgesCancellationAfterMutationRollsBack`
 // (stage_context_atomicity_test.go), cancels a context after the trace has moved a point; the

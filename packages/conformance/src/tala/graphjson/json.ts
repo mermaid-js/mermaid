@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // Reading and writing TALA's graph JSON as text. Entity ids are int64 and some are beyond
 // 2^53, so plain `JSON.parse` and `JSON.stringify` would lose them.
 

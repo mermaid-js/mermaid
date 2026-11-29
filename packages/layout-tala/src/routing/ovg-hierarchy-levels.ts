@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_hierarchy.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_hierarchy.go (d2 411e9ce52): the
 // level points of a hierarchy's OVG, `addHierarchyLevelNodes`,
 // `addBoundaryNodesAboveLevelNodes`, `addPortAlignedNodes` and `addLevelNodes`. The hierarchy

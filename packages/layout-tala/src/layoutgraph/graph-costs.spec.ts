@@ -1,6 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // Ports of TestCostWeightBits (geometry_policy_test.go) and the snapshot and reset tests of
 // placement_cost_test.go (d2 411e9ce52), and tests of the lazily derived costs worked out from
 // graph.go. Not ported: TestResetPlacementCostsPreservesCacheModeAndIdentity's disabled-cache

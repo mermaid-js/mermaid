@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // #1466: `layout: tala` draws a flowchart through the public seam, in Node with no DOM, once
 // the plugin is registered; the manifest activates it as `registerLayoutLoaders` does.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

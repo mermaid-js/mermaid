@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * TALA's route search (#1475) against the oracle: for each routed subgraph of each
  * EdgeRouting stage, every flavor router is made and run as Go's coordinator makes and runs

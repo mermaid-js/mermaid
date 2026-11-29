@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The tree cases (#1469): TALA inputs besides the eight stage cases that take `PreprocessTrees`
 // through code those eight do not reach. The oracle keeps three entries of each
 // (`generated/trees/<case>.json`): after `PreprocessSequences` and after `Preprocess`, so that

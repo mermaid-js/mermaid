@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The reroute harness (#1476): chosen edges of a laid-out graph are routed again by
 // `routeAdditionalEdgesWithLimits`, the coordinator of TALA's standalone router, as the oracle
 // routed them (`reroutes/<case>.json`). It is the one place where the flavor routers go round

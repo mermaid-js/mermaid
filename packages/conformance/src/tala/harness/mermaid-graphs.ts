@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // Mermaid cases for the TALA port: the `LayoutGraph` a fixture hands its layout, and the model
 // `layout: tala` gives back, taken through the public seam (`createMermaid().render()`).
 

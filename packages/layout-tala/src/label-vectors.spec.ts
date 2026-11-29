@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Checks the label geometry against Go's own results (#1493): `generated/vectors/label.json` of
 // the conformance suite, which the oracle writes on js/wasm (tools/tala-oracle/_inject/labels.go),
 // where Go's `math` runs its pure-Go code (D774). Native arm64 values would differ from the port

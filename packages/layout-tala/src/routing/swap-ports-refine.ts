@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/swap_ports.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/swap_ports.go (d2 411e9ce52): what
 // `swapEdgesOnAdjacentSides` tries on a route it split (`refineEdgeGuarded`,
 // `occupiedPortsGuarded`, `makeStraightLineGuarded`, `sToLShapedBendPoint`).

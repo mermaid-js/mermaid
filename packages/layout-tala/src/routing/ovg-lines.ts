@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_lines.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_lines.go (d2 411e9ce52):
 // `ovgLineGroups` and `groupCounted`, which group connectNodes' nodes by line as Go's
 // float-keyed maps did, and `sortSliceExact`. Go pools the grouping buffers across builds

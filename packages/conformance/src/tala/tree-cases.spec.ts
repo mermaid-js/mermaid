@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * `PreprocessTrees` (#1469) on the tree cases (`generated/trees/`): four TALA inputs besides the
  * eight stage cases that take the stage through code those eight do not reach. The stage runs

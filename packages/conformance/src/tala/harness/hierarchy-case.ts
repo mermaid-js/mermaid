@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The hierarchy cases (#1468): TALA inputs besides the stage case `hierarchy_subgraphs` in which
 // `PreprocessHierarchies` changes something. The oracle keeps only three entries of each
 // (`generated/hierarchy/<case>.json`): after `PreprocessSequences`, so that the harness can run

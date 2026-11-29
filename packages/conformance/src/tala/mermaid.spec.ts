@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Mermaid cases for the TALA port (#1466, #1479, #1480): flowchart fixtures drawn with `layout: tala`,
  * which since #1479 is TALA's own layout.

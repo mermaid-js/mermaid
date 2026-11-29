@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/edge.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/edge.go and
 // hierarchy_access.go (d2 411e9ce52): the questions an edge answers about its arrowheads and
 // its table columns.

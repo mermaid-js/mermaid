@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The placement refinement (#1472) on the refinement cases (`generated/refinement/`): TALA inputs
  * that decide branches the eight stage cases leave undecided (review of #1498). Each kept stage

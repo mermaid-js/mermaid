@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The OVG harness (#1474): TALA's visibility graph is built from what the oracle recorded
 // before an EdgeRouting stage, and compared with the routing snapshot the stage took. The
 // oracle records, for each routed subgraph, its nodes, its edges and the nearby nodes by id

@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/hierarchy/crossing.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/crossing.go (d2 411e9ce52): vertex
 // ordering within ranks after section 3 of Gansner et al., "A Technique for Drawing Directed
 // Graphs" (1993): `initializeRanks`, `minimizeHierarchyCrossings`, `minimizeCrossings`,

@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/moves_reuse_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/moves_reuse_test.go (d2 411e9ce52):
 // TestMoveNodeToBestMatchesBaseline and TestShiftSubgraphsMatchesBaseline, with their references
 // `moveNodeToBestBaseline` (before it reused the scores of a candidate that moves nothing) and

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The label cases (#1493): small inputs with the label features TALA's own cases lack (arrowhead
 // labels, authored label and icon positions, unlocked edge labels, non-zero percentages). Each
 // is a full stage file written by the oracle (`generated/labels/<case>.json`, its input beside

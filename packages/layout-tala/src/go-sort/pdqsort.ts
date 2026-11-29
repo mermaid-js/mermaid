@@ -1,5 +1,6 @@
-// Copyright 2009 The Go Authors. All rights reserved.
+// Copyright 2022, 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.
+
 // Ported from Go 1.27.4 src/slices/zsortanyfunc.go and the helpers of src/slices/sort.go
 // (`sortedHint`, `xorshift`, `nextPowerOfTwo`): the pattern-defeating quicksort that Go's
 // `slices.SortFunc`, `slices.Sort`, `sort.Slice` and `sort.Sort` all run. The four are

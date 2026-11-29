@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/port_interior_balance.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/port_interior_balance.go
 // (d2 411e9ce52): `balancePortInteriorsGuarded` (the separate, conservative balance of routes
 // with fixed ports), `copyRoutePoints` and `changedRouteIsClear`. `hasFixedBalancingPorts` is

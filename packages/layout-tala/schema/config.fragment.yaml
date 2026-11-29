@@ -5,6 +5,8 @@
 # Same `x-mermaid` annotations as core's schema (`packages/core/schema/config.schema.yaml`).
 x-mermaid-fragment:
   id: layout-tala
+  # The first line of src/generated/config-fragment.ts (D797).
+  header: "Mermaid's own code, under the MIT License: see the NOTICE file."
 properties:
   tala:
     type: object

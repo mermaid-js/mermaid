@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The stages for which the oracle has no pipeline evidence: in no input run through the stage
 // runner does the stage change the graph JSON, a random stream offset or a pipeline flag. A
 // port of one of these passes the snapshot check whatever it does, so its proof is elsewhere.

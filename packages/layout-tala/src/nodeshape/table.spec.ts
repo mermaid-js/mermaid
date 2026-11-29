@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // nodeshape.TableColumnPortValue (table.go, d2 411e9ce52). Go's tests cover the snap points,
 // which come with #1478; the values here are worked out from the Go code.
 import { describe, expect, it } from 'vitest';

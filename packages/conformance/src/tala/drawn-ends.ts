@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // cspell:ignore MLHVCQAZ Casteljau
 // What a graph diagram's SVG draws, read for the TALA edge-end check (#1483, D785): the outlines
 // of its nodes and groups and the two ends of each edge line, whatever the diagram type. The

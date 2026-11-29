@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_edge_set_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_set_test.go and
 // ovg_edge_set_index_test.go (d2 411e9ce52). The random fixtures draw from Go's math/rand v1
 // (the port's `GoRand`) where Go's test draws from math/rand/v2; the property is the same. Most

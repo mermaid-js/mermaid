@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/transaction_snapshot.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/transaction_snapshot.go
 // (d2 411e9ce52): the topology snapshot of a transaction (`captureNode`, `captureEdge`,
 // `captureGraph` and their restores, `captureRuntimeStateContext`,

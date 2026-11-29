@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/port_interior_balance_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/port_interior_balance_test.go
 // (d2 411e9ce52), all of it: `TestBalanceFixedPortsMovesOnlyInteriorCorridor` and
 // `TestBalanceFixedPortsPreservesCurves`, each for a table (with a column port) and a diamond.

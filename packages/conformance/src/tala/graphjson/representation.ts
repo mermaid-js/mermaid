@@ -1,3 +1,8 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Ported from TALA (d2 d2layouts/d2talalayout/internal/graphjson/representation.go),
+// Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/graphjson/representation.go (d2 411e9ce52):
 // TALA's graph JSON, the format of the goldens and of the oracle's input. Test-only: the
 // engine never reads or writes it (the spec's "no serialization on the runtime path").

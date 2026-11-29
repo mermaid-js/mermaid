@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * TALA's `EdgeRouting` stage (#1476) beyond what stages.spec.ts checks on the stage cases:
  *

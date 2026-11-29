@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Route post-processing (#1477) against Go on built graphs (review of #1501): what no pipeline
  * input decides. `tools/tala-oracle/built/postprocess.json` holds each graph in TALA's graph

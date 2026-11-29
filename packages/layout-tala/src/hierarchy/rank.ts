@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/hierarchy/rank.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/hierarchy/rank.go (d2 411e9ce52): `rankResult`,
 // `rankDAG`, `rankDAGWithLimit` and `makeResult`. The problem's records and the checked
 // arithmetic are in rank-problem.ts; the problem is built in rank-graph.ts and solved in

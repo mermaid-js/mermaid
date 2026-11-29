@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/optimization_guard.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/optimization_guard.go (d2 411e9ce52):
 // the optimizer's rollback point, `optimizerMutationSnapshot` with `release` and `restore`,
 // `captureOptimizerMutationState` and `captureOptimizerMutationStateInto`. Go reuses the

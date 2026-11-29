@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/coordinator.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/coordinator.go (d2 411e9ce52), lines
 // 1743-1781: the `ReorderDuplicates` stage. It runs `reorderDuplicatesInEdgesGuarded`
 // (standalone-route-guard-reorder.ts) on the graph's edges under an unbounded guard, and a

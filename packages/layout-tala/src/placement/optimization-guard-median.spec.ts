@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/optimizer_unoccupied_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/optimizer_unoccupied_test.go (d2
 // 411e9ce52): TestOptimizerMedianMatchesLegacy, with its reference `legacyOptimizerMedian` (the
 // median that always sorts with `sort.Slice`). Go compares the bits; `toBe` is `Object.is`, which

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The Mermaid goldens (#1480): the oracle lays out the Mermaid adapter's graph of chosen
  * flowchart fixtures (`tools/tala-oracle/inputs/mermaid/`, copied to `generated/mermaid/`) as

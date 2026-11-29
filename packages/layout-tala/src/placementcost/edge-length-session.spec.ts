@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placementcost/edge_length_session_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placementcost/edge_length_session_test.go
 // (d2 411e9ce52): `TestEdgeLengthSessionMatchesEdgeLength` and the plain-function behaviour of a
 // session. Go's session is incremental only for a cancellable context; the port's is the plain

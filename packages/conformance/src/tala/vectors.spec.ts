@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The Go ports of #1465 against the oracle's vectors (`generated/vectors`): `math/rand` v1 and
  * the pure-Go `math` functions, checked bit for bit (D783, D774). A float is equal when its

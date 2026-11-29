@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/move_stepped_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/move_stepped_test.go (d2 411e9ce52):
 // TestMoveNodeToBestWithoutSearchMatchesStepped, with its reference `moveNodeToBestStepped` and
 // case builder `nilSearchMoveCase`, and the helpers it uses from optimizer_search3_test.go

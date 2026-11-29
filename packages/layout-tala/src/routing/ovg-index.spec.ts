@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_index_resource_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_index_resource_test.go (d2
 // 411e9ce52), with the counted queries the build uses (`nearNodes` of the proximity index,
 // `unobstructedCounted`) in place of Go's stepped ones, and the owner order of

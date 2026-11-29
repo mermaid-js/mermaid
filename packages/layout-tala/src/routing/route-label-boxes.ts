@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/route_label_boxes.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/route_label_boxes.go (d2 411e9ce52):
 // the node label boxes a router avoids when labels are placed before it routes, with each OVG
 // edge's hits computed once.

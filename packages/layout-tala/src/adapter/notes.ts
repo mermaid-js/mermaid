@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // What the engine tells the package's extension about one render. A `LayoutEngine` returns a
 // model and has no warning channel, so the engine leaves notes and the extension's
 // `postLayout` turns them into warnings, as `@mermaid-js/layout-elk` does.

@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * `PlaceCompound` (#1468) against Go (#1497): the outer flow of detailed containers, run on
  * fresh reads of laid-out graphs. In TALA nothing calls it but `CompoundCandidate`, after seed

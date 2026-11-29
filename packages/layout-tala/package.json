@@ -100,7 +100,8 @@
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
-    "mermaid": "workspace:*"
+    "mermaid": "workspace:*",
+    "typescript": "~6.0.3"
   },
   "mermaid": {
     "plugin": "layout",

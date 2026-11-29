@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * Pinned nodes with TALA (#1482, D784): flowchart text with `A@{ x, y }` and `tala.pins` goes
  * through the adapter, and the graph it writes is the input of the oracle's Mermaid goldens

@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_edge_set.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_set.go (d2 411e9ce52): a set
 // of OVG edges, vertical ones by x and horizontal ones by y, each line sorted by where its
 // edges start, that answers crossing and overlap queries. Route search (#1475) keeps the

@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Not from TALA: the size of diagram that `layout: tala` lays out in a render (D790). D2's TALA
 // has no such cap. Its limits (10,000 nodes, 50,000 edges, the work guards) are sized for
 // native code with a deadline behind it; the port has neither a clock nor cancellation (D776),

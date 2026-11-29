@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The placement cost functions (#1470) against the oracle's objective values. The functions
  * have no stage of their own, so the oracle scores the graph of every stage snapshot in which

@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/herding.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/herding.go and structure_api.go
 // (d2 411e9ce52): `NewHerdAssignment`, `(*HerdAssignment).Copy` and the pair counts. The record
 // is in node.ts; `proximity` (#1471) makes and syncs the assignments.

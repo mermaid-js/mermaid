@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * TALA's orthogonal visibility graph (#1474) against the oracle's routing snapshots: for each
  * EdgeRouting stage of the stage cases, each routed subgraph's OVG is built from the oracle's

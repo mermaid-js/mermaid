@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/connected_set.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/connected_set.go (d2 411e9ce52):
 // `ConnectedNodeSet` with `connectedOwners`. Go's pooled scratch (`connectedSetScratch`,
 // `retainable`, `release`) is made for each call.

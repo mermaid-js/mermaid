@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/nodeshape/snappoints.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/nodeshape/snappoints.go and `tableSnapPoints`
 // of table.go (d2 411e9ce52): each shape's snap points (its ports), as fractions of its box,
 // in top, left, bottom and right order. The fixed lists are shared values: callers only read

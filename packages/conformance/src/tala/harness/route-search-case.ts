@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 // The route search harness (#1475): each routed subgraph of an EdgeRouting stage is searched as
 // Go's `routeEdgesWithResourceGuards` searches it, from what the oracle recorded before the
 // stage (`routeSearch`): the routes the coordinator had already (tree and loop routes), the

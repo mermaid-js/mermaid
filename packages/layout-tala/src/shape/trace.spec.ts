@@ -1,6 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from d2 (lib/shape), Copyright 2022 Terrastruct Inc.
+
 // The Go tests of d2 lib/shape (d2 411e9ce52) for the outlines TALA reads: outline_test.go's
 // `TestTraceToShapeBorderMatchesLegacy` and path_commands_test.go's
 // `TestPrimitiveShapeHasNoCustomPathCommands`, as far as the port has them (#1477).

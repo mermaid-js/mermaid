@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The test-only port of TALA's graph JSON (`graphjson/`) and the direct clone of the layout
  * graph (#1466), against every golden of `generated/`: a graph read from a file and written

@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/tree.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/tree.go and placement_access.go
 // (d2 411e9ce52): which edges are tree edges (`recordInternalTreeEdges`, `buildIsTreeEdgeMap`
 // as `TreeEdgeMap`, `isIsolatedTree`, `addIsolatedTreeEdgesToMap` as `AddIsolatedTreeEdges`).

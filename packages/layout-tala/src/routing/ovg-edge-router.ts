@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_edge_router.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_router.go (d2 411e9ce52): the
 // OVG edge router of one route flavor (`ovgEdgeRouter`), how it is made
 // (`newSharingOVGEdgeRouter`) and the edge orders of the flavors (`sortEdges`). The router's

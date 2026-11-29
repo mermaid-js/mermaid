@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_edge_router.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_edge_router.go (d2 411e9ce52): a
 // flavor's routing of all its edges (`generateRoutes`) and the straight-line fallback
 // (`routeLine`). The quick route is in ovg-edge-router-quick.ts. See ovg-edge-router.ts.

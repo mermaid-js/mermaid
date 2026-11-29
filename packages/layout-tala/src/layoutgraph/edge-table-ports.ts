@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/edge.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/edge.go (d2 411e9ce52):
 // `facingTablePorts` (exported as `FacingTablePortValues`). The node's column port, with the
 // fallback to the n-th snap point of a shape that is not a table, is node-ports.ts's (#1478).

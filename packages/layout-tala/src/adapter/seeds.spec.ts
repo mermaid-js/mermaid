@@ -1,6 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout), Copyright 2022 Terrastruct Inc.
+
 // #1466, #1479: the seed list and the choice among the seeds' results (layout.go, result.go;
 // Go's TestScoreCompare and the selection cases of seed_selection_test.go).
 import { describe, expect, it } from 'vitest';

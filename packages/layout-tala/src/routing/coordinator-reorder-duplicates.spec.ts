@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/reorder_duplicates_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/reorder_duplicates_test.go
 // (d2 411e9ce52), with direct specs of the branches its tests do not reach. No oracle case
 // changes anything at `ReorderDuplicates` (harness/unchanging-stages.ts), so these are its

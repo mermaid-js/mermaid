@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/labeled_lanes.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/labeled_lanes.go (d2 411e9ce52): the
 // paint of a bundle of labelled lanes (`labeledLane`, `laneBoxes`, `boxInterval`, `moveLane`,
 // `installLanes` and `laneLabelsClear`), which reciprocal_lanes.go and the selected-route

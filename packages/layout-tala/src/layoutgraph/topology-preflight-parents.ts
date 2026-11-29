@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/topology_preflight.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/topology_preflight.go
 // (d2 411e9ce52): `validateNodeParentRelation` and its `parentRelationScratch`. Go's pool of
 // scratches (`parentRelationScratchPool`, `borrowParentRelationScratch`,

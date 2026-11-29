@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placement/transpose.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placement/transpose.go (d2 411e9ce52):
 // `transpose` (exported as `placementTranspose`: the engine's stage constant is `transpose`)
 // and `rotateAround`. `TransposeAll` comes with #1472.

@@ -6,7 +6,10 @@ are under three licences (D797). Each source file says in its header which one c
 
   SPDX-License-Identifier: MPL-2.0 AND BSD-3-Clause AND MIT
 
-The source of every file, in the form it was written, is at
+The source of every file, in the form it was written, is in the repository
+https://github.com/mermaid-js/mermaid-v13: for a published version, at its release tag,
+https://github.com/mermaid-js/mermaid-v13/tree/@mermaid-js/layout-tala@<version>/packages/layout-tala
+and for the latest code at
 https://github.com/mermaid-js/mermaid-v13/tree/mermaid-v13/packages/layout-tala
 
 
@@ -29,7 +32,7 @@ Go
 
 The files whose header names The Go Authors are ported from the standard library of Go 1.27.4
 (https://go.dev: src/math, src/math/rand, src/math/bits, src/slices, src/sort, src/cmp and
-src/strconv). They are the ports in src/go-math/, src/go-rand/ and src/go-sort/, and
+src/internal/strconv). They are the ports in src/go-math/, src/go-rand/ and src/go-sort/, and
 src/packing/parse-float.ts. They are under Go's licence:
 
 Copyright 2009 The Go Authors.
@@ -59,6 +62,66 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+Notices inside Go's math package
+--------------------------------
+
+Some of Go's math functions come from other code, and Go keeps its notices. The ports keep
+them too: src/go-math/exp.ts and src/go-math/log.ts have Sun's, and src/go-math/atan.ts and
+src/go-math/sin.ts have the Cephes notice.
+
+From Go's src/math/exp.go (ported in src/go-math/exp.ts):
+
+The original C code, the long comment, and the constants
+below are from FreeBSD's /usr/src/lib/msun/src/e_exp.c
+and came with this notice. The go code is a simplified
+version of the original C.
+
+====================================================
+Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+====================================================
+
+From Go's src/math/log.go (ported in src/go-math/log.ts):
+
+The original C code, the long comment, and the constants
+below are from FreeBSD's /usr/src/lib/msun/src/e_log.c
+and came with this notice. The go code is a simpler
+version of the original C.
+
+====================================================
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunPro, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+====================================================
+
+From Go's src/math/atan.go and src/math/sin.go (ported in src/go-math/atan.ts and
+src/go-math/sin.ts):
+
+Cephes Math Library Release 2.8:  June, 2000
+Copyright 1984, 1987, 1989, 1992, 2000 by Stephen L. Moshier
+
+The readme file at http://netlib.sandia.gov/cephes/ says:
+   Some software in this archive may be from the book _Methods and
+Programs for Mathematical Functions_ (Prentice-Hall or Simon & Schuster
+International, 1989) or from the Cephes Mathematical Library, a
+commercial product. In either event, it is copyrighted by the author.
+What you see here may be used freely but it comes with no support or
+guarantee.
+
+  The two known misprints in the book are repaired here in the
+source listings for the gamma function and the incomplete beta
+integral.
+
+  Stephen L. Moshier
+  moshier@na-net.ornl.gov
 
 
 Mermaid

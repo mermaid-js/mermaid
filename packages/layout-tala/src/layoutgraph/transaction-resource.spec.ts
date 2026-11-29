@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/layoutgraph/transaction_resource_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/transaction_resource_test.go
 // (d2 411e9ce52), with `maps` and `buildTransactionOverlaps` of test_helpers_test.go.
 // `TestTransactionConstructorPreservesCancellationIdentity` is not ported: the port has no

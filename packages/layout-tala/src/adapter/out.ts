@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // The Mermaid adapter's out pass: one walk that writes the `LayoutModel` from the graph of the
 // seed that won. Not from TALA (D2's `patch.go` writes D2 records).
 //

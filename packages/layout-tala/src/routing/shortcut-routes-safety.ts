@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/shortcut_routes.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/shortcut_routes.go (d2 411e9ce52): what
 // makes a shortened route safe: `shortcutGeometrySafe` against walls, labels and other routes,
 // and `shortcutContactsPreserved` with `shortcutThroughRays`, which keep every contact with

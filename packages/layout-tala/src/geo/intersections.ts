@@ -1,6 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from d2 (lib/geo/point.go), Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 lib/geo/point.go and box.go (d2 411e9ce52): `IntersectionPoint` and
 // `(*Box).Intersections`, which route search's straight-line fallback (#1475) uses to end a
 // line at a node's border.

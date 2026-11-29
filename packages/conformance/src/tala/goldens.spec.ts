@@ -1,3 +1,5 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
 /**
  * The TALA goldens (#1464): the files that `tools/tala-oracle` wrote are all there, unchanged
  * since the oracle hashed them, and readable. This checks the goldens only; the port is checked

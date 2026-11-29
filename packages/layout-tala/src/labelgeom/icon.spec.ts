@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/labelgeom/icon.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/labelgeom/icon.go (d2 411e9ce52). Go has no test
 // of `IconSize`; these are the values it returns at that commit (d2target's `GetIconSize`, run
 // through an overlay test of internal/labelgeom), for inside, border and outside positions,

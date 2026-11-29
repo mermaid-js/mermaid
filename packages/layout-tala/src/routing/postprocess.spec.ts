@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/edge_postprocess_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/edge_postprocess_test.go
 // (d2 411e9ce52): the tests of `BalanceEdgeSegments`, its bounds and spread, and
 // `FixClusterEdgeBranching`; and from post_route_atomicity_test.go the balance and cluster

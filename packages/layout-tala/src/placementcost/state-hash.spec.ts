@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/placementcost/state_hash_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/placementcost/state_hash_test.go
 // (d2 411e9ce52). Go compares its inline FNV-1a with `hash/fnv`; the reference here is a BigInt
 // FNV-1a over the same bytes.

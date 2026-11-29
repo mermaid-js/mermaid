@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 // Go has no direct test of facingTablePorts; values are worked out from edge.go and table.go
 // (d2 411e9ce52).
 import { describe, expect, it } from 'vitest';

@@ -1,4 +1,5 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
+
 import { describe, expect, it } from 'vitest';
 import { BigIntSource } from './bigint-reference.ts';
 import { GoRand } from './rand.ts';

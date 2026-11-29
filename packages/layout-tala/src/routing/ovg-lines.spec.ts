@@ -2,6 +2,7 @@
 // of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Ported from TALA (d2 d2layouts/d2talalayout/internal/routing/ovg_lines_test.go),
 // Copyright 2022 Terrastruct Inc.
+
 // Ported from d2 d2layouts/d2talalayout/internal/routing/ovg_lines_test.go (d2 411e9ce52), with
 // the map grouping of ovg_stepped_test.go as the reference. Go's `TestReserveNodesKeepsLookups`
 // tests a capacity reservation the port does not make.
