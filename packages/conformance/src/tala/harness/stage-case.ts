@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   DEFAULT_PIPELINE_STAGES,
-  newPipeline,
+  preparePipeline,
   resetForFullLayout,
   runStage,
 } from '@mermaid-js/layout-tala/engine';
@@ -48,6 +48,15 @@ export interface StageRecord {
   readonly ovg?: readonly unknown[];
 }
 
+/**
+ * The engine options a case was run with (the authored cases, #1497): Go's
+ * `CompactHierarchySpacing` and `LoopClearance`. A case without them ran with neither.
+ */
+export interface StageCaseOptions {
+  readonly compactSpacing: boolean;
+  readonly loopClearance: boolean;
+}
+
 /** One case with stage snapshots. */
 export interface StageCase {
   readonly family: string;
@@ -55,6 +64,7 @@ export interface StageCase {
   readonly seed: bigint;
   /** The case's input file, relative to `generated/`. */
   readonly input: string;
+  readonly options?: StageCaseOptions;
   /** Entry `INPUT`, then one entry for each stage of `DEFAULT_PIPELINE_STAGES`. */
   readonly stages: readonly StageRecord[];
 }
@@ -127,6 +137,22 @@ export function stateOf(pipeline: Pipeline): StageState {
 }
 
 /**
+ * A new pipeline on `graph`, with the options the case was run with, as `runLayout` makes it.
+ * Go sets the loop-clearance flag once, on the input; graph JSON does not hold it, so it is set
+ * again on the graph of every stage's state. A loop host whose loop is not in that graph (a node
+ * `PreprocessTrees` took out, an edge grouping redirected) would lose it; no case does.
+ */
+function pipelineFor(c: StageCase, graph: Graph): Pipeline {
+  const pipeline = preparePipeline(graph, {
+    seed: c.seed,
+    compactHierarchySpacing: c.options?.compactSpacing === true,
+    loopClearance: c.options?.loopClearance === true,
+  });
+  if (pipeline === undefined) throw new RangeError(`${c.name} has no nodes`);
+  return pipeline;
+}
+
+/**
  * A pipeline in the state stage `index` found it in: the graph after the stage before, both
  * random streams at the place they had reached, and the pipeline's flags.
  *
@@ -136,7 +162,7 @@ export function stateOf(pipeline: Pipeline): StageState {
  */
 export function pipelineBefore(c: StageCase, index: number): Pipeline {
   const before = expectedAfter(c, index - 1);
-  const pipeline = newPipeline(deserialize(before.graph), c.seed);
+  const pipeline = pipelineFor(c, deserialize(before.graph));
   pipeline.random.discard(before.randomDraws);
   pipeline.hierarchyPlacement.random.discard(before.hierarchyRandomDraws);
   pipeline.alignAxesNeeded = before.alignAxesNeeded;
@@ -147,7 +173,7 @@ export function pipelineBefore(c: StageCase, index: number): Pipeline {
 
 /** The pipeline of the case's input file after the reset every layout starts with. */
 export function pipelineAtInput(c: StageCase): Pipeline {
-  const pipeline = newPipeline(deserialize(readJson(c.input) as SerializedGraph), c.seed);
+  const pipeline = pipelineFor(c, deserialize(readJson(c.input) as SerializedGraph));
   resetForFullLayout(pipeline);
   return pipeline;
 }

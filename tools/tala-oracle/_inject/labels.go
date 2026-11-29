@@ -23,7 +23,7 @@ import (
 	"github.com/d2lang/d2/lib/label"
 )
 
-// writeLabelCases writes a full stage record, with routing snapshots and route
+// writeLabelCases writes a full stage record, with the routing inputs and route
 // search, for each file of `inputs/labels/`, sorted by name. The inputs are
 // small, so each record stays small too.
 func writeLabelCases(ctx context.Context, inputs, out string) error {
@@ -57,6 +57,11 @@ func writeLabelCase(ctx context.Context, c testCase, out string) error {
 	stages, err := engine.OracleRunStages(ctx, graph, c.seed, true)
 	if err != nil {
 		return err
+	}
+	// The routing snapshots (`ovg`) are left out: the OVG builder reads no label state, so they
+	// would only check it again on six more small graphs. `ovgInputs` and `routeSearch` stay.
+	for i := range stages {
+		stages[i].OVG = nil
 	}
 	// The instrumented run must end where the plain run ends.
 	final, err := goldenBytes(ctx, graph)
@@ -234,8 +239,8 @@ func arrowheadRows(r *rand.Rand, routes []geo.Route) []any {
 	return rows
 }
 
-// tierRows: the positions of each preference tier of each shape type, for a
-// shape with and without table columns.
+// tierRows: the positions of each preference tier of each shape type (one box, no
+// table columns).
 func tierRows() []any {
 	var rows []any
 	types := []string{

@@ -1,13 +1,14 @@
 // Ported from d2 d2layouts/d2talalayout/internal/engine/pipeline.go (d2 411e9ce52): `Layout`,
 // `LayoutOptions` and `runLayout`.
 //
-// Left out until a stage needs them: `PortLengths` (`placement.ReservePortLengths`) and
-// `LoopClearance` (`loops.EnableSeparateCorners`), which only D2's adapter sets, and the
-// validation `runLayout` can do first (`layoutgraph.Validate`, with the preflight, #1479).
+// Left out until a stage needs it: `PortLengths` (`placement.ReservePortLengths`), which only
+// D2's adapter sets, and the validation `runLayout` can do first (`layoutgraph.Validate`,
+// with the preflight, #1479). `LoopClearance` is in since #1497, for the oracle's cases.
 
 import { clone } from '../layoutgraph/clone.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
+import { enableSeparateCorners } from '../loops/loops.ts';
 import { newPipeline, runAllStages } from './pipeline.ts';
 import type { Pipeline, PipelineStage } from './pipeline.ts';
 import { completeSkeleton } from './skeleton.ts';
@@ -18,6 +19,11 @@ export interface LayoutOptions {
   /** The seed of the attempt's random streams, an int64. */
   readonly seed: bigint | number;
   readonly compactHierarchySpacing?: boolean;
+  /**
+   * Go's `LoopClearance`: loops take separate corners (`loops.EnableSeparateCorners`) and the
+   * hierarchy placement moves ranks apart for them (`clearLoopRanks`).
+   */
+  readonly loopClearance?: boolean;
   /**
    * The stages to run. Only tests give their own; Go's tests set `pipeline.stages`. They run
    * only when every one of them is ported.
@@ -36,6 +42,10 @@ export function preparePipeline(
 ): Pipeline | undefined {
   if (graph.nodes.length === 0) return undefined;
   const pipeline = newPipeline(graph, options.seed);
+  if (options.loopClearance === true) {
+    enableSeparateCorners(graph);
+    pipeline.hierarchyPlacement.clearLoopRanks = true;
+  }
   pipeline.hierarchyPlacement.compactSpacing = options.compactHierarchySpacing === true;
   pipeline.hierarchyDiscovery.skipDirectedSplitJoins = skipDirectedSplitJoins;
   return pipeline;

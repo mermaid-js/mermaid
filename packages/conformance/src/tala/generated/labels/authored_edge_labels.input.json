@@ -190,13 +190,13 @@
       "points": [],
       "sourceArrowhead": "",
       "targetArrowhead": "triangle",
-      "minWidth": 79,
+      "minWidth": 73,
       "minHeight": 21,
-      "labelPercentage": 0.2,
+      "labelPercentage": 0,
       "label": {
-        "Text": "unlocked top",
-        "Position": "UNLOCKED_TOP",
-        "Width": 79,
+        "Text": "above right",
+        "Position": "OUTSIDE_TOP_RIGHT",
+        "Width": 73,
         "Height": 21
       }
     },
@@ -207,13 +207,13 @@
       "points": [],
       "sourceArrowhead": "",
       "targetArrowhead": "triangle",
-      "minWidth": 99,
+      "minWidth": 73,
       "minHeight": 21,
-      "labelPercentage": 0.73,
+      "labelPercentage": 0,
       "label": {
-        "Text": "unlocked middle",
-        "Position": "UNLOCKED_MIDDLE",
-        "Width": 99,
+        "Text": "inside left",
+        "Position": "INSIDE_MIDDLE_LEFT",
+        "Width": 73,
         "Height": 21
       }
     },
@@ -224,13 +224,13 @@
       "points": [],
       "sourceArrowhead": "",
       "targetArrowhead": "triangle",
-      "minWidth": 99,
+      "minWidth": 79,
       "minHeight": 21,
-      "labelPercentage": 0.5,
+      "labelPercentage": 0,
       "label": {
-        "Text": "unlocked bottom",
-        "Position": "UNLOCKED_BOTTOM",
-        "Width": 99,
+        "Text": "below centre",
+        "Position": "OUTSIDE_BOTTOM_CENTER",
+        "Width": 79,
         "Height": 21
       },
       "targetArrowheadLabel": {
@@ -247,13 +247,13 @@
       "points": [],
       "sourceArrowhead": "",
       "targetArrowhead": "triangle",
-      "minWidth": 79,
+      "minWidth": 53,
       "minHeight": 21,
-      "labelPercentage": 0.35,
+      "labelPercentage": 0,
       "label": {
-        "Text": "percent only",
+        "Text": "unplaced",
         "Position": "",
-        "Width": 79,
+        "Width": 53,
         "Height": 21
       }
     },

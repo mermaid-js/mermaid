@@ -68,6 +68,10 @@
     "./xsort": {
       "mermaid-source": "./src/xsort/index.ts",
       "default": "./src/xsort/index.ts"
+    },
+    "./hierarchy": {
+      "mermaid-source": "./src/hierarchy/index.ts",
+      "default": "./src/hierarchy/index.ts"
     }
   },
   "engines": {

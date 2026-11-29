@@ -7,8 +7,6 @@
  * edges are checked by the `routeSearch` record. What each case is for is checked first: the
  * evidence has to be in the golden, or the check proves nothing.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIPELINE_STAGES } from '@mermaid-js/layout-tala/engine';
 import { buildStageOVGs, routedStages } from './harness/ovg-case.ts';
@@ -17,6 +15,7 @@ import { labelCaseNames, loadLabelCase } from './harness/label-case.ts';
 import {
   expectedAfter,
   firstIndexOf,
+  INPUT,
   loadPreludes,
   loadStageCase,
   PRELUDES,
@@ -53,12 +52,13 @@ interface InputNode {
   readonly icon?: { readonly Position: string };
 }
 
-/** The case's input as the oracle read it: the reset before the first stage clears positions. */
+/**
+ * The case's graph as the oracle's `Input` entry has it: after the reset every layout starts
+ * with, which clears unlocked label positions and percentages. A feature that the reset
+ * removes is not in it, so a check on it fails.
+ */
 const inputGraph = (c: StageCase): { nodes: InputNode[]; edges: InputEdge[] } =>
-  JSON.parse(readFileSync(join(import.meta.dirname, 'generated', c.input), 'utf8')) as {
-    nodes: InputNode[];
-    edges: InputEdge[];
-  };
+  expectedAfter(c, INPUT).graph as unknown as { nodes: InputNode[]; edges: InputEdge[] };
 
 const hasCaption = (e: InputEdge): boolean =>
   e.sourceArrowheadLabel !== undefined || e.targetArrowheadLabel !== undefined;
@@ -97,7 +97,7 @@ describe('PlaceLabels on a stage case of TALA', () => {
 });
 
 describe('the label cases', () => {
-  it('has the six cases', () => {
+  it('has the seven cases', () => {
     expect(cases.map((c) => c.name)).toEqual([
       'arrowhead_search',
       'authored_edge_labels',
@@ -105,6 +105,7 @@ describe('the label cases', () => {
       'hierarchy_arrowheads',
       'tree_captions_three',
       'tree_captions_two',
+      'tree_edge_labels',
     ]);
   });
 
@@ -157,19 +158,36 @@ describe('the label cases', () => {
       expect(nodes.filter((n) => n.icon !== undefined && n.icon.Position === '').length).toBe(1);
     });
 
-    it('authored_edge_labels: authored positions, unlocked labels and percentages', () => {
+    it('authored_edge_labels: authored inside and outside positions, with arrowhead labels', () => {
+      // Unlocked positions and percentages are not here: the reset clears them from every edge
+      // label that is not fixed, and graph JSON never fixes one. tree_edge_labels has them.
       const edges = inputGraph(byName('authored_edge_labels')).edges;
       const positions = new Set(edges.map((e) => e.label?.Position));
-      for (const p of [
-        'INSIDE_MIDDLE_LEFT',
-        'OUTSIDE_TOP_LEFT',
-        'UNLOCKED_TOP',
-        'UNLOCKED_BOTTOM',
-      ]) {
-        expect(positions.has(p)).toBe(true);
+      for (const p of ['INSIDE_MIDDLE_LEFT', 'INSIDE_MIDDLE_CENTER', 'OUTSIDE_TOP_LEFT']) {
+        expect(positions.has(p), p).toBe(true);
       }
-      expect(edges.filter((e) => e.labelPercentage !== 0).length).toBeGreaterThanOrEqual(4);
       expect(edges.filter(hasCaption).length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('tree_edge_labels: tree placement gives labelled edges unlocked positions and percentages', () => {
+      const c = byName('tree_edge_labels');
+      // The reset leaves none: the tree placement of NodePlacement makes them.
+      expect(inputGraph(c).edges.every((e) => e.labelPercentage === 0)).toBe(true);
+      const placement = firstIndexOf('NodePlacement');
+      const placeLabels = firstIndexOf('PlaceLabels');
+      for (const index of [placement, placeLabels - 1]) {
+        const edges = expectedAfter(c, index).graph.edges as unknown as InputEdge[];
+        const positions = new Set(edges.map((e) => e.label?.Position));
+        for (const p of ['UNLOCKED_TOP', 'UNLOCKED_MIDDLE', 'UNLOCKED_BOTTOM']) {
+          expect(positions.has(p), `${p} before stage ${index + 1}`).toBe(true);
+        }
+        // An only child sits at 0.5; the siblings' percentages are computed; an edge written
+        // from the child to the parent mirrors its position.
+        const percentages = edges.map((e) => e.labelPercentage);
+        expect(percentages.filter((x) => x === 0.5).length).toBeGreaterThanOrEqual(1);
+        expect(percentages.filter((x) => x !== 0 && x !== 0.5).length).toBeGreaterThanOrEqual(4);
+      }
+      expect(inputGraph(c).edges.some((e) => e.from === 5 || e.from === 4)).toBe(true);
     });
   });
 
@@ -177,9 +195,10 @@ describe('the label cases', () => {
     describe(c.name, () => {
       for (const { stage, index } of ported) {
         const prelude = preludes.get(stageFileName(stage.name));
-        // A stage that waits for one it needs is not run until that stage is ported (D775).
-        const waiting = waitingFor(prelude);
-        it.skipIf(waiting.length > 0)(`${index} ${stage.name}, alone`, () => {
+        // A stage that waits for one it needs is left out: stages.spec.ts shows it as a skip (D775)
+        // and fails while any stage stays waiting.
+        if (waitingFor(prelude).length > 0) continue;
+        it(`${index} ${stage.name}, alone`, () => {
           const run = runStageCase(c, index, stage, undefined, prelude);
           expect(run.actual).toStrictEqual(run.expected);
         });
@@ -191,12 +210,14 @@ describe('the label cases', () => {
         }
       });
 
+      // The routing snapshots are not kept (the OVG builder reads no label state), so only the
+      // build guard's counts, which the oracle recorded in `ovgInputs`, are compared.
       it.each(routedStages(c).map((stage) => ({ stage, id: `stage ${stage.index}` })))(
-        'OVG of $id',
+        'OVG build of $id',
         ({ stage }) => {
-          const { ovgs, guards } = buildStageOVGs(c, stage);
-          expect(ovgs).toStrictEqual(stage.ovg);
-          expect(guards).toStrictEqual(stage.ovgInputs.map((input) => input.guard));
+          expect(buildStageOVGs(c, stage).guards).toStrictEqual(
+            stage.ovgInputs.map((input) => input.guard)
+          );
         }
       );
 
