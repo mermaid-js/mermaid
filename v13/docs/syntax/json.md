@@ -12,7 +12,8 @@ A JSON diagram is the header `json` (or `json-beta`, which means the same) on a 
 then one JSON value: an object, an array, a string, a number, `true`, `false` or `null`. The
 value is strict JSON as RFC 8259 defines it: keys and strings in double quotes, no comments, no
 comma after the last entry. An object is drawn as a box with one row per key, and the front
-matter's `title` heads the box of the document.
+matter's `title` heads the box of the document. A statement, such as `direction TB`, stands on a
+line of its own, before or after the value.
 
 **Lexer input.** The lexer reads the text after the front matter as written; nothing is
 rewritten before it, so `%%` and `#` inside a string are the string's text. Keywords are
@@ -26,16 +27,27 @@ directive is skipped. Inside `{ … }` or `[ … ]` all white space is skipped, 
 
 EBNF: `[ x ]` is optional, `{ x }` repeats zero or more times, `x+` one or more times, `|` separates alternatives. Upper-case names and `subgraph`, `end`, `acc_…`, `direction_…` are tokens (see below). A rule marked `@Type` builds an AST node of that type.
 
-A diagram is the header on a line of its own, then one JSON value. Blank lines may stand
-before the header, between it and the value, and after the value. The `DIRECTIVE` and `COMMENT`
-tokens of the lexer are skipped before parsing.
+A diagram is the header on a line of its own, then one JSON value, with statements on lines
+of their own before and after it. Blank lines may stand between any of them. The `DIRECTIVE` and
+`COMMENT` tokens of the lexer are skipped before parsing.
 
 ```ebnf
-json = { NEWLINE } Header [ NEWLINE { NEWLINE } [ value { NEWLINE } ] ] EOF ;
+json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } [ NEWLINE { NEWLINE } value { NEWLINE { NEWLINE } statement } ] { NEWLINE } EOF ;
 ```
 
 ```ebnf
 Header @Header = HEADER ;
+```
+
+```ebnf
+statement = Direction ;
+```
+
+`direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
+`TD`) or `BT`. The last one wins.
+
+```ebnf
+Direction @Direction = DIRECTION DIRECTION_VALUE ;
 ```
 
 ```ebnf
@@ -100,6 +112,8 @@ Modes: `INITIAL`, `body`.
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
 | INITIAL | HEADER | `json(?:-beta)?(?![\w-])` |  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same. |
+| INITIAL | DIRECTION | `direction(?![\w-])` |  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins. |
+| INITIAL | DIRECTION_VALUE | `(?:TB\|TD\|BT\|LR\|RL)(?![\w-])` |  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). |
 | * | LBRACE | `\{` | push(body) | `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. |
 | body | RBRACE | `\}` | pop |  |
 | * | LBRACKET | `\[` | push(body) | `[`: opens an array, `[ value, … ]`. |

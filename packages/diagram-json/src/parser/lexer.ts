@@ -45,7 +45,16 @@ const WORDS: Readonly<Record<string, number>> = {
   true: T.True,
   false: T.False,
   null: T.Null,
+  direction: T.Direction,
+  TB: T.DirectionValue,
+  TD: T.DirectionValue,
+  BT: T.DirectionValue,
+  LR: T.DirectionValue,
+  RL: T.DirectionValue,
 };
+
+/** The kinds a word may be inside the JSON value: the rest are statement words, outside it. */
+const VALUE_WORDS: ReadonlySet<number> = new Set([T.True, T.False, T.Null]);
 
 const PUNCTUATION: Readonly<Record<string, number>> = {
   '{': T.LBrace,
@@ -143,8 +152,9 @@ class JsonLexer {
   private word(i: number): void {
     const end = scanWhile(this.src, i, isWordChar);
     const kind = WORDS[this.src.slice(i, end)];
-    // The header is a word only outside the JSON value.
-    this.take(kind === undefined || (kind === T.Header && this.depth > 0) ? Kind.Error : kind, end);
+    // The header and the statement words are words only outside the JSON value.
+    const fits = kind !== undefined && (this.depth === 0 || VALUE_WORDS.has(kind));
+    this.take(fits ? kind : Kind.Error, end);
   }
 }
 
