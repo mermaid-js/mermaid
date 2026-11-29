@@ -1,0 +1,1438 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "n:root",
+      "width": 89,
+      "height": 89,
+      "topLeft": {
+        "x": 878,
+        "y": 0
+      },
+      "shapeType": "Circle"
+    },
+    {
+      "id": 13,
+      "d2id": "n:Tools",
+      "width": 120,
+      "height": 120,
+      "topLeft": {
+        "x": 319,
+        "y": 189
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 14,
+      "d2id": "n:Pen and paper",
+      "width": 144,
+      "height": 39,
+      "topLeft": {
+        "x": 0,
+        "y": 427
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 15,
+      "d2id": "n:Mermaid",
+      "width": 92,
+      "height": 49,
+      "topLeft": {
+        "x": 194,
+        "y": 422
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 16,
+      "d2id": "n:Bang",
+      "width": 106,
+      "height": 74,
+      "topLeft": {
+        "x": 336,
+        "y": 409
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 17,
+      "d2id": "n:Cloud",
+      "width": 73,
+      "height": 53,
+      "topLeft": {
+        "x": 492,
+        "y": 420
+      },
+      "shapeType": "Cloud"
+    },
+    {
+      "id": 18,
+      "d2id": "n:Hexagon",
+      "width": 101,
+      "height": 39,
+      "topLeft": {
+        "x": 615,
+        "y": 427
+      },
+      "shapeType": "Hexagon"
+    },
+    {
+      "id": 2,
+      "d2id": "n:Origins",
+      "width": 90,
+      "height": 29,
+      "topLeft": {
+        "x": 878,
+        "y": 235
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "n:Long history",
+      "width": 128,
+      "height": 29,
+      "topLeft": {
+        "x": 766,
+        "y": 432
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "n:Popularisation",
+      "width": 143,
+      "height": 29,
+      "topLeft": {
+        "x": 944,
+        "y": 432
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "n:British popular psychology author Tony Buzan",
+      "width": 228,
+      "height": 48,
+      "topLeft": {
+        "x": 901,
+        "y": 583
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "n:Research",
+      "width": 105,
+      "height": 29,
+      "topLeft": {
+        "x": 1280,
+        "y": 235
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 7,
+      "d2id": "n:On effectiveness\u003cbr/%3Eand features",
+      "width": 160,
+      "height": 48,
+      "topLeft": {
+        "x": 1137,
+        "y": 422
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 8,
+      "d2id": "n:On Automatic creation",
+      "width": 203,
+      "height": 29,
+      "topLeft": {
+        "x": 1347,
+        "y": 432
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 9,
+      "d2id": "n:Uses",
+      "width": 73,
+      "height": 29,
+      "topLeft": {
+        "x": 1412,
+        "y": 593
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 10,
+      "d2id": "n:Creative techniques",
+      "width": 184,
+      "height": 29,
+      "topLeft": {
+        "x": 1131,
+        "y": 731
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 11,
+      "d2id": "n:Strategic planning",
+      "width": 170,
+      "height": 29,
+      "topLeft": {
+        "x": 1365,
+        "y": 731
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 12,
+      "d2id": "n:Argument mapping",
+      "width": 176,
+      "height": 29,
+      "topLeft": {
+        "x": 1585,
+        "y": 731
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 12,
+      "d2id": "edge:n:Tools",
+      "from": 1,
+      "to": 13,
+      "points": [
+        {
+          "x": 923,
+          "y": 89
+        },
+        {
+          "x": 923,
+          "y": 139
+        },
+        {
+          "x": 379,
+          "y": 139
+        },
+        {
+          "x": 379,
+          "y": 189
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 13,
+      "d2id": "edge:n:Pen and paper",
+      "from": 13,
+      "to": 14,
+      "points": [
+        {
+          "x": 379,
+          "y": 309
+        },
+        {
+          "x": 379,
+          "y": 359
+        },
+        {
+          "x": 72,
+          "y": 359
+        },
+        {
+          "x": 72,
+          "y": 427
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 14,
+      "d2id": "edge:n:Mermaid",
+      "from": 13,
+      "to": 15,
+      "points": [
+        {
+          "x": 379,
+          "y": 309
+        },
+        {
+          "x": 379,
+          "y": 359
+        },
+        {
+          "x": 240,
+          "y": 359
+        },
+        {
+          "x": 240,
+          "y": 422
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 15,
+      "d2id": "edge:n:Bang",
+      "from": 13,
+      "to": 16,
+      "points": [
+        {
+          "x": 379,
+          "y": 309
+        },
+        {
+          "x": 379,
+          "y": 409
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 16,
+      "d2id": "edge:n:Cloud",
+      "from": 13,
+      "to": 17,
+      "points": [
+        {
+          "x": 379,
+          "y": 309
+        },
+        {
+          "x": 379,
+          "y": 359
+        },
+        {
+          "x": 520,
+          "y": 359
+        },
+        {
+          "x": 520,
+          "y": 428
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 17,
+      "d2id": "edge:n:Hexagon",
+      "from": 13,
+      "to": 18,
+      "points": [
+        {
+          "x": 379,
+          "y": 309
+        },
+        {
+          "x": 379,
+          "y": 359
+        },
+        {
+          "x": 666,
+          "y": 359
+        },
+        {
+          "x": 666,
+          "y": 427
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1,
+      "d2id": "edge:n:Origins",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 923,
+          "y": 89
+        },
+        {
+          "x": 923,
+          "y": 235
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "edge:n:Long history",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 923,
+          "y": 264
+        },
+        {
+          "x": 923,
+          "y": 314
+        },
+        {
+          "x": 830,
+          "y": 314
+        },
+        {
+          "x": 830,
+          "y": 432
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "edge:n:Popularisation",
+      "from": 2,
+      "to": 4,
+      "points": [
+        {
+          "x": 923,
+          "y": 264
+        },
+        {
+          "x": 923,
+          "y": 314
+        },
+        {
+          "x": 1016,
+          "y": 314
+        },
+        {
+          "x": 1016,
+          "y": 432
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "edge:n:British popular psychology author Tony Buzan",
+      "from": 4,
+      "to": 5,
+      "points": [
+        {
+          "x": 1016,
+          "y": 461
+        },
+        {
+          "x": 1016,
+          "y": 583
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "edge:n:Research",
+      "from": 1,
+      "to": 6,
+      "points": [
+        {
+          "x": 923,
+          "y": 89
+        },
+        {
+          "x": 923,
+          "y": 139
+        },
+        {
+          "x": 1333,
+          "y": 139
+        },
+        {
+          "x": 1333,
+          "y": 235
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "edge:n:On effectiveness\u003cbr/%3Eand features",
+      "from": 6,
+      "to": 7,
+      "points": [
+        {
+          "x": 1333,
+          "y": 264
+        },
+        {
+          "x": 1333,
+          "y": 314
+        },
+        {
+          "x": 1217,
+          "y": 314
+        },
+        {
+          "x": 1217,
+          "y": 422
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "edge:n:On Automatic creation",
+      "from": 6,
+      "to": 8,
+      "points": [
+        {
+          "x": 1333,
+          "y": 264
+        },
+        {
+          "x": 1333,
+          "y": 314
+        },
+        {
+          "x": 1449,
+          "y": 314
+        },
+        {
+          "x": 1449,
+          "y": 432
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "edge:n:Uses",
+      "from": 8,
+      "to": 9,
+      "points": [
+        {
+          "x": 1449,
+          "y": 461
+        },
+        {
+          "x": 1449,
+          "y": 593
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 9,
+      "d2id": "edge:n:Creative techniques",
+      "from": 9,
+      "to": 10,
+      "points": [
+        {
+          "x": 1449,
+          "y": 622
+        },
+        {
+          "x": 1449,
+          "y": 672
+        },
+        {
+          "x": 1223,
+          "y": 672
+        },
+        {
+          "x": 1223,
+          "y": 731
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 10,
+      "d2id": "edge:n:Strategic planning",
+      "from": 9,
+      "to": 11,
+      "points": [
+        {
+          "x": 1449,
+          "y": 622
+        },
+        {
+          "x": 1449,
+          "y": 731
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 11,
+      "d2id": "edge:n:Argument mapping",
+      "from": 9,
+      "to": 12,
+      "points": [
+        {
+          "x": 1449,
+          "y": 622
+        },
+        {
+          "x": 1449,
+          "y": 672
+        },
+        {
+          "x": 1673,
+          "y": 672
+        },
+        {
+          "x": 1673,
+          "y": 731
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 44,
+  "containers": {
+    "0": [
+      1,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  "trees": {
+    "1": [
+      {
+        "Node": {
+          "id": 13,
+          "d2id": "n:Tools",
+          "width": 120,
+          "height": 120,
+          "topLeft": {
+            "x": 319,
+            "y": 189
+          },
+          "shapeType": "Square"
+        },
+        "Children": [
+          {
+            "Node": {
+              "id": 14,
+              "d2id": "n:Pen and paper",
+              "width": 144,
+              "height": 39,
+              "topLeft": {
+                "x": 0,
+                "y": 427
+              },
+              "shapeType": "Square"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 13,
+              "d2id": "edge:n:Pen and paper",
+              "from": 13,
+              "to": 14,
+              "points": [
+                {
+                  "x": 379,
+                  "y": 309
+                },
+                {
+                  "x": 379,
+                  "y": 359
+                },
+                {
+                  "x": 72,
+                  "y": 359
+                },
+                {
+                  "x": 72,
+                  "y": 427
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          },
+          {
+            "Node": {
+              "id": 15,
+              "d2id": "n:Mermaid",
+              "width": 92,
+              "height": 49,
+              "topLeft": {
+                "x": 194,
+                "y": 422
+              },
+              "shapeType": "Square"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 14,
+              "d2id": "edge:n:Mermaid",
+              "from": 13,
+              "to": 15,
+              "points": [
+                {
+                  "x": 379,
+                  "y": 309
+                },
+                {
+                  "x": 379,
+                  "y": 359
+                },
+                {
+                  "x": 240,
+                  "y": 359
+                },
+                {
+                  "x": 240,
+                  "y": 422
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          },
+          {
+            "Node": {
+              "id": 16,
+              "d2id": "n:Bang",
+              "width": 106,
+              "height": 74,
+              "topLeft": {
+                "x": 336,
+                "y": 409
+              },
+              "shapeType": "Square"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 15,
+              "d2id": "edge:n:Bang",
+              "from": 13,
+              "to": 16,
+              "points": [
+                {
+                  "x": 379,
+                  "y": 309
+                },
+                {
+                  "x": 379,
+                  "y": 409
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          },
+          {
+            "Node": {
+              "id": 17,
+              "d2id": "n:Cloud",
+              "width": 73,
+              "height": 53,
+              "topLeft": {
+                "x": 492,
+                "y": 420
+              },
+              "shapeType": "Cloud"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 16,
+              "d2id": "edge:n:Cloud",
+              "from": 13,
+              "to": 17,
+              "points": [
+                {
+                  "x": 379,
+                  "y": 309
+                },
+                {
+                  "x": 379,
+                  "y": 359
+                },
+                {
+                  "x": 520,
+                  "y": 359
+                },
+                {
+                  "x": 520,
+                  "y": 428
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          },
+          {
+            "Node": {
+              "id": 18,
+              "d2id": "n:Hexagon",
+              "width": 101,
+              "height": 39,
+              "topLeft": {
+                "x": 615,
+                "y": 427
+              },
+              "shapeType": "Hexagon"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 17,
+              "d2id": "edge:n:Hexagon",
+              "from": 13,
+              "to": 18,
+              "points": [
+                {
+                  "x": 379,
+                  "y": 309
+                },
+                {
+                  "x": 379,
+                  "y": 359
+                },
+                {
+                  "x": 666,
+                  "y": 359
+                },
+                {
+                  "x": 666,
+                  "y": 427
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          }
+        ],
+        "SentinelEdge": {
+          "id": 12,
+          "d2id": "edge:n:Tools",
+          "from": 1,
+          "to": 13,
+          "points": [
+            {
+              "x": 923,
+              "y": 89
+            },
+            {
+              "x": 923,
+              "y": 139
+            },
+            {
+              "x": 379,
+              "y": 139
+            },
+            {
+              "x": 379,
+              "y": 189
+            }
+          ],
+          "minWidth": 10,
+          "minHeight": 10,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "none",
+          "targetArrowhead": "triangle"
+        },
+        "Orientation": 6
+      },
+      {
+        "Node": {
+          "id": 2,
+          "d2id": "n:Origins",
+          "width": 90,
+          "height": 29,
+          "topLeft": {
+            "x": 878,
+            "y": 235
+          },
+          "shapeType": "Square"
+        },
+        "Children": [
+          {
+            "Node": {
+              "id": 3,
+              "d2id": "n:Long history",
+              "width": 128,
+              "height": 29,
+              "topLeft": {
+                "x": 766,
+                "y": 432
+              },
+              "shapeType": "Square"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 2,
+              "d2id": "edge:n:Long history",
+              "from": 2,
+              "to": 3,
+              "points": [
+                {
+                  "x": 923,
+                  "y": 264
+                },
+                {
+                  "x": 923,
+                  "y": 314
+                },
+                {
+                  "x": 830,
+                  "y": 314
+                },
+                {
+                  "x": 830,
+                  "y": 432
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          },
+          {
+            "Node": {
+              "id": 4,
+              "d2id": "n:Popularisation",
+              "width": 143,
+              "height": 29,
+              "topLeft": {
+                "x": 944,
+                "y": 432
+              },
+              "shapeType": "Square"
+            },
+            "Children": [
+              {
+                "Node": {
+                  "id": 5,
+                  "d2id": "n:British popular psychology author Tony Buzan",
+                  "width": 228,
+                  "height": 48,
+                  "topLeft": {
+                    "x": 901,
+                    "y": 583
+                  },
+                  "shapeType": "Square"
+                },
+                "Children": [],
+                "SentinelEdge": {
+                  "id": 4,
+                  "d2id": "edge:n:British popular psychology author Tony Buzan",
+                  "from": 4,
+                  "to": 5,
+                  "points": [
+                    {
+                      "x": 1016,
+                      "y": 461
+                    },
+                    {
+                      "x": 1016,
+                      "y": 583
+                    }
+                  ],
+                  "minWidth": 10,
+                  "minHeight": 10,
+                  "labelPercentage": 0,
+                  "style": {},
+                  "sourceArrowhead": "none",
+                  "targetArrowhead": "triangle"
+                },
+                "Orientation": 6
+              }
+            ],
+            "SentinelEdge": {
+              "id": 3,
+              "d2id": "edge:n:Popularisation",
+              "from": 2,
+              "to": 4,
+              "points": [
+                {
+                  "x": 923,
+                  "y": 264
+                },
+                {
+                  "x": 923,
+                  "y": 314
+                },
+                {
+                  "x": 1016,
+                  "y": 314
+                },
+                {
+                  "x": 1016,
+                  "y": 432
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          }
+        ],
+        "SentinelEdge": {
+          "id": 1,
+          "d2id": "edge:n:Origins",
+          "from": 1,
+          "to": 2,
+          "points": [
+            {
+              "x": 923,
+              "y": 89
+            },
+            {
+              "x": 923,
+              "y": 235
+            }
+          ],
+          "minWidth": 10,
+          "minHeight": 10,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "none",
+          "targetArrowhead": "triangle"
+        },
+        "Orientation": 6
+      },
+      {
+        "Node": {
+          "id": 6,
+          "d2id": "n:Research",
+          "width": 105,
+          "height": 29,
+          "topLeft": {
+            "x": 1280,
+            "y": 235
+          },
+          "shapeType": "Square"
+        },
+        "Children": [
+          {
+            "Node": {
+              "id": 7,
+              "d2id": "n:On effectiveness\u003cbr/%3Eand features",
+              "width": 160,
+              "height": 48,
+              "topLeft": {
+                "x": 1137,
+                "y": 422
+              },
+              "shapeType": "Square"
+            },
+            "Children": [],
+            "SentinelEdge": {
+              "id": 6,
+              "d2id": "edge:n:On effectiveness\u003cbr/%3Eand features",
+              "from": 6,
+              "to": 7,
+              "points": [
+                {
+                  "x": 1333,
+                  "y": 264
+                },
+                {
+                  "x": 1333,
+                  "y": 314
+                },
+                {
+                  "x": 1217,
+                  "y": 314
+                },
+                {
+                  "x": 1217,
+                  "y": 422
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          },
+          {
+            "Node": {
+              "id": 8,
+              "d2id": "n:On Automatic creation",
+              "width": 203,
+              "height": 29,
+              "topLeft": {
+                "x": 1347,
+                "y": 432
+              },
+              "shapeType": "Square"
+            },
+            "Children": [
+              {
+                "Node": {
+                  "id": 9,
+                  "d2id": "n:Uses",
+                  "width": 73,
+                  "height": 29,
+                  "topLeft": {
+                    "x": 1412,
+                    "y": 593
+                  },
+                  "shapeType": "Square"
+                },
+                "Children": [
+                  {
+                    "Node": {
+                      "id": 10,
+                      "d2id": "n:Creative techniques",
+                      "width": 184,
+                      "height": 29,
+                      "topLeft": {
+                        "x": 1131,
+                        "y": 731
+                      },
+                      "shapeType": "Square"
+                    },
+                    "Children": [],
+                    "SentinelEdge": {
+                      "id": 9,
+                      "d2id": "edge:n:Creative techniques",
+                      "from": 9,
+                      "to": 10,
+                      "points": [
+                        {
+                          "x": 1449,
+                          "y": 622
+                        },
+                        {
+                          "x": 1449,
+                          "y": 672
+                        },
+                        {
+                          "x": 1223,
+                          "y": 672
+                        },
+                        {
+                          "x": 1223,
+                          "y": 731
+                        }
+                      ],
+                      "minWidth": 10,
+                      "minHeight": 10,
+                      "labelPercentage": 0,
+                      "style": {},
+                      "sourceArrowhead": "none",
+                      "targetArrowhead": "triangle"
+                    },
+                    "Orientation": 6
+                  },
+                  {
+                    "Node": {
+                      "id": 11,
+                      "d2id": "n:Strategic planning",
+                      "width": 170,
+                      "height": 29,
+                      "topLeft": {
+                        "x": 1365,
+                        "y": 731
+                      },
+                      "shapeType": "Square"
+                    },
+                    "Children": [],
+                    "SentinelEdge": {
+                      "id": 10,
+                      "d2id": "edge:n:Strategic planning",
+                      "from": 9,
+                      "to": 11,
+                      "points": [
+                        {
+                          "x": 1449,
+                          "y": 622
+                        },
+                        {
+                          "x": 1449,
+                          "y": 731
+                        }
+                      ],
+                      "minWidth": 10,
+                      "minHeight": 10,
+                      "labelPercentage": 0,
+                      "style": {},
+                      "sourceArrowhead": "none",
+                      "targetArrowhead": "triangle"
+                    },
+                    "Orientation": 6
+                  },
+                  {
+                    "Node": {
+                      "id": 12,
+                      "d2id": "n:Argument mapping",
+                      "width": 176,
+                      "height": 29,
+                      "topLeft": {
+                        "x": 1585,
+                        "y": 731
+                      },
+                      "shapeType": "Square"
+                    },
+                    "Children": [],
+                    "SentinelEdge": {
+                      "id": 11,
+                      "d2id": "edge:n:Argument mapping",
+                      "from": 9,
+                      "to": 12,
+                      "points": [
+                        {
+                          "x": 1449,
+                          "y": 622
+                        },
+                        {
+                          "x": 1449,
+                          "y": 672
+                        },
+                        {
+                          "x": 1673,
+                          "y": 672
+                        },
+                        {
+                          "x": 1673,
+                          "y": 731
+                        }
+                      ],
+                      "minWidth": 10,
+                      "minHeight": 10,
+                      "labelPercentage": 0,
+                      "style": {},
+                      "sourceArrowhead": "none",
+                      "targetArrowhead": "triangle"
+                    },
+                    "Orientation": 6
+                  }
+                ],
+                "SentinelEdge": {
+                  "id": 8,
+                  "d2id": "edge:n:Uses",
+                  "from": 8,
+                  "to": 9,
+                  "points": [
+                    {
+                      "x": 1449,
+                      "y": 461
+                    },
+                    {
+                      "x": 1449,
+                      "y": 593
+                    }
+                  ],
+                  "minWidth": 10,
+                  "minHeight": 10,
+                  "labelPercentage": 0,
+                  "style": {},
+                  "sourceArrowhead": "none",
+                  "targetArrowhead": "triangle"
+                },
+                "Orientation": 6
+              }
+            ],
+            "SentinelEdge": {
+              "id": 7,
+              "d2id": "edge:n:On Automatic creation",
+              "from": 6,
+              "to": 8,
+              "points": [
+                {
+                  "x": 1333,
+                  "y": 264
+                },
+                {
+                  "x": 1333,
+                  "y": 314
+                },
+                {
+                  "x": 1449,
+                  "y": 314
+                },
+                {
+                  "x": 1449,
+                  "y": 432
+                }
+              ],
+              "minWidth": 10,
+              "minHeight": 10,
+              "labelPercentage": 0,
+              "style": {},
+              "sourceArrowhead": "none",
+              "targetArrowhead": "triangle"
+            },
+            "Orientation": 6
+          }
+        ],
+        "SentinelEdge": {
+          "id": 5,
+          "d2id": "edge:n:Research",
+          "from": 1,
+          "to": 6,
+          "points": [
+            {
+              "x": 923,
+              "y": 89
+            },
+            {
+              "x": 923,
+              "y": 139
+            },
+            {
+              "x": 1333,
+              "y": 139
+            },
+            {
+              "x": 1333,
+              "y": 235
+            }
+          ],
+          "minWidth": 10,
+          "minHeight": 10,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "none",
+          "targetArrowhead": "triangle"
+        },
+        "Orientation": 6
+      }
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 766.0539882645598,
+  "turnCost": 865.8560161048717,
+  "nonCenterPortCost": 0
+}

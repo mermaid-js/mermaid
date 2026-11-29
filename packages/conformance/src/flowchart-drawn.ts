@@ -11,7 +11,7 @@ export type Pt = readonly [number, number];
 const num = (s: string): number[] => s.trim().split(/[ ,]+/).map(Number);
 
 /** The points of an SVG arc (no rotation) from `from`, in 40 steps. */
-function arc(from: Pt, [rx0, ry0, , large, sweep, x, y]: number[]): Pt[] {
+export function arc(from: Pt, [rx0, ry0, , large, sweep, x, y]: number[]): Pt[] {
   const [hx, hy] = [(from[0] - x!) / 2, (from[1] - y!) / 2];
   const grow = Math.sqrt(Math.max(1, (hx / rx0!) ** 2 + (hy / ry0!) ** 2));
   const [rx, ry] = [rx0! * grow, ry0! * grow];
@@ -73,7 +73,7 @@ const circleLayer = (cx: number, cy: number, r: number): Pt[] =>
   );
 
 /** One outline of a node's markup, in the node's own coordinates. */
-function layerOf(tag: string, attr: (k: string) => string): Pt[] {
+export function layerOf(tag: string, attr: (k: string) => string): Pt[] {
   if (tag === 'polygon') {
     const n = num(attr('points'));
     return Array.from({ length: n.length / 2 }, (_, i): Pt => [n[2 * i]!, n[2 * i + 1]!]);
@@ -109,7 +109,7 @@ export function layersOf(markup: string): Pt[][] {
 }
 
 /** The distance from `p` to the polygon's edge, and whether `p` is inside it. */
-function against(poly: Pt[], p: Pt): { dist: number; inside: boolean } {
+export function against(poly: Pt[], p: Pt): { dist: number; inside: boolean } {
   let dist = Infinity;
   let inside = false;
   for (let i = 0; i < poly.length; i++) {

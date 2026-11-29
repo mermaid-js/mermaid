@@ -17,8 +17,9 @@ flowchart LR
   B --> B
 ```
 
-Flowchart is the diagram type TALA is checked on. Other graph diagrams (class, state, ER and the
-rest) can name it too; their checks come later (#1483).
+Flowchart is the diagram type TALA is checked on. The other graph diagrams (class, state, ER,
+requirement, use case and agentflow, and mindmap and architecture, which use TALA only when it is
+named) can name it too, and pass the same checks (D789).
 
 > **Status.** The package is not published yet: it ships when its licence is settled (D783). Until
 > then it is built from this repository.
@@ -66,6 +67,18 @@ The default seeds are D2's (D787).
 - **Edges.** Routes are TALA's, at right angles. The diagram's `curve` is applied to them, as
   with ELK.
 - **Pins.** Not yet: pinning a node with `A@{ x, y }` or `tala.pins` comes with #1482. Until then `x` and `y` in a node's shape data are ignored.
+
+## The other diagram types
+
+Every graph diagram draws a node TALA grew at the grown size and brings each edge to the outline it
+draws (D789). What TALA cannot honour, per type:
+
+| Type | Not honoured |
+| --- | --- |
+| Class, ER | The end labels (multiplicities, cardinalities) are TALA's, moved along their line where two would overlap. |
+| Use case | An actor keeps the size of its glyph and name; a line meets the actor's measured box, not the grown box TALA gave it. |
+| Mindmap | The tree shape of the default `tree` layout. TALA lays the map out as a graph. |
+| Architecture | The sides a line names (`L`, `R`, `T`, `B`) and `align`: TALA places the services, then the lines are drawn again from their sides, as with `layered`. A `{group}` end meets the service, not the group. The render warns `ARCHITECTURE_PLACEMENT_IGNORED`. |
 
 ## When TALA cannot lay a diagram out
 

@@ -16,10 +16,14 @@ export const architectureLayoutEngine = { default: 'compass' } as const satisfie
   default: string;
 };
 
-/** The first-party engines that rank nodes down the flow: `layered` and its v12 name. */
-const FLOW_ENGINES: ReadonlySet<unknown> = new Set(['layered', 'dagre']);
+/**
+ * The engines that place nodes by their own rules and read no side: `layered` and its v12 name,
+ * and TALA (which has no port constraint to give a side to, #1483). Their models go through
+ * `honourSides`.
+ */
+const FLOW_ENGINES: ReadonlySet<unknown> = new Set(['layered', 'dagre', 'tala']);
 
-/** Whether `config.layout` names `layered` or `dagre`, which rank services down the flow. */
+/** Whether `config.layout` names `layered`, `dagre` or `tala`, which place services by their own rules. */
 export const flowEngine = (ctx: ArchitectureLayoutContext): boolean =>
   FLOW_ENGINES.has(ctx.config.layout);
 
@@ -33,8 +37,8 @@ function ignoredBy(graph: LayoutGraph): string[] {
 }
 
 /**
- * One {@link ARCHITECTURE_PLACEMENT_IGNORED} warning when `config.layout` names `layered` or
- * `dagre` and `graph` has an edge or an `align`: what that engine does not honour. `path` is
+ * One {@link ARCHITECTURE_PLACEMENT_IGNORED} warning when `config.layout` names `layered`,
+ * `dagre` or `tala` and `graph` has an edge or an `align`: what that engine does not honour. `path` is
  * `architecture.layout` when the section set it.
  */
 export function warnPlacementIgnored(graph: LayoutGraph, ctx: ArchitectureLayoutContext): void {

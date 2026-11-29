@@ -26,6 +26,7 @@ import { labelTopLeft } from '../layoutgraph/node-fit.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { isContainerNode } from '../layoutgraph/node-geometry.ts';
 import { endsOnBoxes } from './box-ends.ts';
+import { clearEndLabels } from './end-labels.ts';
 import type { EndBox } from './box-ends.ts';
 import type { TalaInput } from './in.ts';
 
@@ -132,14 +133,9 @@ function modelEdge(edge: Edge, extent: Extent): LayoutModelEdge {
   // calls the start depends on whether the edge was turned round.
   const arrowheadPoint = (label: Label, atTarget: boolean): ModelPoint =>
     centreOf(arrowheadLabelTopLeft(edge, edge.points, atTarget, label), label);
-  if (startLabel !== undefined) {
-    out.startLabel = arrowheadPoint(startLabel, edge.reversedForLayout);
-    grow(extent, out.startLabel.x, out.startLabel.y, startLabel.width, startLabel.height);
-  }
-  if (endLabel !== undefined) {
-    out.endLabel = arrowheadPoint(endLabel, !edge.reversedForLayout);
-    grow(extent, out.endLabel.x, out.endLabel.y, endLabel.width, endLabel.height);
-  }
+  // The end labels grow the extent once they are clear of each other (`toModel`).
+  if (startLabel !== undefined) out.startLabel = arrowheadPoint(startLabel, edge.reversedForLayout);
+  if (endLabel !== undefined) out.endLabel = arrowheadPoint(endLabel, !edge.reversedForLayout);
   return out;
 }
 
@@ -204,6 +200,20 @@ function writeNodes(result: Graph, source: LayoutGraph, model: LayoutModel, exte
   }
 }
 
+/** Grows `extent` by each end label, where `clearEndLabels` left it. */
+function growByEndLabels(model: LayoutModel, source: LayoutGraph, extent: Extent): void {
+  for (const edge of source.edges) {
+    const route = model.edges.get(edge.id);
+    const [start, end] = [edge.startLabel, edge.endLabel];
+    if (route?.startLabel && start) {
+      grow(extent, route.startLabel.x, route.startLabel.y, start.width, start.height);
+    }
+    if (route?.endLabel && end) {
+      grow(extent, route.endLabel.x, route.endLabel.y, end.width, end.height);
+    }
+  }
+}
+
 /**
  * The out pass: the `LayoutModel` of `result`, the graph of the seed that won, in the frame
  * `LayoutModel` uses (the drawing starts at 0, 0, with `diagramPadding` around it).
@@ -224,6 +234,8 @@ export function toModel(input: TalaInput, result: Graph): LayoutModel {
     const from = source.edges[typeof edge.id === 'number' ? edge.id - 1 : -1];
     if (from !== undefined) model.edges.set(from.id, modelEdge(edge, extent));
   }
+  clearEndLabels(model, source);
+  growByEndLabels(model, source, extent);
   if (extent.minX === Infinity) return model;
   const padding = source.diagramPadding ?? 0;
   shift(model, padding - extent.minX, padding - extent.minY);

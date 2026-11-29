@@ -43,6 +43,7 @@ import {
   type Arrowheads,
   type MarkerPaint,
 } from '@mermaid-js/shared/svg/arrowheads';
+import { endOnOutline } from '@mermaid-js/shared/layout/grown';
 import { drawRoute } from '@mermaid-js/shared/svg/route';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
@@ -162,37 +163,12 @@ function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads)
 }
 
 /**
- * Where the line from `p` (about the node's centre) to the centre first meets the outline, or
- * the centre when the shape draws none (an anchor).
- */
-function towardCentre(p: { x: number; y: number }, polygons: readonly number[][]): number {
-  let best = 1;
-  for (const c of polygons) {
-    for (let i = 0; i < c.length; i += 2) {
-      const j = (i + 2) % c.length;
-      const [ax, ay, bx, by] = [c[i]!, c[i + 1]!, c[j]!, c[j + 1]!];
-      // p + s (−p) = a + u (b − a), for s and u in [0, 1].
-      const ex = bx - ax;
-      const ey = by - ay;
-      const den = -p.x * ey + p.y * ex;
-      if (den === 0) continue;
-      const s0 = ((ax - p.x) * ey - (ay - p.y) * ex) / den;
-      const u = ((ax - p.x) * -p.y - (ay - p.y) * -p.x) / den;
-      if (s0 >= 0 && s0 <= 1 && u >= 0 && u <= 1) best = Math.min(best, s0);
-    }
-  }
-  return best;
-}
-
-/**
  * An end at a fixed-size symbol in a box the layout grew (D785): the side of the box can be far
  * from the symbol, so the end goes straight from there to the symbol's outline.
  */
 function symbolEnd(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pads): RoutePoint {
-  const local = { x: p.x - box.x, y: p.y - box.y };
   const polygons = shapeOutline(view.shape, view.w, view.h, framed(pads, view.frame)) ?? [];
-  const s = towardCentre(local, polygons);
-  return { ...p, x: p.x - s * local.x, y: p.y - s * local.y };
+  return endOnOutline(p, box, polygons);
 }
 
 // Moves a route end from the node's box onto the outline of the shape drawn in it.

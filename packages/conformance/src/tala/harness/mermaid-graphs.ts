@@ -50,7 +50,9 @@ export async function renderWithTala(text: string): Promise<TalaRender> {
         const engine = await entry.loader();
         return (graph: LayoutGraph, ctx?: LayoutContext) => {
           const model = engine(graph, ctx);
-          laid.push({ graph, model });
+          // A copy: a diagram may change the model after the engine returns it (architecture's
+          // `honourSides` draws its edges again in place).
+          laid.push({ graph, model: structuredClone(model) });
           return model;
         };
       },

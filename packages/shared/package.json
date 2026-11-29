@@ -141,6 +141,11 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./layout/grown": {
+      "mermaid-source": "./src/layout/grown.ts",
+      "types": "./dist/layout/grown.d.ts",
+      "default": "./dist/layout/grown.js"
+    },
     "./layout/pin": {
       "mermaid-source": "./src/layout/pin.ts",
       "types": "./dist/layout/pin.d.ts",
