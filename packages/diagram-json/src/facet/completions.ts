@@ -124,11 +124,7 @@ export function jsonCompletions(
   if (expected.has(T.ClassName)) return classCompletions(probe, doc);
   const range = wordRange(text, doc.result.tokens, probe, STOP);
   const prefix = text.slice(range.start, probe.offset);
-  const keywords = keywordCompletions(ITEMS, expected, prefix, range, jsonDocs);
-  // A line may start with the path of a fold: offered once something is typed.
-  return expected.has(T.FoldPath) && prefix !== ''
-    ? [...keywords, ...pathItems(probe, doc)]
-    : keywords;
+  return keywordCompletions(ITEMS, expected, prefix, range, jsonDocs);
 }
 
 /** The paths of the document that continue the one being typed. */
