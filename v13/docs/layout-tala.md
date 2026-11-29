@@ -65,8 +65,7 @@ The default seeds are D2's (D787).
   the node at the grown size (D785).
 - **Edges.** Routes are TALA's, at right angles. The diagram's `curve` is applied to them, as
   with ELK.
-- **Pins.** A node pinned with `A@{ x: 40, y: 120 }` keeps its place; TALA lays the rest out
-  around it (D784).
+- **Pins.** Not yet: pinning a node with `A@{ x, y }` or `tala.pins` comes with #1482. Until then `x` and `y` in a node's shape data are ignored.
 
 ## When TALA cannot lay a diagram out
 
