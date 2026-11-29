@@ -123,6 +123,64 @@ describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle onl
     ]);
   });
 
+  it('finds the notice below the first line of code, in Go kept as .go.txt, Python and shell', () => {
+    const root = workspace({
+      ...tala(),
+      'tools/x/after-package.go': `package x\n\n${MPL_FILE}`,
+      'tools/x/after-import.ts': `import { a } from './a.ts';\n${MPL_FILE}`,
+      'tools/x/overlay_test.go.txt': MPL_FILE,
+      'tools/x/script.py': '# SPDX-License-Identifier: MPL-2.0\nprint(1)\n',
+      'tools/x/run.sh':
+        '#!/bin/sh\n# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.\n',
+      'tools/x/mit.sh': '#!/bin/sh\n# SPDX-License-Identifier: MIT\n# Not the MPL.\n',
+    });
+    expect(checkLicenses(root)).toEqual(
+      [
+        'tools/x/after-import.ts',
+        'tools/x/after-package.go',
+        'tools/x/overlay_test.go.txt',
+        'tools/x/run.sh',
+        'tools/x/script.py',
+      ].map(code)
+    );
+  });
+
+  it('looks in dist and dot folders, and skips another checkout', () => {
+    const root = workspace({
+      ...tala(),
+      'packages/core/dist/a.js': MPL_FILE,
+      '.github/scripts/b.mjs': MPL_FILE,
+      '.claude/worktrees/other/.git': 'gitdir: elsewhere\n',
+      '.claude/worktrees/other/packages/core/src/c.ts': MPL_FILE,
+    });
+    expect(checkLicenses(root)).toEqual(
+      ['.github/scripts/b.mjs', 'packages/core/dist/a.js'].map(code)
+    );
+  });
+
+  it("fails the licence's full name and the legacy licenses field outside the package", () => {
+    const root = workspace({
+      ...tala(),
+      'packages/a/package.json': JSON.stringify({
+        name: 'a',
+        license: 'Mozilla Public License 2.0',
+      }),
+      'packages/b/package.json': JSON.stringify({ name: 'b', licenses: [{ type: 'MPL-2.0' }] }),
+    });
+    expect(checkLicenses(root)).toEqual([
+      `packages/a/package.json: MPL-2.0 ${OUTSIDE}`,
+      `packages/b/package.json: MPL-2.0 ${OUTSIDE}`,
+    ]);
+  });
+
+  it('fails the package folder without its package.json', () => {
+    const files = tala();
+    delete files['packages/layout-tala/package.json'];
+    expect(checkLicenses(workspace(files))).toEqual([
+      'packages/layout-tala: has no package.json (D797)',
+    ]);
+  });
+
   it('does not take a symlink to an allowed place for the place', () => {
     const root = workspace(tala());
     symlinkSync(join(root, 'packages/layout-tala'), join(root, 'packages/alias'));

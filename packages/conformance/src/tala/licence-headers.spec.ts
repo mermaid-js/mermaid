@@ -18,11 +18,14 @@ const MPL = [
   '// of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.',
 ];
 const MPL_SOURCE =
-  /^\/\/ Ported (in part )?from TALA \(d2 d2layouts\/d2talalayout[^)]*\),(.|\n)*Copyright 2022 Terrastruct Inc\.$/;
+  /^\/\/ Ported (in part )?from (TALA \(d2 d2layouts\/d2talalayout[^)]*\)|d2 \(lib\/[^)]+\)),(.|\n)*Copyright 2022 Terrastruct Inc\.$/;
 const OWN_TEXT = "Mermaid's own code, under the MIT License: see the repository's LICENSE.";
 const OWN = `// ${OWN_TEXT}`;
-/** A comment line that says the file holds code ported from d2 (the overlays are our own). */
-const PORTED = /Ported from (d2|TALA)\b|_test\.go\b(?!\.txt)/;
+/**
+ * A comment line that says the file holds code ported from d2, or names one of d2's test files.
+ * The overlays are named `*_test.go.txt`, and put into d2 as `zz_*_test.go`: those are our own.
+ */
+const PORTED = /Ported (in part )?from (d2|TALA)\b|\b(?!zz_)\w+_test\.go\b(?!\.txt)/;
 
 /** The licence of the files that cannot hold a comment, by folder or name (D797). */
 const DATA: readonly [RegExp, string][] = [
@@ -38,8 +41,14 @@ const DATA: readonly [RegExp, string][] = [
 const ORACLE_DATA: readonly [RegExp, string][] = [
   // Built graphs, one of them the graph of a TALA test.
   [/^built\/.*\.json$/, 'MPL-2.0'],
-  // The oracle's own inputs: random, hand-made, or the Mermaid adapter's graphs.
-  [/^(inputs|cases)\/.*\.json$/, 'MIT'],
+  // Inputs made from TALA's test data: most authored cases are a TALA case with an edit, one is
+  // a TALA input as it is, and a label case is TALA's `simple_container_hierarchy`.
+  [/^inputs\/(authored|labels)\/.*\.json$/, 'MPL-2.0'],
+  // The oracle's own inputs: the five random ones, the Mermaid adapter's graphs, the hand-made
+  // reroute case. None of them equals a d2 test input, as JSON, or has its nodes.
+  [/^inputs\/[\w-]+\.json$/, 'MIT'],
+  [/^inputs\/mermaid\/[\w-]+\.json$/, 'MIT'],
+  [/^cases\/[\w-]+\.json$/, 'MIT'],
   [/^go\.(mod|sum)$/, 'MIT'],
   [/(^|\/)README\.md$/, 'MIT'],
 ];
@@ -111,17 +120,13 @@ describe('licence headers of the TALA oracle (D797)', () => {
   /** The oracle's sources: Go, the overlay tests (Go kept as `.go.txt`) and one Python script. */
   const isSource = (f: string) => /\.(go|go\.txt|py)$/.test(f);
 
-  /** As `licenceOf`, for a Go or Python file; the oracle names TALA's tests it runs like. */
+  /** As `licenceOf`, for a Go or Python file. */
   function oracleLicenceOf(path: string, text: string): string {
     if (path.endsWith('.py'))
       return text.startsWith(`# ${OWN_TEXT}\n\n`)
         ? 'MIT'
         : 'no licence header, or no blank line after it';
-    const licence = licenceOf(text);
-    // It names the TALA tests it runs like; only a line that says it is ported means it copies.
-    if (licence === 'MIT note on a ported file' && !/Ported (in part )?from (d2|TALA)\b/.test(text))
-      return 'MIT';
-    return licence;
+    return licenceOf(text);
   }
 
   it('every source file names its licence', () => {
@@ -133,8 +138,19 @@ describe('licence headers of the TALA oracle (D797)', () => {
     expect(problems).toEqual([]);
   });
 
-  it('the files with helpers translated from TALA tests are MPL-2.0', () => {
-    for (const f of ['_inject/main.go', '_inject/placement_oracle.go'])
+  it('the files with code taken from TALA or D2 are MPL-2.0', () => {
+    for (const f of [
+      '_inject/engine_oracle.go',
+      '_inject/main.go',
+      '_inject/placement_oracle.go',
+      '_inject/root_oracle.go',
+      '_inject/routing_oracle.go',
+      'overlay/packing_ordering_test.go.txt',
+      'overlay/packing_pins_test.go.txt',
+      'overlay/preprocess_work_test.go.txt',
+      'overlay/selection_differential_test.go.txt',
+      'vectors/shape.go',
+    ])
       expect(oracleLicenceOf(f, readFileSync(join(ORACLE, f), 'utf8')), f).toBe('MPL-2.0');
   });
 

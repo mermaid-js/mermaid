@@ -143,6 +143,23 @@ describe('licence headers (D797)', () => {
     for (const f of Object.keys(DATA)) expect(files).toContain(f);
   });
 
+  it('the files beside src and schema are listed with their licence', () => {
+    /** The package's own files outside `src` and `schema` (D797). */
+    const PACKAGE_FILES: Readonly<Record<string, string>> = {
+      LICENSE: 'the MPL-2.0 text',
+      NOTICE: 'the notices of all three licences',
+      'README.md': 'MIT',
+      'package.json': 'MIT',
+      'tsconfig.json': 'MIT',
+      'tsconfig.build.json': 'MIT',
+      'tsconfig.src.json': 'MIT',
+    };
+    const beside = readdirSync(ROOT, { withFileTypes: true })
+      .filter((e) => !['src', 'schema', 'node_modules', 'dist'].includes(e.name))
+      .map((e) => (e.isDirectory() ? `${e.name}/` : e.name));
+    expect(beside.filter((f) => !(f in PACKAGE_FILES)).sort()).toEqual([]);
+  });
+
   it('the engine chunk keeps one notice of the licences and the source', () => {
     const engine = readFileSync(join(ROOT, 'src/adapter/engine.ts'), 'utf8');
     const banner = /\/\*![^]*?\*\//.exec(engine)?.[0] ?? '';

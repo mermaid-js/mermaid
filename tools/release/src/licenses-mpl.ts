@@ -3,11 +3,12 @@
  * where it is ported from TALA and D2, BSD-3-Clause where it is ported from Go's standard
  * library, and MIT for Mermaid's own code. The conformance suite's TALA folder, which is private
  * and never published, holds test-only ports and copies of TALA's test data, and the Go oracle
- * that writes the goldens holds a few lines translated from TALA's tests. Those three places
- * may hold MPL-2.0 code and nothing else in the repository may:
- * - a source file anywhere else whose first comments carry an MPL notice (Exhibit A, however it
- *   is wrapped, the licence's URL or an SPDX id), after a shebang or a directive or not, fails;
- *   so does a `package.json` anywhere whose `license` names the MPL in any form;
+ * that writes the goldens holds code taken from TALA and inputs made from its test data. Those
+ * three places may hold MPL-2.0 code and nothing else in the repository may:
+ * - a source file anywhere else (any kind, in `dist` and dot folders too) whose comments carry
+ *   an MPL notice anywhere in the file (Exhibit A, however it is wrapped, the licence's URL or
+ *   an SPDX id) fails; so does a `package.json` anywhere whose `license` or legacy `licenses`
+ *   names the MPL in any form;
  * - the package (checked though it is private) has the `license` expression listed for it,
  *   Mozilla's text of the licence as its `LICENSE`, a `NOTICE` with every copyright line and
  *   licence text its files are under, and both in its `"files"`. Its own spec, and the
@@ -54,15 +55,22 @@ const MPL_TEST_FOLDERS = ['packages/conformance/src/tala', 'tools/tala-oracle'];
 /** The SHA-256 of Mozilla's text of the MPL-2.0 (https://www.mozilla.org/media/MPL/2.0/index.txt). */
 const MPL_TEXT_SHA256 = '3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04';
 
-const SOURCE = /\.(?:[cm]?[jt]sx?|go)$/;
-/** Not walked: dependencies, builds, and dot folders (git, editor and agent state). */
-const skip = (name: string) => name === 'node_modules' || name === 'dist' || name.startsWith('.');
+/** Source files of every kind the repository has, Go kept as `.go.txt` included. */
+const SOURCE = /\.(?:[cm]?[jt]sx?|go|go\.txt|py|sh)$/;
 
-/** An MPL notice in comment text: Exhibit A however wrapped, the licence's URL, an SPDX id. */
-const MPL_NOTICE = /Mozilla Public License|mozilla\.org\/MPL|SPDX-License-Identifier:[^\n]*\bMPL/i;
+/** Not walked: dependencies, git's own folder, and another checkout (a git worktree). */
+const skip = (dir: string, name: string, root: string) =>
+  name === 'node_modules' ||
+  name === '.git' ||
+  (dir !== root && existsSync(join(dir, name, '.git')));
 
-/** The comment text a file starts with, past a shebang and directives, without comment marks. */
-function leadingText(source: string): string {
+/** An MPL notice in comment text: Exhibit A however it is wrapped, or the licence's URL. */
+const MPL_NOTICE = /Mozilla Public License|mozilla\.org\/MPL/i;
+/** An SPDX id that names the MPL, on its own comment line. */
+const MPL_SPDX = /SPDX-License-Identifier:.*\bMPL/i;
+
+/** Every comment line of a file, wherever it is, without comment marks. */
+function commentLines(source: string): string[] {
   const out: string[] = [];
   let inBlock = false;
   for (const line of source.split('\n')) {
@@ -70,22 +78,26 @@ function leadingText(source: string): string {
     if (inBlock) {
       out.push(t);
       if (t.includes('*/')) inBlock = false;
-    } else if (t === '' || t.startsWith('//') || t.startsWith('#!')) out.push(t);
-    else if (/^['"]use \w+['"];?$/.test(t)) continue;
+    } else if (t.startsWith('//') || t.startsWith('#')) out.push(t);
     else if (t.startsWith('/*')) {
       out.push(t);
       inBlock = !t.includes('*/', 2);
-    } else break;
+    }
   }
-  return out
-    .join(' ')
-    .replace(/\/\*+|\*+\/|^\s*\*|\s\*\s|\/\/+|#!/g, ' ')
-    .replace(/\s+/g, ' ');
+  return out.map((l) => l.replace(/\/\*+|\*+\/|^\*|\/\/+|^#!?/g, ' ').trim());
+}
+
+/** Whether a source file's comments carry an MPL notice, anywhere in the file. */
+function carriesMpl(source: string): boolean {
+  const lines = commentLines(source);
+  return (
+    lines.some((l) => MPL_SPDX.test(l)) || MPL_NOTICE.test(lines.join(' ').replace(/\s+/g, ' '))
+  );
 }
 
 /** Whether a `license` field names the MPL, as a string, an object or a list of either. */
 function namesMpl(license: unknown): boolean {
-  if (typeof license === 'string') return /\bMPL/i.test(license);
+  if (typeof license === 'string') return /\bMPL|Mozilla/i.test(license);
   if (Array.isArray(license)) return license.some(namesMpl);
   if (license !== null && typeof license === 'object') return Object.values(license).some(namesMpl);
   return false;
@@ -97,7 +109,7 @@ function walk(root: string, dir: string, above: ReadonlySet<string>): string[] {
   if (above.has(real)) return [];
   const seen = new Set([...above, real]);
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (skip(e.name)) return [];
+    if (skip(dir, e.name, root)) return [];
     const path = join(dir, e.name);
     const isDir = e.isDirectory() || (e.isSymbolicLink() && statSync(path).isDirectory());
     return isDir ? walk(root, path, seen) : [relative(root, path)];
@@ -138,18 +150,21 @@ export function checkMpl(root: string): string[] {
   const problems: string[] = [];
   const places = [...Object.keys(MPL_PACKAGE), ...MPL_TEST_FOLDERS];
   const outside = `is allowed only in ${places.join(', ')} (D797)`;
-  for (const [pkg, want] of Object.entries(MPL_PACKAGE))
+  for (const [pkg, want] of Object.entries(MPL_PACKAGE)) {
     if (existsSync(join(root, pkg, 'package.json'))) checkMplPackage(root, pkg, want, problems);
+    else if (existsSync(join(root, pkg))) problems.push(`${pkg}: has no package.json (D797)`);
+  }
   for (const file of walk(root, root, new Set()).sort()) {
     if (places.some((p) => inside(file, p))) continue;
     const name = file.split('/').pop()!;
     if (name === 'package.json') {
-      const manifest = JSON.parse(readFileSync(join(root, file), 'utf8')) as { license?: unknown };
-      if (namesMpl(manifest.license)) problems.push(`${file}: MPL-2.0 ${outside}`);
-    } else if (
-      SOURCE.test(name) &&
-      MPL_NOTICE.test(leadingText(readFileSync(join(root, file), 'utf8')))
-    )
+      const manifest = JSON.parse(readFileSync(join(root, file), 'utf8')) as {
+        license?: unknown;
+        licenses?: unknown;
+      };
+      if (namesMpl(manifest.license) || namesMpl(manifest.licenses))
+        problems.push(`${file}: MPL-2.0 ${outside}`);
+    } else if (SOURCE.test(name) && carriesMpl(readFileSync(join(root, file), 'utf8')))
       problems.push(`${file}: MPL-2.0 code ${outside}`);
   }
   return problems;
