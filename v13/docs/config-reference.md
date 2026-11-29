@@ -1094,3 +1094,12 @@ Legacy alias: `class.htmlLabels` sets `html.labels`.
 | --- | --- | --- | --- | --- | --- |
 | `html` | object |  | honoured (13.0.0) |  | Options of `@mermaid-js/plugin-html-labels`. |
 | `html.labels` | boolean | `true` | honoured (13.0.0) |  | Draws labels as HTML in the mounted diagram, as v12's `htmlLabels: true` did: raw HTML in a label is rendered after sanitizing, and a markdown string becomes HTML. On once the plugin is registered; `false` (or v12's `htmlLabels: false`) draws SVG labels. Only in a browser: without a DOM, in a deterministic render and in text output labels are SVG text. A label with math (`$$…$$`) or an icon (`fa:…`) stays SVG. |
+
+## `interactions` (plugin `@mermaid-js/plugin-interactions`)
+
+Known only while `@mermaid-js/plugin-interactions` is registered.
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `interactions` | object |  | honoured (13.0.0) |  |  |
+| `interactions.foldToggle` | boolean | `true` | honoured (13.0.0) |  | Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again. The diagram text cannot set it; the integrator or viewer does. Off, the plugin binds nothing to folded blocks or rows. |
