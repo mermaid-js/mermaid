@@ -72,9 +72,10 @@ export function nodeInstructions(perf: string, args: readonly string[]): number 
       encoding: 'utf8',
     }
   );
-  const m = /^(\d+),/m.exec(r.stderr);
+  // perf's own line, not a line of the child's stderr that starts with digits and a comma.
+  const m = /^(\d+),[^\n]*instructions/m.exec(r.stderr);
   if (r.status !== 0 || !m)
-    throw new Error(`perf stat failed: ${r.stderr.trim().split('\n').pop() ?? ''}`);
+    throw new Error(`perf stat failed: ${r.stderr.trim().split('\n').slice(-12).join('\n')}`);
   return Number(m[1]);
 }
 
