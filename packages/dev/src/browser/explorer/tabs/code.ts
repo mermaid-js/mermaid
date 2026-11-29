@@ -271,7 +271,8 @@ export class CodeTab extends ViewerTabElement {
         EditorView.lineWrapping,
         editorTheme,
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && !this.#syncing) this.ctx?.setText(update.state.doc.toString());
+          if (update.docChanged && !this.#syncing)
+            void this.ctx?.setText(update.state.doc.toString());
         }),
       ],
     });
