@@ -158,12 +158,26 @@ export function drawnOf(svg: string): Drawn {
   )) {
     const line = flatten(/<path d="([^"]*)"/.exec(e[3]!)![1]!);
     const [start, end] = [line[0]!, line.at(-1)!];
-    const heads = [...e[3]!.matchAll(/class="marker" d="M([^LZ]*)/g)].map(
-      (m) => num(m[1]!) as unknown as Pt
-    );
-    // A head belongs to the end of the line it is nearer to.
-    const atEnd = heads.find((h) => dist(h, end) <= dist(h, start));
-    const atStart = heads.find((h) => h !== atEnd);
+    // Each head: its tip (the path's first point) and the middle of its other points, its base.
+    // Only arrowheads (one closed triangle); a cross or a circle head sits on the line's end, so
+    // the reader measures from there.
+    const heads = [...e[3]!.matchAll(/class="marker" d="M([^"M]*Z)"/g)].map((m) => {
+      const n = m[1]!
+        .split(/[LZ]/)
+        .filter((x) => x.trim() !== '')
+        .map(num);
+      const rest = n.slice(1);
+      const base: Pt = rest.length
+        ? [
+            rest.reduce((sum, q) => sum + q[0]!, 0) / rest.length,
+            rest.reduce((sum, q) => sum + q[1]!, 0) / rest.length,
+          ]
+        : [n[0]![0]!, n[0]![1]!];
+      return { tip: [n[0]![0]!, n[0]![1]!] as Pt, base };
+    });
+    // A head belongs to the end of the line its base sits at (a self-loop's ends are close).
+    const atEnd = heads.find((h) => dist(h.base, end) <= dist(h.base, start))?.tip;
+    const atStart = heads.find((h) => h.tip !== atEnd)?.tip;
     edges.push({ from: e[1]!, to: e[2]!, start, end, tip: atEnd, startTip: atStart });
   }
   return { nodes, edges };
