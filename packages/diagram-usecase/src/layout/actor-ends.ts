@@ -3,39 +3,22 @@
 // sides are too short for its edges) ends its routes on the grown side, which can be far from
 // the glyph; each such end is taken straight toward the actor's centre to the box it was
 // measured at, where `layered` ends it.
-import type { LayoutModel, LayoutModelEdge } from '@mermaid-js/core/layout';
+import type { LayoutModel } from '@mermaid-js/core/layout';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
-import { endOnOutline, rectPolygon } from '@mermaid-js/shared/layout/symbol-end';
+import { endsOnSymbols, rectPolygon } from '@mermaid-js/shared/layout/symbol-end';
 import type { UsecasePrepared } from './prepare.ts';
 
 /** The model with every edge end on a grown actor moved to the actor's measured box. */
-export function endsOnActors(model: LayoutModel, prepared: UsecasePrepared): LayoutModel {
+export function endsOnActors(
+  model: LayoutModel,
+  prepared: UsecasePrepared,
+  ends: ReadonlyMap<string, { readonly source: string; readonly target: string }>
+): LayoutModel {
   const measured = new Map(prepared.graph.nodes.map((n) => [n.id, n]));
-  /** The polygon of the actor's measured box, when the layout grew its box. */
-  const grownActor = (
-    id: string
-  ): { polygon: number[][]; at: { x: number; y: number } } | undefined => {
-    const [view, box, size] = [prepared.nodes.get(id), model.nodes.get(id), measured.get(id)];
-    if (view?.kind !== 'actor' || !box || !size) return undefined;
+  return endsOnSymbols(model, ends, (id, box) => {
+    const size = measured.get(id);
+    if (prepared.nodes.get(id)?.kind !== 'actor' || !size) return undefined;
     const frame = grownBox(size, box);
-    if (frame.dx === 0 && frame.dy === 0) return undefined;
-    return { polygon: rectPolygon(size.width, size.height), at: box };
-  };
-  let changed = false;
-  const edges = new Map<string, LayoutModelEdge>();
-  for (const [id, placed] of model.edges) {
-    const e = prepared.edges.find((x) => x.id === id);
-    const source = e && grownActor(e.source);
-    const target = e && grownActor(e.target);
-    if (!source && !target) {
-      edges.set(id, placed);
-      continue;
-    }
-    changed = true;
-    const points = [...placed.points];
-    if (source) points[0] = endOnOutline(points[0]!, source.at, source.polygon);
-    if (target) points[points.length - 1] = endOnOutline(points.at(-1)!, target.at, target.polygon);
-    edges.set(id, { ...placed, points });
-  }
-  return changed ? { ...model, edges } : model;
+    return frame.dx === 0 && frame.dy === 0 ? undefined : rectPolygon(size.width, size.height);
+  });
 }

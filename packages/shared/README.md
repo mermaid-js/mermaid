@@ -20,7 +20,7 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/parser/facet` | Completion and hover helpers for a diagram's `./language` entry |
 | `/parser/flow` | The lexer, parser and model builder base flowchart shares with the diagrams whose grammar was cut from its own (agentflow) |
 | `/parser/flow-facet` | Completion and hover for the same diagrams' `./language` entries |
-| `/shapes/kit` | Shape types, paddings, sizers and path builders, and the person figure's proportions |
+| `/shapes/kit` | Shape types, paddings, sizers and path builders, the person figure's proportions, and `towardCentre` (where the line from an end to a node's centre meets its outline) |
 | `/shapes/basic` | The node shapes several diagrams draw, one export per shape: the bracket-syntax shapes, the lined document and the collapsed-group card |
 | `/shapes/extended` | The node shapes only flowchart draws |
 | `/shapes/outline` | v12's cloud outline as elliptical arcs, the box an outline covers and its points, for mindmap and flowchart |

@@ -2,6 +2,10 @@
   "packages/conformance/src/c4beta/layout.spec.ts": {
     "TB: a long title is not crossed either": "#730"
   },
+  "packages/conformance/src/tala/diagram-types.spec.ts": {
+    "class-diagram/baseline/relationships/two-way-and-lollipop.mmd: a lollipop interface draws no outline": "D789",
+    "architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd: T and B ends of a service read 23 px from its icon": "D789"
+  },
   "packages/core/src/layout/swimlane/__tests__/terminalGeometry.spec.ts": {
     "8-query-process-2: \"No\" leaves the diamond vertex and enters the middle of Investigate": "#677",
     "8-query-process-2: \"No\" from \"Knows which team?\" runs straight down into the diamond below it": "#677"

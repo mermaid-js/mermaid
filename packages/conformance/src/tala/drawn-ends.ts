@@ -22,6 +22,8 @@ const SKIP = /^(text|tspan|foreignObject|defs|style|title|desc|marker)$/;
 export interface DrawnEnds {
   /** Every outline, in page coordinates. */
   readonly outlines: Pt[][];
+  /** The origin of each node's `<g>` by its `data-id`, in page coordinates. */
+  readonly centres: Map<string, Pt>;
   /** Each edge's line ends by its `data-id`. */
   readonly edges: Map<string, { start: Pt; end: Pt }>;
 }
@@ -201,9 +203,16 @@ function addOutlines(into: DrawnEnds, at: Open, layers: readonly Pt[][]): void {
   for (const o of layers) into.outlines.push(o.map((p): Pt => [p[0] + at.dx, p[1] + at.dy]));
 }
 
+/** Records where a node's `<g>` sits. */
+function noteCentre(at: Open, tag: string, attr: (k: string) => string, into: DrawnEnds): void {
+  const id = attr('data-id');
+  const first = tag === 'g' && NODE.test(attr('class')) && id !== '' && !into.centres.has(id);
+  if (first) into.centres.set(id, [at.dx, at.dy]);
+}
+
 /** Reads the outlines and edge ends of `svg`. */
 export function drawnEnds(svg: string): DrawnEnds {
-  const found: DrawnEnds = { outlines: [], edges: new Map() };
+  const found: DrawnEnds = { outlines: [], centres: new Map(), edges: new Map() };
   const stack: Open[] = [];
   // Attribute values hold no `>`: the writer escapes it.
   for (const m of svg.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>/g)) {
@@ -215,6 +224,7 @@ export function drawnEnds(svg: string): DrawnEnds {
     const attr = (k: string): string =>
       new RegExp(`(?:^|\\s)${k}="([^"]*)"`).exec(attrs)?.[1] ?? '';
     const here = openedIn(stack.at(-1), tag, attr);
+    noteCentre(here, tag, attr, found);
     readShape(here, tag, attr, found);
     if (!selfClosing) stack.push(here);
   }
@@ -228,13 +238,20 @@ export function distanceToOutlines(outlines: readonly Pt[][], p: Pt): number {
   return best;
 }
 
-/** Each edge end's distance to the nearest outline, by `<id>@source` and `<id>@target`. */
-export function endDistances(svg: string): Map<string, number> {
-  const { outlines, edges } = drawnEnds(svg);
+/**
+ * Each edge end's distance to the nearest outline, by `<id>@source` and `<id>@target`. `extra`
+ * gives outlines of its own for the nodes of the drawing, from where each node sits.
+ */
+export function endDistances(
+  svg: string,
+  extra?: (centres: ReadonlyMap<string, Pt>) => Pt[][]
+): Map<string, number> {
+  const { outlines, centres, edges } = drawnEnds(svg);
+  const all = [...outlines, ...(extra?.(centres) ?? [])];
   const out = new Map<string, number>();
   for (const [id, { start, end }] of edges) {
-    out.set(`${id}@source`, distanceToOutlines(outlines, start));
-    out.set(`${id}@target`, distanceToOutlines(outlines, end));
+    out.set(`${id}@source`, distanceToOutlines(all, start));
+    out.set(`${id}@target`, distanceToOutlines(all, end));
   }
   return out;
 }

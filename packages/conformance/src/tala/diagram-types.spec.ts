@@ -12,9 +12,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateLayout } from '@mermaid-js/core/layout';
+import type { LayoutGraph } from '@mermaid-js/core/layout';
 import { toTala } from '@mermaid-js/layout-tala/adapter';
 import { createMermaid } from 'mermaid';
 import { endDistances } from './drawn-ends.ts';
+import type { Pt } from '../flowchart-drawn.ts';
 import { marshal, serialize, unmarshal } from './graphjson/index.ts';
 import { fixturesOf, fixtureText, renderWithTala } from './harness/mermaid-graphs.ts';
 
@@ -30,8 +32,12 @@ const INPUTS = join(
   'mermaid'
 );
 
-/** How much further from an outline than under `layered` an end may be (arrowhead rounding). */
-const TOLERANCE = 2;
+/**
+ * How much further from an outline than under `layered` an end may be. An arrowhead trims its
+ * line by up to 8 px along the line, so two routes that reach one outline at different angles
+ * end up to 3 px apart there; an end that is not on its outline is tens of px off.
+ */
+const TOLERANCE = 3;
 const TIMEOUT = 180_000;
 
 /** The folders of `e2e/diagrams/` that hold a graph diagram type's fixtures. */
@@ -48,25 +54,54 @@ const TYPES = [
 ] as const;
 
 /**
- * Fixtures whose ends the reader cannot judge, with why. Every other fixture has no end further
- * from an outline than `layered`'s. Hand-drawn fixtures are left out in the test: their outlines
- * are curves the reader does not read.
+ * What the reader adds for a use case diagram: an actor is a glyph with its name under it, and
+ * its edges end on the box it was measured at (D789), so that box is its outline. The boxes are
+ * the graph's measured sizes, about where each actor's `<g>` sits.
  */
-const UNREAD: Readonly<Record<string, string>> = {
-  'class-diagram/baseline/relationships/two-way-and-lollipop.mmd':
-    'a lollipop interface draws no outline: its end is a circle the line carries',
-  'architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd':
-    "`{group}` ends: the line meets the group's cloud, a curve the reader does not read",
-};
+function actorBoxes(graph: LayoutGraph): (centres: ReadonlyMap<string, Pt>) => Pt[][] {
+  return (centres) =>
+    graph.nodes
+      .filter((n) => n.shape === 'actor')
+      .flatMap((n) => {
+        const at = centres.get(n.id.replace(/^actor:/, ''));
+        if (!at) return [];
+        const [hw, hh] = [n.width / 2, n.height / 2];
+        return [
+          [
+            [at[0] - hw, at[1] - hh],
+            [at[0] + hw, at[1] - hh],
+            [at[0] + hw, at[1] + hh],
+            [at[0] - hw, at[1] + hh],
+          ] as Pt[],
+        ];
+      });
+}
+
+/** The ends of `svg` further from an outline than the same end of `layered`'s. */
+function worseThanLayered(talaSvg: string, layeredSvg: string, graph: LayoutGraph): string[] {
+  const extra = actorBoxes(graph);
+  const layered = endDistances(layeredSvg, extra);
+  const worse: string[] = [];
+  for (const [end, off] of endDistances(talaSvg, extra)) {
+    const was = layered.get(end);
+    if (was === undefined || off > was + TOLERANCE) {
+      worse.push(`${end}: ${off.toFixed(1)} px (layered ${was?.toFixed(1) ?? '-'})`);
+    }
+  }
+  return worse;
+}
 
 /**
- * Whether the reader can judge a fixture's ends. A use case diagram's actor is a glyph with its
- * name under it: the reader measures to the glyph, so an end on the side of the actor's box
- * under the name reads 40 to 60 px away, and one on its other sides 23 to 25 px, under
- * `layered` too. `actor-ends.spec.ts` of the usecase package checks the ends at a grown actor.
+ * Fixtures whose ends are not checked, each skipped by name below (a skipped test is listed in
+ * `allowlists/skips.json`, so a run reports it).
  */
-const readable = (type: string, text: string): boolean =>
-  !(type === 'usecase' && /^\s*actor\b/m.test(text)) && !/\blook:\s*handDrawn\b/.test(text);
+const SKIPPED = new Set([
+  'class-diagram/baseline/relationships/two-way-and-lollipop.mmd',
+  'architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd',
+]);
+
+it.skip('class-diagram/baseline/relationships/two-way-and-lollipop.mmd: a lollipop interface draws no outline', () => {});
+it.skip('architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd: T and B ends of a service read 23 px from its icon', () => {});
 
 describe.each(TYPES)('%s with layout: tala', (type) => {
   const fixtures = fixturesOf(type, ['pr-check', 'baseline']);
@@ -76,27 +111,33 @@ describe.each(TYPES)('%s with layout: tala', (type) => {
   });
 
   it.each(fixtures)(
-    '%s: valid layout, edge ends at the drawn outlines',
+    '%s: valid layout',
     async (file) => {
-      const text = fixtureText(type, file);
-      const render = await renderWithTala(text);
+      const render = await renderWithTala(fixtureText(type, file));
       expect(render.warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
       for (const { graph, model } of render.laid) expect(validateLayout(graph, model)).toEqual([]);
-      if (render.laid.length === 0 || !readable(type, text) || `${type}/${file}` in UNREAD) return;
-      const mermaid = createMermaid();
-      mermaid.initialize({ deterministic: true });
-      const layered = endDistances((await mermaid.render('d', text)).svg);
-      const worse: string[] = [];
-      for (const [end, off] of endDistances(render.svg)) {
-        const was = layered.get(end);
-        if (was === undefined || off > was + TOLERANCE) {
-          worse.push(`${end}: ${off.toFixed(1)} px (layered ${was?.toFixed(1) ?? '-'})`);
-        }
-      }
-      expect(worse).toEqual([]);
     },
     TIMEOUT
   );
+
+  for (const file of fixtures) {
+    const check = SKIPPED.has(`${type}/${file}`) ? it.skip : it;
+    check(
+      `${file}: edge ends at the drawn outlines`,
+      async () => {
+        const text = fixtureText(type, file);
+        const render = await renderWithTala(text);
+        const first = render.laid[0];
+        // A fixture that names another layout itself has no TALA drawing to check.
+        if (!first) return;
+        const mermaid = createMermaid();
+        mermaid.initialize({ deterministic: true });
+        const layered = (await mermaid.render('d', text)).svg;
+        expect(worseThanLayered(render.svg, layered, first.graph)).toEqual([]);
+      },
+      TIMEOUT
+    );
+  }
 });
 
 /**

@@ -61,10 +61,16 @@ const REACH = 2;
 
 const clamp = (v: number, low: number, high: number): number => Math.min(Math.max(v, low), high);
 
-/** `p` moved onto the box when it lies outside it by at most {@link REACH} on each axis. */
-function snapped(b: EndBox, p: Point): Point {
-  const x = clamp(p.x, b.x, b.x + b.width);
-  const y = clamp(p.y, b.y, b.y + b.height);
+/**
+ * `p`, the end of a segment that runs to `next`, moved onto the box along that segment when it
+ * lies outside the box by at most {@link REACH}: an orthogonal segment stays orthogonal, so
+ * only the coordinate it runs along changes; a slanted one is clamped on both axes.
+ */
+function snapped(b: EndBox, p: Point, next: Point): Point {
+  const along = p.y === next.y ? 'x' : undefined;
+  const down = p.x === next.x && along === undefined;
+  const x = down ? p.x : clamp(p.x, b.x, b.x + b.width);
+  const y = along === 'x' ? p.y : clamp(p.y, b.y, b.y + b.height);
   if (Math.abs(x - p.x) > REACH || Math.abs(y - p.y) > REACH) return p;
   return x === p.x && y === p.y ? p : { x, y };
 }
@@ -73,7 +79,7 @@ function snapped(b: EndBox, p: Point): Point {
 function snapEnd(points: readonly Point[], index: number, b: EndBox | undefined): readonly Point[] {
   if (b === undefined) return points;
   const at = points.at(index) as Point;
-  const to = snapped(b, at);
+  const to = snapped(b, at, points.at(index === 0 ? 1 : -2) as Point);
   if (to === at) return points;
   const out = [...points];
   out[(index + points.length) % points.length] = to;

@@ -131,7 +131,7 @@ draws (D789). What TALA cannot honour, per type:
 | Class, ER | The end labels (multiplicities, cardinalities) are TALA's, moved along their line where two would overlap. |
 | Use case | An actor keeps the size of its glyph and name; a line meets the actor's measured box, not the grown box TALA gave it. |
 | Mindmap | The tree shape of the default `tree` layout. TALA lays the map out as a graph. |
-| Architecture | The sides a line names (`L`, `R`, `T`, `B`) and `align`: TALA places the services, then the lines are drawn again from their sides, as with `layered`. A `{group}` end meets the service, not the group. The render warns `ARCHITECTURE_PLACEMENT_IGNORED`. |
+| Architecture | TALA does not place the services by the sides a line names (`L`, `R`, `T`, `B`), and it ignores `align`. After the layout, `honourSides` draws each line again so that it leaves and enters the service by the side it names, as with `layered`. A `{group}` end meets the service, not the group. The render warns `ARCHITECTURE_PLACEMENT_IGNORED`. |
 
 ## When TALA cannot lay a diagram out
 

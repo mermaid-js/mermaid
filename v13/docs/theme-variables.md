@@ -63,11 +63,11 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `stadiumPaddingY` | `--mermaid-stadiumPaddingY` | token | padding | | | all | flowchart, block |
 | `hexagonPaddingX` | `--mermaid-hexagonPaddingX` | token | padding | | | all | flowchart, mindmap, agentflow, block |
 | `hexagonPaddingY` | `--mermaid-hexagonPaddingY` | token | padding | | | all | flowchart, mindmap, agentflow, block |
-| `hexagonSlant` | `--mermaid-hexagonSlant` | token | length | | | all | flowchart, mindmap, agentflow, block, usecase |
-| `doubleCircleGap` | `--mermaid-doubleCircleGap` | token | length | | | all | flowchart, block, usecase |
-| `doubleCirclePadding` | `--mermaid-doubleCirclePadding` | token | padding | | | all | flowchart, block, usecase |
-| `circlePadding` | `--mermaid-circlePadding` | token | padding | | | all | flowchart, mindmap, block, usecase |
-| `circleMinDiameter` | `--mermaid-circleMinDiameter` | token | length | | | all | flowchart, block, usecase |
+| `hexagonSlant` | `--mermaid-hexagonSlant` | token | length | | | all | flowchart, mindmap, agentflow, block, state, usecase |
+| `doubleCircleGap` | `--mermaid-doubleCircleGap` | token | length | | | all | flowchart, block, state, usecase |
+| `doubleCirclePadding` | `--mermaid-doubleCirclePadding` | token | padding | | | all | flowchart, block, state, usecase |
+| `circlePadding` | `--mermaid-circlePadding` | token | padding | | | all | flowchart, mindmap, block, state, usecase |
+| `circleMinDiameter` | `--mermaid-circleMinDiameter` | token | length | | | all | flowchart, block, state, usecase |
 | `subroutinePaddingX` | `--mermaid-subroutinePaddingX` | token | padding | | | all | flowchart, agentflow, block, c4 |
 | `subroutinePaddingY` | `--mermaid-subroutinePaddingY` | token | padding | | | all | flowchart, agentflow, block, c4 |
 | `cylinderPaddingX` | `--mermaid-cylinderPaddingX` | token | padding | | | all | flowchart, block, c4 |

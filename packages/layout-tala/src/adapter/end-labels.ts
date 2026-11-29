@@ -34,15 +34,20 @@ const overlaps = (a: Rect, b: Rect): boolean =>
   Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > SLACK &&
   Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > SLACK;
 
-/** The unit direction of the route's end segment, pointing away from the node. */
-function awayFrom(points: readonly ModelPoint[], atStart: boolean): ModelPoint {
+/** The route's end segment, pointing away from the node: its unit direction and its length. */
+interface EndSegment {
+  readonly x: number;
+  readonly y: number;
+  readonly length: number;
+}
+
+function awayFrom(points: readonly ModelPoint[], atStart: boolean): EndSegment {
   const [from, to] = atStart
     ? [points[0] as ModelPoint, points[1] as ModelPoint]
     : [points.at(-1) as ModelPoint, points.at(-2) as ModelPoint];
   const length = Math.hypot(to.x - from.x, to.y - from.y);
-  return length === 0
-    ? { x: 0, y: 0 }
-    : { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+  const [x, y] = length === 0 ? [0, 0] : [(to.x - from.x) / length, (to.y - from.y) / length];
+  return { x, y, length };
 }
 
 /**
@@ -72,16 +77,17 @@ export function clearEndLabels(model: LayoutModel, source: LayoutGraph): void {
   }
 }
 
-/** `at`, or the first place along `away` where a label of `size` is `free`. */
+/** `at`, or the first place along the end segment `away` where a label of `size` is `free`. */
 function cleared(
   at: ModelPoint,
   size: Size,
-  away: ModelPoint,
+  away: EndSegment,
   free: (r: Rect) => boolean
 ): ModelPoint {
   if (free(rectOf(at, size))) return at;
   const step = Math.abs(away.x) * size.width + Math.abs(away.y) * size.height + GAP;
-  for (let k = 1; k <= SLIDES; k++) {
+  // The label stays on its end segment: it slides no further than the segment is long.
+  for (let k = 1; k <= SLIDES && step * k <= away.length; k++) {
     const moved = { x: at.x + away.x * step * k, y: at.y + away.y * step * k };
     if (free(rectOf(moved, size))) return moved;
   }
