@@ -11,6 +11,6 @@ export const jsonDocs: Readonly<Partial<Record<number, string>>> = {
   [T.True]: "`true` or `false`: a boolean value.",
   [T.False]: "`true` or `false`: a boolean value.",
   [T.Null]: "`null`: the empty value, drawn in italics.",
-  [T.Direction]: "`direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` or `BT`. The last one wins.",
-  [T.DirectionValue]: "`TB` (top to bottom), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left).",
+  [T.Direction]: "`direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins.",
+  [T.DirectionValue]: "`TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left).",
 };

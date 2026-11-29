@@ -24,6 +24,7 @@ const ITEMS: readonly TypedKeywordItem[] = [
   { kind: T.Null, label: 'null', item: 'keyword' },
   { kind: T.Direction, label: 'direction', item: 'keyword' },
   { kind: T.DirectionValue, label: 'TB', item: 'keyword' },
+  { kind: T.DirectionValue, label: 'TD', item: 'keyword' },
   { kind: T.DirectionValue, label: 'BT', item: 'keyword' },
   { kind: T.DirectionValue, label: 'LR', item: 'keyword' },
   { kind: T.DirectionValue, label: 'RL', item: 'keyword' },

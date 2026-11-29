@@ -26,11 +26,12 @@ directive is skipped. Inside `{ … }` or `[ … ]` all white space is skipped, 
 (** `json`: starts a JSON diagram, which draws the JSON document on the lines after it.
 `json-beta` means the same. *)
 HEADER                    /json(?:-beta)?(?![\w-])/        :keyword ;
-(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` or `BT`. The last
-one wins. *)
+(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
+`TD`) or `BT`. The last one wins. *)
 DIRECTION                 /direction(?![\w-])/            :keyword ;
-(** `TB` (top to bottom), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). *)
-DIRECTION_VALUE           /(?:TB|BT|LR|RL)(?![\w-])/      :keyword ;
+(** `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left
+to right) or `RL` (right to left). *)
+DIRECTION_VALUE           /(?:TB|TD|BT|LR|RL)(?![\w-])/   :keyword ;
 (** `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. *)
 <*> LBRACE                /\{/                             push(body) :punctuation ;
 <body> RBRACE             /\}/                             pop :punctuation ;
@@ -70,8 +71,8 @@ json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } [ NEWLINE { NEWLINE 
 Header @Header = HEADER ;
 
 statement = Direction ;
-(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` or `BT`. The last
-one wins. *)
+(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
+`TD`) or `BT`. The last one wins. *)
 Direction @Direction = DIRECTION DIRECTION_VALUE ;
 
 value = Object | Array | String | Number | Boolean | Null ;

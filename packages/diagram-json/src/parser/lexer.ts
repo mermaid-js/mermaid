@@ -47,6 +47,7 @@ const WORDS: Readonly<Record<string, number>> = {
   null: T.Null,
   direction: T.Direction,
   TB: T.DirectionValue,
+  TD: T.DirectionValue,
   BT: T.DirectionValue,
   LR: T.DirectionValue,
   RL: T.DirectionValue,

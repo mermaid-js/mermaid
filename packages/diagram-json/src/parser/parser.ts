@@ -258,14 +258,15 @@ class JsonParser {
     return this.fail(`unexpected ${this.found()} after the JSON value; ${ONE_VALUE}`);
   }
 
-  /** `DIRECTION DIRECTION_VALUE`: the last one wins. */
+  /** `DIRECTION DIRECTION_VALUE`: the last one wins; `TD` is `TB` (D804). */
   private directionStatement(): void {
     const { c } = this;
     const start = c.start;
     c.next();
     c.tested(DIRECTION_VALUE);
-    if (!c.at(T.DirectionValue)) this.expected('`TB`, `BT`, `LR` or `RL` after `direction`');
-    const direction = c.text as Dir;
+    if (!c.at(T.DirectionValue)) this.expected('`TB`, `TD`, `BT`, `LR` or `RL` after `direction`');
+    // `TD` means `TB`, as in flowchart (D804).
+    const direction = (c.text === 'TD' ? 'TB' : c.text) as Dir;
     const range = { start, end: c.end };
     c.next();
     const node: JsonDirectionNode = {

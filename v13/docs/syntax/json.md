@@ -43,8 +43,8 @@ Header @Header = HEADER ;
 statement = Direction ;
 ```
 
-`direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` or `BT`. The last
-one wins.
+`direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
+`TD`) or `BT`. The last one wins.
 
 ```ebnf
 Direction @Direction = DIRECTION DIRECTION_VALUE ;
@@ -112,8 +112,8 @@ Modes: `INITIAL`, `body`.
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
 | INITIAL | HEADER | `json(?:-beta)?(?![\w-])` |  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same. |
-| INITIAL | DIRECTION | `direction(?![\w-])` |  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` or `BT`. The last one wins. |
-| INITIAL | DIRECTION_VALUE | `(?:TB\|BT\|LR\|RL)(?![\w-])` |  | `TB` (top to bottom), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). |
+| INITIAL | DIRECTION | `direction(?![\w-])` |  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins. |
+| INITIAL | DIRECTION_VALUE | `(?:TB\|TD\|BT\|LR\|RL)(?![\w-])` |  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). |
 | * | LBRACE | `\{` | push(body) | `{`: opens an object, `{ "key": value, … }`. An object is drawn as a box, one row per key. |
 | body | RBRACE | `\}` | pop |  |
 | * | LBRACKET | `\[` | push(body) | `[`: opens an array, `[ value, … ]`. |

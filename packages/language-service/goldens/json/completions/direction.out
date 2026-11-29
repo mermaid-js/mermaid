@@ -1,5 +1,6 @@
 @ 2:11  direction |
   TB keyword 2:11-2:11 "" -> "TB"
+  TD keyword 2:11-2:11 "" -> "TD"
   BT keyword 2:11-2:11 "" -> "BT"
   LR keyword 2:11-2:11 "" -> "LR"
   RL keyword 2:11-2:11 "" -> "RL"

@@ -20,7 +20,7 @@ export default {
         }
       ],
       [
-        "(?:TB|BT|LR|RL)(?![\\w-])",
+        "(?:TB|TD|BT|LR|RL)(?![\\w-])",
         {
           "token": "keyword"
         }

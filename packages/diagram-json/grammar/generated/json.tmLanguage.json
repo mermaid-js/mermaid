@@ -24,7 +24,7 @@
       "name": "keyword.control.mermaid-json"
     },
     "rule-2": {
-      "match": "(?:TB|BT|LR|RL)(?![\\w-])",
+      "match": "(?:TB|TD|BT|LR|RL)(?![\\w-])",
       "name": "keyword.control.mermaid-json"
     },
     "rule-3": {

@@ -46,7 +46,13 @@ describe('invalid JSON is one JSON_PARSE error at its line and column (#1521)', 
     ['the header inside the value', 'json\n[json]', 2, 2, 'got `json`'],
     ['a directive inside the value', 'json\n[\n%%{init: {}}%%\n1]', 3, 1, 'expected a value'],
     ['text on the header line', 'json {"a": 1}', 1, 6, 'the header stands alone on its line'],
-    ['an unknown direction', 'json\ndirection TD\n{}', 2, 11, 'expected `TB`, `BT`, `LR` or `RL`'],
+    [
+      'an unknown direction',
+      'json\ndirection TR\n{}',
+      2,
+      11,
+      'expected `TB`, `TD`, `BT`, `LR` or `RL`',
+    ],
     ['a direction with no value', 'json\ndirection\n{}', 2, 10, 'got a line break'],
     ['text after a statement', 'json\ndirection TB {}', 2, 14, 'the end of the line'],
     [
@@ -133,6 +139,15 @@ describe('valid JSON (#1521)', () => {
       ['direction:2', 'Direction'],
     ]);
     expect(parseJson('json\ndirection RL').model.direction).toBe('RL');
+  });
+
+  it('reads `direction TD` as TB, as flowchart does (D804)', () => {
+    const r = parseJson('json\ndirection TD\n{ "a": 1 }');
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.direction).toBe('TB');
+    expect(r.ast.children[1]).toMatchObject({ type: 'Direction', direction: 'TB' });
+    expect(parseJson('json\n{}\ndirection TD').model.direction).toBe('TB');
+    expect(parseJson('json\n[TD]').diagnostics.map((d) => d.code)).toEqual(['JSON_PARSE']);
   });
 
   it('skips comments and directives around the value, never inside it', () => {
