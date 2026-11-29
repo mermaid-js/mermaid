@@ -1,5 +1,5 @@
 /**
- * Pins (D771): a `LayoutNode.pin` reaches every engine, and when the engine that draws does not
+ * Pins (D784): a `LayoutNode.pin` reaches every engine, and when the engine that draws does not
  * list `supports: ['pin']`, `mermaid` warns `LAYOUT_PIN_IGNORED` once per diagram. No diagram
  * parser fills pins yet (#1482), so a test diagram `pinned` does: `A@40,120` pins `A`.
  */
@@ -90,7 +90,7 @@ async function withPinned() {
 
 const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
 
-describe('pins (D771)', () => {
+describe('pins (D784)', () => {
   it('warns LAYOUT_PIN_IGNORED once with layered, and lays the graph out as without the pin', async () => {
     const m = await withPinned();
     for (const text of [PINNED, withLayout('layered'), withLayout('dagre')]) {

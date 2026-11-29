@@ -102,13 +102,13 @@ describe('the layout manifest (D177)', () => {
     expect(r.svg).toBe((await registered().render('d', TALA)).svg);
   });
 
-  it('depends on nothing but core, as a peer (D770)', () => {
+  it('depends on nothing but core, as a peer (D783)', () => {
     expect(pkg.dependencies).toBeUndefined();
     expect(pkg.peerDependencies).toEqual({ '@mermaid-js/core': 'workspace:*' });
   });
 });
 
-describe('the package (D770)', () => {
+describe('the package (D783)', () => {
   it('is private and carries no licence yet', () => {
     expect(pkg.private).toBe(true);
     expect(pkg.license).toBeUndefined();

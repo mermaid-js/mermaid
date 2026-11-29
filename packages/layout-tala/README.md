@@ -2,7 +2,7 @@
 
 # @mermaid-js/layout-tala
 
-A TypeScript port of D2's TALA layout engine (epic #1463, D770), as a Mermaid layout plugin: `layout: tala`. The spec is [v13/docs/research/layout-tala.md](../../v13/docs/research/layout-tala.md). The package is private until the final merge (D770, D772) and has no licence file yet.
+A TypeScript port of D2's TALA layout engine (epic #1463, D783), as a Mermaid layout plugin: `layout: tala`. The spec is [v13/docs/research/layout-tala.md](../../v13/docs/research/layout-tala.md). The package is private until the final merge (D783, D772) and has no licence file yet.
 
 TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52`.
 

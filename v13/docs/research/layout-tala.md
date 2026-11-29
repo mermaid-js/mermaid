@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore coverpkg Terrastruct talalayout Intn Hypot hypot goroutines testdata xsort tala dejitter Dejitter Crosshatch crosshatch Gansner Koutsofios Bland nosched TinyGo binpack Binpack graphjson labelgeom nodeshape placementcost graphbounds layoutgraph typedpool ovg -->
 
-Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D770 (the package; licence settled before release), D771 (pins) and D772 (how the work runs: the integration branch and what escalates) and D773 (the model for each ticket). D774 (the oracle's platform) and D775 (the conventions the walking skeleton set) were made in the work and are marked for review at the final merge.
+Spec for porting D2's TALA layout engine to TypeScript as `@mermaid-js/layout-tala`. The scope was settled with Knut on 2026-11-28. Decisions: D783 (the package; licence settled before release), D784 (pins) and D772 (how the work runs: the integration branch and what escalates) and D773 (the model for each ticket). D774 (the oracle's platform) and D775 (the conventions the walking skeleton set) were made in the work and are marked for review at the final merge.
 
 TALA paths are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52` (`d2lang/d2` master, 2026-11-27).
 
@@ -46,7 +46,7 @@ Each one can come back as its own ticket if a diagram type ever needs it. The ad
 
 ## Licence
 
-TALA is MPL-2.0. The licence of the port is settled by Knut before release, and it does not block implementation (D770). Until then the package carries no licence file, no licence headers and no change to `check:licenses`. Each ported file names the TALA file it comes from, so that the decision can be applied file by file later.
+TALA is MPL-2.0. The licence of the port is settled by Knut before release, and it does not block implementation (D783). Until then the package carries no licence file, no licence headers and no change to `check:licenses`. Each ported file names the TALA file it comes from, so that the decision can be applied file by file later.
 
 ## How it plugs in
 
@@ -90,7 +90,7 @@ The adapter's own cost is O(V+E) in each direction. Layout dominates: routing bu
 
 ## Pins
 
-Pinning places a node at a position the author chooses. TALA lays everything else out around it. Pins are in scope from the start (D771).
+Pinning places a node at a position the author chooses. TALA lays everything else out around it. Pins are in scope from the start (D784).
 
 ### Syntax
 
@@ -101,7 +101,7 @@ The syntax follows v12's grid layout (`docs/syntax/grid-layout.md` in v12), whic
 
 If a node has both, the inline value wins, as with grid. Values are integer pixels in absolute diagram coordinates, also for a node inside a group. Negative values are allowed, as in D2.
 
-**Meaning of `x` and `y`.** For now they are the node's top-left corner, as in TALA's `FixedTopLeft` and D2's `top` and `left`. This is the open item in D771, to be settled before beta: top-left matches D2, while the centre would match v13's `LayoutModel`. Changing it touches one function, so it costs nothing while v13 is in alpha.
+**Meaning of `x` and `y`.** For now they are the node's top-left corner, as in TALA's `FixedTopLeft` and D2's `top` and `left`. This is the open item in D784, to be settled before beta: top-left matches D2, while the centre would match v13's `LayoutModel`. Changing it touches one function, so it costs nothing while v13 is in alpha.
 
 ### Core
 
@@ -194,7 +194,7 @@ Engine-level goldens reach about 60% of TALA's statements (measured with `go tes
 | #1478 | Labels and shape ports (about 3.5k) | #1466 | Opus |
 | #1479 | Seeds, scoring, selection: every TALA golden exact | #1467–#1469, #1472, #1473, #1477, #1478 | Fable |
 | #1480 | Flowchart with `layout: tala`, package published, gates set | #1479 | Opus |
-| #1481 | Pins in core for every layout | D771 | Opus |
+| #1481 | Pins in core for every layout | D784 | Opus |
 | #1482 | Pinned nodes with TALA | #1480, #1481 | Sonnet |
 | #1483 | Other graph diagram types with TALA | #1480 | Sonnet |
 
@@ -204,7 +204,7 @@ The Model column is the ticket's `model:` label when the epic was cut. The label
 
 The coordinating session (on Opus) runs the epic. For each ticket on the frontier, that is open, unassigned, with every blocker closed:
 
-1. Assign the ticket, then start an implementer agent with the model from the ticket's `model:` label (D773). Its brief points to the ticket, this spec, D770 to D773 and AGENTS.md. The implementer works in its own worktree on a branch from `feature/layout-tala`, and opens a PR to `feature/layout-tala` that resolves the ticket.
+1. Assign the ticket, then start an implementer agent with the model from the ticket's `model:` label (D773). Its brief points to the ticket, this spec, D783 to D773 and AGENTS.md. The implementer works in its own worktree on a branch from `feature/layout-tala`, and opens a PR to `feature/layout-tala` that resolves the ticket.
 2. When the PR's CI is green, start a reviewer of the tier D773 names. It reviews the PR against the ticket's acceptance criteria and AGENTS.md, and the implementer, or a fresh one, fixes what it finds.
 3. Merge the PR into `feature/layout-tala`, close the ticket, and comment with the model, any move up a tier and the number of attempts.
 4. After two failed attempts at a tier, move the label up one tier and start over. A CI failure that two attempts at Fable cannot fix goes to Knut (D772).
@@ -213,7 +213,7 @@ Each ticket is worked in a fresh session and gets its own PR to the integration 
 
 ## Open items
 
-- **Licence** (D770): settled by Knut before release.
-- **D771** (pins): whether `x` and `y` mean the top-left corner or the centre, to be settled before beta.
+- **Licence** (D783): settled by Knut before release.
+- **D784** (pins): whether `x` and `y` mean the top-left corner or the centre, to be settled before beta.
 - **Default seeds**: revisited with the numbers from #1480.
 - **Go math on the oracle's platform**: settled by D774. The oracle runs Go as `js/wasm`: arm64 fuses multiply-adds and amd64 uses assembly, so neither gives the pure-Go, unfused results.

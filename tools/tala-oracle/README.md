@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore talalayout testdata graphjson ovg nosched wasm fmahash FMADD Rosetta autolayout gcflags GOTOOLCHAIN Hypot taloracle Trunc -->
 
-A Go program, run by hand, that runs D2's layout engine TALA and writes the goldens for `@mermaid-js/layout-tala` (#1463, D770). CI never runs it and needs no Go. The goldens and their formats are described in [packages/conformance/src/tala/README.md](../../packages/conformance/src/tala/README.md).
+A Go program, run by hand, that runs D2's layout engine TALA and writes the goldens for `@mermaid-js/layout-tala` (#1463, D783). CI never runs it and needs no Go. The goldens and their formats are described in [packages/conformance/src/tala/README.md](../../packages/conformance/src/tala/README.md).
 
 It is not a published package and not a pnpm workspace member.
 
@@ -44,7 +44,7 @@ Flags, for work on the oracle itself:
 
 ## The pin
 
-`go.mod` requires `github.com/d2lang/d2 v0.10.1-0.20261127151644-411e9ce52315`, the pseudo-version of d2 commit `411e9ce52` (D771 and the spec). `pin.go` imports TALA's package under a build tag that is never set, only so that `go mod tidy` keeps the requirement. `go.sum` holds the module's hash.
+`go.mod` requires `github.com/d2lang/d2 v0.10.1-0.20261127151644-411e9ce52315`, the pseudo-version of d2 commit `411e9ce52` (D784 and the spec). `pin.go` imports TALA's package under a build tag that is never set, only so that `go mod tidy` keeps the requirement. `go.sum` holds the module's hash.
 
 To move the pin, change the version in `go.mod` (`go get github.com/d2lang/d2@<commit>`), run `go mod tidy`, regenerate, and update the commit in the spec and in `goldens.spec.ts`.
 

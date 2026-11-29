@@ -49,7 +49,7 @@ describe('renderDiagram (the page adapter)', () => {
     expect(elk.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
-  it('lays out layout: tala with @mermaid-js/layout-tala (D770)', async () => {
+  it('lays out layout: tala with @mermaid-js/layout-tala (D783)', async () => {
     const text = 'flowchart LR\n  A --> B\n  A --> C\n  B --> D\n  C --> D';
     const tala = await renderDiagram(`---\nconfig:\n  layout: tala\n---\n${text}`);
     expect(tala.warnings).toEqual([]);

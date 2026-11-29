@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore graphjson ovg testdata talalayout wasm Intn subnormals Hypot Autolayout -->
 
-Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-tala`, #1463, D770). The Go program in [tools/tala-oracle](../../../../tools/tala-oracle/README.md) writes everything in `generated/`. Never edit those files by hand. To regenerate, see that README: `go run .` in `tools/tala-oracle`, about two and a half minutes, byte-reproducible.
+Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-tala`, #1463, D783). The Go program in [tools/tala-oracle](../../../../tools/tala-oracle/README.md) writes everything in `generated/`. Never edit those files by hand. To regenerate, see that README: `go run .` in `tools/tala-oracle`, about two and a half minutes, byte-reproducible.
 
 `goldens.spec.ts` checks that every file is present, unchanged since the oracle hashed it, and readable. The port is checked against the goldens by the specs beside it:
 
