@@ -290,8 +290,17 @@ function layoutCall(
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
+  let ports = engine !== layered;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
+    // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
+    if (ports && graph.edges.some((e) => e.ports)) {
+      warn({
+        code: 'LAYOUT_PORT_IGNORED',
+        message: 'This layout ignores edge ports.',
+      });
+      ports = false;
+    }
     // D174: `@{ algorithm }` is parsed but not applied yet. `mermaid` says so, not the engine
     // (which has no warning channel), once per render.
     if (elk !== undefined) {

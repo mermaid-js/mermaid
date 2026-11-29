@@ -69,7 +69,7 @@ PlantUML's `#highlight` and `<style>` block are not supported. Classes cover bot
 The diagram's layout kind is `graph`, and its default engine is `layered`. Each box is a `LayoutNode`. Each parent-to-child link is a `LayoutEdge` whose `source` end carries a port (D794): the row's centre, on the side of the box that faces the child.
 
 - In `LR` and `RL`, children stack in the order of their rows. Edges never cross.
-- In `TB` and `BT`, a port leaves on the left or right, whichever faces its child. Rows further up reach children further out, so children to the left of the box read from the top row inwards and children to the right read from the bottom row outwards. Edges never cross. A box with one child uses the right side.
+- In `TB` and `BT`, a port leaves on the left or right, whichever faces its child. Rows further from the children reach children further out (D798): in `TB` the children to the left of the box read from the top row inwards and those to the right from the bottom row outwards, and `BT` is the mirror. Edges never cross. A box with one child uses the right side.
 - An edge enters its child's header on the side that `direction` gives: the left side in `LR`, the top in `TB`.
 - Edges are orthogonal (stepped) and have no arrowhead.
 

@@ -57,6 +57,9 @@ export interface CEdge {
   // the edge (`endLabelAlong`, its marker or the head room, a gap to the middle label: D607).
   start?: { width: number; height: number; along: number };
   end?: { width: number; height: number; along: number };
+  // Where an end with a port (D794) is held, off its node's middle across the flow (`LEdge.tailDx`).
+  srcDx?: number;
+  dstDx?: number;
   // x, y, axis triples; axis is 0 where the edge runs vertically into the point, 1 horizontally.
   route: number[];
   labelX: number;
