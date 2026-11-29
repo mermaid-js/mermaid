@@ -407,8 +407,8 @@ const parseDuration = function (str) {
 };
 
 /**
- * Check that a leading `YYYY-MM-DD` date in `str` names a real calendar
- * day. Native `new Date()` silently normalizes impossible dates
+ * Check that a leading date in `str` (YYYY-MM-DD, padded or not) names a
+ * real calendar day. Native `new Date()` silently normalizes impossible
  * (`2023-02-30` becomes March 2), so without this check the `new Date()`
  * fallback in `getEndDate` would accept a date the user never wrote.
  * Only a leading ISO-shaped date is checked; other strings (times,
@@ -419,7 +419,7 @@ const parseDuration = function (str) {
  *   that date is a real calendar day.
  */
 const hasValidLeadingDate = function (str) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(str);
   if (match === null) {
     return true;
   }
