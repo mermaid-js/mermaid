@@ -50,7 +50,10 @@ export const rounded: Shape = {
 
 /** v12 `stadium` (`([ ])`). */
 export const stadium: Shape = {
-  inset: (_W, H, side, t) => (side & 1 ? bulge(t, H / 2, H / 2) : 0),
+  // Top and bottom: flat between the caps, then round with them (an end a layout puts on a
+  // cap, as TALA can, D785).
+  inset: (W, H, side, t) =>
+    side & 1 ? bulge(t, H / 2, H / 2) : bulge(Math.max(0, Math.abs(t) - (W - H) / 2), H / 2, H / 2),
   span: (W, H, s) => (s ? H * 0.6 : W - H),
   // v12 stadiumDimensions: room for the label inside the caps, at least 1.5 × the height.
   size: (tw, th, p) => {

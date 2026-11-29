@@ -1,6 +1,7 @@
-// #1466: the bench entry of @mermaid-js/layout-tala measures what #1480 will gate. Nothing is
-// capped here. The spec checks that each number measures what it says: the package alone, the
-// engine apart from what loads with the plugin, and ratios over real corpus graphs.
+// #1466, #1480: the bench entry of @mermaid-js/layout-tala. The spec checks that each number
+// measures what it says (the package alone, the engine apart from what loads with the plugin,
+// ratios over real corpus graphs), and holds the size cap of D787, which is deterministic; the
+// speed caps are instruction counts, which only CI's Bench gates job can take (`tala-gates.ts`).
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +14,7 @@ import {
   type CorpusGraph,
   type TalaSize,
 } from './layout-tala.ts';
+import { TALA_LIMITS, talaSizeGate, talaSpeedGates, withTalaGates } from './tala-gates.ts';
 
 describe('layout-tala size', () => {
   const outdir = mkdtempSync(join(tmpdir(), 'bench-tala-'));
@@ -25,6 +27,11 @@ describe('layout-tala size', () => {
 
   it('is the package alone: core and every other package stay out', () => {
     expect(size.foreign).toEqual([]);
+  });
+
+  it('stays under its size cap (D787: the measured size plus 10%)', () => {
+    const gate = talaSizeGate(size, 'enforce');
+    expect(gate.status, gate.detail).toBe('pass');
   });
 
   it('keeps the engine out of what loads with the plugin', () => {
@@ -76,4 +83,47 @@ describe('layout-tala speed', () => {
     },
     LAYOUT_TIMEOUT
   );
+});
+
+describe('the TALA gates (D787)', () => {
+  const counts = {
+    graphs: 3,
+    layered: 1e6,
+    tala: 2e8,
+    ratio: 200,
+    adapter: { id: 'g', size: 9, inOut: 1e3, whole: 1e6, share: 1e-3 },
+  };
+
+  it('skips the speed gates where perf cannot count, and never fails on them', () => {
+    const gates = talaSpeedGates(undefined, 'enforce');
+    expect(gates.map((g) => [g.id, g.status, g.enforced])).toEqual([
+      ['tala-speed', 'skip', false],
+      ['tala-adapter', 'skip', false],
+    ]);
+  });
+
+  it('holds the ratio and the share to their caps', () => {
+    const gates = talaSpeedGates(counts, 'enforce');
+    const limits = [TALA_LIMITS.instructionRatio, TALA_LIMITS.adapterShare];
+    for (const [i, g] of gates.entries()) {
+      const limit = limits[i];
+      if (limit === null || limit === undefined) expect(g.status).toBe('skip');
+      else
+        expect(g.status).toBe(
+          (i === 0 ? counts.ratio : counts.adapter.share) <= limit ? 'pass' : 'fail'
+        );
+    }
+  });
+
+  it('fails the job on an enforced failure it adds', () => {
+    const failing = {
+      ...talaSizeGate(
+        { entry: { raw: 0, gzip: 0 }, engine: { raw: 0, gzip: 1e9 }, foreign: [] },
+        'enforce'
+      ),
+    };
+    const outcome = withTalaGates({ mode: 'enforce', gates: [], exitCode: 0 }, [failing]);
+    expect(outcome.exitCode).toBe(1);
+    expect(withTalaGates({ mode: 'enforce', gates: [], exitCode: 0 }, []).exitCode).toBe(0);
+  });
 });

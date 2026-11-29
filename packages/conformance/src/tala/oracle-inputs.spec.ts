@@ -13,7 +13,7 @@ const GENERATED = join(import.meta.dirname, 'generated');
 
 const FIX = 'run `go run .` in tools/tala-oracle and commit what it writes';
 
-/** The source files and where the oracle copies each to (`writePostprocessCases`, `writeAuthoredCase`, `writeLabelCase`). */
+/** The source files and where the oracle copies each to (`writePostprocessCases`, `writeAuthoredCase`, `writeLabelCase`, `writeMermaidCase`). */
 const copies = [
   ...readdirSync(INPUTS)
     .filter((file) => file.endsWith('.json'))
@@ -32,6 +32,13 @@ const copies = [
     .map((file) => ({
       source: join('inputs', 'labels', file),
       copy: join('labels', `${file.slice(0, -'.json'.length)}.input.json`),
+    })),
+  // The Mermaid adapter's graphs (#1480, `writeMermaidCases`).
+  ...readdirSync(join(INPUTS, 'mermaid'))
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => ({
+      source: join('inputs', 'mermaid', file),
+      copy: join('mermaid', `${file.slice(0, -'.json'.length)}.input.json`),
     })),
 ];
 

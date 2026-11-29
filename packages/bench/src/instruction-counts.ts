@@ -63,12 +63,11 @@ export function findPerf(): string | undefined {
   return undefined;
 }
 
-/** Instructions of one fresh process rendering `file` `n` times. */
-function count(perf: string, kind: string, entry: string, file: string, n: number): number {
-  const args = ['--single-threaded', CHILD, kind, entry, file, String(n)];
+/** User-space instructions of one fresh `node --single-threaded <args>` process. */
+export function nodeInstructions(perf: string, args: readonly string[]): number {
   const r = spawnSync(
     perf,
-    ['stat', '-x,', '-e', 'instructions:u', '--', process.execPath, ...args],
+    ['stat', '-x,', '-e', 'instructions:u', '--', process.execPath, '--single-threaded', ...args],
     {
       encoding: 'utf8',
     }
@@ -77,6 +76,11 @@ function count(perf: string, kind: string, entry: string, file: string, n: numbe
   if (r.status !== 0 || !m)
     throw new Error(`perf stat failed: ${r.stderr.trim().split('\n').pop() ?? ''}`);
   return Number(m[1]);
+}
+
+/** Instructions of one fresh process rendering `file` `n` times. */
+function count(perf: string, kind: string, entry: string, file: string, n: number): number {
+  return nodeInstructions(perf, [CHILD, kind, entry, file, String(n)]);
 }
 
 /** A diagram of the PR check, with the name the comment shows for it. */

@@ -927,6 +927,116 @@
       "sha256": "974a4e2934a2fd635ae8e14a3474ee9d857d63e5be6213019b8ef2b965f35bb6"
     },
     {
+      "path": "mermaid/edges-self-loops-and-multi.input.json",
+      "bytes": 1933,
+      "sha256": "68b9975dd6e674488284d00e1128565a6e78dc531d110c4c64588ecd4bf402e2"
+    },
+    {
+      "path": "mermaid/edges-self-loops-and-multi.json",
+      "bytes": 3026,
+      "sha256": "8aa644078896d716f43e8f24b37dc61770db05746bd4aac66c93b4967b6bb10d"
+    },
+    {
+      "path": "mermaid/selected-shape-wrapping.input.json",
+      "bytes": 6292,
+      "sha256": "93d25d7ecd2a25e3bf967b1e0cc065a287ef0a30d7f89c0f295d5ab95b8fcde8"
+    },
+    {
+      "path": "mermaid/selected-shape-wrapping.json",
+      "bytes": 9516,
+      "sha256": "1f16eee63f1195298ffedd05cc40b4f92dcc912f2064ad0fbc317dc90bfa8f80"
+    },
+    {
+      "path": "mermaid/shapes-classic.input.json",
+      "bytes": 5752,
+      "sha256": "66e786a9facf8545ee0e54ec5b78c6873d6ccaa91450d2e37ee0fc5d9b5d476a"
+    },
+    {
+      "path": "mermaid/shapes-classic.json",
+      "bytes": 8050,
+      "sha256": "0f9167fba0622ebe3c8b7756d493f60e6d54821cedcdefa6ee23da62ae8431b0"
+    },
+    {
+      "path": "mermaid/shapes-fork-tb.input.json",
+      "bytes": 1846,
+      "sha256": "a3a9ad16f58afb5a5232454623b844b8f57a9a59d87de89b7897878575b3e190"
+    },
+    {
+      "path": "mermaid/shapes-fork-tb.json",
+      "bytes": 2872,
+      "sha256": "f1ed1cf8fd75e36473bdbada9c495601c2a880810efc93a45f29c977ce267aff"
+    },
+    {
+      "path": "mermaid/subgraphs-bt.input.json",
+      "bytes": 1575,
+      "sha256": "b0930dc151bfca0c35776f9926e3b4ebc5e68e70cfb8be346ce7487c178f13fc"
+    },
+    {
+      "path": "mermaid/subgraphs-bt.json",
+      "bytes": 2052,
+      "sha256": "8192d038386d37585b14ad9bee974568dfb4f00b019e8fe2f528c8e7b33d2954"
+    },
+    {
+      "path": "mermaid/subgraphs-nested.input.json",
+      "bytes": 4085,
+      "sha256": "073a9ac82a20bf03a146273a399f053c6f6ee68905b67514de059d5b088a5c96"
+    },
+    {
+      "path": "mermaid/subgraphs-nested.json",
+      "bytes": 5496,
+      "sha256": "b34b9d5d2bdb84e47de89674c2a5bb5c8097859f6429c99d8a9bedf10b9d94e7"
+    },
+    {
+      "path": "mermaid/subgraphs-own-direction.input.json",
+      "bytes": 2581,
+      "sha256": "796e0a038b8d51bdb1a91c5014e5734f9b75462c0a7e20b31b9cf1adcf4642bb"
+    },
+    {
+      "path": "mermaid/subgraphs-own-direction.json",
+      "bytes": 3427,
+      "sha256": "c47671ce7a3874cef7ba5cb3339d5b6270ecbf3ba0166f38e6eedf3f0a306d05"
+    },
+    {
+      "path": "mermaid/subgraphs-rl.input.json",
+      "bytes": 1998,
+      "sha256": "b002094b69a30c9667b713819aecabd8ccf5fbed223e3bc8a0ce0661a02042c2"
+    },
+    {
+      "path": "mermaid/subgraphs-rl.json",
+      "bytes": 2642,
+      "sha256": "fd016b7f3bed2987f8900b4ec11e1839b08f7162a66c5fa620dbc5474019d8e4"
+    },
+    {
+      "path": "mermaid/tala-branches.input.json",
+      "bytes": 4568,
+      "sha256": "e614b3725a583929fe62d771f1ba7be4c3100080e29da25f19258f7a6a539602"
+    },
+    {
+      "path": "mermaid/tala-branches.json",
+      "bytes": 7316,
+      "sha256": "3bf91523612e643d7f8fc30ebdc9ba7b710cdee7d87217c419cea84ed13a267a"
+    },
+    {
+      "path": "mermaid/tala-edge-ends.input.json",
+      "bytes": 3439,
+      "sha256": "5945c5b88a78145b367d0d3f983e6d423085e0fc1e18442831a0005e7e9068e0"
+    },
+    {
+      "path": "mermaid/tala-edge-ends.json",
+      "bytes": 5160,
+      "sha256": "a35c20417631b1f7e0d4d4ed66feaa18fac634f96639d048e1b641d2ae8eaddf"
+    },
+    {
+      "path": "mermaid/themes-default.input.json",
+      "bytes": 3230,
+      "sha256": "7e5f665394f0a7fbec91848a00d7ebc6bf5978a3c74f44bb6b3a0c374d2a8d5a"
+    },
+    {
+      "path": "mermaid/themes-default.json",
+      "bytes": 4347,
+      "sha256": "5e70464cbee3245133ab79a654181cd1d92575075a0c985106b73cbb006b0b18"
+    },
+    {
       "path": "objectives/basic_tree.json",
       "bytes": 32014,
       "sha256": "f1fa9a54d3277b0e48722b80bde7fb24b19b34cd10d8e8c76d09a445362f974c"

@@ -3324,6 +3324,22 @@ hachure fill weight 1.5, gap 1.5; edge roughness 0.3), since the outline hook ta
 options and D304 keeps roughness below 1. This awaits a maintainer decision (D499). Arrowheads
 are drawn plain, as without the look (D302); text is never sketched, as in v12.
 
+## The TALA layout
+
+`layout: tala` is new in v13: a port of D2's TALA layout engine, in the optional package
+`@mermaid-js/layout-tala` (D783). v12 has no such layout, so nothing changes for a v12 diagram;
+an author opts in. See [layout-tala.md](./layout-tala.md).
+
+- **Registering.** `mermaid.registerLayoutLoaders(talaLayouts)` with the package's default
+  export, as for `@mermaid-js/layout-elk`. Without it `layout: tala` draws with `layered` and
+  warns `LAYOUT_UNKNOWN`.
+- **Config.** `tala.seeds`, a list of 1 to 16 integers, default `[1, 2, 3]`.
+- **Fallback.** When TALA cannot lay a diagram out, `layered` draws it and the render warns
+  `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`. Text output keeps `layered` (D179).
+- **Grown nodes.** A flowchart node that its layout grows for room for its edges is drawn at the
+  grown size (D785). Only TALA grows nodes today; `layered` and ELK draw as before.
+- **Not published yet.** The package ships once its licence is settled (D783).
+
 ## Railroad diagram
 
 The four railroad parsers accept v12's four languages (`railroad-beta`, `railroad-ebnf-beta`,

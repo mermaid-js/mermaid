@@ -39,7 +39,7 @@ Flags, for work on the oracle itself:
 | `-target native` | Build for this machine instead of WebAssembly. Only for comparisons: see the platform section. |
 | `-only authored` | Run only the authored cases and the `PlaceCompound` vector, in about a minute. Needs its own `-out`. `vectors/compound.json` then has only the records of the authored cases, since TALA's layouts are not written in that run. |
 | `-keep` | Keep the temporary build folder and print its path. |
-| `-check <files>` | Read each graph JSON file (comma-separated) with TALA's own decoder and lay it out with seeds 1, 2 and 3. Prints each seed's penalty and area, and writes nothing. For graphs that something other than TALA wrote: the Mermaid adapter's (`packages/conformance/src/tala/mermaid/generated/`). |
+| `-check <files>` | Read each graph JSON file (comma-separated) with TALA's own decoder and lay it out with seeds 1, 2 and 3. Prints each seed's penalty and area, and writes nothing. For graphs that something other than TALA wrote: the Mermaid adapter's (`inputs/mermaid/`). |
 | `-try-reroute <files>` | Read each laid-out graph JSON file (comma-separated) and reroute its edges as the reroute records do (all of them, then every second one), with the node labels and with their text cleared. Prints both sets of routes and whether the labels change one, and writes nothing. For making a hand-made case in `cases/`. |
 
 ## The pin
@@ -54,7 +54,7 @@ TALA's engine is in d2's `internal/` tree, so no module outside d2 may import it
 
 1. downloads the pinned d2 module with `go mod download`;
 2. copies it to a temporary folder;
-3. adds the four files in `_inject/` to the copy: `engine_oracle.go` joins the `internal/engine` package, so it can reach the unexported pipeline, `routing_oracle.go` joins `internal/routing`, so it can reach the unexported OVG builder, `placement_oracle.go` joins `internal/placement`, so it can reach the unexported cluster optimization, and `main.go` (with `postprocess.go` and `labels.go`) becomes the package `internal/taloracle`, which may import TALA's internal packages;
+3. adds the files of `_inject/` to the copy: `engine_oracle.go` joins the `internal/engine` package, so it can reach the unexported pipeline, `routing_oracle.go` joins `internal/routing`, so it can reach the unexported OVG builder, `placement_oracle.go` joins `internal/placement`, so it can reach the unexported cluster optimization, and `main.go` (with `postprocess.go` and `labels.go`) becomes the package `internal/taloracle`, which may import TALA's internal packages;
 4. builds that package with `-tags scheduler.none` (seeds and route flavors one after another, `seeds_nosched.go` and `routing/flavors_nosched.go`), for `js/wasm`;
 5. runs it in Node with Go's own `lib/wasm/wasm_exec_node.js`;
 6. builds and runs `vectors/` the same way;
@@ -70,7 +70,7 @@ The `_inject/` folder starts with an underscore, so the Go tool ignores it in th
 
 The regression seeds are copied from `autolayout_test.go` into `_inject/main.go`. The driver stops if a regression file has no seed there.
 
-Nine cases also get a snapshot after every pipeline stage (`stageCases` in `main.go`). They are chosen so that every stage changes something in at least one of them, which is what a stage's port is checked against. To find a case for a stage, put every case in `stageCases`, run with `-out <dir>`, and look for the stage entries whose `graph` is not `null`. No TALA input changes anything at `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` or `ShortcutEdgeRoutes`: not its testdata, nor its 19 benchmark inputs (`testdata/benchmark`), nor the 3 Mermaid inputs of `mermaid/generated/` (#1477). Small random inputs do change the first three, and the oracle keeps five of them in `inputs/` for the post-processing records (`postprocessCases` in `_inject/postprocess.go`). `ShortcutEdgeRoutes` changes in no pipeline input; Go's results on built graphs (`built/postprocess.json`) stand for it. A stage case may be of any family: it runs through the stage runner with its own seed, and `goldens.spec.ts` checks that its last snapshot equals the case's output file.
+Nine cases also get a snapshot after every pipeline stage (`stageCases` in `main.go`). They are chosen so that every stage changes something in at least one of them, which is what a stage's port is checked against. To find a case for a stage, put every case in `stageCases`, run with `-out <dir>`, and look for the stage entries whose `graph` is not `null`. No TALA input changes anything at `Crosshatch`, `SimplifyEdgeRoutes`, `ReorderDuplicates` or `ShortcutEdgeRoutes`: not its testdata, nor its 19 benchmark inputs (`testdata/benchmark`), nor the 3 Mermaid inputs #1477 had (now in `inputs/mermaid/`). Small random inputs do change the first three, and the oracle keeps five of them in `inputs/` for the post-processing records (`postprocessCases` in `_inject/postprocess.go`). `ShortcutEdgeRoutes` changes in no pipeline input; Go's results on built graphs (`built/postprocess.json`) stand for it. A stage case may be of any family: it runs through the stage runner with its own seed, and `goldens.spec.ts` checks that its last snapshot equals the case's output file.
 
 The same nine cases also get objective values (`objectives/<case>.json`): the placement cost functions (`internal/placementcost`, #1470) score the graph of every stage snapshot in which all nodes are placed. Each value is scored on a fresh read of the snapshot with a context that cannot be cancelled, so the scoring cannot disturb the run (`writeObjectives` in `_inject/main.go`).
 
@@ -113,4 +113,7 @@ The port therefore matches unfused IEEE arithmetic and Go's pure-Go `math`, whic
 | `vectors/main.go` | Test vectors for `math/rand` v1 and the `math` functions (#1465). |
 | `vectors/sort.go` | Test vectors for Go's sorts, ties included (#1474). |
 | `vectors/shape.go` | Test vectors for d2's shape code as TALA runs it (#1477): unrounded Bezier and ellipse intersections, and `TraceToShapeBorder` over every shape type with the shape wrapped as TALA's `nodeshape.Shape` wraps it. |
+| `_inject/root_oracle.go` | Added to d2's root package `d2layouts/d2talalayout` (#1480, D785): `OracleMermaidLayout`, D2's `Layout` as the Mermaid plugin runs it on a graph JSON input: the seeds, the trials, the branch order on the adapter's records and `refineSelectedRoutes`. |
+| `_inject/mermaid.go` | Added to `internal/taloracle` (#1480): writes `mermaid/<case>.json` for each input of `inputs/mermaid/`, with the input copied beside as `<case>.input.json`. `-only mermaid` runs only these. |
+| `inputs/mermaid/*.json` | The Mermaid adapter's graphs of the chosen flowchart fixtures, written by `packages/conformance/src/tala/mermaid.spec.ts` (`-u`). |
 | `pin.go` | Keeps the d2 requirement in `go.mod`. |

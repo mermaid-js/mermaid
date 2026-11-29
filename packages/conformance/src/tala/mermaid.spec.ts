@@ -1,5 +1,5 @@
 /**
- * Mermaid cases for the TALA port (#1466, #1479): flowchart fixtures drawn with `layout: tala`,
+ * Mermaid cases for the TALA port (#1466, #1479, #1480): flowchart fixtures drawn with `layout: tala`,
  * which since #1479 is TALA's own layout.
  *
  * - Every flowchart fixture of the PR tiers is laid out by TALA and passes v13's layout
@@ -7,20 +7,32 @@
  *   their boxes, labels clear of nodes and inside the drawing. Each edge end also lies on the
  *   outline the node draws, read from the SVG (D785).
  * - The adapter's in pass, written as TALA's graph JSON, is the input the Go oracle reads to
- *   make Mermaid goldens (#1480). `mermaid/generated/*.input.json` pins it for three fixtures; see
- *   README.md for how those files were checked with the oracle.
+ *   make the Mermaid goldens (#1480, D785): `tools/tala-oracle/inputs/mermaid/` pins it for the
+ *   fixtures of `PINNED`, which pass the same invariants. `mermaid-goldens.spec.ts` compares the
+ *   plugin with the oracle's layouts of them.
  */
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateLayout } from '@mermaid-js/core/layout';
-import { toTala } from '@mermaid-js/layout-tala/adapter';
+import { hasTalaShape, toTala } from '@mermaid-js/layout-tala/adapter';
+import { shapeNames } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid } from 'mermaid';
 import { arrowheadGapOf, drawnOf, endOffOutline } from '../flowchart-drawn.ts';
 import { marshal, serialize, unmarshal } from './graphjson/index.ts';
 import { fixturesOf, fixtureText, renderWithTala } from './harness/mermaid-graphs.ts';
 import type { TalaRender } from './harness/mermaid-graphs.ts';
 
-const MERMAID = join(import.meta.dirname, 'mermaid', 'generated');
+const INPUTS = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  'tools',
+  'tala-oracle',
+  'inputs',
+  'mermaid'
+);
 
 /**
  * The edge ends of `svg` that lie more than 1 px off the outline their node draws, as
@@ -52,15 +64,39 @@ async function talaEndsOff(text: string, talaSvg: string): Promise<string[]> {
   return [...endsOffOutline(talaSvg, gap)].filter((end) => !layered.has(end));
 }
 
-/** The fixtures whose adapter output is pinned, and the file each is pinned in. */
+/**
+ * The fixtures of the Mermaid goldens (#1480, D785) and the name of each one's input. The adapter
+ * writes each input to `tools/tala-oracle/inputs/mermaid/<name>.json`; the oracle lays it out as
+ * D2's `Layout` does and writes `generated/mermaid/<name>.json`, which `mermaid-goldens.spec.ts`
+ * compares with the plugin. Chosen for: subgraphs (nested, with their own direction, BT, RL),
+ * nodes TALA grows and self-loops, every classic shape, the two PR-tier fixtures where the route
+ * refinements change a route, and the branch order.
+ */
 const PINNED = [
   ['baseline/subgraphs/nested.mmd', 'subgraphs-nested'],
   ['baseline/subgraphs/own-direction.mmd', 'subgraphs-own-direction'],
   ['baseline/edges/self-loops-and-multi.mmd', 'edges-self-loops-and-multi'],
+  ['baseline/themes/default.mmd', 'themes-default'],
+  ['baseline/shapes/fork-tb.mmd', 'shapes-fork-tb'],
+  ['pr-check/1-shapes-layout-default.mmd', 'shapes-classic'],
+  ['visual-check/selected-shape-wrapping.mmd', 'selected-shape-wrapping'],
+  ['visual-check/68-more-nested-subgraph-cases-bt.mmd', 'subgraphs-bt'],
+  [
+    'visual-check/71-handle-nested-subgraph-cases-rl-link-out-and-link-between-subgraphs.mmd',
+    'subgraphs-rl',
+  ],
+  ['nightly-check/layout-tala-edge-ends.mmd', 'tala-edge-ends'],
+  ['nightly-check/layout-tala-branches.mmd', 'tala-branches'],
 ] as const;
 
 describe('flowchart with layout: tala', () => {
-  const fixtures = fixturesOf('flowchart', ['pr-check', 'baseline']);
+  // The PR tiers, and the fixtures of the nightly tiers that name `layout: tala` themselves.
+  const fixtures = [
+    ...fixturesOf('flowchart', ['pr-check', 'baseline']),
+    ...fixturesOf('flowchart', ['nightly-check', 'visual-check']).filter((file) =>
+      /^\s*layout:\s*tala\b/m.test(fixtureText('flowchart', file))
+    ),
+  ];
 
   it('has fixtures to check', () => {
     expect(fixtures.length).toBeGreaterThan(100);
@@ -96,13 +132,30 @@ describe('flowchart with layout: tala', () => {
   });
 });
 
+describe('the shape table', () => {
+  // Each `@{ shape }` name, drawn with TALA: the shape the flowchart hands its layout has a row
+  // in the adapter's table, so no v13 shape falls back to a rectangle unseen.
+  it.each(shapeNames())('maps the shape flowchart draws for %s', async (name) => {
+    const { laid, warnings } = await renderWithTala(`flowchart LR\n  A@{ shape: ${name} } --> B\n`);
+    expect(warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
+    for (const { graph } of laid)
+      for (const n of graph.nodes) expect(hasTalaShape(n.shape ?? ''), n.shape).toBe(true);
+  });
+});
+
 describe("the adapter's graphs as TALA graph JSON", () => {
-  it.each(PINNED)('%s is the pinned oracle input', async (file, name) => {
-    const { laid } = await renderWithTala(fixtureText('flowchart', file));
+  it.each(PINNED)('%s is the pinned oracle input, and valid', async (file, name) => {
+    const text0 = fixtureText('flowchart', file);
+    const render = await renderWithTala(text0);
+    const { laid } = render;
     expect(laid).toHaveLength(1);
-    const graph = toTala((laid[0] as (typeof laid)[number]).graph).graph;
+    const first = laid[0] as (typeof laid)[number];
+    // The invariants hold on every Mermaid golden, the drawn edge ends included.
+    expect(validateLayout(first.graph, first.model)).toEqual([]);
+    expect(await talaEndsOff(text0, render.svg)).toEqual([]);
+    const graph = toTala(first.graph).graph;
     const text = `${marshal(graph, 2)}\n`;
-    await expect(text).toMatchFileSnapshot(join(MERMAID, `${name}.input.json`));
+    await expect(text).toMatchFileSnapshot(join(INPUTS, `${name}.json`));
     // It is graph JSON: it reads back to the same graph.
     expect(serialize(unmarshal(text))).toStrictEqual(serialize(graph));
   });

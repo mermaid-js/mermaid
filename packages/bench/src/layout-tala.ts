@@ -1,7 +1,8 @@
 /**
- * The first numbers for `@mermaid-js/layout-tala` (#1466, spec "Gates"): its size, its speed
- * against `layered`, and the share of a layout the adapter's two passes take. They are
- * reported, not gated: #1480 sets the size cap and the speed ratio from the finished engine.
+ * The numbers of `@mermaid-js/layout-tala` (#1466, #1480, spec "Gates"): its size, its speed
+ * against `layered`, and the share of a layout the adapter's two passes take. The gates
+ * (`tala-gates.ts`, D787) read the size from here and the speed from instruction counts
+ * (`tala-instructions.ts`); the times here are for a person at a quiet machine.
  *
  * Size is the package bundled alone, with core left out, as an application that already has
  * `mermaid` loads it: the entry (the loader, the config fragment, the extension), which loads
@@ -78,9 +79,18 @@ export interface CorpusGraph {
 }
 
 /**
- * The `LayoutGraph` of each flowchart of the bench fixtures (the corpus and the Pele set, up to
- * 500 nodes) that the default layout draws, taken through the public seam with `tala` as the
- * default layout.
+ * The largest graph of the TALA corpus, in nodes and groups (D787). TALA is meant for diagrams
+ * of up to a few hundred nodes, and it is slow on them: the bench's 260-node graph takes TALA
+ * minutes where `layered` takes milliseconds, so the five bench graphs above this size would
+ * make the corpus too slow to count on every PR.
+ */
+export const TALA_CORPUS_MAX_NODES = 60;
+
+/**
+ * The TALA corpus: the `LayoutGraph` of each flowchart of the bench fixtures (the corpus and the
+ * Pele set) that the default layout draws, with at most {@link TALA_CORPUS_MAX_NODES} nodes and
+ * groups, taken through the public seam with `tala` as the default layout. The engine records
+ * each graph and lets `layered` draw it, so gathering costs no TALA run.
  */
 export async function talaCorpus(limit = Infinity): Promise<CorpusGraph[]> {
   const out: CorpusGraph[] = [];
@@ -93,13 +103,12 @@ export async function talaCorpus(limit = Infinity): Promise<CorpusGraph[]> {
     mermaid.registerLayoutLoaders(
       talaLayouts.map((entry) => ({
         ...entry,
-        loader: async () => {
-          const engine = await entry.loader();
-          return (graph: LayoutGraph, ctx?: LayoutContext) => {
+        // The graph is recorded and laid out by `layered`: gathering the corpus runs no TALA.
+        loader: () =>
+          Promise.resolve((graph: LayoutGraph, ctx?: LayoutContext) => {
             seen.push(graph);
-            return engine(graph, ctx);
-          };
-        },
+            return layered(graph, ctx);
+          }),
       }))
     );
     try {
@@ -108,7 +117,10 @@ export async function talaCorpus(limit = Infinity): Promise<CorpusGraph[]> {
       // A fixture v13 does not draw is not part of this measurement.
       continue;
     }
-    for (const [index, graph] of seen.entries()) out.push({ id: `${fixture.id}#${index}`, graph });
+    for (const [index, graph] of seen.entries()) {
+      if (graph.nodes.length + graph.groups.length > TALA_CORPUS_MAX_NODES) continue;
+      out.push({ id: `${fixture.id}#${index}`, graph });
+    }
   }
   return out;
 }
@@ -146,7 +158,8 @@ export interface AdapterShare {
   share: number;
 }
 
-const sizeOfGraph = (graph: LayoutGraph): number =>
+/** Nodes, groups and edges: the size the adapter share picks the largest graph by. */
+export const sizeOfGraph = (graph: LayoutGraph): number =>
   graph.nodes.length + graph.groups.length + graph.edges.length;
 
 /** The share of a layout that the adapter's two passes take, on the largest graph of `corpus`. */

@@ -15,7 +15,13 @@ import type { SerializedGraph } from '../graphjson/index.ts';
 import { stringifyAsGo } from '../graphjson/json.ts';
 
 const TALA = join(import.meta.dirname, '..');
-const read = (path: string): string => readFileSync(join(TALA, path), 'utf8');
+/**
+ * The overlay's records name the Mermaid adapter's three inputs by where #1479 kept them,
+ * `mermaid/generated/`; since #1480 the oracle copies them, unchanged, to `generated/mermaid/`.
+ */
+const moved = (path: string): string =>
+  path.startsWith('mermaid/generated/') ? `generated/mermaid/${path.slice(18)}` : path;
+const read = (path: string): string => readFileSync(join(TALA, moved(path)), 'utf8');
 
 /** One seed's result, or the selected result after a step, as the overlay writes it. */
 export interface GoResult {
@@ -121,6 +127,9 @@ export function runSelection(line: SelectionLine): SelectionRun {
   };
   const run: SelectionRun = { failed: false, seeds: [], oracleSeeds: [], trials: [], steps: [] };
   const see = (step: string, result: SeedResult): void => {
+    // Go's overlay stops at the loop clearance. The branch order and the route refinements
+    // that follow (#1480) are checked by the Mermaid goldens and the refinement differential.
+    if (step === 'branches' || step === 'routes') return;
     const text = goText(result.graph);
     const common = {
       seed: result.seed,

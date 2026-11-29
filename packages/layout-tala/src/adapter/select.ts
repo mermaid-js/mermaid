@@ -2,15 +2,13 @@
 // `runLocalSeeds` and the part of `Layout` between the seed plan and `applySeedResult` that
 // works on TALA's own records: the seeds, then the trials of the selected result (placement
 // axes, the compound candidate with its preserved routes, compact hierarchy spacing, loop
-// clearance).
+// clearance), the order of interchangeable branches (`branch-slots.ts`) and the route
+// refinements (`selected-routes.ts`).
 //
-// Not here (D786), left for #1480, which checks the rest of `Layout` one by one:
-// `refineSelectedRoutes` (it takes TALA's graph alone; only its gate reads D2's records),
-// `orderEquivalentBranchSlots` and the whole-layout adjustments from `tightenPinnedNear` to
-// `considerCenteredBranches` (D2's records). Until they are in, the port's drawing differs
-// from D2's: no route refinement, and a hierarchy's interchangeable leaves not in declared
-// order. Go gates the loop clearance on `supportsRouteRefinements`, which reads D2's styles;
-// its size rule is kept (`supportsRouteRefinements` below).
+// Not here (D785): the whole-layout adjustments from `tightenPinnedNear` to
+// `considerCenteredBranches`, which read D2's records and D2's exporter. Go gates the loop
+// clearance and the route refinements on `supportsRouteRefinements`, which also reads D2's
+// styles; its size rule is kept (`supportsRouteRefinements` below), its style rule is not.
 
 import { compoundCandidate } from '../engine/compound-candidate.ts';
 import { preserveCompoundRoutes } from '../engine/compound-routes.ts';
@@ -18,9 +16,11 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import type { OrientationTrial } from '../layoutgraph/run-context.ts';
 import { MAX_TRANSACTION_WORK_UNITS } from '../limits/work.ts';
+import { orderEquivalentBranchSlots } from './branch-slots.ts';
 import { considerCompactHierarchy } from './compact-hierarchy.ts';
 import { considerLoopClearance } from './loop-clearance.ts';
 import { considerPlacementAxes } from './placement-axes.ts';
+import { refineSelectedRoutes } from './selected-routes.ts';
 import {
   considerSeedCandidate,
   evaluateSeedResult,
@@ -41,7 +41,9 @@ export type SelectionStep =
   | 'compound'
   | 'preserve'
   | 'compact'
-  | 'loops';
+  | 'loops'
+  | 'branches'
+  | 'routes';
 
 /** What a test passes to `selectLayout` to see each step. */
 export type SelectionObserver = (step: SelectionStep, result: SeedResult) => void;
@@ -104,12 +106,8 @@ function considerCompound(input: SeedInput, best: SeedResult): SeedResult {
   });
 }
 
-/**
- * Go's `Layout`, from the seeds to the result it applies: runs every seed, selects the best
- * complete result, and gives it the trials that work on TALA's records. `observe` sees each
- * seed's result and the selected result after each step.
- */
-export function selectLayout(
+/** The seeds and the trials of the selected result, up to the loop clearance. */
+function selectTrials(
   input: SeedInput,
   seeds: readonly number[],
   observe?: SelectionObserver
@@ -136,6 +134,27 @@ export function selectLayout(
   if (supportsRouteRefinements(input.graph)) {
     best = considerLoopClearance(input, best);
     observe?.('loops', best);
+  }
+  return best;
+}
+
+/**
+ * Go's `Layout`, from the seeds to the result it applies: runs every seed, selects the best
+ * complete result, gives it the trials that work on TALA's records, puts a hierarchy's
+ * interchangeable branches in declared order and refines its routes. `observe` sees each
+ * seed's result and the selected result after each step.
+ */
+export function selectLayout(
+  input: SeedInput,
+  seeds: readonly number[],
+  observe?: SelectionObserver
+): SeedResult {
+  const best = selectTrials(input, seeds, observe);
+  orderEquivalentBranchSlots(input.graph, best.graph);
+  observe?.('branches', best);
+  if (supportsRouteRefinements(input.graph)) {
+    refineSelectedRoutes(best.graph);
+    observe?.('routes', best);
   }
   return best;
 }

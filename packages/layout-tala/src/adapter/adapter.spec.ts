@@ -337,3 +337,25 @@ describe('the run', () => {
     expect(source).toEqual(before);
   });
 });
+
+// Go's hasPlainTextLoop (seedgraph.go): a lone text label with one loop keeps its measured size.
+describe('a lone text node with a self-loop (D785)', () => {
+  const loop = (shape: string, heads = { source: false, target: true }): LayoutGraph => ({
+    direction: 'TB',
+    nodes: [{ id: 't', width: 80.5, height: 20, shape }],
+    edges: [{ id: 'e', source: 't', target: 't', minLen: 1, heads }],
+    groups: [],
+  });
+
+  it('has its measured size as its desired size', () => {
+    const [n] = toTala(loop('text')).graph.nodes;
+    expect([n?.desiredWidth, n?.desiredHeight]).toEqual([81, 20]);
+  });
+
+  it('only as a text node, with an arrow at one end', () => {
+    for (const g of [loop('rect'), loop('text', { source: true, target: true })]) {
+      const [n] = toTala(g).graph.nodes;
+      expect(n?.desiredWidth).toBeUndefined();
+    }
+  });
+});
