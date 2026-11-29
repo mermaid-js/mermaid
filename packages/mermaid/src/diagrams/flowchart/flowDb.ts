@@ -94,6 +94,17 @@ function withoutInternalKeys(doc: NodeMetaData): NodeMetaData {
   return kept;
 }
 
+/**
+ * Joins label text that continues on the next line. A backslash at the end of a line is an escape
+ * rather than part of the label, so it and the line break are removed. An escaped backslash (`\\`)
+ * does not continue the line and is left as is.
+ */
+function unescapeLineContinuations(text: string): string {
+  return text.replace(/(\\+)(\r?\n)[\t ]*/g, (match, backslashes: string) =>
+    backslashes.length % 2 === 1 ? backslashes.slice(0, -1) : match
+  );
+}
+
 // We are using arrow functions assigned to class instance fields instead of methods as they are required by flow JISON
 export class FlowDB implements DiagramDB {
   private vertexCounter = 0;
@@ -145,7 +156,7 @@ export class FlowDB implements DiagramDB {
   }
 
   private sanitizeText(txt: string) {
-    return common.sanitizeText(txt, this.config);
+    return unescapeLineContinuations(common.sanitizeText(txt, this.config));
   }
 
   private sanitizeNodeLabelType(labelType?: string) {

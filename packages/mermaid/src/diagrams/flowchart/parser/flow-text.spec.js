@@ -606,4 +606,52 @@ describe('[Text] when parsing', () => {
     const str = `graph TD; node[hello ) world] --> works`;
     expect(() => flow.parser.parse(str)).toThrowError("got 'PE'");
   });
+
+  describe('line-continuation escapes', function () {
+    it('should join an unquoted label across the line break', function () {
+      flow.parser.parse('graph TD;A[x \\\n  y];');
+      expect(flow.parser.yy.getVertices().get('A').text).toBe('x y');
+    });
+
+    it('should join a quoted label across the line break', function () {
+      flow.parser.parse('graph TD;B["x \\\n  y"];');
+      expect(flow.parser.yy.getVertices().get('B').text).toBe('x y');
+    });
+
+    it('should join a markdown label across the line break', function () {
+      flow.parser.parse('graph TD;C["`x \\\n  y`"];');
+      expect(flow.parser.yy.getVertices().get('C').text).toBe('x y');
+    });
+
+    it('should join labels with CRLF line endings', function () {
+      flow.parser.parse('graph TD;A[x \\\r\n  y];');
+      expect(flow.parser.yy.getVertices().get('A').text).toBe('x y');
+    });
+
+    it('should not escape the line break after an escaped backslash', function () {
+      // Two backslashes, then a line break, then five spaces.
+      flow.parser.parse('graph TD;D["abc \\\\\n     def"];');
+      expect(flow.parser.yy.getVertices().get('D').text).toBe('abc \\\\\n     def');
+    });
+
+    it('should leave plain line breaks untouched', function () {
+      flow.parser.parse('graph TD;E[line1\n  line2];');
+      expect(flow.parser.yy.getVertices().get('E').text).toBe('line1\n  line2');
+    });
+
+    it('should leave a literal backslash-n untouched', function () {
+      flow.parser.parse('graph TD;F[x \\n y];');
+      expect(flow.parser.yy.getVertices().get('F').text).toBe('x \\n y');
+    });
+
+    it('should join an edge label across the line break', function () {
+      flow.parser.parse('graph TD;A -->|x \\\n  y| B;');
+      expect(flow.parser.yy.getEdges()[0].text).toBe('x y');
+    });
+
+    it('should join a subgraph title across the line break', function () {
+      flow.parser.parse('graph TD;subgraph s1["x \\\n  y"]; a; end;');
+      expect(flow.parser.yy.getSubGraphs()[0].title).toBe('x y');
+    });
+  });
 });
