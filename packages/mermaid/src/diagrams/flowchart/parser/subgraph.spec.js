@@ -385,9 +385,26 @@ describe('when parsing subgraphs', function () {
     expect(subgraphs.length).toBe(1);
     expect(subgraphs[0].title).toBe('⚠️ Warn');
   });
+  it('should handle copyright symbols and keycap emoji in an unquoted subgraph title (CodeRabbit review on #8932)', function () {
+    flow.parser.parse('graph TD\nsubgraph © Copyright\nA --> B\nend');
+    let subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('© Copyright');
+    flow.parser.yy.clear();
+    flow.parser.parse('graph TD\nsubgraph ® Registered\nA --> B\nend');
+    subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('® Registered');
+    flow.parser.yy.clear();
+    flow.parser.parse('graph TD\nsubgraph 1️⃣ Status\nA --> B\nend');
+    subgraphs = flow.parser.yy.getSubGraphs();
+    expect(subgraphs.length).toBe(1);
+    expect(subgraphs[0].title).toBe('1️⃣ Status');
+  });
   it('should handle an emoji as a node id (issue #8752)', function () {
     flow.parser.parse('graph TD\n🔴 --> B');
     const { nodes, edges } = flow.parser.yy.getData();
+    
     expect(nodes.find((n) => n.id === '🔴')).toBeDefined();
     expect(edges).toHaveLength(1);
     expect(edges[0].start).toBe('🔴');
