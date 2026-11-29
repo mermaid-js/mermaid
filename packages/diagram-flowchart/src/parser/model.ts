@@ -288,7 +288,11 @@ export class FlowBuilder extends FlowBuilderBase<
     const { values, problem } = readPin(doc);
     if (values) vertex.pin = values;
     else if (problem)
-      this.options.warn('PIN_INVALID', `Node "${vertex.id}": ${problem}; it is not pinned.`, at);
+      this.options.warn(
+        'PIN_INVALID',
+        `Node "${vertex.id}": ${problem}; this block does not pin it.`,
+        at
+      );
   }
 
   /** The vertex `id`, created when new; undefined when the node limit stops it. */

@@ -8,7 +8,6 @@
 '@mermaid-js/diagram-requirement': patch
 '@mermaid-js/diagram-usecase': patch
 '@mermaid-js/diagram-architecture': patch
-'@mermaid-js/diagram-c4': patch
 '@mermaid-js/diagram-mindmap': patch
 ---
 

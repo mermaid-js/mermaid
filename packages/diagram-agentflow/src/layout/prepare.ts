@@ -11,7 +11,7 @@
  * Changed from flowchart's builder: flows and collapsed cards instead of subgraphs, agentflow's
  * config section and shapes, as above.
  */
-import { pinFor, readPin, withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type {
   Dir,
   LayoutGraph,
@@ -419,8 +419,7 @@ function layoutGraph(
     nodes: nodes.map((n): LayoutNode => {
       const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
       if (n.parent !== undefined) node.parent = n.parent;
-      const { values } = readPin(n.vertex?.metadata);
-      if (values && !m.cells) node.pin = pinFor(values, node);
+      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
       // A text-form box leaves the span to the engine's `corner` metric.
       if (!m.cells) node.span = shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent)));
       return node;

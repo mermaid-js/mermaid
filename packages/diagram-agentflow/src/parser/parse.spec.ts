@@ -481,4 +481,12 @@ describe('semanticModel (D465)', () => {
       y: -120,
     });
   });
+
+  it('pins only from a block that has both x and y, as flowchart does', () => {
+    const halves = parse(af(' a@{ x: 10 }', ' a@{ y: 20 }'));
+    expect(halves.model.vertices[0]?.pin).toBeUndefined();
+    expect(halves.diagnostics.map((d) => d.code)).toEqual(['PIN_INVALID', 'PIN_INVALID']);
+    const later = parse(af(' a@{ x: 10, y: 20 }', ' a@{ x: 30 }'));
+    expect(later.model.vertices[0]?.pin).toEqual({ x: 10, y: 20 });
+  });
 });

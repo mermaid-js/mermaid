@@ -34,8 +34,10 @@ properties:
           `compass`, `elk`) ignores it and warns `LAYOUT_PIN_IGNORED`.
 
           A flowchart or agentflow node can also say `A@{ x: 40, y: 120 }`; that wins over this
-          key. An id that is not a node gives the warning `PIN_UNKNOWN_NODE`, and an entry whose
-          `x` or `y` is not a finite integer gives `PIN_INVALID`; both entries are ignored.
+          key. An id that is not a node, or names a group, gives the warning `PIN_UNKNOWN_NODE`, and an
+          entry whose `x` or `y` is not a finite integer, or a `pins` that is not a map, gives
+          `PIN_INVALID`; the entries are ignored. A pin inside a group is relative to the group
+          (D788). C4 (beta) takes no pins.
         type: object
         additionalProperties:
           type: object

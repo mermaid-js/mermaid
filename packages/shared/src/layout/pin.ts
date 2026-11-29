@@ -51,8 +51,7 @@ export function readPin(data: unknown): PinRead {
   if (d.x === undefined && d.y === undefined) return {};
   if (integer(d.x) && integer(d.y)) return { values: { x: d.x, y: d.y } };
   return {
-    problem:
-      'x and y must both be given, each an integer of pixels, from -1000000000 to 1000000000',
+    problem: 'x and y must both be integers from -1e9 to 1e9',
   };
 }
 
@@ -71,12 +70,16 @@ export function withConfigPins(
   warn: PinWarn,
   idsOf: (key: string) => readonly string[] = (key) => [key]
 ): LayoutGraph {
-  const pins = (config as { tala?: { pins?: Record<string, unknown> } }).tala?.pins;
+  const pins = (config as { tala?: { pins?: unknown } }).tala?.pins;
   // On the cell grid (text output) the pixels mean nothing, and the layout ignores pins.
   if (pins === undefined || graph.grid !== undefined) return graph;
+  if (typeof pins !== 'object' || pins === null || Array.isArray(pins)) {
+    warn({ code: 'PIN_INVALID', message: 'tala.pins must be a map of { x, y }.' });
+    return graph;
+  }
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const pinned = new Map<LayoutNode, { x: number; y: number }>();
-  for (const [id, entry] of Object.entries(pins)) {
+  for (const [id, entry] of Object.entries(pins as Record<string, unknown>)) {
     const node = idsOf(id)
       .map((i) => byId.get(i))
       .find(Boolean);

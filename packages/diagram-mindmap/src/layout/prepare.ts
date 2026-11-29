@@ -343,5 +343,14 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
     // v12's margin round the drawing is `mindmap.padding` (`setupViewPortForSVG`).
     diagramPadding: b.padding.x,
   };
-  return { graph: withConfigPins(graph, ctx.config, (w) => ctx.warn(w)), nodes, edges };
+  return {
+    graph: withConfigPins(
+      graph,
+      ctx.config,
+      (w) => ctx.warn(w),
+      (id) => [`n:${id}`]
+    ),
+    nodes,
+    edges,
+  };
 }

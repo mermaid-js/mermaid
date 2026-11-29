@@ -85,6 +85,20 @@ describe('withConfigPins', () => {
     expect(out).toBe(graph);
   });
 
+  it('warns once for a pins that is no map, and for the id of a group (not a node)', () => {
+    for (const bad of [[1, 2], 'abc', 5, null]) {
+      const { out, warnings } = run(bad);
+      expect(warnings.map((w) => w.code)).toEqual(['PIN_INVALID']);
+      expect(out).toBe(graph);
+    }
+    const withGroup: LayoutGraph = {
+      ...graph,
+      groups: [{ id: 'G', padding: { top: 0, right: 0, bottom: 0, left: 0 } }],
+    };
+    const { warnings } = run({ G: { x: 0, y: 0 } }, withGroup);
+    expect(warnings[0]).toMatchObject({ code: 'PIN_UNKNOWN_NODE' });
+  });
+
   it('does nothing on the cell grid', () => {
     const grid: LayoutGraph = { ...graph, grid: 1 };
     expect(run({ A: { x: 0, y: 0 } }, grid).out).toBe(grid);

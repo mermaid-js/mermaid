@@ -297,6 +297,12 @@ describe('flowchart parse', () => {
       expect(parse(src).diagnostics).toEqual([]);
     });
 
+    it('keeps an earlier whole pin when a later block is half one', () => {
+      const twice = parse('flowchart TD\n  A@{ x: 1, y: 2 }\n  A@{ x: 5 }\n');
+      expect(twice.model.vertices[0]?.pin).toEqual({ x: 1, y: 2 });
+      expect(twice.diagnostics.map((d) => d.code)).toEqual(['PIN_INVALID']);
+    });
+
     it.each([
       ['a decimal', 'A@{ x: 1.5, y: 2 }'],
       ['a string', 'A@{ x: "left", y: 2 }'],

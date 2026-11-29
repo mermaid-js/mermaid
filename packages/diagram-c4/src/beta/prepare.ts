@@ -5,7 +5,6 @@
  * with its measured label. Text is measured here, in the fonts it is drawn in (pitfall 16), with
  * the shape and text metrics legacy C4 uses; the engine never measures.
  */
-import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type {
   LayoutEdge,
   LayoutGraph,
@@ -395,11 +394,7 @@ export function prepareC4Beta(model: C4BetaModel, ctx: C4BetaLayoutContext): C4B
   const units = ctx.units?.id === 'cell' ? ctx.units : undefined;
   const { measuring, fonts, family } = setupOf(ctx, units);
   const measured = measureModel(model, measuring);
-  const graph = withConfigPins(
-    graphOf(model, measured, ctx, units, measuring.config),
-    ctx.config,
-    ctx.warn ?? ignoreWarning
-  );
+  const graph = graphOf(model, measured, ctx, units, measuring.config);
   const title = measuring.measure(model.title, titleFont(family), Infinity);
   const entries = legendEntries(model, legacyKind, kindName);
   const legend = units ? undefined : measureLegend(entries, fonts, measuring.measure);
