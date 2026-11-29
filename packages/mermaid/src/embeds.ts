@@ -3,7 +3,7 @@
  * (`block-pass.ts`) is a chunk of its own, loaded by the first prepare, render or parse of a
  * text with a block, so a document without one never fetches it.
  */
-import { NotLoadedError, type Warning } from '@mermaid-js/core';
+import { NotLoadedError, type MountContext, type Warning } from '@mermaid-js/core';
 import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
 import type { EmbeddedBlock, ParseOutput } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -58,10 +58,15 @@ export interface BlockHost {
  * element, when it mounts. A draw with blocks takes the block pass's.
  */
 function plainMounter<R extends { readonly svg: string }>(
-  run: { readonly mounts: boolean; afterMount(el: Element, result: R): void } | undefined
+  run:
+    | {
+        readonly mounts: boolean;
+        afterMount(el: Element, result: R, mount?: MountContext): void;
+      }
+    | undefined
 ) {
-  return (result: R): ((el: Element) => void) | undefined =>
-    run?.mounts ? (el) => run.afterMount(el, result) : undefined;
+  return (result: R): ((el: Element, mount?: MountContext) => void) | undefined =>
+    run?.mounts ? (el, mount) => run.afterMount(el, result, mount) : undefined;
 }
 
 /** The block pass of one API object, loaded for the first text with a block (D553). */
