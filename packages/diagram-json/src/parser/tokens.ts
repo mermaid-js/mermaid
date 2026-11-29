@@ -1,6 +1,6 @@
 /**
  * JSON diagram token kinds (spec #1519, D793): the header, the six structural characters of
- * RFC 8259, and its strings, numbers and literal names. Kinds are plain numbers (TS enums are
+ * RFC 8259, its strings, numbers and literal names, and the words of the statements. Kinds are plain numbers (TS enums are
  * banned).
  */
 import { FIRST_DIAGRAM_KIND, Kind, kindSet } from '@mermaid-js/core/parser-kit';
@@ -32,6 +32,10 @@ export const T = {
   False: F + 10,
   /** `null`. */
   Null: F + 11,
+  /** `direction`, before `TB`, `BT`, `LR` or `RL` (#1524). */
+  Direction: F + 12,
+  /** `TB`, `BT`, `LR` or `RL`: the value of a `direction` statement. */
+  DirectionValue: F + 13,
 } as const;
 
 /** Trivia for the JSON parser: `%%` comments and directives outside the JSON value. */

@@ -12,6 +12,18 @@
         }
       ],
       [
+        "direction(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:TB|BT|LR|RL)(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "\\{",
         {
           "token": "delimiter",
