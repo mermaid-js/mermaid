@@ -6,7 +6,9 @@ import type {
   LayoutGraph,
   LayoutModel,
   LayoutNode,
+  Point,
 } from '../types.ts';
+import { pxProfile } from '../units.ts';
 import { countCrossings, validateLayout } from '../validate.ts';
 import { layered } from './index.ts';
 
@@ -85,10 +87,38 @@ function through(graph: LayoutGraph, model: LayoutModel): string[] {
   return found;
 }
 
+// Pairs of edges from different source ports with parallel runs nearer than half a track pitch
+// that overlap or abut, so that they read as one line (#1540).
+function shared(graph: LayoutGraph, model: LayoutModel): string[] {
+  const near = pxProfile.engine.trackPitch / 2;
+  const runs = graph.edges.map((e) => {
+    const p = model.edges.get(e.id)!.points;
+    return p.slice(1).map((q, i) => [p[i]!, q] as const);
+  });
+  const found: string[] = [];
+  graph.edges.forEach((e, i) =>
+    graph.edges.forEach((f, j) => {
+      if (j <= i) return;
+      if (e.source === f.source && e.ports?.source?.offset === f.ports?.source?.offset) return;
+      for (const [a, b] of runs[i]!)
+        for (const [c, d] of runs[j]!) {
+          const flat = (u: Point, v: Point): boolean => Math.abs(u.y - v.y) < 1e-6;
+          if (flat(a, b) !== flat(c, d)) continue;
+          const [across, along] = flat(a, b) ? (['y', 'x'] as const) : (['x', 'y'] as const);
+          if (Math.abs(a[across] - c[across]) >= near) continue;
+          const lo = Math.max(Math.min(a[along], b[along]), Math.min(c[along], d[along]));
+          const hi = Math.min(Math.max(a[along], b[along]), Math.max(c[along], d[along]));
+          if (hi - lo > -near) found.push(`${e.id} and ${f.id} share a run at ${a[across]}`);
+        }
+    })
+  );
+  return found;
+}
+
 describe('edge ports over JSON-shaped trees (D794)', () => {
   for (const routing of ROUTINGS)
     for (const direction of DIRS)
-      it(`lays out ${SEEDS} trees ${direction} ${routing} without crossings or runs through boxes`, () => {
+      it(`lays out ${SEEDS} trees ${direction} ${routing} without crossings, runs through boxes or shared tracks`, () => {
         for (let seed = 1; seed <= SEEDS; seed++) {
           const { nodes, edges } = tree(seed);
           const graph: LayoutGraph = {
@@ -105,6 +135,7 @@ describe('edge ports over JSON-shaped trees (D794)', () => {
           expect(validateLayout(graph, model), at).toEqual([]);
           expect(countCrossings(model), at).toBe(0);
           expect(through(graph, model), at).toEqual([]);
+          if (routing === 'stepped') expect(shared(graph, model), at).toEqual([]);
         }
       });
 });
