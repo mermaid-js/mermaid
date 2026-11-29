@@ -79,12 +79,11 @@ export interface CorpusGraph {
 }
 
 /**
- * The largest graph of the TALA corpus, in nodes and groups (D787). TALA is meant for diagrams
- * of up to a few hundred nodes, and it is slow on them: the bench's 260-node graph takes TALA
- * minutes where `layered` takes milliseconds, so the five bench graphs above this size would
- * make the corpus too slow to count on every PR.
+ * The largest graph of the TALA corpus, in nodes and groups (D787). The four bench graphs above
+ * it (205 to 500 nodes) take D2's own TALA, in Go, 15 to 28 s each, three of them end in TALA's
+ * work limits in Go too, and the port takes up to 87 s: too long to count on every PR.
  */
-export const TALA_CORPUS_MAX_NODES = 60;
+export const TALA_CORPUS_MAX_NODES = 200;
 
 /**
  * The TALA corpus: the `LayoutGraph` of each flowchart of the bench fixtures (the corpus and the
