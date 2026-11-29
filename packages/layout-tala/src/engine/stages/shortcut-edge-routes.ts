@@ -5,6 +5,6 @@
 import { routingShortcutEdgeRoutes as shortcut } from '../../routing/shortcut-routes.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const shortcutEdgeRoutes: StageRun | undefined = (pipeline) => {
+export const shortcutEdgeRoutes: StageRun = (pipeline) => {
   shortcut(pipeline.graph);
 };

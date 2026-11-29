@@ -9,6 +9,7 @@
 // `Nodes.fixedBounds` (`FixedBoundingBox`) are node-fit.ts's `labelledNodesBoundingBox` and
 // `fixedBounds`.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isOutside } from '../label/geometry.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
 import type { WorkGuard } from '../limits/work.ts';
@@ -37,7 +38,7 @@ const NOT_CONTAINERS: ReadonlySet<number> = new Set(
  */
 export function fitToGraph(node: Node, g: Graph, padding: Spacing): void {
   const bounds = fixedBounds(g.nodes);
-  if (bounds === undefined) throw new TypeError('TALA FitToGraph found an unplaced node');
+  if (bounds === undefined) throw new GoPanic('TALA FitToGraph found an unplaced node');
   expandForLabels(node, bounds);
   fitToBoundingBox(node, bounds, padding);
 }
@@ -63,12 +64,17 @@ export function nodesUnroundedBounds(nodes: readonly Node[]): Bounds | undefined
   return labelledNodesBoundingBox(nodes, false);
 }
 
+/** The middle of `bounds`. Go dereferences the nil bounds of an unplaced node; the port throws. */
+function centreOfBounds(bounds: Bounds | undefined): Point {
+  if (bounds === undefined) throw new GoPanic('TALA Center found an unplaced node');
+  const { tl, br } = bounds;
+  return { x: tl.x + (br.x - tl.x) / 2, y: tl.y + (br.y - tl.y) / 2 };
+}
+
 /** Go's `Nodes.center` (`Center`): the centre of the rounded bounds. Every node is placed. */
 export function nodesCenter(nodes: readonly Node[]): Point {
   const bounds = labelledNodesBoundingBox(nodes, true);
-  if (bounds === undefined) throw new TypeError('TALA Center found an unplaced node');
-  const { tl, br } = bounds;
-  return { x: tl.x + (br.x - tl.x) / 2, y: tl.y + (br.y - tl.y) / 2 };
+  return centreOfBounds(bounds);
 }
 
 /**
@@ -107,9 +113,7 @@ export function nodesBoundingBoxWithWorkGuard(
  */
 export function nodesCenterWithWorkGuard(nodes: readonly Node[], guard: WorkGuard): Point {
   const bounds = nodesBoundingBoxWithWorkGuard(nodes, guard);
-  if (bounds === undefined) throw new TypeError('TALA Center found an unplaced node');
-  const { tl, br } = bounds;
-  return { x: tl.x + (br.x - tl.x) / 2, y: tl.y + (br.y - tl.y) / 2 };
+  return centreOfBounds(bounds);
 }
 
 /**

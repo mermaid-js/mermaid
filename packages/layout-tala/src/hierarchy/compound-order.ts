@@ -3,6 +3,7 @@
 // `compoundInterfaceScore`.
 
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { center } from '../layoutgraph/node-geometry.ts';
 import { hierarchyLevel } from '../layoutgraph/node-routing.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -40,7 +41,7 @@ export function compoundConnected(
 }
 
 function topLeftOf(node: Node): Point {
-  if (node.topLeft === undefined) throw new TypeError('TALA compound proxy is not placed');
+  if (node.topLeft === undefined) throw new GoPanic('TALA compound proxy is not placed');
   return node.topLeft;
 }
 

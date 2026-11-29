@@ -7,7 +7,7 @@ import { computeCellSize } from '../../layoutgraph/graph-cell-size.ts';
 import { placementPad } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const rescale: StageRun | undefined = (pipeline) => {
+export const rescale: StageRun = (pipeline) => {
   computeCellSize(pipeline.graph);
   placementPad(pipeline.graph);
 };

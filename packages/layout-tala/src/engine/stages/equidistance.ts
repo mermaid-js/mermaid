@@ -8,7 +8,7 @@ import { computeCellSize } from '../../layoutgraph/graph-cell-size.ts';
 import { placementEquidistance } from '../../placement/equidistance.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const equidistance: StageRun | undefined = (pipeline, ctx) => {
+export const equidistance: StageRun = (pipeline, ctx) => {
   computeCellSize(pipeline.graph);
   pipeline.alignAxesNeeded = placementEquidistance(ctx, pipeline.graph);
 };

@@ -20,7 +20,7 @@ const cases = postprocessCaseNames().map(loadPostprocessCase);
 
 const runs = cases.flatMap((c) =>
   checkedIndexes(c)
-    .filter((index) => index > 7 && DEFAULT_PIPELINE_STAGES[index]?.run !== undefined)
+    .filter((index) => index > 7 && DEFAULT_PIPELINE_STAGES[index] !== undefined)
     .map((index) => ({
       c,
       index,

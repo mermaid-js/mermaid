@@ -37,6 +37,7 @@ import {
 } from './placement-levels.ts';
 import { closeContainerScope, openContainerScope, splitScope } from './scope.ts';
 import { globalSifting } from './sifting.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /**
  * Go's `hierarchy.Placement`: how one attempt places its hierarchies. `random` is a stream of
@@ -71,6 +72,7 @@ export function placeHierarchies(
   g: Graph,
   root: Node | undefined
 ): void {
+  validate('PlaceHierarchies', g);
   if ((g.containers.get(root)?.length ?? 0) === 0) return;
   const guard = ensureTransactionWorkGuard(ctx);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });

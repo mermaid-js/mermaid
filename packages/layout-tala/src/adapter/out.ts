@@ -1,9 +1,10 @@
 // The Mermaid adapter's out pass: one walk that writes the `LayoutModel` from the graph of the
 // seed that won. Not from TALA (D2's `patch.go` writes D2 records).
 //
-// Provisional, until #1478 ports TALA's label geometry (`label.GetPointOnBox`,
-// `label.GetPointOnRoute`, `labelgeom`): the points of a group's title, an edge's label and its
-// end labels are worked out here with simple rules. #1480 replaces them with TALA's.
+// A group's title, an edge's label and its end labels are where TALA placed them: the box of
+// `labelTopLeft`, `edgeLabelTopLeft` and `arrowheadLabelTopLeft`, given as its centre. Since
+// the live path runs TALA's pipeline (#1479) every label has a position; the simple rules
+// below stand in only for a label TALA left without one.
 
 import type {
   LayoutGraph,
@@ -16,10 +17,12 @@ import type {
 import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
 import { pointAtDistance, routeLength } from '../geo/route.ts';
-import { PADDING } from '../label/position.ts';
+import { PADDING, UNSET } from '../label/position.ts';
+import { arrowheadLabelTopLeft, edgeLabelTopLeft } from '../layoutgraph/edge-labels.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import type { Label } from '../layoutgraph/label.ts';
+import { labelTopLeft } from '../layoutgraph/node-fit.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { TalaInput } from './in.ts';
 
@@ -74,12 +77,21 @@ function routePoints(points: readonly Point[]): RoutePoint[] {
   return out;
 }
 
-/** Provisional: an end label sits on the route, clear of the end's node by its own size. */
-function endLabelPoint(points: readonly Point[], label: Label, fromEnd: boolean): ModelPoint {
-  const reach = Math.sqrt(label.width * label.width + label.height * label.height) / 2 + PADDING;
-  const length = routeLength(points);
-  const distance = Math.min(reach, length / 2);
-  return pointAtDistance(points, fromEnd ? length - distance : distance).point;
+/** The centre of a box of `label`'s size at `topLeft`. */
+const centreOf = (topLeft: Point, label: Label): ModelPoint => ({
+  x: topLeft.x + label.width / 2,
+  y: topLeft.y + label.height / 2,
+});
+
+/** The edge label's centre: TALA's box, or a point along the route when it has no position. */
+function edgeLabelPoint(edge: Edge, label: Label, points: readonly Point[]): ModelPoint {
+  const topLeft =
+    label.position === UNSET
+      ? undefined
+      : edgeLabelTopLeft(edge, label.position, label.width, label.height);
+  if (topLeft !== undefined) return centreOf(topLeft, label);
+  const along = edge.reversedForLayout ? 1 - edge.labelPercentage : edge.labelPercentage;
+  return pointAtDistance(points, along * routeLength(points)).point;
 }
 
 function modelEdge(edge: Edge, extent: Extent): LayoutModelEdge {
@@ -99,17 +111,19 @@ function modelEdge(edge: Edge, extent: Extent): LayoutModelEdge {
   };
   for (const p of points) grow(extent, p.x, p.y);
   if (edge.label !== undefined) {
-    // Provisional: the label's centre is `labelPercentage` of the way along the route.
-    const along = edge.reversedForLayout ? 1 - edge.labelPercentage : edge.labelPercentage;
-    out.label = pointAtDistance(points, along * routeLength(points)).point;
+    out.label = edgeLabelPoint(edge, edge.label, points);
     grow(extent, out.label.x, out.label.y, edge.label.width, edge.label.height);
   }
+  // TALA's arrowhead label sits at an end of the route as TALA has it; which end the author
+  // calls the start depends on whether the edge was turned round.
+  const arrowheadPoint = (label: Label, atTarget: boolean): ModelPoint =>
+    centreOf(arrowheadLabelTopLeft(edge, edge.points, atTarget, label), label);
   if (startLabel !== undefined) {
-    out.startLabel = endLabelPoint(points, startLabel, false);
+    out.startLabel = arrowheadPoint(startLabel, edge.reversedForLayout);
     grow(extent, out.startLabel.x, out.startLabel.y, startLabel.width, startLabel.height);
   }
   if (endLabel !== undefined) {
-    out.endLabel = endLabelPoint(points, endLabel, true);
+    out.endLabel = arrowheadPoint(endLabel, !edge.reversedForLayout);
     grow(extent, out.endLabel.x, out.endLabel.y, endLabel.width, endLabel.height);
   }
   return out;
@@ -134,28 +148,45 @@ function shift(model: LayoutModel, dx: number, dy: number): void {
   }
 }
 
+/** The title's centre: TALA's label box, or under the top border for a group without a label. */
+function groupTitlePoint(node: Node, at: Point, titleHeight: number): ModelPoint {
+  const label = node.label;
+  if (label !== undefined && label.position !== UNSET) {
+    return centreOf(labelTopLeft(node, label.position, label.width, label.height), label);
+  }
+  return { x: at.x + node.width / 2, y: at.y + PADDING + titleHeight / 2 };
+}
+
+/**
+ * Writes the nodes and the groups in the order the `LayoutGraph` has them: TALA's stages
+ * reorder its node list. A box is TALA's, whole numbers and all. TALA grows a node whose sides
+ * are too short for its ports (several edges to one peer, a self-loop), and the routes end on
+ * the box it grew; the model reports that box, as `LayoutModelNode` allows (D140), and the
+ * renderer brings each end in to the outline it draws.
+ */
 function writeNodes(result: Graph, source: LayoutGraph, model: LayoutModel, extent: Extent): void {
-  const nodeCount = source.nodes.length;
-  for (const node of result.nodes) {
-    // Dense ids are small numbers. Anything else is a node the engine made for itself.
-    const index = typeof node.id === 'number' ? node.id - 1 : -1;
+  // Dense ids are small numbers. Anything else is a node the engine made for itself.
+  const byIndex = new Map<number, Node>();
+  for (const node of result.nodes) if (typeof node.id === 'number') byIndex.set(node.id - 1, node);
+  const box = (node: Node): { at: Point; x: number; y: number } => {
     const at = placed(node);
     const x = at.x + node.width / 2;
     const y = at.y + node.height / 2;
-    const leaf = source.nodes[index];
-    const group = source.groups[index - nodeCount];
-    if (index >= 0 && leaf !== undefined) {
-      // The node keeps its measured size, centred in the whole-number box TALA placed.
-      model.nodes.set(leaf.id, { x, y, width: leaf.width, height: leaf.height });
-    } else if (group !== undefined) {
-      // Provisional: the title is centred under the top border.
-      const drop = PADDING + (group.title?.height ?? 0) / 2;
-      const title = { x, y: at.y + drop };
-      model.groups.set(group.id, { x, y, width: node.width, height: node.height, title });
-    } else {
-      continue;
-    }
     grow(extent, x, y, node.width, node.height);
+    return { at, x, y };
+  };
+  for (const [index, leaf] of source.nodes.entries()) {
+    const node = byIndex.get(index);
+    if (node === undefined) continue;
+    const { x, y } = box(node);
+    model.nodes.set(leaf.id, { x, y, width: node.width, height: node.height });
+  }
+  for (const [index, group] of source.groups.entries()) {
+    const node = byIndex.get(source.nodes.length + index);
+    if (node === undefined) continue;
+    const { at, x, y } = box(node);
+    const title = groupTitlePoint(node, at, group.title?.height ?? 0);
+    model.groups.set(group.id, { x, y, width: node.width, height: node.height, title });
   }
 }
 

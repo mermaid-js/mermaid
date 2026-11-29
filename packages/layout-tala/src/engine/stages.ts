@@ -78,8 +78,3 @@ export const DEFAULT_PIPELINE_STAGES: readonly PipelineStage[] = [
   { name: 'ShortcutEdgeRoutes', run: shortcutEdgeRoutes },
   { name: 'Normalize', run: normalize },
 ];
-
-/** Whether every stage of `stages` is ported, so that the pipeline lays a graph out by itself. */
-export function isFullyPorted(stages: readonly PipelineStage[]): boolean {
-  return stages.every((stage) => stage.run !== undefined);
-}

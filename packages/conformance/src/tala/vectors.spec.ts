@@ -119,7 +119,7 @@ const MATH_CASES: Record<string, number> = {
   Log: 447,
   Log2: 447,
   Acos: 447,
-  Round: 447,
+  Round: 524,
 };
 
 describe('the vectors are whole', () => {

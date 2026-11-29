@@ -6,6 +6,6 @@
 import { addSequences } from '../../grouping/sequences.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const preprocessSequences: StageRun | undefined = (pipeline) => {
+export const preprocessSequences: StageRun = (pipeline) => {
   addSequences(pipeline.graph, pipeline.random);
 };

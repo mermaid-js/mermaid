@@ -6,6 +6,6 @@
 import { placementSwap } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const swapStuff: StageRun | undefined = (pipeline, ctx) => {
+export const swapStuff: StageRun = (pipeline, ctx) => {
   placementSwap(ctx, pipeline.graph);
 };

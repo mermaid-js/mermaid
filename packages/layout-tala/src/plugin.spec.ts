@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { readManifest } from '@mermaid-js/core';
 import { createMermaid } from 'mermaid';
 import { talaEngineWith } from './adapter/engine.ts';
+import type { PipelineStage } from './engine/pipeline.ts';
+import { DEFAULT_PIPELINE_STAGES } from './engine/stages.ts';
+import { GoPanic } from './go-runtime/panic.ts';
+import { MAX_TRANSACTION_WORK_UNITS } from './limits/work.ts';
 import { configFragment } from './generated/config-fragment.ts';
 import talaLayouts, { talaExtension } from './index.ts';
 import * as eager from './plugin.ts';
@@ -72,7 +76,13 @@ describe('the layout manifest (D177)', () => {
       names: talaLayouts.map((l) => l.name),
       entry: './dist/index.js',
       config: './dist/plugin.js',
+      supports: ['pin'],
     });
+  });
+
+  it('declares that it honours pins, on the loader and in the manifest (D775, D784)', () => {
+    expect(talaLayouts.map((l) => l.supports)).toEqual([['pin']]);
+    expect(readManifest(pkg.mermaid)).toMatchObject({ supports: talaLayouts[0]?.supports });
   });
 
   it('has a config module that exports the fragment and the extension', () => {
@@ -180,7 +190,83 @@ describe('the work budget', () => {
   });
 
   it('does not warn when the run stays inside it', async () => {
-    const r = await withEngine(1000).render('d', TALA);
+    const r = await withEngine(MAX_TRANSACTION_WORK_UNITS).render('d', TALA);
     expect(r.warnings).toEqual([]);
+  });
+});
+
+describe('a seed that fails (D786)', () => {
+  const FAIL = 'using the built-in layered engine.';
+  /** TALA's stages behind one that throws `error()` for the seeds in `failing`. */
+  const withFailingSeeds = (
+    failing: readonly number[],
+    error: () => Error,
+    ran: number[] = []
+  ): ReturnType<typeof createMermaid> => {
+    const stages: PipelineStage[] = [
+      {
+        name: 'Prescale',
+        run: (pipeline) => {
+          const seed = Number(pipeline.seed);
+          ran.push(seed);
+          if (failing.includes(seed)) throw error();
+        },
+      },
+      ...DEFAULT_PIPELINE_STAGES,
+    ];
+    const m = createMermaid();
+    m.registerLayoutLoaders([
+      {
+        name: 'tala',
+        config: configFragment,
+        extension: talaExtension,
+        loader: () => Promise.resolve(talaEngineWith({ stages })),
+      },
+    ]);
+    return m;
+  };
+  const panic = (): Error => new GoPanic('invalid argument to Intn');
+
+  it('leaves a seed that panics out: the others decide, with no warning', async () => {
+    const ran: number[] = [];
+    const r = await withFailingSeeds([1], panic, ran).render('d', TALA);
+    expect(r.warnings).toEqual([]);
+    expect(ran.slice(0, 3)).toEqual([1, 2, 3]);
+    expect(r.svg).not.toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('falls back to layered with TALA_FAILED when every seed panics', async () => {
+    const ran: number[] = [];
+    const r = await withFailingSeeds([1, 2, 3], panic, ran).render('d', TALA);
+    expect(ran).toEqual([1, 2, 3]);
+    expect(r.warnings).toEqual([
+      {
+        code: 'TALA_FAILED',
+        message: `TALA could not lay the diagram out: invalid argument to Intn; ${FAIL}`,
+      },
+    ]);
+    expect(r.svg).toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('does not fail the render on a mistake in the port: it stops, warns and draws with layered', async () => {
+    const ran: number[] = [];
+    const bug = (): Error => new TypeError('boom');
+    const r = await withFailingSeeds([1], bug, ran).render('d', TALA);
+    // The bug is not taken for a failed seed, so no other seed hides it.
+    expect(ran).toEqual([1]);
+    expect(r.warnings).toEqual([
+      {
+        code: 'TALA_FAILED',
+        message: `TALA stopped on an internal error (TypeError: boom); ${FAIL}`,
+      },
+    ]);
+    expect(r.svg).toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('does the same in renderSync', async () => {
+    const m = withFailingSeeds([1, 2, 3], panic);
+    await m.preload({ types: ['flowchart'], layouts: ['tala'] });
+    const r = m.renderSync(TALA, { id: 'd' });
+    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_FAILED']);
   });
 });

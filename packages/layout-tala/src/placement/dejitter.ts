@@ -7,6 +7,7 @@ import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { euclideanDistance } from '../geo/route.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { CandidateRejection } from '../layoutgraph/errors.ts';
 import { INVALID_CANDIDATE, NON_IMPROVING_CANDIDATE } from '../layoutgraph/errors.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
@@ -55,7 +56,7 @@ interface Jitter {
 
 function pointAt(points: readonly Point[], index: number): Point {
   const point = points[index];
-  if (point === undefined) throw new RangeError(`TALA route has no point ${index}`);
+  if (point === undefined) throw new GoPanic(`TALA route has no point ${index}`);
   return point;
 }
 
@@ -106,7 +107,7 @@ function findJitter(node: Node, edge: Edge): Jitter | undefined {
   // No jitter is possible with fewer than three segments.
   if (numSegments(edge) < 3) return undefined;
   if (adjacent(node, edge).cluster !== undefined) return undefined;
-  if (edge.from !== node && edge.to !== node) throw new RangeError('TALA edge is not the node’s');
+  if (edge.from !== node && edge.to !== node) throw new GoPanic('TALA edge is not the node’s');
   // The first point is the port.
   const [onNodeAt, firstAt, secondAt, beforeAt] = endIndexes(edge, node);
   const bends: [Point, Point] = [pointAt(edge.points, firstAt), pointAt(edge.points, secondAt)];
@@ -210,7 +211,7 @@ function trialMove(
   prevSymmetry: number
 ): CandidateRejection | undefined {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   topLeft[jitter.axis] += jitter.delta;
   const passedAfter = edgesPassedThrough(g, node);
   const currSymmetry = nodeSymmetry(node, undefined);

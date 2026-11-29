@@ -4,6 +4,7 @@
 
 import { getOpposite, isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { boundingBox } from '../layoutgraph/bounds.ts';
 import { COLUMN, ROW } from '../layoutgraph/cluster.ts';
@@ -85,7 +86,7 @@ function alignClusterArrangement(graph: Graph, node: Node, orientation: Orientat
   // Go reads the cluster only here, and panics when the vessel has none.
   const cluster = graph.clusters.get(node);
   if (cluster === undefined) {
-    throw new TypeError(`TALA cluster vessel ${String(node.id)} has no cluster`);
+    throw new GoPanic(`TALA cluster vessel ${String(node.id)} has no cluster`);
   }
   if (vertical && cluster.arrangement === COLUMN) cluster.arrangement = ROW;
   else if (horizontal && cluster.arrangement === ROW) cluster.arrangement = COLUMN;
@@ -191,7 +192,7 @@ function pairComponent(
 ): void {
   for (const uncle of component.uncles) {
     const first = (graph.containers.get(uncle) ?? [])[0];
-    if (first === undefined) throw new TypeError('TALA herding uncle has no children');
+    if (first === undefined) throw new GoPanic('TALA herding uncle has no children');
     if (first.topLeft === undefined) continue;
     for (const { node, cousin } of cousinPairs(grouped, cousins, uncle)) {
       if (cousin.herdAssignment === undefined) continue;
@@ -355,7 +356,7 @@ function climbToCurrent(start: Node, current: Node | undefined): Node {
     if (cousin.cluster !== undefined) cousin = cousin.cluster.vessel;
     else if (cousin.sequence !== undefined) cousin = cousin.sequence.vessel;
     else cousin = owningContainer(cousin);
-    if (cousin === undefined) throw new TypeError('TALA herding climbed past the root');
+    if (cousin === undefined) throw new GoPanic('TALA herding climbed past the root');
   }
   return cousin;
 }
@@ -436,7 +437,7 @@ export function syncHerdFences(graph: Graph): void {
       continue;
     }
     // Go dereferences the corners here, and panics for a graph with an unplaced node.
-    if (bounds === undefined) throw new TypeError('TALA SyncHerdFences needs a placed graph');
+    if (bounds === undefined) throw new GoPanic('TALA SyncHerdFences needs a placed graph');
     if (orientation === Orientation.Top) herd.val = bounds.tl.y;
     else if (orientation === Orientation.Bottom) herd.val = bounds.br.y;
     else if (orientation === Orientation.Left) herd.val = bounds.tl.x;

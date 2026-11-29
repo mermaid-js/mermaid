@@ -7,3 +7,7 @@ export { toTala } from './in.ts';
 export type { TalaInput } from './in.ts';
 export { toModel } from './out.ts';
 export { DEFAULT_SEEDS, normalizeSeeds } from './seeds.ts';
+export { selectLayout } from './select.ts';
+export type { SelectionObserver, SelectionStep } from './select.ts';
+export { layoutAttempt } from './seed-result.ts';
+export type { SeedInput, SeedResult } from './seed-result.ts';

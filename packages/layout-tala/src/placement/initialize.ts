@@ -17,6 +17,7 @@ import { newSizelessOptimizer } from './sizeless-optimizer.ts';
 import type { SizelessOptimizer } from './sizeless-optimizer.ts';
 import { COMPACTION_FACTOR } from './tuning.ts';
 import { restoreNodePositions, snapshotNodePositionsContext } from './types.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go's `init` closure of `initializeNodes`: the free point nearest the node's neighbours. */
 function initializeNode(ctx: RunContext, graph: Graph, node: Node): void {
@@ -89,7 +90,7 @@ function initializeFromFirst(ctx: RunContext, graph: Graph, reachabilityGuard: W
  * node). Puts every position back if it throws.
  */
 export function initializeNodes(ctx: RunContext, graph: Graph): void {
-  // Go validates the graph first (`layoutgraph.Validate`, the topology preflight): #1479.
+  validate('InitializeNodes', graph);
   if (graph.nodes.length === 0) return;
   const originalPositions = snapshotNodePositionsContext('InitializeNodes', graph.nodes);
   let complete = false;

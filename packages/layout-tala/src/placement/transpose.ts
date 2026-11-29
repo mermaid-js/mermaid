@@ -5,6 +5,7 @@
 import { isDiagonal } from '../geo/orientation-methods.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import type { CandidateRejection } from '../layoutgraph/errors.ts';
 import { isTreeSentinel } from '../layoutgraph/graph-placement.ts';
@@ -47,7 +48,7 @@ function ignoreSet(...nodes: (Node | undefined)[]): Set<Node> {
 /** The neighbour across the node's `index`-th edge. */
 function neighbour(node: Node, index: number): Node {
   const edge = node.edges[index];
-  if (edge === undefined) throw new RangeError(`TALA node ${String(node.id)} has no edge ${index}`);
+  if (edge === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no edge ${index}`);
   return adjacent(node, edge);
 }
 
@@ -217,7 +218,7 @@ function tryRotations(
         rotateAround(n, graph, plan.centerNode, rotations, edgeAbductions !== undefined);
         if (n.isClusterVessel) {
           const cluster = graph.clusters.get(n);
-          if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+          if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
           const result = optimizeCluster(ctx, cluster, true);
           if (result.rejection !== undefined) return result.rejection;
         }

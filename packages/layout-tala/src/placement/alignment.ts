@@ -5,6 +5,7 @@
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
 import { hasTableColumn } from '../layoutgraph/edge-arrows.ts';
 import { INVALID_CANDIDATE } from '../layoutgraph/errors.ts';
@@ -202,7 +203,7 @@ export function alignmentDeltas(e: Edge, g: Graph): { x: number; y: number } {
   const from = fromSequence === undefined ? e.from : abductedNodeByEdge(fromSequence, e);
   const to = toSequence === undefined ? e.to : abductedNodeByEdge(toSequence, e);
   if (from === undefined || to === undefined) {
-    throw new TypeError('TALA sequence edge has no abducted step');
+    throw new GoPanic('TALA sequence edge has no abducted step');
   }
   const fromTopLeft = requireTopLeft(from);
   const toTopLeft = requireTopLeft(to);

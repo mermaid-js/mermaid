@@ -54,10 +54,10 @@ export type StageName =
 /** Go's stage method: `func (p *pipeline) …(ctx context.Context) error`. It throws on error. */
 export type StageRun = (pipeline: Pipeline, ctx: RunContext) => void;
 
-/** Go's `pipelineStage`. A stage that is not ported yet has no `run`. */
+/** Go's `pipelineStage`. */
 export interface PipelineStage {
   readonly name: StageName;
-  readonly run: StageRun | undefined;
+  readonly run: StageRun;
 }
 
 /** Go's `pipeline`: the state of one layout attempt on one graph. */
@@ -125,10 +125,10 @@ export function resetForFullLayout(pipeline: Pipeline): void {
 
 /**
  * Runs one stage and then checks the graph's size, as the body of Go's `runAllStages` loop
- * does. A stage that is not ported passes through: the graph is left as it is.
+ * does.
  */
 export function runStage(pipeline: Pipeline, stage: PipelineStage, ctx: RunContext): void {
-  stage.run?.(pipeline, ctx);
+  stage.run(pipeline, ctx);
   // Only checked once the nodes have been placed.
   const bounds = boundingBox(pipeline.graph);
   if (bounds === undefined) return;

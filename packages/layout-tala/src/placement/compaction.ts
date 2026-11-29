@@ -39,6 +39,7 @@ import {
   snapshotNodePositionsContext,
 } from './types.ts';
 import type { NodePositionSnapshot } from './types.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /**
  * Go's `compactionOptions`. Compaction inflates nodes to make room for better placements and
@@ -85,7 +86,7 @@ export function compaction(ctx: RunContext, graph: Graph, options: CompactionOpt
   const includeSizes = options.includeSizes === true;
   const factor = options.factor;
   const transition = options.transition === true;
-  // Go validates the graph first (`layoutgraph.Validate`, the topology preflight): #1479.
+  validate('Compaction', graph);
   const originalCosts = routingCosts(graph);
   const originalPositions = snapshotNodePositionsContext('Compaction', graph.nodes);
   let complete = false;

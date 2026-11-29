@@ -10,6 +10,7 @@
 
 import { round } from '../go-math/index.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import { syncClusterGeometry } from './cluster-geometry.ts';
 import { edgeBoundingBoxValues } from './edge-labels.ts';
@@ -91,7 +92,7 @@ export function syncNestedGeometry(g: Graph): void {
 /** Part of Go's `SyncNestedGeometry`: a cluster vessel's cluster, and its members' children. */
 function syncVesselGeometry(g: Graph, n: Node): void {
   const c = g.clusters.get(n);
-  if (c === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+  if (c === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
   syncClusterGeometry(c);
   // A member may be a container: its children keep the container's padding.
   for (const cn of c.nodes) {
@@ -188,7 +189,7 @@ export function graphRoundedBounds(g: Graph): Bounds | undefined {
 export function graphArea(g: Graph): number {
   if (g.nodes.length === 0) return 0;
   const b = graphUnroundedBounds(g);
-  if (b === undefined) throw new TypeError('TALA Area found an unplaced node');
+  if (b === undefined) throw new GoPanic('TALA Area found an unplaced node');
   return Math.abs(b.tl.x - b.br.x) * Math.abs(b.tl.y - b.br.y);
 }
 

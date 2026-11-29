@@ -5,6 +5,6 @@
 import { routingBalanceEdgeSegments as balance } from '../../routing/postprocess.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const balanceEdgeSegments: StageRun | undefined = (pipeline) => {
+export const balanceEdgeSegments: StageRun = (pipeline) => {
   balance(pipeline.graph);
 };

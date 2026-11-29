@@ -6,6 +6,6 @@
 import { placementBalanceSymmetry } from '../../placement/symmetry.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const balanceSymmetry: StageRun | undefined = (pipeline, ctx) => {
+export const balanceSymmetry: StageRun = (pipeline, ctx) => {
   placementBalanceSymmetry(ctx, pipeline.graph);
 };

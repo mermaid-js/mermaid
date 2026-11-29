@@ -9,6 +9,7 @@
 // have, so they are gone.
 
 import type { Orientation } from '../geo/orientation.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { Arrowhead } from '../layoutgraph/edge-style.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -49,6 +50,7 @@ import {
   UNDIRECTED,
 } from './types.ts';
 import type { TreeEdgeDirection } from './types.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 const PLACE_TREES_LOCATION = 'PlaceTrees';
 
@@ -70,6 +72,7 @@ export function placeTreesWithWorkLimit(
   container: Node | undefined,
   workLimit: number
 ): void {
+  validate(PLACE_TREES_LOCATION, graph);
   const guard = newWorkGuard(PLACE_TREES_LOCATION);
   guard.setLimit(workLimit);
   // Without a tree root among graph.nodes, placeTrees only charges its two node scans and
@@ -162,7 +165,7 @@ export function placeTrees(
 
 function firstChild(tree: Tree): Tree {
   const child = tree.children[0];
-  if (child === undefined) throw new TypeError('TALA placement tree has no child');
+  if (child === undefined) throw new GoPanic('TALA placement tree has no child');
   return child;
 }
 
@@ -370,6 +373,7 @@ function keepsBranchingTrees(
  * preflight, which #1479 ports (as it does for `placeTreesWithWorkLimit`).
  */
 export function preprocessTreesWithWorkLimit(graph: Graph, workLimit: number): void {
+  validate(PREPROCESS_LOCATION, graph);
   const guard = newWorkGuard(PREPROCESS_LOCATION);
   guard.setLimit(workLimit);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });

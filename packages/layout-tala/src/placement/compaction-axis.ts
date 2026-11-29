@@ -7,6 +7,7 @@
 import { copyPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { newEdge } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
@@ -29,7 +30,7 @@ import {
 
 function tl(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }
 
@@ -249,7 +250,7 @@ export function compactionFloor(options: FloorOptions, padding: number): number 
 /** Go's `globallyFurthestBehind`: the first node with the least top-left on the axis. */
 export function globallyFurthestBehind(graph: Graph, isHorizontal: boolean): Node {
   let furthest = graph.nodes[0];
-  if (furthest === undefined) throw new RangeError('TALA compaction requires a node');
+  if (furthest === undefined) throw new GoPanic('TALA compaction requires a node');
   for (const n of graph.nodes) {
     const value = isHorizontal ? tl(n).x : tl(n).y;
     const best = isHorizontal ? tl(furthest).x : tl(furthest).y;

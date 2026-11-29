@@ -28,6 +28,8 @@ export interface TalaLayoutLoader {
   readonly config: ConfigFragment;
   /** The package's hooks. */
   readonly extension: ExtensionPlugin;
+  /** What the engine honours: a pinned node keeps its place (D784, D775). */
+  readonly supports: readonly 'pin'[];
 }
 
 /**
@@ -47,6 +49,7 @@ const talaLayouts: readonly TalaLayoutLoader[] = [
     name: 'tala',
     config: configFragment,
     extension: talaExtension,
+    supports: ['pin'],
     loader: async () => (await import('./adapter/engine.ts')).talaEngine,
   },
 ];

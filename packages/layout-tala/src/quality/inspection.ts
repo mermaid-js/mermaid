@@ -2,7 +2,8 @@
 // `Metrics` and `Inspect`, the diagnostics of a positioned drawing that routing's repairs
 // compare before and after a change. Go's `Inspect` takes a context only for cancellation,
 // which the port does not have, so `inspect` takes the graph alone. Go returns the guard's
-// units beside the metrics; `inspectWithLimit` returns both.
+// units beside the metrics, also on failure; `inspectWithLimit` returns both, and a failure's
+// units are on its error (`unitsOfFailure`).
 
 import type { Point } from '../geo/point.ts';
 import { hypot } from '../go-math/hypot.ts';
@@ -18,6 +19,7 @@ import { measureGeometry } from './inspection-geometry.ts';
 import { measureLabels } from './inspection-labels.ts';
 import type { LoopInspection } from './loop-inspection.ts';
 import { finite } from './score.ts';
+import { withUnits } from './units.ts';
 
 /**
  * Go's `Metrics`: what bounded repairs and safety checks read of a positioned drawing. They
@@ -93,6 +95,15 @@ export function inspectWithIssues(
   if (graph === undefined) throw new QualityError('cannot evaluate a nil graph');
   validatePositionedGraphSelection('Inspect', graph);
   const guard = new WorkGuard('Inspect', workLimit);
+  return withUnits(guard, () => measure(graph, guard, issues));
+}
+
+/** The measuring of `inspectWithIssues`; an error it throws carries the units charged. */
+function measure(
+  graph: Graph,
+  guard: WorkGuard,
+  issues: LoopInspection | undefined
+): [Metrics, number] {
   const score: Metrics = {
     nodeOverlaps: 0,
     routeObstructions: 0,

@@ -6,6 +6,6 @@
 import { placementNormalize } from '../../placement/stages.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const normalize: StageRun | undefined = (pipeline) => {
+export const normalize: StageRun = (pipeline) => {
   placementNormalize(pipeline.graph);
 };

@@ -6,6 +6,6 @@
 import { routingCrosshatch as routeCrosshatch } from '../../routing/coordinator-crosshatch.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const crosshatch: StageRun | undefined = (pipeline) => {
+export const crosshatch: StageRun = (pipeline) => {
   routeCrosshatch(pipeline.graph);
 };

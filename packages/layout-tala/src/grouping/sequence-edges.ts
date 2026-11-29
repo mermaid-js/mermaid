@@ -13,6 +13,7 @@ import type { Node } from '../layoutgraph/node.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
 import { activeSequenceNodes, identifySequences } from './step-paths.ts';
 import type { StepPathCheck } from './step-paths.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /**
  * Go's `SequenceDefiningEdges`: the ids of the edges of `graph` (the input) that the layout
@@ -24,6 +25,7 @@ export function sequenceDefiningEdges(
   graph: Graph,
   result: Graph | undefined
 ): Set<EntityId> | undefined {
+  validate('GetSequenceDefiningEdges', graph);
   if (result === undefined) throw new Error('missing layout result for sequence edge validation');
   if (result.sequences.size === 0) return undefined;
   const guard = new WorkGuard('GetSequenceDefiningEdges', MAX_ENGINE_WORK_UNITS);

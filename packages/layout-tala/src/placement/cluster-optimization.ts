@@ -7,6 +7,7 @@
 import { Orientation } from '../geo/orientation.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { paddingBetween } from '../grouping/clusters.ts';
 import { syncClusterGeometry } from '../layoutgraph/cluster-geometry.ts';
 import { COLUMN, ROW } from '../layoutgraph/cluster.ts';
@@ -113,7 +114,7 @@ export class OptimizeClustersRollback {
 
 function vesselTopLeft(c: Cluster): { x: number; y: number } {
   const topLeft = c.vessel.topLeft;
-  if (topLeft === undefined) throw new TypeError('TALA cluster vessel has no position');
+  if (topLeft === undefined) throw new GoPanic('TALA cluster vessel has no position');
   return topLeft;
 }
 
@@ -236,7 +237,7 @@ function flipOperation(run: ClusterRun, txn: Transaction, tryCenter: () => boole
   const container = c.container;
   if (container?.topLeft !== undefined) {
     const bounds = fixedBounds(graph.containers.get(container) ?? []);
-    if (bounds === undefined) throw new TypeError('TALA cluster container has an unplaced child');
+    if (bounds === undefined) throw new GoPanic('TALA cluster container has an unplaced child');
     fitToBoundingBox(container, bounds, containerPadding(graph, container, false));
     positionContainerChildren(container, true);
   }
@@ -353,7 +354,7 @@ export function optimizeClusterWithRollback(
   rollback?.recordDesiredArrangement(c, desiredArrangement);
   c.desiredArrangement = desiredArrangement;
   const graph = c.graph;
-  if (graph === undefined) throw new TypeError('TALA cluster has no graph');
+  if (graph === undefined) throw new GoPanic('TALA cluster has no graph');
   const run: ClusterRun = {
     ctx,
     c,
@@ -392,7 +393,7 @@ function optimizeClustersAtomic(ctx: RunContext, g: Graph, order: readonly Node[
     let changed = false;
     for (const vessel of order) {
       const cluster = g.clusters.get(vessel);
-      if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+      if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
       const result = optimizeClusterWithRollback(ctx, cluster, false, rollback);
       // Go returns the rejection of a commit it expected to pass as the stage's error.
       if (result.rejection !== undefined) throw new Error(result.rejection);

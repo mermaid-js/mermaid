@@ -4,6 +4,7 @@
 
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { getPointOnRoute } from '../label/edge-positions.ts';
 import { UNSET } from '../label/position.ts';
 import type { Position } from '../label/position.ts';
@@ -107,9 +108,7 @@ export function edgeBoundingBoxValues(edge: Edge): { tl: Point; br: Point } {
     const topLeft = edgeLabelTopLeft(edge, label.position, label.width, label.height);
     // Go dereferences the nil point of a position that is not an edge position, and panics.
     if (topLeft === undefined) {
-      throw new TypeError(
-        `TALA edge ${String(edge.id)} has a label position that is not on an edge`
-      );
+      throw new GoPanic(`TALA edge ${String(edge.id)} has a label position that is not on an edge`);
     }
     grow(bounds, topLeft, label.width, label.height);
   }

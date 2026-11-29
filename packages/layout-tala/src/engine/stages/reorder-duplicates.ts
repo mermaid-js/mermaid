@@ -6,6 +6,6 @@
 import { routingReorderDuplicates as routeReorderDuplicates } from '../../routing/coordinator-reorder-duplicates.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const reorderDuplicates: StageRun | undefined = (pipeline) => {
+export const reorderDuplicates: StageRun = (pipeline) => {
   routeReorderDuplicates(pipeline.graph);
 };

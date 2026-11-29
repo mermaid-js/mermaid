@@ -1,9 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/clone.go (d2 411e9ce52).
 //
 // Go's `Clone` first runs `validateEngineGraph` (topology_preflight.go), the bounded check of
-// a graph that came from outside. That preflight is not ported yet: the adapter builds its
-// graphs itself, and the copy below refuses what it cannot copy. #1479 ports the preflight
-// with result validation.
+// a graph that came from outside; so does the port (#1479).
 
 import { Orientation } from '../geo/orientation.ts';
 import { copyPoint } from '../geo/point.ts';
@@ -36,6 +34,7 @@ import {
 import type { Node } from './node.ts';
 import { isActiveSequence } from './sequence.ts';
 import type { Sequence } from './sequence.ts';
+import { validateEngineGraph } from './topology-preflight.ts';
 import type { Tree } from './tree.ts';
 
 /** Go's `graphCloneState`. */
@@ -66,6 +65,7 @@ interface CloneState {
  * and sequence of the copy belongs to the copy; vessels that are not active stay detached.
  */
 export function clone(source: Graph): Graph {
+  validateEngineGraph('CloneGraph', source);
   const state: CloneState = {
     source,
     clone: newGraph(),

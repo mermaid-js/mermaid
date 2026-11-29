@@ -8,6 +8,7 @@
 import { precisionCompare } from '../geo/precision.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { hasTableColumn } from './edge-arrows.ts';
 import type { Edge } from './edge.ts';
 import { facingTablePorts } from './edge-table-ports.ts';
@@ -22,7 +23,7 @@ import type { Sequence } from './sequence.ts';
 
 function topLeftOf(node: Node): Point {
   const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
   return topLeft;
 }
 

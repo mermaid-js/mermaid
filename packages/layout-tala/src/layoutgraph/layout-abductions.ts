@@ -5,6 +5,7 @@
 // (`RestoreEdgeAbductions`), `applyEdgeAbductions` (`ApplyEdgeAbductions`) and graph.go's
 // `AddEdge`.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { EdgeAbduction } from './cluster.ts';
 import { reconnect } from './edge.ts';
 import type { Edge } from './edge.ts';
@@ -54,7 +55,7 @@ function reachableMembers(g: Graph): Set<Node> {
     if (s !== undefined) queue.push(...s.nodes);
     if (node.isClusterVessel) {
       const cluster = g.clusters.get(node);
-      if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+      if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
       queue.push(...cluster.nodes);
     }
   }

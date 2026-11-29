@@ -8,7 +8,7 @@ import { computeCellSize } from '../../layoutgraph/graph-cell-size.ts';
 import { placementOptimizeClusters } from '../../placement/cluster-optimization.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const optimizeClusters: StageRun | undefined = (pipeline, ctx) => {
+export const optimizeClusters: StageRun = (pipeline, ctx) => {
   computeCellSize(pipeline.graph);
   pipeline.alignAxesNeeded = placementOptimizeClusters(ctx, pipeline.graph);
 };

@@ -6,6 +6,6 @@
 import { placementDejitter } from '../../placement/dejitter.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const dejitter: StageRun | undefined = (pipeline, ctx) => {
+export const dejitter: StageRun = (pipeline, ctx) => {
   pipeline.forceReroute = placementDejitter(ctx, pipeline.graph);
 };

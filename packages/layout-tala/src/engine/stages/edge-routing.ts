@@ -7,7 +7,7 @@
 import { routeGraph } from '../../routing/graph-stage.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const edgeRouting: StageRun | undefined = (pipeline) => {
+export const edgeRouting: StageRun = (pipeline) => {
   pipeline.edgeRoutingComplete = routeGraph(pipeline.graph, {
     forceReroute: pipeline.forceReroute,
     routesPreviouslyCompleted: pipeline.edgeRoutingComplete,

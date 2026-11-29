@@ -1,6 +1,7 @@
 // Ported from d2 d2layouts/d2talalayout/internal/layoutgraph/hierarchy_access.go
 // (d2 411e9ce52): `Nodes.DetachPlacementNears`.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
 import { owningContainer } from './node.ts';
 import type { Node } from './node.ts';
@@ -31,7 +32,7 @@ export function detachPlacementNears(nodes: readonly Node[]): () => void {
     collect(node);
     // The optimizer also gathers near hints from the members of a vessel.
     const graph = node.graph;
-    if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+    if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
     const members = graph.clusters.get(node)?.nodes ?? graph.sequences.get(node)?.nodes ?? [];
     for (const member of members) collect(member);
   }

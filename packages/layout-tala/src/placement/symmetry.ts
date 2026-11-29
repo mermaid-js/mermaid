@@ -3,6 +3,7 @@
 
 import { isVertical } from '../geo/orientation-methods.ts';
 import { sameSide } from '../geo/orientation-sides.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { isTreeSentinel } from '../layoutgraph/graph-placement.ts';
 import { isSequenceVessel } from '../layoutgraph/graph-costs.ts';
@@ -98,7 +99,7 @@ export function placementBalanceSymmetry(ctx: RunContext, g: Graph): void {
 /** Go's `shareCenterAxis`: every centre on one vertical or one horizontal line, not both. */
 export function shareCenterAxis(nodes: readonly Node[]): boolean {
   const [head, ...rest] = nodes;
-  if (head === undefined) throw new TypeError('TALA shareCenterAxis needs a node');
+  if (head === undefined) throw new GoPanic('TALA shareCenterAxis needs a node');
   const first = center(head);
   let sameX = true;
   let sameY = true;

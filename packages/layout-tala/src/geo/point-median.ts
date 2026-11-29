@@ -1,6 +1,7 @@
 // Ported from d2 lib/geo/point.go (d2 411e9ce52): `Points.GetMedian` and
 // `(*Point).GetOrientation`.
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { sortFloat64s } from '../xsort/index.ts';
 import { Orientation } from './orientation.ts';
 import type { Point } from './point.ts';
@@ -19,7 +20,7 @@ export function getMedian(ps: readonly Point[]): Point {
   sortFloat64s(xs);
   sortFloat64s(ys);
   const middleIndex = Math.trunc(xs.length / 2);
-  if (middleIndex >= xs.length) throw new RangeError('median of no points');
+  if (middleIndex >= xs.length) throw new GoPanic('median of no points');
   let medianX = xs[middleIndex] as number;
   let medianY = ys[middleIndex] as number;
   if (xs.length % 2 === 0) {

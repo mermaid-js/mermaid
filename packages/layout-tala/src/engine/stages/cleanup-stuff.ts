@@ -6,6 +6,6 @@
 import { cleanup } from '../../grouping/lifecycle.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const cleanupStuff: StageRun | undefined = (pipeline) => {
+export const cleanupStuff: StageRun = (pipeline) => {
   cleanup(pipeline.graph);
 };

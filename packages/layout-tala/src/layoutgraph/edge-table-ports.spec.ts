@@ -2,6 +2,7 @@
 // (d2 411e9ce52).
 import { describe, expect, it } from 'vitest';
 import { Orientation } from '../geo/orientation.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { facingTablePorts } from './edge-table-ports.ts';
 import { newEdge } from './edge.ts';
 import { newNode, setNodeNumColumns, setShape } from './node.ts';
@@ -81,6 +82,6 @@ describe('facingTablePorts', () => {
     expect(facingTablePorts(e, undefined, undefined).to).toEqual({ x: 300, y: 8 });
     // Beyond the side's three ports, Go's index panics.
     e.toTableColumnIndex = 3;
-    expect(() => facingTablePorts(e, undefined, undefined)).toThrow(RangeError);
+    expect(() => facingTablePorts(e, undefined, undefined)).toThrow(GoPanic);
   });
 });

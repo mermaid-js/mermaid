@@ -1528,8 +1528,8 @@
     },
     {
       "path": "vectors/math.json",
-      "bytes": 451695,
-      "sha256": "60cabbf243cb68c73d58c91d86d4a4a1e8f0dec776762768ee1d352ea8826225"
+      "bytes": 454852,
+      "sha256": "e2de5749498d80cbfe38a061b103af00b1b8fc3e7b26554b9f57f70a572b82b1"
     },
     {
       "path": "vectors/rand.json",

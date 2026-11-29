@@ -26,6 +26,7 @@ import { makeSimpleDAG, mapDAGToGraphLevels } from './discovery-dag.ts';
 import { isSink, isSource } from './placement-geometry.ts';
 import { rankDAG } from './rank.ts';
 import { closeContainerScope, openContainerScope, splitScope } from './scope.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /**
  * Go's `hierarchy.Discovery`: whether an automatic split and rejoin may be promoted when its
@@ -79,6 +80,7 @@ export function assignHierarchies(
   hierarchicalNodes: ReadonlySet<Node>
 ): void {
   d.usedDirectedSplitJoin = false;
+  validate('AssignNodeHierarchy', g);
   const guard = ensureTransactionWorkGuard(ctx);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });
   updateGraphState(state, g, guard);

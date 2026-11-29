@@ -4,6 +4,7 @@
 
 import type { Box } from '../geo/box.ts';
 import { copyPoint, newPoint } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { resizeCluster, UNMETERED_GROUP_GEOMETRY } from '../layoutgraph/cluster-geometry.ts';
 import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
@@ -94,7 +95,7 @@ function shiftAncestorObstacles(
   if (dx === 0 && dy === 0) return undefined;
   const shift = (sx: number, sy: number): void => {
     for (const b of ancestorObstacles) {
-      if (b.topLeft === undefined) throw new TypeError('TALA obstacle has no position');
+      if (b.topLeft === undefined) throw new GoPanic('TALA obstacle has no position');
       b.topLeft.x += sx;
       b.topLeft.y += sy;
     }
@@ -112,7 +113,7 @@ function placeClusterContainers(
 ): void {
   const { ctx, g, randomSeed, edgeAbductions } = level;
   const cluster = g.clusters.get(vessel);
-  if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+  if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
   for (const n of cluster.nodes) {
     if (!n.isContainer) continue;
     placeNodes(ctx, g, n, randomSeed, edgeAbductions, fixedObstacles);
@@ -141,7 +142,7 @@ function restoreTreesTo(g: Graph, subgraph: Graph): void {
     for (const treeRoot of g.trees.get(n) ?? []) {
       for (const tree of [...(descendants(treeRoot) ?? []), treeRoot]) {
         addNodeUnchecked(g, tree.node);
-        if (tree.sentinelEdge === undefined) throw new TypeError('TALA tree has no sentinel edge');
+        if (tree.sentinelEdge === undefined) throw new GoPanic('TALA tree has no sentinel edge');
         graphAddEdge(g, tree.sentinelEdge);
       }
     }
@@ -167,7 +168,7 @@ function placeSubgraph(level: Level, subgraph: Graph): void {
     for (const n of subgraph.nodes) {
       if (!n.isClusterVessel) continue;
       const cluster = subgraph.clusters.get(n);
-      if (cluster === undefined) throw new TypeError('TALA cluster vessel has no cluster');
+      if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
       const { rejection } = optimizeCluster(ctx, cluster, true);
       if (rejection !== undefined) throw new Error(rejection);
     }

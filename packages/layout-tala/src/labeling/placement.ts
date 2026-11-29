@@ -28,7 +28,7 @@ import {
   restoreLabelPlacement,
 } from './guard.ts';
 import { placeNodeLabels } from './node-placement.ts';
-import { findSharedSegmentsChecked } from './shared-segments.ts';
+import { findSharedSegmentsChecked, sharedSegmentBox } from './shared-segments.ts';
 
 /** Go's `SharedSegmentClearance`: the room kept around a shared route segment. */
 export const SHARED_SEGMENT_CLEARANCE = 2.5 * PADDING;
@@ -82,17 +82,8 @@ function sharedSegmentObstacles(graph: Graph, guard: LabelPlacementWorkGuard): N
   const segments = findSharedSegmentsChecked(graph.edges, () => guard.step());
   return segments.map((segment, i) => {
     guard.step();
-    const tl = { x: segment.start.x, y: segment.start.y };
-    let width = segment.end.x - segment.start.x;
-    let height = segment.end.y - segment.start.y;
-    if (segment.end.x === segment.start.x) {
-      width = 2 * SHARED_SEGMENT_CLEARANCE;
-      tl.x -= SHARED_SEGMENT_CLEARANCE;
-    } else {
-      height = 2 * SHARED_SEGMENT_CLEARANCE;
-      tl.y -= SHARED_SEGMENT_CLEARANCE;
-    }
-    return obstacleBox(graph, tl, width, height, `fake_shared_segment_${i}`);
+    const { topLeft, width, height } = sharedSegmentBox(segment, SHARED_SEGMENT_CLEARANCE);
+    return obstacleBox(graph, topLeft, width, height, `fake_shared_segment_${i}`);
   });
 }
 

@@ -39,6 +39,7 @@ import {
   createVessel,
   paddingBetween,
 } from './clusters.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /** Go's `maxSizeDiff`: how much larger one member may be than another. */
 const MAX_SIZE_DIFF = 4.0;
@@ -55,6 +56,7 @@ export function addClusters(
   randomSeed: bigint | number,
   random: GoRand
 ): void {
+  validate('AddClusters', graph);
   const guard = ensureTransactionWorkGuard(ctx);
   const containerOrder = containerRdfsOrder(graph, undefined, guard);
   const stageState = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });

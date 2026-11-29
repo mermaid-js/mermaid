@@ -36,7 +36,7 @@ That includes pins (`FixedTopLeft`, 109 uses across `placement`, `packing`, `hie
 
 ### Not ported
 
-The D2 adapter: `adapter*.go`, `patch.go`, `result_validate.go` and the `board_*.go`, `pinned_*.go`, `handoffs.go` and similar adapter-level special cases. A new Mermaid adapter replaces it. This drops:
+The D2 adapter: `adapter*.go`, `patch.go` and the `board_*.go`, `pinned_*.go`, `handoffs.go` and similar adapter-level special cases. (`result_validate.go` was on this list. It works on TALA's records and `evaluateSeedResult` runs it before a seed is scored, so #1479 ported it, with the trials of the selected seed that read TALA's records only: D786.) A new Mermaid adapter replaces it. This drops:
 
 - **ContinueBoard**, which lays out a board starting from the previous board's geometry for steps, scenarios and animated transitions. Mermaid has no boards.
 - **RouteEdges**, which reroutes some edges while every node keeps its position (D2's editor uses it after a drag). Mermaid's layout contract has no such entry point.
@@ -138,6 +138,16 @@ The target is exact output: bit-for-bit equal coordinates.
 - **Integers.** Go `int` and `int64` arithmetic in `limits` (checked arithmetic, work budgets) is ported with explicit range checks. Values beyond 2^53 cannot occur within TALA's caps; the port asserts that.
 
 If a value still differs after this, it is accepted within ±0.5 px only where one of the five math functions is involved, and the spec's divergences list says which case and why.
+
+### Divergences
+
+The list is empty (#1479, D786). With every stage ported and the engine run end to end:
+
+- all 62 final layouts (`layout`, `ovg`, `regression`) are byte-equal to the oracle's output files, with the seed and the runner of each family (D774);
+- the D2 default seeds (1, 2, 3) of the same cases give the oracle's penalty, area and result hash, 186 of 186;
+- the selected result after each step that follows the seeds equals Go's on every input of `packages/conformance/src/tala/overlay/selection.jsonl`.
+
+No case needs the ±0.5 px tolerance, so no spec applies one: a value that differs is a failure. The two places where Go's own result is not fixed by its code (a map's order, a slice's capacity) are in D780 and D781.
 
 ### Invariants
 

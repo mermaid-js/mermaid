@@ -4,6 +4,7 @@
 // `isHierarchyStructuralEdge` and `countHierarchyStructuralEdges`.
 // cspell:ignore Chainning
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isLoop } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -76,7 +77,7 @@ export function newPlacementNode(level: number, node: Node | undefined): Placeme
 
 /** The node of a placement node that is not a table column. */
 export function graphNodeOf(pn: PlacementNode): Node {
-  if (pn.graphNode === undefined) throw new TypeError('TALA placement node has no graph node');
+  if (pn.graphNode === undefined) throw new GoPanic('TALA placement node has no graph node');
   return pn.graphNode;
 }
 

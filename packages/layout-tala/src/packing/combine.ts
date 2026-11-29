@@ -8,6 +8,7 @@ import { boxesOverlap } from '../geo/box.ts';
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { pow, round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isOutside } from '../label/geometry.ts';
 import { positionFromString } from '../label/position.ts';
 import type { Position } from '../label/position.ts';
@@ -39,6 +40,7 @@ import type { CombineEdgeSnapshot } from './combine-edge.ts';
 import { componentNearCandidates } from './combine-near.ts';
 import { restoreCombineNodePositions, snapshotCombineNodePositions } from './combine-snapshot.ts';
 import { captionTile } from './score.ts';
+import { validate, validateSubgraphCombination } from '../layoutgraph/topology-preflight.ts';
 
 /** The outside label positions on a top or bottom face. */
 const TOP_OR_BOTTOM_CAPTIONS: ReadonlySet<Position> = new Set(
@@ -131,7 +133,7 @@ interface CombineState {
 /** A graph's corners, as `Graph.BoundingBox` gives them; Go dereferences them unchecked. */
 function graphCorners(graph: Graph): { graphTL: Point; graphBR: Point } {
   const bounds = boundingBox(graph);
-  if (bounds === undefined) throw new TypeError('TALA CombineSubgraphs found an unplaced node');
+  if (bounds === undefined) throw new GoPanic('TALA CombineSubgraphs found an unplaced node');
   return { graphTL: bounds.tl, graphBR: bounds.br };
 }
 
@@ -389,26 +391,45 @@ function placeGraph(state: CombineState, graph: Graph, compactCorners: boolean):
   pushCorners(state, graphTL, graphBR, graphTL.y, graphTL.x);
 }
 
+/** Go's `topologyIdentity`: the two graphs hold the same graph-owned maps. */
+function sharesGraphOwnedTopology(a: Graph, b: Graph): boolean {
+  return (
+    a.containers === b.containers &&
+    a.clusters === b.clusters &&
+    a.trees === b.trees &&
+    a.nodeToTree === b.nodeToTree &&
+    a.hubs === b.hubs &&
+    a.sequences === b.sequences &&
+    a.directions === b.directions &&
+    a.commonUncleSiblings === b.commonUncleSiblings
+  );
+}
+
 /** The checks `CombineSubgraphs` makes before it collects anything. */
 function checkInputs(
   masterGraph: Graph | undefined,
   graphs: readonly (Graph | undefined)[]
 ): Graph[] {
   if (masterGraph === undefined) throw new Error('TALA CombineSubgraphs requires a master graph');
-  // Go validates the master graph here (`layoutgraph.Validate`, topology_preflight.go): #1479
-  // ports it.
+  validate('CombineSubgraphs', masterGraph);
   if (graphs.length > MAX_ENGINE_NODES) {
     throw new Error(
       `TALA CombineSubgraphs subgraph count ${graphs.length} exceeds limit ${MAX_ENGINE_NODES}`
     );
   }
+  // Graphs that share every graph-owned map share that topology, which then needs one full
+  // preflight. Node-owned topology is checked for all of them below, as one union.
+  const validated: Graph[] = [masterGraph];
   const allGraphs: Graph[] = [masterGraph];
   for (const graph of graphs) {
     if (graph === undefined) throw new Error('TALA CombineSubgraphs received a nil subgraph');
-    // Go validates each subgraph whose graph-owned maps it has not seen yet (`Validate`): #1479.
+    if (!validated.some((seen) => sharesGraphOwnedTopology(seen, graph))) {
+      validate('CombineSubgraphs', graph);
+      validated.push(graph);
+    }
     allGraphs.push(graph);
   }
-  // Go validates the combination here (ValidateSubgraphCombination, topology_preflight.go): #1479 ports it.
+  validateSubgraphCombination(allGraphs);
   return allGraphs;
 }
 

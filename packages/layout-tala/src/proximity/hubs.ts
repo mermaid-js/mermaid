@@ -8,6 +8,7 @@ import { adjacent } from '../layoutgraph/node-geometry.ts';
 import { owningContainer } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import { validate } from '../layoutgraph/topology-preflight.ts';
 
 /**
  * Go's `AddHubs`: the nodes that have both a leaf spoke and another connection within the same
@@ -15,6 +16,7 @@ import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
  * scan fits the work limit.
  */
 export function addHubs(graph: Graph): void {
+  validate('AddHubs', graph);
   const guard = new WorkGuard('AddHubs', MAX_ENGINE_WORK_UNITS);
   const hubs = new Map<Node, Node[]>();
   for (const node of graph.nodes) {

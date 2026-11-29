@@ -5,6 +5,6 @@
 import { swapAllEdgePorts } from '../../routing/swap-ports.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const swapEdgePorts: StageRun | undefined = (pipeline) => {
+export const swapEdgePorts: StageRun = (pipeline) => {
   swapAllEdgePorts(pipeline.graph);
 };

@@ -3,6 +3,7 @@
 // (exported as `AllReachableNodesContext`), `reachableNodesGuarded` (`ReachableNodesContext`),
 // `reachabilityIsDescendantOf` and `connectedNodes` (`ConnectedNodes`).
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { isActiveCluster } from './cluster.ts';
 import type { Graph } from './graph.ts';
 import { ancestryParent } from './graph-walk.ts';
@@ -15,7 +16,7 @@ import type { WorkStepper } from './work.ts';
 
 function graphOf(node: Node): Graph {
   const graph = node.graph;
-  if (graph === undefined) throw new TypeError(`TALA node ${String(node.id)} has no graph`);
+  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
   return graph;
 }
 

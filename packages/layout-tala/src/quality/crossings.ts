@@ -1,6 +1,5 @@
 // Ported from d2 d2layouts/d2talalayout/internal/quality/crossings.go (d2 411e9ce52): route
-// crossings, scored and interior. `countNonSharedCrossings` is the scoring's and comes with
-// #1479, in this file.
+// crossings, scored and interior, and `countNonSharedCrossings`, the scoring's (#1479).
 
 import type { Point } from '../geo/point.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
@@ -12,6 +11,11 @@ import type { LoopInspection } from './loop-inspection.ts';
 export interface RouteCrossings {
   scored: number;
   interior: number;
+}
+
+/** Go's `countNonSharedCrossings`: the crossings the completed-layout score counts. */
+export function countNonSharedCrossings(edges: readonly Edge[], guard: WorkGuard): number {
+  return countRouteCrossings(edges, guard, undefined).scored;
 }
 
 /** Go's `countRouteCrossings`: every pair of routes, each pair charged. */

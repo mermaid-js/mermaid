@@ -1,5 +1,6 @@
 /**
- * Mermaid cases for the TALA port (#1466): flowchart fixtures drawn with `layout: tala`.
+ * Mermaid cases for the TALA port (#1466, #1479): flowchart fixtures drawn with `layout: tala`,
+ * which since #1479 is TALA's own layout.
  *
  * - Every flowchart fixture of the PR tiers is laid out by TALA and passes v13's layout
  *   invariants (`validateLayout`): no node overlap, groups around their members, edge ends on
@@ -9,7 +10,7 @@
  *   README.md for how those files were checked with the oracle.
  */
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { validateLayout } from '@mermaid-js/core/layout';
 import { toTala } from '@mermaid-js/layout-tala/adapter';
 import { marshal, serialize, unmarshal } from './graphjson/index.ts';
@@ -32,23 +33,25 @@ describe('flowchart with layout: tala', () => {
     expect(fixtures.length).toBeGreaterThan(100);
   });
 
+  // Each fixture is rendered in its own test: TALA runs three seeds and the trials of the one
+  // it selects, so a larger fixture takes seconds. The last test reads what they left.
   const renders = new Map<string, TalaRender>();
+  const TIMEOUT = 120_000;
 
-  beforeAll(async () => {
-    for (const file of fixtures) {
-      renders.set(file, await renderWithTala(fixtureText('flowchart', file)));
-    }
-  });
-
-  it.each(fixtures)('%s is laid out and valid', (file) => {
-    const render = renders.get(file) as TalaRender;
-    expect(render.warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
-    for (const { graph, model } of render.laid) {
-      expect(validateLayout(graph, model)).toEqual([]);
-      expect([...model.nodes.keys()]).toEqual(graph.nodes.map((n) => n.id));
-      expect([...model.edges.keys()].sort()).toEqual(graph.edges.map((e) => e.id).sort());
-    }
-  });
+  it.each(fixtures)(
+    '%s is laid out and valid',
+    async (file) => {
+      const render = await renderWithTala(fixtureText('flowchart', file));
+      renders.set(file, render);
+      expect(render.warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
+      for (const { graph, model } of render.laid) {
+        expect(validateLayout(graph, model)).toEqual([]);
+        expect([...model.nodes.keys()]).toEqual(graph.nodes.map((n) => n.id));
+        expect([...model.edges.keys()].sort()).toEqual(graph.edges.map((e) => e.id).sort());
+      }
+    },
+    TIMEOUT
+  );
 
   it('lays out all of them but the few that name another layout', () => {
     const laid = fixtures.filter((file) => (renders.get(file)?.laid.length ?? 0) > 0);

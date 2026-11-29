@@ -33,7 +33,7 @@ function add(g: Graph, id: number, x: number, y: number): Node {
 }
 
 function runStage(pipeline: Pipeline): void {
-  edgeRouting?.(pipeline, newRunContext('AutolayoutTransactions'));
+  edgeRouting(pipeline, newRunContext('AutolayoutTransactions'));
 }
 
 /** Go's `edgeRoutingStageMutationGraph`. */

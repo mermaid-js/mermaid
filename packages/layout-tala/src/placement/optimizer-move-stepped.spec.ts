@@ -7,7 +7,8 @@
 // optimizer-move.ts); the spec reaches it through `moveNodeToBestAfterSearch`, whose search is
 // never prepared. Go runs every trial twice, with and without a Done channel; the port has no
 // context, so each trial runs once and the spec asserts half of Go's tallies. A Go panic (a nil
-// dereference) is a `TypeError` here; its message is the runtime's, so the result leaves it out.
+// dereference) is a `GoPanic` from the port and the runtime's `TypeError` from the stepped
+// reference; the messages differ, so the result leaves them out.
 //
 // Not ported from move_stepped_test.go: nothing else. Not ported from optimizer_unoccupied_test.go:
 // TestSwapSearchAfterMoveMatchesFresh, whose swap search reuses the scores the counted
@@ -25,6 +26,7 @@ import { copyPoint, newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
 import { GoRand } from '../go-rand/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { ROW } from '../layoutgraph/cluster.ts';
 import type { Cluster } from '../layoutgraph/cluster.ts';
 import { resizeCluster, UNMETERED_GROUP_GEOMETRY } from '../layoutgraph/cluster-geometry.ts';
@@ -419,7 +421,7 @@ function runCase(seed: number, stepped: boolean): { result: string; carrier: boo
       : moveNodeToBestAfterSearch(optim, ctx, node, points, mustImprove, guard);
     outcome = `moved ${moved} err <nil> exact ${optim.moveExact}`;
   } catch (error) {
-    if (error instanceof TypeError) {
+    if (error instanceof GoPanic || error instanceof TypeError) {
       return {
         result: `panic units ${guard.used} positions ${allPositions(nodes)}`,
         carrier,

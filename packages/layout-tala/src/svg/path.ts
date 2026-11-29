@@ -10,6 +10,7 @@ import type { Intersectable } from '../geo/intersectable.ts';
 import { copyPoint, newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 
 /** Go's `svg.SvgPathContext`, without its SVG text and typed commands. */
 export interface SvgPathContext {
@@ -53,7 +54,7 @@ export function absolute(c: SvgPathContext, x: number, y: number): Point {
 }
 
 function currentOf(c: SvgPathContext): Point {
-  if (c.current === undefined) throw new TypeError('TALA SVG path drawn before StartAt');
+  if (c.current === undefined) throw new GoPanic('TALA SVG path drawn before StartAt');
   return c.current;
 }
 
@@ -66,7 +67,7 @@ export function startAt(c: SvgPathContext, p: Point): void {
 /** Go's `Z`: the segment back to the start. */
 export function closePath(c: SvgPathContext): void {
   const start = c.start;
-  if (start === undefined) throw new TypeError('TALA SVG path closed before StartAt');
+  if (start === undefined) throw new GoPanic('TALA SVG path closed before StartAt');
   c.path.push({
     kind: 'segment',
     segment: { start: copyPoint(currentOf(c)), end: copyPoint(start) },

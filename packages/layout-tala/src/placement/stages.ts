@@ -4,6 +4,7 @@
 // `Align`, `Swap`, `TransposeAll` and `Normalize` (#1472).
 // cspell:ignore gapreduction Noops noops
 
+import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { initialize } from '../labeling/model.ts';
 import { syncClusters } from '../layoutgraph/cluster-geometry.ts';
@@ -315,7 +316,7 @@ export function normalizeGapsReplaying(
 export function placementPad(graph: Graph): void {
   for (const node of graph.nodes) {
     const topLeft = node.topLeft;
-    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+    if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
     topLeft.x += PLACEMENT_PADDING;
     topLeft.y += PLACEMENT_PADDING;
   }
@@ -355,7 +356,7 @@ function drawingMinimum(graph: Graph): { x: number; y: number } {
   let minY = Infinity;
   for (const node of graph.nodes) {
     const topLeft = node.topLeft;
-    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+    if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
     minX = Math.min(minX, topLeft.x);
     minY = Math.min(minY, topLeft.y);
   }
@@ -368,8 +369,7 @@ function drawingMinimum(graph: Graph): { x: number; y: number } {
     if (label === undefined) continue;
     const topLeft = edgeLabelTopLeft(edge, label.position, label.width, label.height);
     // Go dereferences the point: a label without one is a broken graph.
-    if (topLeft === undefined)
-      throw new TypeError(`TALA edge ${String(edge.id)} label has no point`);
+    if (topLeft === undefined) throw new GoPanic(`TALA edge ${String(edge.id)} label has no point`);
     minX = Math.min(minX, Math.floor(topLeft.x));
     minY = Math.min(minY, Math.floor(topLeft.y));
   }
@@ -386,7 +386,7 @@ export function placementNormalize(graph: Graph): void {
     : drawingMinimum(graph);
   for (const node of graph.nodes) {
     const topLeft = node.topLeft;
-    if (topLeft === undefined) throw new TypeError(`TALA node ${String(node.id)} has no position`);
+    if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
     topLeft.x -= min.x;
     topLeft.y -= min.y;
   }

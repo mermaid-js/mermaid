@@ -12,6 +12,27 @@ import type { Segment } from '../geo/segment.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { sortSharedSegmentGroup } from './guard.ts';
 
+/**
+ * The box round a shared stretch that labels keep off: the stretch, `clearance` to each side of
+ * its line. Go builds it in `labeling` (placement.go) and again in `quality` (labels.go).
+ */
+export function sharedSegmentBox(
+  segment: Segment,
+  clearance: number
+): { topLeft: Point; width: number; height: number } {
+  const topLeft = copyPoint(segment.start);
+  let width = segment.end.x - segment.start.x;
+  let height = segment.end.y - segment.start.y;
+  if (segment.end.x === segment.start.x) {
+    width = 2 * clearance;
+    topLeft.x -= clearance;
+  } else {
+    height = 2 * clearance;
+    topLeft.y -= clearance;
+  }
+  return { topLeft, width, height };
+}
+
 /** A unit of work, or nothing to charge. */
 export type Step = (() => void) | undefined;
 

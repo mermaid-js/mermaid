@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { BigIntSource } from './bigint-reference.ts';
 import { GoRand } from './rand.ts';
 import { RngSource } from './source.ts';
@@ -62,10 +63,10 @@ describe('GoRand', () => {
 
   it('rejects an argument Go panics on', () => {
     const r = new GoRand(1);
-    expect(() => r.intn(0)).toThrow(RangeError);
-    expect(() => r.int31n(-1)).toThrow(RangeError);
-    expect(() => r.int63n(0n)).toThrow(RangeError);
-    expect(() => r.shuffle(-1, () => undefined)).toThrow(RangeError);
+    expect(() => r.intn(0)).toThrow(GoPanic);
+    expect(() => r.int31n(-1)).toThrow(GoPanic);
+    expect(() => r.int63n(0n)).toThrow(GoPanic);
+    expect(() => r.shuffle(-1, () => undefined)).toThrow(GoPanic);
   });
 
   it('draws floats in [0, 1) and permutations of 0..n-1', () => {

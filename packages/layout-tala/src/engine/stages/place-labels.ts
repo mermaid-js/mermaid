@@ -5,6 +5,6 @@
 import { place } from '../../labeling/placement.ts';
 import type { StageRun } from '../pipeline.ts';
 
-export const placeLabels: StageRun | undefined = (pipeline) => {
+export const placeLabels: StageRun = (pipeline) => {
   place(pipeline.graph);
 };

@@ -10,17 +10,19 @@
 
 import type { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
+import { GoPanic } from '../go-runtime/panic.ts';
 import { centerPortIndices, mirroredPortIndices, portIndices } from '../nodeshape/ports.ts';
 import { hasSourceArrow, hasTargetArrow } from './edge-arrows.ts';
 import type { EDGE_STYLE_KEYS } from './edge-style.ts';
 import type { Edge } from './edge.ts';
 import type { Node } from './node.ts';
-import { distanceTo, isDescendantOf } from './node-geometry.ts';
+import { isDescendantOf } from './node-geometry.ts';
+import { nodeDistance } from './node-placement-access.ts';
 import { nodePorts } from './node-ports.ts';
 
 const at = (ports: readonly Point[], index: number): Point => {
   const port = ports[index];
-  if (port === undefined) throw new RangeError(`TALA port ${index} is beyond the node's ports`);
+  if (port === undefined) throw new GoPanic(`TALA port ${index} is beyond the node's ports`);
   return port;
 };
 
@@ -53,26 +55,6 @@ export function overlappingPorts(n1: Node, n2: Node): Point[] {
   if (isDescendantOf(n1, n2) || isDescendantOf(n2, n1)) return [];
   const n2Ports = nodePorts(n2);
   return nodePorts(n1).filter((p) => n2Ports.some((q) => q.x === p.x && q.y === p.y));
-}
-
-/** Go's `(*Node).distanceBetweenCenters`: a twentieth of the smaller offset of the two axes. */
-function distanceBetweenCenters(nodeA: Node, nodeB: Node, includeSizes: boolean): number {
-  const c = 1.0 / 20.0;
-  const a = nodeA.topLeft as Point;
-  const b = nodeB.topLeft as Point;
-  // With sizes, each axis offset is between centers, relative to the summed sizes.
-  const offset = (p: number, q: number, sizeA: number, sizeB: number): number =>
-    includeSizes ? Math.abs(p + sizeA / 2 - (q + sizeB / 2)) / (sizeA + sizeB) : Math.abs(p - q);
-  const xCenter = offset(a.x, b.x, nodeA.width, nodeB.width);
-  const yCenter = offset(a.y, b.y, nodeA.height, nodeB.height);
-  return c * Math.min(xCenter, yCenter);
-}
-
-/** Go's `(*Node).distance`: the box distance plus the center term. */
-export function nodeDistance(nodeA: Node, nodeB: Node, includeSizes: boolean): number {
-  return (
-    distanceTo(nodeA, nodeB, includeSizes) + distanceBetweenCenters(nodeA, nodeB, includeSizes)
-  );
 }
 
 /** Go's `(*Edge).EuclideanDistance`: the distance of its ends, with their sizes. */
@@ -114,16 +96,6 @@ export function equivalentStyles(e1: Edge, e2: Edge): boolean {
     const b = e2.style[key];
     return (a === undefined && b === undefined) || (a !== undefined && a === b);
   });
-}
-
-/** Go's `(*Edge).IsBidirectional`: arrows at both ends. */
-export function isBidirectional(edge: Edge): boolean {
-  return hasSourceArrow(edge) && hasTargetArrow(edge);
-}
-
-/** Go's `(*Edge).IsUndirected`: no arrow at either end. */
-export function isUndirected(edge: Edge): boolean {
-  return !hasSourceArrow(edge) && !hasTargetArrow(edge);
 }
 
 /** Go's `(*Edge).ownArrowheadsMatch`. */
