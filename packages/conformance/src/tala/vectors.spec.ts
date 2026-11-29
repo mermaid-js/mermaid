@@ -1,6 +1,6 @@
 /**
  * The Go ports of #1465 against the oracle's vectors (`generated/vectors`): `math/rand` v1 and
- * the pure-Go `math` functions, checked bit for bit (D770, D774). A float is equal when its
+ * the pure-Go `math` functions, checked bit for bit (D783, D774). A float is equal when its
  * IEEE 754 bits are, so -0 differs from +0; every NaN equals every NaN, because the payload of
  * a NaN is not something JavaScript keeps.
  */

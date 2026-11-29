@@ -486,7 +486,7 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
     );
   });
 
-  it('reads what a layout manifest supports (D771): only "pin"', () => {
+  it('reads what a layout manifest supports (D784): only "pin"', () => {
     const m = { plugin: 'layout', names: ['g'], entry: './i.js' };
     expect(readManifest({ ...m, supports: ['pin'] })).toEqual({ ...m, supports: ['pin'] });
     for (const supports of ['pin', [], ['pin', 'pin'], ['pins'], [1]])

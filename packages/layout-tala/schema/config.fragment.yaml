@@ -1,4 +1,4 @@
-# The config fragment of @mermaid-js/layout-tala (D153, D770): the `tala` section. Core knows
+# The config fragment of @mermaid-js/layout-tala (D153, D783): the `tala` section. Core knows
 # these keys only while the package is registered. `pnpm gen:config` writes
 # `src/generated/config-fragment.ts` and the package's section of the config reference.
 # Same `x-mermaid` annotations as core's schema (`packages/core/schema/config.schema.yaml`).
@@ -26,5 +26,5 @@ properties:
           type: integer
         x-mermaid: { status: honoured }
     description: |
-      Options of the TALA layout (`layout: tala`), a port of D2's TALA engine (D770).
+      Options of the TALA layout (`layout: tala`), a port of D2's TALA engine (D783).
     x-mermaid: { status: honoured }

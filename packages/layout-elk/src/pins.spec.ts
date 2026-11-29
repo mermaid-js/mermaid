@@ -1,5 +1,5 @@
 /**
- * ELK ignores pins (D771): a graph with a `LayoutNode.pin` laid out by any ELK name draws as
+ * ELK ignores pins (D784): a graph with a `LayoutNode.pin` laid out by any ELK name draws as
  * without it, and `mermaid` warns `LAYOUT_PIN_IGNORED` once.
  */
 import type { DiagramPlugin } from '@mermaid-js/core';
@@ -46,7 +46,7 @@ const pinned: DiagramPlugin<boolean, LayoutModel> = {
   },
 };
 
-describe('pins with ELK (D771)', () => {
+describe('pins with ELK (D784)', () => {
   it('lists no supports, so a pinned graph warns LAYOUT_PIN_IGNORED once and draws as unpinned', async () => {
     expect(elkLayouts.every((l) => !('supports' in l))).toBe(true);
     const m = createMermaid();
