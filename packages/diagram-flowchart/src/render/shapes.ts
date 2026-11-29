@@ -63,6 +63,7 @@ import {
   trapezoidBottom,
   trapezoidTop,
 } from '@mermaid-js/shared/shapes/basic';
+import { outlineInset } from '@mermaid-js/shared/shapes/kit';
 import type { Frame, FramedPads, Pads, Shape, ShapeSize } from '@mermaid-js/shared/shapes/kit';
 import { SHAPE_GROUPS } from '../parser/shapes.ts';
 
@@ -156,6 +157,24 @@ export const framed = (pads: Pads, frame: Frame | undefined): FramedPads =>
 
 export const drawShape = (d: ShapeDraw): void =>
   def(d.kind).draw(d.w, d.width, d.height, d.attrs, d.lines, framed(d.pads, d.frame));
+/** The drawn outline as closed polygons, where the shape gives it (`outline`, or `points`). */
+export function shapeOutline(
+  shape: string,
+  W: number,
+  H: number,
+  p: FramedPads
+): number[][] | undefined {
+  const d = def(shape);
+  if (d.outline) return d.outline(W, H, p);
+  return d.points ? [d.points(W, H, p)] : undefined;
+}
+
+/**
+ * From the box to the outline on `side` at `t`. Within the span the layout spreads ends along
+ * (`layered` keeps them there), the shape's own inset, which may stop an end short of a notch
+ * on purpose (bang). Beyond it, where a layout like TALA puts ends, the exact distance to the
+ * outline the shape gives (D785); a shape without one keeps its own inset.
+ */
 export const shapeInset = (
   shape: string,
   W: number,
@@ -163,7 +182,16 @@ export const shapeInset = (
   side: number,
   t: number,
   p: FramedPads
-): number => def(shape).inset?.(W, H, side, t, p) ?? 0;
+): number => {
+  const d = def(shape);
+  const own = d.inset?.(W, H, side, t, p) ?? 0;
+  const half = Math.max(0, d.span?.(W, H, (side & 1) === 1) ?? 0) / 2;
+  if (Math.abs(t) <= half) return own;
+  const polygons = shapeOutline(shape, W, H, p);
+  return polygons ? outlineInset(polygons, W, H, side, t) : own;
+};
+/** Whether the shape is a symbol of a fixed size, never drawn larger than measured (D785). */
+export const isSymbol = (shape: string): boolean => BY_NAME.get(shape)?.symbol === true;
 export const shapeSpan = (shape: string, W: number, H: number, sideways: boolean): number =>
   Math.max(0, def(shape).span?.(W, H, sideways) ?? 0);
 /**

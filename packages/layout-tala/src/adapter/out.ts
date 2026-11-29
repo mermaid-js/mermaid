@@ -24,6 +24,9 @@ import type { Graph } from '../layoutgraph/graph.ts';
 import type { Label } from '../layoutgraph/label.ts';
 import { labelTopLeft } from '../layoutgraph/node-fit.ts';
 import type { Node } from '../layoutgraph/node.ts';
+import { isContainerNode } from '../layoutgraph/node-geometry.ts';
+import { endsOnBoxes } from './box-ends.ts';
+import type { EndBox } from './box-ends.ts';
 import type { TalaInput } from './in.ts';
 
 /** The smallest box around everything the model holds. */
@@ -94,11 +97,22 @@ function edgeLabelPoint(edge: Edge, label: Label, points: readonly Point[]): Mod
   return pointAtDistance(points, along * routeLength(points)).point;
 }
 
+/** The box an edge end is put back on: a node's, not a group's (D785). */
+function endBox(node: Node): EndBox | undefined {
+  if (isContainerNode(node)) return undefined;
+  const at = placed(node);
+  return { x: at.x, y: at.y, width: node.width, height: node.height };
+}
+
 function modelEdge(edge: Edge, extent: Extent): LayoutModelEdge {
   if (edge.points.length < 2) throw new Error(`TALA left edge ${edge.id} without a route`);
   // An edge that was turned round for the layout is given back in the author's direction.
-  const points = edge.reversedForLayout ? [...edge.points].reverse() : edge.points;
   const [source, target] = edge.reversedForLayout ? [edge.to, edge.from] : [edge.from, edge.to];
+  const points = endsOnBoxes(
+    edge.reversedForLayout ? [...edge.points].reverse() : edge.points,
+    endBox(source),
+    endBox(target)
+  );
   const [startLabel, endLabel] = edge.reversedForLayout
     ? [edge.targetArrowheadLabel, edge.sourceArrowheadLabel]
     : [edge.sourceArrowheadLabel, edge.targetArrowheadLabel];

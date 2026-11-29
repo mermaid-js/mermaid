@@ -33,7 +33,8 @@ Goldens for the TypeScript port of D2's TALA layout engine (`@mermaid-js/layout-
 | `objectives.spec.ts` | The placement cost functions (#1470), on [objective values](#objectivescasejson) of every stage snapshot. |
 | `label-cases.spec.ts` | `PlaceLabels` (#1478) and every other ported stage on the [label cases](#labelscasejson) and on the stage case where Go moves container labels: each stage alone, chained, the OVGs and the route search, and what each case is for (#1493). |
 | `packages/layout-tala/src/label-vectors.spec.ts` | `GetPointOnRoute`, `ArrowheadTopLeft` and the label position tiers against [`vectors/label.json`](#vectorslabeljson), bit for bit (#1493). |
-| `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, and the adapter's graphs as oracle input. |
+| `mermaid.spec.ts` | [Mermaid cases](#mermaid-cases): flowchart fixtures with `layout: tala`, their drawn edge ends, and the adapter's graphs as oracle input. |
+| `mermaid-goldens.spec.ts` | [Mermaid goldens](#mermaid-cases): the plugin's selected layout of the adapter's graphs against the oracle's, byte for byte (#1480). |
 
 All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.none` for js/wasm. That is the path where Go's arithmetic matches JavaScript's (D774).
 
@@ -121,15 +122,8 @@ Every stage is ported (#1479), so a prelude's `needs` always run: the harness no
 
 `harness/mermaid-graphs.ts` renders a fixture of `e2e/diagrams/` with `tala` as the default layout, through `createMermaid().render()`, and records the `LayoutGraph` and the `LayoutModel` of each engine call.
 
-- Every flowchart fixture of the PR tiers is laid out and checked with v13's layout invariants (`validateLayout`).
-- `mermaid/generated/*.input.json` is the adapter's in pass for three fixtures, written as graph JSON. These are the files the oracle reads to make Mermaid goldens (#1480). `mermaid.spec.ts` fails when the adapter no longer writes them. Update them with `pnpm vitest run packages/conformance/src/tala/mermaid.spec.ts -u`, then check them with the oracle, which reads each file with TALA's own decoder and lays it out with seeds 1, 2 and 3:
-
-  ```bash
-  cd tools/tala-oracle
-  go run . -check ../../packages/conformance/src/tala/mermaid/generated/subgraphs-nested.input.json
-  ```
-
-  All three passed on 2026-11-28 (d2 `411e9ce52`, Go 1.27.4, js/wasm).
+- Every flowchart fixture of the PR tiers, and every fixture of the nightly tiers that names `layout: tala`, is laid out and checked with v13's layout invariants (`validateLayout`), and each edge end of its SVG is checked against the outline its node draws (`../flowchart-drawn.ts`, D785).
+- **The Mermaid goldens (#1480, D785).** `tools/tala-oracle/inputs/mermaid/<case>.json` is the adapter's in pass for eleven chosen fixtures (`PINNED` in `mermaid.spec.ts`), written as graph JSON. `mermaid.spec.ts` fails when the adapter no longer writes them; update them with `pnpm vitest run packages/conformance/src/tala/mermaid.spec.ts -u`, then regenerate. The oracle lays each out as D2's `Layout` does, with the default seeds, the trials, the branch order and the route refinements (`_inject/root_oracle.go`), and writes `generated/mermaid/<case>.json` with the input copied beside it. `mermaid-goldens.spec.ts` checks that `selectLayout` gives that graph byte for byte. For a quick run of the Mermaid cases alone: `go run . -only mermaid -out <dir>` in `tools/tala-oracle`.
 
 ## Reading the JSON
 
@@ -242,7 +236,7 @@ Not the oracle's: Go's results on 103 random graphs from the overlay test `tools
 
 Go's seed coordination and what follows it in TALA's `Layout` (#1479, D786), one JSON line per input, written by the overlay test `tools/tala-oracle/overlay/selection_differential_test.go.txt` (see that folder's README for the command). It is not made by the oracle program: the functions are in d2's root package, which the overlay test joins.
 
-- `id`: the input file, from this folder: every TALA case (`generated/layout`, `ovg`, `regression`), the authored, label and post-processing inputs, the Mermaid adapter's graphs (`mermaid/generated/`), and the random graphs of `overlay/selection/`.
+- `id`: the input file, from this folder: every TALA case (`generated/layout`, `ovg`, `regression`), the authored, label and post-processing inputs, the Mermaid adapter's graphs (`mermaid/generated/`, read from `generated/mermaid/` since #1480), and the random graphs of `overlay/selection/`.
 - `seeds`: for each default seed (1, 2, 3), the result of `runLocalSeed`: `penalty`, `area`, `sha256` (of the result as `json.MarshalIndent` writes it, with no line feed at the end), and `horizontalSource` and `directionEligible`, what the seed's orientation trial recorded. A seed that failed has `error`.
 - `trials`: for each seed that recorded an alternative, one run of `engine.Layout` under an orientation trial that turns (`turnSources` after a horizontal source, `distinctDirections` after a direction alternative), the run `considerPlacementAxes` makes for the selected seed: what the trial recorded (`sourceEligible`, `directionEligible`), the `sha256` of its graph and `sameAsSeed`, whether that is the seed's own graph. This is how the horizontal turn of a source container is compared as a graph and not only as kept or dropped.
 - `steps`: the selected result after `seeds` (`runLocalSeeds`), `axes` (`considerPlacementAxes`), `compound` (`engine.CompoundCandidate`, kept when it scores better), then either `preserve` (`engine.PreserveCompoundRoutes`, when the compound candidate was taken) or `compact` (`considerCompactHierarchy`) and `loops` (`considerLoopClearance`, when the graph has 1 to 256 edges and at most 256 nodes). Each has the result's `seed`, `penalty`, `area`, `sha256`, `compact` (compact spacing was taken) and `changed` (the step replaced the result). Go's `evaluateSeedResult` leaves the seed of a compound candidate at 0, and so does the port.

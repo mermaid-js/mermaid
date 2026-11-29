@@ -273,6 +273,13 @@ func prepareD2(source, d2 string) error {
 	if err := copyFile(filepath.Join("_inject", "labels.go"), filepath.Join(talalayout, "taloracle", "labels.go")); err != nil {
 		return err
 	}
+	if err := copyFile(filepath.Join("_inject", "mermaid.go"), filepath.Join(talalayout, "taloracle", "mermaid.go")); err != nil {
+		return err
+	}
+	// The root package's Layout, as the Mermaid plugin runs it (#1480).
+	if err := copyFile(filepath.Join("_inject", "root_oracle.go"), filepath.Join(d2, "d2layouts", "d2talalayout", "zz_taloracle.go")); err != nil {
+		return err
+	}
 	return copyFile(filepath.Join("_inject", "main.go"), filepath.Join(talalayout, "taloracle", "main.go"))
 }
 

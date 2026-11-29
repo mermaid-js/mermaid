@@ -197,6 +197,14 @@ func main() {
 		if err := writeLabelVectors(*out); err != nil {
 			fail(err)
 		}
+		if err := writeMermaidCases(ctx, *inputs, *out); err != nil {
+			fail(err)
+		}
+	}
+	if *only == "mermaid" {
+		if err := writeMermaidCases(ctx, *inputs, *out); err != nil {
+			fail(err)
+		}
 	}
 	if *only == "" || *only == "authored" {
 		finals, err := writeAuthoredCases(ctx, *inputs, *out)

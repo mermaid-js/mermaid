@@ -62,6 +62,45 @@ describe('layout: tala', () => {
     expect(r.svg).toBe((await createMermaid().render('d', FLOW)).svg);
   });
 
+  // Spec "Mapping": TALA routes at right angles, and the renderer applies the author's curve.
+  it("draws TALA's routes with the author's curve", async () => {
+    const paths = async (curve: string): Promise<string[]> => {
+      const r = await registered().render(
+        'd',
+        withConfig(`  layout: tala\n  flowchart:\n    curve: ${curve}\n`)
+      );
+      return [...r.svg.matchAll(/class="edge [^"]*"[^>]*>\s*<path d="([^"]*)"/g)].map(
+        (m) => m[1] as string
+      );
+    };
+    const linear = await paths('linear');
+    const basis = await paths('basis');
+    expect(linear.length).toBeGreaterThan(0);
+    expect(linear.every((d) => !/[CQ]/.test(d))).toBe(true);
+    expect(basis.some((d) => d.includes('C'))).toBe(true);
+  });
+
+  // D179: text output lays out with layered and the cell profile, whatever layout is named.
+  it('keeps layered for text output, with one ASCII_DROPPED, and never loads the engine', async () => {
+    let loaded = false;
+    const m = createMermaid();
+    m.registerLayoutLoaders(
+      talaLayouts.map((entry) => ({
+        ...entry,
+        loader: () => {
+          loaded = true;
+          return entry.loader();
+        },
+      }))
+    );
+    const r = await m.render('t', TALA, { format: 'ascii' });
+    const plain = await createMermaid().render('t', FLOW, { format: 'ascii' });
+    expect(r.text).toBe(plain.text);
+    expect(r.warnings.map((w) => [w.code, w.feature])).toEqual([['ASCII_DROPPED', 'layout']]);
+    expect(r.warnings[0]?.message).toContain('"tala"');
+    expect(loaded).toBe(false);
+  });
+
   it('gives the same drawing every time', async () => {
     const first = await registered().render('d', TALA);
     const second = await registered().render('d', TALA);

@@ -1,3 +1,4 @@
+// cspell:ignore seedgraph
 // The Mermaid adapter's in pass: one walk that turns a `LayoutGraph` into TALA's graph. It
 // stands where D2's `translateGraph` (d2 d2layouts/d2talalayout/adapter.go, d2 411e9ce52)
 // stands, and follows it where the two inputs have the same thing: an edge with its arrow at
@@ -146,6 +147,32 @@ function addEdge(graph: Graph, byId: ReadonlyMap<string, Node>, e: LayoutEdge, i
 }
 
 /**
+ * Go's `hasPlainTextLoop` (`seedgraph.go`): a lone text node with one self-loop that has an arrow
+ * at one end and nothing else. Go also asks that the text is plain and the node and the edge
+ * carry no style, class, link, tooltip, icon or authored size; the `LayoutGraph` has none of
+ * those, and a pin stands for D2's `top` and `left` (D785).
+ */
+function hasPlainTextLoop(source: LayoutGraph): boolean {
+  const [node] = source.nodes;
+  const [edge] = source.edges;
+  if (source.nodes.length !== 1 || source.groups.length !== 0 || source.edges.length !== 1)
+    return false;
+  if (node === undefined || edge === undefined) return false;
+  const heads = edge.heads ?? { source: false, target: true };
+  return (
+    talaShape(node.shape) === 'Text' &&
+    node.width > 0 &&
+    node.pin === undefined &&
+    edge.source === node.id &&
+    edge.target === node.id &&
+    heads.source !== heads.target &&
+    edge.label === undefined &&
+    edge.startLabel === undefined &&
+    edge.endLabel === undefined
+  );
+}
+
+/**
  * The in pass: TALA's graph for `source`, built in one walk over its nodes, groups and edges.
  * It measures nothing and serializes nothing.
  */
@@ -171,5 +198,12 @@ export function toTala(source: LayoutGraph): TalaInput {
     if (g.direction !== undefined) graph.directions.set(node, DIRECTIONS[g.direction]);
   }
   for (const [index, e] of source.edges.entries()) addEdge(graph, byId, e, index + 1);
+  if (hasPlainTextLoop(source)) {
+    // As Go's `newSeedInput`: a lone text label with one loop needs no competing ports, so its
+    // measured size is its desired size on every seed.
+    const n = graph.nodes[0] as Node;
+    n.desiredWidth = n.width;
+    n.desiredHeight = n.height;
+  }
   return { graph, source };
 }
