@@ -19,9 +19,10 @@ const D2_LIB: Readonly<Record<string, readonly string[]>> = {
   // Go's lib/geo imports Go's sort (`Points.GetMedian`), which xsort ports.
   geo: ['xsort'],
   label: ['geo'],
-  // Go's lib/shape also imports d2's internal/geomath and lib/svg, for the outlines; #1477, which
-  // ports them for TraceEdgesToShapeBorder, decides their folders.
-  shape: ['geo'],
+  // Go's lib/shape also imports d2's internal/geomath, only for the border tracer of d2's own
+  // shapes, which TALA's shapes never reach (shape/trace.ts); it is not ported (#1477).
+  shape: ['geo', 'svg'],
+  svg: ['geo'],
   xsort: [],
 };
 
@@ -78,7 +79,9 @@ const TALA: Readonly<Record<string, readonly string[]>> = {
     'trees',
     'typedpool',
   ],
-  quality: ['geo', 'label', 'xsort', 'labeling', 'layoutgraph', 'limits'],
+  // Go's quality calls `node.Shape.IsRectangular()`, a method on a value it gets through
+  // layoutgraph; in the port it is a free function of shape/fit.ts, so quality imports shape.
+  quality: ['geo', 'label', 'shape', 'xsort', 'labeling', 'layoutgraph', 'limits'],
   routing: [
     'geo',
     'label',

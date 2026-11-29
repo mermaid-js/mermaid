@@ -1,4 +1,5 @@
-// Ported from d2 lib/geo/segment.go (d2 411e9ce52): the segment record and `NewSegment`.
+// Ported from d2 lib/geo/segment.go (d2 411e9ce52): the segment record, `NewSegment` and
+// `Overlaps` (#1477).
 
 import type { Point } from './point.ts';
 
@@ -11,4 +12,24 @@ export interface Segment {
 /** Go's `geo.NewSegment`: keeps the two points, not copies. */
 export function newSegment(start: Point, end: Point): Segment {
   return { start, end };
+}
+
+/**
+ * Go's `(Segment).Overlaps` (#1477): the two segments' spans on the other axis (y when
+ * `isHorizontal`) overlap, or come closer than `buffer`.
+ */
+export function segmentOverlaps(
+  s: Segment,
+  other: Segment,
+  isHorizontal: boolean,
+  buffer: number
+): boolean {
+  if (isHorizontal) {
+    if (Math.min(s.start.y, s.end.y) - Math.max(other.start.y, other.end.y) >= buffer) return false;
+    if (Math.min(other.start.y, other.end.y) - Math.max(s.start.y, s.end.y) >= buffer) return false;
+    return true;
+  }
+  if (Math.min(s.start.x, s.end.x) - Math.max(other.start.x, other.end.x) >= buffer) return false;
+  if (Math.min(other.start.x, other.end.x) - Math.max(s.start.x, s.end.x) >= buffer) return false;
+  return true;
 }
