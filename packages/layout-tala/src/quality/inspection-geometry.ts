@@ -12,7 +12,7 @@ import { isRectangular } from '../shape/fit.ts';
 import { evaluationIsDescendantOf } from './evaluation-guard.ts';
 import type { Metrics } from './inspection.ts';
 import { boxesOverlapWithPadding, corner } from './labels.ts';
-import type { PlacedBox } from './labels.ts';
+import type { QualityBox } from './labels.ts';
 import { nodeItem, routeItem } from './loop-inspection.ts';
 import type { LoopInspection } from './loop-inspection.ts';
 
@@ -36,7 +36,7 @@ function measureNodeOverlaps(
     if (
       other.isInvisible ||
       (!known && issues === undefined) ||
-      !boxesOverlapWithPadding(node as PlacedBox, other as PlacedBox, 0)
+      !boxesOverlapWithPadding(node as QualityBox, other as QualityBox, 0)
     ) {
       continue;
     }
@@ -61,7 +61,7 @@ function routeEntersNode(edge: Edge, node: Node, guard: WorkGuard): boolean {
     if (approach) continue;
     const a = edge.points[i - 1] as Point;
     // One obstruction per edge and node, independent of subdivision.
-    if (segmentEntersBox(node as PlacedBox, a, edge.points[i] as Point)) return true;
+    if (segmentEntersBox(node as QualityBox, a, edge.points[i] as Point)) return true;
   }
   return false;
 }
@@ -124,7 +124,7 @@ export function endpointAncestor(edge: Edge, node: Node, guard: WorkGuard): bool
  * Go's `segmentEntersBox`: an open-rectangle slab intersection. Touching or following a border
  * does not occlude the interior.
  */
-export function segmentEntersBox(box: PlacedBox, a: Point, b: Point): boolean {
+export function segmentEntersBox(box: QualityBox, a: Point, b: Point): boolean {
   if (box.width <= 0 || box.height <= 0 || (a.x === b.x && a.y === b.y)) return false;
   const tl = corner(box);
   let low = 0;

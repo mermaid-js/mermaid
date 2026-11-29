@@ -8,7 +8,7 @@ import { compareEntityIds } from '../layoutgraph/id.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { MAX_TOPOLOGY_REFERENCES } from '../layoutgraph/structure-limits.ts';
 import type { OptimizationWorkGuard } from '../limits/optimization.ts';
-import { sortSlice } from '../xsort/index.ts';
+import { sortSlice } from '../go-sort/index.ts';
 import { optimizerAdjacents, optimizerAdjacentsInto } from './optimization-guard-adjacents.ts';
 
 /** Go's `optimizerMedianStackNodes`: up to this many neighbours sort by insertion. */

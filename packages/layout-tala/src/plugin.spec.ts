@@ -234,6 +234,67 @@ describe('the work budget', () => {
   });
 });
 
+describe('a pinned diagram that TALA cannot lay out (#1515)', () => {
+  const PINNED = 'flowchart TD\n  A@{ x: 0, y: 0 }\n  B@{ x: 200, y: 0 }\n  A --> B\n';
+
+  it('says that layered ignores the pins, after the reason for the fallback', async () => {
+    const m = createMermaid();
+    m.registerLayoutLoaders([
+      { ...talaLayouts[0]!, loader: () => Promise.resolve(talaEngineWith({ workLimit: 3 })) },
+    ]);
+    const r = await m.render('d', withConfig('  layout: tala\n', PINNED));
+    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_WORK_LIMIT', 'LAYOUT_PIN_IGNORED']);
+    expect(r.warnings[1]!.message).toBe('The layout that draws ignores pins.');
+  });
+
+  it('says nothing of pins when TALA places them', async () => {
+    const r = await registered().render('d', withConfig('  layout: tala\n', PINNED));
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('says in plain words that pins more than 30,000 px apart are too far', async () => {
+    const far = 'flowchart TD\n  A@{ x: 40000, y: 0 }\n  B@{ x: 0, y: 0 }\n  A --> B\n';
+    const r = await registered().render('d', withConfig('  layout: tala\n', far));
+    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_FAILED', 'LAYOUT_PIN_IGNORED']);
+    expect(r.warnings[0]!.message).toMatch(
+      /^TALA draws nothing wider or taller than 30000 px, and this diagram came to \d+ by \d+; using the built-in layered engine\. Pins that are more than that apart do this\.$/
+    );
+  });
+});
+
+describe('a diagram past the size a render takes (D790, #1515)', () => {
+  /** A chain of `n` nodes, the first of them pinned when `pin` is set. */
+  const chain = (n: number, pin = ''): string =>
+    [
+      '---\nconfig:\n  layout: tala\n---',
+      'flowchart TD',
+      ...(pin === '' ? [] : [`  N0@{ ${pin} }`]),
+      ...Array.from({ length: n - 1 }, (_, i) => `  N${i} --> N${i + 1}`),
+    ].join('\n');
+
+  it('is drawn by layered at once, with TALA_INPUT saying why', async () => {
+    const source = chain(201);
+    const r = await registered().render('d', source);
+    expect(r.warnings).toEqual([
+      {
+        code: 'TALA_INPUT',
+        message:
+          'TALA cannot lay the diagram out: 201 nodes and groups are more than the 200 that layout "tala" takes (larger diagrams take TALA minutes); using the built-in layered engine.',
+      },
+    ]);
+    const layered = await createMermaid().render(
+      'd',
+      source.replace('layout: tala', 'layout: layered')
+    );
+    expect(r.svg).toBe(layered.svg);
+  });
+
+  it('also says that its pins are ignored', async () => {
+    const r = await registered().render('d', chain(201, 'x: 0, y: 0'));
+    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_INPUT', 'LAYOUT_PIN_IGNORED']);
+  });
+});
+
 describe('a seed that fails (D786)', () => {
   const FAIL = 'using the built-in layered engine.';
   /** TALA's stages behind one that throws `error()` for the seeds in `failing`. */

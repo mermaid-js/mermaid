@@ -32,7 +32,8 @@ import type { RunContext } from '../layoutgraph/run-context.ts';
 import { syncSequences } from '../layoutgraph/sequence-geometry.ts';
 import { edgeLength, IDEAL_GAP_SIZE } from '../placementcost/index.ts';
 import type { WorkGuard } from '../limits/work.ts';
-import { compareNumbers, sortFunc } from '../xsort/index.ts';
+import { compareNumbers } from '../go-sort/index.ts';
+import { sortFunc } from '../xsort/index.ts';
 import {
   axisIsHorizontal,
   axisValid,
@@ -45,12 +46,12 @@ import { GapNoopReplay } from './gap-noop-replay.ts';
 import { nearestBetweenConnected, nearestConnectedAhead } from './gapreduction-between.ts';
 import {
   GAP_EDGE_LENGTH_OPTIONS,
-  graphOf,
   moveTowardsContainerSide,
   readyTransaction,
 } from './gapreduction-container.ts';
 import type { GapRun } from './gapreduction-container.ts';
 import { LARGE_GAP_THRESHOLD } from './tuning.ts';
+import { graphOf } from '../layoutgraph/node-deref.ts';
 
 /** Go's `gapNormalizationOptions`. */
 export interface GapNormalizationOptions {

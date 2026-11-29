@@ -15,7 +15,7 @@ import { sortNodesById } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { passesThrough } from '../layoutgraph/node-geometry.ts';
 import { sourcePort, targetPort } from '../layoutgraph/routing-access.ts';
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 import { PointMap } from './ovg.ts';
 import { MAX_ROUTE_STAGE_WORK_UNITS, runAtomicRouteStage } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';

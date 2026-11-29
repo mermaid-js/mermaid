@@ -9,6 +9,13 @@ export { toModel } from './out.ts';
 export { DEFAULT_SEEDS, normalizeSeeds } from './seeds.ts';
 export { hasTalaShape, talaShape } from './shapes.ts';
 export { selectLayout } from './select.ts';
+export {
+  checkRenderSize,
+  MAX_RENDER_EDGES,
+  MAX_RENDER_NODES,
+  RENDER_SIZE_CAP,
+} from './size-cap.ts';
+export type { SizeCap } from './size-cap.ts';
 export type { SelectionObserver, SelectionStep } from './select.ts';
 export { layoutAttempt } from './seed-result.ts';
 export type { SeedInput, SeedResult } from './seed-result.ts';

@@ -34,6 +34,7 @@ import { moveNodeWithChildren, translate } from './node-overlap.ts';
 import { modifierElementAdjustments } from './nodes-bounds.ts';
 import { owningContainer } from './node.ts';
 import type { Node, Spacing } from './node.ts';
+import { graphOf, placedTopLeft } from './node-deref.ts';
 
 const CIRCLE_KIND = KIND_TYPES.indexOf('Circle');
 const IMAGE_KIND = KIND_TYPES.indexOf('Image');
@@ -52,18 +53,6 @@ const INSIDE_MIDDLE_RIGHT = positionFromString('INSIDE_MIDDLE_RIGHT');
 export interface Bounds {
   tl: Point;
   br: Point;
-}
-
-function graphOf(node: Node): Graph {
-  const graph = node.graph;
-  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
-  return graph;
-}
-
-function placedTopLeft(node: Node): Point {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
 }
 
 /** Go's `(*Node).HasIconDecoration`: an icon that is not drawn into an image's body. */

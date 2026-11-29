@@ -7,8 +7,6 @@
 
 import { precisionCompare } from '../geo/precision.ts';
 import { newPoint } from '../geo/point.ts';
-import type { Point } from '../geo/point.ts';
-import { GoPanic } from '../go-runtime/panic.ts';
 import { hasTableColumn } from './edge-arrows.ts';
 import type { Edge } from './edge.ts';
 import { facingTablePorts } from './edge-table-ports.ts';
@@ -20,12 +18,7 @@ import { adjacent, isDescendantOf } from './node-geometry.ts';
 import { containsPointOnBox } from './node-routing.ts';
 import type { Node } from './node.ts';
 import type { Sequence } from './sequence.ts';
-
-function topLeftOf(node: Node): Point {
-  const topLeft = node.topLeft;
-  if (topLeft === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no position`);
-  return topLeft;
-}
+import { placedTopLeft } from './node-deref.ts';
 
 /** Go's `(*Edge).segmentCount` (`NumSegments`): one less than the route's points. */
 export function numSegments(edge: Edge): number {
@@ -35,8 +28,8 @@ export function numSegments(edge: Edge): number {
 /** Go's `isAxisAligned` for an edge with a table column. */
 function tableEdgeIsAxisAligned(edge: Edge): boolean {
   const ports = facingTablePorts(edge, undefined, undefined);
-  const from = topLeftOf(edge.from);
-  const to = topLeftOf(edge.to);
+  const from = placedTopLeft(edge.from);
+  const to = placedTopLeft(edge.to);
   if (ports.hasFrom && ports.hasTo && ports.from !== undefined && ports.to !== undefined) {
     return precisionCompare(ports.from.y, ports.to.y, AXIS_ALIGNMENT_TOLERANCE) === 0;
   }
@@ -63,8 +56,8 @@ function tableEdgeIsAxisAligned(edge: Edge): boolean {
  */
 export function isAxisAligned(edge: Edge): boolean {
   if (hasTableColumn(edge)) return tableEdgeIsAxisAligned(edge);
-  const from = topLeftOf(edge.from);
-  const to = topLeftOf(edge.to);
+  const from = placedTopLeft(edge.from);
+  const to = placedTopLeft(edge.to);
   if (
     precisionCompare(
       from.y + edge.from.height / 2,
@@ -105,8 +98,8 @@ export function hasLeakyEdge(node: Node): boolean {
  * other: the gaps between their boxes along x and along y, 0 where they overlap.
  */
 export function orthogonalDistanceTo(nodeA: Node, nodeB: Node): { x: number; y: number } {
-  const a = topLeftOf(nodeA);
-  const b = topLeftOf(nodeB);
+  const a = placedTopLeft(nodeA);
+  const b = placedTopLeft(nodeB);
   const rightA = a.x + nodeA.width;
   const bottomA = a.y + nodeA.height;
   const rightB = b.x + nodeB.width;
@@ -118,7 +111,7 @@ export function orthogonalDistanceTo(nodeA: Node, nodeB: Node): { x: number; y: 
 
 /** Go's `(*Node).spillsOutOf` (`SpillsOutOf`): a corner inside `container` and one outside. */
 export function spillsOutOf(node: Node, container: Node): boolean {
-  const t = topLeftOf(node);
+  const t = placedTopLeft(node);
   const corners = [
     t,
     newPoint(t.x + node.width, t.y),

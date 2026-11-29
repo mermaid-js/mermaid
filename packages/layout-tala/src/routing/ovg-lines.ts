@@ -3,7 +3,7 @@
 // float-keyed maps did, and `sortSliceExact`. Go pools the grouping buffers across builds
 // (`ovgLineScratchPool`); the port allocates them per build, which no one can observe.
 
-import { pdqsort } from '../xsort/pdqsort.ts';
+import { pdqsort } from '../go-sort/pdqsort.ts';
 import type { OVGNode } from './ovg-node.ts';
 
 /**

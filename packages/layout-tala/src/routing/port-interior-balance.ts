@@ -20,6 +20,7 @@ import { balanceRegularEdgesGuarded } from './postprocess-balance.ts';
 import { hasFixedBalancingPorts } from './port-interior-balance-ports.ts';
 import { captureRouteMutations, restoreRouteMutations } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
+import { samePoint } from '../geo/point.ts';
 
 /**
  * Go's `balancePortInteriorsGuarded`: balances the long fixed-port routes on their own, with
@@ -77,10 +78,6 @@ export function copyRoutePoints(edges: readonly Edge[], guard: RouteWorkGuard): 
     );
   }
   return result;
-}
-
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y;
 }
 
 function keepsFixedPorts(e: Edge, before: readonly Point[]): boolean {

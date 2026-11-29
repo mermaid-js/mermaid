@@ -33,7 +33,7 @@ import {
   MAX_ENGINE_WORK_UNITS,
   WorkGuard,
 } from '../limits/work.ts';
-import { sortSlice } from '../xsort/index.ts';
+import { sortSlice } from '../go-sort/index.ts';
 import { SUBGRAPH_PADDING, SUBGRAPH_SQUARE_DAMPENER } from './binpack-constants.ts';
 import { captureCombineEdge, restoreCombineEdge } from './combine-edge.ts';
 import type { CombineEdgeSnapshot } from './combine-edge.ts';

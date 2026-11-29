@@ -15,14 +15,11 @@ import { CHANNEL_EPSILON } from './nudge-channels.ts';
 import { changedRouteIsClear } from './port-interior-balance.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 import { SEGMENT_SPACING_BUFFER } from './tuning.ts';
+import { samePoint } from '../geo/point.ts';
 
 /** Go's `geo.Segment.Intersects`. */
 function segmentsIntersect(a: Point, b: Point, c: Point, d: Point): boolean {
   return intersectionPoint(a, b, c, d) !== undefined;
-}
-
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y;
 }
 
 /** The route with the proposal's points (Go's copy of the edge record), and whether it moved. */

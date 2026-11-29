@@ -12,10 +12,9 @@ import type { Position } from '../label/position.ts';
 import type { Arrowhead } from '../layoutgraph/edge-style.ts';
 import { labelMinDimensions } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
-import { TREE_PARENT_SPACING } from '../layoutgraph/geometry-policy.ts';
+import { MIN_ARROWHEAD_CLEARANCE, TREE_PARENT_SPACING } from '../layoutgraph/geometry-policy.ts';
 import { hasIconDecoration, iconSize } from '../layoutgraph/node-fit.ts';
 import { containerDirection } from '../layoutgraph/node-geometry.ts';
-import { MIN_ARROWHEAD_CLEARANCE } from '../layoutgraph/structure-limits.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import {

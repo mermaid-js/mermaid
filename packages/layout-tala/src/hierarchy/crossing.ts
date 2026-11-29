@@ -15,6 +15,7 @@ import { countSegmentCrossings } from '../layoutgraph/segment-crossing.ts';
 import type { CrossingSegment } from '../layoutgraph/segment-crossing.ts';
 import { sortStableFunc } from '../xsort/index.ts';
 import type { PlacementNode } from './placement-node.ts';
+import { swap } from '../go-sort/pdqsort.ts';
 
 const CROSSING_COMPARISON_PRECISION = 0.0001;
 
@@ -50,12 +51,6 @@ export function minimizeHierarchyCrossings(byLevel: ByLevel): void {
       minimizeCrossings(levelNodes(byLevel, level), byLevel, level > 0, scratch);
     }
   }
-}
-
-function swap(nodes: PlacementNode[], i: number, j: number): void {
-  const t = nodes[i] as PlacementNode;
-  nodes[i] = nodes[j] as PlacementNode;
-  nodes[j] = t;
 }
 
 function isBetter(crossings: number, length: number, best: number, bestLength: number): boolean {

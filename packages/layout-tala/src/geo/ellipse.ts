@@ -1,7 +1,7 @@
 // Ported from d2 lib/geo/ellipse.go (d2 411e9ce52): `Ellipse`, `NewEllipse` and
 // `(Ellipse).Intersections` (#1477, for the perimeters of d2's circle, oval and C4 person).
 
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 import { copyPoint, newPoint } from './point.ts';
 import type { Point } from './point.ts';
 import { distanceToLine } from './point-vector.ts';

@@ -20,7 +20,7 @@ import { euclideanDistance } from '../geo/route.ts';
 import { round } from '../go-math/index.ts';
 import { GoPanic } from '../go-runtime/panic.ts';
 import { isRectangular } from './fit.ts';
-import type { Shape } from './fit.ts';
+import type { FitShape } from './fit.ts';
 import {
   c4BodyPath,
   calloutPath,
@@ -82,14 +82,14 @@ const PERIMETERS: ReadonlyMap<string, (box: OutlineBox) => Intersectable[]> = ne
   ['StoredData', (box) => storedDataPath(box).path],
 ]);
 
-function placedBox(shape: Shape): OutlineBox {
+function placedBox(shape: FitShape): OutlineBox {
   const { topLeft, width, height } = shape.box;
   if (topLeft === undefined) throw new GoPanic('TALA shape outline needs a placed box');
   return { topLeft, width, height };
 }
 
 /** Go's `(*shape).Perimeter`: the pieces of the shape's border. */
-export function perimeter(shape: Shape): Intersectable[] {
+export function perimeter(shape: FitShape): Intersectable[] {
   return PERIMETERS.get(shape.type)?.(placedBox(shape)) ?? [];
 }
 
@@ -100,7 +100,11 @@ export function perimeter(shape: Shape): Intersectable[] {
  * whole units, which is `rectBorderPoint`'s value when the line meets no border. That value
  * is cut to float32 in place first, as Go's `TruncateFloat32` cuts the point it returns.
  */
-export function traceToShapeBorder(shape: Shape, rectBorderPoint: Point, prevPoint: Point): Point {
+export function traceToShapeBorder(
+  shape: FitShape,
+  rectBorderPoint: Point,
+  prevPoint: Point
+): Point {
   if (shape.type === '' || isRectangular(shape)) return rectBorderPoint;
   const box = placedBox(shape);
   const scaleSize = prevPoint.x === rectBorderPoint.x ? box.height : box.width;

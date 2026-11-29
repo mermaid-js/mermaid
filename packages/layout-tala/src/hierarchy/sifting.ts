@@ -9,7 +9,8 @@
 // cspell:ignore Matuszewski Straightline
 
 import { PRECISION, precisionCompare } from '../geo/precision.ts';
-import { compareNumbers, sortStableFunc } from '../xsort/index.ts';
+import { compareNumbers } from '../go-sort/index.ts';
+import { sortStableFunc } from '../xsort/index.ts';
 import {
   addLengths,
   allDescendants,
@@ -23,6 +24,7 @@ import type { ByLevel, CrossingScratch } from './crossing.ts';
 import { degree, graphNodeOf } from './placement-node.ts';
 import type { PlacementNode } from './placement-node.ts';
 import { nodeDebugId } from '../layoutgraph/node-placement-access.ts';
+import { swap } from '../go-sort/pdqsort.ts';
 
 /** The most rounds; the paper suggests no value. */
 const MAX_SIFTING_ROUNDS = 10;
@@ -85,12 +87,6 @@ export function buildNodeToSiblings(
     );
   }
   return nodeToSiblings;
-}
-
-function swap(nodes: PlacementNode[], i: number, j: number): void {
-  const t = nodes[i] as PlacementNode;
-  nodes[i] = nodes[j] as PlacementNode;
-  nodes[j] = t;
 }
 
 interface Best {

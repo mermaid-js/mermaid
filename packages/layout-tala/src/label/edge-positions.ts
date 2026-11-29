@@ -79,7 +79,8 @@ export function mirrored(position: Position): Position {
 
 /**
  * Go's `chopPrecision`: to float32 precision, then rounded to a whole number, without a
- * negative zero.
+ * negative zero. d2 has this function twice, in `lib/label` and in `lib/svg` (`svg/path.ts`),
+ * and `lib/label` does not import `lib/svg`: the port keeps both, as Go does.
  */
 function chopPrecision(f: number): number {
   const result = round(Math.fround(f * 10000) / 10000);

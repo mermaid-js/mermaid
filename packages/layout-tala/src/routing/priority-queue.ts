@@ -6,7 +6,7 @@
 // Go's sifts move a hole instead of swapping, with the swap-based heap's comparisons and
 // positions, and so does the port: every work charge depends on those positions.
 
-import { bitLength } from '../xsort/pdqsort.ts';
+import { bitsLen } from '../go-math/math-bits.ts';
 import { RoutingError } from './errors.ts';
 import type { OVGNode } from './ovg-node.ts';
 import type { WorkBudget } from './work.ts';
@@ -39,7 +39,7 @@ export function reservePriorityQueueWork(
   upperBound: number,
   unitsPerLevel: number
 ): void {
-  guard?.add(bitLength(upperBound) * unitsPerLevel);
+  guard?.add(bitsLen(upperBound) * unitsPerLevel);
 }
 
 /** Go's `priorityQueue`. */

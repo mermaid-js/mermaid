@@ -38,8 +38,7 @@ export interface PinRead {
 }
 
 /** D2's range for `top` and `left` (`maxResultCoordinate`, as TALA's adapter checks them). */
-const integer = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= 1e9;
+const integer = (v: unknown): v is number => Number.isInteger(v) && Math.abs(v as number) <= 1e9;
 
 /**
  * The pin of a node's shape data (`A@{ x: 40, y: 120 }`) or of a `tala.pins` entry: both `x`
@@ -47,7 +46,8 @@ const integer = (v: unknown): v is number =>
  * `problem` for the caller to report; the node is then not pinned.
  */
 export function readPin(data: unknown): PinRead {
-  const d = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>;
+  // `Object(data)`: anything that is not an object has neither `x` nor `y`.
+  const d = Object(data) as Record<string, unknown>;
   if (d.x === undefined && d.y === undefined) return {};
   if (integer(d.x) && integer(d.y)) return { values: { x: d.x, y: d.y } };
   return {

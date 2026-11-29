@@ -5,7 +5,7 @@
 // polls have no counterpart (no cancellation).
 // cspell:ignore copysign multiway
 
-import { newPoint } from '../geo/point.ts';
+import { newPoint, samePoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { copysign, isInf, round } from '../go-math/index.ts';
 import { NO_ARROWHEAD } from '../layoutgraph/edge-style.ts';
@@ -35,7 +35,6 @@ import {
 } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 import {
-  samePoint,
   SHORTCUT_EPSILON,
   shortcutLength,
   shortcutOrthogonal,

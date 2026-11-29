@@ -16,7 +16,7 @@ import { STEP_WEDGE_WIDTH } from './step.ts';
  * What the fit geometry reads of a shape: d2's type name (the empty type is a square) and the
  * box it is drawn in. TALA's `nodeshape` shape is one.
  */
-export interface Shape {
+export interface FitShape {
   readonly type: string;
   readonly box: Box;
 }
@@ -396,7 +396,7 @@ const TYPES = [
 
 const KINDS = new Map(TYPES.map((type, i) => [type, KIND_LIST[i] as FitKind]));
 
-function kindOf(shape: Shape): FitKind {
+function kindOf(shape: FitShape): FitKind {
   return KINDS.get(shape.type) ?? RECTANGLE;
 }
 
@@ -420,29 +420,29 @@ function insidePlacementOf(
 }
 
 /** d2's `(*shape).AspectRatio1`: the shape keeps width and height equal. */
-export function aspectRatio1(shape: Shape): boolean {
+export function aspectRatio1(shape: FitShape): boolean {
   return kindOf(shape).aspectRatio1 === true;
 }
 
 /** d2's `(*shape).IsRectangular`. */
-export function isRectangular(shape: Shape): boolean {
+export function isRectangular(shape: FitShape): boolean {
   return kindOf(shape).rectangular === true;
 }
 
 /** d2's `(*shape).GetBox`: the node's own box, placed. */
-export function getBox(shape: Shape): ShapeBox {
+export function getBox(shape: FitShape): ShapeBox {
   return placedBox(shape.box);
 }
 
 /** d2's `(*shape).GetInnerBox`: the part of the box that holds content. */
-export function getInnerBox(shape: Shape): ShapeBox {
+export function getInnerBox(shape: FitShape): ShapeBox {
   const box = placedBox(shape.box);
   return kindOf(shape).innerBox?.(box) ?? box;
 }
 
 /** d2's `(*shape).GetInsidePlacement`: where content of this size and padding starts. */
 export function getInsidePlacement(
-  shape: Shape,
+  shape: FitShape,
   width: number,
   height: number,
   paddingX: number,
@@ -453,7 +453,7 @@ export function getInsidePlacement(
 
 /** d2's `(*shape).GetDimensionsToFit`: the least shape size that holds the content. */
 export function getDimensionsToFit(
-  shape: Shape,
+  shape: FitShape,
   width: number,
   height: number,
   paddingX: number,

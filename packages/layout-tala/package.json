@@ -2,7 +2,7 @@
   "name": "@mermaid-js/layout-tala",
   "version": "13.0.0-alpha.0",
   "private": true,
-  "description": "TALA layout for Mermaid v13 (`layout: tala`), a TypeScript port of D2's TALA engine (#1463). In progress: the plugin, the adapter and the pipeline frame are in; the stages follow.",
+  "description": "The TALA layout for Mermaid v13 (`layout: tala`): a TypeScript port of D2's TALA layout engine, as a layout plugin.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -64,6 +64,10 @@
     "./routing": {
       "mermaid-source": "./src/routing/index.ts",
       "default": "./src/routing/index.ts"
+    },
+    "./go-sort": {
+      "mermaid-source": "./src/go-sort/index.ts",
+      "default": "./src/go-sort/index.ts"
     },
     "./xsort": {
       "mermaid-source": "./src/xsort/index.ts",

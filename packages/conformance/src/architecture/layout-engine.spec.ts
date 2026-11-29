@@ -64,7 +64,7 @@ interface Laid {
   readonly model: LayoutModel;
 }
 
-async function render(source: string, config: MermaidConfig = {}, elk = false) {
+async function render(source: string, config: MermaidConfig = {}, elk = false, plugin?: string) {
   const laid: Laid[] = [];
   const recorded = (engine: string, run: LayoutEngine): LayoutEngine => {
     return (graph, ctx) => {
@@ -79,6 +79,9 @@ async function render(source: string, config: MermaidConfig = {}, elk = false) {
     { name: 'compass', loader: () => Promise.resolve(recorded('compass', compass)) },
     { name: 'layered', loader: () => Promise.resolve(recorded('layered', layered)) },
     { name: 'dagre', loader: () => Promise.resolve(recorded('dagre', layered)) },
+    ...(plugin === undefined
+      ? []
+      : [{ name: plugin, loader: () => Promise.resolve(recorded(plugin, layered)) }]),
     ...(elk
       ? elkLayouts.map((l) => ({
           ...l,
@@ -215,6 +218,24 @@ describe('architecture is laid out by the engine `layout` names (#673, D560)', (
     expectJunction(r.model);
     expect(r.warnings).toEqual([]);
   });
+
+  it('treats a registered layout plugin as a flow engine, by what draws (#1515)', async () => {
+    const r = await render(withFrontMatter('flowing', GROUPED), {}, false, 'flowing');
+    expect(r.engine).toBe('flowing');
+    expect(codes(r.warnings)).toEqual([ARCHITECTURE_PLACEMENT_IGNORED]);
+    expect(r.warnings[0]!.message).toContain(SIDES('flowing'));
+  });
+
+  it.each(['flowing', 'tala'])(
+    'draws `layout: %s` with compass when no plugin has the name, and says only that (#1515)',
+    async (name) => {
+      const r = await render(withFrontMatter(name, GROUPED));
+      expect(r.engine).toBe('compass');
+      expect(codes(r.warnings)).toEqual(['LAYOUT_UNKNOWN']);
+      const own = await render(GROUPED);
+      expect(r.svg).toBe(own.svg);
+    }
+  );
 
   it('takes an installed `elk` by name, its ports on the named sides, with no warning', async () => {
     const r = await render(withFrontMatter('elk', CHAINS), {}, true);

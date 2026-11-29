@@ -15,8 +15,8 @@ import { shapeType } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { sourcePort, targetPort } from '../layoutgraph/routing-access.ts';
 import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
-import { search } from '../xsort/search.ts';
-import { sortSliceStable } from '../xsort/xsort.ts';
+import { search } from '../go-sort/search.ts';
+import { sortSliceStable } from '../go-sort/sort.ts';
 import {
   FAN_MARKER_PITCH,
   fanEndpoint,

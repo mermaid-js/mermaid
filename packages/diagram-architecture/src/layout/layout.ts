@@ -10,7 +10,8 @@
  * laid out: the graph is laid out without their labels, and when one did not run straight it
  * gets its label back and the graph is laid out again, for the engine to make room for it. The
  * flow engines never draw a level edge straight (they put `b` under `a` for `a:R -- L:b`), so
- * they get every label and lay the graph out once. `layered` (and `dagre`) reads no side, so its
+ * they get every label and lay the graph out once. A flow engine (`layered`, `dagre`, a layout
+ * plugin such as TALA: `flowEngine`) reads no side, so its
  * model goes through core's `honourSides` (`@mermaid-js/core/layout/sides`, D718), which draws
  * each line again out of the sides it names; flowchart, which names none, does not load it.
  */

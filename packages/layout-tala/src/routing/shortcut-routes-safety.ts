@@ -4,7 +4,7 @@
 // another route one that the old route had.
 
 import type { Box } from '../geo/box.ts';
-import { newPoint } from '../geo/point.ts';
+import { newPoint, samePoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
@@ -16,7 +16,6 @@ import { changedRouteIsClear } from './port-interior-balance.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
 import { shortcutParallelClearance, shortcutWallClearance } from './shortcut-routes-clearance.ts';
 import {
-  samePoint,
   SHORTCUT_EPSILON,
   shortcutLength,
   shortcutPointOnSegment,

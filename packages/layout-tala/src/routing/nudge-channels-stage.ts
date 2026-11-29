@@ -30,6 +30,7 @@ import {
   runAtomicRouteStage,
 } from './route-stage-guard.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
+import { samePoint } from '../geo/point.ts';
 
 /** Go's `NudgeEdgeChannels`: a stage work limit leaves the drawing as it was, without error. */
 export function routingNudgeEdgeChannels(g: Graph): void {
@@ -47,10 +48,6 @@ export function nudgeChannelsWithLimit(g: Graph, limit: number): void {
   runAtomicRouteStage('NudgeChannels', g, [], limit, (guard) => {
     nudgeChannelsGuarded(g, guard);
   });
-}
-
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y;
 }
 
 /** The routes that moved lose their repeated points. */

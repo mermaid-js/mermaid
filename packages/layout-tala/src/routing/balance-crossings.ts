@@ -8,6 +8,7 @@ import type { EdgeSegment } from '../layoutgraph/edge-segment.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { isNonSharedCrossing } from './cost.ts';
 import type { RouteWorkGuard } from './route-stage-guard.ts';
+import { samePoint } from '../geo/point.ts';
 
 /** The proposed copy of each moved point, by the point object; undefined when two disagree. */
 function proposedPointCopies(
@@ -32,10 +33,6 @@ function proposedPointCopies(
     }
   }
   return pointCopies;
-}
-
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y;
 }
 
 function isBent(a: Point, b: Point): boolean {

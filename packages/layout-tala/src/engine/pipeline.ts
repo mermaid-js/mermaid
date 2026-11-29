@@ -8,7 +8,7 @@ import { GoRand } from '../go-rand/index.ts';
 import { resetClusters } from '../grouping/lifecycle.ts';
 import type { HierarchyDiscovery } from '../hierarchy/discovery.ts';
 import type { HierarchyPlacement } from '../hierarchy/placement.ts';
-import { InvariantError } from '../invariant/errors.ts';
+import { GraphSizeError } from '../invariant/errors.ts';
 import { isUnlocked, UNSET } from '../label/position.ts';
 import { boundingBox } from '../layoutgraph/bounds.ts';
 import { resetPlacementCosts } from '../layoutgraph/graph.ts';
@@ -136,9 +136,7 @@ export function runStage(pipeline: Pipeline, stage: PipelineStage, ctx: RunConte
   const height = bounds.br.y - bounds.tl.y;
   if (width > MAX_GRAPH_SIZE || height > MAX_GRAPH_SIZE) {
     pipeline.retrySplitJoin = pipeline.hierarchyDiscovery.usedDirectedSplitJoin;
-    throw new InvariantError(
-      `Dimensions w:${width}, h:${height} reached after stage ${stage.name}`
-    );
+    throw new GraphSizeError(width, height, stage.name);
   }
 }
 

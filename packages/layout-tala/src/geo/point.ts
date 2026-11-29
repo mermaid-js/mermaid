@@ -43,3 +43,8 @@ export interface RelativePoint {
 export function newRelativePoint(xPercentage: number, yPercentage: number): RelativePoint {
   return { xPercentage: truncateDecimals(xPercentage), yPercentage: truncateDecimals(yPercentage) };
 }
+
+/** Go's `==` on two `geo.Point` values (`*p == *q`): the same coordinates. */
+export function samePoint(a: Point, b: Point): boolean {
+  return a.x === b.x && a.y === b.y;
+}

@@ -15,6 +15,7 @@ export {
 export { exp } from './exp.ts';
 export { hypot } from './hypot.ts';
 export { log, log2 } from './log.ts';
+export { bitsLen } from './math-bits.ts';
 export { mod, round } from './mod.ts';
 export { nextafter } from './nextafter.ts';
 export { pow } from './pow.ts';

@@ -3,7 +3,7 @@
 // edges start, that answers crossing and overlap queries. Route search (#1475) keeps the
 // segments of the routes it has made in one.
 
-import { search, searchFloat64s } from '../xsort/search.ts';
+import { search, searchFloat64s } from '../go-sort/search.ts';
 import { intersects } from './geometry.ts';
 import { isHorizontalEdge, isVerticalEdge, sharePoints } from './ovg-edge.ts';
 import type { OVGEdge } from './ovg-edge.ts';

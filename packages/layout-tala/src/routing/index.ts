@@ -9,6 +9,7 @@ export {
   edgeCanOverlapEdges,
   isVerticalOrHorizontalOverlap,
 } from './coordinator-edge-overlap.ts';
+// Not reached by a render: for the reroute cases of the conformance harness only.
 export {
   routeAdditionalEdgesWithLimits,
   routeAdditionalEdgesWithResourceLimits,

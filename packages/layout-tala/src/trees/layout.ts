@@ -27,7 +27,8 @@ import { newTree } from '../layoutgraph/tree.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
 import { MAX_ENGINE_WORK_UNITS, MAX_PLACE_TREES_WORK_UNITS } from '../limits/work.ts';
 import type { WorkGuard } from '../limits/work.ts';
-import { compareNumbers, sortFunc } from '../xsort/xsort.ts';
+import { compareNumbers } from '../go-sort/sort.ts';
+import { sortFunc } from '../xsort/xsort.ts';
 import { extractTrees } from './layout-extract.ts';
 import { placeTree } from './layout-place-tree.ts';
 import {

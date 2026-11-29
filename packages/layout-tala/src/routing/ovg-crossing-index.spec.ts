@@ -4,7 +4,7 @@
 // `TestRouteLabelBoxesHitsMatchScan` is in route-label-boxes.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
-import { bitLength } from '../xsort/pdqsort.ts';
+import { bitsLen } from '../go-math/math-bits.ts';
 import { connectOVG, newOVG } from './ovg.ts';
 import type { OVG } from './ovg.ts';
 import { newOVGCrossingIndex, newSharedOVGCrossingIndex } from './ovg-crossing-index.ts';
@@ -27,7 +27,7 @@ function searchBudget(limit = MAX_ROUTE_SEARCH_WORK_UNITS): RouteSearchBudget & 
     remaining: () => guard.remaining(),
     reserveSort: (length) => {
       if (length < 2) guard.step();
-      else guard.add(length * bitLength(length - 1));
+      else guard.add(length * bitsLen(length - 1));
     },
     get used() {
       return guard.used;

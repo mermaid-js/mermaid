@@ -21,7 +21,7 @@ import { removeNode } from '../layoutgraph/node-sequences.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { WorkGuard } from '../limits/work.ts';
-import { sortSlice } from '../xsort/xsort.ts';
+import { sortSlice } from '../go-sort/sort.ts';
 
 /**
  * Go's `AssignArrangement`: the cluster's axis from its members' dimensions. Randomness is

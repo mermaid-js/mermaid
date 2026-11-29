@@ -2,7 +2,7 @@
 // `(*Point).GetOrientation`.
 
 import { GoPanic } from '../go-runtime/panic.ts';
-import { sortFloat64s } from '../xsort/index.ts';
+import { sortFloat64s } from '../go-sort/index.ts';
 import { Orientation } from './orientation.ts';
 import type { Point } from './point.ts';
 

@@ -21,7 +21,7 @@ import { findClosestUnoccupiedDistanceStepped } from './sized-optimizer-search.t
 import type { SizedOptimizer } from './sized-optimizer.ts';
 
 /** The map key of a point whose components are not NaN; -0 and +0 give the same key. */
-function pointKey(x: number, y: number): string {
+export function pointKey(x: number, y: number): string {
   return `${x},${y}`;
 }
 

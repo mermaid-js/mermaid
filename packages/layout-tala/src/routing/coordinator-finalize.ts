@@ -10,7 +10,7 @@ import { InvariantError } from '../invariant/errors.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { orientation } from '../layoutgraph/node-geometry.ts';
-import { sortSlice } from '../xsort/index.ts';
+import { sortSlice } from '../go-sort/index.ts';
 import { isRoutingResult } from './errors.ts';
 import { canSwapEdgesGuarded, createSegmentEndpoints } from './route.ts';
 import type { Route } from './route.ts';

@@ -5,7 +5,6 @@
 
 import { PADDING } from '../label/position.ts';
 import { positionArrowheadLabel } from '../labeling/arrowhead.ts';
-import type { PositionedArrowheadLabel } from '../labeling/arrowhead.ts';
 import { scoreEdgeLabelOverlaps, scoreNodeLabelOverlaps } from '../labeling/edge-search.ts';
 import { SHARED_SEGMENT_CLEARANCE } from '../labeling/placement.ts';
 import { sharedSegmentBox } from '../labeling/shared-segments.ts';
@@ -21,6 +20,7 @@ import type { WorkGuard } from '../limits/work.ts';
 import { QualityError } from './errors.ts';
 import { chargeEvaluationWork, evaluationIsDescendantOf } from './evaluation-guard.ts';
 import {
+  arrowheadBox,
   boxOverlapCount,
   edgeOverlapCount,
   labelBox,
@@ -28,7 +28,7 @@ import {
   nodeOverlapCount,
   partialNodeOverlapCount,
 } from './labels.ts';
-import type { PlacedBox } from './labels.ts';
+import type { QualityBox } from './labels.ts';
 import { findSharedSegments } from './shared-segments.ts';
 
 /** Go's `layoutgraph.MaxTopologyDepth`. */
@@ -38,13 +38,8 @@ const MAX_TOPOLOGY_DEPTH = MAX_ENGINE_TREE_DEPTH;
 interface Pass {
   readonly g: Graph;
   readonly guard: WorkGuard;
-  readonly placedBoxes: PlacedBox[];
+  readonly placedBoxes: QualityBox[];
   totalScore: number;
-}
-
-function arrowheadBox(label: PositionedArrowheadLabel | undefined): PlacedBox {
-  const placed = label as PositionedArrowheadLabel;
-  return { topLeft: placed.topLeft, width: placed.width, height: placed.height };
 }
 
 /** Arrowhead labels and loop labels take their space before node and edge labels are scored. */
@@ -74,7 +69,7 @@ function scoreIcon(p: Pass, node: Node): void {
   if (node.icon === undefined || isImage(node)) return;
   const { g, guard, placedBoxes } = p;
   const size = iconSize(node, node.icon.position);
-  const iconBox: PlacedBox = {
+  const iconBox: QualityBox = {
     topLeft: labelTopLeft(node, node.icon.position, size, size),
     width: size,
     height: size,
@@ -127,7 +122,7 @@ function scoreNodeLabel(p: Pass, node: Node): void {
   scoreIcon(p, node);
   const label = node.label;
   if (label === undefined) return;
-  const nodeLabelBox: PlacedBox = {
+  const nodeLabelBox: QualityBox = {
     topLeft: labelTopLeft(node, label.position, label.width, label.height),
     width: label.width,
     height: label.height,
@@ -147,8 +142,8 @@ function scoreNodeLabel(p: Pass, node: Node): void {
 }
 
 /** A box round each shared segment, `SHARED_SEGMENT_CLEARANCE` to each side of it. */
-function sharedSegmentBoxesOf(p: Pass): PlacedBox[] {
-  const boxes: PlacedBox[] = [];
+function sharedSegmentBoxesOf(p: Pass): QualityBox[] {
+  const boxes: QualityBox[] = [];
   for (const segment of findSharedSegments(p.g.edges, p.guard)) {
     p.guard.step();
     boxes.push(sharedSegmentBox(segment, SHARED_SEGMENT_CLEARANCE));
@@ -173,7 +168,7 @@ function splitByAncestry(p: Pass, edge: Edge): [ancestors: Node[], nonAncestors:
   return [ancestors, nonAncestors];
 }
 
-function scoreEdgeLabel(p: Pass, edge: Edge, sharedSegmentBoxes: readonly PlacedBox[]): void {
+function scoreEdgeLabel(p: Pass, edge: Edge, sharedSegmentBoxes: readonly QualityBox[]): void {
   const { g, guard, placedBoxes } = p;
   chargeEvaluationWork(guard, edge.points.length);
   const edgeLabelBox = labelBox(edge);

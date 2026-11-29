@@ -11,12 +11,12 @@ import { isTargetedTo } from '../layoutgraph/node-placement-access.ts';
 import { sortNodesById } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
-import { bitLength } from '../xsort/index.ts';
+import { bitsLen } from '../go-math/index.ts';
 
 /** Go's `chargeHierarchySort`: n·⌈log2 n⌉ units for sorting `n` values. */
 export function chargeHierarchySort(guard: WorkGuard, n: number): void {
   if (n < 2) return;
-  guard.add(n * bitLength(n - 1));
+  guard.add(n * bitsLen(n - 1));
 }
 
 const VISITING = 1;

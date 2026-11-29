@@ -2,7 +2,7 @@
 // route geometry of the shortcut pass: its constants, `shortcutOrthogonal`, `shortcutLength`,
 // `shortcutBends`, `shortcutCandidate`, `shortcutPointOnSegment` and `shortcutSegmentsMeet`.
 
-import { newPoint } from '../geo/point.ts';
+import { newPoint, samePoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import { sameRouteDirection } from './edge-simplify.ts';
 
@@ -12,11 +12,6 @@ export const MAX_SHORTCUT_INPUT = 256;
 export const MAX_SHORTCUT_ROUTE = 32;
 /** Go's `shortcutEpsilon`. */
 export const SHORTCUT_EPSILON = 1e-6;
-
-/** Go's `*p == *q` on two points. */
-export function samePoint(p: Point, q: Point): boolean {
-  return p.x === q.x && p.y === q.y;
-}
 
 function finitePoint(p: Point | undefined): p is Point {
   return p !== undefined && Number.isFinite(p.x) && Number.isFinite(p.y);

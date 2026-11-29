@@ -18,12 +18,12 @@ import type { Transaction } from '../layoutgraph/index.ts';
 import { containerPadding, innerBox } from '../layoutgraph/node-fit.ts';
 import { moveNodeWithChildren } from '../layoutgraph/node-overlap.ts';
 import { owningContainer } from '../layoutgraph/node.ts';
-import type { Graph } from '../layoutgraph/graph.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { RunContext } from '../layoutgraph/run-context.ts';
 import { edgeLength, IDEAL_GAP_SIZE } from '../placementcost/index.ts';
 import type { EdgeLengthOptions } from '../placementcost/index.ts';
 import { LARGE_GAP_THRESHOLD } from './tuning.ts';
+import { graphOf } from '../layoutgraph/node-deref.ts';
 
 /** The edge length `reduceGapToNeighbors` measures, with Go's options. */
 export const GAP_EDGE_LENGTH_OPTIONS: EdgeLengthOptions = {
@@ -63,13 +63,6 @@ function measureOrRollback(txn: Transaction, node: Node): number {
     rollbackTransaction(txn);
     throw error;
   }
-}
-
-/** The node's graph; Go reads `node.Graph` unchecked. */
-export function graphOf(node: Node): Graph {
-  const graph = node.graph;
-  if (graph === undefined) throw new GoPanic(`TALA node ${String(node.id)} has no graph`);
-  return graph;
 }
 
 /** The node's free room to its container's inner side, ahead along the axis. */

@@ -25,7 +25,8 @@ import { nodePorts } from '../layoutgraph/node-ports.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { portIndices } from '../nodeshape/ports.ts';
 import { tableColumnPortValue } from '../nodeshape/table.ts';
-import { compareNumbers, sortFunc, sortStableFunc } from '../xsort/index.ts';
+import { compareNumbers } from '../go-sort/index.ts';
+import { sortFunc, sortStableFunc } from '../xsort/index.ts';
 import { loopsNonNilEquals } from './geometry.ts';
 
 const SHARED_PORT_LOOP_GAP = 30.0;

@@ -12,7 +12,7 @@ import type { Node, Spacing } from '../layoutgraph/node.ts';
 import { CONTAINER_PADDING } from '../layoutgraph/geometry-gaps.ts';
 import { uniformSpacing } from '../layoutgraph/hierarchy-access.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
-import { sortSlice } from '../xsort/index.ts';
+import { sortSlice } from '../go-sort/index.ts';
 import { levelNodes } from './crossing.ts';
 import type { ByLevel } from './crossing.ts';
 import { graphNodeOf } from './placement-node.ts';

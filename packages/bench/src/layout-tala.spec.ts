@@ -6,6 +6,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import talaLayouts from '@mermaid-js/layout-tala';
+import { checkRenderSize, MAX_RENDER_NODES } from '@mermaid-js/layout-tala/adapter';
+import { createMermaid } from 'mermaid';
+import { loadFixtures } from './fixtures.ts';
 import {
   measureAdapterShare,
   measureTalaSize,
@@ -57,6 +61,24 @@ describe('the TALA corpus (D787)', () => {
     expect(
       Math.max(...corpus.map((c) => c.graph.nodes.length + c.graph.groups.length))
     ).toBeLessThanOrEqual(TALA_CORPUS_MAX_NODES);
+    // D790: every graph of the corpus is one a render gives to TALA. One past the cap would be
+    // laid out by `layered`, and the bench would count the fallback.
+    expect(MAX_RENDER_NODES).toBe(TALA_CORPUS_MAX_NODES);
+    for (const c of corpus) expect(() => checkRenderSize(c.graph), c.id).not.toThrow();
+  }, 120_000);
+
+  it('has `layered` draw a graph past the cap at once: `perf/medium2`, 260 nodes (D790)', async () => {
+    const fixture = loadFixtures().find((f) => f.id === 'perf/medium2');
+    const mermaid = createMermaid();
+    mermaid.initialize({ layout: 'tala' });
+    mermaid.registerLayoutLoaders(talaLayouts);
+    const r = await mermaid.render('d', fixture!.source);
+    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_INPUT']);
+    expect(r.warnings[0]!.message).toContain(
+      '260 nodes and groups are more than the 200 that layout "tala" takes'
+    );
+    const layered = await createMermaid().render('d', fixture!.source);
+    expect(r.svg).toBe(layered.svg);
   }, 120_000);
 });
 

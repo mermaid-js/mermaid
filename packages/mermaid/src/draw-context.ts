@@ -221,6 +221,8 @@ function applyMissingPolicy(
 interface LayoutChoice {
   readonly engine?: LayoutEngine;
   readonly part?: unknown;
+  /** Whether the named layout is the engine: false for a stand-in (`RenderContext.layoutFound`). */
+  readonly found?: boolean;
   readonly elkName?: string;
   /** Whether the engine that draws ignores `LayoutNode.pin` (D784). */
   readonly ignoresPins?: boolean;
@@ -271,17 +273,21 @@ function chooseLayout(
     ? ({ engine: layered, state: 'ready' } as LayoutFound)
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(asked, name, found, textOutput, warn);
+  const ready = found.state === 'ready';
+  const offers: unknown = registry.layoutEntry(name)?.supports;
   return {
     // D784: text output lays out with core's `layered`, whatever loader has the name.
-    ignoresPins: textOutput || !registry.layoutEntry(name)?.supports?.includes('pin'),
+    // `supports` is an offer: a value this Mermaid does not know is not asked for, and one that
+    // is no list (a loader's own mistake) offers nothing.
+    ignoresPins: textOutput || !(Array.isArray(offers) && offers.includes('pin')),
     engine: found.engine,
+    found: ready,
     // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
     // draws every group, as that warning says.
-    elkName:
-      isElkName(name) && (found.state === 'ready' || found.state === 'missing') ? name : undefined,
+    elkName: isElkName(name) && (ready || found.state === 'missing') ? name : undefined,
     // The layout's part of the drawing (`layoutParts`), only when that layout lays it out:
     // ready (a stand-in engine never is).
-    part: found.state === 'ready' ? registry.layoutPart(plugin, name)[1] : undefined,
+    part: ready ? registry.layoutPart(plugin, name)[1] : undefined,
   };
 }
 
@@ -385,6 +391,7 @@ export function contextFor(
     availableWidth: width,
     iconPacks: packs,
     layoutPart: choice.part,
+    layoutFound: choice.found,
     layout: layoutCall(choice, plugin, config, width, warn),
     inline,
     icon,

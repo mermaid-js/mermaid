@@ -4,10 +4,9 @@
 // (`captureRouteMutations`, `validateRouteStageGeometry`, `runAtomicRouteStage` and its
 // variants); and `stableSortRouteValues`.
 //
-// Go's `runAtomicRouteStage` runs `layoutgraph.Validate` (topology_preflight.go) first. That
-// preflight is not ported yet, so `runAtomicRouteStage` starts after it, as `Clone` and
-// `ValidatePositionedGraphSelection` do; #1479 ports the preflight and adds its call there,
-// in one place. Go's guard polls a context in `check` and `finish`; the port has none, so
+// Go's `runAtomicRouteStage` runs `layoutgraph.Validate` (topology_preflight.go) first, and so
+// does the port (`validate`, #1479). Go's guard polls a context in `check` and `finish`; the
+// port has none, so
 // `RouteWorkGuard` has neither. `routeStageGraphBoundingBox` needs `graphbounds/` and is in
 // route-stage-guard-bounds.ts, beside its one caller, `routeGraphWithWorkLimit` (#1476). The
 // context helpers (`contextWithRouteAggregateWork`) are gone: the aggregate is passed to each

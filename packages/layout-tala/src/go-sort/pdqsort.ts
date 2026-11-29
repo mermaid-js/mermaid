@@ -6,6 +6,8 @@
 // is not stable: where TALA sorts keys that tie, the order of the tied elements is Go's only
 // if the algorithm is Go's, comparison for comparison and swap for swap.
 
+import { bitsLen } from '../go-math/math-bits.ts';
+
 /** Go's `sortedHint`. */
 type SortedHint = 0 | 1 | 2;
 const UNKNOWN_HINT: SortedHint = 0;
@@ -14,11 +16,6 @@ const DECREASING_HINT: SortedHint = 2;
 
 /** Go's `less`: whether `a` sorts before `b`. */
 export type Less<E> = (a: E, b: E) => boolean;
-
-/** Go's `bits.Len(uint(n))` for a non-negative int: the bits needed to write `n`. */
-export function bitLength(n: number): number {
-  return 32 - Math.clz32(n);
-}
 
 /** Swaps two elements (Go's `data[i], data[j] = data[j], data[i]`). */
 export function swap(data: unknown[], i: number, j: number): void {
@@ -30,7 +27,7 @@ export function swap(data: unknown[], i: number, j: number): void {
 /** Sorts `data` in place as Go's `pdqsort` entry does: `pdqsort(data, 0, n, bits.Len(n))`. */
 export function pdqsort<E>(data: E[], less: Less<E>): void {
   const n = data.length;
-  pdqsortRange(data, 0, n, bitLength(n), less);
+  pdqsortRange(data, 0, n, bitsLen(n), less);
 }
 
 /** Go's `insertionSortCmpFunc`: sorts `data[a:b]`. */
@@ -212,7 +209,7 @@ function breakPatterns(data: unknown[], a: number, b: number): void {
   const length = b - a;
   if (length < 8) return;
   let random = BigInt(length);
-  const modulus = BigInt(2 ** bitLength(length));
+  const modulus = BigInt(2 ** bitsLen(length));
   const middle = a + Math.trunc(length / 4) * 2;
   for (let idx = middle - 1; idx <= middle + 1; idx++) {
     random ^= (random << 13n) & UINT64_MASK;
