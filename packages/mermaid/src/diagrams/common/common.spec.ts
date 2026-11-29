@@ -145,6 +145,34 @@ describe('Sanitize text', () => {
       })
     ).toContain('target="_blank"');
     expect(
+      sanitizeText(htmlLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: { ALLOWED_ATTR: ['href'], ADD_ATTR: ['TARGET'] },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(htmlLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: {
+          ALLOWED_ATTR: ['href'],
+          ADD_ATTR: (name, tag) => name === 'target' && tag === 'a',
+        },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(svgLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: {
+          ALLOWED_ATTR: ['href'],
+          FORBID_ATTR: ['TARGET'],
+          ADD_ATTR: (name, tag) => name === 'target' && tag === 'a',
+        },
+      })
+    ).not.toContain('target=');
+    expect(
       sanitizeText(svgLink, {
         securityLevel: 'strict',
         flowchart: { htmlLabels: true },

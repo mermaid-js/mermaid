@@ -33,26 +33,41 @@ export const setupDompurifyHooksIfNotSetup = (() => {
   };
 })();
 
-let shouldRestoreAnchorTarget = true;
+let activeDompurifyConfig: MermaidConfig['dompurifyConfig'];
 
-function allowsTargetRestoration(dompurifyConfig?: MermaidConfig['dompurifyConfig']): boolean {
+function hasTargetAttribute(attrs: unknown, isHtmlMode: boolean): boolean {
+  return (
+    Array.isArray(attrs) &&
+    attrs.some(
+      (attr) =>
+        typeof attr === 'string' &&
+        (isHtmlMode ? attr.toLowerCase() === 'target' : attr === 'target')
+    )
+  );
+}
+
+function allowsTargetRestoration(
+  dompurifyConfig: MermaidConfig['dompurifyConfig'],
+  tagName: string
+): boolean {
   if (!dompurifyConfig) {
     return true;
   }
-  if (
-    Array.isArray(dompurifyConfig.FORBID_ATTR) &&
-    dompurifyConfig.FORBID_ATTR.includes('target')
-  ) {
+  const isHtmlMode = dompurifyConfig.PARSER_MEDIA_TYPE !== 'application/xhtml+xml';
+  if (hasTargetAttribute(dompurifyConfig.FORBID_ATTR, isHtmlMode)) {
     return false;
   }
   if (
-    Array.isArray(dompurifyConfig.ALLOWED_ATTR) &&
-    !dompurifyConfig.ALLOWED_ATTR.includes('target') &&
-    !(Array.isArray(dompurifyConfig.ADD_ATTR) && dompurifyConfig.ADD_ATTR.includes('target'))
+    !dompurifyConfig.ALLOWED_ATTR ||
+    hasTargetAttribute(dompurifyConfig.ALLOWED_ATTR, isHtmlMode)
   ) {
-    return false;
+    return true;
   }
-  return true;
+  const addAttr = dompurifyConfig.ADD_ATTR;
+  if (typeof addAttr === 'function') {
+    return Boolean(addAttr('target', tagName.toLowerCase()));
+  }
+  return hasTargetAttribute(addAttr, isHtmlMode);
 }
 
 function setupDompurifyHooks() {
@@ -60,8 +75,8 @@ function setupDompurifyHooks() {
 
   DOMPurify.addHook('beforeSanitizeAttributes', (node) => {
     if (
-      shouldRestoreAnchorTarget &&
       (node.tagName === 'A' || node.tagName === 'a') &&
+      allowsTargetRestoration(activeDompurifyConfig, node.tagName) &&
       node.hasAttribute('target')
     ) {
       savedTargets.set(node, node.getAttribute('target') ?? '');
@@ -72,7 +87,7 @@ function setupDompurifyHooks() {
     if ((node.tagName === 'A' || node.tagName === 'a') && savedTargets.has(node)) {
       const target = savedTargets.get(node) ?? '';
       savedTargets.delete(node);
-      if (shouldRestoreAnchorTarget) {
+      if (allowsTargetRestoration(activeDompurifyConfig, node.tagName)) {
         node.setAttribute('target', target);
         if (target === '_blank') {
           node.setAttribute('rel', 'noopener');
@@ -115,8 +130,8 @@ export const sanitizeText = (text: string, config: MermaidConfig): string => {
   if (!text) {
     return text;
   }
-  const prevRestoreAnchorTarget = shouldRestoreAnchorTarget;
-  shouldRestoreAnchorTarget = allowsTargetRestoration(config.dompurifyConfig);
+  const prevDompurifyConfig = activeDompurifyConfig;
+  activeDompurifyConfig = config.dompurifyConfig;
   try {
     if (config.dompurifyConfig) {
       text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
@@ -126,7 +141,7 @@ export const sanitizeText = (text: string, config: MermaidConfig): string => {
       }).toString();
     }
   } finally {
-    shouldRestoreAnchorTarget = prevRestoreAnchorTarget;
+    activeDompurifyConfig = prevDompurifyConfig;
   }
   return text;
 };
