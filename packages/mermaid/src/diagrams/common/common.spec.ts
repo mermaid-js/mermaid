@@ -67,6 +67,14 @@ describe('when securityLevel is antiscript, all script must be removed', () => {
     expect(sanitized).toContain('rel="noopener"');
   });
 
+  it('should not promote an input data-temp-href-target attribute into target', () => {
+    const sanitized = removeScript(
+      `<svg><a href="https://mermaid.js.org/" data-temp-href-target="_blank">note about mermaid</a></svg>`
+    );
+    expect(sanitized).not.toContain(' target=');
+    expect(sanitized).not.toContain('rel="noopener"');
+  });
+
   it('should detect iframes', () => {
     compareRemoveScript(
       `<iframe src="http://abc.com/script1.js"></iframe>

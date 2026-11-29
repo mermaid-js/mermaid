@@ -34,19 +34,20 @@ export const setupDompurifyHooksIfNotSetup = (() => {
 })();
 
 function setupDompurifyHooks() {
-  const TEMPORARY_ATTRIBUTE = 'data-temp-href-target';
+  const savedTargets = new WeakMap<Element, string>();
 
   DOMPurify.addHook('beforeSanitizeAttributes', (node) => {
     if ((node.tagName === 'A' || node.tagName === 'a') && node.hasAttribute('target')) {
-      node.setAttribute(TEMPORARY_ATTRIBUTE, node.getAttribute('target') ?? '');
+      savedTargets.set(node, node.getAttribute('target') ?? '');
     }
   });
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if ((node.tagName === 'A' || node.tagName === 'a') && node.hasAttribute(TEMPORARY_ATTRIBUTE)) {
-      node.setAttribute('target', node.getAttribute(TEMPORARY_ATTRIBUTE) ?? '');
-      node.removeAttribute(TEMPORARY_ATTRIBUTE);
-      if (node.getAttribute('target') === '_blank') {
+    if ((node.tagName === 'A' || node.tagName === 'a') && savedTargets.has(node)) {
+      const target = savedTargets.get(node) ?? '';
+      savedTargets.delete(node);
+      node.setAttribute('target', target);
+      if (target === '_blank') {
         node.setAttribute('rel', 'noopener');
       }
     }
