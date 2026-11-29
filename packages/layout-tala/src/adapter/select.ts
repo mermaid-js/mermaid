@@ -4,11 +4,13 @@
 // axes, the compound candidate with its preserved routes, compact hierarchy spacing, loop
 // clearance).
 //
-// Not here (D786): what `Layout` does next with D2's records in hand
-// (`orderEquivalentBranchSlots`, `refineSelectedRoutes` and the whole-layout adjustments from
-// `tightenPinnedNear` to `considerCenteredBranches`). Those are adapter-level and #1480 checks
-// them one by one. Go gates the loop clearance on `supportsRouteRefinements`, which reads D2's
-// styles; its size rule is kept (`supportsRouteRefinements` below).
+// Not here (D786), left for #1480, which checks the rest of `Layout` one by one:
+// `refineSelectedRoutes` (it takes TALA's graph alone; only its gate reads D2's records),
+// `orderEquivalentBranchSlots` and the whole-layout adjustments from `tightenPinnedNear` to
+// `considerCenteredBranches` (D2's records). Until they are in, the port's drawing differs
+// from D2's: no route refinement, and a hierarchy's interchangeable leaves not in declared
+// order. Go gates the loop clearance on `supportsRouteRefinements`, which reads D2's styles;
+// its size rule is kept (`supportsRouteRefinements` below).
 
 import { compoundCandidate } from '../engine/compound-candidate.ts';
 import { preserveCompoundRoutes } from '../engine/compound-routes.ts';

@@ -22,8 +22,9 @@ export interface GoResult {
   /** `seeds`, `axes`, `compound`, `preserve`, `compact` or `loops`; unset for a seed. */
   readonly step?: string;
   readonly seed: number;
-  readonly penalty: number;
-  readonly area: number;
+  /** A number, or Go's text of one that is not finite (`NaN`, `+Inf`), which JSON cannot hold. */
+  readonly penalty: number | string;
+  readonly area: number | string;
   readonly sha256?: string;
   readonly horizontalSource?: boolean;
   readonly directionEligible?: boolean;
@@ -64,6 +65,13 @@ export function selectionLines(): SelectionLine[] {
     .split('\n')
     .map((line) => JSON.parse(line) as SelectionLine);
 }
+
+/** A score of the overlay as a number: its text when Go's value was not finite. */
+const score = (value: number | string): number => {
+  if (typeof value === 'number') return value;
+  if (value === 'NaN') return Number.NaN;
+  return value === '-Inf' ? -Infinity : Infinity;
+};
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
@@ -140,9 +148,9 @@ export function runSelection(line: SelectionLine): SelectionRun {
     selectLayout(input, [1, 2, 3], see);
   } catch (error) {
     // A bug of the port is not a failed layout (`isAttemptFailure`).
-    if (!(error instanceof Error) || error instanceof TypeError || error instanceof RangeError) {
-      throw error;
-    }
+    const bug =
+      error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError;
+    if (!(error instanceof Error) || bug) throw error;
     return { ...run, failed: true };
   }
   for (const trial of line.trials ?? []) run.trials.push(runTrial(input, trial));
@@ -157,8 +165,8 @@ export function goSelection(line: SelectionLine): Omit<SelectionRun, 'oracleSeed
       .filter((seed) => seed.error === undefined)
       .map((seed) => ({
         seed: seed.seed,
-        penalty: seed.penalty,
-        area: seed.area,
+        penalty: score(seed.penalty),
+        area: score(seed.area),
         sha256: seed.sha256,
         horizontalSource: seed.horizontalSource === true,
         directionEligible: seed.directionEligible === true,
@@ -172,8 +180,8 @@ export function goSelection(line: SelectionLine): Omit<SelectionRun, 'oracleSeed
     steps: (line.steps ?? []).map((step) => ({
       step: step.step,
       seed: step.seed,
-      penalty: step.penalty,
-      area: step.area,
+      penalty: score(step.penalty),
+      area: score(step.area),
       sha256: step.sha256,
       compact: step.compact === true,
     })),
