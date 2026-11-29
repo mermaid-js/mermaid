@@ -12,6 +12,7 @@ import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
 import { jsonConfigDefaults } from '../generated/config-defaults.ts';
 import type { JsonModel } from '../model.ts';
+import { alignRanks } from './align.ts';
 import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
 import { JSON_METRICS as M } from './metrics.ts';
 import { wrapped } from './wrap.ts';
@@ -201,8 +202,8 @@ export function prepareJson(model: JsonModel, ctx: JsonRenderContext): JsonPrepa
   return { boxes, graph };
 }
 
-/** Measures the model and lays it out. */
+/** Measures the model and lays it out, the boxes of a rank aligned on their incoming side (#1539). */
 export function layoutJson(model: JsonModel, ctx: JsonRenderContext): JsonLayout {
   const json = prepareJson(model, ctx);
-  return { ...ctx.layout(json.graph), json };
+  return { ...alignRanks(ctx.layout(json.graph), json.graph.edges), json };
 }
