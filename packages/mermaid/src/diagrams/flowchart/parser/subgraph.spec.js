@@ -420,4 +420,5 @@ describe('when parsing subgraphs', function () {
     expect(subgraphs.length).toBe(1);
     expect(subgraphs[0].title).toBe('‼ Alert ⁉');
   });
-  ;
+});
+});
