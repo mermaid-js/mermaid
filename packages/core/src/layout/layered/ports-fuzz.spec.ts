@@ -115,7 +115,7 @@ function shared(graph: LayoutGraph, model: LayoutModel): string[] {
   return found;
 }
 
-// The ports whose edges leave by more than one side: each source port takes one (D807).
+// The ports whose edges leave by more than one side: each source port takes one (D828).
 function splitPorts(graph: LayoutGraph, model: LayoutModel): string[] {
   const sides = new Map<string, Set<string>>();
   for (const e of graph.edges) {

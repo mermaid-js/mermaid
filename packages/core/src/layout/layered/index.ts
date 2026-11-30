@@ -40,7 +40,7 @@ import {
 } from './ports.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 
-// A layout done again for its facing ports (D799): their sides, and how many more tries are left.
+// A layout done again for its facing ports (D820): their sides, and how many more tries are left.
 interface Again {
   sides: Sides;
   tries: number;
@@ -285,7 +285,7 @@ function directionOf(cnodes: CNode[], i: number): Dir | undefined {
 }
 
 // `again`: the sides of the facing ports (D794) when a layout put one on the wrong side, and how
-// many more times the graph may be laid out again for that (D799, 4 at first). Off the grid, edge
+// many more times the graph may be laid out again for that (D820, 4 at first). Off the grid, edge
 // ports widen the nodes they are held past, and the drawing grows for routes past its margin.
 function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks, again?: Again) {
   const M = graph.metrics ?? pxProfile.engine;

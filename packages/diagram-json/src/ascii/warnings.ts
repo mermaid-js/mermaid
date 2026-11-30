@@ -24,7 +24,7 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
 };
 
 // The statements behind each kind. `classDef`, `class` and `style` have no effect in text
-// output (D800); the parser adds their nodes with #1525.
+// output (D821); the parser adds their nodes with #1525.
 const STATEMENTS: Partial<Record<AsciiDroppedFeature, readonly string[]>> = {
   style: ['ClassDef', 'Class', 'Style'],
   accessibility: ['AccTitle', 'AccDescr'],

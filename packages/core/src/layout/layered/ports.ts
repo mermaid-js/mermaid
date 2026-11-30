@@ -9,9 +9,9 @@
 // or bottom. `facing` takes the side the flow leaves by in LR and RL. In TB and BT the rows
 // of a node's facing ends split: the half furthest from the other rank go left, the rest right,
 // and all of them right when they reach one node. The ends that share a port take one side, from
-// the mean centre of their other ends (D807). Once placed, where a facing end's side does not
+// the mean centre of their other ends (D828). Once placed, where a facing end's side does not
 // agree with where the other end's box landed, the graph is laid out again with the sides that do,
-// up to 4 times (D799).
+// up to 4 times (D820).
 import type {
   Dir,
   LayoutGraph,
@@ -235,7 +235,7 @@ export function misfits(
   for (const [key, u] of keyed) {
     const list = facing.get(2 * u.i + (key & 1))!;
     // The ends that share this one's port take one side, from the middle of their other ends
-    // (D807).
+    // (D828).
     const row = list.filter((v) => v.plan.offset === u.plan.offset);
     const mid = row.reduce((x, v) => x + box(v.o).x, 0) / row.length;
     const side = (vertical(dirOf(u.i)) && one(list)) || mid >= box(u.i).x ? 'right' : 'left';

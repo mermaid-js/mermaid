@@ -1,5 +1,5 @@
 /**
- * The JSON diagram with the hand-drawn look (D800, #1536), through `createMermaid().render()`
+ * The JSON diagram with the hand-drawn look (D821, #1536), through `createMermaid().render()`
  * over every JSON fixture: each box outline (`node`), header band (`part`), header rule and row
  * separator (`divider`), port dot and colour swatch (`mark`) and edge (`edge`) draws through `w.outline`, so it is
  * sketched under `handDrawn` in every theme family (D307). The text and the bounds are as before.
@@ -34,10 +34,10 @@ const all = (s: string, re: RegExp): string[] => s.match(re) ?? [];
 const tags = (svg: string, cls: string): string[] =>
   [...svg.matchAll(new RegExp(`<(\\w+) class="${cls}"`, 'g'))].map(([, t]) => t!);
 const SHAPES = ['json-box-outline', 'json-header-bkg', 'json-header-rule', 'json-row-separator'];
-// The fixture of #1526 repeats a key on purpose (D801), so that warning is expected.
+// The fixture of #1526 repeats a key on purpose (D822), so that warning is expected.
 const warned = (w: readonly { code: string }[]) => w.filter((x) => x.code !== 'JSON_DUPLICATE_KEY');
 
-describe('JSON hand-drawn (D800)', () => {
+describe('JSON hand-drawn (D821)', () => {
   it('has fixtures with edges and ports to sketch', () => {
     expect(FIXTURES.some(([, s]) => s.includes('{', s.indexOf('{') + 1))).toBe(true);
   });

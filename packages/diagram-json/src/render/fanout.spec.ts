@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderJsonForTest, type RenderedJson } from './harness.ts';
 
 /**
- * One side per fan-out row (#1541, D807): all the edges that leave one row's port, such as an
+ * One side per fan-out row (#1541, D828): all the edges that leave one row's port, such as an
  * array of objects fanning out to its items, leave by one side of the box, and the row draws one
  * dot, in every direction. Routes stay square to 0.01 px. Through the package's render harness.
  */

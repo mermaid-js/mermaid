@@ -1,6 +1,6 @@
 sketched
 
-v12 has no JSON diagram, so it never sketched one; v13 sketches it (D800). Every box, header band,
+v12 has no JSON diagram, so it never sketched one; v13 sketches it (D821). Every box, header band,
 row separator, port dot and edge is an outline, so the hand-drawn plugin sketches them as it does
 other types' shapes. With the plugin on, this folder's whole corpus renders through it in
 packages/plugin-hand-drawn/src/corpus.spec.ts. The first line is read: `sketched` or `unsketched`.

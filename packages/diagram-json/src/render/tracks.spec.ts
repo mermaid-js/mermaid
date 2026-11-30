@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderJsonForTest } from './harness.ts';
 
 /**
- * Separate port tracks (#1540, D805): in every JSON fixture, no two edges that leave from
+ * Separate port tracks (#1540, D826): in every JSON fixture, no two edges that leave from
  * different rows run along one line. Parallel runs of two such edges keep at least half a track
  * pitch apart (5 px) wherever they overlap or come end to end. In `direction-tb` the four root
  * edges once shared the track at y = 244.6.
