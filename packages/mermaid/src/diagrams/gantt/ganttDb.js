@@ -177,9 +177,10 @@ export const getTasks = function () {
   let allItemsProcessed = compileTasks();
   // A task that waits for one defined further down gets its dates on a later pass.
   // Stop when a pass sets no more dates: the tasks left wait for each other or for an unknown id.
+  // A processed task only depends on dates that are already set, so later passes skip it.
   let resolvedDates = countResolvedDates();
   while (!allItemsProcessed) {
-    allItemsProcessed = compileTasks();
+    allItemsProcessed = compileTasks(true);
     const resolvedDatesNow = countResolvedDates();
     if (resolvedDatesNow === resolvedDates) {
       break;
@@ -689,7 +690,7 @@ export const addTaskOrg = function (descr, data) {
   tasks.push(newTask);
 };
 
-const compileTasks = function () {
+const compileTasks = function (unprocessedOnly = false) {
   const compileTask = function (pos) {
     const task = rawTasks[pos];
     let startTime = '';
@@ -730,7 +731,9 @@ const compileTasks = function () {
 
   let allProcessed = true;
   for (const [i, rawTask] of rawTasks.entries()) {
-    compileTask(i);
+    if (!unprocessedOnly || !rawTask.processed) {
+      compileTask(i);
+    }
 
     allProcessed = allProcessed && rawTask.processed;
   }
