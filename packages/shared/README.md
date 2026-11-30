@@ -20,7 +20,7 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/parser/facet` | Completion and hover helpers for a diagram's `./language` entry |
 | `/parser/flow` | The lexer, parser and model builder base flowchart shares with the diagrams whose grammar was cut from its own (agentflow) |
 | `/parser/flow-facet` | Completion and hover for the same diagrams' `./language` entries |
-| `/shapes/kit` | Shape types, paddings, sizers and path builders, and the person figure's proportions |
+| `/shapes/kit` | Shape types, paddings, sizers and path builders, the person figure's proportions, and `towardCentre` (where the line from an end to a node's centre meets its outline) |
 | `/shapes/basic` | The node shapes several diagrams draw, one export per shape: the bracket-syntax shapes, the lined document and the collapsed-group card |
 | `/shapes/extended` | The node shapes only flowchart draws |
 | `/shapes/outline` | v12's cloud outline as elliptical arcs, the box an outline covers and its points, for mindmap and flowchart |
@@ -37,6 +37,9 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/testing/render-harness` | `createRenderHarness(plugin, spec)`: a source or a model through the plugin's parse, layout and render, for a package's `render<Type>ForTest`. Workspace-only |
 | `/random` | `seededRandom`, the seeded generator (mulberry32) code uses in place of `Math.random` |
 | `/layout` | Spacing, group padding and bounds helpers for graph layouts |
+| `/layout/grown` | `grownBox`: the size a node is drawn at in a layout box larger than it was measured (TALA grows a node for its edges, D785), and where its content sits in it |
+| `/layout/symbol-end` | `endOnOutline`: an edge end on the side of a grown box taken to the outline of a node drawn at a fixed size (a use case actor), D785 |
+| `/layout/pin` | `pinFor`: an author's pin (`x`, `y`) and the node's measured size as `LayoutNode.pin`, the pinned centre (D784). The only code that knows whether `x` and `y` are the corner or the centre |
 | `/layout/segment-clip` | Liang–Barsky clipping of a segment against a box, for layouts and layout checks that ask whether a line runs through a shape or a label (C4, event modeling) |
 | `/ascii` | Line, label, frame and title drawing and the shapes' text forms for ASCII output |
 

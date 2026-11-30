@@ -93,7 +93,11 @@
       },
       {
         "name": "extension-spec",
-        "patterns": ["packages/plugin-*/src/**/*.spec.ts", "packages/layout-elk/src/**/*.spec.ts"]
+        "patterns": [
+          "packages/plugin-*/src/**/*.spec.ts",
+          "packages/layout-elk/src/**/*.spec.ts",
+          "packages/layout-tala/src/**/*.spec.ts"
+        ]
       },
       {
         "name": "bundler",

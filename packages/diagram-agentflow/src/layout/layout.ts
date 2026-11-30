@@ -7,6 +7,7 @@
  */
 import type { LayoutModel, LayoutModelEdge, Point, RoutePoint } from '@mermaid-js/core/layout';
 import { layered } from '@mermaid-js/core/layout';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import type { AgentflowModel } from '../parser/index.ts';
 import type { AgentflowLayoutContext } from './context.ts';
 import { endOnOutline, frameOutline, memberToFrame, within, type EndBox } from './ends.ts';
@@ -63,9 +64,11 @@ function endsOnOutlines(
     const group = laid.groups.get(id);
     let end: End | undefined;
     if (view && node) {
+      // A box the layout grew (TALA, D785) is drawn whole, so its outline is the grown one.
+      const drawn = grownBox({ width: view.w, height: view.h }, node);
       end = {
         box: node,
-        outline: shapeOutline(view.shape, view.w, view.h, prepared.geometry),
+        outline: shapeOutline(view.shape, drawn.width, drawn.height, prepared.geometry),
         frame: false,
       };
     } else if (group) {

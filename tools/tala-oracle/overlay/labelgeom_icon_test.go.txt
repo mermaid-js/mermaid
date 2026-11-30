@@ -1,0 +1,20 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
+package labelgeom
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/d2lang/d2/lib/geo"
+)
+
+// The values packages/layout-tala/src/labelgeom/icon.spec.ts checks (#1467).
+func TestPrintIconSizes(t *testing.T) {
+	boxes := [][2]float64{{100, 60}, {20, 14}, {0.5, 10}, {41.9, 30.7}, {300, 200}, {12, 12}, {64, 9.9}}
+	for _, b := range boxes {
+		for _, p := range []string{"INSIDE_MIDDLE_CENTER", "INSIDE_TOP_LEFT", "INSIDE_BOTTOM_RIGHT", "OUTSIDE_TOP_LEFT", "BORDER_TOP_CENTER"} {
+			fmt.Printf("[%v, %v, '%s', %v],\n", b[0], b[1], p, IconSize(&geo.Box{TopLeft: geo.NewPoint(0, 0), Width: b[0], Height: b[1]}, p))
+		}
+	}
+}

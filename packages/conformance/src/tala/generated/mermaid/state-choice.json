@@ -1,0 +1,266 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "check",
+      "width": 28,
+      "height": 28,
+      "topLeft": {
+        "x": 152,
+        "y": 167
+      },
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 4,
+      "d2id": "Small",
+      "width": 136,
+      "height": 33,
+      "topLeft": {
+        "x": 0,
+        "y": 311
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "Large",
+      "width": 136,
+      "height": 33,
+      "topLeft": {
+        "x": 196,
+        "y": 311
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "root_end",
+      "width": 14,
+      "height": 14,
+      "topLeft": {
+        "x": 159,
+        "y": 433
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "Input",
+      "width": 136,
+      "height": 33,
+      "topLeft": {
+        "x": 98,
+        "y": 75
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "root_start",
+      "width": 14,
+      "height": 14,
+      "topLeft": {
+        "x": 159,
+        "y": 0
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 3,
+      "d2id": "edge2",
+      "from": 1,
+      "to": 4,
+      "points": [
+        {
+          "x": 152,
+          "y": 181
+        },
+        {
+          "x": 102,
+          "y": 181
+        },
+        {
+          "x": 102,
+          "y": 311
+        }
+      ],
+      "minWidth": 66,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 56,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "edge3",
+      "from": 1,
+      "to": 5,
+      "points": [
+        {
+          "x": 181,
+          "y": 181
+        },
+        {
+          "x": 230,
+          "y": 181
+        },
+        {
+          "x": 230,
+          "y": 311
+        }
+      ],
+      "minWidth": 74,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 64,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "edge4",
+      "from": 4,
+      "to": 6,
+      "points": [
+        {
+          "x": 119,
+          "y": 344
+        },
+        {
+          "x": 119,
+          "y": 440
+        },
+        {
+          "x": 159,
+          "y": 440
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "edge5",
+      "from": 5,
+      "to": 6,
+      "points": [
+        {
+          "x": 281,
+          "y": 344
+        },
+        {
+          "x": 281,
+          "y": 440
+        },
+        {
+          "x": 173,
+          "y": 440
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "edge1",
+      "from": 3,
+      "to": 1,
+      "points": [
+        {
+          "x": 166,
+          "y": 108
+        },
+        {
+          "x": 166,
+          "y": 167
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1,
+      "d2id": "edge0",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 169,
+          "y": 14
+        },
+        {
+          "x": 169,
+          "y": 75
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 21,
+  "containers": {
+    "0": [
+      1,
+      4,
+      5,
+      6,
+      3,
+      2
+    ]
+  },
+  "hubs": {
+    "3": [
+      2
+    ]
+  },
+  "hierarchies": [
+    {
+      "Levels": {
+        "1": 2,
+        "2": 0,
+        "3": 1,
+        "4": 3,
+        "5": 3,
+        "6": 4
+      }
+    }
+  ],
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 77.70077755032601,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

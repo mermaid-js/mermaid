@@ -7,6 +7,7 @@
  * renders as paths (D176), and `prepare` loads MathJax only for a diagram with math (D178).
  * So are `@mermaid-js/layout-elk`'s layouts: `layout: elk`, `elk.<algorithm>` and the
  * `flowchart-elk` header are laid out by ELK (D171), and `prepare` loads elkjs only for them.
+ * And `@mermaid-js/layout-tala`'s layout: `layout: tala` is laid out by the TALA port (D783).
  * So is `@mermaid-js/plugin-icons`, with the static packs of `icon-packs.ts`: `fa:fa-bell` in a
  * label and `A@{ icon: "aws:…" }` draw from them (D290–D299), and `prepare` loads only the packs
  * a diagram names.

@@ -1,0 +1,313 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "actor:Normal",
+      "width": 99,
+      "height": 135,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "actor:Hollow",
+      "width": 76,
+      "height": 117,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "actor:Awesome",
+      "width": 82,
+      "height": 117,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "actor:Icon",
+      "width": 76,
+      "height": 117,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "actor:UnknownIcon",
+      "width": 105,
+      "height": 117,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "actor:BusinessActor",
+      "width": 110,
+      "height": 117,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 7,
+      "d2id": "actor:ContainedActor",
+      "width": 119,
+      "height": 117,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 8,
+      "d2id": "usecase:Login",
+      "width": 160,
+      "height": 82,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 9,
+      "d2id": "usecase:Reset",
+      "width": 152,
+      "height": 38,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 10,
+      "d2id": "usecase:Payment",
+      "width": 160,
+      "height": 54,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 11,
+      "d2id": "usecase:Extra",
+      "width": 160,
+      "height": 54,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 12,
+      "d2id": "usecase:Checkout",
+      "width": 160,
+      "height": 70,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 13,
+      "d2id": "usecase:Literal",
+      "width": 160,
+      "height": 54,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 14,
+      "d2id": "usecase:Hostile",
+      "width": 160,
+      "height": 68,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 15,
+      "d2id": "note:1",
+      "width": 140,
+      "height": 53,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 16,
+      "d2id": "json:Payload",
+      "width": 148,
+      "height": 171,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 17,
+      "d2id": "boundary:Authentication_System",
+      "width": 160,
+      "height": 27,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 160,
+        "Height": 27
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "rel:assocRel",
+      "from": 1,
+      "to": 8,
+      "points": [],
+      "minWidth": 94,
+      "minHeight": 30,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 84,
+        "Height": 20
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "rel:circleRel",
+      "from": 2,
+      "to": 9,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "rel:crossRel",
+      "from": 3,
+      "to": 1,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "rel:generalRel",
+      "from": 3,
+      "to": 1,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "rel:includeRel",
+      "from": 8,
+      "to": 10,
+      "points": [],
+      "minWidth": 69,
+      "minHeight": 30,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 59,
+        "Height": 20
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "rel:extendRel",
+      "from": 11,
+      "to": 8,
+      "points": [],
+      "minWidth": 68,
+      "minHeight": 30,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 58,
+        "Height": 20
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "rel:Checkout->Payment",
+      "from": 12,
+      "to": 10,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "rel:jsonRel",
+      "from": 10,
+      "to": 16,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 9,
+      "d2id": "note:1-edge",
+      "from": 15,
+      "to": 8,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "17": [
+      7,
+      8,
+      9
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

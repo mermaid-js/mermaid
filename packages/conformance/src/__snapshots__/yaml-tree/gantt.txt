@@ -47,6 +47,7 @@ e2e/diagrams/gantt/nightly-check/should-handle-relative-start-date-based-on-id-r
 e2e/diagrams/gantt/nightly-check/should-handle-relative-start-date-based-on-multiple-id.mmd 1 7f5737e935107d65
 e2e/diagrams/gantt/nightly-check/should-handle-seconds-only-format-with-tickinterval-issue-5496.mmd 1 8052db7288956fd9
 e2e/diagrams/gantt/nightly-check/should-hide-today-marker.mmd 1 1c68b5797d9fef77
+e2e/diagrams/gantt/nightly-check/should-hint-at-a-milestone-id-written-as-its-duration-issue-4121.mmd 1 2cdea212b73bcd35
 e2e/diagrams/gantt/nightly-check/should-ignore-weekends.mmd 1 4f3092b23ef5f488
 e2e/diagrams/gantt/nightly-check/should-not-infinite-loop-when-excluding-everything.mmd 1 b8cc61fa78c2b410
 e2e/diagrams/gantt/nightly-check/should-render-a-click-href-with-a-query-string.mmd 1 295f52ccab0b2484
