@@ -49,10 +49,18 @@ const styled = (tree: SvgView, attr: string, value: RegExp): string[] =>
           .map((c) => tree.textOf(c) ?? '')
           .join('')
     );
-/** Every drawn text, its tspans joined: what a reader sees, not the ids. */
+/**
+ * Every drawn text, its tspans joined: what a reader sees, not the ids. A wrapped label's lines
+ * (each a tspan placed with `x`) are joined with a space, as the label was written.
+ */
 const drawnTexts = (svg: string): string =>
   [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)]
-    .map((m) => (m[1] ?? '').replace(/<[^>]+>/g, ''))
+    .map((m) =>
+      (m[1] ?? '')
+        .replace(/<tspan\b[^>]*\sx="[^"]*"[^>]*>/g, ' ')
+        .replace(/<[^>]+>/g, '')
+        .trim()
+    )
     .join('\n');
 const boldTexts = (tree: SvgView) => styled(tree, 'font-weight', /bold|700/);
 const italicTexts = (tree: SvgView) => styled(tree, 'font-style', /italic/);
