@@ -3,6 +3,7 @@
  * are what makes every diagram type in redux look like one family (R-THEME-11).
  */
 import type { ThemeRuleTable, ThemeSpec } from '../spec.ts';
+import { gitSources } from './base-scales.ts';
 import { BASE_PLOT, BASE_SECONDARY, LABEL_SCALE, paletteSlots, series } from './palettes.ts';
 import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
 
@@ -17,25 +18,15 @@ const mainBkgScale = (
 /**
  * v12 `theme-redux.js`, `theme-redux-color.js` and `theme-neo.js` derive `git0`–`git7` from their
  * own constants (`#ECECFE`, `#E9E9F1`), not from `primaryColor` (D267): `gitSources` of those,
- * darkened by 25 (lightened under `darkMode`, which turns every slot white). Written out as data,
- * so the git builders stay in the lazily loaded `scales.ts`. `gitInv` inverts the step of the
- * author's `git<n>` or the source, as v12 does; branch labels are v12's `labelTextColor`, the label ink
- * `scaleLabelColor` (D334; black under `darkMode`).
+ * darkened by 25 (lightened under `darkMode`, which turns every slot white). `gitInv` inverts the
+ * step of the author's `git<n>` or the source, as v12 does; branch labels are v12's
+ * `labelTextColor`, the label ink `scaleLabelColor` (D334; black under `darkMode`).
  */
-const NEO_GIT_SOURCES = [
-  '#ececfe',
-  '#e9e9f1',
-  'lightenHsl(adjustHue(#ececfe, 180), 5%)',
-  'adjustHue(#ececfe, -30)',
-  'adjustHue(#ececfe, -60)',
-  'adjustHue(#ececfe, -90)',
-  'adjustHue(#ececfe, 60)',
-  'adjustHue(#ececfe, 120)',
-];
+const NEO_GIT_SOURCES = gitSources('#ececfe', '#e9e9f1', 'lightenHsl(adjustHue(#ececfe, 180), 5%)');
 const neoGitInv = (step: string): readonly string[] =>
   NEO_GIT_SOURCES.map((c, i) => `invert(${step}(ifSet(git${i}, ${c}), 25%))`);
 export const NEO_GIT = {
-  git: ['#7373f8', '#9b9bbf', '#f9f986', '#73b5f8', '#73f8f8', '#73f8b5', '#f873f8', '#f87373'],
+  git: series('#7373f8 #9b9bbf #f9f986 #73b5f8 #73f8f8 #73f8b5 #f873f8 #f87373'),
   gitInv: neoGitInv('darkenHsl'),
   gitBranchLabel: NEO_GIT_SOURCES.map(() => 'scaleLabelColor'),
 };
