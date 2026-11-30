@@ -3,16 +3,16 @@
  * the parse state, the token helpers, error reporting and recovery (R-PARSE-4), the token rules
  * and the text of a `@{ … }` block.
  *
- * The grammar is v12's `flow.jison` (LALR); the descent follows Pele's port of it
- * (`src/diagrams/flowchart/parser.ts` at 3a2f075, https://github.com/obsidianmd/pele, MIT,
- * (c) 2026 kepano), so it accepts and rejects what jison does. Unlike jison it does not stop
- * at the first error: it reports it, skips to the next statement boundary and carries on
- * (R-PARSE-4). An unclosed label or string, which swallows the rest of the text, is reported
- * at its opener and lexing restarts on the following line. Changed from Pele besides: one
- * parser for flowchart and the grammars cut from it; each diagram gives it its token kinds,
- * tables, lexer and model builder ({@link FlowParserDialect}) and writes its own block rules.
+ * The grammar is v12's `flow.jison` (LALR); the descent follows the reference implementation's port
+ * of it (`src/diagrams/flowchart/parser.ts` at 3a2f075), so it accepts and rejects what jison does.
+ * Unlike jison it does not stop at the first error: it reports it, skips to the next statement
+ * boundary and carries on (R-PARSE-4). An unclosed label or string, which swallows the rest of the
+ * text, is reported at its opener and lexing restarts on the following line. Changed from the
+ * reference implementation besides: one parser for flowchart and the grammars cut from it; each
+ * diagram gives it its token kinds, tables, lexer and model builder ({@link FlowParserDialect}) and
+ * writes its own block rules.
  */
-// cspell:words kepano LALR
+// cspell:words LALR
 import {
   cook,
   inKindSet,
@@ -45,6 +45,12 @@ import type { PreprocessResult, YamlMap } from '@mermaid-js/core/preprocess';
 import type { FlowLabelNode, FlowLabelText, FlowLabelType, FlowStatement } from './flow-ast.ts';
 import type { FlowKinds } from './flow-kinds.ts';
 import type { FlowTables } from './flow-tables.ts';
+
+/**
+ * The characters `cook` may read other than they are. `}` counts only with `braceNewline`, but
+ * one search serves every dialect: without it a token near a `}` is merely cooked.
+ */
+const COOKED = /[\r#}]/g;
 
 /**
  * The parse options every dialect has. `maxDepth` caps block nesting, core's
@@ -271,9 +277,28 @@ export abstract class FlowParserBase<
     return this.tokens.end[j] ?? 0;
   }
 
+  /**
+   * Without removed spans or a mask, `src[lo, hi)` holds none of {@link COOKED}, so a token
+   * whose text and the character before it lie inside reads as it is (`isPlainRange`).
+   * `hi` is the first such character at or after `lo` (the end without one): a token past it
+   * searches again from the character before it, so each part of the source is searched once.
+   */
+  private lo = 0;
+  private hi = 0;
+
   /** A token's text as v12 saw it (removed spans dropped, entities decoded). */
   protected raw(j = this.i): string {
-    return cook(this.src, this.start(j), this.end(j), this.view);
+    const { src, view } = this;
+    const s = this.start(j);
+    const e = this.end(j);
+    if (view.holes.length === 0 && !view.mask) {
+      if (s > this.hi) {
+        COOKED.lastIndex = this.lo = s - 1;
+        this.hi = COOKED.test(src) ? COOKED.lastIndex - 1 : src.length;
+      }
+      if (s > this.lo && e <= this.hi) return src.slice(s, e);
+    }
+    return cook(src, s, e, view);
   }
 
   /**

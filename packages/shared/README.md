@@ -31,11 +31,13 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/svg/node-paint` | The node paint flowchart and agentflow draw vertices and edges with, and the plain stroke an inner line takes under a gradient |
 | `/svg/unknown-icon` | v12's unknown-icon glyph, the blue `?` square architecture and treeView draw for an icon that cannot be drawn |
 | `/config/readers` | Readers for config numbers, lengths and `useMaxWidth` |
+| `/config/authored` | `authoredColours`: the theme colours an author wrote, told apart from the theme's own (venn's slots, timeline's ignored `cScale` warning) |
 | `/testing/layout-invariants` | What the diagrams' layout invariant checks share: the non-finite walk, box containment and overlap, `near`, the tolerance and the way a box is printed. Workspace-only: specs import it, the build and the tarball leave it out |
 | `/testing/test-context` | The config, theme and render context a diagram's tests render with, as the pipeline builds them. Workspace-only |
 | `/testing/render-harness` | `createRenderHarness(plugin, spec)`: a source or a model through the plugin's parse, layout and render, for a package's `render<Type>ForTest`. Workspace-only |
 | `/random` | `seededRandom`, the seeded generator (mulberry32) code uses in place of `Math.random` |
 | `/layout` | Spacing, group padding and bounds helpers for graph layouts |
+| `/layout/segment-clip` | Liang–Barsky clipping of a segment against a box, for layouts and layout checks that ask whether a line runs through a shape or a label (C4, event modeling) |
 | `/ascii` | Line, label, frame and title drawing and the shapes' text forms for ASCII output |
 
 A subpath is one file or one family that always loads together: a barrel over files with different users would make every importer load all of them, because the bundler splits per file.
