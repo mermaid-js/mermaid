@@ -25,6 +25,12 @@ export const theme: DiagramThemeTable = {
       stateEdgeLabelBackground: 'edgeLabelBackground',
       stateEdgeLabelColor:
         'contrast(stateEdgeLabelBackground, textColor, contrast(stateEdgeLabelBackground, #000000, #ffffff))',
+      // v12 state colours (D825, #1315): state box fills, transitions + tag borders (defaulting
+      // to `lineColor` so `lineColor` overrides recolour edges and arrowheads together, D824,
+      // #1311), and transition label text.
+      stateBkg: 'mainBkg',
+      transitionColor: 'lineColor',
+      transitionLabelColor: 'stateEdgeLabelColor',
     },
   },
   families: {

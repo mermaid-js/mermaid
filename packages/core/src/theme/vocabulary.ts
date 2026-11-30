@@ -424,13 +424,7 @@ export const THEME_VARIABLES: Readonly<Record<string, ThemeVarDef>> = /* @__PURE
   // theme pins it in `values`, as D570 pinned `mainBkg`; elsewhere, and in `base`, each is its
   // base colour. v13 names; v12 has none.
   canvasBkg: def('cvb', 'color', ['state', 'wardley', 'xychart']),
-  canvasLineColor: def('cvl', 'color', [
-    'cynefin',
-    'wardley',
-    'eventmodeling',
-    'requirement',
-    'state',
-  ]),
+  canvasLineColor: def('cvl', 'color', ['cynefin', 'wardley', 'eventmodeling', 'requirement']),
   canvasTextColor: def('cvt', 'color', ['quadrant', 'cynefin', 'wardley', 'xychart']),
   canvasItemBkg: def('cvi', 'color', ['quadrant']),
   // The third item fill (the tertiary colour) and a node's fill (`mainBkg`), which only
