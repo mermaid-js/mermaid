@@ -109,7 +109,7 @@ describe('venn lexer parity with mermaid@12 (jison)', () => {
     // three cases v12 does not detect and the two excluded ones aside; #488 added 27 recovery
     // cases, one of them without the header, and `union-entity-sort`; #491 15 layout fixtures; #501
     // 22 baselines; #797 one; #770 one; #1039 one; #1333 one; #1368 two).
-    expect(e2e).toBe(86);
+    expect(e2e).toBe(87);
     expect(specs).toBe(25);
     expect(cases).toBe(222);
     expect(diffs).toEqual([]);
