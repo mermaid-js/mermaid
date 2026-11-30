@@ -354,6 +354,69 @@ describe('state render: composite theme variables (D120, D126, #193)', () => {
   });
 });
 
+describe('state render: v12 state theme variables (D815, #1315)', () => {
+  const repro =
+    '%%{init: {"themeVariables": {"transitionColor": "#0000cc", "transitionLabelColor": "#008800", "stateBkg": "#eeeeff"}}}%%\nstateDiagram-v2\n  A --> B : go';
+
+  it('paints state fills, transitions, tag borders and transition label text from stateBkg, transitionColor and transitionLabelColor', async () => {
+    const { tree } = await renderForTest(repro, { cssVariables: false });
+    for (const id of ['n:A', 'n:B']) {
+      expect(tree.getAttr(tree.children(one(tree, id))[0]!, 'fill'), id).toBe('#eeeeff');
+    }
+    const edgePaths = tree.find({ class: 'edgePaths' })[0]!;
+    expect(tree.getAttr(edgePaths, 'stroke')).toBe('#0000cc');
+    const label = tree.find({ class: 'edgeLabel' })[0]!;
+    const rect = tree.children(label).find((c) => tree.tag(c) === 'rect')!;
+    const text = tree.children(label).find((c) => tree.tag(c) === 'text')!;
+    expect(tree.getAttr(rect, 'stroke')).toBe('#0000cc');
+    expect(tree.getAttr(text, 'fill')).toBe('#008800');
+  });
+
+  it('wires stateBkg, transitionColor and transitionLabelColor through CSS custom properties', async () => {
+    const { tree, svg } = await renderForTest(repro);
+    const prop = (value = '') => /^var\((--_\w+)\)$/.exec(value)?.[1];
+    const declared = (p: string | undefined) =>
+      new RegExp(`${p}:var\\(--mermaid-(\\w+),`).exec(svg)?.[1];
+    const stateFill = prop(tree.getAttr(tree.children(one(tree, 'n:A'))[0]!, 'fill'));
+    const edgeStroke = prop(tree.getAttr(tree.find({ class: 'edgePaths' })[0]!, 'stroke'));
+    const label = tree.find({ class: 'edgeLabel' })[0]!;
+    const tagStroke = prop(
+      tree.getAttr(tree.children(label).find((c) => tree.tag(c) === 'rect')!, 'stroke')
+    );
+    const tagText = prop(
+      tree.getAttr(tree.children(label).find((c) => tree.tag(c) === 'text')!, 'fill')
+    );
+    expect(declared(stateFill)).toBe('stateBkg');
+    expect(declared(edgeStroke)).toBe('transitionColor');
+    expect(declared(tagStroke)).toBe('transitionColor');
+    expect(declared(tagText)).toBe('transitionLabelColor');
+    expect(svg).toContain('--mermaid-stateBkg,#eeeeff)');
+    expect(svg).toContain('--mermaid-transitionColor,#0000cc)');
+    expect(svg).toContain('--mermaid-transitionLabelColor,#008800)');
+  });
+
+  it.each([
+    ['default', '#ececff', '#333333', '#333333'],
+    ['dark', '#1f2020', '#d3d3d3', '#cccccc'],
+    ['redux-color', '#ffffff', '#000000', '#28253d'],
+    ['neo', '#ffffff', '#000000', '#333333'],
+  ] as const)(
+    '%s keeps built-in default paints byte-identical when cssVariables is false',
+    async (theme, stateBkg, transitionColor, transitionLabelColor) => {
+      const src = 'stateDiagram-v2\n  A --> B : go';
+      const plain = await renderForTest(src, { config: { theme }, cssVariables: false });
+      const explicit = await renderForTest(src, {
+        config: {
+          theme,
+          themeVariables: { stateBkg, transitionColor, transitionLabelColor },
+        },
+        cssVariables: false,
+      });
+      expect(plain.svg).toBe(explicit.svg);
+    }
+  );
+});
+
 describe('state render: theme geometry (D152)', () => {
   it('writes the drop shadow only where the theme has one', async () => {
     const src = 'stateDiagram-v2\n  A --> B';

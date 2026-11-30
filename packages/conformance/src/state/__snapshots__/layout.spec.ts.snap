@@ -128,6 +128,7 @@ exports[`layered over parser-produced state graphs > lays out every corpus graph
   "e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-dark-color-theme.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-dark-theme.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-theme.mmd": 0,
+  "e2e/diagrams/state-diagram-v2/nightly-check/v12-state-theme-variables.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/v2-can-have-multiple-classes-applied-to-multiple-states.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/v2-it-should-be-possible-to-use-a-choice.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/v2-should-handle-different-rendering-directions-in-composite-states.mmd": 0,
