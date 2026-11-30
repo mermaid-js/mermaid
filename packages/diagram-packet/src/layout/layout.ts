@@ -11,8 +11,14 @@
  * (D342), and the viewBox no longer clips a title or label that runs past it (D344).
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelSource,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { packetConfig } from '../config.ts';
+import { packetLabelSource } from '../label-source.ts';
 import type { PacketModel, PacketPiece } from '../model.ts';
 import { FIT_STEPS, NORMAL_WEIGHT, PACKET_METRICS as m } from './metrics.ts';
 import type {
@@ -26,7 +32,7 @@ import type {
 import { RectUnion } from '@mermaid-js/shared/layout';
 
 /** What the layout reads from the render context. */
-export type PacketLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
+export type PacketLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme' | 'warn'> &
   Partial<Pick<RenderContext, 'inline'>>;
 
 /** Lays out a packet diagram in px. */
@@ -49,24 +55,26 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
   };
   const strokeWidth = ctx.theme.number('packetBlockStrokeWidth');
   const inline = ctx.inline ? { inline: ctx.inline } : {};
-  const measure = (text: string, f: FontKey): MeasuredLabel =>
-    layoutLabel(text, f, Infinity, ctx.measurer, inline);
+  const measure = (source: LabelSource, f: FontKey): MeasuredLabel =>
+    layoutLabel(source.text, f, Infinity, ctx.measurer, { ...source, ...inline });
+  // Each label is read once: a field split over rows is measured once per piece.
+  const sources = model.fields.map((f) => packetLabelSource(f, ctx));
   const { ascent, descent } = ctx.measurer.metrics(fonts.byte);
 
   /**
    * A label in a piece `width` wide, shrunk to fit it down to the bit-number size (D343). The
    * height never shrinks it: a taller label grows its row instead (D740, #1267).
    */
-  const fitted = (text: string, width: number): Fitted => {
+  const fitted = (source: LabelSource, width: number): Fitted => {
     let f = fonts.label;
-    let t = measure(text, f);
+    let t = measure(source, f);
     const min = Math.min(fonts.label.size, fonts.byte.size);
     // A measurer need not scale with the size, so the last step is the floor itself, and a
     // label that still does not fit overflows at the bit-number size.
     for (let i = 1; t.width > width && f.size > min; i++) {
       const scaled = f.size * (Math.max(width, 0) / t.width);
       f = font(i < FIT_STEPS ? Math.max(min, scaled) : min);
-      t = measure(text, f);
+      t = measure(source, f);
     }
     return { text: t, font: f };
   };
@@ -142,7 +150,7 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
   let grown = 0;
   const rows: PacketRowLayout[] = model.rows.map((pieces, r) => {
     const y = r * pitch + pY + grown;
-    const labels = pieces.map((p) => fitted(model.fields[p.field]!.label, widthOf(p)));
+    const labels = pieces.map((p) => fitted(sources[p.field]!, widthOf(p)));
     const height = labels.reduce((h, l) => Math.max(h, l.text.height), rowHeight);
     grown += height - rowHeight;
     const placed = pieces.map((p, i) => piece(p, y, height, labels[i]!));
@@ -157,7 +165,7 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
   // one place a measurement moves something (output changes only where v12 overlapped).
   let title: PlacedLabel | undefined;
   if (model.title) {
-    const text = measure(model.title, fonts.title);
+    const text = measure(packetLabelSource(model.title, ctx), fonts.title);
     const last = rows[rows.length - 1];
     const bottom = last ? last.y + last.height : -Infinity;
     const y = Math.max(height - pitch / 2 - text.lineHeight / 2, bottom);
