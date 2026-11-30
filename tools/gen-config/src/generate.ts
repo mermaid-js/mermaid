@@ -598,14 +598,12 @@ const isAlias = (a: unknown): boolean => {
 const isStringMap = (v: unknown): boolean =>
   typeof v === 'object' && v !== null && Object.values(v).every((x) => typeof x === 'string');
 
-/** What is wrong with a fragment's `x-mermaid-fragment` block and its keys. */
-function fragmentProblems(
-  root: RootSchema,
+/** What is wrong with the names in a fragment's `x-mermaid-fragment` block: id, aliases, secure. */
+function nameProblems(
   meta: Record<string, unknown> | undefined,
-  core: RootSchema
+  keys: readonly string[]
 ): string[] {
   const problems: string[] = [];
-  const keys = Object.keys(root.properties ?? {});
   const id = meta?.id;
   if (typeof id !== 'string' || !RE_PLUGIN_ID.test(id))
     problems.push('x-mermaid-fragment.id must be a plugin id');
@@ -615,15 +613,34 @@ function fragmentProblems(
   const secure = meta?.secure ?? [];
   if (!Array.isArray(secure) || secure.some((k) => !keys.includes(k as string)))
     problems.push('x-mermaid-fragment.secure must list top-level keys of the fragment');
+  return problems;
+}
+
+/** What is wrong with the text in a fragment's `x-mermaid-fragment` block: theme variables, header. */
+function textProblems(meta: Record<string, unknown> | undefined): string[] {
+  const problems: string[] = [];
   if (meta?.themeVariables !== undefined && !isStringMap(meta.themeVariables))
     problems.push('x-mermaid-fragment.themeVariables must map names to strings');
   const header = meta?.header;
   if (header !== undefined && (typeof header !== 'string' || header.includes('\n')))
     problems.push('x-mermaid-fragment.header must be one line of text');
-  for (const key of keys)
-    if (core.properties?.[key] !== undefined)
-      problems.push(`"${key}" is a core config key; move it out of core's schema first`);
   return problems;
+}
+
+/** What is wrong with a fragment's `x-mermaid-fragment` block and its keys. */
+function fragmentProblems(
+  root: RootSchema,
+  meta: Record<string, unknown> | undefined,
+  core: RootSchema
+): string[] {
+  const keys = Object.keys(root.properties ?? {});
+  return [
+    ...nameProblems(meta, keys),
+    ...textProblems(meta),
+    ...keys
+      .filter((key) => core.properties?.[key] !== undefined)
+      .map((key) => `"${key}" is a core config key; move it out of core's schema first`),
+  ];
 }
 
 /** The package name from the package.json of `pkg`, else `pkg`. */

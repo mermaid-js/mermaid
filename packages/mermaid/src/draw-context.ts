@@ -293,6 +293,24 @@ function chooseLayout(
   };
 }
 
+/**
+ * Gives `warning` the first time `applies()` holds, when `armed`; never again for this diagram.
+ * `applies` is only called while the warning is still due.
+ */
+function warnOnce(
+  warn: (w: Warning) => void,
+  armed: boolean,
+  warning: Warning
+): (applies: () => boolean) => void {
+  let due = armed;
+  return (applies) => {
+    if (due && applies()) {
+      warn(warning);
+      due = false;
+    }
+  };
+}
+
 /** `ctx.layout` of a draw: the chosen engine, fitted to the width, with D174's one warning. */
 function layoutCall(
   { engine, elkName, ignoresPins }: LayoutChoice,
@@ -302,27 +320,21 @@ function layoutCall(
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
-  let ports = engine !== layered;
-  let pins = ignoresPins;
+  // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
+  const portsIgnored = warnOnce(warn, engine !== layered, {
+    code: 'LAYOUT_PORT_IGNORED',
+    message: 'This layout ignores edge ports.',
+  });
+  // D784: an engine has no warning channel, so `mermaid` says once per diagram that the
+  // layout that draws places pinned nodes itself.
+  const pinsIgnored = warnOnce(warn, ignoresPins === true, {
+    code: 'LAYOUT_PIN_IGNORED',
+    message: 'The layout that draws ignores pins.',
+  });
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
-    // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
-    if (ports && graph.edges.some((e) => e.ports)) {
-      warn({
-        code: 'LAYOUT_PORT_IGNORED',
-        message: 'This layout ignores edge ports.',
-      });
-      ports = false;
-    }
-    // D784: an engine has no warning channel, so `mermaid` says once per diagram that the
-    // layout that draws places pinned nodes itself.
-    if (pins && graph.nodes.some((n) => n.pin)) {
-      warn({
-        code: 'LAYOUT_PIN_IGNORED',
-        message: 'The layout that draws ignores pins.',
-      });
-      pins = false;
-    }
+    portsIgnored(() => graph.edges.some((e) => e.ports));
+    pinsIgnored(() => graph.nodes.some((n) => n.pin));
     // D174: `@{ algorithm }` is parsed but not applied yet. `mermaid` says so, not the engine
     // (which has no warning channel), once per render.
     if (elk !== undefined) {
