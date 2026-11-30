@@ -1,16 +1,14 @@
 /**
- * The flow family's model builder base: what v12's `FlowDB` did with the statements every
- * dialect has (links, `linkStyle`, `classDef`, `class`, `click`, the direction and the
- * accessibility fields), in v12's order. Ported from Pele's `src/diagrams/flowchart/db.ts` at
- * 3a2f075 (https://github.com/obsidianmd/pele, MIT, (c) 2026 kepano) and checked against
- * v12.2's `flowDb.ts`. A diagram's builder extends {@link FlowBuilderBase} with its vertices
- * and containers (`addVertex`, subgraphs or flows) and builds its model.
+ * The flow family's model builder base: what v12's `FlowDB` did with the statements every dialect
+ * has (links, `linkStyle`, `classDef`, `class`, `click`, the direction and the accessibility
+ * fields), in v12's order, checked against v12.2's `flowDb.ts`. A diagram's builder extends {@link
+ * FlowBuilderBase} with its vertices and containers (`addVertex`, subgraphs or flows) and builds
+ * its model.
  *
  * Differences from v12's FlowDB: text is kept as written (no sanitising: that happens when SVG
  * is written), links keep the URL as written (checked at render time), callbacks are recorded
  * instead of bound, and errors are diagnostics instead of exceptions.
  */
-// cspell:words kepano
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import type { AstId, Range } from '@mermaid-js/core/parser-kit';
 import type { FlowLabelType } from './flow-ast.ts';
@@ -80,6 +78,21 @@ export interface FlowBuilderOptions {
 /** A `labelType` as v12 read it: anything but `text` and `string` is markdown. */
 export function flowLabelType(type: unknown): FlowLabelType {
   return type === 'markdown' || type === 'string' || type === 'text' ? type : 'markdown';
+}
+
+/**
+ * A shape-data label (`@{ label: … }`) as #1368 reads it (#1432), from the value YAML gave. A
+ * value that is a markdown string (`"`…`"`, so after YAML a value in backticks, with no backtick
+ * inside) is markdown without its backticks; any other value is text. A written `labelType` is
+ * read as {@link flowLabelType} reads it.
+ */
+export function shapeDataLabel(
+  text: string,
+  type: unknown
+): { text: string; labelType: FlowLabelType } {
+  const md = type === undefined ? /^`([^`]*)`$/.exec(text.trim())?.[1] : undefined;
+  if (md !== undefined) return { text: md, labelType: 'markdown' };
+  return { text, labelType: type === undefined ? 'text' : flowLabelType(type) };
 }
 
 /** `text` without the quotes around it, if it has both. */

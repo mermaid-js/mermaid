@@ -1,8 +1,7 @@
-// Ported from Pele (https://github.com/obsidianmd/pele), src/layout/compound.ts at 3a2f075.
-// Copyright (c) 2026 kepano. MIT License: see THIRD_PARTY_NOTICES in @mermaid-js/core.
-// Changes from Pele: split out of `compound.ts` (D596): the graph `layered` gets for one level, the
-// flat layout that orders the levels together, and the cache of levels laid out. The algorithm is unchanged.
-// cspell:ignore kepano lnode lnodes cnode
+// Changes from the reference implementation: split out of `compound.ts` (D596): the graph `layered`
+// gets for one level, the flat layout that orders the levels together, and the cache of levels laid
+// out. The algorithm is unchanged.
+// cspell:ignore lnode lnodes cnode
 //
 import type { CEdge } from './compound.ts';
 import { endpointBelow } from './compound-own.ts';
@@ -221,8 +220,21 @@ function flatLayout(c: Compound): void {
     }
   }
   for (let i = 0; i < n; i++) if (count[i]! > 0) key[i] = sum[i]! / count[i]!;
-  // Order outgoing ports at the group's last rank; break ties using the next rank.
-  c.farHint = (level: Level, port: PortEdge): number => {
+  // Made by a factory, not written inline: V8 allocates a function literal assigned straight to a
+  // property in old space, where it keeps this call's arrays alive through every scavenge until
+  // the next full GC. A local (`const f = …; c.farHint = f`) works too, but terser and oxc fold it back.
+  c.farHint = farHintOf(ledgeOf, ledges, key, edges, last);
+}
+
+// Order outgoing ports at the group's last rank; break ties using the next rank.
+function farHintOf(
+  ledgeOf: Int32Array,
+  ledges: LEdge[],
+  key: Float64Array,
+  edges: readonly CEdge[],
+  last: Int32Array
+): (level: Level, port: PortEdge) => number {
+  return (level: Level, port: PortEdge): number => {
     const le = ledgeOf[port.e]!;
     if (le < 0 || level.id < 0 || !port.out || port.side !== opposite(startSide(level.dir)))
       return NaN;
