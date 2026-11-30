@@ -226,7 +226,7 @@ ${body}`
     expect(boxes(scalar.svg)).toBe(4);
   });
 
-  it('folding an empty object or array warns that it has nothing to fold (D816)', async () => {
+  it('folding an empty object or array warns that it has nothing to fold (D838)', async () => {
     const result = await createMermaid().render(
       'jf5',
       'json\na@{ view: collapsed }\nb@{ view: collapsed }\n{ "a": {}, "b": [], "c": 1 }'
@@ -287,7 +287,7 @@ ${body}`
     expect([e.line, e.column]).toEqual([3, 1]);
   });
 
-  it('rejects a header with no JSON value after it (D816)', async () => {
+  it('rejects a header with no JSON value after it (D838)', async () => {
     for (const text of ['json', 'json\n\n', 'json\ndirection TB\n']) {
       const e = (await rejection(createMermaid().render('je1', text))) as MermaidError;
       expect(e).toBeInstanceOf(MermaidError);
@@ -296,7 +296,7 @@ ${body}`
     }
   });
 
-  it('rejects a value nested deeper than 256 levels, naming the limit (D814)', async () => {
+  it('rejects a value nested deeper than 256 levels, naming the limit (D836)', async () => {
     const deep = (n: number): string => `json\n${'['.repeat(n)}${']'.repeat(n)}`;
     await expect(createMermaid().render('jd1', deep(256))).resolves.toMatchObject({
       diagramType: 'json',

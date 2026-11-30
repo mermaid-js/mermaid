@@ -68,7 +68,7 @@ export interface BoxView {
 
 /** The checked style of each value a `class` or `style` names, by its AST id. */
 interface StyleOf {
-  /** A box's: `classDef default` first, as in flowchart (D808), then its classes and style. */
+  /** A box's: `classDef default` first, as in flowchart (D830), then its classes and style. */
   readonly box: (ast: string) => CheckedStyle | undefined;
   /** A row's: only its classes and style; `default` is the boxes'. */
   readonly row: (ast: string) => CheckedStyle | undefined;
@@ -124,7 +124,7 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure, M: JsonBoxMetrics):
     box.header === undefined
       ? undefined
       : line(box.header, { ...font, weight: M.headerWeight }, measurer, bits & Style.Italic);
-  // A stub (D812) is its header and the collapsed marker: no rule, and room for the marker.
+  // A stub (D834) is its header and the collapsed marker: no rule, and room for the marker.
   const stub = box.stub === true && header !== undefined;
   const headerHeight = header
     ? frame + header.height + 2 * M.headerPadY + (stub ? 0 : (M.headerRule ?? 0))
@@ -235,7 +235,7 @@ function edge(box: BoxView, child: BoxView, offset: number, direction: Dir): Lay
 /**
  * The checked style of each value a `class` or `style` names (#1525): its classes' declarations
  * in order, then its own, through core's style checks. A dropped declaration is a warning.
- * `classDef default` is under every box's, as in flowchart (D808), and no row's.
+ * `classDef default` is under every box's, as in flowchart (D830), and no row's.
  */
 function stylesOf(model: JsonModel, ctx: JsonRenderContext): StyleOf {
   const defs = new Map(model.classDefs.map((c) => [c.name, c.styles]));

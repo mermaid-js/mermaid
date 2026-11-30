@@ -72,7 +72,7 @@ export type LaidOut =
 export type ExtensionClaim = 'callbacks' | 'menus' | 'icons';
 
 /**
- * What the DOM adapter gives `afterMount` when it can render the diagram again (D811): the
+ * What the DOM adapter gives `afterMount` when it can render the diagram again (D833): the
  * diagram text as it was drawn, and `rerender`, which draws other text into the same element
  * (`mount()` through its `update`, so its queue and retries apply; `run()` into the element).
  * It settles when the new drawing is in the element, and rejects when that render fails.

@@ -306,7 +306,7 @@ properties:
     });
   });
 
-  describe('secure fragment keys (D811)', () => {
+  describe('secure fragment keys (D833)', () => {
     const src = (secure: string) => `
 x-mermaid-fragment:
   id: fixture

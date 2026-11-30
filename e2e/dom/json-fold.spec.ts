@@ -1,5 +1,5 @@
 /**
- * The JSON fold toggle in a real browser (#1528, D811, D812): with
+ * The JSON fold toggle in a real browser (#1528, D833, D834): with
  * `@mermaid-js/plugin-interactions` registered, a click on a summary row folds or unfolds its
  * subtree and the diagram is drawn again from the changed text, through `mount()` and through
  * `run()`; a click on a folded fan-out item's stub unfolds it; `interactions.foldToggle: false`

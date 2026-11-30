@@ -72,7 +72,7 @@ describe('path@{ view: collapsed } (#1527)', () => {
     const marker = dots(folded);
     expect(marker).toHaveLength(3);
     for (const m of marker) {
-      expect(m[0]).toContain('fill="#5c5a72"'); // the summary ink: clusterBorder misses AA on the box (D810)
+      expect(m[0]).toContain('fill="#5c5a72"'); // the summary ink: clusterBorder misses AA on the box (D832)
       expect(m[0]).toContain('r="2"');
     }
     // In a row, left to right, 4 px dots 3 px apart.
@@ -95,7 +95,7 @@ describe('path@{ view: collapsed } (#1527)', () => {
     expect(box.width).toBeGreaterThanOrEqual(before.width);
   });
 
-  it('folds everything under a folded box too (a fan-out item stays as a stub, D812)', async () => {
+  it('folds everything under a folded box too (a fan-out item stays as a stub, D834)', async () => {
     const { layout } = await render('fruits[0]@{ view: collapsed }');
     expect(layout.nodes.has('fruits[0]')).toBe(true);
     expect(layout.nodes.has('fruits[0].details')).toBe(false);
@@ -118,7 +118,7 @@ describe('path@{ view: collapsed } (#1527)', () => {
     expect(dots(fruits)).toHaveLength(3);
   });
 
-  it('folding the root warns JSON_FOLD_ROOT and draws as before (D809)', async () => {
+  it('folding the root warns JSON_FOLD_ROOT and draws as before (D831)', async () => {
     const plain = await render('');
     const root = await render('$@{ view: collapsed }');
     expect(root.model.warnings.map((d) => d.code)).toEqual(['JSON_FOLD_ROOT']);
@@ -166,7 +166,7 @@ describe('json.collapseDepth (#1527)', () => {
   });
 });
 
-describe('path@{ view: expanded } under json.collapseDepth (#1528, D809)', () => {
+describe('path@{ view: expanded } under json.collapseDepth (#1528, D831)', () => {
   const nodes = async (statements: string, depth = 1) =>
     [...(await render(statements, { json: { collapseDepth: depth } })).layout.nodes.keys()].sort();
 

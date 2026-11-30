@@ -283,7 +283,7 @@ class JsonParser {
 
   /**
    * The lines after the header, each a statement or the value, then `EOF`. Blank lines may
-   * stand between them. Returns the value; a diagram without one is an error (D816).
+   * stand between them. Returns the value; a diagram without one is an error (D838).
    */
   private document(): Read {
     const { c } = this;

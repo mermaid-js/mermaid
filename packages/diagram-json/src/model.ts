@@ -94,7 +94,7 @@ export interface JsonModel {
   readonly folded: readonly string[];
   /**
    * The AST ids of the objects and arrays a `path@{ view: expanded }` keeps open under
-   * `json.collapseDepth`, with everything below them (#1528, D809). A value is in one list only:
+   * `json.collapseDepth`, with everything below them (#1528, D831). A value is in one list only:
    * the last statement for it wins.
    */
   readonly expanded: readonly string[];

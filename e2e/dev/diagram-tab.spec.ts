@@ -10,7 +10,7 @@ const FILES = {
   'a/warn.mmd': 'flowchart LR\n  A@{ icon: "fa:user", label: "User" } --> B[Beta]\n',
   // The `[` on line 3 is never closed: UNCLOSED at 3:10.
   'a/error.mmd': 'flowchart LR\n  A --> B\n  B --> C[oops\n',
-  // Two rows folded by statement (D796); the fold toggle (D811) opens one through the explorer.
+  // Two rows folded by statement (D796); the fold toggle (D833) opens one through the explorer.
   'a/fold.mmd':
     'json\nfruits[0]@{ view: collapsed }\nfruits[1]@{ view: collapsed }\n{"fruits":[{"name":"Apple","size":1},{"name":"Banana","size":2}]}\n',
   'a/ok.mmd': 'flowchart LR\n  A[Alpha] --> B[Beta]\n',
@@ -146,7 +146,7 @@ test('the split position is remembered across reloads', async ({ page }) => {
   await expect(split).toHaveAttribute('position', '40');
 });
 
-test('the JSON fold toggle opens a row: the editor loses the fold statement and the drawing re-renders (D811)', async ({
+test('the JSON fold toggle opens a row: the editor loses the fold statement and the drawing re-renders (D833)', async ({
   page,
 }) => {
   await page.goto(explorer.url('a/fold.mmd'));

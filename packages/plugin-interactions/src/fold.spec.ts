@@ -5,7 +5,7 @@ import { toggled } from './fold.ts';
 import { mounted as mountedDom } from './testing/fake-dom.ts';
 
 /**
- * The fold toggle (#1528, D811): a click on a JSON summary row or a folded stub rewrites the
+ * The fold toggle (#1528, D833): a click on a JSON summary row or a folded stub rewrites the
  * text with a `path@{ view: … }` line and asks the adapter to draw again. Through the public
  * seam, with a fake mount context that records what it is asked to draw.
  */
@@ -38,7 +38,7 @@ async function bound(text: string, config: Record<string, unknown> = {}) {
   };
 }
 
-describe('toggled (D811)', () => {
+describe('toggled (D833)', () => {
   it('folds by appending a collapsed line, and unfolds by removing it', () => {
     const folded = toggled('json\n{}\n', 'a', false, false);
     expect(folded).toBe('json\n{}\na@{ view: collapsed }\n');
@@ -91,7 +91,7 @@ describe('toggled (D811)', () => {
   });
 });
 
-describe('the fold toggle (#1528, D811)', () => {
+describe('the fold toggle (#1528, D833)', () => {
   it('a click on an open summary row folds it, and on a folded one unfolds it', async () => {
     const t = await bound(SOURCE);
     t.row('a').click();
@@ -154,7 +154,7 @@ describe('the fold toggle (#1528, D811)', () => {
   });
 });
 
-describe('the switch belongs to the integrator alone (#1528, D811)', () => {
+describe('the switch belongs to the integrator alone (#1528, D833)', () => {
   const FRONT = (on: boolean) =>
     `---\nconfig:\n  interactions:\n    foldToggle: ${on}\n---\n${SOURCE}`;
 

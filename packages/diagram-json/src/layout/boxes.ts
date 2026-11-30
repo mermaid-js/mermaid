@@ -52,7 +52,7 @@ export interface JsonBox {
   readonly header?: string;
   readonly rows: readonly JsonRow[];
   /**
-   * A fan-out item that `path@{ view: collapsed }` folds (#1528, D812): a box that is just its
+   * A fan-out item that `path@{ view: collapsed }` folds (#1528, D834): a box that is just its
    * header and the collapsed marker, still joined by its edge. It has no rows.
    */
   readonly stub?: true;
@@ -141,7 +141,7 @@ interface Pending {
   readonly header?: string;
   /** Under a `view: expanded` value (or one itself): `json.collapseDepth` does not fold it. */
   readonly open?: true;
-  /** A folded fan-out item, drawn as a header-only stub (D812). */
+  /** A folded fan-out item, drawn as a header-only stub (D834). */
   readonly stub?: true;
 }
 
@@ -167,7 +167,7 @@ function boxesOf(value: JsonValue, depth: number, name: string, header: string):
 export interface JsonFolds {
   /** The AST ids of the folded values (`JsonModel.folded`). */
   readonly folded: ReadonlySet<string>;
-  /** The AST ids of the values `view: expanded` keeps open, with what is below (D809). */
+  /** The AST ids of the values `view: expanded` keeps open, with what is below (D831). */
   readonly expanded: ReadonlySet<string>;
   /** `json.collapseDepth`: boxes deeper than it fold; unset, none fold by depth. */
   readonly depth?: number;
@@ -181,7 +181,7 @@ const folds = (box: Pending, value: JsonValue, f: JsonFolds): boolean =>
 
 /**
  * Whether `box`, an item of the fan-out array `value`, is folded on its own: only its own
- * statement folds it, so it stays as a header-only stub (D812).
+ * statement folds it, so it stays as a header-only stub (D834).
  */
 const stubs = (box: Pending, value: JsonValue, f: JsonFolds): boolean =>
   box.value !== value &&

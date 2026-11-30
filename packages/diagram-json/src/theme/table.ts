@@ -10,7 +10,7 @@
  *   written out, not built in a loop: `gen:theme` reads which shared variables they name.
  * - **Edges** are `lineColor`, as flowchart's are; they do not go by depth.
  * - **The collapsed marker** of a folded row is `clusterBorder`, as a collapsed subgraph's dots
- *   are (D154), where that reads on `jsonBoxBkg`, else `jsonSummaryColor` (D810). Both clear
+ *   are (D154), where that reads on `jsonBoxBkg`, else `jsonSummaryColor` (D832). Both clear
  *   `contrast()`'s AA bar, so the marker always reaches WCAG 3:1 for non-text.
  * - **Text colours** are redux-color's (D795) wherever they read on the box: `contrast()` keeps
  *   each one that meets AA on `jsonBoxBkg` and takes `textColor` where it does not (classic's
@@ -48,7 +48,7 @@ export const theme: DiagramThemeTable = {
       jsonBorder9: 'slot(borderColorArray, 9, primaryBorderColor)',
       jsonBorder10: 'slot(borderColorArray, 10, primaryBorderColor)',
       jsonBorder11: 'slot(borderColorArray, 11, primaryBorderColor)',
-      // The header text, on every depth's header fill; a spec holds it to 4.5:1 there (D815).
+      // The header text, on every depth's header fill; a spec holds it to 4.5:1 there (D837).
       jsonHeaderTextColor: 'primaryTextColor',
       jsonBoxBkg: 'mainBkg',
       jsonRowSeparator: 'mix(jsonBoxBkg, primaryBorderColor, 12%)',
@@ -61,7 +61,7 @@ export const theme: DiagramThemeTable = {
       jsonSwatchBorder: 'primaryBorderColor',
       jsonEdgeColor: 'lineColor',
       // A folded row's three dots: the collapsed subgraph's colour (D154, D795) where it reads on
-      // the box, else the summary ink, which the themes hold to AA (D810).
+      // the box, else the summary ink, which the themes hold to AA (D832).
       jsonCollapsedColor: 'contrast(jsonBoxBkg, clusterBorder, jsonSummaryColor)',
     },
     // Under a dark theme the value colours are Tailwind-300 (the light ones are 700 and darker).

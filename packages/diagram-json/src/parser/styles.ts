@@ -21,10 +21,10 @@ export interface Named {
   readonly styles?: readonly string[];
 }
 
-/** What a fold statement does (D796, D809). */
+/** What a fold statement does (D796, D831). */
 type View = 'collapsed' | 'expanded';
 
-/** The path of a fold statement, and its view (#1528, D809). */
+/** The path of a fold statement, and its view (#1528, D831). */
 export interface Fold extends Named {
   readonly view: 'collapsed' | 'expanded';
 }
@@ -120,8 +120,8 @@ function styledOf(
 }
 
 /**
- * The view of each folded or opened value. The last statement for a value wins (D809); a map
- * keeps the order a value is first named. Only a non-empty object or array folds (D796, D816).
+ * The view of each folded or opened value. The last statement for a value wins (D831); a map
+ * keeps the order a value is first named. Only a non-empty object or array folds (D796, D838).
  */
 function viewsOf(
   folds: readonly Fold[],

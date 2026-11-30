@@ -53,7 +53,7 @@ const WORD_MODES: ReadonlySet<string> = new Set([
 /** Where a word ends: at a blank or at JSON's punctuation. */
 const STOP = /[\s{}[\]:,"]/;
 
-/** What a fold's `@{ … }` holds: the two things it may (D796, D809). */
+/** What a fold's `@{ … }` holds: the two things it may (D796, D831). */
 const VIEWS = ['view: collapsed', 'view: expanded'];
 
 /** The text inside the `@{ … }` around `offset`, blanks at its ends left out. */
@@ -77,7 +77,7 @@ function foldInside(doc: DocumentView<JsonDocument>, offset: number): Range | un
   return undefined;
 }
 
-/** `view: collapsed` and `view: expanded`, inside a fold's `@{ … }` (#1527, D809). */
+/** `view: collapsed` and `view: expanded`, inside a fold's `@{ … }` (#1527, D831). */
 function foldCompletions(probe: ProbeResult, doc: DocumentView<JsonDocument>): CompletionItem[] {
   const range = foldInside(doc, probe.offset);
   if (!range) return [];

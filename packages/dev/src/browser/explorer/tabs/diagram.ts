@@ -241,7 +241,7 @@ export class DiagramTab extends ViewerTabElement {
     if (outcome?.ok && outcome !== before?.outcome) {
       const canvas = this.renderRoot.querySelector('.canvas');
       const ctx = this.ctx;
-      // D811: a plugin that changes the text (the JSON fold toggle) asks the explorer to put it
+      // D833: a plugin that changes the text (the JSON fold toggle) asks the explorer to put it
       // in the editor and draw it the way an edit would.
       if (canvas && ctx) {
         outcome.result.bindFunctions?.(canvas, {

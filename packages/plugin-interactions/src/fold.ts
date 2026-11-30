@@ -1,5 +1,5 @@
 /**
- * The fold toggle (#1528, D796, D809, D811, D812): a click on a JSON diagram's summary row, or on
+ * The fold toggle (#1528, D796, D831, D833, D834): a click on a JSON diagram's summary row, or on
  * the stub of a folded fan-out item, adds or removes a `path@{ view: … }` line in the diagram text
  * and draws the diagram again (`MountContext.rerender`).
  *
@@ -40,7 +40,7 @@ function target(el: Element): { path: string; folded: boolean } | undefined {
     if (holds(el, 'json-collapsed')) return { path, folded: true };
     return holds(el, 'json-port') ? { path, folded: false } : undefined;
   }
-  // A stub is a box that is only its header and its marker (D812).
+  // A stub is a box that is only its header and its marker (D834).
   if (own.includes('json-box') && holds(el, 'json-collapsed') && !holds(el, 'json-row'))
     return { path, folded: true };
   return undefined;
@@ -107,7 +107,7 @@ function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | u
   }
 }
 
-/** The toggle: on for a JSON diagram unless `interactions.foldToggle` is false (D811). */
+/** The toggle: on for a JSON diagram unless `interactions.foldToggle` is false (D833). */
 export const folds: AnyFeature = defineFeature<{
   readonly on: boolean;
   /** Whether `json.collapseDepth` is set: unfolding then writes `view: expanded`. */

@@ -136,7 +136,7 @@ export function v12Init(
 }
 
 /**
- * What `run()` gives `afterMount` (D811): the element's text, and a `rerender` that draws other
+ * What `run()` gives `afterMount` (D833): the element's text, and a `rerender` that draws other
  * text into the element and binds it again with the new text.
  */
 function runMount(

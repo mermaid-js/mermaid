@@ -51,7 +51,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
     });
   });
 
-  it('draws the collapsed marker at 3:1 on the box (D810)', async () => {
+  it('draws the collapsed marker at 3:1 on the box (D832)', async () => {
     const { svg } = await renderJsonForTest(
       'json\n{"a":{"b":1},"c":{"d":2}}\na@{ view: collapsed }',
       {
@@ -67,7 +67,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
     for (const d of dots) expect(ratio(d, boxFill), `${d} on ${boxFill}`).toBeGreaterThanOrEqual(3);
   });
 
-  it("draws a stub's collapsed marker at 3:1 on its header fill (D810, D812)", async () => {
+  it("draws a stub's collapsed marker at 3:1 on its header fill (D832, D834)", async () => {
     const { svg } = await renderJsonForTest(
       'json\nl[0]@{ view: collapsed }\n{"l":[{"a":1},{"b":2}]}',
       { cssVariables: false, config: { theme } as never }
@@ -128,7 +128,7 @@ describe('the port dot (#1529, D824)', () => {
   });
 });
 
-describe('jsonHeaderTextColor (D815)', () => {
+describe('jsonHeaderTextColor (D837)', () => {
   it('is the header text, primaryTextColor unless the author sets it', async () => {
     const header = (svg: string): string | undefined =>
       attr(/<text class="json-header"[^>]*>/.exec(svg)![0], 'fill');

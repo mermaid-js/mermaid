@@ -38,7 +38,7 @@ describe('path@{ view: collapsed } folds a value (#1527)', () => {
     expect(r.model.folded).toEqual(folded);
   });
 
-  it('warns at an empty object or array, which has nothing to fold (D816)', () => {
+  it('warns at an empty object or array, which has nothing to fold (D838)', () => {
     const r = parse('empty@{ view: collapsed }');
     expect(codes(r)).toEqual(['JSON_PATH_UNKNOWN/warning']);
     expect(r.diagnostics.find((d) => d.code === 'JSON_PATH_UNKNOWN')?.message).toContain(
@@ -100,7 +100,7 @@ describe('path@{ view: collapsed } folds a value (#1527)', () => {
   });
 });
 
-describe('path@{ view: expanded } and the root (#1528, D809)', () => {
+describe('path@{ view: expanded } and the root (#1528, D831)', () => {
   it('keeps the value in `expanded`, and a later statement for the same value wins', () => {
     const r = parse('fruits@{ view: expanded }\nfruits[0]@{ view: collapsed }');
     expect(codes(r)).toEqual([]);

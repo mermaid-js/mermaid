@@ -1,4 +1,4 @@
-# The config fragment of @mermaid-js/plugin-interactions (D153, D811): the fold toggle's switch.
+# The config fragment of @mermaid-js/plugin-interactions (D153, D833): the fold toggle's switch.
 # Core knows this key only while the plugin is registered. `pnpm gen:config` writes
 # `src/generated/config-fragment.ts` and the plugin's section of the config reference. Same
 # `x-mermaid` annotations as core's schema.

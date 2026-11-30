@@ -86,7 +86,7 @@ describe('invalid JSON is one JSON_PARSE error at its line and column (#1521)', 
   it('refuses a document nested past the depth limit instead of overflowing the stack', () => {
     const p = problem(`json\n${'['.repeat(100_000)}`);
     expect(p.codes).toEqual(['JSON_PARSE/error']);
-    expect(p.message).toContain('nested deeper than 256 levels'); // D814
+    expect(p.message).toContain('nested deeper than 256 levels'); // D836
     expect([p.line, p.column]).toEqual([2, 257]);
     expect(parseJson(`json\n${'['.repeat(256)}1${']'.repeat(256)}`).diagnostics).toEqual([]);
   });
@@ -120,7 +120,7 @@ describe('valid JSON (#1521)', () => {
     }
   });
 
-  it('rejects a header alone: a diagram holds one value (D816)', () => {
+  it('rejects a header alone: a diagram holds one value (D838)', () => {
     for (const source of ['json', 'json-beta\n', '\n\n  json  \n\n', 'json\naccTitle: A\n']) {
       const r = parseJson(source);
       expect(

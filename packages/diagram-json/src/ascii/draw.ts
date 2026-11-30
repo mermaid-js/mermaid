@@ -35,7 +35,7 @@ function drawRow(canvas: Canvas, view: BoxView, row: RowView, r: CellRect): void
 function drawJsonBox(canvas: Canvas, glyphs: GlyphSet, view: BoxView, r: CellRect): void {
   drawBox(canvas, glyphs, r);
   if (view.header) {
-    // A stub (D812) is its header after the folded marker, and no rule under it.
+    // A stub (D834) is its header after the folded marker, and no rule under it.
     const stub = view.box.stub === true;
     if (stub) drawText(canvas, r.x + view.keyX, r.y + 1, FOLD_MARKER.trimEnd());
     drawText(

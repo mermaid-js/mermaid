@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderJsonForTest } from './harness.ts';
 
 /**
- * A fan-out item folded on its own (#1528, D812): `fruits[0]@{ view: collapsed }` leaves a box
+ * A fan-out item folded on its own (#1528, D834): `fruits[0]@{ view: collapsed }` leaves a box
  * that is just its header and the collapsed marker, still joined by its edge; its content is
  * not laid out. Through the package's render harness, with literal colours.
  */
@@ -26,7 +26,7 @@ function box(svg: string, id: string): string {
   return svg.slice(start, next < 0 ? undefined : next);
 }
 
-describe('a folded fan-out item is a stub (#1528, D812)', () => {
+describe('a folded fan-out item is a stub (#1528, D834)', () => {
   it('keeps its box and edge, and lays out nothing of its content', async () => {
     const { svg, layout, warnings } = await render('fruits[0]@{ view: collapsed }');
     expect(warnings).toEqual([]);

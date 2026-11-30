@@ -66,7 +66,7 @@ STYLE                     /style(?![\w-])/                push(style) :keyword ;
 (** `%%` after a statement's parts, to the end of the line: a comment. *)
 <classDef,class,className,style,styles,foldEnd> COMMENT /%%[^\n\r]*/ :comment ;
 (** `@{ view: collapsed }` folds, with the syntax of folded blocks; `@{ view: expanded }` keeps the
-subtree open under `json.collapseDepth` (D809). Nothing else is allowed in it. *)
+subtree open under `json.collapseDepth` (D831). Nothing else is allowed in it. *)
 <fold> FOLD_DATA          /@\{[^\n\r}]*\}?/ pop push(foldEnd) :meta ;
 (** The names a `classDef` defines: `hot`, or several, `hot,cold`. A name is letters, digits, `_`
 and `-`, starting with a letter or `_`. *)
@@ -113,7 +113,7 @@ COMMENT                   /%%[^\n\r]*/                     :comment ;
 @grammar
 
 (** A diagram is the header on a line of its own, then one JSON value (a header alone is an
-error, D816), with statements on lines
+error, D838), with statements on lines
 of their own before and after it. Blank lines may stand between any of them. The `DIRECTIVE` and
 `COMMENT` tokens of the lexer are skipped before parsing. *)
 json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } NEWLINE { NEWLINE } value { NEWLINE { NEWLINE } statement } { NEWLINE } EOF ;
@@ -133,7 +133,7 @@ Style @Style = STYLE PATH STYLES ;
 
 (** `fruits[2].nutrients@{ view: collapsed }` folds the object or array at the path; `view: expanded`
 keeps it and what is below it open under `json.collapseDepth`. The last statement for a path wins;
-folding the root is the warning `JSON_FOLD_ROOT` (D809). *)
+folding the root is the warning `JSON_FOLD_ROOT` (D831). *)
 Fold @Fold = FOLD_PATH FOLD_DATA ;
 
 (** `accTitle: Order 1234`: the accessible title, the SVG's `<title>`. *)

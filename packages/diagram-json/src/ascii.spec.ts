@@ -295,7 +295,7 @@ describe('folded rows (#1527)', () => {
   });
 });
 
-describe('a folded fan-out item (#1528, D812)', () => {
+describe('a folded fan-out item (#1528, D834)', () => {
   it('draws the stub as its header after `+`, with no rule and no rows, still joined', async () => {
     const src = 'json\nitems[0]@{ view: collapsed }\n{ "items": [ { "a": 1 }, { "b": 2 } ] }';
     const out = await text(src);
