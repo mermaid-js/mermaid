@@ -27,15 +27,20 @@ import {
   Kind,
   kindSet,
   ParseState,
-  Probe,
   ProbeCursor,
   STOP,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
+import type {
+  ParseOptions,
+  ParseResult,
+  Probe,
+  Range,
+  StatementSpan,
+} from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { foldView } from '@mermaid-js/shared/parser/fold';
+import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
@@ -149,11 +154,8 @@ class JsonParser {
     private readonly src: string,
     private readonly options: JsonParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const probe =
-      options.probe === undefined ? undefined : new Probe(src, options.probe, PROBE_FOLLOWS);
-    if (probe && pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
     const tokens = lex(
       src,
       pre.bodyStart,

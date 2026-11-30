@@ -46,6 +46,11 @@
       "types": "./dist/parser/fold.d.ts",
       "default": "./dist/parser/fold.js"
     },
+    "./parser/preamble": {
+      "mermaid-source": "./src/parser/preamble.ts",
+      "types": "./dist/parser/preamble.d.ts",
+      "default": "./dist/parser/preamble.js"
+    },
     "./parser/drop": {
       "mermaid-source": "./src/parser/drop.ts",
       "types": "./dist/parser/drop.d.ts",

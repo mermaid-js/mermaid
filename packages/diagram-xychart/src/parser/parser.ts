@@ -22,18 +22,17 @@ import {
   LineIndex,
   ParseState,
   PERCENT,
-  Probe,
   ProbeCursor,
   syncTo,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
 import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import { span, trimmed } from '@mermaid-js/shared/parser/facet';
-import type { ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
+import type { ParseOptions, ParseResult, Probe, Range } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenValue } from '@mermaid-js/shared/parser/v12-text';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
+import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import type { XyChartModel, XyChartOrientation } from '../model.ts';
 import type {
   XyChartAxisNode,
@@ -199,18 +198,14 @@ class XyChartParser {
     private readonly src: string,
     private readonly options: XyChartParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const probe =
-      options.probe === undefined
-        ? undefined
-        : (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
     this.lexed = lex(src, v12Text(src, pre.bodyStart), undefined, probe);
-    if (probe === undefined) this.c = new TokenCursor(this.lexed.tokens, SKIPPED);
-    else {
-      if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-      this.c = new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
-    }
+    this.c =
+      probe === undefined
+        ? new TokenCursor(this.lexed.tokens, SKIPPED)
+        : new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
     [this.outerStart, this.outerEnd] = outerRanges(this.lexed, OPENS, CLOSES, SKIPPED);
   }
 
