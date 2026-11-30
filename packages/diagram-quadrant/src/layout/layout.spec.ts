@@ -240,7 +240,7 @@ describe('layoutQuadrant', () => {
     expect(quadrantLayoutViolations(l)).toEqual([]);
   });
 
-  it('sets axis wrapWidth to 90% of each half when both ends are shown, and 90% of the full side for a lone start (D809)', () => {
+  it('sets axis and quadrant wrapWidth to 90% of their allocated span (D809)', () => {
     const both = layoutQuadrant(
       model({
         title: 'T',
@@ -257,10 +257,15 @@ describe('layoutQuadrant', () => {
       ['y', 'start', 190.8],
       ['y', 'end', 190.8],
     ]);
-    // Title, points, and (in T1) quadrant labels leave wrapWidth unset.
+    expect(both.quadrants.map((q) => [q.quadrant, q.text.wrapWidth])).toEqual([
+      [1, 208.8],
+      [2, 208.8],
+      [3, 208.8],
+      [4, 208.8],
+    ]);
+    // Title and points leave wrapWidth unset.
     expect(both.title!.wrapWidth).toBeUndefined();
     expect(both.points[0]!.text.wrapWidth).toBeUndefined();
-    expect(both.quadrants.every((q) => q.text.wrapWidth === undefined)).toBe(true);
 
     const lone = layoutQuadrant(
       model({
@@ -269,11 +274,16 @@ describe('layoutQuadrant', () => {
       }),
       config()
     );
-    // Square is 464×464 (no title): 90% of full side = 417.6.
+    // Square is 464×464 (no title): 90% of full side = 417.6, quadrant halfW = 232 → 208.8.
     expect(lone.axisLabels.map((a) => [a.axis, a.end, a.text.wrapWidth])).toEqual([
       ['x', 'start', 417.6],
       ['y', 'start', 417.6],
     ]);
+    expect(lone.quadrants.map((q) => q.text.wrapWidth)).toEqual([208.8, 208.8, 208.8, 208.8]);
+
+    // Empty chart: square is 490×490 (halfW = 245): 90% of 245 = 220.5.
+    const empty = layoutQuadrant(model(), config());
+    expect(empty.quadrants.map((q) => q.text.wrapWidth)).toEqual([220.5, 220.5, 220.5, 220.5]);
 
     const clamped = layoutQuadrant(
       model({
@@ -283,5 +293,6 @@ describe('layoutQuadrant', () => {
       config({ chartWidth: 20, chartHeight: 20 })
     );
     expect(clamped.axisLabels.map((a) => a.text.wrapWidth)).toEqual([0, 0, 0, 0]);
+    expect(clamped.quadrants.map((q) => q.text.wrapWidth)).toEqual([0, 0, 0, 0]);
   });
 });
