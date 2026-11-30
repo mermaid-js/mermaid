@@ -89,4 +89,17 @@ graph TD
       "
     `);
   });
+
+  it('should remove empty comments', () => {
+    const text = `%%
+graph TD
+    A-->B
+%%`;
+
+    expect(cleanupComments(text)).toMatchInlineSnapshot(`
+      "graph TD
+          A-->B
+      "
+    `);
+  });
 });

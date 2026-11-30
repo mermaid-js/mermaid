@@ -1,4 +1,5 @@
 import { setLogLevel } from '../../diagram-api/diagramAPI.js';
+import { cleanupComments } from '../../diagram-api/comments.js';
 import * as commonDb from '../common/commonDb.js';
 import { parser as timeline } from './parser/timeline.jison';
 import * as timelineDB from './timelineDb.js';
@@ -10,6 +11,15 @@ describe('when parsing a timeline ', function () {
     setLogLevel('trace');
   });
   describe('Timeline', function () {
+    it('should ignore an empty comment before the declaration', function () {
+      let str = cleanupComments(`%%
+timeline
+    section abc-123`);
+
+      timeline.parse(str);
+      expect(timelineDB.getSections()).to.deep.equal(['abc-123']);
+    });
+
     it('should default to LR direction when none is provided', function () {
       let str = `timeline
     section abc-123`;
