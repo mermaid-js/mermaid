@@ -333,21 +333,7 @@ dev-explorer-app sl-breadcrumb::part(base) {
   font-size: 12px;
 }
 
-/* Shell feedback: the error banner and the notice line (file changed on disk, …). They float
-   over the bottom of the content: a banner that arrives after a render must not push the
-   editor or the diagram down (a hover or a click aimed a moment before would land elsewhere). */
-dev-explorer-app .content {
-  position: relative;
-}
-
-dev-explorer-app .banners {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-}
-
+/* Shell feedback: the error banner and the notice line (file changed on disk, …). */
 dev-explorer-app .banner {
   padding: 8px 12px;
   font-size: 13px;
