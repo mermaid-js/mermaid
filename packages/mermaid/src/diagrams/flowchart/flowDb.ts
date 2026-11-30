@@ -20,6 +20,7 @@ import {
   getDiagramTitle,
 } from '../common/commonDb.js';
 import { stripPrototypeKeys } from '../common/sanitizeMetadata.js';
+import { wouldCreateContainmentCycle } from '../common/containment.js';
 import { createTooltip } from '../common/svgDrawCommon.js';
 import type {
   DroppedSubGraphMember,
@@ -1333,7 +1334,9 @@ You have to call mermaid.initialize.`
         subGraphDB.set(subGraph.id, true);
       }
       for (const id of subGraph.nodes) {
-        parentDB.set(id, subGraph.id);
+        if (!wouldCreateContainmentCycle(id, subGraph.id, (nodeId) => parentDB.get(nodeId))) {
+          parentDB.set(id, subGraph.id);
+        }
       }
     }
 

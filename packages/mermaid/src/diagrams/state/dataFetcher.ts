@@ -2,6 +2,7 @@ import type { MermaidConfig } from '../../config.type.js';
 import { getConfig } from '../../diagram-api/diagramAPI.js';
 import { log } from '../../logger.js';
 import common from '../common/common.js';
+import { wouldCreateContainmentCycle } from '../common/containment.js';
 import {
   CSS_DIAGRAM_CLUSTER,
   CSS_DIAGRAM_CLUSTER_ALT,
@@ -224,19 +225,6 @@ function insertOrUpdateNode(
     nodes.push(nodeData);
   }
 }
-function isSelfOrAncestor(nodes: NodeData[], id: string, startId: string) {
-  const visited = new Set<string>();
-  let currentId: string | undefined = startId;
-  while (currentId !== undefined && !visited.has(currentId)) {
-    if (currentId === id) {
-      return true;
-    }
-    visited.add(currentId);
-    currentId = nodes.find((node) => node.id === currentId)?.parentId;
-  }
-  return false;
-}
-
 /**
  * Get classes from the db for the info item.
  * If there aren't any or if dbInfoItem isn't defined, return an empty string.
@@ -382,7 +370,15 @@ export const dataFetcher = (
       nodeData.label = '';
     }
 
-    if (parent && parent.id !== 'root' && !isSelfOrAncestor(nodes, itemId, parent.id)) {
+    if (
+      parent &&
+      parent.id !== 'root' &&
+      !wouldCreateContainmentCycle(
+        itemId,
+        parent.id,
+        (id) => nodes.find((node) => node.id === id)?.parentId
+      )
+    ) {
       log.trace('Setting node ', itemId, ' to be child of its parent ', parent.id);
       nodeData.parentId = parent.id;
     }

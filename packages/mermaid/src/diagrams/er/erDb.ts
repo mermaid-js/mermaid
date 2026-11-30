@@ -3,6 +3,7 @@ import { getConfig } from '../../diagram-api/diagramAPI.js';
 import type { Edge, Node } from '../../rendering-util/types.js';
 import type { EntityNode, Attribute, Relationship, EntityClass, RelSpec } from './erTypes.js';
 import common from '../common/common.js';
+import { wouldCreateContainmentCycle } from '../common/containment.js';
 import {
   setAccTitle,
   getAccTitle,
@@ -392,7 +393,9 @@ export class ErDB implements DiagramDB {
         subGraphDB.set(subGraph.id, true);
       }
       for (const id of subGraph.nodes) {
-        parentDB.set(id, subGraph.id);
+        if (!wouldCreateContainmentCycle(id, subGraph.id, (nodeId) => parentDB.get(nodeId))) {
+          parentDB.set(id, subGraph.id);
+        }
       }
     }
 
