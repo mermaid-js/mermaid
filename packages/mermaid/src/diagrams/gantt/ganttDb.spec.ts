@@ -228,6 +228,23 @@ describe('when using the ganttDb', function () {
     expect(tasks[1].endTime).toEqual(new Date(2000, 0, 4));
   });
 
+  it('should resolve a long chain of "after" ids that are all defined later', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('seed', 'seed,2000-01-01,1d');
+    for (let i = 1; i < 12; i++) {
+      ganttDb.addTask(`t${i}`, `t${i},after seed t${i + 1},0d`);
+    }
+    ganttDb.addTask('t12', 't12,after seed,0d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks).toHaveLength(13);
+    for (const task of tasks.slice(1)) {
+      expect(task.startTime).toEqual(new Date(2000, 0, 2));
+      expect(task.endTime).toEqual(new Date(2000, 0, 2));
+    }
+  });
+
   it('should end before every "until" id when one of them is defined later (issue #4424)', function () {
     ganttDb.setDateFormat('YYYY-MM-DD');
     ganttDb.addTask('task1', 'id1,2013-02-10,1d');

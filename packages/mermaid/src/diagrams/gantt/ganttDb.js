@@ -166,13 +166,25 @@ export const getSections = function () {
   return sections;
 };
 
+const countResolvedDates = function () {
+  return rawTasks.reduce(
+    (count, task) => count + (task.startTime ? 1 : 0) + (task.processed ? 1 : 0),
+    0
+  );
+};
+
 export const getTasks = function () {
   let allItemsProcessed = compileTasks();
-  const maxDepth = 10;
-  let iterationCount = 0;
-  while (!allItemsProcessed && iterationCount < maxDepth) {
+  // A task that waits for one defined further down gets its dates on a later pass.
+  // Stop when a pass sets no more dates: the tasks left wait for each other or for an unknown id.
+  let resolvedDates = countResolvedDates();
+  while (!allItemsProcessed) {
     allItemsProcessed = compileTasks();
-    iterationCount++;
+    const resolvedDatesNow = countResolvedDates();
+    if (resolvedDatesNow === resolvedDates) {
+      break;
+    }
+    resolvedDates = resolvedDatesNow;
   }
 
   tasks = rawTasks;
