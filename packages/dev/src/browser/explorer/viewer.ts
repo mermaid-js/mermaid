@@ -396,16 +396,20 @@ export class DevDiagramViewer extends LitElement {
         </div>
         ${this.rendering ? html`<div class="subtle rendering">rendering…</div>` : nothing}
       </div>
-      ${this.#banner()}
-      ${this.notice
-        ? html`<div class="banner notice">
-            ${this.notice}
-            ${this.diskChanged
-              ? html`<sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>`
-              : nothing}
-          </div>`
-        : nothing}
       <div class="content">
+        <div class="banners">
+          ${this.#banner()}
+          ${this.notice
+            ? html`<div class="banner notice">
+                ${this.notice}
+                ${this.diskChanged
+                  ? html`<sl-button size="small" @click=${() => void ctx.revert()}
+                      >Revert</sl-button
+                    >`
+                  : nothing}
+              </div>`
+            : nothing}
+        </div>
         <sl-tab-group
           class="viewer-tabs"
           @sl-tab-show=${(e: CustomEvent<{ name: string }>) => {

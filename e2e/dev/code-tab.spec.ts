@@ -74,8 +74,18 @@ test('the language service attaches: semantic tokens, diagnostics and hover', as
     .first()
     .boundingBox();
   if (!at) throw new Error('node B is not drawn');
-  await page.mouse.move(at.x + 2, at.y + at.height / 2);
-  await expect(page.locator('dev-tab-code .cm-tooltip-hover')).toContainText('node');
+  // CodeMirror starts a hover 300 ms after a move and drops it when the span under the pointer
+  // was replaced in between. The language state finishes its parse of the new text in idle time,
+  // which redraws the highlighted spans, and under load that lands inside the window. A user
+  // moves again; so does this, until the tooltip shows.
+  const y = at.y + at.height / 2;
+  await expect(async () => {
+    await page.mouse.move(at.x + 1, y);
+    await page.mouse.move(at.x + 3, y);
+    await expect(page.locator('dev-tab-code .cm-tooltip-hover')).toContainText('node', {
+      timeout: 1000,
+    });
+  }).toPass();
 });
 
 test('Mod-s writes the file and clears the dirty status', async ({ page }) => {
