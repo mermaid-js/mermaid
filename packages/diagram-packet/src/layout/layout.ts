@@ -16,6 +16,8 @@ import {
   type FontKey,
   type LabelSource,
   type MeasuredLabel,
+  type Measurer,
+  type Run,
 } from '@mermaid-js/core/text';
 import { packetConfig } from '../config.ts';
 import { packetLabelSource } from '../label-source.ts';
@@ -62,21 +64,23 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
   const { ascent, descent } = ctx.measurer.metrics(fonts.byte);
 
   /**
-   * A label in a piece `width` wide, shrunk to fit it down to the bit-number size (D343). The
-   * height never shrinks it: a taller label grows its row instead (D740, #1267).
+   * A label in a piece `width` wide, shrunk to fit it down to the bit-number size (D343), then
+   * truncated with an ellipsis if it still exceeds `width` (D810). The height never shrinks it: a
+   * taller label grows its row instead (D740, #1267).
    */
   const fitted = (source: LabelSource, width: number): Fitted => {
     let f = fonts.label;
     let t = measure(source, f);
     const min = Math.min(fonts.label.size, fonts.byte.size);
-    // A measurer need not scale with the size, so the last step is the floor itself, and a
-    // label that still does not fit overflows at the bit-number size.
+    // A measurer need not scale with the size, so the last step is the floor itself; any line
+    // that still exceeds `width` is truncated with an ellipsis.
     for (let i = 1; t.width > width && f.size > min; i++) {
       const scaled = f.size * (Math.max(width, 0) / t.width);
       f = font(i < FIT_STEPS ? Math.max(min, scaled) : min);
       t = measure(source, f);
     }
-    return { text: t, font: f };
+    if (t.width <= width) return { text: t, font: f };
+    return { text: truncateLabel(t, width, f, ctx.measurer), font: f, fullText: plainText(t) };
   };
 
   const bitNumber = (
@@ -235,6 +239,97 @@ function dropCrowdedEnds(pieces: PacketPieceLayout[]): PacketPieceLayout[] {
 interface Fitted {
   readonly text: MeasuredLabel;
   readonly font: FontKey;
+  readonly fullText?: string;
+}
+
+const ELLIPSIS = '…';
+
+/** The plain text of a laid-out label before truncation, for the block's `<title>` (D810). */
+function plainText(label: MeasuredLabel): string {
+  return label.lines.map((line) => line.map((r) => r.text).join('')).join('\n');
+}
+
+/**
+ * Truncates each line of `label` that exceeds `maxWidth` with a trailing ellipsis (D810, matching
+ * D506). When not even an ellipsis fits, the line is dropped; if every line is dropped, an empty
+ * `MeasuredLabel` of zero size is returned so nothing overflows an ultra-narrow piece.
+ */
+function truncateLabel(
+  label: MeasuredLabel,
+  maxWidth: number,
+  font: FontKey,
+  measurer: Measurer
+): MeasuredLabel {
+  const lines: Run[][] = [];
+  const widths: number[] = [];
+  const indents: number[] = [];
+  for (let i = 0; i < label.lines.length; i++) {
+    const indent = label.indents[i] ?? 0;
+    const width = label.widths[i]!;
+    if (width <= maxWidth) {
+      lines.push(label.lines[i]!);
+      widths.push(width);
+      indents.push(indent);
+      continue;
+    }
+    const [runs, cutWidth] = withEllipsis(label.lines[i]!, maxWidth - indent, font, measurer);
+    lines.push(runs);
+    if (runs.length === 0) {
+      widths.push(0);
+      indents.push(0);
+    } else {
+      widths.push(indent + cutWidth);
+      indents.push(indent);
+    }
+  }
+  if (lines.every((l) => l.length === 0)) {
+    return {
+      lines: [],
+      indents: [],
+      widths: [],
+      width: 0,
+      height: 0,
+      lineHeight: label.lineHeight,
+      baseline: label.baseline,
+    };
+  }
+  return { ...label, lines, indents, widths, width: Math.max(0, ...widths) };
+}
+
+/** `runs` cut from the end until it and an ellipsis fit in `room`, and its width. */
+function withEllipsis(
+  runs: readonly Run[],
+  room: number,
+  font: FontKey,
+  measurer: Measurer
+): [Run[], number] {
+  const out = [...runs];
+  let width = out.reduce((s, r) => s + r.width, 0);
+  for (;;) {
+    const last = out.pop();
+    if (last === undefined) {
+      const dots = measurer.width(ELLIPSIS, font, 0);
+      return dots <= room ? [[{ text: ELLIPSIS, style: 0, width: dots }], dots] : [[], 0];
+    }
+    const rest = width - last.width;
+    const dots = measurer.width(ELLIPSIS, font, last.style);
+    if (last.kind !== 'box' && rest + dots <= room) {
+      const chars = [...last.text];
+      const textOf = (n: number): string => chars.slice(0, n).join('').trimEnd() + ELLIPSIS;
+      const widthOf = (n: number): number => measurer.width(textOf(n), font, last.style);
+      let lo = 0;
+      let hi = chars.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (rest + widthOf(mid) <= room) lo = mid;
+        else hi = mid - 1;
+      }
+      const run: Run = { ...last, text: textOf(lo), width: widthOf(lo) };
+      out.push(run);
+      return [out, rest + run.width];
+    }
+    width = rest;
+  }
 }
 
 /** How much of a text's width lies left of its anchor. */

@@ -295,12 +295,69 @@ describe('packet render: what is drawn', () => {
     expect(ys[0]).toBeGreaterThan(Number(tree.getAttr(rect, 'y')) + 32);
   });
 
-  it('shrinks a label wider than its piece, down to the bit-number size (D343)', async () => {
-    const src = 'packet\n0: "a very long label for one bit"\n1-31: "ok"';
-    const tree = parseSvg((await api.render('x', src)).svg);
-    const [shrunk, kept] = tree.find({ tag: 'text', class: 'packetLabel' });
-    expect(inherited(tree, shrunk!, 'font-size')).toBe('10');
+  it('shrinks a label wider than its piece, then truncates with an ellipsis and <title> (D343, D810)', async () => {
+    const src =
+      'packet\n0: "a very long label for one bit"\n1-2: "Two bits, long label"\n3: "Flags"\n4-31: "ok"';
+    const { svg } = await api.render('x', src);
+    expect(() => assertInert(svg)).not.toThrow();
+    expect(wellFormed(svg)).toBeUndefined();
+    const tree = parseSvg(svg);
+    const rects = blocks(tree);
+    const labels = tree.find({ tag: 'text', class: 'packetLabel' });
+    expect(labels).toHaveLength(4);
+    const [oneBit, twoBit, shrunkFit, kept] = labels;
+    expect(inherited(tree, oneBit!, 'font-size')).toBe('10');
+    expect(inherited(tree, twoBit!, 'font-size')).toBe('10');
+    expect(textOf(tree, oneBit!)).toMatch(/…$/);
+    expect(textOf(tree, twoBit!)).toMatch(/…$/);
+    expect(textOf(tree, oneBit!)).not.toBe('a very long label for one bit');
+    expect(textOf(tree, twoBit!)).not.toBe('Two bits, long label');
+    // Truncated blocks expose the full untruncated text via a `<title>` child of `<rect>`.
+    expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
+      ['title', 'a very long label for one bit'],
+    ]);
+    expect(tree.children(rects[1]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
+      ['title', 'Two bits, long label'],
+    ]);
+    // A label that shrinks to fit without truncating ("Flags" in 1 bit) or fits at 12 px ("ok")
+    // emits no `<title>` and stays a self-closing `<rect .../>` leaf.
+    expect(Number(inherited(tree, shrunkFit!, 'font-size'))).toBeLessThan(12);
+    expect(Number(inherited(tree, shrunkFit!, 'font-size'))).toBeGreaterThanOrEqual(10);
+    expect(textOf(tree, shrunkFit!)).toBe('Flags');
+    expect(tree.children(rects[2]!)).toEqual([]);
     expect(inherited(tree, kept!, 'font-size')).toBe('12');
+    expect(textOf(tree, kept!)).toBe('ok');
+    expect(tree.children(rects[3]!)).toEqual([]);
+    expect(svg).toMatch(/<rect class="packetBlock" data-id="4-31"[^>]*\/>/);
+  });
+
+  it('drops the visible label on an ultra-narrow piece while keeping <title> on its rect (D810)', async () => {
+    const src = '---\nconfig:\n  packet:\n    paddingX: 40\n---\npacket\n0: "Hidden"\n1-7: "Shown"';
+    const { svg } = await api.render('x', src);
+    expect(() => assertInert(svg)).not.toThrow();
+    const tree = parseSvg(svg);
+    const rects = blocks(tree);
+    expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
+      ['title', 'Hidden'],
+    ]);
+    expect(tree.children(rects[1]!)).toEqual([]);
+    expect(tree.find({ tag: 'text', class: 'packetLabel' }).map((n) => textOf(tree, n))).toEqual([
+      'Shown',
+    ]);
+  });
+
+  it('escapes special and hostile text in truncated block <title> elements (R-SEC-2, D810)', async () => {
+    const raw = '<script>alert(1)</script> & <img src=x onerror=alert(1)>';
+    const src = `packet\n0: "${raw}"`;
+    const { svg } = await api.render('x', src);
+    expect(() => assertInert(svg)).not.toThrow();
+    expect(wellFormed(svg)).toBeUndefined();
+    expect(svg).not.toMatch(/<script|<img/);
+    const tree = parseSvg(svg);
+    const rect = blocks(tree)[0]!;
+    const titles = tree.children(rect).filter((n) => tree.tag(n) === 'title');
+    expect(titles).toHaveLength(1);
+    expect(textOf(tree, titles[0]!)).toBe(raw);
   });
 
   it('decodes entities and breaks lines in labels through core label layout (D343)', async () => {
