@@ -33,6 +33,8 @@ e2e/diagrams/pie/nightly-check/forest-theme-base-colour-overrides.mmd 1 ba2be8aa
 e2e/diagrams/pie/nightly-check/forest-theme.mmd 1 c3bc11090a6a9d9e
 e2e/diagrams/pie/nightly-check/highlights-hovered-slice.mmd 1 e0d9c10dfe3d8322
 e2e/diagrams/pie/nightly-check/highlights-specific-slice.mmd 1 2ac089367081f1c8
+e2e/diagrams/pie/nightly-check/label-syntax-compat.mmd 1 4f24bfa39ea8a629
+e2e/diagrams/pie/nightly-check/label-syntax.mmd 1 b1f267ead1704d57
 e2e/diagrams/pie/nightly-check/neutral-theme.mmd 1 939d12c2b3f921bb
 e2e/diagrams/pie/nightly-check/opacity-percent.mmd 1 5ea020bef8627c8b
 e2e/diagrams/pie/nightly-check/redux-color-theme.mmd 1 cb503f7b919e877f

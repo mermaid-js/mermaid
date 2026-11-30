@@ -215,6 +215,8 @@ exports[`layered over parser-produced class graphs > lays out every corpus graph
   "class/nightly-check/handdrawn/should-render-a-simple-class-diagram-with-styles-and-the-handdrawn-look.mmd": 0,
   "class/nightly-check/handdrawn/should-render-a-simple-class-diagram-with-the-handdrawn-look.mmd": 0,
   "class/nightly-check/has-a-label-with-char-sequence-graph.mmd": 0,
+  "class/nightly-check/label-syntax-compat.mmd": 0,
+  "class/nightly-check/label-syntax.mmd": 0,
   "class/nightly-check/layout-tala.mmd": 0,
   "class/nightly-check/line-hops-close-crossings.mmd": 3,
   "class/nightly-check/monospace-font-family-issue-759.mmd": 0,

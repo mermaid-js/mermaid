@@ -47,27 +47,12 @@ export interface MeasuredLabel extends LabelBox {
 export type LabelMarkup = 'plain' | 'emphasis' | 'markdown';
 
 /**
- * A label as written, read by the rule every diagram type shares (D710): a whole label in
- * backticks, with or without double quotes around them, is a markdown string, returned without
- * its wrapper in the `markdown` mode. A backtick inside the outer pair makes it no markdown
- * string, so a label of two code spans is plain. Any other label is returned as written, `plain`.
+ * How `layoutLabel` lays a label out. A label as written is read by the label handler
+ * (`labelSource`, D797), whose result gives the text and the `markup`.
  */
-export function markdownString(label: string): { text: string; markup: LabelMarkup } {
-  const md = RE_MARKDOWN_STRING.exec(label.trim())?.[2];
-  return md === undefined ? { text: label, markup: 'plain' } : { text: md, markup: 'markdown' };
-}
-const RE_MARKDOWN_STRING = /^("?)`([^`]*)`\1$/;
-
 export interface LabelOptions {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
-  /** @deprecated Use `markup: 'markdown'`. Goes when every caller has moved (D562). */
-  readonly markdown?: boolean;
-  /**
-   * Whether a backslash and an `n`, written as two characters, break the line in the `plain` and
-   * `emphasis` modes. Default true. A `markdown` label never breaks there.
-   */
-  readonly backslashBreak?: boolean;
   /** Style bits every run starts from. Default 0. */
   readonly style?: StyleBits;
   /**
@@ -114,10 +99,6 @@ const RE_PIECE = new RegExp(
   'g'
 );
 
-/** The label's mode; the deprecated `markdown` flag wins while callers still pass it (D562). */
-const markupOf = (options: LabelOptions): LabelMarkup =>
-  options.markdown ? 'markdown' : (options.markup ?? 'plain');
-
 /**
  * The label's boxes: a whole-label provider's (D695), which is asked first and whose box is then
  * the label's only span, or else those of its inline spans (D177).
@@ -145,7 +126,7 @@ export function layoutLabel(
 ): MeasuredLabel {
   const base = options.style ?? 0;
   const { ascent, lineHeight } = measurer.metrics(font);
-  const markup = markupOf(options);
+  const markup = options.markup ?? 'plain';
   const spans = boxesOf(raw, font, maxWidth, measurer, markup, options.inline);
   const src = spans?.source ?? raw;
   let left = false;
@@ -175,12 +156,8 @@ export function layoutLabel(
   const lines: Run[][] = [];
   const indents: number[] = [];
   const widths: number[] = [];
-  const tags: Tags = { open: {}, dropped: options.inline?.dropped };
-  // `<script>` and `<style>` lose what they hold, as in v12 (D566); `inline` drops the tags.
-  const shown = (markdown ? src : text).replace(RE_SCRIPT, '$1$2').replace(RE_STYLE, '$1$2');
-  for (const { source, bullet } of markdown
-    ? markdownLines(shown)
-    : plainLines(shown, options.backslashBreak)) {
+  const tags: Tags = {};
+  for (const { source, bullet } of markdown ? markdownLines(src) : plainLines(text)) {
     const pieces = tidy(inline(source, base, tags, markup, spans?.boxes));
     let indent = 0;
     let hang = 0;
@@ -220,7 +197,7 @@ function plainLabel(
   measurer: Measurer,
   options: LabelOptions
 ): [Run[][], number[], number[]] | undefined {
-  const markup = options.markdown ? 'markdown' : options.markup;
+  const markup = options.markup;
   const base = options.style ?? 0;
   const slow = RE_SLOW.test(text);
   if (markup === 'markdown' && (slow || RE_BULLET.test(text))) return undefined;
@@ -235,7 +212,7 @@ function plainLabel(
     widths.push(width);
   };
   let width: number;
-  for (let line of slow ? sourceLines(text, options.backslashBreak) : [text]) {
+  for (let line of slow ? sourceLines(text) : [text]) {
     if (slow) {
       // As `tidy`, which leaves white space other than spaces and tabs: the line must have none.
       line = collapsed(line);
@@ -302,17 +279,17 @@ export interface SourceLine {
 const BULLETS = ['\u2022 ', '\u25e6 '] as const;
 const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
 const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
-// After `RE_MD_BREAK` has made every `<br>` and line end a `\n`.
-const RE_PLAIN_BREAK = /\\n|\n/i;
-
-/** Source lines of a plain or emphasis label. Without `backslashBreak` a written `\n` stays text. */
-function sourceLines(text: string, backslashBreak = true): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split(backslashBreak ? RE_PLAIN_BREAK : '\n');
+/**
+ * Source lines of a plain or emphasis label: `<br>` and line ends break. A written `\n` is text
+ * here: the label handler (`labelSource`, D797) has already made it a break where it is one.
+ */
+function sourceLines(text: string): string[] {
+  return text.replace(RE_MD_BREAK, '\n').split('\n');
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
-function plainLines(text: string, backslashBreak?: boolean): SourceLine[] {
-  return sourceLines(text, backslashBreak).map((source) => ({ source }));
+function plainLines(text: string): SourceLine[] {
+  return sourceLines(text).map((source) => ({ source }));
 }
 
 /**
@@ -343,26 +320,6 @@ export function markdownLines(text: string): SourceLine[] {
   return out;
 }
 
-const RE_TAG = /<(\/?)([a-zA-Z][\w-]*)(?:\s[^<>]*)?\/?>/y;
-// A `<script>` or `<style>` start tag, recognised as `RE_TAG` does, with what the element holds:
-// up to its end tag, which stays for `inline` to drop. With no end tag the element holds nothing
-// and the rest of the label is matched as group 2, so that it is kept and scanned once.
-const RE_SCRIPT = /(<script(?:\s[^<>]*)?\/?>)(?:[^]*?(?=<\/script(?:\s[^<>]*)?\/?>)|([^]*))/gi;
-const RE_STYLE = /(<style(?:\s[^<>]*)?\/?>)(?:[^]*?(?=<\/style(?:\s[^<>]*)?\/?>)|([^]*))/gi;
-// HTML elements whose tags are read as tags: a tag of `TAG_STYLE` draws its style (D566, D710)
-// and `<br>` breaks the line; any other is dropped, its text kept (R-TEXT-3), and reported as
-// `HTML_DROPPED`. Anything else shaped like a tag, such as the type in List<T>, is text.
-const HTML_TAGS = new Set(
-  (
-    'a abbr address article aside audio b bdi bdo big blockquote body br button caption center cite code col ' +
-    'colgroup data dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form h1 h2 ' +
-    'h3 h4 h5 h6 head header hr html i iframe img input ins kbd label legend li link main map mark meta meter nav ' +
-    'noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script section select ' +
-    'small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time ' +
-    'title tr track tt u ul var video wbr'
-  ).split(' ')
-);
-
 // The tags that are drawn (D566, D710), with the `Style` bit each sets: Bold 1, Italic 2,
 // Sub 8, Sup 16, Underline 32, Strike 64 (as numbers, which keeps core small).
 const TAG_STYLE: Readonly<Record<string, StyleBits>> = {
@@ -379,22 +336,24 @@ const TAG_STYLE: Readonly<Record<string, StyleBits>> = {
   del: 64,
 };
 
+// A tag read as a tag: one of `TAG_STYLE`, or a `<br>` that `RE_MD_BREAK` has not made a break
+// (`</br>`, `<br class="x">`), which draws nothing. Any other text shaped like a tag, `<img>`,
+// `<span>` and `<script>…</script>` included, is drawn as written (#1440, #1368).
+const RE_TAG = new RegExp(
+  `<(\\/?)(br|${Object.keys(TAG_STYLE).join('|')})(?:\\s[^<>]*)?\\/?>`,
+  'iy'
+);
+
 /** How many of the drawn tags are open, per style bit. HTML tags stay open across line breaks. */
-interface Tags {
-  open: Record<StyleBits, number>;
-  /** Where the names of the other tags go: the render's `InlineSpans.dropped`. */
-  dropped: Set<string> | undefined;
-}
+type Tags = Record<StyleBits, number>;
 
 const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 const RE_WORD = /\w/;
 
-/** The HTML subset tag that starts at `i`, or undefined. */
-function tagAt(source: string, i: number): RegExpExecArray | undefined {
+/** The drawn tag that starts at `i`, or undefined. */
+function tagAt(source: string, i: number): RegExpExecArray | null {
   RE_TAG.lastIndex = i;
-  const m = RE_TAG.exec(source);
-  const tag = m?.[2]?.toLowerCase();
-  return m && tag !== undefined && HTML_TAGS.has(tag) ? m : undefined;
+  return RE_TAG.exec(source);
 }
 
 /**
@@ -451,7 +410,7 @@ function inline(
   let marked = 0;
   const restyle = (): void => {
     let next = base | marked;
-    for (const bit in tags.open) if ((tags.open[bit] as number) > 0) next |= +bit;
+    for (const bit in tags) if ((tags[bit] as number) > 0) next |= +bit;
     if (next === style) return;
     if (text !== '') out.push({ text, style });
     text = '';
@@ -461,8 +420,7 @@ function inline(
   // Counts one HTML tag: `step` is 1 for a start tag and -1 for an end tag.
   const count = (tag: string, step: number): void => {
     const bit = TAG_STYLE[tag];
-    if (bit === undefined) tags.dropped?.add(tag);
-    else tags.open[bit] = Math.max(0, (tags.open[bit] ?? 0) + step);
+    if (bit !== undefined) tags[bit] = Math.max(0, (tags[bit] ?? 0) + step);
     restyle();
   };
   let i = 0;

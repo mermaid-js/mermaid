@@ -77,7 +77,9 @@ async function checkItem(
   // Normalise v12 first: its DB may be a singleton that the v13 side must not see changed.
   const config = adapter.v12ConfigFor?.(item.source) ?? adapter.v12Config;
   const withConfig = v12.accepted && config ? await oracle.parse(item.source, config) : v12;
-  const v12Model = withConfig.accepted ? adapter.normaliseV12(withConfig.db) : undefined;
+  const v12Model = withConfig.accepted
+    ? normaliseV12(adapter, withConfig.db, item.source)
+    : undefined;
   let v13Model: unknown;
   let v13Error: string | undefined;
   try {
@@ -115,6 +117,12 @@ async function checkItem(
       detail,
     },
   };
+}
+
+/** v12's DB normalised, with the adapter's bridge (`DiagramAdapter.bridgeV12`) applied. */
+function normaliseV12(adapter: DiagramAdapter<unknown>, db: unknown, source: string): unknown {
+  const model = adapter.normaliseV12(db);
+  return adapter.bridgeV12 ? adapter.bridgeV12(model, source) : model;
 }
 
 /** Paths where two plain-data values differ, e.g. `vertices[2].text`. At most `max` paths. */

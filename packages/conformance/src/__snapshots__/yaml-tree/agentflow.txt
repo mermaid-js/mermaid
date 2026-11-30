@@ -35,6 +35,8 @@ e2e/diagrams/agentflow/nightly-check/7b-should-render-multiple-connector-declara
 e2e/diagrams/agentflow/nightly-check/8-should-redirect-cross-boundary-edges-to-the-collapsed-parent.mmd 5 ca099d4fced0b112
 e2e/diagrams/agentflow/nightly-check/9-should-treat-an-empty-metadata-block-as-a-no-op.mmd 6 33720eab3e844bc9
 e2e/diagrams/agentflow/nightly-check/curve-key.mmd 2 9d41816a3b37aa38
+e2e/diagrams/agentflow/nightly-check/label-syntax-compat.mmd 6 17988268e9bada9e
+e2e/diagrams/agentflow/nightly-check/label-syntax.mmd 6 91c50fa56dc42353
 e2e/diagrams/agentflow/nightly-check/layout-tala.mmd 5 44093de2c89c723b
 e2e/diagrams/agentflow/nightly-check/layout/edge-from-reserved-connectors-id.mmd 1 ff483b2c9761289d
 e2e/diagrams/agentflow/nightly-check/layout/mutual-containment-cut.mmd 1 a8a2cee05ef0f580

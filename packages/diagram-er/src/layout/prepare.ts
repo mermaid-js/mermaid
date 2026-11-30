@@ -11,6 +11,7 @@ import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type {
   ErAttribute,
   ErEntity,
@@ -112,6 +113,17 @@ export const genericType = (input: string): string => parseGenericTypes(input);
  */
 export const typeLabel = (input: string): string => parseGenericTypes(input, REFERENCES);
 
+/** A label the parser marked as a markdown string (`"`…`"`), given without its backticks. */
+const MARKDOWN_STRING = { markdown: true } as const;
+
+/** How one label is read and wrapped. */
+interface LabelHow {
+  /** The label is a markdown string the parser marked, still in its backticks. */
+  readonly markdown?: boolean | undefined;
+  /** Break between words and after a hyphen only, never inside a word (#1226). */
+  readonly keepWords?: boolean;
+}
+
 interface Measure {
   readonly font: FontKey;
   readonly pad: { readonly x: number; readonly y: number };
@@ -123,7 +135,7 @@ interface Measure {
     f: FontKey,
     max: number,
     bits?: number,
-    keepWords?: boolean
+    how?: LabelHow
   ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
 }
@@ -182,14 +194,18 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     // This is the only place the builder looks at which profile it has.
     rule: units.id === 'cell' ? 1 : 0,
     nameWrap: nameWrap(units, length),
-    // v12 passes every ER label through `createText` with Markdown on (D565).
-    label: (text, f, max, bits = 0, keepWords = false) =>
-      layoutLabel(text, f, max, measurer, {
+    label: (text, f, max, bits = 0, how = {}) => {
+      // A marked label holds its markdown string as v12 kept it, in its backticks.
+      const source = how.markdown
+        ? readLabel(text.slice(1, -1), MARKDOWN_STRING, ctx)
+        : readLabel(text, undefined, ctx);
+      return layoutLabel(source.text, f, max, measurer, {
+        ...source,
         style: bits,
         inline: ctx.inline,
-        markup: 'emphasis',
-        keepWords,
-      }),
+        keepWords: how.keepWords ?? false,
+      });
+    },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.name, c.styles])), (w) => ctx.warn(w)),
   };
   const minWidth = sizeKey(units, length, 'minEntityWidth');
@@ -211,7 +227,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     return {
       id: sg.id,
       subgraph: sg,
-      label: m.label(sg.title, f, Infinity, bits),
+      label: m.label(sg.title, f, Infinity, bits, { markdown: sg.titleMarkdown }),
       style,
       ...(parent !== undefined ? { parent } : {}),
       depth: nest.depthOf(sg.id),
@@ -231,7 +247,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       relationship: r,
       source,
       target,
-      label: m.label(r.label, m.font, edgeWrap),
+      label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown }),
     });
   }
   const graph = withConfigPins(
@@ -332,7 +348,9 @@ function entityView(
   const [f, bits] = textStyle(style, m.font);
   const wrap = entity.attributes.length === 0 ? m.nameWrap : Infinity;
   // v12's HTML label breaks between words and after a hyphen, never inside a word.
-  const label = m.label(entity.alias || entity.name, f, wrap, bits, true);
+  const label = entity.alias
+    ? m.label(entity.alias, f, wrap, bits, { markdown: entity.aliasMarkdown, keepWords: true })
+    : m.label(entity.name, f, wrap, bits, { markdown: entity.nameMarkdown, keepWords: true });
   const { pad, rule } = m;
   const base = {
     id: entity.id,
@@ -361,7 +379,7 @@ function entityView(
         m.label(typeLabel(a.type), f, Infinity, bits),
         m.label(a.name, f, Infinity, bits),
         m.label(a.keys.join(','), f, Infinity, bits),
-        m.label(a.comment, f, Infinity, bits),
+        m.label(a.comment, f, Infinity, bits, { markdown: a.commentMarkdown }),
       ] as const
   );
   // A column is in use when some cell in it has text; type and name always are.

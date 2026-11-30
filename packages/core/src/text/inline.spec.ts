@@ -33,7 +33,10 @@ function layout(
   warnings: Warning[] = []
 ): MeasuredLabel {
   const inline = inlineSpans(providers, (w) => void warnings.push(w));
-  return layoutLabel(raw, arial, max, tableMeasurer, { markdown, inline });
+  return layoutLabel(raw, arial, max, tableMeasurer, {
+    markup: markdown ? 'markdown' : 'plain',
+    inline,
+  });
 }
 
 /** Each line as its runs: text, or `[box <width>]`. */

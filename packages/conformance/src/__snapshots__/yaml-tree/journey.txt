@@ -17,9 +17,11 @@ e2e/diagrams/journey/baseline/themes/redux-dark-color.mmd 1 61c7d5a9f869dc12
 e2e/diagrams/journey/baseline/themes/redux-dark.mmd 1 b85996e24f05fa9d
 e2e/diagrams/journey/baseline/themes/redux.mmd 1 77182786368bcd86
 e2e/diagrams/journey/nightly-check/default-theme-base-colour-overrides.mmd 1 a71d65f0a44703b1
+e2e/diagrams/journey/nightly-check/label-syntax-compat.mmd 1 b3b96789d159a71a
+e2e/diagrams/journey/nightly-check/label-syntax.mmd 1 0dba4c025add5c2a
 e2e/diagrams/journey/nightly-check/left-margin-150px.mmd 1 c012d7b7fb1fd210
 e2e/diagrams/journey/nightly-check/legend-diagram-spacing-long-labels.mmd 1 d7150a74e056d001
-e2e/diagrams/journey/nightly-check/markdown-strings.mmd 1 193e2805cd43d51f
+e2e/diagrams/journey/nightly-check/markdown-strings.mmd 1 b5c3e99cc3c8e152
 e2e/diagrams/journey/nightly-check/misspelt-colours.mmd 1 ceca27b4f339cc69
 e2e/diagrams/journey/nightly-check/single-word-hyphenation.mmd 1 a205e04077e6bebb
 e2e/diagrams/journey/nightly-check/title-styling.mmd 1 e775a4da6b710537
