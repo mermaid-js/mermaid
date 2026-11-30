@@ -32,6 +32,7 @@ import type {
   Rect,
 } from './types.ts';
 import { RectUnion } from '@mermaid-js/shared/layout';
+import { truncateLineWithEllipsis } from '@mermaid-js/shared/text/ellipsis';
 
 /** What the layout reads from the render context. */
 export type PacketLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme' | 'warn'> &
@@ -242,8 +243,6 @@ interface Fitted {
   readonly fullText?: string;
 }
 
-const ELLIPSIS = '…';
-
 /** The plain text of a laid-out label before truncation, for the block's `<title>` (D810). */
 function plainText(label: MeasuredLabel): string {
   return label.lines.map((line) => line.map((r) => r.text).join('')).join('\n');
@@ -272,7 +271,13 @@ function truncateLabel(
       indents.push(indent);
       continue;
     }
-    const [runs, cutWidth] = withEllipsis(label.lines[i]!, maxWidth - indent, font, measurer);
+    const [runs, cutWidth] = truncateLineWithEllipsis(
+      label.lines[i]!,
+      maxWidth - indent,
+      font,
+      measurer,
+      { allowEmpty: true }
+    );
     lines.push(runs);
     if (runs.length === 0) {
       widths.push(0);
@@ -294,42 +299,6 @@ function truncateLabel(
     };
   }
   return { ...label, lines, indents, widths, width: Math.max(0, ...widths) };
-}
-
-/** `runs` cut from the end until it and an ellipsis fit in `room`, and its width. */
-function withEllipsis(
-  runs: readonly Run[],
-  room: number,
-  font: FontKey,
-  measurer: Measurer
-): [Run[], number] {
-  const out = [...runs];
-  let width = out.reduce((s, r) => s + r.width, 0);
-  for (;;) {
-    const last = out.pop();
-    if (last === undefined) {
-      const dots = measurer.width(ELLIPSIS, font, 0);
-      return dots <= room ? [[{ text: ELLIPSIS, style: 0, width: dots }], dots] : [[], 0];
-    }
-    const rest = width - last.width;
-    const dots = measurer.width(ELLIPSIS, font, last.style);
-    if (last.kind !== 'box' && rest + dots <= room) {
-      const chars = [...last.text];
-      const textOf = (n: number): string => chars.slice(0, n).join('').trimEnd() + ELLIPSIS;
-      const widthOf = (n: number): number => measurer.width(textOf(n), font, last.style);
-      let lo = 0;
-      let hi = chars.length;
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        if (rest + widthOf(mid) <= room) lo = mid;
-        else hi = mid - 1;
-      }
-      const run: Run = { ...last, text: textOf(lo), width: widthOf(lo) };
-      out.push(run);
-      return [out, rest + run.width];
-    }
-    width = rest;
-  }
 }
 
 /** How much of a text's width lies left of its anchor. */

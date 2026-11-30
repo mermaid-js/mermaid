@@ -28,8 +28,10 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/svg/route` | Edge paths for graph diagrams |
 | `/svg/arrowheads` | Arrowhead markers and the trim they need |
 | `/svg/graph` | The edge label drawn as a tag (a rounded, bordered box sized by `labelPatch`) and the text style a label is measured with |
+| `/svg/icons` | D297 icon reference normalisation (`normalizeIconName`) and missing-icon warning emission (`warnIconsNotRendered`), for kanban, mindmap and treeView |
 | `/svg/node-paint` | The node paint flowchart and agentflow draw vertices and edges with, and the plain stroke an inner line takes under a gradient |
-| `/svg/unknown-icon` | v12's unknown-icon glyph, the blue `?` square architecture and treeView draw for an icon that cannot be drawn |
+| `/svg/unknown-icon` | v12's unknown-icon glyph (`unknownIcon`, `scaledUnknownIcon`), the blue `?` square architecture, kanban and treeView draw for an icon that cannot be drawn |
+| `/text/ellipsis` | `truncateLineWithEllipsis`: cutting a measured line of runs to fit a width with a trailing `…` (architecture text icons, packet field labels) |
 | `/config/readers` | Readers for config numbers, lengths and `useMaxWidth` |
 | `/config/authored` | `authoredColours`: the theme colours an author wrote, told apart from the theme's own (venn's slots, timeline's ignored `cScale` warning) |
 | `/testing/layout-invariants` | What the diagrams' layout invariant checks share: the non-finite walk, box containment and overlap, `near`, the tolerance and the way a box is printed. Workspace-only: specs import it, the build and the tarball leave it out |

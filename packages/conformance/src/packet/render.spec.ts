@@ -312,6 +312,9 @@ describe('packet render: what is drawn', () => {
     expect(textOf(tree, twoBit!)).toMatch(/…$/);
     expect(textOf(tree, oneBit!)).not.toBe('a very long label for one bit');
     expect(textOf(tree, twoBit!)).not.toBe('Two bits, long label');
+    // Truncated labels pass pointer events through so hovering the text reveals `<rect><title>`.
+    expect(tree.getAttr(oneBit!, 'pointer-events')).toBe('none');
+    expect(tree.getAttr(twoBit!, 'pointer-events')).toBe('none');
     // Truncated blocks expose the full untruncated text via a `<title>` child of `<rect>`.
     expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
       ['title', 'a very long label for one bit'],
@@ -320,13 +323,15 @@ describe('packet render: what is drawn', () => {
       ['title', 'Two bits, long label'],
     ]);
     // A label that shrinks to fit without truncating ("Flags" in 1 bit) or fits at 12 px ("ok")
-    // emits no `<title>` and stays a self-closing `<rect .../>` leaf.
+    // emits no `<title>`, no `pointer-events`, and stays a self-closing `<rect .../>` leaf.
     expect(Number(inherited(tree, shrunkFit!, 'font-size'))).toBeLessThan(12);
     expect(Number(inherited(tree, shrunkFit!, 'font-size'))).toBeGreaterThanOrEqual(10);
     expect(textOf(tree, shrunkFit!)).toBe('Flags');
+    expect(tree.getAttr(shrunkFit!, 'pointer-events')).toBeUndefined();
     expect(tree.children(rects[2]!)).toEqual([]);
     expect(inherited(tree, kept!, 'font-size')).toBe('12');
     expect(textOf(tree, kept!)).toBe('ok');
+    expect(tree.getAttr(kept!, 'pointer-events')).toBeUndefined();
     expect(tree.children(rects[3]!)).toEqual([]);
     expect(svg).toMatch(/<rect class="packetBlock" data-id="4-31"[^>]*\/>/);
   });

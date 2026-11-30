@@ -21,7 +21,7 @@ import { layout as v12Layout, type V12Block } from './v12-layout.ts';
  *
  * Left out, asserted: the sources with a labelled composite, whose label band is D444's (v12
  * put the label under the children). Sources where v12 left a wider composite shorter than its
- * sibling height (#1194, v12 coupled `height = siblingHeight` to `width < siblingWidth`) keep
+ * sibling height (D817, #1194, v12 coupled `height = siblingHeight` to `width < siblingWidth`) keep
  * exact horizontal (`x`, `w`) parity with v12 while stretching vertically to equal sibling
  * heights. The corpus has no spacer over the 100,000-cell cap (D445)
  * since #558 moved that source to the cases (`block-cases/space-over-the-cap-is-cut`), which
@@ -151,7 +151,7 @@ describe('block grid parity with v12', () => {
       const v12b = v12Boxes(v12);
       const v13b = boxes(root);
       if (v12HasUnevenSiblings(v12)) {
-        // #1194: v12 left a wider composite shorter than its sibling height; horizontal parity holds.
+        // D817, #1194: v12 left a wider composite shorter than its sibling height; horizontal parity holds.
         stretched.push(item.id);
         const dx = worstX(v12b, v13b);
         if (!(dx < 1e-9)) failures.push(`${item.id} (x/w): ${dx}`);
@@ -277,7 +277,7 @@ function compareTrees(n: number, options: TreeOptions, seed: number): TreeCompar
 
 describe('block grid parity with v12 on generated trees', () => {
   it('agrees horizontally with v12 and keeps sibling heights equal wherever composites nest at most four deep', () => {
-    // #1194 stretches wider-but-shorter composites vertically; horizontal (`x`, `w`) parity stays
+    // D817, #1194 stretches wider-but-shorter composites vertically; horizontal (`x`, `w`) parity stays
     // 100%, sibling heights are always equal, and non-stretching trees match v12 on all 4 axes.
     expect(compareTrees(1000, { levels: 1, spans: true }, 7)).toEqual({
       same: 882,

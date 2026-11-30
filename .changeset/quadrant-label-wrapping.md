@@ -2,4 +2,4 @@
 '@mermaid-js/diagram-quadrant': patch
 ---
 
-fix: wrap quadrant chart axis labels at 90% of their allocated axis span and quadrant labels at 90% of their quadrant width so long labels do not overprint across halves or spill outside their quadrant (#1262, #1264).
+Wrap long quadrant chart axis and quadrant labels to fit within their allocated space without overlapping.

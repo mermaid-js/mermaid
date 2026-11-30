@@ -199,45 +199,29 @@ function measureHeader(
   };
 }
 
-/** Places a measured card header left-aligned at `(x, y)`. */
-function placeLeftHeader(
+/** Places a measured header left-aligned at `anchor` or centred on `anchor`, starting at `y`. */
+function placeHeader(
   header: MeasuredHeader,
-  x: number,
+  anchor: number,
   y: number,
-  iconGap: number
+  iconGap: number,
+  align: 'left' | 'centre'
 ): { readonly icon?: KanbanIconSlot; readonly title?: PlacedLabel } {
-  if (!header.icon) return header.title ? { title: placed(header.title, x, y) } : {};
-  const { size, reference, beside } = header.icon;
-  const icon: KanbanIconSlot = { x, y, width: size, height: size, reference };
-  if (!header.title) return { icon };
-  const title = beside
-    ? placed(header.title, x + size + iconGap, y)
-    : placed(header.title, x, y + size + iconGap);
-  return { icon, title };
-}
-
-/** Places a measured column header centred on `centre`, starting at `y`. */
-function placeCentredHeader(
-  header: MeasuredHeader,
-  centre: number,
-  y: number,
-  iconGap: number
-): { readonly icon?: KanbanIconSlot; readonly title?: PlacedLabel } {
+  const start = (width: number): number => (align === 'centre' ? anchor - width / 2 : anchor);
   if (!header.icon)
-    return header.title ? { title: placed(header.title, centre - header.title.width / 2, y) } : {};
+    return header.title ? { title: placed(header.title, start(header.title.width), y) } : {};
   const { size, reference, beside } = header.icon;
-  if (!header.title)
-    return { icon: { x: centre - size / 2, y, width: size, height: size, reference } };
+  if (!header.title) return { icon: { x: start(size), y, width: size, height: size, reference } };
   if (beside) {
-    const iconX = centre - (size + iconGap + header.title.width) / 2;
+    const iconX = start(size + iconGap + header.title.width);
     return {
       icon: { x: iconX, y, width: size, height: size, reference },
       title: placed(header.title, iconX + size + iconGap, y),
     };
   }
   return {
-    icon: { x: centre - size / 2, y, width: size, height: size, reference },
-    title: placed(header.title, centre - header.title.width / 2, y + size + iconGap),
+    icon: { x: start(size), y, width: size, height: size, reference },
+    title: placed(header.title, start(header.title.width), y + size + iconGap),
   };
 }
 
@@ -291,7 +275,7 @@ function cardOf(
     y: top,
     width,
     height,
-    ...placeLeftHeader(header, left + lengths.labelInset, titleTop, lengths.iconGap),
+    ...placeHeader(header, left + lengths.labelInset, titleTop, lengths.iconGap, 'left'),
     ...(ticket ? { ticket: placed(ticket, left + lengths.labelInset, metaTop) } : {}),
     ...(assignee
       ? {
@@ -336,7 +320,7 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
       width: W,
       height:
         Math.max(y - stackTop + lengths.stackEnd, lengths.stackMin) + titleRow - lengths.titleRow,
-      ...placeCentredHeader(headers[k]!, centre, top, lengths.iconGap),
+      ...placeHeader(headers[k]!, centre, top, lengths.iconGap, 'centre'),
     });
   });
   const stroke = lengths.stroke;

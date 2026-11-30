@@ -17,32 +17,31 @@ function axisWrapSpan(l: QuadrantAxisLabel, wrapWidth: number): readonly [number
   return anchor === 'start' ? [y - wrapWidth, y] : [y - wrapWidth / 2, y + wrapWidth / 2];
 }
 
-function axisLabelViolations(
-  labels: readonly QuadrantAxisLabel[],
-  left: number,
-  right: number,
-  top: number,
-  bottom: number,
+interface AxisSpan {
+  readonly label: QuadrantAxisLabel;
+  readonly lo: number;
+  readonly hi: number;
+}
+
+/** Checks that a label's `wrapWidth` is present and non-negative, reporting violations to `out`. */
+function validWrapWidth(
+  wrapWidth: number | undefined,
+  subject: string,
   out: string[]
-): void {
-  const spans: { readonly label: QuadrantAxisLabel; readonly lo: number; readonly hi: number }[] =
-    [];
-  for (const label of labels) {
-    const { wrapWidth } = label.text;
-    if (wrapWidth === undefined) {
-      out.push(`axis label ${label.ast} has no wrap width`);
-      continue;
-    }
-    if (wrapWidth < 0) {
-      out.push(`axis label ${label.ast} has a negative wrap width`);
-      continue;
-    }
-    const [lo, hi] = axisWrapSpan(label, wrapWidth);
-    const [sideLo, sideHi] = label.axis === 'x' ? [left, right] : [top, bottom];
-    if (!within(lo, sideLo, sideHi) || !within(hi, sideLo, sideHi))
-      out.push(`axis label ${label.ast} wrap span lies outside its axis side`);
-    spans.push({ label, lo, hi });
+): number | undefined {
+  if (wrapWidth === undefined) {
+    out.push(`${subject} has no wrap width`);
+    return undefined;
   }
+  if (wrapWidth < 0) {
+    out.push(`${subject} has a negative wrap width`);
+    return undefined;
+  }
+  return wrapWidth;
+}
+
+/** Reports pairs of axis labels on the same side whose wrap spans overlap. */
+function overlappingAxisSpans(spans: readonly AxisSpan[], out: string[]): void {
   for (let i = 0; i < spans.length; i++) {
     const a = spans[i]!;
     for (let j = i + 1; j < spans.length; j++) {
@@ -53,17 +52,31 @@ function axisLabelViolations(
   }
 }
 
+function axisLabelViolations(
+  labels: readonly QuadrantAxisLabel[],
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+  out: string[]
+): void {
+  const spans: AxisSpan[] = [];
+  for (const label of labels) {
+    const wrapWidth = validWrapWidth(label.text.wrapWidth, `axis label ${label.ast}`, out);
+    if (wrapWidth === undefined) continue;
+    const [lo, hi] = axisWrapSpan(label, wrapWidth);
+    const [sideLo, sideHi] = label.axis === 'x' ? [left, right] : [top, bottom];
+    if (!within(lo, sideLo, sideHi) || !within(hi, sideLo, sideHi))
+      out.push(`axis label ${label.ast} wrap span lies outside its axis side`);
+    spans.push({ label, lo, hi });
+  }
+  overlappingAxisSpans(spans, out);
+}
+
 function quadrantLabelViolations(quadrants: readonly QuadrantRect[], out: string[]): void {
   for (const q of quadrants) {
-    const { wrapWidth } = q.text;
-    if (wrapWidth === undefined) {
-      out.push(`quadrant ${q.quadrant} label has no wrap width`);
-      continue;
-    }
-    if (wrapWidth < 0) {
-      out.push(`quadrant ${q.quadrant} label has a negative wrap width`);
-      continue;
-    }
+    const wrapWidth = validWrapWidth(q.text.wrapWidth, `quadrant ${q.quadrant} label`, out);
+    if (wrapWidth === undefined) continue;
     const lo = q.text.x - wrapWidth / 2;
     const hi = q.text.x + wrapWidth / 2;
     if (!within(lo, q.x, q.x + q.width) || !within(hi, q.x, q.x + q.width))

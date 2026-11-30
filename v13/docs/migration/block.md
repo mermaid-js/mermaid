@@ -45,7 +45,7 @@
 - **Composite labels** (D444): `block:g["Title"] … end` reserves a band above the composite's
   grid for its label, so the label no longer sits under the children; an unlabelled composite
   keeps its horizontal sizing as in v12.
-- **Composite vertical stretching** (#1194): a composite shorter than its sibling row height
+- **Composite vertical stretching** (D817, #1194): a composite shorter than its sibling row height
   stretches to match the row height regardless of whether it is narrower than its siblings,
   distributing the remaining height below any D444 label band evenly across its child rows; v12
   only stretched height when the composite was also narrower than `siblingWidth`, leaving the

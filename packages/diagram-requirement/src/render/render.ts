@@ -205,6 +205,19 @@ function drawRelationLabel({ w, layout, ctx, paint }: Scene, r: RelationView): v
   });
 }
 
+/**
+ * Box outline paint with precedence: per-element `style` / `classDef` (`...shape`) beats authored
+ * diagram variables (D815), which beat the per-kind palette slot, which beats the theme default.
+ */
+function boxOutline(boxPaint: Paints['box'], slot: PaletteTint | undefined, shape: Attrs): Attrs {
+  return {
+    fill: boxPaint.authoredFill ? boxPaint.fill : (slot?.fill ?? boxPaint.fill),
+    stroke: boxPaint.authoredStroke ? boxPaint.stroke : (slot?.stroke ?? boxPaint.stroke),
+    'stroke-width': boxPaint.strokeWidth,
+    ...shape,
+  };
+}
+
 function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
   const placed = layout.nodes.get(view.id);
   if (!placed) return;
@@ -220,14 +233,7 @@ function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
   });
   const left = -view.width / 2;
   const top = -view.height / 2;
-  // Precedence: per-element `style` / `classDef` (`...shape`) beats authored diagram variables
-  // (D815), which beat the per-kind palette slot, which beats the theme default.
-  const outline: Attrs = {
-    fill: boxPaint.authoredFill ? boxPaint.fill : (slot?.fill ?? boxPaint.fill),
-    stroke: boxPaint.authoredStroke ? boxPaint.stroke : (slot?.stroke ?? boxPaint.stroke),
-    'stroke-width': boxPaint.strokeWidth,
-    ...shape,
-  };
+  const outline = boxOutline(boxPaint, slot, shape);
   w.outline('node', 'rect', {
     class: 'basic label-container outer-path',
     x: left,

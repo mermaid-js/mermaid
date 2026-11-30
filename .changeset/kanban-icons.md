@@ -1,5 +1,5 @@
 ---
-"@mermaid-js/diagram-kanban": patch
+'@mermaid-js/diagram-kanban': patch
 ---
 
-Render kanban card and column `::icon(…)` and `@{ icon }` references through `RenderContext.icon` and `DiagramPlugin.icons` (D816).
+Render icons on kanban cards and columns when an icons extension is registered, falling back to an unknown-icon placeholder when unavailable.

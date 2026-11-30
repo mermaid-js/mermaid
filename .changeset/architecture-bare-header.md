@@ -4,4 +4,4 @@
 '@mermaid-js/language-service-monaco': patch
 ---
 
-feat: accept bare `architecture` header alongside `architecture-beta` across detection, parsing, rendering, completions, hover, and generated editor grammars (D812, #1213).
+Accept bare `architecture` headers alongside `architecture-beta` in diagrams and editor integrations.

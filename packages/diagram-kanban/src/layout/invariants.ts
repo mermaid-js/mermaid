@@ -22,6 +22,7 @@ import type { CardLayout, ColumnLayout, KanbanLayout, PlacedLabel, Rect } from '
 import {
   EPS,
   nonFinite as numbers,
+  rectInside,
   rectText as box,
   rectsOverlap as overlaps,
   within,
@@ -70,39 +71,99 @@ const iconCrowdsInset = (outer: Rect, icon: Rect, inset: number): boolean =>
     within(icon.x + icon.width, outer.x + inset, outer.x + outer.width - inset)
   );
 
-/** Card and column text and icons keep `labelInset` on both sides of their box (D764, D765, D816). */
-function insetViolations(layout: KanbanLayout, out: string[]): void {
-  const m = layout.units === 'cell' ? KANBAN_CELL_METRICS : KANBAN_METRICS;
-  const inset = m.labelInset;
-  for (const column of layout.columns) {
-    if (column.icon && iconCrowdsInset(column, column.icon, inset))
-      out.push(`column ${column.ast}: its icon is within ${inset} of its sides`);
-    if (column.title) {
-      const beside = column.icon && Math.abs(column.title.y - column.icon.y) <= EPS;
-      const room = column.width - 2 * inset - (beside ? column.icon.width + m.iconGap : 0);
-      if (textCrowdsInset(column, column.title, inset, room))
-        out.push(`column ${column.ast}: its title is within ${inset} of its sides`);
-    }
-  }
-  for (const card of layout.cards) {
-    if (card.icon && iconCrowdsInset(card, card.icon, inset))
-      out.push(`card ${card.ast}: its icon is within ${inset} of its sides`);
-    for (const kind of ['title', 'ticket', 'assignee'] as const) {
-      const label = card[kind];
-      if (!label) continue;
-      const beside = kind === 'title' && card.icon && Math.abs(label.y - card.icon.y) <= EPS;
-      const room = card.width - 2 * inset - (beside ? card.icon.width + m.iconGap : 0);
-      if (textCrowdsInset(card, label, inset, room))
-        out.push(`card ${card.ast}: its ${kind} is within ${inset} of its sides`);
-    }
+interface InsetConfig {
+  readonly inset: number;
+  readonly iconGap: number;
+}
+
+/** Checks that a label (optionally sharing a row with `icon`) keeps `inset` from `outer`'s sides. */
+function checkLabelInset(
+  outer: Rect,
+  label: PlacedLabel,
+  icon: Rect | undefined,
+  cfg: InsetConfig,
+  subject: string,
+  out: string[]
+): void {
+  const beside = icon !== undefined && Math.abs(label.y - icon.y) <= EPS;
+  const room = outer.width - 2 * cfg.inset - (beside ? icon.width + cfg.iconGap : 0);
+  if (textCrowdsInset(outer, label, cfg.inset, room))
+    out.push(`${subject} is within ${cfg.inset} of its sides`);
+}
+
+/** Column text and icon inset checks (D764, D765, D816). */
+function columnInsetViolations(column: ColumnLayout, cfg: InsetConfig, out: string[]): void {
+  if (column.icon && iconCrowdsInset(column, column.icon, cfg.inset))
+    out.push(`column ${column.ast}: its icon is within ${cfg.inset} of its sides`);
+  if (column.title)
+    checkLabelInset(column, column.title, column.icon, cfg, `column ${column.ast}: its title`, out);
+}
+
+/** Card text and icon inset checks (D764, D765, D816). */
+function cardInsetViolations(card: CardLayout, cfg: InsetConfig, out: string[]): void {
+  if (card.icon && iconCrowdsInset(card, card.icon, cfg.inset))
+    out.push(`card ${card.ast}: its icon is within ${cfg.inset} of its sides`);
+  for (const kind of ['title', 'ticket', 'assignee'] as const) {
+    const label = card[kind];
+    if (!label) continue;
+    checkLabelInset(
+      card,
+      label,
+      kind === 'title' ? card.icon : undefined,
+      cfg,
+      `card ${card.ast}: its ${kind}`,
+      out
+    );
   }
 }
 
-const contains = (outer: Rect, inner: Rect): boolean =>
-  within(inner.x, outer.x, outer.x + outer.width) &&
-  within(inner.x + inner.width, outer.x, outer.x + outer.width) &&
-  within(inner.y, outer.y, outer.y + outer.height) &&
-  within(inner.y + inner.height, outer.y, outer.y + outer.height);
+/** Card and column text and icons keep `labelInset` on both sides of their box (D764, D765, D816). */
+function insetViolations(layout: KanbanLayout, out: string[]): void {
+  const m = layout.units === 'cell' ? KANBAN_CELL_METRICS : KANBAN_METRICS;
+  const cfg: InsetConfig = { inset: m.labelInset, iconGap: m.iconGap };
+  for (const column of layout.columns) columnInsetViolations(column, cfg, out);
+  for (const card of layout.cards) cardInsetViolations(card, cfg, out);
+}
+
+const isCentredOn = (rect: Rect, mid: number): boolean =>
+  Math.abs(rect.x + rect.width / 2 - mid) <= EPS;
+
+/** Checks placement of a column's icon and title together inside the shared title row (D816). */
+function columnIconTitleViolations(
+  column: ColumnLayout,
+  icon: Rect,
+  title: PlacedLabel,
+  titleRow: number,
+  where: string,
+  out: string[]
+): void {
+  const mid = column.x + column.width / 2;
+  if (overlaps(icon, title)) out.push(`${where}: its icon overlaps its title`);
+  if (title.y < column.y - EPS || title.y + title.height > column.y + titleRow + EPS)
+    out.push(`${where}: its title reaches outside the title row`);
+  if (Math.abs(title.y - column.y) <= EPS) {
+    const spanCentre = (icon.x + title.x + title.width) / 2;
+    if (Math.abs(spanCentre - mid) > EPS)
+      out.push(`${where}: its icon and title are off its centre`);
+    return;
+  }
+  if (!isCentredOn(icon, mid)) out.push(`${where}: its icon is off its centre`);
+  if (!isCentredOn(title, mid)) out.push(`${where}: its title is off its centre`);
+}
+
+/** Checks placement of a column title when the column has no icon. */
+function columnTitleOnlyViolations(
+  column: ColumnLayout,
+  title: PlacedLabel,
+  titleRow: number,
+  where: string,
+  out: string[]
+): void {
+  const mid = column.x + column.width / 2;
+  if (Math.abs(title.y - column.y) > EPS) out.push(`${where}: its title is not at its top`);
+  if (title.height > titleRow + EPS) out.push(`${where}: its title is taller than the title row`);
+  if (!isCentredOn(title, mid)) out.push(`${where}: its title is off its centre`);
+}
 
 /** Column header (title and optional icon) placement inside the shared title row (D816). */
 function columnHeaderViolations(
@@ -112,47 +173,41 @@ function columnHeaderViolations(
   out: string[]
 ): void {
   const { icon, title } = column;
-  const mid = column.x + column.width / 2;
   if (!icon) {
-    if (!title) return;
-    if (Math.abs(title.y - column.y) > EPS) out.push(`${where}: its title is not at its top`);
-    if (title.height > titleRow + EPS) out.push(`${where}: its title is taller than the title row`);
-    if (Math.abs(title.x + title.width / 2 - mid) > EPS)
-      out.push(`${where}: its title is off its centre`);
+    if (title) columnTitleOnlyViolations(column, title, titleRow, where, out);
     return;
   }
-  if (!contains(column, icon)) out.push(`${where}: its icon is outside it`);
+  if (!rectInside(icon, column)) out.push(`${where}: its icon is outside it`);
   if (Math.abs(icon.y - column.y) > EPS) out.push(`${where}: its icon is not at its top`);
   if (icon.y + icon.height > column.y + titleRow + EPS)
     out.push(`${where}: its icon is taller than the title row`);
   if (!title) {
-    if (Math.abs(icon.x + icon.width / 2 - mid) > EPS)
+    if (!isCentredOn(icon, column.x + column.width / 2))
       out.push(`${where}: its icon is off its centre`);
     return;
   }
-  if (overlaps(icon, title)) out.push(`${where}: its icon overlaps its title`);
-  if (title.y < column.y - EPS || title.y + title.height > column.y + titleRow + EPS)
-    out.push(`${where}: its title reaches outside the title row`);
-  if (Math.abs(title.y - column.y) <= EPS) {
-    const spanCentre = (icon.x + title.x + title.width) / 2;
-    if (Math.abs(spanCentre - mid) > EPS)
-      out.push(`${where}: its icon and title are off its centre`);
-  } else {
-    if (Math.abs(icon.x + icon.width / 2 - mid) > EPS)
-      out.push(`${where}: its icon is off its centre`);
-    if (Math.abs(title.x + title.width / 2 - mid) > EPS)
-      out.push(`${where}: its title is off its centre`);
-  }
+  columnIconTitleViolations(column, icon, title, titleRow, where, out);
 }
 
 /** Whether a card's unstacked ticket/assignee row is tall enough to lift its title above `card.y`. */
 function unstackedMetaLiftsTop(card: CardLayout, units: KanbanLayout['units']): boolean {
   if (units === 'cell') return false;
   const { ticket, assignee } = card;
-  if (!ticket && !assignee) return false;
-  if (ticket && assignee && assignee.y >= ticket.y + ticket.height - EPS) return false;
+  const stacked =
+    ticket !== undefined && assignee !== undefined && assignee.y >= ticket.y + ticket.height - EPS;
+  if (stacked) return false;
   const metaRow = Math.max(ticket?.height ?? 0, assignee?.height ?? 0);
   return metaRow * PX_META_ROW.lift > KANBAN_METRICS.cardPadY + EPS;
+}
+
+/** Whether `icon` stays within `card`'s horizontal bounds and vertical clearance. */
+function iconInsideCard(card: CardLayout, icon: Rect, units: KanbanLayout['units']): boolean {
+  const inX =
+    within(icon.x, card.x, card.x + card.width) &&
+    within(icon.x + icon.width, card.x, card.x + card.width);
+  const inBottom = icon.y + icon.height <= card.y + card.height + EPS;
+  const inTop = icon.y >= card.y - EPS || unstackedMetaLiftsTop(card, units);
+  return inX && inBottom && inTop;
 }
 
 /** Card icon containment and separation from the title and ticket row (D816). */
@@ -164,13 +219,7 @@ function cardIconViolations(
 ): void {
   const { icon, title } = card;
   if (!icon) return;
-  if (
-    !within(icon.x, card.x, card.x + card.width) ||
-    !within(icon.x + icon.width, card.x, card.x + card.width) ||
-    icon.y + icon.height > card.y + card.height + EPS ||
-    (!unstackedMetaLiftsTop(card, units) && icon.y < card.y - EPS)
-  )
-    out.push(`${where}: its icon is outside it`);
+  if (!iconInsideCard(card, icon, units)) out.push(`${where}: its icon is outside it`);
   if (title && overlaps(icon, title)) out.push(`${where}: its icon overlaps its title`);
   for (const below of [card.ticket, card.assignee])
     if (below && below.y < icon.y + icon.height - EPS)
@@ -221,7 +270,7 @@ export function kanbanLayoutViolations(input: KanbanLayoutInput, layout: KanbanL
       out.push(`${where} names column ${card.column}, which is not laid out`);
       return;
     }
-    if (!contains(column, card))
+    if (!rectInside(card, column))
       out.push(`${where} ${box(card)} is outside its column ${box(column)}`);
     const rowEnd = column.y + layout.titleRow;
     if (card.y < rowEnd - EPS) out.push(`${where} reaches into the title row`);
@@ -275,6 +324,6 @@ export function kanbanLayoutViolations(input: KanbanLayoutInput, layout: KanbanL
       out.push(`card ${c.ast}'s priority bar has a negative size`);
 
   for (const r of drawnRects(layout))
-    if (!contains(layout.bounds, r)) out.push(`the bounds do not hold ${box(r)}`);
+    if (!rectInside(r, layout.bounds)) out.push(`the bounds do not hold ${box(r)}`);
   return out;
 }

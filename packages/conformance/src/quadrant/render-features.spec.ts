@@ -279,6 +279,25 @@ describe('axis label wrapping (D809)', () => {
   };
   const maxWidth = (ls: readonly string[]): number =>
     Math.max(...ls.map((l) => tableMeasurer.width(l, AXIS_FONT, 0)));
+  interface Box2D {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+  }
+  const boxesIntersect = (a: Box2D, b: Box2D): boolean =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  /** 2D chart-frame bounding box of a centred wrapped axis label (rotated -90° when on y-axis). */
+  const axisBox2D = (g: string, axis: 'x' | 'y'): Box2D => {
+    const pos = translateOf(g);
+    const w = maxWidth(tspanLines(g));
+    const baselines = [...g.matchAll(/<tspan [^>]*y="([-\d.]+)"/g)].map((m) => Number(m[1]));
+    const first = baselines[0]! - AXIS_LINE.ascent;
+    const last = baselines.at(-1)! - AXIS_LINE.ascent + AXIS_LINE.line;
+    return axis === 'x'
+      ? { left: pos.x - w / 2, right: pos.x + w / 2, top: pos.y + first, bottom: pos.y + last }
+      : { left: pos.x + first, right: pos.x + last, top: pos.y - w / 2, bottom: pos.y + w / 2 };
+  };
 
   it('wraps long x-axis labels on both ends within 90% of their half without overlapping', async () => {
     const svg = await render(
@@ -299,11 +318,14 @@ describe('axis label wrapping (D809)', () => {
     const endW = maxWidth(endLines);
     expect(startW).toBeLessThanOrEqual(limit);
     expect(endW).toBeLessThanOrEqual(limit);
-    const startX = translateOf(startG).x;
-    const endX = translateOf(endG).x;
-    expect(startX - startW / 2).toBeGreaterThanOrEqual(sq.left);
-    expect(startX + startW / 2).toBeLessThan(endX - endW / 2);
-    expect(endX + endW / 2).toBeLessThanOrEqual(sq.right);
+    const startBox = axisBox2D(startG, 'x');
+    const endBox = axisBox2D(endG, 'x');
+    expect(startBox.left).toBeGreaterThanOrEqual(sq.left);
+    expect(startBox.right).toBeLessThan(endBox.left);
+    expect(endBox.right).toBeLessThanOrEqual(sq.right);
+    expect(startBox.bottom).toBeLessThanOrEqual(sq.top);
+    expect(endBox.bottom).toBeLessThanOrEqual(sq.top);
+    expect(boxesIntersect(startBox, endBox)).toBe(false);
   });
 
   it('wraps long rotated y-axis labels on both ends within 90% of their half without overlapping', async () => {
@@ -326,11 +348,14 @@ describe('axis label wrapping (D809)', () => {
     expect(startW).toBeLessThanOrEqual(limit);
     expect(endW).toBeLessThanOrEqual(limit);
     // Rotated -90°: start is in the bottom half, end is in the top half.
-    const startY = translateOf(startG).y;
-    const endY = translateOf(endG).y;
-    expect(endY - endW / 2).toBeGreaterThanOrEqual(sq.top);
-    expect(endY + endW / 2).toBeLessThan(startY - startW / 2);
-    expect(startY + startW / 2).toBeLessThanOrEqual(sq.bottom);
+    const startBox = axisBox2D(startG, 'y');
+    const endBox = axisBox2D(endG, 'y');
+    expect(endBox.top).toBeGreaterThanOrEqual(sq.top);
+    expect(endBox.bottom).toBeLessThan(startBox.top);
+    expect(startBox.bottom).toBeLessThanOrEqual(sq.bottom);
+    expect(startBox.right).toBeLessThanOrEqual(sq.left);
+    expect(endBox.right).toBeLessThanOrEqual(sq.left);
+    expect(boxesIntersect(startBox, endBox)).toBe(false);
   });
 
   it('wraps a lone start axis label at 90% of the full side instead of half', async () => {
@@ -515,6 +540,11 @@ describe('quadrant label wrapping (D809)', () => {
       expect(q.anchor.x + w / 2, `quadrant-${n} right`).toBeLessThanOrEqual(
         q.rect.x + q.rect.width
       );
+      const firstTop = q.anchor.y + q.baselines[0]! - QUADRANT_LINE.ascent;
+      const lastBottom =
+        q.anchor.y + q.baselines.at(-1)! - QUADRANT_LINE.ascent + QUADRANT_LINE.line;
+      expect(firstTop, `quadrant-${n} top`).toBeGreaterThanOrEqual(q.rect.y);
+      expect(lastBottom, `quadrant-${n} bottom`).toBeLessThanOrEqual(q.rect.y + q.rect.height);
     }
     const q1 = quadrantParts(svg, 1);
     const q2 = quadrantParts(svg, 2);

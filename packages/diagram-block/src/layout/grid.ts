@@ -92,9 +92,33 @@ interface FinishParts {
   readonly padding: number;
 }
 
+/** Distributes `target` width evenly across `count` columns of `kids`. */
+function stretchWidth(
+  kids: readonly GridNode[],
+  target: number,
+  count: number,
+  padding: number
+): void {
+  const cw = (target - count * padding - padding) / count;
+  for (const child of kids) child.w = cw;
+}
+
+/** Distributes `target` height below `band` evenly across `rows` of `kids` (D817, #1194). */
+function stretchHeight(
+  kids: readonly GridNode[],
+  target: number,
+  rows: number,
+  band: number,
+  padding: number
+): void {
+  // Never below 0 (D445): a label band (D444) taller than the sibling height leaves no room.
+  const ch = Math.max(0, (target - band - rows * padding - padding) / rows);
+  for (const child of kids) child.h = ch;
+}
+
 /**
  * The end of v12's `setBlockSizes` on a container: its own size from `maxW × maxH`, stretched
- * independently to `siblingWidth` when narrower and to `siblingHeight` when shorter (#1194,
+ * independently to `siblingWidth` when narrower and to `siblingHeight` when shorter (D817, #1194,
  * children evened out along each stretched axis), then to its own width before the call when
  * narrower still (the children widened).
  */
@@ -111,20 +135,17 @@ function finish({ node, max, sibling, padding }: FinishParts): void {
   let height = ySize * (mH + padding) + padding + node.band;
   if (width < sw) {
     width = sw;
-    const cw = (sw - xSize * padding - padding) / xSize;
-    for (const child of kids) child.w = cw;
+    stretchWidth(kids, sw, xSize, padding);
   }
   if (height < sh) {
     height = sh;
-    // Never below 0 (D445): a label band (D444) taller than the sibling height leaves no room.
-    const ch = Math.max(0, (sh - node.band - ySize * padding - padding) / ySize);
-    for (const child of kids) child.h = ch;
+    stretchHeight(kids, sh, ySize, node.band, padding);
   }
-  if (width < (node.w || 0)) {
-    width = node.w || 0;
+  const minW = node.w || 0;
+  if (width < minW) {
+    width = minW;
     const num = columns > 0 ? Math.min(kids.length, columns) : kids.length;
-    const cw = (width - num * padding - padding) / num;
-    for (const child of kids) child.w = cw;
+    stretchWidth(kids, width, num, padding);
   }
   node.w = width;
   node.h = height;

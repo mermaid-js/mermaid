@@ -63,20 +63,23 @@ function drawPiece({ model, paint, w }: Parts, p: PacketPieceLayout): void {
     fill: paint.blockFill,
     stroke: paint.blockStroke,
   };
-  if (p.label.fullText !== undefined) {
+  const fullText = p.label.fullText;
+  if (fullText !== undefined) {
     // A truncated label's full text lives in the block's `<title>` (D810); fitting blocks stay leaves.
     w.open('rect', rect);
     w.open('title');
-    w.text(p.label.fullText);
+    w.text(fullText);
     w.close();
     w.close();
   } else {
     w.leaf('rect', rect);
   }
   // The label's colour is the root's; its size is its own (a shrunk label's, D343).
+  // Truncated labels pass pointer events through to the block rect so hovering the text reveals `<title>`.
   w.label(p.label.text, centreX(p.label), centreY(p.label), {
     class: 'packetLabel',
     'font-size': p.label.font.size,
+    ...(fullText !== undefined ? { 'pointer-events': 'none' } : {}),
   });
   // The bit numbers' size is the root's.
   for (const n of p.bitNumbers) {

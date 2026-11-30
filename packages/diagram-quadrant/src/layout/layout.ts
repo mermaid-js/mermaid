@@ -131,6 +131,73 @@ const Y_LABEL_ROTATION = -90;
 /** A label v12 shows: one with text. */
 const shown = (t: QuadrantText | undefined): t is QuadrantText => !!t?.text;
 
+function xAxisLabels(
+  x: NonNullable<QuadrantModel['xAxis']>,
+  c: QuadrantLayoutConfig,
+  s: Square,
+  xAxisSide: QuadrantLayoutConfig['xAxisPosition'],
+  out: QuadrantAxisLabel[]
+): void {
+  const halfW = s.width / 2;
+  const middle = shown(x.end);
+  const wrapWidth = (middle ? halfW : s.width) * WRAP_RATIO;
+  const y =
+    xAxisSide === 'top'
+      ? c.xAxisLabelPadding + s.titleSpace
+      : c.xAxisLabelPadding + s.top + s.height + c.quadrantPadding;
+  const at = (label: QuadrantText, end: 'start' | 'end', from: number): QuadrantAxisLabel => ({
+    axis: 'x',
+    end,
+    side: xAxisSide,
+    ast: end === 'end' ? `${x.ast}/end` : x.ast,
+    text: {
+      label,
+      x: from + (middle ? halfW / 2 : 0),
+      y,
+      fontSize: c.xAxisLabelFontSize,
+      anchor: middle ? 'middle' : 'start',
+      baseline: 'hanging',
+      rotation: 0,
+      wrapWidth,
+    },
+  });
+  if (shown(x.start)) out.push(at(x.start, 'start', s.left));
+  if (shown(x.end)) out.push(at(x.end, 'end', s.left + halfW));
+}
+
+function yAxisLabels(
+  y: NonNullable<QuadrantModel['yAxis']>,
+  c: QuadrantLayoutConfig,
+  s: Square,
+  out: QuadrantAxisLabel[]
+): void {
+  const halfH = s.height / 2;
+  const middle = shown(y.end);
+  const wrapWidth = (middle ? halfH : s.height) * WRAP_RATIO;
+  const xAt =
+    c.yAxisPosition === 'left'
+      ? c.yAxisLabelPadding
+      : c.yAxisLabelPadding + s.left + s.width + c.quadrantPadding;
+  const at = (label: QuadrantText, end: 'start' | 'end', from: number): QuadrantAxisLabel => ({
+    axis: 'y',
+    end,
+    side: c.yAxisPosition,
+    ast: end === 'end' ? `${y.ast}/end` : y.ast,
+    text: {
+      label,
+      x: xAt,
+      y: from - (middle ? halfH / 2 : 0),
+      fontSize: c.yAxisLabelFontSize,
+      anchor: middle ? 'middle' : 'start',
+      baseline: 'hanging',
+      rotation: Y_LABEL_ROTATION,
+      wrapWidth,
+    },
+  });
+  if (shown(y.start)) out.push(at(y.start, 'start', s.top + s.height));
+  if (shown(y.end)) out.push(at(y.end, 'end', s.top + halfH));
+}
+
 /**
  * v12's `getAxisLabels`. With an end label, both labels are centred in their halves; a lone start
  * label is start-anchored at the square's edge. Each axis label wraps at 90% of its span (D809).
@@ -142,62 +209,8 @@ function axisLabels(
   xAxisSide: QuadrantLayoutConfig['xAxisPosition']
 ): QuadrantAxisLabel[] {
   const out: QuadrantAxisLabel[] = [];
-  const halfW = s.width / 2;
-  const halfH = s.height / 2;
-  const x = model.xAxis;
-  if (x) {
-    const middle = shown(x.end);
-    const wrapWidth = (middle ? halfW : s.width) * WRAP_RATIO;
-    const y =
-      xAxisSide === 'top'
-        ? c.xAxisLabelPadding + s.titleSpace
-        : c.xAxisLabelPadding + s.top + s.height + c.quadrantPadding;
-    const at = (label: QuadrantText, end: 'start' | 'end', from: number): QuadrantAxisLabel => ({
-      axis: 'x',
-      end,
-      side: xAxisSide,
-      ast: end === 'end' ? `${x.ast}/end` : x.ast,
-      text: {
-        label,
-        x: from + (middle ? halfW / 2 : 0),
-        y,
-        fontSize: c.xAxisLabelFontSize,
-        anchor: middle ? 'middle' : 'start',
-        baseline: 'hanging',
-        rotation: 0,
-        wrapWidth,
-      },
-    });
-    if (shown(x.start)) out.push(at(x.start, 'start', s.left));
-    if (shown(x.end)) out.push(at(x.end, 'end', s.left + halfW));
-  }
-  const y = model.yAxis;
-  if (y) {
-    const middle = shown(y.end);
-    const wrapWidth = (middle ? halfH : s.height) * WRAP_RATIO;
-    const xAt =
-      c.yAxisPosition === 'left'
-        ? c.yAxisLabelPadding
-        : c.yAxisLabelPadding + s.left + s.width + c.quadrantPadding;
-    const at = (label: QuadrantText, end: 'start' | 'end', from: number): QuadrantAxisLabel => ({
-      axis: 'y',
-      end,
-      side: c.yAxisPosition,
-      ast: end === 'end' ? `${y.ast}/end` : y.ast,
-      text: {
-        label,
-        x: xAt,
-        y: from - (middle ? halfH / 2 : 0),
-        fontSize: c.yAxisLabelFontSize,
-        anchor: middle ? 'middle' : 'start',
-        baseline: 'hanging',
-        rotation: Y_LABEL_ROTATION,
-        wrapWidth,
-      },
-    });
-    if (shown(y.start)) out.push(at(y.start, 'start', s.top + s.height));
-    if (shown(y.end)) out.push(at(y.end, 'end', s.top + halfH));
-  }
+  if (model.xAxis) xAxisLabels(model.xAxis, c, s, xAxisSide, out);
+  if (model.yAxis) yAxisLabels(model.yAxis, c, s, out);
   return out;
 }
 

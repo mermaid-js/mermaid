@@ -5,15 +5,11 @@
  * oracle's `scale(1.05)` and `opacity: 1` inline so core SVG output stays free of `<style>`
  * tags (D6, D47), and restores the resting inline styles on leave or scope teardown.
  */
-import { defineFeature } from './feature.ts';
+import { defineFeature, type AnyFeature } from './feature.ts';
 import { ownIds, type Scope } from './scope.ts';
 
 const HOVER_TRANSFORM = 'scale(1.05)';
 const HOVER_OPACITY = '1';
-
-interface HoverState {
-  readonly enabled: boolean;
-}
 
 /** True when `el` carries both `pieCircle` and `highlightedOnHover` classes. */
 function isHoverSlice(el: Element): boolean {
@@ -49,7 +45,7 @@ function bindSlice(scope: Scope, el: Element): void {
   scope.onTeardown(restore);
 }
 
-export const hover = defineFeature<HoverState>({
+export const hover: AnyFeature = defineFeature<{ readonly enabled: boolean }>({
   claim: 'hover',
   start(ctx) {
     return { enabled: ctx.diagram === 'pie' && ctx.config.pie?.highlightSlice === 'hover' };
