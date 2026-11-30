@@ -217,7 +217,7 @@ function boxBounds(base: ReturnType<typeof titledViewBox>): Bounds {
   };
 }
 
-/** `box` unioned with every placed multiplicity label. */
+/** `box` expanded to cover every placed multiplicity label. */
 function multiplicityBounds(layout: ClassLayout, p: ClassPrepared, box: Bounds): Bounds {
   const b: Bounds = { ...box };
   const grow = (label: MeasuredLabel | undefined, pos: { x: number; y: number } | undefined) => {
