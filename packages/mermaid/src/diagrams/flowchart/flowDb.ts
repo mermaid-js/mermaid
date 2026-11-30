@@ -1244,9 +1244,13 @@ You have to call mermaid.initialize.`
     // contains it, so we can walk up the containment chain to find the
     // outermost collapsed ancestor regardless of declaration order.
     const subGraphParent = new Map<string, string>();
-    for (const sg of subGraphs) {
+    for (let i = subGraphs.length - 1; i >= 0; i--) {
+      const sg = subGraphs[i];
       for (const childId of sg.nodes) {
-        if (this.subGraphLookup.has(childId)) {
+        if (
+          this.subGraphLookup.has(childId) &&
+          !wouldCreateContainmentCycle(childId, sg.id, (id) => subGraphParent.get(id))
+        ) {
           subGraphParent.set(childId, sg.id);
         }
       }
