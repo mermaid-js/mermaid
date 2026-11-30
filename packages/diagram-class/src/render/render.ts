@@ -25,6 +25,7 @@ import {
   placeTitle,
   titledViewBox,
   type PaletteTint,
+  type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
@@ -173,7 +174,7 @@ export function renderClass(
     ctx.theme.number('fontSize')
   );
   const ink = title && ctx.theme.color('textColor');
-  openRoot(scene, model, titledViewBox(layout, title, 8));
+  openRoot(scene, model, classViewBox(layout, p, title));
   if (scene.paint.cluster) drawNamespaces(scene);
   // One `data-id` per relationship, on its line, its label and its multiplicities.
   const idOf = edgeIds(model);
@@ -190,6 +191,68 @@ export function renderClass(
   if (title && ink)
     w.label(title.label, title.x, title.y, { class: 'classDiagramTitleText', fill: ink });
   w.close();
+}
+
+/** The `[x, y, width, height]` of `base`, as `openSvgRoot` resolves it. */
+function boxTuple(
+  base: ReturnType<typeof titledViewBox>
+): readonly [number, number, number, number] {
+  if (!('width' in base)) return base;
+  return [
+    base.x ?? 0,
+    base.y ?? 0,
+    Math.max(1, Math.ceil(base.width)),
+    Math.max(1, Math.ceil(base.height)),
+  ];
+}
+
+/** The `[minX, minY, maxX, maxY]` of the base box unioned with every placed multiplicity label. */
+function multiplicityBounds(
+  layout: ClassLayout,
+  p: ClassPrepared,
+  bx: number,
+  by: number,
+  right: number,
+  bottom: number
+): [number, number, number, number] {
+  const b: [number, number, number, number] = [bx, by, right, bottom];
+  const grow = (label: MeasuredLabel | undefined, pos: { x: number; y: number } | undefined) => {
+    if (!label || !pos) return;
+    b[0] = Math.min(b[0], pos.x - label.width / 2);
+    b[1] = Math.min(b[1], pos.y - label.height / 2);
+    b[2] = Math.max(b[2], pos.x + label.width / 2);
+    b[3] = Math.max(b[3], pos.y + label.height / 2);
+  };
+  for (const e of p.edges) {
+    const at = layout.edges.get(e.layoutId);
+    if (!at) continue;
+    grow(e.startLabel, at.startLabel);
+    grow(e.endLabel, at.endLabel);
+  }
+  return b;
+}
+
+/**
+ * The viewBox of the drawing and its front-matter title, grown to hold any multiplicity label
+ * that extends past it (#1317). Diagrams whose multiplicities already sit inside the base box
+ * keep that box untouched.
+ */
+function classViewBox(
+  layout: ClassLayout,
+  p: ClassPrepared,
+  title: PlacedTitle | undefined
+): ReturnType<typeof titledViewBox> {
+  const base = titledViewBox(layout, title, 8);
+  const [bx, by, bw, bh] = boxTuple(base);
+  const [right, bottom] = [bx + bw, by + bh];
+  const [minX, minY, maxX, maxY] = multiplicityBounds(layout, p, bx, by, right, bottom);
+  if (minX === bx && minY === by && maxX === right && maxY === bottom) return base;
+  const pad = p.graph.diagramPadding ?? 8;
+  const x0 = minX < bx ? Math.floor(minX - pad) : bx;
+  const y0 = minY < by ? Math.floor(minY - pad) : by;
+  const x1 = maxX > right ? Math.ceil(maxX + pad) : right;
+  const y1 = maxY > bottom ? Math.ceil(maxY + pad) : bottom;
+  return [x0, y0, x1 - x0, y1 - y0] as const;
 }
 
 /** The `<svg>` root with its title and description (R-A11Y-1). */

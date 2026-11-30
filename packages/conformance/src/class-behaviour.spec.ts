@@ -152,6 +152,27 @@ describe('class render: structure', () => {
     expect(tree.children(ends).map((n) => textIn(tree, n))).toEqual(['1', 'many']);
   });
 
+  it('expands the viewBox for a multiplicity that extends past the diagram edge (#1317)', async () => {
+    const viewBoxOf = (t: SvgView) =>
+      attr(t, t.find({ tag: 'svg' })[0]!, 'viewBox')!
+        .split(' ')
+        .map(Number) as [number, number, number, number];
+    const bare = await draw('classDiagram\n  G -- H');
+    const clipped = await draw('classDiagram\n  G "many" -- "1" H');
+    const [bx, by, bw, bh] = viewBoxOf(bare.tree);
+    const [cx, cy, cw, ch] = viewBoxOf(clipped.tree);
+    expect([cx, cy, ch]).toEqual([bx, by, bh]);
+    // `many` sits to the right of the narrow G--H boxes and would clip against `bw` (51).
+    expect(cw).toBeGreaterThan(bw + 10);
+
+    // Multiplicities that already sit inside the layout bounds keep the exact same viewBox.
+    const wideBare = await draw('classDiagram\n  VeryWideSourceClass -- VeryWideTargetClass');
+    const wideMult = await draw(
+      'classDiagram\n  VeryWideSourceClass "1" -- "*" VeryWideTargetClass'
+    );
+    expect(viewBoxOf(wideMult.tree)).toEqual(viewBoxOf(wideBare.tree));
+  });
+
   it('draws notes, interfaces and namespaces with their AST ids', async () => {
     const { tree } = await draw(src);
     expect(attr(tree, byId(tree, 'note0')!, 'data-ast')).toBe('note:1');
