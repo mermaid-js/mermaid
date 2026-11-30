@@ -231,8 +231,8 @@ export function measureLabel(
   room: number
 ): MeasuredLabel | undefined {
   const wrap = config.wrapAll ? room : Infinity;
-  const label = measure(relationLabelText(model, rel, index), fonts.message, wrap);
-  const techn = measure(relationTechnText(rel), fonts.message, wrap, Style.Italic);
+  const label = measure(relationLabelText(model, rel, index), fonts.message, wrap, 0, 'edge');
+  const techn = measure(relationTechnText(rel), fonts.message, wrap, Style.Italic, 'edge');
   if (!label && !techn) return undefined;
   return {
     label,

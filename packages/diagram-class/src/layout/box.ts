@@ -138,7 +138,12 @@ export function measureBox(
   inline?: InlineSpans
 ): ClassBoxGeometry {
   const measure = (source: LabelSource, style: StyleBits): MeasuredLabel =>
-    layoutLabel(source.text, font, Infinity, measurer, { ...source, style, inline });
+    layoutLabel(source.text, font, Infinity, measurer, {
+      ...source,
+      style,
+      inline,
+      role: 'node',
+    });
   // A blank row (`class A[" "]`) still takes a line.
   const { lineHeight } = measurer.metrics(font);
   const tall = (label: MeasuredLabel): number => Math.max(label.height, lineHeight);

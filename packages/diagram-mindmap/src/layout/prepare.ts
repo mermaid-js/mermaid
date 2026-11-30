@@ -256,6 +256,7 @@ function nodeView(b: Build, model: MindmapModel, index: number): MindmapNodeView
     ...source,
     inline: b.ctx.inline,
     keepWords: b.ctx.units.id !== 'cell',
+    role: 'node',
   });
   const shape = node.shape === 'default' && b.rounded ? 'rounded' : node.shape;
   const f = frameOf(b, shape, label, node.icon && iconText(b, node.icon.text));

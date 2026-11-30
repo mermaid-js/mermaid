@@ -17,7 +17,12 @@ import {
   foldedTypeText,
 } from '@mermaid-js/core/svg/folded';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from './config-length.ts';
 import type { FlowRenderContext } from './context.ts';
@@ -128,7 +133,8 @@ interface Measure {
     markdown: boolean,
     f: FontKey,
     max: number,
-    bits?: number
+    bits?: number,
+    role?: LabelRole
   ) => MeasuredLabel;
   /**
    * The curve for the given names, strongest first, then the global `curve`, then `rounded`
@@ -165,13 +171,14 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     cells: units.id === 'cell',
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
-    label: (text, markdown, f, max, bits = 0) => {
+    label: (text, markdown, f, max, bits = 0, role = 'node') => {
       const source = readLabel(text, { markdown }, ctx);
       const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
       return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, {
         ...source,
         style: bits,
         inline,
+        role,
       });
     },
     curveOf: curveResolver(ctx.config.curve, FLOWCHART_CURVE, (w) => ctx.warn(w)),
@@ -275,7 +282,7 @@ function nodeViews(
   for (const view of groups) {
     const sg = subgraphs.get(view.id)!;
     const [f, bits] = textStyle(view.style, m.font);
-    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits);
+    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, 'group');
   }
   groups.sort((g, h) => g.depth - h.depth);
   return { views, groups, nodes };
@@ -388,7 +395,7 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits),
+      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, 'edge'),
       style,
       start,
       end,

@@ -18,7 +18,13 @@ import {
   type CurveKind,
 } from '@mermaid-js/shared/svg/route';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, Style, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  Style,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 import type { BoxOf, MarkdownField, Relation, RequirementModel } from '../model.ts';
@@ -129,7 +135,13 @@ export const requirementCurve = curveKind;
  * `true` for a markdown string, its backticks dropped), and then read by the label handler
  * (#1368); without it, a keyword the layout wrote (`<<kind>>`), which is no label: plain text.
  */
-type Measure = (text: string, font: FontKey, bits: number, written?: boolean) => MeasuredLabel;
+type Measure = (
+  text: string,
+  font: FontKey,
+  bits: number,
+  written?: boolean,
+  role?: LabelRole
+) => MeasuredLabel;
 
 /** A box's name or body line as the label handler takes it: its text and whether it is markdown. */
 export type BoxText = readonly [text: string, markdown: boolean];
@@ -398,7 +410,7 @@ export function prepareRequirement(
     size: theme.number('fontSize'),
     weight: 400,
   };
-  const measure: Measure = (text, f, bits, written) => {
+  const measure: Measure = (text, f, bits, written, role = 'node') => {
     const source =
       written === undefined
         ? { text, markup: 'plain' as const }
@@ -407,6 +419,7 @@ export function prepareRequirement(
       ...source,
       style: bits,
       inline: ctx.inline,
+      role,
     });
   };
   const styles = new Map<string, CheckedStyle>();
@@ -435,7 +448,7 @@ export function prepareRequirement(
       relation: r,
       source: r.from,
       target: r.to,
-      label: measure(angled(r.kind), font, 0),
+      label: measure(angled(r.kind), font, 0, undefined, 'edge'),
       marker: contains ? 'contains' : 'arrow',
       markerAt: contains ? 'source' : 'target',
       dashed: !contains,
