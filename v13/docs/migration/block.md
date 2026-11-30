@@ -44,7 +44,12 @@
   which v12 drew with zero length, is an arc standing out at the block's top right.
 - **Composite labels** (D444): `block:g["Title"] … end` reserves a band above the composite's
   grid for its label, so the label no longer sits under the children; an unlabelled composite
-  is laid out as in v12.
+  keeps its horizontal sizing as in v12.
+- **Composite vertical stretching** (#1194): a composite shorter than its sibling row height
+  stretches to match the row height regardless of whether it is narrower than its siblings,
+  distributing the remaining height below any D444 label band evenly across its child rows; v12
+  only stretched height when the composite was also narrower than `siblingWidth`, leaving the
+  widest composite shorter than taller siblings.
 - **Config** (the `block` section): `padding` (default 8: the grid gap and inset, and a leaf's
   label padding) and `useMaxWidth` are honoured. A `padding` that is not a finite number of 0 or
   more (`-3`, `"x"`, `"20"`) lays out at 8, and one over 1,000 at 1,000, each with one
