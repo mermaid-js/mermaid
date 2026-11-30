@@ -243,7 +243,7 @@ describe('[Style] when parsing', () => {
     expect(classes.get('exClass').styles[0]).toBe('background:#bbb');
     expect(classes.get('exClass').styles[1]).toBe('border:1px solid red');
   });
-    it('should be possible to apply a class to a vertex with a space before the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex with a space before the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -255,7 +255,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('A').classes[0]).toBe('auto');
   });
-    it('should be possible to apply a class to a vertex with a space after the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex with a space after the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -267,7 +267,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('A').classes[0]).toBe('exClass');
   });
-    it('should be possible to apply a class to a vertex with spaces on both sides of the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex with spaces on both sides of the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -279,7 +279,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('A').classes[0]).toBe('exClass');
   });
-    it('should be possible to apply a class to a bare vertex id with a space before the ::: shorthand', function () {
+  it('should be possible to apply a class to a bare vertex id with a space before the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -291,7 +291,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('A').classes[0]).toBe('exClass');
   });
-    it('should be possible to apply a class to a vertex with a tab before the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex with a tab before the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -303,7 +303,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('A').classes[0]).toBe('exClass');
   });
-    it('should be possible to apply a class to a vertex in a chain with a space before the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex in a chain with a space before the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -315,7 +315,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('B').classes[0]).toBe('C1');
   });
-    it('should be possible to apply a class to a vertex at the end of an edge with a space before the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex at the end of an edge with a space before the ::: shorthand', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';
@@ -327,7 +327,7 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('B').classes[0]).toBe('exClass');
   });
-    it('should be possible to apply a class to a vertex with shape data, with or without a space before the ::: shorthand', function () {
+  it('should be possible to apply a class to a vertex with shape data, with or without a space before the ::: shorthand', function () {
     for (const stmt of ['A@{ shape: rect }:::exClass;', 'A@{ shape: rect } :::exClass;']) {
       flow.parser.yy = new FlowDB();
       flow.parser.yy.clear();
@@ -345,7 +345,7 @@ describe('[Style] when parsing', () => {
       expect(vertices.get('A').classes[0]).toBe('exClass');
     }
   });
-    it('should be possible to apply a class to a vertex with shape data at the end of an edge', function () {
+  it('should be possible to apply a class to a vertex with shape data at the end of an edge', function () {
     let statement = '';
 
     statement = statement + 'graph TD;' + '\n';

@@ -2160,13 +2160,13 @@ flowchart LR
     classDef someclass fill:#f96
 ```
 
-Spaces or tabs may sit on either side of the `:::` operator (`A :::someclass`, `A::: someclass`), including after `@{ ... }` shape data.
-
 ```mermaid-example
 flowchart LR
     A:::someclass --> B
     classDef someclass fill:#f96
 ```
+
+Spaces or tabs may sit on either side of the `:::` operator (`A :::someclass`, `A::: someclass`), including after `@{ ... }` shape data.
 
 This form can be used when declaring multiple links between nodes:
 
