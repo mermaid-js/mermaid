@@ -76,7 +76,6 @@ describe('workspace layout (DESIGN §2)', () => {
         './text/font-tables',
         './text/markdown-warning',
         './text/tags-only',
-        './text/v12-label',
         './theme',
         './timing',
       ].sort()

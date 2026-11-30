@@ -67,11 +67,6 @@ describe('markdownOutside (D800)', () => {
     expect(markdownOutside(label)).toBe(false);
   });
 
-  it('counts in any label kind: the deprecated v12Markdown flag changes nothing', () => {
-    expect(markdownOutside('**b**', { v12Markdown: false })).toBe(true);
-    expect(markdownOutside('**b**', { v12Markdown: true })).toBe(true);
-  });
-
   it('does not count a markdown string, quoted or marked by a parser', () => {
     expect(markdownOutside('"`**b**`"')).toBe(false);
     expect(markdownOutside('**b**', { markdown: true })).toBe(false);
@@ -120,7 +115,7 @@ describe('readLabel and warnMarkdownOutside (D800)', () => {
   it('gives one warning per render, however many labels hold markdown', () => {
     const { ctx, warnings } = render();
     for (const label of ['**a**', '_b_', 'plain', '*c*', '__d__']) readLabel(label, {}, ctx);
-    warnMarkdownOutside('**e**', { markdown: false, v12Markdown: true }, ctx);
+    warnMarkdownOutside('**e**', { markdown: false }, ctx);
     expect(warnings).toEqual([MARKDOWN_NOT_READ]);
   });
 

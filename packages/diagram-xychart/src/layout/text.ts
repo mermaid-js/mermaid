@@ -50,7 +50,7 @@ export function textMeasure(
   const options = inline ? { inline } : {};
   const marked = new Set(markdownStrings);
   const source = (text: string): LabelSource => {
-    if (RE_NUMBER.test(text)) return { text, markup: 'plain', backslashBreak: false };
+    if (RE_NUMBER.test(text)) return { text, markup: 'plain' };
     const markdown = marked.has(text);
     return read(markdown ? text.slice(1, -1) : text, { markdown });
   };

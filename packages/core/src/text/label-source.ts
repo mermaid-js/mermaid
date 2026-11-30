@@ -12,8 +12,6 @@ export interface LabelSourceOptions {
    * without its wrapper.
    */
   readonly markdown?: boolean;
-  /** @deprecated Ignored: `markdownAlwaysOn` applies to every label. Drop it. */
-  readonly v12Markdown?: boolean;
 }
 
 /**
@@ -25,10 +23,9 @@ export type LabelConfig = Pick<ResolvedConfig, 'markdownAlwaysOn'>;
 
 /** A label as `layoutLabel` takes it: pass `text` as the source and the rest as its options. */
 export interface LabelSource {
+  /** The label, with each written `\n` already a break, except in math. */
   readonly text: string;
   readonly markup: LabelMarkup;
-  /** The handler has already turned each written `\n` into a break, except in math. */
-  readonly backslashBreak: false;
 }
 
 const RE_QUOTED_MARKDOWN = /^"`([^`]*)`"$/;
@@ -50,7 +47,7 @@ export function withoutEndBreaks(text: string): string {
 }
 
 /** `text` without the blank lines between its written lines. */
-export const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
+const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
 
 /**
  * Reads a label as written (D797). A quoted markdown string (`"`…`"`, with no backtick inside
@@ -76,6 +73,5 @@ export function labelSource(
     text: withoutEndBreaks(withoutBlankLines(broken)),
     markup:
       options.markdown || quoted !== undefined || config.markdownAlwaysOn ? 'markdown' : 'plain',
-    backslashBreak: false,
   };
 }
