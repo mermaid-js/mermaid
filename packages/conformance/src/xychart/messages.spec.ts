@@ -31,6 +31,18 @@ const TOKENS = [
 ];
 const BANNED = new RegExp(`\\b(?:${[...RULES, ...TOKENS].join('|')})\\b`);
 
+/**
+ * The message without the spans that quote the author's own text. A message that ends in
+ * "got LINE" repeats a word the source holds (an upper-case keyword), which is not the
+ * grammar's name for a token. A span stays in when the source does not hold its text, so a
+ * token name the parser makes up is still found (#1368, #1400).
+ */
+function withoutQuotedSource(message: string, src: string): string {
+  return message.replace(/`([^`]+)`/g, (span, quoted: string) =>
+    src.includes(quoted) ? '' : span
+  );
+}
+
 const FRAGMENTS = ['[', ']', ',', '"', '\n', ';', '-->', ':', '(', '{', '}', '%%', '`', '.5'];
 const FRAGMENTS_MORE = [
   'x-axis',
@@ -56,7 +68,11 @@ describe('xychart error messages', () => {
         if (d.severity === 'error') errors++;
         // A message quotes at most one line of the source.
         const lines = /[\n\r\u2028\u2029]/.test(d.message);
-        if (lines || BANNED.test(d.message) || d.expected?.some((e) => BANNED.test(e))) {
+        if (
+          lines ||
+          BANNED.test(withoutQuotedSource(d.message, src)) ||
+          d.expected?.some((e) => BANNED.test(e))
+        ) {
           bad.push(`${JSON.stringify(src)}: ${d.message}`);
         }
       }
