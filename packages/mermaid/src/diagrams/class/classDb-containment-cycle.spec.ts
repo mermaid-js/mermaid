@@ -32,4 +32,20 @@ describe('class namespace containment cycles', () => {
     expect(parentOf.get('A.B')).not.toBe('A');
     expect(new Set(nodes.map((node) => node.id)).size).toBe(nodes.length);
   });
+
+  it('picks a free layout id when the default namespace id is also taken', () => {
+    const classDb = new ClassDB();
+    classDb.addNamespace('A');
+    classDb.popNamespace();
+    classDb.addClass('A');
+    classDb.addClass('A-namespace');
+    classDb.addClassesToNamespace('A', ['A'], []);
+
+    const nodes = classDb.getData().nodes;
+    const ids = nodes.map((node) => node.id);
+
+    expect(ids).toContain('A-namespace-1');
+    expect(nodes.find((node) => node.id === 'A' && !node.isGroup)?.parentId).toBe('A-namespace-1');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });
