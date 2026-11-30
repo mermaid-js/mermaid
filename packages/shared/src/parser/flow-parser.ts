@@ -4,11 +4,10 @@
  * block rules (flowchart's `subgraph`; agentflow's `flow`, `global` and `connector`), how it
  * reads `@{ … }`, and its `parse()`.
  *
- * The descent follows Pele's port of v12's `flow.jison` (`src/diagrams/flowchart/parser.ts` at
- * 3a2f075, https://github.com/obsidianmd/pele, MIT, (c) 2026 kepano). Changes from Pele are
+ * The descent follows the reference implementation's port of v12's `flow.jison`
+ * (`src/diagrams/flowchart/parser.ts` at 3a2f075). Changes from the reference implementation are
  * listed in `flow-parser-base.ts`.
  */
-// cspell:words kepano
 import { inKindSet, Kind, nodeId } from '@mermaid-js/core/parser-kit';
 import { STOP } from './support.ts';
 import type {
@@ -127,15 +126,16 @@ export abstract class FlowParser<
 
   /** The AST id of a node mention of `name` (`n:<name>`, `n:<name>@2`, …). */
   protected nodeMention(name: string): AstId {
-    this.styledOnly.delete(name);
+    if (this.styledOnly.size > 0) this.styledOnly.delete(name);
     return this.ids.node(name);
   }
 
   /** A mention that may create the vertex: its definition when it does. */
   protected nodeSymbol(name: string, r: Range): void {
-    // An edge id (`e1@{ … }`) names the edge: v12 never makes it a vertex.
-    if (this.namesEdge(name)) return this.edgeSymbol(name, r);
-    const creates = !this.db.vertices.has(name) && this.creates(name);
+    // An edge id (`e1@{ … }`) names the edge: v12 never makes it a vertex (`namesEdge`).
+    const known = this.db.vertices.has(name);
+    if (!known && this.db.hasEdge(name)) return this.edgeSymbol(name, r);
+    const creates = !known && this.creates(name);
     this.st.symbol(name, 'node', r, creates ? 'def' : 'ref');
   }
 

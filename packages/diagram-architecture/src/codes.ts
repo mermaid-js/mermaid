@@ -1,8 +1,8 @@
 /**
  * Architecture's diagnostic codes (#599), in one place for the parser and, later, the layout and
  * the renderer. Each error carries v12's DB message word for word (`architectureDb.ts`), except
- * {@link ARCHITECTURE_GROUP_EDGE_END}, which takes Pele's (D504). Each is exported from the
- * package entry.
+ * {@link ARCHITECTURE_GROUP_EDGE_END}, which takes the reference implementation's (D504). Each is
+ * exported from the package entry.
  */
 
 /** v12: `The service id [a] is already in use by another node` (services, junctions, groups). */
@@ -16,8 +16,8 @@ export const ARCHITECTURE_PARENT_NOT_GROUP = 'ARCHITECTURE_PARENT_NOT_GROUP';
 /** v12: `The left-hand id [a] does not yet exist. Please create …` (or `right-hand`). */
 export const ARCHITECTURE_UNKNOWN_ID = 'ARCHITECTURE_UNKNOWN_ID';
 /**
- * D504: an edge end that names a group, with Pele's message (`The left-hand id [g] is a group.`
- * and how to fix it), where v12 threw a `TypeError`.
+ * D504: an edge end that names a group, with the reference implementation's message
+ * (`The left-hand id [g] is a group.` and how to fix it), where v12 threw a `TypeError`.
  */
 export const ARCHITECTURE_GROUP_EDGE_END = 'ARCHITECTURE_GROUP_EDGE_END';
 /** v12: `The left-hand id [a] is modified to traverse the group boundary, but …`. */
@@ -41,6 +41,13 @@ export const ARCHITECTURE_GROUP_EDGE_UNGROUPED = 'ARCHITECTURE_GROUP_EDGE_UNGROU
  * from 0 up to 10000 (0 is taken for either); the layout uses v12's default (80, 40).
  */
 export const ARCHITECTURE_CONFIG_IGNORED = 'ARCHITECTURE_CONFIG_IGNORED';
+/**
+ * Warning (#1222, D763): the `architecture` section sets a key v13 reads nowhere: one of the six
+ * fcose settings (`randomize`, `nodeSeparation`, `idealEdgeLengthMultiplier`, `edgeElasticity`,
+ * `numIter`, `seed`, D328), `fontSize` (D507) or `useWidth`. None has a default, so a key the
+ * section holds is one the author set, at whatever value. One per render, naming every set key.
+ */
+export const ARCHITECTURE_SETTINGS_IGNORED = 'ARCHITECTURE_SETTINGS_IGNORED';
 /**
  * Warning (#614, GAPS T3): an arrowhead (`iconSize / 6`) longer than the end segment it sits on,
  * on any edge: `compass`'s gap between nodes is fixed, so a large `architecture.iconSize` would
