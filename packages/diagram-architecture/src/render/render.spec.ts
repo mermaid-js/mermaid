@@ -40,6 +40,13 @@ describe('structure (D508, v12 class names and order)', () => {
   b:B -- T:j
 `;
 
+  it('renders bare `architecture` byte-identically to `architecture-beta` (D812)', async () => {
+    const beta = await render(SOURCE, grid);
+    const bare = await render(SOURCE.replace('architecture-beta', 'architecture'), grid);
+    expect(bare.svg).toBe(beta.svg);
+    expect(bare.warnings).toEqual(beta.warnings);
+  });
+
   it('draws edges, then services and junctions, then groups, with v12 class names', async () => {
     const { svg } = await render(SOURCE, grid);
     const order = [...svg.matchAll(/class="(architecture-[a-z-]+)"/g)].map((m) => m[1]);

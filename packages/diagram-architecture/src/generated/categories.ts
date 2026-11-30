@@ -31,4 +31,5 @@ export const architectureCategories = /* @__PURE__ */ kindCategories(T, {
   Yaml: 'Meta',
   Icon: 'String',
   Label: 'String',
+  Architecture: 'Keyword',
 });
