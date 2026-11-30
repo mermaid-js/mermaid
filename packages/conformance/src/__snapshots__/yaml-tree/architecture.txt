@@ -6,6 +6,8 @@ e2e/diagrams/architecture/baseline/themes/neo-dark.mmd 1 4d9422c4bff54925
 e2e/diagrams/architecture/baseline/themes/neo.mmd 1 c473052e7c03c179
 e2e/diagrams/architecture/baseline/themes/redux.mmd 1 02b93c4e64e65804
 e2e/diagrams/architecture/nightly-check/dark-theme-base-colour-overrides.mmd 1 f1ed8182ef7b6763
+e2e/diagrams/architecture/nightly-check/label-syntax-compat.mmd 1 d1d33271be57d37b
+e2e/diagrams/architecture/nightly-check/label-syntax.mmd 1 bc5b9e6e90dac280
 e2e/diagrams/architecture/nightly-check/layout-bends-follow-written-sides.mmd 1 78e61f6ce9f02c6e
 e2e/diagrams/architecture/nightly-check/layout-dagre-ranks-services-and-attaches-lines-on-named-sides.mmd 1 b86f9aa443844eb9
 e2e/diagrams/architecture/nightly-check/layout-detour-neighbour-blocked.mmd 1 32d64e37563c3e28

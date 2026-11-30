@@ -755,7 +755,6 @@
   "packages/core/src/text/inline.spec.ts": 7,
   "packages/core/src/text/label.spec.ts": 18285,
   "packages/core/src/text/measurer.spec.ts": 4,
-  "packages/core/src/text/v12-label.spec.ts": 6,
   "packages/core/src/theme/arrowheads.spec.ts": 11,
   "packages/core/src/theme/auto.spec.ts": 7,
   "packages/core/src/theme/color.spec.ts": 4,

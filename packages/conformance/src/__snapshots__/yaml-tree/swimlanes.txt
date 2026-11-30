@@ -13,6 +13,10 @@ e2e/diagrams/swimlanes/nightly-check/edge-end-on-box.mmd 1 bd57b4dc52d2c44d
 e2e/diagrams/swimlanes/nightly-check/handdrawn/4-car-fun-sales-tb.mmd 1 965dcbd970f6250f
 e2e/diagrams/swimlanes/nightly-check/handdrawn/9-edge-labels.mmd 1 842b89cba0f2720e
 e2e/diagrams/swimlanes/nightly-check/handdrawn/intake-review-complete.mmd 1 0856e16182908cb8
+e2e/diagrams/swimlanes/nightly-check/label-syntax-compat.mmd 1 e556aa167aa50e72
+e2e/diagrams/swimlanes/nightly-check/label-syntax-shape-data-compat.mmd 6 a43c38247f78a56a
+e2e/diagrams/swimlanes/nightly-check/label-syntax-shape-data.mmd 7 ab4c1d86d212966c
+e2e/diagrams/swimlanes/nightly-check/label-syntax.mmd 1 3adf6bb6520a2d1b
 e2e/diagrams/swimlanes/nightly-check/same-lane-back-edge-lr.mmd 1 219327b33a97cc90
 e2e/diagrams/swimlanes/nightly-check/same-lane-detour-tb.mmd 1 948ab89244c3365f
 e2e/diagrams/swimlanes/nightly-check/tb-empty-first-lane-auto-order.mmd 1 4f248ec9e640c3c3

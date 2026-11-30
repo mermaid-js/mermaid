@@ -81,16 +81,22 @@ describe('c4-beta through the public API (spec #730)', () => {
       'b08-style-values.mmd': ['C4BETA_STYLE_IGNORED'],
       'b21-tech-on-person.mmd': ['C4BETA_TECHNOLOGY_DROPPED', 'C4BETA_INSTANCES_DROPPED'],
       'b25-step-outside-dynamic.mmd': ['C4BETA_STEP_IGNORED'],
-      'markup-and-quotes-in-every-text.mmd': ['HTML_DROPPED'],
+      // Its plain rows hold `**bold** _ital_`, which the default mode draws as written (#1368).
+      'label-syntax.mmd': ['MARKDOWN_NOT_READ'],
       'style-colour-forms.mmd': ['C4_COLOR_INVALID'],
       'style-colour-misspelt.mmd': ['C4_COLOR_INVALID'],
       'style-line-value-ignored.mmd': ['C4BETA_STYLE_IGNORED'],
     };
     const m = createMermaid();
-    const files = readdirSync(join(FIXTURES, PR_CHECK)).filter((f) => f.endsWith('.mmd'));
+    // The pr-check tier, and the nightly-check tier the label-syntax pair moved to (#1368).
+    const files = [PR_CHECK, 'nightly-check'].flatMap((tier) =>
+      readdirSync(join(FIXTURES, tier))
+        .filter((f) => f.endsWith('.mmd'))
+        .map((f) => [tier, f] as const)
+    );
     expect(files.length).toBeGreaterThanOrEqual(19);
-    for (const f of files) {
-      const r = await m.render('c1', fixture(f));
+    for (const [tier, f] of files) {
+      const r = await m.render('c1', fixture(f, tier));
       expect(r.diagramType, f).toBe('c4beta');
       expect(r.warnings.map((w) => w.code).sort(), f).toEqual((expected[f] ?? []).sort());
       assertInert(r.svg);

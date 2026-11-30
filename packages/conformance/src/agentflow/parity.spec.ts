@@ -25,6 +25,9 @@ import { agentflowAdapter } from './v13.ts';
  *   makes the block fail or a scalar of it hold them. GAPS #546 gives it to core;
  * - core's YAML reader rejects anchors and aliases, which js-yaml resolved (listed for the
  *   source in `divergences/agentflow.json`, spec #523).
+ *
+ * #1368's reading of a shape-data label (#1432) is not a kind here: the adapter bridges it
+ * (`bridgeAgentflowV12`, #1548), so those sources are compared in full.
  */
 const VARIANT = new RegExp(` \\((${AGENTFLOW_VARIANTS.map(([s]) => s).join('|')})\\)$`);
 

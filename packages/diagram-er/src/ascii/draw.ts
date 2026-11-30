@@ -37,6 +37,7 @@ import {
   type LabelWriter,
   textOf,
 } from '@mermaid-js/shared/ascii';
+import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 
 /** Writes a label's lines centred in a `width`-cell-wide block from (x, y). */
 const writeCentred: LabelWriter = (canvas, label, x, y, width) => {
@@ -153,6 +154,8 @@ export interface DrawOptions {
   readonly title?: string;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
+  /** The render context, for the title's label rule and warning (#1406). */
+  readonly ctx?: MarkdownWarningContext;
   /** Cells between a table cell's divider and its text (the profile's `nodePad.x`). */
   readonly pad: number;
 }
@@ -196,5 +199,5 @@ export function drawEr(
     if (far && end.before) canvas.set(end.before.x, end.before.y, far);
   }
 
-  return finish(canvas, options.title, options.maxWidth);
+  return finish(canvas, options.title, options.maxWidth, options.ctx);
 }

@@ -111,12 +111,7 @@ const FONTS: FontKey[] = [
 ];
 // Every combination of style bits: bold, italic, mono, sub, sup and underline.
 const STYLES = Array.from({ length: 64 }, (_, i) => i);
-const MODES: readonly [LabelMarkup, boolean][] = [
-  ['plain', true],
-  ['plain', false],
-  ['emphasis', true],
-  ['markdown', true],
-];
+const MODES: readonly LabelMarkup[] = ['plain', 'emphasis', 'markdown'];
 
 // Not additive: a line's width is not the sum of its words', so it must be measured.
 const lumpy: Measurer = {
@@ -186,8 +181,8 @@ function compare(measurer: Measurer, seed: number, count: number): number {
     const style = pick(rnd, STYLES);
     for (const max of maxWidths(rnd, text, font, style)) {
       for (const keepWords of [false, true]) {
-        for (const [markup, backslashBreak] of MODES) {
-          const options: LabelOptions = { style, keepWords, markup, backslashBreak };
+        for (const markup of MODES) {
+          const options: LabelOptions = { style, keepWords, markup };
           const now = layoutLabel(text, font, max, measurer, options);
           const before = referenceLayoutLabel(text, font, max, measurer, options);
           if (!same(now, before)) {
@@ -198,7 +193,6 @@ function compare(measurer: Measurer, seed: number, count: number): number {
               max,
               keepWords,
               markup,
-              backslashBreak,
             });
             expect(now, at).toStrictEqual(before);
           }
@@ -212,15 +206,15 @@ function compare(measurer: Measurer, seed: number, count: number): number {
 
 describe('label layout against the layout before (b14915334)', () => {
   it('lays out generated labels bit for bit as before, with the table measurer', () => {
-    expect(compare(tableMeasurer, 11, 3000)).toBeGreaterThan(200_000);
+    expect(compare(tableMeasurer, 11, 4000)).toBeGreaterThan(200_000);
   }, 120_000);
 
   it('lays out generated labels bit for bit as before, with a font-table measurer', () => {
-    expect(compare(fontTables, 13, 1000)).toBeGreaterThan(60_000);
+    expect(compare(fontTables, 13, 1334)).toBeGreaterThan(60_000);
   }, 120_000);
 
   it('lays out generated labels bit for bit as before, with any other measurer', () => {
-    expect(compare(lumpy, 12, 1000)).toBeGreaterThan(70_000);
+    expect(compare(lumpy, 12, 1334)).toBeGreaterThan(70_000);
   }, 120_000);
 
   it('lays out labels with long words, spaces, tabs and breaks as before at every width', () => {
@@ -523,17 +517,13 @@ function oldLayoutLabel(
   const plain = spans ? undefined : plainLabel(src, text, font, maxWidth, measurer, options);
   if (plain) return box(...plain);
 
-  const markup = options.markdown ? 'markdown' : options.markup;
+  const markup = options.markup;
   const markdown = markup === 'markdown';
   const lines: Run[][] = [];
   const indents: number[] = [];
   const widths: number[] = [];
-  const tags: Tags = { bold: 0, italic: 0, dropped: options.inline?.dropped };
-  // `<script>` and `<style>` lose what they hold, as in v12 (D566); `inline` drops the tags.
-  const shown = (markdown ? src : text).replace(RE_SCRIPT, '$1$2').replace(RE_STYLE, '$1$2');
-  for (const { source, bullet } of markdown
-    ? markdownLines(shown)
-    : plainLines(shown, options.backslashBreak)) {
+  const tags: Tags = { bold: 0, italic: 0 };
+  for (const { source, bullet } of markdown ? markdownLines(src) : plainLines(text)) {
     const pieces = tidy(inline(source, base, tags, markup, spans?.boxes));
     let indent = 0;
     let hang = 0;
@@ -573,7 +563,7 @@ function plainLabel(
   measurer: Measurer,
   options: LabelOptions
 ): [Run[][], number[], number[]] | undefined {
-  const markup = options.markdown ? 'markdown' : options.markup;
+  const markup = options.markup;
   const base = options.style ?? 0;
   const slow = RE_SLOW.test(text);
   if (markup === 'markdown' && (slow || RE_BULLET.test(text))) return undefined;
@@ -588,7 +578,7 @@ function plainLabel(
     widths.push(width);
   };
   let width: number;
-  for (let line of slow ? sourceLines(text, options.backslashBreak) : [text]) {
+  for (let line of slow ? sourceLines(text) : [text]) {
     if (slow) {
       // As `tidy`, which leaves white space other than spaces and tabs: the line must have none.
       line = line.replace(RE_SPACES, ' ');
@@ -649,17 +639,17 @@ interface SourceLine {
 const BULLETS = ['\u2022 ', '\u25e6 '] as const;
 const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
 const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
-// After `RE_MD_BREAK` has made every `<br>` and line end a `\n`.
-const RE_PLAIN_BREAK = /\\n|\n/i;
-
-/** Source lines of a plain or emphasis label. Without `backslashBreak` a written `\n` stays text. */
-function sourceLines(text: string, backslashBreak = true): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split(backslashBreak ? RE_PLAIN_BREAK : '\n');
+/**
+ * Source lines of a plain or emphasis label. A written `\n` stays text: the layout then broke
+ * there by default, and now leaves it to the label handler (D797).
+ */
+function sourceLines(text: string): string[] {
+  return text.replace(RE_MD_BREAK, '\n').split('\n');
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
-function plainLines(text: string, backslashBreak?: boolean): SourceLine[] {
-  return sourceLines(text, backslashBreak).map((source) => ({ source }));
+function plainLines(text: string): SourceLine[] {
+  return sourceLines(text).map((source) => ({ source }));
 }
 
 /**
@@ -690,43 +680,23 @@ function markdownLines(text: string): SourceLine[] {
   return out;
 }
 
-const RE_TAG = /<(\/?)([a-zA-Z][\w-]*)(?:\s[^<>]*)?\/?>/y;
-// A `<script>` or `<style>` start tag, recognised as `RE_TAG` does, with what the element holds:
-// up to its end tag, which stays for `inline` to drop. With no end tag the element holds nothing
-// and the rest of the label is matched as group 2, so that it is kept and scanned once.
-const RE_SCRIPT = /(<script(?:\s[^<>]*)?\/?>)(?:[^]*?(?=<\/script(?:\s[^<>]*)?\/?>)|([^]*))/gi;
-const RE_STYLE = /(<style(?:\s[^<>]*)?\/?>)(?:[^]*?(?=<\/style(?:\s[^<>]*)?\/?>)|([^]*))/gi;
-// HTML elements whose tags are dropped, text kept (R-TEXT-3), and reported as `HTML_DROPPED`
-// unless they are bold or italic (D566). Anything else shaped like a tag, such as the type in
-// List<T>, is text.
-const HTML_TAGS = new Set(
-  (
-    'a abbr address article aside audio b bdi bdo big blockquote body br button caption center cite code col ' +
-    'colgroup data dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form h1 h2 ' +
-    'h3 h4 h5 h6 head header hr html i iframe img input ins kbd label legend li link main map mark meta meter nav ' +
-    'noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script section select ' +
-    'small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time ' +
-    'title tr track tt u ul var video wbr'
-  ).split(' ')
-);
+// The tags read as tags: bold, italic and a `<br>` not made a break. Any other text shaped like
+// a tag is drawn as written (#1440).
+const RE_TAG = /<(\/?)(br|b|strong|i|em)(?:\s[^<>]*)?\/?>/iy;
 
 /** Open `<b>`/`<strong>` and `<i>`/`<em>` tags. HTML tags stay open across line breaks. */
 interface Tags {
   bold: number;
   italic: number;
-  /** Where the names of the other tags go: the render's `InlineSpans.dropped`. */
-  dropped: Set<string> | undefined;
 }
 
 const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 const RE_WORD = /\w/;
 
-/** The HTML subset tag that starts at `i`, or undefined. */
-function tagAt(source: string, i: number): RegExpExecArray | undefined {
+/** The read tag that starts at `i`, or null. */
+function tagAt(source: string, i: number): RegExpExecArray | null {
   RE_TAG.lastIndex = i;
-  const m = RE_TAG.exec(source);
-  const tag = m?.[2]?.toLowerCase();
-  return m && tag !== undefined && HTML_TAGS.has(tag) ? m : undefined;
+  return RE_TAG.exec(source);
 }
 
 /**
@@ -794,7 +764,6 @@ function inline(
   const count = (tag: string, step: number): void => {
     if (tag === 'b' || tag === 'strong') tags.bold = Math.max(0, tags.bold + step);
     else if (tag === 'i' || tag === 'em') tags.italic = Math.max(0, tags.italic + step);
-    else tags.dropped?.add(tag);
     restyle();
   };
   let i = 0;

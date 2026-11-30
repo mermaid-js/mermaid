@@ -39,6 +39,8 @@ e2e/diagrams/venn/nightly-check/handdrawn/14-should-render-a-two-set-venn-diagra
 e2e/diagrams/venn/nightly-check/handdrawn/18-should-render-a-handdrawn-venn-with-custom-styles-and-text-nodes.mmd 1 07aaf8365b4a2454
 e2e/diagrams/venn/nightly-check/highlighting/comments-and-directives.mmd 1 ba988843b8ff63b7
 e2e/diagrams/venn/nightly-check/highlighting/labels-sizes-and-numbers.mmd 1 ce0061f4576a1478
+e2e/diagrams/venn/nightly-check/label-syntax-compat.mmd 1 b1a0dcd77276c2a9
+e2e/diagrams/venn/nightly-check/label-syntax.mmd 1 6cc0c079dcaca2da
 e2e/diagrams/venn/nightly-check/layout/added-pairs-and-repeats.mmd 1 67a22f6b20cecf07
 e2e/diagrams/venn/nightly-check/layout/config-numeric-string.mmd 1 ce61e66f006daac7
 e2e/diagrams/venn/nightly-check/layout/config-unusable-values.mmd 1 771bbf93156ff48c

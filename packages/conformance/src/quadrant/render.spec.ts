@@ -155,9 +155,10 @@ function astIndex(ast: AstNode): Map<string, AstNode> {
 
 describe('quadrant render properties over the e2e corpus', () => {
   it('renders the corpus in four families', () => {
-    // v12's 14 e2e fixtures, the 18 baselines (#317 and later) and the override fixtures of #1039 and #1265.
-    expect(cases).toHaveLength(14 + 18 + 2);
-    expect(families).toHaveLength((14 + 18 + 2) * FAMILIES.length);
+    // v12's 14 e2e fixtures, the 18 baselines (#317 and later), the override fixtures of #1039
+    // and #1265, and #1397's two label-syntax fixtures.
+    expect(cases).toHaveLength(14 + 18 + 4);
+    expect(families).toHaveLength((14 + 18 + 4) * FAMILIES.length);
   });
 
   it('writes well-formed XML that passes the allow-list', () => {

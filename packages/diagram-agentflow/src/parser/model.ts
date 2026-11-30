@@ -24,6 +24,7 @@ import {
   countChar,
   FlowBuilderBase,
   flowLabelType,
+  shapeDataLabel,
   unquoteLabel,
 } from '@mermaid-js/shared/parser/flow';
 import type {
@@ -389,7 +390,8 @@ export class AgentflowBuilder extends FlowBuilderBase<
    * `label` and `labelType` from `@{ … }`, as v12 read them: a label that is not text becomes
    * its JavaScript text (`5`, `1,2`, `[object Object]`, as v12's sanitiser made it), a
    * `labelType` other than `text`, `string` or `markdown` becomes `markdown`. Each such value is
-   * kept and reported (`NODE_DATA_COERCED`), as an edge's are (pitfall 10).
+   * kept and reported (`NODE_DATA_COERCED`), as an edge's are (pitfall 10). With no `labelType`
+   * the label is text unless it is a markdown string (#1368, #1432; v12 read it as markdown).
    */
   private dataLabel(vertex: AgentflowVertex, doc: YamlMap, at: Range): void {
     const { label, labelType: type } = doc;
@@ -399,9 +401,10 @@ export class AgentflowBuilder extends FlowBuilderBase<
         `Node ${JSON.stringify(vertex.id)}: ${key} ${JSON.stringify(value)} is read as ${read} (as in v12); write it as ${key === 'label' ? 'a quoted string' : '`text`, `string` or `markdown`'}.`,
         at
       );
-    vertex.text = v12Text(label);
+    const read = shapeDataLabel(v12Text(label), type);
+    vertex.text = read.text;
     if (typeof label !== 'string') warn('label', label, JSON.stringify(vertex.text));
-    vertex.labelType = flowLabelType(type);
+    vertex.labelType = read.labelType;
     if (type !== undefined && type !== vertex.labelType) warn('labelType', type, '`markdown`');
   }
 
@@ -539,15 +542,20 @@ export class AgentflowBuilder extends FlowBuilderBase<
 
   /**
    * v12 `addConnector`: a connector record, which replaces a vertex of the same id (in its
-   * place); its title is the id unless one is given. Returns the id.
+   * place); its title is the id unless one is given. Returns the id. Unlike v12, a title written
+   * as a markdown string keeps its `labelType`, so it is read as markdown (#1368, #1396).
    */
-  addConnector(name: string, title: string, ast: AstId, at: Range): string {
+  addConnector(name: string, title: AgentflowLabel | undefined, ast: AstId, at: Range): string {
     const id = name.trim();
     if (!id) return '';
-    const t = title.trim();
+    const t = (title?.text ?? '').trim();
+    const labelType: LabelType = title && t.length > 0 ? title.type : 'text';
     const existing = this.vertices.get(id);
     if (existing?.connector) {
-      if (t.length > 0) existing.text = t;
+      if (t.length > 0) {
+        existing.text = t;
+        existing.labelType = labelType;
+      }
       return id;
     }
     if (existing) {
@@ -558,7 +566,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
       id,
       ast,
       text: t.length > 0 ? t : id,
-      labelType: 'text',
+      labelType,
       kind: 'connector',
       shape: 'rounded',
       connector: true,

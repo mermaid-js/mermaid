@@ -21,6 +21,8 @@ e2e/diagrams/xychart/nightly-check/data-labels-within-bars-vertical.mmd 1 2f0ad2
 e2e/diagrams/xychart/nightly-check/default-theme-base-colour-overrides.mmd 1 5dd6f5f07ef64efd
 e2e/diagrams/xychart/nightly-check/label-rotation-clamped-above-limit.mmd 1 415939fb4f65c277
 e2e/diagrams/xychart/nightly-check/label-rotation-clamped-below-limit.mmd 1 4fd1c0fd4d82003e
+e2e/diagrams/xychart/nightly-check/label-syntax-compat.mmd 1 adca3ef0364dac72
+e2e/diagrams/xychart/nightly-check/label-syntax.mmd 1 88ba8ebdf07cefcf
 e2e/diagrams/xychart/nightly-check/legends-for-named-plots.mmd 1 64f4a104bb62665e
 e2e/diagrams/xychart/nightly-check/render-spark-bar-without-displaying-other-property.mmd 1 0d3ffcf6d68351c0
 e2e/diagrams/xychart/nightly-check/render-spark-line-with-plotreservedspacepercent.mmd 1 70f28b4a3cf9bfbb
