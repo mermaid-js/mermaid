@@ -20,7 +20,6 @@ import {
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point, Side } from '@mermaid-js/core/layout';
-import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { ErCardinality } from '../parser/index.ts';
 import type { EdgeView, EntityView, ErPrepared } from '../layout/prepare.ts';
 import {
@@ -36,10 +35,8 @@ import {
   tee,
   writeBoxLabel,
   type LabelWriter,
+  textOf,
 } from '@mermaid-js/shared/ascii';
-
-const textOf = (label: MeasuredLabel, line: number): string =>
-  (label.lines[line] ?? []).map((r) => r.text).join('');
 
 /** Writes a label's lines centred in a `width`-cell-wide block from (x, y). */
 const writeCentred: LabelWriter = (canvas, label, x, y, width) => {

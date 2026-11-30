@@ -14,7 +14,7 @@
  * Binds only the JSON diagram, and only where the adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
-import { defineFeature } from './feature.ts';
+import { defineFeature, type AnyFeature } from './feature.ts';
 import { ownIds, type Scope } from './scope.ts';
 
 const classes = (el: Element): string[] => (el.getAttribute('class') ?? '').split(' ');
@@ -76,11 +76,6 @@ export function toggled(
   return removed.includes('collapsed') && !collapseDepth ? stripped : add('expanded');
 }
 
-interface FoldState {
-  readonly on: boolean;
-  readonly collapseDepth: boolean;
-}
-
 /** Binds the toggle to every row and stub of the JSON diagram in `scope`. */
 function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | undefined): void {
   if (mount === undefined) return;
@@ -108,7 +103,12 @@ function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | u
   }
 }
 
-export const folds = defineFeature<FoldState>({
+/** The toggle: on for a JSON diagram unless `interactions.foldToggle` is false (D811). */
+export const folds: AnyFeature = defineFeature<{
+  readonly on: boolean;
+  /** Whether `json.collapseDepth` is set: unfolding then writes `view: expanded`. */
+  readonly collapseDepth: boolean;
+}>({
   field: 'fold-toggle',
   start(ctx) {
     const config = ctx.config as {

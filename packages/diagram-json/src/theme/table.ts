@@ -48,6 +48,8 @@ export const theme: DiagramThemeTable = {
       jsonBorder9: 'slot(borderColorArray, 9, primaryBorderColor)',
       jsonBorder10: 'slot(borderColorArray, 10, primaryBorderColor)',
       jsonBorder11: 'slot(borderColorArray, 11, primaryBorderColor)',
+      // The header text, on every depth's header fill; a spec holds it to 4.5:1 there (D815).
+      jsonHeaderTextColor: 'primaryTextColor',
       jsonBoxBkg: 'mainBkg',
       jsonRowSeparator: 'mix(jsonBoxBkg, primaryBorderColor, 12%)',
       jsonKeyColor: 'contrast(jsonBoxBkg, #4b48c9, textColor)',

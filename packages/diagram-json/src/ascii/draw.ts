@@ -13,14 +13,10 @@ import {
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
-import type { MeasuredLabel } from '@mermaid-js/core/text';
-import { cellsOf, drawLineCells, drawRule, finish, tee } from '@mermaid-js/shared/ascii';
+import { cellsOf, drawLineCells, drawRule, finish, tee, textOf } from '@mermaid-js/shared/ascii';
 import type { BoxView, JsonPrepared, RowView } from '../layout/layout.ts';
 import { FOLD_MARKER } from './metrics.ts';
 import { middle, type CellDrawing } from './route.ts';
-
-const textOf = (label: MeasuredLabel, line = 0): string =>
-  (label.lines[line] ?? []).map((r) => r.text).join('');
 
 /**
  * A row: its value's lines in the value column, and its key in the key column on the row's

@@ -26,7 +26,7 @@ type View = 'collapsed' | 'expanded';
 
 /** The path of a fold statement, and its view (#1528, D809). */
 export interface Fold extends Named {
-  readonly view: View;
+  readonly view: 'collapsed' | 'expanded';
 }
 
 /** The value of each path, the first value of a path winning. */
