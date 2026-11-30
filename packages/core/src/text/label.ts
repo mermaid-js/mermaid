@@ -47,27 +47,12 @@ export interface MeasuredLabel extends LabelBox {
 export type LabelMarkup = 'plain' | 'emphasis' | 'markdown';
 
 /**
- * A label as written, read by the rule every diagram type shares (D710): a whole label in
- * backticks, with or without double quotes around them, is a markdown string, returned without
- * its wrapper in the `markdown` mode. A backtick inside the outer pair makes it no markdown
- * string, so a label of two code spans is plain. Any other label is returned as written, `plain`.
+ * How `layoutLabel` lays a label out. A label as written is read by the label handler
+ * (`labelSource`, D797), whose result gives the text and the `markup`.
  */
-export function markdownString(label: string): { text: string; markup: LabelMarkup } {
-  const md = RE_MARKDOWN_STRING.exec(label.trim())?.[2];
-  return md === undefined ? { text: label, markup: 'plain' } : { text: md, markup: 'markdown' };
-}
-const RE_MARKDOWN_STRING = /^("?)`([^`]*)`\1$/;
-
 export interface LabelOptions {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
-  /** @deprecated Use `markup: 'markdown'`. Goes when every caller has moved (D562). */
-  readonly markdown?: boolean;
-  /**
-   * Whether a backslash and an `n`, written as two characters, break the line in the `plain` and
-   * `emphasis` modes. Default true. A `markdown` label never breaks there.
-   */
-  readonly backslashBreak?: boolean;
   /** Style bits every run starts from. Default 0. */
   readonly style?: StyleBits;
   /**
@@ -114,10 +99,6 @@ const RE_PIECE = new RegExp(
   'g'
 );
 
-/** The label's mode; the deprecated `markdown` flag wins while callers still pass it (D562). */
-const markupOf = (options: LabelOptions): LabelMarkup =>
-  options.markdown ? 'markdown' : (options.markup ?? 'plain');
-
 /**
  * The label's boxes: a whole-label provider's (D695), which is asked first and whose box is then
  * the label's only span, or else those of its inline spans (D177).
@@ -145,7 +126,7 @@ export function layoutLabel(
 ): MeasuredLabel {
   const base = options.style ?? 0;
   const { ascent, lineHeight } = measurer.metrics(font);
-  const markup = markupOf(options);
+  const markup = options.markup ?? 'plain';
   const spans = boxesOf(raw, font, maxWidth, measurer, markup, options.inline);
   const src = spans?.source ?? raw;
   let left = false;
@@ -176,9 +157,7 @@ export function layoutLabel(
   const indents: number[] = [];
   const widths: number[] = [];
   const tags: Tags = {};
-  for (const { source, bullet } of markdown
-    ? markdownLines(src)
-    : plainLines(text, options.backslashBreak)) {
+  for (const { source, bullet } of markdown ? markdownLines(src) : plainLines(text)) {
     const pieces = tidy(inline(source, base, tags, markup, spans?.boxes));
     let indent = 0;
     let hang = 0;
@@ -218,7 +197,7 @@ function plainLabel(
   measurer: Measurer,
   options: LabelOptions
 ): [Run[][], number[], number[]] | undefined {
-  const markup = options.markdown ? 'markdown' : options.markup;
+  const markup = options.markup;
   const base = options.style ?? 0;
   const slow = RE_SLOW.test(text);
   if (markup === 'markdown' && (slow || RE_BULLET.test(text))) return undefined;
@@ -233,7 +212,7 @@ function plainLabel(
     widths.push(width);
   };
   let width: number;
-  for (let line of slow ? sourceLines(text, options.backslashBreak) : [text]) {
+  for (let line of slow ? sourceLines(text) : [text]) {
     if (slow) {
       // As `tidy`, which leaves white space other than spaces and tabs: the line must have none.
       line = collapsed(line);
@@ -300,17 +279,17 @@ export interface SourceLine {
 const BULLETS = ['\u2022 ', '\u25e6 '] as const;
 const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
 const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
-// After `RE_MD_BREAK` has made every `<br>` and line end a `\n`.
-const RE_PLAIN_BREAK = /\\n|\n/i;
-
-/** Source lines of a plain or emphasis label. Without `backslashBreak` a written `\n` stays text. */
-function sourceLines(text: string, backslashBreak = true): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split(backslashBreak ? RE_PLAIN_BREAK : '\n');
+/**
+ * Source lines of a plain or emphasis label: `<br>` and line ends break. A written `\n` is text
+ * here: the label handler (`labelSource`, D797) has already made it a break where it is one.
+ */
+function sourceLines(text: string): string[] {
+  return text.replace(RE_MD_BREAK, '\n').split('\n');
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
-function plainLines(text: string, backslashBreak?: boolean): SourceLine[] {
-  return sourceLines(text, backslashBreak).map((source) => ({ source }));
+function plainLines(text: string): SourceLine[] {
+  return sourceLines(text).map((source) => ({ source }));
 }
 
 /**

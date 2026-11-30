@@ -62,7 +62,7 @@ Later milestones add the `core/ascii` subpath and a `mermaid` CLI bin (M2, §6.3
 - `/theme`
 - `/config`
 - `/ascii` (M2): the text-grid kit (§6.3), never imported by an SVG render
-- `/parser-kit/support`, `/text/v12-label` and `/text/tags-only`: helpers that every diagram package used to copy (AST id escaping and v12's entity placeholders; the label mode of a v12 Markdown label, D564; the inline spans of a label that draws no inline boxes, D566). Only diagram chunks import them, so they stay outside the core bundle (D557). The language-facet helpers (ranges, Markdown code, the token before an offset) are diagram code and live only in `@mermaid-js/shared/parser/facet` (D559, D593). The `<svg>` root and the config readers are diagram code too, `@mermaid-js/shared`'s `/svg/document` and `/config/readers` (D559, D594)
+- `/parser-kit/support` and `/text/tags-only`: helpers that every diagram package used to copy (AST id escaping and v12's entity placeholders; the inline spans of a label that draws no inline boxes, D566). Only diagram chunks import them, so they stay outside the core bundle (D557). The language-facet helpers (ranges, Markdown code, the token before an offset) are diagram code and live only in `@mermaid-js/shared/parser/facet` (D559, D593). The `<svg>` root and the config readers are diagram code too, `@mermaid-js/shared`'s `/svg/document` and `/config/readers` (D559, D594)
 - `/text/markdown-warning`: `readLabel`, `labelSource` with the `MARKDOWN_NOT_READ` warning (D732, §5.3). Core's index does not re-export it, so it stays outside the core bundle (D557); the diagrams import it
 - `/text/font-tables`: the check and the table measurer of integrator font tables (D645). No diagram package imports it; `mermaid` loads it as a chunk of its own, only when `fontTables` is set, so it stays outside the core bundle (R-PERF-1)
 
@@ -355,17 +355,17 @@ Open question: Trebuchet MS isn't installed on most Linux systems, so browser ou
 
 `layoutLabel(raw, font, maxWidth, measurer, options?) → LabelBox { lines: Run[][], width, height }`:
 
-- **Modes (D562):** `options.markup` says what a label's source may hold besides text. The diagram chooses it per label kind, from what v12 does with that label.
+- **Modes (D562):** `options.markup` says what a label's source may hold besides text. A diagram does not choose it: it reads each label with the label handler, `labelSource` (or `readLabel`, below), and passes the handler's `text` and `markup` on (#1368).
 
   | `markup` | Handles | v12 equivalent |
   | --- | --- | --- |
   | `plain` (default) | character references, `<br>`, the `<b>`/`<i>` HTML subset | text drawn without `createText` Markdown |
-  | `emphasis` | plain, plus `**`, `*`, `__`, `_` | a label passed through `createText`; `v12Label` keeps a code span as written (D610) |
+  | `emphasis` | plain, plus `**`, `*`, `__`, `_` | a label passed through `createText`. The handler never gives it; it stays for extensions that read emphasis as core does (`emphasisAt`, D695) |
   | `markdown` | emphasis, plus inline code, bullet lists and backslash escapes | a Markdown string (`` "`…`" ``) |
 
-  `emphasis` splits lines as `plain` does and never reads `- ` as a bullet or a backtick as code. `markdown: true` is still read as `markup: 'markdown'` until every caller has moved, then goes.
+  `emphasis` splits lines as `plain` does and never reads `- ` as a bullet or a backtick as code.
 
-- **Written `\n` (D562):** in `plain` and `emphasis`, a backslash and an `n` written as two characters break the line, as `<br>` and a newline do. `options.backslashBreak: false` keeps them as text (v12 sequence draws them). A `markdown` label never breaks there.
+- **Written `\n` (#1368):** the label handler (`labelSource`) turns a backslash and an `n` written as two characters into a break in every label, markdown string or not, except inside `$$…$$` math, and drops blank lines between written lines and breaks at the end. `layoutLabel` itself breaks only at `<br>` and line ends: a written `\n` that reaches it is text.
 - **Fast path:** a plain label without `<`, `&`, `*`, `_` or `` ` `` is measured once and wrapped only if it overflows (from the reference implementation).
 - **Markdown strings:** bold, italic, inline code and line breaks (R-TEXT-2), plus bullet lists (R-TEXT-11): a line starting with `- ` or `* ` inside a markdown string becomes a list run, with one nesting level from leading indentation. It is drawn as a `•` (or `◦` when nested) followed by a hanging indent of the bullet width plus one space; wrapped continuation lines align to the text, not the bullet. Plain labels never treat `- ` as a bullet.
 - **HTML subset:** `<br>` breaks the line; `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` become style bits (D566, D710). Every other tag, with or without attributes, start or end, `<script>…</script>` included, is drawn as written text, and so is anything else shaped like a tag (R-TEXT-3, #1440). Nothing is dropped, so there is no warning; the writer escapes the text (D471).
