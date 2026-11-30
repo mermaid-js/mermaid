@@ -441,11 +441,6 @@ vertexStatement: vertexStatement link withShape
         yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData);
         $$ = {stmt: $withShape.nodes, nodes:$withShape.nodes, shapeData: $withShape.shapeData}
     }
-    |withShape STYLE_SEPARATOR idString {
-        yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData);
-        yy.setClass($withShape.nodes[$withShape.nodes.length-1],$idString);
-        $$ = {stmt: $withShape.nodes, nodes:$withShape.nodes, shapeData: $withShape.shapeData}
-    }
     |node { /* console.warn('vertexStatement: single node', $node); */ $$ = {stmt: $node, nodes:$node }}
     ;
 
