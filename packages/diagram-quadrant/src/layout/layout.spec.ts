@@ -239,4 +239,49 @@ describe('layoutQuadrant', () => {
     expect(l.points.map((p) => p.cx)).toEqual([31]);
     expect(quadrantLayoutViolations(l)).toEqual([]);
   });
+
+  it('sets axis wrapWidth to 90% of each half when both ends are shown, and 90% of the full side for a lone start (D809)', () => {
+    const both = layoutQuadrant(
+      model({
+        title: 'T',
+        xAxis: axis('x', 'Low', 'High'),
+        yAxis: axis('y', 'Bottom', 'Top'),
+        points: [point('A', '0.5', '0.5')],
+      }),
+      config()
+    );
+    // Square is 464×424 (halfW = 232, halfH = 212): 90% of halfW = 208.8, 90% of halfH = 190.8.
+    expect(both.axisLabels.map((a) => [a.axis, a.end, a.text.wrapWidth])).toEqual([
+      ['x', 'start', 208.8],
+      ['x', 'end', 208.8],
+      ['y', 'start', 190.8],
+      ['y', 'end', 190.8],
+    ]);
+    // Title, points, and (in T1) quadrant labels leave wrapWidth unset.
+    expect(both.title!.wrapWidth).toBeUndefined();
+    expect(both.points[0]!.text.wrapWidth).toBeUndefined();
+    expect(both.quadrants.every((q) => q.text.wrapWidth === undefined)).toBe(true);
+
+    const lone = layoutQuadrant(
+      model({
+        xAxis: axis('x', 'Reach'),
+        yAxis: axis('y', 'Engagement'),
+      }),
+      config()
+    );
+    // Square is 464×464 (no title): 90% of full side = 417.6.
+    expect(lone.axisLabels.map((a) => [a.axis, a.end, a.text.wrapWidth])).toEqual([
+      ['x', 'start', 417.6],
+      ['y', 'start', 417.6],
+    ]);
+
+    const clamped = layoutQuadrant(
+      model({
+        xAxis: axis('x', 'L', 'R'),
+        yAxis: axis('y', 'B', 'T'),
+      }),
+      config({ chartWidth: 20, chartHeight: 20 })
+    );
+    expect(clamped.axisLabels.map((a) => a.text.wrapWidth)).toEqual([0, 0, 0, 0]);
+  });
 });

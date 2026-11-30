@@ -10,6 +10,7 @@ import { numericLiterals } from './literals.ts';
 // label rotation and the invariants' float tolerance.
 const ALLOWED: Readonly<Record<string, string>> = {
   '0': 'no space for a hidden band; no rotation; no stroke width unless a style sets one; [0, 1]',
+  '0.9': 'the 90% wrap-width ratio for axis labels (D809), not a length',
   '1': 'the coordinate range [0, 1]; quadrant 1; a quadrant number from its index',
   '2': 'quadrant 2; halving: the half square, half quadrant, half border stroke, both paddings of a band',
   '3': 'the quadrant number 3 (its type, the tiling check)',

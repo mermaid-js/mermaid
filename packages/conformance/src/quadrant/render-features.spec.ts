@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { MermaidError, UnsupportedFormatError, type Mermaid } from 'mermaid';
+import { MermaidError, UnsupportedFormatError, type ExtensionPlugin, type Mermaid } from 'mermaid';
 import { tableMeasurer } from '@mermaid-js/core/text';
-import { parseQuadrant, quadrant } from '@mermaid-js/diagram-quadrant';
+import { parseQuadrant, quadrant, type QuadrantLayout } from '@mermaid-js/diagram-quadrant';
 import { deterministicApi } from '../render-api.ts';
 
 /**
@@ -248,6 +248,215 @@ describe('multi-line labels grow away from the square (D224, D225)', () => {
   });
 });
 
+describe('axis label wrapping (D809)', () => {
+  const AXIS_FONT = { family: '"Recursive Variable", arial, sans-serif', size: 16, weight: 400 };
+  const AXIS_LINE = { ascent: 14.48, line: 18.4 };
+  const TITLE_LINE = { ascent: 18.1, line: 23 };
+  const viewBox = (svg: string): number[] =>
+    /viewBox="([^"]*)"/.exec(svg)![1]!.split(' ').map(Number);
+  const group = (svg: string, id: string): string =>
+    new RegExp(`data-id="${id}"[^>]*>(<text[\\s\\S]*?</text>)`).exec(svg)![1]!;
+  const translateOf = (g: string): { x: number; y: number } => {
+    const [, x, y] = /translate\(([-\d.]+),([-\d.]+)\)/.exec(g)!;
+    return { x: Number(x), y: Number(y) };
+  };
+  /** Text of each line (`<tspan>`s if multi-line, otherwise the `<text>` body). */
+  const tspanLines = (g: string): string[] => {
+    const spans = [...g.matchAll(/<tspan [^>]*>([^<]*)<\/tspan>/g)].map((m) => m[1]!);
+    if (spans.length > 0) return spans;
+    return [/>([^<]*)<\/text>/.exec(g)![1]!];
+  };
+  const squareBounds = (svg: string) => {
+    const [, x, y, w, h] =
+      /data-id="quadrant-2"><rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(
+        svg
+      )!;
+    const left = Number(x);
+    const top = Number(y);
+    const halfW = Number(w);
+    const halfH = Number(h);
+    return { left, top, halfW, halfH, right: left + halfW * 2, bottom: top + halfH * 2 };
+  };
+  const maxWidth = (ls: readonly string[]): number =>
+    Math.max(...ls.map((l) => tableMeasurer.width(l, AXIS_FONT, 0)));
+
+  it('wraps long x-axis labels on both ends within 90% of their half without overlapping', async () => {
+    const svg = await render(
+      [
+        'x-axis A very long left axis label that goes on and on --> A very long right axis label that also goes on',
+        'y-axis Low --> High',
+      ].join('\n')
+    );
+    const sq = squareBounds(svg);
+    const limit = sq.halfW * 0.9;
+    const startG = group(svg, 'x-axis-start');
+    const endG = group(svg, 'x-axis-end');
+    const startLines = tspanLines(startG);
+    const endLines = tspanLines(endG);
+    expect(startLines.length).toBeGreaterThan(1);
+    expect(endLines.length).toBeGreaterThan(1);
+    const startW = maxWidth(startLines);
+    const endW = maxWidth(endLines);
+    expect(startW).toBeLessThanOrEqual(limit);
+    expect(endW).toBeLessThanOrEqual(limit);
+    const startX = translateOf(startG).x;
+    const endX = translateOf(endG).x;
+    expect(startX - startW / 2).toBeGreaterThanOrEqual(sq.left);
+    expect(startX + startW / 2).toBeLessThan(endX - endW / 2);
+    expect(endX + endW / 2).toBeLessThanOrEqual(sq.right);
+  });
+
+  it('wraps long rotated y-axis labels on both ends within 90% of their half without overlapping', async () => {
+    const svg = await render(
+      [
+        'x-axis Low --> High',
+        'y-axis A very long bottom axis label that goes on and on --> A very long top axis label that also goes on',
+      ].join('\n')
+    );
+    const sq = squareBounds(svg);
+    const limit = sq.halfH * 0.9;
+    const startG = group(svg, 'y-axis-start');
+    const endG = group(svg, 'y-axis-end');
+    const startLines = tspanLines(startG);
+    const endLines = tspanLines(endG);
+    expect(startLines.length).toBeGreaterThan(1);
+    expect(endLines.length).toBeGreaterThan(1);
+    const startW = maxWidth(startLines);
+    const endW = maxWidth(endLines);
+    expect(startW).toBeLessThanOrEqual(limit);
+    expect(endW).toBeLessThanOrEqual(limit);
+    // Rotated -90°: start is in the bottom half, end is in the top half.
+    const startY = translateOf(startG).y;
+    const endY = translateOf(endG).y;
+    expect(endY - endW / 2).toBeGreaterThanOrEqual(sq.top);
+    expect(endY + endW / 2).toBeLessThan(startY - startW / 2);
+    expect(startY + startW / 2).toBeLessThanOrEqual(sq.bottom);
+  });
+
+  it('wraps a lone start axis label at 90% of the full side instead of half', async () => {
+    // ~290 px wide: exceeds 90% of half (208.8 px) but fits inside 90% of full side (417.6 px).
+    const medium = 'Medium label wider than half a side';
+    expect(tableMeasurer.width(medium, AXIS_FONT, 0)).toBeGreaterThan(208.8);
+    expect(tableMeasurer.width(medium, AXIS_FONT, 0)).toBeLessThan(417.6);
+    const fitsSvg = await render(`x-axis ${medium}\ny-axis ${medium}`);
+    expect(group(fitsSvg, 'x-axis-start')).not.toContain('<tspan');
+    expect(group(fitsSvg, 'y-axis-start')).not.toContain('<tspan');
+    expect(viewBox(fitsSvg)).toEqual([0, 0, 500, 500]);
+
+    // Wider than 90% of full side (417.6 px): wraps within 90% of the full side.
+    const long =
+      'A lone start axis label that keeps going well past ninety percent of the full side length';
+    const wrapSvg = await render(`x-axis ${long}\ny-axis ${long}`);
+    const sq = squareBounds(wrapSvg);
+    const xG = group(wrapSvg, 'x-axis-start');
+    const yG = group(wrapSvg, 'y-axis-start');
+    const xLines = tspanLines(xG);
+    const yLines = tspanLines(yG);
+    expect(xLines.length).toBeGreaterThan(1);
+    expect(yLines.length).toBeGreaterThan(1);
+    expect(xG).toContain('text-anchor="start"');
+    expect(yG).toContain('text-anchor="start"');
+    expect(maxWidth(xLines)).toBeLessThanOrEqual(sq.halfW * 2 * 0.9);
+    expect(maxWidth(yLines)).toBeLessThanOrEqual(sq.halfH * 2 * 0.9);
+  });
+
+  it('breaks an unbroken word wider than the wrap width between characters (D765)', async () => {
+    const word = 'w'.repeat(40);
+    const svg = await render(`x-axis ${word} --> R\ny-axis ${word} --> T`);
+    const sq = squareBounds(svg);
+    const xLines = tspanLines(group(svg, 'x-axis-start'));
+    const yLines = tspanLines(group(svg, 'y-axis-start'));
+    expect(xLines.length).toBeGreaterThan(1);
+    expect(yLines.length).toBeGreaterThan(1);
+    expect(xLines.join('')).toBe(word);
+    expect(yLines.join('')).toBe(word);
+    expect(maxWidth(xLines)).toBeLessThanOrEqual(sq.halfW * 0.9);
+    expect(maxWidth(yLines)).toBeLessThanOrEqual(sq.halfH * 0.9);
+  });
+
+  it('lifts wrapped top/left axis labels away from the square and expands the viewBox (D224)', async () => {
+    const long = 'A very long axis label that wraps across multiple lines';
+    const topLeft = await render(`title T\nx-axis ${long} --> R\ny-axis ${long} --> T`);
+    const sq = squareBounds(topLeft);
+    const [vx, vy, vw, vh] = viewBox(topLeft);
+    expect(vx).toBeLessThan(0);
+    expect(vy).toBeLessThan(0);
+    expect(vx! + vw!).toBe(500);
+    expect(vy! + vh!).toBe(500);
+
+    // Top x-axis last line stays at v12's band (45), title lifts above its first line.
+    const xG = group(topLeft, 'x-axis-start');
+    const xAt = translateOf(xG).y;
+    const xBaselines = [...xG.matchAll(/<tspan [^>]*y="([-\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(xBaselines.length).toBeGreaterThan(1);
+    const xFirstTop = xAt + xBaselines[0]! - AXIS_LINE.ascent;
+    const xLastTop = xAt + xBaselines.at(-1)! - AXIS_LINE.ascent;
+    expect(Math.abs(xLastTop - 45)).toBeLessThan(0.01);
+    expect(xLastTop + AXIS_LINE.line).toBeLessThanOrEqual(sq.top);
+
+    const titleG = group(topLeft, 'title');
+    const titleTop = translateOf(titleG).y + Number(/^<text x="0" y="([-\d.]+)"/.exec(titleG)![1]);
+    expect(titleTop + TITLE_LINE.line).toBeLessThanOrEqual(xFirstTop);
+    expect(vy).toBe(Math.floor(titleTop));
+
+    // Left y-axis last line stays at yAxisLabelPadding (5), extra lines grow left.
+    const yG = group(topLeft, 'y-axis-start');
+    const yAt = translateOf(yG).x;
+    const yBaselines = [...yG.matchAll(/<tspan [^>]*y="([-\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(yBaselines.length).toBeGreaterThan(1);
+    const yFirstLeft = yAt + yBaselines[0]! - AXIS_LINE.ascent;
+    const yLastLeft = yAt + yBaselines.at(-1)! - AXIS_LINE.ascent;
+    expect(Math.abs(yLastLeft - 5)).toBeLessThan(0.01);
+    expect(yLastLeft + AXIS_LINE.line).toBeLessThanOrEqual(sq.left);
+    expect(vx).toBe(Math.floor(yFirstLeft));
+
+    // Bottom x-axis (with a point) and right y-axis grow outward past 500.
+    const bottomRight = await render(
+      `x-axis ${long} --> R\ny-axis ${long} --> T\nA: [0.5, 0.5]`,
+      '  quadrantChart:\n    yAxisPosition: right'
+    );
+    const [bx, by, bw, bh] = viewBox(bottomRight);
+    expect([bx, by]).toEqual([0, 0]);
+    expect(bw).toBeGreaterThan(500);
+    expect(bh).toBeGreaterThan(500);
+  });
+
+  it('keeps axis labels that already fit byte-identical to unwrapped rendering', async () => {
+    const unwrapped = deterministicApi();
+    const stripWrap: ExtensionPlugin = {
+      id: 'strip-wrap',
+      postLayout(l) {
+        if (l.kind !== 'custom') return l;
+        const ql = l.layout as QuadrantLayout;
+        return {
+          ...l,
+          layout: {
+            ...ql,
+            axisLabels: ql.axisLabels.map((a) => {
+              const { wrapWidth: _, ...text } = a.text;
+              return { ...a, text };
+            }),
+          },
+        };
+      },
+    };
+    await unwrapped.registerExternalDiagrams([stripWrap]);
+
+    for (const src of [CHART, 'x-axis Medium label wider than half a side\ny-axis Engagement']) {
+      const got = await render(src);
+      const expected = await render(src, '', unwrapped);
+      expect(got).toBe(expected);
+      expect(viewBox(got)).toEqual([0, 0, 500, 500]);
+    }
+    const svg = await render(CHART);
+    for (const id of ['x-axis-start', 'x-axis-end', 'y-axis-start', 'y-axis-end']) {
+      const g = group(svg, id);
+      expect(g, id).not.toContain('<tspan');
+      expect(g, id).toContain('dominant-baseline="hanging"');
+    }
+  });
+});
+
 describe('labels hook (D178, D225)', () => {
   it('lists every text the renderer lays out, as written', () => {
     const { model } = parseQuadrant(`quadrantChart\n${CHART}\n"$$x^2$$": [0.1, 0.1]`);
@@ -359,8 +568,10 @@ describe('bounding box (D224)', () => {
 
   it("is v12's 0 0 chartWidth chartHeight when everything fits", async () => {
     expect(viewBox(await render(CHART))).toEqual([0, 0, 500, 500]);
+    // At 400×300, CHART's "Low/High Engagement" exceed 90% of half the 224 px y-axis and wrap (D809),
+    // so use labels that fit inside the smaller chart's halves.
     const small = await render(
-      CHART,
+      'title T\nx-axis Low --> High\ny-axis Low --> High\nA: [0.5, 0.5]',
       '  quadrantChart:\n    chartWidth: 400\n    chartHeight: 300'
     );
     expect(viewBox(small)).toEqual([0, 0, 400, 300]);
