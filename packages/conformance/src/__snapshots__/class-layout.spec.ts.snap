@@ -219,6 +219,7 @@ exports[`layered over parser-produced class graphs > lays out every corpus graph
   "class/nightly-check/label-syntax.mmd": 0,
   "class/nightly-check/line-hops-close-crossings.mmd": 3,
   "class/nightly-check/monospace-font-family-issue-759.mmd": 0,
+  "class/nightly-check/multiplicity-viewbox-clipping.mmd": 0,
   "class/nightly-check/renders-a-class-diagram-with-a-generic-class-in-a-namespace.mmd": 0,
   "class/nightly-check/renders-a-class-diagram-with-multiple-classes-and-relationships-in-a-namespace.mmd": 0,
   "class/nightly-check/renders-a-class-diagram-with-nested-namespaces-and-relationships.mmd": 0,
