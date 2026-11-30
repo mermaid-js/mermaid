@@ -1,12 +1,11 @@
 /**
  * Link URL checks (R-SEC-4, R-SEC-6, D48, D62).
  *
- * The stripping of control characters, entity codes and escapes that could hide a scheme
- * is a port of @braintree/sanitize-url (https://github.com/braintree/sanitize-url, MIT,
- * (c) 2017 Braintree) as Pele reimplements it (https://github.com/obsidianmd/pele, MIT,
- * (c) 2026 kepano, src/util/url.ts @ 3a2f075). On top of that the scheme must be on an
- * allow-list, checked on both the raw and the percent-decoded form, and network paths
- * (`//host`, `\\host`) are refused.
+ * The stripping of control characters, entity codes and escapes that could hide a scheme is a port
+ * of @braintree/sanitize-url (https://github.com/braintree/sanitize-url, MIT, (c) 2017 Braintree)
+ * as the reference implementation reimplements it (src/util/url.ts @ 3a2f075). On top of that the
+ * scheme must be on an allow-list, checked on both the raw and the percent-decoded form, and
+ * network paths (`//host`, `\\host`) are refused.
  */
 import { LINK_TARGETS } from './allowlist.ts';
 import type { LinkTarget, SafeUrl, Warn } from './types.ts';
@@ -22,7 +21,7 @@ export interface UrlOptions {
   readonly warn?: Warn;
 }
 
-const DEFAULT_SCHEMES: readonly string[] = ['http', 'https', 'mailto'];
+export const DEFAULT_SCHEMES: readonly string[] = ['http', 'https', 'mailto'];
 const V12_LEVELS: ReadonlySet<string> = new Set(['antiscript', 'sandbox']);
 
 /**
@@ -71,14 +70,14 @@ const NAMED: Readonly<Record<string, string>> = {
 const RE_MERMAID_ENTITY = /#(?:([a-zA-Z]{2,8})|(\d{1,10}));/g;
 // `\n`, `\t`, `\r` written as backslash escapes, raw or percent-encoded.
 const RE_WS_ESCAPE = /(?:\\|%5[cC])(?:%(?:6[eE]|72|74)|[nrt])/g;
-const RE_SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
-const RE_NETWORK_PATH = /^[\\/]{2}/;
+export const RE_SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
+export const RE_NETWORK_PATH = /^[\\/]{2}/;
 
 function codePoint(n: number): string {
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
 }
 
-function decodePercent(uri: string): string {
+export function decodePercent(uri: string): string {
   try {
     return decodeURIComponent(uri);
   } catch {
