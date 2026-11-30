@@ -26,14 +26,14 @@ e2e/diagrams/tree-view/nightly-check/cypress-should-render-descriptions.mmd 1 04
 e2e/diagrams/tree-view/nightly-check/cypress-should-render-icon-overrides.mmd 1 d78fdf978be524db
 e2e/diagrams/tree-view/nightly-check/cypress-should-render-with-custom-config-and-quoted-labels.mmd 1 bfb985bf23cc652e
 e2e/diagrams/tree-view/nightly-check/cypress-should-render-with-multiple-roots-and-quoted-labels.mmd 1 719076b5731519c5
+e2e/diagrams/tree-view/nightly-check/label-syntax-compat.mmd 1 e6ac19f0a38631f5
+e2e/diagrams/tree-view/nightly-check/label-syntax.mmd 1 eb4fad816b986846
 e2e/diagrams/tree-view/nightly-check/monospace-font-family-issue-759.mmd 1 5d75717e8b420cfb
 e2e/diagrams/tree-view/nightly-check/should-hide-default-icons-with-icon-none-and-icon.mmd 1 59733b741e576b87
 e2e/diagrams/tree-view/nightly-check/should-render-a-simple-treeview-diagram-with-quoted-labels.mmd 1 bc2702f9120488d8
 e2e/diagrams/tree-view/nightly-check/should-render-combined-annotations.mmd 1 a28962b69cea87af
 e2e/diagrams/tree-view/nightly-check/should-render-icon-overrides.mmd 1 7d6eb988794cec86
 e2e/diagrams/tree-view/nightly-check/should-resolve-unprefixed-icon-overrides-via-default-icon-pack.mmd 1 f5ab07c90f29f025
-e2e/diagrams/tree-view/pr-check/label-syntax-compat.mmd 1 e6ac19f0a38631f5
-e2e/diagrams/tree-view/pr-check/label-syntax.mmd 1 eb4fad816b986846
 e2e/diagrams/tree-view/pr-check/should-pick-file-icons-from-filename-and-extension-config-maps.mmd 1 14891b26b5aa5cf9
 e2e/diagrams/tree-view/pr-check/should-preserve-consecutive-spaces-and-unicode-in-labels.mmd 1 580052fd57048c1a
 e2e/diagrams/tree-view/pr-check/should-render-a-complex-treeview-diagram-with-quoted-labels.mmd 1 9dba66e38429e437

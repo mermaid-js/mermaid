@@ -483,8 +483,8 @@ describe('xychart layout parity with v12', () => {
         'D385 line break',
         [
           'e2e/diagrams/xychart/baseline/text/labels.mmd',
-          'e2e/diagrams/xychart/pr-check/label-syntax-compat.mmd',
-          'e2e/diagrams/xychart/pr-check/label-syntax.mmd',
+          'e2e/diagrams/xychart/nightly-check/label-syntax-compat.mmd',
+          'e2e/diagrams/xychart/nightly-check/label-syntax.mmd',
         ],
       ],
       [

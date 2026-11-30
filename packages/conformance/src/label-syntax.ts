@@ -106,15 +106,15 @@ export interface LabelSyntaxSuite {
 }
 
 /**
- * The label rule over a type's `pr-check/label-syntax.mmd` and its `markdownAlwaysOn` twin
+ * The label rule over a type's `nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin
  * (#1368): every label kind, each written the six ways, drawn as the rule says in both modes;
  * the setting from the front matter, from the top level and from the type's section; one
  * `MARKDOWN_NOT_READ` per render in the default mode, none with the setting or for markdown
  * strings alone.
  */
 export function labelSyntaxSuite(suite: LabelSyntaxSuite): void {
-  const source = fixture(`${suite.folder}/pr-check/label-syntax.mmd`);
-  const twin = fixture(`${suite.folder}/pr-check/label-syntax-compat.mmd`);
+  const source = fixture(`${suite.folder}/nightly-check/label-syntax.mmd`);
+  const twin = fixture(`${suite.folder}/nightly-check/label-syntax-compat.mmd`);
   const drawsAll = (flat: readonly string[], alwaysOn: boolean): void => {
     for (const kind of suite.kinds)
       for (const [way, label] of Object.entries(expectedLabels(kind, alwaysOn, suite.wrap)))

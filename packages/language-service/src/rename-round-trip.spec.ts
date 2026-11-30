@@ -34,10 +34,10 @@ const KNOWN_MODEL_CHANGES = [
   // Not a model change either: journey section and actor ast ids percent-encode a `>` in the
   // name (`s:section <b%3Ebold…`), so the substitution cannot map the fresh name back. #1368's
   // label-syntax fixtures name a section and an actor with tags.
-  'journey/pr-check/label-syntax-compat.mmd actor <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@923: model',
-  'journey/pr-check/label-syntax-compat.mmd section <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@808: model',
-  'journey/pr-check/label-syntax.mmd actor <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@861: model',
-  'journey/pr-check/label-syntax.mmd section <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@746: model',
+  'journey/nightly-check/label-syntax-compat.mmd actor <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@923: model',
+  'journey/nightly-check/label-syntax-compat.mmd section <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@808: model',
+  'journey/nightly-check/label-syntax.mmd actor <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@861: model',
+  'journey/nightly-check/label-syntax.mmd section <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@746: model',
 ];
 
 /**

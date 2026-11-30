@@ -1,6 +1,6 @@
 /**
  * Packet labels through the label handler (#1368, #1397), read back from what `render()` draws
- * for `packet/pr-check/label-syntax.mmd` and its `markdownAlwaysOn` twin, in SVG and in text. In
+ * for `packet/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin, in SVG and in text. In
  * the default mode only a quoted markdown string is markdown, in the title and in a field label
  * (whose quotes the parser removes and whose markdown string it marks); plain markers and a code
  * span are drawn as written, and the render warns `MARKDOWN_NOT_READ` once. With
@@ -15,7 +15,7 @@ import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 
 const fixture = (name: string): string =>
-  readFileSync(join(REPO_ROOT, 'e2e/diagrams/packet/pr-check', name), 'utf8');
+  readFileSync(join(REPO_ROOT, 'e2e/diagrams/packet/nightly-check', name), 'utf8');
 const SOURCE = fixture('label-syntax.mmd');
 const ALWAYS_ON = fixture('label-syntax-compat.mmd');
 

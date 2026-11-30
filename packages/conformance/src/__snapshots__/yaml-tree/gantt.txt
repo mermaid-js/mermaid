@@ -30,6 +30,8 @@ e2e/diagrams/gantt/baseline/themes/redux-dark.mmd 1 7c2f0fcd1d82eb21
 e2e/diagrams/gantt/baseline/themes/redux.mmd 1 3528919122d990ba
 e2e/diagrams/gantt/nightly-check/default-theme-base-colour-overrides.mmd 1 4dfd7b8e15f30dd0
 e2e/diagrams/gantt/nightly-check/handle-multiline-section-titles-with-different-line-breaks.mmd 1 9c4d856ca06c4c4d
+e2e/diagrams/gantt/nightly-check/label-syntax-compat.mmd 1 2030b3e5db55aa92
+e2e/diagrams/gantt/nightly-check/label-syntax.mmd 1 485d3e8befc8a09a
 e2e/diagrams/gantt/nightly-check/should-add-1-day-even-on-days-with-25-hours.mmd 1 d1d444f35e6c6ff1
 e2e/diagrams/gantt/nightly-check/should-automatically-add-one-day-to-all-end-dates.mmd 1 e0e09e2172b8c08f
 e2e/diagrams/gantt/nightly-check/should-default-to-showing-today-marker.mmd 1 aac93e4b39f20af9
@@ -76,8 +78,6 @@ e2e/diagrams/gantt/nightly-check/should-warn-about-unknown-ids-in-an-after-state
 e2e/diagrams/gantt/nightly-check/should-warn-about-unknown-ids-in-an-until-statement.mmd 1 1c5aebeb1b7c881d
 e2e/diagrams/gantt/nightly-check/should-warn-when-a-milestone-is-declared-without-a-duration-issue-4121.mmd 1 f443ce8392dd39cb
 e2e/diagrams/gantt/nightly-check/should-work-when-end-date-is-the-31st.mmd 1 b333b2f9680711d9
-e2e/diagrams/gantt/pr-check/label-syntax-compat.mmd 1 2030b3e5db55aa92
-e2e/diagrams/gantt/pr-check/label-syntax.mmd 1 485d3e8befc8a09a
 e2e/diagrams/gantt/pr-check/multiple-dependencies-syntax.mmd 1 8cec229e52f5ab61
 e2e/diagrams/gantt/pr-check/should-render-a-gantt-chart-usemaxwidth-false.mmd 1 6944a1cc37bb4062
 e2e/diagrams/gantt/pr-check/should-render-a-gantt-chart.mmd 1 cc2c3d3dc9e0604f

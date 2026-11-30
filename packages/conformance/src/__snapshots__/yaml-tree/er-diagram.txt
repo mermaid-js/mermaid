@@ -27,6 +27,8 @@ e2e/diagrams/er-diagram/baseline/themes/neo.mmd 1 2fd26e4b8ce45073
 e2e/diagrams/er-diagram/baseline/two-self-loops.mmd 1 c25bbf590016911f
 e2e/diagrams/er-diagram/nightly-check/attribute-generics-named-like-html.mmd 1 1d1482c97fbc1a29
 e2e/diagrams/er-diagram/nightly-check/has-a-label-with-char-sequence-graph.mmd 1 6be12a8d9e79e394
+e2e/diagrams/er-diagram/nightly-check/label-syntax-compat.mmd 1 36b16a2252a4c2b1
+e2e/diagrams/er-diagram/nightly-check/label-syntax.mmd 1 377938abfbabbceb
 e2e/diagrams/er-diagram/nightly-check/should-render-a-simple-er-diagram.mmd 1 d26066d6bfaf70c6
 e2e/diagrams/er-diagram/nightly-check/should-render-a-simple-subgraph.mmd 1 f8b3ce47862c7b4e
 e2e/diagrams/er-diagram/nightly-check/should-render-an-er-diagram-with-a-recursive-relationship.mmd 1 4d0a5d71413e6834
@@ -57,8 +59,6 @@ e2e/diagrams/er-diagram/nightly-check/should-render-subgraphs-with-direction-ove
 e2e/diagrams/er-diagram/nightly-check/should-render-subgraphs-with-explicit-id-and-title.mmd 1 4fa8d772ec1a19bd
 e2e/diagrams/er-diagram/nightly-check/should-render-subgraphs-with-quoted-ids.mmd 1 d44cbd70174f7fb8
 e2e/diagrams/er-diagram/pr-check/1433-should-render-a-simple-er-diagram-with-a-title.mmd 1 7940a4035e200ceb
-e2e/diagrams/er-diagram/pr-check/label-syntax-compat.mmd 1 36b16a2252a4c2b1
-e2e/diagrams/er-diagram/pr-check/label-syntax.mmd 1 377938abfbabbceb
 e2e/diagrams/er-diagram/pr-check/math-should-render-tex-in-every-er-label.mmd 1 86683fdb06074dde
 e2e/diagrams/er-diagram/pr-check/should-render-a-cyclical-er-diagram.mmd 1 9ed03e0fe6f29470
 e2e/diagrams/er-diagram/pr-check/should-render-a-not-so-simple-er-diagram.mmd 1 ade952ef34dbd33c

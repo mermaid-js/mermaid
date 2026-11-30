@@ -206,7 +206,7 @@ describe('labels', () => {
   });
 
   it('draws tags and a written \\n in every label kind, and markdown only in a markdown string (#1398)', async () => {
-    const { svg, layout } = await render('pr-check/label-syntax');
+    const { svg, layout } = await render('nightly-check/label-syntax');
     // Each line as laid out (a long label also wraps), and the runs as drawn.
     const label = (id: string) => {
       const v = [...layout.usecase!.nodes.values()].find(
@@ -231,7 +231,7 @@ describe('labels', () => {
   });
 
   it('reads every label as markdown in the markdownAlwaysOn twin of label-syntax.mmd', async () => {
-    const { svg, warnings } = await render('pr-check/label-syntax-compat');
+    const { svg, warnings } = await render('nightly-check/label-syntax-compat');
     // The plain row (way 1) now draws bold, as the markdown string row (way 2) does.
     for (const id of ['A1', 'U1', 'S1', 'note-0'])
       expect(inside(svg, 'node', id), id).toMatch(/font-weight="bold"[^>]*>bold</);
@@ -487,7 +487,7 @@ describe('accessible names (v12 usecaseRenderer.spec.ts)', () => {
   });
 
   it('names a label by the words it draws: no tags, markers or written breaks (#1398)', async () => {
-    const { svg } = await render('pr-check/label-syntax');
+    const { svg } = await render('nightly-check/label-syntax');
     const name = (id: string) => elements(svg, 'g').find((e) => e['data-id'] === id)!['aria-label'];
     expect(name('A5')).toBe('actor actor bold ital\nnext H2O');
     expect(name('U5')).toBe('use case usecase bold ital\nnext H2O');

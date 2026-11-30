@@ -6,14 +6,14 @@ import { deterministicApi } from '../render-api.ts';
 
 /**
  * Journey labels through core's label handler (#1368, #1407), rendered through the public
- * `render()` from `e2e/diagrams/journey/pr-check/label-syntax.mmd` and its `markdownAlwaysOn`
+ * `render()` from `e2e/diagrams/journey/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn`
  * twin: in the default mode markdown only in a markdown string (`"`…`"`), bare backticks as
  * written, tags and a written `\n` everywhere; with `markdownAlwaysOn`, every label is markdown.
  * The title, sections, tasks and the actors in the legend are labels. Journey has no text output
  * (`format: 'ascii'` throws), so the SVG is all there is.
  */
-const SOURCE = fixture('journey/pr-check/label-syntax.mmd');
-const ALWAYS = fixture('journey/pr-check/label-syntax-compat.mmd');
+const SOURCE = fixture('journey/nightly-check/label-syntax.mmd');
+const ALWAYS = fixture('journey/nightly-check/label-syntax-compat.mmd');
 
 const render = async (source: string, config = {}) => deterministicApi(config).render('x', source);
 const codes = async (source: string, config = {}) =>

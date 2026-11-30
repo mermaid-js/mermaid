@@ -39,6 +39,8 @@ e2e/diagrams/usecase/nightly-check/21-note-on-boundary-member.mmd 1 8718e2e2abf6
 e2e/diagrams/usecase/nightly-check/650-actors-spread-20-100.mmd 1 3ed1af6211382106
 e2e/diagrams/usecase/nightly-check/650-actors-spread-5-25.mmd 1 dc319464bf424386
 e2e/diagrams/usecase/nightly-check/curve-step.mmd 1 f41471fed2e79b14
+e2e/diagrams/usecase/nightly-check/label-syntax-compat.mmd 1 e3f15a7782383202
+e2e/diagrams/usecase/nightly-check/label-syntax.mmd 1 709565d414e3674c
 e2e/diagrams/usecase/nightly-check/parser-ast-ids.mmd 1 32029d59aae95818
 e2e/diagrams/usecase/nightly-check/parser-front-matter-title.mmd 1 b071edbe914f7720
 e2e/diagrams/usecase/nightly-check/parser-json-rows.mmd 1 36799ee2a5f37c7d
@@ -47,8 +49,6 @@ e2e/diagrams/usecase/nightly-check/themed-elements-redux-color-theme.mmd 5 1987b
 e2e/diagrams/usecase/nightly-check/themed-elements-redux-dark-color-theme.mmd 5 7bd35e29ac189cbc
 e2e/diagrams/usecase/pr-check/complete-hand-drawn-rendering-contract.mmd 10 72b02784ecb39704
 e2e/diagrams/usecase/pr-check/empty-diagram.mmd 1 cfc18eb8ce476aa9
-e2e/diagrams/usecase/pr-check/label-syntax-compat.mmd 1 e3f15a7782383202
-e2e/diagrams/usecase/pr-check/label-syntax.mmd 1 709565d414e3674c
 e2e/diagrams/usecase/pr-check/palette-rotation-redux-color-theme.mmd 5 77657787df04efa3
 e2e/diagrams/usecase/pr-check/palette-rotation-redux-dark-color-theme.mmd 5 9fc2c5d60031a0c1
 e2e/diagrams/usecase/pr-check/small-representative-visual-snapshot.mmd 10 6647e85bdbb271f6

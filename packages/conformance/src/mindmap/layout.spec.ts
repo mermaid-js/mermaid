@@ -61,7 +61,7 @@ const ENGINES: readonly [string, () => LayoutEngine][] = [
  * The sources with a plain label holding an emphasis pair, which give `MARKDOWN_NOT_READ`
  * (#1368): only the label fixture, whose plain rows show it.
  */
-const MARKDOWN_SOURCES = ['e2e/pr-check/label-syntax.mmd'];
+const MARKDOWN_SOURCES = ['e2e/nightly-check/label-syntax.mmd'];
 
 async function laidOut(f: Fixture, engine: LayoutEngine) {
   const warnings: string[] = [];

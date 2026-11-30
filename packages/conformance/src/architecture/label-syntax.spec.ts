@@ -1,6 +1,6 @@
 /**
  * Architecture labels by the label rule (spec #1368, #1407): group titles, service titles and
- * edge labels, through `createMermaid().render()`, over `pr-check/label-syntax*.mmd`.
+ * edge labels, through `createMermaid().render()`, over `nightly-check/label-syntax*.mmd`.
  */
 import { labelSyntaxSuite } from '../label-syntax.ts';
 

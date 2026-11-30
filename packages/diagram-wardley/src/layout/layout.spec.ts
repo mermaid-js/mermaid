@@ -422,7 +422,7 @@ describe('wardley layout: labels follow the label rule (#1368)', () => {
         .join('')
     );
 
-  // Every label kind, written the ways of the label fixture (`pr-check/label-syntax.mmd`).
+  // Every label kind, written the ways of the label fixture (`nightly-check/label-syntax.mmd`).
   const SOURCE = [
     'title t **b** "`x`" `y`',
     'evolution "`**G**`" -> "s **b**" -> "s <b>b</b>" -> "s one\\ntwo"',
