@@ -28,6 +28,13 @@ export interface DiagramAdapter<M = unknown> {
    */
   v12ConfigFor?(text: string): Record<string, unknown> | undefined;
   normaliseV12(db: unknown): unknown;
+  /**
+   * v12's normalised model of `text` with one difference that v13 makes on purpose read as v13
+   * reads it, so the runner compares everything else instead of listing the source as a `model`
+   * divergence. It must change only what the decision changes, and only where the source shows
+   * the decision applies (#1548: shape-data labels, `shape-data-labels.ts`).
+   */
+  bridgeV12?(v12Model: unknown, text: string): unknown;
 }
 
 export interface CorpusItem {
