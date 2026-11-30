@@ -2645,6 +2645,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | `mermaid.parse()` accepted a chart with no plot (`xychart` alone); the render then failed with `No Plot to render, please provide a plot with some data` | Rejected at parse, with v12's message (`XYCHART_NO_PLOT`) | Choice, for the maintainer (#508) |
 | A bar whose value is below the range minimum drew with a negative height, one above the maximum past the plot | The bar is held inside the plot box, its end at the box edge | Choice, for the maintainer (#509) |
 | The title, axis titles, categories, legend names and line point labels were set with d3 `.text()`: `<br>` and tags printed as written | Core's label layout: `<br>` breaks the line (a legend name of several lines takes as many rows), math and icons work, entities decode; tick numbers and data labels stay plain text. Point labels are author text like the others (a choice, #509; D385 names the rest) | D385 |
+| A quoted markdown string (`` "`**bold** text`" ``) in the title, an axis title, a category, a plot name or a point label was drawn as written, backticks and `**` included; a written `\n` was shown as written | Markdown, without its backticks, in every one of those label kinds: the parser marks the text (`XyChartModel.markdownStrings`; the text keeps its backticks, as v12's DB did). Any other text is plain: `**x**`, `_x_` and a code span are drawn as written, and a written `\n` breaks the line like `<br>`. A bare backtick outside quotes stays a lexical error, as in v12. A plain label with an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `xyChart.markdownAlwaysOn`) draws every one of those labels as markdown; a number (a numeric category) stays a value | #1368 |
 | Line point labels in the line's colour | The same (near-white on the redux and base palettes, as in v12) | D384 |
 | `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
 
@@ -2956,7 +2957,7 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
 - **Syntax** is v12's (the grammar is in [syntax/block.md](./syntax/block.md)): line breaks
   separate nothing, ids take `;`, `,`, `.`, `|`, `%`, `#` and Unicode, labels are quoted, and
   every error is reported, not only the first, with messages in words (R-PARSE-4). What v12
-  rejected is still rejected, except `style` (below).
+  rejected is still rejected, except `style` and markdown strings (below).
 - **Edge chains** (D442): `a --> b --> c` declares `a`, `b` and `c` and draws both edges. v12
   dropped `a`, `b` and the first edge and drew a block `undefined`.
 - **`class` before its block** (D442) gives the block the class, and the block is drawn. v12
@@ -2975,6 +2976,15 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
 - **`style`** (D443) applies after every statement, so `style a …` before `a` and
   `style a,b …` work; ids that never appear get one `BLOCK_STYLE_UNKNOWN` warning. v12 threw a
   TypeError and rejected the diagram.
+- **Markdown strings** (#1368, #1401): a block's label, a block arrow's and an edge's take
+  `` "`**bold** _italic_`" ``, drawn as markdown without its wrapper, as in flowchart. v12's
+  grammar rejected a markdown string with a parse error, so no v12 diagram holds one. Any other
+  label is plain, as in v12: `**x**`, `_x_` and a code span are drawn as written, the drawn tags
+  (`<b>`, `<i>`, `<sub>`, …) and `<br>` draw. A written `\n` breaks the line, where v12 drew
+  it as written. A label in bare backticks, `` a[`x`] ``, is not quoted and stays a parse error.
+  A plain label with emphasis marks gives the render one `MARKDOWN_NOT_READ` warning.
+  `markdownAlwaysOn: true` (or `block: { markdownAlwaysOn: true }`) draws every label as
+  markdown, quoted or not.
 - **Degenerate sizes** (D445). `columns 0` lays out as `columns auto` and a span `:0` as `:1`,
   with one `BLOCK_SIZE_INVALID` warning (v12 threw or drew NaN). Spans are capped at 1,000
   columns and `space:n` at 100,000 cells, with one `BLOCK_TRUNCATED` warning; v12 kept larger
@@ -3022,7 +3032,7 @@ each a `g.node` (`node <classes or default> flowchart-label`) holding its shape 
 | Root `id="<render id>"`, `role="graphics-document document"`, a `<style>` scoped by the id (shape, edge, label and palette rules) | No root `id`; `class="mermaid mermaid-block"`, `role="img"`, `aria-roledescription="block"` (kept), `data-mermaid-version`. No `<style>` (except `theme: 'auto'`'s variables-only sheet): fills, strokes and widths are presentation attributes reading `var(--_x)` aliases on the root `style` | R-SEC-2, R-THEME-3 |
 | `<defs>` with `<marker>`s (point, circle, cross) referenced by `marker-start`/`marker-end`, and for `look: neo` a gradient and a drop-shadow `<filter>` | Arrowheads drawn inline after their edge (`path.marker`, `circle.marker`); the drop shadow is the theme's `dropShadow` as a `filter` attribute; the gradient is core's one scoped `<linearGradient>` (`<id>-gradient`), on outlines only | DESIGN §7.1, D182 |
 | Ids on every block (`<render id>-<id>`) and edge (`<render id>-<k>-<a>-<b>`) | No ids: `data-id` (the block's id, the edge's `<k>-<a>-<b>`) on each `g.node`, edge `path`, `g.label` and `g.edgeLabel`; `data-ast` on each `g.node` and edge `path` only | R-ARCH-6, R-PARSE-8, pitfall 12 |
-| Labels: `g.label` > `foreignObject` > HTML `span` | `g.label` > `text`/`tspan` from core's label layout; markdown strings stay rejected (syntax) | R-SEC-2 |
+| Labels: `g.label` > `foreignObject` > HTML `span` | `g.label` > `text`/`tspan` from core's label layout; a markdown string draws its bold and italic as `tspan`s (#1401) | R-SEC-2 |
 | Every block wrote a `g.label`, an unlabelled composite's empty (`labelHelper`) | An unlabelled composite has no `g.label` | Nothing invisible is drawn |
 | A composite's label at its centre | In its band above the grid (`padding`, then the label) | D444 |
 | A block arrow's polygon `label-container`, as a leaf polygon's | `label-container block-arrow`, so a hand-drawn drawer and a stylesheet can tell the two apart | D447 |
@@ -3307,6 +3317,7 @@ compared corpus source lays out as v12 drew it. What changes (spec #519):
 | The effect was drawn at 14 px, weight 600, and wrapped at `max(6, floor(110 / (fontSize × 0.6)))` characters of the config `fontSize` (11) | The same 14 px 600 in every theme (D493), measured, and wrapped at 110 px scaled by the size it is drawn at: `110 × 14 / 16 = 96.25` px in every theme, the same 11 characters at 0.6 em. D495's literal rule, `110 × fontSize / 16`, would give 110 px (13 characters) in the classic themes | Awaits a maintainer decision (D499) |
 | Sub-causes wrapped greedily at 15 characters, breaking between words (a longer word kept whole), `<br>` counted as characters; cause labels never wrapped | Core's label layout (D225): entities, `<br>` forms, math and icons work. Sub-causes wrap at `144 × fontSize / 16` px; cause labels still never wrap, only break at `<br>` | D495 |
 | Labels passed through `sanitizeText` (DOMPurify) | Text is escaped when written, never sanitised. Labels take the label subset ([Labels and text](#labels-and-text)): `<b>`/`<strong>` and `<i>`/`<em>` are drawn bold and italic and `<br>` breaks the line; other HTML element tags, `<script>` and `<img>` among them, are dropped and their text kept; text that only looks like a tag, such as `<T>`, is shown as written | R-SEC-1 |
+| A line written as a quoted markdown string (`` "`**bold** text`" ``) was drawn as written, quotes and backticks included | Markdown, without its quotes and backticks, in the effect, a cause and a sub-cause at any depth, in SVG and in the text output (the words without the emphasis, with `ASCII_DROPPED`). Any other line is plain: `**x**`, `_x_`, bare backticks and a code span are drawn as written; tags draw and a written `\n` breaks the line like `<br>`. A plain line with an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `ishikawa.markdownAlwaysOn`) draws every line as markdown, in SVG and text output | #1368 |
 | The first pair of causes always started 20 px left of the head, so a short leaf cause's label box could sit on the head (`baseline-clamp`, fixture 13) | A pair whose box would reach over the head's back on the head's rows starts further left by the overlap | The layout invariant (no label over the head); a visible change no D-id covers, awaiting a maintainer decision (D499) |
 | A leaf cause's bone was 20 % of its side's length, so a tall (`<br>`) label on a short bone was drawn across the spine | A cause bone is at least long enough that its label box clears the spine (`(h/2 + 2 − 11) / sin 82°`). With both fixes, 66 of the 481 compared corpus sources move; the rest equal v12 | The layout invariant (no label across the spine); a visible change no D-id covers, awaiting a maintainer decision (D499) |
 | Causes indented less than the first cause were read as top-level causes, silently | The same reading, with one `ISHIKAWA_INDENT_CLAMPED` warning; its message names every clamped cause and its line (the first ten, then how many more) and the diagnostic's `related` lists them all; the editor reports each one as information | D496 |
