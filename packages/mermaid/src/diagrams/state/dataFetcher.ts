@@ -224,6 +224,19 @@ function insertOrUpdateNode(
     nodes.push(nodeData);
   }
 }
+function isSelfOrAncestor(nodes: NodeData[], id: string, startId: string) {
+  const visited = new Set<string>();
+  let currentId: string | undefined = startId;
+  while (currentId !== undefined && !visited.has(currentId)) {
+    if (currentId === id) {
+      return true;
+    }
+    visited.add(currentId);
+    currentId = nodes.find((node) => node.id === currentId)?.parentId;
+  }
+  return false;
+}
+
 /**
  * Get classes from the db for the info item.
  * If there aren't any or if dbInfoItem isn't defined, return an empty string.
@@ -369,7 +382,7 @@ export const dataFetcher = (
       nodeData.label = '';
     }
 
-    if (parent && parent.id !== 'root') {
+    if (parent && parent.id !== 'root' && !isSelfOrAncestor(nodes, itemId, parent.id)) {
       log.trace('Setting node ', itemId, ' to be child of its parent ', parent.id);
       nodeData.parentId = parent.id;
     }
