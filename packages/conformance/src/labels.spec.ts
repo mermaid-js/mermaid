@@ -97,7 +97,7 @@ beforeAll(async () => {
   }
 }, 120_000);
 
-// A plain label is read by the label handler, as every diagram type reads one (D734): it breaks
+// A plain label is read by the label handler, as every diagram type reads one (D797): it breaks
 // at a written `\n`, as v12 did. A markdown label is laid out as v12 gave it, so that the specs
 // below compare the layout's markdown with v12's (the handler also breaks a markdown string at a
 // written `\n`, where v12 did not: a divergence of its own).

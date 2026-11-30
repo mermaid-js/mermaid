@@ -602,7 +602,7 @@ describe('label modes (D562)', () => {
   });
 });
 
-describe('written line breaks (D734)', () => {
+describe('written line breaks (D797)', () => {
   const written = (raw: string, options: LabelOptions): string[] =>
     texts(layoutLabel(raw, arial, Infinity, tableMeasurer, options));
 
@@ -822,7 +822,7 @@ describe('plain-label wrapper', () => {
   // laid out as a plain label. Breaks as `plainLines` splits at with white space around them,
   // runs of spaces and tabs in them, and some for the general path: spellings it does not split
   // at (a tag dropped as markup, or text) and other white space. A written `\n` (or `\N`) is
-  // text: the label handler, not the layout, makes it a break (D734).
+  // text: the label handler, not the layout, makes it a break (D797).
   const BREAKS = [
     ...['<br>', '<br/>', '<br />', '<BR>', '<Br  />', '<bR\t/>', '<br\n>', '<br\r\n/>'],
     ...['\\n', '\\N', '\n', '\r\n', '\r', '\n\r', '\\n\\n', '<br><br>', '\\\\n'],

@@ -641,7 +641,7 @@ const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
 const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
 /**
  * Source lines of a plain or emphasis label. A written `\n` stays text: the layout then broke
- * there by default, and now leaves it to the label handler (D734).
+ * there by default, and now leaves it to the label handler (D797).
  */
 function sourceLines(text: string): string[] {
   return text.replace(RE_MD_BREAK, '\n').split('\n');

@@ -48,7 +48,7 @@ export type LabelMarkup = 'plain' | 'emphasis' | 'markdown';
 
 /**
  * How `layoutLabel` lays a label out. A label as written is read by the label handler
- * (`labelSource`, D734), whose result gives the text and the `markup`.
+ * (`labelSource`, D797), whose result gives the text and the `markup`.
  */
 export interface LabelOptions {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
@@ -281,7 +281,7 @@ const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
 const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
 /**
  * Source lines of a plain or emphasis label: `<br>` and line ends break. A written `\n` is text
- * here: the label handler (`labelSource`, D734) has already made it a break where it is one.
+ * here: the label handler (`labelSource`, D797) has already made it a break where it is one.
  */
 function sourceLines(text: string): string[] {
   return text.replace(RE_MD_BREAK, '\n').split('\n');
