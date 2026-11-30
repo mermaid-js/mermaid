@@ -245,6 +245,22 @@ describe('when using the ganttDb', function () {
     }
   });
 
+  it('should warn about tasks that wait for each other and leave them without dates', function () {
+    const warnSpy = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('seed', 'seed,2000-01-01,1d');
+    ganttDb.addTask('a', 'a,after seed b,1d');
+    ganttDb.addTask('b', 'b,after a,1d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].endTime).toEqual(new Date(2000, 0, 2));
+    expect(tasks[1].startTime).toBeUndefined();
+    expect(tasks[2].startTime).toBeUndefined();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('task(s): a, b.'));
+    warnSpy.mockRestore();
+  });
+
   it('should end before every "until" id when one of them is defined later (issue #4424)', function () {
     ganttDb.setDateFormat('YYYY-MM-DD');
     ganttDb.addTask('task1', 'id1,2013-02-10,1d');

@@ -188,6 +188,13 @@ export const getTasks = function () {
     resolvedDates = resolvedDatesNow;
   }
 
+  if (!allItemsProcessed) {
+    const unresolvedIds = rawTasks.filter((task) => !task.processed).map((task) => task.id);
+    log.warn(
+      `Gantt: no dates could be worked out for task(s): ${unresolvedIds.join(', ')}. Check their "after" and "until" ids for tasks that wait for each other.`
+    );
+  }
+
   tasks = rawTasks;
 
   return tasks;
