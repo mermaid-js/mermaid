@@ -113,7 +113,6 @@ export const folds: AnyFeature = defineFeature<{
   /** Whether `json.collapseDepth` is set: unfolding then writes `view: expanded`. */
   readonly collapseDepth: boolean;
 }>({
-  field: 'fold-toggle',
   start(ctx) {
     const config = ctx.config as {
       interactions?: { foldToggle?: unknown };

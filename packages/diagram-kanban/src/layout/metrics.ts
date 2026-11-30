@@ -49,6 +49,8 @@ export interface KanbanMetrics {
   readonly minWrap: number;
   /** Card labels sit this far in from the card's left and right edges. */
   readonly labelInset: number;
+  /** Gap between an item's icon slot and its title (D816). */
+  readonly iconGap: number;
   /** Above and below a card's title (v12 `labelPaddingY`). */
   readonly cardPadY: number;
   /** v12 adds this to the column's card stack (`3 × padding`). */
@@ -78,6 +80,7 @@ export const KANBAN_METRICS: KanbanMetrics = {
   wrapInset: 35,
   minWrap: 1,
   labelInset: 10,
+  iconGap: 6,
   cardPadY: 10,
   stackEnd: 30,
   stackMin: 50,
@@ -100,6 +103,7 @@ export const METRIC_AXIS: { readonly [K in keyof KanbanMetrics]: 'x' | 'y' } = {
   wrapInset: 'x',
   minWrap: 'x',
   labelInset: 'x',
+  iconGap: 'x',
   cardPadY: 'y',
   stackEnd: 'y',
   stackMin: 'y',
@@ -135,6 +139,7 @@ export const KANBAN_CELL_METRICS: KanbanLengths = {
   wrapInset: 8,
   minWrap: 1,
   labelInset: 2,
+  iconGap: 0,
   cardPadY: 1,
   stackEnd: 2,
   stackMin: 3,

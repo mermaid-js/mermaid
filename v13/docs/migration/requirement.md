@@ -41,12 +41,16 @@
   definitions the first is kept, with one `REQUIREMENT_DUPLICATE` warning; a requirement and an
   element of one name are two boxes, relations and styles reaching the requirement first (v12's
   order), with one `REQUIREMENT_SHARED_NAME` warning. v12 warned about none of them.
-- **Theme variables** (D435): `requirementBackground`, `requirementBorderColor`,
+- **Theme variables** (D435, D815): `requirementBackground`, `requirementBorderColor`,
   `requirementBorderSize`, `requirementTextColor` and `relationLabelBackground`, which v12
   documented and never read, now take effect, with `relationColor` and `relationLabelColor`
   added; unset, they draw v12's colours, but for the label tag's fill, which is the theme
   background in every theme (D628; v12's redux chip was white, dark `#16141f`), so it follows an
-  author's `background`, where v12's kept its own fill or followed `secondaryColor`. The label
+  author's `background`, where v12's kept its own fill or followed `secondaryColor`. Under
+  `redux-color` and `redux-dark-color`, an author-set `requirementBackground` or
+  `requirementBorderColor` beats the per-kind palette slot (D815; dividers follow
+  `requirementBorderColor`), while per-element `style` and `classDef` declarations continue to
+  win over both and unset defaults remain unchanged. The label
   ink is chosen against that fill (D713): `textColor` where it meets AA, else black or white,
   whichever reads better, so a light `background` under a dark theme gets dark label text. Its
   base is `textColor`, not v12's `nodeTextColor`, so redux-dark, redux-dark-color and neo-dark
@@ -111,6 +115,6 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
 | Edges drawn with `flowchart.curve` (`rounded` by default) | The same curves, through the new `requirement.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a requirement diagram that set it sets `requirement.curve` instead. Nothing set draws as before. Text output stays stepped and warns `ASCII_DROPPED` for a curve set by either key | One key per type (D733, #1378) |
 | A self-loop drawn with `flowchart.curve` | A self-loop is always `rounded`, whatever the curve | Class's precedent: its legs are too short for the other curves |
 | A `style` / `classDef` `fill` left the text in the theme's ink (`styles2String` sends only `color` and `font-*` to the labels) | A `fill` with no `color` gives the text `theme.ink(fill)`, an ink that reads on it | R-THEME-12, ER's precedent |
-| Palette colours by CSS `[data-color-id].node path` rules | `data-color-id` kept; the colours are attributes on the outline and divider; an author `style` still wins | D152 |
+| Palette colours by CSS `[data-color-id].node path` rules | `data-color-id` kept; the colours are attributes on the outline and divider; an authored `requirementBackground` or `requirementBorderColor` beats the palette (D815), and a per-element `style` / `classDef` still wins over both | D152, D815 |
 | Front-matter `title` as `<text class="requirementDiagramTitleText" y="-25">` | `<text class="requirementDiagramTitleText">` centred over the drawing, its baseline 25px above the layout's top, in `textColor`; the viewBox grows to hold it | D218 |
-| Five documented theme variables (`requirementBackground`, `…BorderColor`, `…BorderSize`, `…TextColor`, `relationLabelBackground`) drew nothing | They, `relationColor` and `relationLabelColor` paint the boxes, text, lines, markers and label chips, with v12's drawn values by default | D435 |
+| Five documented theme variables (`requirementBackground`, `…BorderColor`, `…BorderSize`, `…TextColor`, `relationLabelBackground`) drew nothing | They, `relationColor` and `relationLabelColor` paint the boxes, text, lines, markers and label chips (including beating the `redux-color` palette for `requirementBackground` and `requirementBorderColor`, D815), with v12's drawn values by default | D435, D815 |

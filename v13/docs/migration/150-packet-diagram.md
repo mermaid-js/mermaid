@@ -17,8 +17,10 @@ e2e fixture, the v12 spec strings and the syntax page; grammar in
   negative widths or nothing. A numeric string (`"8"`) counts as its number, as v12 drew it.
 - **The 10,000-row cap (D342)** stays, now with one `PACKET_TRUNCATED` warning
   ([Packet SVG structure](#packet-svg-structure) gives its size at the default limits).
-- **Labels and the title (D343, D344)** go through core's label layout and shrink to fit, and the
-  bounding box covers them ([Packet SVG structure](#packet-svg-structure)).
+- **Labels and the title (D343, D344, D810)** go through core's label layout and shrink to fit down
+  to the bit-number size; field labels that still exceed their piece truncate with an ellipsis (`…`)
+  and keep their full text in a `<title>` on the block, and the bounding box covers everything drawn
+  ([Packet SVG structure](#packet-svg-structure)).
 - **Markdown strings, tags and `\n` in labels (#1368).** v12 drew a field label and the title as
   written. In v13 a quoted markdown string (`` "`**bold** text`" ``, also in single quotes for a
   field) renders as markdown without its backticks, in a field label and in the title, in SVG

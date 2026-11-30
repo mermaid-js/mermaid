@@ -20,7 +20,10 @@ import { layout as v12Layout, type V12Block } from './v12-layout.ts';
  * v12 spec and syntax-page strings). `layoutBlock`'s cells are that grid.
  *
  * Left out, asserted: the sources with a labelled composite, whose label band is D444's (v12
- * put the label under the children). The corpus has no spacer over the 100,000-cell cap (D445)
+ * put the label under the children). Sources where v12 left a wider composite shorter than its
+ * sibling height (D817, #1194, v12 coupled `height = siblingHeight` to `width < siblingWidth`) keep
+ * exact horizontal (`x`, `w`) parity with v12 while stretching vertically to equal sibling
+ * heights. The corpus has no spacer over the 100,000-cell cap (D445)
  * since #558 moved that source to the cases (`block-cases/space-over-the-cap-is-cut`), which
  * this spec does not read; `layout-stress.spec.ts` lays the same spacer out.
  *
@@ -80,12 +83,54 @@ function worst(a: number[][], b: number[][]): number {
   return d;
 }
 
+/** The largest horizontal (`x`, `w`) difference between two box lists, relative to width. */
+function worstX(a: number[][], b: number[][]): number {
+  if (a.length !== b.length) return Infinity;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) {
+    const scale = Math.max(1, Math.abs(a[i]![2]!));
+    d = Math.max(
+      d,
+      Math.abs(a[i]![0]! - b[i]![0]!) / scale,
+      Math.abs(a[i]![2]! - b[i]![2]!) / scale
+    );
+  }
+  return d;
+}
+
+/** Whether any block in `b` ended shorter than in `a` (vertical stretching only grows). */
+function hasShorter(a: number[][], b: number[][], tol: number): boolean {
+  for (let i = 0; i < a.length; i++) {
+    if (b[i]![3]! < a[i]![3]! - tol) return true;
+  }
+  return false;
+}
+
+/** Whether any parent in a grid tree has siblings of unequal heights. */
+function hasUnevenSiblings(node: GridNode, tol = 1e-6): boolean {
+  if (node.children.length > 1) {
+    const h0 = node.children[0]!.h;
+    for (const c of node.children) if (Math.abs(c.h - h0) > tol) return true;
+  }
+  return node.children.some((c) => hasUnevenSiblings(c, tol));
+}
+
+/** Whether verbatim v12 left any parent with siblings of unequal heights (#1194). */
+function v12HasUnevenSiblings(node: V12Block, tol = 1e-6): boolean {
+  if (node.children.length > 1) {
+    const h0 = node.children[0]!.size!.height;
+    for (const c of node.children) if (Math.abs(c.size!.height - h0) > tol) return true;
+  }
+  return node.children.some((c) => v12HasUnevenSiblings(c, tol));
+}
+
 const depth = (n: GridNode): number => 1 + Math.max(0, ...n.children.map(depth));
 
 describe('block grid parity with v12', () => {
   it('gives every block v12 centre and size on every corpus source', async () => {
     const failures: string[] = [];
     const banded: string[] = [];
+    const stretched: string[] = [];
     let compared = 0;
     let nested = 0;
     for (const item of corpus) {
@@ -103,8 +148,19 @@ describe('block grid parity with v12', () => {
       v12Layout(v12, padding);
       sizeGrid(root, padding, 16);
       placeGrid(root, padding);
-      const d = worst(v12Boxes(v12), boxes(root));
-      if (!(d < 1e-9)) failures.push(`${item.id}: ${d}`);
+      const v12b = v12Boxes(v12);
+      const v13b = boxes(root);
+      if (v12HasUnevenSiblings(v12)) {
+        // D817, #1194: v12 left a wider composite shorter than its sibling height; horizontal parity holds.
+        stretched.push(item.id);
+        const dx = worstX(v12b, v13b);
+        if (!(dx < 1e-9)) failures.push(`${item.id} (x/w): ${dx}`);
+        if (hasUnevenSiblings(root)) failures.push(`${item.id}: uneven sibling heights in v13`);
+        if (hasShorter(v12b, v13b, 1e-9)) failures.push(`${item.id}: shorter than v12`);
+      } else {
+        const d = worst(v12b, v13b);
+        if (!(d < 1e-9)) failures.push(`${item.id}: ${d}`);
+      }
       // `layoutBlock`'s cells are this grid.
       const cells = layoutBlock(model, ctx).blocks.map((b) => [
         b.cell.x + b.cell.width / 2,
@@ -112,11 +168,16 @@ describe('block grid parity with v12', () => {
         b.cell.width,
         b.cell.height,
       ]);
-      if (!(worst(cells, boxes(root)) < 1e-9)) failures.push(`${item.id}: layoutBlock's cells`);
+      if (!(worst(cells, v13b) < 1e-9)) failures.push(`${item.id}: layoutBlock's cells`);
       compared++;
       if (depth(root) > 3) nested++;
     }
     expect(failures).toEqual([]);
+    // #1194: these two corpus items contain a wider composite shorter than a taller sibling.
+    expect(stretched.sort()).toEqual([
+      'e2e/pr-check/rows-with-different-heights-should-not-overlap.mmd',
+      'v12-docs/block.md#6',
+    ]);
     // The baselines (#558) show D444's band, so each has a labelled composite.
     expect(banded.filter((id) => id.startsWith('e2e/')).sort()).toEqual([
       ...[
@@ -179,33 +240,84 @@ function tree(rnd: () => number, { levels, spans }: TreeOptions, level = 0): Gri
   };
 }
 
-/** How many of `n` generated trees the linear grid lays out as v12 does. */
-function agreeing(n: number, options: TreeOptions, seed: number): number {
+interface TreeComparison {
+  /** Trees matching verbatim v12 on all four coordinates (`x`, `y`, `w`, `h`). */
+  readonly same: number;
+  /** Trees matching verbatim v12 on horizontal coordinates (`x`, `w`). */
+  readonly sameX: number;
+  /** Trees where v13 left any parent with uneven sibling heights. */
+  readonly uneven: number;
+  /** Trees where any block in v13 ended shorter than in v12. */
+  readonly shorter: number;
+}
+
+/** Compares `n` generated trees between verbatim v12 and the linear v13 grid. */
+function compareTrees(n: number, options: TreeOptions, seed: number): TreeComparison {
   const rnd = seeded(seed);
   let same = 0;
+  let sameX = 0;
+  let uneven = 0;
+  let shorter = 0;
   for (let i = 0; i < n; i++) {
     const root = tree(rnd, options);
     const v12 = v12Tree(root, 'root');
     v12Layout(v12, 8);
     sizeGrid(root, 8, 16);
     placeGrid(root, 8);
+    const v12b = v12Boxes(v12);
+    const v13b = boxes(root);
     // v12's strict comparisons can flip on float noise: compare to 1e-6.
-    if (worst(v12Boxes(v12), boxes(root)) < 1e-6) same++;
+    if (worst(v12b, v13b) < 1e-6) same++;
+    if (worstX(v12b, v13b) < 1e-6) sameX++;
+    if (hasUnevenSiblings(root)) uneven++;
+    if (hasShorter(v12b, v13b, 1e-6)) shorter++;
   }
-  return same;
+  return { same, sameX, uneven, shorter };
 }
 
 describe('block grid parity with v12 on generated trees', () => {
-  it('agrees with v12 wherever composites nest at most four deep', () => {
-    expect(agreeing(1000, { levels: 1, spans: true }, 7)).toBe(1000);
-    expect(agreeing(1000, { levels: 2, spans: true }, 13)).toBe(1000);
-    expect(agreeing(1000, { levels: 2, spans: false }, 11)).toBe(1000);
-    expect(agreeing(1000, { levels: 3, spans: true }, 17)).toBe(1000);
-    expect(agreeing(300, { levels: 4, spans: true }, 19)).toBe(300);
+  it('agrees horizontally with v12 and keeps sibling heights equal wherever composites nest at most four deep', () => {
+    // D817, #1194 stretches wider-but-shorter composites vertically; horizontal (`x`, `w`) parity stays
+    // 100%, sibling heights are always equal, and non-stretching trees match v12 on all 4 axes.
+    expect(compareTrees(1000, { levels: 1, spans: true }, 7)).toEqual({
+      same: 882,
+      sameX: 1000,
+      uneven: 0,
+      shorter: 0,
+    });
+    expect(compareTrees(1000, { levels: 2, spans: true }, 13)).toEqual({
+      same: 780,
+      sameX: 1000,
+      uneven: 0,
+      shorter: 0,
+    });
+    expect(compareTrees(1000, { levels: 2, spans: false }, 11)).toEqual({
+      same: 791,
+      sameX: 1000,
+      uneven: 0,
+      shorter: 0,
+    });
+    expect(compareTrees(1000, { levels: 3, spans: true }, 17)).toEqual({
+      same: 631,
+      sameX: 1000,
+      uneven: 0,
+      shorter: 0,
+    });
+    expect(compareTrees(300, { levels: 4, spans: true }, 19)).toEqual({
+      same: 205,
+      sameX: 300,
+      uneven: 0,
+      shorter: 0,
+    });
   }, 120_000);
 
   it('stops at 16 sizings a block, five levels down (v12: 32)', () => {
-    // Measured: 203 of 300 agree; v12's repeats grow the rest by a median of 544 px.
-    expect(agreeing(300, { levels: 5, spans: true }, 23)).toBe(203);
+    // Measured: 203 of 300 agree horizontally (177 on all 4 axes); v12's repeats grow the rest.
+    expect(compareTrees(300, { levels: 5, spans: true }, 23)).toEqual({
+      same: 177,
+      sameX: 203,
+      uneven: 0,
+      shorter: 0,
+    });
   }, 120_000);
 });

@@ -8,8 +8,9 @@
  * largest `maxW × maxH`; every child set to its cell, `span · maxW + (span − 1) · padding` by
  * `maxH`; the container `xSize · (maxW + padding) + padding` by
  * `ySize · (maxH + padding) + padding` (`xSize` is `columns` when set and below the total span, else the child count;
- * `ySize = ⌈total span / xSize⌉`); then stretched where it is narrower than `siblingWidth`
- * (children evened out over the sibling size) or than its own width (children widened). It
+ * `ySize = ⌈total span / xSize⌉`); then stretched independently where it is narrower than
+ * `siblingWidth` (children widened evenly), shorter than `siblingHeight` (children heightened
+ * evenly below any label band, #1194), or narrower than its own width (children widened). It
  * calls itself on every child twice, once with no sibling size before the cells are set and once
  * with `maxW × maxH` after, so a block at depth d is sized 2^d times, and the repeats are not
  * idempotent (a spanning child grows by `padding · (span − 1) / span` each time). The grid
@@ -91,10 +92,35 @@ interface FinishParts {
   readonly padding: number;
 }
 
+/** Distributes `target` width evenly across `count` columns of `kids`. */
+function stretchWidth(
+  kids: readonly GridNode[],
+  target: number,
+  count: number,
+  padding: number
+): void {
+  const cw = (target - count * padding - padding) / count;
+  for (const child of kids) child.w = cw;
+}
+
+/** Distributes `target` height below `band` evenly across `rows` of `kids` (D817, #1194). */
+function stretchHeight(
+  kids: readonly GridNode[],
+  target: number,
+  rows: number,
+  band: number,
+  padding: number
+): void {
+  // Never below 0 (D445): a label band (D444) taller than the sibling height leaves no room.
+  const ch = Math.max(0, (target - band - rows * padding - padding) / rows);
+  for (const child of kids) child.h = ch;
+}
+
 /**
  * The end of v12's `setBlockSizes` on a container: its own size from `maxW × maxH`, stretched
- * to `siblingWidth × siblingHeight` when narrower (the children evened out), then to its own
- * width before the call when narrower still (the children widened).
+ * independently to `siblingWidth` when narrower and to `siblingHeight` when shorter (D817, #1194,
+ * children evened out along each stretched axis), then to its own width before the call when
+ * narrower still (the children widened).
  */
 function finish({ node, max, sibling, padding }: FinishParts): void {
   const { mW, mH } = max;
@@ -109,20 +135,17 @@ function finish({ node, max, sibling, padding }: FinishParts): void {
   let height = ySize * (mH + padding) + padding + node.band;
   if (width < sw) {
     width = sw;
-    height = sh;
-    const cw = (sw - xSize * padding - padding) / xSize;
-    // Never below 0 (D445): a label band (D444) taller than the sibling height leaves no room.
-    const ch = Math.max(0, (sh - node.band - ySize * padding - padding) / ySize);
-    for (const child of kids) {
-      child.w = cw;
-      child.h = ch;
-    }
+    stretchWidth(kids, sw, xSize, padding);
   }
-  if (width < (node.w || 0)) {
-    width = node.w || 0;
+  if (height < sh) {
+    height = sh;
+    stretchHeight(kids, sh, ySize, node.band, padding);
+  }
+  const minW = node.w || 0;
+  if (width < minW) {
+    width = minW;
     const num = columns > 0 ? Math.min(kids.length, columns) : kids.length;
-    const cw = (width - num * padding - padding) / num;
-    for (const child of kids) child.w = cw;
+    stretchWidth(kids, width, num, padding);
   }
   node.w = width;
   node.h = height;

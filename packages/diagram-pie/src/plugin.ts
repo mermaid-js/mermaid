@@ -26,6 +26,7 @@ export const pie = {
     parsePie(text, {
       preprocessed: ctx.preprocessed,
       maxNodes: (ctx.limits ?? resolveLimits(ctx.config)).maxNodes,
+      claims: ctx.claims,
     }),
   labels: pieLabels,
   theme,

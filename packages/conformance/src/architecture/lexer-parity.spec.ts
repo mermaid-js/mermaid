@@ -97,17 +97,25 @@ function v12Streams(lexed: LangiumLex): Streams {
   return { tokens, hidden: lexed.hidden.map(decode) };
 }
 
-function v13Streams(source: string): Streams {
+function v13Streams(source: string): { streams: Streams; bareHeaderTokens: number } {
   const out: Streams = { tokens: [], hidden: [] };
+  let bareHeaderTokens = 0;
   for (const t of architectureTokens(source)) {
-    const name = LANGIUM_NAMES[t.kind] ?? `kind ${t.kind}`;
+    let name = LANGIUM_NAMES[t.kind] ?? `kind ${t.kind}`;
     if (t.kind === Kind.Error) {
       out.tokens.push([ERROR, `@${lexedBefore(source, t.range.start).length}`]);
       break;
     }
+    // D812: v13 lexes bare `architecture` as a header keyword; v12 had only `architecture-beta`
+    // and lexed bare `architecture` as `ID`. Normalise only that token so every other token of
+    // those sources stays gated against v12 Chevrotain.
+    if (name === 'architecture' && t.text === 'architecture') {
+      bareHeaderTokens++;
+      name = 'ID';
+    }
     (HIDDEN.has(name) ? out.hidden : out.tokens).push([name, t.text]);
   }
-  return out;
+  return { streams: out, bareHeaderTokens };
 }
 
 /** The text v12's lexer read before source offset `at`: v12's text, trimmed at its start. */
@@ -143,6 +151,7 @@ describe('architecture lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)',
     let compared = 0;
     let e2e = 0;
     let errors = 0;
+    let bareHeaderTokens = 0;
     for (const item of items) {
       const lexed = await oracle.lex(item.source);
       if (!lexed) {
@@ -157,7 +166,9 @@ describe('architecture lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)',
       if (item.id.startsWith('e2e/') && !item.id.endsWith(')')) e2e++;
       if (lexed.errorAt !== undefined) errors++;
       const v12 = v12Streams(lexed);
-      const v13 = v13Streams(item.source);
+      const v13Result = v13Streams(item.source);
+      const v13 = v13Result.streams;
+      bareHeaderTokens += v13Result.bareHeaderTokens;
       const tokens = firstDiff(v12.tokens, v13.tokens);
       const hidden = firstDiff(v12.hidden, v13.hidden);
       if (EXCLUDED.has(item.id)) {
@@ -185,6 +196,7 @@ describe('architecture lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)',
     expect(accepted).toEqual([]);
     expect(unreached.sort()).toEqual([...NOT_REACHED.keys()].sort());
     expect(headerKept).toEqual([]);
+    expect(bareHeaderTokens).toBeGreaterThanOrEqual(4);
     // Every e2e fixture reaches the architecture lexer: the 20 v12 ones, the 8 `lexer-*` ones of
     // `nightly-check/` (#594: arrowheads, text icons, quoted labels, names, the header's line,
     // blanks, a labelled `{group}` edge, like-side and self edges), the 2 `layout-*` ones (#607:

@@ -319,7 +319,7 @@ describe('element menus (R-PLUG-9, D105)', () => {
   });
 
   it('claims menus; without the plugin, menus are dropped and the svg is inert', async () => {
-    expect(interactions.claims).toEqual(['callbacks', 'menus']);
+    expect(interactions.claims).toEqual(['callbacks', 'menus', 'hover']);
     const result = await (await mermaid(false)).render('d', menuText([DOCS]));
     expect(result.warnings).toEqual([]);
     expect(result.bindFunctions).toBeUndefined();

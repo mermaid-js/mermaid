@@ -1,3 +1,4 @@
+// cspell:words betax
 /**
  * Architecture token kinds. They mirror the terminals and keywords of v12's Langium
  * `architecture.langium` (with `arch.langium` and `common.langium`), so the lexer can be checked
@@ -47,15 +48,18 @@ export const T = {
   Icon: F + 20,
   /** `[` a quoted string, or a run with no bracket or line break, `]` (ARCH_TITLE). */
   Label: F + 21,
+  /** The `architecture` header keyword (D812). No boundary, but a longer ID wins over it. */
+  Architecture: F + 22,
 } as const;
 
 /**
- * The word keywords, in Chevrotain's order (longest first, as Langium sorts them, with `--`
- * between `row` and `in`; none starts another, so the order never decides); each gives
- * way to an ID that matches longer (`services`, `rows`, `inx`), never to one of equal length.
+ * The word keywords, in longest-first order (`architecture-beta` before `architecture`, as
+ * `RuleLexer.keywordOrId` checks in order); each gives way to an ID that matches longer
+ * (`architectures`, `architecture-betax`, `services`, `rows`, `inx`), never to one of equal length.
  */
 export const KEYWORDS: readonly (readonly [word: string, kind: number])[] = [
   ['architecture-beta', T.ArchitectureBeta],
+  ['architecture', T.Architecture],
   ['junction', T.Junction],
   ['service', T.Service],
   ['column', T.Column],
@@ -84,6 +88,7 @@ export const ARCHITECTURE_TRIVIA = /* @__PURE__ */ kindSet(
  */
 export const LANGIUM_NAMES: Readonly<Record<number, string>> = {
   [T.ArchitectureBeta]: 'architecture-beta',
+  [T.Architecture]: 'architecture',
   [T.Junction]: 'junction',
   [T.Service]: 'service',
   [T.Column]: 'column',

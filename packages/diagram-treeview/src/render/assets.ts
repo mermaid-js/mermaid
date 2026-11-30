@@ -11,24 +11,14 @@
  * warned itself (D291). While its pack is still loading in a placeholder render (`'pending'`,
  * D299) the slot stays empty, quietly, so the `?` never shows for an icon that will be drawn.
  */
-import {
-  scale,
-  transforms,
-  translate,
-  writeFragment,
-  type Paint,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
-import { UNKNOWN_ICON_SIZE, unknownIcon } from '@mermaid-js/shared/svg/unknown-icon';
+import { translate, writeFragment, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
+import { warnIconsNotRendered } from '@mermaid-js/shared/svg/icons';
+import { scaledUnknownIcon } from '@mermaid-js/shared/svg/unknown-icon';
 import type { TreeViewIcon } from '../layout/index.ts';
 import type { TreeViewRenderContext } from './context.ts';
 import { builtinGlyph } from './glyphs.ts';
 
 export const ICON_NOT_RENDERED = 'ICON_NOT_RENDERED';
-
-/** How many names the warning lists, and how long each may be (as mindmap's). */
-const LISTED = 8;
-const LONGEST = 60;
 
 /**
  * Draws `icon` for the node `id` (none for the root row). False when it could not be drawn and no
@@ -53,18 +43,9 @@ export function drawIcon(
   });
   if (builtin) w.leaf('path', builtin);
   else if (glyph) writeFragment(w, glyph);
-  else writeFragment(w, unknown(box.width));
+  else writeFragment(w, scaledUnknownIcon(box.width));
   w.close();
   return builtin !== undefined || glyph !== undefined;
-}
-
-/** v12's unknown-icon glyph, drawn in its own square and scaled to the slot's `size`. */
-function unknown(size: number) {
-  const glyph = unknownIcon();
-  return {
-    ...glyph,
-    attrs: { ...glyph.attrs, transform: transforms(scale(size / UNKNOWN_ICON_SIZE)) },
-  };
 }
 
 /**
@@ -73,17 +54,9 @@ function unknown(size: number) {
  * gives it).
  */
 export function iconsNotRendered(ctx: TreeViewRenderContext, names: readonly string[]): void {
-  const quoted = names
-    .slice(0, LISTED)
-    .map((n) => JSON.stringify(n.slice(0, LONGEST)))
-    .join(', ');
-  const more = names.length > LISTED ? ` and ${String(names.length - LISTED)} more` : '';
-  const warning = {
-    code: ICON_NOT_RENDERED,
-    message: ctx.icon
-      ? `Icons not rendered: ${quoted}${more}. No icons extension draws them; treeView draws only its own file and folder icons, and a "?" square in their place.`
-      : `Icons are not rendered without an icons extension: ${quoted}${more}. TreeView draws only its own file and folder icons, and a "?" square in their place.`,
-  };
-  if (ctx.inline) ctx.inline.warn(warning);
-  else ctx.warn(warning);
+  warnIconsNotRendered(names, ICON_NOT_RENDERED, ctx, (list) =>
+    ctx.icon
+      ? `Icons not rendered: ${list}. No icons extension draws them; treeView draws only its own file and folder icons, and a "?" square in their place.`
+      : `Icons are not rendered without an icons extension: ${list}. TreeView draws only its own file and folder icons, and a "?" square in their place.`
+  );
 }

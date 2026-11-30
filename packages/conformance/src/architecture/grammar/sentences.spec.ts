@@ -3,6 +3,7 @@ import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
 import { loadOracle } from '../../oracle.ts';
 import { architectureGateCorpus } from '../corpus.ts';
 import {
+  asV12Header,
   EXCLUDED,
   handWrittenVerdict,
   learnSentenceModel,
@@ -24,13 +25,14 @@ describe('architecture grammar differential (generated sentences)', () => {
       (c) => !EXCLUDED.some((p) => c.id.startsWith(p))
     );
     const model = learnSentenceModel(corpus.map((c) => c.source));
+    const v12 = v12Differs(await loadOracle(), v12Syntax);
     await checkSentences({
       name: 'architecture',
       parser: referenceParser(),
       model,
       reference: referenceVerdict,
       handWritten: handWrittenVerdict,
-      v12: v12Differs(await loadOracle(), v12Syntax),
+      v12: (text, accepted) => v12(asV12Header(text), accepted),
     });
   }, 600_000);
 });

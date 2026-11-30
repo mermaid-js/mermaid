@@ -202,18 +202,54 @@ describe('packet layout: canvas, rows and title', () => {
   });
 });
 
-describe('packet layout: labels wider than their field (D343)', () => {
-  it('shrinks a label to fit, down to the bit-number size, then overflows', () => {
-    // 27 px piece: "abcdefgh" is 48 px at 12 px, so 6.75 px would fit; it stops at 10 px.
+describe('packet layout: labels wider than their field (D343, D810)', () => {
+  it('shrinks a label to fit, down to the bit-number size, then truncates with an ellipsis', () => {
+    // 27 px piece: "abcdefgh" is 48 px at 12 px, 40 px at 10 px; truncated at 10 px to "abcd…" (25 px).
     const tight = lay(model([[0, 0, 'abcdefgh']])).rows[0]!.pieces[0]!.label;
     expect(tight.font.size).toBe(10);
-    expect(tight.width).toBe(40);
-    // "abcde" is 30 px at 12 px; at 10.8 px it is 27 px, the piece's width.
+    expect(tight.width).toBe(25);
+    expect(tight.text.lines[0]!.map((r) => r.text).join('')).toBe('abcd…');
+    expect(tight.fullText).toBe('abcdefgh');
+    // "abcde" is 30 px at 12 px; at 10.8 px it is 27 px, the piece's width: not truncated.
     const fits = lay(model([[0, 0, 'abcde']])).rows[0]!.pieces[0]!.label;
     expect(fits.font.size).toBeCloseTo(10.8);
     expect(fits.width).toBeCloseTo(27);
-    // A label that fits keeps 12 px.
-    expect(lay(model([[0, 0, 'ab']])).rows[0]!.pieces[0]!.label.font.size).toBe(12);
+    expect(fits.fullText).toBeUndefined();
+    // A label that fits keeps 12 px and carries no fullText.
+    const kept = lay(model([[0, 0, 'ab']])).rows[0]!.pieces[0]!.label;
+    expect(kept.font.size).toBe(12);
+    expect(kept.fullText).toBeUndefined();
+  });
+
+  it('truncates only overflowing lines of a multi-line label and keeps decoded fullText', () => {
+    const multi = lay(model([[0, 0, 'abcdefgh<br>ok']])).rows[0]!.pieces[0]!.label;
+    expect(multi.font.size).toBe(10);
+    expect(multi.width).toBe(25);
+    expect(multi.text.lines.map((line) => line.map((r) => r.text).join(''))).toEqual([
+      'abcd…',
+      'ok',
+    ]);
+    expect(multi.fullText).toBe('abcdefgh\nok');
+
+    const entity = lay(model([[0, 0, 'Tom &amp; Jerry']])).rows[0]!.pieces[0]!.label;
+    expect(entity.text.lines[0]!.map((r) => r.text).join('')).toBe('Tom…');
+    expect(entity.fullText).toBe('Tom & Jerry');
+  });
+
+  it('drops visible lines when even an ellipsis exceeds the box, keeping fullText', () => {
+    // paddingX: 40 makes a one-bit piece 0 px wide; tiny pieces are 1-4 px wide (< 5 px ellipsis).
+    const zero = lay(FIXTURES.widePadding!.model, FIXTURES.widePadding!.config).rows[0]!.pieces[0]!
+      .label;
+    expect(zero.text.lines).toEqual([]);
+    expect([zero.width, zero.height]).toEqual([0, 0]);
+    expect(zero.fullText).toBe('a');
+
+    const tiny = lay(FIXTURES.tiny!.model, FIXTURES.tiny!.config);
+    for (const p of tiny.rows.flatMap((r) => r.pieces)) {
+      expect(p.label.text.lines).toEqual([]);
+      expect([p.label.width, p.label.height]).toEqual([0, 0]);
+      expect(p.label.fullText).toBeDefined();
+    }
   });
 
   it('ends at the bit-number size when a measurer does not scale with the size', () => {
@@ -227,6 +263,7 @@ describe('packet layout: labels wider than their field (D343)', () => {
     const l = lay(model([[0, 0, 'abcde']]), { paddingX: 2.5 }, undefined, stepped);
     const label = l.rows[0]!.pieces[0]!.label;
     expect([label.font.size, label.width]).toEqual([10, 25]);
+    expect(label.fullText).toBeUndefined();
   });
 
   it('never grows a label when the bit numbers are larger than the labels', () => {
@@ -465,8 +502,9 @@ describe('packet layout: positions do not depend on measurements', () => {
     return t.y + t.text.lineHeight / 2;
   };
   // Labels taller than their rows in one measurer or both: `breaks` (two lines, 45.6 px in
-  // `wide`), `tallLabel` and `tiny` (1 px rows).
-  const growing = new Set(['breaks', 'tallLabel', 'tiny']);
+  // `wide`) and `tallLabel`. `tiny` (1-4 px wide) drops its labels to empty (D810), so its 1 px
+  // rows no longer grow.
+  const growing = new Set(['breaks', 'tallLabel']);
   const grows = (l: PacketLayout) => l.rows.some((r) => r.height !== l.options.rowHeight);
 
   it.each(Object.keys(FIXTURES).filter((n) => !growing.has(n)))('%s', (name) => {

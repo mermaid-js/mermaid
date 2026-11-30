@@ -67,9 +67,9 @@ export type LaidOut =
 /**
  * Features an extension handles, so a diagram does not warn about them: `callbacks`
  * (`CALLBACK_IGNORED`), `menus` (element menus, `AstMenu`), `icons` (icon packs, D294:
- * `ICON_PACKS_UNSUPPORTED`).
+ * `ICON_PACKS_UNSUPPORTED`), `hover` (slice hover highlights, D811: `PIE_HOVER_IGNORED`).
  */
-export type ExtensionClaim = 'callbacks' | 'menus' | 'icons';
+export type ExtensionClaim = 'callbacks' | 'menus' | 'icons' | 'hover';
 
 /**
  * What the DOM adapter gives `afterMount` when it can render the diagram again (D833): the
