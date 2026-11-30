@@ -1422,7 +1422,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "v13 reads markdown only in a markdown string (D734). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer."
+        "reason": "v13 reads markdown only in a markdown string (D799). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer."
       }
     },
     "suppressErrorRendering": {
@@ -1508,7 +1508,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D734). Off, only a markdown string is markdown. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
+            "reason": "New in v13 (D799). Off, only a markdown string is markdown. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
           }
         }
       }

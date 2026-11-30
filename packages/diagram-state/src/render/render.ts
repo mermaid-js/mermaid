@@ -5,8 +5,9 @@
 // `data-id` and `data-ast` (R-SVG-2, -3, R-PARSE-8). Sizes and colours come from theme
 // variables only, never a theme name or a look (R-THEME-11, D152; checked by conformance
 // `state/render-theme-names.spec.ts`).
-import { pxProfile } from '@mermaid-js/core/layout';
+import { pxProfile, type LayoutModelNode } from '@mermaid-js/core/layout';
 import { arrowheads, marker, markerTrim, type Arrowheads } from '@mermaid-js/shared/svg/arrowheads';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import {
@@ -460,6 +461,18 @@ function blockAria(view: StateNodeView): Attrs {
   return { role: 'img', 'aria-label': view.state?.title || view.id };
 }
 
+/**
+ * The view as drawn in its layout box: a state or a note the layout grew (TALA, D785) is drawn
+ * at the box's size. The pseudo-states are symbols of a fixed size and keep theirs.
+ */
+function grown(view: StateNodeView, box: LayoutModelNode): StateNodeView {
+  if (view.shape !== 'state' && view.shape !== 'described' && view.shape !== 'note') return view;
+  const frame = grownBox({ width: view.w, height: view.h }, box);
+  return frame.width === view.w && frame.height === view.h
+    ? view
+    : { ...view, w: frame.width, h: frame.height };
+}
+
 function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined): void {
   const { w, layout, ctx, paint, warn } = scene;
   const box = layout.nodes.get(view.id);
@@ -501,7 +514,7 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
       const y = drawFramed(w, size, view.label.height, view.embed ?? null, frame);
       if (view.label.height > 0) w.label(view.label, 0, y, view.style.text);
     }
-  } else drawState(scene, view);
+  } else drawState(scene, grown(view, box));
   if (href) w.close();
   w.close();
 }

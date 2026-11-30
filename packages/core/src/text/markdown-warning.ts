@@ -1,7 +1,7 @@
 // A subpath of its own (D557): core's index does not re-export it, so it stays outside the core
 // closure (R-PERF-8) and only the diagrams load it.
 //
-// D732: in the default mode, markdown outside a markdown string is drawn as written. A label
+// D800: in the default mode, markdown outside a markdown string is drawn as written. A label
 // that holds some says so, once per render, and names both ways back.
 import type { RenderContext } from '../pipeline/types.ts';
 import { labelSource } from './label-source.ts';
@@ -24,7 +24,7 @@ const hasPair = (text: string): boolean => [...text.matchAll(RE_PAIR)].some((m) 
 
 /**
  * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds a
- * pair of emphasis marks around text: markdown the render draws as written (D732). A markdown
+ * pair of emphasis marks around text: markdown the render draws as written (D800). A markdown
  * string, quoted or marked by the parser, and every label under `markdownAlwaysOn` are read as
  * markdown, so they never count.
  */

@@ -28,6 +28,7 @@ e2e/diagrams/state-diagram-v2/baseline/states/described.mmd 1 9c4e01edb73cffe4
 e2e/diagrams/state-diagram-v2/baseline/states/fork-join.mmd 1 81e95f98f265f44a
 e2e/diagrams/state-diagram-v2/baseline/states/simple.mmd 1 79daeaf724db3d2b
 e2e/diagrams/state-diagram-v2/baseline/states/stateDiagram-v1-keyword.mmd 1 a52fb312cba523cd
+e2e/diagrams/state-diagram-v2/baseline/text/described-state-no-wrap.mmd 1 fc25c68bd7b20486
 e2e/diagrams/state-diagram-v2/baseline/text/emphasis-beside-code-span.mmd 1 6ffcb8c337b8cdc5
 e2e/diagrams/state-diagram-v2/baseline/text/entity-names.mmd 1 96adbf0b3d627732
 e2e/diagrams/state-diagram-v2/baseline/text/list-markers-and-backticks.mmd 1 853caa186757180f
@@ -83,6 +84,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/entity-without-semicolon.mmd 1 c36f1
 e2e/diagrams/state-diagram-v2/nightly-check/forest-theme.mmd 1 24814ef5ce393448
 e2e/diagrams/state-diagram-v2/nightly-check/label-syntax-compat.mmd 1 695cf59a964f9771
 e2e/diagrams/state-diagram-v2/nightly-check/label-syntax.mmd 1 f7d0fc8dfa45a78a
+e2e/diagrams/state-diagram-v2/nightly-check/layout-tala.mmd 1 81ce9446a5ebb273
 e2e/diagrams/state-diagram-v2/nightly-check/monospace-font-family-issue-759.mmd 1 0f7a70d0cc0f00f4
 e2e/diagrams/state-diagram-v2/nightly-check/nested-composite-containers-handdrawn-look-redux-color-theme.mmd 1 ee588f5ef1b9cd5f
 e2e/diagrams/state-diagram-v2/nightly-check/nested-composite-containers-handdrawn-look-redux-dark-color-theme.mmd 1 728f95f3fe345044

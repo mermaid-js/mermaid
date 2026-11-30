@@ -1,0 +1,253 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "start",
+      "width": 144,
+      "height": 34,
+      "topLeft": {
+        "x": 212,
+        "y": 0
+      },
+      "shapeType": "Oval"
+    },
+    {
+      "id": 2,
+      "d2id": "check",
+      "width": 169,
+      "height": 169,
+      "topLeft": {
+        "x": 102,
+        "y": 102
+      },
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 3,
+      "d2id": "proc",
+      "width": 180,
+      "height": 49,
+      "topLeft": {
+        "x": 417,
+        "y": 162
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "fix",
+      "width": 152,
+      "height": 34,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": "Parallelogram"
+    },
+    {
+      "id": 5,
+      "d2id": "db",
+      "width": 135,
+      "height": 63,
+      "topLeft": {
+        "x": 439,
+        "y": 296
+      },
+      "shapeType": "Cylinder"
+    },
+    {
+      "id": 6,
+      "d2id": "done",
+      "width": 56,
+      "height": 56,
+      "topLeft": {
+        "x": 765,
+        "y": 299
+      },
+      "shapeType": "Circle"
+    },
+    {
+      "id": 7,
+      "d2id": "svc",
+      "width": 300,
+      "height": 317,
+      "topLeft": {
+        "x": 357,
+        "y": 102
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 52,
+        "Height": 19
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_start_check_0",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 242,
+          "y": 31
+        },
+        {
+          "x": 242,
+          "y": 157
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_check_proc_0",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 271,
+          "y": 187
+        },
+        {
+          "x": 417,
+          "y": 187
+        }
+      ],
+      "minWidth": 50,
+      "minHeight": 37,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_LEFT",
+        "Width": 40,
+        "Height": 27
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_check_fix_0",
+      "from": 2,
+      "to": 4,
+      "points": [
+        {
+          "x": 127,
+          "y": 161
+        },
+        {
+          "x": 127,
+          "y": 33
+        }
+      ],
+      "minWidth": 44,
+      "minHeight": 37,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_RIGHT",
+        "Width": 34,
+        "Height": 27
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "L_fix_start_0",
+      "from": 4,
+      "to": 1,
+      "points": [
+        {
+          "x": 139,
+          "y": 17
+        },
+        {
+          "x": 212,
+          "y": 17
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "L_proc_db_0",
+      "from": 3,
+      "to": 5,
+      "points": [
+        {
+          "x": 506,
+          "y": 211
+        },
+        {
+          "x": 506,
+          "y": 296
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "L_db_done_0",
+      "from": 5,
+      "to": 6,
+      "points": [
+        {
+          "x": 574,
+          "y": 327
+        },
+        {
+          "x": 765,
+          "y": 327
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 51,
+  "containers": {
+    "0": [
+      1,
+      2,
+      4,
+      6,
+      7
+    ],
+    "7": [
+      3,
+      5
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 141.33657599999998,
+  "turnCost": 143.25,
+  "nonCenterPortCost": 49.13474999999998
+}

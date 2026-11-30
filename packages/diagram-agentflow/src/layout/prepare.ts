@@ -11,6 +11,7 @@
  * Changed from flowchart's builder: flows and collapsed cards instead of subgraphs, agentflow's
  * config section and shapes, as above.
  */
+import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type {
   Dir,
   LayoutGraph,
@@ -206,7 +207,11 @@ export function prepareAgentflow(
   const { views, groups, nodes, flowDir } = nodeViews(model, rootDir, m);
   const edges = edgeViews(model, views, groups, m);
   const titleMargin = { top: titleMarginLength('top'), bottom: titleMarginLength('bottom') };
-  const graph = layoutGraph(model, rootDir, { groups, nodes, edges, flowDir, titleMargin }, m);
+  const graph = withConfigPins(
+    layoutGraph(model, rootDir, { groups, nodes, edges, flowDir, titleMargin }, m),
+    ctx.config,
+    (w) => ctx.warn(w)
+  );
   // Read only for a title, so an unused bad value raises no warning.
   const titleTopMargin = model.title?.trim()
     ? agentflowLength('titleTopMargin')
@@ -419,6 +424,7 @@ function layoutGraph(
     nodes: nodes.map((n): LayoutNode => {
       const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
       if (n.parent !== undefined) node.parent = n.parent;
+      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
       // A text-form box leaves the span to the engine's `corner` metric.
       if (!m.cells) node.span = shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent)));
       return node;

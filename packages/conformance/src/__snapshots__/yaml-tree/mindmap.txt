@@ -93,6 +93,7 @@ e2e/diagrams/mindmap/nightly-check/default-shape.mmd 1 ffd1dd1b64809350
 e2e/diagrams/mindmap/nightly-check/html-attribute-in-quoted-label.mmd 1 57c00a0ba447285e
 e2e/diagrams/mindmap/nightly-check/label-syntax-compat.mmd 1 b6a7ec6358c0105c
 e2e/diagrams/mindmap/nightly-check/label-syntax.mmd 1 7001889ea7c20ad7
+e2e/diagrams/mindmap/nightly-check/layout-tala.mmd 1 e73aee954ad9f2fd
 e2e/diagrams/mindmap/nightly-check/level-2-nodes-exceeding-11.mmd 1 adcee5f01821a8e2
 e2e/diagrams/mindmap/nightly-check/only-a-root.mmd 1 e597054e21652379
 e2e/diagrams/mindmap/nightly-check/rounded-rect-shape.mmd 1 52dbab74b2e98454

@@ -55,6 +55,14 @@ export interface LayoutNode {
    * `compass` reads it, and `layered` for the ends it moves onto a named side (D503).
    */
   anchorY?: number;
+  /**
+   * Where the author pinned the node (D784): its centre, in layout units, as in `LayoutModel`.
+   * Absolute for a node outside every group; for a node inside one, a layout that places pins
+   * reads it relative to the group (D791). Diagrams fill it with `pinFor` of the shared package's `layout/pin`, the only
+   * code that knows what the syntax's `x` and `y` mean. Only a layout whose loader lists
+   * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
+   */
+  pin?: { x: number; y: number };
 }
 
 export interface LayoutEdge {

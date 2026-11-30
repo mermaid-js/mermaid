@@ -15,7 +15,8 @@
     "language:sequence": "tsx --conditions=mermaid-source src/cli/language-sequence.ts",
     "language:cynefin": "tsx --conditions=mermaid-source src/cli/language-cynefin.ts",
     "language:venn": "tsx --conditions=mermaid-source src/cli/language-venn.ts",
-    "theme-identity": "tsx --conditions=mermaid-source src/cli/theme-identity.ts"
+    "theme-identity": "tsx --conditions=mermaid-source src/cli/theme-identity.ts",
+    "tala": "tsx --conditions=mermaid-source src/cli/layout-tala.ts"
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
@@ -53,6 +54,7 @@
     "@mermaid-js/diagram-wardley": "workspace:^",
     "@mermaid-js/diagram-xychart": "workspace:^",
     "@mermaid-js/language-service": "workspace:^",
+    "@mermaid-js/layout-tala": "workspace:^",
     "@playwright/test": "^1.62.1",
     "@types/node": "^22.19.21",
     "esbuild": "^0.25.12",

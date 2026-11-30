@@ -2,6 +2,7 @@
 // subgraph title measured, before layout. Groups and edge ends follow v12's `ErDB.getData`.
 // Every length comes from the unit profile (ADR-13); this file holds no length literal
 // (`packages/conformance/src/er-prepare-literals.spec.ts`).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { LayoutGraph, LayoutGroup, LayoutNode, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, groupPadding, labelledEdge } from '@mermaid-js/shared/layout';
@@ -249,7 +250,12 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown }),
     });
   }
-  const graph = layoutGraph(model, { entities, groups, edges }, ctx, length);
+  const graph = withConfigPins(
+    layoutGraph(model, { entities, groups, edges }, ctx, length),
+    ctx.config,
+    (w) => ctx.warn(w),
+    (id) => [`n:${id}`]
+  );
   return { graph, entities, edges, groups, pad: m.pad };
 }
 

@@ -20,6 +20,7 @@
  */
 import type { AstId, Diagnostic, Range, RelatedInfo } from '@mermaid-js/core/parser-kit';
 import type { YamlMap } from '@mermaid-js/core/preprocess';
+import { readPin, type PinValues } from '@mermaid-js/shared/layout/pin';
 import {
   countChar,
   FlowBuilderBase,
@@ -73,6 +74,8 @@ export interface AgentflowVertex {
   props: Record<string, string>;
   /** Every `@{ … }` key as written (merged over the mentions; `shape` resolved). */
   metadata?: YamlMap;
+  /** `x` and `y` of a block that has both: the pinned top-left corner in pixels (D784). */
+  pin?: PinValues;
   /** The flow that holds it (after the containment cut), if any. */
   parent?: string;
   /** The outermost collapsed flow it is hidden in, if any. */
@@ -384,6 +387,19 @@ export class AgentflowBuilder extends FlowBuilderBase<
     if ('view' in doc) marks.view = mark;
     if (doc.shape) this.dataShape(vertex, authored, doc.shape, mark);
     if (doc.label) this.dataLabel(vertex, doc, at);
+    this.dataPin(vertex, doc, at);
+  }
+
+  /** `x` and `y` of one `@{ … }` block: a whole pin sets `vertex.pin`, a half one is reported. */
+  private dataPin(vertex: AgentflowVertex, doc: YamlMap, at: Range): void {
+    const { values, problem } = readPin(doc);
+    if (values) vertex.pin = values;
+    else if (problem)
+      this.options.warn(
+        'PIN_INVALID',
+        `Node ${JSON.stringify(vertex.id)}: ${problem}; this block does not pin it.`,
+        at
+      );
   }
 
   /**

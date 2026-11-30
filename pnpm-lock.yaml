@@ -214,6 +214,9 @@ importers:
       '@mermaid-js/language-service':
         specifier: workspace:^
         version: link:../language-service
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -377,6 +380,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@mermaid-js/plugin-math':
         specifier: workspace:^
         version: link:../plugin-math
@@ -457,6 +463,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@mermaid-js/plugin-hand-drawn':
         specifier: workspace:^
         version: link:../plugin-hand-drawn
@@ -1200,6 +1209,18 @@ importers:
       mermaid:
         specifier: workspace:*
         version: link:../mermaid
+
+  packages/layout-tala:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
   packages/mermaid:
     dependencies:

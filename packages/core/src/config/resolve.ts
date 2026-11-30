@@ -79,7 +79,7 @@ const POLLUTION_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
  * The keys a diagram section may set over the top-level one (v12's `theme` and `layout`, and
- * `markdownAlwaysOn`, D734), each with the type a value must have to count. They are resolved
+ * `markdownAlwaysOn`, D799), each with the type a value must have to count. They are resolved
  * onto the top level, so a stage reads one key whatever section set it.
  */
 const APPEARANCE: Readonly<Record<string, string>> = {

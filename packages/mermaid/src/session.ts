@@ -74,7 +74,7 @@ export function hooksFor(
 ): Hooks {
   // Text output never runs a layout's hooks: no registered engine lays it out (D179).
   if (text || plugin.layoutKind !== 'graph') return k.hooks;
-  const own = k.registry.layoutExtension(layoutName(config, plugin));
+  const own = k.registry.layoutEntry(layoutName(config, plugin))?.extension;
   if (!own) return k.hooks;
   let runner = k.layoutRunners.get(own);
   if (!runner) {

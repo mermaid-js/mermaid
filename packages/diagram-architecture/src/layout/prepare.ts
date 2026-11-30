@@ -20,6 +20,7 @@
  * The lists are read in the model's order (v12's insertion order), so the graph, and with it
  * the layout, is the same on every run.
  */
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
   pxProfile,
   type LayoutEdge,
@@ -268,5 +269,12 @@ export function prepareArchitecture(
     diagramPadding: padding,
     ...(align.length > 0 ? { align } : {}),
   };
-  return { graph, sizes, font, nodes, groups, edges };
+  return {
+    graph: withConfigPins(graph, ctx.config, (w) => ctx.warn(w)),
+    sizes,
+    font,
+    nodes,
+    groups,
+    edges,
+  };
 }

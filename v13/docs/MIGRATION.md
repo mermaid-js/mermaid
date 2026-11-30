@@ -2118,7 +2118,7 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
 
 ### Text
 
-- **Tags and markdown strings draw (D735, amends D263):** the title, section names and task
+- **Tags and markdown strings draw (D803, amends D263):** the title, section names and task
   labels (milestones and `vert` markers included) are read as labels are in every diagram type.
   `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and `<br>` draw, and a written `\n` breaks the
   line; v12 drew all of them as written with `.text()`, except `<br>` in a section name. A quoted
@@ -3448,6 +3448,31 @@ What it draws (spec #1519):
 - **Text output.** `format: 'ascii'` draws each box as a frame with its header and aligned rows. In LR and RL each edge leaves from its row on the frame's side and enters its child at the header; the items of an array that fans out fork from one line. A folded row shows `+` before its summary. In TB and BT the edges leave from the middle of the frame. Styles, `accTitle` and `accDescr`, and TB/BT row ports are dropped there, each with an `ASCII_DROPPED` warning (D821).
 - **Errors.** Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem. A value nested deeper than 256 levels is `JSON_PARSE` too (D814).
 - **Config.** The `json` section has `useMaxWidth` (default `true`), `maxValueWidth` (default 300) and `collapseDepth` (unset by default).
+
+## The TALA layout
+
+`layout: tala` is new in v13: a port of D2's TALA layout engine, in the optional package
+`@mermaid-js/layout-tala` (D783). v12 has no such layout, so nothing changes for a v12 diagram;
+an author opts in. See [layout-tala.md](./layout-tala.md).
+
+- **Registering.** `mermaid.registerLayoutLoaders(talaLayouts)` with the package's default
+  export, as for `@mermaid-js/layout-elk`. Without it `layout: tala` draws with `layered` and
+  warns `LAYOUT_UNKNOWN`.
+- **Config.** `tala.seeds`, a list of 1 to 16 integers, default `[1, 2, 3]`.
+- **Pins.** `A@{ x: 40, y: 120 }` in a flowchart or agentflow node, and `tala.pins` in the config
+  of any graph diagram except C4 (beta), pin a node's top-left corner (D784). v12's flowchart
+  ignored `x` and `y` in shape data; v12's agentflow kept them as metadata, and v13 still keeps
+  them in the semantic model. v13 now reads them as a pin, and a node with an `x` or `y` that is
+  not a whole number, or with only one of them, warns `PIN_INVALID`. Layouts other than `tala`
+  ignore pins and warn `LAYOUT_PIN_IGNORED`. A pin inside a subgraph is relative to the
+  subgraph, as in D2 (D791).
+- **Fallback.** When TALA cannot lay a diagram out, `layered` draws it and the render warns
+  `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`, and `LAYOUT_PIN_IGNORED` too when the diagram
+  has pins. A diagram of more than 200 nodes and subgraphs together, or of more than 200 edges, is
+  not given to TALA: it warns `TALA_INPUT` (D790). Text output keeps `layered` (D179).
+- **Grown nodes.** A flowchart node that its layout grows for room for its edges is drawn at the
+  grown size (D785). Only TALA grows nodes today; `layered` and ELK draw as before.
+- **Not published yet.** The package ships once its licence is settled (D783).
 
 ## Railroad diagram
 
