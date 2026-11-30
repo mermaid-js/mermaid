@@ -71,8 +71,8 @@ interface Paints {
   readonly plainBorder: Color;
   readonly text: Color;
   /**
-   * Transitions and their label borders: the canvas line colour, which `default` and `dark` pin
-   * where v12 keeps its transitions under a lineColor override (D668).
+   * Transitions and their label borders: `transitionColor` (D815), defaulting to the canvas line
+   * colour (D668).
    */
   readonly transition: Color;
   /** The filled pseudo-states' fill. */
@@ -142,13 +142,13 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     font: theme.font(),
     fontSize: theme.length('fontSize'),
     strokeWidth: theme.length('strokeWidth'),
-    fill: theme.color('mainBkg'),
+    fill: theme.color('stateBkg'),
     // v12 neo (`styles.ts` `[data-look=neo]` rules, `state/styles.js:318-327`) strokes these
     // with the gradient; lookups in the old order so other themes' roots are unchanged.
     border: theme.outline('nodeBorder'),
     plainBorder: theme.color('nodeBorder'),
     text: theme.color('stateLabelColor'),
-    transition: theme.color('canvasLineColor'),
+    transition: theme.color('transitionColor'),
     line: theme.color('lineColor'),
     lineOutline: theme.outline('lineColor'),
     arrow: theme.color('arrowheadColor'),
@@ -174,7 +174,7 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
       }
     : undefined;
   const labelPaint = s.edges.some((e) => e.label.width > 0)
-    ? { fill: theme.color('stateEdgeLabelBackground'), text: theme.color('stateEdgeLabelColor') }
+    ? { fill: theme.color('stateEdgeLabelBackground'), text: theme.color('transitionLabelColor') }
     : undefined;
   // Read here, not in core, so the theme inventory lists the diagrams that use them.
   const folded = s.nodes.some((v) => v.block === 'folded')

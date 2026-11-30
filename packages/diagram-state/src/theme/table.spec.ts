@@ -24,6 +24,9 @@ const OWN = [
   'compositeTitleColor',
   'stateEdgeLabelBackground',
   'stateEdgeLabelColor',
+  'stateBkg',
+  'transitionColor',
+  'transitionLabelColor',
 ];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>
@@ -181,5 +184,70 @@ describe('the state theme table (#414 T3)', () => {
     // An author's own ink wins as written.
     const own = await themed('dark', { stateEdgeLabelColor: '#123456' });
     expect(own.value('stateEdgeLabelColor')).toBe('#123456');
+  });
+
+  // D815, #1315: v12's `stateBkg`, `transitionColor` and `transitionLabelColor` resolve to the
+  // existing defaults in every built-in theme when unset, and override each paint independently.
+  it('resolves stateBkg, transitionColor and transitionLabelColor to built-in defaults (D815, #1315)', async () => {
+    const DEFAULTS: Record<string, [string, string, string]> = {
+      default: ['#ececff', '#333333', '#333333'],
+      dark: ['#1f2020', '#d3d3d3', '#cccccc'],
+      forest: ['#cde498', '#000000', '#000000'],
+      neutral: ['#eeeeee', '#666666', '#000000'],
+      base: ['#fff4dd', '#0b0b0b', '#333333'],
+      redux: ['#ffffff', '#000000', '#28253d'],
+      'redux-color': ['#ffffff', '#000000', '#28253d'],
+      'redux-dark': ['#111113', '#cccccc', '#cccccc'],
+      'redux-dark-color': ['#111113', '#cccccc', '#cccccc'],
+      neo: ['#ffffff', '#000000', '#333333'],
+      'neo-dark': ['#2a2020', '#cccccc', '#cccccc'],
+    };
+    expect(THEME_NAMES).toHaveLength(11);
+    for (const name of THEME_NAMES) {
+      const t = await themed(name);
+      expect(
+        [t.value('stateBkg'), t.value('transitionColor'), t.value('transitionLabelColor')],
+        name
+      ).toEqual(DEFAULTS[name]);
+    }
+  });
+
+  it('honours stateBkg, transitionColor and transitionLabelColor overrides without leaking to shared variables (D815, #1315)', async () => {
+    const t = await themed('default', {
+      stateBkg: '#eeeeff',
+      transitionColor: '#0000cc',
+      transitionLabelColor: '#008800',
+    });
+    expect(t.value('stateBkg')).toBe('#eeeeff');
+    expect(t.value('mainBkg')).toBe('#ececff');
+    expect(t.value('transitionColor')).toBe('#0000cc');
+    expect(t.value('lineColor')).toBe('#333333');
+    expect(t.value('transitionLabelColor')).toBe('#008800');
+    expect(t.value('stateEdgeLabelColor')).toBe('#333333');
+
+    // Unset v12 names continue to follow their underlying variables.
+    const fromMain = await themed('default', { mainBkg: '#d9ead3' });
+    expect(fromMain.value('stateBkg')).toBe('#d9ead3');
+    const fromTagInk = await themed('dark', { stateEdgeLabelColor: '#123456' });
+    expect(fromTagInk.value('transitionLabelColor')).toBe('#123456');
+  });
+
+  it('keeps transitionLabelColor readable under D713 contrast rules unless overridden directly (D815, #1315)', async () => {
+    for (const vars of [
+      { background: '#fafafa' },
+      { edgeLabelBackground: '#fafafa' },
+      { stateEdgeLabelBackground: '#fafafa' },
+    ]) {
+      const t = await themed('dark', vars);
+      expect(t.value('transitionLabelColor')).toBe(t.value('stateEdgeLabelColor'));
+      const ink = parseColor(t.value('transitionLabelColor'))!;
+      const fill = parseColor(t.value('stateEdgeLabelBackground'))!;
+      expect(contrastRatio(ink, fill), JSON.stringify(vars)).toBeGreaterThanOrEqual(4.5);
+    }
+    const own = await themed('dark', {
+      stateEdgeLabelBackground: '#fafafa',
+      transitionLabelColor: '#008800',
+    });
+    expect(own.value('transitionLabelColor')).toBe('#008800');
   });
 });
