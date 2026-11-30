@@ -29,6 +29,7 @@ export {
   type ExtensionClaim,
   type ExtensionNeed,
   type ExtensionPlugin,
+  type MountContext,
   type ExtensionResources,
   type GlyphProvider,
   type GlyphRequest,

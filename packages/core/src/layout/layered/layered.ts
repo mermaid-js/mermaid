@@ -72,6 +72,9 @@ export interface LEdge {
   headEnd: number;
   // The ends with an arrowhead: 1 the head, 2 the tail, both or neither 3 or 0 (D682).
   heads: number;
+  // An end of the edge is an edge port (D794): its pieces keep half a track pitch clear of the
+  // pieces of other edges, so that two ports' routes never share a track.
+  port: boolean;
   reversed: boolean;
   points: number[];
   labelX: number;
@@ -142,6 +145,7 @@ export const EDGE_INPUTS = [
   'tailEnd',
   'headEnd',
   'heads',
+  'port',
 ] as const satisfies readonly (keyof LEdge)[];
 
 /** Every input `layered` reads from `nodes` and `edges`. Equal inputs and options give equal layouts. */
@@ -162,7 +166,8 @@ export function layoutInputs(nodes: readonly LNode[], edges: readonly LEdge[]): 
       +e.headFixed,
       e.tailEnd,
       e.headEnd,
-      e.heads
+      e.heads,
+      +e.port
     );
   return inputs;
 }
@@ -185,6 +190,7 @@ export function ledge(tail: number, head: number, minlen = 1, labelW = 0, labelH
     tailEnd: 0,
     headEnd: 0,
     heads: 1,
+    port: false,
     reversed: false,
     points: [],
     labelX: 0,
@@ -705,7 +711,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   const pieceStart = i32(m + 1);
   const pieces: Pieces | undefined =
     opt.tracks || (EFK && !opt.straight)
-      ? { from: [], to: [], rank: [], lower: [], track: [], levels: [], wide: [] }
+      ? { from: [], to: [], rank: [], lower: [], track: [], levels: [], wide: [], port: [] }
       : undefined;
   const trackCount = i32(maxRank + 1);
   if (pieces) {
@@ -721,6 +727,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
         if (!opt.tracks && bare !== (onLine[d]! === 1)) twin = true;
       }
       if (twin) continue;
+      const port = +edges[ei]!.port;
       let x = xs[EF[firstSeg[ei]!]!]! + EFD[firstSeg[ei]!]!;
       let rank = RANK[EF[firstSeg[ei]!]!]!;
       for (let d = d0, end = d0 < 0 ? d0 : d0 + span[ei]! - 1; d < end; d++) {
@@ -729,6 +736,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
         pieces.to.push(xs[d]!);
         pieces.rank.push(rank);
         pieces.lower.push(d);
+        pieces.port.push(port);
         x = xs[d]!;
         rank = RANK[d]!;
       }
@@ -736,6 +744,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       pieces.to.push(xs[ET[lastSeg[ei]!]!]! + ETD[lastSeg[ei]!]!);
       pieces.rank.push(rank);
       pieces.lower.push(-1);
+      pieces.port.push(port);
     }
     pieceStart[m] = pieces.from.length;
   }
@@ -1022,6 +1031,8 @@ interface Pieces {
   track: number[];
   levels: number[];
   wide: number[];
+  // 1 for a piece of an edge with a port (D794), which keeps half a pitch from other pieces.
+  port: number[];
 }
 
 // Exported for tests.
@@ -1726,13 +1737,19 @@ function assignTracks(
   tall: Float64Array,
   M: LayoutMetrics
 ): void {
-  const { from, to, rank, track, levels, wide } = pieces;
+  const { from, to, rank, track, levels, wide, port } = pieces;
+  // How near pieces of an edge with a port (D794) may come to another piece, across the flow,
+  // and still count as apart: half a track pitch, where other pieces need only not overlap. Pairs
+  // that far apart are compared too.
+  const half = M.trackPitch / 2;
   const total = from.length;
   const byRank = new Map<number, number[]>();
   for (let k = 0; k < total; k++) {
     track.push(-1);
     levels.push(0);
-    if (Math.abs(from[k]! - to[k]!) < IN_LINE) continue;
+    // A piece of an edge with a port (D794) runs straight only when it is: one less than
+    // `IN_LINE` across gets a track too, so that its route stays square (#1541).
+    if (Math.abs(from[k]! - to[k]!) < (port[k] ? 1e-9 : IN_LINE)) continue;
     const list = byRank.get(rank[k]!);
     if (list) list.push(k);
     else byRank.set(rank[k]!, [k]);
@@ -1745,27 +1762,33 @@ function assignTracks(
     LO[k] = Math.min(from[k]!, to[k]!);
     HI[k] = Math.max(from[k]!, to[k]!);
   }
-  const within = (x: number, k: number): number =>
-    x >= LO[k]! - IN_LINE && x <= HI[k]! + IN_LINE ? 1 : 0;
+  // Whether `x`, an end of piece `o`, lies within piece `k`.
+  const within = (x: number, k: number, o: number): number => {
+    const d = port[k]! || port[o]! ? half : IN_LINE;
+    return x >= LO[k]! - d && x <= HI[k]! + d ? 1 : 0;
+  };
   const mates = (a: number, b: number): boolean =>
     Math.abs(from[a]! - from[b]!) < IN_LINE || Math.abs(to[a]! - to[b]!) < IN_LINE;
-  const overlap = (a: number, b: number): boolean =>
-    LO[a]! < HI[b]! - IN_LINE && LO[b]! < HI[a]! - IN_LINE;
+  const overlap = (a: number, b: number): boolean => {
+    const d = port[a]! || port[b]! ? half : -IN_LINE;
+    return LO[a]! < HI[b]! + d && LO[b]! < HI[a]! + d;
+  };
   // Whether a and b need tracks of their own.
   const clash = (a: number, b: number): boolean => overlap(a, b) && !mates(a, b);
   // Whether one of a and b could cross the other, depending on which is above.
   const meet = (a: number, b: number): boolean =>
     overlap(a, b) ||
-    within(to[a]!, b) + within(from[b]!, a) + within(to[b]!, a) + within(from[a]!, b) > 0;
+    within(to[a]!, b, a) + within(from[b]!, a, b) + within(to[b]!, a, b) + within(from[a]!, b, a) >
+      0;
   // How often a and b cross with a on the higher track: a's way down through b, and b's way down to itself through a.
-  const crossings = (a: number, b: number): number => within(to[a]!, b) + within(from[b]!, a);
+  const crossings = (a: number, b: number): number => within(to[a]!, b, a) + within(from[b]!, a, b);
   // Returns pairs of list indices, smaller first. Omitted pairs cannot meet or clash.
   const nearPairs = (list: number[]): number[] => {
     const byLo = list.map((_, i) => i).sort((a, b) => LO[list[a]!]! - LO[list[b]!]!);
     const pairs: number[] = [];
     for (let x = 0; x < byLo.length; x++) {
       const i = byLo[x]!;
-      const reach = HI[list[i]!]! + 4 * IN_LINE;
+      const reach = HI[list[i]!]! + Math.max(4 * IN_LINE, half);
       for (let y = x + 1; y < byLo.length && LO[list[byLo[y]!]!]! <= reach; y++) {
         const j = byLo[y]!;
         pairs.push(Math.min(i, j), Math.max(i, j));

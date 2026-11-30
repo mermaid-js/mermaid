@@ -1,0 +1,64 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# grammars: tools/gen-grammar's targets, one per grammar file (`grammar/<grammar>.ebnf`): the
+# type names the generated tables, `title` the syntax page, `kinds` the token kinds (D94).
+grammars:
+  - type: json
+    title: JSON diagram syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+      # Completion offers the three names where a value may start, each with its doc.
+      documented:
+        - 'True'
+        - 'False'
+        - 'Null'
+
+# languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
+languageBundle:
+  renderer:
+    - render/
+    - layout/
+    - theme/
+    - plugin.ts
+    - index.ts
+    - testing.ts
+
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals can't see.
+theme:
+  # `byDepth` (render/render.ts) reads `jsonHeaderBkg<n>` and `jsonBorder<n>` by a box's depth (D795).
+  dynamicReads:
+    [
+      'jsonHeaderBkg0',
+      'jsonHeaderBkg1',
+      'jsonHeaderBkg2',
+      'jsonHeaderBkg3',
+      'jsonHeaderBkg4',
+      'jsonHeaderBkg5',
+      'jsonHeaderBkg6',
+      'jsonHeaderBkg7',
+      'jsonHeaderBkg8',
+      'jsonHeaderBkg9',
+      'jsonHeaderBkg10',
+      'jsonHeaderBkg11',
+      'jsonBorder0',
+      'jsonBorder1',
+      'jsonBorder2',
+      'jsonBorder3',
+      'jsonBorder4',
+      'jsonBorder5',
+      'jsonBorder6',
+      'jsonBorder7',
+      'jsonBorder8',
+      'jsonBorder9',
+      'jsonBorder10',
+      'jsonBorder11',
+    ]
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The JSON diagram plugin (SVG; `json`, `json-beta`).'
+  install: 'with `mermaid/slim`'

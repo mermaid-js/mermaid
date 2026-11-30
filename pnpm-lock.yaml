@@ -154,6 +154,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:^
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:^
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:^
         version: link:../diagram-kanban
@@ -311,6 +314,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:^
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:^
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:^
         version: link:../diagram-kanban
@@ -629,6 +635,15 @@ importers:
         specifier: workspace:^
         version: link:../shared
 
+  packages/diagram-json:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      '@mermaid-js/shared':
+        specifier: workspace:^
+        version: link:../shared
+
   packages/diagram-kanban:
     devDependencies:
       '@mermaid-js/core':
@@ -838,6 +853,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:*
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:*
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:*
         version: link:../diagram-kanban
@@ -977,6 +995,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:*
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:*
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:*
         version: link:../diagram-kanban
@@ -1248,6 +1269,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:*
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:*
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:*
         version: link:../diagram-kanban
@@ -1477,6 +1501,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:^
         version: link:../../packages/diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:^
+        version: link:../../packages/diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:^
         version: link:../../packages/diagram-kanban

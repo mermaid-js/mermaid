@@ -13,6 +13,8 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/parser/v12-text` | The text a v12 jison lexer saw, with each character's source range |
 | `/parser/support` | The stop sentinel, the "got …" text of an unexpected token and the escaper of names in AST ids |
 | `/parser/generic-types` | v12's `parseGenericTypes`, which class and ER diagrams run over a type's `~…~` generics |
+| `/parser/fold` | The `@{ view: … }` data of a fold statement, which state and JSON diagrams read |
+| `/parser/preamble` | The start of a hand-written parse: the preprocess result, its diagnostics and the editor's probe (JSON, ER, XY chart) |
 | `/parser/drop` | Offset helpers both lexer families use |
 | `/parser/common-values` | The values of `common.langium`'s strings, `title`, `accTitle` and `accDescr`, for the diagrams that do not load `/parser/rule` |
 | `/parser/display-text` | A source range's text with its `#name;` codes as characters and a typed `&name;` as written, as v12 drew it, for event modeling, wardley and railroad's tokens |

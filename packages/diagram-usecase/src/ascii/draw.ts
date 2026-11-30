@@ -38,6 +38,7 @@ import {
   cellRect,
   cellsOf,
   drawLineCells,
+  drawRule,
   finish,
   tee,
   writeLabel,
@@ -221,7 +222,6 @@ function drawJson(
   pad: number
 ): void {
   drawBox(canvas, glyphs, r);
-  const right = r.x + r.width - 1;
   const bottom = r.y + r.height - 1;
   const top = r.y + Math.floor((r.height - v.height) / 2);
   const titleTop = top + v.border + Math.floor((v.titleHeight - v.title.height) / 2);
@@ -229,10 +229,7 @@ function drawJson(
   if (v.rows.length === 0) return;
   const rule = top + v.border + v.titleHeight;
   // Stubs merged into what is drawn: the sides become tees, the divider crosses the rule.
-  for (let x = r.x; x <= right; x++) {
-    const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
-    canvas.draw(x, rule, glyphFor(arms, glyphs)!);
-  }
+  drawRule(canvas, glyphs, r, rule);
   const divider = r.x + v.border + v.keyWidth;
   for (let y = rule; y <= bottom; y++) {
     const arms = (y > rule ? armOf(UP, 1) : 0) | (y < bottom ? armOf(DOWN, 1) : 0);

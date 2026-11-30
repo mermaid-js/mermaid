@@ -10,7 +10,7 @@
  * - The browser measurer is `canvasMeasurer` (selected in `selectMeasurer`); a host's
  *   `--mermaid-fontFamily` on the element is what the svg draws with, so it is measured too.
  */
-import { renderErrorSvg, type MermaidError } from '@mermaid-js/core';
+import { renderErrorSvg, type MermaidError, type MountContext } from '@mermaid-js/core';
 import type { MermaidConfig } from '@mermaid-js/core/config';
 import { resolveFontFamily } from '@mermaid-js/core/text';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
@@ -135,6 +135,26 @@ export function v12Init(
   };
 }
 
+/**
+ * What `run()` gives `afterMount` (D833): the element's text, and a `rerender` that draws other
+ * text into the element and binds it again with the new text.
+ */
+function runMount(
+  draw: (text: string, options: SvgRenderOptions) => Promise<RenderResult>,
+  el: Element,
+  id: string,
+  text: string
+): MountContext {
+  return {
+    source: text,
+    async rerender(next) {
+      const result = await draw(next, { id, config: fontConfig(el, undefined) });
+      el.innerHTML = result.svg;
+      result.bindFunctions?.(el, runMount(draw, el, id, next));
+    },
+  };
+}
+
 export function createDomAdapter(host: DomHost) {
   let counter = 0;
 
@@ -174,7 +194,7 @@ export function createDomAdapter(host: DomHost) {
       try {
         el.innerHTML = result.svg;
         if (options.postRenderCallback) await options.postRenderCallback(id);
-        result.bindFunctions?.(el);
+        result.bindFunctions?.(el, runMount(draw, el, id, text));
       } catch (e) {
         errors.push(toMermaidError(e));
       }
@@ -221,7 +241,8 @@ export function createDomAdapter(host: DomHost) {
         ...(availableWidth !== undefined ? { availableWidth } : {}),
       };
       try {
-        const next = await draw(source, renderOptions);
+        const drawing = source;
+        const next = await draw(drawing, renderOptions);
         if (destroyed) return next;
         result = next;
         error = undefined;
@@ -233,7 +254,7 @@ export function createDomAdapter(host: DomHost) {
         // Bound even when the svg is the same: what extensions bind (menus, callbacks) is not
         // in the svg, so it can change on its own. The interactions plugin binds by content,
         // so the same interactions are not bound twice.
-        next.bindFunctions?.(el);
+        next.bindFunctions?.(el, { source: drawing, rerender: refreshWith });
         return next;
       } catch (e) {
         error = toMermaidError(e);
@@ -258,6 +279,7 @@ export function createDomAdapter(host: DomHost) {
       running = p.catch(() => undefined);
       return p;
     }
+    const refreshWith = (next: string): Promise<RenderResult> => ((source = next), refresh());
     const background = (): void => {
       if (!destroyed) refresh().catch(() => undefined);
     };
@@ -292,10 +314,7 @@ export function createDomAdapter(host: DomHost) {
         return error;
       },
       ready,
-      update(next: string) {
-        source = next;
-        return refresh();
-      },
+      update: refreshWith,
       destroy() {
         destroyed = true;
         observer?.disconnect();

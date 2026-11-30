@@ -37,6 +37,8 @@ export interface ConfigFragment {
   /** Defaults of those keys, merged over core's defaults and below everything else. */
   readonly defaults?: Readonly<Record<string, unknown>>;
   readonly aliases?: readonly ConfigAlias[];
+  /** Top-level keys of `keys` that only the integrator sets: diagram text naming one is `CONFIG_SECURE_KEY`. */
+  readonly secure?: readonly string[];
   /**
    * The plugin's own theme variables, each with its default as a derivation rule or a value
    * (`'mix(primaryColor, white, 20%)'`, `'#333'`). A theme variable core already has is an error.

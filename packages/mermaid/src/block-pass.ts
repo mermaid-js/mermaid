@@ -16,6 +16,7 @@ import {
   type PluginFormat,
   type Warning,
 } from '@mermaid-js/core';
+import type { MountContext } from '@mermaid-js/core';
 import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
 import { blockBody, type BlockBody } from '@mermaid-js/core/parser-kit/embed-body';
 import type { Diagnostic, EmbeddedBlock, ParseOutput, Range } from '@mermaid-js/core/parser-kit';
@@ -195,7 +196,7 @@ export function blockHost(host: ResolvedConfig): BlockHost {
 }
 
 /** Binds a drawn diagram's interactions (#669), given its own root `<svg>` element. */
-export type Bind = (svg: Element) => void;
+export type Bind = (svg: Element, mount?: MountContext) => void;
 
 /**
  * One block drawn for its host: what the host splices in (an SVG root, or `EmbeddedText` for
@@ -270,8 +271,8 @@ function binder(
   svgText?: string
 ): Bind | undefined {
   if (!own && blocks.size === 0) return undefined;
-  return (el) => {
-    own?.(el);
+  return (el, mount) => {
+    own?.(el, mount);
     if (blocks.size === 0) return;
     let roots = svgText === undefined || isSvg(el) ? [el] : nested(el);
     if (roots.length > 1) {
@@ -289,7 +290,7 @@ function binder(
 /** What binding uses of a draw's interactions run. */
 interface Mounting<R> {
   readonly mounts: boolean;
-  afterMount(el: Element, result: R): void;
+  afterMount(el: Element, result: R, mount?: MountContext): void;
 }
 
 /**
@@ -302,7 +303,7 @@ function mounter<R extends { readonly svg: string }>(
 ) {
   return (result: R, host?: boolean): Bind | undefined =>
     binder(
-      run?.mounts ? (el) => run.afterMount(el, result) : undefined,
+      run?.mounts ? (el, mount) => run.afterMount(el, result, mount) : undefined,
       binds(),
       host ? result.svg : undefined
     );

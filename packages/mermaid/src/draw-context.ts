@@ -302,16 +302,19 @@ function layoutCall(
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
+  // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
+  let ports = engine !== layered;
   let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
+    if (ports && graph.edges.some((e) => e.ports)) {
+      warn({ code: 'LAYOUT_PORT_IGNORED', message: 'This layout ignores edge ports.' });
+      ports = false;
+    }
     // D784: an engine has no warning channel, so `mermaid` says once per diagram that the
     // layout that draws places pinned nodes itself.
     if (pins && graph.nodes.some((n) => n.pin)) {
-      warn({
-        code: 'LAYOUT_PIN_IGNORED',
-        message: 'The layout that draws ignores pins.',
-      });
+      warn({ code: 'LAYOUT_PIN_IGNORED', message: 'The layout that draws ignores pins.' });
       pins = false;
     }
     // D174: `@{ algorithm }` is parsed but not applied yet. `mermaid` says so, not the engine

@@ -71,6 +71,18 @@ export type LaidOut =
  */
 export type ExtensionClaim = 'callbacks' | 'menus' | 'icons' | 'hover';
 
+/**
+ * What the DOM adapter gives `afterMount` when it can render the diagram again (D833): the
+ * diagram text as it was drawn, and `rerender`, which draws other text into the same element
+ * (`mount()` through its `update`, so its queue and retries apply; `run()` into the element).
+ * It settles when the new drawing is in the element, and rejects when that render fails.
+ * Absent when the diagram is not the element's own, such as one embedded in a block.
+ */
+export interface MountContext {
+  readonly source: string;
+  rerender(text: string): Promise<unknown>;
+}
+
 /** The per-render context hooks get: the frozen render context plus two hook-only fields. */
 export interface HookContext extends RenderContext {
   /** The diagram plugin id (`flowchart`). A hook written for one diagram type checks it. */
@@ -95,7 +107,7 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
   /** Edits the compact tree in place, before serialisation. */
   postRender?(tree: SvgTree, ctx: HookContext): void;
   /** DOM adapter only (`run`, `mount`, `bindFunctions`). `state` is the render's scratch. */
-  afterMount?(el: El, result: R, state: Record<string, unknown>): void;
+  afterMount?(el: El, result: R, state: Record<string, unknown>, mount?: MountContext): void;
   readonly claims?: readonly ExtensionClaim[];
   /**
    * Inline-box providers, each for a delimiter pair (D177) or a pattern (D293): label layout hands
@@ -294,7 +306,7 @@ export interface HookRun<El = unknown, R = unknown> {
   postLayout(laidOut: LaidOut): LaidOut;
   postRender(tree: SvgTree): void;
   /** Runs every `afterMount` hook with this render's state. For the DOM adapter. */
-  afterMount(el: El, result: R): void;
+  afterMount(el: El, result: R, mount?: MountContext): void;
   /**
    * The outline drawer for this SVG render (D302): the first registered extension's, when its
    * `active` returns true; `active` runs on the first call only. The draw step calls it.
@@ -744,9 +756,9 @@ export class HookRunner<El = unknown, R = unknown> {
           p.postRender!(t, context(p));
           return t;
         }),
-      afterMount: (el, result) =>
+      afterMount: (el, result, mount) =>
         void each('afterMount', el, (p, e) => {
-          p.afterMount!(e, result, stateOf(p));
+          p.afterMount!(e, result, stateOf(p), mount);
           return e;
         }),
       outline: activeOutline,

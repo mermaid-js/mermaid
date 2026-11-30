@@ -293,4 +293,12 @@ export const FIRST_PARTY: readonly FirstPartyEntry[] = [
     load: () => import('@mermaid-js/diagram-usecase').then((m) => m.usecase),
     loadAscii: () => import('@mermaid-js/diagram-usecase/ascii').then((m) => m.ascii),
   },
+  {
+    type: 'json',
+    pattern: /^\s*json(?:-beta)?(?![\w-])/,
+    id: 'json',
+    formats: ['svg', 'ascii'],
+    load: () => import('@mermaid-js/diagram-json').then((m) => m.json),
+    loadAscii: () => import('@mermaid-js/diagram-json/ascii').then((m) => m.ascii),
+  },
 ];

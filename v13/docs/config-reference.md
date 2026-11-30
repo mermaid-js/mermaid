@@ -1037,6 +1037,15 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `railroad.showMarkers` | boolean | `true` | ignored (13.0.0) | v12 read it and drew the start and end markers either way (D515). | Show start/end markers |
 | `railroad.markerRadius` | number | `5` | honoured (13.0.0) | A number, or a string read with `parseFloat` as v12 read it (`"12px"` is 12), from 0 up to 10000; anything else lays out with the default and one `RAILROAD_CONFIG_INVALID` warning (v12 fell back silently, and drew 10000 or more). | Radius of start/end markers |
 
+## `json`
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `json` | object |  | honoured (13.0.0) |  | Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it. |
+| `json.maxValueWidth` | number | `300` | honoured (13.0.0) | A value wider than this wraps at spaces; a word wider than it is broken between characters. The row takes the height of its lines. | The widest a value's text may be, in px, before it wraps onto more lines and its row grows taller. A single word longer than this is broken. |
+| `json.collapseDepth` | integer |  | honoured (13.0.0) | `0` draws only the document's box, `1` also its children's, and so on. A fold statement folds a box above the depth as well. | Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the document's box is depth 0. A folded box and everything under it are not drawn, and its row shows the collapsed marker. Unset, nothing is folded by depth. |
+| `json.useMaxWidth` | boolean | `true` | honoured (13.0.0) | `false` gives the root its drawn width and height; any other value keeps `width="100%"` and a `max-width`. | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
+
 ## `elk` (plugin `@mermaid-js/layout-elk`)
 
 Known only while `@mermaid-js/layout-elk` is registered.
@@ -1129,3 +1138,12 @@ Legacy alias: `class.htmlLabels` sets `html.labels`.
 | --- | --- | --- | --- | --- | --- |
 | `html` | object |  | honoured (13.0.0) |  | Options of `@mermaid-js/plugin-html-labels`. |
 | `html.labels` | boolean | `true` | honoured (13.0.0) |  | Draws labels as HTML in the mounted diagram, as v12's `htmlLabels: true` did: raw HTML in a label is rendered after sanitizing, and a markdown string becomes HTML. On once the plugin is registered; `false` (or v12's `htmlLabels: false`) draws SVG labels. Only in a browser: without a DOM, in a deterministic render and in text output labels are SVG text. A label with math (`$$…$$`) or an icon (`fa:…`) stays SVG. |
+
+## `interactions` (plugin `@mermaid-js/plugin-interactions`)
+
+Known only while `@mermaid-js/plugin-interactions` is registered.
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `interactions` | object |  | honoured (13.0.0) |  |  |
+| `interactions.foldToggle` | boolean | `true` | honoured (13.0.0) |  | Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again. Only the integrator or viewer sets it; diagram text cannot. Off, the plugin binds no toggle. |

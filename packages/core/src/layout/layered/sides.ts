@@ -22,6 +22,7 @@ import type {
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 import { hits, OUTWARD, rectOf, type Rect } from './end-markers.ts';
 import { endLabels } from './index.ts';
+import { grow } from './ports.ts';
 
 interface Size {
   width: number;
@@ -122,7 +123,7 @@ function link(
 function place(e: LayoutEdge, which: 'source' | 'target', model: LayoutModel, anchor?: number) {
   const placed = model.edges.get(e.id)!;
   const r = which === 'source' ? placed.points[0]! : placed.points.at(-1)!;
-  const named = e.sides?.[which];
+  const named = e.ports?.[which] ? undefined : e.sides?.[which];
   const side = named ?? placed.ports[which];
   const b = (model.nodes.get(e[which]) ?? model.groups.get(e[which]))!;
   const { axis, sign } = OUTWARD[side];
@@ -237,23 +238,6 @@ function spread(sides: Map<string, [End, End][]>, M: LayoutMetrics): void {
   }
 }
 
-// Grows the drawing where the `drawn` points reach into its `margin`, moving everything over.
-function grow(model: LayoutModel, drawn: readonly Point[], margin: number): LayoutModel {
-  const [dx, dy] = (['x', 'y'] as const).map((k) =>
-    Math.max(0, margin - Math.min(...drawn.map((p) => p[k])))
-  ) as [number, number];
-  model.width = Math.max(model.width, Math.max(...drawn.map((p) => p.x)) + margin) + dx;
-  model.height = Math.max(model.height, Math.max(...drawn.map((p) => p.y)) + margin) + dy;
-  if (!dx && !dy) return model;
-  const mv = (p: Point): void => {
-    p.x += dx;
-    p.y += dy;
-  };
-  for (const n of model.nodes.values()) mv(n);
-  for (const g of model.groups.values()) [g, g.title].forEach(mv);
-  for (const p of model.edges.values()) [...p.points, ...(p.label ? [p.label] : [])].forEach(mv);
-  return model;
-}
 // The edges of `graph` to draw again, with their ends, and the named ends on each side of a node.
 function toDraw(
   graph: LayoutGraph,
@@ -274,7 +258,11 @@ function toDraw(
   const add = (id: string, end: End, far: End) =>
     sides.set(id + end[1], [...(sides.get(id + end[1]) ?? []), [end, far]]);
   for (const e of graph.edges) {
-    const named = e.sides ?? {};
+    // An end with a port (D794) keeps it: `ports` wins over `sides`.
+    const named = {
+      source: e.ports?.source ? undefined : e.sides?.source,
+      target: e.ports?.target ? undefined : e.sides?.target,
+    };
     if (!(named.source ?? named.target) || within(e.source, e.target) || within(e.target, e.source))
       continue;
     const s = place(e, 'source', model, graph.nodes[at(e.source)]?.anchorY);

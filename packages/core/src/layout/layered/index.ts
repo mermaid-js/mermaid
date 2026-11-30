@@ -28,7 +28,23 @@ import { hits, markerRect, OUTWARD, rectOf, type Rect } from './end-markers.ts';
 import { gridHooks, type GridHooks } from './grid.ts';
 import { gridObstacles, type GridBorders } from './grid-obstacles.ts';
 import type { LayeredOptions } from './layered.ts';
+import {
+  grow,
+  misfits,
+  planPorts,
+  portEnds,
+  routePoints,
+  widener,
+  type PortPlan,
+  type Sides,
+} from './ports.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
+
+// A layout done again for its facing ports (D841): their sides, and how many more tries are left.
+interface Again {
+  sides: Sides;
+  tries: number;
+}
 
 // Length constants (port and loop sizes, corners, the turn breakpoint) come from
 // `graph.metrics`, or the px profile's when absent (D77).
@@ -161,8 +177,15 @@ function grown(graph: LayoutGraph, dir: Dir, tight: boolean): LayoutModel {
 }
 
 // The engine's edge for `e` from item `src` to `dst`: its label's size, the ends with a head
-// (D682), and its end labels with the room before each, `gap` past a middle label (D607).
-function toCEdge(graph: LayoutGraph, e: LayoutEdge, src: number, dst: number, gap: number): CEdge {
+// (D682), its end labels with the room before each, `gap` past a middle label (D607), and where
+// its ends with a port are held (D794).
+function toCEdge(
+  graph: LayoutGraph,
+  e: LayoutEdge,
+  [src, dst]: readonly [number, number],
+  gap: number,
+  plan?: (PortPlan | undefined)[]
+): CEdge {
   const ce: CEdge = {
     src,
     dst,
@@ -174,6 +197,7 @@ function toCEdge(graph: LayoutGraph, e: LayoutEdge, src: number, dst: number, ga
     labelY: 0,
   };
   if (e.heads) ce.heads = +e.heads.target | (2 * +e.heads.source);
+  if (plan) [ce.srcDx, ce.dstDx] = [plan[0]?.dx, plan[1]?.dx];
   if (e.startLabel) ce.start = { ...e.startLabel, along: before(graph, e, false) + gap };
   if (e.endLabel) ce.end = { ...e.endLabel, along: before(graph, e, true) + gap };
   return ce;
@@ -260,7 +284,10 @@ function directionOf(cnodes: CNode[], i: number): Dir | undefined {
   return dir;
 }
 
-function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks): LayoutModel {
+// `again`: the sides of the facing ports (D794) when a layout put one on the wrong side, and how
+// many more times the graph may be laid out again for that (D841, 4 at first). Off the grid, edge
+// ports widen the nodes they are held past, and the drawing grows for routes past its margin.
+function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks, again?: Again) {
   const M = graph.metrics ?? pxProfile.engine;
   // A length scaled for a tight layout; on the grid it stays a whole multiple of the cell.
   const scaled = (v: number, scale: number): number =>
@@ -306,7 +333,10 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
   hooks?.roomForMembers(cnodes, ends);
   inheritCrossedDirections(cnodes, ends);
 
-  const sideways = (i: number): boolean => runsAcross(directionOf(cnodes, i) ?? rootDir);
+  const dirOf = (i: number): Dir => directionOf(cnodes, i) ?? rootDir;
+  const sideways = (i: number): boolean => runsAcross(dirOf(i));
+  const widen = widener(cnodes, graph, sideways); // a node grows for the ports held past it
+  const plans = hooks ? undefined : planPorts(graph, ends, dirOf, M, widen, again?.sides);
   graph.nodes.forEach((n, i) => {
     cnodes[i]!.span = n.span ?? Math.max(0, (sideways(i) ? n.height : n.width) - 2 * M.corner);
   });
@@ -343,7 +373,7 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
       );
       loopSide![src] = below ? 2 : 1;
     }
-    return toCEdge(graph, e, src, dst, gap);
+    return toCEdge(graph, e, [src, dst], gap, plans?.[k]);
   });
 
   const routing = graph.routing ?? 'curved';
@@ -406,6 +436,7 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
       ports: { source, target },
     };
     if (ce.labelW > 0 || ce.labelH > 0) model.label = { x: ce.labelX + pad, y: ce.labelY + pad };
+    if (plans?.[k]) portEnds(model, plans[k], [boxes[src]!, boxes[dst]!], M);
     edges.set(e.id, model);
   });
 
@@ -417,6 +448,10 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
     groups,
     direction: rootDir,
   };
+  const tries = again?.tries ?? 4;
+  const sides = plans && tries > 0 && misfits(graph, plans, ends, dirOf, (i) => boxes[i]!);
+  if (sides) return run(graph, rootDir, tight, hooks, { sides, tries: tries - 1 });
+  if (plans) grow(laid, routePoints(laid), margin);
   // Named sides are not read here: `honourSides` (`@mermaid-js/core/layout/sides`) draws them
   // on the model, called by the diagram that names them, and places the end labels again (D718).
   return laid;

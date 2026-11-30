@@ -22,6 +22,8 @@
 import type { ExtensionPlugin } from '@mermaid-js/core';
 import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit';
 import { defineFeature, isBag, type AnyFeature } from './feature.ts';
+import { configFragment } from './generated/config-fragment.ts';
+import { folds } from './fold.ts';
 import { hover } from './hover.ts';
 import { menus } from './menus.ts';
 import { createScope, ownIds, rootsFor } from './scope.ts';
@@ -150,7 +152,7 @@ const callbacks = defineFeature<Callbacks>({
 });
 
 /** Every feature, in binding order. A new interaction feature is a new entry here. */
-const FEATURES: readonly AnyFeature[] = [callbacks, menus, hover];
+const FEATURES: readonly AnyFeature[] = [callbacks, menus, folds, hover];
 
 /** What `postParse` hands to `afterMount`: each feature's collected state, by table index. */
 interface InteractionState {
@@ -168,7 +170,8 @@ function walk(node: AstNode, visit: (node: AstNode) => void): void {
 /** The interactions extension. Register it with `registerExternalDiagrams([interactions])`. */
 export const interactions: ExtensionPlugin<Element, unknown> = {
   id: 'interactions',
-  claims: FEATURES.map((f) => f.claim),
+  config: configFragment,
+  claims: FEATURES.flatMap((f) => (f.claim ? [f.claim] : [])),
   postParse(ast, ctx) {
     const collected = FEATURES.map((f) => f.start(ctx));
     walk(ast, (node) => {
@@ -181,18 +184,19 @@ export const interactions: ExtensionPlugin<Element, unknown> = {
     (ctx.state as InteractionState).collected = collected;
     return ast;
   },
-  afterMount(el, result, state) {
+  afterMount(el, result, state, mount) {
     const { collected } = state as InteractionState;
     if (collected === undefined) return;
     const svgText = (result as { svg?: unknown } | undefined)?.svg;
     const plans = FEATURES.map((f, i) => f.plan(collected[i], el.ownerDocument));
-    const key = JSON.stringify(plans.map((p) => p.key));
+    // The text is part of the key: the same svg with other text must bind the toggle again.
+    const key = JSON.stringify([plans.map((p) => p.key), mount?.source]);
     for (const svg of rootsFor(el, typeof svgText === 'string' ? svgText : '')) {
       const before = boundRoots.get(svg);
       if (before?.key === key) continue;
       before?.teardown();
       const { scope, teardown } = createScope(svg);
-      for (const p of plans) p.bind(scope);
+      for (const p of plans) p.bind(scope, mount);
       boundRoots.set(svg, { key, teardown });
     }
   },

@@ -279,6 +279,7 @@ venn?: VennDiagramConfig
 "wardley-beta"?: WardleyDiagramConfig
 cynefin?: CynefinDiagramConfig
 railroad?: RailroadDiagramConfig
+json?: JSONDiagramConfig
 wrap?: boolean
 fontSize?: number
 markdownAutoWrap?: boolean
@@ -3110,6 +3111,37 @@ showMarkers?: boolean
  * Radius of start/end markers
  */
 markerRadius?: number
+}
+/**
+ * Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The
+ * section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)
+ * applies to it.
+ * 
+ * 
+ * This interface was referenced by `MermaidConfig`'s JSON-Schema
+ * via the `definition` "JsonDiagramConfig".
+ */
+export interface JSONDiagramConfig {
+/**
+ * The widest a value's text may be, in px, before it wraps onto more lines and its row
+ * grows taller. A single word longer than this is broken.
+ * 
+ */
+maxValueWidth?: number
+/**
+ * Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the
+ * document's box is depth 0. A folded box and everything under it are not drawn, and its
+ * row shows the collapsed marker. Unset, nothing is folded by depth.
+ * 
+ */
+collapseDepth?: number
+/**
+ * When this flag is set to `true`, the height and width is set to 100%
+ * and is then scaled with the available space.
+ * If set to `false`, the absolute space required is used.
+ * 
+ */
+useMaxWidth?: boolean
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

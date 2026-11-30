@@ -1,0 +1,3 @@
+@ 2:9  class a.|
+  a.b property (number) 2:7-2:9 "a." -> "a.b"
+  a.c property (array, 1 item) 2:7-2:9 "a." -> "a.c"

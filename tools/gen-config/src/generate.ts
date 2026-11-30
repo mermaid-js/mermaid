@@ -582,19 +582,27 @@ interface Fragment {
   readonly id: string;
   readonly aliases: readonly Alias[];
   readonly themeVariables?: Record<string, string>;
+  /** Top-level keys only the integrator sets (`x-mermaid-fragment.secure`). */
+  readonly secure: readonly string[];
   /** A line the generated module starts with, such as its licence (D818). */
   readonly header?: string;
 }
 
 const RE_PLUGIN_ID = /^[a-z][a-z0-9-]*$/i;
 
-const isAlias = (a: unknown) => {
+const isAlias = (a: unknown): boolean => {
   const x = a as Partial<Alias> | null;
   return typeof x?.from === 'string' && typeof x.to === 'string';
 };
 
-/** What is wrong with a fragment's `x-mermaid-fragment` block. */
-function metaProblems(meta: Record<string, unknown> | undefined): string[] {
+const isStringMap = (v: unknown): boolean =>
+  typeof v === 'object' && v !== null && Object.values(v).every((x) => typeof x === 'string');
+
+/** What is wrong with the names in a fragment's `x-mermaid-fragment` block: id, aliases, secure. */
+function nameProblems(
+  meta: Record<string, unknown> | undefined,
+  keys: readonly string[]
+): string[] {
   const problems: string[] = [];
   const id = meta?.id;
   if (typeof id !== 'string' || !RE_PLUGIN_ID.test(id))
@@ -602,18 +610,44 @@ function metaProblems(meta: Record<string, unknown> | undefined): string[] {
   const aliases = meta?.aliases ?? [];
   if (!Array.isArray(aliases) || !aliases.every(isAlias))
     problems.push('x-mermaid-fragment.aliases must be a list of { from, to, when?, value? }');
-  const themeVariables = meta?.themeVariables;
-  if (
-    themeVariables !== undefined &&
-    (typeof themeVariables !== 'object' ||
-      themeVariables === null ||
-      Object.values(themeVariables).some((v) => typeof v !== 'string'))
-  )
+  const secure = meta?.secure ?? [];
+  if (!Array.isArray(secure) || secure.some((k) => !keys.includes(k as string)))
+    problems.push('x-mermaid-fragment.secure must list top-level keys of the fragment');
+  return problems;
+}
+
+/** What is wrong with the text in a fragment's `x-mermaid-fragment` block: theme variables, header. */
+function textProblems(meta: Record<string, unknown> | undefined): string[] {
+  const problems: string[] = [];
+  if (meta?.themeVariables !== undefined && !isStringMap(meta.themeVariables))
     problems.push('x-mermaid-fragment.themeVariables must map names to strings');
   const header = meta?.header;
   if (header !== undefined && (typeof header !== 'string' || header.includes('\n')))
     problems.push('x-mermaid-fragment.header must be one line of text');
   return problems;
+}
+
+/** What is wrong with a fragment's `x-mermaid-fragment` block and its keys. */
+function fragmentProblems(
+  root: RootSchema,
+  meta: Record<string, unknown> | undefined,
+  core: RootSchema
+): string[] {
+  const keys = Object.keys(root.properties ?? {});
+  return [
+    ...nameProblems(meta, keys),
+    ...textProblems(meta),
+    ...keys
+      .filter((key) => core.properties?.[key] !== undefined)
+      .map((key) => `"${key}" is a core config key; move it out of core's schema first`),
+  ];
+}
+
+/** The package name from the package.json of `pkg`, else `pkg`. */
+function packageName(pkg: string, readExisting: (path: string) => string | undefined): string {
+  const pkgJson = readExisting(`${pkg}/package.json`);
+  const parsed = pkgJson === undefined ? {} : (JSON.parse(pkgJson) as { name?: unknown });
+  return typeof parsed.name === 'string' ? parsed.name : pkg;
 }
 
 /** The fragment of `src`, or the problems with it (each prefixed with the package). */
@@ -624,22 +658,17 @@ function readFragment(
 ): Fragment | string[] {
   const root = loadFragmentSchema(src.source);
   const meta = root['x-mermaid-fragment'] as Record<string, unknown> | undefined;
-  const problems = [...annotationErrors(root), ...metaProblems(meta)];
-  for (const key of Object.keys(root.properties ?? {}))
-    if (core.properties?.[key] !== undefined)
-      problems.push(`"${key}" is a core config key; move it out of core's schema first`);
+  const problems = [...annotationErrors(root), ...fragmentProblems(root, meta, core)];
   if (problems.length > 0) return problems.map((p) => `${src.pkg}: ${p}`);
-  const pkgJson = readExisting(`${src.pkg}/package.json`);
-  const parsed = pkgJson === undefined ? {} : (JSON.parse(pkgJson) as { name?: unknown });
-  const name = typeof parsed.name === 'string' ? parsed.name : src.pkg;
   const themeVariables = meta?.themeVariables as Record<string, string> | undefined;
   const header = meta?.header as string | undefined;
   return {
     pkg: src.pkg,
-    name,
+    name: packageName(src.pkg, readExisting),
     root,
     id: meta?.id as string,
     aliases: (meta?.aliases ?? []) as Alias[],
+    secure: (meta?.secure ?? []) as string[],
     ...(themeVariables ? { themeVariables } : {}),
     ...(header !== undefined ? { header } : {}),
   };
@@ -682,6 +711,7 @@ function fragmentSource(f: Fragment): string {
     keys: objectValue(f.root, f.root),
     ...(defaults !== undefined ? { defaults } : {}),
     ...(f.aliases.length > 0 ? { aliases: f.aliases } : {}),
+    ...(f.secure.length > 0 ? { secure: f.secure } : {}),
     ...(f.themeVariables ? { themeVariables: f.themeVariables } : {}),
   };
   return (
