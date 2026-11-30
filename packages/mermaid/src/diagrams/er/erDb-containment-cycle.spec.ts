@@ -42,4 +42,14 @@ describe('ER subgraph containment cycles', () => {
     expect(parents.get('A')).toBeUndefined();
     expect(hasParentCycle(parents)).toBe(false);
   });
+
+  it('does not let two sibling subgraphs contain each other', () => {
+    const parents = parentOf(
+      'erDiagram\nsubgraph C\n  D\n  E ||--o{ F : has\nend\nsubgraph D\n  C\nend'
+    );
+
+    expect(parents.get('C')).toBe('D');
+    expect(parents.get('D')).toBeUndefined();
+    expect(hasParentCycle(parents)).toBe(false);
+  });
 });

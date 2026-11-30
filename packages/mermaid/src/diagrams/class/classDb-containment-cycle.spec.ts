@@ -48,4 +48,13 @@ describe('class namespace containment cycles', () => {
     expect(nodes.find((node) => node.id === 'A' && !node.isGroup)?.parentId).toBe('A-namespace-1');
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('disambiguates a namespace whose name collides with a lollipop interface id', () => {
+    const nodes = layoutNodes('classDiagram\nnamespace interface0 {\n  class A\n}\nFoo ()-- A');
+    const ids = nodes.map((node) => node.id);
+
+    expect(ids).toContain('interface0-namespace');
+    expect(nodes.find((node) => node.id === 'A')?.parentId).toBe('interface0-namespace');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });

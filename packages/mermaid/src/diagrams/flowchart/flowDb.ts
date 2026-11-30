@@ -1323,6 +1323,9 @@ You have to call mermaid.initialize.`
         if (childId === ancestor) {
           continue;
         }
+        if (this.subGraphLookup.has(childId) && subGraphParent.get(childId) !== sg.id) {
+          continue;
+        }
         hiddenIds.add(childId);
         collapsedAncestorMap.set(childId, ancestor);
       }

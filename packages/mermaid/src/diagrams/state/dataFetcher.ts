@@ -39,6 +39,7 @@ import type { Edge, NodeData, StateStmt, Stmt, StyleClass } from './stateDb.js';
 
 // List of nodes created from the parsed diagram statement items
 const nodeDb = new Map<string, NodeData>();
+const nodeById = new Map<string, NodeData>();
 
 let graphItemCount = 0; // used to construct ids, etc.
 
@@ -217,11 +218,12 @@ function insertOrUpdateNode(
       }
     });
   }
-  const existingNodeData = nodes.find((node) => node.id === nodeData.id);
+  const existingNodeData = nodeById.get(nodeData.id);
   if (existingNodeData) {
     //update the existing nodeData
     Object.assign(existingNodeData, nodeData);
   } else {
+    nodeById.set(nodeData.id, nodeData);
     nodes.push(nodeData);
   }
 }
@@ -373,11 +375,7 @@ export const dataFetcher = (
     if (
       parent &&
       parent.id !== 'root' &&
-      !wouldCreateContainmentCycle(
-        itemId,
-        parent.id,
-        (id) => nodes.find((node) => node.id === id)?.parentId
-      )
+      !wouldCreateContainmentCycle(itemId, parent.id, (id) => nodeById.get(id)?.parentId)
     ) {
       log.trace('Setting node ', itemId, ' to be child of its parent ', parent.id);
       nodeData.parentId = parent.id;
@@ -429,12 +427,16 @@ export const dataFetcher = (
 
       //add parent id to groupData
       groupData.id = parentNodeId;
-      //add parent id to noteData
-      noteData.parentId = parentNodeId;
       //nodeData.parentId = parentNodeId;
 
       //insert groupData
       insertOrUpdateNode(nodes, groupData, classes);
+      //add parent id to noteData
+      if (
+        !wouldCreateContainmentCycle(noteData.id, parentNodeId, (id) => nodeById.get(id)?.parentId)
+      ) {
+        noteData.parentId = parentNodeId;
+      }
       //insert noteData
       insertOrUpdateNode(nodes, noteData, classes);
       //insert nodeData
@@ -487,6 +489,7 @@ export const dataFetcher = (
 
 export const reset = () => {
   nodeDb.clear();
+  nodeById.clear();
   graphItemCount = 0;
   nextColorIndex = 0;
   containerColorIndex.clear();

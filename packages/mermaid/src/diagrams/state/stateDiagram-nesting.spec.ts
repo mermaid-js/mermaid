@@ -56,4 +56,15 @@ describe('state diagram nesting', () => {
     expect(parentOf.get('B')).toBe('A');
     expect(hasParentCycle(parentOf)).toBe(false);
   });
+
+  it('does not create a cycle when state ids collide with synthetic note group ids', () => {
+    const parentOf = parents(`stateDiagram-v2
+      state "x" as A----note-0 {
+        state "y" as A----parent
+      }
+      A
+      note right of A : hello`);
+
+    expect(hasParentCycle(parentOf)).toBe(false);
+  });
 });

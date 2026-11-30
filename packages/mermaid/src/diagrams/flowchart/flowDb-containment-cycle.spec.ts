@@ -58,4 +58,35 @@ describe('flowchart subgraph containment cycles', () => {
     expect(ids).not.toContain('C');
     expect(nodes.find((node) => node.id === 'D')?.shape).toBe('collapsedGroup');
   });
+
+  it('does not hide an expanded ancestor when a collapsed descendant references it', () => {
+    const nodes = layoutNodes(
+      'flowchart TD\nsubgraph A\n  a1\n  subgraph B\n    A\n    b1\n  end\nend\nB@{ view: collapsed }'
+    );
+    const ids = nodes.map((node) => node.id);
+
+    expect(ids).toContain('A');
+    expect(ids).toContain('a1');
+    expect(ids).toContain('B');
+    expect(ids).not.toContain('b1');
+    expect(nodes.find((node) => node.id === 'A')?.isGroup).toBe(true);
+    expect(nodes.find((node) => node.id === 'B')?.parentId).toBe('A');
+    expect(nodes.find((node) => node.id === 'B')?.shape).toBe('collapsedGroup');
+    expect(nodes.find((node) => node.id === 'a1')?.parentId).toBe('A');
+  });
+
+  it('does not hide an expanded sibling when a mutually nested collapsed subgraph references it', () => {
+    const nodes = layoutNodes(
+      'flowchart TD\nsubgraph C\n  D\n  x\nend\nsubgraph D\n  C\n  y\nend\nC@{ view: collapsed }'
+    );
+    const ids = nodes.map((node) => node.id);
+
+    expect(ids).toContain('D');
+    expect(ids).toContain('C');
+    expect(ids).toContain('y');
+    expect(ids).not.toContain('x');
+    expect(nodes.find((node) => node.id === 'D')?.isGroup).toBe(true);
+    expect(nodes.find((node) => node.id === 'C')?.parentId).toBe('D');
+    expect(nodes.find((node) => node.id === 'y')?.parentId).toBe('D');
+  });
 });
