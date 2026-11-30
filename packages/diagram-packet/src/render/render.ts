@@ -55,14 +55,24 @@ export function renderPacket(
 
 function drawPiece({ model, paint, w }: Parts, p: PacketPieceLayout): void {
   const field = model.fields[p.field]!;
-  w.leaf('rect', {
+  const rect = {
     class: 'packetBlock',
     'data-id': `${field.start}-${field.end}`,
     'data-ast': p.first ? p.ast : undefined,
     ...p.box,
     fill: paint.blockFill,
     stroke: paint.blockStroke,
-  });
+  };
+  if (p.label.fullText !== undefined) {
+    // A truncated label's full text lives in the block's `<title>` (D810); fitting blocks stay leaves.
+    w.open('rect', rect);
+    w.open('title');
+    w.text(p.label.fullText);
+    w.close();
+    w.close();
+  } else {
+    w.leaf('rect', rect);
+  }
   // The label's colour is the root's; its size is its own (a shrunk label's, D343).
   w.label(p.label.text, centreX(p.label), centreY(p.label), {
     class: 'packetLabel',

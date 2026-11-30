@@ -103,7 +103,7 @@ export function packetLayoutViolations(model: PacketModel, layout: PacketLayout)
   return out;
 }
 
-/** The label centred on its piece, its lines inside it, its box its measured size. */
+/** The label centred on its piece, inside it both horizontally and vertically, its measured size. */
 function labelViolations(p: PacketPieceLayout, out: string[]): void {
   const { box, label } = p;
   if (
@@ -111,9 +111,11 @@ function labelViolations(p: PacketPieceLayout, out: string[]): void {
     Math.abs(label.y + label.height / 2 - (box.y + box.height / 2)) > EPS
   )
     out.push(`piece ${p.start}-${p.end}'s label is not centred on it`);
-  // Every line inside the box from top to bottom (D740); only the width may still overflow (D343).
+  // Every line stays inside the box vertically (D740) and horizontally (D810).
   if (label.y < box.y - EPS || label.y + label.height > box.y + box.height + EPS)
     out.push(`piece ${p.start}-${p.end} has a label line outside its box`);
+  if (label.x < box.x - EPS || label.x + label.width > box.x + box.width + EPS)
+    out.push(`piece ${p.start}-${p.end}'s label is wider than its box`);
   if (label.width !== label.text.width || label.height !== label.text.height)
     out.push(`piece ${p.start}-${p.end}'s label box is not its measured size`);
 }
