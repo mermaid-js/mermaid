@@ -116,7 +116,7 @@ export const FIXTURES: Readonly<Record<string, Fixture>> = {
       [17, 63, 'multiple'],
     ]),
   },
-  // A long label in a one-bit field shrinks to the bit-number size, then overflows (D343).
+  // A long label in a one-bit field shrinks to the bit-number size, then truncates with an ellipsis (D343, D810).
   longLabel: {
     model: model([
       [0, 0, 'A label far wider than one bit'],

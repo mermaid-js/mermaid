@@ -85,6 +85,17 @@ describe('packet layout invariants (R-LAYOUT-3)', () => {
       /line outside its box/,
     ],
     [
+      'a label wider than its box',
+      (l: PacketLayout) => {
+        const p = w(l).rows[0]!.pieces[0]!;
+        const extra = p.box.width + 10 - p.label.width;
+        p.label.x -= extra / 2;
+        p.label.width += extra;
+        p.label.text.width += extra;
+      },
+      /wider than its box/,
+    ],
+    [
       'a row lower than its tallest label',
       (l: PacketLayout) => {
         const row = w(l).rows[0]!;
