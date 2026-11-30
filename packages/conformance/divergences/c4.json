@@ -918,5 +918,13 @@
     "reason": "The label fixture writes each label kind in bare backticks, unquoted, as a boundary's, element's and relation's last argument; v12's unquoted argument (`[^,]+`) ran over `)` and the line break to the next comma and failed at the boundary's `}`. v13 stops it at `)` and the line end (D452) and draws the backticks as written (#1368, #1400).",
     "owner": "#1400",
     "since": "2026-11-27"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/update-rel-style-named.mmd",
+    "inputHash": "sha256:d6fc03cf39fc3220",
+    "kind": "model",
+    "reason": "12.2.0 stored `parseInt` of every value in an `UpdateRelStyle` offset slot (5 and 6) under the name written there, so `$lineColor=\"blue\"` and `$textColor=\"red\"` after the offsets became `NaN`; v13 lets a named argument set the field it names in any slot (D797, #1542, MIGRATION.md).",
+    "owner": "#1542",
+    "since": "2026-11-30"
   }
 ]

@@ -252,15 +252,34 @@ describe('the model, as v12 built it', () => {
     expect(m.boundaries[0]).toMatchObject({ bgColor: '#fff' });
   });
 
-  it('reads UpdateRelStyle offsets as integers, whatever name is in their slot', () => {
+  it('reads a positional UpdateRelStyle offset as an integer', () => {
     const m = model(
-      'C4Context\nPerson(a, "A")\nPerson(b, "B")\nRel(a, b, "x")\nUpdateRelStyle(a, b, $offsetX="5", "red", $textColor="blue", "7px")'
+      'C4Context\nPerson(a, "A")\nPerson(b, "B")\nRel(a, b, "x")\nUpdateRelStyle(a, b, "blue", "red", "5", "7px")'
     );
     expect(m.relations[0]).toMatchObject({
-      offsetX: 5,
+      textColor: 'blue',
       lineColor: 'red',
-      textColor: 'NaN',
+      offsetX: 5,
       offsetY: 7,
+    });
+  });
+
+  it('sets a named offset written in the other offset slot to the offset it names', () => {
+    const m = model(
+      'C4Context\nPerson(a, "A")\nPerson(b, "B")\nRel(a, b, "x")\nUpdateRelStyle(a, b, "blue", "red", $offsetY="7", $offsetX="5")'
+    );
+    expect(m.relations[0]).toMatchObject({ offsetX: 5, offsetY: 7 });
+  });
+
+  it('defect_F001: a named colour in an UpdateRelStyle offset slot sets that colour (D797)', () => {
+    const m = model(
+      'C4Context\nPerson(a, "A")\nPerson(b, "B")\nRel(a, b, "x")\nUpdateRelStyle(a, b, $offsetX="-40", $offsetY="60", $lineColor="blue", $textColor="red")'
+    );
+    expect(m.relations[0]).toMatchObject({
+      offsetX: -40,
+      offsetY: 60,
+      lineColor: 'blue',
+      textColor: 'red',
     });
   });
 

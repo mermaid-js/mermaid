@@ -556,8 +556,8 @@ export class C4Builder {
 
   /**
    * `UpdateRelStyle(from, to, textColor?, lineColor?, offsetX?, offsetY?)`: on every relation
-   * between them, nothing when there is none yet (as v12). The offset slots read a number,
-   * whatever a named argument there names (v12 `parseInt`ed both).
+   * between them, nothing when there is none yet (as v12). A positional offset slot reads a
+   * number; a named argument sets the field it names in any slot (D797).
    */
   relStyle(args: readonly Arg[]): void {
     const [from, to] = args;
@@ -578,10 +578,9 @@ export class C4Builder {
     for (let k = 4; k < REL_STYLE.slots.length; k++) {
       const arg = args[k];
       if (arg === undefined) continue;
-      const name = arg.name ?? REL_STYLE.slots[k]?.name ?? '';
-      if (OFFSETS.has(name)) this.offset(item.bag, name, arg.value, arg.range);
-      // Another name in an offset slot: v12 stored `parseInt` of the value under it.
-      else this.set({ item, name, value: String(toInt(arg.value)), at: arg.range, last: NO_NAMES });
+      if (arg.name !== undefined && !OFFSETS.has(arg.name))
+        this.named(item, arg, REL_STYLE.setAfter);
+      else this.offset(item.bag, arg.name ?? REL_STYLE.slots[k]?.name ?? '', arg.value, arg.range);
     }
   }
 
