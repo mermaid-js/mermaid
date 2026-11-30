@@ -1,6 +1,8 @@
 // The label handler (D734): how a label as written is read, by one rule for every diagram type.
 // It gives the text and the mode that `layoutLabel` lays out. Line breaks are settled here, so
-// that a written `\n` breaks the line in every label, as `<br>` does.
+// that a written `\n` breaks the line in every label, as `<br>` does. `markdownAlwaysOn`, the one
+// switch that makes every label markdown, is read here and nowhere else.
+import type { ResolvedConfig } from '../config/resolve.ts';
 import type { LabelMarkup } from './label.ts';
 
 /** What the caller knows about one label besides its text. */
@@ -10,16 +12,16 @@ export interface LabelSourceOptions {
    * without its wrapper.
    */
   readonly markdown?: boolean;
-  /**
-   * The label kind's v12 profile: whether v12 read markdown in this kind of label without a
-   * markdown string. A static flag the diagram type declares once per label kind. The default
-   * mode ignores it.
-   */
+  /** @deprecated Ignored: `markdownAlwaysOn` applies to every label. Drop it. */
   readonly v12Markdown?: boolean;
 }
 
-/** How a render reads its labels: `default` is D734's one rule for every type. */
-export type LabelMode = 'default';
+/**
+ * The part of the resolved config the handler reads (D734). A diagram passes its `ctx.config`
+ * as it is and never reads the key itself: config resolution has already put a diagram
+ * section's `markdownAlwaysOn` on the top level.
+ */
+export type LabelConfig = Pick<ResolvedConfig, 'markdownAlwaysOn'>;
 
 /** A label as `layoutLabel` takes it: pass `text` as the source and the rest as its options. */
 export interface LabelSource {
@@ -62,16 +64,18 @@ export const withoutBlankLines = (text: string): string =>
  * In every label a written `\n` breaks the line as `<br>` does, except inside `$$…$$` math.
  * Blank lines between written lines, and the breaks at the end, are dropped.
  *
- * `mode` is the render's way of reading labels; `default` is the only one, and ignores
- * `options.v12Markdown`.
+ * `config` is the render's resolved config (`ctx.config`), passed as it is. With
+ * `markdownAlwaysOn` set, every label is `markdown`, as a markdown string is; a quoted one is
+ * still unwrapped, and line breaks are read as without it.
  */
 export function labelSource(
   label: string,
   options: LabelSourceOptions = {},
-  _mode: LabelMode = 'default'
+  config: LabelConfig = {}
 ): LabelSource {
   const quoted = options.markdown ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
-  const markdown = options.markdown === true || quoted !== undefined;
+  const markdown =
+    options.markdown === true || quoted !== undefined || config.markdownAlwaysOn === true;
   const written = quoted ?? label;
   const broken = written.includes('\\')
     ? written.replace(RE_WRITTEN_BREAK, (m) => (m.length === 2 ? '<br>' : m))
