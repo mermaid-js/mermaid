@@ -146,6 +146,14 @@ that id.
 [^\s\"\[\]\(\)\{\}\|]+\@(?=[^\{\"])   { return 'LINK_ID'; }
 [0-9]+                       return 'NUM';
 \#                           return 'BRKT';
+// Spaces or tabs (not a newline) may sit on either side of the `:::`
+// class shorthand, e.g. `A([Start]) :::auto` or `A[test]::: auto` (#8753).
+// A grammar rule cannot take them: after `vertex`, a SPACE is ambiguous
+// with the `spaceList` in `vertexStatement` (`A & B` chains), so the
+// spaces are folded into the STYLE_SEPARATOR token here instead. The
+// longest match wins over the SPACE rule below, and the bare `:::` rule
+// above still handles the no-space case.
+[^\S\n\r]*":::"[^\S\n\r]*    return 'STYLE_SEPARATOR';
 ":::"                        return 'STYLE_SEPARATOR';
 ":"                          return 'COLON';
 "&"                          return 'AMP';
@@ -416,6 +424,12 @@ vertexStatement: vertexStatement link withShape
     // so making the trailing spaces optional in a single rule would introduce a grammar conflict.
     | vertexStatement link withShape spaceList
         { /* console.warn('vs shapeData',$vertexStatement.stmt,$withShape.nodes, $withShape.shapeData);*/ yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); yy.addLink($vertexStatement.stmt,$withShape.nodes,$link); $$ = { stmt: $withShape.nodes, nodes: $withShape.nodes.concat($vertexStatement.nodes) } }
+    // A `:::` class shorthand may follow `@{...}` shape data, with or
+    // without surrounding spaces (the lexer folds those spaces into the
+    // STYLE_SEPARATOR token, #8753); plain `vertex` nodes take the same
+    // shorthand in `styledVertex` below.
+    | vertexStatement link withShape STYLE_SEPARATOR idString
+        { yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); yy.setClass($withShape.nodes[$withShape.nodes.length-1],$idString); yy.addLink($vertexStatement.stmt,$withShape.nodes,$link); $$ = { stmt: $withShape.nodes, nodes: $withShape.nodes.concat($vertexStatement.nodes) } }
     | vertexStatement link node
         { /*console.warn('vs',$vertexStatement.stmt,$node);*/ yy.addLink($vertexStatement.stmt,$node,$link); $$ = { stmt: $node, nodes: $node.concat($vertexStatement.nodes) } }
     |  vertexStatement link node spaceList
@@ -431,6 +445,11 @@ vertexStatement: vertexStatement link withShape
     |withShape spaceList {
         /*console.warn('vertexStatement: node shapeData', $withShape.nodes[0], $withShape.shapeData);*/
         yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData);
+        $$ = {stmt: $withShape.nodes, nodes:$withShape.nodes, shapeData: $withShape.shapeData}
+    }
+    |withShape STYLE_SEPARATOR idString {
+        yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData);
+        yy.setClass($withShape.nodes[$withShape.nodes.length-1],$idString);
         $$ = {stmt: $withShape.nodes, nodes:$withShape.nodes, shapeData: $withShape.shapeData}
     }
     |node { /* console.warn('vertexStatement: single node', $node); */ $$ = {stmt: $node, nodes:$node }}
