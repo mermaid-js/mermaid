@@ -22,6 +22,7 @@ import { checkLimit } from '@mermaid-js/core/limits';
 import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
+  isMarkdownString,
   RuleParser,
   textProbeMode,
   textStatements,
@@ -100,8 +101,6 @@ const EXPECTED_LINE = new ExpectedTable([
 ]);
 
 const ONE_PER_LINE = 'put each field and statement on a line of its own';
-/** A field label written as a markdown string: backticks just inside the quotes, none within. */
-const RE_MARKDOWN_STRING = /^(["'])`[^`]*`\1$/;
 const FIELD_FORM = 'write a field as `0-15: "label"`, `16: "label"` or `+8: "label"`';
 
 /** A field's bits as written: `start-end`, `start` or `+bits`, and where. */
@@ -322,7 +321,7 @@ class PacketParser extends RuleParser<PreprocessResult> {
       bits: end - start + 1,
       label,
       astId,
-      ...(RE_MARKDOWN_STRING.test(image) ? { markdown: true } : {}),
+      ...(isMarkdownString(image) ? { markdown: true } : {}),
     };
     let dropped = error;
     if (!dropped && !this.place(field, range)) dropped = { reason: 'rowCap' };

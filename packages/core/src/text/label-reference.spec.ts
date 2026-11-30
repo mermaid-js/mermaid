@@ -111,12 +111,7 @@ const FONTS: FontKey[] = [
 ];
 // Every combination of style bits: bold, italic, mono, sub, sup and underline.
 const STYLES = Array.from({ length: 64 }, (_, i) => i);
-const MODES: readonly [LabelMarkup, boolean][] = [
-  ['plain', true],
-  ['plain', false],
-  ['emphasis', true],
-  ['markdown', true],
-];
+const MODES: readonly LabelMarkup[] = ['plain', 'emphasis', 'markdown'];
 
 // Not additive: a line's width is not the sum of its words', so it must be measured.
 const lumpy: Measurer = {
@@ -186,8 +181,8 @@ function compare(measurer: Measurer, seed: number, count: number): number {
     const style = pick(rnd, STYLES);
     for (const max of maxWidths(rnd, text, font, style)) {
       for (const keepWords of [false, true]) {
-        for (const [markup, backslashBreak] of MODES) {
-          const options: LabelOptions = { style, keepWords, markup, backslashBreak };
+        for (const markup of MODES) {
+          const options: LabelOptions = { style, keepWords, markup };
           const now = layoutLabel(text, font, max, measurer, options);
           const before = referenceLayoutLabel(text, font, max, measurer, options);
           if (!same(now, before)) {
@@ -198,7 +193,6 @@ function compare(measurer: Measurer, seed: number, count: number): number {
               max,
               keepWords,
               markup,
-              backslashBreak,
             });
             expect(now, at).toStrictEqual(before);
           }
@@ -212,15 +206,15 @@ function compare(measurer: Measurer, seed: number, count: number): number {
 
 describe('label layout against the layout before (b14915334)', () => {
   it('lays out generated labels bit for bit as before, with the table measurer', () => {
-    expect(compare(tableMeasurer, 11, 3000)).toBeGreaterThan(200_000);
+    expect(compare(tableMeasurer, 11, 4000)).toBeGreaterThan(200_000);
   }, 120_000);
 
   it('lays out generated labels bit for bit as before, with a font-table measurer', () => {
-    expect(compare(fontTables, 13, 1000)).toBeGreaterThan(60_000);
+    expect(compare(fontTables, 13, 1334)).toBeGreaterThan(60_000);
   }, 120_000);
 
   it('lays out generated labels bit for bit as before, with any other measurer', () => {
-    expect(compare(lumpy, 12, 1000)).toBeGreaterThan(70_000);
+    expect(compare(lumpy, 12, 1334)).toBeGreaterThan(70_000);
   }, 120_000);
 
   it('lays out labels with long words, spaces, tabs and breaks as before at every width', () => {
@@ -523,15 +517,13 @@ function oldLayoutLabel(
   const plain = spans ? undefined : plainLabel(src, text, font, maxWidth, measurer, options);
   if (plain) return box(...plain);
 
-  const markup = options.markdown ? 'markdown' : options.markup;
+  const markup = options.markup;
   const markdown = markup === 'markdown';
   const lines: Run[][] = [];
   const indents: number[] = [];
   const widths: number[] = [];
   const tags: Tags = { bold: 0, italic: 0 };
-  for (const { source, bullet } of markdown
-    ? markdownLines(src)
-    : plainLines(text, options.backslashBreak)) {
+  for (const { source, bullet } of markdown ? markdownLines(src) : plainLines(text)) {
     const pieces = tidy(inline(source, base, tags, markup, spans?.boxes));
     let indent = 0;
     let hang = 0;
@@ -571,7 +563,7 @@ function plainLabel(
   measurer: Measurer,
   options: LabelOptions
 ): [Run[][], number[], number[]] | undefined {
-  const markup = options.markdown ? 'markdown' : options.markup;
+  const markup = options.markup;
   const base = options.style ?? 0;
   const slow = RE_SLOW.test(text);
   if (markup === 'markdown' && (slow || RE_BULLET.test(text))) return undefined;
@@ -586,7 +578,7 @@ function plainLabel(
     widths.push(width);
   };
   let width: number;
-  for (let line of slow ? sourceLines(text, options.backslashBreak) : [text]) {
+  for (let line of slow ? sourceLines(text) : [text]) {
     if (slow) {
       // As `tidy`, which leaves white space other than spaces and tabs: the line must have none.
       line = line.replace(RE_SPACES, ' ');
@@ -647,17 +639,17 @@ interface SourceLine {
 const BULLETS = ['\u2022 ', '\u25e6 '] as const;
 const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
 const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
-// After `RE_MD_BREAK` has made every `<br>` and line end a `\n`.
-const RE_PLAIN_BREAK = /\\n|\n/i;
-
-/** Source lines of a plain or emphasis label. Without `backslashBreak` a written `\n` stays text. */
-function sourceLines(text: string, backslashBreak = true): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split(backslashBreak ? RE_PLAIN_BREAK : '\n');
+/**
+ * Source lines of a plain or emphasis label. A written `\n` stays text: the layout then broke
+ * there by default, and now leaves it to the label handler (D734).
+ */
+function sourceLines(text: string): string[] {
+  return text.replace(RE_MD_BREAK, '\n').split('\n');
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
-function plainLines(text: string, backslashBreak?: boolean): SourceLine[] {
-  return sourceLines(text, backslashBreak).map((source) => ({ source }));
+function plainLines(text: string): SourceLine[] {
+  return sourceLines(text).map((source) => ({ source }));
 }
 
 /**

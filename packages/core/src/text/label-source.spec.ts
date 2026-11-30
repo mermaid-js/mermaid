@@ -56,10 +56,6 @@ describe('labelSource, default mode (D734)', () => {
     ]);
   });
 
-  it('ignores the label kind’s v12 profile', () => {
-    expect(labelSource('**b**', { v12Markdown: true })).toEqual(labelSource('**b**'));
-  });
-
   describe('line breaks', () => {
     it('drops blank lines between written lines', () => {
       expect(runs('a\n\nb')).toEqual([[['a', 0]], [['b', 0]]]);
@@ -146,14 +142,6 @@ describe('labelSource, markdownAlwaysOn (D734)', () => {
       expect(labelSource(label, {}, {})).toEqual(labelSource(label));
     }
     expect(labelSource('**b** _i_').markup).toBe('plain');
-  });
-
-  it('ignores the deprecated v12Markdown flag, on or off', () => {
-    for (const config of [{}, ON]) {
-      expect(labelSource('**b**', { v12Markdown: true }, config)).toEqual(
-        labelSource('**b**', {}, config)
-      );
-    }
   });
 
   describe('read from the resolved config (front matter, directives, diagram sections)', () => {

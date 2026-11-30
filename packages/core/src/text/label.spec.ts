@@ -3,7 +3,6 @@ import { streamWriter } from '../svg/index.ts';
 import {
   Style,
   layoutLabel,
-  markdownString,
   tableMeasurer,
   type FontKey,
   type LabelMarkup,
@@ -16,7 +15,7 @@ import {
 // mean a–z advance, 4.89; CJK and emoji take one em, 10. Bold a is also 5.56.
 const arial: FontKey = { family: 'Arial', size: 10, weight: 400 };
 const layout = (raw: string, maxWidth = Infinity, markdown = false): MeasuredLabel =>
-  layoutLabel(raw, arial, maxWidth, tableMeasurer, { markdown });
+  layoutLabel(raw, arial, maxWidth, tableMeasurer, { markup: markdown ? 'markdown' : 'plain' });
 const texts = (box: MeasuredLabel): string[] =>
   box.lines.map((line) => line.map((r) => r.text).join(''));
 const runs = (box: MeasuredLabel): [string, number][][] =>
@@ -62,7 +61,10 @@ describe('plain labels', () => {
 
   it('with keepWords, keeps a word wider than the box whole on its own line', () => {
     const keep = (raw: string, markdown = false): MeasuredLabel =>
-      layoutLabel(raw, arial, 40, tableMeasurer, { keepWords: true, markdown });
+      layoutLabel(raw, arial, 40, tableMeasurer, {
+        keepWords: true,
+        markup: markdown ? 'markdown' : 'plain',
+      });
     // 18 × a = 100.08; 'aaa aaa' = 36.14 still wraps as without the option.
     const box = keep('aaa aaaaaaaaaaaaaaaaaa aaa aaa');
     expect(texts(box)).toEqual(['aaa', 'aaaaaaaaaaaaaaaaaa', 'aaa aaa']);
@@ -94,8 +96,8 @@ describe('plain labels', () => {
     expect(repeats.length).toBeLessThanOrEqual(box.lines.length);
   });
 
-  it('breaks lines at <br>, newlines and the two-character \\n', () => {
-    expect(texts(layout('a<br>b<BR/>c<br />d\ne\\nf'))).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+  it('breaks lines at <br> and newlines, and keeps a two-character \\n as text', () => {
+    expect(texts(layout('a<br>b<BR/>c<br />d\ne\\nf'))).toEqual(['a', 'b', 'c', 'd', 'e\\nf']);
   });
 
   it('keeps empty lines from consecutive breaks', () => {
@@ -494,26 +496,6 @@ describe('markdown strings (R-TEXT-2)', () => {
   });
 });
 
-describe('markdownString (D710)', () => {
-  it('reads a whole label in backticks, with or without quotes, as a markdown string', () => {
-    expect(markdownString('"`**a** b`"')).toEqual({ text: '**a** b', markup: 'markdown' });
-    expect(markdownString('`*a*`')).toEqual({ text: '*a*', markup: 'markdown' });
-    expect(markdownString('  "`a\nb`" ')).toEqual({ text: 'a\nb', markup: 'markdown' });
-  });
-
-  it('returns any other label as written, in the plain mode', () => {
-    for (const label of ['**a**', ' "a" ', '"`a`', '`a`"', 'a `b` c', '']) {
-      expect(markdownString(label)).toEqual({ text: label, markup: 'plain' });
-    }
-  });
-
-  it('returns a label with a backtick inside its outer pair as written, plain', () => {
-    for (const label of ['`npm` or `pnpm`', '"`npm` or `pnpm`"', '`a``']) {
-      expect(markdownString(label)).toEqual({ text: label, markup: 'plain' });
-    }
-  });
-});
-
 describe('markdown bullet lists (R-TEXT-11)', () => {
   const md = (raw: string, maxWidth = Infinity): MeasuredLabel => layout(raw, maxWidth, true);
   // '• ' = 7.67 and '◦ ' = 7.67 at Arial 10px.
@@ -600,7 +582,7 @@ describe('label modes (D562)', () => {
   });
 
   it('emphasis breaks lines as a plain label does', () => {
-    expect(texts(mode('emphasis', 'a\\n*b*<br>c'))).toEqual(['a', 'b', 'c']);
+    expect(texts(mode('emphasis', 'a\n*b*<br>c'))).toEqual(['a', 'b', 'c']);
   });
 
   it('markdown adds bullets, inline code and backslash escapes', () => {
@@ -618,37 +600,19 @@ describe('label modes (D562)', () => {
     ]);
     expect(box.left).toBe(true);
   });
-
-  it('reads markdown: true as markup markdown', () => {
-    expect(layoutLabel(SOURCE, arial, Infinity, tableMeasurer, { markdown: true })).toEqual(
-      mode('markdown')
-    );
-  });
 });
 
-describe('backslashBreak (D562)', () => {
+describe('written line breaks (D734)', () => {
   const written = (raw: string, options: LabelOptions): string[] =>
     texts(layoutLabel(raw, arial, Infinity, tableMeasurer, options));
 
-  it('breaks at a written \\n by default', () => {
-    expect(written('a\\nb', {})).toEqual(['a', 'b']);
-    expect(written('a\\nb', { backslashBreak: true })).toEqual(['a', 'b']);
-    // In either case, as the break pattern always read it: `\\Nu` in a formula breaks too.
-    expect(written('a\\Nb\rc\r\nd', {})).toEqual(['a', 'b', 'c', 'd']);
+  it('keeps a written \\n as text in plain and emphasis labels: the handler reads it', () => {
+    expect(written('a\\nb', {})).toEqual(['a\\nb']);
+    expect(written('*a*\\nb', { markup: 'emphasis' })).toEqual(['a\\nb']);
   });
 
-  it('keeps a written \\n when false, in plain and emphasis labels', () => {
-    expect(written('a\\nb', { backslashBreak: false })).toEqual(['a\\nb']);
-    expect(written('*a*\\nb', { backslashBreak: false, markup: 'emphasis' })).toEqual(['a\\nb']);
-  });
-
-  it('still breaks at <br> and at a newline when false', () => {
-    expect(written('a\\nb<br/>c\nd\r\ne', { backslashBreak: false })).toEqual([
-      'a\\nb',
-      'c',
-      'd',
-      'e',
-    ]);
+  it('breaks at <br> and at a newline', () => {
+    expect(written('a\\nb<br/>c\nd\r\ne\rf', {})).toEqual(['a\\nb', 'c', 'd', 'e', 'f']);
   });
 });
 
@@ -857,8 +821,8 @@ describe('plain-label wrapper', () => {
   // Labels whose only markup is explicit breaks: each source line is plain once trimmed, and is
   // laid out as a plain label. Breaks as `plainLines` splits at with white space around them,
   // runs of spaces and tabs in them, and some for the general path: spellings it does not split
-  // at (a tag dropped as markup, or text) and other white space. A written `\n` (or `\N`) breaks
-  // only with `backslashBreak`, and is text without it.
+  // at (a tag dropped as markup, or text) and other white space. A written `\n` (or `\N`) is
+  // text: the label handler, not the layout, makes it a break (D734).
   const BREAKS = [
     ...['<br>', '<br/>', '<br />', '<BR>', '<Br  />', '<bR\t/>', '<br\n>', '<br\r\n/>'],
     ...['\\n', '\\N', '\n', '\r\n', '\r', '\n\r', '\\n\\n', '<br><br>', '\\\\n'],
@@ -894,13 +858,8 @@ describe('plain-label wrapper', () => {
     for (let i = 0; i < n; i++) text += (i > 0 ? br() : '') + pick(LINES)(rnd);
     return rnd() < 0.2 ? text + br() : text;
   };
-  // The modes a label with breaks can take the plain path in, with and without `backslashBreak`.
-  const BREAK_MODES: readonly [LabelMarkup, boolean][] = [
-    ['plain', true],
-    ['plain', false],
-    ['emphasis', true],
-    ['emphasis', false],
-  ];
+  // The modes a label with breaks can take the plain path in.
+  const BREAK_MODES: readonly LabelMarkup[] = ['plain', 'emphasis'];
   const differentialBreaks = (
     measurer: Measurer,
     seed: number,
@@ -923,8 +882,8 @@ describe('plain-label wrapper', () => {
         // would keep a line that markdown drops as blank. `<i></i>` goes before the trimmed text,
         // since the label is trimmed before it is split into lines.
         for (const keepWords of [false, true]) {
-          for (const [markup, backslashBreak] of BREAK_MODES) {
-            const options: LabelOptions = { style, keepWords, markup, backslashBreak };
+          for (const markup of BREAK_MODES) {
+            const options: LabelOptions = { style, keepWords, markup };
             const fast = layoutLabel(text, font, max, measurer, options);
             const general = layoutLabel(`<i></i>${text.trim()}`, font, max, measurer, options);
             if (!same(fast, general)) {
@@ -935,7 +894,6 @@ describe('plain-label wrapper', () => {
                 max,
                 keepWords,
                 markup,
-                backslashBreak,
               });
               expect(fast, at).toStrictEqual(general);
             }
@@ -957,11 +915,11 @@ describe('plain-label wrapper', () => {
       },
       metrics: (font) => tableMeasurer.metrics(font),
     };
-    expect(differentialBreaks(tableMeasurer, 5, 750)).toBeGreaterThan(35000);
-    expect(differentialBreaks(lumpy, 6, 375)).toBeGreaterThan(17500);
+    expect(differentialBreaks(tableMeasurer, 5, 1500)).toBeGreaterThan(35000);
+    expect(differentialBreaks(lumpy, 6, 750)).toBeGreaterThan(17500);
     // Without breaks: labels with `*`, `_`, backticks and backslashes.
-    expect(differentialBreaks(tableMeasurer, 7, 375, marked)).toBeGreaterThan(15000);
-    expect(differentialBreaks(lumpy, 8, 250, marked)).toBeGreaterThan(8000);
+    expect(differentialBreaks(tableMeasurer, 7, 750, marked)).toBeGreaterThan(15000);
+    expect(differentialBreaks(lumpy, 8, 500, marked)).toBeGreaterThan(8000);
   }, 60_000);
 
   it('lays out labels with breaks at several widths as the general path', () => {
@@ -988,11 +946,11 @@ describe('plain-label wrapper', () => {
     for (const text of labels) {
       for (let max = 0; max <= 120; max += 4) {
         for (const keepWords of [false, true]) {
-          for (const [markup, backslashBreak] of BREAK_MODES) {
-            const options: LabelOptions = { keepWords, markup, backslashBreak };
+          for (const markup of BREAK_MODES) {
+            const options: LabelOptions = { keepWords, markup };
             expect(
               layoutLabel(text, arial, max, tableMeasurer, options),
-              JSON.stringify({ text, max, keepWords, markup, backslashBreak })
+              JSON.stringify({ text, max, keepWords, markup })
             ).toStrictEqual(
               layoutLabel(`<i></i>${text.trim()}`, arial, max, tableMeasurer, options)
             );
@@ -1005,13 +963,12 @@ describe('plain-label wrapper', () => {
   it('lays out a label with breaks without calling the table measurer', () => {
     const width = vi.spyOn(tableMeasurer, 'width');
     try {
-      const text = '  one two <br/>  \\nthree-four-five six\nseven  ';
+      const text = '  one two <br/>  \nthree-four-five six\nseven  ';
       const box = layoutLabel(text, arial, 40, tableMeasurer);
       expect(texts(box)).toEqual(['one two', '', 'three-', 'four-five', 'six', 'seven']);
       expect(box.widths[1]).toBe(0);
-      // In an emphasis label a backtick and a backslash are text, and without backslashBreak a
-      // written `\n` is too.
-      const options: LabelOptions = { markup: 'emphasis', backslashBreak: false };
+      // In an emphasis label a backtick and a backslash are text, and so is a written `\n`.
+      const options: LabelOptions = { markup: 'emphasis' };
       const kept = layoutLabel('a `b` c\\nd <br> e', arial, Infinity, tableMeasurer, options);
       expect(texts(kept)).toEqual(['a `b` c\\nd', 'e']);
       // The lines are measured by the table directly.
