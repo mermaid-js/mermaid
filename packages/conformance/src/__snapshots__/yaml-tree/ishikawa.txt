@@ -23,6 +23,8 @@ e2e/diagrams/ishikawa/nightly-check/empty-document.mmd 1 25a9a0a53a404de4
 e2e/diagrams/ishikawa/nightly-check/example-late-food-delivery.mmd 1 50f486c589560313
 e2e/diagrams/ishikawa/nightly-check/front-matter-title.mmd 1 ed70bb8958e42bb8
 e2e/diagrams/ishikawa/nightly-check/hand-drawn-seed.mmd 1 8fc6e3be08e32836
+e2e/diagrams/ishikawa/nightly-check/label-syntax-compat.mmd 1 b5599d1e3301d804
+e2e/diagrams/ishikawa/nightly-check/label-syntax.mmd 1 0bf9dee1df5a5b71
 e2e/diagrams/ishikawa/nightly-check/layout/slot-minimum.mmd 1 98b2ae0c0f9eea8d
 e2e/diagrams/ishikawa/nightly-check/layout/tall-leaf-label.mmd 1 441f007c48002dff
 e2e/diagrams/ishikawa/nightly-check/line-breaks-in-labels.mmd 1 6cb9a9bde1740b68
@@ -52,5 +54,3 @@ e2e/diagrams/ishikawa/pr-check/6-should-render-with-handdrawn-look.mmd 1 d130ab7
 e2e/diagrams/ishikawa/pr-check/7-should-render-with-forest-theme.mmd 1 daf808f517a14889
 e2e/diagrams/ishikawa/pr-check/8-should-render-with-dark-theme.mmd 1 91cc779992ab9c8a
 e2e/diagrams/ishikawa/pr-check/9-should-render-with-custom-diagrampadding.mmd 1 3b33a7814765ba13
-e2e/diagrams/ishikawa/pr-check/label-syntax-compat.mmd 1 b5599d1e3301d804
-e2e/diagrams/ishikawa/pr-check/label-syntax.mmd 1 0bf9dee1df5a5b71

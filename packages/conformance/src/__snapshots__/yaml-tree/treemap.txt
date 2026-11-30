@@ -36,6 +36,8 @@ e2e/diagrams/treemap/nightly-check/8c-should-handle-dollar-sign-with-decimal-pla
 e2e/diagrams/treemap/nightly-check/8e-should-handle-simple-thousands-separator.mmd 1 13a541c83bf382b9
 e2e/diagrams/treemap/nightly-check/8f-should-handle-valueformat-set-via-directive-with-dollar-and-thousands-separator.mmd 1 24a25c2df759dc29
 e2e/diagrams/treemap/nightly-check/8g-should-handle-scientific-notation-format.mmd 1 7774210ad54a1568
+e2e/diagrams/treemap/nightly-check/label-syntax-compat.mmd 1 098947b819516105
+e2e/diagrams/treemap/nightly-check/label-syntax.mmd 1 06821b5f28ed98ab
 e2e/diagrams/treemap/nightly-check/parser-ast-ids.mmd 1 66512e839b7ef422
 e2e/diagrams/treemap/nightly-check/parser-front-matter-title.mmd 1 231790640906608d
 e2e/diagrams/treemap/nightly-check/parser-model.mmd 1 171b5d32433f0ce1
@@ -52,5 +54,3 @@ e2e/diagrams/treemap/pr-check/5-should-render-with-a-forest-theme.mmd 1 eab13cda
 e2e/diagrams/treemap/pr-check/7-should-handle-classdef-with-multiple-styles.mmd 1 cc1e3066fb019e13
 e2e/diagrams/treemap/pr-check/8d-should-handle-dollar-sign-with-thousands-separator-and-decimal-places.mmd 1 76eb229308dd162b
 e2e/diagrams/treemap/pr-check/9-should-handle-a-complex-example-with-multiple-features.mmd 1 02353bea99dd91e6
-e2e/diagrams/treemap/pr-check/label-syntax-compat.mmd 1 098947b819516105
-e2e/diagrams/treemap/pr-check/label-syntax.mmd 1 06821b5f28ed98ab

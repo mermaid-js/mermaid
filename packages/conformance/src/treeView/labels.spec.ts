@@ -86,7 +86,7 @@ describe('the label fixtures', () => {
   it('draws label-syntax-compat.mmd with markdown in its plain names', async () => {
     const corpus = await treeViewCorpus();
     const source = (name: string): string =>
-      corpus.find((c) => c.id.endsWith(`pr-check/${name}.mmd`))!.source;
+      corpus.find((c) => c.id.endsWith(`nightly-check/${name}.mmd`))!.source;
     const on = await render({}, source('label-syntax-compat'));
     const off = await render({}, source('label-syntax'));
     expect(on.svg).toContain('>unquoted </tspan><tspan font-weight="bold">bold</tspan>');

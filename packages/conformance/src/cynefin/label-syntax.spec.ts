@@ -5,14 +5,14 @@ import { deterministicApi } from '../render-api.ts';
 
 /**
  * Cynefin labels through core's label handler (#1368, #1394), rendered through the public
- * `render()` from `e2e/diagrams/cynefin/pr-check/label-syntax.mmd` and its `markdownAlwaysOn`
+ * `render()` from `e2e/diagrams/cynefin/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn`
  * twin: in the default mode markdown only in a markdown string, which the parser marks because
  * it removes the quotes; tags and a written `\n` everywhere. With `markdownAlwaysOn`, every
  * label is markdown; the domain names and descriptions are fixed text, not labels. Cynefin has no
  * text output (`format: 'ascii'` throws), so the SVG is all there is to follow.
  */
-const SOURCE = fixture('cynefin/pr-check/label-syntax.mmd');
-const ALWAYS = fixture('cynefin/pr-check/label-syntax-compat.mmd');
+const SOURCE = fixture('cynefin/nightly-check/label-syntax.mmd');
+const ALWAYS = fixture('cynefin/nightly-check/label-syntax-compat.mmd');
 
 /**
  * Each label of `cls`, in drawing order: its runs joined, each `[b:…]`, `[i:…]` or `[m:…]` when

@@ -36,6 +36,8 @@ e2e/diagrams/block/nightly-check/edge-chain-declares-every-block.mmd 1 c90725442
 e2e/diagrams/block/nightly-check/edge-without-arrow-syntax-should-render-with-no-arrowheads.mmd 1 afc171fae5610e46
 e2e/diagrams/block/nightly-check/edges-between-composites-self-loops-and-parallel-edges.mmd 1 6365836bdf0f5588
 e2e/diagrams/block/nightly-check/edges-should-handle-labels.mmd 1 f11d8c37267e0772
+e2e/diagrams/block/nightly-check/label-syntax-compat.mmd 1 bd28ad1f8cdc95e2
+e2e/diagrams/block/nightly-check/label-syntax.mmd 1 b0d5c8992887bfe4
 e2e/diagrams/block/nightly-check/leaf-then-composite-adopts-children.mmd 1 46f8f44b71be6097
 e2e/diagrams/block/nightly-check/nested-spanning-composite-stretched-by-a-sibling.mmd 1 29c40fec54b73748
 e2e/diagrams/block/nightly-check/nested-spanning-composite-under-a-wider-row.mmd 1 d0eb134a6579fc4e
@@ -63,8 +65,6 @@ e2e/diagrams/block/nightly-check/width-alignment-c-should-be-as-wide-as-the-comp
 e2e/diagrams/block/nightly-check/width-alignment-d-and-e-should-share-available-space.mmd 1 1cf380740285ab05
 e2e/diagrams/block/pr-check/composite-block-with-a-set-width-f-and-g-should-split-the-available-space.mmd 1 52da778686e97e38
 e2e/diagrams/block/pr-check/hexagon-shape-block-should-span-correctly.mmd 1 ca42c9172a418c14
-e2e/diagrams/block/pr-check/label-syntax-compat.mmd 1 bd28ad1f8cdc95e2
-e2e/diagrams/block/pr-check/label-syntax.mmd 1 b0d5c8992887bfe4
 e2e/diagrams/block/pr-check/line-hops.mmd 1 c1ed5d30057129e9
 e2e/diagrams/block/pr-check/look-neo-with-the-neo-dark-theme.mmd 1 73e0a47bdfde148c
 e2e/diagrams/block/pr-check/look-neo-with-the-neo-theme.mmd 1 40d3b43b04438eeb

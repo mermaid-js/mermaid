@@ -6,13 +6,13 @@ import { deterministicApi } from '../render-api.ts';
 
 /**
  * Timeline labels through core's label handler (#1368, #1407), rendered through the public
- * `render()` from `e2e/diagrams/timeline/pr-check/label-syntax.mmd` and its `markdownAlwaysOn`
+ * `render()` from `e2e/diagrams/timeline/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn`
  * twin: in the default mode markdown only in a markdown string (`"`…`"`), bare backticks as
  * written, tags and a written `\n` everywhere; with `markdownAlwaysOn`, every label is markdown.
  * Timeline has no text output (`format: 'ascii'` throws), so the SVG is all there is.
  */
-const SOURCE = fixture('timeline/pr-check/label-syntax.mmd');
-const ALWAYS = fixture('timeline/pr-check/label-syntax-compat.mmd');
+const SOURCE = fixture('timeline/nightly-check/label-syntax.mmd');
+const ALWAYS = fixture('timeline/nightly-check/label-syntax-compat.mmd');
 
 const render = async (source: string, config = {}) => deterministicApi(config).render('x', source);
 const codes = async (source: string, config = {}) =>

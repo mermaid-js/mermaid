@@ -5,13 +5,13 @@ import { deterministicApi } from '../render-api.ts';
 
 /**
  * Radar labels through core's label handler (#1368, #1394), rendered through the public
- * `render()` from `e2e/diagrams/radar/pr-check/label-syntax.mmd` and its `markdownAlwaysOn`
+ * `render()` from `e2e/diagrams/radar/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn`
  * twin: in the default mode markdown only in a markdown string, bare backticks as written, tags
  * and a written `\n` everywhere; with `markdownAlwaysOn`, every label is markdown. Radar has no
  * text output (`format: 'ascii'` throws), so the SVG is all there is to follow.
  */
-const SOURCE = fixture('radar/pr-check/label-syntax.mmd');
-const ALWAYS = fixture('radar/pr-check/label-syntax-compat.mmd');
+const SOURCE = fixture('radar/nightly-check/label-syntax.mmd');
+const ALWAYS = fixture('radar/nightly-check/label-syntax-compat.mmd');
 
 /**
  * Each label of `cls`, in drawing order: its runs joined, each `[b:…]`, `[i:…]` or `[m:…]` when

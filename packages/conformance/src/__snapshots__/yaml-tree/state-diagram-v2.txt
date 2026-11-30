@@ -81,6 +81,8 @@ e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-child-to-i
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-composite-to-its-own-child.mmd 1 ce3f82b6d4b2d361
 e2e/diagrams/state-diagram-v2/nightly-check/entity-without-semicolon.mmd 1 c36f1d72e143206d
 e2e/diagrams/state-diagram-v2/nightly-check/forest-theme.mmd 1 24814ef5ce393448
+e2e/diagrams/state-diagram-v2/nightly-check/label-syntax-compat.mmd 1 695cf59a964f9771
+e2e/diagrams/state-diagram-v2/nightly-check/label-syntax.mmd 1 f7d0fc8dfa45a78a
 e2e/diagrams/state-diagram-v2/nightly-check/monospace-font-family-issue-759.mmd 1 0f7a70d0cc0f00f4
 e2e/diagrams/state-diagram-v2/nightly-check/nested-composite-containers-handdrawn-look-redux-color-theme.mmd 1 ee588f5ef1b9cd5f
 e2e/diagrams/state-diagram-v2/nightly-check/nested-composite-containers-handdrawn-look-redux-dark-color-theme.mmd 1 728f95f3fe345044
@@ -152,8 +154,6 @@ e2e/diagrams/state-diagram-v2/nightly-check/v2-usemaxwidth-true.mmd 1 81e3c76883
 e2e/diagrams/state-diagram-v2/nightly-check/v2-width-of-compound-state-should-grow-with-title-if-title-is-wider.mmd 1 290b3450f2917a6f
 e2e/diagrams/state-diagram-v2/pr-check/can-have-styles-applied.mmd 1 f91d597dd4cedc4b
 e2e/diagrams/state-diagram-v2/pr-check/composite-with-a-loop-starts-on-its-start-state.mmd 1 b77bf4c4eef13ae7
-e2e/diagrams/state-diagram-v2/pr-check/label-syntax-compat.mmd 1 695cf59a964f9771
-e2e/diagrams/state-diagram-v2/pr-check/label-syntax.mmd 1 f7d0fc8dfa45a78a
 e2e/diagrams/state-diagram-v2/pr-check/math-should-render-tex-in-every-state-label.mmd 1 78325c21668010a4
 e2e/diagrams/state-diagram-v2/pr-check/should-render-edge-labels-correctly-with-multiple-transitions.mmd 1 67bc6ec084622229
 e2e/diagrams/state-diagram-v2/pr-check/v2-a-compound-state-should-be-able-to-link-to-itself.mmd 1 5a56da1e01b3c412

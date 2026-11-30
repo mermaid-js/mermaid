@@ -1,6 +1,6 @@
 /**
  * XY chart labels through the label handler (#1368, #1400), read back from what `render()`
- * draws for `xychart/pr-check/label-syntax.mmd`. Only a quoted markdown string is markdown, in
+ * draws for `xychart/nightly-check/label-syntax.mmd`. Only a quoted markdown string is markdown, in
  * every label kind: the title, the axis titles, the categories, the plot names (the legend) and
  * the point labels. The parser removes the quotes and marks a markdown string, so the layout
  * reads the text inside its backticks as markdown. Plain markers and a code span are drawn as
@@ -16,11 +16,11 @@ import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 
 const SOURCE = readFileSync(
-  join(REPO_ROOT, 'e2e/diagrams/xychart/pr-check/label-syntax.mmd'),
+  join(REPO_ROOT, 'e2e/diagrams/xychart/nightly-check/label-syntax.mmd'),
   'utf8'
 );
 const COMPAT = readFileSync(
-  join(REPO_ROOT, 'e2e/diagrams/xychart/pr-check/label-syntax-compat.mmd'),
+  join(REPO_ROOT, 'e2e/diagrams/xychart/nightly-check/label-syntax-compat.mmd'),
   'utf8'
 );
 

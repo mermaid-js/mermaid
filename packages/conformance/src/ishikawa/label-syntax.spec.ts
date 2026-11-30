@@ -1,6 +1,6 @@
 /**
  * Ishikawa labels through the label handler (#1368, #1400), read back from what `render()`
- * draws for `ishikawa/pr-check/label-syntax.mmd`, in SVG and in text. Only a line that is wholly
+ * draws for `ishikawa/nightly-check/label-syntax.mmd`, in SVG and in text. Only a line that is wholly
  * a quoted markdown string is markdown, in every label kind: the effect, the causes and the
  * sub-causes at any depth. The parser keeps the line as written, so the handler finds the
  * markdown string itself. Plain markers, bare backticks and a code span are drawn as written;
@@ -16,11 +16,11 @@ import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 
 const SOURCE = readFileSync(
-  join(REPO_ROOT, 'e2e/diagrams/ishikawa/pr-check/label-syntax.mmd'),
+  join(REPO_ROOT, 'e2e/diagrams/ishikawa/nightly-check/label-syntax.mmd'),
   'utf8'
 );
 const COMPAT = readFileSync(
-  join(REPO_ROOT, 'e2e/diagrams/ishikawa/pr-check/label-syntax-compat.mmd'),
+  join(REPO_ROOT, 'e2e/diagrams/ishikawa/nightly-check/label-syntax-compat.mmd'),
   'utf8'
 );
 
