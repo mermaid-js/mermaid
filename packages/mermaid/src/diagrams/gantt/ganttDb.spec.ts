@@ -211,6 +211,36 @@ describe('when using the ganttDb', function () {
     expect(tasks[0].task).toEqual('task1');
   });
 
+  it('should start after every "after" id when one of them is defined later (issue #4424)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('node1', 'node1,2000-01-01,1d');
+    ganttDb.addTask('node2', 'node2,after node1 node3,1d');
+    ganttDb.addTask('node3', 'node3,after node1,1d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[2].id).toEqual('node3');
+    expect(tasks[2].startTime).toEqual(new Date(2000, 0, 2));
+    expect(tasks[2].endTime).toEqual(new Date(2000, 0, 3));
+
+    expect(tasks[1].id).toEqual('node2');
+    expect(tasks[1].startTime).toEqual(new Date(2000, 0, 3));
+    expect(tasks[1].endTime).toEqual(new Date(2000, 0, 4));
+  });
+
+  it('should end before every "until" id when one of them is defined later (issue #4424)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('task1', 'id1,2013-02-10,1d');
+    ganttDb.addTask('task2', 'id2,2013-01-01,until id1 id3');
+    ganttDb.addTask('task3', 'id3,2013-01-20,1d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[1].id).toEqual('id2');
+    expect(tasks[1].startTime).toEqual(new Date(2013, 0, 1));
+    expect(tasks[1].endTime).toEqual(new Date(2013, 0, 20));
+  });
+
   it('should ignore weekends', function () {
     ganttDb.setDateFormat('YYYY-MM-DD');
     ganttDb.setExcludes('weekends 2019-02-06,friday');

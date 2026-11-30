@@ -322,12 +322,18 @@ const getStartDate = function (prevTime, dateFormat, str) {
   if (afterStatement !== null) {
     // check all after ids and take the latest
     let latestTask = null;
+    let hasPendingTask = false;
     const unknownIds = [];
     const referencedIds = afterStatement.groups.ids.split(' ').filter((id) => id !== '');
     for (const id of referencedIds) {
       const task = findTaskById(id);
       if (task === undefined) {
         unknownIds.push(id);
+        continue;
+      }
+      if (!task.endTime) {
+        // the task is defined further down and has no end date yet
+        hasPendingTask = true;
         continue;
       }
       if (!latestTask || task.endTime > latestTask.endTime) {
@@ -337,6 +343,11 @@ const getStartDate = function (prevTime, dateFormat, str) {
 
     if (unknownIds.length > 0) {
       warnAboutUnknownTaskIds('after', unknownIds);
+    }
+
+    if (hasPendingTask) {
+      // leave the start date unset: the task is compiled again once every referenced task has an end date
+      return undefined;
     }
 
     if (latestTask) {
@@ -416,12 +427,18 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
   if (untilStatement !== null) {
     // check all until ids and take the earliest
     let earliestTask = null;
+    let hasPendingTask = false;
     const unknownIds = [];
     const referencedIds = untilStatement.groups.ids.split(' ').filter((id) => id !== '');
     for (const id of referencedIds) {
       const task = findTaskById(id);
       if (task === undefined) {
         unknownIds.push(id);
+        continue;
+      }
+      if (!task.startTime) {
+        // the task is defined further down and has no start date yet
+        hasPendingTask = true;
         continue;
       }
       if (!earliestTask || task.startTime < earliestTask.startTime) {
@@ -431,6 +448,11 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
 
     if (unknownIds.length > 0) {
       warnAboutUnknownTaskIds('until', unknownIds);
+    }
+
+    if (hasPendingTask) {
+      // leave the end date unset: the task is compiled again once every referenced task has a start date
+      return undefined;
     }
 
     if (earliestTask) {
