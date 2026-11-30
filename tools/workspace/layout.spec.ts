@@ -74,6 +74,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './svg/testing',
         './text',
         './text/font-tables',
+        './text/markdown-warning',
         './text/tags-only',
         './text/v12-label',
         './theme',
@@ -86,8 +87,10 @@ describe('workspace layout (DESIGN §2)', () => {
     expect(Object.keys(readPackage('packages/shared').exports ?? {}).sort()).toEqual(
       [
         './ascii',
+        './config/authored',
         './config/readers',
         './layout',
+        './layout/segment-clip',
         './parser/common-values',
         './parser/display-text',
         './parser/drop',
