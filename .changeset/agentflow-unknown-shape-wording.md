@@ -2,4 +2,4 @@
 '@mermaid-js/diagram-agentflow': patch
 ---
 
-fix: format non-string `UNKNOWN_SHAPE` values with `String` in agentflow, matching flowchart.
+fix: align agentflow's unknown-shape diagnostic wording for non-string shape values with flowchart.

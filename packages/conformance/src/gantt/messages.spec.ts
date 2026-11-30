@@ -68,19 +68,21 @@ describe('gantt error messages', () => {
   }, 120_000);
 });
 
+const NOW = new Date(2024, 5, 1, 12).getTime();
+
+async function ganttWarning(name: string, code: string): Promise<string> {
+  const m = createMermaid();
+  m.initialize({ deterministic: true });
+  const source = readFileSync(join(REPO_ROOT, 'e2e/diagrams/gantt/nightly-check', name), 'utf8');
+  const { warnings } = await m.render('g', source, { now: NOW });
+  const found = warnings.filter((w) => w.code === code);
+  expect(found).toHaveLength(1);
+  return found[0]!.message;
+}
+
 /** D727: a render warns once about unknown ids, in Mermaid terms and with what applies. */
 describe('gantt GANTT_UNKNOWN_TASK text', () => {
-  const NOW = new Date(2024, 5, 1, 12).getTime();
-  const fixture = (name: string): string =>
-    readFileSync(join(REPO_ROOT, 'e2e/diagrams/gantt/nightly-check', name), 'utf8');
-  async function unknownTask(name: string): Promise<string> {
-    const m = createMermaid();
-    m.initialize({ deterministic: true });
-    const { warnings } = await m.render('g', fixture(name), { now: NOW });
-    const found = warnings.filter((w) => w.code === 'GANTT_UNKNOWN_TASK');
-    expect(found).toHaveLength(1);
-    return found[0]!.message;
-  }
+  const unknownTask = (name: string): Promise<string> => ganttWarning(name, 'GANTT_UNKNOWN_TASK');
 
   it('tells an unknown after only what after does', async () => {
     expect(
@@ -114,21 +116,11 @@ describe('gantt GANTT_UNKNOWN_TASK text', () => {
 
 /** D816: GANTT_BAD_DURATION appends the milestone hint when a milestone has a bad duration. */
 describe('gantt GANTT_BAD_DURATION text', () => {
-  const NOW = new Date(2024, 5, 1, 12).getTime();
-  const fixture = (name: string): string =>
-    readFileSync(join(REPO_ROOT, 'e2e/diagrams/gantt/nightly-check', name), 'utf8');
-
   it('appends the milestone hint for a milestone declared without a duration (#1251)', async () => {
-    const m = createMermaid();
-    m.initialize({ deterministic: true });
-    const { warnings } = await m.render(
-      'g',
-      fixture('should-warn-when-a-milestone-is-declared-without-a-duration-issue-4121.mmd'),
-      { now: NOW }
+    const text = await ganttWarning(
+      'should-warn-when-a-milestone-is-declared-without-a-duration-issue-4121.mmd',
+      'GANTT_BAD_DURATION'
     );
-    const found = warnings.filter((w) => w.code === 'GANTT_BAD_DURATION');
-    expect(found).toHaveLength(1);
-    const text = found[0]!.message;
     expect(text).toBe(
       '"m1": neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration. ' +
         'A milestone needs an id and a duration, e.g. "Milestone :milestone, m1, 2023-01-01, 0d".'

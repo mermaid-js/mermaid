@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
+import { DEFAULT_FONT_FAMILY, tableMeasurer } from '@mermaid-js/core/text';
 import {
   createMermaid,
   UnsupportedFormatError,
@@ -410,4 +411,41 @@ describe('class render: styles, links and tooltips', () => {
     const texts = r.tree.find({ tag: 'text' }).map((n) => textIn(r.tree, n));
     expect(texts).toContain('+List<T> items');
   });
+});
+
+describe('class render: multiplicity viewBox (#1317)', () => {
+  const MULTIPLICITY_FIXTURES: readonly [string, number][] = [
+    ['nightly-check/multiplicity-viewbox-clipping.mmd', 2],
+    ['baseline/relationships/cardinality.mmd', 7],
+    ['baseline/relationships/cardinality-past-markers.mmd', 12],
+    ['baseline/relationships/cardinality-past-markers-lr.mmd', 12],
+    ['pr-check/17b-should-handle-the-direction-statement-with-rl-2.mmd', 4],
+    ['pr-check/2-should-render-a-simple-class-diagrams-with-cardinality-3.mmd', 16],
+  ];
+
+  it.each(MULTIPLICITY_FIXTURES)(
+    'covers every placed multiplicity inside the viewBox: %s',
+    async (rel, expectedCount) => {
+      const source = readFileSync(join(REPO_ROOT, 'e2e/diagrams/class-diagram', rel), 'utf8');
+      const { tree } = await draw(source);
+      const root = tree.find({ tag: 'svg' })[0]!;
+      const [vx, vy, vw, vh] = attr(tree, root, 'viewBox')!.split(' ').map(Number);
+      const font = { family: DEFAULT_FONT_FAMILY, size: 11, weight: 400 };
+      const metrics = tableMeasurer.metrics(font);
+      let checked = 0;
+      for (const g of tree.find({ class: 'edgeTerminals' })) {
+        for (const textEl of tree.children(g).filter((n) => tree.tag(n) === 'text')) {
+          const x = Number(attr(tree, textEl, 'x'));
+          const y = Number(attr(tree, textEl, 'y'));
+          const width = tableMeasurer.width(textIn(tree, textEl), font, 0);
+          checked++;
+          expect(x - width / 2).toBeGreaterThanOrEqual(vx!);
+          expect(x + width / 2).toBeLessThanOrEqual(vx! + vw!);
+          expect(y - metrics.ascent).toBeGreaterThanOrEqual(vy!);
+          expect(y + metrics.descent).toBeLessThanOrEqual(vy! + vh!);
+        }
+      }
+      expect(checked).toBe(expectedCount);
+    }
+  );
 });
