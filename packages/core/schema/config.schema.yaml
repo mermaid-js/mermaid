@@ -133,14 +133,19 @@ properties:
         `quadrantXAxisTextFill`, `quadrantYAxisTextFill`, `quadrantInternalBorderStrokeFill`,
         `quadrantExternalBorderStrokeFill`, `quadrantTitleFill`) follow v12's rules in every
         theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color` and `neo` / `primaryColor`;
-        fills 2–4 add 5, 10 and 15 to each RGB channel of `quadrant1Fill` and text fills 2–4 take
-        5, 10 and 15 off `primaryTextColor` (D232); `quadrantPointFill` `textColor` (D231); the
-        other text fills `primaryTextColor`; both borders `primaryBorderColor`. The XY chart's 13
-        (`xyChartBackgroundColor`, `xyChartTitleColor`, `xyChartDataLabelColor`,
+        fills 2–4 add 5, 10 and 15 to each RGB channel of the colour `quadrant1Fill`'s default
+        comes from, not of `quadrant1Fill` itself, so an author's `quadrant1Fill` recolours
+        quadrant 1 only (D738), and text fills 2–4 take 5, 10 and 15 off `primaryTextColor`
+        (D232); `quadrantPointFill` `textColor` (D231); the other text fills `primaryTextColor`;
+        both borders `primaryBorderColor`. The XY chart's 14 (`xyChartBackgroundColor`,
+        `xyChartTitleColor`, `xyChartDataLabelColor`, `xyChartDataLabelOutsideColor`,
         `xyChartLegendTextColor`, the x and y axis `TitleColor`, `LabelColor`, `TickColor` and
         `LineColor`, `xyChartPlotColorPalette`; nested as v12's `xyChart.*`) are the same rules in
         both families: the background `background`, the other colours `primaryTextColor`, the
-        palette `plotColorArray` (each theme's own ten, D381). The usecase diagram's eight
+        palette `plotColorArray` (each theme's own ten, D381). In `redux-dark`,
+        `redux-dark-color` and `neo-dark` the data labels inside the bars take `#131300` unless
+        the text reads on the first bar colour; labels outside the bars take
+        `xyChartDataLabelOutsideColor`, an author's `dataLabelColor` else the text colour (D749). The usecase diagram's eight
         (`usecaseActorBkg`, `usecaseActorBorder`, `usecaseBkg`, `usecaseBorder`,
         `usecaseBoundaryBkg`, `usecaseBoundaryBorder`, `usecaseIncludeLine`, `usecaseExtendLine`)
         are the same rules in both families, keyed by the palette, not the family (D474): where
@@ -2425,20 +2430,15 @@ $defs:
       - useMaxWidth
       - padding
       - iconSize
-      - fontSize
-      - randomize
-      - nodeSeparation
-      - idealEdgeLengthMultiplier
-      - edgeElasticity
-      - numIter
-      - seed
     properties:
       useWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useWidth'
         x-mermaid:
           status: ignored
           since: 13.0.0
-          reason: Only v12's gantt renderer read `useWidth`; the architecture renderer never did.
+          reason: >-
+            Only v12's gantt renderer read `useWidth`; the architecture renderer never did. Set,
+            it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
       useMaxWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useMaxWidth'
         x-mermaid: { status: honoured, since: 13.0.0 }
@@ -2480,93 +2480,97 @@ $defs:
         default: 80
         x-mermaid: *architectureLength
       fontSize:
+        description: |
+          Ignored in v13 (D507). In v12 (default 16) it sized cytoscape's own label style; v13 draws
+          every architecture label in the theme's `fontSize`.
         type: number
-        default: 16
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             In v12 it sized only cytoscape's own label style and moved a group's title by half of
             it; the text was drawn in the global font size. v13 draws every architecture label in
-            the theme's `fontSize`, as v12 drew the text (D507).
+            the theme's `fontSize`, as v12 drew the text (D507). It has no default, so a set key is
+            one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: '`themeVariables.fontSize`'
       randomize:
         description: |
-          Ignored in v13 (D328). In v12 it randomized the fcose layout's starting positions; v13 lays
-          architecture out with `compass`, which is deterministic and has no starting positions.
+          Ignored in v13 (D328). In v12 (default false) it randomized the fcose layout's starting
+          positions; v13 lays architecture out with `compass`, which is deterministic and has no
+          starting positions.
         type: boolean
-        default: false
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             An fcose setting (D328): v13 lays architecture out with the `compass` grid engine
-            (D326), which is deterministic and has no solver to tune.
+            (D326), which is deterministic and has no solver to tune. It has no default, so a set
+            key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: none
       nodeSeparation:
         description: |
-          Ignored in v13 (D328). In v12 it set fcose's minimum separation between sibling nodes;
-          `compass` places nodes on a grid with a fixed cell gap.
+          Ignored in v13 (D328). In v12 (default 75) it set fcose's minimum separation between
+          sibling nodes; `compass` places nodes on a grid with a fixed cell gap.
         type: number
-        default: 75
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             An fcose setting (D328): v13 lays architecture out with the `compass` grid engine
-            (D326), which is deterministic and has no solver to tune.
+            (D326), which is deterministic and has no solver to tune. It has no default, so a set
+            key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: none
       idealEdgeLengthMultiplier:
         description: |
-          Ignored in v13 (D328). In v12 it scaled fcose's ideal edge length within a group;
-          `compass` places nodes on a grid with a fixed cell gap.
+          Ignored in v13 (D328). In v12 (default 1.5) it scaled fcose's ideal edge length within a
+          group; `compass` places nodes on a grid with a fixed cell gap.
         type: number
-        default: 1.5
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             An fcose setting (D328): v13 lays architecture out with the `compass` grid engine
-            (D326), which is deterministic and has no solver to tune.
+            (D326), which is deterministic and has no solver to tune. It has no default, so a set
+            key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: none
       edgeElasticity:
         description: |
-          Ignored in v13 (D328). In v12 it set fcose's spring elasticity within a group; `compass`
-          has no springs.
+          Ignored in v13 (D328). In v12 (default 0.45) it set fcose's spring elasticity within a
+          group; `compass` has no springs.
         type: number
-        default: 0.45
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             An fcose setting (D328): v13 lays architecture out with the `compass` grid engine
-            (D326), which is deterministic and has no solver to tune.
+            (D326), which is deterministic and has no solver to tune. It has no default, so a set
+            key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: none
       numIter:
         description: |
-          Ignored in v13 (D328). In v12 it capped fcose's iterations; `compass` places nodes in one
-          pass.
+          Ignored in v13 (D328). In v12 (default 2500) it capped fcose's iterations; `compass`
+          places nodes in one pass.
         type: number
-        default: 2500
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             An fcose setting (D328): v13 lays architecture out with the `compass` grid engine
-            (D326), which is deterministic and has no solver to tune.
+            (D326), which is deterministic and has no solver to tune. It has no default, so a set
+            key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: none
       seed:
         description: |
-          Ignored in v13 (D328). In v12 it seeded fcose's random number generator; `compass` is
-          deterministic, so every render of the same diagram has the same layout.
+          Ignored in v13 (D328). In v12 (default 1) it seeded fcose's random number generator;
+          `compass` is deterministic, so every render of the same diagram has the same layout.
         type: number
-        default: 1
         x-mermaid:
           status: ignored
           since: 13.0.0
           reason: >-
             An fcose setting (D328): v13 lays architecture out with the `compass` grid engine
-            (D326), which is deterministic and has no solver to tune.
+            (D326), which is deterministic and has no solver to tune. It has no default, so a set
+            key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).
           replacement: none
 
   MindmapDiagramConfig:
@@ -2883,7 +2887,7 @@ $defs:
           since: 13.0.0
           reason: >-
             As v12's `sectionWidth || 200`. A number or a numeric string from 0 to 10,000; a
-            width above 0 and below 26 is raised to 26, so cards keep a width, and anything else
+            width above 0 and below 36 is raised to 36, so cards keep a width, and anything else
             lays out with the default, each with one `KANBAN_CONFIG_IGNORED` warning.
       ticketBaseUrl:
         description: |
@@ -3438,6 +3442,20 @@ $defs:
           reason: >-
             The padding inside every entity table cell, in px, across and down, in place of the
             layout's node padding (D116). Text output keeps its 1-cell padding.
+      wrappingWidth:
+        description: |
+          Width, in pixels, at which the name of an entity with no attributes wraps. It breaks
+          between words and after a hyphen; a word wider than this stays whole. An entity with
+          attributes keeps its name on one line.
+        type: number
+        default: 120
+        minimum: 0
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            New in v13 (D751). v12 wrapped these names at `flowchart.wrappingWidth`, which ER no
+            longer reads. Text output wraps at its own width unless this is set to another value.
       nodeSpacing:
         type: integer
         default: 140

@@ -83,7 +83,6 @@ describe('c4-beta through the public API (spec #730)', () => {
       'b25-step-outside-dynamic.mmd': ['C4BETA_STEP_IGNORED'],
       // Its plain rows hold `**bold** _ital_`, which the default mode draws as written (#1368).
       'label-syntax.mmd': ['MARKDOWN_NOT_READ'],
-      'markup-and-quotes-in-every-text.mmd': ['HTML_DROPPED'],
       'style-colour-forms.mmd': ['C4_COLOR_INVALID'],
       'style-colour-misspelt.mmd': ['C4_COLOR_INVALID'],
       'style-line-value-ignored.mmd': ['C4BETA_STYLE_IGNORED'],
