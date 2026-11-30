@@ -202,8 +202,8 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
   });
 
   // #818 (D559): `@mermaid-js/shared/parser/common-values` is lazy, out of core, and loaded by the
-  // diagrams ported from a langium grammar and by kanban, for its `accTitle` and `accDescr`
-  // (D742), and by no other diagram. Kanban loads no `@mermaid-js/shared/parser/rule`, so esbuild
+  // diagrams ported from a langium grammar, by kanban, for its `accTitle` and `accDescr`
+  // (D742), and by json for the same statements (#1519), and by no other diagram. Kanban loads no `@mermaid-js/shared/parser/rule`, so esbuild
   // gives the readers a chunk of their own.
   it('keeps the common.langium value readers lazy, in a chunk of their own', () => {
     const isValues = (input: string) => input.endsWith('shared/src/parser/common-values.ts');
@@ -220,6 +220,7 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
         'eventmodeling',
         'gitgraph',
         'info',
+        'json',
         'kanban',
         'packet',
         'pie',
