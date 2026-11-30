@@ -417,6 +417,59 @@ describe('state render: v12 state theme variables (D815, #1315)', () => {
   );
 });
 
+describe('state render: lineColor overrides transitions and arrowheads together (D814, #1311)', () => {
+  const src = 'stateDiagram-v2\n  [*] --> A\n  A --> B : go';
+
+  const edgePaints = (tree: SvgTree) => {
+    const edgePaths = tree.find({ class: 'edgePaths' })[0]!;
+    const label = tree.find({ class: 'edgeLabel' })[0]!;
+    const tagRect = tree.children(label).find((c) => tree.tag(c) === 'rect')!;
+    const arrow = tree.find({ class: 'marker' })[0]!;
+    return {
+      line: tree.getAttr(edgePaths, 'stroke'),
+      label: tree.getAttr(tagRect, 'stroke'),
+      arrow: tree.getAttr(arrow, 'fill'),
+    };
+  };
+
+  it.each(['default', 'dark', 'forest', 'neutral', 'base'] as const)(
+    '%s recolours transition lines, tag borders and arrowheads under lineColor',
+    async (theme) => {
+      const { tree } = await renderForTest(src, {
+        config: { theme, themeVariables: { lineColor: '#ffd966' } },
+        cssVariables: false,
+      });
+      expect(edgePaints(tree)).toEqual({
+        line: '#ffd966',
+        label: '#ffd966',
+        arrow: '#ffd966',
+      });
+    }
+  );
+
+  it('still lets arrowheadColor set arrowheads alone (D680) and transitionColor set lines and label borders alone (D815)', async () => {
+    const headOnly = await renderForTest(src, {
+      config: { theme: 'default', themeVariables: { arrowheadColor: '#cc0000' } },
+      cssVariables: false,
+    });
+    expect(edgePaints(headOnly.tree)).toEqual({
+      line: '#333333',
+      label: '#333333',
+      arrow: '#cc0000',
+    });
+
+    const lineOnly = await renderForTest(src, {
+      config: { theme: 'default', themeVariables: { transitionColor: '#0000cc' } },
+      cssVariables: false,
+    });
+    expect(edgePaints(lineOnly.tree)).toEqual({
+      line: '#0000cc',
+      label: '#0000cc',
+      arrow: '#333333',
+    });
+  });
+});
+
 describe('state render: theme geometry (D152)', () => {
   it('writes the drop shadow only where the theme has one', async () => {
     const src = 'stateDiagram-v2\n  A --> B';
