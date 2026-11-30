@@ -12,7 +12,7 @@ e2e/diagrams/gantt/baseline/features/today-marker-off.mmd 1 a45a96b4596d99d1
 e2e/diagrams/gantt/baseline/features/today-marker-style.mmd 1 8c76c8eb3c48c137
 e2e/diagrams/gantt/baseline/features/top-axis.mmd 1 45a445f38bf2c673
 e2e/diagrams/gantt/baseline/text/entity-codes.mmd 1 e9ec07f19d0ca07f
-e2e/diagrams/gantt/baseline/text/escapes.mmd 1 0e41fa6f538230ca
+e2e/diagrams/gantt/baseline/text/escapes.mmd 1 78316cd2fc736c9c
 e2e/diagrams/gantt/baseline/text/labels-outside.mmd 1 ebdc449b1ca946a2
 e2e/diagrams/gantt/baseline/text/section-line-breaks.mmd 1 2ebd81a43252a8b2
 e2e/diagrams/gantt/baseline/text/title-and-accessibility.mmd 1 1fb34b86f2b63ea1
@@ -31,7 +31,7 @@ e2e/diagrams/gantt/baseline/themes/redux.mmd 1 3528919122d990ba
 e2e/diagrams/gantt/nightly-check/default-theme-base-colour-overrides.mmd 1 4dfd7b8e15f30dd0
 e2e/diagrams/gantt/nightly-check/handle-multiline-section-titles-with-different-line-breaks.mmd 1 9c4d856ca06c4c4d
 e2e/diagrams/gantt/nightly-check/label-syntax-compat.mmd 1 2030b3e5db55aa92
-e2e/diagrams/gantt/nightly-check/label-syntax.mmd 1 485d3e8befc8a09a
+e2e/diagrams/gantt/nightly-check/label-syntax.mmd 1 11d70949c845d232
 e2e/diagrams/gantt/nightly-check/should-add-1-day-even-on-days-with-25-hours.mmd 1 d1d444f35e6c6ff1
 e2e/diagrams/gantt/nightly-check/should-automatically-add-one-day-to-all-end-dates.mmd 1 e0e09e2172b8c08f
 e2e/diagrams/gantt/nightly-check/should-default-to-showing-today-marker.mmd 1 aac93e4b39f20af9

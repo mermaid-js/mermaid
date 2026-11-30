@@ -1,4 +1,4 @@
-// The label handler (D734): how a label as written is read, by one rule for every diagram type.
+// The label handler (D797): how a label as written is read, by one rule for every diagram type.
 // It gives the text and the mode that `layoutLabel` lays out. Line breaks are settled here, so
 // that a written `\n` breaks the line in every label, as `<br>` does. `markdownAlwaysOn`, the one
 // switch that makes every label markdown, is read here and nowhere else.
@@ -15,7 +15,7 @@ export interface LabelSourceOptions {
 }
 
 /**
- * The part of the resolved config the handler reads (D734). A diagram passes its `ctx.config`
+ * The part of the resolved config the handler reads (D799). A diagram passes its `ctx.config`
  * as it is and never reads the key itself: config resolution has already put a diagram
  * section's `markdownAlwaysOn` on the top level.
  */
@@ -50,10 +50,10 @@ export function withoutEndBreaks(text: string): string {
 const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
 
 /**
- * Reads a label as written (D734). A quoted markdown string (`"`…`"`, with no backtick inside
+ * Reads a label as written (D797). A quoted markdown string (`"`…`"`, with no backtick inside
  * the outer pair), or a label a parser marked as one, is `markdown`, without its wrapper. Any
  * other label is `plain`: tags draw and entities decode, and markdown is text. Bare backticks
- * are no markdown string, so they are drawn as written (D733).
+ * are no markdown string, so they are drawn as written (D798).
  *
  * In every label a written `\n` breaks the line as `<br>` does, except inside `$$…$$` math.
  * Blank lines between written lines, and the breaks at the end, are dropped.

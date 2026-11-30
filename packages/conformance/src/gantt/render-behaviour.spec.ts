@@ -338,8 +338,8 @@ describe('gantt sections (R-PARSE-8)', () => {
   });
 });
 
-// D735 (spec #1368 T11): gantt labels go through core's label handler.
-describe('gantt labels draw tags and markdown strings (D735)', () => {
+// D803 (spec #1368 T11): gantt labels go through core's label handler.
+describe('gantt labels draw tags and markdown strings (D803)', () => {
   const SOURCE = [
     'title Plan <b>bold</b>',
     'section Phase<br>one',
@@ -416,7 +416,7 @@ describe('gantt labels draw tags and markdown strings (D735)', () => {
     expect(svg).toContain('Code a `cc` b');
   });
 
-  // D732: markdown in a plain label is drawn as written, and the render says so once.
+  // D800: markdown in a plain label is drawn as written, and the render says so once.
   const codes = (warnings: readonly Warning[]): string[] =>
     warnings.map((w) => w.code).filter((c) => c === 'MARKDOWN_NOT_READ');
 
