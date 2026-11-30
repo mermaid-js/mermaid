@@ -13,3 +13,6 @@
 5:6-5:7 ":" operator
 5:8-5:9 "1" number
 5:10-5:11 "}" operator
+6:1-6:16 "accTitle: Order" keyword
+6:17-6:29 "%% a comment" comment
+7:1-9:2 "accDescr {\n  One order\n}" keyword

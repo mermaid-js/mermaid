@@ -14,7 +14,7 @@
  * Binds only the JSON diagram, and only where the adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
-import { defineFeature } from './feature.ts';
+import { defineFeature, type AnyFeature } from './feature.ts';
 import { ownIds, type Scope } from './scope.ts';
 
 const classes = (el: Element): string[] => (el.getAttribute('class') ?? '').split(' ');
@@ -31,6 +31,10 @@ const holds = (el: Element, cls: string): boolean =>
 function target(el: Element): { path: string; folded: boolean } | undefined {
   const path = el.getAttribute('data-id');
   if (path === null) return undefined;
+  // A repeated key's later value (`data-ast` `d@2` beside `data-id` `d`) has no path of its
+  // own: a path names the first of a repeated key (D793), so no statement can fold it alone.
+  const ast = el.getAttribute('data-ast');
+  if (ast && ast !== path) return undefined;
   const own = classes(el);
   if (own.includes('json-row')) {
     if (holds(el, 'json-collapsed')) return { path, folded: true };
@@ -76,11 +80,6 @@ export function toggled(
   return removed.includes('collapsed') && !collapseDepth ? stripped : add('expanded');
 }
 
-interface FoldState {
-  readonly on: boolean;
-  readonly collapseDepth: boolean;
-}
-
 /** Binds the toggle to every row and stub of the JSON diagram in `scope`. */
 function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | undefined): void {
   if (mount === undefined) return;
@@ -108,7 +107,12 @@ function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | u
   }
 }
 
-export const folds = defineFeature<FoldState>({
+/** The toggle: on for a JSON diagram unless `interactions.foldToggle` is false (D811). */
+export const folds: AnyFeature = defineFeature<{
+  readonly on: boolean;
+  /** Whether `json.collapseDepth` is set: unfolding then writes `view: expanded`. */
+  readonly collapseDepth: boolean;
+}>({
   field: 'fold-toggle',
   start(ctx) {
     const config = ctx.config as {

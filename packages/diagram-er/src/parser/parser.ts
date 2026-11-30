@@ -17,18 +17,23 @@ import {
   LineIndex,
   nodeId,
   ParseState,
-  Probe,
   ProbeCursor,
   syncTo,
   TokenCursor,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
-import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
+import type {
+  ParseOptions,
+  ParseResult,
+  Probe,
+  Range,
+  StatementSpan,
+} from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
+import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import type {
   ErAttributeNode,
   ErDocument,
@@ -223,12 +228,9 @@ class ErParser {
     private readonly src: string,
     private readonly options: ErParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const probe =
-      options.probe === undefined
-        ? undefined
-        : (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
     this.lexed = lex(src, pre, probe);
     const diagnostics = this.st.diagnostics;
     this.db = new ErBuilder({
@@ -241,12 +243,10 @@ class ErParser {
     this.maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
     this.body = this.children;
     const { tokens } = this.lexed;
-    if (probe === undefined) {
-      this.c = new TokenCursor(tokens, TRIVIA);
-    } else {
-      if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-      this.c = new ProbeCursor(tokens, probe, TRIVIA);
-    }
+    this.c =
+      probe === undefined
+        ? new TokenCursor(tokens, TRIVIA)
+        : new ProbeCursor(tokens, probe, TRIVIA);
   }
 
   parse(): ErParseResult {

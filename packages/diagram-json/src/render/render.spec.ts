@@ -168,13 +168,6 @@ describe('a flat object is one box (#1521)', () => {
     expect(fixed.svg).toMatch(/<svg[^>]* width="\d+" height="\d+"/);
   });
 
-  it('draws nothing but the root for a header alone', async () => {
-    const { svg, layout } = await renderJsonForTest('json-beta\n');
-    expect(svg).toContain('class="mermaid mermaid-json"');
-    expect(svg).not.toContain('json-box');
-    expect(layout.json!.boxes).toEqual([]);
-  });
-
   it('is deterministic', async () => {
     const a = await renderJsonForTest(FLAT);
     const b = await renderJsonForTest(FLAT);

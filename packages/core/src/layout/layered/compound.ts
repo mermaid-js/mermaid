@@ -11,9 +11,10 @@ import { hintPorts, place } from './compound-place.ts';
 import { restore, snapshot, type Compound } from './compound-state.ts';
 import { routeCrossings, styleOf, type Style } from './crossings.ts';
 import type { LayeredOptions } from './layered.ts';
+import type { Dir } from '../types.ts';
 import { pxProfile } from '../units.ts';
 
-export type Dir = 'TB' | 'BT' | 'LR' | 'RL';
+export type { Dir };
 
 // The direction a diagram names, or top to bottom for anything else.
 export function direction(dir: string | undefined): Dir {

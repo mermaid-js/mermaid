@@ -365,6 +365,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `jsonBorder9` | | color | `#a3e635` | `#28253d` | `#cccccc` | `#a3e635` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonBorder10` | | color | `#38bdf8` | `#28253d` | `#cccccc` | `#38bdf8` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonBorder11` | | color | `#fb7185` | `#28253d` | `#cccccc` | `#fb7185` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonHeaderTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
 | `jsonBoxBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
 | `jsonRowSeparator` | | color | `#e5e5e8` | `#e5e5e8` | `#272729` | `#272729` | `#e8e8fd` | `#343535` | `#c9de98` | `#ebebeb` | `#faf0d9` | `#f6f6f6` | `#3d3535` |
 | `jsonKeyColor` | | color | `#4b48c9` | `#4b48c9` | `#a5b4fc` | `#a5b4fc` | `#4b48c9` | `#a5b4fc` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#a5b4fc` |

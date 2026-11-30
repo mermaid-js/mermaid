@@ -225,4 +225,84 @@ ${body}`
     expect(scalar.warnings.map((w) => w.code)).toEqual(['JSON_PATH_UNKNOWN']);
     expect(boxes(scalar.svg)).toBe(4);
   });
+
+  it('folding an empty object or array warns that it has nothing to fold (D816)', async () => {
+    const result = await createMermaid().render(
+      'jf5',
+      'json\na@{ view: collapsed }\nb@{ view: collapsed }\n{ "a": {}, "b": [], "c": 1 }'
+    );
+    expect(result.warnings.map((w) => [w.code, w.message])).toEqual([
+      ['JSON_PATH_UNKNOWN', expect.stringContaining('`a` is empty: it has nothing to fold')],
+      ['JSON_PATH_UNKNOWN', expect.stringContaining('`b` is empty: it has nothing to fold')],
+    ]);
+    expect(result.svg).not.toContain('json-collapsed');
+  });
+
+  it('names the diagram by accTitle and accDescr, in any order around the value (#1519)', async () => {
+    const text = [
+      '---',
+      'title: Order',
+      '---',
+      'json',
+      'accTitle: Order 1234',
+      '{ "id": 1234 }',
+      'accDescr {',
+      '  One order,',
+      '  as the shop sent it',
+      '}',
+    ].join('\n');
+    const result = await createMermaid().render('ja1', text);
+    expect(result.svg).toMatch(
+      /<svg[^>]* aria-labelledby="ja1-title" aria-describedby="ja1-desc"[^>]*><title id="ja1-title">Order 1234<\/title><desc id="ja1-desc">One order,\nas the shop sent it<\/desc>/
+    );
+    // The front-matter title still heads the root box.
+    expect(texts(result.svg)[0]).toBe('Order');
+    expect(result.warnings).toEqual([]);
+    const oneLine = await createMermaid().render(
+      'ja2',
+      'json\n{ "id": 1 }\naccTitle: First\naccTitle: Last %% the last one wins\naccDescr: Short'
+    );
+    expect(oneLine.svg).toContain('<title id="ja2-title">Last</title>');
+    expect(oneLine.svg).toContain('<desc id="ja2-desc">Short</desc>');
+  });
+
+  it('warns that text output drops accTitle and accDescr (D82)', async () => {
+    const out = await createMermaid().render(
+      'ja3',
+      'json\naccTitle: Order\naccDescr: One order\n{ "id": 1 }',
+      { format: 'ascii' }
+    );
+    expect(out.warnings.map((w) => [w.code, w.message])).toEqual([
+      ['ASCII_DROPPED', expect.stringContaining('accTitle and accDescr')],
+    ]);
+    expect(out.warnings[0]).toMatchObject({ feature: 'accessibility' });
+    expect(out.text).toContain('id');
+  });
+
+  it('rejects an unclosed accDescr { as JSON_PARSE at the keyword', async () => {
+    const text = 'json\n{ "id": 1 }\naccDescr {\n  never closed\n';
+    const e = (await rejection(createMermaid().render('ja4', text))) as MermaidError;
+    expect(e.diagnostics.map((d) => d.code)).toEqual(['JSON_PARSE']);
+    expect(e.diagnostics[0]!.message).toContain('`accDescr {` has no closing `}`');
+    expect([e.line, e.column]).toEqual([3, 1]);
+  });
+
+  it('rejects a header with no JSON value after it (D816)', async () => {
+    for (const text of ['json', 'json\n\n', 'json\ndirection TB\n']) {
+      const e = (await rejection(createMermaid().render('je1', text))) as MermaidError;
+      expect(e).toBeInstanceOf(MermaidError);
+      expect(e.diagnostics.map((d) => d.code)).toEqual(['JSON_PARSE']);
+      expect(e.diagnostics[0]!.message).toContain('expected a JSON value');
+    }
+  });
+
+  it('rejects a value nested deeper than 256 levels, naming the limit (D814)', async () => {
+    const deep = (n: number): string => `json\n${'['.repeat(n)}${']'.repeat(n)}`;
+    await expect(createMermaid().render('jd1', deep(256))).resolves.toMatchObject({
+      diagramType: 'json',
+    });
+    const e = (await rejection(createMermaid().render('jd2', deep(257)))) as MermaidError;
+    expect(e.diagnostics.map((d) => d.code)).toEqual(['JSON_PARSE']);
+    expect(e.diagnostics[0]!.message).toContain('nested deeper than 256 levels');
+  });
 });

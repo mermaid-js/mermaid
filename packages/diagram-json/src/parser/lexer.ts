@@ -12,6 +12,7 @@
  */
 import {
   BACKSLASH,
+  COLON,
   codePointEnd,
   CR,
   DASH,
@@ -21,6 +22,7 @@ import {
   isDigit,
   isLetter,
   Kind,
+  LBRACE,
   LF,
   lineEnd,
   LOWER_E,
@@ -54,6 +56,8 @@ const WORDS: Readonly<Record<string, number>> = {
   classDef: T.ClassDef,
   class: T.Class,
   style: T.Style,
+  accTitle: T.AccTitle,
+  accDescr: T.AccDescr,
 };
 
 /**
@@ -71,7 +75,7 @@ const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
 };
 
 const AT = 0x40;
-const LBRACE = 0x7b;
+const RBRACE = 0x7d;
 const DOLLAR = 0x24;
 const LBRACKET = 0x5b;
 const RBRACKET = 0x5d;
@@ -101,6 +105,35 @@ function foldPathEnd(src: string, i: number): number {
     else break;
   }
   return j > i && src.charCodeAt(j) === AT && src.charCodeAt(j + 1) === LBRACE ? j : -1;
+}
+
+/** The first `c` in `src[i…stop)`, or `stop`. */
+function indexBefore(src: string, c: number, i: number, stop: number): number {
+  let j = i;
+  while (j < stop && src.charCodeAt(j) !== c) j++;
+  return j;
+}
+
+/** Where a `%%` comment starts on the line of `i`, from `i`; or the end of the line. */
+function commentOrLineEnd(src: string, i: number): number {
+  const stop = lineEnd(src, i);
+  let j = indexBefore(src, PERCENT, i, stop);
+  while (j < stop && src.charCodeAt(j + 1) !== PERCENT) j = indexBefore(src, PERCENT, j + 1, stop);
+  return j;
+}
+
+/**
+ * Where the `accTitle` or `accDescr` statement whose keyword ends at `i` ends: `: …` runs to a
+ * `%%` comment or the end of the line, `accDescr { … }` to its `}` (over line breaks), or the
+ * end of the text when it is not closed. -1 when neither form follows the keyword.
+ */
+function accessibilityEnd(src: string, i: number, kind: number): number {
+  const j = scanWhile(src, i, isBlank);
+  const c = src.charCodeAt(j);
+  if (c === COLON) return commentOrLineEnd(src, j + 1);
+  if (c !== LBRACE || kind !== T.AccDescr) return -1;
+  const close = indexBefore(src, RBRACE, j, src.length);
+  return close < src.length ? close + 1 : close;
 }
 
 /** The kinds a word may be inside the JSON value: the rest are statement words, outside it. */
@@ -225,9 +258,7 @@ class JsonLexer {
         this.statement = 'styles';
         return this.take(T.Path, pathEnd(src, i));
       case 'styles': {
-        const comment = src.indexOf('%%', i);
-        const stop = lineEnd(src, i);
-        let end = comment >= 0 && comment < stop ? comment : stop;
+        let end = commentOrLineEnd(src, i);
         while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
         return this.take(T.Styles, end);
       }
@@ -246,8 +277,8 @@ class JsonLexer {
     if (this.statement === 'foldEnd') return this.take(Kind.Error, wordEnd(src, i));
     this.statement = 'foldEnd';
     const stop = lineEnd(src, i);
-    const close = src.indexOf('}', i);
-    this.take(T.FoldData, close >= 0 && close < stop ? close + 1 : stop);
+    const close = indexBefore(src, RBRACE, i, stop);
+    this.take(T.FoldData, close < stop ? close + 1 : stop);
   }
 
   /** A token only the text outside the JSON value has: a line break, a comment, a directive. */
@@ -287,15 +318,33 @@ class JsonLexer {
     const kind = WORDS[this.src.slice(i, end)];
     // The header and the statement words are words only outside the JSON value.
     const fits = kind !== undefined && (this.depth === 0 || VALUE_WORDS.has(kind));
+    if (fits && (kind === T.AccTitle || kind === T.AccDescr)) return this.accessibility(kind, end);
     this.take(fits ? kind : Kind.Error, end);
     if (fits) this.statement = STATEMENT_MODE[kind];
   }
+
+  /**
+   * `accTitle: …`, `accDescr: …` or `accDescr { … }`, one token; the keyword alone, with
+   * neither form after it, is an `Error` token.
+   */
+  private accessibility(kind: number, end: number): void {
+    const stop = accessibilityEnd(this.src, end, kind);
+    this.take(stop < 0 ? Kind.Error : kind, stop < 0 ? end : stop);
+  }
 }
+
+/** The mode a probe reports inside a token that is text: no keyword is offered there. */
+const TEXT_MODES: Readonly<Record<number, string>> = {
+  [T.String]: 'string',
+  [T.AccTitle]: 'accessibility',
+  [T.AccDescr]: 'accessibility',
+};
 
 /**
  * Lex `src[from…]`. `directives` are the preprocess layer's directive ranges: one that starts
  * outside the JSON value is one trivia token. With a probe, the lexer reports its mode for each
- * step: `INITIAL`, `body`, or `string` inside a string.
+ * step: `INITIAL`, `body`, `string` inside a string, or `accessibility` inside an `accTitle`
+ * or `accDescr` statement.
  */
 export function lex(
   src: string,
@@ -312,7 +361,7 @@ export function lex(
     lexer.scan(i);
     const { kind, end } = lexer;
     if (kind !== undefined) w.push(kind, i, end);
-    probe?.lexed(i, end, kind === T.String ? 'string' : outer);
+    probe?.lexed(i, end, TEXT_MODES[kind ?? -1] ?? outer);
     i = end;
   }
   probe?.lexed(i, i, mode());

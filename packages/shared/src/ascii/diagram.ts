@@ -133,6 +133,10 @@ export function tee(
   canvas.set(x, y, merged === stub ? fallback : merged);
 }
 
+/** The text of line `line` of a measured label, its runs joined; empty past its last line. */
+export const textOf = (label: MeasuredLabel, line = 0): string =>
+  (label.lines[line] ?? []).map((r) => r.text).join('');
+
 /**
  * Writes a label in a box `width` wide at `x`: each line centred, a list left-aligned as one
  * block. `bullet` replaces a list item's own marker (ASCII has no `•`).
@@ -145,8 +149,8 @@ export function writeLabel(
   width: number,
   bullet?: string
 ): void {
-  label.lines.forEach((runs, i) => {
-    let text = runs.map((r) => r.text).join('');
+  label.lines.forEach((_, i) => {
+    let text = textOf(label, i);
     // Only a list item's own marker: a bullet written in the text stays as written.
     if (bullet !== undefined && label.left) text = text.replace(/^(\s*)[•◦]/, `$1${bullet}`);
     const left = x + Math.floor((width - label.width) / 2) + (label.indents[i] ?? 0);

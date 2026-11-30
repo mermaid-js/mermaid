@@ -34,6 +34,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   jsonBorder9: { alias: 'jb9', kind: 'color', usedBy: JSON },
   jsonBorder10: { alias: 'jb10', kind: 'color', usedBy: JSON },
   jsonBorder11: { alias: 'jb11', kind: 'color', usedBy: JSON },
+  jsonHeaderTextColor: { alias: 'jhc', kind: 'color', usedBy: JSON },
   jsonBoxBkg: { alias: 'jbb', kind: 'color', usedBy: JSON },
   jsonRowSeparator: { alias: 'jrs', kind: 'color', usedBy: JSON },
   jsonKeyColor: { alias: 'jkc', kind: 'color', usedBy: JSON },

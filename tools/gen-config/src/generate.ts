@@ -588,6 +588,46 @@ interface Fragment {
 
 const RE_PLUGIN_ID = /^[a-z][a-z0-9-]*$/i;
 
+const isAlias = (a: unknown): boolean => {
+  const x = a as Partial<Alias> | null;
+  return typeof x?.from === 'string' && typeof x.to === 'string';
+};
+
+const isStringMap = (v: unknown): boolean =>
+  typeof v === 'object' && v !== null && Object.values(v).every((x) => typeof x === 'string');
+
+/** What is wrong with a fragment's `x-mermaid-fragment` block and its keys. */
+function fragmentProblems(
+  root: RootSchema,
+  meta: Record<string, unknown> | undefined,
+  core: RootSchema
+): string[] {
+  const problems: string[] = [];
+  const keys = Object.keys(root.properties ?? {});
+  const id = meta?.id;
+  if (typeof id !== 'string' || !RE_PLUGIN_ID.test(id))
+    problems.push('x-mermaid-fragment.id must be a plugin id');
+  const aliases = meta?.aliases ?? [];
+  if (!Array.isArray(aliases) || !aliases.every(isAlias))
+    problems.push('x-mermaid-fragment.aliases must be a list of { from, to, when?, value? }');
+  const secure = meta?.secure ?? [];
+  if (!Array.isArray(secure) || secure.some((k) => !keys.includes(k as string)))
+    problems.push('x-mermaid-fragment.secure must list top-level keys of the fragment');
+  if (meta?.themeVariables !== undefined && !isStringMap(meta.themeVariables))
+    problems.push('x-mermaid-fragment.themeVariables must map names to strings');
+  for (const key of keys)
+    if (core.properties?.[key] !== undefined)
+      problems.push(`"${key}" is a core config key; move it out of core's schema first`);
+  return problems;
+}
+
+/** The package name from the package.json of `pkg`, else `pkg`. */
+function packageName(pkg: string, readExisting: (path: string) => string | undefined): string {
+  const pkgJson = readExisting(`${pkg}/package.json`);
+  const parsed = pkgJson === undefined ? {} : (JSON.parse(pkgJson) as { name?: unknown });
+  return typeof parsed.name === 'string' ? parsed.name : pkg;
+}
+
 /** The fragment of `src`, or the problems with it (each prefixed with the package). */
 function readFragment(
   src: FragmentSource,
@@ -595,43 +635,18 @@ function readFragment(
   readExisting: (path: string) => string | undefined
 ): Fragment | string[] {
   const root = loadFragmentSchema(src.source);
-  const problems = annotationErrors(root);
   const meta = root['x-mermaid-fragment'] as Record<string, unknown> | undefined;
-  const id = meta?.id;
-  if (typeof id !== 'string' || !RE_PLUGIN_ID.test(id))
-    problems.push('x-mermaid-fragment.id must be a plugin id');
-  const aliases = (meta?.aliases ?? []) as Alias[];
-  const isAlias = (a: unknown) => {
-    const x = a as Partial<Alias> | null;
-    return typeof x?.from === 'string' && typeof x.to === 'string';
-  };
-  if (!Array.isArray(aliases) || !aliases.every(isAlias))
-    problems.push('x-mermaid-fragment.aliases must be a list of { from, to, when?, value? }');
-  const secure = (meta?.secure ?? []) as string[];
-  if (!Array.isArray(secure) || secure.some((k) => !Object.hasOwn(root.properties ?? {}, k)))
-    problems.push('x-mermaid-fragment.secure must list top-level keys of the fragment');
-  const themeVariables = meta?.themeVariables as Record<string, unknown> | undefined;
-  if (
-    themeVariables !== undefined &&
-    (typeof themeVariables !== 'object' ||
-      Object.values(themeVariables).some((v) => typeof v !== 'string'))
-  )
-    problems.push('x-mermaid-fragment.themeVariables must map names to strings');
-  for (const key of Object.keys(root.properties ?? {}))
-    if (core.properties?.[key] !== undefined)
-      problems.push(`"${key}" is a core config key; move it out of core's schema first`);
+  const problems = [...annotationErrors(root), ...fragmentProblems(root, meta, core)];
   if (problems.length > 0) return problems.map((p) => `${src.pkg}: ${p}`);
-  const pkgJson = readExisting(`${src.pkg}/package.json`);
-  const parsed = pkgJson === undefined ? {} : (JSON.parse(pkgJson) as { name?: unknown });
-  const name = typeof parsed.name === 'string' ? parsed.name : src.pkg;
+  const themeVariables = meta?.themeVariables as Record<string, string> | undefined;
   return {
     pkg: src.pkg,
-    name,
+    name: packageName(src.pkg, readExisting),
     root,
-    id: id as string,
-    aliases,
-    secure,
-    ...(themeVariables ? { themeVariables: themeVariables as Record<string, string> } : {}),
+    id: meta?.id as string,
+    aliases: (meta?.aliases ?? []) as Alias[],
+    secure: (meta?.secure ?? []) as string[],
+    ...(themeVariables ? { themeVariables } : {}),
   };
 }
 

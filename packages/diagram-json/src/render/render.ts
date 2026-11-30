@@ -133,7 +133,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     radius: theme.number('radius'),
     shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
     headerFill: byDepth(theme, 'jsonHeaderBkg', 'bkgColorArray', headed),
-    headerText: theme.color('primaryTextColor'),
+    headerText: theme.color('jsonHeaderTextColor'),
     edge: joined ? theme.color('jsonEdgeColor') : undefined,
     collapsed: folded ? theme.color('jsonCollapsedColor') : undefined,
     separator: theme.color('jsonRowSeparator'),

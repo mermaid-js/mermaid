@@ -29,6 +29,7 @@ import {
   drawRule,
   finish,
   tee,
+  textOf,
 } from '@mermaid-js/shared/ascii';
 
 /** A charset's glyphs and requirement's own marks in it, picked once (`glyphsFor`, `../ascii.ts`). */
@@ -44,9 +45,6 @@ export interface RequirementGlyphs {
   /** Whether a tee joins what the border already has there (the unicode box glyphs do). */
   readonly joins: boolean;
 }
-
-const textOf = (label: MeasuredLabel, line: number): string =>
-  (label.lines[line] ?? []).map((r) => r.text).join('');
 
 /** Writes a label's lines centred in a `width`-cell-wide block from (x, y). */
 function writeCentred(

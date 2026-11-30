@@ -33,4 +33,6 @@ export const jsonCategories = /* @__PURE__ */ kindCategories(T, {
   Styles: 'String',
   FoldPath: 'Variable',
   FoldData: 'Meta',
+  AccTitle: 'Keyword',
+  AccDescr: 'Keyword',
 });

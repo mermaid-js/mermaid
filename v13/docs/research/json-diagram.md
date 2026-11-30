@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore todiagram startjson endjson rrggbb -->
 
-Spec for a new diagram type, `json`, that draws a JSON document as boxes of rows joined by edges. It is modelled on PlantUML's JSON diagram (`@startjson`, <https://plantuml.com/json>) and on todiagram's look. The scope was settled with Knut on 2026-11-29. Decisions: D793 (the diagram type and its syntax), D794 (edge ports in the layout contract), D795 (theme variables) and D796 (collapse). All four are drafts until merged.
+Spec for a new diagram type, `json`, that draws a JSON document as boxes of rows joined by edges. It is modelled on PlantUML's JSON diagram (`@startjson`, <https://plantuml.com/json>) and on todiagram's look. The scope was settled with Knut on 2026-11-29. Decisions: D793 (the diagram type and its syntax), D794 (edge ports in the layout contract), D795 (theme variables) and D796 (collapse). All four were decided on 2026-11-29 (#1519); later decisions refine them.
 
 The design review canvas is <https://claude.ai/artifact/N8ypj2xN8cErNkHuC9fWq6> (private; ask Knut for access). It has three boards: LR with the fruits sample, TB with the PlantUML person sample, and the anatomy with the theme variables.
 

@@ -31,12 +31,14 @@ export const JSON_METRICS = Object.freeze({
   portRing: 2,
   /**
    * The collapsed marker of a folded row (#1527, D795, D796): three dots `dot` px wide, `dotGap`
-   * apart, `markerGap` after the value's text, at the right of the row.
+   * apart, at the right of the row.
    */
   dot: 4,
   dotGap: 3,
-  markerGap: 8,
-  /** The room a folded row takes for its marker: before the value's text, and after it. */
+  /**
+   * The room a folded row takes for its marker: before the value's text, and after it (an 8 px
+   * gap, then the three dots and their two gaps).
+   */
   fold: Object.freeze({ before: 0, after: 8 + 3 * 4 + 2 * 3 }),
   /** Between boxes in a rank, between ranks, and between edges. */
   spacing: Object.freeze({ node: 24, rank: 80, edge: 20 }),

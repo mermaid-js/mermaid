@@ -35,7 +35,7 @@ import type {
   SequenceLayout,
 } from '../layout/index.ts';
 import { symbolForm } from './symbols.ts';
-import { dirOf, drawLineCells } from '@mermaid-js/shared/ascii';
+import { dirOf, drawLineCells, textOf } from '@mermaid-js/shared/ascii';
 
 /** A head drawn in one cell: v12's marker families, in text. */
 type Head = 'arrow' | 'open' | 'cross' | 'top' | 'bottom';
@@ -105,9 +105,6 @@ const column = (x: number, y1: number, y2: number): Cell[] => {
   for (let y = y1; y <= y2; y++) out.push({ x, y });
   return out;
 };
-
-const textOf = (label: MeasuredLabel, i: number): string =>
-  (label.lines[i] ?? []).map((r) => r.text).join('');
 
 /** How the lines of a label sit in its box: `messageAlign` / `noteAlign`, else centred. */
 export type Align = 'left' | 'center' | 'right';

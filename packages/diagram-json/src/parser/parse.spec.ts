@@ -86,7 +86,7 @@ describe('invalid JSON is one JSON_PARSE error at its line and column (#1521)', 
   it('refuses a document nested past the depth limit instead of overflowing the stack', () => {
     const p = problem(`json\n${'['.repeat(100_000)}`);
     expect(p.codes).toEqual(['JSON_PARSE/error']);
-    expect(p.message).toContain('nest deeper than 256 levels');
+    expect(p.message).toContain('nested deeper than 256 levels'); // D814
     expect([p.line, p.column]).toEqual([2, 257]);
     expect(parseJson(`json\n${'['.repeat(256)}1${']'.repeat(256)}`).diagnostics).toEqual([]);
   });
@@ -120,12 +120,33 @@ describe('valid JSON (#1521)', () => {
     }
   });
 
-  it('reads a header alone as a diagram with no document', () => {
-    for (const source of ['json', 'json-beta\n', '\n\n  json  \n\n']) {
+  it('rejects a header alone: a diagram holds one value (D816)', () => {
+    for (const source of ['json', 'json-beta\n', '\n\n  json  \n\n', 'json\naccTitle: A\n']) {
       const r = parseJson(source);
-      expect(r.diagnostics, source).toEqual([]);
+      expect(
+        r.diagnostics.map((d) => [d.code, d.message]),
+        source
+      ).toEqual([['JSON_PARSE', 'Invalid JSON: expected a JSON value, got the end of the text.']]);
       expect(r.model.root, source).toBeUndefined();
     }
+  });
+
+  it('reads accTitle and accDescr as statements, the last of each winning', () => {
+    const r = parseJson(
+      'json\naccTitle: A\n{ "a": 1 }\naccTitle:   B   two  %% note\naccDescr {\n  x\n\n   y\n}\n'
+    );
+    expect(r.diagnostics).toEqual([]);
+    expect([r.model.accTitle, r.model.accDescr]).toEqual(['B two', 'x\ny']);
+    expect(r.ast.children.map((n) => [n.id, n.type])).toEqual([
+      ['header', 'Header'],
+      ['accTitle:1', 'AccTitle'],
+      ['$', 'Object'],
+      ['accTitle:2', 'AccTitle'],
+      ['accDescr:1', 'AccDescr'],
+    ]);
+    // Inside the value, and without its `:` or `{`, the word is no statement.
+    expect(parseJson('json\n{ "a": accTitle }').diagnostics[0]?.code).toBe('JSON_PARSE');
+    expect(parseJson('json\naccTitle Order\n{}').diagnostics[0]?.code).toBe('JSON_PARSE');
   });
 
   it('reads direction statements before and after the value, each a node of its own (#1524)', () => {

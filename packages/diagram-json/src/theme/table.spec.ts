@@ -127,3 +127,21 @@ describe('the port dot (#1529, D803)', () => {
     ]);
   });
 });
+
+describe('jsonHeaderTextColor (D815)', () => {
+  it('is the header text, primaryTextColor unless the author sets it', async () => {
+    const header = (svg: string): string | undefined =>
+      attr(/<text class="json-header"[^>]*>/.exec(svg)![0], 'fill');
+    const text = '---\ntitle: Root\n---\njson\n{ "a": { "b": 1 } }';
+    const plain = await renderJsonForTest(text, {
+      cssVariables: false,
+      config: { themeVariables: { primaryTextColor: '#101010' } } as never,
+    });
+    expect(header(plain.svg)).toBe('#101010');
+    const own = await renderJsonForTest(text, {
+      cssVariables: false,
+      config: { themeVariables: { jsonHeaderTextColor: '#202020' } } as never,
+    });
+    expect(header(own.svg)).toBe('#202020');
+  });
+});

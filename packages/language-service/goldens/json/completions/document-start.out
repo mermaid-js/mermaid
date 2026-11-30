@@ -6,3 +6,5 @@
   classDef keyword 2:1-2:1 "" -> "classDef"
   class keyword 2:1-2:1 "" -> "class"
   style keyword 2:1-2:1 "" -> "style"
+  accTitle keyword 2:1-2:1 "" -> "accTitle: "
+  accDescr keyword 2:1-2:1 "" -> "accDescr: "

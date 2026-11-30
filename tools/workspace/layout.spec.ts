@@ -99,6 +99,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './parser/fold',
         './parser/generic-types',
         './parser/line-tokens',
+        './parser/preamble',
         './parser/rule',
         './parser/seen-tokens',
         './parser/state',
