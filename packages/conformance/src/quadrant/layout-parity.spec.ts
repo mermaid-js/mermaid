@@ -153,8 +153,9 @@ function differences(a: unknown, b: unknown): string[] {
 describe('quadrant layout parity with v12 getQuadrantData()', () => {
   it('equals v12 on the corpus, to 0.01 px', async () => {
     const items = await corpus();
-    // v12's 14 e2e fixtures, the 18 baselines (#317 and later) and #1039's override fixture.
-    expect(items.length).toBe(14 + 18 + 1);
+    // v12's 14 e2e fixtures, the 18 baselines (#317 and later), the override fixtures of #1039
+    // and #1265, and #1397's two label-syntax fixtures.
+    expect(items.length).toBe(14 + 18 + 4);
     const problems: string[] = [];
     // A source with a listed model divergence draws other text than v12 by design (D561).
     const divergent = modelDivergenceIds(fileURLToPath(DIVERGENCES_DIR));
