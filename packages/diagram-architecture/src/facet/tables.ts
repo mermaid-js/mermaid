@@ -35,6 +35,7 @@ export const SIDE_NAMES: Readonly<Record<ArchitectureSide, string>> = {
  * a declaration's id, icon or label, the sides, and the arrows after a left-hand side.
  */
 export const ITEMS: readonly KeywordItem[] = [
+  { kind: T.Architecture, label: 'architecture', item: 'keyword' },
   { kind: T.ArchitectureBeta, label: 'architecture-beta', item: 'keyword' },
   statementKeyword(T.Service, 'service'),
   statementKeyword(T.Group, 'group'),
@@ -114,11 +115,12 @@ export function elementOf(model: ArchitectureModel, id: string): Element | undef
 
 /**
  * The indexes of the significant tokens of the line before `at` that end at or before it, first
- * to last, without the `architecture-beta` header (the first statement may share its line).
- * Token indexes, unlike other facets' text-based `lineBefore`.
+ * to last, without the `architecture` / `architecture-beta` header (the first statement may
+ * share its line). Token indexes, unlike other facets' text-based `lineBefore`.
  */
 export function lineTokens(tokens: TokenStream | undefined, at: number): number[] {
   if (!tokens) return [];
   const out = statementTokens(tokens, at, LINE_BREAK, (k) => ARCHITECTURE_TRIVIA[k] === 1);
-  return tokens.kind[out[0] ?? -1] === T.ArchitectureBeta ? out.slice(1) : out;
+  const first = tokens.kind[out[0] ?? -1];
+  return first === T.Architecture || first === T.ArchitectureBeta ? out.slice(1) : out;
 }

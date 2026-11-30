@@ -1,4 +1,4 @@
-architecture-beta:keyword
+architecture:keyword
 group:keyword
 api:variable
 (cloud):string

@@ -117,6 +117,40 @@ describe('rules', () => {
     ]);
   });
 
+  it('lexes bare architecture and architecture-beta as header keywords, and longer names as ids', () => {
+    expect(lexed('architecture\nservice a')).toEqual([
+      [T.Architecture, 'architecture'],
+      [Kind.Newline, '\n'],
+      [T.Service, 'service'],
+      [T.Id, 'a'],
+      [Kind.Newline, ''],
+    ]);
+    expect(lexed('architecture-beta\nservice a')).toEqual([
+      [T.ArchitectureBeta, 'architecture-beta'],
+      [Kind.Newline, '\n'],
+      [T.Service, 'service'],
+      [T.Id, 'a'],
+      [Kind.Newline, ''],
+    ]);
+    expect(
+      lexed(
+        'architecture\nservice architectures\nservice architecture-betax\nservice architecture-foo'
+      )
+    ).toEqual([
+      [T.Architecture, 'architecture'],
+      [Kind.Newline, '\n'],
+      [T.Service, 'service'],
+      [T.Id, 'architectures'],
+      [Kind.Newline, '\n'],
+      [T.Service, 'service'],
+      [T.Id, 'architecture-betax'],
+      [Kind.Newline, '\n'],
+      [T.Service, 'service'],
+      [T.Id, 'architecture-foo'],
+      [Kind.Newline, ''],
+    ]);
+  });
+
   it('writes one Error over the characters Chevrotain skipped, then lexes on', () => {
     expect(lexed(H + 'service a( server )[b [c] d]').slice(2)).toEqual([
       [T.Service, 'service'],

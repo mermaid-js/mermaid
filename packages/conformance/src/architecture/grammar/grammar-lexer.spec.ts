@@ -31,6 +31,7 @@ describe('architecture grammar lexer', () => {
     const oracle = await loadLangiumLexerOracle('architecture');
     const diffs: string[] = [];
     let compared = 0;
+    let bareHeaderTokens = 0;
     for (const item of await architectureGateCorpus()) {
       const input = await oracle.input(item.source);
       if (input === undefined) continue;
@@ -41,7 +42,13 @@ describe('architecture grammar lexer', () => {
       const hidden: LangiumToken[] = [];
       for (const t of ours.tokens) {
         if (t.name === 'EOF') continue;
-        const pair: LangiumToken = [LANGIUM_NAME[t.name] ?? t.name, t.text];
+        // D812: v13 lexes bare `architecture` as `ARCHITECTURE`; v12 lexed it as `ID`.
+        let name = LANGIUM_NAME[t.name] ?? t.name;
+        if (t.name === 'ARCHITECTURE' && t.text === 'architecture') {
+          bareHeaderTokens++;
+          name = 'ID';
+        }
+        const pair: LangiumToken = [name, t.text];
         (HIDDEN.has(t.name) ? hidden : tokens).push(pair);
       }
       const same =
@@ -54,6 +61,7 @@ describe('architecture grammar lexer', () => {
       }
     }
     expect(compared).toBeGreaterThan(600);
+    expect(bareHeaderTokens).toBeGreaterThanOrEqual(4);
     expect(diffs.slice(0, 20)).toEqual([]);
   }, 120_000);
 });

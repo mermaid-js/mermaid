@@ -120,6 +120,31 @@ describe('parseArchitecture: model', () => {
     expect(model.edges).toHaveLength(1);
   });
 
+  it('parses bare `architecture` into the exact same model as `architecture-beta`', () => {
+    const body = [
+      'group g(cloud)[G]',
+      'service a(server)[A] in g',
+      'service b(database)[B] in g',
+      'junction j',
+      'a:R -[reads]-> L:b',
+      'b:B -- T:j',
+      'align row a b',
+    ].join('\n');
+    const bare = parseArchitecture(`architecture\n${body}`);
+    const beta = parseArchitecture(`architecture-beta\n${body}`);
+    expect(bare.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+    expect(bare.ast.children[0]).toEqual({
+      id: 'architecture',
+      type: 'Header',
+      range: { start: 0, end: 'architecture'.length },
+    });
+    expect(parseArchitecture('architecture').diagnostics).toEqual([]);
+    expect(parseArchitecture('architecture service a').model.services.map((s) => s.id)).toEqual([
+      'a',
+    ]);
+  });
+
   it('accepts `__proto__` as an id, and pollutes no prototype', () => {
     const { model, diagnostics } = parseArchitecture(
       src(
@@ -266,7 +291,19 @@ describe('parseArchitecture: errors', () => {
 
   it('reports an empty diagram text without a header', () => {
     expect(errors('')).toEqual([
-      'Expected `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture-beta`.',
+      'Expected `architecture` or `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture` or `architecture-beta`.',
+    ]);
+  });
+
+  it('rejects invalid headers such as `architecture-betax` and `architectures`', () => {
+    expect(errors('architecture-betax\nservice a')).toEqual([
+      'Expected `architecture` or `architecture-beta`, got `architecture-betax`; an architecture diagram starts with `architecture` or `architecture-beta`.',
+    ]);
+    expect(errors('architectures\nservice a')).toEqual([
+      'Expected `architecture` or `architecture-beta`, got `architectures`; an architecture diagram starts with `architecture` or `architecture-beta`.',
+    ]);
+    expect(errors('architecture\narchitecture\nservice a')).toEqual([
+      'Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture`; a diagram has one `architecture` (or `architecture-beta`), at its start.',
     ]);
   });
 });
