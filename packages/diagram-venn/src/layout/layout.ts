@@ -105,9 +105,13 @@ export function layoutVenn(model: VennModel, ctx: VennLayoutContext): VennLayout
     warn: ctx.warn ?? ignoreWarning,
     ...inline,
   };
+  // The layout measures a label at several widths; each text is read, and warned about, once.
+  const sources = new Map<string, ReturnType<typeof readLabel>>();
   const measure: Measure = (text, labelFont, maxWidth, markdown = false) => {
     const written = markdown ? text.slice(1, -1) : text;
-    const source = readLabel(written, { markdown }, reading);
+    const key = `${markdown ? 'm' : 'p'}${written}`;
+    const source = sources.get(key) ?? readLabel(written, { markdown }, reading);
+    sources.set(key, source);
     return layoutLabel(source.text, labelFont, maxWidth, ctx.measurer, {
       ...inline,
       ...source,
