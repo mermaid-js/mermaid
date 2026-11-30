@@ -68,8 +68,8 @@ const E2E_FIXTURES = 79;
 const D452_EXCLUDED: Record<Exclusion, string[]> = {
   unquoted: [
     // #1400: bare backticks written as each kind's last argument, which v12 ran on past `)`.
-    'e2e/pr-check/label-syntax-compat.mmd',
-    'e2e/pr-check/label-syntax.mmd',
+    'e2e/nightly-check/label-syntax-compat.mmd',
+    'e2e/nightly-check/label-syntax.mmd',
     'c4-cases/paren-at-end',
     'c4-cases/unquoted-runs-over-close-paren',
     'c4-cases/unquoted-descr-runs-over-lines',

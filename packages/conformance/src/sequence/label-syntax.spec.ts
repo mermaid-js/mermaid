@@ -12,7 +12,7 @@ import { REPO_ROOT } from '../corpus.ts';
  * `markdownAlwaysOn` every label is markdown.
  */
 const fixture = (name: string): string =>
-  readFileSync(join(REPO_ROOT, 'e2e/diagrams/sequence/pr-check', name), 'utf8');
+  readFileSync(join(REPO_ROOT, 'e2e/diagrams/sequence/nightly-check', name), 'utf8');
 const FIXTURE = fixture('label-syntax.mmd');
 const COMPAT = fixture('label-syntax-compat.mmd');
 /** The default fixture's diagram without its front matter. */

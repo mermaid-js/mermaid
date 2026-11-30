@@ -91,6 +91,8 @@ e2e/diagrams/mindmap/nightly-check/branches.mmd 1 db28abd54ce6db82
 e2e/diagrams/mindmap/nightly-check/circle-shape.mmd 1 3e3a269abb3bf084
 e2e/diagrams/mindmap/nightly-check/default-shape.mmd 1 ffd1dd1b64809350
 e2e/diagrams/mindmap/nightly-check/html-attribute-in-quoted-label.mmd 1 57c00a0ba447285e
+e2e/diagrams/mindmap/nightly-check/label-syntax-compat.mmd 1 b6a7ec6358c0105c
+e2e/diagrams/mindmap/nightly-check/label-syntax.mmd 1 7001889ea7c20ad7
 e2e/diagrams/mindmap/nightly-check/level-2-nodes-exceeding-11.mmd 1 adcee5f01821a8e2
 e2e/diagrams/mindmap/nightly-check/only-a-root.mmd 1 e597054e21652379
 e2e/diagrams/mindmap/nightly-check/rounded-rect-shape.mmd 1 52dbab74b2e98454
@@ -104,6 +106,4 @@ e2e/diagrams/mindmap/pr-check/5-tidy-tree-should-keep-root-edges-connected-to-a-
 e2e/diagrams/mindmap/pr-check/6-should-centre-svg-text-labels-in-all-node-shapes-issue-8387.mmd 1 468efd2129f3a2cb
 e2e/diagrams/mindmap/pr-check/depth-colors.mmd 1 8ceb4b3ff9bddcd2
 e2e/diagrams/mindmap/pr-check/formatted-label-with-linebreak-and-a-wrapping-label-and-emojis.mmd 1 d290d5c4cf995ef6
-e2e/diagrams/mindmap/pr-check/label-syntax-compat.mmd 1 b6a7ec6358c0105c
-e2e/diagrams/mindmap/pr-check/label-syntax.mmd 1 7001889ea7c20ad7
 e2e/diagrams/mindmap/pr-check/simple-mindmap.mmd 1 e9595157ca394732

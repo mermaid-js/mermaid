@@ -116,8 +116,8 @@ describe('agentflow labels through the label handler (#1396)', () => {
   });
 
   it('draws the compatibility fixture with every plain label as markdown', async () => {
-    const compat = await svgOf(diagramFixture('agentflow/pr-check/label-syntax-compat.mmd'));
-    const plain = await svgOf(diagramFixture('agentflow/pr-check/label-syntax.mmd'));
+    const compat = await svgOf(diagramFixture('agentflow/nightly-check/label-syntax-compat.mmd'));
+    const plain = await svgOf(diagramFixture('agentflow/nightly-check/label-syntax.mmd'));
     // The plain row's eight labels (flow, two nodes, two edges, shape data, connector, global)
     // draw bold too.
     expect(styled(compat, BOLD).length - styled(plain, BOLD).length).toBe(8);

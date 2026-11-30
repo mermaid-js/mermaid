@@ -1,6 +1,6 @@
 /**
  * Treemap labels through the label handler (#1368, #1403), read back from what `render()` draws
- * for `treemap/pr-check/label-syntax.mmd`. Only a quoted markdown string is markdown, in a
+ * for `treemap/nightly-check/label-syntax.mmd`. Only a quoted markdown string is markdown, in a
  * section or leaf name, whose quotes the parser removes and whose markdown string it marks;
  * plain markers and a code span are drawn as written; tags draw and a written `\n` breaks. A
  * section header is one line high: it keeps a label's first line, with `...` after it. With
@@ -16,7 +16,7 @@ import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 
 const fixture = (name: string): string =>
-  readFileSync(join(REPO_ROOT, `e2e/diagrams/treemap/pr-check/${name}.mmd`), 'utf8');
+  readFileSync(join(REPO_ROOT, `e2e/diagrams/treemap/nightly-check/${name}.mmd`), 'utf8');
 const SOURCE = fixture('label-syntax');
 
 /** What `label-syntax.mmd` draws in the default mode. */

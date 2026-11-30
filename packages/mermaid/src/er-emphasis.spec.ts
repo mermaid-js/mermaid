@@ -57,7 +57,7 @@ describe('Markdown emphasis in ER labels (#754, D565, #1368)', () => {
   });
 
   it('by default draws plain markers as written and reads only the markdown string', async () => {
-    const path = 'er-diagram/pr-check/label-syntax.mmd';
+    const path = 'er-diagram/nightly-check/label-syntax.mmd';
     const { svg, warnings } = await svgOf(path);
     expect(drawnRuns(svg)).toEqual(
       expect.arrayContaining([
