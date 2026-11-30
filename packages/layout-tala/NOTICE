@@ -2,7 +2,7 @@
 =======================
 
 This package is a TypeScript port of TALA, the layout engine of D2, made for Mermaid. Its files
-are under three licences (D797). Each source file says in its header which one covers it.
+are under three licences (D818). Each source file says in its header which one covers it.
 
   SPDX-License-Identifier: MPL-2.0 AND BSD-3-Clause AND MIT
 

@@ -153,7 +153,7 @@ describe('the layout manifest (D177)', () => {
   });
 });
 
-describe('the package (D783, D797)', () => {
+describe('the package (D783, D818)', () => {
   it('is private, and ships its LICENSE and NOTICE under its three licences', () => {
     expect(pkg.private).toBe(true);
     expect(pkg.license).toBe('MPL-2.0 AND BSD-3-Clause AND MIT');

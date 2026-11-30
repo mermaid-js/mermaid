@@ -1,5 +1,5 @@
 /**
- * Where MPL-2.0 code may be (D797). `@mermaid-js/layout-tala`, a port of D2's TALA, is MPL-2.0
+ * Where MPL-2.0 code may be (D818). `@mermaid-js/layout-tala`, a port of D2's TALA, is MPL-2.0
  * where it is ported from TALA and D2, BSD-3-Clause where it is ported from Go's standard
  * library, and MIT for Mermaid's own code. The conformance suite's TALA folder, which is private
  * and never published, holds test-only ports and copies of TALA's test data, and the Go oracle
@@ -30,7 +30,7 @@ interface MplPackage {
   readonly notice: readonly string[];
 }
 
-/** The package allowed MPL-2.0 code. Knut approved it on 2026-11-29 (D797). */
+/** The package allowed MPL-2.0 code. Knut approved it on 2026-11-29 (D818). */
 const MPL_PACKAGE: Readonly<Record<string, MplPackage>> = {
   'packages/layout-tala': {
     name: '@mermaid-js/layout-tala',
@@ -49,7 +49,7 @@ const MPL_PACKAGE: Readonly<Record<string, MplPackage>> = {
   },
 };
 
-/** The test-only folders allowed MPL-2.0 code, never published (Knut, 2026-11-29, D797). */
+/** The test-only folders allowed MPL-2.0 code, never published (Knut, 2026-11-29, D818). */
 const MPL_TEST_FOLDERS = ['packages/conformance/src/tala', 'tools/tala-oracle'];
 
 /** The SHA-256 of Mozilla's text of the MPL-2.0 (https://www.mozilla.org/media/MPL/2.0/index.txt). */
@@ -126,7 +126,7 @@ function checkMplPackage(root: string, pkg: string, want: MplPackage, problems: 
   };
   if (manifest.name !== want.name) problems.push(`${pkg}/package.json: is not ${want.name}`);
   if (manifest.license !== want.license)
-    problems.push(`${pkg}/package.json: "license" must be "${want.license}" (D797)`);
+    problems.push(`${pkg}/package.json: "license" must be "${want.license}" (D818)`);
   for (const file of ['LICENSE', 'NOTICE'])
     if (!(manifest.files ?? []).includes(file))
       problems.push(`${pkg}/package.json: "files" must include ${file}`);
@@ -149,10 +149,10 @@ const inside = (path: string, place: string) => path === place || path.startsWit
 export function checkMpl(root: string): string[] {
   const problems: string[] = [];
   const places = [...Object.keys(MPL_PACKAGE), ...MPL_TEST_FOLDERS];
-  const outside = `is allowed only in ${places.join(', ')} (D797)`;
+  const outside = `is allowed only in ${places.join(', ')} (D818)`;
   for (const [pkg, want] of Object.entries(MPL_PACKAGE)) {
     if (existsSync(join(root, pkg, 'package.json'))) checkMplPackage(root, pkg, want, problems);
-    else if (existsSync(join(root, pkg))) problems.push(`${pkg}: has no package.json (D797)`);
+    else if (existsSync(join(root, pkg))) problems.push(`${pkg}: has no package.json (D818)`);
   }
   for (const file of walk(root, root, new Set()).sort()) {
     if (places.some((p) => inside(file, p))) continue;

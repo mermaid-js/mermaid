@@ -192,7 +192,7 @@ them. One seed (`tala.seeds: [1]`) takes about a third of the default's time.
 
 `@mermaid-js/layout-tala` is not under Mermaid's MIT licence alone. It is a port of D2's TALA, which
 Terrastruct Inc. releases under the Mozilla Public License 2.0, so the package is
-`MPL-2.0 AND BSD-3-Clause AND MIT` (D797):
+`MPL-2.0 AND BSD-3-Clause AND MIT` (D818):
 
 | Part | Licence |
 | --- | --- |

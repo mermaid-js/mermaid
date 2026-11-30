@@ -40,7 +40,7 @@ All results come from d2 `411e9ce52`, Go 1.27.4, built with `-tags scheduler.non
 
 ## Licence
 
-This folder is one of the three places where MPL-2.0 code may be, with `@mermaid-js/layout-tala` and `tools/tala-oracle` (D797, approved by Knut on 2026-11-29). The conformance package is private and never published.
+This folder is one of the three places where MPL-2.0 code may be, with `@mermaid-js/layout-tala` and `tools/tala-oracle` (D818, approved by Knut on 2026-11-29). The conformance package is private and never published.
 
 - `graphjson/deserialize.ts`, `representation.ts` and `serialize.ts` are ported from TALA's `internal/graphjson` and have the MPL-2.0 header. Every other `.ts` file is Mermaid's own, with an MIT note.
 - `generated/` is MPL-2.0. 104 of its files are byte copies of TALA's test data (`internal/testdata`): the inputs and outputs of the `layout` family, the inputs and eight of the ten outputs of `ovg`, and the inputs of `regression`. The rest is what the oracle wrote by running TALA, most of it on those inputs.

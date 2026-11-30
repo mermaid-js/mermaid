@@ -21,7 +21,7 @@
  *   each upstream listed for it, as for a file of its own.
  * Spec files are not published and are skipped. Tools are not published either, so only their
  * headers are checked. MPL-2.0 code is allowed in `@mermaid-js/layout-tala` and in the
- * conformance suite's TALA folder only (D797, `licenses-mpl.ts`).
+ * conformance suite's TALA folder only (D818, `licenses-mpl.ts`).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';

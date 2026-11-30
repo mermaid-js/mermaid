@@ -1,9 +1,9 @@
 // Mermaid's own code, under the MIT License: see the repository's LICENSE.
 
-// The TALA folder of the conformance suite may hold MPL-2.0 code (D797): it is private, never
+// The TALA folder of the conformance suite may hold MPL-2.0 code (D818): it is private, never
 // published, and its graph JSON is a test-only port of TALA's. Every source file here names its
 // licence, as in `@mermaid-js/layout-tala`: the MPL-2.0 header for what is ported from TALA, an
-// MIT note for the rest. The goldens cannot hold a comment; D797 gives them their licence by
+// MIT note for the rest. The goldens cannot hold a comment; D818 gives them their licence by
 // folder. The same holds for the Go oracle that writes them (`tools/tala-oracle`), the third
 // place where MPL-2.0 code may be.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ const OWN = `// ${OWN_TEXT}`;
  */
 const PORTED = /Ported (in part )?from (d2|TALA)\b|\b(?!zz_)\w+_test\.go\b(?!\.txt)/;
 
-/** The licence of the files that cannot hold a comment, by folder or name (D797). */
+/** The licence of the files that cannot hold a comment, by folder or name (D818). */
 const DATA: readonly [RegExp, string][] = [
   // The oracle's output, and byte copies of TALA's test data (internal/testdata).
   [/^generated\//, 'MPL-2.0'],
@@ -37,7 +37,7 @@ const DATA: readonly [RegExp, string][] = [
   [/(^|\/)README\.md$/, 'MIT'],
 ];
 
-/** The oracle's files that cannot hold a comment (D797). */
+/** The oracle's files that cannot hold a comment (D818). */
 const ORACLE_DATA: readonly [RegExp, string][] = [
   // Built graphs, one of them the graph of a TALA test.
   [/^built\/.*\.json$/, 'MPL-2.0'],
@@ -79,7 +79,7 @@ function licenceOf(text: string): string {
 const files = filesUnder(ROOT).sort();
 const oracleFiles = filesUnder(ORACLE).sort();
 
-describe('licence headers of the TALA conformance folder (D797)', () => {
+describe('licence headers of the TALA conformance folder (D818)', () => {
   it('every source file names its licence', () => {
     const problems = files
       .filter((f) => f.endsWith('.ts'))
@@ -116,7 +116,7 @@ describe('licence headers of the TALA conformance folder (D797)', () => {
   });
 });
 
-describe('licence headers of the TALA oracle (D797)', () => {
+describe('licence headers of the TALA oracle (D818)', () => {
   /** The oracle's sources: Go, the overlay tests (Go kept as `.go.txt`) and one Python script. */
   const isSource = (f: string) => /\.(go|go\.txt|py)$/.test(f);
 

@@ -48,7 +48,7 @@ Each one can come back as its own ticket if a diagram type ever needs it. The ad
 
 TALA is MPL-2.0. The licence of the port is settled by Knut before release, and it does not block implementation (D783). Until then the package carries no licence file, no licence headers and no change to `check:licenses`. Each ported file names the TALA file it comes from, so that the decision can be applied file by file later.
 
-Settled on 2026-11-29 (D797): the package is `MPL-2.0 AND BSD-3-Clause AND MIT`, file by file, with a `LICENSE` and a `NOTICE` (#1533).
+Settled on 2026-11-29 (D818): the package is `MPL-2.0 AND BSD-3-Clause AND MIT`, file by file, with a `LICENSE` and a `NOTICE` (#1533).
 
 ## How it plugs in
 
@@ -215,7 +215,7 @@ Each ticket is worked in a fresh session and gets its own PR to the integration 
 
 ## Open items
 
-- **Licence** (D783): settled by Knut before release; settled in D797.
+- **Licence** (D783): settled by Knut before release; settled in D818.
 - **D784** (pins): whether `x` and `y` mean the top-left corner or the centre, to be settled before beta.
 - **Default seeds**: revisited with the numbers from #1480.
 - **Go math on the oracle's platform**: settled by D774. The oracle runs Go as `js/wasm`: arm64 fuses multiply-adds and amd64 uses assembly, so neither gives the pure-Go, unfused results.

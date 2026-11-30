@@ -2,7 +2,7 @@
 
 # @mermaid-js/layout-tala
 
-A TypeScript port of D2's TALA layout engine (epic #1463, D783), as a Mermaid layout plugin: `layout: tala`. The spec is [v13/docs/research/layout-tala.md](../../v13/docs/research/layout-tala.md). The package is private until the final merge (D783, D772). It is under MPL-2.0, with Go's BSD-3-Clause and Mermaid's MIT for some files ([Licence](#licence), D797).
+A TypeScript port of D2's TALA layout engine (epic #1463, D783), as a Mermaid layout plugin: `layout: tala`. The spec is [v13/docs/research/layout-tala.md](../../v13/docs/research/layout-tala.md). The package is private until the final merge (D783, D772). It is under MPL-2.0, with Go's BSD-3-Clause and Mermaid's MIT for some files ([Licence](#licence), D818).
 
 TALA paths below are relative to `d2/d2layouts/d2talalayout` at d2 commit `411e9ce52`.
 
@@ -625,7 +625,7 @@ These hold for every ported file. They are what #1466 settled (D775).
 
 ## Licence
 
-The package is under three licences (D797), `MPL-2.0 AND BSD-3-Clause AND MIT`; `LICENSE` holds the MPL-2.0 text and `NOTICE` the copyright lines, the notices Go keeps and the BSD and MIT texts. Every file starts with the header of its class, and a blank line after the header (without it, `tsc` drops the header from `dist` when the next line is an `import type`):
+The package is under three licences (D818), `MPL-2.0 AND BSD-3-Clause AND MIT`; `LICENSE` holds the MPL-2.0 text and `NOTICE` the copyright lines, the notices Go keeps and the BSD and MIT texts. Every file starts with the header of its class, and a blank line after the header (without it, `tsc` drops the header from `dist` when the next line is an `import type`):
 
 | Class | Licence | Header |
 | --- | --- | --- |

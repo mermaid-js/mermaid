@@ -2118,7 +2118,7 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
 
 ### Text
 
-- **Tags and markdown strings draw (D735, amends D263):** the title, section names and task
+- **Tags and markdown strings draw (D803, amends D263):** the title, section names and task
   labels (milestones and `vert` markers included) are read as labels are in every diagram type.
   `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and `<br>` draw, and a written `\n` breaks the
   line; v12 drew all of them as written with `.text()`, except `<br>` in a section name. A quoted

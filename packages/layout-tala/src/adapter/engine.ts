@@ -5,7 +5,7 @@
  * Go (c) The Go Authors; NOTICE in the npm package. Source of each version, by its release tag:
  * https://github.com/mermaid-js/mermaid-v13/tree/@mermaid-js/layout-tala@<version>/packages/layout-tala
  */
-// A minifier keeps the comment above: it is the notice the engine chunk carries (D797, MPL §3.2).
+// A minifier keeps the comment above: it is the notice the engine chunk carries (D818, MPL §3.2).
 // The plugin's `LayoutEngine`: the in pass, one TALA layout for each seed on its own clone,
 // the choice among the results with the trials of the selected one (select.ts), and the out pass. It stands where D2's `Layout`
 // (d2 d2layouts/d2talalayout/layout.go, d2 411e9ce52) stands.

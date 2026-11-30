@@ -263,7 +263,7 @@ properties:
           expect(files.get(path), path).toBe(without.files.get(path));
     });
 
-    it('starts the module with the header line the fragment names (D797)', async () => {
+    it('starts the module with the header line the fragment names (D818)', async () => {
       const withHeader = fragment.replace(
         '  id: fixture\n',
         '  id: fixture\n  header: MIT note.\n'

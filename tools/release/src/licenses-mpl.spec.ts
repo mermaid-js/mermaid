@@ -27,7 +27,7 @@ const MOZILLA_WRAPPED =
   '/* This Source Code Form is subject to the terms of the Mozilla Public\n * License, v. 2.0. If a copy of the MPL was not distributed with this\n * file, You can obtain one at http://mozilla.org/MPL/2.0/. */\nexport {};\n';
 const SPDX_ONLY = '// SPDX-License-Identifier: MPL-2.0\nexport {};\n';
 
-/** `@mermaid-js/layout-tala` as D797 has it: private, MPL code, LICENSE and NOTICE shipped. */
+/** `@mermaid-js/layout-tala` as D818 has it: private, MPL code, LICENSE and NOTICE shipped. */
 const tala = (manifest: object = {}): Record<string, string> => ({
   'packages/layout-tala/package.json': JSON.stringify({
     name: '@mermaid-js/layout-tala',
@@ -45,10 +45,10 @@ const tala = (manifest: object = {}): Record<string, string> => ({
 });
 
 const OUTSIDE =
-  'is allowed only in packages/layout-tala, packages/conformance/src/tala, tools/tala-oracle (D797)';
+  'is allowed only in packages/layout-tala, packages/conformance/src/tala, tools/tala-oracle (D818)';
 const code = (path: string) => `${path}: MPL-2.0 code ${OUTSIDE}`;
 
-describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle only (D797)', () => {
+describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle only (D818)', () => {
   it('passes for the three places, with the package licence, LICENSE and NOTICE', () => {
     expect(checkLicenses(workspace(tala()))).toEqual([]);
   });
@@ -177,7 +177,7 @@ describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle onl
     const files = tala();
     delete files['packages/layout-tala/package.json'];
     expect(checkLicenses(workspace(files))).toEqual([
-      'packages/layout-tala: has no package.json (D797)',
+      'packages/layout-tala: has no package.json (D818)',
     ]);
   });
 
@@ -195,7 +195,7 @@ describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle onl
     files['packages/layout-tala/LICENSE'] = 'Mozilla Public License Version 2.0\n';
     files['packages/layout-tala/NOTICE'] = 'Copyright 2022 Terrastruct Inc.\n';
     expect(checkLicenses(workspace(files))).toEqual([
-      'packages/layout-tala/package.json: "license" must be "MPL-2.0 AND BSD-3-Clause AND MIT" (D797)',
+      'packages/layout-tala/package.json: "license" must be "MPL-2.0 AND BSD-3-Clause AND MIT" (D818)',
       'packages/layout-tala/package.json: "files" must include LICENSE',
       'packages/layout-tala/package.json: "files" must include NOTICE',
       "packages/layout-tala/LICENSE: must be Mozilla's text of the MPL-2.0, unchanged",

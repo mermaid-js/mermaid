@@ -1,10 +1,10 @@
 // Mermaid's own code, under the MIT License: see the NOTICE file.
 
-// Every file of the package says which licence covers it (D797): MPL-2.0 for what is ported from
+// Every file of the package says which licence covers it (D818): MPL-2.0 for what is ported from
 // TALA and D2, BSD-3-Clause for what is ported from Go's standard library, MIT for Mermaid's own
 // code. A new file without one of the three headers fails here, and so does an MIT note on a
 // file whose comments say it is ported. The headers must also survive the build: tsc keeps a
-// file's first comment only when a blank line parts it from the code (D797).
+// file's first comment only when a blank line parts it from the code (D818).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
@@ -25,7 +25,7 @@ const GO_LICENCE =
   '// Use of this source code is governed by a BSD-style license that can be found in the NOTICE file.';
 const OWN = "Mermaid's own code, under the MIT License: see the NOTICE file.";
 
-/** The notices Go keeps in the files these port (D797): each must stay, word for word. */
+/** The notices Go keeps in the files these port (D818): each must stay, word for word. */
 const GO_NOTICES: Readonly<Record<string, readonly string[]>> = {
   'src/go-math/exp.ts': [
     'Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.',
@@ -45,7 +45,7 @@ const GO_NOTICES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-/** Files that cannot hold a comment, with the licence D797 gives them. */
+/** Files that cannot hold a comment, with the licence D818 gives them. */
 const DATA: Readonly<Record<string, 'MPL-2.0'>> = {
   // Written by the Go oracle from TALA's own run (tools/tala-oracle/overlay).
   'src/engine/discovery-differential.json': 'MPL-2.0',
@@ -117,7 +117,7 @@ function buildOptions(): ts.CompilerOptions {
   return { ...options, module: ts.ModuleKind.ESNext };
 }
 
-describe('licence headers (D797)', () => {
+describe('licence headers (D818)', () => {
   it('every source file names its licence', () => {
     const problems = headed
       .map((f) => [f, licenceOf(f, readFileSync(join(ROOT, f), 'utf8'))] as const)
@@ -144,7 +144,7 @@ describe('licence headers (D797)', () => {
   });
 
   it('the files beside src and schema are listed with their licence', () => {
-    /** The package's own files outside `src` and `schema` (D797). */
+    /** The package's own files outside `src` and `schema` (D818). */
     const PACKAGE_FILES: Readonly<Record<string, string>> = {
       LICENSE: 'the MPL-2.0 text',
       NOTICE: 'the notices of all three licences',
