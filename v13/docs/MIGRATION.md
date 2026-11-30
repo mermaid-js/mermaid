@@ -1371,6 +1371,7 @@ them keep working.
 | `nodeSpacing`/`rankSpacing` below the arrowhead: a subgraph level used its parent's `nodesep` and `ranksep + 25`, so frames were never drawn as tight as asked | Spacing is literal, except a rank gap is never smaller than an arrowhead plus its 6 px lead (13 px classic, 19.5 px neo), so the edge between two subgraphs stays visible | D601, #399 |
 | Icon shape frames (`form` `square`, `rounded`, `circle`): the glyph plus `flowchart.padding` (63 px around a 48 px icon), rounded corners 5; a circle as wide as the glyph's diagonal plus 40, about 108 px | The glyph plus half of `flowchart.padding` (55.5 px), rounded corners 5; a circle as wide as the glyph's diagonal plus half of `flowchart.padding`, about 75 px. The label sits 8 px from the frame, as in v12 | Tighter frames (D685, #1150) |
 | `flowchart.curve` was the only curve key, and the resolved config (`getConfig()`) showed its default | A top-level `curve` sets the curve of every diagram type that draws edges, and `swimlane.curve` that of a swimlane diagram. A flowchart takes a per-edge curve, then `flowchart.curve`, then `curve`, then `rounded`; a swimlane diagram takes `swimlane.curve`, set in any source, before `flowchart.curve`, and a flowchart with `layout: swimlane` ignores `swimlane.curve` (D761). `rounded` is now a default in code, so `getConfig()`, the config reference and the editor hover show no default for `flowchart.curve`. Drawing with nothing set is unchanged | One `curve` for every type, and a key without a default is unset only when the author did not set it (D733, #1377) |
+| A markdown string (`` "`…`" ``) in a node, edge or subgraph label drew a `\n` written as two characters as text | It breaks the line there, as `<br>` does and as a written `\n` does in every other flowchart label. Markdown is still read only in a markdown string: `**x**`, `_x_` and a label wholly in backticks without quotes (`` `**x**` ``) are drawn as written, as in v12, and give one `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` draws every label as markdown | #1368, #1395 |
 
 ## Sequence SVG structure
 
@@ -2840,6 +2841,15 @@ no per-call options (D319, D302).
   needs `@mermaid-js/plugin-interactions` ([Click callbacks](#click-callbacks-and-bindfunctions)).
 - **Hand-drawn**: with `@mermaid-js/plugin-hand-drawn`, vertices, flow frames, collapsed cards
   and edges are sketched, as in v12 ([Hand-drawn look](#hand-drawn-look)).
+- **Labels** (#1368, #1396): markdown is read only in a markdown string (`` "`…`" ``), as in
+  v12: `**x**`, `_x_`, a code span and a label wholly in backticks without quotes (`` `**x**` ``)
+  are drawn as written, and a render whose plain labels hold an emphasis pair warns
+  `MARKDOWN_NOT_READ` once. Two things differ from v12. A `\n` written as two characters inside
+  a markdown string breaks the line, as `<br>` does and as it already did in every other
+  agentflow label, where v12 drew it as text. A connector title written as a markdown string
+  (`` connector c["`**x**`"] ``) is read as markdown, as every other label is, where v12 dropped
+  the string's quotes and backticks and drew `**x**` as text. `markdownAlwaysOn: true` (or
+  `agentflow.markdownAlwaysOn`) draws every label as markdown, quoted or not.
 - **Text output** is new (v12 had none, D320, D469): `format: 'ascii'` draws agentflow as text
   from the lazily loaded `@mermaid-js/diagram-agentflow/ascii` entry, in the `unicode` or
   `ascii` charset ([ASCII output](./ascii.md#agentflow-diagrams)). It is the same graph laid out
