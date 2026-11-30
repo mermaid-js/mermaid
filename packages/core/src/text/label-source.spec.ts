@@ -21,14 +21,14 @@ const runs = (
   );
 };
 
-describe('labelSource, default mode (D734)', () => {
+describe('labelSource, default mode (D797)', () => {
   it('reads a quoted markdown string as markdown, without its wrapper', () => {
     expect(labelSource('"`**b**`"')).toMatchObject({ text: '**b**', markup: 'markdown' });
     expect(labelSource('  "`**b**`" ')).toMatchObject({ text: '**b**', markup: 'markdown' });
     expect(runs('"`**b**`"')).toEqual([[['b', B]]]);
   });
 
-  it('draws bare backticks as written: they are no markdown string (D733)', () => {
+  it('draws bare backticks as written: they are no markdown string (D798)', () => {
     expect(labelSource('`**b**`')).toMatchObject({ text: '`**b**`', markup: 'plain' });
     expect(runs('`**b**`')).toEqual([[['`**b**`', 0]]]);
   });
@@ -103,7 +103,7 @@ const ON: LabelConfig = { markdownAlwaysOn: true };
 /** A label read and laid out with `markdownAlwaysOn` set. */
 const onRuns = (label: string) => runs(label, {}, ON);
 
-describe('labelSource, markdownAlwaysOn (D734)', () => {
+describe('labelSource, markdownAlwaysOn (D799)', () => {
   // Labels whose reading the key must not change: markdown strings, tags, entities and line
   // breaks.
   const SAME = [

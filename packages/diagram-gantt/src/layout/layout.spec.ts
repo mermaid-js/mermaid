@@ -634,10 +634,10 @@ describe('final review fixes', () => {
   });
 });
 
-// D735 (spec #1368 T11): the title, section names and task labels go through core's label
+// D803 (spec #1368 T11): the title, section names and task labels go through core's label
 // handler. Tags draw, a quoted markdown string is markdown, a written `\n` breaks, and all else
 // is plain text. With `markdownAlwaysOn` every label is markdown, quoted or not.
-describe('gantt labels follow the label handler (D735)', () => {
+describe('gantt labels follow the label handler (D803)', () => {
   const runs = (t: MeasuredLabel): [string, number][][] =>
     t.lines.map((l) => l.map((r) => [r.text, r.style] as [string, number]));
   const B = Style.Bold;
@@ -705,7 +705,7 @@ describe('gantt labels follow the label handler (D735)', () => {
   it('draws plain markdown, bare backticks and a code span as written by default', () => {
     for (const label of ['**b** _i_', '`**b** _i_`', 'a `code` b', 'List<T>']) {
       const { layout, warnings } = lay(labelled(label));
-      // D732: plain markdown is drawn as written, with one warning for the three labels.
+      // D800: plain markdown is drawn as written, with one warning for the three labels.
       expect(warnings.map((w) => w.code)).toEqual(
         label === '**b** _i_' ? ['MARKDOWN_NOT_READ'] : []
       );

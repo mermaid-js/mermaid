@@ -58,7 +58,7 @@ const NOT_COUNTED = [
   'plain text',
 ];
 
-describe('markdownOutside (D732)', () => {
+describe('markdownOutside (D800)', () => {
   it.each(COUNTED)('counts a pair of marks around text, with no options: %s', (label) => {
     expect(markdownOutside(label)).toBe(true);
   });
@@ -98,7 +98,7 @@ describe('markdownOutside (D732)', () => {
   });
 });
 
-describe('readLabel and warnMarkdownOutside (D732)', () => {
+describe('readLabel and warnMarkdownOutside (D800)', () => {
   /** A context as the API builds it: `inline.warn` gives each warning once per render. */
   const render = (
     config: LabelConfig = {},

@@ -97,7 +97,7 @@ const literal = (text: string, boxed: (span: string) => boolean): string =>
     .join('');
 
 // The title, section names and task labels (`vert` markers included) go through core's label
-// handler (D735, amending D263): the common tags draw, `<br>` and a written `\n` break the line,
+// handler (D803, amending D263): the common tags draw, `<br>` and a written `\n` break the line,
 // a quoted markdown string (`"`…`"`) is markdown, and all else is plain text; with
 // `markdownAlwaysOn` every label is markdown (the handler reads the setting). The parser keeps a
 // label's quotes, so the handler finds the markdown string itself. Entity codes decode as in
@@ -146,7 +146,7 @@ export function envOf(ctx: GanttLayoutContext): Env {
   };
   const inline = ctx.inline ? { inline: ctx.inline } : {};
   // `readLabel` warns through `inline.warn`, once per render; a layout called without one
-  // (specs, the corpus) still gives each warning once (D732).
+  // (specs, the corpus) still gives each warning once (D800).
   const warned = new Set<string>();
   const labelCtx = {
     config: ctx.config,

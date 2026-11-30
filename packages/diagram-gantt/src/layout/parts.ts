@@ -244,7 +244,7 @@ export function todayOf(c: Chart, now: number): GanttToday | undefined {
 
 /**
  * The title at `w / 2` on `titleTopMargin`; none when empty (v12 drew an empty `<text>`). A title
- * of several lines (D735) grows upward, its last line where a one-line title sits, so it never
+ * of several lines (D803) grows upward, its last line where a one-line title sits, so it never
  * covers the chart; the bounds grow to hold it.
  */
 export function titleOf(c: Chart): PlacedText | undefined {
