@@ -26,6 +26,9 @@ interface Square {
 
 const NO_TEXT = { text: '', markdown: false } as const;
 
+/** Fraction of its allocated span an axis or quadrant label may fill before wrapping (D809). */
+const WRAP_RATIO = 0.9;
+
 function square(
   c: QuadrantLayoutConfig,
   xAxisSide: QuadrantLayoutConfig['xAxisPosition'],
@@ -83,6 +86,7 @@ function quadrants(
         anchor: 'middle',
         baseline: hasPoints ? 'hanging' : 'middle',
         rotation: 0,
+        wrapWidth: halfW * WRAP_RATIO,
       },
     };
   });
@@ -123,9 +127,6 @@ function borders(c: QuadrantLayoutConfig, s: Square): QuadrantBorder[] {
 
 /** The degrees v12 turns y-axis labels by. */
 const Y_LABEL_ROTATION = -90;
-
-/** Fraction of its allocated axis span an axis label may fill before wrapping (D809). */
-const WRAP_RATIO = 0.9;
 
 /** A label v12 shows: one with text. */
 const shown = (t: QuadrantText | undefined): t is QuadrantText => !!t?.text;

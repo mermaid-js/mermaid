@@ -3,6 +3,7 @@ import type { RenderContext } from '@mermaid-js/core';
 import type { LayoutEngine } from '@mermaid-js/core/layout';
 import { compass } from '@mermaid-js/core/layout/compass';
 import { assertInert } from '@mermaid-js/core/svg';
+import { THEME_NAMES, type ThemeName } from '@mermaid-js/core/theme';
 import { ARCHITECTURE_ARROW_SHRUNK } from '../codes.ts';
 import { architectureIcons, architectureLabels } from '../icons.ts';
 import { gridMeasurer, modelOf } from '../layout/fixtures.ts';
@@ -457,7 +458,7 @@ describe('label markup (D710, spec #1333 T4)', () => {
   });
 });
 
-describe('theme table (D331, D541)', () => {
+describe('theme table (D331, D541, D813)', () => {
   it('colours edges, heads and borders from the five arch* variables', async () => {
     const r = await render(
       'architecture-beta\n  group g[G]\n  service a(server)[A] in g\n  service b[B] in g\n  a:R --> L:b\n',
@@ -471,6 +472,7 @@ describe('theme table (D331, D541)', () => {
     expect(border.stroke).toBe('var(--_agc)');
     expect(border['stroke-width']).toBe('var(--_agw)');
     expect(r.svg).toContain('--_aec:var(--mermaid-archEdgeColor,var(--_dl))');
+    expect(r.svg).toContain('--_aea:var(--mermaid-archEdgeArrowColor,var(--_aec))');
     expect(r.svg).toContain('--_aew:var(--mermaid-archEdgeWidth,3px)');
     expect(r.svg).toContain('--_agw:var(--mermaid-archGroupBorderWidth,2px)');
     // v12's constructor-time border (`#c7c7f1` in default), not today's primaryBorderColor.
@@ -486,6 +488,53 @@ describe('theme table (D331, D541)', () => {
     });
     expect(r.svg).toContain('--mermaid-archEdgeColor,#ff0000');
     expect(r.svg).toContain('--mermaid-archEdgeWidth,5px');
+  });
+
+  it('recolours arrowheads from archEdgeColor when archEdgeArrowColor is unset, and lets explicit archEdgeArrowColor win (D813)', async () => {
+    const src = `${PAIR}  a:R --> L:b\n`;
+    for (const theme of THEME_NAMES) {
+      const inherited = await render(src, {
+        ...grid,
+        cssVariables: false,
+        config: { theme, themeVariables: { archEdgeColor: '#ff0000' } },
+      });
+      expect(attrs(inherited.svg, /<path class="edge"([^>]*)\/>/).stroke, theme).toBe('#ff0000');
+      expect(attrs(inherited.svg, /<polygon class="arrow"([^>]*)\/>/).fill, theme).toBe('#ff0000');
+
+      const explicit = await render(src, {
+        ...grid,
+        cssVariables: false,
+        config: {
+          theme,
+          themeVariables: { archEdgeColor: '#ff0000', archEdgeArrowColor: '#00aa00' },
+        },
+      });
+      expect(attrs(explicit.svg, /<path class="edge"([^>]*)\/>/).stroke, theme).toBe('#ff0000');
+      expect(attrs(explicit.svg, /<polygon class="arrow"([^>]*)\/>/).fill, theme).toBe('#00aa00');
+    }
+  });
+
+  it('keeps default built-in arrowhead colours unchanged without overrides (D813)', async () => {
+    const src = `${PAIR}  a:R --> L:b\n`;
+    const expected: readonly (readonly [ThemeName, string])[] = [
+      ['default', '#333333'],
+      ['dark', '#d3d3d3'],
+      ['forest', '#000000'],
+      ['neutral', '#666666'],
+      ['base', '#0b0b0b'],
+      ['redux', '#000000'],
+      ['redux-color', '#000000'],
+      ['redux-dark', '#cccccc'],
+      ['redux-dark-color', '#cccccc'],
+      ['neo', '#000000'],
+      ['neo-dark', '#cccccc'],
+    ];
+    expect(expected.map(([t]) => t).sort()).toEqual([...THEME_NAMES].sort());
+    for (const [theme, colour] of expected) {
+      const r = await render(src, { ...grid, cssVariables: false, config: { theme } });
+      expect(attrs(r.svg, /<path class="edge"([^>]*)\/>/).stroke, `${theme} edge`).toBe(colour);
+      expect(attrs(r.svg, /<polygon class="arrow"([^>]*)\/>/).fill, `${theme} arrow`).toBe(colour);
+    }
   });
 });
 

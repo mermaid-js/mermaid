@@ -1,8 +1,8 @@
 /**
  * The quadrant layout's invariants (spec #289 T3, D809): no NaN or infinity anywhere, the four
- * quadrants tile one square, every point centre lies inside it, and axis label wrap spans stay
- * inside their axis side without overlapping on the same side. Each violation is one line;
- * an empty list means the layout holds.
+ * quadrants tile one square, every point centre lies inside it, axis label wrap spans stay
+ * inside their axis side without overlapping on the same side, and every quadrant label wrap
+ * span lies inside its quadrant. Each violation is one line; an empty list means the layout holds.
  */
 import { EPS, near, nonFinite, within } from '@mermaid-js/shared/testing/layout-invariants';
 import type { QuadrantAxisLabel, QuadrantLayout, QuadrantRect } from './types.ts';
@@ -53,6 +53,24 @@ function axisLabelViolations(
   }
 }
 
+function quadrantLabelViolations(quadrants: readonly QuadrantRect[], out: string[]): void {
+  for (const q of quadrants) {
+    const { wrapWidth } = q.text;
+    if (wrapWidth === undefined) {
+      out.push(`quadrant ${q.quadrant} label has no wrap width`);
+      continue;
+    }
+    if (wrapWidth < 0) {
+      out.push(`quadrant ${q.quadrant} label has a negative wrap width`);
+      continue;
+    }
+    const lo = q.text.x - wrapWidth / 2;
+    const hi = q.text.x + wrapWidth / 2;
+    if (!within(lo, q.x, q.x + q.width) || !within(hi, q.x, q.x + q.width))
+      out.push(`quadrant ${q.quadrant} label wrap span lies outside its quadrant`);
+  }
+}
+
 /** Every way `layout` breaks the invariants. */
 export function quadrantLayoutViolations(layout: QuadrantLayout): string[] {
   const out: string[] = [];
@@ -81,5 +99,6 @@ export function quadrantLayoutViolations(layout: QuadrantLayout): string[] {
       out.push(`point ${p.ast} lies outside the square`);
   }
   axisLabelViolations(layout.axisLabels, x, right, y, bottom, out);
+  quadrantLabelViolations(layout.quadrants, out);
   return out;
 }

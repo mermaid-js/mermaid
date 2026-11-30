@@ -132,4 +132,43 @@ describe('quadrantLayoutViolations', () => {
       'axis labels ax:y and ax:y/end wrap spans overlap',
     ]);
   });
+
+  it('reports a quadrant label with missing or negative wrapWidth', () => {
+    const l = full();
+    const [q1, ...rest] = l.quadrants;
+    const { wrapWidth: _, ...noWrap } = q1!.text;
+    const missing: QuadrantLayout = {
+      ...l,
+      quadrants: [{ ...q1!, text: noWrap }, ...rest],
+    };
+    expect(quadrantLayoutViolations(missing)).toEqual(['quadrant 1 label has no wrap width']);
+
+    const negative: QuadrantLayout = {
+      ...l,
+      quadrants: [{ ...q1!, text: { ...q1!.text, wrapWidth: -1 } }, ...rest],
+    };
+    expect(quadrantLayoutViolations(negative)).toEqual([
+      'quadrant 1 label has a negative wrap width',
+    ]);
+  });
+
+  it('reports a quadrant label wrap span extending outside its quadrant', () => {
+    const l = full();
+    const [q1, ...rest] = l.quadrants;
+    const tooWide: QuadrantLayout = {
+      ...l,
+      quadrants: [{ ...q1!, text: { ...q1!.text, wrapWidth: q1!.width + 2 } }, ...rest],
+    };
+    expect(quadrantLayoutViolations(tooWide)).toEqual([
+      'quadrant 1 label wrap span lies outside its quadrant',
+    ]);
+
+    const shiftedLeft: QuadrantLayout = {
+      ...l,
+      quadrants: [{ ...q1!, text: { ...q1!.text, x: q1!.x + 1 } }, ...rest],
+    };
+    expect(quadrantLayoutViolations(shiftedLeft)).toEqual([
+      'quadrant 1 label wrap span lies outside its quadrant',
+    ]);
+  });
 });
