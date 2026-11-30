@@ -446,6 +446,14 @@ vertexStatement: vertexStatement link withShape
 
 node: styledVertex
         { /*console.warn('nod', $styledVertex);*/ $$ = [$styledVertex];}
+    // A `:::` class shorthand may follow `@{...}` shape data, with or
+    // without surrounding spaces (the lexer folds those spaces into the
+    // STYLE_SEPARATOR token, #8753); plain `vertex` nodes take the same
+    // shorthand in `styledVertex` below. It lives in `node`, not in
+    // `vertexStatement`, so it composes with a trailing `spaceList`
+    // (`A@{...} :::c ;`) and with `&` chains (`A@{...} :::c & B --> C`).
+    | withShape STYLE_SEPARATOR idString
+        { yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); yy.setClass($withShape.nodes[$withShape.nodes.length-1],$idString); $$ = $withShape.nodes; }
     | withShape spaceList AMP spaceList styledVertex
         {  yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); $$ = $withShape.nodes.concat($styledVertex); /*console.warn('pip2', $withShape.nodes[0], $styledVertex, $$);*/  }
     | node spaceList AMP spaceList styledVertex
