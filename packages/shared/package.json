@@ -141,10 +141,20 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./layout/segment-clip": {
+      "mermaid-source": "./src/layout/segment-clip.ts",
+      "types": "./dist/layout/segment-clip.d.ts",
+      "default": "./dist/layout/segment-clip.js"
+    },
     "./ascii": {
       "mermaid-source": "./src/ascii/index.ts",
       "types": "./dist/ascii/index.d.ts",
       "default": "./dist/ascii/index.js"
+    },
+    "./config/authored": {
+      "mermaid-source": "./src/config/authored.ts",
+      "types": "./dist/config/authored.d.ts",
+      "default": "./dist/config/authored.js"
     },
     "./config/readers": {
       "mermaid-source": "./src/config/readers.ts",
@@ -175,8 +185,7 @@
     }
   },
   "files": [
-    "dist",
-    "THIRD_PARTY_NOTICES"
+    "dist"
   ],
   "engines": {
     "node": ">=20"

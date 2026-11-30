@@ -8,10 +8,8 @@
  * before layout (DESIGN §6.1), each length from the unit profile, the theme, config or the
  * metrics table (pitfall 13). Written from a copy of v13 flowchart's builder (D446).
  *
- * Flowchart's builder is ported from Pele's `src/diagrams/flowchart/graph.ts` at 3a2f075
- * (https://github.com/obsidianmd/pele, MIT, (c) 2026 kepano). Changed: flows and collapsed
- * cards instead of subgraphs, agentflow's config section and shapes, as above.
- * cspell:ignore kepano
+ * Changed from flowchart's builder: flows and collapsed cards instead of subgraphs, agentflow's
+ * config section and shapes, as above.
  */
 import type {
   Dir,
@@ -28,6 +26,7 @@ import { styleCache } from '@mermaid-js/shared/svg/document';
 import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type {
   AgentflowFlowModel,
   AgentflowModel,
@@ -189,14 +188,18 @@ export function prepareAgentflow(
     wrap: fromPx(units, agentflowLength('wrappingWidth'), 'x') || units.builder.wrapWidth,
     minWidth: fromPx(units, agentflowLength('minNodeWidth'), 'x'),
     edgeWrap: units.builder.edgeWrap,
-    label: (text, markdown, f, max, bits = 0) =>
-      // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
-      layoutLabel(text, f, max, measurer, {
-        markdown,
+    // Read by core's label handler (#1368, #1396), which gives the render its one warning for
+    // markdown outside a markdown string. v12's HTML labels kept a long word whole (#649); in
+    // cells it is split to fit.
+    label: (text, markdown, f, max, bits = 0) => {
+      const source = readLabel(text, { markdown }, ctx);
+      return layoutLabel(source.text, f, max, measurer, {
+        ...source,
         style: bits,
         inline,
         keepWords: units.id !== 'cell',
-      }),
+      });
+    },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.id, c.styles])), (w) => ctx.warn(w)),
   };
   const rootDir = layoutDir(model.direction) ?? 'TB';
