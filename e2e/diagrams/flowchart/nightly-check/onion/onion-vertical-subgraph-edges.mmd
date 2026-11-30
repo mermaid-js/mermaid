@@ -1,0 +1,29 @@
+---
+description:
+  The onion layout with edges that end on a subgraph rather than a node, from an external system
+  outside the rings and from a use case inside its own ring. Each edge stops on the ring's hexagon,
+  the use case's leaving its ring sideways, clear of the ports.
+config:
+  layout: onion-vertical
+---
+flowchart TB
+    user((User))
+    monitor[Monitoring]
+    subgraph adapters[Adapters]@{ shape: hex }
+        rest[REST API]
+        db[(Postgres)]
+        subgraph core[Application core]@{ shape: hex }
+            inbound[[Inbound port]]
+            outbound[[Outbound port]]
+            subgraph app[Use cases]@{ shape: hex }
+                uc[Place order]
+            end
+        end
+    end
+    user --> rest
+    rest --> inbound
+    inbound --> uc
+    uc --> outbound
+    outbound --> db
+    monitor -.-> adapters
+    uc -.-> app
