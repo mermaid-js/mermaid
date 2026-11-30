@@ -31,6 +31,10 @@ const holds = (el: Element, cls: string): boolean =>
 function target(el: Element): { path: string; folded: boolean } | undefined {
   const path = el.getAttribute('data-id');
   if (path === null) return undefined;
+  // A repeated key's later value (`data-ast` `d@2` beside `data-id` `d`) has no path of its
+  // own: a path names the first of a repeated key (D793), so no statement can fold it alone.
+  const ast = el.getAttribute('data-ast');
+  if (ast && ast !== path) return undefined;
   const own = classes(el);
   if (own.includes('json-row')) {
     if (holds(el, 'json-collapsed')) return { path, folded: true };

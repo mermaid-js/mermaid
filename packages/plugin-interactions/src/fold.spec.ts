@@ -118,6 +118,19 @@ describe('the fold toggle (#1528, D811)', () => {
     expect(t.asked).toEqual([SOURCE]);
   });
 
+  it("binds only the first of a repeated key's rows and boxes, which a path can name (D793)", async () => {
+    const text = 'json\n{ "d": { "x": 1 }, "d": { "y": 2 } }\n';
+    const t = await bound(text);
+    const rows = t.dom.groups('d').filter((g) => g.getAttribute('class') === 'json-row');
+    expect(rows.map((g) => [g.getAttribute('data-ast'), g.clicks])).toEqual([
+      ['d', 1],
+      ['d@2', 0],
+    ]);
+    rows[0]!.click();
+    await flush();
+    expect(t.asked).toEqual([`${text}d@{ view: collapsed }\n`]);
+  });
+
   it('`interactions.foldToggle: false` binds nothing', async () => {
     const t = await bound(SOURCE, { interactions: { foldToggle: false } });
     expect(t.row('a').clicks).toBe(0);

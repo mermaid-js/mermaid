@@ -5,7 +5,7 @@
  * `./testing`.
  */
 export { json } from './plugin.ts';
-export { JSON_DUPLICATE_KEY, JSON_PARSE } from './codes.ts';
+export { JSON_DUPLICATE_KEY, JSON_FOLD_ROOT, JSON_PARSE, JSON_PATH_UNKNOWN } from './codes.ts';
 export { renderJson } from './render/render.ts';
 export { detectJson, MAX_JSON_DEPTH, parseJson } from './parser/index.ts';
 export type {
