@@ -1,0 +1,3 @@
+@ 2:4  acc|
+  accTitle keyword 2:1-2:4 "acc" -> "accTitle: "
+  accDescr keyword 2:1-2:4 "acc" -> "accDescr: "

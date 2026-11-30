@@ -4,12 +4,14 @@
 //
 //     json   = { NEWLINE } Header { NEWLINE { NEWLINE } line } { NEWLINE } EOF
 //     line   = statement | value          (one value at most)
-//     statement = Direction | ClassDef | Class | Style | Fold
+//     statement = Direction | ClassDef | Class | Style | Fold | AccTitle | AccDescr
 //     Direction = DIRECTION DIRECTION_VALUE
 //     ClassDef  = CLASS_DEF CLASS_NAMES STYLES
 //     Class     = CLASS PATHS CLASS_NAME
 //     Style     = STYLE PATH STYLES
 //     Fold      = FOLD_PATH FOLD_DATA      (`fruits[2]@{ view: collapsed }` or `expanded`)
+//     AccTitle  = ACC_TITLE                (`accTitle: …`)
+//     AccDescr  = ACC_DESCR                (`accDescr: …` or `accDescr { … }`)
 //     value  = Object | Array | STRING | NUMBER | TRUE | FALSE | NULL
 //     Object = LBRACE [ Member { COMMA Member } ] RBRACE
 //     Member = STRING COLON value
@@ -18,8 +20,9 @@
 // The document is strict RFC 8259 JSON: no comments, no trailing commas, no unquoted keys. The
 // first problem in it is one `JSON_PARSE` error at its line and column, and the parse of the
 // document stops there: what follows a broken value cannot be read reliably. A repeated key is
-// kept, in source order. A statement (`direction`, `classDef`, `class`, `style`, a fold) stands on
-// a line of its own, before or after the value (#1524, #1525, #1527). Paths are resolved once the value
+// kept, in source order. A statement (`direction`, `classDef`, `class`, `style`, a fold,
+// `accTitle`, `accDescr`) stands on a line of its own, before or after the value (#1524, #1525,
+// #1527). Paths are resolved once the value
 // is read (`styles.ts`).
 import type { Dir } from '@mermaid-js/core/layout';
 import {
@@ -39,11 +42,13 @@ import type {
   StatementSpan,
 } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
+import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
 import { foldView } from '@mermaid-js/shared/parser/fold';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
+  JsonAccessibilityNode,
   JsonArrayNode,
   JsonDirectionNode,
   JsonDocument,
@@ -74,7 +79,14 @@ const VALUE_START = [T.LBrace, T.LBracket, T.String, T.Number, T.True, T.False, 
 const HEAD = [T.Header, Kind.Newline];
 const LINE_END = [Kind.Newline, Kind.EOF];
 const STYLE_STATEMENTS = [T.ClassDef, T.Class, T.Style];
-const STATEMENT_START = [T.Direction, ...STYLE_STATEMENTS, T.FoldPath, ...LINE_END];
+const STATEMENT_START = [
+  T.Direction,
+  ...STYLE_STATEMENTS,
+  T.FoldPath,
+  T.AccTitle,
+  T.AccDescr,
+  ...LINE_END,
+];
 const LINE_START = [...VALUE_START, ...STATEMENT_START];
 const DIRECTION_VALUE = [T.DirectionValue];
 /** A class name: what `classDef` defines and `class` applies. */
@@ -108,6 +120,8 @@ const FOUND: Readonly<Record<number, string>> = {
   [T.Styles]: 'styles',
   [T.FoldPath]: 'a path',
   [T.FoldData]: '`@{ … }`',
+  [T.AccTitle]: '`accTitle`',
+  [T.AccDescr]: '`accDescr`',
   [Kind.Newline]: 'a line break',
   [Kind.EOF]: 'the end of the text',
 };
@@ -146,6 +160,9 @@ class JsonParser {
   private readonly ids = new AstIds();
   private readonly children: JsonDocument['children'] = [];
   private direction: Dir = 'LR';
+  /** The last `accTitle` and `accDescr` values. */
+  private accTitle = '';
+  private accDescr = '';
   private readonly styles = new StyleStatements();
   /** The end of the last token a statement's part consumed. */
   private lastEnd = 0;
@@ -178,12 +195,10 @@ class JsonParser {
       children.push({ id: 'header', type: 'Header', range: header });
       st.statement('header', header);
       const read = this.document();
-      if (read) {
-        root = read.value;
-        // An object or an array has its own span, opened in `open`.
-        if (read.value.type !== 'object' && read.value.type !== 'array') {
-          st.statement('value', read.node.range);
-        }
+      root = read.value;
+      // An object or an array has its own span, opened in `open`.
+      if (read.value.type !== 'object' && read.value.type !== 'array') {
+        st.statement('value', read.node.range);
       }
       stopped = false;
     } catch (error) {
@@ -204,8 +219,8 @@ class JsonParser {
       styled,
       folded,
       expanded,
-      accTitle: '',
-      accDescr: '',
+      accTitle: this.accTitle,
+      accDescr: this.accDescr,
       warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
     };
     const range = { start: pre.bodyStart, end: src.length };
@@ -268,28 +283,42 @@ class JsonParser {
 
   /**
    * The lines after the header, each a statement or the value, then `EOF`. Blank lines may
-   * stand between them. Returns the value.
+   * stand between them. Returns the value; a diagram without one is an error (D816).
    */
-  private document(): Read | undefined {
+  private document(): Read {
     const { c } = this;
     let read: Read | undefined;
     for (;;) {
-      const start = read ? STATEMENT_START : LINE_START;
-      c.tested(start);
-      while (c.eat(Kind.Newline)) c.tested(start);
-      if (c.at(Kind.EOF)) return read;
+      this.blankLines(read ? STATEMENT_START : LINE_START);
+      if (c.at(Kind.EOF)) return read ?? this.expected('a JSON value');
       const statement = this.statement();
-      if (!statement) {
-        if (read) this.afterValue();
-        read = this.value({ path: ROOT_PATH, ast: ROOT_PATH, depth: 0 });
-        this.children.push(read.node);
-      }
-      c.tested(LINE_END);
-      if (!c.at(Kind.Newline) && !c.at(Kind.EOF)) {
-        if (!statement) this.afterValue();
-        this.expected('the end of the line after the statement');
-      }
+      if (!statement) read = this.rootValue(read);
+      this.lineEnd(statement);
     }
+  }
+
+  /** Line breaks, with `start` tested before each line. */
+  private blankLines(start: readonly number[]): void {
+    const { c } = this;
+    c.tested(start);
+    while (c.eat(Kind.Newline)) c.tested(start);
+  }
+
+  /** The value of the document; `read`, when set, is one already read before it. */
+  private rootValue(read: Read | undefined): Read {
+    if (read) this.afterValue();
+    const value = this.value({ path: ROOT_PATH, ast: ROOT_PATH, depth: 0 });
+    this.children.push(value.node);
+    return value;
+  }
+
+  /** The line break or the end of the text after a statement or the value. */
+  private lineEnd(statement: boolean): void {
+    const { c } = this;
+    c.tested(LINE_END);
+    if (c.at(Kind.Newline) || c.at(Kind.EOF)) return;
+    if (!statement) this.afterValue();
+    this.expected('the end of the line after the statement');
   }
 
   /** The statement at the cursor, if one starts there; says whether one did. */
@@ -298,8 +327,40 @@ class JsonParser {
     if (c.at(T.Direction)) this.directionStatement();
     else if (STYLE_STATEMENTS.includes(c.kind)) this.styleStatement();
     else if (c.at(T.FoldPath)) this.foldStatement();
+    else if (c.at(T.AccTitle) || c.at(T.AccDescr)) this.accessibilityStatement();
     else return false;
     return true;
+  }
+
+  /**
+   * `ACC_TITLE` or `ACC_DESCR`: `accTitle: …`, `accDescr: …` or `accDescr { … }`, the SVG's
+   * `<title>` and `<desc>`. The last one of each wins. An `accDescr {` with no `}` ran to the
+   * end of the text: an error.
+   */
+  private accessibilityStatement(): void {
+    const { c } = this;
+    const title = c.at(T.AccTitle);
+    const kind = title ? 'accTitle' : 'accDescr';
+    const image = c.text;
+    const range = c.range;
+    if (!title && !image.endsWith('}') && /^accDescr[\t ]*\{/.test(image)) {
+      this.fail('the `accDescr {` has no closing `}`', {
+        start: range.start,
+        end: range.start + kind.length,
+      });
+    }
+    const text = title ? accTitleValue(image) : accDescrValue(image);
+    c.next();
+    const node: JsonAccessibilityNode = {
+      id: this.ids.statement(kind),
+      type: title ? 'AccTitle' : 'AccDescr',
+      range,
+      text,
+    };
+    this.children.push(node);
+    this.st.statement(kind, range);
+    if (title) this.accTitle = text;
+    else this.accDescr = text;
   }
 
   private afterValue(): never {
@@ -506,7 +567,7 @@ class JsonParser {
    */
   private open(place: Place, kind: 'object' | 'array'): StatementSpan {
     if (place.depth >= MAX_JSON_DEPTH) {
-      this.fail(`objects and arrays nest deeper than ${MAX_JSON_DEPTH} levels here`);
+      this.fail(`the value is nested deeper than ${MAX_JSON_DEPTH} levels`);
     }
     const span = this.st.beginStatement(kind, this.c.start);
     this.c.next();

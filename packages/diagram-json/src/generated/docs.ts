@@ -16,4 +16,6 @@ export const jsonDocs: Readonly<Partial<Record<number, string>>> = {
   [T.ClassDef]: "`classDef hot fill:#fff5ad,stroke:#ca8a04`: a class of styles, as in flowchart.",
   [T.Class]: "`class fruits[1],address.city hot`: gives the values at the paths a class.",
   [T.Style]: "`style address stroke:#ca8a04`: styles the value at one path.",
+  [T.AccTitle]: "`accTitle: Order 1234`: the accessible title, the SVG's `<title>`.",
+  [T.AccDescr]: "`accDescr: …` or `accDescr { … }`: the accessible description, the SVG's `<desc>`.",
 };

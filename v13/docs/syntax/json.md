@@ -13,8 +13,9 @@ then one JSON value: an object, an array, a string, a number, `true`, `false` or
 value is strict JSON as RFC 8259 defines it: keys and strings in double quotes, no comments, no
 comma after the last entry. An object is drawn as a box with one row per key, and the front
 matter's `title` heads the box of the document. A statement, such as `direction TB`,
-`class fruits[1] hot` or `fruits[2].nutrients@{ view: collapsed }`, stands on a line of its own,
-before or after the value.
+`class fruits[1] hot`, `fruits[2].nutrients@{ view: collapsed }` or `accTitle: Order 1234`,
+stands on a line of its own, before or after the value; only `accDescr { … }` may run over
+several lines.
 
 **Paths.** `class`, `style` and a fold name values by their paths, written as the box headers write them:
 `fruits`, `fruits[0].details`, `["first name"]` for a key that is not an identifier (in double
@@ -36,12 +37,13 @@ before `@{` starts a fold, and its `@{ … }` follows in the `fold` mode.
 
 EBNF: `[ x ]` is optional, `{ x }` repeats zero or more times, `x+` one or more times, `|` separates alternatives. Upper-case names and `subgraph`, `end`, `acc_…`, `direction_…` are tokens (see below). A rule marked `@Type` builds an AST node of that type.
 
-A diagram is the header on a line of its own, then one JSON value, with statements on lines
+A diagram is the header on a line of its own, then one JSON value (a header alone is an
+error, D816), with statements on lines
 of their own before and after it. Blank lines may stand between any of them. The `DIRECTIVE` and
 `COMMENT` tokens of the lexer are skipped before parsing.
 
 ```ebnf
-json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } [ NEWLINE { NEWLINE } value { NEWLINE { NEWLINE } statement } ] { NEWLINE } EOF ;
+json = { NEWLINE } Header { NEWLINE { NEWLINE } statement } NEWLINE { NEWLINE } value { NEWLINE { NEWLINE } statement } { NEWLINE } EOF ;
 ```
 
 ```ebnf
@@ -53,7 +55,9 @@ statement = Direction
           | ClassDef
           | Class
           | Style
-          | Fold ;
+          | Fold
+          | AccTitle
+          | AccDescr ;
 ```
 
 `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or
@@ -87,6 +91,18 @@ folding the root is the warning `JSON_FOLD_ROOT` (D809).
 
 ```ebnf
 Fold @Fold = FOLD_PATH FOLD_DATA ;
+```
+
+`accTitle: Order 1234`: the accessible title, the SVG's `<title>`.
+
+```ebnf
+AccTitle @AccTitle = ACC_TITLE ;
+```
+
+`accDescr: …` or `accDescr { … }`: the accessible description, the SVG's `<desc>`.
+
+```ebnf
+AccDescr @AccDescr = ACC_DESCR ;
 ```
 
 ```ebnf
@@ -151,6 +167,9 @@ Modes: `INITIAL`, `body`, `classDef`, `class`, `className`, `style`, `styles`, `
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
 | INITIAL | FOLD_PATH | `(?:[A-Za-z_$][\w$]*\|\[(?:0\|[1-9][0-9]*\|"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\…` | push(fold) | `fruits[2].nutrients@{ view: collapsed }`: the path of a fold, right before its `@{`. It folds the object or array at the path: the box and everything under it are not drawn, and its row shows the collapsed marker. A path to a scalar is the warning `JSON_PATH_UNKNOWN`. |
+| INITIAL | ACC_TITLE | `accTitle(?![\w-])[\t ]*:[^\n\r]*?(?=%%\|[\n\r]\|$)` |  | `accTitle: Order 1234`: the accessible title of the diagram, the SVG's `<title>`. It runs to the end of the line or a `%%` comment; the last one wins. |
+| INITIAL | ACC_DESCR | `accDescr(?![\w-])[\t ]*:[^\n\r]*?(?=%%\|[\n\r]\|$)` |  | `accDescr: …` on one line, or `accDescr { … }` over several: the accessible description of the diagram, the SVG's `<desc>`. The last one wins. |
+| INITIAL | ACC_DESCR | `accDescr(?![\w-])[\t ]*\{[^}]*\}` |  |  |
 | INITIAL | HEADER | `json(?:-beta)?(?![\w-])` |  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same. |
 | INITIAL | DIRECTION | `direction(?![\w-])` |  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins. |
 | INITIAL | DIRECTION_VALUE | `(?:TB\|TD\|BT\|LR\|RL)(?![\w-])` |  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left). |

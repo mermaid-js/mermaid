@@ -56,6 +56,10 @@ export const T = {
   FoldPath: F + 22,
   /** The `@{ … }` of a fold, to its `}` or the end of the line. */
   FoldData: F + 23,
+  /** `accTitle: …`, to a `%%` comment or the end of the line: one token. */
+  AccTitle: F + 24,
+  /** `accDescr: …`, or `accDescr { … }` over several lines: one token. */
+  AccDescr: F + 25,
 } as const;
 
 /** Trivia for the JSON parser: `%%` comments and directives outside the JSON value. */

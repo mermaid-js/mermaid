@@ -14,6 +14,7 @@
  * | the `n`th `direction` statement      | `direction:n`                        |
  * | the `n`th `classDef`, `class`, `style` | `classDef:n`, `class:n`, `style:n` |
  * | the `n`th `path@{ view: collapsed }` | `fold:n`                             |
+ * | the `n`th `accTitle`, `accDescr`     | `accTitle:n`, `accDescr:n`           |
  *
  * The id of a value is its path (D793), as a `class` or `style` statement writes it. A path
  * names the first of a repeated key, so only the later ones take a suffix, and the values under
@@ -39,6 +40,11 @@ export interface JsonFoldNode extends AstNode<'Fold'> {
   path: string;
 }
 
+/** `accTitle: …`, `accDescr: …` or `accDescr { … }`; `text` is the value as drawn. */
+export interface JsonAccessibilityNode extends AstNode<'AccTitle' | 'AccDescr'> {
+  text: string;
+}
+
 /** A string, a number, `true`, `false` or `null`. */
 export type JsonScalarNode = AstNode<'String' | 'Number' | 'Boolean' | 'Null'>;
 
@@ -62,5 +68,12 @@ export interface JsonArrayNode extends AstNode<'Array'> {
 export type JsonValueNode = JsonScalarNode | JsonObjectNode | JsonArrayNode;
 
 export interface JsonDocument extends AstNode<'Document'> {
-  children: (JsonHeaderNode | JsonDirectionNode | JsonStyleNode | JsonFoldNode | JsonValueNode)[];
+  children: (
+    | JsonHeaderNode
+    | JsonDirectionNode
+    | JsonStyleNode
+    | JsonFoldNode
+    | JsonAccessibilityNode
+    | JsonValueNode
+  )[];
 }

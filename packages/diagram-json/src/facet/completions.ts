@@ -2,7 +2,7 @@
  * JSON diagram completion (DESIGN §4.5, D95, R-LANG-7): the probe's expected kinds mapped to
  * items. An item is offered only when the parser tests its kind at the cursor: the header at the
  * start, `true`, `false` and `null` where a value may start, and `direction` and its values,
- * `classDef`, `class` and `style` outside the value, and `view: collapsed` inside a fold's
+ * `classDef`, `class`, `style`, `accTitle` and `accDescr` outside the value, and `view: collapsed` inside a fold's
  * `@{ … }` (#1527). Where `class`, `style` or a fold takes a path, the paths of the document
  * (#1530); after the paths of `class`, the names its `classDef`s define. Inside a string, a
  * comment or the front matter nothing is offered.
@@ -36,6 +36,8 @@ const ITEMS: readonly TypedKeywordItem[] = [
   { kind: T.ClassDef, label: 'classDef', item: 'keyword' },
   { kind: T.Class, label: 'class', item: 'keyword' },
   { kind: T.Style, label: 'style', item: 'keyword' },
+  { kind: T.AccTitle, label: 'accTitle', item: 'keyword', insert: 'accTitle: ' },
+  { kind: T.AccDescr, label: 'accDescr', item: 'keyword', insert: 'accDescr: ' },
 ];
 
 /** The lexer modes in which a word may be completed. */
@@ -118,6 +120,7 @@ export function jsonCompletions(
 ): CompletionItem[] {
   const { probe, doc } = reprobed(first, firstDoc);
   // The lexer's modes: `INITIAL` outside the JSON value, `body` inside it, `string` in a string,
+  // `accessibility` in an `accTitle` or `accDescr` statement,
   // `class`, `className`, `style` and `styles` after those statements' keywords, and `fold` in a
   // fold's line (`foldEnd` at the end of one that is not closed).
   if (probe.mode === 'fold' || probe.mode === 'foldEnd') {

@@ -30,13 +30,21 @@ describe('path@{ view: collapsed } folds a value (#1527)', () => {
     ['fruits@{ view: collapsed }', ['fruits']],
     ['fruits[0]@{view: collapsed}', ['fruits[0]']],
     ['["fruits"][0]@{ view: collapsed }', ['fruits[0]']],
-    ['empty@{ view: collapsed }', ['empty']],
     // A path through a repeated key names the first one.
     ['dup@{ view: collapsed }', ['dup']],
   ])('%s', (statement, folded) => {
     const r = parse(statement);
     expect(codes(r)).toEqual([]);
     expect(r.model.folded).toEqual(folded);
+  });
+
+  it('warns at an empty object or array, which has nothing to fold (D816)', () => {
+    const r = parse('empty@{ view: collapsed }');
+    expect(codes(r)).toEqual(['JSON_PATH_UNKNOWN/warning']);
+    expect(r.diagnostics.find((d) => d.code === 'JSON_PATH_UNKNOWN')?.message).toContain(
+      'is empty: it has nothing to fold'
+    );
+    expect(r.model.folded).toEqual([]);
   });
 
   it('may stand after the value, and a path folded twice is kept once', () => {
