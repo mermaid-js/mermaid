@@ -254,3 +254,58 @@ describe('#1322: the relation label ink reads on the tag (D713)', () => {
     }
   });
 });
+
+describe('#1323: authored requirementBackground and requirementBorderColor beat redux-color palette (D815)', () => {
+  const repro = `---
+config:
+  themeVariables:
+    requirementBackground: '#ffffcc'
+    requirementBorderColor: '#cc0000'
+---
+requirementDiagram
+    requirement a {
+        id: 1
+    }
+`;
+
+  it('applies authored fill and border under the default redux-color theme while keeping style/classDef highest priority', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true, output: { cssVariables: false } } as InitializeConfig);
+
+    // #1323 repro: default requirement theme is redux-color
+    const tree = parseSvg((await m.render('rq1323', repro)).svg);
+    const rect = tree.find({ class: 'outer-path' })[0]!;
+    expect(hex(tree.getAttr(rect, 'fill'), String)).toBe('#ffffcc');
+    expect(hex(tree.getAttr(rect, 'stroke'), String)).toBe('#cc0000');
+    const dividerGroup = tree.find({ class: 'divider' })[0]!;
+    const dividerPath = tree.children(dividerGroup)[0]!;
+    expect(hex(tree.getAttr(dividerPath, 'stroke'), String)).toBe('#cc0000');
+
+    // style and classDef beat authored themeVariables and the palette
+    const precedence = `${repro}    requirement b {\n        id: 2\n    }\n    element c {\n    }\n    classDef hi fill:#112233,stroke:#445566\n    class b hi\n    style c fill:#778899,stroke:#aabbcc\n`;
+    const precTree = parseSvg((await m.render('rq1323-prec', precedence)).svg);
+    const rects = precTree.find({ class: 'outer-path' });
+    expect(rects).toHaveLength(3);
+    expect([
+      hex(precTree.getAttr(rects[0]!, 'fill'), String),
+      hex(precTree.getAttr(rects[0]!, 'stroke'), String),
+    ]).toEqual(['#ffffcc', '#cc0000']);
+    expect([
+      hex(precTree.getAttr(rects[1]!, 'fill'), String),
+      hex(precTree.getAttr(rects[1]!, 'stroke'), String),
+    ]).toEqual(['#112233', '#445566']);
+    expect([
+      hex(precTree.getAttr(rects[2]!, 'fill'), String),
+      hex(precTree.getAttr(rects[2]!, 'stroke'), String),
+    ]).toEqual(['#778899', '#aabbcc']);
+
+    // Without overrides, default redux-color keeps the per-kind palette slot
+    const plain = `requirementDiagram\n    requirement a {\n        id: 1\n    }\n`;
+    const plainTree = parseSvg((await m.render('rq1323-plain', plain)).svg);
+    const plainRect = plainTree.find({ class: 'outer-path' })[0]!;
+    expect([
+      hex(plainTree.getAttr(plainRect, 'fill'), String),
+      hex(plainTree.getAttr(plainRect, 'stroke'), String),
+    ]).toEqual(['#fdf4ff', '#e879f9']);
+  });
+});
