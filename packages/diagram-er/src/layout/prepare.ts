@@ -22,6 +22,7 @@ import { configLengths, type ConfigLength } from '@mermaid-js/shared/config/read
 import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types';
 import type { ErRenderContext } from './context.ts';
 import { END_CELLS, erMetrics } from './ends.ts';
+import { nameWrap } from './name-wrap.ts';
 
 /** A band of a table: its offset from the table's top (or left) border and its size. */
 export interface Band {
@@ -114,17 +115,26 @@ export const typeLabel = (input: string): string => parseGenericTypes(input, REF
 /** A label the parser marked as a markdown string (`"`…`"`), given without its backticks. */
 const MARKDOWN_STRING = { markdown: true } as const;
 
+/** How one label is read and wrapped. */
+interface LabelHow {
+  /** The label is a markdown string the parser marked, still in its backticks. */
+  readonly markdown?: boolean | undefined;
+  /** Break between words and after a hyphen only, never inside a word (#1226). */
+  readonly keepWords?: boolean;
+}
+
 interface Measure {
   readonly font: FontKey;
   readonly pad: { readonly x: number; readonly y: number };
   readonly rule: number;
-  /** `markdown`: the label is a markdown string the parser marked, still in its backticks. */
+  /** Where the name of an entity with no attributes wraps (#1226). */
+  readonly nameWrap: number;
   readonly label: (
     text: string,
     f: FontKey,
     max: number,
     bits?: number,
-    markdown?: boolean
+    how?: LabelHow
   ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
 }
@@ -182,15 +192,17 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     pad: cellPad(units, length),
     // This is the only place the builder looks at which profile it has.
     rule: units.id === 'cell' ? 1 : 0,
-    label: (text, f, max, bits = 0, markdown = false) => {
+    nameWrap: nameWrap(units, length),
+    label: (text, f, max, bits = 0, how = {}) => {
       // A marked label holds its markdown string as v12 kept it, in its backticks.
-      const source = markdown
+      const source = how.markdown
         ? readLabel(text.slice(1, -1), MARKDOWN_STRING, ctx)
         : readLabel(text, undefined, ctx);
       return layoutLabel(source.text, f, max, measurer, {
         ...source,
         style: bits,
         inline: ctx.inline,
+        keepWords: how.keepWords ?? false,
       });
     },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.name, c.styles])), (w) => ctx.warn(w)),
@@ -214,7 +226,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     return {
       id: sg.id,
       subgraph: sg,
-      label: m.label(sg.title, f, Infinity, bits, sg.titleMarkdown),
+      label: m.label(sg.title, f, Infinity, bits, { markdown: sg.titleMarkdown }),
       style,
       ...(parent !== undefined ? { parent } : {}),
       depth: nest.depthOf(sg.id),
@@ -234,7 +246,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       relationship: r,
       source,
       target,
-      label: m.label(r.label, m.font, edgeWrap, 0, r.labelMarkdown),
+      label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown }),
     });
   }
   const graph = layoutGraph(model, { entities, groups, edges }, ctx, length);
@@ -316,7 +328,7 @@ function bands(sizes: readonly number[], start: number, rule: number): Band[] {
 /**
  * v12 `erBox`: each column as wide as its widest cell plus padding, shared by every row; a name
  * wider than the columns spreads the difference over the columns in use. With no attributes,
- * the name in a padded box, at least `minWidth` wide.
+ * the name in a padded box, at least `minWidth` wide, wrapped at `m.nameWrap` (v12 `drawRect`).
  */
 function entityView(
   entity: ErEntity,
@@ -328,9 +340,11 @@ function entityView(
   const classes = ['default', ...entity.classes];
   const style = m.styleOf(classes, entity.styles);
   const [f, bits] = textStyle(style, m.font);
+  const wrap = entity.attributes.length === 0 ? m.nameWrap : Infinity;
+  // v12's HTML label breaks between words and after a hyphen, never inside a word.
   const label = entity.alias
-    ? m.label(entity.alias, f, Infinity, bits, entity.aliasMarkdown)
-    : m.label(entity.name, f, Infinity, bits, entity.nameMarkdown);
+    ? m.label(entity.alias, f, wrap, bits, { markdown: entity.aliasMarkdown, keepWords: true })
+    : m.label(entity.name, f, wrap, bits, { markdown: entity.nameMarkdown, keepWords: true });
   const { pad, rule } = m;
   const base = {
     id: entity.id,
@@ -359,7 +373,7 @@ function entityView(
         m.label(typeLabel(a.type), f, Infinity, bits),
         m.label(a.name, f, Infinity, bits),
         m.label(a.keys.join(','), f, Infinity, bits),
-        m.label(a.comment, f, Infinity, bits, a.commentMarkdown),
+        m.label(a.comment, f, Infinity, bits, { markdown: a.commentMarkdown }),
       ] as const
   );
   // A column is in use when some cell in it has text; type and name always are.
