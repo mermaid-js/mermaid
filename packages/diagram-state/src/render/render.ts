@@ -71,8 +71,8 @@ interface Paints {
   readonly plainBorder: Color;
   readonly text: Color;
   /**
-   * Transitions and their label borders: `transitionColor` (D815), defaulting to the canvas line
-   * colour (D668).
+   * Transitions and their label borders: `transitionColor` (D815), defaulting to `lineColor` so
+   * `lineColor` overrides recolour edges and arrowheads together (D814, #1311).
    */
   readonly transition: Color;
   /** The filled pseudo-states' fill. */

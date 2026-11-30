@@ -1297,19 +1297,24 @@ keyword; 12.2.0 sends both keywords to the unified one). v13 has one renderer fo
 | `classDef` / `style` as CSS (`.name > * { … !important }`), reaching the composite body but not its title strip | Presentation attributes after the allow-list (R-SEC-3), on a state's shape, on both of a composite's rects, and `color` on the label only | Unknown properties and unsafe values are dropped with a warning |
 | Front-matter `title` drawn as `statediagramTitleText` | The same: 18 px in `textColor`, centred over the drawing, its baseline `state.titleTopMargin` (25) above it, the viewBox grown to hold it with 8 px around | One helper for every type (D652, replacing D122) |
 
-Colours map to theme variables v13 already has (D152): states `mainBkg` / `nodeBorder` (v12
-`stateBkg`, `stateBorder`), start, fork and join `lineColor` (v12 `specialStateColor`), the end
-dot `nodeBorder` (v12 `innerEndBackground`), transitions `canvasLineColor` and `arrowheadColor`
-(v12 `transitionColor`; under a `lineColor` override `default` and `dark` keep their transitions
-`#333333` and `#d3d3d3`, as v12 did, D668), labels `textColor` on `edgeLabelBackground`, notes
-`noteBkgColor` / `noteBorderColor` / `noteTextColor`. State text reads `stateLabelColor` and composite titles
-`compositeTitleColor`, state's own variables (D638): in the classic themes both follow
+Colours follow v13's theme variables (D152), with state's own v12 overrides layered on top
+(D815): state boxes read `stateBkg` (defaulting to `mainBkg`) and `nodeBorder` (v12 `stateBorder`),
+start, fork and join `lineColor` (v12 `specialStateColor`), the end dot `nodeBorder` (v12
+`innerEndBackground`), transitions and their label tag borders `transitionColor` (defaulting to
+`lineColor`, D814) and arrowheads `arrowheadColor` (defaulting to `lineColor`, D680), transition
+label text `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, D713, D815) on
+`stateEdgeLabelBackground` (`edgeLabelBackground`, D715), and notes `noteBkgColor` /
+`noteBorderColor` / `noteTextColor`. Setting `lineColor` therefore recolours transition lines,
+label borders and arrowheads together in every theme including `default` and `dark` (D814,
+replacing D668), while `transitionColor` sets transition lines and label borders alone (D815) and
+`arrowheadColor` sets arrowheads alone (D680). State text reads `stateLabelColor` and composite
+titles `compositeTitleColor`, state's own variables (D638): in the classic themes both follow
 `primaryTextColor`, as v12's `stateLabelColor` did, and setting `stateLabelColor` recolours both;
 in the redux and neo themes they are `nodeTextColor` and `titleColor`. Under `default`, v12
 ignored an author's `primaryTextColor` for state text; v13 applies it. Where v12's classic themes
 used fixed values of their own (`neutral`'s black transitions and outlines and `#222` start dot,
 `dark`'s `#f4f4f4` start dot, black arrowheads in `forest` and `neutral`), v13 draws the shared
-variables above (D639, D668, D680). A composite's title band reads `compositeTitleBackground`, its body
+variables above (D639, D680, D814). A composite's title band reads `compositeTitleBackground`, its body
 `compositeBackground`, and a nested composite's body `altBackground`, with v12's values (D120,
 D126, #193, #197; see the theme variable table). The composite outline radius is `radius`; the
 state radius (5), the end-state stroke (2) and the dash patterns are the same in every v12 look,
@@ -3656,6 +3661,14 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   unless set) and bordered 1 px solid in the transitions' line colour. v12 drew the label on a
   half-transparent fill with no border. Transitions reserve the matching room, so diagrams with
   labels grow a little. Under `look: handDrawn` the border is sketched.
+- **State theme variables and `lineColor` overrides** (D814, D815, #1311, #1315): state honours
+  v12's `stateBkg` (defaulting to `mainBkg`), `transitionColor` (defaulting to `lineColor`) and
+  `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, keeping D713 contrast rules).
+  Setting `themeVariables.lineColor` now recolours transition lines, their label tag borders and
+  arrowheads together in every theme including `default` and `dark` (v12 kept `#333333` /
+  `#d3d3d3` on transition lines under `lineColor` overrides in those two themes). Setting
+  `transitionColor` overrides lines and label borders alone, and `arrowheadColor` still overrides
+  arrowheads alone (D680).
 
 ## Tree view
 

@@ -232,6 +232,28 @@ describe('the state theme table (#414 T3)', () => {
     expect(fromTagInk.value('transitionLabelColor')).toBe('#123456');
   });
 
+  // D814, #1311: `transitionColor` defaults to `lineColor` (replacing D668's `canvasLineColor`),
+  // so setting `lineColor` recolours both transitions and arrowheads in every theme while
+  // `transitionColor` and `arrowheadColor` still override each on its own (D680, D815).
+  it.each(['default', 'dark', 'forest', 'neutral', 'base'] as const)(
+    '%s: lineColor override reaches both transitionColor and arrowheadColor (D814, #1311)',
+    async (name) => {
+      const t = await themed(name, { lineColor: '#ffd966' });
+      expect(t.value('transitionColor')).toBe('#ffd966');
+      expect(t.value('arrowheadColor')).toBe('#ffd966');
+    }
+  );
+
+  it('keeps arrowheadColor and transitionColor independent overrides under D814 (D680, D815)', async () => {
+    const headOnly = await themed('default', { arrowheadColor: '#cc0000' });
+    expect(headOnly.value('arrowheadColor')).toBe('#cc0000');
+    expect(headOnly.value('transitionColor')).toBe('#333333');
+
+    const lineOnly = await themed('default', { transitionColor: '#0000cc' });
+    expect(lineOnly.value('transitionColor')).toBe('#0000cc');
+    expect(lineOnly.value('arrowheadColor')).toBe('#333333');
+  });
+
   it('keeps transitionLabelColor readable under D713 contrast rules unless overridden directly (D815, #1315)', async () => {
     for (const vars of [
       { background: '#fafafa' },
