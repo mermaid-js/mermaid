@@ -160,6 +160,61 @@ describe('state parser can parse...', () => {
     });
   });
 
+  describe('state keyword followed by stateID: description (issue #4061)', () => {
+    it('should set the description of a state', () => {
+      const diagramText = `stateDiagram-v2
+        state s5 : Integration
+        state s6: status: active`;
+      stateDiagram.parser.parse(diagramText);
+
+      const states = stateDiagram.parser.yy.getStates();
+      expect([...states.keys()]).toEqual(['s5', 's6']);
+      expect(states.get('s5').descriptions).toEqual(['Integration']);
+      expect(states.get('s6').descriptions).toEqual(['status: active']);
+    });
+
+    it('should name a group by its id when the curly bracket is on the next line', () => {
+      const diagramText = `stateDiagram-v2
+        state s4 : Filling
+        {
+          p29 : Upload
+        }
+        state s5 : Integration
+        [*] --> s4 : Inicial
+        s4 --> s5 : Upload`;
+      stateDiagram.parser.parse(diagramText);
+
+      const states = stateDiagram.parser.yy.getStates();
+      expect([...states.keys()]).toEqual(['s4', 's5', 'root_start']);
+      expect(states.get('s4').descriptions).toEqual(['Filling']);
+      expect(states.get('s4').doc[0].id).toEqual('p29');
+      expect(states.get('s5').descriptions).toEqual(['Integration']);
+    });
+
+    it('should keep groups with the same description apart', () => {
+      const diagramText = `stateDiagram-v2
+        state Cluster {
+          state Node1: Node {
+            A1: Container
+          }
+          state Node2: Node {
+            A2: Container
+          }
+        }`;
+      stateDiagram.parser.parse(diagramText);
+
+      const states = stateDiagram.parser.yy.getStates();
+      const nodes = states.get('Cluster').doc;
+      expect(nodes).toHaveLength(2);
+      expect(nodes[0].id).toEqual('Node1');
+      expect(nodes[0].description).toEqual('Node');
+      expect(nodes[0].doc[0].id).toEqual('A1');
+      expect(nodes[1].id).toEqual('Node2');
+      expect(nodes[1].description).toEqual('Node');
+      expect(nodes[1].doc[0].id).toEqual('A2');
+    });
+  });
+
   describe('colons in transition descriptions (issue #7418)', () => {
     it('should allow a colon inside transition text', () => {
       const diagramText = `stateDiagram-v2
