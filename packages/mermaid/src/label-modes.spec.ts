@@ -1,6 +1,7 @@
 // Label modes per diagram type (#763, #781, D564). The expected texts are what mermaid 12.2.0
 // draws: its `markdownToHTML` reads bold and italic, and hands back a list item or a code span
-// as written. Bullets and inline code in a mindmap markdown string are v13's own (D56).
+// as written. Bullets and inline code in a mindmap markdown string are v13's own (D56), and so
+// is the mindmap fixture with `markdownAlwaysOn`, where every label is markdown (#1368).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { corpusLabels, drawnRuns } from './testing/labels.ts';
@@ -10,14 +11,14 @@ const { drawnBy, textOf } = corpusLabels(readFileSync);
 const render = (path: string): Promise<string[]> => drawnBy(path, drawnRuns);
 
 describe('label modes per diagram type (#763, D564)', () => {
-  it('mindmap: list markers and unquoted backticks are drawn as written', async () => {
+  it('mindmap with markdownAlwaysOn: list markers are list items, unquoted backticks code (#1368)', async () => {
     const texts = await render('mindmap/baseline/text/list-markers-and-backticks.mmd');
     expect(texts).toEqual([
       'root',
-      '- 5 degrees',
-      '* starred',
-      '- quoted item',
-      '`The dog in **the** hog`',
+      '• 5 degrees',
+      '• starred',
+      '• quoted item',
+      '<code>The dog in **the** hog</code>',
       'The dog in <b>the</b> hog',
       'plain <b>bold</b> and <i>italic</i>',
       '• one item / ◦ two items',
@@ -68,7 +69,8 @@ describe('label modes per diagram type (#763, D564)', () => {
     ]);
   });
 
-  it('class: emphasis in every label but cardinalities, list markers and backticks as written', async () => {
+  // The fixture sets `markdownAlwaysOn: true`: every label is markdown (#1368, #1389).
+  it('class with markdownAlwaysOn: every label is markdown, cardinalities as written', async () => {
     const texts = await render(
       'class-diagram/baseline/text/list-markers-backticks-and-entities.mmd'
     );
@@ -77,11 +79,39 @@ describe('label modes per diagram type (#763, D564)', () => {
       '1..*',
       '*',
       '<b>An important class</b>',
-      '+run() : `fast`',
+      '+run() : <code>fast</code>',
       '<b>B</b>',
-      '- a note item\\nunknown #bogus; stays, : draws',
-      '`code` in a note',
+      '• a note item / unknown #bogus; stays, : draws',
+      '<code>code</code> in a note',
     ]);
+  });
+
+  it('class with markdownAlwaysOn: plain markdown of every label kind is read (#1389)', async () => {
+    const texts = await render('class-diagram/pr-check/label-syntax-compat.mmd');
+    for (const kind of ['relation', 'note', 'namespace', '+member'])
+      expect(texts).toContain(`${kind} <b>bold</b> <i>ital</i>`);
+    expect(texts).toContain('+method <b>bold</b> <i>ital</i>()');
+    expect(texts).toContain('<b>class bold </b><b><i>ital</i></b>');
+    // Marks stay only inside code spans (bare backticks and the method's markdown string).
+    expect(texts.filter((t) => t.includes('**') && !t.includes('<code>'))).toEqual([]);
+  });
+
+  it('class: plain markdown drawn as written, markdown strings read, \\n breaks (#1389)', async () => {
+    const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
+      'class-diagram/pr-check/label-syntax.mmd'
+    );
+    expect(warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
+    const texts = drawnRuns(svg);
+    for (const kind of ['relation', 'note', 'namespace'])
+      expect(texts).toContain(`${kind} **bold** _ital_`);
+    expect(texts).toContain('+member **bold** _ital_');
+    expect(texts).toContain('<b>class **bold** _ital_</b>');
+    for (const kind of ['relation', 'note', 'namespace'])
+      expect(texts).toContain(`${kind} <b>bold</b> <i>ital</i>`);
+    expect(texts).toContain('+member <b>bold</b> <i>ital</i>');
+    expect(texts).toContain('<b>class bold </b><b><i>ital</i></b>');
+    for (const kind of ['relation', 'note', 'namespace', '+member'])
+      expect(texts).toContain(`${kind} one / two`);
   });
 
   it('sequence: a written backslash-n breaks the line, as <br> does (#1368, #1400)', async () => {
