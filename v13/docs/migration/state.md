@@ -55,7 +55,7 @@
   unless set) and bordered 1 px solid in the transitions' line colour. v12 drew the label on a
   half-transparent fill with no border. Transitions reserve the matching room, so diagrams with
   labels grow a little. Under `look: handDrawn` the border is sketched.
-- **State theme variables and `lineColor` overrides** (D814, D815, #1311, #1315): state honours
+- **State theme variables and `lineColor` overrides** (D824, D825, #1311, #1315): state honours
   v12's `stateBkg` (defaulting to `mainBkg`), `transitionColor` (defaulting to `lineColor`) and
   `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, keeping D713 contrast rules).
   Setting `themeVariables.lineColor` now recolours transition lines, their label tag borders and

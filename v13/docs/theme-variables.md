@@ -44,7 +44,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `errorTextColor` | `--mermaid-errorTextColor` | derived | color | `contrast(background, #552222, #ffdddd)` | `contrast(background, #dddddd, #552222)` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, base, neo, neo-dark | core |
 | `strokeWidth` | `--mermaid-strokeWidth` | token | length | | | all | core, flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, agentflow, block, requirement, usecase |
 | `clusterStrokeWidth` | `--mermaid-clusterStrokeWidth` | token | length | | | all | flowchart, class, er |
-| `radius` | `--mermaid-radius` | token | length | | | all | core, flowchart, state, mindmap, agentflow |
+| `radius` | `--mermaid-radius` | token | length | | | all | core, flowchart, state, mindmap, agentflow, usecase |
 | `fontWeight` | `--mermaid-fontWeight` | token | weight | | | all | core, timeline, gitgraph |
 | `spacing1` | `--mermaid-spacing1` | token | length | | | all | core |
 | `spacing2` | `--mermaid-spacing2` | token | length | | | all | core |
@@ -63,11 +63,11 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `stadiumPaddingY` | `--mermaid-stadiumPaddingY` | token | padding | | | all | flowchart, block |
 | `hexagonPaddingX` | `--mermaid-hexagonPaddingX` | token | padding | | | all | flowchart, mindmap, agentflow, block |
 | `hexagonPaddingY` | `--mermaid-hexagonPaddingY` | token | padding | | | all | flowchart, mindmap, agentflow, block |
-| `hexagonSlant` | `--mermaid-hexagonSlant` | token | length | | | all | flowchart, mindmap, agentflow, block |
-| `doubleCircleGap` | `--mermaid-doubleCircleGap` | token | length | | | all | flowchart, block |
-| `doubleCirclePadding` | `--mermaid-doubleCirclePadding` | token | padding | | | all | flowchart, block |
-| `circlePadding` | `--mermaid-circlePadding` | token | padding | | | all | flowchart, mindmap, block |
-| `circleMinDiameter` | `--mermaid-circleMinDiameter` | token | length | | | all | flowchart, block |
+| `hexagonSlant` | `--mermaid-hexagonSlant` | token | length | | | all | flowchart, mindmap, agentflow, block, state, usecase |
+| `doubleCircleGap` | `--mermaid-doubleCircleGap` | token | length | | | all | flowchart, block, state, usecase |
+| `doubleCirclePadding` | `--mermaid-doubleCirclePadding` | token | padding | | | all | flowchart, block, state, usecase |
+| `circlePadding` | `--mermaid-circlePadding` | token | padding | | | all | flowchart, mindmap, block, state, usecase |
+| `circleMinDiameter` | `--mermaid-circleMinDiameter` | token | length | | | all | flowchart, block, state, usecase |
 | `subroutinePaddingX` | `--mermaid-subroutinePaddingX` | token | padding | | | all | flowchart, agentflow, block, c4 |
 | `subroutinePaddingY` | `--mermaid-subroutinePaddingY` | token | padding | | | all | flowchart, agentflow, block, c4 |
 | `cylinderPaddingX` | `--mermaid-cylinderPaddingX` | token | padding | | | all | flowchart, block, c4 |

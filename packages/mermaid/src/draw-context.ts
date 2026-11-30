@@ -221,7 +221,11 @@ function applyMissingPolicy(
 interface LayoutChoice {
   readonly engine?: LayoutEngine;
   readonly part?: unknown;
+  /** Whether the name found a registered layout (`RenderContext.layoutFound`). */
+  readonly found?: boolean;
   readonly elkName?: string;
+  /** Whether the engine that draws ignores `LayoutNode.pin` (D784). */
+  readonly ignoresPins?: boolean;
 }
 
 /** Warns of a layout name that text output does not use, or that found no engine (D173, D179). */
@@ -269,29 +273,47 @@ function chooseLayout(
     ? ({ engine: layered, state: 'ready' } as LayoutFound)
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(asked, name, found, textOutput, warn);
+  const ready = found.state === 'ready';
+  const offers: unknown = registry.layoutEntry(name)?.supports;
   return {
+    // D784: text output lays out with core's `layered`, whatever loader has the name.
+    // `supports` is an offer: a value this Mermaid does not know is not asked for, and one that
+    // is no list (a loader's own mistake) offers nothing.
+    ignoresPins: textOutput || !(Array.isArray(offers) && offers.includes('pin')),
+    // Also while `layered` stands in for a registered layout that is not loaded yet: the name
+    // found its layout, and a diagram treats the drawing as that layout's (D792).
+    found: ready || found.state === 'missing',
     engine: found.engine,
     // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
     // draws every group, as that warning says.
-    elkName:
-      isElkName(name) && (found.state === 'ready' || found.state === 'missing') ? name : undefined,
+    elkName: isElkName(name) && (ready || found.state === 'missing') ? name : undefined,
     // The layout's part of the drawing (`layoutParts`), only when that layout lays it out:
     // ready (a stand-in engine never is).
-    part: found.state === 'ready' ? registry.layoutPart(plugin, name)[1] : undefined,
+    part: ready ? registry.layoutPart(plugin, name)[1] : undefined,
   };
 }
 
 /** `ctx.layout` of a draw: the chosen engine, fitted to the width, with D174's one warning. */
 function layoutCall(
-  { engine, elkName }: LayoutChoice,
+  { engine, elkName, ignoresPins }: LayoutChoice,
   plugin: AnyPlugin,
   config: ResolvedConfig,
   width: number | undefined,
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
+  let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
+    // D784: an engine has no warning channel, so `mermaid` says once per diagram that the
+    // layout that draws places pinned nodes itself.
+    if (pins && graph.nodes.some((n) => n.pin)) {
+      warn({
+        code: 'LAYOUT_PIN_IGNORED',
+        message: 'The layout that draws ignores pins.',
+      });
+      pins = false;
+    }
     // D174: `@{ algorithm }` is parsed but not applied yet. `mermaid` says so, not the engine
     // (which has no warning channel), once per render.
     if (elk !== undefined) {
@@ -371,6 +393,7 @@ export function contextFor(
     availableWidth: width,
     iconPacks: packs,
     layoutPart: choice.part,
+    layoutFound: choice.found,
     layout: layoutCall(choice, plugin, config, width, warn),
     inline,
     icon,

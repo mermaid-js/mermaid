@@ -53,6 +53,7 @@ export {
   type DiagramManifest,
   type ExtensionManifest,
   type LayoutManifest,
+  type LayoutSupport,
   type PluginFormat,
   type PluginManifest,
 } from './pipeline/manifest.ts';

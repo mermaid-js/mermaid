@@ -46,6 +46,7 @@ e2e/diagrams/c4/nightly-check/relationships/blocked-diagonal-relations.mmd 1 d81
 e2e/diagrams/c4/nightly-check/relationships/rel-back.mmd 1 669a5a636ce1cf33
 e2e/diagrams/c4/nightly-check/relationships/technology-and-description.mmd 1 da08afbeeda8d591
 e2e/diagrams/c4/nightly-check/sprite-attribute-not-rendered.mmd 1 71b8416973f753ea
+e2e/diagrams/c4/nightly-check/styling/misspelt-colours.mmd 1 a1d9f19aa6a42649
 e2e/diagrams/c4/nightly-check/styling/update-element-style-empty-slots.mmd 1 56c517e0ec9c712b
 e2e/diagrams/c4/nightly-check/styling/update-relationship-style.mmd 1 0eb56661982d7a9d
 e2e/diagrams/c4/nightly-check/tags-attribute-not-rendered.mmd 1 11813fe7e055899d

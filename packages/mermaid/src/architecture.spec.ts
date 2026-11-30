@@ -114,11 +114,20 @@ describe('architecture diagrams through the public API (#618)', () => {
     expect(() => m.detectType('ARCHITECTURE-BETA\n  service a')).toThrow();
   });
 
-  it('rejects what v12 rejects, detected headers included', async () => {
+  it('renders bare `architecture` byte-identically to `architecture-beta` (D812)', async () => {
+    const m = createMermaid();
+    const beta = await m.render('a1', TEXT);
+    const bare = await m.render('a1', TEXT.replace('architecture-beta', 'architecture'));
+    expect(bare.diagramType).toBe('architecture');
+    expect(bare.svg).toBe(beta.svg);
+    expect(bare.warnings).toEqual([]);
+  });
+
+  it('rejects what v12 rejects, invalid detected headers included', async () => {
     const m = createMermaid();
     for (const text of [
       'architecture-betax\n  service a\n',
-      'architecture\n  service a\n',
+      'architectures\n  service a\n',
       'architecture-beta\n  service a\n  service a\n',
       'architecture-beta\n  a:L -- R:b\n',
     ]) {

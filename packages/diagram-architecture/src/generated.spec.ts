@@ -10,6 +10,7 @@ import { architectureDocs } from './generated/docs.ts';
  */
 describe('generated architecture tables', () => {
   it('categorise keywords, operators, strings, ids and punctuation', () => {
+    expect(architectureCategories[T.Architecture]).toBe('Keyword');
     expect(architectureCategories[T.ArchitectureBeta]).toBe('Keyword');
     expect(architectureCategories[T.Service]).toBe('Keyword');
     expect(architectureCategories[T.Direction]).toBe('Keyword');
@@ -24,6 +25,7 @@ describe('generated architecture tables', () => {
   });
 
   it('document every keyword and operator kind', () => {
+    expect(architectureDocs[T.Architecture]).toMatch(/architecture diagram/);
     expect(architectureDocs[T.ArchitectureBeta]).toMatch(/architecture diagram/);
     expect(architectureDocs[T.Junction]).toMatch(/edges meet/);
     for (const [key, kind] of Object.entries(T)) {

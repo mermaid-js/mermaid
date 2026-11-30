@@ -18,7 +18,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   // ink (textColor where it reads on the fill, D713).
   stateEdgeLabelBackground: { alias: 'seb', kind: 'color', usedBy: ['state'] },
   stateEdgeLabelColor: { alias: 'sel', kind: 'color', usedBy: ['state'] },
-  // v12 state colours (D815, #1315): state box fill, transition paths/tag borders, and transition
+  // v12 state colours (D825, #1315): state box fill, transition paths/tag borders, and transition
   // label text.
   stateBkg: { alias: 'sbg', kind: 'color', usedBy: ['state'] },
   transitionColor: { alias: 'trc', kind: 'color', usedBy: ['state'] },

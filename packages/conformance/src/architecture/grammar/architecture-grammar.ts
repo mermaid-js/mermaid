@@ -18,6 +18,7 @@ export function architectureGrammar(): LoadedGrammar {
 /** Chevrotain names (`@mermaid-js/parser@2.0.1`) of the terminals the grammar names otherwise. */
 export const LANGIUM_NAME: Readonly<Record<string, string>> = {
   ARCHITECTURE_BETA: 'architecture-beta',
+  ARCHITECTURE: 'architecture',
   JUNCTION: 'junction',
   SERVICE: 'service',
   COLUMN: 'column',

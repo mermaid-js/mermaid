@@ -124,7 +124,7 @@ function readMember(text: string, read: ReadLabel): LabelSource {
  *
  * Heights follow v12's `classBox` (P = padding, rows = the compartment's text):
  * - header: P, the annotation and the name, P;
- * - a compartment with rows: P, rows (3 px apart), P (D812: symmetric P top and bottom,
+ * - a compartment with rows: P, rows (3 px apart), P (D822: symmetric P top and bottom,
  *   including methods under an empty attributes compartment);
  * - an empty compartment: 2 P, or 1.5 P each when the class has no members at all;
  * - `hideEmptyMembersBox` and no members: the header alone.

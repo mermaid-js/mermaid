@@ -180,7 +180,7 @@ function unknownTaskMessage(model: GanttModel, plan: Schedule): string | undefin
   return clauses.join(' ');
 }
 
-/** D276, D727, D816: one warning for unknown ids (`after`, `until`, `click`), one for bad durations. */
+/** D276, D727, D826: one warning for unknown ids (`after`, `until`, `click`), one for bad durations. */
 function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): void {
   const message = unknownTaskMessage(model, plan);
   if (message !== undefined) ctx.warn({ code: GANTT_UNKNOWN_TASK, message });

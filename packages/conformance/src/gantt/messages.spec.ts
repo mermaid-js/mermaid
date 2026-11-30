@@ -114,7 +114,7 @@ describe('gantt GANTT_UNKNOWN_TASK text', () => {
   });
 });
 
-/** D816: GANTT_BAD_DURATION appends the milestone hint when a milestone has a bad duration. */
+/** D826: GANTT_BAD_DURATION appends the milestone hint when a milestone has a bad duration. */
 describe('gantt GANTT_BAD_DURATION text', () => {
   it('appends the milestone hint for a milestone declared without a duration (#1251)', async () => {
     const text = await ganttWarning(

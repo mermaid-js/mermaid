@@ -98,6 +98,8 @@ const NODE_DATA: Readonly<Record<string, readonly string[]>> = {
   shape: SHAPE_VALUES.map((s) => s.name),
   label: [],
   labelType: ['text', 'string', 'markdown'],
+  x: [],
+  y: [],
 };
 
 /** Keys of a flow's metadata that the model reads. */

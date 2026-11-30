@@ -6,9 +6,11 @@ import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
  * rule, which dark themes inherit, as v12 set the five variables in every theme file (D227: the
  * families differ through the shared vocabulary only).
  *
- * - The edge and its arrowheads: `lineColor`, as v12's `updateColors` set them. In the classic
- *   family `defaultLinkColor`, which is `lineColor` except where `dark` pins v12's `#d3d3d3`:
- *   v12's `dark` keeps its edges under a `lineColor` override, the other themes follow it (D656).
+ * - The edge: `lineColor`, as v12's `updateColors` set it. In the classic family
+ *   `defaultLinkColor`, which is `lineColor` except where `dark` pins v12's `#d3d3d3`: v12's
+ *   `dark` keeps its edges under a `lineColor` override, the other themes follow it (D656).
+ *   Arrowheads (`archEdgeArrowColor`) inherit `archEdgeColor` so overriding only `archEdgeColor`
+ *   recolours heads to match, while an explicit `archEdgeArrowColor` still wins (D813).
  * - The group border: v12 copied `primaryBorderColor` in each theme's constructor, before the
  *   theme recomputed it, so it drew the constructor's border. `calloutBorder` is that colour
  *   (the D332 input gitGraph's tags read: the author's `primaryBorderColor`, else v12's resolved
@@ -27,14 +29,14 @@ export const theme: DiagramThemeTable = {
   rules: {
     light: {
       archEdgeColor: 'lineColor',
-      archEdgeArrowColor: 'lineColor',
+      archEdgeArrowColor: 'archEdgeColor',
       archGroupBorderColor: 'inline(calloutBorder, primaryBorderColor)',
     },
   },
   families: {
     classic: {
       ...WIDTHS,
-      rules: { archEdgeColor: 'defaultLinkColor', archEdgeArrowColor: 'defaultLinkColor' },
+      rules: { archEdgeColor: 'defaultLinkColor', archEdgeArrowColor: 'archEdgeColor' },
     },
     redux: WIDTHS,
     neo: { fallback: 'redux' },

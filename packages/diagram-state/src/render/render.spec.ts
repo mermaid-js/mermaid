@@ -354,7 +354,7 @@ describe('state render: composite theme variables (D120, D126, #193)', () => {
   });
 });
 
-describe('state render: v12 state theme variables (D815, #1315)', () => {
+describe('state render: v12 state theme variables (D825, #1315)', () => {
   const repro =
     '%%{init: {"themeVariables": {"transitionColor": "#0000cc", "transitionLabelColor": "#008800", "stateBkg": "#eeeeff"}}}%%\nstateDiagram-v2\n  A --> B : go';
 
@@ -417,7 +417,7 @@ describe('state render: v12 state theme variables (D815, #1315)', () => {
   );
 });
 
-describe('state render: lineColor overrides transitions and arrowheads together (D814, #1311)', () => {
+describe('state render: lineColor overrides transitions and arrowheads together (D824, #1311)', () => {
   const src = 'stateDiagram-v2\n  [*] --> A\n  A --> B : go';
 
   const edgePaints = (tree: SvgTree) => {
@@ -447,7 +447,7 @@ describe('state render: lineColor overrides transitions and arrowheads together 
     }
   );
 
-  it('still lets arrowheadColor set arrowheads alone (D680) and transitionColor set lines and label borders alone (D815)', async () => {
+  it('still lets arrowheadColor set arrowheads alone (D680) and transitionColor set lines and label borders alone (D825)', async () => {
     const headOnly = await renderForTest(src, {
       config: { theme: 'default', themeVariables: { arrowheadColor: '#cc0000' } },
       cssVariables: false,

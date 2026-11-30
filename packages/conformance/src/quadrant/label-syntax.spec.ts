@@ -102,7 +102,8 @@ describe('quadrant label syntax', () => {
         'x-end [b:bold] [i:ital]',
         'point [b:bold] [i:ital]',
         // Bare backticks are a code span around the whole label; a code span is code.
-        '[c:quadrant **bold** _ital_]',
+        // In monospace at 16px, quadrant-1 exceeds 90% of its 232px quadrant width and wraps (D809).
+        '[c:quadrant **bold**] / [c:_ital_]',
         '[c:point **bold** _ital_]',
         'quadrant a [c:code] b',
         'point a [c:code] b',

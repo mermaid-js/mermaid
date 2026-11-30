@@ -49,6 +49,13 @@ describe('renderDiagram (the page adapter)', () => {
     expect(elk.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
+  it('lays out layout: tala with @mermaid-js/layout-tala (D783)', async () => {
+    const text = 'flowchart LR\n  A --> B\n  A --> C\n  B --> D\n  C --> D';
+    const tala = await renderDiagram(`---\nconfig:\n  layout: tala\n---\n${text}`);
+    expect(tala.warnings).toEqual([]);
+    expect(tala.svg).not.toEqual((await renderDiagram(text)).svg);
+  });
+
   // The corpus's icon shapes (I4 #326), with the pages' static packs (`icon-packs.ts`).
   it.each([
     ['pr-check/5-icon-shape-bundled.mmd', 1],

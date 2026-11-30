@@ -5,7 +5,7 @@
  *
  * | element                                  | id                                         |
  * | ---------------------------------------- | ------------------------------------------ |
- * | `architecture-beta`                      | `architecture`                             |
+ * | `architecture` or `architecture-beta`  | `architecture`                             |
  * | `service a …`                            | `service:a`, a repeat `service:a@2`, …     |
  * | `junction j …`                           | `junction:j` (`@2` …)                      |
  * | `group g …`                              | `group:g` (`@2` …)                         |
@@ -34,7 +34,7 @@ export interface ArchitectureText {
   markdown?: true;
 }
 
-/** `architecture-beta`. */
+/** `architecture` or `architecture-beta`. */
 export type ArchitectureHeaderNode = AstNode<'Header'>;
 
 /** `group id(icon)[Label] in parent`. */

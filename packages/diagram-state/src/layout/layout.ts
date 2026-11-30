@@ -8,6 +8,7 @@ import type { LayoutModel, LayoutModelGroup } from '@mermaid-js/core/layout';
 import { layered, pxProfile } from '@mermaid-js/core/layout';
 import type { StateModel } from '../parser/index.ts';
 import type { StateRenderContext } from './context.ts';
+import { endsOnPseudoStates } from './symbol-ends.ts';
 import { prepareState, type StatePrepared } from './prepare.ts';
 
 /** A line between two neighbouring regions of a composite, across its inner extent. */
@@ -40,7 +41,9 @@ export interface CompleteStateLayout extends StateLayout {
 /** Measures the model and lays it out with `ctx.layout` (default `layered`). */
 export function layoutState(model: StateModel, ctx: StateRenderContext): CompleteStateLayout {
   const prepared = prepareState(model, ctx);
-  const laid = (ctx.layout ?? layered)(prepared.graph);
+  const nodes = new Map(prepared.nodes.map((n) => [n.id, n]));
+  const ends = new Map(prepared.edges.map((e) => [e.id, e]));
+  const laid = endsOnPseudoStates((ctx.layout ?? layered)(prepared.graph), nodes, ends);
   const groups = new Map(laid.groups);
   const units = ctx.units ?? pxProfile;
   if (units.grid === undefined) seatTitles(prepared, groups, units.builder.titlePad);

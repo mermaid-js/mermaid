@@ -211,7 +211,7 @@ describe('usecase lexer parity with mermaid@12.2.0 (Chevrotain)', () => {
     // parser's, `parser-*.mmd`, #563, two the actor spreads of #650, one `usecase.curve`, #1379),
     // 13 in `pr-check/` (one from #649, two the label syntax of #1398 and its compatibility
     // twin), 17 in `baseline/` (#567, and the entity names of #778).
-    expect(e2e).toBe(64);
+    expect(e2e).toBe(65);
     expect(errors).toBeGreaterThan(20);
     expect(compared).toBe(items.length - notReached.size);
   }, 300_000);

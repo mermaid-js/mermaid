@@ -407,7 +407,7 @@ describe('warnings and errors (D274, D276)', () => {
     expect(warnings[1]!.message).not.toContain('A milestone needs');
   });
 
-  describe('GANTT_BAD_DURATION appends the milestone hint for milestones (D816)', () => {
+  describe('GANTT_BAD_DURATION appends the milestone hint for milestones (D826)', () => {
     const messageOf = (f: LayoutFixture | GanttModel): string => {
       const { warnings } = lay(f);
       expect(warnings.map((w) => w.code)).toEqual(['GANTT_BAD_DURATION']);

@@ -5,6 +5,7 @@
 // note joins its target through an internal dotted edge. Every length comes from the unit
 // profile's sizing (`sizing.ts`: in px the metrics table, the config or core's px profile,
 // pitfall 13: `usecase-layout-literals.spec.ts`; in cells, text output's D478 forms, T7).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { labelledEdge } from '@mermaid-js/shared/layout';
 import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
@@ -435,11 +436,16 @@ export function prepareUsecase(model: UsecaseModel, ctx: UsecaseLayoutContext): 
     });
   }
 
-  const graph = layoutGraph(
-    { direction: model.direction, nodes, boundaries, edges },
-    config,
-    parts.sizing,
-    curve
+  const graph = withConfigPins(
+    layoutGraph(
+      { direction: model.direction, nodes, boundaries, edges },
+      config,
+      parts.sizing,
+      curve
+    ),
+    ctx.config,
+    (w) => ctx.warn(w),
+    (id) => [layoutIds.get(id) ?? id]
   );
   const text = model.title?.trim();
   const plain = parts.measure.styleOf([]);

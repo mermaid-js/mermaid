@@ -196,7 +196,7 @@ describe('state in the neo themes (D182, #234)', () => {
     it(`keeps fills, dividers, transitions and labels plain under ${theme}`, async () => {
       const { svg, tree } = await draw(theme);
       expect(svg).not.toMatch(/fill="url\(/);
-      // Transitions take transitionColor (D814, D815), the start dot and bars lineColor.
+      // Transitions take transitionColor (D824, D825), the start dot and bars lineColor.
       expect(tree.getAttr(tree.find({ class: 'edgePaths' })[0]!, 'stroke')).toBe('var(--_trc)');
       const line = 'var(--_l)';
       const [start] = shapes(tree, byId(tree, 'root_start'));

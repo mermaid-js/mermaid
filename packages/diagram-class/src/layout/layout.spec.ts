@@ -75,7 +75,7 @@ class C {
     // Attributes only: the empty methods compartment is 2 P.
     expect(b!.height).toBeCloseTo(2 * LINE + 6 * 12);
     expect(parts(b)[1]).toEqual([0, 24]);
-    // Methods only: the empty attributes compartment is 2 P, and methods start P down (D812).
+    // Methods only: the empty attributes compartment is 2 P, and methods start P down (D822).
     expect(c!.height).toBeCloseTo(2 * LINE + 6 * 12);
     expect(parts(c)[0]).toEqual([0, 24]);
     const methods = c!.compartments[1]!;
@@ -83,7 +83,7 @@ class C {
     expect(methods.height).toBeCloseTo(12 + LINE + 12);
   });
 
-  it('pads every non-empty compartment symmetrically with P above and below (D812, #1321)', async () => {
+  it('pads every non-empty compartment symmetrically with P above and below (D822, #1321)', async () => {
     const out = await lay(`classDiagram
     namespace Platform {
         namespace Auth {

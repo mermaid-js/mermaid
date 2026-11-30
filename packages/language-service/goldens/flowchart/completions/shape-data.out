@@ -9,6 +9,8 @@
   constraint property 2:7-2:7 "" -> "constraint: "
   w property 2:7-2:7 "" -> "w: "
   h property 2:7-2:7 "" -> "h: "
+  x property 2:7-2:7 "" -> "x: "
+  y property 2:7-2:7 "" -> "y: "
 @ 3:15  B@{ shape: d|}
   db shape (same as cyl) 3:14-3:15 "d" -> "db"
   database shape (same as cyl) 3:14-3:15 "d" -> "database"

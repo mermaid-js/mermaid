@@ -19,7 +19,10 @@ export type PieRenderContext = Pick<
   'config' | 'theme' | 'warn' | 'idPrefix' | 'version'
 >;
 
-/** `highlightSlice: hover` draws nothing extra (D222); one warning per render says so. */
+/**
+ * `highlightSlice: hover` draws nothing extra in the SVG (D222); one warning per render says so
+ * unless a registered extension claims `'hover'` (D811).
+ */
 export const PIE_HOVER_IGNORED = 'PIE_HOVER_IGNORED';
 
 /** A highlighted slice is opaque (v12 `.highlighted { opacity: 1 }`). */
@@ -32,7 +35,7 @@ export function renderPie(
   ctx: PieRenderContext,
   w: SvgWriter
 ): void {
-  if (layout.hover)
+  if (layout.hover && !model.hoverClaimed)
     ctx.warn({
       code: PIE_HOVER_IGNORED,
       message:

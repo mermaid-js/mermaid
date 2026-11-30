@@ -12,10 +12,12 @@ export function drawnRects(layout: Pick<KanbanLayout, 'columns' | 'cards' | 'str
   const out: Rect[] = [];
   for (const column of layout.columns) {
     out.push(growRect(column, halfStroke));
+    if (column.icon) out.push(column.icon);
     if (column.title) out.push(column.title);
   }
   for (const card of layout.cards) {
     out.push(growRect(card, halfStroke));
+    if (card.icon) out.push(card.icon);
     for (const label of [card.title, card.ticket, card.assignee]) if (label) out.push(label);
     if (card.bar)
       out.push({

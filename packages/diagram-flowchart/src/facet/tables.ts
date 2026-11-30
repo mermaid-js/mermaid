@@ -73,6 +73,8 @@ export const NODE_DATA_KEYS = [
   'constraint',
   'w',
   'h',
+  'x',
+  'y',
 ];
 
 /** What an arrow draws, from its type and stroke as the model records them. */

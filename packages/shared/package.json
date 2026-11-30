@@ -96,6 +96,11 @@
       "types": "./dist/svg/graph.d.ts",
       "default": "./dist/svg/graph.js"
     },
+    "./svg/icons": {
+      "mermaid-source": "./src/svg/icons.ts",
+      "types": "./dist/svg/icons.d.ts",
+      "default": "./dist/svg/icons.js"
+    },
     "./svg/node-paint": {
       "mermaid-source": "./src/svg/node-paint.ts",
       "types": "./dist/svg/node-paint.d.ts",
@@ -141,6 +146,21 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./layout/grown": {
+      "mermaid-source": "./src/layout/grown.ts",
+      "types": "./dist/layout/grown.d.ts",
+      "default": "./dist/layout/grown.js"
+    },
+    "./layout/pin": {
+      "mermaid-source": "./src/layout/pin.ts",
+      "types": "./dist/layout/pin.d.ts",
+      "default": "./dist/layout/pin.js"
+    },
+    "./layout/symbol-end": {
+      "mermaid-source": "./src/layout/symbol-end.ts",
+      "types": "./dist/layout/symbol-end.d.ts",
+      "default": "./dist/layout/symbol-end.js"
+    },
     "./layout/segment-clip": {
       "mermaid-source": "./src/layout/segment-clip.ts",
       "types": "./dist/layout/segment-clip.d.ts",
@@ -165,6 +185,11 @@
       "mermaid-source": "./src/svg/document.ts",
       "types": "./dist/svg/document.d.ts",
       "default": "./dist/svg/document.js"
+    },
+    "./text/ellipsis": {
+      "mermaid-source": "./src/text/ellipsis.ts",
+      "types": "./dist/text/ellipsis.d.ts",
+      "default": "./dist/text/ellipsis.js"
     },
     "./parser/support": {
       "mermaid-source": "./src/parser/support.ts",

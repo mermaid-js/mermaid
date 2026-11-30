@@ -275,8 +275,8 @@ describe('state render properties over both e2e corpora', () => {
   });
 });
 
-describe('state render: transition colour under a lineColor override (D814, #1311)', () => {
-  // D814 (replacing D668): `transitionColor` defaults to `lineColor` and arrowheads stay on
+describe('state render: transition colour under a lineColor override (D824, #1311)', () => {
+  // D824 (replacing D668): `transitionColor` defaults to `lineColor` and arrowheads stay on
   // `arrowheadColor` (D680), so setting `lineColor` recolours transition lines, their label tag
   // borders (D627) and arrowheads together in every theme, including `default` and `dark`.
   const source = 'stateDiagram-v2\n  [*] --> A\n  A --> B : go';

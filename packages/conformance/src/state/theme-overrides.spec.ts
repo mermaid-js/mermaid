@@ -146,15 +146,15 @@ const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
     [...keys('default', ['primaryTextColor:light', 'primaryTextColor:dark'], ['stateLabelColor'])],
   "D571: v12's darkMode turns base's primaryTextColor, and the text inks that follow it, to #eee; v13's darkMode switches only the derivation rules":
     [...keys('base', ['darkMode'], ['stateLabelColor', 'transitionLabelColor'])],
-  'D814: setting lineColor recolours state transitions and arrowheads together in every theme; v12 fixed transitionColor before overrides in default, dark and neutral':
+  'D824: setting lineColor recolours state transitions and arrowheads together in every theme; v12 fixed transitionColor before overrides in default, dark and neutral':
     [
       ...keys('default', ['lineColor:light', 'lineColor:dark'], ['transitionColor']),
       ...keys('dark', ['lineColor:light', 'lineColor:dark'], ['transitionColor']),
       ...keys('neutral', ['lineColor:light', 'lineColor:dark'], ['transitionColor']),
     ],
-  "D815: stateBkg follows mainBkg in every theme; v12's default fixed stateBkg before a mainBkg override was applied":
+  "D825: stateBkg follows mainBkg in every theme; v12's default fixed stateBkg before a mainBkg override was applied":
     [...keys('default', ['mainBkg:light', 'mainBkg:dark'], ['stateBkg'])],
-  'D713, D815: transitionLabelColor defaults to stateEdgeLabelColor, which flips to black or white when an override leaves textColor unreadable on the transition tag':
+  'D713, D825: transitionLabelColor defaults to stateEdgeLabelColor, which flips to black or white when an override leaves textColor unreadable on the transition tag':
     [
       ...keys('default', ['background:dark'], ['transitionLabelColor']),
       ...keys('dark', ['background:light'], ['transitionLabelColor']),

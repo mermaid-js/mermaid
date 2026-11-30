@@ -86,7 +86,7 @@ describe('mindmap lexer parity with mermaid@12 (jison)', () => {
     // 85, #328's 4 icon baselines, 14 from the corpus cleanup, #649's long word, #781's 2,
     // #783's icon text, #836's emphasis beside a code span, #837's attribute quotes and #1391's
     // label syntax pair.
-    expect(e2e).toBe(111);
+    expect(e2e).toBe(112);
     expect(specs).toBe(46);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(
