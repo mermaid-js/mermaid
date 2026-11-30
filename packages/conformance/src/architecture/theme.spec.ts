@@ -124,4 +124,20 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
       expect(hex(old.archGroupBorderColor)).not.toBe('#00ff00');
     }
   );
+
+  it.each(THEME_NAMES.map((n) => [n]))(
+    '%s: overriding archEdgeColor alone recolours archEdgeArrowColor; explicit archEdgeArrowColor wins (D813)',
+    async (name) => {
+      const inherited = await v13Theme(name, { archEdgeColor: '#ff0000' });
+      expect(hex(inherited.value('archEdgeColor'))).toBe('#ff0000');
+      expect(hex(inherited.value('archEdgeArrowColor'))).toBe('#ff0000');
+
+      const explicit = await v13Theme(name, {
+        archEdgeColor: '#ff0000',
+        archEdgeArrowColor: '#00aa00',
+      });
+      expect(hex(explicit.value('archEdgeColor'))).toBe('#ff0000');
+      expect(hex(explicit.value('archEdgeArrowColor'))).toBe('#00aa00');
+    }
+  );
 });
