@@ -83,3 +83,5 @@ e2e/diagrams/venn/pr-check/3-should-render-a-venn-diagram-with-a-title.mmd 1 142
 e2e/diagrams/venn/pr-check/6-should-render-a-venn-diagram-with-text-nodes.mmd 1 8a334e482f518920
 e2e/diagrams/venn/pr-check/7-should-render-a-venn-diagram-with-custom-colors-via-style.mmd 1 f28df582424a4116
 e2e/diagrams/venn/pr-check/8-should-render-a-venn-diagram-with-string-identifiers.mmd 1 e635350c3bb6d3b0
+e2e/diagrams/venn/pr-check/label-syntax-compat.mmd 1 b1a0dcd77276c2a9
+e2e/diagrams/venn/pr-check/label-syntax.mmd 1 6cc0c079dcaca2da
