@@ -1404,7 +1404,10 @@ v12 element classes (`actor`, `actor-top`, `actor-bottom`, `actor-man`, `actor-b
 | v12's `look: neo` geometry: the band model of `actorBands.ts` (rows as tall as glyph band 44 + 6 + label + 6, one lifeline start per row, the symbols on the band, the stick figure scaled to it, the database cylinder as tall as it, a `collections` stack 6 shorter), messages 3 px shorter, label tabs 15 px taller, 30 px more below the drawing | The same geometry in the redux themes and v12 classic geometry in the classic themes, from the `actorGlyphBand`, `messageEndGap`, `labelBoxExtraHeight` and `actorFooterPadding` theme variables (see "Theme geometry"), so any theme can take either. Text output draws every symbol as a box and ignores them (#194) | D152 |
 | A front-matter `title` was drawn above the diagram like a `title` statement | The same: drawn as a `title` statement when the text has none; a `title` statement wins. It does not feed the accessible name: only `accTitle` does (D133) | D218, D652 |
 | `actor`/`link` popup menus (`actorPopupMenu`, `onclick`) | Not drawn by the renderer; the interactions plugin adds them | No script in output (R-SVG-4) |
-| Labels broke at `<br>` only; a `\n` written as two characters was drawn | The same: a written `\n` is text in participant, message, note and block labels (it broke the line in earlier v13 alphas) | D564, #763 |
+| Labels broke at `<br>` only; a `\n` written as two characters was drawn, `C:\new\path` included | A written `\n` breaks the line in every label: title, box, participant, message, note and block titles, in a markdown string too, but not inside `$$…$$` math. `C:\new\path` draws as `C:` and `ew\path`. Write `#92;` for a backslash that must stay text (`C:#92;new`). A deliberate divergence from v12, with every diagram type (earlier v13 alphas kept it as text) | #1368, #1330 (amends D564) |
+| A markdown string (`` "`**x**`" ``) was drawn as written, with its quotes and backticks | Drawn as markdown, without its wrapper, in every label kind. Plain `**x**`, a bare `` `**x**` `` and a code span are still drawn as written, and the render warns `MARKDOWN_NOT_READ` once. `markdownAlwaysOn: true` (or `sequence.markdownAlwaysOn`) draws every label as markdown, plain ones included | #1368, #1400 |
+| `<br>` broke a label and `<b>`, `<i>`, `<sub>` and the other tags were drawn as text; in the title `<br>` was text too | The tags draw in every label kind, the title included | D709, D710 |
+| A label ending in `<br>` (`Hello<br/>`) kept an empty last line, so its message row was a line taller | The breaks at a label's end are dropped, as in every diagram type; a `<br>` between two lines still breaks | #1368 |
 | A message's text as separate `<text>` elements with `dominant-baseline="middle"` and `dy="1em"`, its last baseline about 11 px above the line at 16 px | One `<text>` on alphabetic baselines, placed so the last baseline sits `messageFontSize + boxMargin − 10 − wrapPadding / 2` above the line (11 px at the defaults). A label that would cut the message's `autonumber` circle (a self message's) moves up to 2 px above it; v12 drew it over the circle. A label that would reach below its line (a large `wrapPadding`, a small message font, a `rightAngles` self message) moves up until it ends on the line; v12 drew the line through it. Lines stay where they were, and so do rows and the diagram height, except where a label lifted over its number would rise above its row (a message font under about 12 px with `rightAngles`): that row grows by the difference. Earlier v13 alphas drew the text about 11 px higher | D723, #1237 |
 | A frame's title and section labels (`else`, `and`, `option`) with their first baseline `boxMargin + boxTextMargin + boxTextMargin / 2` below the frame's top line or the section's dashed line (18 px at the defaults) | The same, 17.5 px at the defaults. Frames, tabs, section lines and the diagram height are unchanged. Earlier v13 alphas drew the text about 12 px lower | D723, #1238 |
 | A wrapped message wrapped at `max(span + 2·wrapPadding, width)`, so its longest lines ran past both lifelines (by up to 47 px in Chromium, more than v12 measured, because v12 measured the text in Times) | A wrapped message between neighbouring participants wraps at `span − 2·wrapPadding` and stays between their lifelines with every `messageAlign`; a long label gets more lines and its row grows. A word wider than that room is not broken: it keeps a line of its own and may reach past it. A self message and a message across several columns keep v12's rule. A deliberate divergence from v12 | D724, #1239 |
@@ -2294,12 +2297,16 @@ Class lists are written with single spaces and no trailing blank.
   assignee, a word wider than its wrap is split between characters, so no text crosses its
   column's or card's right edge. v12 let it overflow, and so did v13 until now; the text output
   already split it.
-- **Markdown only in markdown strings** (D710, D712). v12 read every label as Markdown, so
-  `**bold**` and `*italic*` drew bold and italic without backticks. Now only a label wholly in
-  backticks (`` ["`**bold** card`"] ``, `` assigned: '`**md**`' ``) is read as Markdown; in any
-  other label `**bold**` is drawn as written. Wrap the label in `` "`…`" `` to keep the old
-  look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`, `1. step`) are
-  drawn as written, as v12 drew them; earlier v13 builds drew them as code and list items.
+- **Markdown only in markdown strings** (D712, #1368, #1407). v12 read every label as Markdown,
+  so `**bold**` and `*italic*` drew bold and italic without backticks. Now only a quoted
+  markdown string (`` ["`**bold** card`"] ``, `` assigned: '"`**md**`"' ``) is read as Markdown;
+  in any other label `**bold**` and bare backticks (`` [`**bold** card`] ``) are drawn as
+  written, and the render gives one `MARKDOWN_NOT_READ` warning. A written `\n` breaks the line
+  in every label. Wrap the label in `` "`…`" ``, or set `markdownAlwaysOn: true` (global or
+  `kanban.markdownAlwaysOn`), which draws every column, card, ticket and assignee as Markdown, to
+  keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
+  `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
+  list items.
 - **Metadata v12 parsed but never drew is still not drawn** (D376), with no warning: an item's
   icon (`::icon()` or `@{ icon }`), and a column's `ticket`, `assigned` and `priority`. It stays
   in the model and the AST.
@@ -2547,9 +2554,20 @@ value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The length
   such row. Zero links are still drawn 1 px wide, as in v12. A value with text after its number
   (`1 2`, `1;`) is still read by `parseFloat`, with one `SANKEY_VALUE_TRAILING_TEXT` warning
   per such value.
-- **Labels** (D395) read as v12 drew them, one line `<name> <value>`, and the front-matter
+- **Labels** (D395) are drawn as v12 drew them, one line `<name> <value>`, and the front-matter
   `title` is the accessible name, never drawn (D396): see
-  [Sankey SVG structure](#sankey-svg-structure).
+  [Sankey SVG structure](#sankey-svg-structure). Node names now follow the label rule of every
+  diagram type (#1368), where v12 drew each name as written: the tags `<b>`, `<i>`, `<u>`,
+  `<s>`, `<sub>`, `<sup>` draw and entities decode; `<br>`, a written `\n` and a line break
+  inside a quoted name break the line; and a name written as a quoted markdown string,
+  `` "`**Revenue**`" `` (CSV quotes around backticks), is drawn as markdown. Plain `**x**`,
+  bare backticks and code spans are still drawn as written, with one `MARKDOWN_NOT_READ`
+  warning per render when a plain name holds an emphasis pair. `markdownAlwaysOn: true`
+  (globally or as `sankey.markdownAlwaysOn`) draws every name as markdown, quoted or not; the
+  value after it stays plain. The name as written stays the node's
+  identity, so `` "`a`" `` and `` `a` `` name the same node, which takes the first one's
+  reading. The value after a name stays plain text, on the label's last line. A label of
+  several lines is centred on its node as a block, its lines aligned left.
 - **Config.** The `sankey` section is honoured with v12's defaults: `width` (600), `height`
   (400), `linkColor` (`gradient`), `nodeAlignment` (`justify`), `nodeWidth` (10), `nodePadding`
   (12), `showValues` (true), `prefix` and `suffix` (empty), `labelStyle` (`legacy`),
@@ -2590,6 +2608,7 @@ first-appearance order and links in row order, as in v12.
 | `linkColor: source`, `target` or a CSS colour stroked the path as given, the literal unchecked | The same strokes; a value that is none of the three modes and fails the colour check draws the default gradient, with one `SANKEY_COLOR_INVALID` warning | R-SEC-2, D690 |
 | `style="mix-blend-mode: multiply"` on each `g.link`, and again in `.link` in the `<style>` | `style="mix-blend-mode:multiply"` on each `g.link` only: crossing links still darken where they overlap, and on dark pages too | D392 |
 | Labels: `id\n<prefix><value><suffix>` set with d3 `.text()`, drawn on one line; `dy="0em"`, or `dy="0.35em"` with `showValues: false`; `fill` from the root `<style>` (`textColor`) | The same one line with a blank between the name and the value (D395); `dy` in px (`0`, or `4.9`, 0.35 × 14); `fill` on `g.node-labels`, the theme's `textColor` | D395, D152 |
+| Each name drawn as written with d3 `.text()`: tags, a markdown string, `<br>` and a written `\n` were text, a line break inside a quoted name a space | A label that is one line of plain text is still one `text` at v12's anchor. A label with tags, a quoted markdown string or line breaks is drawn by core's label writer: a `text` with `xml:space="preserve"` holding a `tspan` per line and per styled run, its lines aligned left in a block that ends `labelGap` from the node (one line keeps v12's baseline; more lines are centred on the node) | The label rule (#1368, D709, D710) |
 | `labelStyle: outlined`: `.sankey-label-bg` stroked `mainBkg` (`|| background || '#fff'`), 4 px, round joins, `paint-order: stroke`, under `.sankey-label-fg` filled `textColor` | The background text carries `stroke` (`mainBkg`), `stroke-width="4"` and `stroke-linejoin="round"` as attributes, with no `paint-order`: the foreground text drawn over it gives the same picture | Allow-list (no `paint-order`), D215 |
 | `.node rect { shape-rendering: crispEdges }` | Not written: the allow-list has no `shape-rendering`, so node edges are anti-aliased | Allow-list |
 | Node fills: a `nodeColors` entry as written, else the next of d3's `schemeTableau10`; an entry that was no colour (a number, `red;x`, `redd`) drew the node black, and links stroked from it black or not at all, and took no slot | The same for an entry that passes the colour check; any other entry is dropped and the node takes the next Tableau10 slot, as if it were not listed, so later nodes may take other slots than in v12 | D152, R-SEC-2, D690, spec #427 §Integration |
@@ -2978,7 +2997,7 @@ why (spec #525). The layout itself is `compass` (D326).
 | Edges were always drawn from the sides as written | They meet their nodes where the layout engine says (its ports): the same sides under `compass`; under `layout: elk` or another engine that ignores them, the heads and labels follow the line it drew. An edge the engine routes no line for keeps its `path.edge`, with no line, and one `ARCHITECTURE_EDGE_NOT_DRAWN` | D507, D508 |
 | `base` drew edges and arrowheads `#777` and group borders `#000`, literals no other theme had, which no override moved | `base` takes the rule every other theme follows: edges in `lineColor`, borders in v12's group border (below). So in `base` an author's `lineColor` or `background` moves the edges, and `primaryColor` or `darkMode` the group borders | D541 |
 | Group borders (`archGroupBorderColor`) took the theme's `primaryBorderColor` as each theme's constructor first set it, before the theme recomputed it, so an author's `primaryColor` or `primaryBorderColor` never reached them | The same colour in every theme but `base` (the D332 input `calloutBorder`), and an author's `primaryBorderColor` now recolours them | D541, D332 |
-| `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | The label rule of every type. A markdown string, a label wholly in backticks with or without quotes (`` "`**bold** *italic*`" ``), is drawn as Markdown without its backticks, in a service, group or edge label and in a text icon. Any other label is plain: `<br>` breaks the line, `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` draw their formatting without the tags, and character references are decoded, but `**x**`, `*x*`, `_x_` and a leading `- ` or `# ` stay as written. To keep v12's bold or italic, wrap the label in backticks or use `<b>`/`<i>` | D710 |
+| `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | The label rule of every type. A quoted markdown string (`` "`**bold** *italic*`" ``) is drawn as Markdown without its quotes and backticks, in a service, group or edge label and in a text icon. Any other label is plain: `<br>` and a written `\n` break the line, `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` draw their formatting without the tags, and character references are decoded, but `**x**`, `*x*`, `_x_`, a code span, bare backticks (`` `**x**` ``) and a leading `- ` or `# ` stay as written, with one `MARKDOWN_NOT_READ` warning per render. v12 dropped a label holding a code span; v13 draws it. `markdownAlwaysOn: true` (global or `architecture.markdownAlwaysOn`) draws every label as markdown. To keep v12's bold or italic, write the label as `` "`…`" ``, use `<b>`/`<i>`, or set `markdownAlwaysOn` | D710, #1368, #1407 |
 | v12 drew no line hops in architecture diagrams | `lineHops: true` (or `'arc'`, `'gap'`): where two edges cross, the straight run that gives way draws a 6px hop (`gap`: a break), through core's shared edge-path step. The edges stay plain under `look: handDrawn`. The shared key defaults to `false` (D689), so crossings hop only where a document turns hops on | D537, #655 |
 
 ## Architecture SVG structure
@@ -3139,6 +3158,7 @@ D455). What changes (spec #522):
 | Each relation one fixed curve, with no work to limit | The router and label placement count their comparisons against `min(2,000,000, limits.maxLayoutWork)` (1,500,000 by default, R-SEC-5); once spent, the remaining relations are drawn straight with their labels at the middle, never an error | D455, for the maintainer |
 | Every `*FontFamily` defaulted to `"Open Sans", sans-serif` | Unset, the theme's `fontFamily` ([Changed defaults](#changed-defaults)); a set family the style check refuses is dropped with a `STYLE_VALUE_DROPPED` warning | Sequence's precedent |
 | `format: 'ascii'`: no text output | Text output (`@mermaid-js/diagram-c4/ascii`, loaded only for text): the SVG's grid on a character grid, laid out with every text measured in cells of 8 × 16 px. Elements are boxes with the name, `[Kind]` and description (rounded corners, a cylinder's caps, `fr-rect`'s double sides; a line wider than its box cut with `…`, `...` in the ascii charset); boundaries dashed frames, deployment nodes solid ones, with the label in the top border; relations stepped lines routed on the grid round elements and header text, following the routed points, with the label at or beside the middle (with both `wrap` flags set, wrapped narrower where the gap is small; else on one line, cut with `…` where it does not fit) and arrowheads. Config colours and fonts are ignored without a warning; `UpdateElementStyle`/`UpdateRelStyle` colours and offsets, a relation's description and `accTitle`/`accDescr` give one `ASCII_DROPPED` each; a `c4ShapePadding` under 16 or a `c4ShapeMargin` under 32 is raised with `C4_CONFIG_IGNORED`; `ascii.padding: roomy` adds a row round each element's text. Never cropped and never reflowed (the grid is the SVG's): `ASCII_TOO_WIDE` past `ascii.maxWidth`; see [ASCII output](./ascii.md#c4-diagrams) | D459, D320, R-ASCII-5 |
+| Every C4 text was plain: a quoted markdown string (`"`**x**`"`) was drawn with its backticks and asterisks; `<br>` broke the line and other tags (`<b>`, `<i>`, `<sub>`) were drawn as text; a written `\n` broke the line only in an element's label and description | A quoted markdown string is markdown in every text: the title, an element's label, technology and description, a boundary's label and type, a relation's label and technology, as a positional or a `$name="…"` argument (c4-beta: names, descriptions, technologies, instances and relation labels, in either quote). Its emphasis adds to the line's own style (a bold name, an italic `[techn]`). Plain `**x**`, a code span in plain text and bare backticks (`` `**x**` `` unquoted, which mermaid@12 could not always parse) are drawn as written. The common tags draw and a written `\n` breaks in every text (in c4-beta, whose strings take `\` escapes, the `\n` escape is a line break; spec #730 had it stand for `n`). A plain text that holds an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (or `c4.markdownAlwaysOn`, `c4beta.markdownAlwaysOn`) draws every label as markdown, a line's fixed words (`[Container: `, a step number) still as written. The model keeps the backticks, as v12 stored them | #1368, #1400 |
 | v12 drew no line hops in C4 diagrams | `lineHops: true` (or `'arc'`, `'gap'`): where two relation lines cross on straight runs, the later one draws a 6px hop (`gap`: a break), through core's shared edge-path step; a relation the router draws as a curve neither hops nor is hopped over there. Relation lines stay plain under `look: handDrawn`. The shared key defaults to `false` (D689), so crossings hop only where a document turns hops on | D537, #655 |
 
 ## C4 SVG structure
@@ -3291,14 +3311,16 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   attributes. An author's `style` or `classDef` still wins. Lanes have no drop shadow (v12
   turned it off), and a lane without a slot is stroked `clusterBorder`, never the neo gradient.
   No new theme variables. With the hand-drawn plugin both halves are sketched (D301).
-- **Markdown in lane titles only in markdown strings** (D710). v12 read a lane title as
-  Markdown, so `subgraph lane1 ["**Bold** lane"]` drew `Bold` bold. Now only a title wholly in
-  backticks is read as Markdown, with or without double quotes around them
-  (`` ["`**Bold** lane`"] `` or `` [`**Bold** lane`] ``), and is drawn without its backticks; in
-  any other title `**`, `_` and backticks are drawn as written. Wrap the title in `` "`…`" `` to
-  keep the old look. `<br>`, the drawn tags (`<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and
-  their synonyms) and entity codes work in every lane title. A subgraph nested in a lane, and a
-  flowchart subgraph, keep flowchart's reading, where only `` "`…`" `` is a markdown string.
+- **Markdown in lane titles only in markdown strings** (#1368, #1407). v12 read a lane title as
+  Markdown, so `subgraph lane1 ["**Bold** lane"]` drew `Bold` bold. Now a lane title is read as
+  every flowchart label is: only a quoted markdown string (`` ["`**Bold** lane`"] ``) is read as
+  Markdown, and is drawn without its quotes and backticks; in any other title `**`, `_`, a code
+  span and bare backticks (`` [`**Bold** lane`] ``, which earlier v13 builds read as Markdown)
+  are drawn as written, with one `MARKDOWN_NOT_READ` warning per render. Wrap the title in
+  `` "`…`" ``, or set `markdownAlwaysOn: true` (global, `swimlane.markdownAlwaysOn` or
+  `flowchart.markdownAlwaysOn`), which draws every lane title, node and edge label as Markdown,
+  to keep the old look. `<br>`, a written `\n`, the drawn tags (`<b>`, `<i>`, `<u>`, `<s>`,
+  `<sub>`, `<sup>` and their synonyms) and entity codes work in every lane title.
 - **Shape-data labels are plain text** (#1368, #1432), as in flowchart. v12 read a node label
   written in shape data with no `labelType` as Markdown, so `a@{ label: "**Bold**" }` drew
   `Bold` bold. Now the value is read as Markdown only when it is a markdown string
@@ -3428,7 +3450,7 @@ the layout is v12's (D514). One package draws all four, with one `railroad` conf
 | `format: 'ascii'`: no text output | Text output from the lazily loaded `@mermaid-js/diagram-railroad/ascii` entry: the SVG geometry at cell scale (`─` track, `╭╮╰╯` corners, `┬┴├┤` where branches leave and join, rounded terminals, square nonterminals, dotted specials, `●` markers; `/` `\` terminal corners, `+` and `o` in the `ascii` charset), choices centred, the bypass above and the loop below, no repeat count and no title, as in SVG. A diagram wider than `ascii.maxWidth` is drawn whole with `ASCII_TOO_WIDE`. The `railroad` colours, font and px lengths are not read: one `ASCII_DROPPED` each for the colours and font, and for the lengths, set; one for `accTitle`/`accDescr` | D320, D518 |
 | Entity codes in a terminal, nonterminal or special (`"#lt;tag#gt; #35;"`) drew their characters (`<tag> #`) | The same, in the SVG and in text output, in all four notations; the box is sized for the characters. A reference typed with `&` (`&amp;`) is decoded only in a special sequence, which follows the label rule; in a terminal, nonterminal, rule name or PEG predicate it stays as written, as in v12 (D710). A `#name;` Mermaid does not know stays as written (D561) | D563, D710, #656 |
 | A terminal's text was measured and drawn by the browser with its spaces collapsed: `"a  b"` drew as `a b`, and an empty or blank terminal (`""`, `" "`, `"\t"`) was a 20 × 20 circle | A terminal is drawn as written, in a box sized for it: its `text` keeps its spaces (`xml:space="preserve"`, where a space at either end, two in a row, a tab or a line break needs it) and a tab or line break is drawn and measured as a space. An empty or blank terminal is still the 20 × 20 circle. Nonterminal and special texts still collapse their spaces, as in v12 | #774 |
-| Every text was drawn with d3's `.text()`, so a special sequence (`? a<br>b ?`, `? <b>x</b> ?`, `` ? `**x**` ? ``) showed its tags and backticks as characters, on one line | Terminals, non-terminal names and rule names are still drawn as written: `"<b>x</b>"` and `` "`**x**`" `` show their tags and backticks, as gitGraph keeps its identifiers (D268). A special sequence follows the label rule of every other type: `<br>` breaks the line, `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` draw their formatting without the tags, and a special written wholly in backticks (`` ? `**bold** *italic*` ? ``) is a markdown string, drawn as Markdown without its backticks; `**x**` without backticks stays as written. Its dashed box is sized from the measured lines, so a `<br>` makes it taller. Text output (`format: 'ascii'`) draws such a special's plain text on one row (`? a b ?`). A special with none of these is drawn as before. The title and comments are still not drawn (D218) | D710 |
+| Every text was drawn with d3's `.text()`, so a special sequence (`? a<br>b ?`, `? <b>x</b> ?`, `` ? `**x**` ? ``) showed its tags and backticks as characters, on one line | Terminals, non-terminal names and rule names are still drawn as written: `"<b>x</b>"` and `` "`**x**`" `` show their tags and backticks, as gitGraph keeps its identifiers (D268). A special sequence follows the label rule of every other type: `<br>` breaks the line, `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` draw their formatting without the tags, a written `\n` breaks the line, and a special written as a quoted markdown string (`` ? "`**bold** *italic*`" ? ``) is drawn as Markdown without its quotes and backticks; `**x**`, a code span and bare backticks (`` ? `**x**` ? ``, which earlier v13 builds read as Markdown) stay as written, with one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `railroad.markdownAlwaysOn`) draws every special sequence as Markdown; terminals, nonterminals and rule names stay as written in both modes (#1368, #1407). Its dashed box is sized from the measured lines, so a `<br>` makes it taller. Text output (`format: 'ascii'`) draws such a special's plain text on one row (`? a b ?`). A special with none of these is drawn as before. The title and comments are still not drawn (D218) | D710 |
 | A PEG predicate (`&"x"`, `!b`), like a terminal, a nonterminal and a rule name, was drawn with `.text()`: a tag, Markdown and a reference typed with `&` (`&lt;`) showed as written | The same, in the SVG and in text output: a PEG predicate is drawn exactly as written, as the tokens are, and a typed `&lt;` stays `&lt;` in all of them (earlier v13 alphas decoded it, D563). A Mermaid code (`#lt;`) is still drawn as its character, as v12 drew it. Only a special sequence (`? … ?`, `special("…")`) follows the label rule | D710 (amends D563 for railroad) |
 
 ## Railroad SVG structure
@@ -3583,12 +3605,26 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   `stroke:hsl(210, 60%, 40%)` and `font-family:Georgia, "Times New Roman", serif` keep the
   whole value. v12 split the statement at every comma, so the colour was lost and the font list
   kept only its first name, without a warning.
-- **Label text** (D564, D610, #763, #836): state text, composite titles, transition text and
-  notes read bold and italic, as in v12. A label that starts with `- `, `* ` or `+ ` is drawn
-  as written: no bullet. A code span is drawn as written, backticks included and no monospace,
-  and bold and italic outside it are still read. The title and rows of a state with several
-  description lines are plain text, as v12 drew them: `**x**` stays as written there and a
-  written `\n` breaks the line.
+- **Markdown only in a markdown string** (#1368): every state label (state text,
+  descriptions, the lines of a state with several descriptions, transition text, notes and
+  composite titles) reads markdown only in a markdown string (`` "`…`" ``), as in every type.
+  v12 read `**bold**` and `_italic_` in most of them without one; v13 draws those markers as
+  written and the render gives one `MARKDOWN_NOT_READ` warning. Write the label as
+  `` "`…`" ``, or set `markdownAlwaysOn: true` (globally or as `state.markdownAlwaysOn`) to
+  draw every label as markdown. A markdown string, which v12 drew with its backticks, now
+  draws as markdown in every label, `state "`…`" as X` and composite titles included. Bare
+  backticks (`` A --> B : `code` ``) and a code span in plain text are drawn as written. Tags
+  (`<b>`, `<br>`, …) draw in every label, as before.
+- **A written `\n` breaks the line** (#1368, #1330): in every state label, `\n` written as two
+  characters breaks the line, as `<br>` does (`S1 --> S4: long line using \nshould work`). v12
+  drew it as text everywhere but in a composite title and in the lines of a state with several
+  descriptions.
+- **`markdownAlwaysOn: true` draws every label as markdown** (#1368): every state label, the
+  composite title included, is read as a markdown string is: bold, italic, inline code (a code
+  span draws in monospace without its backticks) and list items (a label that starts with
+  `- `, `* ` or `+ `). v12 drew list markers and code spans as written, and never read
+  markdown in a composite title or in the lines of a state with several descriptions. Tags
+  and a written `\n` draw as without the setting.
 - **A described state is not wrapped** (D731, #1214): the title and the description rows of a
   state with several description lines break only at a written `\n`, never at
   `state.wrappingWidth`, and the box grows to the longest line. This holds in cells too. v12 built

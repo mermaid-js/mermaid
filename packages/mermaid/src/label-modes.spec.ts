@@ -36,21 +36,23 @@ describe('label modes per diagram type (#763, D564)', () => {
     ]);
   });
 
-  it('state: emphasis only, and none in a state with several description lines', async () => {
+  // The fixture sets markdownAlwaysOn (#1368): every state label is markdown, list items and
+  // inline code included, also in a state with several description lines.
+  it('state: with markdownAlwaysOn, list items, inline code and emphasis in every label', async () => {
     const texts = await render('state-diagram-v2/baseline/text/list-markers-and-backticks.mmd');
     expect(texts).toEqual([
-      '- item',
-      '`code`',
+      '• item',
+      '<code>code</code>',
       '<b>bold</b> and <i>italic</i>',
-      '- one',
-      '* two',
+      '• one',
+      '• two',
       'C',
       'D',
       'E',
       'first line',
-      'second **line**',
-      '- note item',
-      'a `note` in backticks',
+      'second <b>line</b>',
+      '• note item',
+      'a <code>note</code> in backticks',
     ]);
   });
 
@@ -129,26 +131,27 @@ describe('label modes per diagram type (#763, D564)', () => {
       expect(texts).toContain(`${kind} one / two`);
   });
 
-  it('sequence: a written backslash-n stays text, <br> breaks the line', async () => {
+  it('sequence: a written backslash-n breaks the line, as <br> does (#1368, #1400)', async () => {
     const texts = await render('sequence/baseline/text/written-backslash-n.mmd');
     expect(texts).toEqual([
-      'Al\\nice',
-      'Al\\nice',
+      'Al / ice',
+      'Al / ice',
       'B',
       'B',
       'loop',
-      '[l\\nx]',
-      'n\\nx',
-      'm\\nx',
+      '[l / x]',
+      'n / x',
+      'm / x',
       'one / two',
-      'C:\\new\\path',
+      'C: / ew\\path',
     ]);
   });
 
-  it('sequence: text output keeps the written backslash-n', async () => {
+  it('sequence: text output breaks at the written backslash-n (#1368, #1400)', async () => {
     const r = await textOf('sequence/baseline/text/written-backslash-n.mmd');
-    for (const text of ['Al\\nice', 'm\\nx', 'n\\nx', 'l\\nx', 'C:\\new\\path'])
-      expect(r.text).toContain(text);
+    for (const text of ['Al', 'ice', '[l', 'x]', 'ew\\path']) expect(r.text).toContain(text);
+    for (const text of ['Al\\nice', 'm\\nx', 'n\\nx', 'l\\nx', 'C:\\new'])
+      expect(r.text).not.toContain(text);
   });
 
   it('requirement: text output draws what the SVG draws (#1368)', async () => {
