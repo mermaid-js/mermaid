@@ -555,8 +555,12 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     expect(() => assertInert(result.svg)).not.toThrow();
     expect(wellFormed(result.svg)).toBeUndefined();
     expect(result.svg).not.toMatch(/<script|<img|javascript:|expression\(|url\(/);
-    // A `<script>` loses what it holds (D566), as in any label (#1368).
-    expect(textOf(result.tree, byClass(result.tree, 'treemapSectionLabel')[0]!).trim()).toBe('');
+    // A tag outside the drawn set is drawn as written (#1440): escaped character data, no element.
+    expect(textOf(result.tree, byClass(result.tree, 'treemapSectionLabel')[0]!)).toBe(
+      '<script>alert(1)</script>'
+    );
+    expect(result.svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(result.tree.find({ tag: 'script' })).toEqual([]);
     const codes = result.warnings.map((w) => w.code);
     expect(codes).toContain('STYLE_VALUE_DROPPED');
     expect(codes).toContain('STYLE_PROPERTY_DROPPED');
