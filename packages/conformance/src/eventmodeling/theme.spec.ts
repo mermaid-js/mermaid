@@ -146,4 +146,20 @@ describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
       expect(theme.value('emTextColor')).toBe('#abcdef');
     }
   );
+
+  it.each(THEME_NAMES.map((n) => [n]))(
+    '%s: overriding emRelationStroke alone recolours emArrowhead; explicit emArrowhead wins (D814)',
+    async (name) => {
+      const inherited = await v13Theme(name, { emRelationStroke: '#ff0000' });
+      expect(inherited.value('emRelationStroke')).toBe('#ff0000');
+      expect(inherited.value('emArrowhead')).toBe('#ff0000');
+
+      const explicit = await v13Theme(name, {
+        emRelationStroke: '#ff0000',
+        emArrowhead: '#00aa00',
+      });
+      expect(explicit.value('emRelationStroke')).toBe('#ff0000');
+      expect(explicit.value('emArrowhead')).toBe('#00aa00');
+    }
+  );
 });
