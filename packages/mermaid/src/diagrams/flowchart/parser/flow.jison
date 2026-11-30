@@ -424,12 +424,6 @@ vertexStatement: vertexStatement link withShape
     // so making the trailing spaces optional in a single rule would introduce a grammar conflict.
     | vertexStatement link withShape spaceList
         { /* console.warn('vs shapeData',$vertexStatement.stmt,$withShape.nodes, $withShape.shapeData);*/ yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); yy.addLink($vertexStatement.stmt,$withShape.nodes,$link); $$ = { stmt: $withShape.nodes, nodes: $withShape.nodes.concat($vertexStatement.nodes) } }
-    // A `:::` class shorthand may follow `@{...}` shape data, with or
-    // without surrounding spaces (the lexer folds those spaces into the
-    // STYLE_SEPARATOR token, #8753); plain `vertex` nodes take the same
-    // shorthand in `styledVertex` below.
-    | vertexStatement link withShape STYLE_SEPARATOR idString
-        { yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); yy.setClass($withShape.nodes[$withShape.nodes.length-1],$idString); yy.addLink($vertexStatement.stmt,$withShape.nodes,$link); $$ = { stmt: $withShape.nodes, nodes: $withShape.nodes.concat($vertexStatement.nodes) } }
     | vertexStatement link node
         { /*console.warn('vs',$vertexStatement.stmt,$node);*/ yy.addLink($vertexStatement.stmt,$node,$link); $$ = { stmt: $node, nodes: $node.concat($vertexStatement.nodes) } }
     |  vertexStatement link node spaceList
