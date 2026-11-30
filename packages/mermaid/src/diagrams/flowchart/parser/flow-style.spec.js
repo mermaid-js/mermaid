@@ -357,6 +357,49 @@ describe('[Style] when parsing', () => {
 
     expect(vertices.get('B').classes[0]).toBe('exClass');
   });
+  it('should be possible to apply a class to a vertex with shape data with trailing whitespace before the semicolon', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A@{ shape: rect } :::exClass ;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with shape data at the end of an edge with trailing whitespace before the semicolon', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A --> B@{ shape: rect } :::exClass ;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('B').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with shape data in an & chain', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef C1 background:#bbb;' + '\n';
+    statement = statement + 'A@{ shape: rect } :::C1 & B --> C;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+    const edges = flow.parser.yy.getEdges();
+    const data = flow.parser.yy.getData();
+
+    expect(vertices.get('A').classes[0]).toBe('C1');
+    expect(data.nodes.find((node) => node.id === 'A').shape).toBe('rect');
+    expect(edges.length).toBe(2);
+    expect(edges.map((edge) => edge.start).sort()).toEqual(['A', 'B']);
+    expect(edges[0].end).toBe('C');
+    expect(edges[1].end).toBe('C');
+  });
   it('should be possible to apply a class to a comma separated list of vertices', function () {
     let statement = '';
 
