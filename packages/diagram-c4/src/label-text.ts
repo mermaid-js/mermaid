@@ -70,5 +70,5 @@ export function readText(t: C4Text, read: (field: C4Field) => LabelSource): Labe
     if (typeof s === 'string') text += markdown ? escaped(s) : s;
     else text += markdown && s.markup !== 'markdown' ? escaped(s.text) : s.text;
   }
-  return { text, markup: markdown ? 'markdown' : 'plain', backslashBreak: false };
+  return { text, markup: markdown ? 'markdown' : 'plain' };
 }

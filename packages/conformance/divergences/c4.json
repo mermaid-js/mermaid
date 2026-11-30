@@ -921,9 +921,9 @@
   },
   {
     "id": "e2e/diagrams/c4/pr-check/update-rel-style-named.mmd",
-    "inputHash": "sha256:d6fc03cf39fc3220",
+    "inputHash": "sha256:f903c99b4268c5c3",
     "kind": "model",
-    "reason": "12.2.0 stored `parseInt` of every value in an `UpdateRelStyle` offset slot (5 and 6) under the name written there, so `$lineColor=\"blue\"` and `$textColor=\"red\"` after the offsets became `NaN`; v13 lets a named argument set the field it names in any slot (D797, #1542, MIGRATION.md).",
+    "reason": "12.2.0 stored `parseInt` of every value in an `UpdateRelStyle` offset slot (5 and 6) under the name written there, so `$lineColor=\"blue\"` and `$textColor=\"red\"` after the offsets became `NaN`; v13 lets a named argument set the field it names in any slot (D808, #1542, MIGRATION.md).",
     "owner": "#1542",
     "since": "2026-11-30"
   }

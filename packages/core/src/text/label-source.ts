@@ -1,4 +1,4 @@
-// The label handler (D734): how a label as written is read, by one rule for every diagram type.
+// The label handler (D797): how a label as written is read, by one rule for every diagram type.
 // It gives the text and the mode that `layoutLabel` lays out. Line breaks are settled here, so
 // that a written `\n` breaks the line in every label, as `<br>` does. `markdownAlwaysOn`, the one
 // switch that makes every label markdown, is read here and nowhere else.
@@ -12,12 +12,10 @@ export interface LabelSourceOptions {
    * without its wrapper.
    */
   readonly markdown?: boolean;
-  /** @deprecated Ignored: `markdownAlwaysOn` applies to every label. Drop it. */
-  readonly v12Markdown?: boolean;
 }
 
 /**
- * The part of the resolved config the handler reads (D734). A diagram passes its `ctx.config`
+ * The part of the resolved config the handler reads (D799). A diagram passes its `ctx.config`
  * as it is and never reads the key itself: config resolution has already put a diagram
  * section's `markdownAlwaysOn` on the top level.
  */
@@ -25,10 +23,9 @@ export type LabelConfig = Pick<ResolvedConfig, 'markdownAlwaysOn'>;
 
 /** A label as `layoutLabel` takes it: pass `text` as the source and the rest as its options. */
 export interface LabelSource {
+  /** The label, with each written `\n` already a break, except in math. */
   readonly text: string;
   readonly markup: LabelMarkup;
-  /** The handler has already turned each written `\n` into a break, except in math. */
-  readonly backslashBreak: false;
 }
 
 const RE_QUOTED_MARKDOWN = /^"`([^`]*)`"$/;
@@ -50,13 +47,13 @@ export function withoutEndBreaks(text: string): string {
 }
 
 /** `text` without the blank lines between its written lines. */
-export const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
+const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
 
 /**
- * Reads a label as written (D734). A quoted markdown string (`"`…`"`, with no backtick inside
+ * Reads a label as written (D797). A quoted markdown string (`"`…`"`, with no backtick inside
  * the outer pair), or a label a parser marked as one, is `markdown`, without its wrapper. Any
  * other label is `plain`: tags draw and entities decode, and markdown is text. Bare backticks
- * are no markdown string, so they are drawn as written (D733).
+ * are no markdown string, so they are drawn as written (D798).
  *
  * In every label a written `\n` breaks the line as `<br>` does, except inside `$$…$$` math.
  * Blank lines between written lines, and the breaks at the end, are dropped.
@@ -76,6 +73,5 @@ export function labelSource(
     text: withoutEndBreaks(withoutBlankLines(broken)),
     markup:
       options.markdown || quoted !== undefined || config.markdownAlwaysOn ? 'markdown' : 'plain',
-    backslashBreak: false,
   };
 }

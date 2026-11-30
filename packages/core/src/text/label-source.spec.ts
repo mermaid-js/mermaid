@@ -21,14 +21,14 @@ const runs = (
   );
 };
 
-describe('labelSource, default mode (D734)', () => {
+describe('labelSource, default mode (D797)', () => {
   it('reads a quoted markdown string as markdown, without its wrapper', () => {
     expect(labelSource('"`**b**`"')).toMatchObject({ text: '**b**', markup: 'markdown' });
     expect(labelSource('  "`**b**`" ')).toMatchObject({ text: '**b**', markup: 'markdown' });
     expect(runs('"`**b**`"')).toEqual([[['b', B]]]);
   });
 
-  it('draws bare backticks as written: they are no markdown string (D733)', () => {
+  it('draws bare backticks as written: they are no markdown string (D798)', () => {
     expect(labelSource('`**b**`')).toMatchObject({ text: '`**b**`', markup: 'plain' });
     expect(runs('`**b**`')).toEqual([[['`**b**`', 0]]]);
   });
@@ -54,10 +54,6 @@ describe('labelSource, default mode (D734)', () => {
         [' <y>', 0],
       ],
     ]);
-  });
-
-  it('ignores the label kind’s v12 profile', () => {
-    expect(labelSource('**b**', { v12Markdown: true })).toEqual(labelSource('**b**'));
   });
 
   describe('line breaks', () => {
@@ -103,7 +99,7 @@ const ON: LabelConfig = { markdownAlwaysOn: true };
 /** A label read and laid out with `markdownAlwaysOn` set. */
 const onRuns = (label: string) => runs(label, {}, ON);
 
-describe('labelSource, markdownAlwaysOn (D734)', () => {
+describe('labelSource, markdownAlwaysOn (D799)', () => {
   // Labels whose reading the key must not change: markdown strings, tags, entities and line
   // breaks.
   const SAME = [
@@ -146,14 +142,6 @@ describe('labelSource, markdownAlwaysOn (D734)', () => {
       expect(labelSource(label, {}, {})).toEqual(labelSource(label));
     }
     expect(labelSource('**b** _i_').markup).toBe('plain');
-  });
-
-  it('ignores the deprecated v12Markdown flag, on or off', () => {
-    for (const config of [{}, ON]) {
-      expect(labelSource('**b**', { v12Markdown: true }, config)).toEqual(
-        labelSource('**b**', {}, config)
-      );
-    }
   });
 
   describe('read from the resolved config (front matter, directives, diagram sections)', () => {

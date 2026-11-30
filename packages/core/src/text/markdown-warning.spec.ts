@@ -58,18 +58,13 @@ const NOT_COUNTED = [
   'plain text',
 ];
 
-describe('markdownOutside (D732)', () => {
+describe('markdownOutside (D800)', () => {
   it.each(COUNTED)('counts a pair of marks around text, with no options: %s', (label) => {
     expect(markdownOutside(label)).toBe(true);
   });
 
   it.each(NOT_COUNTED)('does not count %s', (label) => {
     expect(markdownOutside(label)).toBe(false);
-  });
-
-  it('counts in any label kind: the deprecated v12Markdown flag changes nothing', () => {
-    expect(markdownOutside('**b**', { v12Markdown: false })).toBe(true);
-    expect(markdownOutside('**b**', { v12Markdown: true })).toBe(true);
   });
 
   it('does not count a markdown string, quoted or marked by a parser', () => {
@@ -98,7 +93,7 @@ describe('markdownOutside (D732)', () => {
   });
 });
 
-describe('readLabel and warnMarkdownOutside (D732)', () => {
+describe('readLabel and warnMarkdownOutside (D800)', () => {
   /** A context as the API builds it: `inline.warn` gives each warning once per render. */
   const render = (
     config: LabelConfig = {},
@@ -120,7 +115,7 @@ describe('readLabel and warnMarkdownOutside (D732)', () => {
   it('gives one warning per render, however many labels hold markdown', () => {
     const { ctx, warnings } = render();
     for (const label of ['**a**', '_b_', 'plain', '*c*', '__d__']) readLabel(label, {}, ctx);
-    warnMarkdownOutside('**e**', { markdown: false, v12Markdown: true }, ctx);
+    warnMarkdownOutside('**e**', { markdown: false }, ctx);
     expect(warnings).toEqual([MARKDOWN_NOT_READ]);
   });
 

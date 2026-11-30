@@ -271,7 +271,7 @@ describe('the model, as v12 built it', () => {
     expect(m.relations[0]).toMatchObject({ offsetX: 5, offsetY: 7 });
   });
 
-  it('defect_F001: a named colour in an UpdateRelStyle offset slot sets that colour (D797)', () => {
+  it('defect_F001: a named colour in an UpdateRelStyle offset slot sets that colour (D808)', () => {
     const m = model(
       'C4Context\nPerson(a, "A")\nPerson(b, "B")\nRel(a, b, "x")\nUpdateRelStyle(a, b, $offsetX="-40", $offsetY="60", $lineColor="blue", $textColor="red")'
     );

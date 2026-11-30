@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_FONT_FAMILY,
   Style,
+  labelSource,
   layoutLabel,
   tableMeasurer,
   type FontKey,
@@ -96,8 +97,16 @@ beforeAll(async () => {
   }
 }, 120_000);
 
-const layout = (label: CorpusLabel, maxWidth: number): MeasuredLabel =>
-  layoutLabel(label.text, FONT, maxWidth, tableMeasurer, { markdown: label.markdown });
+// A plain label is read by the label handler, as every diagram type reads one (D797): it breaks
+// at a written `\n`, as v12 did. A markdown label is laid out as v12 gave it, so that the specs
+// below compare the layout's markdown with v12's (the handler also breaks a markdown string at a
+// written `\n`, where v12 did not: a divergence of its own).
+const layout = (label: CorpusLabel, maxWidth: number): MeasuredLabel => {
+  const source = label.markdown
+    ? { text: label.text, markup: 'markdown' as const }
+    : labelSource(label.text);
+  return layoutLabel(source.text, FONT, maxWidth, tableMeasurer, source);
+};
 
 describe('label layout over the e2e flowchart labels', () => {
   it('finds plain and markdown labels', () => {

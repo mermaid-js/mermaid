@@ -557,7 +557,7 @@ export class C4Builder {
   /**
    * `UpdateRelStyle(from, to, textColor?, lineColor?, offsetX?, offsetY?)`: on every relation
    * between them, nothing when there is none yet (as v12). A positional offset slot reads a
-   * number; a named argument sets the field it names in any slot (D797).
+   * number; a named argument sets the field it names in any slot (D808).
    */
   relStyle(args: readonly Arg[]): void {
     const [from, to] = args;
