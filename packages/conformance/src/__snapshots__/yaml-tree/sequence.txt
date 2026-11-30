@@ -39,6 +39,8 @@ e2e/diagrams/sequence/nightly-check/default-theme-base-colour-overrides.mmd 2 fd
 e2e/diagrams/sequence/nightly-check/default-theme.mmd 1 7025f117935ce9cb
 e2e/diagrams/sequence/nightly-check/forest-theme.mmd 1 ef97896f6a944414
 e2e/diagrams/sequence/nightly-check/front-matter-title.mmd 1 eb39adc4bc5ce601
+e2e/diagrams/sequence/nightly-check/label-syntax-compat.mmd 1 02b0eaf395d48d53
+e2e/diagrams/sequence/nightly-check/label-syntax.mmd 1 7c549715c359200c
 e2e/diagrams/sequence/nightly-check/misspelt-box-colour.mmd 1 f7bfca307ebf1508
 e2e/diagrams/sequence/nightly-check/neutral-theme.mmd 1 ad5a0314ca092953
 e2e/diagrams/sequence/nightly-check/redux-neo-all-participant-types-redux-color-theme.mmd 8 4d2849b463bf2d4c
@@ -218,8 +220,6 @@ e2e/diagrams/sequence/nightly-check/v2-classic-with-different-font-settings.mmd 
 e2e/diagrams/sequence/nightly-check/v2-complex-sequence-with-all-features.mmd 7 1a57732e252c6f88
 e2e/diagrams/sequence/nightly-check/v2-with-wrapped-messages-and-notes.mmd 1 737e6a1bbdaa0359
 e2e/diagrams/sequence/nightly-check/wrap-in-span-narrowed-by-activations.mmd 1 4f492100be2c2984
-e2e/diagrams/sequence/pr-check/label-syntax-compat.mmd 1 02b0eaf395d48d53
-e2e/diagrams/sequence/pr-check/label-syntax.mmd 1 7c549715c359200c
 e2e/diagrams/sequence/pr-check/math-should-render-tex-in-every-sequence-label.mmd 1 35ee97248131ed25
 e2e/diagrams/sequence/pr-check/should-handle-complex-interactions-between-different-participant-types.mmd 8 0c19288254158b2c
 e2e/diagrams/sequence/pr-check/should-render-a-sequence-diagram-with-various-participant-types.mmd 9 8200d3f59f2da4a1

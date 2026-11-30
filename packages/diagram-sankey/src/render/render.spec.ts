@@ -150,7 +150,7 @@ describe('labels (D395, both label styles)', () => {
 });
 
 describe('labels by the label rule (#1368)', () => {
-  const SYNTAX = fixture('pr-check/label-syntax');
+  const SYNTAX = fixture('nightly-check/label-syntax');
   /** Each label's contents, by its node's data-id. */
   const drawn = (svg: string): Map<string, string> =>
     new Map(
@@ -208,7 +208,7 @@ describe('labels by the label rule (#1368)', () => {
 
   it('draws the markdownAlwaysOn twin fixture as the setting draws the default one', async () => {
     const on = await renderSankeyForTest(SYNTAX, { config: { markdownAlwaysOn: true } });
-    const twin = await renderSankeyForTest(fixture('pr-check/label-syntax-compat'));
+    const twin = await renderSankeyForTest(fixture('nightly-check/label-syntax-compat'));
     expect(twin.svg).toBe(on.svg);
     expect(twin.svg).not.toBe((await renderSankeyForTest(SYNTAX)).svg);
   });

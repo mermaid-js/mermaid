@@ -1,6 +1,6 @@
 /**
  * Kanban labels by the label rule (spec #1368, #1407): column titles, card texts and cards in a
- * quoted string, through `createMermaid().render()`, over `pr-check/label-syntax*.mmd`.
+ * quoted string, through `createMermaid().render()`, over `nightly-check/label-syntax*.mmd`.
  */
 import { labelSyntaxSuite } from '../label-syntax.ts';
 

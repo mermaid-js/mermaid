@@ -1,6 +1,6 @@
 /**
  * Quadrant labels through the label handler (#1368, #1397), read back from what `render()` draws
- * for `quadrant-chart/pr-check/label-syntax.mmd` and its `markdownAlwaysOn` twin. In the default
+ * for `quadrant-chart/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin. In the default
  * mode only a quoted markdown string is markdown, in the title too; plain markers, bare backticks
  * and a code span are drawn as written, and the render warns `MARKDOWN_NOT_READ` once. With
  * `markdownAlwaysOn` every label kind is markdown. Tags draw and a written `\n` breaks in both.
@@ -14,7 +14,7 @@ import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 
 const fixture = (name: string): string =>
-  readFileSync(join(REPO_ROOT, 'e2e/diagrams/quadrant-chart/pr-check', name), 'utf8');
+  readFileSync(join(REPO_ROOT, 'e2e/diagrams/quadrant-chart/nightly-check', name), 'utf8');
 const SOURCE = fixture('label-syntax.mmd');
 const ALWAYS_ON = fixture('label-syntax-compat.mmd');
 

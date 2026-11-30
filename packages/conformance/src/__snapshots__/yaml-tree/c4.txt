@@ -33,6 +33,8 @@ e2e/diagrams/c4/nightly-check/duplicates.mmd 1 1d26aebe463ce73d
 e2e/diagrams/c4/nightly-check/elements/container-variants.mmd 1 ec10aa0e87ce5a40
 e2e/diagrams/c4/nightly-check/elements/person-and-person-ext.mmd 1 6d2b7eca2cc6c56c
 e2e/diagrams/c4/nightly-check/elements/system-variants.mmd 1 e215933e13d7cd8b
+e2e/diagrams/c4/nightly-check/label-syntax-compat.mmd 1 e03ab400f7ae5495
+e2e/diagrams/c4/nightly-check/label-syntax.mmd 1 ce97315786af4f0e
 e2e/diagrams/c4/nightly-check/large-diagram.mmd 1 7b1d267e3f5f2a5d
 e2e/diagrams/c4/nightly-check/line-breaks-in-labels.mmd 1 24a520ec1b274251
 e2e/diagrams/c4/nightly-check/link-attribute-not-rendered.mmd 1 3ae8ba0d652b9e0c
@@ -63,8 +65,6 @@ e2e/diagrams/c4/pr-check/direction-rl.mmd 1 f16d0202c4f6583e
 e2e/diagrams/c4/pr-check/direction-tb.mmd 1 50818e0603d61bb8
 e2e/diagrams/c4/pr-check/directional-relationships.mmd 1 c6cd5b12345a4c7c
 e2e/diagrams/c4/pr-check/dynamic-diagram.mmd 1 62fb1f6c29c007cc
-e2e/diagrams/c4/pr-check/label-syntax-compat.mmd 1 e03ab400f7ae5495
-e2e/diagrams/c4/pr-check/label-syntax.mmd 1 ce97315786af4f0e
 e2e/diagrams/c4/pr-check/line-hops.mmd 1 2e2e690e9c4293c7
 e2e/diagrams/c4/pr-check/person-short-label.mmd 1 cdc51099feee81ae
 e2e/diagrams/c4/pr-check/quotes.mmd 1 0a56ae4915617692

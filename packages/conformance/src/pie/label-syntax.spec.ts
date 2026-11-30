@@ -6,13 +6,13 @@ import { deterministicApi } from '../render-api.ts';
 
 /**
  * Pie labels through core's label handler (#1368, #1407), rendered through the public `render()`
- * from `e2e/diagrams/pie/pr-check/label-syntax.mmd` and its `markdownAlwaysOn` twin: in the
+ * from `e2e/diagrams/pie/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin: in the
  * default mode markdown only in a markdown string, which the parser marks because it removes a
  * slice's quotes; tags and a written `\n` everywhere. With `markdownAlwaysOn`, every label is
  * markdown. Pie has no text output (`format: 'ascii'` throws), so the SVG is all there is.
  */
-const SOURCE = fixture('pie/pr-check/label-syntax.mmd');
-const ALWAYS = fixture('pie/pr-check/label-syntax-compat.mmd');
+const SOURCE = fixture('pie/nightly-check/label-syntax.mmd');
+const ALWAYS = fixture('pie/nightly-check/label-syntax-compat.mmd');
 
 const render = async (source: string, config = {}) => deterministicApi(config).render('x', source);
 const codes = async (source: string, config = {}) =>

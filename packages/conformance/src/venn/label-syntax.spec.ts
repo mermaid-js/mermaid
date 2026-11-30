@@ -6,7 +6,7 @@ import { deterministicApi } from '../render-api.ts';
 
 /**
  * Venn labels through core's label handler (#1368, #1407), rendered through the public
- * `render()` from `e2e/diagrams/venn/pr-check/label-syntax.mmd` and its `markdownAlwaysOn` twin:
+ * `render()` from `e2e/diagrams/venn/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin:
  * in the default mode markdown only in a markdown string, which the parser marks because it
  * removes the quotes (of a `["…"]` label, a quoted id and a quoted title); backticks without
  * quotes as written, tags and a written `\n` everywhere. With `markdownAlwaysOn`, every label is
@@ -15,8 +15,8 @@ import { deterministicApi } from '../render-api.ts';
  * Labels wrap at their circle's radius and text nodes at their grid cell, so most break between
  * words (` / `); only the written `\n` and `<br>` rows hold breaks of their own.
  */
-const SOURCE = fixture('venn/pr-check/label-syntax.mmd');
-const ALWAYS = fixture('venn/pr-check/label-syntax-compat.mmd');
+const SOURCE = fixture('venn/nightly-check/label-syntax.mmd');
+const ALWAYS = fixture('venn/nightly-check/label-syntax-compat.mmd');
 
 const render = async (source: string, config = {}) => deterministicApi(config).render('x', source);
 const codes = async (source: string, config = {}) =>

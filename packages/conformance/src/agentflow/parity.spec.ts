@@ -66,8 +66,8 @@ const SEPARATED_YAML = new Set([
 const ANCHORS = 'agentflow-cases/model-yaml-anchors';
 
 const SHAPE_DATA_MARKDOWN = new Set([
-  'e2e/pr-check/label-syntax.mmd',
-  'e2e/pr-check/label-syntax-compat.mmd',
+  'e2e/nightly-check/label-syntax.mmd',
+  'e2e/nightly-check/label-syntax-compat.mmd',
 ]);
 
 type Kind = 'D463' | 'D691' | 'D462' | 'separated YAML' | 'YAML anchors' | '#1432';

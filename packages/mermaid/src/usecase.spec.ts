@@ -333,7 +333,7 @@ describe('usecase under a classic theme with a primaryColor override (#773)', ()
 describe('usecase labels: markdown strings, markdownAlwaysOn and the warning (#1368, #1398)', () => {
   const fixture = (name: string): string =>
     readFileSync(
-      new URL(`../../../e2e/diagrams/usecase/pr-check/${name}.mmd`, import.meta.url),
+      new URL(`../../../e2e/diagrams/usecase/nightly-check/${name}.mmd`, import.meta.url),
       'utf8'
     );
   // Every label kind with a plain `**bold** _ital_`: boundary, actor, round and square use case,

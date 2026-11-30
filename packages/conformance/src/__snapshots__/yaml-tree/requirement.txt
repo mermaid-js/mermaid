@@ -7,7 +7,7 @@ e2e/diagrams/requirement/baseline/handdrawn/redux.mmd 1 7eeb758b7ba68933
 e2e/diagrams/requirement/baseline/relations/all-kinds-lr.mmd 1 f23b1ae18630e9e1
 e2e/diagrams/requirement/baseline/relations/two-self-loops.mmd 1 bd2a41e4810e83fc
 e2e/diagrams/requirement/baseline/styles/classes-and-title.mmd 1 532909cff01e7ed4
-e2e/diagrams/requirement/baseline/text/backticks-and-emphasis.mmd 1 21c3a50ab5b7b679
+e2e/diagrams/requirement/baseline/text/backticks-and-emphasis.mmd 1 55afa151fb70dd59
 e2e/diagrams/requirement/baseline/text/emphasis-beside-code-span.mmd 1 35ea1b1d18a98d0b
 e2e/diagrams/requirement/baseline/themes/default.mmd 1 a680bf4cb4563f8e
 e2e/diagrams/requirement/baseline/themes/neo-dark.mmd 1 8fd71b3bb2bc9b38
@@ -108,6 +108,8 @@ e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-html
 e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-htmllabels-is-false-elk-layout.mmd 1 7049edcff3fe2b38
 e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-htmllabels-is-false-handdrawn-look.mmd 1 c2baafd6221ed949
 e2e/diagrams/requirement/nightly-check/html-dropped-title.mmd 1 08d282c7b5f8f229
+e2e/diagrams/requirement/nightly-check/label-syntax-compat.mmd 1 7e7a9ef1b51f831c
+e2e/diagrams/requirement/nightly-check/label-syntax.mmd 1 3289543766399776
 e2e/diagrams/requirement/nightly-check/monospace-font-family-issue-759.mmd 1 9eae6e5e0c7523f6
 e2e/diagrams/requirement/nightly-check/multi-line-text.mmd 1 1cd47bb59ebbd513
 e2e/diagrams/requirement/nightly-check/relationship-using-reverse-arrow-direction-neo-look-neo-dark-theme.mmd 1 7fa15a588c783800
@@ -193,8 +195,6 @@ e2e/diagrams/requirement/nightly-check/self-loops-and-repeats.mmd 1 7004d144a36a
 e2e/diagrams/requirement/nightly-check/styles-before-definition.mmd 1 1b132d841293d6c9
 e2e/diagrams/requirement/nightly-check/theme-variables.mmd 1 8c0ea5b249eca14a
 e2e/diagrams/requirement/nightly-check/unknown-ends.mmd 1 c2d565b82cc7ab38
-e2e/diagrams/requirement/pr-check/label-syntax-compat.mmd 1 7e7a9ef1b51f831c
-e2e/diagrams/requirement/pr-check/label-syntax.mmd 1 3289543766399776
 e2e/diagrams/requirement/pr-check/sample.mmd 1 9d2bfba819be24d4
 e2e/diagrams/requirement/pr-check/should-render-a-basic-requirement-diagram-with-relationship-in-classic-look-and-default-theme.mmd 1 0b986496aee3b25a
 e2e/diagrams/requirement/visual-check/with-a-theme-default.mmd 1 7b4cb49e26443f83

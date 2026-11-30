@@ -104,7 +104,7 @@ describe('label modes per diagram type (#763, D564)', () => {
   });
 
   it('class with markdownAlwaysOn: plain markdown of every label kind is read (#1389)', async () => {
-    const texts = await render('class-diagram/pr-check/label-syntax-compat.mmd');
+    const texts = await render('class-diagram/nightly-check/label-syntax-compat.mmd');
     for (const kind of ['relation', 'note', 'namespace', '+member'])
       expect(texts).toContain(`${kind} <b>bold</b> <i>ital</i>`);
     expect(texts).toContain('+method <b>bold</b> <i>ital</i>()');
@@ -115,7 +115,7 @@ describe('label modes per diagram type (#763, D564)', () => {
 
   it('class: plain markdown drawn as written, markdown strings read, \\n breaks (#1389)', async () => {
     const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
-      'class-diagram/pr-check/label-syntax.mmd'
+      'class-diagram/nightly-check/label-syntax.mmd'
     );
     expect(warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
     const texts = drawnRuns(svg);

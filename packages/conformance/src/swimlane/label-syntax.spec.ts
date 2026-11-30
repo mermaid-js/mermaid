@@ -1,6 +1,6 @@
 /**
  * Swimlane labels by the label rule (spec #1368, #1407): lane titles, node texts and edge
- * labels, through `createMermaid().render()`, over `swimlanes/pr-check/label-syntax*.mmd`. A
+ * labels, through `createMermaid().render()`, over `swimlanes/nightly-check/label-syntax*.mmd`. A
  * swimlane reads its own section over flowchart's (D534), so either sets `markdownAlwaysOn`.
  */
 import { labelSyntaxSuite } from '../label-syntax.ts';
