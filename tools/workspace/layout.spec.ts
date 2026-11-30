@@ -117,6 +117,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './svg/arrowheads',
         './svg/document',
         './svg/graph',
+        './svg/icons',
         './svg/node-paint',
         './svg/route',
         './svg/unknown-icon',
@@ -124,6 +125,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './testing/parser-reference',
         './testing/render-harness',
         './testing/test-context',
+        './text/ellipsis',
       ].sort()
     );
   });

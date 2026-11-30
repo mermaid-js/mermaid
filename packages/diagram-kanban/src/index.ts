@@ -13,9 +13,11 @@ export {
 } from './parser/index.ts';
 export type * from './parser/index.ts';
 export type * from './model.ts';
+export { kanbanIconName, kanbanIcons } from './icons.ts';
 export { kanbanLayoutInput, layoutKanban } from './layout/index.ts';
 export type * from './layout/index.ts';
 export { renderKanban } from './render/render.ts';
+export { ICON_NOT_RENDERED } from './render/assets.ts';
 export type { KanbanRenderContext } from './render/context.ts';
 export {
   KANBAN_CONFIG_IGNORED,

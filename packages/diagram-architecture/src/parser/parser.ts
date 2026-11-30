@@ -7,7 +7,7 @@
  * The grammar is v12's `architecture.langium` (with `arch.langium` and `common.langium`), ported
  * rule for rule; `grammar/architecture.ebnf` is the normative form:
  *
- *     Architecture: NEWLINE* "architecture-beta" (NEWLINE | TitleAndAccessibilities | Statement)*
+ *     Architecture: NEWLINE* ("architecture" | "architecture-beta") (NEWLINE | TitleAndAccessibilities | Statement)*
  *     Group:     "group" ID ARCH_ICON? ARCH_TITLE? ("in" ID)? EOL
  *     Service:   "service" ID (STRING | ARCH_ICON)? ARCH_TITLE? ("in" ID)? EOL
  *     Junction:  "junction" ID ("in" ID)? EOL
@@ -83,7 +83,7 @@ const KEYWORD_STARTS = [T.Service, T.Group, T.Junction, T.Align];
 /** What the parser tests at the start of a statement, and how messages name it. */
 const DOC = [...KEYWORD_STARTS, T.Id, ...TEXT, Kind.Newline, Kind.EOF];
 const DOC_NAMES = [...KEYWORD_STARTS, EDGE, ...TEXT, Kind.Newline, Kind.EOF];
-const HEAD = [T.ArchitectureBeta, Kind.Newline];
+const HEAD = [T.Architecture, T.ArchitectureBeta, Kind.Newline];
 const LINE_END = [Kind.Newline, Kind.EOF];
 const AFTER_GROUP_ID = [T.Icon, T.Label, T.In, ...LINE_END];
 const AFTER_SERVICE_ID = [T.String, T.Icon, T.Label, T.In, ...LINE_END];
@@ -98,6 +98,7 @@ const SIDES: ReadonlySet<string> = new Set(['L', 'R', 'T', 'B']);
 
 /** Word keywords: none of them can be an id (a longer word can). */
 const KEYWORD_KINDS = kindSet(
+  T.Architecture,
   T.ArchitectureBeta,
   T.Junction,
   T.Service,
@@ -125,7 +126,7 @@ const PROBE_FOLLOWS = kindSet(
 
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 const EXPECTED = new ExpectedTable([
-  ['`architecture-beta`', [T.ArchitectureBeta]],
+  ['`architecture` or `architecture-beta`', [T.Architecture, T.ArchitectureBeta]],
   ['`service`, `group`, `junction` or `align`', KEYWORD_STARTS],
   ['an edge such as `a:R -- L:b`', [EDGE]],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
@@ -368,7 +369,9 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
   /** Why the current token does not fit, when there is something to say. */
   private explain(want: readonly number[]): string | undefined {
     const k = this.kind();
-    if (k === T.ArchitectureBeta) return 'a diagram has one `architecture-beta`, at its start';
+    if (k === T.Architecture || k === T.ArchitectureBeta) {
+      return 'a diagram has one `architecture` (or `architecture-beta`), at its start';
+    }
     if (want === DOC) return k === T.Direction ? this.notAnId() : undefined;
     return (
       (want.includes(T.Id) ? this.notAnId() : undefined) ??
@@ -479,11 +482,14 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
 
   // ---- rules --------------------------------------------------------------------------
 
-  /** `NEWLINE* "architecture-beta"` */
+  /** `NEWLINE* ("architecture" | "architecture-beta")` (D812). */
   private header(): void {
     while (this.accept(Kind.Newline, HEAD) !== undefined);
-    if (this.kind() !== T.ArchitectureBeta) {
-      this.fail([T.ArchitectureBeta], 'an architecture diagram starts with `architecture-beta`');
+    if (this.kind() !== T.Architecture && this.kind() !== T.ArchitectureBeta) {
+      this.fail(
+        [T.Architecture, T.ArchitectureBeta],
+        'an architecture diagram starts with `architecture` or `architecture-beta`'
+      );
     }
     const range = this.range(this.i++);
     this.st.statement('header', range);

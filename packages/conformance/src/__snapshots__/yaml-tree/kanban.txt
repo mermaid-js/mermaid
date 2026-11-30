@@ -24,7 +24,7 @@ e2e/diagrams/kanban/baseline/themes/redux-dark.mmd 6 e0e0cbfae7af6330
 e2e/diagrams/kanban/baseline/themes/redux.mmd 6 1ea75b2a9f975f5f
 e2e/diagrams/kanban/nightly-check/7-should-handle-prioritization.mmd 5 819423d6bd3ae8f6
 e2e/diagrams/kanban/nightly-check/cards-at-any-depth.mmd 1 7d6412041aa9b79f
-e2e/diagrams/kanban/nightly-check/classes-and-icons.mmd 3 6ff15263e6eb86b3
+e2e/diagrams/kanban/nightly-check/classes-and-icons.mmd 3 4115894845048aeb
 e2e/diagrams/kanban/nightly-check/comments.mmd 1 6b6103506b9c8b73
 e2e/diagrams/kanban/nightly-check/example-personal-board.mmd 1 c0de229f8975f0fa
 e2e/diagrams/kanban/nightly-check/example-sprint-board.mmd 7 c02f398cb0621b29

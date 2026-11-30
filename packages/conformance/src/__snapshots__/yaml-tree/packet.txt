@@ -3,7 +3,7 @@ e2e/diagrams/packet/baseline/config/sixteen-bits-per-row.mmd 1 5a2cd8517d06b190
 e2e/diagrams/packet/baseline/fields/split-and-plus.mmd 1 713141293faa9e25
 e2e/diagrams/packet/baseline/text/front-matter-title.mmd 1 d01d59c89e895319
 e2e/diagrams/packet/baseline/text/line-breaks-and-entities.mmd 1 8b820be823b22991
-e2e/diagrams/packet/baseline/text/long-label-one-bit.mmd 1 eba77a3efa73eb79
+e2e/diagrams/packet/baseline/text/long-label-one-bit.mmd 1 4e61076bfdd2dc43
 e2e/diagrams/packet/baseline/theme-variables/flat-over-nested-redux.mmd 1 2601b855ea97d3c7
 e2e/diagrams/packet/baseline/theme-variables/nested-dark.mmd 1 b70961a39fb9ddfc
 e2e/diagrams/packet/baseline/themes/base.mmd 1 ecf6edebabb3a677

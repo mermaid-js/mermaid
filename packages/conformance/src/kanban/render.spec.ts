@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
+import { kanbanIconName } from '@mermaid-js/diagram-kanban';
 import { renderKanbanForTest, type RenderedKanban } from '@mermaid-js/diagram-kanban/testing';
-import { astIndex, extents, wellFormed } from '../svg-props.ts';
-import { parseSvg, type SvgView } from '../svg-tree.ts';
+import { createMermaid, type ExtensionPlugin } from 'mermaid';
+import { astIndex, wellFormed } from '../svg-props.ts';
+import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';
 import { kanbanCases, kanbanCorpus } from './corpus.ts';
 
@@ -60,6 +62,45 @@ beforeAll(async () => {
       });
     }
 }, 300_000);
+
+/** Every drawn point in root user units, applying both `translate()` and `scale()` transforms. */
+function extents(tree: SvgView): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  const nums = (s: string | undefined): number[] =>
+    s === undefined ? [] : (s.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g) ?? []).map(Number);
+  const walk = (node: SvgElement, dx0: number, dy0: number, k0: number): void => {
+    const tag = tree.tag(node);
+    if (tag === undefined && node !== tree.root) return;
+    let [dx, dy, k] = [dx0, dy0, k0];
+    for (const [, op, args] of (tree.getAttr(node, 'transform') ?? '').matchAll(
+      /(translate|scale)\(([^)]*)\)/g
+    )) {
+      const [a = 0, b = 0] = args!.split(/[\s,]+/).map(Number);
+      if (op === 'translate') [dx, dy] = [dx + k * a, dy + k * b];
+      else k *= a;
+    }
+    const at = (name: string): number => Number(tree.getAttr(node, name) ?? 0);
+    const put = (x: number, y: number): void => void out.push({ x: dx + k * x, y: dy + k * y });
+    if (tag === 'rect') {
+      put(at('x'), at('y'));
+      put(at('x') + at('width'), at('y') + at('height'));
+    } else if (tag === 'circle') {
+      put(at('cx') - at('r'), at('cy') - at('r'));
+      put(at('cx') + at('r'), at('cy') + at('r'));
+    } else if (tag === 'path') {
+      const d = tree.getAttr(node, 'd') ?? '';
+      for (const seg of d.match(/[MLCQAZ][^MLCQAZ]*/g) ?? []) {
+        const p = nums(seg.slice(1));
+        if (seg.startsWith('A')) put(p[5]!, p[6]!);
+        else for (let i = 0; i + 1 < p.length; i += 2) put(p[i]!, p[i + 1]!);
+      }
+    } else if ((tag === 'text' || tag === 'tspan') && tree.getAttr(node, 'x') !== undefined)
+      put(at('x'), at('y'));
+    for (const c of tree.children(node)) walk(c, dx, dy, k);
+  };
+  walk(tree.root, 0, 0, 1);
+  return out;
+}
 
 /** Line ends, which `extents` leaves out. */
 function lineEnds(tree: SvgView): { x: number; y: number }[] {
@@ -195,5 +236,133 @@ describe('kanban AST round-trip over the parsed corpus (R-PARSE-8)', () => {
       for (const n of ast.children)
         if (n.type === 'Item') expect(seen.get(n.id), `${c.id}: ${n.id}`).toBe(1);
     }
+  });
+});
+
+describe('kanban card and column icons (D816, D297, D299)', () => {
+  const glyph = (_: string, size: number) =>
+    ({ tag: 'rect', attrs: { class: 'fixture-glyph', width: size, height: size } }) as const;
+
+  it('draws a fallback g.kanban-icon and warns ICON_NOT_RENDERED once for every corpus board with icons', () => {
+    for (const c of cases) {
+      const icons = c.r.model.items.filter(
+        (i) => i.icon !== undefined && i.icon.trim() !== ''
+      ).length;
+      expect(c.tree.find({ class: 'kanban-icon' }).length, c.id).toBe(icons);
+      expect(c.r.warnings.filter((w) => w.code === 'ICON_NOT_RENDERED').length, c.id).toBe(
+        icons > 0 ? 1 : 0
+      );
+    }
+  });
+
+  it('draws D297 icons as glyphs across the four theme families and falls back for non-D297 refs', async () => {
+    const withIcons = cases.filter(
+      (c) =>
+        c.theme === 'default' &&
+        c.r.model.items.some((i) => i.icon !== undefined && i.icon.trim() !== '')
+    );
+    expect(withIcons.length).toBeGreaterThan(0);
+    for (const theme of ['default', 'redux', 'neo', 'neo-dark'])
+      for (const item of withIcons) {
+        const id = `${item.id.replace(/ default$/, '')} ${theme}`;
+        const r = await renderKanbanForTest(item.source, { config: { theme }, icon: glyph });
+        assertInert(r.svg, { gradient: r.gradient, themeStyle: r.themeStyle });
+        const slots = [
+          ...r.layout.columns.flatMap((col) => (col.icon ? [col.icon] : [])),
+          ...r.layout.cards.flatMap((card) => (card.icon ? [card.icon] : [])),
+        ];
+        const named = slots.filter((s) => kanbanIconName(s.reference) !== undefined).length;
+        const others = slots.length - named;
+        expect(r.warnings.filter((w) => w.code === 'ICON_NOT_RENDERED').length, id).toBe(
+          others > 0 ? 1 : 0
+        );
+        const tree = parseSvg(r.svg);
+        expect(tree.find({ class: 'fixture-glyph' }).length, id).toBe(named);
+        expect(tree.find({ class: 'kanban-icon' }).length, id).toBe(slots.length);
+      }
+  });
+
+  it('wires DiagramPlugin.icons through createMermaid() prepare(), render(), renderSync() and ascii', async () => {
+    const requested: string[] = [];
+    const loadedPacks: string[] = [];
+    const mockIcons: ExtensionPlugin = {
+      id: 'mock-icons',
+      claims: ['icons'],
+      glyphs: {
+        glyph(name, { size, iconPacks }) {
+          const prefix = name.slice(0, name.indexOf(':'));
+          const state = iconPacks?.state(prefix);
+          if (state === 'pending') return 'pending';
+          if (state !== 'ready') return null;
+          return { tag: 'rect', attrs: { class: `mock-glyph ${name}`, width: size, height: size } };
+        },
+      },
+      resources: {
+        provides: [],
+        missing(_parse, request) {
+          const icons = (request.icons?.() ?? []).map((i) => (typeof i === 'string' ? i : i.name));
+          requested.push(...icons);
+          return [...new Set(icons.map((n) => n.slice(0, n.indexOf(':'))))]
+            .filter((p) => request.iconPacks.state(p) === 'pending')
+            .map((name) => ({ kind: 'iconPack', name }));
+        },
+        load: () => Promise.resolve(),
+      },
+    };
+
+    const src = [
+      'kanban',
+      '  todo[Todo]',
+      '  ::icon(fa fa-list)',
+      '    a[Card one]',
+      '    ::icon(fa fa-book)',
+      '    b[Card two]@{ icon: "mdi:fire" }',
+    ].join('\n');
+
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    await m.registerExternalDiagrams([mockIcons]);
+    m.registerIconPacks([
+      {
+        name: 'fa',
+        loader: () => {
+          loadedPacks.push('fa');
+          return Promise.resolve({ prefix: 'fa', icons: {} });
+        },
+      },
+      {
+        name: 'mdi',
+        loader: () => {
+          loadedPacks.push('mdi');
+          return Promise.resolve({ prefix: 'mdi', icons: {} });
+        },
+      },
+    ]);
+    await m.preload({ types: ['kanban'] });
+
+    // Placeholder sync render before packs load: empty icon slots, PLACEHOLDER warning.
+    const placeholder = m.renderSync(src, { placeholders: true });
+    expect(placeholder.warnings.map((w) => w.code)).toEqual(['PLACEHOLDER']);
+    expect(placeholder.svg).not.toContain('kanban-icon');
+
+    // prepare() discovers both packs through kanban's DiagramPlugin.icons and loads them.
+    await m.prepare(src);
+    expect(requested).toEqual(expect.arrayContaining(['fa:list', 'fa:book', 'mdi:fire']));
+    expect(loadedPacks.sort()).toEqual(['fa', 'mdi']);
+
+    // Rendered SVG draws all three glyphs with no warnings.
+    const rendered = await m.render('k-icons', src);
+    expect(rendered.warnings).toEqual([]);
+    expect(rendered.svg).toContain('class="mock-glyph fa:list"');
+    expect(rendered.svg).toContain('class="mock-glyph fa:book"');
+    expect(rendered.svg).toContain('class="mock-glyph mdi:fire"');
+    assertInert(rendered.svg);
+
+    // ASCII output drops item icons cleanly with ASCII_DROPPED (feature: 'icon').
+    const ascii = await m.render('k-ascii', src, { format: 'ascii' });
+    expect(ascii.warnings.map((w) => [w.code, (w as { feature?: string }).feature])).toEqual([
+      ['ASCII_DROPPED', 'icon'],
+    ]);
+    expect(ascii.warnings[0]!.astIds).toEqual(['n:todo', 'n:a', 'n:b']);
   });
 });

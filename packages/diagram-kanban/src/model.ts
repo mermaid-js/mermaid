@@ -59,7 +59,7 @@ export interface KanbanItem {
   readonly priority?: string;
   /** Set with `priority`. */
   readonly priorityKind?: KanbanPriorityKind;
-  /** The last of `@{ icon }` and the `::icon(…)` lines after the item (drawn by none, D376). */
+  /** The last of `@{ icon }` and the `::icon(…)` lines after the item (drawn in SVG, D816). */
   readonly icon?: string;
   /** The words of the last `:::` line after the item (a later line replaces it, as in v12). */
   readonly classes: readonly string[];

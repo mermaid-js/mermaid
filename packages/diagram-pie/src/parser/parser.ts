@@ -39,9 +39,11 @@ import { PIE_TRIVIA, T } from './tokens.ts';
 
 /**
  * `maxNodes` is the integrator's cap on sections (core `DEFAULT_LIMITS.maxNodes` when absent,
- * R-SEC-5).
+ * R-SEC-5). `claims` names features registered extensions handle (`'hover'`, D811).
  */
-export interface PieParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
+export interface PieParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {
+  readonly claims?: readonly string[];
+}
 
 export type PieParseResult = ParseResult<PieModel, PieDocument>;
 
@@ -128,7 +130,11 @@ class PieParser extends RuleParser<PreprocessResult> {
   parse(): PieParseResult {
     this.statement(() => this.header());
     this.document();
-    const fields = { showData: this.showData, sections: Object.freeze(this.sections) };
+    const fields = {
+      showData: this.showData,
+      sections: Object.freeze(this.sections),
+      ...(this.options.claims?.includes('hover') ? { hoverClaimed: true as const } : {}),
+    };
     return this.finish(fields, this.texts, this.children, this.options);
   }
 

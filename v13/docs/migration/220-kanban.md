@@ -12,8 +12,8 @@
   of its own when they do not fit side by side. The priority is the card's left edge: heavy
   for `Very High` and `High`, dashed for `Low` and `Very Low`; in the `ascii` charset a tag on
   the card's top border (`[!!]`, `[!]`, `[-]`, `[--]`) tells the four apart. `:::` classes, bold and
-  italic text, ticket links and `accTitle`/`accDescr` are dropped with one `ASCII_DROPPED`
-  warning each (`style`, `emphasis`, `link`, `accessibility`); a board wider than `ascii.maxWidth` is not folded and adds
+  italic text, ticket links, item icons and `accTitle`/`accDescr` are dropped with one `ASCII_DROPPED`
+  warning each (`style`, `emphasis`, `link`, `icon`, `accessibility`); a board wider than `ascii.maxWidth` is not folded and adds
   `ASCII_TOO_WIDE` ([ASCII output](./ascii.md#kanban-boards)).
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
   spec and docs examples, and the grammar is in [syntax/kanban.md](./syntax/kanban.md). Every
@@ -57,9 +57,16 @@
   keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
   `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
   list items.
-- **Metadata v12 parsed but never drew is still not drawn** (D376), with no warning: an item's
-  icon (`::icon()` or `@{ icon }`), and a column's `ticket`, `assigned` and `priority`. It stays
-  in the model and the AST.
+- **Card and column icons** (D816, amends D376): `::icon(…)` and `@{ icon }` on cards and columns
+  are now drawn as a one-line-high square glyph before the title when `@mermaid-js/plugin-icons`
+  and the named icon pack are registered, using mindmap's `pack:name` and `<pack> <pack>-<name>`
+  convention (D297). Titles wrap in the remaining horizontal width beside the icon. When an icon
+  pack is absent or the glyph cannot be resolved, v12's `?` placeholder square is drawn with one
+  `ICON_NOT_RENDERED` warning per render (D299; placeholder renders while a pack loads leave the
+  slot empty quietly). Text output drops item icons with one `ASCII_DROPPED` warning (`icon`).
+  Items without icons and inline `fa:` icons inside labels (D372) are unchanged.
+- **Column metadata v12 parsed but never drew is still not drawn** (D376), with no warning: a
+  column's `ticket`, `assigned` and `priority`. It stays in the model and the AST.
 - **Priority** (D375): `Very High`, `High`, `Low` and `Very Low`, matched exactly, draw v12's
   bar in `red`, `orange`, `blue` and `lightblue` in every theme. Anything else draws no bar
   (v12 drew one with no stroke), and one `KANBAN_PRIORITY` warning per render names the card

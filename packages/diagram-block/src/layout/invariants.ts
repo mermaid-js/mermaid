@@ -5,6 +5,7 @@
  *
  * - no number is NaN or infinite;
  * - siblings never overlap (their boxes: the outline's, a space's cell);
+ * - siblings in the same grid row of the same parent have equal cell heights (#1194);
  * - a child that does not overflow is inside its composite. Overflow is read off the boxes, not
  *   the grid's rules: the composite's children form rows (one centre line each); a row
  *   overflows when its cells and the gaps around them (`padding` before, between and after)
@@ -50,6 +51,7 @@ export function blockLayoutViolations(layout: BlockLayout): string[] {
   });
   for (const [parent, kids] of groups) {
     siblingsApart(layout.blocks, kids, eps, out);
+    equalRowHeights(layout.blocks, kids, eps, out);
     if (parent >= 0) {
       const p = layout.blocks[parent]!;
       if (isComposite(p)) childrenInside(layout, p, kids, eps, out);
@@ -101,7 +103,7 @@ function siblingsApart(
   }
 }
 
-/** The children of a composite in rows: one per centre line, top to bottom. */
+/** The children of a parent in rows: one per centre line, top to bottom. */
 function rows(blocks: readonly BlockNodeLayout[], kids: readonly number[], eps: number) {
   const out: number[][] = [];
   const centre = (i: number): number => blocks[i]!.cell.y + blocks[i]!.cell.height / 2;
@@ -111,6 +113,26 @@ function rows(blocks: readonly BlockNodeLayout[], kids: readonly number[], eps: 
     else out.push([i]);
   }
   return out;
+}
+
+/** Sibling blocks sharing a grid row (same centre line) have equal cell heights (#1194). */
+function equalRowHeights(
+  blocks: readonly BlockNodeLayout[],
+  kids: readonly number[],
+  eps: number,
+  out: string[]
+): void {
+  for (const row of rows(blocks, kids, eps)) {
+    const first = blocks[row[0]!]!;
+    for (let k = 1; k < row.length; k++) {
+      const sibling = blocks[row[k]!]!;
+      if (Math.abs(sibling.cell.height - first.cell.height) > eps) {
+        out.push(
+          `row siblings ${first.id} (height ${first.cell.height.toFixed(2)}) and ${sibling.id} (height ${sibling.cell.height.toFixed(2)}) differ`
+        );
+      }
+    }
+  }
 }
 
 /** Each child in a row that fits its composite is inside it. */

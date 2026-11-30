@@ -283,6 +283,14 @@ describe('pie parser', () => {
     expect(detectPie('flowchart')).toBe(false);
   });
 
+  it('records hoverClaimed only when an extension claims hover (D811)', () => {
+    expect(parsePie('pie\n"a": 1').model).not.toHaveProperty('hoverClaimed');
+    expect(parsePie('pie\n"a": 1', { claims: ['callbacks'] }).model).not.toHaveProperty(
+      'hoverClaimed'
+    );
+    expect(parsePie('pie\n"a": 1', { claims: ['hover'] }).model.hoverClaimed).toBe(true);
+  });
+
   it('never throws', () => {
     for (const src of ['', '\n', '"', "pie\n'", 'pie\n"a":', 'pie\naccDescr {', 'pie\n---\n']) {
       expect(() => parsePie(src)).not.toThrow();
