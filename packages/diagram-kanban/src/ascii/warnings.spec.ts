@@ -28,3 +28,27 @@ describe('ASCII_DROPPED for accTitle and accDescr (D742, D82)', () => {
     }
   });
 });
+
+describe('ASCII_DROPPED for item icons (D816, D82)', () => {
+  it('warns once with feature "icon" naming columns and cards that have icons, in board order', async () => {
+    const src = [
+      'kanban',
+      '  todo[Todo]',
+      '  ::icon(fa fa-list)',
+      '    a[Card one]@{ icon: "mdi:fire" }',
+      '    b[Plain card]',
+      '    c[Empty icon]',
+      '    ::icon(   )',
+    ].join('\n');
+    const { model, layout, ast } = await renderKanbanForTest(src);
+    const warnings = asciiWarnings(model, layout, ctx, ast);
+    expect(warnings.map((w) => [w.feature, w.astIds])).toEqual([['icon', ['n:todo', 'n:a']]]);
+    expect(warnings[0]!.message).toContain('icons');
+  });
+
+  it('warns about no icon when items have no icon or only blank icons', async () => {
+    const src = 'kanban\n  todo[Todo]\n  ::icon()\n    a[Card]@{ icon: "  " }\n';
+    const { model, layout, ast } = await renderKanbanForTest(src);
+    expect(asciiWarnings(model, layout, ctx, ast)).toEqual([]);
+  });
+});

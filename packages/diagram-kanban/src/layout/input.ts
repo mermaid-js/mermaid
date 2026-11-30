@@ -12,8 +12,9 @@
  * handler (#1368): a title the parser found as a markdown string (D712) comes without its
  * wrapper and with `markdown` set, and is laid out as markdown; any other label is plain
  * (`<br>`, the drawn tags, entities, math and icons; markdown syntax as written) unless
- * `markdownAlwaysOn` is set. Core's label layout decodes the entities. What v12 parses and never
- * draws (icons, classes, a column's metadata, D376) is not read.
+ * `markdownAlwaysOn` is set. Core's label layout decodes the entities. Item icons (`::icon(…)`
+ * and `@{ icon }`, D816) are passed trimmed when non-empty; classes and a column's other
+ * metadata (`ticket`, `assigned`, `priority`, D376) are not read.
  */
 import type { AstId } from '@mermaid-js/core/parser-kit';
 
@@ -23,6 +24,8 @@ export interface KanbanLayoutCard {
   readonly title: string;
   /** Set when the title was written as a markdown string, which `title` holds unwrapped. */
   readonly markdown?: true;
+  /** Trimmed `::icon(…)` or `@{ icon }` reference, when non-empty (D816). */
+  readonly icon?: string;
   readonly ticket?: string;
   readonly assigned?: string;
   /** The priority as written when it is a string; v12 draws a bar for four of them (D375). */
@@ -34,6 +37,8 @@ export interface KanbanLayoutColumn {
   readonly title: string;
   /** Set when the title was written as a markdown string, which `title` holds unwrapped. */
   readonly markdown?: true;
+  /** Trimmed `::icon(…)` or `@{ icon }` reference, when non-empty (D816). */
+  readonly icon?: string;
   readonly cards: readonly KanbanLayoutCard[];
 }
 

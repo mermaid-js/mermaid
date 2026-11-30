@@ -618,3 +618,182 @@ describe('kanban layout in cells', () => {
     expect(cells(72)).toEqual({ width: 9, warnings: [] });
   });
 });
+
+// D816 (amends D376): card and column icons reserve a one-line square slot plus iconGap (6 px)
+// before the title, wrapping the title in the remaining width (still breaking long words, D765).
+// In cells (text output) no icon slot is reserved.
+describe('kanban layout: card and column icons (D816)', () => {
+  it('reserves a one-line square + 6 px gap before a card title and wraps in the remaining width', () => {
+    // At W = 200, card room is 165; icon is 24 × 24 + 6 gap = 30, leaving 135 px (16 chars = 128 fit,
+    // 17 chars = 136 wrap).
+    const input = board(
+      '  todo[Todo]',
+      '    short[Card one]',
+      '    ::icon(fa fa-book)',
+      '    wrapped[abcdefghij klmnopq]',
+      '    ::icon(mdi:fire)',
+      '    longword[Supercalifragilisticexpialidocious]',
+      '    ::icon(mdi:bolt)'
+    );
+    const layout = lay(input);
+    const [shortCard, wrappedCard, longWordCard] = layout.cards;
+    // Short card: icon at left + 10, title at left + 10 + 24 + 6 = left + 40; same 44 px height.
+    expect(shortCard!.icon).toEqual({
+      x: shortCard!.x + 10,
+      y: shortCard!.title!.y,
+      width: 24,
+      height: 24,
+      reference: 'fa fa-book',
+    });
+    expect(shortCard!.title!.x).toBe(shortCard!.x + 40);
+    expect(shortCard!.height).toBe(44);
+    // Wrapped card: 'abcdefghij klmnopq' (18 chars = 144 px) would fit 165 without an icon,
+    // but wraps to 2 lines in the remaining 135 px beside the icon.
+    expect(wrappedCard!.title!.text.lines.length).toBe(2);
+    expect(wrappedCard!.title!.x).toBe(wrappedCard!.x + 40);
+    expect(wrappedCard!.title!.x + wrappedCard!.title!.width).toBeLessThanOrEqual(
+      wrappedCard!.x + wrappedCard!.width - 10
+    );
+    expect(wrappedCard!.height).toBe(48 + 20);
+    // Long single word breaks between characters inside the remaining 135 px (16 chars a line).
+    expect(longWordCard!.title!.text.lines.length).toBeGreaterThan(2);
+    expect(longWordCard!.title!.x + longWordCard!.title!.width).toBeLessThanOrEqual(
+      longWordCard!.x + longWordCard!.width - 10
+    );
+    expect(kanbanLayoutViolations(input, layout)).toEqual([]);
+  });
+
+  it('centres a column icon and title together in the title row and wraps in the remaining width', () => {
+    // Column room is 180; icon 24 + gap 6 = 30, leaving 150 px (18 chars = 144 fit; 20 = 160 wrap).
+    const input = board(
+      '  todo[Todo]',
+      '  ::icon(fa fa-list)',
+      '    a[Card]',
+      '  long[abcdefghij klmnopqrs]',
+      '  ::icon(mdi:fire)'
+    );
+    const layout = lay(input);
+    const [todo, longCol] = layout.columns;
+    expect(todo!.icon).toEqual({
+      x: todo!.x + todo!.width / 2 - (24 + 6 + 32) / 2,
+      y: todo!.y,
+      width: 24,
+      height: 24,
+      reference: 'fa fa-list',
+    });
+    expect(todo!.title!.x).toBe(todo!.icon!.x + 30);
+    expect(todo!.title!.y).toBe(todo!.y);
+    // 'abcdefghij klmnopqrs' (20 chars = 160 px) wraps to 2 lines in 150 px.
+    expect(longCol!.title!.text.lines.length).toBe(2);
+    const combinedCentre = (longCol!.icon!.x + longCol!.title!.x + longCol!.title!.width) / 2;
+    expect(combinedCentre).toBeCloseTo(longCol!.x + longCol!.width / 2, 6);
+    expect(kanbanLayoutViolations(input, layout)).toEqual([]);
+  });
+
+  it('holds the icon height when a card or column has an empty title', () => {
+    const input: KanbanLayoutInput = {
+      columns: [
+        {
+          ast: 'n:c',
+          title: '',
+          icon: 'fa:list',
+          cards: [{ ast: 'n:a', title: '', icon: 'fa:book', ticket: 'MC-1' }],
+        },
+      ],
+    };
+    const layout = lay(input);
+    const col = layout.columns[0]!;
+    const card = layout.cards[0]!;
+    expect(col.title).toBeUndefined();
+    expect(col.icon).toEqual({
+      x: col.x + col.width / 2 - 12,
+      y: col.y,
+      width: 24,
+      height: 24,
+      reference: 'fa:list',
+    });
+    expect(card.title).toBeUndefined();
+    expect(card.icon).toBeDefined();
+    expect(card.ticket!.y).toBe(card.icon!.y + card.icon!.height);
+    expect(kanbanLayoutViolations(input, layout)).toEqual([]);
+  });
+
+  it('keeps invariants clean at narrow sectionWidth 80 and 10 (raised to 36)', () => {
+    const input = board(
+      '  todo[Todo column]',
+      '  ::icon(fa fa-list)',
+      '    a[Card with an icon]@{ ticket: "MC-1", assigned: "knsv" }',
+      '    ::icon(mdi mdi-fire)'
+    );
+    for (const sectionWidth of [80, 10]) {
+      const layout = lay(input, { sectionWidth });
+      expect(kanbanLayoutViolations(input, layout)).toEqual([]);
+      expect(layout.columns[0]!.icon).toBeDefined();
+      expect(layout.cards[0]!.icon).toBeDefined();
+    }
+  });
+
+  it('skips icon slots under the cell profile so ASCII layout is unchanged', () => {
+    const withIcons = board(
+      '  todo[Todo]',
+      '  ::icon(fa fa-list)',
+      '    a[Card]',
+      '    ::icon(mdi:fire)'
+    );
+    const plain = board('  todo[Todo]', '    a[Card]');
+    const cell = (input: KanbanLayoutInput) =>
+      layoutKanban(input, {
+        config: {} as ResolvedConfig,
+        measurer: cellMeasurer,
+        units: cellProfile(),
+        theme: createTheme(spec),
+        warn: () => {},
+      });
+    const laidIcons = cell(withIcons);
+    expect(laidIcons.columns[0]!.icon).toBeUndefined();
+    expect(laidIcons.cards[0]!.icon).toBeUndefined();
+    expect(laidIcons).toEqual(cell(plain));
+  });
+
+  it('catches icon overlap, inset crowding and off-centre column icon+title in invariants', () => {
+    const input = board('  todo[Todo]', '  ::icon(fa:list)', '    a[Card]', '    ::icon(fa:book)');
+    const good = lay(input);
+    const col = good.columns[0]!;
+    const card = good.cards[0]!;
+    expect(kanbanLayoutViolations(input, good)).toEqual([]);
+    // Card icon overlapping title
+    expect(
+      kanbanLayoutViolations(input, {
+        ...good,
+        cards: [{ ...card, icon: { ...card.icon!, x: card.title!.x } }],
+      })
+    ).toContain(`card ${card.ast}: its icon overlaps its title`);
+    // Card icon crowding left inset
+    expect(
+      kanbanLayoutViolations(input, {
+        ...good,
+        cards: [{ ...card, icon: { ...card.icon!, x: card.x + 2 } }],
+      })
+    ).toContain(`card ${card.ast}: its icon is within 10 of its sides`);
+    // Column icon overlapping title
+    expect(
+      kanbanLayoutViolations(input, {
+        ...good,
+        columns: [{ ...col, icon: { ...col.icon!, x: col.title!.x } }],
+      }).some((v) => v.includes('icon overlaps its title'))
+    ).toBe(true);
+    // Column icon+title shifted off centre
+    expect(
+      kanbanLayoutViolations(input, {
+        ...good,
+        columns: [
+          {
+            ...col,
+            icon: { ...col.icon!, x: col.icon!.x + 15 },
+            title: { ...col.title!, x: col.title!.x + 15 },
+          },
+        ],
+      }).some((v) => v.includes('off its centre'))
+    ).toBe(true);
+  });
+});
