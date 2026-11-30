@@ -49,6 +49,8 @@ export interface QuadrantTextAnchor {
   readonly baseline: 'hanging' | 'middle';
   /** Degrees: 0, or −90 for y-axis labels. */
   readonly rotation: number;
+  /** Maximum line width in px when wrapping (D809); absent means no wrap limit (`Infinity`). */
+  readonly wrapWidth?: number;
 }
 
 export interface QuadrantRect {

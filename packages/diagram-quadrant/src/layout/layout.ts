@@ -124,12 +124,15 @@ function borders(c: QuadrantLayoutConfig, s: Square): QuadrantBorder[] {
 /** The degrees v12 turns y-axis labels by. */
 const Y_LABEL_ROTATION = -90;
 
+/** Fraction of its allocated axis span an axis label may fill before wrapping (D809). */
+const WRAP_RATIO = 0.9;
+
 /** A label v12 shows: one with text. */
 const shown = (t: QuadrantText | undefined): t is QuadrantText => !!t?.text;
 
 /**
  * v12's `getAxisLabels`. With an end label, both labels are centred in their halves; a lone start
- * label is start-anchored at the square's edge.
+ * label is start-anchored at the square's edge. Each axis label wraps at 90% of its span (D809).
  */
 function axisLabels(
   model: QuadrantModel,
@@ -143,6 +146,7 @@ function axisLabels(
   const x = model.xAxis;
   if (x) {
     const middle = shown(x.end);
+    const wrapWidth = (middle ? halfW : s.width) * WRAP_RATIO;
     const y =
       xAxisSide === 'top'
         ? c.xAxisLabelPadding + s.titleSpace
@@ -160,6 +164,7 @@ function axisLabels(
         anchor: middle ? 'middle' : 'start',
         baseline: 'hanging',
         rotation: 0,
+        wrapWidth,
       },
     });
     if (shown(x.start)) out.push(at(x.start, 'start', s.left));
@@ -168,6 +173,7 @@ function axisLabels(
   const y = model.yAxis;
   if (y) {
     const middle = shown(y.end);
+    const wrapWidth = (middle ? halfH : s.height) * WRAP_RATIO;
     const xAt =
       c.yAxisPosition === 'left'
         ? c.yAxisLabelPadding
@@ -185,6 +191,7 @@ function axisLabels(
         anchor: middle ? 'middle' : 'start',
         baseline: 'hanging',
         rotation: Y_LABEL_ROTATION,
+        wrapWidth,
       },
     });
     if (shown(y.start)) out.push(at(y.start, 'start', s.top + s.height));

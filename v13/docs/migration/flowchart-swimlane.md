@@ -94,6 +94,11 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     subgraph padding, v12's outer routes ran along the lane border.
   - `LR` and `RL` route on the drawn (turned) sizes; v12 routed `RL` with `TB` widths, so its
     detours could miss boxes or cut through them.
+  - In `LR` (and `RL`), the flow axis is stretched by `flowAxisStretch` (average node width
+    over average node height, unchanged from v12's formula; D531, D532, #1246). Because a plain
+    flowchart rectangle is 40 px high in v13 rather than v12's 45 px, a chain of nodes in `LR`
+    has a wider horizontal layer pitch (about 65–84 px wider per node; e.g. ~576–578 px vs
+    ~513 px centre-to-centre for 152 px-wide nodes). `TB` is unaffected (~90 px vs ~96 px).
   - Labelled self-loops are routed through their label, and unlabelled ones take a free side;
     v12's router skipped self-loops. A route end v12 left off its box is put back on it.
   - A labelled edge to or from a subgraph puts its label in the row of its ranked end, beside

@@ -33,10 +33,12 @@ Event modeling reads its own 14 flat theme variables, v12's names (`emUiFill`, `
 `emCommandStroke`, `emEventFill`, `emEventStroke`, `emSwimlaneBackgroundOdd`,
 `emSwimlaneBackgroundStroke`, `emRelationStroke`, `emArrowhead`), and one new one, `emTextColor`
 (core's `textColor`), for box and lane text, which v12 left to the page's colour. Every light
-theme of every family draws v12 `default`'s values, relations and arrowheads in the theme's line
-colour (`canvasLineColor`: `lineColor`, which `default` and `dark` keep under an override, as v12
-does, D656); the dark themes draw v12 `dark`'s. An author's value is drawn as given in every theme, as in v12; the
-author's `darkMode` alone keeps the light values, as in v12. What changed
+theme of every family draws v12 `default`'s values, relations in the theme's line colour
+(`canvasLineColor`: `lineColor`, which `default` and `dark` keep under an override, as v12 does,
+D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw v12 `dark`'s.
+An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
+alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
+`darkMode` alone keeps the light values, as in v12. What changed
 (`packages/conformance/src/eventmodeling/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
@@ -45,6 +47,7 @@ author's `darkMode` alone keeps the light values, as in v12. What changed
 | `redux-dark` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
 | `redux-dark-color` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
 | Every theme | Box and lane text in the page's colour (black on a dark lane in `dark`) | `emTextColor`, core's `textColor` | D527 |
+| Every theme | Overriding `emRelationStroke` alone left arrowheads at the theme's `lineColor` | `emArrowhead` defaults to `emRelationStroke`; an explicit `emArrowhead` still wins | D814 |
 
 ## Event modeling SVG structure
 
