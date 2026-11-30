@@ -15,6 +15,24 @@ export default {
         }
       ],
       [
+        "accTitle(?![\\w-])[\\t ]*:[^\\n\\r]*?(?=%%|[\\n\\r]|$)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr(?![\\w-])[\\t ]*:[^\\n\\r]*?(?=%%|[\\n\\r]|$)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr(?![\\w-])[\\t ]*\\{[^}]*\\}",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "json(?:-beta)?(?![\\w-])",
         {
           "token": "keyword"
