@@ -75,12 +75,47 @@ class C {
     // Attributes only: the empty methods compartment is 2 P.
     expect(b!.height).toBeCloseTo(2 * LINE + 6 * 12);
     expect(parts(b)[1]).toEqual([0, 24]);
-    // Methods only: the empty attributes compartment is 2 P, and the methods start 1.5 P down.
-    expect(c!.height).toBeCloseTo(2 * LINE + 6.5 * 12);
+    // Methods only: the empty attributes compartment is 2 P, and methods start P down (D822).
+    expect(c!.height).toBeCloseTo(2 * LINE + 6 * 12);
     expect(parts(c)[0]).toEqual([0, 24]);
     const methods = c!.compartments[1]!;
-    expect(methods.rows[0]!.y - methods.top).toBeCloseTo(18);
-    expect(methods.height).toBeCloseTo(18 + LINE + 12);
+    expect(methods.rows[0]!.y - methods.top).toBeCloseTo(12);
+    expect(methods.height).toBeCloseTo(12 + LINE + 12);
+  });
+
+  it('pads every non-empty compartment symmetrically with P above and below (D822, #1321)', async () => {
+    const out = await lay(`classDiagram
+    namespace Platform {
+        namespace Auth {
+            class UserService {
+                +login()
+                +logout()
+            }
+        }
+        namespace Data {
+            class Repository {
+                +find()
+                +save()
+            }
+        }
+        class Gateway {
+            +route()
+        }
+    }
+    Gateway --> UserService : delegates
+    Gateway --> Repository : delegates`);
+    expect(out.class!.boxes.map((b) => b.id)).toEqual(['UserService', 'Repository', 'Gateway']);
+    for (const box of out.class!.boxes) {
+      const [attrs, methods] = box.compartments;
+      expect(attrs!.rows).toHaveLength(0);
+      expect(attrs!.height).toBeCloseTo(24);
+      const first = methods!.rows[0]!;
+      const last = methods!.rows.at(-1)!;
+      const topGap = first.y - methods!.top;
+      const bottomGap = methods!.top + methods!.height - (last.y + last.label.height);
+      expect(topGap, box.id).toBeCloseTo(12);
+      expect(bottomGap, box.id).toBeCloseTo(12);
+    }
   });
 
   it('drops both compartments of a member-less class when hideEmptyMembersBox', async () => {

@@ -404,6 +404,39 @@ describe('warnings and errors (D274, D276)', () => {
         'No task written before the click has the id "w": the click does nothing.'
     );
     expect(warnings[1]!.message).toContain('"soon", "later"');
+    expect(warnings[1]!.message).not.toContain('A milestone needs');
+  });
+
+  describe('GANTT_BAD_DURATION appends the milestone hint for milestones (D826)', () => {
+    const messageOf = (f: LayoutFixture | GanttModel): string => {
+      const { warnings } = lay(f);
+      expect(warnings.map((w) => w.code)).toEqual(['GANTT_BAD_DURATION']);
+      return warnings[0]!.message;
+    };
+
+    it('keeps the plain message when no milestone has a bad duration', () => {
+      expect(messageOf(fixture().addTask('a', 'a, 2023-01-01, soon'))).toBe(
+        '"soon": neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration.'
+      );
+    });
+
+    it('appends the milestone hint when a milestone has a bad duration', () => {
+      expect(messageOf(fixture().addTask('M1', 'milestone, 2023-01-01, m1'))).toBe(
+        '"m1": neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration. ' +
+          'A milestone needs an id and a duration, e.g. "Milestone :milestone, m1, 2023-01-01, 0d".'
+      );
+    });
+
+    it('emits one warning with the milestone hint when plain and milestone tasks both have bad durations', () => {
+      expect(
+        messageOf(
+          fixture().addTask('a', 'a, 2023-01-01, soon').addTask('M1', 'milestone, 2023-01-01, m1')
+        )
+      ).toBe(
+        '"soon", "m1": neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration. ' +
+          'A milestone needs an id and a duration, e.g. "Milestone :milestone, m1, 2023-01-01, 0d".'
+      );
+    });
   });
 
   describe('GANTT_UNKNOWN_TASK names only what applies (D727)', () => {

@@ -3,10 +3,10 @@ e2e/diagrams/json/baseline/dark-theme.mmd 1 22cf801128ba6a7f
 e2e/diagrams/json/baseline/direction-bt.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-rl.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-tb.mmd 1 8f8cb850588b6544
-e2e/diagrams/json/baseline/handdrawn/default.mmd 1 dab8c9042e01ba25
-e2e/diagrams/json/baseline/handdrawn/neo-dark.mmd 1 a8bf69c1bff9a775
-e2e/diagrams/json/baseline/handdrawn/neo.mmd 1 5bea9e6c99803f6e
-e2e/diagrams/json/baseline/handdrawn/redux.mmd 1 2430dad4acc9abca
+e2e/diagrams/json/baseline/handdrawn/default.mmd 1 fbf9a715a4002a97
+e2e/diagrams/json/baseline/handdrawn/neo-dark.mmd 1 45772d9b5b8e36b6
+e2e/diagrams/json/baseline/handdrawn/neo.mmd 1 582ec8cfcacb0bb2
+e2e/diagrams/json/baseline/handdrawn/redux.mmd 1 bae640269e3794aa
 e2e/diagrams/json/nightly-check/large-deep.mmd 1 0c5a4aec50a993de
 e2e/diagrams/json/nightly-check/values.mmd 1 b2145b53e8e41aa7
 e2e/diagrams/json/pr-check/flat-object.mmd 1 8f8cb850588b6544

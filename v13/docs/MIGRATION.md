@@ -1279,7 +1279,7 @@ keyword; 12.2.0 sends both keywords to the unified one). v13 has one renderer fo
 | `<style>` with `state/styles.js` CSS scoped by the root id; `[data-look]` rules | No `<style>` (except `theme: 'auto'`); colours are presentation attributes reading `var(--_x)` aliases; no `data-look` | Inert output (R-SEC-2); `look` is removed (D153) |
 | Unified: `<g class="root">` with `clusters`, `edgePaths`, `edgeLabels`, `nodes`; old: a nested `<g class="stateGroup" id>` per state and per composite, laid out by one dagre run per composite | Root children are `clusters`, `edgePaths`, `edgeLabels`, `nodes`, one layout for the whole diagram | One drawing, one layout (#144) |
 | Element ids `state-<id>-<n>`, `edge<n>`, `<id>----note-<n>` | `data-id` (the state id, `edge<n>`, `<composite>:region<k>`, the note's `note:<k>`) and `data-ast` (`n:A`, `s:X`, `r:X#1`, `e:A>B`, `note:1`) | Ids are global in a page; `data-ast` maps an element to its source (R-PARSE-8) |
-| `<defs>` with `<marker id="…-barbEnd">` (unified), `dependencyEnd` (old), `marker-end="url(#…)"`; drop-shadow `<filter>`s under the neo look | Arrowheads are `<path class="marker">` in each transition's group, the flowchart's point arrowhead with the theme's `arrowhead*` geometry; the shadow is the `dropShadow` CSS filter, no `<filter>` | No `<defs>` or ids (D35); state reads as one family with flowchart (R-THEME-11) |
+| `<defs>` with `<marker id="…-barbEnd">` (unified), `dependencyEnd` (old), `marker-end="url(#…)"`; drop-shadow `<filter>`s under the neo look | Arrowheads are `<path class="marker">` in each transition's group, the flowchart's point arrowhead with the theme's `arrowhead*` geometry; the shadow is the `dropShadow` CSS filter, no `<filter>` | No `<defs>` or ids (D35); state reads as one family with flowchart (R-THEME-11, D823) |
 | Labels: `<foreignObject>` HTML (unified) or `<text>` (old) | `<text>`/`<tspan>`; a word wider than `wrappingWidth` stays whole and the state grows to hold it, as the HTML did (the text output splits it) | No HTML mode (D5); #649 |
 | State: `<g class="node statediagram-state" id>` with `<rect class="basic label-container">` and `<g class="label">` | `<g class="node statediagram-state …" data-id data-ast transform>` with a `<rect rx="5">` and a `<text>` | Fewer elements |
 | Described state (`rectWithTitle`): `<rect class="outer title-state">`, `<line class="divider">`, two HTML labels; old: `state-title` text, `descr-divider` line, `state-description` text | `<rect>`, `<text class="state-title">`, `<line class="divider">`, `<text class="state-description">` | Text labels |
@@ -1297,19 +1297,24 @@ keyword; 12.2.0 sends both keywords to the unified one). v13 has one renderer fo
 | `classDef` / `style` as CSS (`.name > * { … !important }`), reaching the composite body but not its title strip | Presentation attributes after the allow-list (R-SEC-3), on a state's shape, on both of a composite's rects, and `color` on the label only | Unknown properties and unsafe values are dropped with a warning |
 | Front-matter `title` drawn as `statediagramTitleText` | The same: 18 px in `textColor`, centred over the drawing, its baseline `state.titleTopMargin` (25) above it, the viewBox grown to hold it with 8 px around | One helper for every type (D652, replacing D122) |
 
-Colours map to theme variables v13 already has (D152): states `mainBkg` / `nodeBorder` (v12
-`stateBkg`, `stateBorder`), start, fork and join `lineColor` (v12 `specialStateColor`), the end
-dot `nodeBorder` (v12 `innerEndBackground`), transitions `canvasLineColor` and `arrowheadColor`
-(v12 `transitionColor`; under a `lineColor` override `default` and `dark` keep their transitions
-`#333333` and `#d3d3d3`, as v12 did, D668), labels `textColor` on `edgeLabelBackground`, notes
-`noteBkgColor` / `noteBorderColor` / `noteTextColor`. State text reads `stateLabelColor` and composite titles
-`compositeTitleColor`, state's own variables (D638): in the classic themes both follow
+Colours follow v13's theme variables (D152), with state's own v12 overrides layered on top
+(D825): state boxes read `stateBkg` (defaulting to `mainBkg`) and `nodeBorder` (v12 `stateBorder`),
+start, fork and join `lineColor` (v12 `specialStateColor`), the end dot `nodeBorder` (v12
+`innerEndBackground`), transitions and their label tag borders `transitionColor` (defaulting to
+`lineColor`, D824) and arrowheads `arrowheadColor` (defaulting to `lineColor`, D680), transition
+label text `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, D713, D825) on
+`stateEdgeLabelBackground` (`edgeLabelBackground`, D715), and notes `noteBkgColor` /
+`noteBorderColor` / `noteTextColor`. Setting `lineColor` therefore recolours transition lines,
+label borders and arrowheads together in every theme including `default` and `dark` (D824,
+replacing D668), while `transitionColor` sets transition lines and label borders alone (D825) and
+`arrowheadColor` sets arrowheads alone (D680). State text reads `stateLabelColor` and composite
+titles `compositeTitleColor`, state's own variables (D638): in the classic themes both follow
 `primaryTextColor`, as v12's `stateLabelColor` did, and setting `stateLabelColor` recolours both;
 in the redux and neo themes they are `nodeTextColor` and `titleColor`. Under `default`, v12
 ignored an author's `primaryTextColor` for state text; v13 applies it. Where v12's classic themes
 used fixed values of their own (`neutral`'s black transitions and outlines and `#222` start dot,
 `dark`'s `#f4f4f4` start dot, black arrowheads in `forest` and `neutral`), v13 draws the shared
-variables above (D639, D668, D680). A composite's title band reads `compositeTitleBackground`, its body
+variables above (D639, D680, D824). A composite's title band reads `compositeTitleBackground`, its body
 `compositeBackground`, and a nested composite's body `altBackground`, with v12's values (D120,
 D126, #193, #197; see the theme variable table). The composite outline radius is `radius`; the
 state radius (5), the end-state stroke (2) and the dash patterns are the same in every v12 look,
@@ -1458,6 +1463,7 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | Tags in members (`+a <b>b</b>`) were drawn as written | The common tags (`<b>`, `<i>`, `<br>`, `<sub>`, …) draw in every label, members included | #1368 |
 | Multiplicities, namespace titles and lollipop interface names drawn as plain text | The same, and a namespace title takes a markdown string; with `markdownAlwaysOn` they are markdown too. An unknown `#name;` is drawn as written, where v12 drew `&name;` | D561, #763, #836 |
 | Relationships drawn with `flowchart.curve` (`rounded` by default here) | The same curves, through the new `class.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a class diagram that set it sets `class.curve` instead. Nothing set draws as before; a self-loop is always `rounded`. Text output stays stepped | One key per type (D733, #1378) |
+| Methods compartment under an empty attributes compartment started `1.5 × class.padding` below its divider (v12's empty attributes group added an extra half-pad) | Equal top and bottom padding (`class.padding`) in every compartment with rows, making methods-only class boxes half a `class.padding` shorter | D822, #1321 |
 
 ## ER SVG structure
 
@@ -3736,6 +3742,14 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   unless set) and bordered 1 px solid in the transitions' line colour. v12 drew the label on a
   half-transparent fill with no border. Transitions reserve the matching room, so diagrams with
   labels grow a little. Under `look: handDrawn` the border is sketched.
+- **State theme variables and `lineColor` overrides** (D824, D825, #1311, #1315): state honours
+  v12's `stateBkg` (defaulting to `mainBkg`), `transitionColor` (defaulting to `lineColor`) and
+  `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, keeping D713 contrast rules).
+  Setting `themeVariables.lineColor` now recolours transition lines, their label tag borders and
+  arrowheads together in every theme including `default` and `dark` (v12 kept `#333333` /
+  `#d3d3d3` on transition lines under `lineColor` overrides in those two themes). Setting
+  `transitionColor` overrides lines and label borders alone, and `arrowheadColor` still overrides
+  arrowheads alone (D680).
 
 ## Tree view
 

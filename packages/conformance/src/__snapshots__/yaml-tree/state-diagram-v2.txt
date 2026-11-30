@@ -72,7 +72,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-neo-theme
 e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-redux-dark-theme.mmd 1 313aee2b92d852cf
 e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-redux-theme.mmd 1 166610c656612e1f
 e2e/diagrams/state-diagram-v2/nightly-check/dark-theme.mmd 1 a9d637abedcc290e
-e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd 1 775b45b0f12edae8
+e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd 1 905e68bd2105bc4e
 e2e/diagrams/state-diagram-v2/nightly-check/default-theme.mmd 1 1b8e779d56a4340b
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-composite-entry-default-centering.mmd 1 0c8016e866e16424
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-notes-keep-their-layout.mmd 1 e25f65932b4eaa42
@@ -125,6 +125,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-c
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-dark-color-theme.mmd 1 49c0c4463ff24560
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-dark-theme.mmd 1 08736e85b5e9638a
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-theme.mmd 1 20515cce9c579b8e
+e2e/diagrams/state-diagram-v2/nightly-check/v12-state-theme-variables.mmd 1 824854752ce54583
 e2e/diagrams/state-diagram-v2/nightly-check/v2-can-have-multiple-classes-applied-to-multiple-states.mmd 1 0da44a4173266fe5
 e2e/diagrams/state-diagram-v2/nightly-check/v2-it-should-be-possible-to-use-a-choice.mmd 1 b7fa45b18e397824
 e2e/diagrams/state-diagram-v2/nightly-check/v2-should-handle-different-rendering-directions-in-composite-states.mmd 1 4eb84d8d0782ec25

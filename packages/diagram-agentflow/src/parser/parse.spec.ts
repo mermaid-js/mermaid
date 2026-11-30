@@ -348,6 +348,19 @@ describe('agentflow diagnostics (D461)', () => {
     expect(quoted.diagnostics).toEqual([]);
     expect(quoted.model.vertices[0]?.metadata).toEqual({ shape: 'subroutine', z: 1 });
   });
+
+  it('formats non-string UNKNOWN_SHAPE values with String (D827)', () => {
+    const cases: [string[], string][] = [
+      [[' A@{ shape: [a] }'], 'No such shape: a.'],
+      [[' A@{', '  shape:', '    a: 1', ' }'], 'No such shape: [object Object].'],
+      [[' A@{ shape: 1 }'], 'No such shape: 1.'],
+    ];
+    for (const [lines, message] of cases) {
+      expect(parse(af(...lines)).diagnostics.map((d) => [d.severity, d.code, d.message])).toEqual([
+        ['error', 'UNKNOWN_SHAPE', message],
+      ]);
+    }
+  });
 });
 
 describe('agentflow silent drops (D464)', () => {
