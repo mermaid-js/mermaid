@@ -1,6 +1,7 @@
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
+import { kanbanIcons } from './icons.ts';
 import { kanbanLayoutInput, layoutKanban, type KanbanLayout } from './layout/index.ts';
 import type { KanbanModel } from './model.ts';
 import { parseKanban, type KanbanParseResult } from './parser/index.ts';
@@ -58,6 +59,7 @@ export const kanban = {
       maxNodes: (ctx.limits ?? resolveLimits(ctx.config)).maxNodes,
     }),
   labels: kanbanLabels,
+  icons: kanbanIcons,
   layout: (model: KanbanModel, ctx: RenderContext): KanbanLayout =>
     layoutKanban(kanbanLayoutInput(model), ctx),
   render: (model: KanbanModel, layout: KanbanLayout, ctx: RenderContext, w: SvgWriter): void =>

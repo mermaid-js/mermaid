@@ -206,5 +206,13 @@
     "reason": "A layout difference, not a parse one: card text (title, ticket, assignee) wraps at `W − cardInset − 2·labelInset` (165 px at the default width), where v12 measured it at `W − 25`, so every line ends `labelInset` inside the card's right edge; column titles wrap at `W − 2·labelInset`, where v12 wrapped them at `W`; and the least `kanban.sectionWidth` is 36 px, where v13 had 26 (D764, amends D372). Source: `e2e/diagrams/kanban/pr-check/3-should-render-a-kanban-with-a-single-wrapping-node.mmd`, whose hash this is; its models agree, so the parity runner never observes this entry. `packages/diagram-kanban/src/layout/layout.spec.ts` and the layout invariants (`kanbanLayoutViolations`, swept by `packages/conformance/src/kanban/layout-corpus.spec.ts`) check it (MIGRATION 220-kanban, #1294).",
     "owner": "D764",
     "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-render/item-icons",
+    "inputHash": "sha256:4ba1650fe381d40a",
+    "kind": "model",
+    "reason": "A render and layout difference, not a parse one: v13 draws `::icon(…)` and `@{ icon }` on kanban cards and columns through `RenderContext.icon` and declares them on `DiagramPlugin.icons`, reserving a one-line square slot plus 6 px gap before the title and falling back to v12's `?` square with `ICON_NOT_RENDERED` when unresolved, where v12 kept item icons in the model without drawing them (D816, amends D376). Source: `e2e/diagrams/kanban/nightly-check/classes-and-icons.mmd`, whose hash this is; its models agree, so the parity runner never observes this entry. `packages/diagram-kanban/src/render/icons.spec.ts` and `packages/conformance/src/kanban/render.spec.ts` check it (MIGRATION 220-kanban, #1298).",
+    "owner": "D816",
+    "since": "2026-11-30"
   }
 ]

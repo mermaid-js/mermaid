@@ -17,7 +17,16 @@ export { TEST_VERSION } from '@mermaid-js/shared/testing/test-context';
 
 export type RenderKanbanOptions = Pick<
   TestRenderOptions,
-  'config' | 'idPrefix' | 'securityLevel' | 'linkSchemes' | 'outline' | 'measurer'
+  | 'config'
+  | 'idPrefix'
+  | 'securityLevel'
+  | 'linkSchemes'
+  | 'outline'
+  | 'measurer'
+  | 'icon'
+  | 'iconPacks'
+  | 'inline'
+  | 'cssVariables'
 >;
 
 export type RenderedKanban = TestRender<KanbanModel, KanbanLayout, KanbanDocument>;
