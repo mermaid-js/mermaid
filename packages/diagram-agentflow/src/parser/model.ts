@@ -444,7 +444,8 @@ export class AgentflowBuilder extends FlowBuilderBase<
     const { options } = this;
     const { at } = mark;
     if (typeof authored !== 'string') {
-      options.error('UNKNOWN_SHAPE', `No such shape: ${JSON.stringify(authored)}.`, at);
+      // D817: format non-string shapes with String, matching flowchart and v12.3.0.
+      options.error('UNKNOWN_SHAPE', `No such shape: ${String(authored)}.`, at);
       return;
     }
     if (authored !== authored.toLowerCase() || authored.includes('_')) {
