@@ -132,11 +132,11 @@ describe('treeView render: structure', () => {
       const model = (await api.prepare(source)).parse.model as TreeViewModel;
       const labels = byClass(tree, 'treeView-node-label');
       // Entity codes are drawn as their characters (D563). A name follows the label rule
-      // (#1368): a tag is read (`<script>` and its text dropped, `<br>` a line break, drawn as
-      // an empty line's blank); the rest is drawn as written.
+      // (#1368): `<br>` is a line break (its empty first line drawn as a blank); a tag outside
+      // the drawn set (`<script>`) is text, as written (#1440); the rest is drawn as written.
       expect(labels.map((l) => textOf(tree, l))).toEqual(
         name === 'plain-text'
-          ? ['/', ' ', 'a & b', ' x', 'fa:fa-car', 'javascript:alert(1)']
+          ? ['/', '<script>alert(1)</script>', 'a & b', ' x', 'fa:fa-car', 'javascript:alert(1)']
           : ['/', ...model.nodes.map((n) => decodeEntities(n.name))]
       );
       for (const l of labels) expect(attr(tree, l, 'xml:space')).toBe('preserve');
@@ -150,6 +150,7 @@ describe('treeView render: structure', () => {
         expect(svg).not.toMatch(/<script|<img|<br/);
         expect(descriptions).toContain('$$x^2$$');
         expect(svg).toContain('&lt;img src=x onerror=alert(1)&gt;');
+        expect(svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
       }
     }
   });
