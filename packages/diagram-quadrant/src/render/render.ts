@@ -66,10 +66,10 @@ export function renderQuadrant(
     let p = measured.get(at);
     if (!p) {
       const font: FontKey = { family, size: at.fontSize, weight: FONT_WEIGHT };
-      // No wrap width: labels break only where they say so (D225).
+      // Wrap to the anchor's limit (D809), or only where the label breaks when unset (D225).
       // A markdown string the parser unwrapped is marked; the title keeps its quotes (#1368).
       const source = readLabel(at.label.text, { markdown: at.label.markdown }, ctx);
-      const label = layoutLabel(source.text, font, Infinity, ctx.measurer, {
+      const label = layoutLabel(source.text, font, at.wrapWidth ?? Infinity, ctx.measurer, {
         ...source,
         ...(ctx.inline ? { inline: ctx.inline } : {}),
       });

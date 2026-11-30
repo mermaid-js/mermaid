@@ -411,6 +411,66 @@ describe('event modeling render: what is drawn', () => {
     expect(hex(attr(a.tree, a.tree.children(evt)[1], 'fill'))).toBe('#0000ff');
   });
 
+  it('recolours arrowheads from emRelationStroke when emArrowhead is unset, and lets explicit emArrowhead win (D814)', async () => {
+    const src = fixture('nightly-check/parser-kinds-long.mmd');
+    for (const theme of [
+      'default',
+      'dark',
+      'base',
+      'redux',
+      'redux-dark',
+      'neo',
+      'neo-dark',
+    ] as const) {
+      const inherited = await render(src, literal(theme, { emRelationStroke: '#ff0000' }));
+      const path = inherited.tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation')[0]!;
+      const head = inherited.tree.find({ tag: 'polygon' })[0]!;
+      expect(hex(attr(inherited.tree, path, 'stroke')), `${theme} inherited stroke`).toBe(
+        '#ff0000'
+      );
+      expect(hex(attr(inherited.tree, head, 'fill')), `${theme} inherited head`).toBe('#ff0000');
+
+      const explicit = await render(
+        src,
+        literal(theme, { emRelationStroke: '#ff0000', emArrowhead: '#00aa00' })
+      );
+      const expPath = explicit.tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation')[0]!;
+      const expHead = explicit.tree.find({ tag: 'polygon' })[0]!;
+      expect(hex(attr(explicit.tree, expPath, 'stroke')), `${theme} explicit stroke`).toBe(
+        '#ff0000'
+      );
+      expect(hex(attr(explicit.tree, expHead, 'fill')), `${theme} explicit head`).toBe('#00aa00');
+    }
+    // CSS-variable mode chains `--_eah` to `--_erl`, so `--mermaid-emRelationStroke` flows to heads too.
+    const css = await render(src, deterministicApi({ theme: 'default' }));
+    const rootStyle = attr(css.tree, css.tree.find({ tag: 'svg' })[0], 'style') ?? '';
+    expect(rootStyle).toContain('--_eah:var(--mermaid-emArrowhead,var(--_erl))');
+  });
+
+  it('keeps default built-in arrowhead colours unchanged without overrides (D814)', async () => {
+    const src = fixture('nightly-check/parser-kinds-long.mmd');
+    const expected: readonly (readonly [MermaidConfig['theme'], string])[] = [
+      ['default', '#333333'],
+      ['dark', '#d3d3d3'],
+      ['forest', '#000000'],
+      ['neutral', '#666666'],
+      ['base', '#0b0b0b'],
+      ['redux', '#000000'],
+      ['redux-color', '#000000'],
+      ['redux-dark', '#cccccc'],
+      ['redux-dark-color', '#cccccc'],
+      ['neo', '#000000'],
+      ['neo-dark', '#cccccc'],
+    ];
+    for (const [theme, colour] of expected) {
+      const { tree } = await render(src, literal(theme));
+      const path = tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation')[0]!;
+      const head = tree.find({ tag: 'polygon' })[0]!;
+      expect(hex(attr(tree, path, 'stroke')), `${theme} relation`).toBe(colour);
+      expect(hex(attr(tree, head, 'fill')), `${theme} arrowhead`).toBe(colour);
+    }
+  });
+
   it('draws data as written in mono, left-aligned, under the name (D523)', async () => {
     const { tree } = await render(fixture('pr-check/with-data-block-reference.mmd'));
     const box = tree.find((n, t) => t.getAttr(n, 'data-ast') === 'frame:03')[0]!;

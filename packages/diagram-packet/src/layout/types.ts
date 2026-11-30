@@ -13,10 +13,12 @@ export type { Rect };
 
 /**
  * A measured label and the box it takes. Draw it with `SvgWriter.label()` at the box's centre,
- * in `font`.
+ * in `font`. When truncated with an ellipsis to stay inside its piece (D810), `fullText` holds
+ * the untruncated plain text for the block's `<title>`.
  */
 export interface PlacedLabel extends Label {
   readonly font: FontKey;
+  readonly fullText?: string;
 }
 
 /** One bit number, v12's `text.packetByte`: its baseline at `y`, anchored at `x`. */
@@ -50,7 +52,8 @@ export interface PacketPieceLayout {
   readonly box: Rect;
   /**
    * The field's label, centred on the box; its font shrinks when it is wider than the box, down
-   * to the bit-number size, then it overflows the width (D343). A taller label grows the row (D740).
+   * to the bit-number size (D343), then overflowing lines truncate with an ellipsis and `fullText`
+   * keeps the untruncated text (D810). A taller label grows the row (D740).
    */
   readonly label: PlacedLabel;
   /** None without `showBits`; one, centred, for a one-bit piece; else leading and trailing. */

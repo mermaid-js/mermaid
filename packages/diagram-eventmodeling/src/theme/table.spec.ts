@@ -3,7 +3,13 @@
  * the `dark` trait, and `emTextColor`. Expected colours are v12 12.2.0's `getThemeVariables()`
  * (probed once, written out by hand). T5's oracle spec compares all eleven themes.
  */
-import { createTheme, loadTheme, type Rgba, type ThemeName } from '@mermaid-js/core/theme';
+import {
+  createTheme,
+  loadTheme,
+  THEME_NAMES,
+  type Rgba,
+  type ThemeName,
+} from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { theme as table } from './table.ts';
 
@@ -111,5 +117,25 @@ describe('event modeling theme table', () => {
     // `default` keeps v12's `#333333` under a `lineColor` override (`canvasLineColor`, D656).
     const kept = await resolve('default', { lineColor: '#00ff00' });
     near(kept.rgba('emRelationStroke'), [0x33, 0x33, 0x33]);
+  });
+
+  it('defaults emArrowhead to emRelationStroke across every built-in theme (D814)', async () => {
+    for (const name of THEME_NAMES) {
+      const baseline = await resolve(name);
+      expect(baseline.value('emArrowhead'), `${name} baseline`).toBe(
+        baseline.value('emRelationStroke')
+      );
+
+      const inherited = await resolve(name, { emRelationStroke: '#ff0000' });
+      expect(inherited.value('emRelationStroke'), `${name} relation`).toBe('#ff0000');
+      expect(inherited.value('emArrowhead'), `${name} inherited head`).toBe('#ff0000');
+
+      const explicit = await resolve(name, {
+        emRelationStroke: '#ff0000',
+        emArrowhead: '#00aa00',
+      });
+      expect(explicit.value('emRelationStroke'), `${name} explicit relation`).toBe('#ff0000');
+      expect(explicit.value('emArrowhead'), `${name} explicit head`).toBe('#00aa00');
+    }
   });
 });

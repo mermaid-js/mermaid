@@ -152,6 +152,9 @@ describe('packet hover (D93)', () => {
       '**field** `Source Port`\n\nBits 0-15 · 16 bits'
     );
     expect(hover('packet\n  0¦: "flag"')).toBe('**field** `flag`\n\nBit 0 · 1 bit');
+    expect(hover('packet\n  0: "A very long¦ label in one bit"')).toBe(
+      '**field** `A very long label in one bit`\n\nBit 0 · 1 bit'
+    );
   });
 
   it("applies the row cap at the source's own `bitsPerRow`: front matter or directive", () => {
