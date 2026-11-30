@@ -1897,8 +1897,10 @@ e2e fixture, the v12 spec strings and the syntax page; grammar in
   negative widths or nothing. A numeric string (`"8"`) counts as its number, as v12 drew it.
 - **The 10,000-row cap (D342)** stays, now with one `PACKET_TRUNCATED` warning
   ([Packet SVG structure](#packet-svg-structure) gives its size at the default limits).
-- **Labels and the title (D343, D344)** go through core's label layout and shrink to fit, and the
-  bounding box covers them ([Packet SVG structure](#packet-svg-structure)).
+- **Labels and the title (D343, D344, D810)** go through core's label layout and shrink to fit down
+  to the bit-number size; field labels that still exceed their piece truncate with an ellipsis (`…`)
+  and keep their full text in a `<title>` on the block, and the bounding box covers everything drawn
+  ([Packet SVG structure](#packet-svg-structure)).
 - **Markdown strings, tags and `\n` in labels (#1368).** v12 drew a field label and the title as
   written. In v13 a quoted markdown string (`` "`**bold** text`" ``, also in single quotes for a
   field) renders as markdown without its backticks, in a field label and in the title, in SVG
@@ -1955,7 +1957,7 @@ v12's.
 | No source mapping | Each field's first `rect.packetBlock` carries `data-ast="field:<start>-<end>"`; every piece's rect carries `data-id="<start>-<end>"` of its field, so the pieces of a field split across rows share one `data-id`. The row `<g>`s carry nothing | One `data-ast` element per AST node (R-PARSE-8, D345, pitfall 12) |
 | `text.packetTitle` always written, empty when the diagram has no title | Written only when there is a title | Nothing invisible is drawn |
 | Labels and the title set with d3 `.text()` and `dominant-baseline="middle"`: `<br>` and tags printed as written, `&amp;` printed literally | Core's label layout ([Labels and text](#labels-and-text)): `<br>` breaks the line into `<tspan>`s, `<b>`/`<i>` render, entities decode; the text is placed by its baseline, centred where v12 centred it. A title of several lines keeps its first line where v12 drew its one line and grows down; a title taller than a row sits below the last row instead of over it. An empty label draws no `<text>` | D343 |
-| A label wider than its field ran over its neighbours | It shrinks to fit (its own `font-size`), down to the bit-number size (10 px), then overflows as in v12; each piece of a split field fits its own label. A label of more `<br>` lines than fit the row's height keeps its size and makes its row taller: every block of that row takes the new height, and the rows below, the title and the `viewBox` move down by what it grew. Rows of one-line labels keep v12's geometry | D343, D740 |
+| A label wider than its field ran over its neighbours | It shrinks to fit (its own `font-size`), down to the bit-number size (10 px), then any line that still exceeds the piece truncates with an ellipsis (`…`) so it never crosses the border, and the piece's `rect.packetBlock` carries a `<title>` with the full untruncated text; each piece of a split field fits its own label. Labels that fit keep no `<title>`. A label of more `<br>` lines than fit the row's height keeps its size and makes its row taller: every block of that row takes the new height, and the rows below, the title and the `viewBox` move down by what it grew. Rows of one-line labels keep v12's geometry | D343, D740, D810 |
 | Bit numbers with `dominant-baseline="auto"` | The same baseline, without the attribute (it is the default) | |
 | A field's end number and the next field's start number were drawn with no test, so narrow fields or `paddingX: 0` ran them together (`1516`) or on top of each other | An end number that would come within 2 px of another number in its row is not drawn; start numbers always are. At the default config no number is dropped | D747 |
 | `viewBox="0 0 <bitWidth × bitsPerRow + 2> <height>"`: a title or label running past it was clipped | The same unless something runs past it: the `viewBox` (and `max-width`, or `width`/`height` with `useMaxWidth: false`) grows to cover everything drawn, half the stroke included, and may start below 0 | D344 |
@@ -1979,7 +1981,7 @@ and `transform="translate(x,y) rotate(r)"` placement.
 | Groups had no ids | `g.quadrant` has `data-id="quadrant-<n>"` and, when labelled, `data-ast="q:<n>"`; `g.data-point` has `data-id="<point name>"` and `data-ast="pt:<name>"` (`pt:<name>@2` for a repeated name); `g.label` has `data-id="x-axis-start"` (`-end`, `y-axis-…`) and `data-ast="ax:x"` / `ax:x/end` / `ax:y` / `ax:y/end`; `g.title` has `data-id="title"` and the `title` statement's `data-ast` | One element per AST node maps it to its source (R-PARSE-8) |
 | An unlabelled quadrant drew an empty `<text>` | Only its `<rect>` | Nothing invisible is drawn |
 | Border lines styled with `style="stroke: …; stroke-width: …"` | `stroke` and `stroke-width` attributes | No inline style (R-SEC-2) |
-| Labels set as `textContent`: a quoted `<br>`, a raw line break inside quotes, `<b>`/`<i>` and a markdown string's `**` showed literally, entities as written | Core's label layout with no wrap width: every `<br>` form and a raw line break inside a quoted string break the line, `<b>` and `<i>` in a quoted label render bold and italic, other tags are dropped with their text kept (`"<script>x</script>"` draws `x`, where v12 showed the tags), markdown renders, entities decode, and math works (D176). A plain label is still one `<text>`; one with breaks or emphasis is a `<text>` with `<tspan>`s. Every v12 anchor and the square stay where v12 put them, and a label's extra lines grow away from the square: a title's earlier lines go above it, so its last line sits where v12's one line sat; a top x-axis label grows up (the title above it moves up with it); a left y-axis label grows left; bottom and right labels grow down and right. The bounding box grows over them, so `viewBox` can start below 0 | D225, D224 |
+| Labels set as `textContent`: a quoted `<br>`, a raw line break inside quotes, `<b>`/`<i>` and a markdown string's `**` showed literally, entities as written | Core's label layout: axis labels wrap at 90% of their allocated axis span (half the side when both ends are labelled, the full side for a lone start label, breaking overly long words between characters; D809), while other labels break only where written. Every `<br>` form and a raw line break inside a quoted string break the line, `<b>` and `<i>` in a quoted label render bold and italic, other tags are dropped with their text kept (`"<script>x</script>"` draws `x`, where v12 showed the tags), markdown renders, entities decode, and math works (D176). A plain label that fits on one line is still one `<text>`; one with breaks, wrapping or emphasis is a `<text>` with `<tspan>`s. Every v12 anchor and the square stay where v12 put them, and a label's extra lines grow away from the square: a title's earlier lines go above it, so its last line sits where v12's one line sat; a top x-axis label grows up (the title above it moves up with it); a left y-axis label grows left; bottom and right labels grow down and right. The bounding box grows over them, so `viewBox` can start below 0 | D225, D224, D809 |
 | A markdown string (`` "`**Low** reach`" ``) in an axis, quadrant or point label lost its backticks and kept its `**`; in the title it showed with its quotes and backticks. A written `\n` showed as written | A quoted markdown string renders as markdown in every label kind, the title included. Any other label is plain: `**x**`, `_x_` and bare backticks are drawn as written, and tags draw. A written `\n` breaks the line in every label. A plain label with an emphasis pair (`**x**`, `_x_`) gives the render one `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` (or `quadrantChart.markdownAlwaysOn`) draws every label as markdown, plain ones included, with no warning | #1368, #1397 |
 | Points: `fill="hsl(…, NaN%)"` and the same `stroke` (v12's `quadrantPointFill` rule had a precedence bug and a khroma call with no amount), so points showed the root `fill: textColor` and no stroke, even with a `stroke-width`; a user `quadrantPointFill` was ignored | `fill` from `quadrantPointFill`, which defaults to `textColor`: the same look in every theme, and a user value is honoured. A `stroke` is written only when an inline or class `stroke-color` sets one, so `stroke-width` alone still draws no ring; a drawn stroke counts toward the bounding box | D231, D224 |
 | A style colour without `#` (`color: ff0000`) was written as `fill="ff0000"`, which browsers ignore | Written as `fill="#ff0000"` | D235 |
@@ -2261,8 +2263,8 @@ Class lists are written with single spaces and no trailing blank.
   of its own when they do not fit side by side. The priority is the card's left edge: heavy
   for `Very High` and `High`, dashed for `Low` and `Very Low`; in the `ascii` charset a tag on
   the card's top border (`[!!]`, `[!]`, `[-]`, `[--]`) tells the four apart. `:::` classes, bold and
-  italic text, ticket links and `accTitle`/`accDescr` are dropped with one `ASCII_DROPPED`
-  warning each (`style`, `emphasis`, `link`, `accessibility`); a board wider than `ascii.maxWidth` is not folded and adds
+  italic text, ticket links, item icons and `accTitle`/`accDescr` are dropped with one `ASCII_DROPPED`
+  warning each (`style`, `emphasis`, `link`, `icon`, `accessibility`); a board wider than `ascii.maxWidth` is not folded and adds
   `ASCII_TOO_WIDE` ([ASCII output](./ascii.md#kanban-boards)).
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
   spec and docs examples, and the grammar is in [syntax/kanban.md](./syntax/kanban.md). Every
@@ -2306,9 +2308,16 @@ Class lists are written with single spaces and no trailing blank.
   keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
   `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
   list items.
-- **Metadata v12 parsed but never drew is still not drawn** (D376), with no warning: an item's
-  icon (`::icon()` or `@{ icon }`), and a column's `ticket`, `assigned` and `priority`. It stays
-  in the model and the AST.
+- **Card and column icons** (D816, amends D376): `::icon(…)` and `@{ icon }` on cards and columns
+  are now drawn as a one-line-high square glyph before the title when `@mermaid-js/plugin-icons`
+  and the named icon pack are registered, using mindmap's `pack:name` and `<pack> <pack>-<name>`
+  convention (D297). Titles wrap in the remaining horizontal width beside the icon. When an icon
+  pack is absent or the glyph cannot be resolved, v12's `?` placeholder square is drawn with one
+  `ICON_NOT_RENDERED` warning per render (D299; placeholder renders while a pack loads leave the
+  slot empty quietly). Text output drops item icons with one `ASCII_DROPPED` warning (`icon`).
+  Items without icons and inline `fa:` icons inside labels (D372) are unchanged.
+- **Column metadata v12 parsed but never drew is still not drawn** (D376), with no warning: a
+  column's `ticket`, `assigned` and `priority`. It stays in the model and the AST.
 - **Priority** (D375): `Very High`, `High`, `Low` and `Very Low`, matched exactly, draw v12's
   bar in `red`, `orange`, `blue` and `lightblue` in every theme. Anything else draws no bar
   (v12 drew one with no stroke), and one `KANBAN_PRIORITY` warning per render names the card
@@ -2362,8 +2371,9 @@ order. Every column and card carries `data-id` and `data-ast`, its item's AST id
 | --- | --- | --- |
 | Root `id="<render id>"`, a `<style>` scoped by the id, a `viewBox` with `mindmap.padding` (10) around the board, `mindmap.useMaxWidth` | No root `id`; `class="mermaid mermaid-kanban"`, `role="img"`, `aria-roledescription="kanban"`, `data-mermaid-version`; the `viewBox` is what is drawn plus `kanban.padding` (8) on each side, so 2 px tighter by default, and may start at a negative `x` or `y`; `width="100%"` and `max-width`, or `width` and `height` with `kanban.useMaxWidth: false` | Inert output (R-SEC-2), D224, D378 |
 | Each column and card had `id="<render id>-<item id>"`, which a repeated id duplicated | No element id at all: kanban has no title or description statement, so not even `<render id>-title`/`-desc` | No colliding ids (R-A11Y-1) |
-| Column: `<g class="cluster <classes> section-<k>" id data-look>` with a `<rect>` (a rough `<path>` under `look: handDrawn`) and a `g.cluster-label` around a `<foreignObject>`; an unclassed column wrote the class `undefined` | `<g class="cluster section-<k>[ <classes>]" data-id data-ast>` with the `<rect>` and `<g class="cluster-label">` holding a `<text>` centred on the column; no `undefined` class, no `data-look` | One element per item maps it to its source (R-PARSE-8) |
-| Card: `<g class="node undefined" id>` (or `node <classes>`) with `<rect class="basic label-container __APA__">`, an unclassed priority `<line>` and three labels in `<foreignObject>`s, the ticket's inside `<a class="kanban-ticket-link">` | `<g class="node[ <classes>]" data-id data-ast>` with `<rect class="basic label-container">`, `<line class="kanban-priority">` when there is a bar, then `<g class="label">` for the title, the ticket (inside the link, when there is one) and the assignee, each holding a `<text>`: the title and ticket left-aligned 10 px in from the card's left edge, the assignee right-aligned (`text-anchor="end"`) 10 px in from its right edge; no `undefined`, no `__APA__` | Same |
+| Column: `<g class="cluster <classes> section-<k>" id data-look>` with a `<rect>` (a rough `<path>` under `look: handDrawn`) and a `g.cluster-label` around a `<foreignObject>`; an unclassed column wrote the class `undefined` | `<g class="cluster section-<k>[ <classes>]" data-id data-ast>` with the `<rect>`, optional `<g class="kanban-icon">` before the title when the column has an icon (D816), and `<g class="cluster-label">` holding a `<text>` centred on the column (together with its icon when side by side); no `undefined` class, no `data-look` | One element per item maps it to its source (R-PARSE-8), D816 |
+| Card: `<g class="node undefined" id>` (or `node <classes>`) with `<rect class="basic label-container __APA__">`, an unclassed priority `<line>` and three labels in `<foreignObject>`s, the ticket's inside `<a class="kanban-ticket-link">` | `<g class="node[ <classes>]" data-id data-ast>` with `<rect class="basic label-container">`, `<line class="kanban-priority">` when there is a bar, optional `<g class="kanban-icon">` before the title when the card has an icon (D816), then `<g class="label">` for the title, the ticket (inside the link, when there is one) and the assignee, each holding a `<text>`: the title (shifted past the icon slot when present) and ticket left-aligned 10 px in from the card's left edge, the assignee right-aligned (`text-anchor="end"`) 10 px in from its right edge; no `undefined`, no `__APA__` | Same |
+| Item icons (`::icon(…)` and `@{ icon }`): parsed into the model and never drawn | `<g class="kanban-icon" transform="translate(x,y)">` holding the glyph from `RenderContext.icon` (one title line high, painted in `textColor`, D297), or v12's `?` square scaled to the slot with one `ICON_NOT_RENDERED` when unresolved, or omitted quietly during a `'pending'` placeholder render (D299) | D292, D293, D297, D299, D816 |
 | Labels: markdown HTML in `<foreignObject>`, wrapped by the browser; a raw line break in a quoted label became a `<br>` and broke the line | `<text>`/`<tspan>` from core's label layout, for all four kinds: `<br>`, the drawn tags, entities, math and `fa:` icons work, and Markdown only in a label wholly in backticks (D712); titles wrap at `W − 20`, centred (columns), and `W − 35` (cards, tickets and assignees), 10 px inside each side, and a word wider than that breaks (D764, D765); a raw line break in a quoted label breaks the line, as in v12 | R-TEXT-1, D372, D641, D712, D764, D765 |
 | Ticket link: `xlink:href` set to `ticketBaseUrl.replace('#TICKET#', ticket)` (so `$&` in a ticket expanded to the match), `target="_blank"`, no check (only DOMPurify removed a `javascript:` URL); underlined by `.kanban-ticket-link` in the `<style>` | `<a class="kanban-ticket-link" href target="_blank" rel="noopener noreferrer" text-decoration="underline">`. The first `#TICKET#` is replaced with the ticket taken literally (`$&` stays `$&`), not percent-encoded, and the URL passes the link check (`securityLevel`, `linkSchemes`). A refused URL draws the ticket as plain text with one `URL_REFUSED` warning. No link without a ticket or a `ticketBaseUrl` | R-SEC-4, R-SEC-6, R-SVG-4, D377 |
 | Priority: a 4 px line in `red`, `orange`, `blue` or `lightblue` for `Very High`, `High`, `Low`, `Very Low` (exact case); `Medium`, any other value and a non-string drew the line with no stroke (invisible) | The same four colours, in every theme; anything else draws no line. One `KANBAN_PRIORITY` warning per render names each card value that is none of the four nor `Medium` (a non-string is never one of them), with the cards' AST ids. A column's priority is not drawn or checked | D375, D376 |
@@ -2980,6 +2990,7 @@ why (spec #525). The layout itself is `compass` (D326).
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `architecture-beta` started an architecture diagram; bare `architecture` was detected as architecture and then failed to parse | Both `architecture` and `architecture-beta` start an architecture diagram, producing the same model and byte-identical SVG; `architecture` is now a reserved keyword (longer names such as `architectures` remain valid ids, and invalid headers such as `architecture-betax` remain rejected) | D812, #1213 |
 | `layout` never reached architecture: whatever it said (`dagre` by default, or set site-wide with `initialize`), the diagram was laid out by its own cytoscape + fcose layout from the sides each edge names | `compass` by default (D326). `layout` names the engine, from any config layer (`initialize`, front matter, directives, `architecture.layout`), so a site-wide `layout: 'dagre'` now reaches architecture: `layered` and `dagre` rank services down the flow, and an edge's sides only set where its line attaches, so `a:R --> L:b` puts `b` under `a`. Each line is drawn at right angles, apart from the lines drawn before it, and the lines on one side of a node attach apart (D718). They also ignore `{group}` edge ends and `align`. One `ARCHITECTURE_PLACEMENT_IGNORED` warning names what the diagram uses that they ignore. Set `architecture.layout: compass` to keep v12's placement from the sides under a site-wide `dagre`. `compass` and an installed `elk.*` (its ports on the named sides) warn nothing | D560, D327, D718 |
 | The seven built-in icons (`database`, `server`, `disk`, `internet`, `cloud`, `blank`, `unknown`) were an icon pack, `mermaid-architecture`, registered globally when the diagram loaded | The package draws them itself, in v12's look (80 × 80 `#087ebf` squares with white strokes, scaled to `architecture.iconSize`), the same in every theme, with no extension | D505, D152 |
 | An icon name that resolved nowhere drew a blue square with a white `?` and logged an error | The same `?` square, and one `ICON_NOT_RENDERED` warning per render naming each such icon once | D505, D291 |
@@ -3068,7 +3079,12 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
   which v12 drew with zero length, is an arc standing out at the block's top right.
 - **Composite labels** (D444): `block:g["Title"] … end` reserves a band above the composite's
   grid for its label, so the label no longer sits under the children; an unlabelled composite
-  is laid out as in v12.
+  keeps its horizontal sizing as in v12.
+- **Composite vertical stretching** (#1194): a composite shorter than its sibling row height
+  stretches to match the row height regardless of whether it is narrower than its siblings,
+  distributing the remaining height below any D444 label band evenly across its child rows; v12
+  only stretched height when the composite was also narrower than `siblingWidth`, leaving the
+  widest composite shorter than taller siblings.
 - **Config** (the `block` section): `padding` (default 8: the grid gap and inset, and a leaf's
   label padding) and `useMaxWidth` are honoured. A `padding` that is not a finite number of 0 or
   more (`-3`, `"x"`, `"20"`) lays out at 8, and one over 1,000 at 1,000, each with one
@@ -3228,10 +3244,12 @@ Event modeling reads its own 14 flat theme variables, v12's names (`emUiFill`, `
 `emCommandStroke`, `emEventFill`, `emEventStroke`, `emSwimlaneBackgroundOdd`,
 `emSwimlaneBackgroundStroke`, `emRelationStroke`, `emArrowhead`), and one new one, `emTextColor`
 (core's `textColor`), for box and lane text, which v12 left to the page's colour. Every light
-theme of every family draws v12 `default`'s values, relations and arrowheads in the theme's line
-colour (`canvasLineColor`: `lineColor`, which `default` and `dark` keep under an override, as v12
-does, D656); the dark themes draw v12 `dark`'s. An author's value is drawn as given in every theme, as in v12; the
-author's `darkMode` alone keeps the light values, as in v12. What changed
+theme of every family draws v12 `default`'s values, relations in the theme's line colour
+(`canvasLineColor`: `lineColor`, which `default` and `dark` keep under an override, as v12 does,
+D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw v12 `dark`'s.
+An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
+alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
+`darkMode` alone keeps the light values, as in v12. What changed
 (`packages/conformance/src/eventmodeling/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
@@ -3240,6 +3258,7 @@ author's `darkMode` alone keeps the light values, as in v12. What changed
 | `redux-dark` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
 | `redux-dark-color` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
 | Every theme | Box and lane text in the page's colour (black on a dark lane in `dark`) | `emTextColor`, core's `textColor` | D527 |
+| Every theme | Overriding `emRelationStroke` alone left arrowheads at the theme's `lineColor` | `emArrowhead` defaults to `emRelationStroke`; an explicit `emArrowhead` still wins | D814 |
 
 ## Event modeling SVG structure
 
@@ -3530,12 +3549,16 @@ v12's, apart from the two layout fixes of D514.
   definitions the first is kept, with one `REQUIREMENT_DUPLICATE` warning; a requirement and an
   element of one name are two boxes, relations and styles reaching the requirement first (v12's
   order), with one `REQUIREMENT_SHARED_NAME` warning. v12 warned about none of them.
-- **Theme variables** (D435): `requirementBackground`, `requirementBorderColor`,
+- **Theme variables** (D435, D815): `requirementBackground`, `requirementBorderColor`,
   `requirementBorderSize`, `requirementTextColor` and `relationLabelBackground`, which v12
   documented and never read, now take effect, with `relationColor` and `relationLabelColor`
   added; unset, they draw v12's colours, but for the label tag's fill, which is the theme
   background in every theme (D628; v12's redux chip was white, dark `#16141f`), so it follows an
-  author's `background`, where v12's kept its own fill or followed `secondaryColor`. The label
+  author's `background`, where v12's kept its own fill or followed `secondaryColor`. Under
+  `redux-color` and `redux-dark-color`, an author-set `requirementBackground` or
+  `requirementBorderColor` beats the per-kind palette slot (D815; dividers follow
+  `requirementBorderColor`), while per-element `style` and `classDef` declarations continue to
+  win over both and unset defaults remain unchanged. The label
   ink is chosen against that fill (D713): `textColor` where it meets AA, else black or white,
   whichever reads better, so a light `background` under a dark theme gets dark label text. Its
   base is `textColor`, not v12's `nodeTextColor`, so redux-dark, redux-dark-color and neo-dark
@@ -3600,9 +3623,9 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
 | Edges drawn with `flowchart.curve` (`rounded` by default) | The same curves, through the new `requirement.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a requirement diagram that set it sets `requirement.curve` instead. Nothing set draws as before. Text output stays stepped and warns `ASCII_DROPPED` for a curve set by either key | One key per type (D733, #1378) |
 | A self-loop drawn with `flowchart.curve` | A self-loop is always `rounded`, whatever the curve | Class's precedent: its legs are too short for the other curves |
 | A `style` / `classDef` `fill` left the text in the theme's ink (`styles2String` sends only `color` and `font-*` to the labels) | A `fill` with no `color` gives the text `theme.ink(fill)`, an ink that reads on it | R-THEME-12, ER's precedent |
-| Palette colours by CSS `[data-color-id].node path` rules | `data-color-id` kept; the colours are attributes on the outline and divider; an author `style` still wins | D152 |
+| Palette colours by CSS `[data-color-id].node path` rules | `data-color-id` kept; the colours are attributes on the outline and divider; an authored `requirementBackground` or `requirementBorderColor` beats the palette (D815), and a per-element `style` / `classDef` still wins over both | D152, D815 |
 | Front-matter `title` as `<text class="requirementDiagramTitleText" y="-25">` | `<text class="requirementDiagramTitleText">` centred over the drawing, its baseline 25px above the layout's top, in `textColor`; the viewBox grows to hold it | D218 |
-| Five documented theme variables (`requirementBackground`, `…BorderColor`, `…BorderSize`, `…TextColor`, `relationLabelBackground`) drew nothing | They, `relationColor` and `relationLabelColor` paint the boxes, text, lines, markers and label chips, with v12's drawn values by default | D435 |
+| Five documented theme variables (`requirementBackground`, `…BorderColor`, `…BorderSize`, `…TextColor`, `relationLabelBackground`) drew nothing | They, `relationColor` and `relationLabelColor` paint the boxes, text, lines, markers and label chips (including beating the `redux-color` palette for `requirementBackground` and `requirementBorderColor`, D815), with v12's drawn values by default | D435, D815 |
 
 ## State diagram
 
