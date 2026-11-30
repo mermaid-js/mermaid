@@ -97,7 +97,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
   });
 });
 
-describe('the port dot (#1529, D824)', () => {
+describe('the port dot (#1529, D845)', () => {
   it.each(['redux-color', 'redux-dark-color'])(
     'is filled as the box is, under %s',
     async (theme) => {

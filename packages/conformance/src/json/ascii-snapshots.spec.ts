@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from '../index.ts';
 
-// JSON diagram text output snapshots (#1532, D76, D821): the fruits and person samples and the
+// JSON diagram text output snapshots (#1532, D76, D842): the fruits and person samples and the
 // arrays fixture, each in both charsets, through the public `format: 'ascii'` API, with the
 // warnings the render gives. The files sit under `__snapshots__/ascii/` (`vitest -u` writes
 // them; review the drawing before committing).

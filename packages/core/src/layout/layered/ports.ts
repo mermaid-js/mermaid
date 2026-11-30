@@ -11,7 +11,7 @@
 // and all of them right when they reach one node. The ends that share a port take one side, from
 // the mean centre of their other ends (D828). Once placed, where a facing end's side does not
 // agree with where the other end's box landed, the graph is laid out again with the sides that do,
-// up to 4 times (D820).
+// up to 4 times (D841).
 import type {
   Dir,
   LayoutGraph,

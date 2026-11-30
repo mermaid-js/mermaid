@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cellsOf } from '@mermaid-js/shared/ascii';
 import { cells, draw, text } from './ascii/json.fixtures.ts';
 
-// The JSON diagram's `ascii` hook (#1532, D76, D82, D793, D821), called through the `./ascii`
+// The JSON diagram's `ascii` hook (#1532, D76, D82, D793, D842), called through the `./ascii`
 // entry as the pipeline does: boxes are frames with their header and aligned rows, and in LR and
 // RL each edge leaves from its row on the frame's side.
 

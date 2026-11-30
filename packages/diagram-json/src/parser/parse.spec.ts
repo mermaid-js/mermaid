@@ -162,7 +162,7 @@ describe('valid JSON (#1521)', () => {
     expect(parseJson('json\ndirection RL').model.direction).toBe('RL');
   });
 
-  it('reads `direction TD` as TB, as flowchart does (D825)', () => {
+  it('reads `direction TD` as TB, as flowchart does (D846)', () => {
     const r = parseJson('json\ndirection TD\n{ "a": 1 }');
     expect(r.diagnostics).toEqual([]);
     expect(r.model.direction).toBe('TB');

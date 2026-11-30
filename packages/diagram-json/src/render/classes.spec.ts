@@ -140,7 +140,7 @@ describe('repeated keys and the key `$` (#1525)', () => {
   });
 });
 
-describe('classDef default and the port dot (#1525, D830, D824)', () => {
+describe('classDef default and the port dot (#1525, D830, D845)', () => {
   it('`classDef default` styles every box and no row', async () => {
     const plain = await render('');
     const { svg } = await render('classDef default fill:#eeeeee,stroke:#333333');

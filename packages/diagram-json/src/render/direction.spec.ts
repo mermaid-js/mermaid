@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderJsonForTest, type RenderedJson } from './harness.ts';
 
 /**
- * The `direction` statement (#1524, D794, D819): `LR` (the default), `RL`, `TB` and `BT`, as in
+ * The `direction` statement (#1524, D794, D840): `LR` (the default), `RL`, `TB` and `BT`, as in
  * flowchart. Through the package's render harness, which runs the pipeline and also returns
  * the model and the layout.
  */

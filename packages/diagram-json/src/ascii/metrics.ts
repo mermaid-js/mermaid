@@ -21,7 +21,7 @@ export function cellMetrics(units: UnitProfile): JsonBoxMetrics {
     rowPadY: 0,
     headerPadY: 0,
     columnGap: COLUMN_GAP,
-    // Text output has no colours, so a hex colour value gets no swatch (D821).
+    // Text output has no colours, so a hex colour value gets no swatch (D842).
     swatch: 0,
     swatchGap: 0,
     headerWeight: 400,

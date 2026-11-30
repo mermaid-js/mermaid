@@ -179,7 +179,7 @@ describe('a top-level value (#1523)', () => {
     expect(r.layout.edges.size).toBe(0);
   });
 
-  it('draws a top-level array of objects as index rows, each joined to its item headed $[i] (D827)', async () => {
+  it('draws a top-level array of objects as index rows, each joined to its item headed $[i] (D848)', async () => {
     const r = await renderJsonForTest('json\n[{ "a": 1 }, { "b": 2 }, { "c": 3 }]');
     expect(boxIds(r.svg)).toEqual(['$', '$[0]', '$[1]', '$[2]']);
     expect(headers(r.svg)).toEqual(['$[0]', '$[1]', '$[2]']);
@@ -201,7 +201,7 @@ describe('a top-level value (#1523)', () => {
     expect(r.warnings).toEqual([]);
   });
 
-  it('heads the root array’s box with the front-matter title (D827)', async () => {
+  it('heads the root array’s box with the front-matter title (D848)', async () => {
     const r = await renderJsonForTest('---\ntitle: Items\n---\njson\n[{ "a": 1 }, [{ "b": 2 }]]');
     // Item 1, an array of objects, fans out from its row like any other.
     expect(boxIds(r.svg)).toEqual(['$', '$[0]', '$[1][0]']);

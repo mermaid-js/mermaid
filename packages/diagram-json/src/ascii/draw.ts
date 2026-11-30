@@ -3,7 +3,7 @@
  * with its header and a rule under it, then one line per row, keys and values in two aligned
  * columns; and each edge from its row's port on the frame's side to its child's header (see
  * `route.ts`), with a tee where it leaves the frame and where it enters. There are no colours,
- * so `classDef`, `class` and `style` have no effect (D821).
+ * so `classDef`, `class` and `style` have no effect (D842).
  */
 import {
   Canvas,

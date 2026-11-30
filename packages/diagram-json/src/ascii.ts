@@ -5,7 +5,7 @@
  * The boxes are measured again with the cell table (`ascii/metrics.ts`) and the cell measurer
  * and laid out on the grid (`LayoutGraph.grid`) by the same engine. Each box is a frame with
  * its header and aligned rows; each edge leaves from its row on the frame's side in LR and RL
- * (`ascii/route.ts`). Highlights have no text form (D821).
+ * (`ascii/route.ts`). Highlights have no text form (D842).
  */
 import type { TextRenderContext } from '@mermaid-js/core';
 import { cellProfile } from '@mermaid-js/core/layout';
