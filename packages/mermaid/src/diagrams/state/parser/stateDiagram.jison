@@ -246,14 +246,13 @@ statement
          // console.log('state with id ', $3,' document = ', $5, );
          $$={ stmt: 'state', id: $3, type: 'default', description: $1, doc: $5 }
     }
-    | FORK {
-        $$={ stmt: 'state', id: $1, type: 'fork' }
-    }
-    | JOIN {
-        $$={ stmt: 'state', id: $1, type: 'join' }
-    }
-    | CHOICE {
-        $$={ stmt: 'state', id: $1, type: 'choice' }
+    | specialState {
+        const match = $1.id.match(/^"([^"]*)"\s+as\s+(.+)$/i);
+        if (match) {
+            $1.id = match[2].trim();
+            $1.description = match[1].trim();
+        }
+        $$ = $1;
     }
     | CONCURRENT {
         $$={ stmt: 'state', id: yy.getDividerId(), type: 'divider' }
@@ -324,6 +323,12 @@ direction
 eol
     : NL
     | ';'
+    ;
+
+specialState
+    : FORK { $$ = { stmt: 'state', id: $1, type: 'fork' }; }
+    | JOIN { $$ = { stmt: 'state', id: $1, type: 'join' }; }
+    | CHOICE { $$ = { stmt: 'state', id: $1, type: 'choice' }; }
     ;
 
 idStatement
