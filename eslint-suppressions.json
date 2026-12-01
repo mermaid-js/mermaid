@@ -314,9 +314,6 @@
     }
   },
   "packages/core/src/theme/theme.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "mermaid/no-brand-cast": {
       "count": 10
     }

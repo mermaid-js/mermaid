@@ -33,6 +33,7 @@ import type {
   ThemeRef,
 } from '../svg/types.ts';
 import { dataKey } from '../config/data-key.ts';
+import { themeVariableDroppedMessage } from '../config/resolve.ts';
 import { keptLeaf, kept, type KeptLevel } from './kept.ts';
 import { num } from '../svg/escape.ts';
 import {
@@ -637,7 +638,7 @@ function checkOverrides(
     if (v === undefined) {
       warn?.({
         code: 'THEME_VARIABLE_DROPPED',
-        message: `themeVariables.${name} value ${JSON.stringify(String(raw).slice(0, 60))} is not allowed and was dropped.`,
+        message: themeVariableDroppedMessage(name, raw),
       });
       continue;
     }
