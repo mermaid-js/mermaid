@@ -84,7 +84,10 @@ function clearOf(
   const off = (at: number): boolean => keep.every((c) => c < at - 1 || c > at + w);
   const clear = (at: number): boolean => off(at) && borders.every((c) => c < at - 1 || c > at + w);
   if (borders.length === 0 || clear(x)) return x;
-  const reach = span[1] - span[0] + w + borders.length * w;
+  const blocked = [...borders, ...keep];
+  const lo = Math.min(...blocked);
+  const hi = Math.max(...blocked);
+  const reach = Math.max(span[1] - x, x - span[0], x - (lo - w - 1), hi + 2 - x);
   const within = (at: number) => at >= span[0] && at + w <= span[1];
   for (const [inside, ok] of [
     [true, clear],
@@ -315,13 +318,25 @@ export class Rows {
     return Math.min(y, lineY - Math.sqrt(r * r - dx * dx) - label.height);
   }
 
-  /** The lifeline columns of a message's two ends, which its label keeps off (cells only). */
+  /**
+   * The lifeline columns a message's label keeps off (cells only): its two ends, and every
+   * lifeline outside its span so a label moved clear of a box border never lands on one (#1427).
+   */
   private lifelinesOf(s: SequenceMessage): number[] {
     if (!this.env.m.cells) return [];
-    return [s.from, s.to].flatMap((id) => {
-      const c = this.env.columns.get(id);
-      return c ? [centerOf(this.env, c)] : [];
-    });
+    const a = this.env.columns.get(s.from);
+    const b = this.env.columns.get(s.to);
+    if (!a || !b) return [];
+    const ax = centerOf(this.env, a);
+    const bx = centerOf(this.env, b);
+    const [lo, hi] = ax <= bx ? [ax, bx] : [bx, ax];
+    const out: number[] = [];
+    for (const c of this.env.columns.values()) {
+      if (!c.visible) continue;
+      const x = centerOf(this.env, c);
+      if (x <= lo || x >= hi) out.push(x);
+    }
+    return out;
   }
 
   /** The column a message creates, or destroys with a bottom box drawn at its row. */
@@ -574,39 +589,86 @@ export class Rows {
       ...sections.map((sec) => (sec.text ? textY(sec.y) + sec.text.height : 0))
     );
     const r = this.closeFrame(frame, minWidth, bottom);
+    const placedLabels = this.placeFrameLabels(r, beside, title, sections, textY);
     this.fragments[index] = {
       ast: s.ast,
       kind: s.fragment,
       depth,
-      ...r,
-      tab: { x: r.x, y: r.y, ...tab, text: kind },
-      ...(title
-        ? {
-            title: placed(
-              title,
-              this.inFrame(
-                r,
-                r.x + m.half(beside) + m.half(r.width) - m.half(title.width),
-                title.width
-              ),
-              this.frameLabelY(title, r.y, textY)
-            ),
-          }
-        : {}),
-      sections: sections.map((sec) => ({
-        ...(sec.ast !== undefined ? { ast: sec.ast } : {}),
-        y: sec.y,
-        ...(sec.text
-          ? {
-              label: placed(
-                sec.text,
-                this.inFrame(r, r.x + m.half(r.width - sec.text.width), sec.text.width),
-                this.frameLabelY(sec.text, sec.y, textY)
-              ),
-            }
-          : {}),
-      })),
+      ...placedLabels.frame,
+      tab: { x: placedLabels.frame.x, y: placedLabels.frame.y, ...tab, text: kind },
+      ...(placedLabels.title ? { title: placedLabels.title } : {}),
+      sections: placedLabels.sections,
     };
+  }
+
+  /**
+   * Places a frame's title and section labels, moving them clear of box borders in cells and
+   * growing the frame (and any frame around it) to hold a label that had to leave it (#1427).
+   */
+  private placeFrameLabels(
+    r: Rect,
+    beside: number,
+    title: MeasuredLabel | undefined,
+    sections: readonly { ast?: AstId; y: number; text?: MeasuredLabel }[],
+    textY: (y: number) => number
+  ): { frame: Rect; title?: PlacedLabel; sections: FragmentLayout['sections'] } {
+    const { m } = this.env;
+    const placedTitle = title
+      ? this.placeFrameText(
+          r,
+          title,
+          r.x + m.half(beside) + m.half(r.width) - m.half(title.width),
+          r.y,
+          textY
+        )
+      : undefined;
+    const placedSections = sections.map((sec) => this.placeSectionLabel(r, sec, textY));
+    const frame = this.growFrameForLabels(r, [
+      placedTitle,
+      ...placedSections.map((sec) => sec.label),
+    ]);
+    return { frame, ...(placedTitle ? { title: placedTitle } : {}), sections: placedSections };
+  }
+
+  private placeFrameText(
+    r: Rect,
+    label: MeasuredLabel,
+    idealX: number,
+    y: number,
+    textY: (y: number) => number
+  ): PlacedLabel {
+    return placed(label, this.inFrame(r, idealX, label.width), this.frameLabelY(label, y, textY));
+  }
+
+  private placeSectionLabel(
+    r: Rect,
+    sec: { ast?: AstId; y: number; text?: MeasuredLabel },
+    textY: (y: number) => number
+  ): FragmentLayout['sections'][number] {
+    const { m } = this.env;
+    const label = sec.text
+      ? this.placeFrameText(r, sec.text, r.x + m.half(r.width - sec.text.width), sec.y, textY)
+      : undefined;
+    return {
+      ...(sec.ast !== undefined ? { ast: sec.ast } : {}),
+      y: sec.y,
+      ...(label ? { label } : {}),
+    };
+  }
+
+  /** Grows `r` (and enclosing frames) horizontally to contain any label moved outside in cells (#1427). */
+  private growFrameForLabels(r: Rect, labels: readonly (PlacedLabel | undefined)[]): Rect {
+    if (!this.env.m.cells || this.borders.length === 0) return r;
+    let sx = r.x;
+    let ex = r.x + r.width;
+    for (const l of labels) {
+      if (!l) continue;
+      if (l.x < r.x + 1) sx = Math.min(sx, l.x - 2);
+      if (l.x + l.width > r.x + r.width) ex = Math.max(ex, l.x + l.width + 1);
+    }
+    if (sx === r.x && ex === r.x + r.width) return r;
+    this.b.insert(sx, r.y, ex, r.y + r.height);
+    return { ...r, x: sx, width: ex - sx };
   }
 
   /**
