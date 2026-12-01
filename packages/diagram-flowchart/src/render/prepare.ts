@@ -161,16 +161,18 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   // flowchart.padding: the classic themes' padding variables are multiples of it (D152).
   const length = configLengths(flow, flowchartConfigDefaults, (w) => ctx.warn(w));
   const pad = length('padding') ?? flowchartConfigDefaults.padding!;
+  // This is the only place the builder looks at which profile it has.
+  const cells = units.id === 'cell';
   const m: Measure = {
     ctx,
     font,
     pads: themePads(ctx.theme, pad),
     wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
     minWidth: length('minNodeWidth') ?? 0,
-    // This is the only place the builder looks at which profile it has.
-    cells: units.id === 'cell',
+    cells,
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
+    // v12's HTML labels kept a long word whole (D852, #1547); in cells it is split to fit its box.
     label: (text, markdown, f, max, bits = 0, role = 'node') => {
       const source = readLabel(text, { markdown }, ctx);
       const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
@@ -179,6 +181,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
         style: bits,
         inline,
         role,
+        keepWords: !cells,
       });
     },
     curveOf: curveResolver(ctx.config.curve, FLOWCHART_CURVE, (w) => ctx.warn(w)),
