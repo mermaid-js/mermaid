@@ -1,0 +1,29 @@
+---
+description: >-
+  1-state-change (0-eventmodeling.mmd) as a graph, laid out by elk. Generated from
+  eventModelStructure for #1426: lanes are subgraphs, and every relation,
+  inferred or written with ->>, is an edge.
+config:
+  layout: elk
+---
+flowchart LR
+  subgraph L0["UI/Automation"]
+    f01["CartScreen"]:::ui
+  end
+  subgraph L1["Command/Read Model"]
+    f02["AddItem"]:::cmd
+    f04["RemoveItem"]:::cmd
+  end
+  subgraph L2["Events"]
+    f03["ItemAdded"]:::evt
+    f05["ItemRemoved"]:::evt
+  end
+  f01 --> f02
+  f02 --> f03
+  f03 --> f04
+  f04 --> f05
+  classDef ui fill:#ffffff,stroke:#888888
+  classDef pcr fill:#e8e8e8,stroke:#888888
+  classDef cmd fill:#bcd6fe,stroke:#5a8fd6
+  classDef rmo fill:#cceb9b,stroke:#7fae3b
+  classDef evt fill:#ffb778,stroke:#d98a3d
