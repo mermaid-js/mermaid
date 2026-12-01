@@ -33,14 +33,133 @@ describe('kanban parser: columns and cards', () => {
     ]);
   });
 
-  it('gives cards to the column they follow when columns share an id (D373)', () => {
-    // v12 listed `c` under both `a` columns; v13 keeps v12's parentId and groups by position.
-    const m = model('kanban\n  a\n  a\n    c');
+  it('merges a redefined column id into the existing column in place (D855, #1297)', () => {
+    const m = model(
+      [
+        'kanban',
+        '  docs[Docs to write]',
+        '    a[Install guide]',
+        '    b[Config reference]',
+        '  todo[Todo]',
+        '    c[Release notes]',
+        '  docs[Docs to review]',
+        '    d[Syntax page]',
+      ].join('\n')
+    );
     expect(m.columns).toEqual([
-      { item: 0, cards: [] },
-      { item: 1, cards: [2] },
+      { item: 0, cards: [1, 2, 5] },
+      { item: 3, cards: [4] },
     ]);
-    expect(m.items[2]?.parentId).toBe('a');
+    expect(m.items.map((i) => [i.id, i.label, i.isColumn, i.column, i.parentId])).toEqual([
+      ['docs', 'Docs to review', true, 0, undefined],
+      ['a', 'Install guide', false, 0, 'docs'],
+      ['b', 'Config reference', false, 0, 'docs'],
+      ['todo', 'Todo', true, 1, undefined],
+      ['c', 'Release notes', false, 1, 'todo'],
+      ['d', 'Syntax page', false, 0, 'docs'],
+    ]);
+  });
+
+  it('handles edge cases when redefining or reusing a column id (D855)', () => {
+    // Redefining with no new cards updates title and keeps existing cards.
+    const noNewCards = model('kanban\n  docs[First]\n    a[Card]\n  todo[Todo]\n  docs[Second]');
+    expect(noNewCards.columns).toEqual([
+      { item: 0, cards: [1] },
+      { item: 2, cards: [] },
+    ]);
+    expect(noNewCards.items[0]?.label).toBe('Second');
+
+    // Reusing with bare id preserves the existing title and markdown flag.
+    const bareReuse = model(
+      'kanban\n  docs["`**Bold docs**`"]\n    a[One]\n  todo[Todo]\n  docs\n    b[Two]'
+    );
+    expect(bareReuse.columns).toHaveLength(2);
+    expect([bareReuse.items[0]?.label, bareReuse.items[0]?.markdown]).toEqual([
+      '**Bold docs**',
+      true,
+    ]);
+    expect(bareReuse.columns[0]?.cards.map((k) => bareReuse.items[k]?.id)).toEqual(['a', 'b']);
+
+    // Explicit shape or @{ label } updates label and markdown flag.
+    const markdownSwap = model(
+      'kanban\n  docs["`**Bold**`"]\n  docs[Plain]\n  todo[Todo]\n  todo["`**Md**`"]\n  done[Init]\n  done@{ label: "From data" }'
+    );
+    expect(
+      markdownSwap.columns.map((c) => [
+        markdownSwap.items[c.item]?.label,
+        markdownSwap.items[c.item]?.markdown,
+      ])
+    ).toEqual([
+      ['Plain', undefined],
+      ['**Md**', true],
+      ['From data', undefined],
+    ]);
+
+    // Redefining 3 times appends all cards in order and keeps original position.
+    const threeTimes = model(
+      'kanban\n  docs[V1]\n    a[One]\n  todo[Todo]\n    b[Two]\n  docs[V2]\n    c[Three]\n  docs[V3]\n    d[Four]'
+    );
+    expect(threeTimes.columns.map((c) => threeTimes.items[c.item]?.id)).toEqual(['docs', 'todo']);
+    expect(threeTimes.items[0]?.label).toBe('V3');
+    expect(threeTimes.columns[0]?.cards.map((k) => threeTimes.items[k]?.id)).toEqual([
+      'a',
+      'c',
+      'd',
+    ]);
+
+    // Initially empty column stays in position and receives cards on redefinition.
+    const emptyFirst = model('kanban\n  docs[Empty]\n  todo[Todo]\n    a\n  docs[Filled]\n    b');
+    expect(
+      emptyFirst.columns.map((c) => [emptyFirst.items[c.item]?.label, c.cards.length])
+    ).toEqual([
+      ['Filled', 1],
+      ['Todo', 1],
+    ]);
+
+    // Metadata and decorations merge: later values override, unset fields stay, cards keep theirs.
+    const decorated = parseKanban(
+      [
+        'kanban',
+        '  docs[First]@{ assigned: alice, icon: "fa fa-book", ticket: T-1 }',
+        '  :::old',
+        '    a[Card A]@{ ticket: A-1, assigned: bob, priority: High }',
+        '    :::urgent',
+        '  todo[Todo]',
+        '  docs[Second]@{ icon: "fa fa-check" }',
+        '  :::fresh',
+        '    b[Card B]@{ ticket: B-1, priority: Low }',
+      ].join('\n')
+    );
+    expect(decorated.diagnostics).toEqual([]);
+    const docsCol = decorated.model.items[0];
+    expect([
+      docsCol?.label,
+      docsCol?.assigned,
+      docsCol?.icon,
+      docsCol?.ticket,
+      docsCol?.classes,
+    ]).toEqual(['Second', 'alice', 'fa fa-check', 'T-1', ['fresh']]);
+    // No duplicate assignee symbol emitted when redefinition omits `assigned`.
+    expect(
+      decorated.symbols.filter((s) => s.kind === 'assignee').map((s) => [s.name, s.role])
+    ).toEqual([
+      ['alice', 'def'],
+      ['bob', 'def'],
+    ]);
+    const cardA = decorated.model.items[1];
+    const cardB = decorated.model.items[3];
+    expect([cardA?.ticket, cardA?.assigned, cardA?.priority, cardA?.classes]).toEqual([
+      'A-1',
+      'bob',
+      'High',
+      ['urgent'],
+    ]);
+    expect([cardB?.ticket, cardB?.priority, cardB?.parentId, cardB?.column]).toEqual([
+      'B-1',
+      'Low',
+      'docs',
+      0,
+    ]);
   });
 
   it('takes a column on the header line, counts a tab as one, and reads blank lines', () => {
@@ -295,7 +414,8 @@ describe('kanban parser: AST', () => {
       'n:Todo',
       'n:a@2',
     ]);
-    expect(r.model.items.map((i) => i.ast)).toEqual(r.ast.children.map((c) => c.id));
+    // The second `docs` column merges into `n:docs` (D855); repeated cards stay distinct items.
+    expect(r.model.items.map((i) => i.ast)).toEqual(['n:docs', 'n:a', 'n:Todo', 'n:a@2']);
     const src = 'kanban\n  docs\n    a\n  docs\n    [ Todo ]\n    a@{ ticket: X }';
     const last = r.ast.children[4];
     expect(src.slice(last?.range.start, last?.range.end)).toBe('a@{ ticket: X }');
@@ -327,10 +447,12 @@ describe('kanban parser: the node limit (R-SEC-5, #459)', () => {
     parseKanban(src, { maxNodes }).diagnostics.map((d) => `${d.code} ${d.range.start}`);
   const board = 'kanban\n  c1\n    card1\n    card2\n  c2\n    card3\n    card4\n';
 
-  it('counts columns and cards, and reports the cap once, at the first item over it', () => {
+  it('counts columns and cards, including redefined column ids, and reports the cap once', () => {
     expect(limitErrors(board, 3)).toEqual([`NODE_LIMIT ${board.indexOf('c2')}`]);
     expect(limitErrors(board, 2.5)).toEqual([`NODE_LIMIT ${board.indexOf('card2')}`]);
     expect(limitErrors(board, 6)).toEqual([]);
+    const repeated = 'kanban\n  docs\n  docs\n  docs\n  docs\n';
+    expect(limitErrors(repeated, 3)).toEqual([`NODE_LIMIT ${repeated.lastIndexOf('docs')}`]);
     expect(parseKanban(board, { maxNodes: 3 }).diagnostics[0]?.message).toMatch(
       /more than 3 items \(columns and cards\), the limit\. The limit is set by the page or app/
     );

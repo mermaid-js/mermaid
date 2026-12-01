@@ -113,7 +113,7 @@ function lineEnds(tree: SvgView): { x: number; y: number }[] {
 }
 
 describe('kanban render properties over the parsed corpus', () => {
-  it('renders the corpus in every theme, with cards, bars, links and 15 columns', () => {
+  it('renders the corpus in every theme, with cards, bars, links and 14+ columns', () => {
     // The 30 restored fixtures and the 23 baselines (#459), #837's attribute quotes,
     // D647's ticket-row pair, D742's acc statements, D765's long words, and #1407's label-syntax pair.
     expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(61);
@@ -124,7 +124,8 @@ describe('kanban render properties over the parsed corpus', () => {
     const all = cases.map((c) => c.r.svg).join('');
     for (const part of ['class="node', 'class="kanban-priority"', 'class="kanban-ticket-link"'])
       expect(all, part).toContain(part);
-    expect(cases.some((c) => c.r.layout.columns.length >= 15)).toBe(true);
+    // columns-only-full-example.mmd merges its two `docs` column lines to 14 columns under D855.
+    expect(cases.some((c) => c.r.layout.columns.length >= 14)).toBe(true);
   });
 
   it('writes well-formed, inert XML with no NaN, Infinity, undefined or foreignObject', () => {
@@ -233,8 +234,16 @@ describe('kanban AST round-trip over the parsed corpus (R-PARSE-8)', () => {
         for (const ch of written) if (ch === text[k]) k++;
         expect(k, `${c.id}: ${id} holds ${JSON.stringify(text)}`).toBe(text.length);
       }
+      const drawn = new Set(c.r.model.items.map((i) => i.ast));
       for (const n of ast.children)
-        if (n.type === 'Item') expect(seen.get(n.id), `${c.id}: ${n.id}`).toBe(1);
+        if (n.type === 'Item') {
+          if (drawn.has(n.id)) expect(seen.get(n.id), `${c.id}: ${n.id}`).toBe(1);
+          else {
+            // A later redefinition of an existing column merges into its first Item (D855).
+            expect(seen.get(n.id), `${c.id}: ${n.id}`).toBeUndefined();
+            expect(n.id.includes('@'), `${c.id}: ${n.id}`).toBe(true);
+          }
+        }
     }
   });
 });
