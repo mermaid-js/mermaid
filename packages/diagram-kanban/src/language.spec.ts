@@ -40,7 +40,7 @@ describe('the kanban facet', () => {
     const text =
       'kanban\n  todo\n    a[Card]@{ assigned: knsv }\n    :::hot big\n    b@{\n      assigned: "knsv"\n    }\n    [no id]';
     expect(symbols(text)).toEqual([
-      'node def todo = todo',
+      'column def todo = todo',
       'node def a = a',
       'assignee def knsv = knsv',
       'class ref hot = hot',
@@ -50,9 +50,19 @@ describe('the kanban facet', () => {
     ]);
   });
 
+  it('records a redefined column id as a column ref while repeated card ids stay node defs (D855)', () => {
+    const text = 'kanban\n  docs[Docs]\n    a\n  docs[More docs]\n    a';
+    expect(symbols(text)).toEqual([
+      'column def docs = docs',
+      'node def a = a',
+      'column ref docs = docs',
+      'node def a = a',
+    ]);
+  });
+
   it('records no assignee v12 does not keep (a falsy value)', () => {
     expect(symbols('kanban\n  todo\n    a@{ assigned: 0 }\n    b@{ assigned: null }')).toEqual([
-      'node def todo = todo',
+      'column def todo = todo',
       'node def a = a',
       'node def b = b',
     ]);
@@ -123,7 +133,7 @@ describe('the kanban facet', () => {
     // Not on the value, nor anywhere in the block.
     expect(hoverAt(text.indexOf('board'))).toBeUndefined();
     expect(hoverAt(text.indexOf('d\n  }'))).toBeUndefined();
-    expect(symbols(text)).toEqual(['node def todo = todo']);
+    expect(symbols(text)).toEqual(['column def todo = todo']);
   });
 });
 

@@ -166,7 +166,7 @@ function placeAndAlignLevels(p: HierarchyPlacement, g: Graph, byLevel: ByLevel):
       byLevel.set(level, row);
       computeLevelRanks(row);
     }
-    alignHierarchy(byLevel, p.compactSpacing);
+    alignHierarchy(byLevel, p.compactSpacing, g.renderBudget);
   } finally {
     if (isHorizontal) transposeHierarchy(g);
   }

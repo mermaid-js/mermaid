@@ -13,6 +13,7 @@ import type { Edge } from '../layoutgraph/edge.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 
 /** Go's `trees.TreeEdgeDirection`. */
 export type TreeEdgeDirection =
@@ -31,8 +32,8 @@ export const BIDIRECTIONAL = 'Bidirectional';
 export const UNDIRECTED = 'Undirected';
 
 /** Go's `trees.newWorkGuard`: a guard with the engine's default budget. */
-export function newWorkGuard(location: string): WorkGuard {
-  return new WorkGuard(location, MAX_ENGINE_WORK_UNITS);
+export function newWorkGuard(location: string, renderBudget?: RenderWorkBudget): WorkGuard {
+  return new WorkGuard(location, MAX_ENGINE_WORK_UNITS, renderBudget);
 }
 
 /**

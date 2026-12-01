@@ -11,6 +11,7 @@
 // and the panic a `NilDereferenceError`. The last case is the port's own side of that rule.
 import { describe, expect, it } from 'vitest';
 import { newGraph } from '../layoutgraph/graph.ts';
+import { RenderWorkBudgetError } from '../limits/work.ts';
 import { NilDereferenceError, QualityError } from '../quality/errors.ts';
 import { considerSeedCandidate } from './seed-result.ts';
 import type { SeedResult } from './seed-result.ts';
@@ -59,5 +60,14 @@ describe('considerSeedCandidate', () => {
         throw bug;
       })
     ).toThrow(bug);
+  });
+
+  it('propagates RenderWorkBudgetError instead of keeping the incumbent (D851)', () => {
+    const budgetError = new RenderWorkBudgetError(500);
+    expect(() =>
+      considerSeedCandidate(seedResult(10), () => {
+        throw budgetError;
+      })
+    ).toThrow(budgetError);
   });
 });

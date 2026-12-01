@@ -67,7 +67,11 @@ function carryEnclosedRoute(original: Edge, edge: Edge, guard: WorkGuard): void 
  * though none of its ends or obstacles moved against one another.
  */
 function preserveCompoundInteriors(before: Graph, after: Graph): void {
-  const guard = new WorkGuard('CompoundRoutes', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    'CompoundRoutes',
+    MAX_ENGINE_WORK_UNITS,
+    after.renderBudget ?? before.renderBudget
+  );
   keepAuthoredNodeLabels(before, after);
   // `clone` and `placeCompound` keep the order of the edges. Ids may be unset in a graph an
   // engine caller built, so they cannot pair the two.

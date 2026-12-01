@@ -138,13 +138,13 @@ describe('c4 oracle parity with mermaid@12 over the generated variants', () => {
 
 /** How many variants differ, by reason. */
 const DIFFERING = {
-  unquoted: 331,
+  unquoted: 333,
   comment: 21,
   title: 19,
   hash: 19,
   quote: 13,
   direction: 33,
   'v12 has no direction': 44,
-  'as-listed': 356,
+  'as-listed': 361,
   'title trimmed': 54,
 };

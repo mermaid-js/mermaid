@@ -50,7 +50,7 @@ export const MAX_INT64 = (1n << 63n) - 1n;
  */
 export function addSequences(graph: Graph, random: GoRand): void {
   validate('AddSequences', graph);
-  const guard = new WorkGuard('AddSequences', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('AddSequences', MAX_ENGINE_WORK_UNITS, graph.renderBudget);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });
   updateGraphState(state, graph, guard);
   let complete = false;

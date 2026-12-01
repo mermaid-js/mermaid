@@ -75,7 +75,11 @@ function shiftAndCompact(pass: ShiftPass, limit = 0): void {
   if (moveWorkLimit === 0 || moveWorkLimit > MAX_OPTIMIZATION_WORK_UNITS) {
     moveWorkLimit = MAX_OPTIMIZATION_WORK_UNITS;
   }
-  const movesGuard = new OptimizationWorkGuard('CompactionMoves', moveWorkLimit);
+  const movesGuard = new OptimizationWorkGuard(
+    'CompactionMoves',
+    moveWorkLimit,
+    pass.graph.renderBudget
+  );
   for (let i = 0; i < 20; i++) if (!compactAlongAxis(pass, movesGuard)) break;
 }
 

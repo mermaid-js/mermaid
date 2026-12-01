@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { agentflowTokens, AgentflowTokenKind, JISON_NAMES } from '@mermaid-js/diagram-agentflow';
+import { agentflowTokens, AgentflowTokenKind } from '@mermaid-js/diagram-agentflow';
+import { JISON_NAMES } from '@mermaid-js/diagram-agentflow/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
 import type { JisonLexerOracle, JisonToken } from '../jison/oracle.ts';

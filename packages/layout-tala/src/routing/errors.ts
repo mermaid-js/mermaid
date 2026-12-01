@@ -7,7 +7,7 @@
 // panic; the port throws both, so these errors have a class of their own.
 
 import { InvariantError } from '../invariant/errors.ts';
-import { WorkLimitError } from '../limits/work.ts';
+import { RenderWorkBudgetError, WorkLimitError } from '../limits/work.ts';
 import { OVGResourceLimitError } from './ovg-resource.ts';
 
 /** A routing error Go returns as a plain error value. */
@@ -23,6 +23,7 @@ export class RoutingError extends Error {
  * or resource limit, an invariant violation, or a plain routing error.
  */
 export function isRoutingResult(error: unknown): error is Error {
+  if (error instanceof RenderWorkBudgetError) return false;
   return (
     error instanceof RoutingError ||
     error instanceof WorkLimitError ||

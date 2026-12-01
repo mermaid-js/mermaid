@@ -60,6 +60,36 @@ describe('structure (spec #424 Renderer)', () => {
     );
   });
 
+  it('draws a redefined column id once in its original slot with latest title and appended cards (D855, #1297)', async () => {
+    const src = [
+      'kanban',
+      '  docs[Docs to write]',
+      '    a[Install guide]',
+      '    b[Config reference]',
+      '  todo[Todo]',
+      '    c[Release notes]',
+      '  docs[Docs to review]',
+      '    d[Syntax page]',
+    ].join('\n');
+    const { svg, layout } = await renderKanbanForTest(src);
+    const columns = byClass(svg, 'g', 'cluster');
+    expect(columns.map((c) => [c.class, c['data-ast']])).toEqual([
+      ['cluster section-1', 'n:docs'],
+      ['cluster section-2', 'n:todo'],
+    ]);
+    expect(svg).toContain('Docs to review');
+    expect(svg).not.toContain('Docs to write');
+    const cards = byClass(svg, 'g', 'node');
+    expect(cards.map((c) => c['data-ast'])).toEqual(['n:a', 'n:b', 'n:d', 'n:c']);
+    // All three docs cards sit inside the first column in order; todo card sits inside the second.
+    expect(layout.cards.map((c) => [c.ast, c.column])).toEqual([
+      ['n:a', 0],
+      ['n:b', 0],
+      ['n:d', 0],
+      ['n:c', 1],
+    ]);
+  });
+
   it('puts the column rect and title in the cluster, and the card rect, bar and labels in the node', async () => {
     const { svg } = await renderKanbanForTest(BOARD);
     const todo = /<g class="cluster section-1 urgent"[^>]*>(.*?)<\/g><g class="cluster/.exec(
@@ -440,9 +470,9 @@ describe('ticket links (D377)', () => {
 
   it('follows securityLevel and the integrator link schemes', async () => {
     const src = board('https://example.com/#TICKET#', 'MC-1');
-    const strict = await renderKanbanForTest(src, { securityLevel: 'strict' });
-    expect(links(strict.svg)).toEqual([]);
-    expect(refused(strict.warnings)).toBe(1);
+    const stricter = await renderKanbanForTest(src, { securityLevel: 'stricter' });
+    expect(links(stricter.svg)).toEqual([]);
+    expect(refused(stricter.warnings)).toBe(1);
     const jira = board('jira://browse/#TICKET#', 'MC-1');
     expect(links((await renderKanbanForTest(jira)).svg)).toEqual([]);
     const allowed = await renderKanbanForTest(jira, { linkSchemes: ['jira'] });

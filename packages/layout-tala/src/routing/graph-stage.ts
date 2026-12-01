@@ -212,7 +212,7 @@ export function routeGraphWithWorkLimit(
   options: GraphRouteOptions,
   workLimit: number
 ): boolean {
-  const guard = new RouteWorkGuard('EdgeRouting', workLimit);
+  const guard = new RouteWorkGuard('EdgeRouting', workLimit, graph.renderBudget);
   // Routes that are complete already take the early way out below, and still cross the same
   // topology, geometry and resource boundary as routes built here.
   validate('EdgeRouting', graph);

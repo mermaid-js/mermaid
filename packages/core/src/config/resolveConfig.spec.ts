@@ -43,7 +43,7 @@ describe('resolveConfig precedence (mirrors v12 config.spec.ts)', () => {
     // No default since D620, so a diagram can tell "not set" from 16.
     expect(config.fontSize).toBeUndefined();
     expect('fontSize' in config).toBe(false);
-    expect(config.securityLevel).toBe('default');
+    expect(config.securityLevel).toBe('strict');
     expect(warnings).toEqual([]);
   });
 
@@ -240,7 +240,7 @@ describe('secure and integrator-only keys', () => {
       initialize: { secure: ['fontSize'] },
       frontMatter: { securityLevel: 'loose', maxTextSize: 1e9 },
     });
-    expect(config.securityLevel).toBe('default');
+    expect(config.securityLevel).toBe('strict');
     expect(config.maxTextSize).toBe(50000);
     expect(config.secure).toContain('securityLevel');
     expect(config.secure).toContain('fontSize');
@@ -263,7 +263,7 @@ describe('secure and integrator-only keys', () => {
       frontMatter,
       directives: [frontMatter],
     });
-    expect(config.securityLevel).toBe('default');
+    expect(config.securityLevel).toBe('strict');
     expect(config.maxTextSize).toBe(50000);
     expect(config.maxEdges).toBe(5000);
     expect(config.secure).toEqual(CORE_DEFAULTS.secure);
@@ -460,7 +460,7 @@ describe('the resolved config is frozen (R-ARCH-5)', () => {
 });
 
 describe('CORE_DEFAULTS', () => {
-  it('are the v12.2.0 top-level defaults, with redux-color, layered, securityLevel default (D75) and 5,000 edges (D31) as the new defaults', () => {
+  it('are the v12.2.0 top-level defaults, with redux-color, layered and 5,000 edges (D31) as the new defaults (securityLevel stays strict per D854)', () => {
     // Read from mermaid@12.2.0's `mermaidAPI.defaultConfig` (objects and functions left out).
     const v12 = {
       theme: 'default',
@@ -506,7 +506,6 @@ describe('CORE_DEFAULTS', () => {
         optimizeRanksByCrossings: true,
         automaticLaneOrdering: false,
       },
-      securityLevel: 'default',
       maxEdges: 5000,
       fontSize: undefined, // no default, so "not set" can be told from 16 (D620)
       look: undefined, // removed, no default (D153)

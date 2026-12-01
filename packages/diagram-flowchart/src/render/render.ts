@@ -616,7 +616,7 @@ function drawNodeBody(
       view.embed ?? null,
       blockFrame(paint, view)
     );
-  } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'default', warn);
+  } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);
   else if (v?.icon) {
     // D298: the glyph takes the author's stroke, else nodeBorder (`node.stroke`, the gradient
     // under neo).
@@ -646,7 +646,7 @@ function drawNodeBody(
 function nodeHref({ ctx, warn }: Scene, v: NodeView['vertex']): ReturnType<typeof checkUrl> {
   if (v?.link === undefined) return undefined;
   return checkUrl(v.link, {
-    securityLevel: ctx.securityLevel ?? 'default',
+    securityLevel: ctx.securityLevel ?? 'strict',
     linkSchemes: ctx.linkSchemes,
     warn,
   });

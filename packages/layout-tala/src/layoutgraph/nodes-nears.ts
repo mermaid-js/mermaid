@@ -22,7 +22,11 @@ import type { Node } from './node.ts';
  * end of its node's `nears`. TALA reads nears in id order (`orderedNears`) where order counts.
  */
 export function detachPlacementNears(nodes: readonly Node[]): () => void {
-  const guard = new WorkGuard('DetachPlacementNears', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    'DetachPlacementNears',
+    MAX_ENGINE_WORK_UNITS,
+    nodes[0]?.graph?.renderBudget
+  );
   let detached: { node: Node; near: Node }[] = [];
   const collect = (node: Node): void => {
     guard.step();

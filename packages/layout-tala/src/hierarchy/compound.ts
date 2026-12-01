@@ -72,6 +72,7 @@ function placedTopLeft(node: Node): Point {
 /** One proxy for each top-level node, in a graph of their own. */
 function makeBlocks(g: Graph, guard: WorkGuard): { proxy: Graph; blocks: CompoundBlock[] } {
   const proxy = newGraph();
+  if (g.renderBudget !== undefined) proxy.renderBudget = g.renderBudget;
   proxy.directions.set(undefined, direction(g, undefined));
   const blocks: CompoundBlock[] = [];
   for (const root of g.containers.get(undefined) ?? []) {

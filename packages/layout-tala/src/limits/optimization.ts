@@ -14,6 +14,7 @@
 
 import type { GoRand } from '../go-rand/index.ts';
 import { bitsLen, mulHigh32 } from '../go-math/math-bits.ts';
+import type { RenderWorkBudget } from './work.ts';
 import { WorkLimitError } from './work.ts';
 import { swap } from '../go-sort/pdqsort.ts';
 
@@ -45,14 +46,16 @@ export class OptimizationWorkGuard {
   private count = 0;
   private readonly ceiling: number;
   readonly location: string;
+  private readonly renderBudget: RenderWorkBudget | undefined;
 
   /** Go's `NewOptimizationWorkGuard` (and `Init`). A limit of 0 allows no work. */
-  constructor(location: string, limit: number) {
+  constructor(location: string, limit: number, renderBudget?: RenderWorkBudget) {
     if (!Number.isSafeInteger(limit) || limit < 0) {
       throw new RangeError(`TALA ${location} work limit must be an integer from 0 to 2^53 - 1`);
     }
     this.location = location;
     this.ceiling = limit;
+    this.renderBudget = renderBudget;
   }
 
   /** Go's `Step`: charges one unit. */
@@ -71,6 +74,7 @@ export class OptimizationWorkGuard {
       throw new OptimizationResourceLimitError(this.location, this.ceiling);
     }
     this.count = next;
+    this.renderBudget?.charge(amount);
   }
 
   /** Go's `AddProduct`: charges `a * b`, failing when the product does not fit a uint64. */

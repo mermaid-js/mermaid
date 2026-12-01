@@ -1,6 +1,6 @@
 1:1-1:7 "kanban" keyword
 2:3-2:15 "%% a comment" comment
-3:3-3:7 "todo" node [declaration, definition]
+3:3-3:7 "todo" variable [declaration, definition]
 3:7-3:8 "[" operator
 3:8-3:12 "Todo" string
 3:12-3:13 "]" operator
@@ -26,7 +26,7 @@
 7:5-7:8 ":::" operator
 7:8-7:14 "urgent" class [definition]
 7:15-7:18 "big" class [definition]
-8:3-8:7 "done" node [declaration, definition]
+8:3-8:7 "done" variable [declaration, definition]
 8:7-8:9 "((" operator
 8:9-8:13 "Done" string
 8:13-8:15 "))" operator

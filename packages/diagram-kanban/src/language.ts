@@ -4,11 +4,12 @@
  * imports the layout or a renderer; the import-boundary lint and the bench's language bundle
  * spec hold that in place.
  *
- * Symbols (as D289): each item id is a definition with no references, so it is `standalone`
- * (ids repeat: two columns `docs` are two symbols), and a rename changes that id only. The words
- * of `:::` lines are `class` names, one namespace, and rename together. Each `assigned` value is
- * an `assignee`, so a rename spans cards (as journey's actors). Each column folds to the line
- * before the next column.
+ * Symbols (D289, D855): columns share a `column` namespace so redefining or reusing a column id
+ * resolves to the first definition and renames all occurrences together; cards stay `standalone`
+ * `node` definitions (ids repeat: two cards `a` are two symbols), so a card rename changes that
+ * card only. The words of `:::` lines are `class` names, one namespace, and rename together. Each
+ * `assigned` value is an `assignee`, so a rename spans cards (as journey's actors). Each column
+ * folds to the line before the next column.
  */
 import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { kanbanCompletions } from './facet/completions.ts';
@@ -28,7 +29,7 @@ export const kanbanLanguage: LanguageFacet<KanbanDocument> = {
   id: 'kanban',
   parse: (text, options) => parseKanban(text, options),
   categories: kanbanCategories,
-  namespaces: [['node'], ['class'], ['assignee']],
+  namespaces: [['column'], ['node'], ['class'], ['assignee']],
   standalone: ['node'],
   isValidId: invalidReason,
   completions: kanbanCompletions,

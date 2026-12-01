@@ -68,7 +68,7 @@ export async function renderForTest(
     measurer: tableMeasurer,
     units: pxProfile,
     theme,
-    securityLevel: 'default',
+    securityLevel: 'strict',
     idPrefix,
     version: TEST_VERSION,
     layout: () => {

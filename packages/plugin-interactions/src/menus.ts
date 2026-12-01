@@ -1,6 +1,8 @@
 /**
- * Element menus (R-PLUG-9, D105): the v12 sequence actor popup (`drawPopup`), rebuilt as DOM
- * the plugin owns. The svg never holds a menu, so core output stays inert (R-SEC-2).
+ * Element menus (R-PLUG-9, D105, D854 amending D554): the v12 sequence actor popup (`drawPopup`),
+ * rebuilt as DOM the plugin owns. The svg never holds a menu, so core output stays inert
+ * (R-SEC-2). Like click callbacks, actor menus bind only under `securityLevel: 'loose'`; under any
+ * other level nothing is collected or bound and the render warns `MENU_IGNORED` once.
  *
  * `collect` folds every `menu` field (`AstMenu`) into one part list per target, checking link
  * URLs as flowchart links are checked (`checkUrl`, with the render's `securityLevel` and
@@ -17,11 +19,13 @@
  */
 import type { AstMenu } from '@mermaid-js/core/parser-kit';
 import { checkUrl, type UrlOptions } from '@mermaid-js/core/svg';
-import { defineFeature, isBag } from './feature.ts';
+import { defineFeature, isBag, looseGate } from './feature.ts';
 
 const BLANK = 'about:blank';
 /** Marks a menu element; the menus of an svg are the run of marked siblings after it. */
 const MARK = 'data-mermaid-menu';
+const NOT_LOOSE =
+  "Actor menus are ignored: they run only with `initialize({ securityLevel: 'loose' })`.";
 
 type Link = readonly [label: string, href: string];
 type MenuPart =
@@ -33,6 +37,8 @@ interface MenuState {
   readonly specs: Map<string, MenuPart[]>;
   readonly urls: UrlOptions;
   readonly force: boolean;
+  /** `true` under `securityLevel: 'loose'`; otherwise warns `MENU_IGNORED` once. */
+  readonly allow: () => boolean;
 }
 
 interface Folded {
@@ -155,11 +161,15 @@ export const menus = defineFeature<MenuState>({
         warn: (w) => ctx.warn(w),
       },
       force: section?.forceMenus === true,
+      allow: looseGate(ctx, 'MENU_IGNORED', NOT_LOOSE),
     };
   },
   collect(value, acc) {
     if (!isBag(value) || typeof value.target !== 'string') return;
     const menu = value as Partial<AstMenu> & { target: string };
+    const hasPart = isBag(menu.links) || isBag(menu.properties) || typeof menu.details === 'string';
+    if (!hasPart) return;
+    if (!acc.allow()) return;
     let parts = acc.specs.get(menu.target);
     if (!parts) acc.specs.set(menu.target, (parts = []));
     if (isBag(menu.links)) parts.push({ links: checkedLinks(menu.links, acc.urls) });

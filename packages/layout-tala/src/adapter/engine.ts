@@ -25,13 +25,13 @@ import type {
 import type { PipelineStage } from '../engine/pipeline.ts';
 import { TopologyError } from '../layoutgraph/topology-preflight-errors.ts';
 import { GraphSizeError } from '../invariant/errors.ts';
-import { MAX_GRAPH_SIZE, WorkLimitError } from '../limits/work.ts';
+import { MAX_GRAPH_SIZE, RenderWorkBudget, WorkLimitError } from '../limits/work.ts';
 import { TalaInputError, toTala } from './in.ts';
 import { note } from './notes.ts';
 import { toModel } from './out.ts';
 import { DEFAULT_SEEDS, isAttemptFailure, normalizeSeeds } from './seeds.ts';
 import { selectLayout } from './select.ts';
-import { checkRenderSize } from './size-cap.ts';
+import { checkRenderSize, DEFAULT_RENDER_WORK_BUDGET } from './size-cap.ts';
 import type { SizeCap } from './size-cap.ts';
 
 /** `mermaid`'s own warning for a pin that the layout that draws does not place (D784). */
@@ -44,6 +44,12 @@ const PINS_IGNORED = {
 export interface TalaEngineOptions {
   /** The work budget of each seed's run: the limit of its transaction work guard. */
   readonly workLimit?: number;
+  /**
+   * The render-wide work budget shared across all seeds and guards of one render (D851).
+   * `talaEngineWith` defaults this to `DEFAULT_RENDER_WORK_BUDGET`; `layoutWithTala` leaves it
+   * unset (unbounded) unless provided. Passing `Infinity` lifts the budget.
+   */
+  readonly workBudget?: number;
   /** The pipeline's stages, in place of TALA's own. */
   readonly stages?: readonly PipelineStage[];
   /** The size of diagram the engine takes, in place of a render's (D790). */
@@ -113,8 +119,17 @@ export function layoutWithTala(
   options: TalaEngineOptions = {}
 ): LayoutModel {
   const input = toTala(graph);
+  const renderBudget =
+    options.workBudget === undefined || options.workBudget === Infinity
+      ? undefined
+      : new RenderWorkBudget(options.workBudget);
   const best = selectLayout(
-    { graph: input.graph, workLimit: options.workLimit, stages: options.stages },
+    {
+      graph: input.graph,
+      workLimit: options.workLimit,
+      stages: options.stages,
+      renderBudget,
+    },
     seeds
   );
   return toModel(input, best.graph);
@@ -122,12 +137,16 @@ export function layoutWithTala(
 
 /** The engine of `layout: tala`, with `options` for a test or the bench. */
 export function talaEngineWith(options: TalaEngineOptions): LayoutEngine {
+  const runOptions: TalaEngineOptions = {
+    ...options,
+    workBudget: options.workBudget ?? DEFAULT_RENDER_WORK_BUDGET,
+  };
   return (graph, ctx) => {
     try {
       // D790: a diagram past the cap is not started. `layoutWithTala` itself has no cap, for
       // the bench and for measurements.
       checkRenderSize(graph, options.sizeCap);
-      return layoutWithTala(graph, seedsOf(ctx), options);
+      return layoutWithTala(graph, seedsOf(ctx), runOptions);
     } catch (error) {
       const pinned = graph.nodes.some((n) => n.pin !== undefined);
       note(ctx?.config, fallbackNote(error, pinned));
