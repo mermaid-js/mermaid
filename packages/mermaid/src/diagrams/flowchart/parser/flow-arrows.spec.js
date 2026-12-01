@@ -265,5 +265,72 @@ describe('[Arrows] when parsing', () => {
         expect(edges[0].length).toBe(1);
       });
     });
+    describe('mixed', function () {
+      it('should handle multi directional arrows with different head types', function () {
+        const res = flow.parser.parse('graph TD;\nA o--> B;\nB x--o C;\nC <--x D;');
+
+        const edges = flow.parser.yy.getEdges();
+
+        expect(edges.length).toBe(3);
+        expect(edges[0].type).toBe('arrow_circle_point');
+        expect(edges[0].length).toBe(1);
+        expect(edges[1].type).toBe('arrow_cross_circle');
+        expect(edges[1].length).toBe(1);
+        expect(edges[2].type).toBe('arrow_point_cross');
+        expect(edges[2].length).toBe(1);
+      });
+
+      it('should handle multi directional arrows with different head types and text', function () {
+        const res = flow.parser.parse(
+          'graph TD;\nA o-- test1 --> B;\nB x-- test2 --o C;\nC <-- test3 --x D;'
+        );
+
+        const edges = flow.parser.yy.getEdges();
+
+        expect(edges.length).toBe(3);
+        expect(edges[0].type).toBe('arrow_circle_point');
+        expect(edges[0].text).toBe('test1');
+        expect(edges[0].length).toBe(1);
+        expect(edges[1].type).toBe('arrow_cross_circle');
+        expect(edges[1].text).toBe('test2');
+        expect(edges[1].length).toBe(1);
+        expect(edges[2].type).toBe('arrow_point_cross');
+        expect(edges[2].text).toBe('test3');
+        expect(edges[2].length).toBe(1);
+      });
+
+      it('should handle multi directional arrows with different head types on thick arrows', function () {
+        const res = flow.parser.parse('graph TD;\nA o==> B;');
+
+        const edges = flow.parser.yy.getEdges();
+
+        expect(edges.length).toBe(1);
+        expect(edges[0].type).toBe('arrow_circle_point');
+        expect(edges[0].stroke).toBe('thick');
+        expect(edges[0].length).toBe(1);
+      });
+
+      it('should handle multi directional arrows with different head types on dotted arrows', function () {
+        const res = flow.parser.parse('graph TD;\nA x-.-> B;');
+
+        const edges = flow.parser.yy.getEdges();
+
+        expect(edges.length).toBe(1);
+        expect(edges[0].type).toBe('arrow_cross_point');
+        expect(edges[0].stroke).toBe('dotted');
+        expect(edges[0].length).toBe(1);
+      });
+
+      it('should expose both arrowheads of a mixed arrow in the layout data', function () {
+        const res = flow.parser.parse('graph TD;\nA o--> B;');
+
+        const edges = flow.parser.yy.getData().edges;
+
+        expect(edges.length).toBe(1);
+        expect(edges[0].arrowTypeStart).toBe('arrow_circle');
+        expect(edges[0].arrowTypeEnd).toBe('arrow_point');
+        expect(edges[0].minlen).toBe(1);
+      });
+    });
   });
 });
