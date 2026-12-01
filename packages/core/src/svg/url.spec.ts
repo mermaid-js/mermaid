@@ -60,10 +60,12 @@ const REFUSED_ALWAYS = [
   '<script></script>JavaScript:xssAttack`1`',
 ];
 
-describe('checkUrl at the default security level', () => {
+describe('checkUrl at strict and loose security levels', () => {
   for (const url of ALLOWED_DEFAULT) {
     it(`keeps ${JSON.stringify(url)}`, () => {
       expect(checkUrl(url, {})).toBe(url);
+      expect(checkUrl(url, { securityLevel: 'strict' })).toBe(url);
+      expect(checkUrl(url, { securityLevel: 'loose' })).toBe(url);
     });
   }
   for (const url of REFUSED_ALWAYS) {
@@ -87,10 +89,10 @@ describe('checkUrl at the default security level', () => {
   });
 });
 
-describe('checkUrl at the strict security level', () => {
+describe('checkUrl at the stricter security level', () => {
   it('keeps relative links only', () => {
     for (const url of ['click.html', './a', '/b', '#c', '?d=1']) {
-      expect(checkUrl(url, { securityLevel: 'strict' })).toBe(url);
+      expect(checkUrl(url, { securityLevel: 'stricter' })).toBe(url);
     }
     for (const url of [
       'https://example.com',
@@ -98,30 +100,27 @@ describe('checkUrl at the strict security level', () => {
       'http://x',
       ...REFUSED_ALWAYS,
     ]) {
-      expect(checkUrl(url, { securityLevel: 'strict' }), url).toBeUndefined();
+      const { warnings, warn } = collect();
+      expect(checkUrl(url, { securityLevel: 'stricter', warn }), url).toBeUndefined();
+      expect(warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
     }
   });
 });
 
 describe('resolveSecurityLevel', () => {
-  it('keeps default and strict', () => {
+  it('resolves undefined, strict, loose and stricter with no warning (D849)', () => {
     const { warnings, warn } = collect();
-    expect(resolveSecurityLevel(undefined, warn)).toBe('default');
-    expect(resolveSecurityLevel('default', warn)).toBe('default');
+    expect(resolveSecurityLevel(undefined, warn)).toBe('strict');
     expect(resolveSecurityLevel('strict', warn)).toBe('strict');
+    expect(resolveSecurityLevel('loose', warn)).toBe('loose');
+    expect(resolveSecurityLevel('stricter', warn)).toBe('stricter');
     expect(warnings).toEqual([]);
   });
 
-  it('treats loose as default for URLs, with no warning: it turns on click callbacks (D634)', () => {
-    const { warnings, warn } = collect();
-    expect(resolveSecurityLevel('loose', warn)).toBe('default');
-    expect(warnings).toEqual([]);
-  });
-
-  it('treats the removed v12 levels as default, with a warning', () => {
-    for (const level of ['antiscript', 'sandbox', 'bogus', 42]) {
+  it('treats legacy v12 levels, retired default, and unknown values as strict with one warning', () => {
+    for (const level of ['antiscript', 'sandbox', 'default', 'bogus', 42]) {
       const { warnings, warn } = collect();
-      expect(resolveSecurityLevel(level, warn)).toBe('default');
+      expect(resolveSecurityLevel(level, warn)).toBe('strict');
       expect(warnings.map((w) => w.code)).toEqual(['SECURITY_LEVEL']);
     }
   });
