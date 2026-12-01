@@ -893,10 +893,33 @@ const actorActivations = function (actor) {
   });
 };
 
-const activationBounds = function (actor, actors) {
+const getClosedActivationIds = function (messages, diagObj) {
+  const openByActor = new Map();
+  const closed = new Set();
+
+  for (const msg of messages) {
+    if (msg.type === diagObj.db.LINETYPE.ACTIVE_START) {
+      const actor = msg.from ?? msg.to.actor;
+      const stack = openByActor.get(actor) ?? [];
+      stack.push(msg.id);
+      openByActor.set(actor, stack);
+    } else if (msg.type === diagObj.db.LINETYPE.ACTIVE_END) {
+      const startId = openByActor.get(msg.from)?.pop();
+      if (startId !== undefined) {
+        closed.add(startId);
+      }
+    }
+  }
+
+  return closed;
+};
+
+const activationBounds = function (actor, actors, closedOnly = false) {
   // handle multiple stacked activations for same actor
   const actorObj = actors.get(actor);
-  const activations = actorActivations(actor);
+  const activations = actorActivations(actor).filter(
+    (activation) => !closedOnly || activation.closed === true
+  );
 
   const left = activations.reduce(
     function (acc, activation) {
@@ -1903,8 +1926,9 @@ const buildMessageModel = function (msg, actors, diagObj) {
   ) {
     return {};
   }
-  const [fromLeft, fromRight] = activationBounds(msg.from, actors);
-  const [toLeft, toRight] = activationBounds(msg.to, actors);
+  const isSelfMessage = msg.from === msg.to;
+  const [fromLeft, fromRight] = activationBounds(msg.from, actors, isSelfMessage);
+  const [toLeft, toRight] = activationBounds(msg.to, actors, isSelfMessage);
   const isArrowToRight = fromLeft <= toLeft;
   let startx = isArrowToRight ? fromRight : fromLeft;
   let stopx = isArrowToRight ? toLeft : toRight;
@@ -2041,6 +2065,7 @@ export const adjustValueByDirection = (msg, actors, value) => {
 const calculateLoopBounds = async function (messages, actors, _maxWidthPerActor, diagObj) {
   const loops = {};
   const stack = [];
+  const closedActivationIds = getClosedActivationIds(messages, diagObj);
   let current, noteModel, msgModel;
 
   for (const msg of messages) {
@@ -2090,6 +2115,7 @@ const calculateLoopBounds = async function (messages, actors, _maxWidthPerActor,
             stopx: x + conf.activationWidth,
             actor: msg.from,
             enabled: true,
+            closed: closedActivationIds.has(msg.id),
           };
           bounds.activations.push(toAdd);
         }
