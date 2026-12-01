@@ -1,6 +1,6 @@
 {
   "packages/conformance/src/c4beta/layout.spec.ts": {
-    "TB: a long title is not crossed either": "#730"
+    "TB: a long title is not crossed either": "#675"
   },
   "packages/conformance/src/tala/diagram-types.spec.ts": {
     "class-diagram lollipop: a lollipop interface draws no outline for its end to meet": "D789",
