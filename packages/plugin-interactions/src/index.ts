@@ -21,7 +21,7 @@
  */
 import type { ExtensionPlugin } from '@mermaid-js/core';
 import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit';
-import { defineFeature, isBag, type AnyFeature } from './feature.ts';
+import { defineFeature, isBag, looseGate, type AnyFeature } from './feature.ts';
 import { configFragment } from './generated/config-fragment.ts';
 import { folds } from './fold.ts';
 import { hover } from './hover.ts';
@@ -86,10 +86,8 @@ function clickableElements(svg: Element, ids: ReadonlySet<string>): Map<string, 
 /** One render's callbacks: what to bind, and whether the level lets them run. */
 interface Callbacks {
   readonly bindings: Binding[];
-  /** `securityLevel: 'loose'` as `initialize()` set it; diagram text cannot (a secure key). */
-  readonly loose: boolean;
-  /** Warns `CALLBACK_IGNORED` once, at the first callback the level leaves unbound. */
-  refuse(): void;
+  /** `true` under `securityLevel: 'loose'`; otherwise warns `CALLBACK_IGNORED` once. */
+  readonly allow: () => boolean;
 }
 
 const NOT_LOOSE =
@@ -108,20 +106,14 @@ const callbacks = defineFeature<Callbacks>({
   field: 'callback',
   claim: 'callbacks',
   start(ctx) {
-    let warned = false;
     return {
       bindings: [],
-      loose: ctx.securityLevel === 'loose',
-      refuse() {
-        if (warned) return;
-        warned = true;
-        ctx.warn({ code: 'CALLBACK_IGNORED', message: NOT_LOOSE });
-      },
+      allow: looseGate(ctx, 'CALLBACK_IGNORED', NOT_LOOSE),
     };
   },
   collect(value, acc) {
     if (!isBag(value) || typeof value.name !== 'string' || !Array.isArray(value.targets)) return;
-    if (!acc.loose) return acc.refuse();
+    if (!acc.allow()) return;
     const { name, args } = value;
     for (const id of value.targets)
       if (typeof id === 'string')

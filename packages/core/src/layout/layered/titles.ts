@@ -19,7 +19,7 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
     // Covered, `d` inside a span's ends: d = gap where a route runs through the title itself.
     const hit = (c: number, d: number): boolean =>
-      taken.some(([lo, hi]) => c > lo! + d && c < hi! - d);
+      taken.some(([lo, hi]) => c > lo + d && c < hi - d);
     // The nearest end of a span that no span covers, left side on a tie.
     const fits = taken.flat().filter((c) => Math.abs(c - box.x) <= room && !hit(c, 0));
     if (hit(x, gap))
@@ -30,8 +30,13 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
 
 // The open spans of title centres that would put a title, `reach` wide either side of its
 // centre, over a route segment that runs in the band `half` above and below `y`.
-function spans(model: LayoutModel, y: number, half: number, reach: number): number[][] {
-  const out: number[][] = [];
+function spans(
+  model: LayoutModel,
+  y: number,
+  half: number,
+  reach: number
+): (readonly [number, number])[] {
+  const out: (readonly [number, number])[] = [];
   for (const { points: p } of model.edges.values()) {
     p.forEach((b, i) => {
       const a = p[i - 1];

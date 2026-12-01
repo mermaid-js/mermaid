@@ -18,7 +18,7 @@ export const MAX_RENDER_EDGES = 200;
  * The default render-wide work budget of `layout: tala`, shared across all seeds and work
  * guards of one render (D851, amending D790).
  */
-export const DEFAULT_RENDER_WORK_BUDGET = 160_000_000;
+export const DEFAULT_RENDER_WORK_BUDGET = 200_000_000;
 
 /** The caps of one engine. A test or a measurement lifts them; a render has the defaults. */
 export interface SizeCap {

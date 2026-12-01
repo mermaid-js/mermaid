@@ -79,7 +79,6 @@ function addReachable(s: Split, startingNode: Node, subgraph: Graph): void {
 function newSubgraph(g: Graph): Graph {
   const subgraph = newGraph();
   copyEntitiesFrom(subgraph, g);
-  if (g.renderBudget !== undefined) subgraph.renderBudget = g.renderBudget;
   return subgraph;
 }
 

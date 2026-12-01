@@ -19,7 +19,7 @@
  */
 import type { AstMenu } from '@mermaid-js/core/parser-kit';
 import { checkUrl, type UrlOptions } from '@mermaid-js/core/svg';
-import { defineFeature, isBag } from './feature.ts';
+import { defineFeature, isBag, looseGate } from './feature.ts';
 
 const BLANK = 'about:blank';
 /** Marks a menu element; the menus of an svg are the run of marked siblings after it. */
@@ -37,10 +37,8 @@ interface MenuState {
   readonly specs: Map<string, MenuPart[]>;
   readonly urls: UrlOptions;
   readonly force: boolean;
-  /** `securityLevel: 'loose'` as `initialize()` set it; diagram text cannot (a secure key). */
-  readonly loose: boolean;
-  /** Warns `MENU_IGNORED` once, at the first menu the level leaves unbound. */
-  refuse(): void;
+  /** `true` under `securityLevel: 'loose'`; otherwise warns `MENU_IGNORED` once. */
+  readonly allow: () => boolean;
 }
 
 interface Folded {
@@ -155,7 +153,6 @@ export const menus = defineFeature<MenuState>({
     const section = (ctx.config as Record<string, { forceMenus?: unknown } | undefined>)[
       ctx.diagram
     ];
-    let warned = false;
     return {
       specs: new Map(),
       urls: {
@@ -164,12 +161,7 @@ export const menus = defineFeature<MenuState>({
         warn: (w) => ctx.warn(w),
       },
       force: section?.forceMenus === true,
-      loose: ctx.securityLevel === 'loose',
-      refuse() {
-        if (warned) return;
-        warned = true;
-        ctx.warn({ code: 'MENU_IGNORED', message: NOT_LOOSE });
-      },
+      allow: looseGate(ctx, 'MENU_IGNORED', NOT_LOOSE),
     };
   },
   collect(value, acc) {
@@ -177,7 +169,7 @@ export const menus = defineFeature<MenuState>({
     const menu = value as Partial<AstMenu> & { target: string };
     const hasPart = isBag(menu.links) || isBag(menu.properties) || typeof menu.details === 'string';
     if (!hasPart) return;
-    if (!acc.loose) return acc.refuse();
+    if (!acc.allow()) return;
     let parts = acc.specs.get(menu.target);
     if (!parts) acc.specs.set(menu.target, (parts = []));
     if (isBag(menu.links)) parts.push({ links: checkedLinks(menu.links, acc.urls) });

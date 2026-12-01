@@ -43,7 +43,8 @@ describe('initialize({ fontTables }) (D645)', () => {
   it('measures with the tables in Node and under deterministic: true', async () => {
     const plain = await render();
     const tables = await render({ fontTables: [wide()] });
-    expect(tables.height).toBeGreaterThan(plain.height);
+    // Unbroken words wider than the wrapping width widen the node (D852).
+    expect(tables.width).toBeGreaterThan(plain.width);
     const deterministic = await render({ fontTables: [wide()], deterministic: true });
     expect(size(deterministic)).toEqual(size(tables));
   });
@@ -59,7 +60,7 @@ describe('initialize({ fontTables }) (D645)', () => {
     m.initialize(FONT);
     const plain = await m.render('f', FLOW);
     const tables = await m.render('f', FLOW, { config: { fontTables: [wide()] } });
-    expect(tables.height).toBeGreaterThan(plain.height);
+    expect(tables.width).toBeGreaterThan(plain.width);
     expect((await m.render('f', FLOW)).svg).toBe(plain.svg);
     expect((await m.render('f', FLOW, { config: { fontTables: [wide()] } })).svg).toBe(tables.svg);
   });

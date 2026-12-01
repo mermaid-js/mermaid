@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { composite, contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { describe, expect, it } from 'vitest';
@@ -70,61 +71,58 @@ function effectiveFill(fill: string, map: ReadonlyMap<string, string>, page: Rgb
   return given[3] < 1 ? composite(given, page) : given;
 }
 
-describe('legacy C4 boundary header contrast through createMermaid().render() (D853)', () => {
-  it.each(DARK_THEMES)(
-    'reaches >= 4.5:1 on light $bgColor and preserves c4BoundaryColor when unstyled in %s',
-    async (theme) => {
-      const src = `C4Context
-Boundary(filled, "Filled", "system") {
-  System(a, "A")
-}
-Boundary(plain, "Plain", "system") {
-  System(b, "B")
-}
-UpdateElementStyle(filled, $bgColor="lightyellow")`;
-      const svg = await renderC4(src, theme);
-      const filled = boundaryParts(svg, 'filled');
-      expect(filled.fill).toBe('lightyellow');
-      const bg = effectiveFill(filled.fill, filled.map, parseColor('#333333')!);
-      expect(filled.texts).toHaveLength(2);
-      for (const t of filled.texts) {
-        const ink = parseColor(resolve(t.attrs.fill!, filled.map) ?? '')!;
-        expect(contrastRatio(ink, bg), `${theme} ${t.attrs.class}`).toBeGreaterThanOrEqual(
-          TEXT_CONTRAST
-        );
-      }
+const DARK_FIXTURE_BODY = readFileSync(
+  new URL(
+    '../../../../e2e/diagrams/c4/nightly-check/styling/boundary-bg-dark.mmd',
+    import.meta.url
+  ),
+  'utf8'
+).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
 
-      const plain = boundaryParts(svg, 'plain');
-      expect(plain.fill).toBe('none');
-      expect(plain.texts.map((t) => t.attrs.fill)).toEqual(['var(--_c4b)', 'var(--_c4b)']);
-    }
-  );
-
-  it.each(LIGHT_THEMES)(
-    'reaches >= 4.5:1 on dark $bgColor and preserves c4BoundaryColor when unstyled in %s',
-    async (theme) => {
-      const src = `C4Context
+const LIGHT_FIXTURE_BODY = `C4Context
 Boundary(filled, "Filled", "system", $bgColor="#1e3a8a") {
   System(a, "A")
 }
 Boundary(plain, "Plain", "system") {
   System(b, "B")
 }`;
-      const svg = await renderC4(src, theme);
-      const filled = boundaryParts(svg, 'filled');
-      expect(filled.fill).toBe('#1e3a8a');
-      const bg = effectiveFill(filled.fill, filled.map, parseColor('#ffffff')!);
-      expect(filled.texts).toHaveLength(2);
-      for (const t of filled.texts) {
-        const ink = parseColor(resolve(t.attrs.fill!, filled.map) ?? '')!;
-        expect(contrastRatio(ink, bg), `${theme} ${t.attrs.class}`).toBeGreaterThanOrEqual(
-          TEXT_CONTRAST
-        );
-      }
 
-      const plain = boundaryParts(svg, 'plain');
-      expect(plain.fill).toBe('none');
-      expect(plain.texts.map((t) => t.attrs.fill)).toEqual(['var(--_c4b)', 'var(--_c4b)']);
+function assertBoundaryContrast(
+  svg: string,
+  theme: string,
+  expectedFill: string,
+  pageHex: string
+): void {
+  const filled = boundaryParts(svg, 'filled');
+  expect(filled.fill).toBe(expectedFill);
+  const bg = effectiveFill(filled.fill, filled.map, parseColor(pageHex)!);
+  expect(filled.texts).toHaveLength(2);
+  for (const t of filled.texts) {
+    const ink = parseColor(resolve(t.attrs.fill!, filled.map) ?? '')!;
+    expect(contrastRatio(ink, bg), `${theme} ${t.attrs.class}`).toBeGreaterThanOrEqual(
+      TEXT_CONTRAST
+    );
+  }
+
+  const plain = boundaryParts(svg, 'plain');
+  expect(plain.fill).toBe('none');
+  expect(plain.texts.map((t) => t.attrs.fill)).toEqual(['var(--_c4b)', 'var(--_c4b)']);
+}
+
+describe('legacy C4 boundary header contrast through createMermaid().render() (D853)', () => {
+  it.each(DARK_THEMES)(
+    'reaches >= 4.5:1 on light $bgColor and preserves c4BoundaryColor when unstyled in %s',
+    async (theme) => {
+      const svg = await renderC4(DARK_FIXTURE_BODY, theme);
+      assertBoundaryContrast(svg, theme, 'lightyellow', '#333333');
+    }
+  );
+
+  it.each(LIGHT_THEMES)(
+    'reaches >= 4.5:1 on dark $bgColor and preserves c4BoundaryColor when unstyled in %s',
+    async (theme) => {
+      const svg = await renderC4(LIGHT_FIXTURE_BODY, theme);
+      assertBoundaryContrast(svg, theme, '#1e3a8a', '#ffffff');
     }
   );
 });

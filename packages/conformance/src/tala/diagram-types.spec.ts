@@ -92,7 +92,7 @@ function worseThanLayered(talaSvg: string, layeredSvg: string, graph: LayoutGrap
 /** The ends of a fixture's TALA drawing that are further from an outline than `layered`'s. */
 async function endsWorseThanLayered(type: string, file: string): Promise<string[]> {
   const text = fixtureText(type, file);
-  const render = await renderWithTala(text);
+  const render = await renderWithTala(text, engineOptionsFor(type, file));
   const first = render.laid[0];
   // A fixture that names another layout itself has no TALA drawing to check.
   if (!first) return [];
@@ -104,6 +104,17 @@ async function endsWorseThanLayered(type: string, file: string): Promise<string[
 const LOLLIPOP = 'class-diagram/baseline/relationships/two-way-and-lollipop.mmd';
 const GROUP_EDGES =
   'architecture/pr-check/should-render-an-architecture-diagram-with-group-edges.mmd';
+// Nine composite states beside a 14×14 `[*]` start circle (cellSize = 21, n = 10 so Go TALA
+// omits checkedPositionsCache): LocalOptimize spends ~1.21B units (~14 s), so a default render
+// intentionally falls back to `layered` with `TALA_WORK_LIMIT` (D851). Conformance lifts the
+// budget to check TALA's own layout invariants and edge ends, and asserts the default fallback
+// separately below.
+const OVER_RENDER_BUDGET =
+  'state-diagram-v2/pr-check/should-render-edge-labels-correctly-with-multiple-transitions.mmd';
+
+function engineOptionsFor(type: string, file: string): { workBudget: number } | undefined {
+  return `${type}/${file}` === OVER_RENDER_BUDGET ? { workBudget: Infinity } : undefined;
+}
 
 describe.each(TYPES)('%s with layout: tala', (type) => {
   const fixtures = fixturesOf(type, ['pr-check', 'baseline']);
@@ -115,7 +126,7 @@ describe.each(TYPES)('%s with layout: tala', (type) => {
   it.each(fixtures)(
     '%s: valid layout',
     async (file) => {
-      const render = await renderWithTala(fixtureText(type, file));
+      const render = await renderWithTala(fixtureText(type, file), engineOptionsFor(type, file));
       expect(render.warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
       for (const { graph, model } of render.laid) expect(validateLayout(graph, model)).toEqual([]);
     },
@@ -131,6 +142,17 @@ describe.each(TYPES)('%s with layout: tala', (type) => {
     TIMEOUT
   );
 });
+
+it(
+  'falls back to layered with TALA_WORK_LIMIT on the 1.2B-unit composite-state outlier at the default budget (D851)',
+  async () => {
+    const [type, ...rest] = OVER_RENDER_BUDGET.split('/');
+    const render = await renderWithTala(fixtureText(type!, rest.join('/')));
+    expect(render.warnings.map((w) => w.code)).toEqual(['TALA_WORK_LIMIT']);
+    for (const { graph, model } of render.laid) expect(validateLayout(graph, model)).toEqual([]);
+  },
+  TIMEOUT
+);
 
 // Skipped, and listed in `allowlists/skips.json`: a skipped test holds the real check, so that
 // removing the entry and the `.skip` runs it.

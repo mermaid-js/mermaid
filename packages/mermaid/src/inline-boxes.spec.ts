@@ -143,10 +143,9 @@ describe('inline boxes from an extension (D177)', () => {
       ).toEqual([16]);
       rows.push(lines([...baselines(svg), ...boxes(svg).map((b) => b.y + 20)]));
     }
-    // One line; the box stays with the word before it; 'aaaa' splits at characters and the box
-    // follows the 'a' left over; narrower than the box, every character takes a line and the box
-    // one more, whole.
-    expect(rows).toEqual([1, 2, 4, 9]);
+    // One line at 200; at 60 the 16 px box stays with the word before it; at 30 and 5 flowchart
+    // keeps words whole (D852), so each 'aaaa' and the box each take a line of their own, whole.
+    expect(rows).toEqual([1, 2, 3, 3]);
   });
 
   it('passes the allow-list and stays deterministic over the math and flowchart corpus (R-SEC-2)', async () => {

@@ -72,7 +72,7 @@ export class RouteWorkGuard implements WorkBudget {
   readonly location: string;
   readonly limit: number;
   readonly defersSearchWork: boolean;
-  readonly renderBudget: RenderWorkBudget | undefined;
+  private readonly renderBudget: RenderWorkBudget | undefined;
   used = 0;
 
   /** Go's `newRouteWorkGuard`. */
@@ -98,10 +98,20 @@ export class RouteWorkGuard implements WorkBudget {
   }
 
   /**
-   * Flushes deferred route-search work whose units were already charged live to `renderBudget`,
-   * so the stage limit is still enforced without double-counting the render budget (D851).
+   * Charges deferred route-search work live against the render budget without advancing the
+   * stage guard's local `used` count, so a single flavor cannot overshoot the render budget
+   * before `flushDeferred` runs at `finish()` (D851).
    */
-  addDeferred(units: number): void {
+  chargeDeferred(units: number): void {
+    this.renderBudget?.charge(units);
+  }
+
+  /**
+   * Flushes deferred route-search work whose units were already charged live via
+   * `chargeDeferred`, so the stage limit is enforced without double-counting the render budget
+   * (D851).
+   */
+  flushDeferred(units: number): void {
     if (this.used > this.limit || units > this.limit - this.used) {
       throw new RouteStageWorkLimitError(this.location, this.limit);
     }
