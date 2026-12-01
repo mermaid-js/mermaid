@@ -10,7 +10,7 @@
 import { LINK_TARGETS } from './allowlist.ts';
 import type { LinkTarget, SafeUrl, Warn } from './types.ts';
 
-/** The three v13 security levels (D849). */
+/** The three v13 security levels (D854). */
 export type SecurityLevel = 'loose' | 'strict' | 'stricter';
 
 export interface UrlOptions {
@@ -25,7 +25,7 @@ export const DEFAULT_SCHEMES: readonly string[] = ['http', 'https', 'mailto'];
 const RETIRED_LEVELS: ReadonlySet<string> = new Set(['antiscript', 'sandbox', 'default']);
 
 /**
- * Maps a configured `securityLevel` to one of the three v13 levels (D849). `strict` is the
+ * Maps a configured `securityLevel` to one of the three v13 levels (D854). `strict` is the
  * default; `loose` and `stricter` resolve as themselves with no warning. Legacy `antiscript`,
  * `sandbox`, retired `default`, and unknown values resolve to `strict` with a warning.
  */

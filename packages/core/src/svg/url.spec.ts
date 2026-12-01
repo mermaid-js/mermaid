@@ -108,7 +108,7 @@ describe('checkUrl at the stricter security level', () => {
 });
 
 describe('resolveSecurityLevel', () => {
-  it('resolves undefined, strict, loose and stricter with no warning (D849)', () => {
+  it('resolves undefined, strict, loose and stricter with no warning (D854)', () => {
     const { warnings, warn } = collect();
     expect(resolveSecurityLevel(undefined, warn)).toBe('strict');
     expect(resolveSecurityLevel('strict', warn)).toBe('strict');

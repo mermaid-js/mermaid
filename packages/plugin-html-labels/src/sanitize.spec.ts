@@ -50,7 +50,7 @@ describe('tidyAttributes', () => {
     expect(listed.attrs()).toEqual({ href: 'myapp://open' });
   });
 
-  it('checks src with checkImageUrl: raster data: images stay under stricter, external src is stripped with URL_REFUSED (D849)', () => {
+  it('checks src with checkImageUrl: raster data: images stay under stricter, external src is stripped with URL_REFUSED (D854)', () => {
     const raster = [
       'data:image/png;base64,iVBORw0KGgo=',
       'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
@@ -87,7 +87,7 @@ describe('tidyAttributes', () => {
     }
   });
 
-  it('refuses data:image/svg+xml in src at every securityLevel with URL_REFUSED (D849)', () => {
+  it('refuses data:image/svg+xml in src at every securityLevel with URL_REFUSED (D854)', () => {
     const svgUrls = [
       'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
       'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=',

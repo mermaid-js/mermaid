@@ -460,7 +460,7 @@ describe('the resolved config is frozen (R-ARCH-5)', () => {
 });
 
 describe('CORE_DEFAULTS', () => {
-  it('are the v12.2.0 top-level defaults, with redux-color, layered and 5,000 edges (D31) as the new defaults (securityLevel stays strict per D849)', () => {
+  it('are the v12.2.0 top-level defaults, with redux-color, layered and 5,000 edges (D31) as the new defaults (securityLevel stays strict per D854)', () => {
     // Read from mermaid@12.2.0's `mermaidAPI.defaultConfig` (objects and functions left out).
     const v12 = {
       theme: 'default',

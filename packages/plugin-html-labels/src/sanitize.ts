@@ -7,7 +7,7 @@
  * - `href` passes core's link URL check (`checkUrl`, with `securityLevel` and `linkSchemes`) and
  *   `src` passes core's image URL check (`checkImageUrl`, allowing relative, `http`/`https`
  *   outside `stricter`, and raster `data:image/*` URLs, while always refusing `data:image/svg+xml`
- *   — D849), or the attribute goes.
+ *   — D854), or the attribute goes.
  * - A `style` attribute is read through the browser's CSS parser, and a declaration goes when it
  *   positions the element or loads something (`url(…)`): a label must not cover the page or
  *   fetch from it.

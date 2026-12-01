@@ -1030,7 +1030,7 @@ export const configSchema: ConfigSchema = {
       }
     },
     "securityLevel": {
-      "description": "Level of trust for parsed diagram (D849). `strict` (the default) allows `http`, `https`,\n`mailto` and relative link URLs (matching v12's `strict`); `loose` also turns on click\ncallbacks and interactive widgets; `stricter` allows relative links only (and raster\n`data:image/*` sources) (R-SEC-4, R-SEC-6).\n",
+      "description": "Level of trust for parsed diagram (D854). `strict` (the default) allows `http`, `https`,\n`mailto` and relative link URLs (matching v12's `strict`); `loose` also turns on click\ncallbacks and interactive widgets; `stricter` allows relative links only (and raster\n`data:image/*` sources) (R-SEC-4, R-SEC-6).\n",
       "type": "string",
       "enum": [
         "strict",
@@ -1041,7 +1041,7 @@ export const configSchema: ConfigSchema = {
       ],
       "meta:enum": {
         "strict": "(**default**) Link URLs may use `http`, `https`, `mailto` or be relative; `http`/`https` and raster `data:image/*` image sources are allowed.",
-        "loose": "Enables click callbacks and interactive widgets (D554, D849); link and image URLs follow `strict`. No warning.",
+        "loose": "Enables click callbacks and interactive widgets (D554, D854); link and image URLs follow `strict`. No warning.",
         "stricter": "Only relative link URLs and relative or raster `data:image/*` image sources are kept; absolute external URLs are dropped with a warning.",
         "antiscript": "No longer supported; treated as `strict`, with a warning.",
         "sandbox": "No longer supported; treated as `strict`, with a warning."
@@ -1050,7 +1050,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "`securityLevel` has three levels (D849, replacing D48/D75/D634): `strict` (the default, matching v12's `http`/`https`/`mailto`/relative links), `loose` (also enables click callbacks and interactive widgets, no warning), and `stricter` (relative links only; raster `data:image/*` images still allowed, `data:image/svg+xml` refused everywhere). `antiscript`, `sandbox`, and retired `default` resolve to `strict` with a `SECURITY_LEVEL` warning."
+        "reason": "`securityLevel` has three levels (D854, replacing D48/D75/D634): `strict` (the default, matching v12's `http`/`https`/`mailto`/relative links), `loose` (also enables click callbacks and interactive widgets, no warning), and `stricter` (relative links only; raster `data:image/*` images still allowed, `data:image/svg+xml` refused everywhere). `antiscript`, `sandbox`, and retired `default` resolve to `strict` with a `SECURITY_LEVEL` warning."
       }
     },
     "startOnLoad": {

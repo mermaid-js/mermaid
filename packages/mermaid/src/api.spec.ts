@@ -306,7 +306,7 @@ describe('config sources', () => {
   });
 });
 
-describe('securityLevel (R-SEC-4, R-SEC-6, D849)', () => {
+describe('securityLevel (R-SEC-4, R-SEC-6, D854)', () => {
   const text = [
     'flowchart TD',
     '  A --> B --> C --> D',

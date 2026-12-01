@@ -17,12 +17,12 @@ await mermaid.registerExternalDiagrams([interactions]);
 > trust.
 
 Callbacks and sequence actor menus run only when the plugin is registered **and**
-`initialize({ securityLevel: 'loose' })` is set (D554, amended by D849). Under any other level
+`initialize({ securityLevel: 'loose' })` is set (D554, amended by D854). Under any other level
 (`strict`, `stricter`, `antiscript`, `sandbox`, retired `default`, or unset) no callback or actor
 menu is bound, and the render adds one `CALLBACK_IGNORED` or `MENU_IGNORED` warning. Diagram text
 cannot set `securityLevel` (front matter and directives are refused), so only the page can turn
 them on. Static `<a href>` links and tooltips keep working under `strict`. For link URLs `loose`
-follows `strict`, with no `SECURITY_LEVEL` warning (D849).
+follows `strict`, with no `SECURITY_LEVEL` warning (D854).
 
 An actor menu is an HTML `div.actorPopupMenu` (with `data-menu-for="<id>"`) that the plugin puts right after the diagram's `<svg>`, never inside it. It holds a `div.actorPopupMenuPanel` (plus the actor's `properties.class`) with one `a` per link, which opens in a new tab. A click on the actor's top or bottom symbol toggles it, and it opens below the top symbol. With `sequence.forceMenus: true`, every menu is shown all the time. Menu links get the same URL checks as flowchart links (`securityLevel`, `linkSchemes`). A refused link becomes `about:blank`, as in v12.
 

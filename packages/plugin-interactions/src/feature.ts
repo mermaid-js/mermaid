@@ -41,7 +41,7 @@ export function isBag(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Gate for features that run only under `securityLevel: 'loose'` (D554, amended by D849).
+ * Gate for features that run only under `securityLevel: 'loose'` (D554, amended by D854).
  * Returns `true` when the render's level is `'loose'`; otherwise warns once with `code` and
  * `message` and returns `false`.
  */

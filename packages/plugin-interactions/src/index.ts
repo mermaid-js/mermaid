@@ -16,7 +16,7 @@
  *
  * Nothing in the diagram text can turn this on: only registering the plugin does
  * (`registerExternalDiagrams([interactions])`), and click callbacks and sequence actor menus also
- * need `initialize({ securityLevel: 'loose' })` (D554, amended by D849). The svg itself is
+ * need `initialize({ securityLevel: 'loose' })` (D554, amended by D854). The svg itself is
  * unchanged, so it still passes the allow-list (R-SEC-2).
  */
 import type { ExtensionPlugin } from '@mermaid-js/core';
@@ -99,7 +99,7 @@ const NOT_LOOSE =
  * binds its `clickable` elements instead (gantt's bar and label).
  *
  * As in v12, where each diagram's `setClickFun` returned early unless the level was `loose`
- * (#697, D554, D849): under any other level nothing is collected, so nothing is bound, and the
+ * (#697, D554, D854): under any other level nothing is collected, so nothing is bound, and the
  * render warns `CALLBACK_IGNORED` once. Core resolves `loose` directly (`ctx.securityLevel`).
  */
 const callbacks = defineFeature<Callbacks>({

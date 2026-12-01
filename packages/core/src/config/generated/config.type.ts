@@ -171,7 +171,7 @@ altFontFamily?: string
  */
 logLevel?: ("trace" | 0 | "debug" | 1 | "info" | 2 | "warn" | 3 | "error" | 4 | "fatal" | 5)
 /**
- * Level of trust for parsed diagram (D849). `strict` (the default) allows `http`, `https`,
+ * Level of trust for parsed diagram (D854). `strict` (the default) allows `http`, `https`,
  * `mailto` and relative link URLs (matching v12's `strict`); `loose` also turns on click
  * callbacks and interactive widgets; `stricter` allows relative links only (and raster
  * `data:image/*` sources) (R-SEC-4, R-SEC-6).

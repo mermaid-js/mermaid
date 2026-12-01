@@ -187,7 +187,7 @@ describe('element menus (R-PLUG-9, D105)', () => {
     expect(dom.links(dom.menus()[0]!).map(([l]) => l)).toEqual(['2', '10', 'Docs', 'b']);
   });
 
-  it('requires securityLevel loose (D849) and honours integrator linkSchemes under loose', async () => {
+  it('requires securityLevel loose (D854) and honours integrator linkSchemes under loose', async () => {
     const links = { Web: 'https://example.com', Rel: './page', Tel: 'tel:123' };
     for (const level of ['strict', 'stricter'] as const) {
       const gated = createMermaid();

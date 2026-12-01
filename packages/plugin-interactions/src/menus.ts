@@ -1,5 +1,5 @@
 /**
- * Element menus (R-PLUG-9, D105, D849 amending D554): the v12 sequence actor popup (`drawPopup`),
+ * Element menus (R-PLUG-9, D105, D854 amending D554): the v12 sequence actor popup (`drawPopup`),
  * rebuilt as DOM the plugin owns. The svg never holds a menu, so core output stays inert
  * (R-SEC-2). Like click callbacks, actor menus bind only under `securityLevel: 'loose'`; under any
  * other level nothing is collected or bound and the render warns `MENU_IGNORED` once.

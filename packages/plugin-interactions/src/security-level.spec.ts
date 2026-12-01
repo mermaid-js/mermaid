@@ -1,5 +1,5 @@
 /**
- * Callbacks and sequence actor menus need `securityLevel: 'loose'` (#697, D554, amended by D849),
+ * Callbacks and sequence actor menus need `securityLevel: 'loose'` (#697, D554, amended by D854),
  * matching v12's `setClickFun` gate and gating interactive widgets consistently on `loose`.
  * Through the public seam: `createMermaid().render()` with `bindFunctions(el)` on a fake DOM.
  * Static `<a href>` links and tooltips are the renderer's and keep working under `strict`.
@@ -69,7 +69,7 @@ const SEQ_MENU = [
   '  A->>B: hi',
 ].join('\n');
 
-describe.each(SOURCES)('%s callbacks and securityLevel (#697, D849)', (_name, text) => {
+describe.each(SOURCES)('%s callbacks and securityLevel (#697, D854)', (_name, text) => {
   it.each([undefined, 'default', 'strict', 'stricter', 'antiscript', 'sandbox'])(
     'does not bind or call under %s, and warns once',
     async (level) => {
@@ -104,7 +104,7 @@ describe.each(SOURCES)('%s callbacks and securityLevel (#697, D849)', (_name, te
   });
 });
 
-describe('static links and tooltips stay active under strict (D849)', () => {
+describe('static links and tooltips stay active under strict (D854)', () => {
   it('keeps static <a href> links and <title> tooltips under strict', async () => {
     const flow = await render(SOURCES[0]![1], 'strict');
     expect(flow.svg).toContain('href="https://example.com"');
@@ -122,7 +122,7 @@ describe('static links and tooltips stay active under strict (D849)', () => {
   });
 });
 
-describe('sequence actor menus and securityLevel (D849, amends D554)', () => {
+describe('sequence actor menus and securityLevel (D854, amends D554)', () => {
   it.each([undefined, 'default', 'strict', 'stricter', 'antiscript', 'sandbox'])(
     'does not bind menus under %s and warns MENU_IGNORED once',
     async (level) => {

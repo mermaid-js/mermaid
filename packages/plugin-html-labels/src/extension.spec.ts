@@ -249,7 +249,7 @@ function descText(svg: string): string {
     .replace(/&amp;/g, '&');
 }
 
-describe('HTML label URL and image sanitization through render() + bindFunctions() (D849)', () => {
+describe('HTML label URL and image sanitization through render() + bindFunctions() (D854)', () => {
   const RASTER = [
     ['png', 'data:image/png;base64,iVBORw0KGgo='],
     ['jpeg', 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='],

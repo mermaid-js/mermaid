@@ -8,7 +8,7 @@ const JPEG = 'data:image/jpeg;base64,/9j/4AAQ';
 const GIF = 'data:image/gif;base64,R0lGODlh';
 const WEBP = 'data:image/webp;base64,UklG';
 
-describe('checkImageUrl (R-SEC-2, D849)', () => {
+describe('checkImageUrl (R-SEC-2, D854)', () => {
   it('accepts raster data URLs, http(s) and relative sources under strict and loose', () => {
     for (const securityLevel of [undefined, 'strict', 'loose'] as const) {
       for (const url of [
