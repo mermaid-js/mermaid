@@ -73,14 +73,15 @@ describe('kanban symbols and folding through the service match v12', () => {
       const itemNodes = parsed.ast.children.filter((n): n is KanbanItemNode => n.type === 'Item');
       const astOf = new Map(itemNodes.map((n) => [n.id, n]));
       const asts = board.map((b) => astOf.get(b.ast)!);
-      const nodeSymbols = parsed.symbols.filter((s) => s.kind === 'node');
+      const idSymbols = parsed.symbols.filter((s) => s.kind === 'column' || s.kind === 'node');
       const seen = new Map<string, number>();
 
       model.nodes.forEach((v, k) => {
         const ast = asts[k]!;
         if (ast.nodeId === undefined || ast.nodeId.trim() === '') return;
         const name = v.id.trim();
-        const mine = nodeSymbols.filter((s) => inside(s.range, ast.range));
+        const expectedKind = board[k]!.isColumn ? 'column' : 'node';
+        const mine = idSymbols.filter((s) => s.kind === expectedKind && inside(s.range, ast.range));
         if (mine.length !== 1 || mine[0]!.name !== name) {
           return fail(`item ${name}: ${mine.length} occurrences`);
         }

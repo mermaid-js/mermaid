@@ -41,7 +41,7 @@
   },
   {
     "id": "e2e/diagrams/kanban/baseline/columns/shared-ids.mmd",
-    "inputHash": "sha256:c801c588abc51cb0",
+    "inputHash": "sha256:d5c40a23201bf2b8",
     "kind": "model",
     "reason": "Columns that share an id (D855, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
     "owner": "D855",
@@ -49,7 +49,7 @@
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (commented)",
-    "inputHash": "sha256:a3b642f3f8b34ba0",
+    "inputHash": "sha256:38458cd469c1d016",
     "kind": "model",
     "reason": "Columns that share an id (D855, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
     "owner": "D855",
@@ -57,7 +57,7 @@
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (CRLF)",
-    "inputHash": "sha256:b6fbbc9df8f89224",
+    "inputHash": "sha256:840239a4b5ec6b0d",
     "kind": "model",
     "reason": "Columns that share an id (D855, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
     "owner": "D855",
@@ -65,7 +65,7 @@
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (tabs)",
-    "inputHash": "sha256:387ee4a7d558848b",
+    "inputHash": "sha256:099fe0ca94080740",
     "kind": "model",
     "reason": "Columns that share an id (D855, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
     "owner": "D855",
@@ -73,7 +73,7 @@
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (mid-line directive)",
-    "inputHash": "sha256:c92ec4eb514a486c",
+    "inputHash": "sha256:4d4bc6bd1d489af5",
     "kind": "model",
     "reason": "Columns that share an id (D855, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
     "owner": "D855",

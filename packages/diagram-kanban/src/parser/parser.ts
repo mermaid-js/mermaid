@@ -202,6 +202,8 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private activeColumn = -1;
   /** Total item statements parsed (columns, merged redefinitions and cards) for `maxNodes`. */
   private nodeCount = 0;
+  /** Pending item id token captured by `idSymbol` until `addItem` knows column vs card (D855). */
+  private pendingId: { id: string; j: number } | undefined;
   /**
    * The open column's statement span. It runs to the line before the next column (blank and
    * comment lines included, as a timeline section, D259), the last one to the end of the text.
@@ -344,10 +346,28 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
 
   // ---- grammar ------------------------------------------------------------------------
 
+  /** Defer id symbol recording until `addItem` knows whether the item is a column or card (D855). */
+  protected override idSymbol(id: string, j: number): void {
+    this.pendingId = { id, j };
+  }
+
+  /** Record the deferred id symbol: columns share a `column` namespace (D855); cards are `node`. */
+  private emitIdSymbol(isColumn: boolean, merged: boolean): void {
+    const tok = this.pendingId;
+    this.pendingId = undefined;
+    if (!tok) return;
+    const name = tok.id.trim();
+    if (name === '') return;
+    const from = tok.id.length - tok.id.trimStart().length;
+    const range = this.exact(tok.j, tok.id, from, from + name.length);
+    this.st.symbol(name, isColumn ? 'column' : 'node', range, isColumn && merged ? 'ref' : 'def');
+  }
+
   /** `node [ shapeData ]`: `nodeWithId` (an id, then an optional shape) or `nodeWithoutId`. */
   protected node(indent: number): void {
     const { c } = this;
     const first = c.pos;
+    this.pendingId = undefined;
     const nodeId = this.nodeId(AFTER_ID);
     const parts: ItemParts = {
       nodeId,
@@ -569,12 +589,11 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     }
     checkNodeLimit(this.st, ++this.nodeCount, this.options.maxNodes, range);
     const isColumn = first || indent === this.base;
-    if (isColumn) {
-      const existing = this.columnsById.get(id);
-      if (existing !== undefined) {
-        this.mergeColumn(existing, parts);
-        return;
-      }
+    const existing = isColumn ? this.columnsById.get(id) : undefined;
+    this.emitIdSymbol(isColumn, existing !== undefined);
+    if (existing !== undefined) {
+      this.mergeColumn(existing, parts);
+      return;
     }
     const colIndex = isColumn ? this.columns.length : this.activeColumn;
     const item: OpenItem = {
