@@ -51,6 +51,11 @@ export interface XyText extends Point {
    * labels, so `<br>`, math and icons work. Absent for plain text (tick numbers, data labels).
    */
   readonly label?: MeasuredLabel;
+  /**
+   * Present on a bar data label when collision avoidance moved it to the opposite side of its bar
+   * from the plot's default (`dataLabelsOutside`), so the renderer picks the matching ink (D749).
+   */
+  readonly outside?: boolean;
 }
 
 export type XyAxisPosition = 'bottom' | 'left' | 'top';

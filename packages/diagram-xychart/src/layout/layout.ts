@@ -12,8 +12,12 @@
  * - a missing value draws no bar, point or label (`XYCHART_MISSING_VALUE`); an empty range maps
  *   every value to the axis middle (`XYCHART_EMPTY_RANGE`); one warning per kind (D383);
  * - a bar with no room for its data label gets none, and the others are drawn at the smallest
- *   size that fits them, one size for every bar plot of the chart; `XYCHART_LABEL_TOO_SMALL`
- *   when no bar of the chart has room (D611, D748);
+ *   size that fits them, one size for every bar plot of the chart, capped at
+ *   `yAxis.labelFontSize`; `XYCHART_LABEL_TOO_SMALL` when no bar of the chart has room
+ *   (D611, D748, D857);
+ * - when the y-axis domain spans zero (`min < 0 && max >= 0`), bars run from zero to their value
+ *   and negative bar labels anchor near the value tip; bar data labels and line point labels move
+ *   clear of colliding line segments and one another (D857, #1374);
  * - a legend name of several lines (D385) pushes the rows after it down by its extra lines;
  * - by the T3 invariant ("bars inside the plot box from axis to value"), not a D-id: a bar is
  *   held inside the plot box, where v12 drew a value past an end of the range with a negative
@@ -29,11 +33,20 @@ import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { ignoreWarning, XYCHART_SECTION, xyChartOptions, type XyChartOptions } from '../config.ts';
 import type { XyChartModel, XyChartPlot } from '../model.ts';
 import { Axis, type AxisData } from './axis.ts';
+import {
+  CollisionIndex,
+  ObstacleGrid,
+  defaultPointLabel,
+  lineObstacles,
+  placeBarDataLabel,
+  resolvePointLabels,
+  type LineObstacle,
+  type PendingPointLabel,
+} from './clear.ts';
 import { NORMAL_WEIGHT, XYCHART_METRICS } from './metrics.ts';
 import { linePath } from './scale.ts';
 import { place, textMeasure, type Measured, type TextMeasure } from './text.ts';
 import type {
-  Point,
   Rect,
   XyBar,
   XyBarPlotLayout,
@@ -44,7 +57,7 @@ import type {
   XyText,
 } from './types.ts';
 import { Legend } from './legend.ts';
-import { clamp, visitDrawn, type UnboundedLayout } from './walk.ts';
+import { clamp, spansZero, visitDrawn, type UnboundedLayout } from './walk.ts';
 
 /** What the layout reads from the render context. */
 export type XyChartLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
@@ -57,12 +70,12 @@ export const XYCHART_LABEL_TOO_SMALL = 'XYCHART_LABEL_TOO_SMALL';
 const {
   barPadding,
   pointLabelFontSize,
-  pointLabelOffset,
   lineStrokeWidth,
   dataLabelCharWidth,
   dataLabelMargin,
   dataLabelStart,
   dataLabelStep,
+  dataLabelMinSize,
   valueLimit,
 } = XYCHART_METRICS;
 
@@ -140,21 +153,23 @@ export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): X
   if (model.plots.some((p) => p.kind === 'bar')) xAxis.padForBars();
 
   const missing = new Set<AstId>();
-  const pointLabels = { font: font(pointLabelFontSize), texts };
-  const plots = model.plots.map((p) =>
-    p.kind === 'bar'
-      ? barPlot(p, plot, { xAxis, yAxis }, horizontal, missing)
-      : linePlot(p, { xAxis, yAxis }, horizontal, pointLabels, missing)
-  );
+  const labelled = buildPlots(model.plots, {
+    plot,
+    axes: { xAxis, yAxis },
+    options,
+    horizontal,
+    fromZero: spansZero(yData.domain),
+    yInverted: yData.domain[0] > yData.domain[1],
+    family,
+    texts,
+    missing,
+  });
   if (missing.size > 0)
     warn(
       XYCHART_MISSING_VALUE,
       'A plot has fewer values than categories: those points are not drawn',
       [...missing]
     );
-  const labelled = options.showDataLabel
-    ? withDataLabels(plots, options, horizontal, family, texts)
-    : plots;
   const barPlots = labelled.filter(
     (p): p is XyBarPlotLayout => p.kind === 'bar' && p.bars.length > 0
   );
@@ -309,11 +324,16 @@ function barPlot(
   box: Rect,
   { xAxis, yAxis }: Axes,
   horizontal: boolean,
+  fromZero: boolean,
   missing: Set<AstId>
 ): XyBarPlotLayout {
   const size = Math.min(xAxis.outerPadding() * 2, xAxis.tickDistance()) * (1 - barPadding);
   const right = box.x + box.width;
   const bottom = box.y + box.height;
+  const axisEdge = horizontal ? box.x : bottom;
+  const base = fromZero
+    ? clamp(yAxis.scale(0), horizontal ? box.x : box.y, horizontal ? right : bottom)
+    : axisEdge;
   const bars: XyBar[] = [];
   plot.data.forEach((d, datum) => {
     if (d.y === undefined) {
@@ -325,11 +345,11 @@ function barPlot(
     if (horizontal) {
       const end = clamp(yAxis.scale(value), box.x, right);
       const [y, height] = within(lo, size, box.y, bottom);
-      bars.push({ datum, value, x: box.x, y, width: end - box.x, height });
+      bars.push({ datum, value, x: Math.min(base, end), y, width: Math.abs(end - base), height });
     } else {
       const end = clamp(yAxis.scale(value), box.y, bottom);
       const [x, width] = within(lo, size, box.x, right);
-      bars.push({ datum, value, x, y: end, width, height: bottom - end });
+      bars.push({ datum, value, x, y: Math.min(base, end), width, height: Math.abs(base - end) });
     }
   });
   return { kind: 'bar', index: plot.index, ast: plot.ast, bars, dataLabels: [] };
@@ -345,6 +365,12 @@ function within(start: number, size: number, lo: number, hi: number): [number, n
   return [a, clamp(start + size, lo, hi) - a];
 }
 
+interface BuiltLinePlot {
+  readonly plot: XyLinePlotLayout;
+  readonly obstacles: readonly LineObstacle[];
+  readonly pendingLabels: readonly PendingPointLabel[];
+}
+
 /** v12 `LinePlot` (`plot/linePlot.ts`): d3 `line()` through the points, and the point labels. */
 function linePlot(
   plot: XyChartPlot,
@@ -352,7 +378,7 @@ function linePlot(
   horizontal: boolean,
   labels: { readonly font: FontKey; readonly texts: TextMeasure },
   missing: Set<AstId>
-): XyLinePlotLayout {
+): BuiltLinePlot {
   const all: (XyLinePoint | undefined)[] = plot.data.map((d, datum) => {
     if (d.y === undefined) {
       missing.add(plot.ast);
@@ -363,33 +389,131 @@ function linePlot(
     return horizontal ? { datum, x: across, y: along } : { datum, x: along, y: across };
   });
   const points = all.filter((p): p is XyLinePoint => p !== undefined);
-  const pointLabels: XyText[] = [];
-  for (const p of points) {
-    const text = plot.pointLabels?.[p.datum];
+  const pendingLabels: PendingPointLabel[] = [];
+  for (const point of points) {
+    const text = plot.pointLabels?.[point.datum];
     if (!text) continue;
-    const m = labels.texts.label(text, labels.font);
-    pointLabels.push(
-      horizontal
-        ? place(m, { x: p.x + pointLabelOffset, y: p.y }, 'start', 'middle')
-        : place(m, { x: p.x, y: p.y - pointLabelOffset }, 'middle', 'middle')
-    );
+    pendingLabels.push({ point, measured: labels.texts.label(text, labels.font) });
   }
   return {
-    kind: 'line',
-    index: plot.index,
-    ast: plot.ast,
-    points,
-    path: linePath(all),
-    strokeWidth: lineStrokeWidth,
-    pointLabels,
+    plot: {
+      kind: 'line',
+      index: plot.index,
+      ast: plot.ast,
+      points,
+      path: linePath(all),
+      strokeWidth: lineStrokeWidth,
+      pointLabels: [],
+    },
+    obstacles: lineObstacles(all, lineStrokeWidth),
+    pendingLabels,
   };
 }
 
-/** A bar's data label text and the largest font size it fits at, over 0. */
+interface BuildPlotsContext {
+  readonly plot: Rect;
+  readonly axes: Axes;
+  readonly options: XyChartOptions;
+  readonly horizontal: boolean;
+  readonly fromZero: boolean;
+  readonly yInverted: boolean;
+  readonly family: string;
+  readonly texts: TextMeasure;
+  readonly missing: Set<AstId>;
+}
+
+/** Builds bar and line plots, then attaches bar data labels and line point labels (D748, D857). */
+function buildPlots(plots: readonly XyChartPlot[], ctx: BuildPlotsContext): XyPlotLayout[] {
+  const { plot, axes, options, horizontal, fromZero, yInverted, family, texts, missing } = ctx;
+  const pointLabels = { font: { family, size: pointLabelFontSize, weight: NORMAL_WEIGHT }, texts };
+  const lines: LineObstacle[] = [];
+  const pendingPoints = new Map<number, readonly PendingPointLabel[]>();
+  const initialPointBoxes: Rect[] = [];
+  const rawPlots: XyPlotLayout[] = plots.map((p, index) => {
+    if (p.kind === 'bar') return barPlot(p, plot, axes, horizontal, fromZero, missing);
+    const built = linePlot(p, axes, horizontal, pointLabels, missing);
+    lines.push(...built.obstacles);
+    if (built.pendingLabels.length > 0) {
+      pendingPoints.set(index, built.pendingLabels);
+      for (const pl of built.pendingLabels)
+        initialPointBoxes.push(defaultPointLabel(pl.point, pl.measured, horizontal).box);
+    }
+    return built.plot;
+  });
+  const withBars = options.showDataLabel
+    ? withDataLabels(rawPlots, {
+        options,
+        horizontal,
+        fromZero,
+        yInverted,
+        plot,
+        lines,
+        initialPointBoxes,
+        family,
+        texts,
+      })
+    : rawPlots;
+  return pendingPoints.size > 0
+    ? withPointLabels(withBars, {
+        pendingPoints,
+        initialPointBoxes,
+        lines,
+        plot,
+        options,
+        horizontal,
+      })
+    : withBars;
+}
+
+interface PointLabelContext {
+  readonly pendingPoints: ReadonlyMap<number, readonly PendingPointLabel[]>;
+  readonly initialPointBoxes: readonly Rect[];
+  readonly lines: readonly LineObstacle[];
+  readonly plot: Rect;
+  readonly options: XyChartOptions;
+  readonly horizontal: boolean;
+}
+
+/** Attaches line point labels: v12 defaults alone, or collision-resolved when bar data labels exist. */
+function withPointLabels(plots: readonly XyPlotLayout[], ctx: PointLabelContext): XyPlotLayout[] {
+  const { pendingPoints, initialPointBoxes, lines, plot, options, horizontal } = ctx;
+  const barLabelBoxes: Rect[] = plots.flatMap((p) =>
+    p.kind === 'bar' ? p.dataLabels.map((t) => t.box) : []
+  );
+  if (barLabelBoxes.length === 0) {
+    return plots.map((p, i) => {
+      const pending = pendingPoints.get(i);
+      if (p.kind !== 'line' || !pending) return p;
+      return {
+        ...p,
+        pointLabels: pending.map((pl) => defaultPointLabel(pl.point, pl.measured, horizontal)),
+      };
+    });
+  }
+  const index = new CollisionIndex(
+    plot,
+    horizontal,
+    lines,
+    barLabelBoxes.length + initialPointBoxes.length
+  );
+  for (const box of barLabelBoxes) index.addBox(box);
+  const canvas: Rect = { x: 0, y: 0, width: options.width, height: options.height };
+  return plots.map((p, i) => {
+    const pending = pendingPoints.get(i);
+    if (p.kind !== 'line' || !pending) return p;
+    return {
+      ...p,
+      pointLabels: resolvePointLabels({ pending, horizontal, plot, canvas, index }),
+    };
+  });
+}
+
+/** A bar's data label text, its fitted inside size (over 0), and its cross-axis thickness limit. */
 interface Fitted {
   readonly bar: XyBar;
   readonly text: string;
   readonly size: number;
+  readonly crossSize: number;
 }
 
 /**
@@ -400,32 +524,75 @@ interface Fitted {
  * their sizes (D611, D748; #537: v12 took the smallest over every bar of a plot and wrote a size
  * of 0 or less). None when no bar has room (`XYCHART_LABEL_TOO_SMALL`).
  */
-function withDataLabels(
-  plots: readonly XyPlotLayout[],
-  options: XyChartOptions,
-  horizontal: boolean,
-  family: string,
-  texts: TextMeasure
-): XyPlotLayout[] {
+interface DataLabelContext {
+  readonly options: XyChartOptions;
+  readonly horizontal: boolean;
+  readonly fromZero: boolean;
+  readonly yInverted: boolean;
+  readonly plot: Rect;
+  readonly lines: readonly LineObstacle[];
+  readonly initialPointBoxes: readonly Rect[];
+  readonly family: string;
+  readonly texts: TextMeasure;
+}
+
+function withDataLabels(plots: readonly XyPlotLayout[], ctx: DataLabelContext): XyPlotLayout[] {
+  const {
+    options,
+    horizontal,
+    fromZero,
+    yInverted,
+    plot,
+    lines,
+    initialPointBoxes,
+    family,
+    texts,
+  } = ctx;
   const fitted = plots.map((p) => (p.kind === 'bar' ? fittedLabels(p, horizontal) : []));
-  const size = fitted.flat().reduce((min, item) => Math.min(min, item.size), Infinity);
-  if (size === Infinity) return [...plots];
+  const allFitted = fitted.flat();
+  if (allFitted.length === 0) return [...plots];
+  const nonStubs = allFitted.filter(
+    (item) => item.size >= dataLabelMinSize || item.crossSize < dataLabelMinSize
+  );
+  const pool = nonStubs.length > 0 ? nonStubs : allFitted;
+  const raw = pool.reduce((min, item) => Math.min(min, item.size), Infinity);
+  const cap = Math.max(1, Math.floor(options.yAxis.labelFontSize));
+  const size = Math.min(raw, cap);
   const font: FontKey = { family, size, weight: NORMAL_WEIGHT };
-  const outside = options.showDataLabelOutsideBar;
-  const margin = dataLabelMargin;
+  const preferOutside = options.showDataLabelOutsideBar;
+  const index = new CollisionIndex(
+    plot,
+    horizontal,
+    lines,
+    allFitted.length + initialPointBoxes.length
+  );
+  for (const box of initialPointBoxes) index.addBox(box);
   return plots.map((p, i) => {
     const items = fitted[i]!;
     if (p.kind !== 'bar' || items.length === 0) return p;
-    const dataLabels = items.map(({ bar, text }) => {
-      const m = texts.plain(text, font);
-      if (horizontal) {
-        const x = outside ? bar.x + bar.width + margin : bar.x + bar.width - margin;
-        return place(m, { x, y: bar.y + bar.height / 2 }, outside ? 'start' : 'end', 'middle');
-      }
-      const at: Point = { x: bar.x + bar.width / 2, y: outside ? bar.y - margin : bar.y + margin };
-      return place(m, at, 'middle', outside ? 'alphabetic' : 'hanging');
+    const later = plots.slice(i + 1).flatMap((q) => (q.kind === 'bar' ? q.bars : []));
+    let laterBars: ObstacleGrid<Rect> | undefined;
+    if (later.length > 0) {
+      laterBars = new ObstacleGrid<Rect>(plot, horizontal, later.length);
+      for (const b of later) laterBars.add(b, b);
+    }
+    const dataLabels = items.map(({ bar, text, size: itemSize }) => {
+      const measured = texts.plain(text, font);
+      const placed = placeBarDataLabel({
+        measured,
+        bar,
+        horizontal,
+        tipReversed: fromZero && (yInverted ? bar.value > 0 : bar.value < 0),
+        preferOutside,
+        forceOutside: !preferOutside && itemSize < size,
+        plot,
+        index,
+        laterBars,
+      });
+      index.addBox(placed.box);
+      return placed;
     });
-    return outside ? { ...p, dataLabels, dataLabelsOutside: true } : { ...p, dataLabels };
+    return preferOutside ? { ...p, dataLabels, dataLabelsOutside: true } : { ...p, dataLabels };
   });
 }
 
@@ -438,15 +605,16 @@ function fittedLabels(layout: XyBarPlotLayout, horizontal: boolean): Fitted[] {
     .map((bar) => {
       const text = String(bar.value);
       const n = text.length;
+      const crossStart = horizontal ? bar.height * dataLabelStart : bar.width / (n * char);
       const fitted = horizontal
-        ? fit(bar.height * dataLabelStart, (f) => f * n * char <= bar.width - margin)
-        : fit(bar.width / (n * char), (f) => {
+        ? fit(crossStart, (f) => f * n * char <= bar.width - margin)
+        : fit(crossStart, (f) => {
             const w = f * n * char;
             const center = bar.x + bar.width / 2;
             const across = center - w / 2 >= bar.x && center + w / 2 <= bar.x + bar.width;
             return across && bar.y + margin + f <= bar.y + bar.height;
           });
-      return { bar, text, size: Math.floor(fitted) };
+      return { bar, text, size: Math.floor(fitted), crossSize: Math.floor(crossStart) };
     })
     .filter((item) => item.size > 0);
 }

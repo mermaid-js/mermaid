@@ -35,7 +35,7 @@ import type {
   XyText,
 } from '../layout/index.ts';
 import type { XyChartModel } from '../model.ts';
-import { paints, type AxisPaints, type Paints } from './paint.ts';
+import { isDataLabelOutside, paints, type AxisPaints, type Paints } from './paint.ts';
 
 /** What the renderer reads from the render context. */
 export type XyChartRenderContext = Pick<RenderContext, 'theme' | 'idPrefix' | 'version'>;
@@ -173,9 +173,11 @@ function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
       'data-id': id,
     });
   // The layout chooses each data label's baseline (`hanging` inside a vertical bar,
-  // `withDataLabels`); this draws it.
-  const label = plot.dataLabelsOutside ? paint.dataLabelOutside : paint.dataLabel;
-  for (const t of plot.dataLabels) drawText(w, t, { fill: label, 'data-id': id });
+  // `withDataLabels`) and per-label `outside` flag when collision avoidance flips it (D749).
+  for (const t of plot.dataLabels) {
+    const label = isDataLabelOutside(t, plot) ? paint.dataLabelOutside : paint.dataLabel;
+    drawText(w, t, { fill: label, 'data-id': id });
+  }
   w.close();
 }
 

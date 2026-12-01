@@ -31,6 +31,22 @@ export interface XyChartMetrics {
   readonly dataLabelStart: number;
   /** Data label font sizes are tried from the start down in steps of this (`:131`, `:197`). */
   readonly dataLabelStep: number;
+  /** Minimum readable inside font size (px); shorter stub bars flip outside when other bars fit (#1374). */
+  readonly dataLabelMinSize: number;
+  /** Minimum clearance between a label and a line stroke or another label (#1374). */
+  readonly labelClearance: number;
+  /** Step when nudging a colliding bar data label along its bar (#1374). */
+  readonly labelNudgeStep: number;
+  /** Maximum nudge steps along a single bar, so very tall canvases stay O(1) per bar (#1374). */
+  readonly labelMaxNudgeSteps: number;
+  /** Minimum cell size (px) of the label collision grid (#1374). */
+  readonly labelGridMinCell: number;
+  /** Maximum items stored per collision grid cell, keeping dense stress inputs O(n) (#1374). */
+  readonly labelGridCellCap: number;
+  /** Maximum grid cells a single item spans before using the overflow list (#1374). */
+  readonly labelGridMaxSpan: number;
+  /** Extra offset step when moving a colliding line point label (#1374). */
+  readonly pointLabelStep: number;
   /** d3 `scale.ticks()`'s default count (`axis/linearAxis.ts:24`). */
   readonly tickCount: number;
   /**
@@ -59,6 +75,14 @@ export const XYCHART_METRICS: XyChartMetrics = {
   dataLabelMargin: 10,
   dataLabelStart: 0.7,
   dataLabelStep: 1,
+  dataLabelMinSize: 8,
+  labelClearance: 4,
+  labelNudgeStep: 4,
+  labelMaxNudgeSteps: 32,
+  labelGridMinCell: 24,
+  labelGridCellCap: 16,
+  labelGridMaxSpan: 32,
+  pointLabelStep: 12,
   tickCount: 10,
   initialAxisLength: 10,
   valueLimit: 1e300,

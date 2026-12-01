@@ -9,6 +9,10 @@ import type { Point, Rect, Segment, XyChartLayout, XyText } from './types.ts';
 export const clamp = (v: number, a: number, b: number): number =>
   Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
 
+/** Whether a linear axis domain spans zero so bars grow from zero (D857, #1374). */
+export const spansZero = (domain: readonly [number, number] | undefined): boolean =>
+  domain !== undefined && Math.min(domain[0], domain[1]) < 0 && Math.max(domain[0], domain[1]) >= 0;
+
 /** A layout before its bounds are known. */
 export type UnboundedLayout = Omit<XyChartLayout, 'bounds'>;
 

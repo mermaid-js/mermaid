@@ -5,7 +5,7 @@
 // (`theme-used-by.spec.ts`) sees it. The XY chart has no theme-name or `look` branch (D227).
 import type { RenderContext } from '@mermaid-js/core';
 import type { Paint } from '@mermaid-js/core/svg';
-import type { XyAxisLayout, XyChartLayout } from '../layout/index.ts';
+import type { XyAxisLayout, XyBarPlotLayout, XyChartLayout, XyText } from '../layout/index.ts';
 
 type Theme = RenderContext['theme'];
 
@@ -66,6 +66,10 @@ function axisPaints(theme: Theme, a: XyAxisLayout, names: AxisNames): AxisPaints
   return { title: paint('title'), label: paint('label'), tick: paint('tick'), line: paint('line') };
 }
 
+/** Whether data label `t` sits on the canvas outside its bar (D749, D857). */
+export const isDataLabelOutside = (t: XyText, plot: XyBarPlotLayout): boolean =>
+  t.outside ?? plot.dataLabelsOutside === true;
+
 /**
  * Every paint the chart uses, read before the root is written so that it declares their
  * aliases: only the ones something drawn uses.
@@ -74,8 +78,7 @@ export function paints(theme: Theme, layout: XyChartLayout): Paints {
   const palette = theme.palette('xyChartPlotColorPalette');
   const labelled = (outside: boolean) =>
     layout.plots.some(
-      (p) =>
-        p.kind === 'bar' && p.dataLabels.length > 0 && (p.dataLabelsOutside === true) === outside
+      (p) => p.kind === 'bar' && p.dataLabels.some((t) => isDataLabelOutside(t, p) === outside)
     );
   return {
     background: theme.color('xyChartBackgroundColor'),
