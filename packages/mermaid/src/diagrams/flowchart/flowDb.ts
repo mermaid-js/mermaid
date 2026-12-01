@@ -1012,7 +1012,7 @@ You have to call mermaid.initialize.`
         break;
     }
 
-        // A head character at the start of the link itself (e.g. the `o` in
+    // A head character at the start of the link itself (e.g. the `o` in
     // `o-->`) is the arrowhead at the start of the edge. The `double_`
     // branches above already consumed it when both ends carry the same
     // head; a different head at the start means the two ends have
@@ -1098,7 +1098,7 @@ You have to call mermaid.initialize.`
       }
 
       startInfo.length = info.length;
-            return startInfo;
+      return startInfo;
     }
     // No start link: a head character at the start of the link itself is
     // the arrowhead at the start of the edge (e.g. `o-->`).

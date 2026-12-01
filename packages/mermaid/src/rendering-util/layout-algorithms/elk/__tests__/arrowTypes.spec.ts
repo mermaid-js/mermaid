@@ -60,7 +60,7 @@ describe('elk arrow type mapping', () => {
     });
   });
 
-    it('maps mixed arrowheads to both ends', () => {
+  it('maps mixed arrowheads to both ends', () => {
     expect(prepare({ id: 'e', start: 'A', end: 'B', type: 'arrow_circle_point' })).toMatchObject({
       arrowTypeStart: 'arrow_circle',
       arrowTypeEnd: 'arrow_point',
