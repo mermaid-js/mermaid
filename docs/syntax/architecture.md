@@ -93,6 +93,8 @@ If the service belongs to a group, it can be placed inside it through the option
 service database1(database)[My Database] in private_api
 ```
 
+Service labels have a background matching `themeVariables.background` so connectors do not run through the text. If your diagram uses a custom background color, set this theme variable to match it.
+
 ### Edges
 
 The syntax for declaring an edge is:
