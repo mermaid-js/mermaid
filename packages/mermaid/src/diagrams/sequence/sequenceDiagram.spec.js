@@ -2008,6 +2008,90 @@ describe('when rendering a sequenceDiagram APA', function () {
     };
     setSiteConfig({ logLevel: 5, sequence: conf });
   });
+  it('should keep self-messages aligned when their activations are never closed', async () => {
+    setSiteConfig({ logLevel: 5, sequence: { ...conf, activationWidth: 10 } });
+    const str = `sequenceDiagram
+    autonumber
+    P1 -->>+ P1:
+
+    autonumber 1
+    P2 -->>+ P2:
+
+    autonumber 1
+    P3 -->>+ P3:
+    P1 ->>+ P2:
+    P2 -->>+ P2:
+    P2 -->>+ P2:
+
+    autonumber 3
+    P1 -->>+ P1:`;
+
+    const diagram = await Diagram.fromText(str);
+    await diagram.renderer.draw(str, 'tst', '1.2.3', diagram);
+
+    const p2 = diagram.db.getActors().get('P2');
+    const lifeline = p2.x + p2.width / 2;
+    const p2SelfMessages = diagram.db
+      .getMessages()
+      .filter((msg) => msg.from === 'P2' && msg.to === 'P2' && msg.msgModel);
+
+    expect(p2SelfMessages).toHaveLength(3);
+    for (const msg of p2SelfMessages) {
+      expect(msg.msgModel.startx).toBe(lifeline + 1);
+      expect(msg.msgModel.stopx).toBe(lifeline + 1);
+      expect(msg.msgModel.fromBounds + 1).toBe(lifeline);
+    }
+  });
+  it('should keep self-messages inside closed activations attached to the activation', async () => {
+    setSiteConfig({ logLevel: 5, sequence: { ...conf, activationWidth: 10 } });
+    const str = `sequenceDiagram
+    participant P1
+    participant P2
+    P1 ->>+ P2: activate
+    P2 -->> P2: inside
+    deactivate P2`;
+
+    const diagram = await Diagram.fromText(str);
+    await diagram.renderer.draw(str, 'tst', '1.2.3', diagram);
+
+    const p2 = diagram.db.getActors().get('P2');
+    const lifeline = p2.x + p2.width / 2;
+    const selfMessage = diagram.db
+      .getMessages()
+      .find((msg) => msg.from === 'P2' && msg.to === 'P2' && msg.msgModel);
+
+    expect(selfMessage.msgModel.startx).toBe(lifeline + 5);
+    expect(selfMessage.msgModel.stopx).toBe(lifeline + 5);
+  });
+  it('should keep self-messages aligned when a nested activation closes while an outer activation stays open', async () => {
+    setSiteConfig({ logLevel: 5, sequence: { ...conf, activationWidth: 10 } });
+    const str = `sequenceDiagram
+    participant P1
+    participant P2
+    P1 ->>+ P2: outer
+    P1 ->>+ P2: inner
+    P2 -->> P2: before inner closes
+    deactivate P2
+    P2 -->> P2: after inner closes`;
+
+    const diagram = await Diagram.fromText(str);
+    await diagram.renderer.draw(str, 'tst', '1.2.3', diagram);
+
+    const p2 = diagram.db.getActors().get('P2');
+    const lifeline = p2.x + p2.width / 2;
+    const selfMessages = diagram.db
+      .getMessages()
+      .filter((msg) => msg.from === 'P2' && msg.to === 'P2' && msg.msgModel);
+
+    expect(selfMessages).toHaveLength(2);
+    const [beforeClose, afterClose] = selfMessages;
+    expect(beforeClose.msgModel.startx).toBe(lifeline + 10);
+    expect(beforeClose.msgModel.stopx).toBe(lifeline + 10);
+    expect(beforeClose.msgModel.fromBounds + 1).toBe(lifeline);
+    expect(afterClose.msgModel.startx).toBe(lifeline + 1);
+    expect(afterClose.msgModel.stopx).toBe(lifeline + 1);
+    expect(afterClose.msgModel.fromBounds + 1).toBe(lifeline);
+  });
   ['tspan', 'fo', 'old', undefined].forEach(function (textPlacement) {
     it(`
 it should handle one actor, when textPlacement is ${textPlacement}`, async () => {
