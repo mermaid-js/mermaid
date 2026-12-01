@@ -158,9 +158,31 @@ describe('layoutEventModel', () => {
     expect(l.boxes.map((b) => b.y)).toEqual([180, 15]);
   });
 
-  it('leaves a box with a self loop left of the loop, in target order (D743, D659)', () => {
-    // A loops on itself and three relations leave its bottom; the loop's left leg is 30 in
-    // from A's right edge.
+  it('leaves a box with a self loop left of the loop when targets stay left (D743, D659)', () => {
+    // A is 240 wide (25 chars: 200 + 20 + 20), so B and C both stay left of A's bottom-right loop.
+    const l = lay(
+      model(
+        frame('ui', 'A'.repeat(25), { sources: ['01'] }),
+        frame('cmd', 'B', { sources: ['01'] }),
+        frame('evt', 'C', { sources: ['01'] })
+      )
+    );
+    const a = l.boxes[0]!;
+    const leg = a.x + a.width - 30;
+    const self = l.relations.find((r) => r.route === 'self');
+    expect(self?.points[0]?.x).toBe(leg);
+    const down = l.relations.filter((r) => r.source === 0 && r.route !== 'self');
+    expect(down).toHaveLength(2);
+    const from = down.map((r) => r.points[0]!.x);
+    for (const x of from) expect(x).toBeLessThan(leg);
+    expect(new Set(from).size).toBe(2);
+    const byTarget = [...down].sort((p, q) => p.points.at(-1)!.x - q.points.at(-1)!.x);
+    const xs = byTarget.map((r) => r.points[0]!.x);
+    expect(xs).toEqual([...xs].sort((p, q) => p - q));
+  });
+
+  it('moves a self loop to the bottom-left when departures run right across it (#1457)', () => {
+    // A loops on itself and three relations leave its bottom to targets further right.
     const l = lay(
       model(
         frame('ui', 'A', { sources: ['01'] }),
@@ -170,18 +192,77 @@ describe('layoutEventModel', () => {
       )
     );
     const a = l.boxes[0]!;
-    const leg = a.x + a.width - 30;
     const self = l.relations.find((r) => r.route === 'self');
-    expect(self?.points[0]?.x).toBe(leg);
+    // Mirrored under the bottom-left corner: down at 30 in, across left, head up at 10 in.
+    expect(self?.points).toEqual([
+      { x: a.x + 30, y: a.y + a.height },
+      { x: a.x + 30, y: a.y + a.height + 25 },
+      { x: a.x + 10, y: a.y + a.height + 25 },
+      { x: a.x + 10, y: a.y + a.height },
+    ]);
     const down = l.relations.filter((r) => r.source === 0 && r.route !== 'self');
     expect(down).toHaveLength(3);
     const from = down.map((r) => r.points[0]!.x);
-    for (const x of from) expect(x).toBeLessThan(leg);
+    for (const x of from) expect(x).toBeGreaterThan(a.x + 30);
     expect(new Set(from).size).toBe(3);
     // In the order of their targets, so no two cross.
     const byTarget = [...down].sort((p, q) => p.points.at(-1)!.x - q.points.at(-1)!.x);
     const xs = byTarget.map((r) => r.points[0]!.x);
     expect(xs).toEqual([...xs].sort((p, q) => p - q));
+  });
+
+  it('centres a self loop between an incoming up relation and a rightward departure (#1457)', () => {
+    // layout-relations shape: Status enters Screen at ⅓ and Retry leaves Screen to the right.
+    const l = lay(
+      model(
+        frame('rmo', 'Status'),
+        frame('ui', 'Screen', { sources: ['01', '02'] }),
+        frame('cmd', 'Retry', { sources: ['02'] })
+      )
+    );
+    const screen = l.boxes[1]!;
+    const self = l.relations.find((r) => r.route === 'self');
+    expect(self?.points[0]?.x).toBe(screen.x + 40);
+    expect(self?.points[3]?.x).toBe(screen.x + 60);
+    const down = l.relations.find((r) => r.id === 'relation:02->03');
+    expect(down?.points[0]?.x).toBeCloseTo(screen.x + (2 * screen.width) / 3);
+  });
+
+  it('keeps an under route below a box whose self loop moved to the bottom-left (#1457)', () => {
+    // A has an under route from First (skipping Skip), a self loop, and a rightward departure to Far.
+    const l = lay(
+      model(
+        frame('ui', 'First'),
+        frame('ui', 'Skip'),
+        frame('ui', 'A', { sources: ['01', '03'] }),
+        frame('cmd', 'Near', { sources: ['03'] }),
+        frame('cmd', 'Far', { sources: ['03'] })
+      )
+    );
+    const a = l.boxes[2]!;
+    const self = l.relations.find((r) => r.route === 'self');
+    expect(self?.points[3]?.x).toBe(a.x + 10);
+    const under = l.relations.find((r) => r.route === 'under');
+    expect(under?.points[1]?.y).toBe((self?.points[1]?.y ?? 0) + 10);
+  });
+
+  it('keeps a detoured departure clear of its box self loop (#1457)', () => {
+    // D pushes A's self loop to bottom-left [260, 280], right across C's left detour column (270);
+    // A → E must detour around C without starting inside A's loop.
+    const l = lay(
+      model(
+        frame('ui', 'A', { sources: ['01'] }),
+        frame('cmd', 'C', { sources: ['01'] }),
+        frame('evt', 'E', { sources: ['01'] }),
+        frame('cmd', 'D', { sources: ['01'] })
+      )
+    );
+    const a = l.boxes[0]!;
+    const self = l.relations.find((r) => r.route === 'self');
+    expect(self?.points[3]?.x).toBe(a.x + 10);
+    const toE = l.relations.find((r) => r.id === 'relation:01->03');
+    expect(toE?.points.length).toBeGreaterThan(2);
+    expect(toE?.points[0]?.x).toBeGreaterThan(a.x + 30);
   });
 
   it('keeps every detour run inside the gap between its lanes (D743)', () => {
