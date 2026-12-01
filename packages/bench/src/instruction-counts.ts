@@ -43,24 +43,46 @@ for (let i = 0; i < Number(count); i++) {
 }
 `;
 
+const PROBE_SHORT = '';
+const PROBE_LONG = 'let s = 0; for (let i = 0; i < 2e6; i++) s += i; if (s < 0) console.log(s);';
+/** Minimum instruction delta between PROBE_LONG and PROBE_SHORT for a working hardware counter. */
+const MIN_PROBE_DELTA = 1_000_000;
+
+function linuxToolsCandidates(): string[] {
+  const out: string[] = [];
+  const tools = '/usr/lib/linux-tools';
+  if (existsSync(tools)) {
+    for (const d of readdirSync(tools)) out.push(join(tools, d, 'perf'));
+  }
+  const usrLib = '/usr/lib';
+  if (existsSync(usrLib)) {
+    for (const d of readdirSync(usrLib)) {
+      if (d.startsWith('linux-tools-')) out.push(join(usrLib, d, 'perf'));
+    }
+  }
+  return out;
+}
+
+/** Whether `perf` counts user-space instructions that scale with a real Node workload (#1511). */
+function perfCountsInstructions(perf: string): boolean {
+  try {
+    const short = nodeInstructions(perf, ['-e', PROBE_SHORT]);
+    const long = nodeInstructions(perf, ['-e', PROBE_LONG]);
+    return long - short >= MIN_PROBE_DELTA;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A `perf` that can count user-space instructions here, or undefined. BENCH_PERF names one;
  * otherwise `perf` on the PATH and the versioned binaries of Ubuntu's linux-tools are tried.
  */
 export function findPerf(): string | undefined {
-  const tools = '/usr/lib/linux-tools';
-  const candidates = [
-    ...(process.env.BENCH_PERF ? [process.env.BENCH_PERF] : []),
-    'perf',
-    ...(existsSync(tools) ? readdirSync(tools).map((d) => join(tools, d, 'perf')) : []),
-  ];
-  for (const p of candidates) {
-    const r = spawnSync(p, ['stat', '-x,', '-e', 'instructions:u', '--', 'true'], {
-      encoding: 'utf8',
-    });
-    if (r.status === 0 && /^\d+,/m.test(r.stderr)) return p;
-  }
-  return undefined;
+  const candidates = process.env.BENCH_PERF
+    ? [process.env.BENCH_PERF]
+    : ['perf', ...linuxToolsCandidates()];
+  return candidates.find(perfCountsInstructions);
 }
 
 /** User-space instructions of one fresh `node --single-threaded <args>` process. */
@@ -72,6 +94,7 @@ export function nodeInstructions(perf: string, args: readonly string[]): number 
       encoding: 'utf8',
     }
   );
+  if (r.error) throw new Error(`perf stat failed: ${r.error.message}`);
   // perf's own line, not a line of the child's stderr that starts with digits and a comma.
   const m = /^(\d+),[^\n]*instructions/m.exec(r.stderr);
   if (r.status !== 0 || !m)
