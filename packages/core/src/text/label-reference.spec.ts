@@ -8,7 +8,7 @@ import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
 import { PLACEHOLDER } from './inline.ts';
 import {
-  breakEnd,
+  breakAt,
   layoutLabel,
   type BoxRun,
   type LabelMarkup,
@@ -849,13 +849,15 @@ function lineWidth(runs: Run[]): number {
   return w;
 }
 
-// UAX #14 punctuation break opportunities (`breakEnd`, #1452) replace the old
+// UAX #14 punctuation break opportunities (`breakAt`, #1452) replace the old
 // hyphen-only splitter so this spec continues checking the advance-unit and `<br>` fast paths.
 function lineBreaks(parts: string[]): string[] {
   const out: string[] = [];
   for (const part of parts) {
+    let brk = 0;
     for (let from = 0, to = 0; from < part.length; from = to) {
-      out.push(part.slice(from, (to = breakEnd(part, from, part.length))));
+      brk = breakAt(part, from, brk);
+      out.push(part.slice(from, (to = Math.min(brk, part.length))));
     }
   }
   return out;
@@ -1013,13 +1015,15 @@ function wrapPlain(
   let start = -1;
   let end = 0;
   let part = 0;
+  let brk = 0;
   let i = 0;
   while (i < text.length) {
     // `RE_PIECE` matches the word at i (not a space; a plain label has no break hints) with the
-    // one space after it, if any: a CJK word can end without one. `hyphenBreaks` splits it after
-    // its hyphens that are break opportunities, into pieces without a space after them.
+    // one space after it, if any: a CJK word can end without one. `lineBreaks` splits it at
+    // UAX #14 break opportunities, into pieces without a space after them.
     if (i >= part) part = pieceEnd(text, i);
-    const next = breakEnd(text, i, part);
+    brk = breakAt(text, i, brk);
+    const next = Math.min(brk, part);
     const core = text.charCodeAt(next - 1) === SPACE ? next - 1 : next;
     const coreWidth = width(i, core);
     if (!(line + coreWidth <= max) && line > 0) {

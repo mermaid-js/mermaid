@@ -549,25 +549,27 @@ const RE_BREAK = new RegExp(
 );
 
 /**
- * The end of the first piece of `s[from, to)`, a part of `RE_PIECE`: after its first UAX #14
- * break opportunity, or `to`.
+ * Advances a monotonic UAX #14 break cursor `brk` (start at 0) to the next break position in `s`
+ * strictly after `from`, or `Infinity` when none remain. Scanning once per match keeps wrapping
+ * linear even on labels with thousands of words or breaks (#1452).
  */
-export function breakEnd(s: string, from: number, to: number): number {
-  RE_BREAK.lastIndex = from;
-  for (let m: RegExpExecArray | null; (m = RE_BREAK.exec(s)); ) {
-    const end = m.index + 1;
-    if (end >= to) break;
-    if (m.index > from || !`-${DASH_AFTER}`.includes(m[0])) return end;
+export function breakAt(s: string, from: number, brk: number): number {
+  let at = brk;
+  while (at <= from || (at === from + 1 && `-${DASH_AFTER}`.includes(s[from] as string))) {
+    RE_BREAK.lastIndex = at;
+    at = (RE_BREAK.exec(s)?.index ?? Infinity) + 1;
   }
-  return to;
+  return at;
 }
 
 /** Splits `RE_PIECE` parts at each UAX #14 break opportunity, in one scan of the text. */
 function lineBreaks(parts: string[]): string[] {
   const out: string[] = [];
   for (const part of parts) {
+    let brk = 0;
     for (let from = 0, to = 0; from < part.length; from = to) {
-      out.push(part.slice(from, (to = breakEnd(part, from, part.length))));
+      brk = breakAt(part, from, brk);
+      out.push(part.slice(from, (to = brk < part.length ? brk : part.length)));
     }
   }
   return out;
@@ -754,10 +756,12 @@ function wrapPlain(
   let units = 0;
   let gap = 0;
   let part = 0;
+  let brk = 0;
   let i = 0;
   while (i < text.length) {
     if (i >= part) part = pieceEnd(text, i);
-    const next = breakEnd(text, i, part);
+    brk = breakAt(text, i, brk);
+    const next = brk < part ? brk : part;
     // Without the space after it: `next - core` is 1 where the piece has one, else 0.
     const core = next - Number(text.charCodeAt(next - 1) === SPACE);
     const coreUnits = table.units(text, i, core, font, style);
