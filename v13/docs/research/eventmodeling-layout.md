@@ -82,6 +82,8 @@ Built on `explore/1426-eventmodeling-layout`, not for merge.
 
 **Lane labels** are turned −90° and centred in the title band the engine reserves at each lane's left edge (D536), as flowchart's swimlane draws them.
 
+**Lane colours** come from the theme's palette, one slot per lane in order (`paletteSlots`: fill from `bkgColorArray`, stroke from `borderColorArray`, `data-color-id` on the lane), as flowchart's swimlane colours its lanes. A theme without a palette keeps the type's lane colours. The palette is read only for `layout: swimlane`, so the type's own drawing does not change.
+
 **Invariants and size** over the 74 diagrams, against the type's own layout:
 
 | | One column per frame | Packed (now) |

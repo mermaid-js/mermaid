@@ -15,7 +15,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import { rotate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
 import type { CurveKind } from '@mermaid-js/shared/svg/route';
-import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { openSvgRoot, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import { eventModelingUseMaxWidth } from '../config.ts';
 import type {
   EventModelBoxLayout,
@@ -42,10 +42,14 @@ export function renderEventModel(
   ctx: EventModelRenderContext,
   w: SvgWriter
 ): void {
-  const paint = paints(ctx.theme);
+  const paint = paints(
+    ctx.theme,
+    layout.lanes.some((l) => l.turned)
+  );
   openRoot(model, layout, ctx, w);
   const font: Attrs = { 'font-size': layout.font.size };
-  for (const lane of layout.lanes) drawLane(lane, layout.radius, paint, font, w);
+  for (const [k, lane] of layout.lanes.entries())
+    drawLane(lane, layout.radius, paint.laneSlot?.(k), paint, font, w);
   for (const box of layout.boxes) drawBox(box, layout.radius, paint, font, w);
   // Once per render: `undefined` is today's look (no curve key set), not a curve kind.
   const curve = relationCurve(ctx.config, ctx.warn);
@@ -62,12 +66,14 @@ function label(w: SvgWriter, p: PlacedLabel, attrs: Attrs): void {
 function drawLane(
   lane: EventModelLaneLayout,
   radius: number,
+  slot: PaletteTint | undefined,
   paint: Paints,
   font: Attrs,
   w: SvgWriter
 ): void {
   const id = lane.id;
-  w.open('g', { class: 'em-swimlane', 'data-id': id });
+  // `layout: swimlane` (#1426 prototype): the lane's palette slot, as flowchart's swimlane.
+  w.open('g', { class: 'em-swimlane', 'data-id': id, 'data-color-id': slot?.id });
   // A group's frame (D302): sketched under `look: handDrawn`.
   w.outline('group', 'rect', {
     'data-id': id,
@@ -76,8 +82,8 @@ function drawLane(
     rx: radius,
     width: lane.width,
     height: lane.height,
-    fill: paint.laneFill,
-    stroke: paint.laneStroke,
+    fill: slot?.fill ?? paint.laneFill,
+    stroke: slot?.stroke ?? paint.laneStroke,
   });
   const text = lane.label.text;
   // `layout: swimlane` (#1426 prototype): centred on `labelAt`, turned −90°.
