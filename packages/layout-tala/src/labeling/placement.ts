@@ -143,7 +143,7 @@ export function place(graph: Graph, workLimit: number = MAX_LABEL_PLACEMENT_WORK
   const location = 'PlaceLabels';
   validatePositionedGraphSelection(location, graph);
   atomically(graph, [], () => {
-    const guard = new LabelPlacementWorkGuard(location, workLimit);
+    const guard = new LabelPlacementWorkGuard(location, workLimit, graph.renderBudget);
     const fixedCaptionCount = graph.nodes.filter(
       (node) => !node.isInvisible && node.label?.positionFixed === true
     ).length;
@@ -206,7 +206,7 @@ export function placeNewEdges(
   const location = 'PlaceNewEdgeLabels';
   validatePositionedGraphSelection(location, graph, edges);
   atomically(graph, edges, () => {
-    const guard = new LabelPlacementWorkGuard(location, workLimit);
+    const guard = new LabelPlacementWorkGuard(location, workLimit, graph.renderBudget);
     const newEdges = new Set<Edge>();
     for (const edge of edges) {
       guard.step();

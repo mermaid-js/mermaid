@@ -15,6 +15,7 @@
 
 import { boxesOverlap } from '../geo/box.ts';
 import { WorkLimitError } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { owningContainer } from '../layoutgraph/node.ts';
 import type { RouteSearchBudget } from './ovg-crossing-index.ts';
@@ -45,6 +46,8 @@ export class RouteSearchWorkLimitError extends WorkLimitError {
  */
 export interface DeferrableAggregate extends WorkBudget {
   readonly defersSearchWork: boolean;
+  readonly renderBudget?: RenderWorkBudget;
+  addDeferred?(units: number): void;
 }
 
 function isDeferrable(aggregate: WorkBudget | undefined): aggregate is DeferrableAggregate {
@@ -55,13 +58,15 @@ function isDeferrable(aggregate: WorkBudget | undefined): aggregate is Deferrabl
  * Go's `routeSearchWorkGuard`. `aggregate` is the routing stage's guard, which Go finds in the
  * context: every unit is charged there too. When that is the stage guard with its default
  * limit and this guard has the default flavor limit, Go defers the aggregate's charge to
- * `finish` (`deferAggregate`); the port does the same.
+ * `finish` (`deferAggregate`); the port does the same, while still charging any render-wide
+ * budget live so a single flavor cannot overshoot it (D851).
  */
 export class RouteSearchWorkGuard implements RouteSearchBudget {
   readonly flavor: string;
   readonly limit: number;
   readonly aggregate: WorkBudget | undefined;
   readonly deferAggregate: boolean;
+  private readonly deferredBudget: RenderWorkBudget | undefined;
   used = 0;
   private aggregateCharged = 0;
 
@@ -70,7 +75,13 @@ export class RouteSearchWorkGuard implements RouteSearchBudget {
     this.flavor = flavor;
     this.limit = limit;
     this.aggregate = aggregate;
-    this.deferAggregate = isDeferrable(aggregate) && limit === MAX_ROUTE_SEARCH_WORK_UNITS;
+    if (isDeferrable(aggregate) && limit === MAX_ROUTE_SEARCH_WORK_UNITS) {
+      this.deferAggregate = true;
+      this.deferredBudget = aggregate.renderBudget;
+    } else {
+      this.deferAggregate = false;
+      this.deferredBudget = undefined;
+    }
   }
 
   private exceeded(): RouteSearchWorkLimitError {
@@ -89,6 +100,7 @@ export class RouteSearchWorkGuard implements RouteSearchBudget {
     if (this.used >= this.limit) throw this.exceeded();
     this.used++;
     this.liveAggregate?.add(1);
+    this.deferredBudget?.step();
   }
 
   /**
@@ -104,9 +116,11 @@ export class RouteSearchWorkGuard implements RouteSearchBudget {
     const room = this.used >= this.limit ? 0 : this.limit - this.used;
     if (room < n) {
       this.used += room;
+      this.deferredBudget?.charge(room);
       throw this.exceeded();
     }
     this.used += n;
+    this.deferredBudget?.charge(n);
   }
 
   /** Go's `add`: a batch that does not fit is refused and not counted. */
@@ -114,6 +128,7 @@ export class RouteSearchWorkGuard implements RouteSearchBudget {
     if (this.used > this.limit || units > this.limit - this.used) throw this.exceeded();
     this.used += units;
     this.liveAggregate?.add(units);
+    this.deferredBudget?.charge(units);
   }
 
   /** How many units `add` would still accept. */
@@ -156,7 +171,15 @@ export class RouteSearchWorkGuard implements RouteSearchBudget {
   finish(): void {
     if (this.deferAggregate && this.used !== this.aggregateCharged) {
       const pending = this.used - this.aggregateCharged;
-      this.aggregate?.add(pending);
+      if (
+        this.deferredBudget !== undefined &&
+        isDeferrable(this.aggregate) &&
+        this.aggregate.addDeferred !== undefined
+      ) {
+        this.aggregate.addDeferred(pending);
+      } else {
+        this.aggregate?.add(pending);
+      }
       this.aggregateCharged = this.used;
     }
   }

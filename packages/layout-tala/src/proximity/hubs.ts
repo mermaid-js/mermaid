@@ -22,7 +22,7 @@ import { validate } from '../layoutgraph/topology-preflight.ts';
  */
 export function addHubs(graph: Graph): void {
   validate('AddHubs', graph);
-  const guard = new WorkGuard('AddHubs', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('AddHubs', MAX_ENGINE_WORK_UNITS, graph.renderBudget);
   const hubs = new Map<Node, Node[]>();
   for (const node of graph.nodes) {
     guard.step();

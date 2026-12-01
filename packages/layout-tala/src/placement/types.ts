@@ -120,9 +120,10 @@ export function snapshotNodePositionsContext(
   location: string,
   nodes: readonly (Node | undefined)[]
 ): NodePositionSnapshot[] {
+  const renderBudget = nodes.find((n) => n?.graph?.renderBudget !== undefined)?.graph?.renderBudget;
   const walk: SnapshotWalk = {
     location,
-    guard: new WorkGuard(location, MAX_ENGINE_WORK_UNITS),
+    guard: new WorkGuard(location, MAX_ENGINE_WORK_UNITS, renderBudget),
     seen: new Set<Node>(),
     snapshots: [],
     queue: [],

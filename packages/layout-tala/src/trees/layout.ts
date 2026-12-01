@@ -79,7 +79,7 @@ export function placeTreesWithWorkLimit(
   workLimit: number
 ): void {
   validate(PLACE_TREES_LOCATION, graph);
-  const guard = newWorkGuard(PLACE_TREES_LOCATION);
+  const guard = newWorkGuard(PLACE_TREES_LOCATION, ctx.renderBudget ?? graph.renderBudget);
   guard.setLimit(workLimit);
   // Without a tree root among graph.nodes, placeTrees only charges its two node scans and
   // changes nothing, so a rollback could only restore identical values: the snapshot is
@@ -380,7 +380,7 @@ function keepsBranchingTrees(
  */
 export function preprocessTreesWithWorkLimit(graph: Graph, workLimit: number): void {
   validate(PREPROCESS_LOCATION, graph);
-  const guard = newWorkGuard(PREPROCESS_LOCATION);
+  const guard = newWorkGuard(PREPROCESS_LOCATION, graph.renderBudget);
   guard.setLimit(workLimit);
   const state = newGraphStateSnapshot({ captureTopology: true, captureEdgeRoutes: true });
   updateGraphState(state, graph, guard);

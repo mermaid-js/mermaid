@@ -79,6 +79,7 @@ function addReachable(s: Split, startingNode: Node, subgraph: Graph): void {
 function newSubgraph(g: Graph): Graph {
   const subgraph = newGraph();
   copyEntitiesFrom(subgraph, g);
+  if (g.renderBudget !== undefined) subgraph.renderBudget = g.renderBudget;
   return subgraph;
 }
 
@@ -141,7 +142,8 @@ export function splitSubgraphsWithOwnership(
   sharedGuard: WorkStepper | undefined
 ): { graphs: Graph[]; journal: NodeGraphOwnershipJournal } {
   if (sharedGuard === undefined) validateEngineGraph('SplitSubgraphs', g);
-  const guard = sharedGuard ?? new WorkGuard('SplitSubgraphs', MAX_ENGINE_WORK_UNITS);
+  const guard =
+    sharedGuard ?? new WorkGuard('SplitSubgraphs', MAX_ENGINE_WORK_UNITS, g.renderBudget);
   const originalGraphReferences = new Map<Node, Graph | undefined>();
   for (const node of g.nodes) {
     guard.step();

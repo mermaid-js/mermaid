@@ -42,6 +42,7 @@ function copyDirected(
   guard: WorkGuard
 ): { dag: Graph; nodes: Map<Node, Node>; neutral: Edge[] } {
   const dag = newGraph();
+  if (g.renderBudget !== undefined) dag.renderBudget = g.renderBudget;
   const nodes = new Map<Node, Node>();
   for (const n of g.nodes) {
     guard.step();
@@ -66,7 +67,7 @@ function copyDirected(
  * weight, and the edges numbered 1, 2, … by (source id, target id).
  */
 export function makeSimpleDAG(g: Graph): Graph {
-  const guard = new WorkGuard('MakeSimpleDAG', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('MakeSimpleDAG', MAX_ENGINE_WORK_UNITS, g.renderBudget);
   const { dag, nodes, neutral } = copyDirected(g, guard);
   reverseEdges(findCycleEdges(dag));
   if (neutral.length > 0) {
@@ -143,7 +144,12 @@ export function topologicalOrder(dag: Graph, guard: WorkGuard): Map<Node, number
  * `b -> a`, not `b <- a`.
  */
 export function reverseEdges(edges: ReadonlySet<Edge>): void {
-  const guard = new WorkGuard('ReverseEdges', MAX_ENGINE_WORK_UNITS);
+  const first = edges.values().next().value;
+  const guard = new WorkGuard(
+    'ReverseEdges',
+    MAX_ENGINE_WORK_UNITS,
+    first?.from.graph?.renderBudget
+  );
   for (let i = 0; i < edges.size; i++) guard.step();
   for (const e of edges) [e.from, e.to] = [e.to, e.from];
 }
@@ -153,7 +159,7 @@ export function reverseEdges(edges: ReadonlySet<Edge>): void {
  * rank weight of all of them. Every edge must be directed.
  */
 export function removeDuplicateEdges(g: Graph): void {
-  const guard = new WorkGuard('RemoveDuplicateEdges', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('RemoveDuplicateEdges', MAX_ENGINE_WORK_UNITS, g.renderBudget);
   const edges = new Map<Node, Map<Node, Edge>>();
   const uniqueEdges: Edge[] = [];
   const rankWeights = new Map<Edge, number>();

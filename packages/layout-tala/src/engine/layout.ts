@@ -103,7 +103,7 @@ export function runLayout(
 export function layout(ctx: RunContext, graph: Graph, options: LayoutOptions): Graph {
   let skipDirectedSplitJoins = false;
   for (;;) {
-    const workspace = clone(graph);
+    const workspace = clone(graph, ctx.renderBudget);
     const pipeline = preparePipeline(workspace, options, skipDirectedSplitJoins);
     if (pipeline === undefined) return workspace;
     try {

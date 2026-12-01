@@ -187,7 +187,11 @@ export function placementTranspose(
   edgeAbductions: readonly EdgeAbduction[] | undefined
 ): boolean {
   if (!mayTranspose(graph, node, edgeAbductions)) return false;
-  const reachabilityGuard = new WorkGuard('TransposeReachability', MAX_ENGINE_WORK_UNITS);
+  const reachabilityGuard = new WorkGuard(
+    'TransposeReachability',
+    MAX_ENGINE_WORK_UNITS,
+    ctx.renderBudget ?? graph.renderBudget
+  );
   const reach: Reach = (start, includeContainers, ignore) =>
     allReachableNodesContext(
       start,

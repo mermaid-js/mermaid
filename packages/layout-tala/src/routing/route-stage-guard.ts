@@ -20,6 +20,7 @@ import { InvariantError } from '../invariant/errors.ts';
 import { isEdgePosition } from '../label/edge-positions.ts';
 import { UNSET } from '../label/position.ts';
 import { MAX_ENGINE_ROUTE_POINTS, WorkLimitError } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { restoreRoutingCosts, routingCosts } from '../layoutgraph/graph-costs.ts';
@@ -71,13 +72,15 @@ export class RouteWorkGuard implements WorkBudget {
   readonly location: string;
   readonly limit: number;
   readonly defersSearchWork: boolean;
+  readonly renderBudget: RenderWorkBudget | undefined;
   used = 0;
 
   /** Go's `newRouteWorkGuard`. */
-  constructor(location: string, limit: number) {
+  constructor(location: string, limit: number, renderBudget?: RenderWorkBudget) {
     this.location = location;
     this.limit = limit;
     this.defersSearchWork = limit === MAX_EDGE_ROUTING_STAGE_WORK_UNITS;
+    this.renderBudget = renderBudget;
   }
 
   /** Go's `step`. */
@@ -91,11 +94,24 @@ export class RouteWorkGuard implements WorkBudget {
       throw new RouteStageWorkLimitError(this.location, this.limit);
     }
     this.used += units;
+    this.renderBudget?.charge(units);
+  }
+
+  /**
+   * Flushes deferred route-search work whose units were already charged live to `renderBudget`,
+   * so the stage limit is still enforced without double-counting the render budget (D851).
+   */
+  addDeferred(units: number): void {
+    if (this.used > this.limit || units > this.limit - this.used) {
+      throw new RouteStageWorkLimitError(this.location, this.limit);
+    }
+    this.used += units;
   }
 
   /** How many units `add` would still accept (Go's `syncStageRoom` reads it). */
   remaining(): number {
-    return this.used >= this.limit ? 0 : this.limit - this.used;
+    const local = this.used >= this.limit ? 0 : this.limit - this.used;
+    return this.renderBudget === undefined ? local : Math.min(local, this.renderBudget.remaining());
   }
 
   /** Go's `reserveSort` (standalone_route_guard.go): n units per doubling of the run width. */
@@ -344,7 +360,12 @@ export function runAtomicRouteStageAfterPreflight(
   workLimit: number,
   fn: (guard: RouteWorkGuard) => void
 ): void {
-  runAtomicRouteStageWithGuard(g, extraEdges, new RouteWorkGuard(location, workLimit), fn);
+  runAtomicRouteStageWithGuard(
+    g,
+    extraEdges,
+    new RouteWorkGuard(location, workLimit, g.renderBudget),
+    fn
+  );
 }
 
 /** Go's `runAtomicRouteStageWithGuard`: validates the geometry first. */

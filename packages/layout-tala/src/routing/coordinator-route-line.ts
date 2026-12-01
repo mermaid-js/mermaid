@@ -41,6 +41,7 @@ import {
   sourceAndTargetClusterNodesGuarded,
 } from './standalone-route-guard.ts';
 import { MIN_STRAIGHT_EDGE_ANGLE, NON_ORTHOGONAL_FACTOR } from './tuning.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import type { WorkBudget } from './work.ts';
 
 /** A straight line's ports and cost. */
@@ -54,8 +55,11 @@ export interface RouteLine {
  * Go's `unboundedRouteWork`: the guard of a routing stage without a budget of its own. Go
  * polls the context at every step; the port has none to poll.
  */
-export function unboundedRouteWork(location: string): RouteWorkGuard {
-  return new RouteWorkGuard(location, Number.MAX_SAFE_INTEGER);
+export function unboundedRouteWork(
+  location: string,
+  renderBudget?: RenderWorkBudget
+): RouteWorkGuard {
+  return new RouteWorkGuard(location, Number.MAX_SAFE_INTEGER, renderBudget);
 }
 
 /** Go's `routeLine`: `routeLineGuarded` with an unbounded guard. */
@@ -65,7 +69,13 @@ export function routeLine(
   allEdges: readonly Edge[],
   routes: readonly Route[] | undefined
 ): RouteLine | typeof INVALID_CANDIDATE {
-  return routeLineGuarded(g, edge, allEdges, routes, unboundedRouteWork('EdgeRouting'));
+  return routeLineGuarded(
+    g,
+    edge,
+    allEdges,
+    routes,
+    unboundedRouteWork('EdgeRouting', g.renderBudget)
+  );
 }
 
 /** Go's `maxSideLength`: the side the orientation faces, the longer one at a corner. */

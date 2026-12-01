@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
-import { WorkLimitError } from '../limits/work.ts';
+import { RenderWorkBudgetError, WorkLimitError } from '../limits/work.ts';
 import { NilDereferenceError, QualityError } from '../quality/errors.ts';
 import { compareScores } from '../quality/score.ts';
 import { coordinateSeeds, normalizeSeeds } from './seeds.ts';
@@ -193,5 +193,17 @@ describe('coordinateSeeds', () => {
       };
       expect(() => coordinateSeeds([1, 2], fail, scored({}))).toThrow(bug);
     }
+  });
+
+  it('aborts immediately when the render work budget is exhausted (D851)', () => {
+    const ran: number[] = [];
+    const run = (seed: number): number => {
+      ran.push(seed);
+      if (seed === 2) throw new RenderWorkBudgetError(500);
+      return seed;
+    };
+    expect(() => coordinateSeeds([1, 2, 3], run, scored({}))).toThrow(RenderWorkBudgetError);
+    // Seed 3 is never started, and seed 1's result is not returned silently.
+    expect(ran).toEqual([1, 2]);
   });
 });

@@ -11,6 +11,7 @@
 
 import { Orientation } from '../geo/orientation.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { SIBLING_DUMMY_SPACING, SIBLING_SPACING } from './placement-node.ts';
 import type { PlacementNode } from './placement-node.ts';
 import type { AlignmentNode } from './brandes-kopf-nodes.ts';
@@ -73,8 +74,11 @@ function markNodeConflicts(
  * Go's `markConflicts`: a segment that is not inner (between two dummies of one long edge)
  * conflicts when its upper end is on the wrong side of an inner segment.
  */
-export function markConflicts(topLeft: readonly AlignmentNode[]): Conflicts {
-  const guard = new WorkGuard('MarkHierarchyConflicts', MAX_ENGINE_WORK_UNITS);
+export function markConflicts(
+  topLeft: readonly AlignmentNode[],
+  renderBudget?: RenderWorkBudget
+): Conflicts {
+  const guard = new WorkGuard('MarkHierarchyConflicts', MAX_ENGINE_WORK_UNITS, renderBudget);
   const conflicts: Conflicts = new Map();
   for (const forward of [true, false]) markConflictsSweep(topLeft, forward, conflicts, guard);
   return conflicts;
@@ -103,9 +107,10 @@ function mayAlign(
 export function verticalAlignment(
   nodes: readonly AlignmentNode[],
   conflicts: Conflicts,
-  horizontal: Orientation
+  horizontal: Orientation,
+  renderBudget?: RenderWorkBudget
 ): void {
-  const guard = new WorkGuard('VerticalAlignment', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('VerticalAlignment', MAX_ENGINE_WORK_UNITS, renderBudget);
   let lastAlignedRank = Infinity;
   for (const n of nodes) {
     guard.step();
@@ -146,9 +151,10 @@ function propagateClassShift(sink: AlignmentNode, n: AlignmentNode, horizontal: 
  */
 export function horizontalCompaction(
   nodes: readonly AlignmentNode[],
-  horizontalDirection: Orientation
+  horizontalDirection: Orientation,
+  renderBudget?: RenderWorkBudget
 ): void {
-  const guard = new WorkGuard('HorizontalCompaction', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('HorizontalCompaction', MAX_ENGINE_WORK_UNITS, renderBudget);
   for (const n of nodes) {
     guard.step();
     if (n.root === n) placeBlock(n, horizontalDirection, guard);

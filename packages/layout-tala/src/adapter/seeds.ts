@@ -8,6 +8,7 @@
 // after another). What runs for each seed and what follows the choice is in select.ts.
 
 import { InvariantError } from '../invariant/errors.ts';
+import { RenderWorkBudgetError } from '../limits/work.ts';
 import { compareScores } from '../quality/score.ts';
 import type { Score } from '../quality/score.ts';
 
@@ -75,7 +76,12 @@ export interface SeedChoice<T> {
  */
 export const isAttemptFailure = (error: unknown): error is Error =>
   error instanceof Error &&
-  !(error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError);
+  !(
+    error instanceof RenderWorkBudgetError ||
+    error instanceof TypeError ||
+    error instanceof RangeError ||
+    error instanceof ReferenceError
+  );
 
 /**
  * Go's `coordinateLocalSeeds`: runs every seed, one after another, and keeps the best result.

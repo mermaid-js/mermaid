@@ -8,6 +8,7 @@
 // by hierarchy_access.go.
 
 import { MAX_TRANSACTION_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 
 /**
  * The port of Go's `ctx context.Context` parameter. Go uses the context for two things:
@@ -24,6 +25,8 @@ export interface RunContext {
    * run shares. Its limit is the work budget of the whole run.
    */
   readonly transactionWork: WorkGuard;
+  /** Render-wide work budget shared across all seeds and guards of one render (D851). */
+  readonly renderBudget?: RenderWorkBudget;
   /**
    * Go's `scoreMemoContextKey{}` (placement/optimizer_score_memo.go, tests only): the sized
    * optimizers placed under this context keep their score memo off (`off`) or count its hits.
@@ -86,9 +89,13 @@ export interface ScoreMemoStats {
  */
 export function newRunContext(
   location: string,
-  limit: number = MAX_TRANSACTION_WORK_UNITS
+  limit: number = MAX_TRANSACTION_WORK_UNITS,
+  renderBudget?: RenderWorkBudget
 ): RunContext {
-  return { transactionWork: new WorkGuard(location, limit) };
+  return {
+    transactionWork: new WorkGuard(location, limit, renderBudget),
+    renderBudget,
+  };
 }
 
 /**

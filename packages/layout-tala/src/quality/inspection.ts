@@ -99,7 +99,7 @@ export function inspectWithIssues(
 ): [Metrics, number] {
   if (graph === undefined) throw new QualityError('cannot evaluate a nil graph');
   validatePositionedGraphSelection('Inspect', graph);
-  const guard = new WorkGuard('Inspect', workLimit);
+  const guard = new WorkGuard('Inspect', workLimit, graph.renderBudget);
   return withUnits(guard, () => measure(graph, guard, issues));
 }
 

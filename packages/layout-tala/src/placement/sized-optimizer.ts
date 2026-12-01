@@ -238,7 +238,11 @@ export class SizedOptimizer {
   /** Go's `optimizeWithLimit`: a pass that rolls the graph back when it fails. */
   optimizeWithLimit(ctx: RunContext, temp: number, workLimit: number): boolean {
     const txGuard = ensureTransactionWorkGuard(ctx);
-    const guard = new OptimizationWorkGuard('LocalOptimize', workLimit);
+    const guard = new OptimizationWorkGuard(
+      'LocalOptimize',
+      workLimit,
+      ctx.renderBudget ?? this.g.renderBudget
+    );
     try {
       const snapshot = captureOptimizerMutationStateInto(this.g, guard, this.mutationScratch);
       let complete = false;
@@ -674,7 +678,7 @@ function checkOptimizerInputs(
  * neighbour requirements its candidate generation reads.
  */
 export function newSizedOptimizer(
-  _ctx: RunContext,
+  ctx: RunContext,
   g: Graph,
   root: Node | undefined,
   edgeAbductions: readonly EdgeAbduction[] | undefined,
@@ -682,7 +686,11 @@ export function newSizedOptimizer(
   obstacles: readonly Box[]
 ): SizedOptimizer {
   checkOptimizerInputs(g, edgeAbductions, obstacles);
-  const guard = new OptimizationWorkGuard('LocalOptimizeSetup', MAX_OPTIMIZATION_WORK_UNITS);
+  const guard = new OptimizationWorkGuard(
+    'LocalOptimizeSetup',
+    MAX_OPTIMIZATION_WORK_UNITS,
+    ctx.renderBudget ?? g.renderBudget
+  );
   for (const node of g.nodes) {
     guard.step();
     checkOptimizerNode(g, node);
