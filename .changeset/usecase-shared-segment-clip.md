@@ -2,4 +2,4 @@
 '@mermaid-js/diagram-usecase': patch
 ---
 
-Use the shared segment-clip helper in usecase note placement.
+Usecase note placement uses the shared segment-clip helper, with no change to rendered output.
