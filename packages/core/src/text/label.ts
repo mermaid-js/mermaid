@@ -3,7 +3,6 @@
 // styled runs, measured through the injected Measurer, ready to emit as <text>/<tspan>.
 import type { LabelBox, LabelBoxSpan, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
-import { breakEnd, CLOSE, lineBreaks, OPEN } from './breaks.ts';
 import { entityAt } from './entities.ts';
 import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
 import { SPACE } from '../parser-kit/char-codes.ts';
@@ -109,6 +108,9 @@ const RE_SHY = /\u00ad/g;
 // between words). Kinsoku: closing punctuation sticks to the character before it and opening
 // punctuation to the character after it, so neither starts or ends a line on its own.
 const CJK = '\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uff60';
+const CLOSE =
+  '、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)\\]}';
+const OPEN = '（［｛「『【〔〈《〘〖([{';
 const HINT = '\\u200b\\u00ad';
 const RE_PIECE = new RegExp(
   `\\s*(?:[${OPEN}]*[${CJK}][${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
@@ -529,6 +531,46 @@ function lineWidth(runs: Run[]): number {
   let w = 0;
   for (const run of runs) w += run.width;
   return w;
+}
+
+// Chromium/Blink UAX #14 punctuation break opportunities inside a non-CJK word (#394, #1452).
+const DASH_AFTER = '\u2010\u2012\u2013';
+const NO_START = `\\s${HINT}"'/\\u2010-\\u2013${CLOSE}`;
+const OPEN_BEFORE = `\\s<${OPEN}`;
+const CURRENCY = '€£¥¢°±‰';
+const RE_BREAK = new RegExp(
+  `(?<=[^${OPEN_BEFORE}-])-(?=[^\\d$${NO_START}-])|` +
+    `(?:(?<=[^${OPEN_BEFORE}])[${DASH_AFTER}]|…)(?=[^-${NO_START}])|` +
+    `[^${OPEN_BEFORE}—](?=—)|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
+    `[!"#%&)-,.:;=>\\\\\\]|}~](?=[([{<])|` +
+    `\\$(?=[%${CURRENCY}])|[%${CURRENCY}](?=[$%${CURRENCY}])|` +
+    `[!.,:;)\\]}/](?=[${CURRENCY}¡¿])`,
+  'g'
+);
+
+/**
+ * The end of the first piece of `s[from, to)`, a part of `RE_PIECE`: after its first UAX #14
+ * break opportunity, or `to`.
+ */
+export function breakEnd(s: string, from: number, to: number): number {
+  RE_BREAK.lastIndex = from;
+  for (let m: RegExpExecArray | null; (m = RE_BREAK.exec(s)); ) {
+    const end = m.index + 1;
+    if (end >= to) break;
+    if (m.index > from || !`-${DASH_AFTER}`.includes(m[0])) return end;
+  }
+  return to;
+}
+
+/** Splits `RE_PIECE` parts at each UAX #14 break opportunity, in one scan of the text. */
+function lineBreaks(parts: string[]): string[] {
+  const out: string[] = [];
+  for (const part of parts) {
+    for (let from = 0, to = 0; from < part.length; from = to) {
+      out.push(part.slice(from, (to = breakEnd(part, from, part.length))));
+    }
+  }
+  return out;
 }
 
 /**

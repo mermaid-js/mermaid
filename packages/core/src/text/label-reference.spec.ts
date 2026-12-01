@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import type { SafeValue } from '../svg/types.ts';
 import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
-import { breakEnd, lineBreaks } from './breaks.ts';
 import { entityAt } from './entities.ts';
 import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
 import { PLACEHOLDER } from './inline.ts';
 import {
+  breakEnd,
   layoutLabel,
   type BoxRun,
   type LabelMarkup,
@@ -849,8 +849,17 @@ function lineWidth(runs: Run[]): number {
   return w;
 }
 
-// UAX #14 punctuation break opportunities (`breakEnd` / `lineBreaks`, #1452) replace the old
+// UAX #14 punctuation break opportunities (`breakEnd`, #1452) replace the old
 // hyphen-only splitter so this spec continues checking the advance-unit and `<br>` fast paths.
+function lineBreaks(parts: string[]): string[] {
+  const out: string[] = [];
+  for (const part of parts) {
+    for (let from = 0, to = 0; from < part.length; from = to) {
+      out.push(part.slice(from, (to = breakEnd(part, from, part.length))));
+    }
+  }
+  return out;
+}
 
 /**
  * Greedy word wrap. Returns lines of pieces whose trimmed width fits `max` where possible. A word
