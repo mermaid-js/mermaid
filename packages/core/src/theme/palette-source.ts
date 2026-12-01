@@ -3,7 +3,6 @@
  * leaves out derived as v12 theme-base does, and the author's checked overrides, whole lists and
  * numbered entries. `theme.ts` reads them through its resolver.
  */
-import { themeVariableDroppedMessage } from '../config/resolve.ts';
 import { checkCssColor, splitTopLevel } from '../svg/style.ts';
 import type { SafeColor } from '../svg/types.ts';
 import type { ThemeSpec } from './spec.ts';
@@ -121,7 +120,7 @@ export function paletteSource(
   const drop = (name: string, raw: unknown) =>
     warn?.({
       code: 'THEME_VARIABLE_DROPPED',
-      message: themeVariableDroppedMessage(name, raw),
+      message: `themeVariables.${name} value ${JSON.stringify(String(raw).slice(0, 60))} is not allowed and was dropped.`,
     });
   // A theme that leaves the chart series palette out reads v12 theme-base's (D545).
   const lists = withBaseScales(

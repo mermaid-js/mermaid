@@ -96,7 +96,8 @@ const ignore = (): void => undefined;
 /** v12 `sanitizeDirective`: theme variables from diagram text must match this. */
 const THEME_VARIABLE_VALUE = /^[\d "#%(),.;A-Za-z]+$/;
 /** CSS colour functions (`checkCssColor` in `svg/style.ts`) that diagram text cannot hold (#1442). */
-const COLOR_FUNCTION_HEAD = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color(?:-mix)?|light-dark)\(/i;
+const COLOR_FUNCTION =
+  /(?:^|,)\s*(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color(?:-mix)?|light-dark)\(/i;
 const CSS_KEYS = ['themeCSS', 'fontFamily', 'altFontFamily'];
 
 type Plain = Record<string, unknown>;
@@ -482,50 +483,27 @@ function check(
   return isPlainObject(input) ? walkObject(input, tree as KeyTree, '') : {};
 }
 
-/** The `THEME_VARIABLE_DROPPED` warning message, shared with `core/theme`. */
-export function themeVariableDroppedMessage(name: string, raw: unknown): string {
-  return `themeVariables.${name} value ${JSON.stringify(String(raw).slice(0, 60))} is not allowed and was dropped.`;
-}
-
-/** A single CSS colour function call with balanced parentheses and no trailing tokens. */
-function isSingleColorFunction(item: string): boolean {
-  if (!COLOR_FUNCTION_HEAD.test(item) || !item.endsWith(')')) return false;
-  let depth = 0;
-  for (let i = item.indexOf('('); i < item.length; i++) {
-    if (item[i] === '(') depth++;
-    else if (item[i] === ')') depth--;
-    if (depth <= 0 && i < item.length - 1) return false;
-  }
-  return depth === 0;
-}
-
-/** Top-level comma-separated parts of `value`, or undefined when parentheses do not balance. */
-function topLevelCommas(value: string): string[] | undefined {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < value.length; i++) {
-    const ch = value[i];
-    if (ch === '(') depth++;
-    else if (ch === ')') depth--;
-    else if (ch === ',' && depth === 0) {
-      parts.push(value.slice(start, i).trim());
-      start = i + 1;
-    }
-    if (depth < 0) return undefined;
-  }
-  if (depth !== 0) return undefined;
-  parts.push(value.slice(start).trim());
-  return parts;
+/** Advances paren depth, returning -1 on unbalanced parens or tokens after a closing `)`. */
+function parenStep(d: number, closed: boolean, ch: string): number {
+  if (ch === '(') return closed ? -1 : d + 1;
+  if (ch === ')') return d - 1;
+  return d === 0 && closed && ch !== ',' && ch > ' ' ? -1 : d;
 }
 
 /**
  * True when `value` is a CSS colour function (or a comma-separated palette containing one)
- * with balanced parentheses and no `;` or `:` CSS declaration syntax (#1442).
+ * with balanced parentheses, no `;` or `:` declaration syntax, and no trailing tokens (#1442).
  */
 function isColorFunction(value: string): boolean {
-  if (value.includes(';') || value.includes(':')) return false;
-  return topLevelCommas(value)?.some(isSingleColorFunction) ?? false;
+  if (/[;:]/.test(value) || !COLOR_FUNCTION.test(value)) return false;
+  let d = 0;
+  let closed = false;
+  for (const ch of value) {
+    d = parenStep(d, closed, ch);
+    if (d < 0) return false;
+    closed = d === 0 && (ch === ')' || (closed && ch !== ','));
+  }
+  return d === 0;
 }
 
 /**
@@ -545,7 +523,7 @@ function sanitizeThemeVariables(
         code: 'THEME_VARIABLE_DROPPED',
         path: `themeVariables.${name}`,
         source,
-        message: themeVariableDroppedMessage(name, v),
+        message: `themeVariables.${name} value ${JSON.stringify(v.slice(0, 60))} is not allowed and was dropped.`,
       });
     }
     out[name] = '';
