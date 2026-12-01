@@ -13,6 +13,11 @@ const getStyles: DiagramStylesProvider = (options: ArchitectureStyleOptions) =>
     fill: ${options.archEdgeArrowColor};
   }
 
+  .architecture-service-label .background {
+    fill: ${options.background ?? 'transparent'};
+    stroke: none;
+  }
+
   .node-bkg {
     fill: none;
     stroke: ${options.archGroupBorderColor};
