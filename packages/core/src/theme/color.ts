@@ -166,14 +166,15 @@ export function formatColor(c: Rgba): string {
   return '#' + byte(c[0]) + byte(c[1]) + byte(c[2]) + (c[3] >= 1 ? '' : byte(c[3] * 255));
 }
 
-const linear = (c: number): number => {
+/** Linearises one 0–255 sRGB channel to 0–1 linear sRGB (WCAG 2 / CSS `srgb-linear`). */
+export function srgbLinear(c: number): number {
   const s = c / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-};
+}
 
 /** WCAG 2 relative luminance (alpha ignored). */
 export function luminance(c: Rgba): number {
-  return 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]);
+  return 0.2126 * srgbLinear(c[0]) + 0.7152 * srgbLinear(c[1]) + 0.0722 * srgbLinear(c[2]);
 }
 
 /** WCAG 2 contrast ratio, 1–21. Translucent colours should be composited first. */

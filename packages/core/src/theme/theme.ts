@@ -52,7 +52,7 @@ import {
   type Rgba,
 } from './color.ts';
 import type { DiagramThemeFamily, DiagramThemeTable, ThemeFamily } from './diagram.ts';
-import { contrastCss } from './contrast-css.ts';
+import { resolveContrastCss, type ContrastPlan } from './contrast-css.ts';
 import { parseRule, type Expr, type Fn } from './dsl.ts';
 import { DARK_RULES, LIGHT_RULES, type ThemeRuleTable, type ThemeSpec } from './spec.ts';
 import { BASE_SERIES } from './specs/palettes.ts';
@@ -179,6 +179,8 @@ interface Resolved {
   readonly hsl?: Hsl;
   /** Variables `css` references. */
   readonly deps: readonly string[];
+  /** Live luminance partition when `contrast()` made the colour, for outer `contrast()` (#1360). */
+  readonly contrast?: ContrastPlan;
 }
 
 const RE_SIZE = /^(\d{1,6}(?:\.\d{1,6})?)(?:px)?$/;
@@ -449,6 +451,7 @@ class Resolver {
           rgba: r.rgba,
           hsl: r.hsl,
           deps: [e.name],
+          contrast: r.contrast,
         };
       }
       case 'call': {
@@ -541,21 +544,29 @@ class Resolver {
         const css = `rgb(from ${a.css} ${ch('r', r)} ${ch('g', g)} ${ch('b', b)} / alpha)`;
         return { css, lit: rgba ? formatColor(rgba) : a.lit, rgba, deps: a.deps };
       }
-      case 'contrast': {
-        const on = this.evaluate(x);
-        const bg = this.opaque(on.rgba);
-        const a = this.evaluate(y as Expr);
-        const b = this.evaluate(z as Expr);
-        if (!bg || !a.rgba || !b.rgba) return a;
-        const oa = this.opaque(a.rgba, bg) as Rgba;
-        const ob = this.opaque(b.rgba, bg) as Rgba;
-        const ra = contrastRatio(oa, bg);
-        const rb = contrastRatio(ob, bg);
-        const pick = ra >= AA || ra >= rb ? a : b;
-        const css = contrastCss(on.css, a.rgba, b.rgba, luminance(oa), luminance(ob));
-        return { css, lit: pick.lit, rgba: pick.rgba, deps: on.deps };
-      }
+      case 'contrast':
+        return this.contrast(x, y as Expr, z as Expr);
     }
+  }
+
+  private contrast(x: Expr, y: Expr, z: Expr): Resolved {
+    const on = this.evaluate(x);
+    const bg = this.opaque(on.rgba);
+    const a = this.evaluate(y);
+    const b = this.evaluate(z);
+    if (!bg || !a.rgba || !b.rgba) return a;
+    const oa = this.opaque(a.rgba, bg) as Rgba;
+    const ob = this.opaque(b.rgba, bg) as Rgba;
+    const ra = contrastRatio(oa, bg);
+    const rb = contrastRatio(ob, bg);
+    const pick = ra >= AA || ra >= rb ? a : b;
+    const res = resolveContrastCss(
+      on.css,
+      on.deps,
+      { rgba: a.rgba, lum: luminance(oa), plan: a.contrast },
+      { rgba: b.rgba, lum: luminance(ob), plan: b.contrast }
+    );
+    return { css: res.css, lit: pick.lit, rgba: pick.rgba, deps: res.deps, contrast: res.plan };
   }
 
   /**
