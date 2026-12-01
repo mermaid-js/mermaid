@@ -20,6 +20,7 @@ import {
   getDiagramTitle,
 } from '../common/commonDb.js';
 import { stripPrototypeKeys } from '../common/sanitizeMetadata.js';
+import { wouldCreateContainmentCycle } from '../common/containment.js';
 import { createTooltip } from '../common/svgDrawCommon.js';
 import type {
   DroppedSubGraphMember,
@@ -1243,9 +1244,13 @@ You have to call mermaid.initialize.`
     // contains it, so we can walk up the containment chain to find the
     // outermost collapsed ancestor regardless of declaration order.
     const subGraphParent = new Map<string, string>();
-    for (const sg of subGraphs) {
+    for (let i = subGraphs.length - 1; i >= 0; i--) {
+      const sg = subGraphs[i];
       for (const childId of sg.nodes) {
-        if (this.subGraphLookup.has(childId)) {
+        if (
+          this.subGraphLookup.has(childId) &&
+          !wouldCreateContainmentCycle(childId, sg.id, (id) => subGraphParent.get(id))
+        ) {
           subGraphParent.set(childId, sg.id);
         }
       }
@@ -1318,6 +1323,9 @@ You have to call mermaid.initialize.`
         if (childId === ancestor) {
           continue;
         }
+        if (this.subGraphLookup.has(childId) && subGraphParent.get(childId) !== sg.id) {
+          continue;
+        }
         hiddenIds.add(childId);
         collapsedAncestorMap.set(childId, ancestor);
       }
@@ -1333,7 +1341,9 @@ You have to call mermaid.initialize.`
         subGraphDB.set(subGraph.id, true);
       }
       for (const id of subGraph.nodes) {
-        parentDB.set(id, subGraph.id);
+        if (!wouldCreateContainmentCycle(id, subGraph.id, (nodeId) => parentDB.get(nodeId))) {
+          parentDB.set(id, subGraph.id);
+        }
       }
     }
 

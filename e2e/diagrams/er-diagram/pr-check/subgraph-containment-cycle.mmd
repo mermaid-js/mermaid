@@ -1,0 +1,18 @@
+---
+description: >-
+  Subgraphs that list each other, directly or through a nested subgraph. The
+  nesting that would close the loop is dropped instead of hanging the layout.
+---
+erDiagram
+  subgraph A
+    subgraph B
+      A
+    end
+  end
+  subgraph C
+    D
+    E ||--o{ F : has
+  end
+  subgraph D
+    C
+  end

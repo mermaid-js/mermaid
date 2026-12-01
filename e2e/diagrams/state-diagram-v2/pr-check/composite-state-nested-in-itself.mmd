@@ -1,0 +1,16 @@
+---
+description: >-
+  A composite state that lists itself (directly, or through a nested child)
+  inside its own body. This used to give the state itself as its parent and
+  hang the layout; it must render with the outer state left at the top level.
+---
+stateDiagram-v2
+  state Test {
+    [*] --> Thing
+    Test
+  }
+  state A {
+    state B {
+      A
+    }
+  }

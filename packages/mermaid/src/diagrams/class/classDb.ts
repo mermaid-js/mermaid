@@ -745,18 +745,49 @@ export class ClassDB implements DiagramDB {
     return undefined;
   }
 
+  private getNamespaceLayoutIds(): Map<string, string> {
+    const layoutIds = new Map<string, string>();
+    const interfaceIds = new Set(this.interfaces.map((iface) => iface.id));
+    const assignedIds = new Set<string>();
+    const isTaken = (id: string) =>
+      this.classes.has(id) ||
+      this.namespaces.has(id) ||
+      this.notes.has(id) ||
+      interfaceIds.has(id) ||
+      assignedIds.has(id);
+    for (const namespaceId of this.namespaces.keys()) {
+      if (
+        !this.classes.has(namespaceId) &&
+        !this.notes.has(namespaceId) &&
+        !interfaceIds.has(namespaceId)
+      ) {
+        continue;
+      }
+      let layoutId = `${namespaceId}-namespace`;
+      for (let n = 1; isTaken(layoutId); n++) {
+        layoutId = `${namespaceId}-namespace-${n}`;
+      }
+      assignedIds.add(layoutId);
+      layoutIds.set(namespaceId, layoutId);
+    }
+    return layoutIds;
+  }
+
   public getData() {
     const nodes: Node[] = [];
     const edges: Edge[] = [];
     const config = getConfig();
     const hierarchical = config.class?.hierarchicalNamespaces ?? true;
+    const groupIds = this.getNamespaceLayoutIds();
+    const groupIdOf = (id: string | undefined) =>
+      id === undefined ? id : (groupIds.get(id) ?? id);
 
     for (const namespace of this.namespaces.values()) {
       if (!hierarchical && !namespace.explicit) {
         continue;
       }
       const node: Node = {
-        id: namespace.id,
+        id: groupIdOf(namespace.id)!,
         label: hierarchical ? namespace.label : namespace.id,
         isGroup: true,
         padding: config.class!.padding ?? 16,
@@ -764,7 +795,7 @@ export class ClassDB implements DiagramDB {
         shape: 'rect',
         cssStyles: [],
         look: config.look,
-        parentId: hierarchical ? namespace.parent : undefined,
+        parentId: hierarchical ? groupIdOf(namespace.parent) : undefined,
       };
       nodes.push(node);
     }
@@ -773,9 +804,9 @@ export class ClassDB implements DiagramDB {
     // their own fixed note colour, so neither should shift the cycle.
     let classColorIndex = 0;
     for (const classNode of this.classes.values()) {
-      const parentId = hierarchical
-        ? classNode.parent
-        : this.resolveExplicitAncestor(classNode.parent);
+      const parentId = groupIdOf(
+        hierarchical ? classNode.parent : this.resolveExplicitAncestor(classNode.parent)
+      );
       const node: Node = {
         ...classNode,
         type: undefined,
@@ -788,7 +819,9 @@ export class ClassDB implements DiagramDB {
     }
 
     for (const note of this.notes.values()) {
-      const noteParentId = hierarchical ? note.parent : this.resolveExplicitAncestor(note.parent);
+      const noteParentId = groupIdOf(
+        hierarchical ? note.parent : this.resolveExplicitAncestor(note.parent)
+      );
       const noteNode: Node = {
         id: note.id,
         label: note.text,

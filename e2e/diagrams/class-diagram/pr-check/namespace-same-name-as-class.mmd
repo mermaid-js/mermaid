@@ -1,0 +1,17 @@
+---
+description: >-
+  A class with the same name as its namespace, and one named like an outer
+  namespace. Each namespace still draws as a box around its classes instead
+  of hanging the layout.
+---
+classDiagram
+  namespace A {
+    class A
+    class B
+  }
+  namespace C {
+    namespace D {
+      class C
+    }
+  }
+  A --> B
