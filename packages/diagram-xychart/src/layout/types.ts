@@ -51,6 +51,11 @@ export interface XyText extends Point {
    * labels, so `<br>`, math and icons work. Absent for plain text (tick numbers, data labels).
    */
   readonly label?: MeasuredLabel;
+  /**
+   * Present on a bar data label when collision avoidance moved it to the opposite side of its bar
+   * from the plot's default (`dataLabelsOutside`), so the renderer picks the matching ink (D749).
+   */
+  readonly outside?: boolean;
 }
 
 export type XyAxisPosition = 'bottom' | 'left' | 'top';
@@ -95,17 +100,6 @@ export interface XyBar extends Rect {
   readonly value: number;
 }
 
-/** One bar's data label: an `XyText` with whether it sits outside its bar. */
-export interface XyDataLabel extends XyText {
-  /**
-   * Sits on the canvas beside its bar, so the renderer draws it in
-   * `xyChartDataLabelOutsideColor` (D749, D858). Absent when it sits inside the bar — either
-   * because `showDataLabelOutsideBar` is off, or because an outside label would cross outside
-   * the plot box (D858, #1439).
-   */
-  readonly outside?: true;
-}
-
 export interface XyBarPlotLayout {
   readonly kind: 'bar';
   /** The plot's index in `XyChartModel.plots`: v12's `bar-plot-<index>` and palette slot. */
@@ -116,10 +110,15 @@ export interface XyBarPlotLayout {
   /**
    * `showDataLabel`: one label per bar with room for it, each the plot's own value (D382), all
    * at one font size for every bar plot of the chart, the smallest that fits them (D611, D748);
-   * none when no bar has room (`XYCHART_LABEL_TOO_SMALL`). An outside label that does not fit
-   * inside the plot box moves inside its bar (D858, #1439).
+   * none when no bar has room
+   * (`XYCHART_LABEL_TOO_SMALL`).
    */
-  readonly dataLabels: readonly XyDataLabel[];
+  readonly dataLabels: readonly XyText[];
+  /**
+   * `showDataLabelOutsideBar`: the labels sit on the canvas beside their bars, so the renderer
+   * draws them in `xyChartDataLabelOutsideColor` (D749). Absent when they are inside the bars.
+   */
+  readonly dataLabelsOutside?: true;
 }
 
 /** One point of a line: data point `datum` of its plot. */

@@ -12,6 +12,7 @@ e2e/diagrams/xychart/baseline/themes/redux.mmd 1 3357b6b8b276fa69
 e2e/diagrams/xychart/nightly-check/correct-distances-between-data-points.mmd 1 985d1ec19732aa58
 e2e/diagrams/xychart/nightly-check/data-labels-auto-range-horizontal.mmd 1 abfd5fbefd00716a
 e2e/diagrams/xychart/nightly-check/data-labels-auto-range-vertical.mmd 1 473808825840f063
+e2e/diagrams/xychart/nightly-check/data-labels-clear-point-labels.mmd 1 25c39935b2516c13
 e2e/diagrams/xychart/nightly-check/data-labels-single-bar-horizontal.mmd 1 6c2960bcf4f672cd
 e2e/diagrams/xychart/nightly-check/data-labels-single-bar-vertical.mmd 1 84bdf8b4235f021a
 e2e/diagrams/xychart/nightly-check/data-labels-within-bars-horizontal-many-bars.mmd 1 37d7f06389f39275

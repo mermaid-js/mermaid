@@ -143,6 +143,25 @@ describe('XY charts through the public API (#513)', () => {
     expect(sizes(0).length).toBeGreaterThan(0);
     expect(sizes(1).length).toBeGreaterThan(0);
     expect(new Set([...sizes(0), ...sizes(1)]).size).toBe(1);
+    expect(Number(sizes(0)[0])).toBeLessThanOrEqual(14);
+  });
+
+  it('draws bars from zero when the y range spans zero and keeps labels capped (#1374)', async () => {
+    const text = ['xychart', '  x-axis [a, b]', '  y-axis -20 --> 40', '  bar [20, -10]', ''].join(
+      '\n'
+    );
+    const r = await createMermaid().render('x', withConfig('    showDataLabel: true\n', text));
+    const plot = /<g class="bar-plot-0"[^]*?<\/g>/.exec(r.svg)?.[0] ?? '';
+    const rects = [...plot.matchAll(/<rect [^>]*y="([^"]+)"[^>]*height="([^"]+)"/g)].map((m) => ({
+      y: Number(m[1]),
+      height: Number(m[2]),
+    }));
+    expect(rects).toHaveLength(2);
+    // Positive bar ends at zero; negative bar starts at zero.
+    expect(rects[0]!.y + rects[0]!.height).toBeCloseTo(rects[1]!.y, 1);
+    const fontSizes = [...plot.matchAll(/font-size="([^"]+)"/g)].map((m) => Number(m[1]));
+    expect(fontSizes).toEqual([14, 14]);
+    expect(r.warnings).toEqual([]);
   });
 
   it('moves an overflowing outside data label on a full-height bar inside the bar (#1439)', async () => {

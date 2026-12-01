@@ -149,4 +149,19 @@ describe('xyChartLayoutViolations', () => {
     );
     expect(horizontal).toContain('plot 0, data label 9 overflows the plot box');
   });
+
+  it('checks bars against the zero baseline when the y range spans zero (#1374)', () => {
+    const m = parseXyChart(
+      'xychart\n  x-axis [a, b]\n  y-axis -20 --> 40\n  bar [10, -10]\n'
+    ).model;
+    const l = layoutXyChart(m, xyChartTestContext(theme));
+    expect(xyChartLayoutViolations(m, l)).toEqual([]);
+    const shifted = withBars(l, (p) => ({
+      ...p,
+      bars: p.bars.map((b) => (b.value < 0 ? { ...b, y: l.plot.y + l.plot.height - b.height } : b)),
+    }));
+    expect(xyChartLayoutViolations(m, shifted)).toContain(
+      'plot 0, bar 1 does not run from the baseline to its value'
+    );
+  });
 });
