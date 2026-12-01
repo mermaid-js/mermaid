@@ -204,4 +204,40 @@ describe('eventModelLayoutViolations', () => {
       "relation relation:02->02's loop has a leg shorter than twice its head"
     );
   });
+
+  it('catches a relation leaving beside a self loop that crosses it (#1457)', () => {
+    // parser-sources shape: Screen loops on itself and points right across the loop to View.
+    const crossed = model(
+      frame('ui', 'Screen', { sources: ['01'] }),
+      frame('cmd', 'Submit', { sources: ['01'] }),
+      frame('evt', 'Done', { sources: ['02'] }),
+      frame('rmo', 'View', { sources: ['03', '01'] })
+    );
+    const l = layoutEventModel(crossed, eventModelTestContext(theme, {}, halfEm));
+    expect(eventModelLayoutViolations(crossed, l)).toEqual([]);
+    const screen = l.boxes[0] as EventModelBoxLayout;
+    const bottom = screen.y + screen.height;
+    const leg = screen.x + screen.width - 30;
+    const to = screen.x + screen.width - 10;
+    // Put the loop back at the bottom-right corner and depart Screen → View left of it.
+    const withRightLoop = reroute(l, 'relation:01->01', () => ({
+      points: [
+        { x: leg, y: bottom },
+        { x: leg, y: bottom + 25 },
+        { x: to, y: bottom + 25 },
+        { x: to, y: bottom },
+      ],
+      head: [
+        { x: to + 3.5, y: bottom + 10 },
+        { x: to, y: bottom },
+        { x: to - 3.5, y: bottom + 10 },
+      ],
+    }));
+    const broken = reroute(withRightLoop, 'relation:01->04', (r) => ({
+      points: [{ x: screen.x + (2 * screen.width) / 3, y: bottom }, r.points.at(-1)!],
+    }));
+    expect(eventModelLayoutViolations(crossed, broken)).toContain(
+      'relation relation:01->04 crosses self loop relation:01->01'
+    );
+  });
 });

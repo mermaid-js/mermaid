@@ -29,7 +29,8 @@ const open = (src: string, uri = 'file:///fm.mmd'): [DocumentSnapshot, number] =
 
 // ---------------------------------------------------------------------------- warnings
 
-const isConfigWarning = (code: string) => code.startsWith('CONFIG_') || code === 'LOOK_REMOVED';
+const isConfigWarning = (code: string) =>
+  code.startsWith('CONFIG_') || code === 'LOOK_REMOVED' || code === 'THEME_VARIABLE_DROPPED';
 
 /** What a render warns about this text's front-matter config, as `CODE message`. */
 function rendered(doc: DocumentSnapshot): string[] {
@@ -74,6 +75,8 @@ const REVIEW_CASES = [
   'toString: 1\n  flowchart:\n    hasOwnProperty: 1',
   '"bogus key": 1',
   'themeVariables: {foo: 1}',
+  'themeVariables:\n    primaryColor: color-mix(in srgb, red, blue)',
+  'themeVariables:\n    primaryColor: light-dark(red, blue)',
   'flowchart:',
   'flowchart: ~',
   'sequence:\n    bogus: 1',

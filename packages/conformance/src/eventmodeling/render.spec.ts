@@ -29,7 +29,8 @@ import { deterministicApi } from '../render-api.ts';
  * with CRLF and comment lines), through the public `render()`/`renderSync()` with
  * `deterministic: true`, in a classic, a dark neo and an `auto` theme: well-formed XML, the
  * allow-list, render-twice determinism, no NaN/Infinity/undefined, no `foreignObject`,
- * `<marker>`, `clipPath` or transform, no empty `<g>`, every drawn coordinate inside the viewBox,
+ * `<marker>`, `clipPath` or transform (but a lane label's turn under `layout: swimlane`, the
+ * #1426 prototype), no empty `<g>`, every drawn coordinate inside the viewBox,
  * ids only on the title and description, and the AST round-trip (R-PARSE-8).
  *
  * The round-trip rule (D528), both ways: every `data-ast` is an AST node, a frame's on its
@@ -148,6 +149,13 @@ function notDrawnIds(
 /** Statement kinds with no element: the header and the title and accessibility statements. */
 const STATEMENTS_NOT_DRAWN = new Set(['Header', 'Title', 'AccTitle', 'AccDescr']);
 
+/**
+ * A lane label's turn under `layout: swimlane` (#1426 prototype): the `transform` of a lane's
+ * `<text>`, exactly `rotate(-90,x,y)`; the first group is the tag up to it.
+ */
+const TURNED_LANE_LABEL =
+  /(<text data-id="lane:\d+"[^>]*?) transform="rotate\(-90,[-\d.]+,[-\d.]+\)"/g;
+
 describe('event modeling render properties over the corpus', () => {
   it('renders the corpus', () => {
     for (const theme of THEMES)
@@ -175,7 +183,13 @@ describe('event modeling render properties over the corpus', () => {
 
   it('writes no NaN, Infinity, undefined, foreignObject, marker, clipPath or transform, and a <style> only for auto', () => {
     for (const c of cases) {
-      expect(c.result.svg, c.id).not.toMatch(
+      // #1426 prototype: with `layout: swimlane` a lane label is turned −90° in the engine's
+      // title band, the one transform allowed, and only on a lane's `<text>`.
+      const svg =
+        c.prepared.config.layout === 'swimlane'
+          ? c.result.svg.replace(TURNED_LANE_LABEL, '$1')
+          : c.result.svg;
+      expect(svg, c.id).not.toMatch(
         /NaN|Infinity|undefined|foreignObject|clipPath|clip-path|transform=|<marker|marker-end|<defs/
       );
       if (String(c.prepared.config.theme) !== 'auto')

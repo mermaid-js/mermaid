@@ -25,6 +25,11 @@ export interface EventModelLaneLayout extends Rect {
   readonly labelAt: Point;
   /** The label, bold, not wrapped; its first baseline at `labelAt`. */
   readonly label: PlacedLabel;
+  /**
+   * The label is turned −90° (reading upward), centred on `labelAt` in a band at the lane's left
+   * edge; `label` is the turned label's box. Only with `layout: swimlane` (#1426 prototype).
+   */
+  readonly turned?: true;
 }
 
 export interface EventModelBoxLayout extends Rect {

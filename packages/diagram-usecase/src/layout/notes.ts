@@ -8,6 +8,7 @@
  * fewer notes away. `noteProblems` is what "beside" means, which the invariants check too.
  */
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
+import { clipSegment } from '@mermaid-js/shared/layout/segment-clip';
 import type { NoteEdgeView, UsecaseEdgeView, UsecasePrepared } from './prepare.ts';
 
 /** Core `validateLayout`'s slack, in px: how far a point may lie off an outline and count as on it. */
@@ -29,27 +30,13 @@ export const rectOf = (b: { x: number; y: number; width: number; height: number 
 
 /** Whether the segment from `a` to `b` runs through the inside of `r` (Liang–Barsky clipping). */
 function crosses(a: Point, b: Point, r: Rect): boolean {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  let t0 = 0;
-  let t1 = 1;
-  const inner = { x0: r.x0 + SLACK, y0: r.y0 + SLACK, x1: r.x1 - SLACK, y1: r.y1 - SLACK };
-  for (const [p, q] of [
-    [-dx, a.x - inner.x0],
-    [dx, inner.x1 - a.x],
-    [-dy, a.y - inner.y0],
-    [dy, inner.y1 - a.y],
-  ] as const) {
-    if (p === 0) {
-      if (q < 0) return false;
-      continue;
-    }
-    const t = q / p;
-    if (p < 0) t0 = Math.max(t0, t);
-    else t1 = Math.min(t1, t);
-    if (t0 > t1) return false;
-  }
-  return true;
+  return (
+    clipSegment(
+      a,
+      { x: b.x - a.x, y: b.y - a.y },
+      { x0: r.x0 + SLACK, y0: r.y0 + SLACK, x1: r.x1 - SLACK, y1: r.y1 - SLACK }
+    ) !== undefined
+  );
 }
 
 /**

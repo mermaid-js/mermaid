@@ -1,7 +1,7 @@
 // `@mermaid-js/core/layout/swimlane` (D533, R-LAYOUT-8): the `swimlane` engine at its own subpath,
 // never re-exported from `@mermaid-js/core/layout`, so `mermaid` loads it lazily and it stays out
 // of the core budget's closure (R-PERF-8).
-import type { LayoutEngine } from '../types.ts';
+import type { LayoutContext, LayoutEngine, LayoutGraph, LayoutModel } from '../types.ts';
 import { swimlaneLayout } from './swimlane.ts';
 
 /**
@@ -15,6 +15,17 @@ import { swimlaneLayout } from './swimlane.ts';
  * `direction` are not used; the model's direction is the graph's.
  */
 export const swimlane: LayoutEngine = (graph, ctx) => swimlaneLayout(graph, ctx?.config?.swimlane);
+
+/**
+ * The engine with each node's layer given (#1426 prototype, not for merge): the layers replace
+ * phase 2's layering, so a diagram whose columns mean something (an event model's frames in
+ * time order) keeps them. A node left out goes one layer past its predecessors.
+ */
+export const swimlaneInLayers = (
+  graph: LayoutGraph,
+  layers: Readonly<Record<string, number>>,
+  ctx?: LayoutContext
+): LayoutModel => swimlaneLayout(graph, ctx?.config?.swimlane, layers);
 
 /** The engine as the registry's loader reads a module (`layout`). */
 export { swimlane as layout };

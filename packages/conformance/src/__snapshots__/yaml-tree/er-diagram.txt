@@ -59,6 +59,7 @@ e2e/diagrams/er-diagram/nightly-check/should-render-relationships-between-subgra
 e2e/diagrams/er-diagram/nightly-check/should-render-subgraphs-with-direction-override.mmd 1 28f33ff74f371754
 e2e/diagrams/er-diagram/nightly-check/should-render-subgraphs-with-explicit-id-and-title.mmd 1 4fa8d772ec1a19bd
 e2e/diagrams/er-diagram/nightly-check/should-render-subgraphs-with-quoted-ids.mmd 1 d44cbd70174f7fb8
+e2e/diagrams/er-diagram/nightly-check/uax14-punctuation-wrap.mmd 1 fd47b0f29b3a49e6
 e2e/diagrams/er-diagram/pr-check/1433-should-render-a-simple-er-diagram-with-a-title.mmd 1 7940a4035e200ceb
 e2e/diagrams/er-diagram/pr-check/math-should-render-tex-in-every-er-label.mmd 1 86683fdb06074dde
 e2e/diagrams/er-diagram/pr-check/should-render-a-cyclical-er-diagram.mmd 1 9ed03e0fe6f29470

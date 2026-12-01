@@ -2123,6 +2123,42 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
       clusters.push(currentCluster);
     }
 
+    /**
+     * v13 (#1426): the coordinate a segment takes on its track, kept clear of the boxes the search
+     * routed it around. Spreading tracks moves a segment off the pipe the search cleared, so a
+     * leg next to a box can land in it; then the same offset on the pipe's other side, or the
+     * pipe itself, is taken instead. A track may pass the edge's own two boxes, as the search's
+     * may, but not run through their inside.
+     */
+    const clearTrackCoord = (s: SegmentInfo, coord: number): number => {
+      const edge = edges[s.edgeIndex];
+      const inside = (a: Point, b: Point): boolean =>
+        obstacles.some(
+          (o) =>
+            (o.nodeId === edge?.start || o.nodeId === edge?.end) &&
+            Math.max(a.x, b.x) > o.minX + NODE_PADDING + 1 &&
+            Math.min(a.x, b.x) < o.maxX - NODE_PADDING - 1 &&
+            Math.max(a.y, b.y) > o.minY + NODE_PADDING + 1 &&
+            Math.min(a.y, b.y) < o.maxY - NODE_PADDING - 1
+        );
+      const blocked = (c: number): boolean => {
+        const [a, b] =
+          pipe.orientation === 'vertical'
+            ? [
+                { x: c, y: s.from },
+                { x: c, y: s.to },
+              ]
+            : [
+                { x: s.from, y: c },
+                { x: s.to, y: c },
+              ];
+        return isSegmentBlocked(a, b, edge?.start, edge?.end) || inside(a, b);
+      };
+      if (!blocked(coord)) return coord;
+      const mirrored = 2 * pipe.coord - coord;
+      return blocked(mirrored) ? pipe.coord : mirrored;
+    };
+
     // Assign local coordinates for each cluster
     for (const cluster of clusters) {
       const usedTracks = new Set<number>();
@@ -2145,7 +2181,9 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
           .filter((s) => s.trackIndex === trackIndex)
           .forEach((s) => {
             // Straight intra-lane edges keep pipe coord — don't spread them
-            const effectiveCoord = straightIntraLaneEdges.has(s.edgeIndex) ? pipe.coord : coord;
+            const effectiveCoord = straightIntraLaneEdges.has(s.edgeIndex)
+              ? pipe.coord
+              : clearTrackCoord(s, coord);
             segmentCoords.set(`${s.edgeIndex}-${s.segmentIndex}`, effectiveCoord);
           });
       };

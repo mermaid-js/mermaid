@@ -4,6 +4,7 @@ import type { Graph, Layering, OrderedLayers, Coordinates, Edge } from './helper
 import { normalizeGraph } from './phase0.helpers.ts';
 import { removeCycles_DFS } from './phase1.cycles.ts';
 
+import { assignLayers_Fixed } from './phase2.fixed.ts';
 import { assignLayers_Gravity } from './phase2.gravity.ts';
 import { assignLayers_LaneAwareCompact } from './phase2.laneAwareCompact.ts';
 import { makeProperLayering } from './phase2.dummies.ts';
@@ -24,6 +25,8 @@ export interface LayoutOptions {
   laneGap?: number; // between the nodes of neighbouring lanes (TB and BT)
   // Direction (for proper spacing calculation)
   direction?: 'TB' | 'LR' | 'BT' | 'RL';
+  /** Each node's layer, given by the caller (#1426 prototype): replaces phase 2's layering. */
+  fixedRanks?: Readonly<Record<string, number>>;
 }
 
 export interface LayoutResult {
@@ -36,9 +39,24 @@ export interface LayoutResult {
   laneOrder?: string[];
 }
 
+/** Phase 2: the caller's layers when it gives them, else v12's lane-aware or gravity layering. */
+function assignLayers(gAcyclic: Graph, opts?: LayoutOptions): Layering {
+  if (opts?.fixedRanks) return assignLayers_Fixed(gAcyclic, opts.fixedRanks);
+  const compactSingleInput = opts?.compactSingleInput ?? LAYERING.DEFAULT_COMPACT_SINGLE_INPUT;
+  return (opts?.ignoreCrossLaneEdges ?? true)
+    ? assignLayers_LaneAwareCompact(gAcyclic, {
+        compactSingleInput,
+        ignoreCrossLaneEdges: true,
+        direction: opts?.direction,
+      })
+    : assignLayers_Gravity(gAcyclic, {
+        compactSingleInput,
+        ignoreCrossLaneEdges: false,
+        optimizeRanksByCrossings: opts?.optimizeRanksByCrossings ?? true,
+      });
+}
+
 export function sugiyamaLayout(g: Graph, opts?: LayoutOptions): LayoutResult {
-  const ignoreCrossLaneEdges = opts?.ignoreCrossLaneEdges ?? true;
-  const optimizeRanksByCrossings = opts?.optimizeRanksByCrossings ?? true;
   const g0 = normalizeGraph(g);
   const laneOrder = opts?.automaticLaneOrdering
     ? optimizeTopLaneOrder(g0, { restarts: AUTOMATIC_LANE_ORDERING_RESTARTS })
@@ -49,17 +67,7 @@ export function sugiyamaLayout(g: Graph, opts?: LayoutOptions): LayoutResult {
   const gAcyclic = cycleRes.acyclic;
 
   // Phase 2: layering
-  const layering = ignoreCrossLaneEdges
-    ? assignLayers_LaneAwareCompact(gAcyclic, {
-        compactSingleInput: opts?.compactSingleInput ?? LAYERING.DEFAULT_COMPACT_SINGLE_INPUT,
-        ignoreCrossLaneEdges: true,
-        direction: opts?.direction,
-      })
-    : assignLayers_Gravity(gAcyclic, {
-        compactSingleInput: opts?.compactSingleInput ?? LAYERING.DEFAULT_COMPACT_SINGLE_INPUT,
-        ignoreCrossLaneEdges: false,
-        optimizeRanksByCrossings,
-      });
+  const layering = assignLayers(gAcyclic, opts);
   const { layering: properLayering, graphWithDummies } = makeProperLayering(layering, gAcyclic);
   // Phase 3: ordering
   const ordered = orderLayers(properLayering, graphWithDummies, { laneOrder });

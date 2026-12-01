@@ -1,0 +1,32 @@
+---
+description: >-
+  A larger event model for #1426's layout comparison: a web shop checkout with
+  four namespaces, two automations fed by read models, a read model fed by
+  several events, and a reset frame that starts a second flow.
+config:
+  layout: swimlane
+---
+eventmodeling
+
+tf 01 ui Shop.ProductPage
+tf 02 cmd Cart.AddItem
+tf 03 evt Cart.ItemAdded
+tf 04 rmo Cart.CartItems ->> 03
+tf 05 ui Shop.CartPage ->> 04
+tf 06 cmd Cart.RemoveItem
+tf 07 evt Cart.ItemRemoved
+tf 08 rmo Cart.CartTotals ->> 03 ->> 07
+tf 09 ui Shop.CheckoutPage ->> 08
+tf 10 cmd Order.PlaceOrder
+tf 11 evt Order.OrderPlaced
+tf 12 rmo Billing.OrdersToCharge ->> 11
+tf 13 pcr Billing.PaymentRobot ->> 12
+tf 14 cmd Billing.ChargeCard
+tf 15 evt Billing.PaymentSucceeded
+tf 16 rmo Order.OrderStatus ->> 11 ->> 15
+tf 17 ui Shop.ConfirmationPage ->> 16
+rf 18 evt Billing.PaymentFailed ->> 14
+tf 19 rmo Order.FailedPayments ->> 18
+tf 20 pcr Order.CancelRobot ->> 19
+tf 21 cmd Order.CancelOrder
+tf 22 evt Order.OrderCancelled
