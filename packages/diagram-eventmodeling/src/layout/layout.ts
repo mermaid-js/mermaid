@@ -37,7 +37,11 @@ import {
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 import { eventModelingConfig } from '../config.ts';
 import type { EventModel, EventModelFrame } from '../model.ts';
-import { eventModelStructure, type EventModelRelation } from '../structure.ts';
+import {
+  eventModelStructure,
+  type EventModelRelation,
+  type EventModelStructure,
+} from '../structure.ts';
 import { expandTabs } from '../tabs.ts';
 import { detourRoutes, type DetourLine } from './detour.ts';
 import {
@@ -49,6 +53,8 @@ import {
   SOURCE_ANCHOR,
   TARGET_ANCHOR,
 } from './metrics.ts';
+import { drawn, headAt } from './geometry.ts';
+import { swimlaneEventModel } from './swimlane.ts';
 import { planUnder, type UnderRoute } from './under.ts';
 import type {
   EventModelBoxLayout,
@@ -92,21 +98,16 @@ function environment(font: FontKey, { measurer, inline }: EventModelLayoutContex
   };
 }
 
-/** Lays out an event model in px. */
-export function layoutEventModel(
+/** The boxes sized from their text and placed left to right (D521), with each lane's tallest. */
+function sizeBoxes(
   model: EventModel,
-  ctx: EventModelLayoutContext
-): EventModelLayout {
-  const font: FontKey = {
-    family: ctx.theme.value('fontFamily'),
-    size: ctx.theme.number('fontSize'),
-    weight: FONT_WEIGHT,
-  };
-  const env = environment(font, ctx);
-  const { padding } = eventModelingConfig(ctx.config.eventmodeling, ctx.warn ?? ignore);
-  const structure = eventModelStructure(model);
-
-  // Boxes: sized from their text, then placed left to right (D521).
+  structure: EventModelStructure,
+  env: Env
+): {
+  sized: Omit<EventModelBoxLayout, 'y' | 'name' | 'data'>[];
+  texts: BoxText[];
+  laneTallest: number[];
+} {
   const laneRight: (number | undefined)[] = structure.lanes.map(() => undefined);
   const laneTallest: number[] = structure.lanes.map(() => 0);
   const sized: Omit<EventModelBoxLayout, 'y' | 'name' | 'data'>[] = [];
@@ -140,6 +141,34 @@ export function layoutEventModel(
       ...(text.clipped ? { clipped: true as const } : {}),
     });
   }
+  return { sized, texts, laneTallest };
+}
+
+/** Lays out an event model in px. */
+export function layoutEventModel(
+  model: EventModel,
+  ctx: EventModelLayoutContext
+): EventModelLayout {
+  const font: FontKey = {
+    family: ctx.theme.value('fontFamily'),
+    size: ctx.theme.number('fontSize'),
+    weight: FONT_WEIGHT,
+  };
+  const env = environment(font, ctx);
+  const { padding } = eventModelingConfig(ctx.config.eventmodeling, ctx.warn ?? ignore);
+  const structure = eventModelStructure(model);
+  const { sized, texts, laneTallest } = sizeBoxes(model, structure, env);
+  // #1426 prototype: `layout: swimlane` places and routes with core's swimlane engine.
+  if (ctx.config.layout === 'swimlane')
+    return swimlaneEventModel({
+      structure,
+      sized,
+      laneLabel: (label) => env.label(label, Infinity, Style.Bold, 'group'),
+      placeText: (k, rect) => placeText(texts[k] as BoxText, rect),
+      config: ctx.config,
+      font,
+      padding,
+    });
   let maxR = 0;
   for (const b of sized) maxR = Math.max(maxR, b.x + b.width + M.boxPadding);
 
@@ -495,35 +524,6 @@ function headOf(points: readonly Point[]): [Point, Point, Point] {
   const dy = tip.y - from.y;
   const length = Math.hypot(dx, dy);
   return headAt(tip, length > 0 ? dx / length : 0, length > 0 ? dy / length : 1);
-}
-
-/**
- * The arrowhead with its tip at `tip`, pointing along the unit vector (`ux`, `uy`): base corner,
- * tip, base corner. The renderer takes the direction from the drawn path when a curve is set
- * (D760).
- */
-export function headAt(tip: Point, ux: number, uy: number): [Point, Point, Point] {
-  const bx = tip.x - ux * M.headLength;
-  const by = tip.y - uy * M.headLength;
-  const half = M.headWidth / 2;
-  return [{ x: bx - uy * half, y: by + ux * half }, tip, { x: bx + uy * half, y: by - ux * half }];
-}
-
-/** Every drawn part as a rectangle: the bounds and the invariants' containment check read it. */
-export function drawn(
-  lanes: readonly EventModelLaneLayout[],
-  boxes: readonly EventModelBoxLayout[],
-  relations: readonly EventModelRelationLayout[]
-): Rect[] {
-  const out: Rect[] = [];
-  for (const lane of lanes) out.push(lane, lane.label);
-  for (const box of boxes) {
-    out.push(box, box.name);
-    if (box.data) out.push(box.data);
-  }
-  for (const r of relations)
-    for (const p of [...r.points, ...r.head]) out.push({ x: p.x, y: p.y, width: 0, height: 0 });
-  return out;
 }
 
 const union = unionRects;

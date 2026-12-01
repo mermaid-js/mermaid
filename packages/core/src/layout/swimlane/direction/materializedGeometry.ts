@@ -2649,11 +2649,22 @@ export function resolveRenderedOrthogonalCrossings(
     visibleEdges.reduce((sum, edge) => sum + pathLength(basePointsFor(edge)), 0);
 
   const nodeHits = buildRectHitIndex(realNodeRects, 2);
+  /**
+   * A candidate meets a node: another node's box with its buffer, or the inside of one of its
+   * own two (#1426). A route may end on its boxes' borders but not run through them: a straight
+   * candidate between two nodes stacked in one column otherwise passes up through its target
+   * and comes back into the target's far side.
+   */
   const pathHitsNode = (edge: MaterializedEdge, pathSegments: SegmentLite[]): boolean => {
     const endpointIds = [(edge as { start?: string }).start, (edge as { end?: string }).end].filter(
       (id): id is string => Boolean(id)
     );
-    return pathSegments.some((segment) => nodeHits.hits(segment.a, segment.b, endpointIds));
+    const ownRects = endpointIds.flatMap((id) => nodeInfoById.get(id)?.rect ?? []);
+    return pathSegments.some(
+      (segment) =>
+        nodeHits.hits(segment.a, segment.b, endpointIds) ||
+        ownRects.some((rect) => segmentBoundsOverlapRect(segment.a, segment.b, rect, -1))
+    );
   };
 
   const pushOrthogonalCandidate = (candidates: PointLite[][], points: PointLite[]): void => {

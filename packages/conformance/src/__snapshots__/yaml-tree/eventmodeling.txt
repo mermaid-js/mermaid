@@ -15,6 +15,12 @@ e2e/diagrams/eventmodeling/nightly-check/curve-key.mmd 1 ee9f4d5ea8958fd4
 e2e/diagrams/eventmodeling/nightly-check/default-theme-base-colour-overrides.mmd 1 90b95680e88265d2
 e2e/diagrams/eventmodeling/nightly-check/layout-line-hops.mmd 1 48d9f573e1f87351
 e2e/diagrams/eventmodeling/nightly-check/parser-front-matter-title.mmd 1 af81ff844b23b8c7
+e2e/diagrams/eventmodeling/pr-check/layout-swimlane/state-change-pattern.mmd 1 35a9a3c36b34df7a
+e2e/diagrams/eventmodeling/pr-check/layout-swimlane/state-view-pattern.mmd 1 38777aefaf6f0437
+e2e/diagrams/eventmodeling/pr-check/layout-swimlane/translation-pattern.mmd 1 a1ec187d29380dcb
+e2e/diagrams/eventmodeling/pr-check/layout-swimlane/with-data-block-reference.mmd 1 3433f58d760c7342
+e2e/diagrams/eventmodeling/pr-check/layout-swimlane/with-multiple-source-relations.mmd 1 38c47f91430ebc58
+e2e/diagrams/eventmodeling/pr-check/layout-swimlane/with-qualified-names.mmd 1 7b5abc4bd9810771
 e2e/diagrams/eventmodeling/pr-check/state-change-pattern.mmd 1 d878ce0886ac9938
 e2e/diagrams/eventmodeling/pr-check/state-view-pattern.mmd 1 1c7b9ec9b0d32509
 e2e/diagrams/eventmodeling/pr-check/translation-pattern.mmd 1 e4d92ac1951e1cd0
