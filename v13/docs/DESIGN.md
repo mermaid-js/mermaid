@@ -743,8 +743,8 @@ interface ExtensionPlugin {
   label?: { box(raw: string, req: LabelRequest, ctx: HookContext): InlineBox | undefined };   // D695: a whole label as one box (§5.3); req is the inline req plus { maxWidth, markup, role? } (D699)
   glyphs?: { glyph(name: string, req: { size, fallbackPrefix?, paint?, warn, iconPacks, scratch }): SvgFragment | 'pending' | null | undefined };  // M4 (D293): icons outside labels, fitted into the size square, as ctx.icon; null = unresolved (the extension warns), 'pending' = a placeholder (D299), undefined = none (declined)
   resources?: {                                                // M3.5 (D178): what it loads lazily (R-API-2)
-    provides: Resource[];                                      // preload({ math: true }) loads those of kind 'math'
-    missing(parse: ParseResult, req: { config, format, iconPacks, labels?, icons? }): Resource[];   // sync; prepare loads them, renderSync throws; labels(), icons(): DiagramPlugin.labels, .icons
+    provides: Resource[];                                      // preload({ math: true }) loads those of kind 'math'; name: '*' declares a dynamic kind (D858)
+    missing(parse: ParseResult, req: { config, format, deterministic?, iconPacks, labels?, icons? }): Resource[];   // sync; prepare loads them, renderSync throws; labels(), icons(): DiagramPlugin.labels, .icons
     load(r: Resource): Promise<void>;
   };
   config?: ConfigFragment;                                     // M3.5 (D153): its own config keys (§12.1)

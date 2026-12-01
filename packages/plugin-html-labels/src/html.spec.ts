@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_TAGS, labelHtml } from './html.ts';
+import { ALLOWED_TAGS, imageUrls, labelHtml } from './html.ts';
 
 describe('labelHtml: plain labels', () => {
   it('keeps the tags the plugin allows, as written', () => {
@@ -92,5 +92,34 @@ describe('the allowed tags', () => {
   it('hold nothing that runs or embeds', () => {
     for (const tag of ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'svg'])
       expect(ALLOWED_TAGS).not.toContain(tag);
+  });
+});
+
+describe('imageUrls (D858)', () => {
+  it('extracts double-quoted, single-quoted, unquoted and entity-encoded src values', () => {
+    const label = [
+      '<img src="https://example.test/a.png?x=1&amp;y=2">',
+      "<IMG alt='logo' SRC='./b.svg'>",
+      '<img title="src=\'https://wrong.test/nope.png\'" data-src="https://wrong.test/data.png" src=rel.png>',
+    ].join(' ');
+    expect(imageUrls(label, 'strict')).toEqual([
+      'https://example.test/a.png?x=1&y=2',
+      './b.svg',
+      'rel.png',
+    ]);
+  });
+
+  it('ignores <img> inside script or style blocks', () => {
+    const label =
+      '<script><img src="https://evil.test/s.png"></script><style><img src="https://evil.test/c.png"></style><img src="./ok.png">';
+    expect(imageUrls(label, 'strict')).toEqual(['./ok.png']);
+  });
+
+  it('enforces checkImageUrl under strict and stricter security levels', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    const svg = 'data:image/svg+xml;base64,PHN2Zy8+';
+    const label = `<img src="https://example.test/a.png"> <img src="./local.png"> <img src="${png}"> <img src="${svg}"> <img src="javascript:alert(1)">`;
+    expect(imageUrls(label, 'strict')).toEqual(['https://example.test/a.png', './local.png', png]);
+    expect(imageUrls(label, 'stricter')).toEqual(['./local.png', png]);
   });
 });

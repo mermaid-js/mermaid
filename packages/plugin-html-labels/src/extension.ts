@@ -2,17 +2,27 @@
  * The HTML labels extension over an environment: where it measures, how it sanitizes and how it
  * mounts. `index.ts` gives it the browser's; the specs give it stand-ins, since Node has no DOM.
  */
-import type { ExtensionPlugin, HookContext } from '@mermaid-js/core';
+import {
+  someString,
+  type ExtensionPlugin,
+  type HookContext,
+  type Resource,
+  type ResourceRequest,
+} from '@mermaid-js/core';
+import type { ParseOutput } from '@mermaid-js/core/parser-kit';
+import { resolveSecurityLevel } from '@mermaid-js/core/svg';
 import type { InlineBox, LabelRequest } from '@mermaid-js/core/text';
 import {
   LABEL_CLASS,
   PLACEHOLDER_CLASS,
+  type LoadedImage,
+  type loadImage,
   type measure,
   type Measured,
   type mountLabels,
 } from './dom.ts';
 import { configFragment } from './generated/config-fragment.ts';
-import { labelHtml } from './html.ts';
+import { imageUrls, labelHtml } from './html.ts';
 import type { LinkRules, Sanitize } from './sanitize.ts';
 
 /** What the extension needs from where it runs. */
@@ -23,12 +33,18 @@ export interface Env {
   sanitizer(document: Document, links: LinkRules): Sanitize;
   measure: typeof measure;
   mount: typeof mountLabels;
+  /** Preloads an allowed image URL in `document` before synchronous measurement (D858). */
+  loadImage?: typeof loadImage;
 }
 
 // A math span or an icon, as core finds them (`core/src/text/inline.ts`, D296): such a label
 // stays SVG, so the math and icons extensions still draw it.
 // cspell:disable-next-line
 const RE_INLINE = /\$\$[^]*?\$\$|fa[bdklrs]?:fa-[\w-]+/;
+
+/** Dynamic resource declaration for preloaded label images (D858). */
+const IMAGE_WILDCARD: Resource = { kind: 'image', name: '*' };
+const FAILED_IMAGE: LoadedImage = { loaded: false, naturalWidth: 0, naturalHeight: 0 };
 
 /** What one render keeps between its labels, and for `afterMount`. */
 interface State {
@@ -37,15 +53,41 @@ interface State {
   measured?: Map<string, Measured>;
 }
 
-/** Whether this render draws HTML labels at all (D696, D697). */
-function enabled(ctx: HookContext): boolean {
-  const html = (ctx.config as { html?: { labels?: unknown } }).html;
-  return html?.labels !== false && ctx.deterministic !== true;
+/** Per-document image preload cache, kept inside `extensionWith`. */
+interface DocumentImages {
+  readonly settled: Map<string, LoadedImage>;
+  readonly loading: Map<string, Promise<void>>;
+}
+
+/** Whether a label is declined by this extension (empty, math, or icon — D697). */
+const declines = (raw: string): boolean => raw.trim() === '' || RE_INLINE.test(raw);
+
+/** Whether HTML labels are active for a render or resource request (D696, D697). */
+function active(config: unknown, deterministic: boolean | undefined): boolean {
+  const html = (config as { html?: { labels?: unknown } }).html;
+  return html?.labels !== false && deterministic !== true;
 }
 
 /** The wrapper's classes: v12 gave a node's and a group's label `nodeLabel`, an edge's `edgeLabel`. */
 const classOf = (role: LabelRequest['role']): string =>
   role ? `${LABEL_CLASS} ${role === 'edge' ? 'edgeLabel' : 'nodeLabel'}` : LABEL_CLASS;
+
+/** Collects every allowed `<img src>` URL in `parse`'s labels under `request`'s config (D858). */
+function collectImageUrls(parse: ParseOutput<unknown>, request: ResourceRequest): string[] {
+  if (request.format !== 'svg' || !active(request.config, request.deterministic)) return [];
+  const securityLevel = resolveSecurityLevel(request.config.securityLevel);
+  const urls = new Set<string>();
+  const scan = (raw: string): void => {
+    if (declines(raw)) return;
+    for (const url of imageUrls(raw, securityLevel)) urls.add(url);
+  };
+  if (request.labels) {
+    for (const raw of request.labels()) scan(raw);
+  } else {
+    someString(parse.model, (s) => (scan(s), false));
+  }
+  return [...urls];
+}
 
 /** The label `raw` measured in `document`, once per render for each font, wrap width and role. */
 function measured(
@@ -53,7 +95,8 @@ function measured(
   document: Document,
   raw: string,
   { font, maxWidth, markup, role }: LabelRequest,
-  ctx: HookContext
+  ctx: HookContext,
+  loadedImages: ReadonlyMap<string, LoadedImage>
 ): Measured {
   const state = ctx.state as State;
   // Layout and drawing may both ask for a label.
@@ -70,7 +113,7 @@ function measured(
       },
     });
     const source = { html: labelHtml(raw, markup), font, maxWidth, className: classOf(role) };
-    label = env.measure(document, state.sanitize, source);
+    label = env.measure(document, state.sanitize, source, loadedImages);
     known.set(key, label);
   }
   return label;
@@ -78,15 +121,69 @@ function measured(
 
 /** The extension that measures, sanitizes and mounts through `env`. */
 export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
+  // Pure per-document cache of preloaded image dimensions (D858): mirrors the browser's own
+  // image cache for `document` so synchronous `measure()` sees the intrinsic size that `load()`
+  // fetched, and records settled failures so `draw()` does not throw `NotLoadedError` on broken
+  // `<img>` URLs after `prepare()` has already run. Keyed by `Document` so nothing leaks.
+  const byDoc = new WeakMap<Document, DocumentImages>();
+  const imagesOf = (document: Document): DocumentImages => {
+    let entry = byDoc.get(document);
+    if (!entry) {
+      entry = { settled: new Map(), loading: new Map() };
+      byDoc.set(document, entry);
+    }
+    return entry;
+  };
   return {
     id: 'html-labels',
     config: configFragment,
+    resources: {
+      provides: [IMAGE_WILDCARD],
+      missing(parse, request) {
+        if (!env.loadImage) return [];
+        const document = env.document();
+        if (!document) return [];
+        const { settled } = imagesOf(document);
+        return collectImageUrls(parse, request)
+          .filter((url) => !settled.has(url))
+          .map((url) => ({ kind: 'image', name: url }));
+      },
+      load(resource) {
+        const loader = env.loadImage;
+        const document = env.document();
+        if (!loader || !document || resource.kind !== 'image') return Promise.resolve();
+        const cache = imagesOf(document);
+        if (cache.settled.has(resource.name)) return Promise.resolve();
+        let pending = cache.loading.get(resource.name);
+        if (!pending) {
+          pending = loader(document, resource.name).then(
+            (info) => {
+              cache.settled.set(resource.name, info);
+              cache.loading.delete(resource.name);
+            },
+            () => {
+              cache.settled.set(resource.name, FAILED_IMAGE);
+              cache.loading.delete(resource.name);
+            }
+          );
+          cache.loading.set(resource.name, pending);
+        }
+        return pending;
+      },
+    },
     label: {
       box(raw, request, ctx): InlineBox | undefined {
-        if (!enabled(ctx) || raw.trim() === '' || RE_INLINE.test(raw)) return undefined;
+        if (!active(ctx.config, ctx.deterministic) || declines(raw)) return undefined;
         const document = env.document();
         if (!document) return undefined;
-        const { width, height, html } = measured(env, document, raw, request, ctx);
+        const { width, height, html } = measured(
+          env,
+          document,
+          raw,
+          request,
+          ctx,
+          imagesOf(document).settled
+        );
         const { ascent, lineHeight } = request.metrics;
         return {
           width,

@@ -10,7 +10,7 @@ The first-party extensions are the examples to read:
 | `plugin-icons` | Draws `fa:fa-…` in labels and icons outside them | `inline` (a pattern), `glyphs`, `postRender`, `resources`, `claims` |
 | `plugin-hand-drawn` | Sketches outlines | `outline`, `postLayout`, `config` |
 | `plugin-interactions` | Binds click callbacks and menus | `postParse`, `afterMount`, `claims` |
-| `plugin-html-labels` | Draws labels as HTML in the mounted diagram | `label`, `afterMount`, `config` |
+| `plugin-html-labels` | Draws labels as HTML in the mounted diagram | `label`, `resources`, `afterMount`, `config` |
 
 What the API cannot do yet is listed in [plugin-api-gaps.md](plugin-api-gaps.md).
 
@@ -98,8 +98,8 @@ Decline whenever you cannot do better than core. `plugin-html-labels` declines w
 
 `box()`, `glyph()` and `draw()` are synchronous, because layout and drawing are. An engine or a data file that loads later is a resource (R-API-2, D178):
 
-- `resources.provides` lists what you can load, `missing(parse, request)` says which of it this diagram needs and has not loaded, and `load(resource)` loads one.
-- `prepare()` and `render()` load what is missing first. `renderSync()` throws `NotLoadedError` naming it, or draws stand-ins when the caller asked for `placeholders`.
+- `resources.provides` lists what you can load, `missing(parse, request)` says which of it this diagram needs and has not loaded, and `load(resource)` loads one. For dynamic per-URL resources (such as `{ kind: 'image', name: url }`, D858), list `{ kind: 'image', name: '*' }` in `provides`.
+- `prepare()` and `render()` load what is missing first. `renderSync()` throws `NotLoadedError` naming it, or draws stand-ins when the caller asked for `placeholders`. `request.deterministic` is true for deterministic renders so DOM extensions can skip preloading.
 - While your engine has not loaded, the provider returns `undefined` and the span is drawn as written. `request.standIns` lists what the render is drawn without: if your engine is in it, do not warn, because the render already has.
 
 `missing()` gets the lean parse. Read `request.labels()` and `request.icons()` when the diagram plugin provides them, and fall back to `someString(parse.model, test)`.

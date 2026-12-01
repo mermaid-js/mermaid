@@ -184,6 +184,8 @@ export interface ResourceRequest {
   readonly config: ResolvedConfig;
   /** The output being prepared or drawn: text output draws no inline boxes (D179). */
   readonly format: 'svg' | 'ascii';
+  /** Whether the integrator asked for a deterministic render (D695, D858). */
+  readonly deterministic?: boolean;
   /**
    * The API object's icon packs (D294), read-only, with their loader. `iconPack` resources are
    * the API object's: `missing()` reports them without providing them, `mermaid` loads those of
@@ -268,7 +270,11 @@ export interface GlyphRequest {
  * asks it again and throws `NotLoadedError` listing what is still missing.
  */
 export interface ExtensionResources {
-  /** Every resource it can load; `preload` loads those of a kind it is asked for (`math`). */
+  /**
+   * Every resource it can load; `preload` loads those of a kind it is asked for (`math`). A `name`
+   * of `'*'` declares a dynamic kind (such as `'image'` URLs, D858): `missing()` may then report
+   * any `name` of that kind and `preload` skips the wildcard entry.
+   */
   readonly provides: readonly Resource[];
   /**
    * Those of `provides` that `parse` needs and that have not loaded yet. `parse` is lean when
@@ -476,7 +482,8 @@ function guardedOutline(
   return active;
 }
 
-const sameResource = (a: Resource, b: Resource): boolean => a.kind === b.kind && a.name === b.name;
+const providesResource = (provided: Resource, needed: Resource): boolean =>
+  provided.kind === needed.kind && (provided.name === needed.name || provided.name === '*');
 
 function checkResources(plugin: { id: string }, r: unknown): ExtensionResources | undefined {
   if (r === undefined) return undefined;
@@ -607,7 +614,7 @@ export class HookRunner<El = unknown, R = unknown> {
           // The API object's pack registry loads (or ignores) icon packs (D294).
           if (r.kind === 'iconPack')
             return { resource: r, load: () => request.iconPacks.load(r.name) };
-          if (!resources.provides.some((q) => sameResource(q, r)))
+          if (!resources.provides.some((q) => providesResource(q, r)))
             throw new TypeError(
               `missing() reported ${r.kind} "${r.name}", which it does not provide`
             );
@@ -624,7 +631,9 @@ export class HookRunner<El = unknown, R = unknown> {
     return this.list.flatMap((p) => {
       const resources = this.loaders.get(p);
       if (!resources) return [];
-      return resources.provides.filter((r) => r.kind === kind).map((r) => need(p, resources, r));
+      return resources.provides
+        .filter((r) => r.kind === kind && r.name !== '*')
+        .map((r) => need(p, resources, r));
     });
   }
 

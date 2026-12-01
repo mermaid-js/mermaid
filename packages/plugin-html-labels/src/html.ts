@@ -6,7 +6,9 @@
  * `markdownLines`), so a label reads the same with and without the plugin. Nothing here touches
  * the DOM, and the result is not safe to insert: `sanitize.ts` makes it so.
  */
+import { checkImageUrl, type SecurityLevel } from '@mermaid-js/core/svg';
 import {
+  decodeEntities,
   emphasisAt,
   markdownLines,
   Style,
@@ -153,4 +155,35 @@ export function labelHtml(raw: string, markup: LabelMarkup): string {
     .split(RE_PLAIN_BREAK)
     .map((line) => inline(line, markup))
     .join('<br>');
+}
+
+const RE_IMG_HINT = /<img\b/i;
+const RE_DROPPED_BLOCK = /<(script|style)\b[^>]*>(?:[^]*?<\/\1\s*>|[^]*$)/gi;
+const RE_IMG_TAG = /<img\b(\s[^<>]*)?\/?>/gi;
+const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+
+/** First `src` attribute value on an `<img>` attribute list, or `undefined` when absent. */
+function imgSrcOf(attrs: string): string | undefined {
+  for (const m of attrs.matchAll(RE_ATTR)) {
+    if (m[1]!.toLowerCase() === 'src') {
+      const raw = m[2] ?? m[3] ?? m[4];
+      return raw === undefined ? undefined : decodeEntities(raw);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Allowed `<img src>` URLs in `raw` under `securityLevel`, without touching the DOM or emitting
+ * warnings (D858). Used by `resources.missing` so `prepare()` preloads them before `measure()`.
+ */
+export function imageUrls(raw: string, securityLevel: SecurityLevel): string[] {
+  if (!RE_IMG_HINT.test(raw)) return [];
+  const cleaned = raw.replace(RE_DROPPED_BLOCK, '');
+  const urls: string[] = [];
+  for (const m of cleaned.matchAll(RE_IMG_TAG)) {
+    const src = m[1] ? imgSrcOf(m[1]) : undefined;
+    if (src !== undefined && checkImageUrl(src, { securityLevel }) !== undefined) urls.push(src);
+  }
+  return urls;
 }

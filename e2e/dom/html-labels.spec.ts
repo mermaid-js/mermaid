@@ -314,3 +314,114 @@ test('a word wider than the wrap width stays whole and the label grows', async (
   expect(label!.width).toBeGreaterThan(200);
   expect(label!.contentWidth!).toBeLessThanOrEqual(label!.width);
 });
+
+const VIEWBOX_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#ff3670"/></svg>';
+const INTRINSIC_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#268bd2"/></svg>';
+
+test('labels with <img> wait for images to load and size image-only and mixed labels on first render (#1577)', async ({
+  page,
+}) => {
+  await page.route('**/test-img/logo-viewbox.svg', async (route) => {
+    await new Promise((r) => setTimeout(r, 120));
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      headers: { 'cache-control': 'public, max-age=3600' },
+      body: VIEWBOX_SVG,
+    });
+  });
+  await open(page);
+  const source = [
+    'flowchart TD',
+    "  B[<img src='/test-img/logo-viewbox.svg'>]",
+    '  B-->C[<img src="/test-img/logo-viewbox.svg"> more text <img src=\'/test-img/logo-viewbox.svg\'>]',
+    "  B-->D(<img src='/test-img/logo-viewbox.svg'> some text)",
+    '  B-->E(plain)',
+  ].join('\n');
+  await run(page, source);
+  const mounted = await labels(page);
+  expect(mounted).toHaveLength(4);
+  const imageOnly = mounted.find((l) => l.html?.includes('<img') && !l.html.includes('text'))!;
+  const twoImgs = mounted.find((l) => l.html?.includes('more text'))!;
+  const oneImg = mounted.find((l) => l.html?.includes('some text'))!;
+  const plain = mounted.find((l) => l.html === 'plain')!;
+
+  // Image-only SVG without intrinsic size gets the 5×fontSize default (70px at 14px), not 0×21.
+  expect(imageOnly.width).toBeGreaterThanOrEqual(70);
+  expect(imageOnly.height).toBeGreaterThanOrEqual(70);
+  expect(imageOnly.contentWidth!).toBeLessThanOrEqual(imageOnly.width);
+  expect(imageOnly.contentHeight!).toBeLessThanOrEqual(imageOnly.height);
+
+  // Mixed labels fit both the loaded image(s) and their text without clipping.
+  expect(twoImgs.height).toBeGreaterThan(120);
+  expect(twoImgs.contentWidth!).toBeLessThanOrEqual(twoImgs.width);
+  expect(twoImgs.contentHeight!).toBeLessThanOrEqual(twoImgs.height);
+
+  expect(oneImg.height).toBeGreaterThan(70);
+  expect(oneImg.contentWidth!).toBeLessThanOrEqual(oneImg.width);
+  expect(oneImg.contentHeight!).toBeLessThanOrEqual(oneImg.height);
+
+  expect(plain.width).toBeGreaterThan(0);
+  expect(plain.height).toBeGreaterThan(0);
+});
+
+test('labels with no-store intrinsic <img>, explicit width, and broken <img> size without collapsing (#1577)', async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', async (route) => {
+    await new Promise((r) => setTimeout(r, 80));
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      headers: { 'cache-control': 'no-store' },
+      body: INTRINSIC_SVG,
+    });
+  });
+  await page.route('**/test-img/missing.png', async (route) => {
+    await route.fulfill({ status: 404, body: '' });
+  });
+  await page.route('**/test-img/max-width-viewbox.svg', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      body: VIEWBOX_SVG,
+    });
+  });
+  await open(page);
+  const source = [
+    'flowchart LR',
+    "  A[<img src='/test-img/fixed-64.svg'> caption]",
+    "  B[<img src='/test-img/fixed-64.svg' width='140'>]",
+    "  C[<img src='/test-img/missing.png'>]",
+    "  D[<img src='/test-img/max-width-viewbox.svg' style='max-width: 120px'>]",
+  ].join('\n');
+  await run(page, source);
+  const mounted = await labels(page);
+  expect(mounted).toHaveLength(4);
+  const withCaption = mounted.find((l) => l.html?.includes('caption'))!;
+  const explicit = mounted.find((l) => l.html?.includes('width="140"'))!;
+  const broken = mounted.find((l) => l.html?.includes('missing.png'))!;
+  const maxWidthOnly = mounted.find((l) => l.html?.includes('max-width-viewbox.svg'))!;
+
+  // No-store 64×64 SVG + caption fits completely on first render.
+  expect(withCaption.height).toBeGreaterThan(75);
+  expect(withCaption.contentWidth!).toBeLessThanOrEqual(withCaption.width);
+  expect(withCaption.contentHeight!).toBeLessThanOrEqual(withCaption.height);
+
+  // Explicit width="140" keeps its aspect ratio (140×140) without vertical clipping.
+  expect(explicit.width).toBeGreaterThanOrEqual(140);
+  expect(explicit.height).toBeGreaterThanOrEqual(140);
+  expect(explicit.contentWidth!).toBeLessThanOrEqual(explicit.width);
+  expect(explicit.contentHeight!).toBeLessThanOrEqual(explicit.height);
+
+  // Broken image-only label settles and does not collapse to 0 width.
+  expect(broken.width).toBeGreaterThanOrEqual(70);
+
+  // Image-only viewBox SVG with only max-width still gets a non-zero default size.
+  expect(maxWidthOnly.width).toBeGreaterThanOrEqual(70);
+  expect(maxWidthOnly.height).toBeGreaterThanOrEqual(70);
+  expect(maxWidthOnly.contentWidth!).toBeLessThanOrEqual(maxWidthOnly.width);
+  expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
+});
