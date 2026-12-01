@@ -600,8 +600,8 @@ describe('measurer selection (R-TEXT-5, R-TEXT-7)', () => {
     });
     const custom = await m.render('m', FLOW);
     expect(widths).toContain('Start');
-    // Words wider than the wrapping width break over several lines.
-    expect(custom.height).toBeGreaterThan((await render('m', FLOW)).height);
+    // Unbroken words wider than the wrapping width widen the node (D852).
+    expect(custom.width).toBeGreaterThan((await render('m', FLOW)).width);
   });
 
   it('ignores an integrator measurer under deterministic: true', async () => {
