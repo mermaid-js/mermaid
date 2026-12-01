@@ -101,7 +101,7 @@ function drawLegend(scene: Scene): void {
       height,
       fill,
       stroke,
-      'stroke-width': R.boundaryStroke,
+      'stroke-width': R.elementStroke,
     });
     drawText(scene, { label: row.label, cls: 'c4-legend-label', fill: text });
   });
