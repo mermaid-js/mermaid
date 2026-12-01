@@ -1,7 +1,7 @@
 import { contrastRatio, parseColor } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { renderC4BetaForTest } from '../render/harness.ts';
-import { TEXT_CONTRAST } from './paint.ts';
+import { TEXT_CONTRAST } from '../render/paint.ts';
 import { c4TestTheme } from '../test-context.ts';
 
 /**
@@ -97,6 +97,26 @@ describe('the c4-beta element rows', () => {
         contrastRatio(parseColor(String(theme.value(variable)))!, page);
       expect(ratio(`c4${kind}Color`), `${kind} text`).toBeGreaterThanOrEqual(TEXT_CONTRAST);
       expect(ratio(`c4${kind}Border`), `${kind} outline`).toBeGreaterThanOrEqual(OUTLINE_CONTRAST);
+    }
+  });
+
+  it.each(DARK_THEMES)('keep every kind outline visually distinct in %s (#1545)', async (name) => {
+    const theme = await c4TestTheme(name);
+    const borders = KINDS.map((kind) => ({
+      kind,
+      rgba: parseColor(String(theme.value(`c4${kind}Border`)))!,
+    }));
+    for (let i = 0; i < borders.length; i++) {
+      for (let j = i + 1; j < borders.length; j++) {
+        const a = borders[i]!;
+        const b = borders[j]!;
+        const distance = Math.hypot(
+          a.rgba[0] - b.rgba[0],
+          a.rgba[1] - b.rgba[1],
+          a.rgba[2] - b.rgba[2]
+        );
+        expect(distance, `${a.kind} vs ${b.kind}`).toBeGreaterThanOrEqual(45);
+      }
     }
   });
 });

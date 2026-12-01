@@ -50,6 +50,7 @@ import {
   MAX_LABEL_PLACEMENT_WORK_UNITS,
   WorkLimitError,
 } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { positionArrowheadLabel } from './arrowhead.ts';
 import type { PositionedArrowheadLabel } from './arrowhead.ts';
 
@@ -68,17 +69,19 @@ export class LabelPlacementWorkGuard {
   limit: number;
   exhaustion: Error | undefined;
   readonly location: string;
+  private readonly renderBudget: RenderWorkBudget | undefined;
 
   /** Go's `newLabelPlacementWorkGuard`. */
-  constructor(location: string, limit: number) {
+  constructor(location: string, limit: number, renderBudget?: RenderWorkBudget) {
     if (limit < 0) throw new RangeError(`TALA ${location} work limit must not be negative`);
     this.location = location;
     this.limit = limit;
+    this.renderBudget = renderBudget;
   }
 
   /** A copy that counts on from the same units, Go's `repair := *guard`. */
   copy(): LabelPlacementWorkGuard {
-    const guard = new LabelPlacementWorkGuard(this.location, this.limit);
+    const guard = new LabelPlacementWorkGuard(this.location, this.limit, this.renderBudget);
     guard.used = this.used;
     guard.exhaustion = this.exhaustion;
     return guard;
@@ -95,6 +98,7 @@ export class LabelPlacementWorkGuard {
       throw this.exhaustion ?? new WorkLimitError(this.location, this.limit);
     }
     this.used += units;
+    this.renderBudget?.charge(units);
   }
 }
 

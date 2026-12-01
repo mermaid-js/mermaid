@@ -333,10 +333,10 @@ describe('flowchart render: nodes, edges and clusters', () => {
     expect(tree.getAttr(link!, 'rel')).toBe('noopener noreferrer');
   });
 
-  it('keeps only relative links under securityLevel strict', async () => {
+  it('keeps only relative links under securityLevel stricter', async () => {
     const { tree, warnings } = await draw(
       'flowchart TD\n  A --> B\n  click A "/docs/a"\n  click B "https://example.com"',
-      { config: { securityLevel: 'strict' } }
+      { config: { securityLevel: 'stricter' } }
     );
     const links = tree.find({ tag: 'a' });
     expect(links.map((a) => tree.getAttr(a, 'href'))).toEqual(['/docs/a']);

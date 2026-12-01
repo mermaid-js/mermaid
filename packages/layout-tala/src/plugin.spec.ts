@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readManifest } from '@mermaid-js/core';
 import { createMermaid } from 'mermaid';
 import { talaEngineWith } from './adapter/engine.ts';
+import { DEFAULT_RENDER_WORK_BUDGET } from './adapter/size-cap.ts';
 import type { PipelineStage } from './engine/pipeline.ts';
 import { DEFAULT_PIPELINE_STAGES } from './engine/stages.ts';
 import { GoPanic } from './go-runtime/panic.ts';
@@ -239,6 +240,96 @@ describe('the work budget', () => {
     const r = await withEngine(MAX_TRANSACTION_WORK_UNITS).render('d', TALA);
     expect(r.warnings).toEqual([]);
   });
+});
+
+describe('the render-wide work budget (D851, #1517)', () => {
+  const withBudget = (workBudget: number): ReturnType<typeof createMermaid> => {
+    const m = createMermaid();
+    m.registerLayoutLoaders([
+      {
+        name: 'tala',
+        config: configFragment,
+        extension: talaExtension,
+        supports: ['pin'],
+        loader: () => Promise.resolve(talaEngineWith({ workBudget })),
+      },
+    ]);
+    return m;
+  };
+
+  it('aborts TALA, warns TALA_WORK_LIMIT, and falls back to layered when exhausted', async () => {
+    const r = await withBudget(500).render('d', TALA);
+    expect(r.warnings).toEqual([
+      {
+        code: 'TALA_WORK_LIMIT',
+        message: 'TALA render work budget exceeds limit 500; using the built-in layered engine.',
+      },
+    ]);
+    expect(r.svg).toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('also warns LAYOUT_PIN_IGNORED when a pinned diagram exhausts the render budget', async () => {
+    const pinned = 'flowchart TD\n  A@{ x: 0, y: 0 }\n  B@{ x: 200, y: 0 }\n  A --> B\n';
+    const r = await withBudget(500).render('d', withConfig('  layout: tala\n', pinned));
+    expect(r.warnings.map((w) => w.code)).toEqual(['TALA_WORK_LIMIT', 'LAYOUT_PIN_IGNORED']);
+    expect(r.warnings[0]!.message).toContain('500');
+  });
+
+  it('produces byte-identical fallback output and warnings across repeated renders', async () => {
+    const first = await withBudget(500).render('d', TALA);
+    const second = await withBudget(500).render('d', TALA);
+    expect(second.svg).toBe(first.svg);
+    expect(second.warnings).toEqual(first.warnings);
+  });
+
+  it('shares one budget across all seeds: a budget big enough for one seed aborts across three', async () => {
+    // One seed of FLOW spends ~740k units; three seeds together spend ~2.26M units.
+    // A 1.5M render-wide budget lets a single-seed render succeed while aborting the 3-seed render.
+    const oneSeed = await withBudget(1_500_000).render(
+      'd',
+      withConfig('  layout: tala\n  tala:\n    seeds: [1]\n')
+    );
+    expect(oneSeed.warnings).toEqual([]);
+    const threeSeeds = await withBudget(1_500_000).render('d', TALA);
+    expect(threeSeeds.warnings).toEqual([
+      {
+        code: 'TALA_WORK_LIMIT',
+        message:
+          'TALA render work budget exceeds limit 1500000; using the built-in layered engine.',
+      },
+    ]);
+    expect(threeSeeds.svg).toBe((await createMermaid().render('d', FLOW)).svg);
+  });
+
+  it('aborts a pathological graph under the 200/200 size cap at the default budget and falls back to layered', async () => {
+    // D790's LCG generator: 150 nodes, 188 edges (under the 200-node / 200-edge size cap),
+    // which without a render-wide work budget held synchronous render() for tens of seconds.
+    let state = 1;
+    const next = (): number => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state;
+    };
+    const edges: string[] = [];
+    for (let i = 1; i < 150; i++) edges.push(`  N${next() % i} --> N${i}`);
+    while (edges.length < 188) {
+      const a = next() % 150;
+      const b = next() % 150;
+      if (a === b) continue;
+      const [from, to] = a < b ? [a, b] : [b, a];
+      edges.push(`  N${from} --> N${to}`);
+    }
+    const flow = ['flowchart TD', ...edges].join('\n');
+    const source = withConfig('  layout: tala\n', flow);
+    const r = await registered().render('d', source);
+    expect(r.warnings).toEqual([
+      {
+        code: 'TALA_WORK_LIMIT',
+        message: `TALA render work budget exceeds limit ${DEFAULT_RENDER_WORK_BUDGET}; using the built-in layered engine.`,
+      },
+    ]);
+    const layered = await createMermaid().render('d', flow);
+    expect(r.svg).toBe(layered.svg);
+  }, 30_000);
 });
 
 describe('a pinned diagram that TALA cannot lay out (#1515)', () => {

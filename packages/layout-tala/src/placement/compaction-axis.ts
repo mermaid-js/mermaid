@@ -158,7 +158,7 @@ export function visibilityEdges(
   isHorizontal: boolean,
   includeSizes: boolean
 ): Edge[] {
-  const guard = new WorkGuard('CompactionVisibility', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('CompactionVisibility', MAX_ENGINE_WORK_UNITS, graph.renderBudget);
   const edges: Edge[] = [];
   for (const node of graph.nodes) {
     guard.step();
@@ -318,7 +318,7 @@ function candidateFloor(options: CandidateMoveOptions, nearestBehind: Node): num
  */
 export function candidateMoves(options: CandidateMoveOptions): Point[] {
   const { graph, node, isHorizontal, includeSizes, floorDecrease, vEdges } = options;
-  const guard = new WorkGuard('CompactionCandidates', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('CompactionCandidates', MAX_ENGINE_WORK_UNITS, graph.renderBudget);
   // A node at the start of a visibility-graph chain compacts toward the furthest behind.
   const nearestBehind =
     nearestFrom(vEdges, node, isHorizontal, includeSizes) ??

@@ -33,6 +33,7 @@ const RE_INLINE = /\$\$[^]*?\$\$|fa[bdklrs]?:fa-[\w-]+/;
 /** What one render keeps between its labels, and for `afterMount`. */
 interface State {
   sanitize?: Sanitize;
+  collecting?: boolean;
   measured?: Map<string, Measured>;
 }
 
@@ -60,7 +61,14 @@ function measured(
   const known = (state.measured ??= new Map<string, Measured>());
   let label = known.get(key);
   if (!label) {
-    state.sanitize ??= env.sanitizer(document, ctx);
+    state.collecting = true;
+    state.sanitize ??= env.sanitizer(document, {
+      securityLevel: ctx.securityLevel,
+      linkSchemes: ctx.linkSchemes,
+      warn: (w) => {
+        if (state.collecting) ctx.warn(w);
+      },
+    });
     const source = { html: labelHtml(raw, markup), font, maxWidth, className: classOf(role) };
     label = env.measure(document, state.sanitize, source);
     known.set(key, label);
@@ -97,9 +105,11 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
       },
     },
     afterMount(el, _result, state) {
-      const { sanitize } = state as State;
+      const s = state as State;
+      // Mount re-sanitizes placeholders after `render()` returned; do not append late warnings.
+      s.collecting = false;
       // Without a sanitizer, this render boxed no label: there is nothing to swap.
-      if (sanitize) env.mount(el, sanitize);
+      if (s.sanitize) env.mount(el, s.sanitize);
     },
   };
 }

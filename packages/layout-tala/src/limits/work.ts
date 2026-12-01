@@ -55,6 +55,62 @@ export class WorkLimitError extends Error {
 }
 
 /**
+ * A render used more work across all seeds and stages than its render-wide budget (D851).
+ * Subclass of `WorkLimitError` so the adapter reports `TALA_WORK_LIMIT` and falls back to
+ * `layered`, while distinct from per-guard limits so neither seed coordination nor optional
+ * refinements swallow it.
+ */
+export class RenderWorkBudgetError extends WorkLimitError {
+  constructor(limit: number) {
+    super('render', limit);
+    this.name = 'RenderWorkBudgetError';
+    this.message = `TALA render work budget exceeds limit ${limit}`;
+  }
+}
+
+/**
+ * One deterministic work-unit account shared by every guard across every seed and trial of a
+ * TALA render (D851). Charges throw `RenderWorkBudgetError` once the total passes `limit`.
+ */
+export class RenderWorkBudget {
+  private count = 0;
+  readonly limit: number;
+
+  constructor(limit: number) {
+    if (!Number.isSafeInteger(limit) || limit < 0) {
+      throw new RangeError('TALA render work budget must be an integer from 0 to 2^53 - 1');
+    }
+    this.limit = limit;
+  }
+
+  /** Charges one unit against the render budget. */
+  step(): void {
+    this.count += 1;
+    if (this.count > this.limit) throw new RenderWorkBudgetError(this.limit);
+  }
+
+  /** Charges `units` against the render budget; `used` reports `limit + 1` once exceeded. */
+  charge(units: number): void {
+    if (units <= 0) return;
+    if (units > this.limit || this.count > this.limit - units) {
+      this.count = this.limit + 1;
+      throw new RenderWorkBudgetError(this.limit);
+    }
+    this.count += units;
+  }
+
+  /** Units charged so far, or `limit + 1` once exceeded. */
+  get used(): number {
+    return this.count;
+  }
+
+  /** Units still available before the render budget is exhausted. */
+  remaining(): number {
+    return this.count >= this.limit ? 0 : this.limit - this.count;
+  }
+}
+
+/**
  * Go's `limits.WorkGuard`: the work account of one operation. Every limit TALA uses is far
  * below 2^53, so the count is a number; the constructor checks that.
  */
@@ -62,20 +118,23 @@ export class WorkGuard {
   private count = 0;
   private ceiling: number;
   readonly location: string;
+  private readonly renderBudget: RenderWorkBudget | undefined;
 
   /** Go's `NewWorkGuard`. A limit of 0 allows no work. */
-  constructor(location: string, limit: number) {
+  constructor(location: string, limit: number, renderBudget?: RenderWorkBudget) {
     if (!Number.isSafeInteger(limit) || limit < 0) {
       throw new RangeError(`TALA ${location} work limit must be an integer from 0 to 2^53 - 1`);
     }
     this.location = location;
     this.ceiling = limit;
+    this.renderBudget = renderBudget;
   }
 
   /** Go's `Step`: charges one unit. */
   step(): void {
     this.count += 1;
     if (this.count > this.ceiling) throw new WorkLimitError(this.location, this.ceiling);
+    this.renderBudget?.step();
   }
 
   /**
@@ -91,6 +150,7 @@ export class WorkGuard {
       throw new WorkLimitError(this.location, this.ceiling);
     }
     this.count += units;
+    this.renderBudget?.charge(units);
   }
 
   /** Go's `SetLimit`: changes the limit and keeps the work already charged. */

@@ -30,7 +30,7 @@
   rejected the `{` of the block form. A later statement replaces an earlier one. `accTitle[x]`,
   or `accTitle` without a `:`, is still an item. The text output drops them with an
   `ASCII_DROPPED` warning (`accessibility`).
-- **Columns that share an id** (D850, replaces D373): v12 drew each column separately and listed
+- **Columns that share an id** (D855, replaces D373): v12 drew each column separately and listed
   the cards of every column with that id under each of them, so two `docs` columns both drew both
   columns' cards. Redefining or reusing a column id now merges into the existing column in its
   original position, updating its title (when a shape or `@{ label }` is given) and appending its

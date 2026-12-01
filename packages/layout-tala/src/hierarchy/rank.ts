@@ -43,7 +43,7 @@ export function rankDAG(g: Graph): RankResult {
 
 /** Go's `rankDAGWithLimit`. */
 export function rankDAGWithLimit(g: Graph, workLimit: number): RankResult {
-  const guard = new OptimizationWorkGuard('RankDAG', workLimit);
+  const guard = new OptimizationWorkGuard('RankDAG', workLimit, g.renderBudget);
   const problem = newRankProblem(g, guard);
   if (problem.nodes.length === 0) return { nodeToLevel: new Map(), levelCount: 0 };
   const initialLevels = longestPathLevels(problem, guard);

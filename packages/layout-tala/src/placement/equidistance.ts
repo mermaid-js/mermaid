@@ -82,7 +82,11 @@ export function placementEquidistance(ctx: RunContext, g: Graph): boolean {
   const run: EquidistanceRun = {
     ctx,
     g,
-    reachabilityGuard: new WorkGuard('EquidistanceReachability', MAX_ENGINE_WORK_UNITS),
+    reachabilityGuard: new WorkGuard(
+      'EquidistanceReachability',
+      MAX_ENGINE_WORK_UNITS,
+      ctx.renderBudget ?? g.renderBudget
+    ),
     scores,
   };
   try {

@@ -174,7 +174,12 @@ function containerEdgeDirections(
  */
 function distinctEdgeDirections(edges: ReadonlySet<Edge>): DirectionCounts {
   const counts = noCounts();
-  const guard = new WorkGuard('DistinctEdgeDirections', MAX_ENGINE_EDGES);
+  const first = edges.values().next().value;
+  const guard = new WorkGuard(
+    'DistinctEdgeDirections',
+    MAX_ENGINE_EDGES,
+    first?.from.graph?.renderBudget
+  );
   const seen = new Map<Node, Set<Node>>();
   for (const edge of edges) {
     guard.step();
@@ -240,7 +245,7 @@ function reachableContainers(graph: Graph, guard: WorkGuard): Set<Node | undefin
  * the trees' orientations with them). Puts the positions and orientations back if it throws.
  */
 export function mirrorAxes(graph: Graph, mirrorX: boolean, mirrorY: boolean): void {
-  const guard = new WorkGuard('MirrorAxesReachability', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('MirrorAxesReachability', MAX_ENGINE_WORK_UNITS, graph.renderBudget);
   const containers = reachableContainers(graph, guard);
   const originalPositions = snapshotNodePositionsContext('MirrorAxes', graph.nodes);
   const originalTreeOrientations = new Map<Tree, Orientation>();

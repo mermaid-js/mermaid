@@ -1,7 +1,7 @@
 /**
  * The v13 side of kanban parity: the kanban parser and the normaliser from its `KanbanModel` to
  * the {@link KanbanSnapshot} that `v12.ts` takes from mermaid\@12's DB: each column (with
- * repeated column ids merged in place, D850), then its cards, and a priority that is not a string
+ * repeated column ids merged in place, D855), then its cards, and a priority that is not a string
  * by its value.
  */
 import { detectKanban, parseKanban } from '@mermaid-js/diagram-kanban';

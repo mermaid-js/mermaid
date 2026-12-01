@@ -46,7 +46,11 @@ import { compaction } from './compaction.ts';
  * scan per attempt.
  */
 export function orientationContext(ctx: RunContext, graph: Graph): RunContext {
-  const guard = new WorkGuard('ContainerOrientationPreflight', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    'ContainerOrientationPreflight',
+    MAX_ENGINE_WORK_UNITS,
+    ctx.renderBudget ?? graph.renderBudget
+  );
   for (const e of graph.edges) {
     guard.step();
     if (isLoop(e)) return { ...ctx, containerOrientationDisabled: true };
@@ -302,7 +306,11 @@ export function orientSourceInterior(
   const horizontal = isHorizontal(dir);
   const trial = horizontal ? ctx.orientationTrial : undefined;
   if ((!isVertical(dir) && trial === undefined) || root.edges.length < 3) return;
-  const guard = new WorkGuard('ContainerOrientation', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    'ContainerOrientation',
+    MAX_ENGINE_WORK_UNITS,
+    ctx.renderBudget ?? graph.renderBudget
+  );
   const plan = planTurn(graph, root, guard);
   if (plan === undefined) return;
   // A quarter-turn needs a clear transverse flow to improve.

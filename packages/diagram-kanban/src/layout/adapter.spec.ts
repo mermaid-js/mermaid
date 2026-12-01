@@ -5,7 +5,7 @@ import { kanban, parsed } from './fixtures.ts';
 const input = (...lines: string[]) => parsed(kanban(...lines)).input;
 
 describe('kanbanLayoutInput (KanbanModel → layout input)', () => {
-  it('merges columns that share an id in place, updating the title and appending cards (D850)', () => {
+  it('merges columns that share an id in place, updating the title and appending cards (D855)', () => {
     const { columns } = input(
       '  docs[A]',
       '    x[One]',

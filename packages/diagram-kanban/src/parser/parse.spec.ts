@@ -33,7 +33,7 @@ describe('kanban parser: columns and cards', () => {
     ]);
   });
 
-  it('merges a redefined column id into the existing column in place (D850, #1297)', () => {
+  it('merges a redefined column id into the existing column in place (D855, #1297)', () => {
     const m = model(
       [
         'kanban',
@@ -60,7 +60,7 @@ describe('kanban parser: columns and cards', () => {
     ]);
   });
 
-  it('handles edge cases when redefining or reusing a column id (D850)', () => {
+  it('handles edge cases when redefining or reusing a column id (D855)', () => {
     // Redefining with no new cards updates title and keeps existing cards.
     const noNewCards = model('kanban\n  docs[First]\n    a[Card]\n  todo[Todo]\n  docs[Second]');
     expect(noNewCards.columns).toEqual([
@@ -414,7 +414,7 @@ describe('kanban parser: AST', () => {
       'n:Todo',
       'n:a@2',
     ]);
-    // The second `docs` column merges into `n:docs` (D850); repeated cards stay distinct items.
+    // The second `docs` column merges into `n:docs` (D855); repeated cards stay distinct items.
     expect(r.model.items.map((i) => i.ast)).toEqual(['n:docs', 'n:a', 'n:Todo', 'n:a@2']);
     const src = 'kanban\n  docs\n    a\n  docs\n    [ Todo ]\n    a@{ ticket: X }';
     const last = r.ast.children[4];

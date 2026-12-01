@@ -196,9 +196,9 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private accDescr = '';
   private readonly items: OpenItem[] = [];
   private readonly columns: { item: number; cards: number[] }[] = [];
-  /** Index into {@link columns} of each column id seen so far (D850). */
+  /** Index into {@link columns} of each column id seen so far (D855). */
   private readonly columnsById = new Map<string, number>();
-  /** Index into {@link columns} of the column currently open for cards (D850). */
+  /** Index into {@link columns} of the column currently open for cards (D855). */
   private activeColumn = -1;
   /** Total item statements parsed (columns, merged redefinitions and cards) for `maxNodes`. */
   private nodeCount = 0;
@@ -618,7 +618,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
       this.assigneeSymbol(jsString(value.value.assigned!), value, data.range);
   }
 
-  /** Redefining or reusing an existing column id updates it in place (D850). */
+  /** Redefining or reusing an existing column id updates it in place (D855). */
   private mergeColumn(colIndex: number, parts: ItemParts): void {
     const existing = this.items[this.columns[colIndex]!.item]!;
     if (parts.hasShape) {

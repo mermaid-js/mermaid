@@ -18,7 +18,9 @@ an author opts in. See [layout-tala.md](./layout-tala.md).
 - **Fallback.** When TALA cannot lay a diagram out, `layered` draws it and the render warns
   `TALA_WORK_LIMIT`, `TALA_FAILED` or `TALA_INPUT`, and `LAYOUT_PIN_IGNORED` too when the diagram
   has pins. A diagram of more than 200 nodes and subgraphs together, or of more than 200 edges, is
-  not given to TALA: it warns `TALA_INPUT` (D790). Text output keeps `layered` (D179).
+  not given to TALA: it warns `TALA_INPUT` (D790). Alongside that input cap, a render shares one
+  deterministic 200,000,000-unit work budget across all seeds and guards; a diagram that exhausts
+  it aborts immediately and warns `TALA_WORK_LIMIT` (D851). Text output keeps `layered` (D179).
 - **Grown nodes.** A flowchart node that its layout grows for room for its edges is drawn at the
   grown size (D785). Only TALA grows nodes today; `layered` and ELK draw as before.
 - **Not published yet.** The package ships once its licence is settled (D783).

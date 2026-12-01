@@ -67,7 +67,7 @@ describe('kanban layout invariants on parsed models', () => {
     // D647's ticket-row pair, D742's acc statements, D765's long words, and #1407's label-syntax pair.
     expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(61);
     // The acceptance cases are in the corpus: an empty board, empty columns, 14+ columns
-    // (columns-only-full-example.mmd merges its two `docs` column lines to 14 under D850).
+    // (columns-only-full-example.mmd merges its two `docs` column lines to 14 under D855).
     expect(seen.emptyBoard).toBeGreaterThan(0);
     expect(seen.emptyColumn).toBeGreaterThan(0);
     expect(seen.widest).toBeGreaterThanOrEqual(14);

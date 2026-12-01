@@ -8,7 +8,7 @@
  * - `kanbanDB.getSections()` returns the columns as v12's nodes (`id`, `label`, `level`,
  *   `cssClasses` as one string, `icon`, `ticket`, `assigned`, `priority` as v13 keeps it: a
  *   string, or another value's YAML text);
- * - `kanbanDB.getData()` returns each column, then its cards (D850), with
+ * - `kanbanDB.getData()` returns each column, then its cards (D855), with
  *   `parentId` and the fields v12's `getData` kept.
  */
 import { parseKanban } from '../parser/index.ts';

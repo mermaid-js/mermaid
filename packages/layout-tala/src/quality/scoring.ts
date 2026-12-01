@@ -59,7 +59,7 @@ export function evaluateWithAreaLimit(
   // The preflight is at the quality boundary, so a candidate's evaluation and a direct caller
   // get the same bounds.
   validatePositionedGraph('Evaluate', graph);
-  const guard = newEvaluationWorkGuard(workLimit);
+  const guard = newEvaluationWorkGuard(workLimit, graph.renderBudget);
   return withUnits(guard, () => {
     let score = scoreRoutes(graph, guard);
     score += countNonSharedCrossings(graph.edges, guard);

@@ -16,6 +16,7 @@ import type { EntityId } from '../layoutgraph/id.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
 import type { OrientationTrial } from '../layoutgraph/run-context.ts';
 import { MAX_TRANSACTION_WORK_UNITS } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { compareScores, finite } from '../quality/score.ts';
 import type { Score } from '../quality/score.ts';
 import { evaluateWithArea } from '../quality/scoring.ts';
@@ -35,6 +36,8 @@ export interface SeedInput {
   readonly graph: Graph;
   /** The work budget of each attempt: the limit of its transaction work guard. */
   readonly workLimit?: number;
+  /** The render-wide work budget shared across every seed, trial and guard (D851). */
+  readonly renderBudget?: RenderWorkBudget;
   /** The pipeline's stages, in place of TALA's own. */
   readonly stages?: readonly PipelineStage[];
 }
@@ -61,7 +64,11 @@ export function layoutAttempt(
   trial?: OrientationTrial
 ): Graph {
   const ctx = {
-    ...newRunContext('AutolayoutTransactions', input.workLimit ?? MAX_TRANSACTION_WORK_UNITS),
+    ...newRunContext(
+      'AutolayoutTransactions',
+      input.workLimit ?? MAX_TRANSACTION_WORK_UNITS,
+      input.renderBudget
+    ),
     orientationTrial: trial,
   };
   return layout(ctx, input.graph, { ...options, stages: input.stages });

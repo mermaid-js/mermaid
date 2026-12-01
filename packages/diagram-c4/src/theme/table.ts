@@ -26,17 +26,18 @@ const ELEMENT_LIGHT = {
 /**
  * The same hues under the dark trait (D333(b)): the prototype's lightened values, raised until
  * a `Color` reads at 4.5:1 and a `Border` at 3:1 on the dark themes' `#333333` page (a person's
- * `#0b5cab` is 1.9:1 there).
+ * `#0b5cab` is 1.9:1 there), with the blue borders stepped apart from deep royal (`Person`) to
+ * light sky (`Component`) so every element kind and legend swatch reads distinctly (#1545).
  */
 const ELEMENT_DARK = {
   c4PersonColor: '#449ff4',
   c4PersonBorder: '#0a7fe5',
   c4SoftwareSystemColor: '#51a0ec',
-  c4SoftwareSystemBorder: '#5a93cb',
+  c4SoftwareSystemBorder: '#3d84c7',
   c4ContainerColor: '#60a0dc',
-  c4ContainerBorder: '#4e8cc8',
+  c4ContainerBorder: '#62a3e0',
   c4ComponentColor: '#6eaeed',
-  c4ComponentBorder: '#649bd2',
+  c4ComponentBorder: '#96c7f7',
   c4InfrastructureNodeColor: '#9e9e9e',
   c4InfrastructureNodeBorder: '#8d8d8d',
   c4ExternalColor: '#bfbfbf',

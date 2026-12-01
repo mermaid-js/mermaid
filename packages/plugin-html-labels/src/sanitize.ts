@@ -4,14 +4,16 @@
  * so a stored svg string is never trusted.
  *
  * Beyond DOMPurify's own checks:
- * - `href` and `src` pass core's URL check with the integrator's `linkSchemes` (relative links
- *   and, by default, http, https and mailto), or the attribute goes.
+ * - `href` passes core's link URL check (`checkUrl`, with `securityLevel` and `linkSchemes`) and
+ *   `src` passes core's image URL check (`checkImageUrl`, allowing relative, `http`/`https`
+ *   outside `stricter`, and raster `data:image/*` URLs, while always refusing `data:image/svg+xml`
+ *   — D854), or the attribute goes.
  * - A `style` attribute is read through the browser's CSS parser, and a declaration goes when it
  *   positions the element or loads something (`url(…)`): a label must not cover the page or
  *   fetch from it.
  * - A link that opens a new window gets `rel="noopener noreferrer"`.
  */
-import { checkUrl, type UrlOptions } from '@mermaid-js/core/svg';
+import { checkImageUrl, checkUrl, type UrlOptions } from '@mermaid-js/core/svg';
 import createDOMPurify from 'dompurify';
 import { ALLOWED_TAGS } from './html.ts';
 
@@ -58,19 +60,19 @@ function tidyStyle(el: Element): void {
   if (style.length === 0) el.removeAttribute('style');
 }
 
-/** What decides which links a label keeps: the render's, as core reads them for its own links. */
-export type LinkRules = Pick<UrlOptions, 'linkSchemes' | 'securityLevel'>;
+/** What decides which links and images a label keeps: the render's, as core reads them. */
+export type LinkRules = Pick<UrlOptions, 'linkSchemes' | 'securityLevel' | 'warn'>;
 
 /**
  * What the sanitizer does to each element after DOMPurify has filtered its attributes: drops a
- * link the render's rules refuse, tidies its style, and keeps a new browsing context from
- * reaching back to the page.
+ * link (`href`) or image source (`src`) the render's rules refuse, tidies its style, and keeps a
+ * new browsing context from reaching back to the page.
  */
 export function tidyAttributes(node: Element, links: LinkRules): void {
-  for (const name of ['href', 'src']) {
-    const url = node.getAttribute(name);
-    if (url !== null && checkUrl(url, links) === undefined) node.removeAttribute(name);
-  }
+  const href = node.getAttribute('href');
+  if (href !== null && checkUrl(href, links) === undefined) node.removeAttribute('href');
+  const src = node.getAttribute('src');
+  if (src !== null && checkImageUrl(src, links) === undefined) node.removeAttribute('src');
   if (node.hasAttribute('style')) tidyStyle(node);
   if (node.hasAttribute('target')) node.setAttribute('rel', 'noopener noreferrer');
 }

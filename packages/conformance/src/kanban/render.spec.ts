@@ -124,7 +124,7 @@ describe('kanban render properties over the parsed corpus', () => {
     const all = cases.map((c) => c.r.svg).join('');
     for (const part of ['class="node', 'class="kanban-priority"', 'class="kanban-ticket-link"'])
       expect(all, part).toContain(part);
-    // columns-only-full-example.mmd merges its two `docs` column lines to 14 columns under D850.
+    // columns-only-full-example.mmd merges its two `docs` column lines to 14 columns under D855.
     expect(cases.some((c) => c.r.layout.columns.length >= 14)).toBe(true);
   });
 
@@ -239,7 +239,7 @@ describe('kanban AST round-trip over the parsed corpus (R-PARSE-8)', () => {
         if (n.type === 'Item') {
           if (drawn.has(n.id)) expect(seen.get(n.id), `${c.id}: ${n.id}`).toBe(1);
           else {
-            // A later redefinition of an existing column merges into its first Item (D850).
+            // A later redefinition of an existing column merges into its first Item (D855).
             expect(seen.get(n.id), `${c.id}: ${n.id}`).toBeUndefined();
             expect(n.id.includes('@'), `${c.id}: ${n.id}`).toBe(true);
           }

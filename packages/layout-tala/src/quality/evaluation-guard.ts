@@ -13,6 +13,7 @@ import { UNSET } from '../label/position.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { MAX_ENGINE_TREE_DEPTH, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { QualityError } from './errors.ts';
@@ -57,9 +58,9 @@ export const CALIBRATED_EVALUATION_CORPUS_FLOOR = 50_000;
 export const CALIBRATED_EVALUATION_CORPUS_CEIL = 75_000;
 
 /** Go's `newEvaluationWorkGuard`. */
-export function newEvaluationWorkGuard(limit: number): WorkGuard {
+export function newEvaluationWorkGuard(limit: number, renderBudget?: RenderWorkBudget): WorkGuard {
   if (limit < 0) throw new QualityError('TALA Evaluate work limit must not be negative');
-  return new WorkGuard('Evaluate', limit);
+  return new WorkGuard('Evaluate', limit, renderBudget);
 }
 
 /**

@@ -65,7 +65,13 @@ export function pack(
   root: Node | undefined,
   options: PackOptions = {}
 ): void {
-  packAtomic(ctx, g, root, newWorkGuard(MAX_BIN_PACK_WORK_UNITS), options);
+  packAtomic(
+    ctx,
+    g,
+    root,
+    newWorkGuard(MAX_BIN_PACK_WORK_UNITS, ctx.renderBudget ?? g.renderBudget),
+    options
+  );
 }
 
 /** Go's `packWithWorkLimit` (a test helper): `pack` with a lower work limit. */
@@ -75,7 +81,7 @@ export function packWithWorkLimit(
   root: Node | undefined,
   workLimit: number
 ): void {
-  packAtomic(ctx, g, root, newWorkGuard(workLimit));
+  packAtomic(ctx, g, root, newWorkGuard(workLimit, ctx.renderBudget ?? g.renderBudget));
 }
 
 /**

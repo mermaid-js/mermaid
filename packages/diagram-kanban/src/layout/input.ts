@@ -1,6 +1,6 @@
 /**
  * What the kanban layout reads (spec #424 T3): the board as columns in order, each with its
- * cards in source order (D850). It is the part of the spec's `KanbanModel` that is drawn, so a
+ * cards in source order (D855). It is the part of the spec's `KanbanModel` that is drawn, so a
  * small adapter from that model is all the layout needs:
  *
  * - `columns[k].title` is the column item's label, `ast` its AST id;

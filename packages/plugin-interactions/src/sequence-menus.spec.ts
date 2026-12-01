@@ -23,9 +23,16 @@ const SEQ = [
   '',
 ].join('\n');
 
-async function render(text: string, plugin = true) {
+async function render(
+  text: string,
+  plugin = true,
+  securityLevel: 'loose' | 'strict' | 'stricter' = 'loose'
+) {
   const m = createMermaid();
-  if (plugin) await m.registerExternalDiagrams([interactions]);
+  if (plugin) {
+    m.initialize({ securityLevel });
+    await m.registerExternalDiagrams([interactions]);
+  }
   return m.render('d', text);
 }
 
