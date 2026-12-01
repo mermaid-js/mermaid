@@ -15,8 +15,10 @@
  *   `ticket`, `assigned` and `icon` are kept as JavaScript strings (`[x, y]` reads `x,y`); a
  *   truthy `priority` is kept, a string as it is and any other value as its YAML text as
  *   written (`priorityKind: 'other'`, `[1, 2]`); `shape` is checked and otherwise ignored; other keys are ignored;
- * - a card belongs to the column it follows (D373: by position, where v12 listed every card of
- *   every column with the same id under each), and keeps v12's `parentId`, its column's id.
+ * - redefining or reusing an existing column id merges into that column in its original position,
+ *   updating its label (when a shape or `@{ label }` is given) and appending its cards in source
+ *   order (D850, replacing D373; v12 drew both columns with duplicated cards). Each card keeps
+ *   v12's `parentId`, its column's id.
  *
  * AST ids (D289, DESIGN §4.2): `n:<id>` for columns and cards alike, `n:<id>@k` for the k-th
  * item with the same id (blanks around the id dropped); an id-less item's id is its text.
@@ -68,7 +70,7 @@ export interface KanbanItem {
 export interface KanbanColumn {
   /** Index into `KanbanModel.items` of the column item. */
   readonly item: number;
-  /** Indexes into `KanbanModel.items` of its cards, in source order (D373). */
+  /** Indexes into `KanbanModel.items` of its cards, in source order (D850). */
   readonly cards: readonly number[];
 }
 
@@ -86,7 +88,7 @@ export interface KanbanModel {
 }
 
 /**
- * The items in board order: each column, then its cards (D373), as v12's `getData()` listed
+ * The items in board order: each column, then its cards (D850), as v12's `getData()` listed
  * them for columns with distinct ids.
  */
 export function kanbanBoardOrder(model: KanbanModel): KanbanItem[] {

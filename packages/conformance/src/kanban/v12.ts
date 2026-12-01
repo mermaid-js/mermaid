@@ -11,8 +11,8 @@
  * - classes split into words, for columns only: `getData` keeps none for cards.
  *
  * v12 lists every card whose `parentId` is a column's id under that column, so columns that
- * share an id each list the cards of all of them; v13 groups cards by position (D373), and those
- * sources are listed divergences.
+ * share an id each list the cards of all of them; v13 merges redefined column ids in place
+ * (D850, replacing D373), and those sources are listed divergences.
  */
 import { v12DecodeEntities } from '../v12-entities.ts';
 

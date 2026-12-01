@@ -170,6 +170,8 @@ interface ItemData {
 interface ItemParts {
   nodeId: string | undefined;
   text: string;
+  /** Whether the item was written with a shape (`[…]`, `(…)`, etc.). */
+  hasShape?: true;
   /** Whether the shape's text was a markdown string (D712). */
   markdown?: true;
   /** The indent width as written. */
@@ -194,6 +196,12 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private accDescr = '';
   private readonly items: OpenItem[] = [];
   private readonly columns: { item: number; cards: number[] }[] = [];
+  /** Index into {@link columns} of each column id seen so far (D850). */
+  private readonly columnsById = new Map<string, number>();
+  /** Index into {@link columns} of the column currently open for cards (D850). */
+  private activeColumn = -1;
+  /** Total item statements parsed (columns, merged redefinitions and cards) for `maxNodes`. */
+  private nodeCount = 0;
   /**
    * The open column's statement span. It runs to the line before the next column (blank and
    * comment lines included, as a timeline section, D259), the last one to the end of the text.
@@ -367,6 +375,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   /** `NODE_DSTART NODE_DESCR NODE_DEND`, into `parts` as far as it gets. */
   private shape(parts: ItemParts): void {
     const { opener, text } = this.shapeOpen(parts);
+    parts.hasShape = true;
     parts.text = this.raw(text);
     if (this.c.tokens.kind[text - 1] === T.MdStringStart) parts.markdown = true;
     this.shapeClose(parts, opener, text);
@@ -547,7 +556,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     if (data) node.data = data;
     this.children.push(node);
     this.lastAst = node;
-    const first = this.items.length === 0;
+    const first = this.nodeCount === 0;
     if (first) this.base = indent;
     // v12's `getSection` throws at any item after one indented less than the first.
     for (const s of this.shallow.splice(0)) {
@@ -558,40 +567,76 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
         { related: [{ message: 'mermaid@12 rejects the board from this item on', range }] }
       );
     }
+    checkNodeLimit(this.st, ++this.nodeCount, this.options.maxNodes, range);
     const isColumn = first || indent === this.base;
+    if (isColumn) {
+      const existing = this.columnsById.get(id);
+      if (existing !== undefined) {
+        this.mergeColumn(existing, parts);
+        return;
+      }
+    }
+    const colIndex = isColumn ? this.columns.length : this.activeColumn;
     const item: OpenItem = {
       ast: node.id,
       id,
       label: text,
       level: indent,
       isColumn,
-      column: isColumn ? this.columns.length : this.columns.length - 1,
+      column: colIndex,
       classes: [],
     };
     if (markdown) item.markdown = true;
-    if (value) {
-      applyData(item, value.value, () => this.priorityText(value));
-      if (item.assigned !== undefined && data)
-        this.assigneeSymbol(item.assigned, value, data.range);
-    }
+    this.applyItemData(item, value, data);
     if (indent < this.base) this.shallow.push({ label: item.label, range });
     const index = this.items.length;
     this.items.push(item);
     this.last = item;
-    checkNodeLimit(this.st, this.items.length, this.options.maxNodes, range);
     if (isColumn) {
-      if (this.columnSpan) this.endColumn(this.columnSpan, range.start);
+      this.columnsById.set(id, colIndex);
       this.columns.push({ item: index, cards: [] });
-      const span = (this.columnSpan = this.st.beginStatement('column', range.start));
-      span.range.end = range.end;
+      this.openColumn(colIndex, range);
       return;
     }
-    const column = this.columns[item.column];
+    const column = this.columns[colIndex];
     if (column) {
       item.parentId = this.items[column.item]?.id;
       column.cards.push(index);
     }
     this.st.statement('card', range);
+  }
+
+  /** Apply `@{ … }` data to `item` and record an `assignee` symbol when `assigned` is truthy. */
+  private applyItemData(
+    item: OpenItem,
+    value: ItemData | undefined,
+    data: KanbanData | undefined
+  ): void {
+    if (!value) return;
+    applyData(item, value.value, () => this.priorityText(value));
+    if (truthy(value.value.assigned) && data)
+      this.assigneeSymbol(jsString(value.value.assigned!), value, data.range);
+  }
+
+  /** Redefining or reusing an existing column id updates it in place (D850). */
+  private mergeColumn(colIndex: number, parts: ItemParts): void {
+    const existing = this.items[this.columns[colIndex]!.item]!;
+    if (parts.hasShape) {
+      existing.label = parts.text;
+      if (parts.markdown) existing.markdown = true;
+      else delete existing.markdown;
+    }
+    this.applyItemData(existing, parts.value, parts.data);
+    this.last = existing;
+    this.openColumn(colIndex, parts.range);
+  }
+
+  /** Make column `colIndex` the active target for cards and open its statement span. */
+  private openColumn(colIndex: number, range: Range): void {
+    if (this.columnSpan) this.endColumn(this.columnSpan, range.start);
+    this.activeColumn = colIndex;
+    const span = (this.columnSpan = this.st.beginStatement('column', range.start));
+    span.range.end = range.end;
   }
 
   /** End the column `span` at the start of the line holding `at`, the next column's start. */

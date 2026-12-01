@@ -3,81 +3,169 @@
     "id": "kanban-cases/columns-share-an-id",
     "inputHash": "sha256:bcdb4791abb13cb1",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453).",
-    "owner": "#453",
-    "since": "2026-11-06"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/kanban-cases/columns-share-an-id (commented)",
     "inputHash": "sha256:09458c2671ab7d40",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453).",
-    "owner": "#453",
-    "since": "2026-11-06"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/kanban-cases/columns-share-an-id (CRLF)",
     "inputHash": "sha256:6aeac0b044edc11a",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453).",
-    "owner": "#453",
-    "since": "2026-11-06"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/kanban-cases/columns-share-an-id (tabs)",
     "inputHash": "sha256:c81061529002987f",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453).",
-    "owner": "#453",
-    "since": "2026-11-06"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/kanban-cases/columns-share-an-id (mid-line directive)",
     "inputHash": "sha256:17c676d8650cf0a7",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453).",
-    "owner": "#453",
-    "since": "2026-11-06"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "e2e/diagrams/kanban/baseline/columns/shared-ids.mmd",
-    "inputHash": "sha256:e7948fe11f2bc782",
+    "inputHash": "sha256:c801c588abc51cb0",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453). The baseline that shows it (#459).",
-    "owner": "#459",
-    "since": "2026-11-07"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (commented)",
-    "inputHash": "sha256:7d9c1e96629108a4",
+    "inputHash": "sha256:a3b642f3f8b34ba0",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453). The baseline that shows it (#459).",
-    "owner": "#459",
-    "since": "2026-11-07"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (CRLF)",
-    "inputHash": "sha256:4781dc06831ee31f",
+    "inputHash": "sha256:b6fbbc9df8f89224",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453). The baseline that shows it (#459).",
-    "owner": "#459",
-    "since": "2026-11-07"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (tabs)",
-    "inputHash": "sha256:075667fa9ae4f7bb",
+    "inputHash": "sha256:387ee4a7d558848b",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453). The baseline that shows it (#459).",
-    "owner": "#459",
-    "since": "2026-11-07"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/e2e/baseline/columns/shared-ids.mmd (mid-line directive)",
-    "inputHash": "sha256:2dc774395495d39a",
+    "inputHash": "sha256:c92ec4eb514a486c",
     "kind": "model",
-    "reason": "Columns that share an id (D373): v12's getData listed every card whose parentId is the column's id under each column with that id, so both `docs` columns drew both columns' cards; v13 gives each card to the column it follows (by position), keeping v12's parentId (MIGRATION.md, #453). The baseline that shows it (#459).",
-    "owner": "#459",
-    "since": "2026-11-07"
+    "reason": "Columns that share an id (D850, replaces D373): v12's getData drew each column separately and listed every card whose parentId is the column's id under every column with that id, so both `docs` columns drew both columns' cards; v13 merges a redefined or reused column id into the existing column in place, updating its title and appending its cards in order (MIGRATION 220-kanban, #1297). The baseline that shows it (#459).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "e2e/diagrams/kanban/pr-check/columns-only-full-example.mmd",
+    "inputHash": "sha256:c5f8222d15408058",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (15 columns), while v13 merges the second `docs` into the first in place with its updated title (14 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "e2e/diagrams/kanban/pr-check/columns-only-multiple-sections.mmd",
+    "inputHash": "sha256:c66f410b414c67b3",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (4 columns), while v13 merges the second `docs` into the first in place with its updated title (3 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-full-example.mmd (commented)",
+    "inputHash": "sha256:8cfda56e27ac2445",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (15 columns), while v13 merges the second `docs` into the first in place with its updated title (14 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-multiple-sections.mmd (commented)",
+    "inputHash": "sha256:36e4c639dbd4e2c8",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (4 columns), while v13 merges the second `docs` into the first in place with its updated title (3 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-full-example.mmd (CRLF)",
+    "inputHash": "sha256:ced585c172f9dcde",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (15 columns), while v13 merges the second `docs` into the first in place with its updated title (14 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-multiple-sections.mmd (CRLF)",
+    "inputHash": "sha256:696c1e388c3c220d",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (4 columns), while v13 merges the second `docs` into the first in place with its updated title (3 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-full-example.mmd (tabs)",
+    "inputHash": "sha256:183397018c2d08b5",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (15 columns), while v13 merges the second `docs` into the first in place with its updated title (14 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-multiple-sections.mmd (tabs)",
+    "inputHash": "sha256:6cd67eb772f36e5c",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (4 columns), while v13 merges the second `docs` into the first in place with its updated title (3 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-full-example.mmd (multi-line shape data)",
+    "inputHash": "sha256:fd7735b17468771f",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (15 columns), while v13 merges the second `docs` into the first in place with its updated title (14 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-full-example.mmd (mid-line directive)",
+    "inputHash": "sha256:522930855459c93d",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (15 columns), while v13 merges the second `docs` into the first in place with its updated title (14 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
+  },
+  {
+    "id": "kanban-gate/e2e/pr-check/columns-only-multiple-sections.mmd (mid-line directive)",
+    "inputHash": "sha256:46e2d17da249900f",
+    "kind": "model",
+    "reason": "Columns that share an id (D850, replaces D373): two column lines share the id `docs`; v12 draws both columns separately (4 columns), while v13 merges the second `docs` into the first in place with its updated title (3 columns) (MIGRATION 220-kanban, #1297).",
+    "owner": "D850",
+    "since": "2026-12-01"
   },
   {
     "id": "kanban-gate/kanban-cases/priority-kinds (multi-line shape data)",

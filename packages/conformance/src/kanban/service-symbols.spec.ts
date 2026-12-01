@@ -24,8 +24,9 @@ import { kanbanV12Snapshot } from './v12.ts';
  * - folding per column: every v12 column with a card on a later line has a `column` fold
  *   starting at it that holds its cards and no later column.
  *
- * Sources whose columns share an id are left out: v12 lists the cards of each under every one
- * of them (D373, a listed divergence), so its items do not line up with the board.
+ * Sources whose columns share an id are left out: v12 draws each column and lists the cards of
+ * all of them under each, while v13 merges redefined column ids in place (D850, a listed
+ * divergence), so its items do not line up with the board.
  *
  * The service loads the facet through the generated registry row (kanban's manifest
  * `language` entry, #459).

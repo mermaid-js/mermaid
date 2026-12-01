@@ -2293,9 +2293,11 @@ Class lists are written with single spaces and no trailing blank.
   rejected the `{` of the block form. A later statement replaces an earlier one. `accTitle[x]`,
   or `accTitle` without a `:`, is still an item. The text output drops them with an
   `ASCII_DROPPED` warning (`accessibility`).
-- **Columns that share an id** (D373): v12 listed the cards of every column with that id under
-  each of them, so two `docs` columns both drew both columns' cards. A card now belongs to the
-  column it follows. Repeated ids are allowed for columns and cards alike.
+- **Columns that share an id** (D850, replaces D373): v12 drew each column separately and listed
+  the cards of every column with that id under each of them, so two `docs` columns both drew both
+  columns' cards. Redefining or reusing a column id now merges into the existing column in its
+  original position, updating its title (when a shape or `@{ label }` is given) and appending its
+  cards in order. Repeated card ids remain distinct cards.
 - **Labels** (D372) are SVG text from core's label layout, measured in the theme's font, instead
   of HTML in `<foreignObject>`: `<br>`, the drawn tags, entities, math and `fa:` icons work in
   column titles, card titles, tickets and assignees. A raw line break inside a quoted label
