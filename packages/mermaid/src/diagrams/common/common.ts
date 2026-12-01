@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { evaluate, getEffectiveHtmlLabels } from '../../config.js';
+import { log } from '../../logger.js';
 import type { MermaidConfig } from '../../config.type.js';
 
 // Remove and ignore br:s. The optional leading slash accepts the malformed-but-common
@@ -33,7 +34,54 @@ const setupDompurifyHooksIfNotSetup = (() => {
   };
 })();
 
+/**
+ * Whether this DOMPurify instance can sanitize anything.
+ *
+ * Without a DOM, `dompurify`'s default export is a bare factory: `createDOMPurify` returns before
+ * attaching `sanitize`/`addHook` when it finds no `window`, leaving only `isSupported: false`. That
+ * is the case in Node.js, where hook setup crashed `mermaid.parse()` with
+ * "DOMPurify.addHook is not a function" (#6531).
+ *
+ * Deliberately checks for the method instead of `DOMPurify.isSupported`: in browsers with partial
+ * DOM support the methods exist while `isSupported` is false, and DOMPurify's own `sanitize` then
+ * returns its input unchanged. Routing those calls through mermaid instead would change browser
+ * behaviour; a missing method is the one condition no browser hits.
+ */
+const isDompurifyUsable = (): boolean => typeof DOMPurify.sanitize === 'function';
+
+/**
+ * Escapes markup so it renders as text, while keeping `<br>` line breaks. This is the fallback for
+ * environments where DOMPurify cannot run (`isDompurifyUsable() === false`, e.g. Node.js): the
+ * markup is neutralised instead of returned as-is, so no consumer ever receives HTML that skipped
+ * sanitization. It is idempotent, since none of its replacements introduce escapable characters.
+ */
+const escapeMarkupPreservingBreaks = (text: string): string => {
+  text = breakToPlaceholder(text);
+  text = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  text = text.replace(/=/g, '&equals;');
+  return placeholderToBreak(text);
+};
+
+let warnedNoDompurify = false;
+
+/**
+ * Logs, once, that sanitization is falling back to escaping because DOMPurify cannot run.
+ */
+const warnNoDompurifyOnce = (): void => {
+  if (!warnedNoDompurify) {
+    warnedNoDompurify = true;
+    log.warn(
+      'DOMPurify is unavailable in this environment (no DOM), so mermaid is escaping HTML ' +
+        'instead of sanitizing it. Sanitized text may differ from a browser.'
+    );
+  }
+};
+
 function setupDompurifyHooks() {
+  if (!isDompurifyUsable()) {
+    return;
+  }
+
   const TEMPORARY_ATTRIBUTE = 'data-temp-href-target';
 
   DOMPurify.addHook('beforeSanitizeAttributes', (node) => {
@@ -56,11 +104,19 @@ function setupDompurifyHooks() {
 /**
  * Removes script tags from a text
  *
+ * Where DOMPurify cannot run (no DOM, e.g. Node.js), escapes the markup instead, so unsafe text
+ * is never returned unsanitized.
+ *
  * @param txt - The text to sanitize
  * @returns The safer text
  */
 export const removeScript = (txt: string): string => {
   setupDompurifyHooksIfNotSetup();
+
+  if (!isDompurifyUsable()) {
+    warnNoDompurifyOnce();
+    return escapeMarkupPreservingBreaks(txt);
+  }
 
   const sanitizedText = DOMPurify.sanitize(txt);
 
@@ -73,10 +129,7 @@ const sanitizeMore = (text: string, config: MermaidConfig) => {
     if (level === 'antiscript' || level === 'strict' || level === 'sandbox') {
       text = removeScript(text);
     } else if (level !== 'loose') {
-      text = breakToPlaceholder(text);
-      text = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      text = text.replace(/=/g, '&equals;');
-      text = placeholderToBreak(text);
+      text = escapeMarkupPreservingBreaks(text);
     }
   }
   return text;
@@ -85,6 +138,13 @@ const sanitizeMore = (text: string, config: MermaidConfig) => {
 export const sanitizeText = (text: string, config: MermaidConfig): string => {
   if (!text) {
     return text;
+  }
+  if (!isDompurifyUsable()) {
+    warnNoDompurifyOnce();
+    // `sanitizeMore` only escapes the strict security levels (via `removeScript` above); escape
+    // here as well so no level, `loose` included, ever returns markup unescaped. Escaping is
+    // idempotent, so the already-escaped levels are unaffected.
+    return escapeMarkupPreservingBreaks(sanitizeMore(text, config));
   }
   if (config.dompurifyConfig) {
     text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
