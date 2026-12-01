@@ -54,6 +54,28 @@ interface Bar {
 export const barX = (env: Env, c: Column, depth: number): number =>
   centerOf(env, c) + env.m.half((depth - 1) * env.m.activationWidth);
 
+/**
+ * The widest border-free label width inside `[lo, hi]` clear of every box border in `between`
+ * (cells only, #1427): each border and end lifeline keeps a cell clear on both sides.
+ */
+function clearRoom(
+  lo: number,
+  hi: number,
+  startx: number,
+  stopx: number,
+  between: readonly number[]
+): number {
+  const left = Math.max(lo + 2, Math.min(startx, stopx));
+  const right = Math.min(hi - 1, Math.max(startx, stopx));
+  let cur = left;
+  let room = 0;
+  for (const b of between) {
+    room = Math.max(room, Math.min(right, b - 1) - cur);
+    cur = Math.max(left, b + 2);
+  }
+  return Math.max(room, right - cur);
+}
+
 class XPass {
   readonly messages = new Map<SequenceMessage, MessageX>();
   readonly notes = new Map<SequenceNote, NoteX>();
@@ -61,7 +83,10 @@ class XPass {
   private readonly open: Bar[] = [];
   private readonly stack: Reach[] = [];
 
-  constructor(private readonly env: Env) {}
+  constructor(
+    private readonly env: Env,
+    private readonly borders: readonly number[]
+  ) {}
 
   visit(list: readonly SequenceStatement[]): void {
     for (const s of list) {
@@ -171,13 +196,8 @@ class XPass {
     // In px a word wider than that room stays whole, so activation bars that eat the span cannot
     // break the label into a glyph per line; it then reaches past the room (D724).
     const inside = s.from !== s.to && (m.cells || this.neighbours(from, to));
-    let max = Infinity;
-    if (wrap)
-      max = inside
-        ? Math.max(span - 2 * m.wrapPadding, 1)
-        : Math.max(span + 2 * m.wrapPadding, m.wrapWidth);
+    const { max, keep } = this.messageWrap(from, to, [startx, stopx], wrap, inside);
     const font = this.env.fonts.message;
-    const keep = wrap && inside && !m.cells;
     const label = this.env.measure(s.text, font, max, keep, this.env.messageFrame(s));
     const all = [fromLeft, fromRight, toLeft, toRight];
     const own = wrap ? 0 : label.width + 2 * m.wrapPadding;
@@ -188,8 +208,34 @@ class XPass {
       fromBounds: Math.min(...all),
       toBounds: Math.max(...all),
       label,
-      inside: keep,
+      inside: keep && !m.cells,
     };
+  }
+
+  /** Wrap width and whole-word mode for a message label, respecting box borders in cells (#1427). */
+  private messageWrap(
+    from: Column,
+    to: Column,
+    [startx, stopx]: readonly [number, number],
+    wrap: boolean,
+    inside: boolean
+  ): { max: number; keep: boolean } {
+    const { m } = this.env;
+    if (!wrap) return { max: Infinity, keep: false };
+    if (m.cells && inside && this.borders.length > 0) {
+      const a = centerOf(this.env, from);
+      const b = centerOf(this.env, to);
+      const [lo, hi] = a <= b ? [a, b] : [b, a];
+      const between = this.borders.filter((c) => c > lo && c < hi).sort((u, v) => u - v);
+      if (between.length > 0) {
+        return { max: Math.max(clearRoom(lo, hi, startx, stopx, between), 1), keep: true };
+      }
+    }
+    const span = Math.abs(startx - stopx);
+    const max = inside
+      ? Math.max(span - 2 * m.wrapPadding, 1)
+      : Math.max(span + 2 * m.wrapPadding, m.wrapWidth);
+    return { max, keep: inside && !m.cells };
   }
 
   private note(s: SequenceNote): void {
@@ -243,8 +289,12 @@ class XPass {
 }
 
 /** Runs the first pass over the model's statements. */
-export function geometryOf(statements: readonly SequenceStatement[], env: Env): Geometry {
-  const pass = new XPass(env);
+export function geometryOf(
+  statements: readonly SequenceStatement[],
+  env: Env,
+  borders: readonly number[] = []
+): Geometry {
+  const pass = new XPass(env, borders);
   pass.visit(statements);
   return pass;
 }
