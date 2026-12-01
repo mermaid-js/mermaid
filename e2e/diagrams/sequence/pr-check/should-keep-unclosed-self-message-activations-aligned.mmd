@@ -1,0 +1,24 @@
+---
+description: >-
+  Repeated self-messages that activate P2 without a matching deactivation stay
+  aligned with the P2 lifeline instead of drifting to the right.
+config:
+  sequence:
+    diagramMarginX: 50
+    diagramMarginY: 10
+---
+sequenceDiagram
+    autonumber
+    P1 -->>+ P1:
+
+    autonumber 1
+    P2 -->>+ P2:
+
+    autonumber 1
+    P3 -->>+ P3:
+    P1 ->>+ P2:
+    P2 -->>+ P2:
+    P2 -->>+ P2:
+
+    autonumber 3
+    P1 -->>+ P1:
