@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-gantt",
-  "version": "13.0.0-alpha.2",
+  "version": "13.0.0-alpha.3",
   "description": "Gantt diagram plugin for Mermaid: parser, model, schedule, layout, SVG renderer and language facet.",
   "type": "module",
   "license": "MIT",
@@ -26,8 +26,7 @@
     }
   },
   "files": [
-    "dist",
-    "THIRD_PARTY_NOTICES"
+    "dist"
   ],
   "engines": {
     "node": ">=20"

@@ -151,6 +151,41 @@ describe('structure (spec #424 Renderer)', () => {
   });
 });
 
+describe('accTitle and accDescr (D742)', () => {
+  const cards = (svg: string) => byClass(svg, 'g', 'node').map((c) => c['data-ast']);
+  const columns = (svg: string) => byClass(svg, 'g', 'cluster').map((c) => c['data-ast']);
+
+  it('writes <title> and <desc> with aria-labelledby and aria-describedby, and draws no card', async () => {
+    const { svg } = await renderKanbanForTest(
+      'kanban\n  accTitle: My board\n  accDescr: Board description\n  a[Col]\n    b[Card]'
+    );
+    const root = elements(svg, 'svg')[0] ?? {};
+    expect(root['aria-labelledby']).toMatch(/-title$/);
+    expect(root['aria-describedby']).toMatch(/-desc$/);
+    expect(svg).toContain(`<title id="${root['aria-labelledby']}">My board</title>`);
+    expect(svg).toContain(`<desc id="${root['aria-describedby']}">Board description</desc>`);
+    expect(columns(svg)).toEqual(['n:a']);
+    expect(cards(svg)).toEqual(['n:b']);
+    expect(svg).not.toContain('accTitle');
+  });
+
+  it('reads the block form, between columns and at any indent', async () => {
+    const { svg } = await renderKanbanForTest(
+      'kanban\n  a\n    b\naccTitle: T\n      accDescr {\n        One\n        two\n      }\n  c\n    d'
+    );
+    expect(svg).toMatch(/<title [^>]*>T<\/title>/);
+    expect(svg).toMatch(/<desc [^>]*>One\ntwo<\/desc>/);
+    expect(columns(svg)).toEqual(['n:a', 'n:c']);
+    expect(cards(svg)).toEqual(['n:b', 'n:d']);
+  });
+
+  it('writes neither without them, and keeps `accTitle[x]` a column', async () => {
+    const { svg } = await renderKanbanForTest('kanban\n  accTitle[x]\n    b');
+    expect(svg).not.toMatch(/<title|<desc|aria-labelledby|aria-describedby/);
+    expect(columns(svg)).toEqual(['n:accTitle']);
+  });
+});
+
 describe('colours (v12 styles.ts, D374)', () => {
   /** khroma: lighten(#ff0000, 10) is hsl(0, 100%, 60%), darken(#ff0000, 10) hsl(0, 100%, 40%). */
   const RED = '#ff0000';
@@ -166,10 +201,16 @@ describe('colours (v12 styles.ts, D374)', () => {
     expect(await column('default', { cScale2: RED })).toBe(LIGHTER);
     expect(await column('neo', { cScale2: RED })).toBe(LIGHTER);
     expect(await column('redux', { cScale2: RED })).toBe(LIGHTER);
-    expect(await column('dark', { cScale2: RED })).toBe(DARKER);
-    // neo-dark, which v12 left light (D183), darkens: the trait, not the name.
+    // neo-dark and redux-dark, which v12 left light (D183), darken: the trait, not the name.
     expect(await column('neo-dark', { cScale2: RED })).toBe(DARKER);
+    expect(await column('redux-dark', { cScale2: RED })).toBe(DARKER);
+    expect(await column('redux-dark-color', { cScale2: RED })).toBe(DARKER);
     expect(await column('default', { cScale2: RED, darkMode: true })).toBe(DARKER);
+  });
+
+  it('lightens under theme: dark, as v12 does, even with darkMode (D741)', async () => {
+    expect(await column('dark', { cScale2: RED })).toBe(LIGHTER);
+    expect(await column('dark', { cScale2: RED, darkMode: true })).toBe(LIGHTER);
   });
 
   it("gives column k slot (k + 1) mod 12, so the eleventh and later columns aren't black", async () => {
@@ -268,6 +309,66 @@ describe('priority (D375)', () => {
   });
 });
 
+describe('label markup (D710, D712)', () => {
+  /** The `<text>` of the label group of `ast`'s first `<text>` after its `data-ast`. */
+  const textOf = (svg: string, ast: string): string => {
+    const at = svg.indexOf(`data-ast="${ast}"`);
+    return /<text[^>]*>(.*?)<\/text>/.exec(svg.slice(at))![1]!;
+  };
+
+  it('draws plain card text as written and only markdown strings as markdown (#1230)', async () => {
+    const { svg } = await renderKanbanForTest(
+      'kanban\n  todo[Todo]\n    a[Use `npm ci` first]\n    b[- not a list]\n    c["`**bold** card`"]\n    d[1. not a list]\n    e[**stars**]\n'
+    );
+    expect(textOf(svg, 'n:a')).toContain('Use `npm ci` first');
+    expect(textOf(svg, 'n:b')).toContain('- not a list');
+    expect(textOf(svg, 'n:c')).toMatch(/font-weight="bold"[^>]*>bold<\/tspan><tspan[^>]*> card</);
+    expect(textOf(svg, 'n:d')).toContain('1. not a list');
+    expect(textOf(svg, 'n:e')).toContain('**stars**');
+  });
+
+  it('draws two code spans as written: the label is not one markdown string', async () => {
+    const { svg } = await renderKanbanForTest('kanban\n  todo[Todo]\n    a[`npm` or `pnpm`]\n');
+    expect(textOf(svg, 'n:a')).toContain('`npm` or `pnpm`');
+  });
+
+  it('draws <br>, the tags and entities in plain labels of every kind', async () => {
+    const { svg } = await renderKanbanForTest(
+      'kanban\n  todo[To<br>do]\n' +
+        "    a[<b>bold</b> &amp; <i>it</i>]@{ ticket: '<u>T</u>', assigned: '\"`**md**`\"' }\n" +
+        "    b[Card]@{ assigned: '`**bare**`' }\n"
+    );
+    expect(textOf(svg, 'n:todo').match(/<tspan[^>]* x=/g)).toHaveLength(2);
+    const card = svg.slice(svg.indexOf('data-ast="n:a"'));
+    expect(card).toMatch(/font-weight="bold"[^>]*>bold<\/tspan><tspan[^>]*> &amp; <\/tspan>/);
+    expect(card).toMatch(/font-style="italic"[^>]*>it</);
+    expect(card).toMatch(/text-decoration="underline"[^>]*>T</);
+    expect(card).toMatch(/font-weight="bold"[^>]*>md</);
+    expect(card).not.toContain('**md**');
+    // Bare backticks are no markdown string: drawn as written (#1368).
+    expect(svg).toContain('`**bare**`');
+  });
+
+  it('draws a ticket in <b> bold and an assignee in <i> italic, without their tags', async () => {
+    const { svg } = await renderKanbanForTest(
+      "kanban\n  todo[Todo]\n    a[Card]@{ ticket: '<b>T-1</b>', assigned: '<i>knsv</i>' }\n"
+    );
+    const [ticket, assignee] = svg
+      .slice(svg.indexOf('data-ast="n:a"'))
+      .match(/<text[^>]*>.*?<\/text>/g)!
+      .slice(-2);
+    expect(ticket).toMatch(/<tspan[^>]*font-weight="bold"[^>]*>T-1<\/tspan>/);
+    expect(assignee).toMatch(/<tspan[^>]*font-style="italic"[^>]*>knsv<\/tspan>/);
+    expect(svg).not.toMatch(/&lt;\/?[bi]&gt;/);
+  });
+
+  it('reads a column title by the same rule', async () => {
+    const { svg } = await renderKanbanForTest('kanban\n  a["`**md**`"]\n  b[**plain**]\n');
+    expect(textOf(svg, 'n:a')).toMatch(/font-weight="bold"[^>]*>md</);
+    expect(textOf(svg, 'n:b')).toContain('**plain**');
+  });
+});
+
 describe('ticket links (D377)', () => {
   const board = (base: string | undefined, ticket: string) =>
     `${base === undefined ? '' : `---\nconfig:\n  kanban:\n    ticketBaseUrl: '${base}'\n---\n`}kanban\n  todo\n    a@{ ticket: '${ticket}' }\n`;
@@ -290,6 +391,18 @@ describe('ticket links (D377)', () => {
     ]);
     expect(svg).toMatch(/<a [^>]*><g class="label"[^>]*><text[^>]*>MC-1<\/text><\/g><\/a>/);
     expect(refused(warnings)).toBe(0);
+  });
+
+  it('links a ticket with drawn tags by its text without them (D712)', async () => {
+    const { svg } = await renderKanbanForTest(
+      board('https://example.com/browse/#TICKET#', '<b>T-1</b>')
+    );
+    expect(links(svg)[0]!.href).toBe('https://example.com/browse/T-1');
+    const mixed = await renderKanbanForTest(
+      board('https://example.com/#TICKET#', '<U>T</U>-<sub>1</sub><Strike>2</Strike>')
+    );
+    expect(links(mixed.svg)[0]!.href).toBe('https://example.com/T-12');
+    expect(svg).toMatch(/<a [^>]*><g class="label"[^>]*><text[^>]*><tspan[^>]*font-weight="bold"/);
   });
 
   it('keeps $& and $` in a ticket literal (a function replacer)', async () => {

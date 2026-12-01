@@ -53,7 +53,10 @@ export type GateId =
   | 'ok-count'
   | 'stage-regression'
   | 'ready-at'
-  | 'ascii-size';
+  | 'ascii-size'
+  | 'tala-size'
+  | 'tala-speed'
+  | 'tala-adapter';
 export type GateStatus = 'pass' | 'fail' | 'skip';
 
 export interface GateResult {

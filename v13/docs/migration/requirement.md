@@ -9,11 +9,18 @@
   spec strings and docs examples, and the grammar is in
   [syntax/requirement.md](./syntax/requirement.md). Every error is reported, not only the first,
   with a range at the token (R-PARSE-4).
-- **Label text** (D564, D610, #763, #836): names, the `text:`, `type:` and `docref:` rows and
-  the other box rows read bold and italic, as in v12. A value that starts with `- `, `* ` or
-  `+ ` is drawn as written. A code span is drawn as written, backticks included:
-  `` "`**bold**`" `` draws `` `**bold**` ``, and bold and italic outside the span are still
-  read. A requirement diagram has no markdown strings.
+- **Label text** (#1368): markdown is read only in a markdown string. A name or an
+  `id:`, `text:`, `type:` or `docref:` value written `` "`**bold** _italic_`" `` is drawn
+  bold and italic, where v12 drew the backticks and the stars as written. Any other name or
+  value is plain text: v12's documented example (`requirement "__test_req__"`,
+  `text: "*italicized text* **bold text**"`, "Markdown Formatting" in v12's
+  requirementDiagram.md) now draws its underscores and stars, and the render gives one
+  `MARKDOWN_NOT_READ` warning. Write a markdown string, or set `markdownAlwaysOn: true`
+  (top level or `requirement.markdownAlwaysOn`), which draws every label as markdown: bold and
+  italic as in v12, and also a code span as inline code and a leading `- ` as a list item,
+  which v12 drew as written. Tags (`<b>`, `<br>`, `<sub>`, …) draw in every label.
+- **Line breaks** (#1368): a written `\n` in a name or a value breaks the line, in both modes;
+  v12 drew it as the two characters.
 - **Trailing blanks** (D431): blanks before a line end are dropped, so the five places where
   v12 rejected them (after the header, after `{`, after a keyword value, after a quoted value)
   now accept. The six forms v12 accepted only because a blank swallowed the next line break
@@ -34,12 +41,23 @@
   definitions the first is kept, with one `REQUIREMENT_DUPLICATE` warning; a requirement and an
   element of one name are two boxes, relations and styles reaching the requirement first (v12's
   order), with one `REQUIREMENT_SHARED_NAME` warning. v12 warned about none of them.
-- **Theme variables** (D435): `requirementBackground`, `requirementBorderColor`,
+- **Theme variables** (D435, D815): `requirementBackground`, `requirementBorderColor`,
   `requirementBorderSize`, `requirementTextColor` and `relationLabelBackground`, which v12
   documented and never read, now take effect, with `relationColor` and `relationLabelColor`
   added; unset, they draw v12's colours, but for the label tag's fill, which is the theme
   background in every theme (D628; v12's redux chip was white, dark `#16141f`), so it follows an
-  author's `background`, where v12's kept its own fill or followed `secondaryColor`. The box fill
+  author's `background`, where v12's kept its own fill or followed `secondaryColor`. Under
+  `redux-color` and `redux-dark-color`, an author-set `requirementBackground` or
+  `requirementBorderColor` beats the per-kind palette slot (D815; dividers follow
+  `requirementBorderColor`), while per-element `style` and `classDef` declarations continue to
+  win over both and unset defaults remain unchanged. The label
+  ink is chosen against that fill (D713): `textColor` where it meets AA, else black or white,
+  whichever reads better, so a light `background` under a dark theme gets dark label text. Its
+  base is `textColor`, not v12's `nodeTextColor`, so redux-dark, redux-dark-color and neo-dark
+  write their labels in `#cccccc` where v12 wrote `#e0dfdf`, and an author's `nodeTextColor` no
+  longer colours them. The tag also has diagram-level
+  names, `requirementEdgeLabelBackground` and `requirementEdgeLabelColor` (D715);
+  `relationLabelBackground` and `relationLabelColor` read them and, when set, win. The box fill
   and text follow the overrides v12's drawn box and text follow (`mainBkg`, the text ink), not
   those of v12's unused `requirementBackground` and `requirementTextColor`. See
   [theme-variables.md](./theme-variables.md).
@@ -57,8 +75,9 @@
   `rect_border_color`, `rect_min_width`, `rect_min_height`, `fontSize`, `rect_padding` and
   `line_height` are accepted and ignored, as v12.2.0's renderer never read them (see the
   ignored-keys table); `look` as everywhere (D153).
-- **Edges** follow `flowchart.curve` (class's precedent), a self-loop always `rounded`; the
-  layout keeps room for each marker so it no longer overlaps the next box.
+- **Edges** follow `requirement.curve`, then the top-level `curve`, then `rounded` (D733, #1378),
+  a self-loop always `rounded`; `flowchart.curve` no longer reaches a requirement diagram, as v12
+  drew its edges with it. The layout keeps room for each marker so it no longer overlaps the next box.
 - **Several self-loops on one box** (D618, #768) each get their own route: the second is drawn
   on the opposite side of the box and later ones nest outward, alternating sides, so every line
   and label shows, as v12 drew them side by side. Before, they were drawn over one another. A
@@ -93,9 +112,9 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
 | Marker room: none (dagre); markers could overlap the next box | The layout keeps each marker's drawn extent clear, from the theme's marker geometry (21 × 21 classic, 20 × 20 redux and neo, more for a wider `strokeWidth`; marker strokes stop at 8px, the chevron scale at 2) | Spec #520 (marker room from the family tokens) |
 | Edge label `<g class="edgeLabel">` with `<foreignObject>` (`div.labelBkg`, `span.edgeLabel`) | `<g class="edgeLabel" data-id>` with a `<rect>` and a `<text>` | Text labels; labels carry no `data-ast` (D437) |
 | Relation label on a square chip with no border (`relationLabelBackground`, white or `#16141f` in the redux themes) | A tag, the shared edge label: a rounded box (`rx` 6, no `labelBkg` class) with 8 px of room each side and 4 px above and below, filled opaque with `relationLabelBackground` (the theme background unless set, in every theme) and bordered 1 px solid in `relationColor`, solid on the dashed lines. The layout reserves the same box (`labelPatch`). Under `look: handDrawn` the border is sketched | D626, D627, D628, D629, D630 |
-| Edges drawn with `flowchart.curve` (`rounded` by default) | The same curves, through `flowchart.curve` (class's precedent) | |
+| Edges drawn with `flowchart.curve` (`rounded` by default) | The same curves, through the new `requirement.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a requirement diagram that set it sets `requirement.curve` instead. Nothing set draws as before. Text output stays stepped and warns `ASCII_DROPPED` for a curve set by either key | One key per type (D733, #1378) |
 | A self-loop drawn with `flowchart.curve` | A self-loop is always `rounded`, whatever the curve | Class's precedent: its legs are too short for the other curves |
 | A `style` / `classDef` `fill` left the text in the theme's ink (`styles2String` sends only `color` and `font-*` to the labels) | A `fill` with no `color` gives the text `theme.ink(fill)`, an ink that reads on it | R-THEME-12, ER's precedent |
-| Palette colours by CSS `[data-color-id].node path` rules | `data-color-id` kept; the colours are attributes on the outline and divider; an author `style` still wins | D152 |
+| Palette colours by CSS `[data-color-id].node path` rules | `data-color-id` kept; the colours are attributes on the outline and divider; an authored `requirementBackground` or `requirementBorderColor` beats the palette (D815), and a per-element `style` / `classDef` still wins over both | D152, D815 |
 | Front-matter `title` as `<text class="requirementDiagramTitleText" y="-25">` | `<text class="requirementDiagramTitleText">` centred over the drawing, its baseline 25px above the layout's top, in `textColor`; the viewBox grows to hold it | D218 |
-| Five documented theme variables (`requirementBackground`, `…BorderColor`, `…BorderSize`, `…TextColor`, `relationLabelBackground`) drew nothing | They, `relationColor` and `relationLabelColor` paint the boxes, text, lines, markers and label chips, with v12's drawn values by default | D435 |
+| Five documented theme variables (`requirementBackground`, `…BorderColor`, `…BorderSize`, `…TextColor`, `relationLabelBackground`) drew nothing | They, `relationColor` and `relationLabelColor` paint the boxes, text, lines, markers and label chips (including beating the `redux-color` palette for `requirementBackground` and `requirementBorderColor`, D815), with v12's drawn values by default | D435, D815 |

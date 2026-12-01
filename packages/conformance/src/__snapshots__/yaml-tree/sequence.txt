@@ -20,7 +20,7 @@ e2e/diagrams/sequence/baseline/participants/symbols.mmd 9 2c7e2a5476599484
 e2e/diagrams/sequence/baseline/text/line-breaks-and-unicode.mmd 1 13067537742f72b5
 e2e/diagrams/sequence/baseline/text/title-and-accessibility.mmd 1 6fe1421bad6368d8
 e2e/diagrams/sequence/baseline/text/wrapping.mmd 1 c14146399d96914d
-e2e/diagrams/sequence/baseline/text/written-backslash-n.mmd 1 497adac6880e6606
+e2e/diagrams/sequence/baseline/text/written-backslash-n.mmd 1 bf929f5115b2894c
 e2e/diagrams/sequence/baseline/themes/base.mmd 2 a93df12414be09d1
 e2e/diagrams/sequence/baseline/themes/dark.mmd 2 00a34133df4fb595
 e2e/diagrams/sequence/baseline/themes/default.mmd 2 eb88d484c9a4d079
@@ -32,12 +32,17 @@ e2e/diagrams/sequence/baseline/themes/redux-color.mmd 2 2b5c18fb96b55cd6
 e2e/diagrams/sequence/baseline/themes/redux-dark-color.mmd 2 171c8c60f2cd706b
 e2e/diagrams/sequence/baseline/themes/redux-dark.mmd 2 ff62660689b553bb
 e2e/diagrams/sequence/baseline/themes/redux.mmd 2 8c1c4ae9fc80ba7f
+e2e/diagrams/sequence/nightly-check/critical-long-title-default-theme.mmd 1 a904d240792a3a3d
 e2e/diagrams/sequence/nightly-check/dark-theme-base-colour-overrides.mmd 2 5321daaa097c28c2
 e2e/diagrams/sequence/nightly-check/dark-theme.mmd 1 4cff0f136587964c
 e2e/diagrams/sequence/nightly-check/default-theme-base-colour-overrides.mmd 2 fd762fcd069aa0fe
 e2e/diagrams/sequence/nightly-check/default-theme.mmd 1 7025f117935ce9cb
 e2e/diagrams/sequence/nightly-check/forest-theme.mmd 1 ef97896f6a944414
 e2e/diagrams/sequence/nightly-check/front-matter-title.mmd 1 eb39adc4bc5ce601
+e2e/diagrams/sequence/nightly-check/label-syntax-compat.mmd 1 02b0eaf395d48d53
+e2e/diagrams/sequence/nightly-check/label-syntax.mmd 1 7c549715c359200c
+e2e/diagrams/sequence/nightly-check/misspelt-box-colour.mmd 1 f7bfca307ebf1508
+e2e/diagrams/sequence/nightly-check/misspelt-rect-colour.mmd 1 775e85330ad75074
 e2e/diagrams/sequence/nightly-check/neutral-theme.mmd 1 ad5a0314ca092953
 e2e/diagrams/sequence/nightly-check/redux-neo-all-participant-types-redux-color-theme.mmd 8 4d2849b463bf2d4c
 e2e/diagrams/sequence/nightly-check/redux-neo-all-participant-types-redux-dark-color-theme.mmd 8 d7ffb4bd4fecb5aa
@@ -59,6 +64,7 @@ e2e/diagrams/sequence/nightly-check/redux-neo-with-notes-and-loops-redux-color-t
 e2e/diagrams/sequence/nightly-check/redux-neo-with-notes-and-loops-redux-dark-color-theme.mmd 6 fc936983e6539a99
 e2e/diagrams/sequence/nightly-check/redux-neo-with-notes-and-loops-redux-dark-theme.mmd 6 7a5a74b359630981
 e2e/diagrams/sequence/nightly-check/redux-neo-with-notes-and-loops-redux-theme.mmd 6 a68c8805984be09b
+e2e/diagrams/sequence/nightly-check/right-angles-self-message-labels.mmd 1 8686de018de5cf94
 e2e/diagrams/sequence/nightly-check/should-align-multiline-actor-labels-on-the-datum-neo.mmd 4 812a60dac8165549
 e2e/diagrams/sequence/nightly-check/should-be-possible-to-use-actor-symbols-instead-of-boxes.mmd 1 7057db3da04008f8
 e2e/diagrams/sequence/nightly-check/should-handle-bidirectional-arrows-with-autonumber.mmd 1 2ef7de3f661c3293
@@ -214,6 +220,7 @@ e2e/diagrams/sequence/nightly-check/v2-classic-participant-creation-and-destruct
 e2e/diagrams/sequence/nightly-check/v2-classic-with-different-font-settings.mmd 4 8eefab5aad722730
 e2e/diagrams/sequence/nightly-check/v2-complex-sequence-with-all-features.mmd 7 1a57732e252c6f88
 e2e/diagrams/sequence/nightly-check/v2-with-wrapped-messages-and-notes.mmd 1 737e6a1bbdaa0359
+e2e/diagrams/sequence/nightly-check/wrap-in-span-narrowed-by-activations.mmd 1 4f492100be2c2984
 e2e/diagrams/sequence/pr-check/math-should-render-tex-in-every-sequence-label.mmd 1 35ee97248131ed25
 e2e/diagrams/sequence/pr-check/should-handle-complex-interactions-between-different-participant-types.mmd 8 0c19288254158b2c
 e2e/diagrams/sequence/pr-check/should-render-a-sequence-diagram-with-various-participant-types.mmd 9 8200d3f59f2da4a1

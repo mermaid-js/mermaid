@@ -123,7 +123,7 @@ describe('treeView render: structure', () => {
     expect(attr(tree, file, 'font-weight')).toBeUndefined();
   });
 
-  it('keeps blank runs and prints every name and description as written (D484)', async () => {
+  it('keeps blank runs and prints every description, and every plain name, as written (D484)', async () => {
     for (const name of ['structure', 'plain-text']) {
       const api = await treeViewApi();
       const source = probe(name);
@@ -131,11 +131,14 @@ describe('treeView render: structure', () => {
       assertInert(svg);
       const model = (await api.prepare(source)).parse.model as TreeViewModel;
       const labels = byClass(tree, 'treeView-node-label');
-      // Entity codes are drawn as their characters (D563).
-      expect(labels.map((l) => textOf(tree, l))).toEqual([
-        '/',
-        ...model.nodes.map((n) => decodeEntities(n.name)),
-      ]);
+      // Entity codes are drawn as their characters (D563). A name follows the label rule
+      // (#1368): `<br>` is a line break (its empty first line drawn as a blank); a tag outside
+      // the drawn set (`<script>`) is text, as written (#1440); the rest is drawn as written.
+      expect(labels.map((l) => textOf(tree, l))).toEqual(
+        name === 'plain-text'
+          ? ['/', '<script>alert(1)</script>', 'a & b', ' x', 'fa:fa-car', 'javascript:alert(1)']
+          : ['/', ...model.nodes.map((n) => decodeEntities(n.name))]
+      );
       for (const l of labels) expect(attr(tree, l, 'xml:space')).toBe('preserve');
       const descriptions = byClass(tree, 'treeView-node-description').map((d) => textOf(tree, d));
       expect(descriptions).toEqual(
@@ -144,9 +147,9 @@ describe('treeView render: structure', () => {
         )
       );
       if (name === 'plain-text') {
-        expect(svg).not.toMatch(/<script|<img|<br|<tspan/);
-        expect(labels.map((l) => textOf(tree, l))).toContain('<br>x');
+        expect(svg).not.toMatch(/<script|<img|<br/);
         expect(descriptions).toContain('$$x^2$$');
+        expect(svg).toContain('&lt;img src=x onerror=alert(1)&gt;');
         expect(svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
       }
     }
@@ -311,11 +314,13 @@ describe('treeView render: icons (D485, D486, D299)', () => {
       const drawn = icon && tree.children(icon)[0]!;
       out[textOf(tree, label)] = !drawn
         ? '-'
-        : tree.tag(drawn) === 'path'
-          ? attr(tree, drawn, 'fill-rule') === 'evenodd'
-            ? 'file'
-            : 'folder'
-          : classOf(tree, drawn).replace('glyph ', '');
+        : tree.tag(drawn) === 'g' && textOf(tree, drawn) === '?'
+          ? '?'
+          : tree.tag(drawn) === 'path'
+            ? attr(tree, drawn, 'fill-rule') === 'evenodd'
+              ? 'file'
+              : 'folder'
+            : classOf(tree, drawn).replace('glyph ', '');
     }
     return out;
   }
@@ -406,10 +411,11 @@ describe('treeView render: icons (D485, D486, D299)', () => {
     ]);
   });
 
-  it('leaves the slot empty when a glyph is not drawn (D299), the render warning once', async () => {
+  it("draws v12's ? square for a glyph that cannot be drawn (D702), nothing while one loads (D299), the render warning once", async () => {
     const m = await api({});
     const r = await render(probe('glyphs'), {}, m);
-    expect(slots(r.tree)).toEqual({ '/': '-', ok: 'pk:ok', bad: '-', wait: '-', none: '-' });
+    // pk:bad is unresolved and other:x has no extension: v12's unknown icon. pk:wait is pending.
+    expect(slots(r.tree)).toEqual({ '/': '-', ok: 'pk:ok', bad: '?', wait: '-', none: '?' });
     // pk:bad is the extension's to warn about, and its warning is the render's one
     // ICON_NOT_RENDERED (core keeps the first); pk:wait loads quietly.
     expect(codes(r)).toEqual(['ICON_NOT_RENDERED']);
@@ -422,12 +428,13 @@ describe('treeView render: icons (D485, D486, D299)', () => {
     );
   });
 
-  it('draws the built-ins with no icons extension, and names every other icon once', async () => {
+  it("draws the built-ins with no icons extension, v12's ? square for every other icon, and names each once", async () => {
     const m = await treeViewApi({ treeView: { showIcons: true } });
     const r = await render(probe('icons'), {}, m);
     const s = slots(r.tree);
     expect(s.constructor).toBe('file');
-    expect(s.plain).toBe('-');
+    expect(s.plain).toBe('?');
+    expect(s['pinned.ts']).toBe('?');
     expect(codes(r)).toEqual(['ICON_NOT_RENDERED']);
     expect(r.warnings[0]!.message).toMatch(
       /^Icons are not rendered without an icons extension: "pk:pin", "mermaid-treeview:star", "mermaid-treeview:constructor"\./

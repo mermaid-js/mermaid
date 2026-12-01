@@ -391,6 +391,24 @@ describe('diagram text is sanitised as in v12', () => {
     expect(warnings[0]?.message).toMatch(/themeCSS.*removed.*themeVariables/);
   });
 
+  it('warns that journey.sectionFills was removed and names fillType0 to fillType7 (#1293, D708)', () => {
+    const { config, warnings } = resolve({
+      frontMatter: { journey: { sectionFills: ['#ff0000', '#00ff00'] } },
+    });
+    expect(codes(warnings)).toEqual(['CONFIG_REMOVED_KEY journey.sectionFills']);
+    expect(warnings[0]?.message).toMatch(/journey\.sectionFills.*removed.*fillType<n>.*0 to 7/);
+    expect(config.journey ?? {}).not.toHaveProperty('sectionFills');
+  });
+
+  it('warns that timeline.sectionFills was removed and names the cScale palettes (#1293, D708)', () => {
+    const { config, warnings } = resolve({
+      frontMatter: { timeline: { sectionFills: ['#ff0000', '#00ff00'] } },
+    });
+    expect(codes(warnings)).toEqual(['CONFIG_REMOVED_KEY timeline.sectionFills']);
+    expect(warnings[0]?.message).toMatch(/timeline\.sectionFills.*removed.*cScale/);
+    expect(config.timeline ?? {}).not.toHaveProperty('sectionFills');
+  });
+
   it('blanks theme variables outside the v12 character set', () => {
     const { config } = resolve({
       directives: [{ themeVariables: { primaryColor: '#fff', lineColor: 'red; x: url(evil)' } }],
@@ -477,6 +495,7 @@ describe('CORE_DEFAULTS', () => {
       theme: 'redux-color',
       layout: 'layered',
       lineHops: false, // new in v13, shared by every edge-drawing diagram (D537), off by default (D689)
+      markdownAlwaysOn: false, // new in v13: every label read as markdown, off (D799)
       // Core's own swimlane engine: its section's defaults resolve in core (D533, D537).
       swimlane: {
         useMaxWidth: true,
@@ -493,5 +512,26 @@ describe('CORE_DEFAULTS', () => {
       look: undefined, // removed, no default (D153)
       handDrawnSeed: undefined, // the hand-drawn plugin's own key (D303)
     });
+  });
+});
+
+describe('chained sections (D534) leave curve to each section (D761)', () => {
+  const chained = (initialize: MermaidConfig, frontMatter: ConfigInput) =>
+    resolveConfig(CORE_DEFAULTS, initialize, frontMatter, [], undefined, {
+      section: ['swimlane', 'flowchart'],
+    });
+
+  it('keeps each section its own curve, from whichever source sets it', () => {
+    const config = chained({ swimlane: { curve: 'basis' } }, { flowchart: { curve: 'linear' } });
+    expect(config.swimlane?.curve).toBe('basis');
+    expect(config.flowchart?.curve).toBe('linear');
+    const unset = chained({}, { flowchart: { curve: 'linear' } });
+    expect(unset.swimlane?.curve).toBeUndefined();
+  });
+
+  it('still chains the keys both sections have', () => {
+    const config = chained({ swimlane: { useMaxWidth: false } }, { flowchart: { theme: 'dark' } });
+    expect(config.flowchart?.useMaxWidth).toBe(false);
+    expect(config.swimlane?.theme).toBe('dark');
   });
 });

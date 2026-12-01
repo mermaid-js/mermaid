@@ -64,7 +64,9 @@ const DARK_WHY = 'D183: derived with the dark rules; v12 never set darkMode';
 /** Each difference from v12 neo-dark, with the decision that makes it. */
 const DIFFERENCES: Readonly<Record<string, string>> = {
   xyChartDataLabelColor:
-    'D333(b): v12 neo-dark sets no xyChart.dataLabelColor (its DB drew theme-default’s); v13 takes primaryTextColor',
+    'D333(b), D749: v12 neo-dark sets no xyChart.dataLabelColor (its DB drew theme-default’s #131300); v13 sets #131300, unless primaryTextColor reads on the first bar colour',
+  xyChartDataLabelOutsideColor:
+    'D749: v12 has no variable; it drew labels outside the bars in dataLabelColor; v13 takes primaryTextColor',
   ...Object.fromEntries(DARK_DERIVED.map((n) => [n, DARK_WHY])),
   strokeWidth: 'D183: 2, as in neo; v12 neo-dark drew with 1',
   quadrantPointFill:
@@ -84,7 +86,18 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   requirementBorderSize:
     "D435, D541, D183: v12 resolved '1' and drew strokeWidth (1 in v12 neo-dark); v13 strokeWidth is 2",
   relationLabelBackground: 'D628: every edge label is filled with the theme background',
+  relationLabelColor:
+    'D713: textColor (#cccccc) where it reads on the tag; v12 drew nodeTextColor (#e0dfdf)',
+  requirementEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
+  requirementEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
   edgeLabelBackground: 'D628: every edge label is filled with the theme background',
+  classEdgeLabelBackground: 'D628, D715: v13 class tag fill; edgeLabelBackground here',
+  classEdgeLabelColor: 'D713: v13 ink for the class tag; textColor here, where it reads',
+  flowchartEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
+  flowchartEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
+  stateEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
+  stateEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
+  erEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
   // v13 variables for what v12 decides by look or by theme name.
   rowOdd: 'D152: v12 neo-look ER rows show the entity fill (mainBkg)',
   rowEven: 'D152: v12 neo-look ER rows show the entity fill (mainBkg)',

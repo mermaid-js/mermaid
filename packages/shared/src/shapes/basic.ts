@@ -1,10 +1,8 @@
 // The shapes several diagrams draw: v12's bracket syntax (`[ ]`, `( )`, `{ }`, `[/ /]`, …), which
 // flowchart, block and agentflow share, and the lined document and collapsed-group card, which
 // flowchart and agentflow share. Each one's size from its label, its drawer, and how far its
-// outline sits inside the layout box (so edges meet the outline, not the box). Ported from
-// Pele's src/svg/shapes.ts @ 3a2f075 (https://github.com/obsidianmd/pele, MIT, (c) 2026 kepano),
-// with v12's shape names and the theme's padding and radius tokens.
-// cspell:ignore kepano
+// outline sits inside the layout box (so edges meet the outline, not the box), with v12's shape
+// names and the theme's padding and radius tokens.
 import type { Attrs, SafeValue, SvgWriter } from '@mermaid-js/core/svg';
 import {
   box,
@@ -52,7 +50,10 @@ export const rounded: Shape = {
 
 /** v12 `stadium` (`([ ])`). */
 export const stadium: Shape = {
-  inset: (_W, H, side, t) => (side & 1 ? bulge(t, H / 2, H / 2) : 0),
+  // Top and bottom: flat between the caps, then round with them (an end a layout puts on a
+  // cap, as TALA can, D785).
+  inset: (W, H, side, t) =>
+    side & 1 ? bulge(t, H / 2, H / 2) : bulge(Math.max(0, Math.abs(t) - (W - H) / 2), H / 2, H / 2),
   span: (W, H, s) => (s ? H * 0.6 : W - H),
   // v12 stadiumDimensions: room for the label inside the caps, at least 1.5 × the height.
   size: (tw, th, p) => {

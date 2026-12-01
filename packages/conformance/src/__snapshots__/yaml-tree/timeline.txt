@@ -11,7 +11,7 @@ e2e/diagrams/timeline/baseline/directions/td-redux-color.mmd 1 5d57b03f0c2e0087
 e2e/diagrams/timeline/baseline/directions/td-redux.mmd 1 ba7d306bcc0cd88f
 e2e/diagrams/timeline/baseline/sections/leading-periods.mmd 1 92d41351a1f7ccdb
 e2e/diagrams/timeline/baseline/sections/many-sections.mmd 1 03ed7f1af56e72a5
-e2e/diagrams/timeline/baseline/text/line-breaks.mmd 1 0a9bb626bb8990e8
+e2e/diagrams/timeline/baseline/text/line-breaks.mmd 1 077cdaf5d71f8d0a
 e2e/diagrams/timeline/baseline/text/tall-period.mmd 1 ada0207dc34a4e84
 e2e/diagrams/timeline/baseline/text/title-and-accessibility.mmd 1 43ba2b1a03893b29
 e2e/diagrams/timeline/baseline/themes/base.mmd 1 1a52c095c14da67c
@@ -29,6 +29,9 @@ e2e/diagrams/timeline/nightly-check/10-should-render-a-simple-timeline-in-forest
 e2e/diagrams/timeline/nightly-check/11-should-render-timeline-with-many-stacked-events-and-proper-timeline-line-length.mmd 1 edaf02266e2f96f8
 e2e/diagrams/timeline/nightly-check/13-should-render-a-simple-vertical-timeline-with-no-specific-sections.mmd 1 d14e691dd491b3f1
 e2e/diagrams/timeline/nightly-check/9-should-render-a-simple-timeline-in-neutral-theme.mmd 1 c299fccee33b947a
+e2e/diagrams/timeline/nightly-check/label-markup.mmd 1 adaea1bc3a3c2514
+e2e/diagrams/timeline/nightly-check/label-syntax-compat.mmd 1 bb537d8af01e5267
+e2e/diagrams/timeline/nightly-check/label-syntax.mmd 1 ff2a52d0c689a65d
 e2e/diagrams/timeline/nightly-check/space-exploration-dark-theme-neo-look.mmd 1 fc9e9edb1d11b977
 e2e/diagrams/timeline/nightly-check/space-exploration-default-theme-neo-look.mmd 1 e462a1b4e06a0e16
 e2e/diagrams/timeline/nightly-check/space-exploration-forest-theme-neo-look.mmd 1 786a211f3d305ae4

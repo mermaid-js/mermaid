@@ -3,19 +3,27 @@
 // title-less group in its composite (#140, `research/state-regions.md`), and a note is a node
 // joined to its state by an edge. Every length comes from the unit profile (ADR-13, D77): the
 // shared builder metrics, plus state's own shape table (D108, `metrics.ts`).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type { StateModel, StateNode, StateNote, StateTransition } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from '@mermaid-js/shared/config/readers';
+import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
 import type { StateRenderContext } from './context.ts';
+import { STATE_CURVE } from './curve.ts';
 import { stateConfigDefaults } from '../generated/config-defaults.ts';
 import { stateMetrics, type StateMetrics } from './metrics.ts';
-import { v12Label, type V12LabelMode } from '@mermaid-js/core/text/v12-label';
 import type { EmbeddedDiagram } from '@mermaid-js/core';
 import { framedSize } from '@mermaid-js/core/svg/framed';
 import {
@@ -96,6 +104,12 @@ export interface StateEdgeView {
 
 export interface StatePrepared {
   graph: LayoutGraph;
+  /**
+   * How the diagram's edges are drawn (D733): `state.curve`, else the global `curve`, else
+   * `curved`, resolved once per render so `CURVE_UNKNOWN` warns once. A self-transition is
+   * drawn `rounded` whatever it is.
+   */
+  curve: CurveKind;
   nodes: StateNodeView[];
   /** Composites and regions, outermost first. */
   groups: StateGroupView[];
@@ -105,9 +119,28 @@ export interface StatePrepared {
   regions: ReadonlyMap<string, readonly string[]>;
 }
 
+/** A label as written, and whether the parser found it a markdown string without its quotes. */
+interface Text {
+  readonly text: string;
+  readonly markdown?: boolean;
+}
+
+/** Description `i` of `s`, marked when it was written as `state "`…`" as X` (#1368). */
+const description = (s: StateNode, i: number): Text =>
+  s.markdown?.includes(i)
+    ? { text: s.descriptions[i]!, markdown: true }
+    : { text: s.descriptions[i] ?? '' };
+
+/**
+ * The rows of a state with several descriptions, every one after the first, as one label: a
+ * markdown string when it is one line written as one.
+ */
+const rowsText = (s: StateNode): Text =>
+  s.descriptions.length === 2 ? description(s, 1) : { text: s.descriptions.slice(1).join('\n') };
+
 /** The text a state is labelled with: its one description, else its id. */
-const labelText = (s: StateNode): string =>
-  s.descriptions.length === 1 ? s.descriptions[0]! : s.id;
+const labelText = (s: StateNode): Text =>
+  s.descriptions.length === 1 ? description(s, 0) : { text: s.id };
 
 interface Measure {
   readonly units: UnitProfile;
@@ -117,13 +150,16 @@ interface Measure {
   /** State label wrap width and least label width, in units. */
   readonly wrap: number;
   readonly minWidth: number;
-  /** A measured label, read as v12's Markdown reader did (D564). */
-  readonly label: (text: string, style: CheckedStyle, max: number) => MeasuredLabel;
   /**
-   * The measured title or rows of a state with several description lines, which v12 drew
-   * without its Markdown reader.
+   * A measured label, read by core's label handler (#1368): markdown only in a markdown string
+   * (or everywhere with `markdownAlwaysOn`), with the render's warning for markdown outside one.
    */
-  readonly plain: (text: string, style: CheckedStyle, max: number) => MeasuredLabel;
+  readonly label: (
+    text: string | Text,
+    style: CheckedStyle,
+    max: number,
+    role?: LabelRole
+  ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
   readonly embed: StateRenderContext['embed'];
   /** A folded block's type label (#670): small capitals, measured at their size. */
@@ -145,18 +181,23 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     ctx.warn(w)
   );
   const measure = (
-    text: string,
-    mode: V12LabelMode | undefined,
+    written: string | Text,
     style: CheckedStyle,
-    max: number
+    max: number,
+    role: LabelRole = 'node'
   ): MeasuredLabel => {
+    const { text, markdown } = typeof written === 'string' ? { text: written } : written;
+    // A marked markdown string still holds its backticks: the handler takes it without them.
+    const label = markdown ? text.trim().slice(1, -1) : text;
+    const source = readLabel(label, { markdown: markdown === true }, ctx);
     const [f, bits] = textStyle(style, m.font);
-    return layoutLabel(text, f, max, ctx.measurer, {
-      ...mode,
+    return layoutLabel(source.text, f, max, ctx.measurer, {
+      ...source,
       style: bits,
       inline: ctx.inline,
       // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
       keepWords: units.id !== 'cell',
+      role,
     });
   };
   const m: Measure = {
@@ -170,8 +211,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     },
     wrap: fromPx(units, length('wrappingWidth') ?? stateConfigDefaults.wrappingWidth!, 'x'),
     minWidth: fromPx(units, length('minNodeWidth') ?? stateConfigDefaults.minNodeWidth!, 'x'),
-    label: (text, style, max) => measure(...v12Label(text), style, max),
-    plain: (text, style, max) => measure(text, undefined, style, max),
+    label: measure,
     styleOf: styleCache(new Map(model.classes.map((c) => [c.id, c.styles])), (w) => ctx.warn(w)),
     embed: ctx.embed,
     typeLabel: (type) =>
@@ -199,7 +239,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
         id: s.id,
         ast: s.ast,
         region: false,
-        label: m.label(labelText(s), style, Infinity),
+        label: m.label(labelText(s), style, Infinity, 'group'),
         parent: parentOf(s.id),
         depth: depthOf(s.id),
         flow: flowOf(s.id),
@@ -256,7 +296,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
         ast: t.ast,
         source: t.from,
         target: t.to,
-        label: m.label(t.label, m.styleOf([]), b.edgeWrap),
+        label: m.label(t.label, m.styleOf([]), b.edgeWrap, 'edge'),
         note: false,
         transition: t,
       })
@@ -272,8 +312,13 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
       })
     ),
   ];
-  const graph = layoutGraph(model, { nodes, groups, edges }, regionsOf, groupDir, m, length);
-  return { graph, nodes, groups, edges, views, regions: regionsOf };
+  const curve = curveResolver(ctx.config.curve, STATE_CURVE, (w) => ctx.warn(w))(cfg.curve);
+  const graph = withConfigPins(
+    layoutGraph(model, { nodes, groups, edges, curve }, regionsOf, groupDir, m, length),
+    ctx.config,
+    (w) => ctx.warn(w)
+  );
+  return { graph, curve, nodes, groups, edges, views, regions: regionsOf };
 }
 
 /** A note's node and the edge that joins it to its state. */
@@ -426,9 +471,9 @@ function measureState(
   if (s.descriptions.length > 1) {
     // v12 `rectWithTitle`: the first description as the title, a divider, then the other
     // description lines (v12 stateDb `label[0]` and `label.slice(1)`). The id is not drawn.
-    const [title, ...more] = s.descriptions;
-    const label = m.plain(title!, style, m.wrap);
-    const rows = m.plain(more.join('\n'), style, m.wrap);
+    // Both break only at a written `\n`, as v12's `createLabel` (infinite width) did (D731).
+    const label = m.label(description(s, 0), style, Infinity);
+    const rows = m.label(rowsText(s), style, Infinity);
     const wide = label.width > rows.width ? label : rows;
     const box = boxOf(wide, sm.statePad, m, m.cells ? 0 : m.minWidth);
     const tall = m.cells ? label.lines.length + rows.lines.length : label.height + rows.height;
@@ -447,7 +492,7 @@ function measureState(
 /** The graph the layout engine gets, every length from the unit profile. */
 function layoutGraph(
   model: StateModel,
-  { nodes, groups, edges }: Pick<StatePrepared, 'nodes' | 'groups' | 'edges'>,
+  { nodes, groups, edges, curve }: Pick<StatePrepared, 'nodes' | 'groups' | 'edges' | 'curve'>,
   regionsOf: ReadonlyMap<string, readonly string[]>,
   groupDir: ReadonlyMap<string, Dir | undefined>,
   m: Measure,
@@ -470,7 +515,10 @@ function layoutGraph(
       return node;
     }),
     groups: groups.map((g): LayoutGroup => {
-      const group: LayoutGroup = { id: g.id, padding: groupPadding(g, regionsOf, mixed, b) };
+      const group: LayoutGroup = {
+        id: g.id,
+        padding: groupPadding(g, regionsOf, mixed, b, units.grid !== undefined),
+      };
       if (g.label.height > 0) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
       const d = groupDir.get(g.id);
@@ -481,7 +529,7 @@ function layoutGraph(
     ...spacing,
     diagramPadding: b.diagramPadding,
     // On the grid routes are always square (D78).
-    routing: units.grid === undefined ? 'curved' : 'stepped',
+    routing: units.grid === undefined ? curveRouting(curve) : 'stepped',
     headRoom: b.headRoom,
     metrics: units.engine,
   };
@@ -494,15 +542,25 @@ function layoutGraph(
  * to the regions, so the region frames tile it and the dividers run border to border. A region
  * has no title. A composite that also holds plain children (`mixed`: an earlier opening put
  * states in it directly) keeps its padding, so those children do not touch its border.
+ *
+ * Above a titled composite's content is its title strip (D732): the title `titlePad / 2` below
+ * the frame's top (`layoutState` seats it there), the strip line `titlePad / 4` below the title,
+ * then `groupPad` to the first child, as on the other three sides. Regions start at the strip
+ * line and bring their own `groupPad`. On the grid the title is on the border row and no strip
+ * is drawn, so the padding there is `titlePad` alone.
  */
 function groupPadding(
   g: StateGroupView,
   regionsOf: ReadonlyMap<string, readonly string[]>,
   mixed: ReadonlySet<string>,
-  b: UnitProfile['builder']
+  b: UnitProfile['builder'],
+  grid: boolean
 ): LayoutGroup['padding'] {
-  const top = g.label.height > 0 ? b.titlePad : b.groupPad;
-  if (!g.region && regionsOf.has(g.id) && !mixed.has(g.id))
-    return { top, right: 0, bottom: 0, left: 0 };
+  const split = !g.region && regionsOf.has(g.id) && !mixed.has(g.id);
+  // Half of `titlePad` above the title, a quarter of it between the title and the strip line.
+  const half = b.titlePad / 2;
+  const strip = grid ? b.titlePad : half + half / 2 + (split ? 0 : b.groupPad);
+  const top = g.label.height > 0 ? strip : b.groupPad;
+  if (split) return { top, right: 0, bottom: 0, left: 0 };
   return { top, right: b.groupPad, bottom: b.groupPad, left: b.groupPad };
 }

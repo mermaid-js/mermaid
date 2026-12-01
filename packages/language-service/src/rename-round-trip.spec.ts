@@ -31,6 +31,13 @@ const KNOWN_MODEL_CHANGES = [
   // Not a model change: ER attribute ids percent-encode a `.` in the entity name
   // (`a:2%2E5.id`), so the name-for-name substitution above cannot map `renamedZq7` back.
   'er-diagram/pr-check/should-render-complex-er-diagram-with-mixed-special-entity-names.mmd 2.5@392: model',
+  // Not a model change either: journey section and actor ast ids percent-encode a `>` in the
+  // name (`s:section <b%3Ebold…`), so the substitution cannot map the fresh name back. #1368's
+  // label-syntax fixtures name a section and an actor with tags.
+  'journey/nightly-check/label-syntax-compat.mmd actor <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@923: model',
+  'journey/nightly-check/label-syntax-compat.mmd section <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@808: model',
+  'journey/nightly-check/label-syntax.mmd actor <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@861: model',
+  'journey/nightly-check/label-syntax.mmd section <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O@746: model',
 ];
 
 /**
@@ -137,6 +144,9 @@ const KNOWN_REFUSALS = [
   // renamed alone it would name a new node, not the edge. Renaming `B` or `D` renames it (#170).
   "flowchart/nightly-check/classic/03-40-should-add-edge-animation.mmd L_B_D_0@420: 'renamedZq7' would not read as the same edge id everywhere it is used.",
   "flowchart/nightly-check/handdrawn/03-fdh49-should-add-edge-animation.mmd L_B_D_0@428: 'renamedZq7' would not read as the same edge id everywhere it is used.",
+  // `note right of A : raw &lt; x`: the `;` ends the note's text and is a state id of its own,
+  // in v12 too (#1356). A name that does not start with `;` would join the note's text there.
+  "state-diagram-v2/nightly-check/entity-without-semicolon.mmd ;@359: 'renamedZq7' would not read as the same state id everywhere it is used.",
 ];
 
 /**
@@ -169,18 +179,33 @@ function apply(text: string, edits: readonly TextEdit[]): string {
 const isRange = (v: unknown): v is Range =>
   typeof v === 'object' && v !== null && Object.keys(v).length === 2 && 'start' in v && 'end' in v;
 
-/** `value` with source ranges dropped and `from` written as `to` in every string. */
-function modulo(value: unknown, from: string, to: string): unknown {
+/**
+ * `value` with source ranges dropped and `from` written as `to` in every string, or as `idTo`
+ * in an `ast` id.
+ */
+function modulo(value: unknown, from: string, to: string, idTo = to): unknown {
   if (typeof value === 'string') return value.split(from).join(to);
-  if (Array.isArray(value)) return value.map((v) => modulo(v, from, to));
+  if (Array.isArray(value)) return value.map((v) => modulo(v, from, to, idTo));
   if (typeof value === 'object' && value !== null)
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
         .filter(([, v]) => !isRange(v))
-        .map(([k, v]) => [k, modulo(v, from, to)])
+        .map(([k, v]) => [k, k === 'ast' ? modulo(v, from, idTo) : modulo(v, from, to, idTo)])
     );
   return value;
 }
+
+/**
+ * A name as a type's `ast` ids write it, where that is not the name itself, read from the model
+ * before the rename: sankey percent-encodes `%`, `>`, `@` and `#` in its ids (D397), so a node
+ * named `<b>x</b>` is `node:<b%3Ex</b%3E` (#1402).
+ */
+const ID_NAME: Readonly<Record<string, (model: unknown, name: string) => string | undefined>> = {
+  sankey: (model, name) =>
+    (model as { nodes: { id: string; ast: string }[] }).nodes
+      .find((n) => n.id === name)
+      ?.ast.slice('node:'.length),
+};
 
 /** One position per distinct symbol: the first occurrence the service can rename. */
 function symbolPositions(doc: DocumentSnapshot): { at: number; kind: string }[] {
@@ -247,7 +272,8 @@ describe('rename, re-parse, same model modulo the name', () => {
         renamed++;
         if (fresh !== FRESH) otherwise++;
         const next = service.update(`corpus:///${file}#renamed`, apply(text, result.edits));
-        const after = order(modulo(contextOf(next).result?.model, fresh, name));
+        const idName = ID_NAME[doc.facet.id]?.(contextOf(doc).result?.model, name) ?? name;
+        const after = order(modulo(contextOf(next).result?.model, fresh, name, idName));
         if (JSON.stringify(after) !== JSON.stringify(before)) problems.push(`${where}: model`);
         const codes = (d: DocumentSnapshot) => d.diagnostics().map((x) => x.code);
         if (JSON.stringify(codes(next)) !== JSON.stringify(codes(doc)))

@@ -1,21 +1,21 @@
 /**
  * The C4 custom layout (spec #522 §Layout, T3, `layoutKind: 'custom'`): `C4Model` in, `C4Layout`
- * out. Text is measured first, through the injected measurer in the fonts it is drawn in
- * (pitfall 16); then the grid (`./grid.ts`, D454) places elements and boundaries, the router
- * (`./route.ts`, D455) draws the relations in model order, and each relation's label goes along
- * its line where it covers least (Pele `render.ts` at commit 3a2f075, https://github.com/obsidianmd/pele,
- * MIT, (c) 2026 kepano). The title goes above, and the canvas is everything drawn (D224) with the
- * config margins all round.
+ * out. Text is measured first, through the injected measurer in the fonts it is drawn in (pitfall
+ * 16); then the grid (`./grid.ts`, D454) places elements and boundaries, the router (`./route.ts`,
+ * D455) draws the relations in model order, and each relation's label goes along its line where it
+ * covers least (the reference implementation's `render.ts` at commit 3a2f075). The title goes
+ * above, and the canvas is everything drawn (D224) with the config margins all round.
  */
-// cspell:ignore kepano
 import type { RenderContext } from '@mermaid-js/core';
 import {
   layoutLabel,
   Style,
   type FontKey,
+  type LabelRole,
   type Measurer,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { unionRects } from '@mermaid-js/shared/layout';
 import { C4_BOUNDARY_CYCLE } from '../codes.ts';
 import { c4Fonts, c4LayoutConfig, type C4Fonts, type C4LayoutConfig } from '../config.ts';
@@ -39,11 +39,29 @@ import { cellConfig, cellPxMeasurer, cellRoom, type CellSize } from './cells.ts'
 import { C4_METRICS as M, FONT_WEIGHT } from './metrics.ts';
 import { classicLabelRoom, type LabelRoom } from './room.ts';
 import { pairPlaces } from './pairs.ts';
+import { widenForLabels } from './gaps.ts';
+import {
+  Lines,
+  measureLabel,
+  placeLabel,
+  stepFor,
+  Taken,
+  tagStepOf,
+  type LabelSpot,
+} from './labels.ts';
+import {
+  fieldText,
+  fixedText,
+  joinTexts,
+  readText,
+  type C4Field,
+  type C4Text,
+} from '../label-text.ts';
 import { Lanes, lineOf, pointsOf, route, Work, type Route } from './route.ts';
 import {
-  hitRect,
   labelBlockers,
   outlineForm,
+  portMiddle,
   shapeOf,
   shapeSize,
   type Outline,
@@ -79,29 +97,27 @@ const STEREOTYPES: Readonly<Record<C4Family, string>> = {
 };
 
 /** v12's type line: `[Person]`, `[Software System]`, `[Container: techn]` (external, db and queue as their base). */
-export function stereotypeText(element: Pick<C4Element, 'kind' | 'techn'>): string {
+export function stereotypeText(element: Pick<C4Element, 'kind' | 'techn' | 'markdown'>): C4Text {
   const name = STEREOTYPES[kindParts(element.kind).family];
-  return element.techn ? `[${name}: ${element.techn}]` : `[${name}]`;
+  const techn = fieldText(element, 'techn', element.techn);
+  return techn?.text ? joinTexts([`[${name}: `, techn, ']']) : fixedText(`[${name}]`);
 }
 
 /** A boundary's `[type]` line, when it has a type (v12 `drawInsideBoundary`). */
-export function boundaryTypeText(boundary: Pick<C4Boundary, 'type'>): string | undefined {
-  return boundary.type ? `[${boundary.type}]` : undefined;
+export function boundaryTypeText(
+  boundary: Pick<C4Boundary, 'type' | 'markdown'>
+): C4Text | undefined {
+  const type = fieldText(boundary, 'type', boundary.type);
+  return type?.text ? joinTexts(['[', type, ']']) : undefined;
 }
 
-/** A relation's drawn label: C4Dynamic numbers its relations in model order, from 1 (v12). */
-export function relationLabelText(
-  model: Pick<C4Model, 'c4Type'>,
-  rel: C4Relation,
-  index: number
-): string {
-  return (model.c4Type === 'C4Dynamic' ? `${index + 1}: ` : '') + rel.label;
-}
+/** An element's or a boundary's label and description, as drawn. */
+export const labelText = (item: Pick<C4Element, 'label' | 'markdown'>): C4Field | undefined =>
+  fieldText(item, 'label', item.label);
+export const descrText = (item: Pick<C4Element, 'descr' | 'markdown'>): C4Field | undefined =>
+  fieldText(item, 'descr', item.descr);
 
-/** A relation's `[techn]` line, when it has one. */
-export function relationTechnText(rel: Pick<C4Relation, 'techn'>): string | undefined {
-  return rel.techn ? `[${rel.techn}]` : undefined;
-}
+export { relationLabelText, relationTechnText } from './labels.ts';
 
 /** A text measured, before it is placed. */
 export interface Measured {
@@ -124,25 +140,48 @@ export function placed(m: Measured, x: number, y: number): PlacedLabel {
   };
 }
 
-/** Measures a text in a font, wrapped at `maxWidth`; none for an empty text. */
+/**
+ * Measures a text in a font, wrapped at `maxWidth`; none for an empty text. A string is a user's
+ * label written as it is (the title).
+ */
 export type Measure = (
-  text: string | undefined,
+  text: C4Text | string | undefined,
   font: FontKey,
   maxWidth: number,
-  style?: number
+  style?: number,
+  role?: LabelRole
 ) => Measured | undefined;
 
-/** The one way C4 text is measured, for both syntaxes: whole words kept, inline spans boxed. */
-export function textMeasure(measurer: Measurer, inlineSpans?: C4LayoutContext['inline']): Measure {
-  const inline = inlineSpans ? { inline: inlineSpans } : {};
-  return (text, font, maxWidth, style = 0) =>
-    text === undefined || text.trim() === ''
-      ? undefined
-      : {
-          text: layoutLabel(text, font, maxWidth, measurer, { ...inline, keepWords: true, style }),
-          font,
-          style,
-        };
+/**
+ * The one way C4 text is measured, for both syntaxes: each label through core's label handler
+ * (#1368; `readLabel` gives the render its `MARKDOWN_NOT_READ` warning), fixed words as written,
+ * whole words kept, inline spans boxed.
+ */
+export function textMeasure(
+  measurer: Measurer,
+  ctx: Pick<C4LayoutContext, 'config' | 'inline'> & {
+    readonly warn: NonNullable<C4LayoutContext['warn']>;
+  }
+): Measure {
+  const inline = ctx.inline ? { inline: ctx.inline } : {};
+  const read = (field: C4Field) =>
+    readLabel(field.text, { markdown: field.markdown === true }, ctx);
+  return (written, font, maxWidth, style = 0, role) => {
+    if (written === undefined) return undefined;
+    const source = readText(typeof written === 'string' ? { text: written } : written, read);
+    if (source.text.trim() === '') return undefined;
+    return {
+      text: layoutLabel(source.text, font, maxWidth, measurer, {
+        ...inline,
+        ...source,
+        keepWords: true,
+        style,
+        ...(role ? { role } : {}),
+      }),
+      font,
+      style,
+    };
+  };
 }
 
 /** An element as the grid places it, with its outline and text. */
@@ -172,8 +211,17 @@ const outlineOf = (
   form,
 });
 
-/** Lays out a C4 diagram in px. */
-export function layoutC4(model: C4Model, ctx: C4LayoutContext): C4Layout {
+/** What every step of a C4 layout reads: the config, the fonts, the measure and the units. */
+interface Setup extends Measuring {
+  readonly warn: NonNullable<C4LayoutContext['warn']>;
+  /** The cell profile (text output), when laid out for it. */
+  readonly units: C4LayoutContext['units'];
+  readonly family: string;
+  readonly room: ShapeRoom;
+}
+
+/** The config, fonts and measure a layout reads, in px or, for text output, in cells. */
+function setupOf(ctx: C4LayoutContext): Setup {
   const warn = ctx.warn ?? ignoreWarning;
   const units = ctx.units?.id === 'cell' ? ctx.units : undefined;
   const config = units
@@ -181,18 +229,65 @@ export function layoutC4(model: C4Model, ctx: C4LayoutContext): C4Layout {
     : c4LayoutConfig(ctx.config);
   const measurer = units ? cellPxMeasurer(ctx.measurer, units.pxPerUnit) : ctx.measurer;
   const family = ctx.theme.value('fontFamily');
-  const fonts = c4Fonts(ctx.config, family, warn);
-  const measure = textMeasure(measurer, ctx.inline);
-
-  // Measure first: elements.
   const room = units
     ? cellRoom(shapeRoom(config, ctx.theme), units.pxPerUnit)
     : shapeRoom(config, ctx.theme);
-  const nodes = model.elements.map((element, index) =>
-    elementNode(element, index, { config, fonts, measure }, room)
-  );
+  return {
+    warn,
+    units,
+    config,
+    family,
+    room,
+    fonts: c4Fonts(ctx.config, family, warn),
+    measure: textMeasure(measurer, { config: ctx.config, inline: ctx.inline, warn }),
+  };
+}
 
-  // The groups: the top level, then each boundary under its parent (D454: a cycle broken).
+/** Lays out a C4 diagram in px. */
+export function layoutC4(model: C4Model, ctx: C4LayoutContext): C4Layout {
+  const setup = setupOf(ctx);
+  const { units, config, fonts, measure } = setup;
+  // Measure first: elements.
+  const nodes = model.elements.map((element, index) =>
+    elementNode(element, index, setup, setup.room)
+  );
+  const order = groupsOf(model, nodes, setup.warn);
+  const spacing = gridSpacing(model, config);
+  const labelRoom = classicLabelRoom(ctx.units);
+  // Tags (SVG output) widen the gaps they sit in (D679); text output keeps the grid's.
+  if (!units) widenForLabels(order, nodes, { ...setup, model, labelRoom, tags: true });
+  placeGrid(order, spacing, (g, contentW) =>
+    header(g as Group, contentW, { config, fonts, measure })
+  );
+  const { endOf, shapes, frames } = outlinesOf(nodes, order, units !== undefined);
+  const relations = routeAll({
+    model,
+    budget: Math.min(M.careBudget, ctx.limits?.maxLayoutWork ?? Infinity),
+    endOf,
+    shapes,
+    frames,
+    order,
+    config,
+    fonts,
+    measure,
+    labelRoom,
+    tags: units === undefined,
+  });
+
+  const title = measure(
+    model.title,
+    { family: setup.family, size: M.titleFontSize, weight: FONT_WEIGHT.normal },
+    Infinity
+  );
+  const cell = units ? { cell: units.pxPerUnit } : {};
+  return assemble({ nodes, order, relations, ...(title ? { title } : {}), config, ...cell });
+}
+
+/**
+ * The groups, parents before children: the top level, then each boundary under its parent (D454:
+ * a cycle broken, with one warning each), each holding its elements and with its fill order set.
+ */
+function groupsOf(model: C4Model, nodes: readonly Node[], warn: Setup['warn']): Group[] {
   const { parents, moved } = brokenCycles(model);
   for (const i of moved) {
     const b = model.boundaries[i]!;
@@ -212,8 +307,12 @@ export function layoutC4(model: C4Model, ctx: C4LayoutContext): C4Layout {
   // Breadth first: the iterator reads the boundaries pushed while it runs.
   for (const g of order) for (const kid of g.kids) order.push(kid as Group);
   setDirections(order, model.direction);
+  return order;
+}
 
-  const spacing: GridSpacing = {
+/** The grid's gaps and margins, from the config lengths (D454). */
+function gridSpacing(model: C4Model, config: C4LayoutConfig): GridSpacing {
+  return {
     shapeGapX: 2 * config.c4ShapeMargin,
     shapeGapY: 2 * config.c4ShapeMargin,
     groupGapX: config.diagramMarginX,
@@ -224,51 +323,33 @@ export function layoutC4(model: C4Model, ctx: C4LayoutContext): C4Layout {
     shapeInRow: model.shapeInRow ?? config.c4ShapeInRow,
     boundaryInRow: model.boundaryInRow ?? config.c4BoundaryInRow,
   };
-  placeGrid(order, spacing, (g, contentW) =>
-    header(g as Group, contentW, { config, fonts, measure })
-  );
+}
 
-  // The outlines the router sees.
+/** The outlines the router sees: every shape, every frame, and what a relation end names. */
+function outlinesOf(
+  nodes: readonly Node[],
+  order: readonly Group[],
+  cell: boolean
+): Pick<RouteInput, 'endOf' | 'shapes' | 'frames'> {
   const elementBoxes = new Map<string, Outline>();
   const shapes: Outline[] = [];
   for (const node of nodes) {
-    const box = outlineOf(node, outlineForm(node.form, units !== undefined));
+    const box = outlineOf(node, outlineForm(node.form, cell));
     shapes.push(box);
     if (!elementBoxes.has(node.element.alias)) elementBoxes.set(node.element.alias, box);
   }
-  const frames = new Map<string, Outline>();
-  const frameList: Outline[] = [];
+  const frameBoxes = new Map<string, Outline>();
+  const frames: Outline[] = [];
   for (const g of order) {
     if (g.index < 0) continue;
     const box = outlineOf(g, 'frame');
-    frameList.push(box);
-    if (!frames.has(g.boundary!.alias)) frames.set(g.boundary!.alias, box);
+    frames.push(box);
+    if (!frameBoxes.has(g.boundary!.alias)) frameBoxes.set(g.boundary!.alias, box);
   }
   // v12 `getC4Shape`: an element first, then a boundary.
   const endOf = (alias: string): Outline | undefined =>
-    elementBoxes.get(alias) ?? frames.get(alias);
-
-  const relations = routeAll({
-    model,
-    budget: Math.min(M.careBudget, ctx.limits?.maxLayoutWork ?? Infinity),
-    endOf,
-    shapes,
-    frames: frameList,
-    order,
-    config,
-    fonts,
-    measure,
-    labelRoom: classicLabelRoom(ctx.units),
-    tags: units === undefined,
-  });
-
-  const title = measure(
-    model.title,
-    { family, size: M.titleFontSize, weight: FONT_WEIGHT.normal },
-    Infinity
-  );
-  const cell = units ? { cell: units.pxPerUnit } : {};
-  return assemble({ nodes, order, relations, ...(title ? { title } : {}), config, ...cell });
+    elementBoxes.get(alias) ?? frameBoxes.get(alias);
+  return { endOf, shapes, frames };
 }
 
 function group(index: number, boundary: GridGroup['boundary'], parent: number): Group {
@@ -331,7 +412,11 @@ export interface SectionRoom {
 
 /** An element's name (bold), type line and description, measured in its kind's font. */
 export function measureSections(
-  texts: { readonly name: string; readonly type: string; readonly descr?: string },
+  texts: {
+    readonly name: C4Text | string | undefined;
+    readonly type: C4Text | string;
+    readonly descr?: C4Text | string | undefined;
+  },
   { font, config, measure, wrapWidth }: SectionRoom
 ): (Measured | undefined)[] {
   const wrapW = config.wrap
@@ -339,9 +424,9 @@ export function measureSections(
     : Infinity;
   const sized = (scale: number): FontKey => ({ ...font, size: font.size * scale });
   return [
-    measure(texts.name, font, wrapW, Style.Bold),
-    measure(texts.type, sized(M.typeScale), wrapW),
-    measure(texts.descr, sized(M.descrScale), wrapW),
+    measure(texts.name, font, wrapW, Style.Bold, 'node'),
+    measure(texts.type, sized(M.typeScale), wrapW, 0, 'node'),
+    measure(texts.descr, sized(M.descrScale), wrapW, 0, 'node'),
   ];
 }
 
@@ -368,7 +453,7 @@ function elementNode(
   room: ShapeRoom
 ): Node {
   const sections = measureSections(
-    { name: element.label, type: stereotypeText(element), descr: element.descr },
+    { name: labelText(element), type: stereotypeText(element), descr: descrText(element) },
     { font: fonts.element(element.kind), config, measure }
   );
   let tw = 0;
@@ -383,7 +468,10 @@ function elementNode(
   textH += Math.max(0, count - 1) * M.sectionGap;
   const form = shapeOf(element);
   const size = shapeSize(form, tw, textH, room);
+  // A person drawn as a figure lines its row up on its body (D679); text output keeps the tops.
+  const port = room.figure && form === 'person' ? portMiddle(form, size.w, size.h) : undefined;
   return {
+    ...(port === undefined ? {} : { portMiddle: port }),
     index,
     element,
     form,
@@ -407,12 +495,20 @@ function header(g: Group, contentW: number, { config, fonts, measure }: Measurin
   const b = g.boundary!;
   const f = fonts.boundary;
   const wrapW = config.wrapAll ? Math.max(contentW, config.width) : Infinity;
-  const label = measure(b.label, { ...f, size: f.size + M.boundaryLabelGrow }, wrapW, Style.Bold);
-  const type = measure(boundaryTypeText(b), f, wrapW);
+  const label = measure(
+    labelText(b),
+    { ...f, size: f.size + M.boundaryLabelGrow },
+    wrapW,
+    Style.Bold,
+    'group'
+  );
+  const type = measure(boundaryTypeText(b), f, wrapW, 0, 'group');
   const descr = measure(
-    b.descr,
+    descrText(b),
     { ...f, size: Math.max(M.minFontSize, f.size - M.boundaryDescrShrink) },
-    wrapW
+    wrapW,
+    0,
+    'group'
   );
   let head = M.boundaryLabelTop + (label?.text.height ?? 0);
   if (type) head += M.boundaryTypeGap + type.text.height;
@@ -423,21 +519,12 @@ function header(g: Group, contentW: number, { config, fonts, measure }: Measurin
 }
 
 /** A relation routed and labelled, before the final placement. */
-interface Routed {
+interface Routed extends LabelSpot {
   readonly rel: C4Relation;
   readonly index: number;
   readonly route: Route;
   readonly startArrow: boolean;
   readonly endArrow: boolean;
-  readonly label?: Measured;
-  readonly techn?: Measured;
-  /** The label box's centre and top, and its size (zero without a label). */
-  readonly cx: number;
-  readonly top: number;
-  readonly lw: number;
-  readonly lh: number;
-  /** No spot kept the label off its arrowheads, the shapes and the headers. */
-  readonly crowded?: true;
 }
 
 interface RoutedAll {
@@ -466,97 +553,99 @@ interface RouteInput extends Measuring {
   readonly tags: boolean;
 }
 
-/**
- * What a label should not cover (Pele `render.ts`): shapes but their edges, arrowheads, boundary
- * headers and the labels placed before it, as x0, y0, x1, y1 runs.
- */
-class Taken {
-  private readonly boxes: number[] = [];
+/** A relation with both ends drawn, and the outlines of its ends. */
+interface Drawn {
+  readonly rel: C4Relation;
+  readonly index: number;
+  readonly a: Outline;
+  readonly b: Outline;
+  /** The step its tag needs from the next line (0 without tags). */
+  readonly tagStep: number;
+}
 
-  constructor(private readonly work: Work) {}
-
-  add(x0: number, y0: number, x1: number, y1: number): void {
-    this.boxes.push(x0, y0, x1, y1);
-  }
-
-  /** A square of half side `r` about (x, y). */
-  around(x: number, y: number, r: number): void {
-    this.add(x - r, y - r, x + r, y + r);
-  }
-
-  /** The area of the box x0, y0, x1, y1 that is taken. */
-  covered(x0: number, y0: number, x1: number, y1: number): number {
-    const t = this.boxes;
-    this.work.charge(t.length / 4);
-    let area = 0;
-    for (let i = 0; i < t.length; i += 4) {
-      const w = Math.min(x1, t[i + 2]!) - Math.max(x0, t[i]!);
-      if (w <= 0) continue;
-      const h = Math.min(y1, t[i + 3]!) - Math.max(y0, t[i + 1]!);
-      if (h > 0) area += w * h;
-    }
-    return area;
-  }
+/** A relation's line, its arrowheads, and their tips (x, y pairs) for the labels to keep off. */
+interface Arrowed {
+  readonly r: Route;
+  readonly startArrow: boolean;
+  readonly endArrow: boolean;
+  readonly heads: readonly number[];
 }
 
 /**
- * Every relation's line, so that a label keeps off the others' (#522 final review): the
- * stretches as x0, y0, x1, y1 runs, each with the index of the relation it is part of.
+ * Routes every relation with known ends in model order, then places their labels (the reference
+ * implementation's `render.ts`).
  */
-class Lines {
-  private readonly runs: number[] = [];
-  private readonly owners: number[] = [];
-
-  constructor(private readonly work: Work) {}
-
-  /** The polyline (x, y pairs) of relation `owner`. */
-  add(owner: number, line: readonly number[]): void {
-    for (let i = 2; i < line.length; i += 2) {
-      this.runs.push(line[i - 2]!, line[i - 1]!, line[i]!, line[i + 1]!);
-      this.owners.push(owner);
-    }
-  }
-
-  /** How many stretches of relations other than `own` clip the box x0, y0, x1, y1 (Liang–Barsky). */
-  through(own: number, x0: number, y0: number, x1: number, y1: number): number {
-    const t = this.runs;
-    this.work.charge(this.owners.length);
-    const box = { x0, y0, x1, y1 };
-    let count = 0;
-    for (let k = 0; k < this.owners.length; k++) {
-      if (this.owners[k] === own) continue;
-      const i = 4 * k;
-      const p = { x: t[i]!, y: t[i + 1]! };
-      if (hitRect(box, p, { x: t[i + 2]! - p.x, y: t[i + 3]! - p.y }) <= 1) count++;
-    }
-    return count;
-  }
-}
-
-/** Routes every relation with known ends in model order, then places their labels (Pele `render.ts`). */
 function routeAll(input: RouteInput): RoutedAll {
   const { model, endOf, shapes, frames, order } = input;
-  const drawn: { rel: C4Relation; index: number; a: Outline; b: Outline }[] = [];
+  // With tags, each line keeps its tag's height from the next where the room allows (D679).
+  const base = input.tags ? tagStepOf(input) : 0;
+  const drawn: Drawn[] = [];
   model.relations.forEach((rel, index) => {
     const a = endOf(rel.from);
     const b = endOf(rel.to);
-    if (!a || !b) return;
-    drawn.push({ rel, index, a, b });
+    const tagStep = base && stepFor(base, measureLabel(input, rel, index, M.narrow));
+    if (a && b) drawn.push({ rel, index, a, b, tagStep });
   });
-  // A one-line tag's height and a gap either side: the step between tagged lines side by side.
-  const line = input.measure('X', input.fonts.message, Infinity);
-  const tagStep = input.tags && line ? line.text.height + input.labelRoom.y + 2 * M.besideGap : 0;
-  const places = pairPlaces(drawn, tagStep);
+  const places = pairPlaces(drawn);
   // The comparisons are counted as they are made: once the budget is spent, the relations still
   // to route go straight and the labels still to place sit at their middle, in model order.
   const work = new Work(input.budget);
   let careful = true;
   const taken = new Taken(work);
   // What a label must never cover: every shape (a person's head and body) and every boundary
-  // header; with tags, also every label placed before it.
+  // header; with tags, also every label placed before it. Nor the frames' borders (D746) while
+  // a spot clears them.
   const blocked = new Taken(work);
+  keepOffShapes(shapes, input.tags, taken, blocked);
+  const borders = new Taken(work);
+  for (const f of frames) borders.border(f, input.tags ? M.tagClear : M.besideGap);
+  // Every line is routed before any label is placed, so that labels can keep off the arrowheads.
+  const lanes = new Lanes(work);
+  for (const f of frames) lanes.frame(f);
+  const routes = drawn.map((d, k): Arrowed => {
+    if (work.done) careful = false;
+    const place = places[k] ?? { shift: 0 };
+    const routed = route(d.a, d.b, { ...place, ...(work.done ? {} : { others: shapes }), lanes });
+    // A straight line spaced a tag from the next keeps its label on it (#955 review).
+    const r = place.spaced && routed.kind === 'line' ? { ...routed, nx: 0, ny: 0 } : routed;
+    return arrowsOf(d.rel, r, taken);
+  });
+  const lines = new Lines(work);
+  routes.forEach(({ r }, k) => lines.add(k, lineOf(r.points, r.controls)));
+  keepOffHeaders(order, taken, blocked);
+
+  const list = drawn.map(({ rel, index }, k): Routed => {
+    const { r, startArrow, endArrow, heads } = routes[k]!;
+    if (work.done) careful = false;
+    const keep = work.done
+      ? undefined
+      : { taken, blocked, borders, heads, lines, own: k, work, tags: input.tags };
+    const placedLabel = placeLabel({ rel, index, r, input, keep, place: places[k] });
+    return { rel, index, route: r, startArrow, endArrow, ...placedLabel };
+  });
+  return { list, careful };
+}
+
+/** A relation's arrowheads on its routed line `r`, their squares added to what labels cover least of. */
+function arrowsOf(rel: C4Relation, r: Route, taken: Taken): Arrowed {
+  const startArrow = rel.kind === 'birel' || rel.kind === 'rel_b';
+  const endArrow = rel.kind !== 'rel_b';
+  const p = r.points;
+  const n = p.length;
+  const heads: number[] = [];
+  if (startArrow) heads.push(p[0]!, p[1]!);
+  if (endArrow) heads.push(p[n - 2]!, p[n - 1]!);
+  for (let i = 0; i < heads.length; i += 2) taken.around(heads[i]!, heads[i + 1]!, M.arrow);
+  return { r, startArrow, endArrow, heads };
+}
+
+/**
+ * The shapes, for the labels: each whole (with tags, grown by `tagClear`) is blocked, and each
+ * but its edges is what they cover least of.
+ */
+function keepOffShapes(shapes: readonly Outline[], tags: boolean, taken: Taken, blocked: Taken) {
   const parts = shapes.flatMap(labelBlockers);
-  const clear = input.tags ? M.tagClear : 0;
+  const clear = tags ? M.tagClear : 0;
   for (const s of parts)
     blocked.add(s.x - clear, s.y - clear, s.x + s.width + clear, s.y + s.height + clear);
   for (const s of parts)
@@ -566,253 +655,16 @@ function routeAll(input: RouteInput): RoutedAll {
       s.x + s.width - M.labelEdge,
       s.y + s.height - M.labelEdge
     );
-  // Every line is routed before any label is placed, so that labels can keep off the arrowheads.
-  const lanes = new Lanes(work);
-  for (const f of frames) lanes.frame(f);
-  const routes = drawn.map(({ rel, a, b }, k) => {
-    if (work.done) careful = false;
-    const place = places[k] ?? { shift: 0 };
-    const routed = route(a, b, { ...place, ...(work.done ? {} : { others: shapes }), lanes });
-    // A straight line spaced a tag from the next keeps its label on it (#955 review).
-    const r = place.spaced && routed.kind === 'line' ? { ...routed, nx: 0, ny: 0 } : routed;
-    const startArrow = rel.kind === 'birel' || rel.kind === 'rel_b';
-    const endArrow = rel.kind !== 'rel_b';
-    const p = r.points;
-    const n = p.length;
-    const heads: number[] = [];
-    if (startArrow) heads.push(p[0]!, p[1]!);
-    if (endArrow) heads.push(p[n - 2]!, p[n - 1]!);
-    for (let i = 0; i < heads.length; i += 2) taken.around(heads[i]!, heads[i + 1]!, M.arrow);
-    return { r, startArrow, endArrow, heads };
-  });
-  const lines = new Lines(work);
-  routes.forEach(({ r }, k) => lines.add(k, lineOf(r.points, r.controls)));
+}
+
+/** Every boundary header, blocked for the labels. */
+function keepOffHeaders(order: readonly Group[], taken: Taken, blocked: Taken): void {
   for (const g of order) {
     const box = headerBox(g);
     if (!box) continue;
     taken.add(box.x, box.y, box.x + box.width, box.y + box.height);
     blocked.add(box.x, box.y, box.x + box.width, box.y + box.height);
   }
-
-  const list = drawn.map(({ rel, index }, k): Routed => {
-    const { r, startArrow, endArrow, heads } = routes[k]!;
-    if (work.done) careful = false;
-    const keep = work.done
-      ? undefined
-      : { taken, blocked, heads, lines, own: k, work, tags: input.tags };
-    const placedLabel = placeLabel({ rel, index, r, input, keep });
-    return { rel, index, route: r, startArrow, endArrow, ...placedLabel };
-  });
-  return { list, careful };
-}
-
-const offset = (v: number | undefined): number =>
-  v ? Math.max(-M.maxOffset, Math.min(M.maxOffset, v)) : 0;
-
-/** What placing one relation's label reads. */
-interface LabelInput {
-  readonly rel: C4Relation;
-  readonly index: number;
-  readonly r: Route;
-  readonly input: RouteInput;
-  /** What the label should keep off; undefined once the budget is spent. */
-  readonly keep: Keep | undefined;
-}
-
-/** What a label keeps off while it is placed. */
-interface Keep {
-  /** What it should cover least of: shapes but their edges, arrowheads, headers, labels. */
-  readonly taken: Taken;
-  /** What it must not cover at all: whole shapes and boundary headers. */
-  readonly blocked: Taken;
-  /** Its own arrowheads' tips, as x, y pairs: it must not cover their squares either. */
-  readonly heads: readonly number[];
-  /** Every relation's line; the label should keep off all but its own (`own`, by index in `Lines`). */
-  readonly lines: Lines;
-  readonly own: number;
-  readonly work: Work;
-  /** Labels are drawn as tags (`RouteInput.tags`): placed labels block, and on the line comes first. */
-  readonly tags: boolean;
-}
-
-/** A label box, x0, y0, x1, y1. */
-interface Box {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
-
-/**
- * A placed label, for the labels after it: one to cover least of, and with tags one never to
- * cover, since a tag is opaque (#955 review).
- */
-function keepOff(keep: Keep | undefined, { x0, y0, x1, y1 }: Box): void {
-  if (!keep) return;
-  keep.taken.add(x0, y0, x1, y1);
-  if (keep.tags) keep.blocked.add(x0, y0, x1, y1);
-}
-
-/** How much of a label box it must not cover: `blocked`, and its own heads. */
-function forbidden(keep: Keep, { x0, y0, x1, y1 }: Box): number {
-  let area = keep.blocked.covered(x0, y0, x1, y1);
-  const h = keep.heads;
-  keep.work.charge(h.length / 2);
-  for (let i = 0; i < h.length; i += 2) {
-    const w = Math.min(x1, h[i]! + M.arrow) - Math.max(x0, h[i]! - M.arrow);
-    const t = Math.min(y1, h[i + 1]! + M.arrow) - Math.max(y0, h[i + 1]! - M.arrow);
-    if (w > 0 && t > 0) area += w * t;
-  }
-  return area;
-}
-
-/**
- * A relation's label and `[techn]`, measured and placed along its line (Pele `render.ts`): on
- * the line, or beside it when another relation runs the opposite way, moved by the author's
- * offsets; with `taken`, slid to the spot that covers least of it (and added to it). Measured
- * after routing, as Pele does: its wrap width (the route's `room`) depends on the line it sits on.
- */
-function placeLabel({
-  rel,
-  index,
-  r,
-  input,
-  keep,
-}: LabelInput): Pick<Routed, 'label' | 'techn' | 'cx' | 'top' | 'lw' | 'lh' | 'crowded'> {
-  const { model, config, fonts, measure, labelRoom } = input;
-  const room = config.wrapAll ? r.room : Infinity;
-  const label = measure(relationLabelText(model, rel, index), fonts.message, room);
-  const techn = measure(relationTechnText(rel), fonts.message, room, Style.Italic);
-  if (!label && !techn) return { cx: r.x0, top: r.y0, lw: 0, lh: 0 };
-  const lw = Math.max(label?.text.width ?? 0, techn?.text.width ?? 0) + labelRoom.x;
-  const lh = (label?.text.height ?? 0) + (techn?.text.height ?? 0) + labelRoom.y;
-
-  const beside = Math.abs(r.nx) * (lw / 2) + Math.abs(r.ny) * (lh / 2) + M.besideGap;
-  const aside = r.lean ? Math.max(0, Math.min(r.lean, beside - M.leanSlack)) : beside;
-  let dx = r.nx * aside + offset(rel.offsetX);
-  let dy = r.ny * aside + offset(rel.offsetY);
-  let at = M.slide[0]!;
-  let crowded = false;
-  if (keep)
-    ({ at, dx, dy, crowded } = clearest({
-      r,
-      lw,
-      lh,
-      given: [dx, dy],
-      online: [r.nx * aside, r.ny * aside],
-      keep,
-    }));
-  const cx = r.x0 + (r.x1 - r.x0) * at + dx;
-  const top = r.y0 + (r.y1 - r.y0) * at + dy - lh / 2;
-  keepOff(keep, { x0: cx - lw / 2, y0: top, x1: cx + lw / 2, y1: top + lh });
-  return {
-    ...(label ? { label } : {}),
-    ...(techn ? { techn } : {}),
-    cx,
-    top,
-    lw,
-    lh,
-    ...(crowded ? { crowded: true as const } : {}),
-  };
-}
-
-/** What finding a label's spot reads. */
-interface ClearestInput {
-  readonly r: Route;
-  /** The label box's size. */
-  readonly lw: number;
-  readonly lh: number;
-  /** Its offset from the line's stretch: the author's offsets added, and without them. */
-  readonly given: readonly [number, number];
-  readonly online: readonly [number, number];
-  readonly keep: Keep;
-}
-
-/** Where a label goes: `at` along its stretch, `dx`, `dy` off it. */
-interface Clearest {
-  readonly at: number;
-  readonly dx: number;
-  readonly dy: number;
-  /** No spot was clear: the one taken covers what it should not, or another relation's line. */
-  readonly crowded: boolean;
-}
-
-/**
- * Where along the line, and how far off it, a `lw` × `lh` label goes. First on the line (the
- * author's offsets, then none; a tag pushed beside its line also tries the line itself), slid to
- * the spot that covers least of `taken` (Pele `render.ts`), each other relation's stretch through
- * it costing `lineCover` of its area; a tag then also tries the finer steps of `fineSlide` on the
- * line, so that one fitting between the shapes stays on it (#955 review); when that spot still
- * costs anything, also beside the line on either side, a label's depth further out at each step. When no spot is clear, the search runs again with finer steps along the line
- * (`fineSlide`) and beside it (`fineSplit` per depth), so a label wider than the gaps the coarse
- * steps try still finds one between them; a label that found a clear spot is not moved. A spot
- * that covers `forbidden` is never taken while another does not; when none clears it, the one
- * that covers least of it is, and the label is crowded, as it is when the spot taken lies over
- * another relation's line.
- */
-function clearest({ r, lw, lh, given, online, keep }: ClearestInput): Clearest {
-  let best = { at: M.slide[0]!, dx: given[0], dy: given[1] };
-  let [least, worst, crossed] = [Infinity, Infinity, 0];
-  const perLine = M.lineCover * lw * lh;
-  // A clear spot's cost: what it covers of `taken`, the lines through it, how far out it is.
-  const costOf = (box: Box, away: number): [number, number] => {
-    const lines = keep.lines.through(keep.own, box.x0, box.y0, box.x1, box.y1);
-    const cover = keep.taken.covered(box.x0, box.y0, box.x1, box.y1);
-    return [lines, cover + (lines + away * M.besideStepCost) * perLine];
-  };
-  const tryAt = (slides: readonly number[], px: number, py: number, away = 0): boolean => {
-    for (const t of slides) {
-      const [x, y] = [r.x0 + (r.x1 - r.x0) * t + px, r.y0 + (r.y1 - r.y0) * t + py];
-      const box: Box = { x0: x - lw / 2, y0: y - lh / 2, x1: x + lw / 2, y1: y + lh / 2 };
-      const bad = forbidden(keep, box);
-      if (bad > worst || (bad === worst && bad > 0)) continue;
-      const [lines, cost] = bad > 0 ? [0, Infinity] : costOf(box, away);
-      if (bad < worst || cost < least) {
-        [worst, least, crossed] = [bad, cost, lines];
-        best = { at: t, dx: px, dy: py };
-      }
-      if (bad === 0 && cost === 0) return true;
-    }
-    return false;
-  };
-  // Offsets from the diagram are kept unless a spot on the line itself covers less. A tag pushed
-  // beside its line (another relation runs the opposite way) also tries the line itself, which
-  // lines spaced a tag apart leave clear.
-  const same = (p: readonly [number, number], q: readonly [number, number]): boolean =>
-    p[0] === q[0] && p[1] === q[1];
-  const ons = same(given, online) ? [given] : [given, online];
-  if (keep.tags && !ons.some((p) => same(p, [0, 0]))) ons.push([0, 0]);
-  // Beside the line, on either side, one label depth further out at each step: across the
-  // stretch the label sits on (a self-loop's has no length: then up and down).
-  const len = Math.hypot(r.x1 - r.x0, r.y1 - r.y0);
-  const [nx, ny] = len > 0 ? [-(r.y1 - r.y0) / len, (r.x1 - r.x0) / len] : [0, 1];
-  const half = Math.abs(nx) * (lw / 2) + Math.abs(ny) * (lh / 2) + M.besideGap;
-  const depth = Math.abs(nx) * lw + Math.abs(ny) * lh;
-  const [ax, ay] = [given[0] - online[0], given[1] - online[1]];
-  // One pass: `slides` along the line, `split` steps beside it per label depth. Each depth out
-  // past the first costs a share of a line through the label: a label keeps by its own line
-  // rather than move far from it to clear another's.
-  const onLine = (slides: readonly number[]): boolean =>
-    ons.some(([px, py]) => tryAt(slides, px, py));
-  const pass = (slides: readonly number[], split: number): boolean => {
-    // A tag tries the finer places on its line before any beside it (#955 review): one that fits
-    // between the shapes stays on its line, where its bare text sat.
-    const finer = keep.tags && slides !== M.fineSlide;
-    if (onLine(slides) || (finer && onLine(M.fineSlide))) return true;
-    const step = (M.besideStepCost * perLine) / split;
-    for (let k = 0; k < M.besideSteps * split && (worst > 0 || k * step < least); k++)
-      for (const side of [1, -1]) {
-        const d = side * (half + (k * depth) / split);
-        if (tryAt(slides, ax + nx * d, ay + ny * d, k / split)) return true;
-      }
-    return false;
-  };
-  // A tag the coarse search put a whole depth or more beside its line also tries the finer
-  // steps beside it, so that it keeps `tagClear` from the shapes without floating a depth out.
-  const far = keep.tags && least > 0;
-  if (!pass(M.slide, 1) && (worst > 0 || crossed > 0 || far))
-    pass(M.fineSlide, keep.tags ? M.tagSplit : M.fineSplit);
-  return { ...best, crowded: worst > 0 || crossed > 0 };
 }
 
 /** A boundary's header box, centred under the frame's top edge; none at the top level. */

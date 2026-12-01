@@ -62,8 +62,9 @@ describe('journey lexer parity with mermaid@12 (jison)', () => {
         `(${excluded} with the acc-state EOF exclusion); not: ${skipped.join(', ')}\n`
     );
     // Every e2e fixture reaches the journey lexer: the 18 v12 fixtures, the 17 #327 baselines,
-    // #649's long word, #769's tall labels, #1035's override fixture and D690's misspelt colours.
-    expect(e2e).toBe(39);
+    // #649's long word, #769's tall labels, #1035's override fixture, D690's misspelt colours and
+    // #1292's markdown strings and #1368's two label-syntax fixtures.
+    expect(e2e).toBe(42);
     expect(skipped).toEqual([]);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(

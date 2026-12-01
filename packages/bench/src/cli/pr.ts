@@ -1,6 +1,7 @@
 /*
  * The PR check (`pr-check.ts`): sizes, one Node render of the corpus, instruction counts of v13
- * against its base and Pele, and a small browser run of v13 and mermaid@12. Writes
+ * against its base and compare, the size and instruction counts of `layout: tala` (D787), and a
+ * small browser run of v13 and mermaid@12. Writes
  * dist/reports/pr.{json,md} and comment.md (the PR comment), and applies the gates.
  *
  *   pnpm --filter @mermaid-js/bench pr [--base <ref>] [--mode auto|report|enforce]
@@ -9,7 +10,8 @@
  * `--base` defaults to BENCH_BASE_REF, else origin/mermaid-v13 (CI passes HEAD^1). Instruction
  * counts need Linux `perf` (BENCH_PERF names the binary); without it they are skipped.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { asciiSize, asciiSizeByType } from '../ascii-size.ts';
@@ -19,6 +21,9 @@ import type { Bundle } from '../build.ts';
 import { buildSite, driveBrowser, nodeEntry, serve } from '../driver.ts';
 import { loadFixtures } from '../fixtures.ts';
 import { INSTRUCTION_DEFAULTS, countInstructions, findPerf } from '../instruction-counts.ts';
+import { measureTalaSize, talaCorpus } from '../layout-tala.ts';
+import { talaSizeGate, talaSpeedGates, withTalaGates } from '../tala-gates.ts';
+import { countTalaInstructions } from '../tala-instructions.ts';
 import { detectPipeline } from '../pipeline.ts';
 import type { PrReport } from '../pr-check.ts';
 import { PR_DIAGRAMS, corpusInNode } from '../pr-check.ts';
@@ -62,19 +67,27 @@ const staticGzip = (b: Bundle) => closureSize(b).gzip;
 const corpusCheck = await corpusInNode(nodeEntry(site, 'v13')!, corpus);
 log(`Corpus in Node: ${corpusCheck.ok}/${corpusCheck.total} rendered`);
 
-// 2. Instruction counts of v13, v13-base and Pele (reported, never gating).
+// 2. Instruction counts of v13, v13-base and compare (reported, never gating).
 const perf = findPerf();
 const instructions = perf
   ? countInstructions({
       perf,
       site,
-      renderers: ['v13', 'v13-base', 'pele'],
+      renderers: ['v13', 'v13-base', 'compare'],
       diagrams,
       ...INSTRUCTION_DEFAULTS,
       log,
     })
   : undefined;
 if (!perf) log('Instruction counts skipped: no perf that can count instructions here');
+
+// 2b. layout-tala (#1480, D787): its size, and its instructions against layered.
+const talaOut = mkdtempSync(join(tmpdir(), 'bench-tala-'));
+const talaSize = await measureTalaSize(talaOut);
+rmSync(talaOut, { recursive: true, force: true });
+const talaCounts = perf
+  ? await countTalaInstructions({ perf, corpus: await talaCorpus(), repeats: 3, log })
+  : undefined;
 
 // 3. A small browser run: v13 and mermaid@12 on the PR diagrams (size, Ready at, speed).
 const server = await serve(site);
@@ -139,13 +152,17 @@ const benchView: BenchReport = {
   coreSize: await measureCoreSize(),
   renderers,
 };
-const outcome = gate(benchView, setting, reportOnly, {
+const generic = gate(benchView, setting, reportOnly, {
   corpusOk: corpusCheck.ok,
   skip: {
     speed: 'measured over the corpus by the nightly and release bench',
     'stage-regression': 'measured by the nightly and release bench',
   },
 });
+const outcome = withTalaGates(generic, [
+  talaSizeGate(talaSize, generic.mode),
+  ...talaSpeedGates(talaCounts, generic.mode),
+]);
 
 mkdirSync(REPORTS_DIR, { recursive: true });
 const comment = formatPrComment(report, outcome, {

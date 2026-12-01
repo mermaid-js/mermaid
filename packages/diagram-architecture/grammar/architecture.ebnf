@@ -1,5 +1,5 @@
-(** Architecture diagram syntax (R-PARSE-9, D54): the normative grammar of `architecture-beta`
-diagrams.
+(** Architecture diagram syntax (R-PARSE-9, D54, D812): the normative grammar of `architecture`
+and `architecture-beta` diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -17,13 +17,15 @@ opaque text; and a line break appended. Keywords and sides are case-sensitive.
 A word keyword gives way to a longer id (`services`, `rows` and `inx` are ids), but a side does
 not: `L`, `R`, `T` and `B` are read before an id, so no id can start with one of those capitals
 (`Backend` is the side `B` and the id `ackend`). An id that starts with `title` splits too.
-Each statement ends its line, except that `architecture-beta` may share its line with the
-first one. *)
+Each statement ends its line, except that `architecture` / `architecture-beta` may share its line
+with the first one. *)
 
 @lexer
 
 (** `architecture-beta`: starts an architecture diagram. *)
 ARCHITECTURE_BETA         /architecture-beta(?!-*\w)/      :keyword ;
+(** `architecture`: starts an architecture diagram. *)
+ARCHITECTURE              /architecture(?!-*\w)/           :keyword ;
 (** `junction j in g`: a point where edges meet, drawn as nothing, optionally in a group. *)
 JUNCTION                  /junction(?!-*\w)/               :keyword ;
 (** `service db(database)[Database] in g`: a service with an optional icon (or a text icon in
@@ -96,11 +98,11 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A diagram is `architecture-beta`, then statements, each on a line of its own (the first may
-share the header's line). The `YAML`, `DIRECTIVE` and `COMMENT` tokens of the lexer are skipped
-before parsing. *)
+(** A diagram is `architecture` or `architecture-beta`, then statements, each on a line of its
+own (the first may share the header's line). The `YAML`, `DIRECTIVE` and `COMMENT` tokens of the
+lexer are skipped before parsing. *)
 architecture = { NEWLINE } Header { NEWLINE | statement NEWLINE } [ statement ] EOF ;
-Header @Header = ARCHITECTURE_BETA ;
+Header @Header = ARCHITECTURE | ARCHITECTURE_BETA ;
 statement = Group | Service | Junction | Edge | Alignment | Title | AccTitle | AccDescr ;
 
 (** `group id(icon)[Label] in parent`: a group, drawn as a dashed box around what is in it, with

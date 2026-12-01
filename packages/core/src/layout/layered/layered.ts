@@ -1,11 +1,9 @@
-// Ported from Pele (https://github.com/obsidianmd/pele), src/layout/layered.ts at 3a2f075.
-// Copyright (c) 2026 kepano. MIT License: see THIRD_PARTY_NOTICES in @mermaid-js/core.
-// Changes from Pele: `const enum`s are `as const` objects, and index reads carry `!` for
-// noUncheckedIndexedAccess. `NODE_INPUTS`/`EDGE_INPUTS`/`layoutInputs` are new. Length
-// constants come from `opt.metrics` (D77), and `opt.grid` puts the layout on a grid (D140).
+// Changes from the reference implementation: `const enum`s are `as const` objects, and index reads
+// carry `!` for noUncheckedIndexedAccess. `NODE_INPUTS`/`EDGE_INPUTS`/`layoutInputs` are new.
+// Length constants come from `opt.metrics` (D77), and `opt.grid` puts the layout on a grid (D140).
 // `LEdge.heads` is new, and the label rank's `headRoom` shift skips the grid, not `tracks` (D682).
 // The algorithm is otherwise unchanged.
-// cspell:ignore kepano lnode lnodes indeg topo cand maxs Köpf
+// cspell:ignore lnode lnodes indeg topo cand maxs Köpf
 //
 // Layered (Sugiyama-style) layout of one flat graph. Ranks run down the y axis; callers
 // rotate the result for other directions.
@@ -77,6 +75,9 @@ export interface LEdge {
   headEnd: number;
   // The ends with an arrowhead: 1 the head, 2 the tail, both or neither 3 or 0 (D682).
   heads: number;
+  // An end of the edge is an edge port (D794): its pieces keep half a track pitch clear of the
+  // pieces of other edges, so that two ports' routes never share a track.
+  port: boolean;
   reversed: boolean;
   points: number[];
   labelX: number;
@@ -148,6 +149,7 @@ export const EDGE_INPUTS = [
   'tailEnd',
   'headEnd',
   'heads',
+  'port',
 ] as const satisfies readonly (keyof LEdge)[];
 
 /** Every input `layered` reads from `nodes` and `edges`. Equal inputs and options give equal layouts. */
@@ -168,7 +170,8 @@ export function layoutInputs(nodes: readonly LNode[], edges: readonly LEdge[]): 
       +e.headFixed,
       e.tailEnd,
       e.headEnd,
-      e.heads
+      e.heads,
+      +e.port
     );
   return inputs;
 }
@@ -191,6 +194,7 @@ export function ledge(tail: number, head: number, minlen = 1, labelW = 0, labelH
     tailEnd: 0,
     headEnd: 0,
     heads: 1,
+    port: false,
     reversed: false,
     points: [],
     labelX: 0,
@@ -208,9 +212,9 @@ export const FEW_ENDS = 16;
 // drawn as one direct curve instead, which keeps huge graphs from exhausting time and memory.
 const MAX_DUMMIES = 20000;
 
-// Length constants come from `LayoutMetrics` (D77): `opt.metrics`, or the px profile's. Their
-// px values are Pele's. `portPitch`/`minPitch`: the room between two edges that meet one side
-// of a node, and the least that keeps their arrowheads apart.
+// Length constants come from `LayoutMetrics` (D77): `opt.metrics`, or the px profile's. Their px
+// values are the reference implementation's. `portPitch`/`minPitch`: the room between two edges
+// that meet one side of a node, and the least that keeps their arrowheads apart.
 
 // Where edges are not given levels, a gap between ranks grows to keep the edges that cross it at
 // least this steep, up to this many times its usual height. Shallower than that, the edges of a
@@ -714,7 +718,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   const pieceStart = i32(m + 1);
   const pieces: Pieces | undefined =
     opt.tracks || (EFK && !opt.straight)
-      ? { from: [], to: [], rank: [], lower: [], track: [], levels: [], wide: [] }
+      ? { from: [], to: [], rank: [], lower: [], track: [], levels: [], wide: [], port: [] }
       : undefined;
   const trackCount = i32(maxRank + 1);
   if (pieces) {
@@ -730,6 +734,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
         if (!opt.tracks && bare !== (onLine[d]! === 1)) twin = true;
       }
       if (twin) continue;
+      const port = +edges[ei]!.port;
       let x = xs[EF[firstSeg[ei]!]!]! + EFD[firstSeg[ei]!]!;
       let rank = RANK[EF[firstSeg[ei]!]!]!;
       for (let d = d0, end = d0 < 0 ? d0 : d0 + span[ei]! - 1; d < end; d++) {
@@ -738,6 +743,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
         pieces.to.push(xs[d]!);
         pieces.rank.push(rank);
         pieces.lower.push(d);
+        pieces.port.push(port);
         x = xs[d]!;
         rank = RANK[d]!;
       }
@@ -745,6 +751,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       pieces.to.push(xs[ET[lastSeg[ei]!]!]! + ETD[lastSeg[ei]!]!);
       pieces.rank.push(rank);
       pieces.lower.push(-1);
+      pieces.port.push(port);
     }
     pieceStart[m] = pieces.from.length;
   }
@@ -1031,6 +1038,8 @@ interface Pieces {
   track: number[];
   levels: number[];
   wide: number[];
+  // 1 for a piece of an edge with a port (D794), which keeps half a pitch from other pieces.
+  port: number[];
 }
 
 // Exported for tests.
@@ -1065,15 +1074,24 @@ export interface Graph {
   M: LayoutMetrics;
 }
 
-// Reverses the edges that close a cycle, found by depth-first search in declaration order.
+// Reverses the edges that close a cycle, found by depth-first search (#1215, D717). The search
+// starts from the sources, in the order their first edge was written, then from the nodes not yet
+// reached, in declaration order: a node declared before the edge into it no longer becomes the
+// top of its cycle, and a cycle with no source is oriented from its node declared first, as
+// before. An acyclic graph has no edge to reverse, so the order of the roots does not change it.
 export function orient(nodes: LNode[], edges: LEdge[]): void {
   const n = nodes.length;
   const m = edges.length;
   const start = i32(n + 1);
+  // 1 for a node with an incoming edge: not a source.
+  const fed = u8(n);
   for (let i = 0; i < m; i++) {
     const e = edges[i]!;
     e.reversed = nodes[e.head]!.kind === Kind.StartPort || nodes[e.tail]!.kind === Kind.EndPort;
-    if (!e.reversed) start[e.tail + 1]!++;
+    if (!e.reversed) {
+      start[e.tail + 1]!++;
+      fed[e.head] = 1;
+    }
   }
   for (let i = 0; i < n; i++) start[i + 1]! += start[i]!;
   const out = i32(start[n]!);
@@ -1084,8 +1102,10 @@ export function orient(nodes: LNode[], edges: LEdge[]): void {
   const state = u8(n);
   const cursor = copy(start, n);
   const stack: number[] = [];
-  for (let root = 0; root < n; root++) {
-    if (state[root]! !== 0) continue;
+  // The sources first, in the order of their first edge, then every node not yet reached.
+  for (let k = 0; k < m + n; k++) {
+    const root = k < m ? edges[k]!.tail : k - m;
+    if (state[root]! !== 0 || (k < m && fed[root]! === 1)) continue;
     stack.push(root);
     state[root] = 1;
     while (stack.length > 0) {
@@ -1808,13 +1828,19 @@ function assignTracks(
   tall: Float64Array,
   M: LayoutMetrics
 ): void {
-  const { from, to, rank, track, levels, wide } = pieces;
+  const { from, to, rank, track, levels, wide, port } = pieces;
+  // How near pieces of an edge with a port (D794) may come to another piece, across the flow,
+  // and still count as apart: half a track pitch, where other pieces need only not overlap. Pairs
+  // that far apart are compared too.
+  const half = M.trackPitch / 2;
   const total = from.length;
   const byRank = new Map<number, number[]>();
   for (let k = 0; k < total; k++) {
     track.push(-1);
     levels.push(0);
-    if (Math.abs(from[k]! - to[k]!) < IN_LINE) continue;
+    // A piece of an edge with a port (D794) runs straight only when it is: one less than
+    // `IN_LINE` across gets a track too, so that its route stays square (#1541).
+    if (Math.abs(from[k]! - to[k]!) < (port[k] ? 1e-9 : IN_LINE)) continue;
     const list = byRank.get(rank[k]!);
     if (list) list.push(k);
     else byRank.set(rank[k]!, [k]);
@@ -1827,27 +1853,33 @@ function assignTracks(
     LO[k] = Math.min(from[k]!, to[k]!);
     HI[k] = Math.max(from[k]!, to[k]!);
   }
-  const within = (x: number, k: number): number =>
-    x >= LO[k]! - IN_LINE && x <= HI[k]! + IN_LINE ? 1 : 0;
+  // Whether `x`, an end of piece `o`, lies within piece `k`.
+  const within = (x: number, k: number, o: number): number => {
+    const d = port[k]! || port[o]! ? half : IN_LINE;
+    return x >= LO[k]! - d && x <= HI[k]! + d ? 1 : 0;
+  };
   const mates = (a: number, b: number): boolean =>
     Math.abs(from[a]! - from[b]!) < IN_LINE || Math.abs(to[a]! - to[b]!) < IN_LINE;
-  const overlap = (a: number, b: number): boolean =>
-    LO[a]! < HI[b]! - IN_LINE && LO[b]! < HI[a]! - IN_LINE;
+  const overlap = (a: number, b: number): boolean => {
+    const d = port[a]! || port[b]! ? half : -IN_LINE;
+    return LO[a]! < HI[b]! + d && LO[b]! < HI[a]! + d;
+  };
   // Whether a and b need tracks of their own.
   const clash = (a: number, b: number): boolean => overlap(a, b) && !mates(a, b);
   // Whether one of a and b could cross the other, depending on which is above.
   const meet = (a: number, b: number): boolean =>
     overlap(a, b) ||
-    within(to[a]!, b) + within(from[b]!, a) + within(to[b]!, a) + within(from[a]!, b) > 0;
+    within(to[a]!, b, a) + within(from[b]!, a, b) + within(to[b]!, a, b) + within(from[a]!, b, a) >
+      0;
   // How often a and b cross with a on the higher track: a's way down through b, and b's way down to itself through a.
-  const crossings = (a: number, b: number): number => within(to[a]!, b) + within(from[b]!, a);
+  const crossings = (a: number, b: number): number => within(to[a]!, b, a) + within(from[b]!, a, b);
   // Returns pairs of list indices, smaller first. Omitted pairs cannot meet or clash.
   const nearPairs = (list: number[]): number[] => {
     const byLo = list.map((_, i) => i).sort((a, b) => LO[list[a]!]! - LO[list[b]!]!);
     const pairs: number[] = [];
     for (let x = 0; x < byLo.length; x++) {
       const i = byLo[x]!;
-      const reach = HI[list[i]!]! + 4 * IN_LINE;
+      const reach = HI[list[i]!]! + Math.max(4 * IN_LINE, half);
       for (let y = x + 1; y < byLo.length && LO[list[byLo[y]!]!]! <= reach; y++) {
         const j = byLo[y]!;
         pairs.push(Math.min(i, j), Math.max(i, j));

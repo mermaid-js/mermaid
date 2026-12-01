@@ -95,7 +95,10 @@ function extents(tree: SvgView): { x: number; y: number; tag: string }[] {
       const half = tree.getAttr(node, 'stroke') === undefined ? 0 : at('stroke-width') / 2;
       put(at('x') - half, at('y') - half);
       put(at('x') + at('width') + half, at('y') + at('height') + half);
-    } else if (tag === 'text') put(at('x'), at('y'));
+    } else if ((tag === 'text' || tag === 'tspan') && tree.getAttr(node, 'y') !== undefined) {
+      // A label of several lines or runs (#1368) places its lines' first `<tspan>`s.
+      put(at('x'), at('y'));
+    }
     for (const c of tree.children(node)) walk(c);
   };
   walk(tree.root);
@@ -552,9 +555,12 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     expect(() => assertInert(result.svg)).not.toThrow();
     expect(wellFormed(result.svg)).toBeUndefined();
     expect(result.svg).not.toMatch(/<script|<img|javascript:|expression\(|url\(/);
+    // A tag outside the drawn set is drawn as written (#1440): escaped character data, no element.
     expect(textOf(result.tree, byClass(result.tree, 'treemapSectionLabel')[0]!)).toBe(
       '<script>alert(1)</script>'
     );
+    expect(result.svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(result.tree.find({ tag: 'script' })).toEqual([]);
     const codes = result.warnings.map((w) => w.code);
     expect(codes).toContain('STYLE_VALUE_DROPPED');
     expect(codes).toContain('STYLE_PROPERTY_DROPPED');

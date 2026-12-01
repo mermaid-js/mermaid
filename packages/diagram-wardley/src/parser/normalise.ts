@@ -11,10 +11,18 @@
  * them; the value is kept as 100, so one mistake gives one diagnostic and no other follows from
  * it. v12's silent drops warn (D425), and so do coordinates in (1, 2) (D428).
  */
-import type { AstId, Diagnostics, Range, RelatedInfo } from '@mermaid-js/core/parser-kit';
+import type {
+  AstId,
+  Diagnostics,
+  Range,
+  RelatedInfo,
+  SourceView,
+} from '@mermaid-js/core/parser-kit';
+import { code as inCode } from '@mermaid-js/shared/parser/facet';
 import { checkLimits, type WardleyLimitOptions } from './limits.ts';
 import {
   WARDLEY_COORDINATE_AMBIGUOUS,
+  WARDLEY_EVOLVE_PIPELINE_COMPONENT,
   WARDLEY_LINK_DROPPED,
   WARDLEY_OUT_OF_RANGE,
   WARDLEY_PIPELINE_REPLACED,
@@ -25,6 +33,7 @@ import type {
   WardleyAccelerator,
   WardleyAnnotation,
   WardleyFlow,
+  WardleyLabel,
   WardleyLink,
   WardleyModel,
   WardleyNode,
@@ -42,17 +51,22 @@ import type {
   WardleyEvolutionNode,
   WardleyEvolveNode,
   WardleyLinkNode,
+  WardleyName,
   WardleyNoteNode,
   WardleyNumber,
   WardleyPipelineComponentNode,
   WardleyPipelineNode,
+  WardleyStage,
   WardleyStatementNode,
 } from './ast.ts';
-import { toPercent } from './convert.ts';
+import { displayText, toPercent } from './convert.ts';
 import { astName, childId } from './ids.ts';
 
 /** What the parser read, for {@link normalise}. */
 export interface Parsed {
+  /** The source text, which a warning quotes as drawn (`displayText`), and its view. */
+  src: string;
+  view: SourceView;
   /** The statements in source order (only the ones that parsed). */
   statements: readonly WardleyStatementNode[];
   /** Components of pipelines whose name failed to parse (no node; values still checked). */
@@ -60,6 +74,8 @@ export interface Parsed {
   /** The last in-text values (`''` when none). */
   title: string;
   titleAstId: AstId | undefined;
+  /** The last in-text title as the label rule reads it (with `title`). */
+  drawnTitle: WardleyLabel | undefined;
   accTitle: string;
   accDescr: string;
   frontMatterTitle: string | undefined;
@@ -71,6 +87,8 @@ export interface Parsed {
 export interface NodeDraft {
   id: string;
   label: string;
+  /** `label` as the label rule reads it: it goes with the label. */
+  drawn: WardleyLabel;
   x: number;
   y: number;
   className?: WardleyNodeClass;
@@ -99,6 +117,7 @@ export class WardleyNodes {
     const existing: NodeDraft = this.byId.get(node.id) ?? {
       id: node.id,
       label: node.label,
+      drawn: node.drawn,
       x: 0,
       y: 0,
     };
@@ -142,6 +161,8 @@ interface ReadLink {
   range: Range;
   from: string;
   to: string;
+  /** How the warning quotes the link: `from -> to`, or the source text when it has no arrow. */
+  quoted: string;
 }
 
 /** One place a warning kind was raised. */
@@ -176,7 +197,7 @@ function portFlow(port: string | undefined): WardleyFlow | undefined {
  * v12 `extractFlowFromArrow`: the label of a `+'…'` arrow, and its flow from the `<>`, `<` or
  * `>` anywhere in the arrow (the label's text included, as v12 tested the whole arrow).
  */
-function arrowFlow(arrow: string | undefined): { flow?: WardleyFlow; label?: string } {
+export function arrowFlow(arrow: string | undefined): { flow?: WardleyFlow; label?: string } {
   if (!arrow?.startsWith('+')) return {};
   const q = arrow.charAt(1) === "'" ? arrow.indexOf("'", 2) : -1;
   const label = q > 0 ? arrow.slice(2, q) : undefined;
@@ -186,6 +207,37 @@ function arrowFlow(arrow: string | undefined): { flow?: WardleyFlow; label?: str
   return { label };
 }
 
+type Title = Pick<WardleyModel, 'title' | 'drawnTitle' | 'titleAstId'>;
+
+/** The last non-empty in-text title, else the front-matter one (D218), else none. */
+function titleOf({ title, titleAstId, drawnTitle, frontMatterTitle }: Parsed): Title {
+  if (title !== '')
+    return { title, drawnTitle: drawnTitle ?? { text: title }, ...(titleAstId && { titleAstId }) };
+  if (frontMatterTitle) return { title: frontMatterTitle, drawnTitle: { text: frontMatterTitle } };
+  return {};
+}
+
+/** A name as the label rule reads it, its value trimmed as the stage label trims it. */
+const trimmed = (name: WardleyName): WardleyLabel =>
+  name.drawn.markdown ? name.drawn : { text: name.drawn.text.trim() };
+
+/** A name's drawn text as written: a markdown string with its backticks again. */
+const written = (label: WardleyLabel): string =>
+  label.markdown ? `\`${label.text}\`` : label.text;
+
+/**
+ * A stage label as the label rule reads it: `<name> / <second name>` is a markdown string only
+ * when both names are one; otherwise each name is drawn as written.
+ */
+function stageLabel({ name, secondName }: WardleyStage): WardleyLabel {
+  const first = trimmed(name);
+  if (!secondName) return first;
+  const second = trimmed(secondName);
+  if (first.markdown && second.markdown)
+    return { text: `${first.text} / ${second.text}`, markdown: true };
+  return { text: `${written(first)} / ${written(second)}` };
+}
+
 /**
  * Builds the model from the statements as v12's `populateDb` did, recording the semantic
  * errors and the D425/D428 warnings.
@@ -193,6 +245,8 @@ function arrowFlow(arrow: string | undefined): { flow?: WardleyFlow; label?: str
 class Populate {
   private readonly nodes = new WardleyNodes();
   private readonly raised = new Map<string, Raised[]>();
+  /** A pipeline component's name → its first pipeline's parent, for the D745 warning. */
+  private readonly childOf = new Map<string, string>();
 
   constructor(
     private readonly parsed: Parsed,
@@ -235,7 +289,6 @@ class Populate {
     const links = read.map((r) => r.link);
     this.flush();
 
-    const { title, titleAstId, frontMatterTitle } = this.parsed;
     const model: Omit<WardleyModel, 'warnings'> = {
       nodes: Object.freeze([...this.nodes.values()].map(freezeNode)),
       links: Object.freeze(links),
@@ -251,9 +304,7 @@ class Populate {
       accTitle: this.parsed.accTitle,
       accDescr: this.parsed.accDescr,
     };
-    if (title !== '') return { ...model, title, ...(titleAstId && { titleAstId }) };
-    if (frontMatterTitle) return { ...model, title: frontMatterTitle };
-    return model;
+    return { ...model, ...titleOf(this.parsed) };
   }
 
   // ---- values ---------------------------------------------------------------------------
@@ -302,6 +353,7 @@ class Populate {
     for (const s of e.stages) if (s.boundary) boundaries.push(s.boundary.value);
     return Object.freeze({
       stages: Object.freeze(stages),
+      drawn: Object.freeze(e.stages.map(stageLabel)),
       boundaries: Object.freeze(boundaries),
       astId: e.id,
     });
@@ -313,6 +365,7 @@ class Populate {
     this.nodes.add({
       id: name,
       label: name,
+      drawn: a.name.drawn,
       x,
       y,
       className: 'anchor',
@@ -329,6 +382,7 @@ class Populate {
     this.nodes.add({
       id: name,
       label: name,
+      drawn: c.name.drawn,
       x,
       y,
       className: 'component',
@@ -342,6 +396,7 @@ class Populate {
   private note(n: WardleyNoteNode): WardleyNote {
     return Object.freeze({
       text: n.text,
+      drawn: n.drawn,
       ...this.at(n, `Note "${n.text}"`),
       astId: n.id,
     });
@@ -393,28 +448,33 @@ class Populate {
       } else byParent.set(parent, pipeline);
       parentNode.isPipelineParent = true;
       const target = before ?? pipeline;
-      for (const c of p.children) {
-        const id = childId(parent, c.name.value);
-        const x = this.percent(c.evolution, `Pipeline component "${c.name.value}" evolution`, c.id);
-        this.nodes.add({
-          id,
-          label: c.name.value,
-          x,
-          y: parentY,
-          className: 'pipeline-component',
-          labelOffsetX: c.label?.x,
-          labelOffsetY: c.label?.y,
-          inertia: undefined,
-          sourceStrategy: undefined,
-        });
-        target.componentIds.push(id);
-        const child = this.nodes.get(id);
-        if (child) child.inPipeline = true;
-      }
+      for (const c of p.children) target.componentIds.push(this.child(parent, parentY, c));
     }
     return [...byParent.values()].map(({ nodeId, componentIds, astId }) =>
       Object.freeze({ nodeId, componentIds: Object.freeze(componentIds), astId })
     );
+  }
+
+  /** Adds one pipeline component at its parent's y; returns its node id. */
+  private child(parent: string, parentY: number, c: WardleyPipelineComponentNode): string {
+    const id = childId(parent, c.name.value);
+    if (!this.childOf.has(c.name.value)) this.childOf.set(c.name.value, parent);
+    const x = this.percent(c.evolution, `Pipeline component "${c.name.value}" evolution`, c.id);
+    this.nodes.add({
+      id,
+      label: c.name.value,
+      drawn: c.name.drawn,
+      x,
+      y: parentY,
+      className: 'pipeline-component',
+      labelOffsetX: c.label?.x,
+      labelOffsetY: c.label?.y,
+      inertia: undefined,
+      sourceStrategy: undefined,
+    });
+    const child = this.nodes.get(id);
+    if (child) child.inPipeline = true;
+    return id;
   }
 
   /** Range checks of pipeline components that add no node (their parent is unknown or failed). */
@@ -434,11 +494,15 @@ class Populate {
       source: this.nodes.resolve(l.from.value),
       target: this.nodes.resolve(l.to.value),
       dashed,
-      ...(label !== undefined && { label }),
+      ...(label !== undefined && { label, drawn: l.drawnLabel ?? { text: label } }),
       ...(flow && { flow }),
       astId: l.id,
     });
-    return { link, range: l.range, from: l.from.value, to: l.to.value };
+    const { src, view } = this.parsed;
+    const quoted = arrow
+      ? `${l.from.value} -> ${l.to.value}`
+      : displayText(src, l.range.start, l.range.end, view).trim();
+    return { link, range: l.range, from: l.from.value, to: l.to.value, quoted };
   }
 
   private trends(list: readonly WardleyEvolveNode[]): WardleyTrend[] {
@@ -447,12 +511,7 @@ class Populate {
       const name = e.name.value;
       const node = this.nodes.get(name);
       if (!node) {
-        this.raise(WARDLEY_UNKNOWN_TARGET, {
-          message: `\`evolve ${name}\` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).`,
-          range: e.name.range,
-          astId: e.id,
-          also: `\`evolve ${name}\` names no node either`,
-        });
+        this.skipped(e);
         continue;
       }
       const targetX = this.percent(e.target, `Evolve target for "${name}"`, e.id);
@@ -461,12 +520,36 @@ class Populate {
     return [...byNode.values()];
   }
 
+  /**
+   * D425, D745: an `evolve` naming no node is skipped. A pipeline component's name gets its own
+   * warning, as it names a component that exists (v12 found a child by its id only).
+   */
+  private skipped(e: WardleyEvolveNode): void {
+    const name = e.name.value;
+    const parent = this.childOf.get(name);
+    const place = { range: e.name.range, astId: e.id };
+    if (parent === undefined) {
+      this.raise(WARDLEY_UNKNOWN_TARGET, {
+        ...place,
+        message: `\`evolve ${name}\` names no anchor or component, so it draws nothing. Name a component by its name as written.`,
+        also: `\`evolve ${name}\` names no node either`,
+      });
+      return;
+    }
+    this.raise(WARDLEY_EVOLVE_PIPELINE_COMPONENT, {
+      ...place,
+      message: `\`${name}\` is a pipeline component of \`${parent}\`; it can't evolve by its name. Use its id \`${childId(parent, name)}\`.`,
+      also: `\`${name}\` is a pipeline component of \`${parent}\` too; use its id \`${childId(parent, name)}\``,
+    });
+  }
+
   private annotation(a: WardleyAnnotationNode): WardleyAnnotation {
     const n = a.number.value;
     return Object.freeze({
       number: n,
       ...this.at(a, `Annotation ${n}`),
       text: a.text,
+      drawn: a.drawn,
       astId: a.id,
     });
   }
@@ -475,6 +558,7 @@ class Populate {
     const name = a.name.value;
     return Object.freeze({
       name,
+      drawn: a.name.drawn,
       ...this.at(a, `${context} "${name}"`),
       astId: a.id,
     });
@@ -497,22 +581,22 @@ class Populate {
       if (!s || !t || moved.has(a) || moved.has(b) || children.get(b)?.has(a)) return false;
       return s.x === t.x && s.y === t.y;
     };
-    for (const { link, range, from, to } of links) {
+    for (const { link, range, from, to, quoted } of links) {
       const unknown: string[] = [];
-      if (!this.nodes.has(link.source)) unknown.push(`\`${from}\``);
-      if (!this.nodes.has(link.target) && to !== from) unknown.push(`\`${to}\``);
+      if (!this.nodes.has(link.source)) unknown.push(inCode(from));
+      if (!this.nodes.has(link.target) && to !== from) unknown.push(inCode(to));
       let why: string | undefined;
       if (unknown.length > 0) {
         why = `${unknown.join(' and ')} ${unknown.length > 1 ? 'name' : 'names'} no anchor or component`;
-      } else if (link.source === link.target) why = `it links \`${from}\` to itself`;
+      } else if (link.source === link.target) why = `it links ${inCode(from)} to itself`;
       else if (together(link.source, link.target))
-        why = `\`${from}\` and \`${to}\` are at the same place`;
+        why = `${inCode(from)} and ${inCode(to)} are at the same place`;
       if (!why) continue;
       this.raise(WARDLEY_LINK_DROPPED, {
-        message: `The link \`${from} -> ${to}\` is not drawn: ${why}.`,
+        message: `The link ${inCode(quoted)} is not drawn: ${why}.`,
         range,
         astId: link.astId,
-        also: `the link \`${from} -> ${to}\` is not drawn either: ${why}`,
+        also: `the link ${inCode(quoted)} is not drawn either: ${why}`,
       });
     }
   }
@@ -562,6 +646,7 @@ function freezeNode(n: NodeDraft): WardleyNode {
   const node: WardleyNode = {
     id: n.id,
     label: n.label,
+    drawn: n.drawn,
     x: n.x,
     y: n.y,
     className: n.className ?? 'component',

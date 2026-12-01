@@ -122,7 +122,7 @@ describe('block SVG structure (v12 class names)', () => {
     expect(svg.match(/<circle class="marker"/g)).toHaveLength(1);
     // The label: g.edgeLabel with data-id only, on edgeLabelBackground, after the edges.
     expect(svg).toMatch(
-      /<g class="edgeLabel" data-id="1-b-c"><rect [^>]*fill="var\(--_el\)"[^>]*\/><text [^>]*>lbl<\/text><\/g>/
+      /<g class="edgeLabel" data-id="1-b-c"><rect [^>]*fill="var\(--_beb\)"[^>]*\/><text [^>]*>lbl<\/text><\/g>/
     );
     expect(svg.match(/data-ast=/g)).toHaveLength(4 + 5);
   });
@@ -460,5 +460,28 @@ describe('hand-drawn (D447)', () => {
     expect(r.svg).toContain('<rect class="basic cluster composite label-container"');
     expect(r.svg).toContain('<polygon class="label-container block-arrow"');
     expect(r.svg).toMatch(/<path class="edge-thickness-normal/);
+  });
+});
+
+describe('composite vertical stretching (#1194)', () => {
+  it('renders equal-height rects for top-level sibling composites in style-beats-the-palette', async () => {
+    const { svg } = await render(fixtureSource('baseline/palette/style-beats-the-palette')!);
+    const rectsById = new Map<string, string>();
+    const all = tags(svg);
+    for (let i = 0; i < all.length - 1; i++) {
+      const tag = all[i]!;
+      if (!tag.startsWith('<g class="node ')) continue;
+      const id = attr(tag, 'data-id');
+      const next = all[i + 1]!;
+      if (id && next.startsWith('<rect class="basic cluster composite label-container"')) {
+        rectsById.set(id, next);
+      }
+    }
+    const ingestH = Number(attr(rectsById.get('ingest')!, 'height'));
+    const transformH = Number(attr(rectsById.get('transform')!, 'height'));
+    const storeH = Number(attr(rectsById.get('store')!, 'height'));
+    expect(ingestH).toBeGreaterThan(0);
+    expect(ingestH).toBeCloseTo(transformH, 2);
+    expect(storeH).toBeCloseTo(transformH, 2);
   });
 });

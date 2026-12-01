@@ -39,6 +39,8 @@ import type {
   InlineProvider,
   InlineRequest,
   InlineSpans,
+  LabelBoxer,
+  LabelRequest,
 } from '../text/inline.ts';
 import type { IconPacks, IconPackSource } from './icon-packs.ts';
 import { MermaidError, type Resource } from './errors.ts';
@@ -65,9 +67,21 @@ export type LaidOut =
 /**
  * Features an extension handles, so a diagram does not warn about them: `callbacks`
  * (`CALLBACK_IGNORED`), `menus` (element menus, `AstMenu`), `icons` (icon packs, D294:
- * `ICON_PACKS_UNSUPPORTED`).
+ * `ICON_PACKS_UNSUPPORTED`), `hover` (slice hover highlights, D811: `PIE_HOVER_IGNORED`).
  */
-export type ExtensionClaim = 'callbacks' | 'menus' | 'icons';
+export type ExtensionClaim = 'callbacks' | 'menus' | 'icons' | 'hover';
+
+/**
+ * What the DOM adapter gives `afterMount` when it can render the diagram again (D833): the
+ * diagram text as it was drawn, and `rerender`, which draws other text into the same element
+ * (`mount()` through its `update`, so its queue and retries apply; `run()` into the element).
+ * It settles when the new drawing is in the element, and rejects when that render fails.
+ * Absent when the diagram is not the element's own, such as one embedded in a block.
+ */
+export interface MountContext {
+  readonly source: string;
+  rerender(text: string): Promise<unknown>;
+}
 
 /** The per-render context hooks get: the frozen render context plus two hook-only fields. */
 export interface HookContext extends RenderContext {
@@ -93,7 +107,7 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
   /** Edits the compact tree in place, before serialisation. */
   postRender?(tree: SvgTree, ctx: HookContext): void;
   /** DOM adapter only (`run`, `mount`, `bindFunctions`). `state` is the render's scratch. */
-  afterMount?(el: El, result: R, state: Record<string, unknown>): void;
+  afterMount?(el: El, result: R, state: Record<string, unknown>, mount?: MountContext): void;
   readonly claims?: readonly ExtensionClaim[];
   /**
    * Inline-box providers, each for a delimiter pair (D177) or a pattern (D293): label layout hands
@@ -101,6 +115,12 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
    * tie, the first registered provider.
    */
   readonly inline?: readonly InlineProvider[];
+  /**
+   * A whole-label provider (D695): label layout asks it for each label before it looks for inline
+   * spans, and draws the box it returns instead of the text. In registration order; the first
+   * box wins. Text output never asks.
+   */
+  readonly label?: LabelProvider;
   /** Glyphs for icons drawn outside labels (D293), which core exposes as `RenderContext.icon`. */
   readonly glyphs?: GlyphProvider;
   /** What it loads lazily, and when a diagram needs it (R-API-2, D178). */
@@ -115,6 +135,17 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
    * variables, known to the validator while the extension is registered.
    */
   readonly config?: ConfigFragment;
+}
+
+/**
+ * An extension's whole-label provider (D695). `box` runs during layout, so it is synchronous. It
+ * lays out `raw`, the label's source as written, and returns its box, whose `node` is drawn with
+ * its top-left corner at the origin and is held to the allow-list as an inline box's is; or it
+ * declines with `undefined`, and core lays the label out. `ctx` is the render's hook context, as
+ * an outline drawer gets it (D655): its config, and the `state` the extension's `afterMount` gets.
+ */
+export interface LabelProvider {
+  box(raw: string, request: LabelRequest, ctx: HookContext): InlineBox | undefined;
 }
 
 /**
@@ -260,6 +291,7 @@ type Hook =
   | 'postRender'
   | 'afterMount'
   | 'inline'
+  | 'label'
   | 'glyphs'
   | 'resources'
   | 'outline';
@@ -274,7 +306,7 @@ export interface HookRun<El = unknown, R = unknown> {
   postLayout(laidOut: LaidOut): LaidOut;
   postRender(tree: SvgTree): void;
   /** Runs every `afterMount` hook with this render's state. For the DOM adapter. */
-  afterMount(el: El, result: R): void;
+  afterMount(el: El, result: R, mount?: MountContext): void;
   /**
    * The outline drawer for this SVG render (D302): the first registered extension's, when its
    * `active` returns true; `active` runs on the first call only. The draw step calls it.
@@ -312,17 +344,25 @@ function checkFragment(node: unknown, depth = 0): void {
   const f = node as { tag?: unknown; attrs?: unknown; children?: unknown } | null;
   if (typeof f !== 'object' || f === null || typeof f.tag !== 'string' || !isAllowedTag(f.tag))
     throw new TypeError(`a node holds ${describe(f)}, not an allowed SVG element`);
-  if (f.attrs !== undefined) {
-    if (typeof f.attrs !== 'object' || f.attrs === null)
-      throw new TypeError(`<${f.tag}> has attrs that are not an object`);
-    for (const name of Object.keys(f.attrs))
-      if (!isAllowedAttr(name))
-        throw new TypeError(`${name} on <${f.tag}> is not an allowed attribute`);
-  }
-  if (f.children === undefined) return;
-  if (!Array.isArray(f.children))
-    throw new TypeError(`<${f.tag}> has children that are not an array`);
-  for (const child of f.children as unknown[])
+  checkAttrs(f.tag, f.attrs);
+  checkChildren(f.tag, f.children, depth);
+}
+
+/** The attributes of a `<tag>` fragment: none, or an object of allowed names. */
+function checkAttrs(tag: string, attrs: unknown): void {
+  if (attrs === undefined) return;
+  if (typeof attrs !== 'object' || attrs === null)
+    throw new TypeError(`<${tag}> has attrs that are not an object`);
+  for (const name of Object.keys(attrs))
+    if (!isAllowedAttr(name))
+      throw new TypeError(`${name} on <${tag}> is not an allowed attribute`);
+}
+
+/** The children of a `<tag>` fragment at `depth`: none, or an array of strings and fragments. */
+function checkChildren(tag: string, children: unknown, depth: number): void {
+  if (children === undefined) return;
+  if (!Array.isArray(children)) throw new TypeError(`<${tag}> has children that are not an array`);
+  for (const child of children as unknown[])
     if (typeof child !== 'string') checkFragment(child, depth + 1);
 }
 
@@ -382,53 +422,56 @@ function guardedOutline(
   drawer: OutlineDrawer,
   ctx: HookContext
 ): ActiveOutline {
-  const active = { id: plugin.id, wrote: false } as {
-    -readonly [K in keyof ActiveOutline]: ActiveOutline[K];
-  };
-  active.draw = (role, tag, attrs, w) => {
-    let depth = 0;
-    let live = true;
-    const alive = (): void => {
-      if (!live) throw new TypeError('an outline sink was used after its draw() returned');
-      active.wrote = true;
-    };
-    const sink: OutlineSink = {
-      open(t, a) {
-        alive();
-        // Untyped callers can pass any tag.
-        if ((t as string) !== 'g')
-          throw new TypeError(`an outline sink opens <g> only, not <${String(t as unknown)}>`);
-        // Both backings reject a disallowed attribute name as they write it.
-        w.open(t, a);
-        depth++;
-      },
-      leaf(t, a) {
-        alive();
-        if ((t as string) !== 'path')
-          throw new TypeError(
-            `an outline sink writes <path> leaves only, not <${String(t as unknown)}>`
-          );
-        w.leaf(t, a);
-      },
-      close() {
-        alive();
-        if (depth === 0) throw new TypeError('an outline sink close() without its open()');
-        depth--;
-        w.close();
-      },
-      path: () => w.path(),
-    };
-    try {
-      const drawn: unknown = drawer.draw(role, tag, attrs, sink, ctx);
-      if (typeof drawn !== 'boolean')
-        throw new TypeError(`draw() must return a boolean, got ${typeof drawn}`);
-      if (depth !== 0) throw new TypeError(`draw() returned with ${depth} <g> still open`);
-      return drawn;
-    } catch (e) {
-      throw failed(plugin, 'outline', e);
-    } finally {
-      live = false;
-    }
+  const active: { -readonly [K in keyof ActiveOutline]: ActiveOutline[K] } = {
+    id: plugin.id,
+    wrote: false,
+    // In the literal, not assigned after: V8 allocates a function literal assigned straight to a
+    // property in old space, where it keeps this render alive until the next full GC.
+    draw: (role, tag, attrs, w) => {
+      let depth = 0;
+      let live = true;
+      const alive = (): void => {
+        if (!live) throw new TypeError('an outline sink was used after its draw() returned');
+        active.wrote = true;
+      };
+      const sink: OutlineSink = {
+        open(t, a) {
+          alive();
+          // Untyped callers can pass any tag.
+          if ((t as string) !== 'g')
+            throw new TypeError(`an outline sink opens <g> only, not <${String(t as unknown)}>`);
+          // Both backings reject a disallowed attribute name as they write it.
+          w.open(t, a);
+          depth++;
+        },
+        leaf(t, a) {
+          alive();
+          if ((t as string) !== 'path')
+            throw new TypeError(
+              `an outline sink writes <path> leaves only, not <${String(t as unknown)}>`
+            );
+          w.leaf(t, a);
+        },
+        close() {
+          alive();
+          if (depth === 0) throw new TypeError('an outline sink close() without its open()');
+          depth--;
+          w.close();
+        },
+        path: () => w.path(),
+      };
+      try {
+        const drawn: unknown = drawer.draw(role, tag, attrs, sink, ctx);
+        if (typeof drawn !== 'boolean')
+          throw new TypeError(`draw() must return a boolean, got ${typeof drawn}`);
+        if (depth !== 0) throw new TypeError(`draw() returned with ${depth} <g> still open`);
+        return drawn;
+      } catch (e) {
+        throw failed(plugin, 'outline', e);
+      } finally {
+        live = false;
+      }
+    },
   };
   return active;
 }
@@ -447,6 +490,53 @@ function checkResources(plugin: { id: string }, r: unknown): ExtensionResources 
   )
     throw new TypeError(`Extension "${plugin.id}": resources needs provides, missing() and load()`);
   return res as ExtensionResources;
+}
+
+/** `plugin[hook]`, when the extension has one, needs a `method()` function. */
+function checkProvider(
+  plugin: { id: string; glyphs?: unknown; label?: unknown },
+  hook: 'glyphs' | 'label',
+  method: string
+): void {
+  const provider = plugin[hook] as Record<string, unknown> | undefined;
+  if (provider && typeof provider[method] !== 'function')
+    throw new TypeError(`Extension "${plugin.id}": ${hook} needs a ${method}() function`);
+}
+
+/**
+ * Gives the render's `spans` the whole-label providers of `list` as one function (D695), for
+ * label layout to ask: the first box, checked, with a failure reported as its extension's.
+ * `context` gives an extension's hook context. Without a provider, `spans` is left as it is.
+ */
+function setLabelBoxer<P extends { id: string; label?: LabelProvider }>(
+  list: readonly P[],
+  spans: InlineSpans | undefined,
+  context: (plugin: P) => HookContext
+): void {
+  const labellers = list.filter((p) => p.label);
+  if (!labellers[0] || !spans) return;
+  // From a factory, not a function literal assigned here: V8 allocates a function literal
+  // assigned straight to a property in old space, where it keeps this render alive until the
+  // next full GC.
+  spans.boxer = labelBoxer(labellers, context);
+}
+
+/** The first box of `labellers`, checked, with a failure reported as its extension's. */
+function labelBoxer<P extends { id: string; label?: LabelProvider }>(
+  labellers: readonly P[],
+  context: (plugin: P) => HookContext
+): LabelBoxer {
+  return (raw, request) => {
+    for (const p of labellers) {
+      try {
+        const box = p.label!.box(raw, request, context(p));
+        if (box) return checkBox(box);
+      } catch (e) {
+        throw failed(p, 'label', e);
+      }
+    }
+    return undefined;
+  };
 }
 
 /** `resource` and its loader, with a failed load reported as `plugin`'s. */
@@ -487,8 +577,8 @@ export class HookRunner<El = unknown, R = unknown> {
       throw new TypeError(`Extension "${plugin.id}": inline must be an array of providers`);
     const providers = (inline as readonly InlineProvider[]).map((p) => guarded(plugin, p));
     const resources = checkResources(plugin, plugin.resources);
-    if (plugin.glyphs && typeof plugin.glyphs.glyph !== 'function')
-      throw new TypeError(`Extension "${plugin.id}": glyphs needs a glyph() function`);
+    checkProvider(plugin, 'glyphs', 'glyph');
+    checkProvider(plugin, 'label', 'box');
     const drawer = checkOutline(plugin, plugin.outline);
     const at = this.list.findIndex((p) => p.id === plugin.id);
     if (at >= 0) {
@@ -558,11 +648,11 @@ export class HookRunner<El = unknown, R = unknown> {
       const { pending: asked, ...rest } = options ?? {};
       const request: GlyphRequest = { ...rest, size, warn, iconPacks, scratch };
       let unresolved = false;
-      let pending = false;
+      let pending: true | undefined; // set only for a caller that asks
       for (const p of list) {
         try {
           const glyph = p.glyphs!.glyph(name, request);
-          if (glyph === 'pending') pending = true;
+          if (glyph === 'pending') pending = asked;
           else if (glyph) return (checkFragment(glyph), glyph);
           else if (glyph === null) unresolved = true;
         } catch (e) {
@@ -570,7 +660,7 @@ export class HookRunner<El = unknown, R = unknown> {
         }
       }
       if (unresolved) return null;
-      return asked && pending ? 'pending' : undefined;
+      return pending ? 'pending' : undefined;
     };
     return lookup as IconLookup;
   }
@@ -618,6 +708,7 @@ export class HookRunner<El = unknown, R = unknown> {
       }
       return value;
     };
+    setLabelBoxer(list, ctx.inline, context);
     const owner = list.find((p) => this.drawers.has(p));
     let outline: ActiveOutline | undefined | null = owner === undefined ? undefined : null;
     const activeOutline = (): ActiveOutline | undefined => {
@@ -665,9 +756,9 @@ export class HookRunner<El = unknown, R = unknown> {
           p.postRender!(t, context(p));
           return t;
         }),
-      afterMount: (el, result) =>
+      afterMount: (el, result, mount) =>
         void each('afterMount', el, (p, e) => {
-          p.afterMount!(e, result, stateOf(p));
+          p.afterMount!(e, result, stateOf(p), mount);
           return e;
         }),
       outline: activeOutline,

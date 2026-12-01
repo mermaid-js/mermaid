@@ -1,0 +1,116 @@
+diff --git a/dist/changesets-get-github-info.cjs.js b/dist/changesets-get-github-info.cjs.js
+index 4187b5c54532a1c1c179b60cb314026f67e48323..bf1554000847be69b052dafb19fdef7fa85912e3 100644
+--- a/dist/changesets-get-github-info.cjs.js
++++ b/dist/changesets-get-github-info.cjs.js
+@@ -144,6 +144,25 @@ function makeQuery(repos) {
+ // 2. batching
+ // getReleaseLine will be called a large number of times but it'll be called at the same time
+ // so instead of doing a bunch of network requests, we can do a single one.
++// Patched: one query at a time, retried. GitHub answers parallel or large GraphQL queries
++// from an Actions token with an empty body now and then, which failed `changeset version`.
++let githubQueue = Promise.resolve();
++function queryGitHub(send) {
++  const run = async () => {
++    for (let attempt = 1; ; attempt++) {
++      const response = await send();
++      const text = await response.text();
++      if (response.ok && text) return JSON.parse(text);
++      if (attempt === 4) {
++        throw new Error(`GitHub GraphQL answered ${response.status} with ${text ? text.slice(0, 500) : "an empty body"} (4 attempts)`);
++      }
++      await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
++    }
++  };
++  const result = githubQueue.then(run, run);
++  githubQueue = result.catch(() => {});
++  return result;
++}
+ const GHDataLoader = new DataLoader__default["default"](async requests => {
+   const {
+     GITHUB_GRAPHQL_URL,
+@@ -164,7 +183,7 @@ const GHDataLoader = new DataLoader__default["default"](async requests => {
+     }
+     repos[repo].push(data);
+   });
+-  const data = await fetch__default["default"](GITHUB_GRAPHQL_URL, {
++  const data = await queryGitHub(() => fetch__default["default"](GITHUB_GRAPHQL_URL, {
+     method: "POST",
+     headers: {
+       Authorization: `Token ${GITHUB_TOKEN}`
+@@ -172,7 +191,7 @@ const GHDataLoader = new DataLoader__default["default"](async requests => {
+     body: JSON.stringify({
+       query: makeQuery(repos)
+     })
+-  }).then(x => x.json());
++  }));
+   if (data.errors) {
+     throw new Error(`An error occurred when fetching data from GitHub\n${JSON.stringify(data.errors, null, 2)}`);
+   }
+@@ -205,6 +224,9 @@ const GHDataLoader = new DataLoader__default["default"](async requests => {
+       data = _objectWithoutProperties(_ref2, _excluded2);
+     return cleanedData[repo][data.kind][data.kind === "pull" ? data.pull : data.commit];
+   });
++}, {
++  // One query for hundreds of changesets comes back empty from GitHub; batch the lookups.
++  maxBatchSize: 40
+ });
+ async function getInfo(request) {
+   if (!request.commit) {
+diff --git a/dist/changesets-get-github-info.esm.js b/dist/changesets-get-github-info.esm.js
+index 071ec75bb2b5894f09c06d4ead395e56ddbfd1c8..4574077350567c02fa2dd91c2a3ae00999f16290 100644
+--- a/dist/changesets-get-github-info.esm.js
++++ b/dist/changesets-get-github-info.esm.js
+@@ -135,6 +135,25 @@ function makeQuery(repos) {
+ // 2. batching
+ // getReleaseLine will be called a large number of times but it'll be called at the same time
+ // so instead of doing a bunch of network requests, we can do a single one.
++// Patched: one query at a time, retried. GitHub answers parallel or large GraphQL queries
++// from an Actions token with an empty body now and then, which failed `changeset version`.
++let githubQueue = Promise.resolve();
++function queryGitHub(send) {
++  const run = async () => {
++    for (let attempt = 1; ; attempt++) {
++      const response = await send();
++      const text = await response.text();
++      if (response.ok && text) return JSON.parse(text);
++      if (attempt === 4) {
++        throw new Error(`GitHub GraphQL answered ${response.status} with ${text ? text.slice(0, 500) : "an empty body"} (4 attempts)`);
++      }
++      await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
++    }
++  };
++  const result = githubQueue.then(run, run);
++  githubQueue = result.catch(() => {});
++  return result;
++}
+ const GHDataLoader = new DataLoader(async requests => {
+   const {
+     GITHUB_GRAPHQL_URL,
+@@ -155,7 +174,7 @@ const GHDataLoader = new DataLoader(async requests => {
+     }
+     repos[repo].push(data);
+   });
+-  const data = await fetch(GITHUB_GRAPHQL_URL, {
++  const data = await queryGitHub(() => fetch(GITHUB_GRAPHQL_URL, {
+     method: "POST",
+     headers: {
+       Authorization: `Token ${GITHUB_TOKEN}`
+@@ -163,7 +182,7 @@ const GHDataLoader = new DataLoader(async requests => {
+     body: JSON.stringify({
+       query: makeQuery(repos)
+     })
+-  }).then(x => x.json());
++  }));
+   if (data.errors) {
+     throw new Error(`An error occurred when fetching data from GitHub\n${JSON.stringify(data.errors, null, 2)}`);
+   }
+@@ -196,6 +215,9 @@ const GHDataLoader = new DataLoader(async requests => {
+       data = _objectWithoutProperties(_ref2, _excluded2);
+     return cleanedData[repo][data.kind][data.kind === "pull" ? data.pull : data.commit];
+   });
++}, {
++  // One query for hundreds of changesets comes back empty from GitHub; batch the lookups.
++  maxBatchSize: 40
+ });
+ async function getInfo(request) {
+   if (!request.commit) {

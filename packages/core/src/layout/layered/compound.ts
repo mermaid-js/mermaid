@@ -1,10 +1,8 @@
-// Ported from Pele (https://github.com/obsidianmd/pele), src/layout/compound.ts at 3a2f075.
-// Copyright (c) 2026 kepano. MIT License: see THIRD_PARTY_NOTICES in @mermaid-js/core.
-// Changes from Pele: `const enum`s are `as const` objects, and index reads carry `!` for
-// noUncheckedIndexedAccess. `snapshot`/`restore` copy objects instead of packed arrays, and the
-// layout cache keys on `layoutInputs`. Length constants come from `opt.metrics` (D77). The
-// algorithm is otherwise unchanged.
-// cspell:ignore kepano lnode lnodes cnode
+// Changes from the reference implementation: `const enum`s are `as const` objects, and index reads
+// carry `!` for noUncheckedIndexedAccess. `snapshot`/`restore` copy objects instead of packed
+// arrays, and the layout cache keys on `layoutInputs`. Length constants come from `opt.metrics`
+// (D77). The algorithm is otherwise unchanged.
+// cspell:ignore lnode lnodes cnode
 //
 import { assignEdges, budgetPorts, levelsOf } from './compound-levels.ts';
 import { orderByFlatLayout } from './compound-layer.ts';
@@ -13,9 +11,10 @@ import { hintPorts, place } from './compound-place.ts';
 import { restore, snapshot, type Compound } from './compound-state.ts';
 import { routeCrossings, styleOf, type Style } from './crossings.ts';
 import type { LayeredOptions } from './layered.ts';
+import type { Dir } from '../types.ts';
 import { pxProfile } from '../units.ts';
 
-export type Dir = 'TB' | 'BT' | 'LR' | 'RL';
+export type { Dir };
 
 // The direction a diagram names, or top to bottom for anything else.
 export function direction(dir: string | undefined): Dir {
@@ -63,6 +62,9 @@ export interface CEdge {
   // the edge (`endLabelAlong`, its marker or the head room, a gap to the middle label: D607).
   start?: { width: number; height: number; along: number };
   end?: { width: number; height: number; along: number };
+  // Where an end with a port (D794) is held, off its node's middle across the flow (`LEdge.tailDx`).
+  srcDx?: number;
+  dstDx?: number;
   // x, y, axis triples; axis is 0 where the edge runs vertically into the point, 1 horizontally.
   route: number[];
   labelX: number;

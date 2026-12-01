@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { streamWriter } from '../svg/index.ts';
 import {
   Style,
-  inlineSpans,
   layoutLabel,
   tableMeasurer,
   type FontKey,
@@ -16,7 +15,7 @@ import {
 // mean a–z advance, 4.89; CJK and emoji take one em, 10. Bold a is also 5.56.
 const arial: FontKey = { family: 'Arial', size: 10, weight: 400 };
 const layout = (raw: string, maxWidth = Infinity, markdown = false): MeasuredLabel =>
-  layoutLabel(raw, arial, maxWidth, tableMeasurer, { markdown });
+  layoutLabel(raw, arial, maxWidth, tableMeasurer, { markup: markdown ? 'markdown' : 'plain' });
 const texts = (box: MeasuredLabel): string[] =>
   box.lines.map((line) => line.map((r) => r.text).join(''));
 const runs = (box: MeasuredLabel): [string, number][][] =>
@@ -62,7 +61,10 @@ describe('plain labels', () => {
 
   it('with keepWords, keeps a word wider than the box whole on its own line', () => {
     const keep = (raw: string, markdown = false): MeasuredLabel =>
-      layoutLabel(raw, arial, 40, tableMeasurer, { keepWords: true, markdown });
+      layoutLabel(raw, arial, 40, tableMeasurer, {
+        keepWords: true,
+        markup: markdown ? 'markdown' : 'plain',
+      });
     // 18 × a = 100.08; 'aaa aaa' = 36.14 still wraps as without the option.
     const box = keep('aaa aaaaaaaaaaaaaaaaaa aaa aaa');
     expect(texts(box)).toEqual(['aaa', 'aaaaaaaaaaaaaaaaaa', 'aaa aaa']);
@@ -94,8 +96,8 @@ describe('plain labels', () => {
     expect(repeats.length).toBeLessThanOrEqual(box.lines.length);
   });
 
-  it('breaks lines at <br>, newlines and the two-character \\n', () => {
-    expect(texts(layout('a<br>b<BR/>c<br />d\ne\\nf'))).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+  it('breaks lines at <br> and newlines, and keeps a two-character \\n as text', () => {
+    expect(texts(layout('a<br>b<BR/>c<br />d\ne\\nf'))).toEqual(['a', 'b', 'c', 'd', 'e\\nf']);
   });
 
   it('keeps empty lines from consecutive breaks', () => {
@@ -278,69 +280,133 @@ describe('HTML subset (R-TEXT-3)', () => {
     ]);
   });
 
-  it('drops other known tags and keeps their text', () => {
-    expect(runs(layout('<span class="x">a</span> <u>b</u> <a href="x">c</a>'))).toEqual([
-      [['a b c', 0]],
+  it('draws every other tag as written, with its attributes (#1440)', () => {
+    expect(runs(layout('<span class="x">a</span> <big>b</big> <a href="x">c</a>'))).toEqual([
+      [['<span class="x">a</span> <big>b</big> <a href="x">c</a>', 0]],
     ]);
   });
 
-  // D566: the render's `InlineSpans.dropped` gets the names; the API warns `HTML_DROPPED`.
-  const droppedBy = (raw: string, options: LabelOptions = {}): [string[], string[]] => {
-    const inline = inlineSpans([], () => undefined);
-    const box = layoutLabel(raw, arial, Infinity, tableMeasurer, { ...options, inline });
-    return [texts(box), [...inline.dropped]];
-  };
-
-  it('names the tags it drops, lower case and once each, but not the formatting subset', () => {
-    expect(
-      droppedBy('<IMG src="a.png"/> Logo <sub>2</sub> <a href=x>l</a><br><b>b</b><em>e</em>')
-    ).toEqual([
-      ['Logo 2 l', 'be'],
-      ['img', 'sub', 'a'],
-    ]);
-    expect(droppedBy('<b>a</b><br/><i>b</i> List<T> <foo> a < b')[1]).toEqual([]);
-    expect(droppedBy('plain')[1]).toEqual([]);
-  });
-
+  // D710: the drawn tags besides bold and italic, the same in every mode.
+  const U = Style.Underline;
+  const S = Style.Strike;
   it.each<LabelMarkup>(['plain', 'emphasis', 'markdown'])(
-    'drops <script> and <style> with what they hold (%s)',
+    'underlines <u> and <ins>, strikes <s>, <strike> and <del> (%s)',
     (markup) => {
-      expect(droppedBy('<script>alert(1)</script>', { markup })).toEqual([[''], ['script']]);
-      expect(
-        droppedBy('a <SCRIPT type="x">1<br>2\n3</Script > b<style>.x{}</style>c', { markup })
-      ).toEqual([['a bc'], ['script', 'style']]);
-      // Not a longer name that starts the same.
-      expect(droppedBy('<scripts>x</scripts>', { markup })).toEqual([['<scripts>x</scripts>'], []]);
+      const box = layoutLabel(
+        '<u>a</u><ins>b</ins> <s>c</s><strike>d</strike><DEL>e</DEL>',
+        arial,
+        Infinity,
+        tableMeasurer,
+        { markup }
+      );
+      expect(box.lines).toEqual([
+        [
+          { text: 'ab', style: U, underline: true, width: 11.12 },
+          { text: ' ', style: 0, width: 2.78 },
+          { text: 'cde', style: S, strike: true, width: 16.12 },
+        ],
+      ]);
     }
   );
 
-  it('keeps the text after text that only starts like <script> or <style>', () => {
-    expect(droppedBy('edit <style.css> then reload')).toEqual([
-      ['edit <style.css> then reload'],
-      [],
+  it('draws underline and strike-through together', () => {
+    const w = streamWriter();
+    w.label(layout('<u><s>x</s></u>'), 0, 0);
+    expect(w.finish()).toBe(
+      '<text text-anchor="middle" xml:space="preserve"><tspan x="0" y="3.3" text-decoration="underline line-through">x</tspan></text>'
+    );
+  });
+
+  it.each<LabelMarkup>(['plain', 'emphasis', 'markdown'])(
+    'draws <sub> and <sup> smaller and shifted, then shifts back (%s)',
+    (markup) => {
+      const box = layoutLabel('H<sub>2</sub>O x<sup>2</sup>', arial, Infinity, tableMeasurer, {
+        markup,
+      });
+      // Measured at 10 / 1.2 px; moved 0.3 em down and 0.4 em up; the line keeps its height.
+      expect(texts(box)).toEqual(['H2O x2']);
+      expect(box.lines[0]?.map((r) => [r.text, r.style, r.attrs])).toEqual([
+        ['H', 0, undefined],
+        ['2', Style.Sub, { 'font-size': 10 / 1.2, dy: 3 }],
+        ['O x', 0, { dy: -3 }],
+        ['2', Style.Sup, { 'font-size': 10 / 1.2, dy: -4 }],
+      ]);
+      expect(box.lines[0]?.[1]?.width).toBeCloseTo(5.56 / 1.2, 9);
+      expect(box.height).toBe(box.lineHeight);
+    }
+  );
+
+  it('draws sub- and superscript runs through the writer', () => {
+    const w = streamWriter();
+    w.label(layout('x<sup>2</sup>'), 0, 0);
+    expect(w.finish()).toBe(
+      '<text text-anchor="middle" xml:space="preserve"><tspan x="0" y="3.3">x</tspan><tspan font-size="8.33" dy="-4">2</tspan></text>'
+    );
+  });
+
+  // #1440, #1368: only the drawn tags are read as tags. Every other `<…>` is drawn as written,
+  // in every mode, so a label never loses text to a tag; a markdown string reads the same text.
+  const MODES: LabelMarkup[] = ['plain', 'emphasis', 'markdown'];
+  const shown = (raw: string, markup: LabelMarkup): [string, number][][] =>
+    runs(layoutLabel(raw, arial, Infinity, tableMeasurer, { markup }));
+
+  it.each(MODES)('draws tags it does not draw as written text (%s)', (markup) => {
+    for (const raw of [
+      '<img src=x onerror="alert(1)">',
+      '<IMG src="a.png"/> Logo',
+      '<script>alert(1)</script>',
+      'a <SCRIPT type="x">1</Script > b<style>.x{}</style>c',
+      '<span>s</span>',
+      '<a href=x>link</a>',
+      '<div>d</div><font color=red>f</font>',
+      'List<T>',
+      '<T>',
+      '<foo bar="1">',
+      'a < b > c',
+      '</span>',
+    ])
+      expect(shown(raw, markup), raw).toEqual([[[raw, 0]]]);
+  });
+
+  it.each(MODES)('reads a drawn tag inside a tag it does not draw (%s)', (markup) => {
+    expect(shown('<span><b>x</b></span>', markup)).toEqual([
+      [
+        ['<span>', 0],
+        ['x', B],
+        ['</span>', 0],
+      ],
     ]);
-    expect(droppedBy('open <script-x> now')).toEqual([['open <script-x> now'], []]);
-    expect(droppedBy('a <scripty> b </scripty> c')).toEqual([['a <scripty> b </scripty> c'], []]);
   });
 
-  it('drops only the tag of a <script> or <style> with no end tag, and keeps what follows', () => {
-    // Text shaped like a generic, as an author may type it in a label: `+List<Style> items`.
-    // (A class generic written with `~` reaches the label as `&lt;Style&gt;`, D619.)
-    expect(droppedBy('+List<Style> items')).toEqual([['+List items'], ['style']]);
-    expect(droppedBy('+run(Map<Script> m) void')).toEqual([['+run(Map m) void'], ['script']]);
-    // The end tag of another element, or one before the start tag, closes nothing.
-    expect(droppedBy('a</style> <script>b</style> c')).toEqual([['a b c'], ['style', 'script']]);
-  });
-
-  it('removes each closed element, also after one with no end tag', () => {
-    expect(droppedBy('a <style>b <script>c</script> d <script>e</script> f')[0]).toEqual([
-      'a b d f',
+  it.each(MODES)('breaks a <script> element at <br>, as any text (%s)', (markup) => {
+    expect(shown('<script>a<br>b</script>', markup)).toEqual([
+      [['<script>a', 0]],
+      [['b</script>', 0]],
     ]);
-    expect(droppedBy('<script>1</script>a<script>2</SCRIPT >b<script>c')[0]).toEqual(['abc']);
   });
 
-  it('drops script content without a sink too', () => {
-    expect(texts(layout('a<script>alert(1)</script>b'))).toEqual(['ab']);
+  it('draws nothing for a <br> that does not break, and keeps the text around it', () => {
+    expect(texts(layout('a</br>b<br class="x">c'))).toEqual(['abc']);
+  });
+
+  it('shows a tag in a markdown code span as written, in monospace', () => {
+    expect(shown('`<img src=x>` and `<b>`', 'markdown')).toEqual([
+      [
+        ['<img src=x>', Style.Mono],
+        [' and ', 0],
+        ['<b>', Style.Mono],
+      ],
+    ]);
+  });
+
+  it('escapes a tag drawn as text, so no element reaches the SVG (D471)', () => {
+    const w = streamWriter();
+    w.label(layout('<script>alert(1)</script><img src=x onerror=alert(1)>'), 0, 0);
+    const svg = w.finish();
+    expect(svg).toContain(
+      '&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;'
+    );
+    expect(svg).not.toMatch(/<(script|img)/i);
   });
 
   it('shows unknown tags and stray brackets as literal text', () => {
@@ -516,7 +582,7 @@ describe('label modes (D562)', () => {
   });
 
   it('emphasis breaks lines as a plain label does', () => {
-    expect(texts(mode('emphasis', 'a\\n*b*<br>c'))).toEqual(['a', 'b', 'c']);
+    expect(texts(mode('emphasis', 'a\n*b*<br>c'))).toEqual(['a', 'b', 'c']);
   });
 
   it('markdown adds bullets, inline code and backslash escapes', () => {
@@ -534,43 +600,25 @@ describe('label modes (D562)', () => {
     ]);
     expect(box.left).toBe(true);
   });
-
-  it('reads markdown: true as markup markdown', () => {
-    expect(layoutLabel(SOURCE, arial, Infinity, tableMeasurer, { markdown: true })).toEqual(
-      mode('markdown')
-    );
-  });
 });
 
-describe('backslashBreak (D562)', () => {
+describe('written line breaks (D797)', () => {
   const written = (raw: string, options: LabelOptions): string[] =>
     texts(layoutLabel(raw, arial, Infinity, tableMeasurer, options));
 
-  it('breaks at a written \\n by default', () => {
-    expect(written('a\\nb', {})).toEqual(['a', 'b']);
-    expect(written('a\\nb', { backslashBreak: true })).toEqual(['a', 'b']);
-    // In either case, as the break pattern always read it: `\\Nu` in a formula breaks too.
-    expect(written('a\\Nb\rc\r\nd', {})).toEqual(['a', 'b', 'c', 'd']);
+  it('keeps a written \\n as text in plain and emphasis labels: the handler reads it', () => {
+    expect(written('a\\nb', {})).toEqual(['a\\nb']);
+    expect(written('*a*\\nb', { markup: 'emphasis' })).toEqual(['a\\nb']);
   });
 
-  it('keeps a written \\n when false, in plain and emphasis labels', () => {
-    expect(written('a\\nb', { backslashBreak: false })).toEqual(['a\\nb']);
-    expect(written('*a*\\nb', { backslashBreak: false, markup: 'emphasis' })).toEqual(['a\\nb']);
-  });
-
-  it('still breaks at <br> and at a newline when false', () => {
-    expect(written('a\\nb<br/>c\nd\r\ne', { backslashBreak: false })).toEqual([
-      'a\\nb',
-      'c',
-      'd',
-      'e',
-    ]);
+  it('breaks at <br> and at a newline', () => {
+    expect(written('a\\nb<br/>c\nd\r\ne\rf', {})).toEqual(['a\\nb', 'c', 'd', 'e', 'f']);
   });
 });
 
 describe('plain-label wrapper', () => {
-  // Wrapped plain labels take a one-pass wrapper; `<span>` is dropped as markup but sends the
-  // same text down the general path, which is the reference. Labels that fit never reach either.
+  // Wrapped plain labels take a one-pass wrapper; `<i></i>` draws nothing but sends the same
+  // text down the general path, which is the reference. Labels that fit never reach either.
   const random = (seed: number) => (): number => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -669,11 +717,11 @@ describe('plain-label wrapper', () => {
         if (measurer.width(text, font, style) <= max) continue;
         for (const keepWords of [false, true]) {
           for (const markup of MODES) {
-            // A markdown bullet item is not plain (and `<span>` would hide its marker).
+            // A markdown bullet item is not plain (and `<i></i>` would hide its marker).
             if (markup === 'markdown' && BULLET.test(text)) continue;
             const options: LabelOptions = { style, keepWords, markup };
             const plain = layoutLabel(text, font, max, measurer, options);
-            const general = layoutLabel(`<span>${text}</span>`, font, max, measurer, options);
+            const general = layoutLabel(`<i></i>${text}`, font, max, measurer, options);
             if (!same(plain, general)) {
               const at = JSON.stringify({ text, font, style, max, keepWords, markup });
               expect(plain, at).toStrictEqual(general);
@@ -732,7 +780,7 @@ describe('plain-label wrapper', () => {
           expect(
             layoutLabel(text, arial, max, tableMeasurer, options),
             JSON.stringify({ text, max, keepWords })
-          ).toStrictEqual(layoutLabel(`<span>${text}</span>`, arial, max, tableMeasurer, options));
+          ).toStrictEqual(layoutLabel(`<i></i>${text}`, arial, max, tableMeasurer, options));
         }
       }
     }
@@ -767,14 +815,14 @@ describe('plain-label wrapper', () => {
 
   it('leaves labels with other white space to the general path', () => {
     const box = layout('aaa\u00a0aaa aaa\u3000aaa aaa', 40);
-    expect(box).toStrictEqual(layout('<span>aaa\u00a0aaa aaa\u3000aaa aaa</span>', 40));
+    expect(box).toStrictEqual(layout('<i></i>aaa\u00a0aaa aaa\u3000aaa aaa', 40));
   });
 
   // Labels whose only markup is explicit breaks: each source line is plain once trimmed, and is
   // laid out as a plain label. Breaks as `plainLines` splits at with white space around them,
   // runs of spaces and tabs in them, and some for the general path: spellings it does not split
-  // at (a tag dropped as markup, or text) and other white space. A written `\n` (or `\N`) breaks
-  // only with `backslashBreak`, and is text without it.
+  // at (a tag dropped as markup, or text) and other white space. A written `\n` (or `\N`) is
+  // text: the label handler, not the layout, makes it a break (D797).
   const BREAKS = [
     ...['<br>', '<br/>', '<br />', '<BR>', '<Br  />', '<bR\t/>', '<br\n>', '<br\r\n/>'],
     ...['\\n', '\\N', '\n', '\r\n', '\r', '\n\r', '\\n\\n', '<br><br>', '\\\\n'],
@@ -810,13 +858,8 @@ describe('plain-label wrapper', () => {
     for (let i = 0; i < n; i++) text += (i > 0 ? br() : '') + pick(LINES)(rnd);
     return rnd() < 0.2 ? text + br() : text;
   };
-  // The modes a label with breaks can take the plain path in, with and without `backslashBreak`.
-  const BREAK_MODES: readonly [LabelMarkup, boolean][] = [
-    ['plain', true],
-    ['plain', false],
-    ['emphasis', true],
-    ['emphasis', false],
-  ];
+  // The modes a label with breaks can take the plain path in.
+  const BREAK_MODES: readonly LabelMarkup[] = ['plain', 'emphasis'];
   const differentialBreaks = (
     measurer: Measurer,
     seed: number,
@@ -827,7 +870,7 @@ describe('plain-label wrapper', () => {
     let compared = 0;
     for (let k = 0; k < count; k++) {
       const text = generate(rnd);
-      // Trimmed, a label may be empty (an empty box, where `<span></span>` is an empty line) or
+      // Trimmed, a label may be empty (an empty box, where `<i></i>` is an empty line) or
       // plain (measured once where it fits).
       const trimmed = text.trim();
       if (trimmed === '' || (PLAIN.test(trimmed) && !trimmed.includes('  '))) continue;
@@ -835,20 +878,14 @@ describe('plain-label wrapper', () => {
       const style = STYLES[Math.floor(rnd() * STYLES.length)] as number;
       const maxes = [-1, 0, rnd() * 20, 5 + rnd() * 60, 20 + rnd() * 200, NaN, Infinity];
       for (const max of maxes) {
-        // Not markdown: a markdown string with breaks takes the general path, where `<span>`
-        // would keep a line that markdown drops as blank. `<span>` goes around the trimmed text,
+        // Not markdown: a markdown string with breaks takes the general path, where `<i></i>`
+        // would keep a line that markdown drops as blank. `<i></i>` goes before the trimmed text,
         // since the label is trimmed before it is split into lines.
         for (const keepWords of [false, true]) {
-          for (const [markup, backslashBreak] of BREAK_MODES) {
-            const options: LabelOptions = { style, keepWords, markup, backslashBreak };
+          for (const markup of BREAK_MODES) {
+            const options: LabelOptions = { style, keepWords, markup };
             const fast = layoutLabel(text, font, max, measurer, options);
-            const general = layoutLabel(
-              `<span>${text.trim()}</span>`,
-              font,
-              max,
-              measurer,
-              options
-            );
+            const general = layoutLabel(`<i></i>${text.trim()}`, font, max, measurer, options);
             if (!same(fast, general)) {
               const at = JSON.stringify({
                 text,
@@ -857,7 +894,6 @@ describe('plain-label wrapper', () => {
                 max,
                 keepWords,
                 markup,
-                backslashBreak,
               });
               expect(fast, at).toStrictEqual(general);
             }
@@ -879,11 +915,11 @@ describe('plain-label wrapper', () => {
       },
       metrics: (font) => tableMeasurer.metrics(font),
     };
-    expect(differentialBreaks(tableMeasurer, 5, 750)).toBeGreaterThan(35000);
-    expect(differentialBreaks(lumpy, 6, 375)).toBeGreaterThan(17500);
+    expect(differentialBreaks(tableMeasurer, 5, 1500)).toBeGreaterThan(35000);
+    expect(differentialBreaks(lumpy, 6, 750)).toBeGreaterThan(17500);
     // Without breaks: labels with `*`, `_`, backticks and backslashes.
-    expect(differentialBreaks(tableMeasurer, 7, 375, marked)).toBeGreaterThan(15000);
-    expect(differentialBreaks(lumpy, 8, 250, marked)).toBeGreaterThan(8000);
+    expect(differentialBreaks(tableMeasurer, 7, 750, marked)).toBeGreaterThan(15000);
+    expect(differentialBreaks(lumpy, 8, 500, marked)).toBeGreaterThan(8000);
   }, 60_000);
 
   it('lays out labels with breaks at several widths as the general path', () => {
@@ -910,13 +946,13 @@ describe('plain-label wrapper', () => {
     for (const text of labels) {
       for (let max = 0; max <= 120; max += 4) {
         for (const keepWords of [false, true]) {
-          for (const [markup, backslashBreak] of BREAK_MODES) {
-            const options: LabelOptions = { keepWords, markup, backslashBreak };
+          for (const markup of BREAK_MODES) {
+            const options: LabelOptions = { keepWords, markup };
             expect(
               layoutLabel(text, arial, max, tableMeasurer, options),
-              JSON.stringify({ text, max, keepWords, markup, backslashBreak })
+              JSON.stringify({ text, max, keepWords, markup })
             ).toStrictEqual(
-              layoutLabel(`<span>${text.trim()}</span>`, arial, max, tableMeasurer, options)
+              layoutLabel(`<i></i>${text.trim()}`, arial, max, tableMeasurer, options)
             );
           }
         }
@@ -927,13 +963,12 @@ describe('plain-label wrapper', () => {
   it('lays out a label with breaks without calling the table measurer', () => {
     const width = vi.spyOn(tableMeasurer, 'width');
     try {
-      const text = '  one two <br/>  \\nthree-four-five six\nseven  ';
+      const text = '  one two <br/>  \nthree-four-five six\nseven  ';
       const box = layoutLabel(text, arial, 40, tableMeasurer);
       expect(texts(box)).toEqual(['one two', '', 'three-', 'four-five', 'six', 'seven']);
       expect(box.widths[1]).toBe(0);
-      // In an emphasis label a backtick and a backslash are text, and without backslashBreak a
-      // written `\n` is too.
-      const options: LabelOptions = { markup: 'emphasis', backslashBreak: false };
+      // In an emphasis label a backtick and a backslash are text, and so is a written `\n`.
+      const options: LabelOptions = { markup: 'emphasis' };
       const kept = layoutLabel('a `b` c\\nd <br> e', arial, Infinity, tableMeasurer, options);
       expect(texts(kept)).toEqual(['a `b` c\\nd', 'e']);
       // The lines are measured by the table directly.

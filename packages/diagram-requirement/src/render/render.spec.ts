@@ -342,11 +342,11 @@ describe('the families (D152, D215, D227)', () => {
   });
 });
 
-describe('edges follow flowchart.curve (class precedent)', () => {
+describe('edges follow requirement.curve (D733)', () => {
   /** The path commands of every relation line. */
   const commands = async (curve?: string): Promise<string> =>
     byClass(
-      (await render(SAMPLE, curve ? { flowchart: { curve } } : {})).svg,
+      (await render(SAMPLE, curve ? { requirement: { curve } } : {})).svg,
       'path',
       'relationshipLine'
     )
@@ -365,7 +365,7 @@ describe('edges follow flowchart.curve (class precedent)', () => {
   it('draws a self-loop with rounded corners whatever the curve', async () => {
     const loop = 'requirementDiagram\nrequirement a {\n}\na - refines -> a\n';
     for (const curve of ['linear', 'basis', 'step']) {
-      const { svg } = await render(loop, { flowchart: { curve } });
+      const { svg } = await render(loop, { requirement: { curve } });
       const d = byClass(svg, 'path', 'relationshipLine')[0]!.d!;
       expect(d, curve).toContain('A');
       expect(d, curve).not.toContain('C');
@@ -414,6 +414,102 @@ style b stroke-width:4px
     expect([a!.fill, a!.stroke]).toEqual(['#ff0000', '#00ff00']);
     expect(b!['stroke-width']).toBe('4px');
     expect(byClass(svg, 'text', 'name')[0]!.fill).toBe('#0000ff');
+  });
+
+  it('lets an authored requirementBackground override the palette fill while keeping the palette stroke (D815, #1323)', async () => {
+    for (const theme of ['redux-color', 'redux-dark-color'] as const) {
+      const plain = await render(SMALL, { theme });
+      const plainBoxes = byClass(plain.svg, 'rect', 'outer-path');
+      const { svg } = await render(SMALL, {
+        theme,
+        themeVariables: { requirementBackground: '#ffffcc' },
+      });
+      const boxes = byClass(svg, 'rect', 'outer-path');
+      expect(boxes, theme).toHaveLength(2);
+      for (let i = 0; i < boxes.length; i++) {
+        expect(lit(svg, boxes[i]!.fill)!.toLowerCase(), `${theme} box ${i} fill`).toBe('#ffffcc');
+        expect(lit(svg, boxes[i]!.stroke)!.toLowerCase(), `${theme} box ${i} stroke`).toBe(
+          lit(plain.svg, plainBoxes[i]!.stroke)!.toLowerCase()
+        );
+      }
+    }
+  });
+
+  it('lets an authored requirementBorderColor override the palette stroke on boxes and dividers while keeping the palette fill (D815, #1323)', async () => {
+    for (const theme of ['redux-color', 'redux-dark-color'] as const) {
+      const plain = await render(SMALL, { theme });
+      const plainBoxes = byClass(plain.svg, 'rect', 'outer-path');
+      const { svg } = await render(SMALL, {
+        theme,
+        themeVariables: { requirementBorderColor: '#cc0000' },
+      });
+      const boxes = byClass(svg, 'rect', 'outer-path');
+      expect(boxes, theme).toHaveLength(2);
+      for (let i = 0; i < boxes.length; i++) {
+        expect(lit(svg, boxes[i]!.stroke)!.toLowerCase(), `${theme} box ${i} stroke`).toBe(
+          '#cc0000'
+        );
+        expect(lit(svg, boxes[i]!.fill)!.toLowerCase(), `${theme} box ${i} fill`).toBe(
+          lit(plain.svg, plainBoxes[i]!.fill)!.toLowerCase()
+        );
+      }
+      const divider = /<g class="divider"><path[^>]*stroke="([^"]*)"/.exec(svg)!;
+      expect(lit(svg, divider[1])!.toLowerCase(), `${theme} divider stroke`).toBe('#cc0000');
+    }
+  });
+
+  it('keeps style and classDef ahead of authored requirementBackground/BorderColor and the palette (D815, #1323)', async () => {
+    const src = `requirementDiagram
+requirement a {
+  id: 1
+}
+requirement b {
+  id: 2
+}
+element c {
+}
+classDef custom fill:#112233,stroke:#445566
+class a custom
+style b fill:#778899,stroke:#aabbcc
+`;
+    const { svg } = await render(src, {
+      theme: 'redux-color',
+      themeVariables: {
+        requirementBackground: '#ffffcc',
+        requirementBorderColor: '#cc0000',
+      },
+    });
+    const [a, b, c] = byClass(svg, 'rect', 'outer-path');
+    // classDef beats authored themeVariables and palette
+    expect([a!.fill, a!.stroke]).toEqual(['#112233', '#445566']);
+    // style beats authored themeVariables and palette
+    expect([b!.fill, b!.stroke]).toEqual(['#778899', '#aabbcc']);
+    // unstyled box gets authored themeVariables over palette
+    expect([lit(svg, c!.fill)!.toLowerCase(), lit(svg, c!.stroke)!.toLowerCase()]).toEqual([
+      '#ffffcc',
+      '#cc0000',
+    ]);
+    // dividers follow each box's winning stroke
+    const dividers = [...svg.matchAll(/<g class="divider"><path[^>]*stroke="([^"]*)"/g)].map((m) =>
+      lit(svg, m[1])!.toLowerCase()
+    );
+    expect(dividers).toEqual(['#445566', '#aabbcc']);
+  });
+
+  it('ignores invalid requirementBackground/BorderColor strings so the palette stays active (D815, #1323)', async () => {
+    const plain = await render(SMALL, { theme: 'redux-color' });
+    const bad = await render(SMALL, {
+      theme: 'redux-color',
+      themeVariables: {
+        requirementBackground: 'not-a-color',
+        requirementBorderColor: '',
+      },
+    });
+    const plainBoxes = byClass(plain.svg, 'rect', 'outer-path');
+    const badBoxes = byClass(bad.svg, 'rect', 'outer-path');
+    expect(badBoxes.map((b) => [lit(bad.svg, b.fill), lit(bad.svg, b.stroke)])).toEqual(
+      plainBoxes.map((b) => [lit(plain.svg, b.fill), lit(plain.svg, b.stroke)])
+    );
   });
 });
 

@@ -103,6 +103,24 @@ layout?: string
  */
 lineHops?: (false | true | "arc" | "gap")
 /**
+ * How edges are drawn between their route points, for every diagram type
+ * that draws edges and has a `curve` key of its own (D733). Unset by
+ * default: each type then draws its own default curve.
+ * 
+ * Precedence, per type: a per-edge curve where the type has one, then
+ * the type's own key (`flowchart.curve`, `swimlane.curve`,
+ * `class.curve`, `requirement.curve`, `agentflow.curve`, `state.curve`,
+ * `usecase.curve`, `eventmodeling.curve`) when set, then this key when
+ * set, then the type's default (`rounded` for flowchart, swimlane, class,
+ * requirement and agentflow; S-curves for state and usecase; today's
+ * routes for eventmodeling). Other diagram types take no curve (D760).
+ * A swimlane diagram (`swimlane-beta`) reads `swimlane.curve`, then
+ * `flowchart.curve`, before this key; a flowchart with `layout:
+ * swimlane` reads only `flowchart.curve` (D761).
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
  * The maximum allowed size of the users text diagram
  */
 maxTextSize?: number
@@ -261,9 +279,19 @@ venn?: VennDiagramConfig
 "wardley-beta"?: WardleyDiagramConfig
 cynefin?: CynefinDiagramConfig
 railroad?: RailroadDiagramConfig
+json?: JSONDiagramConfig
 wrap?: boolean
 fontSize?: number
 markdownAutoWrap?: boolean
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 /**
  * Suppresses inserting 'Syntax error' diagram in the DOM.
  * This is useful when you want to control how to handle syntax errors in your application.
@@ -341,7 +369,13 @@ nodeSpacing?: number
  */
 rankSpacing?: number
 /**
- * Defines how mermaid renders curves for flowcharts.
+ * How flowchart edges are drawn between their route points (D733).
+ * 
+ * Defaults to `rounded`: right angles whose corners are small arcs.
+ * Precedence: a per-edge curve (`curve:` on an edge, `linkStyle …
+ * interpolate`), then this key when set, then the top-level `curve`
+ * when set, then `rounded`. A swimlane diagram reads `swimlane.curve`
+ * first. The top-level `curve` and every `<type>.curve` take these names.
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
@@ -421,6 +455,15 @@ look?: ("classic" | "handDrawn" | "neo")
  * 
  */
 layout?: string
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 }
 /**
  * The object containing configurations specific for the swimlanes diagram type.
@@ -460,6 +503,19 @@ layout?: string
  * 
  */
 lineHops?: (boolean | ("arc" | "gap"))
+/**
+ * How swimlane edges are drawn between their route points (D733).
+ * 
+ * Defaults to `rounded`, as flowchart's. Precedence in a
+ * `swimlane-beta` diagram: a per-edge curve (`curve:` on an edge,
+ * `linkStyle … interpolate`), then this key when set in any config
+ * source (front matter, a directive or `initialize()`), then
+ * `flowchart.curve` when set, then the top-level `curve` when set,
+ * then `rounded` (D761). It is the diagram's key, not the layout's: a
+ * flowchart drawn with `layout: swimlane` ignores it.
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Ignores edges that cross swimlane boundaries during swimlane layer
  * assignment. This can improve rank quality for diagrams with many
@@ -522,6 +578,16 @@ layout?: string
  * 
  */
 useMaxWidth?: boolean
+/**
+ * How agentflow edges are drawn between their route points (D733).
+ * 
+ * Defaults to `rounded`: right angles whose corners are small arcs. Precedence:
+ * a per-edge `linkStyle <n> interpolate`, then `linkStyle default interpolate`, then
+ * `agentflow.curve` when set, then the top-level `curve` when set, then `rounded`.
+ * `flowchart.curve` does not apply to agentflow diagrams (v12 drew them with it).
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 useWidth?: number
 /**
  * Margin top for the text over the diagram
@@ -912,7 +978,6 @@ activationWidth?: number
  */
 textPlacement?: string
 actorColours?: string[]
-sectionFills?: string[]
 sectionColours?: string[]
 /**
  * Color of the title text in Journey Diagrams
@@ -1023,7 +1088,6 @@ activationWidth?: number
  */
 textPlacement?: string
 actorColours?: string[]
-sectionFills?: string[]
 sectionColours?: string[]
 /**
  * Draws a timeline without sections in one colour slot instead of one slot per period.
@@ -1061,6 +1125,15 @@ useWidth?: number
  * 
  */
 useMaxWidth?: boolean
+/**
+ * How class edges are drawn between their route points (D733).
+ * 
+ * Defaults to `rounded`: right angles whose corners are small arcs. Precedence:
+ * `class.curve` when set, then the top-level `curve` when set, then `rounded`.
+ * `flowchart.curve` does not apply to class diagrams (v12 drew them with it).
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Margin top for the text over the diagram
  */
@@ -1149,6 +1222,17 @@ wrappingWidth?: number
  */
 minNodeWidth?: number
 /**
+ * How transitions and note connectors are drawn between their route
+ * points (D733).
+ * 
+ * Defaults to `curved`, today's state look. Precedence: this key when
+ * set, then the top-level `curve` when set, then `curved`. State does
+ * not read `flowchart.curve`. A self-transition stays `rounded`, and
+ * text output stays stepped on the grid (D78).
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
  * Margin top for the text over the diagram
  */
 titleTopMargin?: number
@@ -1236,6 +1320,13 @@ minEntityHeight?: number
  * 
  */
 entityPadding?: number
+/**
+ * Width, in pixels, at which the name of an entity with no attributes wraps. It breaks
+ * between words and after a hyphen; a word wider than this stays whole. An entity with
+ * attributes keeps its name on one line.
+ * 
+ */
+wrappingWidth?: number
 nodeSpacing?: number
 rankSpacing?: number
 /**
@@ -1555,6 +1646,15 @@ rect_border_size?: string
 rect_border_color?: string
 rect_min_width?: number
 rect_min_height?: number
+/**
+ * How requirement edges are drawn between their route points (D733).
+ * 
+ * Defaults to `rounded`: right angles whose corners are small arcs. Precedence:
+ * `requirement.curve` when set, then the top-level `curve` when set, then `rounded`.
+ * `flowchart.curve` does not apply to requirement diagrams (v12 drew them with it).
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 fontSize?: number
 rect_padding?: number
 line_height?: number
@@ -1593,40 +1693,46 @@ padding?: number
  * The width and height of a service's icon, in pixels.
  */
 iconSize?: number
+/**
+ * Ignored in v13 (D507). In v12 (default 16) it sized cytoscape's own label style; v13 draws
+ * every architecture label in the theme's `fontSize`.
+ * 
+ */
 fontSize?: number
 /**
- * Ignored in v13 (D328). In v12 it randomized the fcose layout's starting positions; v13 lays
- * architecture out with `compass`, which is deterministic and has no starting positions.
+ * Ignored in v13 (D328). In v12 (default false) it randomized the fcose layout's starting
+ * positions; v13 lays architecture out with `compass`, which is deterministic and has no
+ * starting positions.
  * 
  */
 randomize?: boolean
 /**
- * Ignored in v13 (D328). In v12 it set fcose's minimum separation between sibling nodes;
- * `compass` places nodes on a grid with a fixed cell gap.
+ * Ignored in v13 (D328). In v12 (default 75) it set fcose's minimum separation between
+ * sibling nodes; `compass` places nodes on a grid with a fixed cell gap.
  * 
  */
 nodeSeparation?: number
 /**
- * Ignored in v13 (D328). In v12 it scaled fcose's ideal edge length within a group;
- * `compass` places nodes on a grid with a fixed cell gap.
+ * Ignored in v13 (D328). In v12 (default 1.5) it scaled fcose's ideal edge length within a
+ * group; `compass` places nodes on a grid with a fixed cell gap.
  * 
  */
 idealEdgeLengthMultiplier?: number
 /**
- * Ignored in v13 (D328). In v12 it set fcose's spring elasticity within a group; `compass`
- * has no springs.
+ * Ignored in v13 (D328). In v12 (default 0.45) it set fcose's spring elasticity within a
+ * group; `compass` has no springs.
  * 
  */
 edgeElasticity?: number
 /**
- * Ignored in v13 (D328). In v12 it capped fcose's iterations; `compass` places nodes in one
- * pass.
+ * Ignored in v13 (D328). In v12 (default 2500) it capped fcose's iterations; `compass`
+ * places nodes in one pass.
  * 
  */
 numIter?: number
 /**
- * Ignored in v13 (D328). In v12 it seeded fcose's random number generator; `compass` is
- * deterministic, so every render of the same diagram has the same layout.
+ * Ignored in v13 (D328). In v12 (default 1) it seeded fcose's random number generator;
+ * `compass` is deterministic, so every render of the same diagram has the same layout.
  * 
  */
 seed?: number
@@ -1670,7 +1776,8 @@ colorBy?: ("branch" | "depth")
  */
 padding?: number
 /**
- * The width in px at which node labels wrap.
+ * The width in px at which node labels wrap, in every node shape. Values below 120 or
+ * above 1200 are clamped to that range.
  * 
  */
 maxNodeWidth?: number
@@ -2470,6 +2577,19 @@ useMaxWidth?: boolean
  */
 padding?: number
 /**
+ * How the relations between frames are drawn between their route
+ * points (D733, D760).
+ * 
+ * Unset keeps today's look: straight lines between lanes and along a
+ * lane, and right-angled routes under a row, each ending in an
+ * arrowhead. Precedence: this key when set, then the top-level `curve`
+ * when set, then today's look. With a curve set, the relations are
+ * drawn with that curve and each arrowhead follows the end of its
+ * line. A relation from a frame to itself stays as it is.
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
  * The height of each row in the Event Modeling diagram.
  */
 rowHeight?: number
@@ -2648,6 +2768,17 @@ wrappingWidth?: number
  * 
  */
 minNodeWidth?: number
+/**
+ * How usecase relationship and note lines are drawn between their route
+ * points (D733).
+ * 
+ * Defaults to S-curves, as `basis` draws them: the curve usecase drew
+ * before this key. Precedence: this key when set, then the top-level
+ * `curve` when set, then S-curves. A line from a node back to itself
+ * stays rounded.
+ * 
+ */
+curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Font size for actor labels
  */
@@ -2980,6 +3111,37 @@ showMarkers?: boolean
  * Radius of start/end markers
  */
 markerRadius?: number
+}
+/**
+ * Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The
+ * section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)
+ * applies to it.
+ * 
+ * 
+ * This interface was referenced by `MermaidConfig`'s JSON-Schema
+ * via the `definition` "JsonDiagramConfig".
+ */
+export interface JSONDiagramConfig {
+/**
+ * The widest a value's text may be, in px, before it wraps onto more lines and its row
+ * grows taller. A single word longer than this is broken.
+ * 
+ */
+maxValueWidth?: number
+/**
+ * Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the
+ * document's box is depth 0. A folded box and everything under it are not drawn, and its
+ * row shows the collapsed marker. Unset, nothing is folded by depth.
+ * 
+ */
+collapseDepth?: number
+/**
+ * When this flag is set to `true`, the height and width is set to 100%
+ * and is then scaled with the available space.
+ * If set to `false`, the absolute space required is used.
+ * 
+ */
+useMaxWidth?: boolean
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

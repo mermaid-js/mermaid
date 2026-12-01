@@ -281,10 +281,10 @@ export class DevDiagramViewer extends LitElement {
           .filter((e) => e.kind === 'file')
           .map((e) => e.path),
       read: (path) => readFile(path),
-      setText: (text) => {
+      setText: async (text) => {
         if (text === this.text) return;
         this.text = text;
-        void this.#render();
+        await this.#render();
       },
       save: async () => {
         const text = this.text;

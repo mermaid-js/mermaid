@@ -1,21 +1,21 @@
 /**
- * FlowModel: the plain-data result of a flowchart parse (DESIGN §4.3), and the builder the
- * parser drives. The builder reproduces what v12's `FlowDB` did with each parsed statement,
- * ported from Pele's `src/diagrams/flowchart/db.ts` @ 3a2f075 (https://github.com/obsidianmd/pele,
- * MIT, (c) 2026 kepano) and checked against v12.2's `flowDb.ts`.
+ * FlowModel: the plain-data result of a flowchart parse (DESIGN §4.3), and the builder the parser
+ * drives. The builder reproduces what v12's `FlowDB` did with each parsed statement, checked
+ * against v12.2's `flowDb.ts`.
  *
  * Differences from v12's FlowDB: text is kept as written (no sanitising: that happens when
  * SVG is written), links keep the URL as written (checked at render time), callbacks are
  * recorded instead of bound, and errors are diagnostics instead of exceptions.
  */
-// cspell:words kepano
 import type { AstId, Diagnostic, EmbeddedBlock, Range } from '@mermaid-js/core/parser-kit';
 import { isYamlMap } from '@mermaid-js/core/preprocess';
+import { readPin, type PinValues } from '@mermaid-js/shared/layout/pin';
 import type { YamlMap } from '@mermaid-js/core/preprocess';
 import {
   countChar,
   FlowBuilderBase,
   flowLabelType,
+  shapeDataLabel,
   unquoteLabel,
 } from '@mermaid-js/shared/parser/flow';
 import type {
@@ -59,6 +59,8 @@ export interface FlowVertex {
   pos?: string;
   img?: string;
   constraint?: string;
+  /** `@{ x, y }`: the pinned top-left corner in pixels (D784). */
+  pin?: PinValues;
   assetWidth?: number;
   assetHeight?: number;
   /** A folded embedded block (`id@{ view: collapsed }`, #670): drawn without its diagram. */
@@ -118,6 +120,11 @@ export interface FlowModel {
   callbacks: FlowCallback[];
   /** The front-matter `title`, drawn above the diagram (D652); absent when there is none. */
   title?: string;
+  /**
+   * `true` for a `swimlane-beta` diagram, whose own `swimlane.curve` applies over
+   * `flowchart.curve` (D761); absent for a flowchart, even with `layout: swimlane`.
+   */
+  swimlane?: true;
   accTitle: string;
   accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */
@@ -274,6 +281,19 @@ export class FlowBuilder extends FlowBuilderBase<
     if (doc === undefined) return;
     this.vertexShape(vertex, doc, at);
     applyVertexDoc(vertex, doc);
+    this.vertexPin(vertex, doc, at);
+  }
+
+  /** The metadata `x` and `y` of a vertex; a value that is no pin is reported and ignored. */
+  private vertexPin(vertex: FlowVertex, doc: YamlMap, at: Range): void {
+    const { values, problem } = readPin(doc);
+    if (values) vertex.pin = values;
+    else if (problem)
+      this.options.warn(
+        'PIN_INVALID',
+        `Node "${vertex.id}": ${problem}; this block does not pin it.`,
+        at
+      );
   }
 
   /** The vertex `id`, created when new; undefined when the node limit stops it. */
@@ -482,12 +502,16 @@ function applyAssetSize(vertex: FlowVertex, doc: YamlMap): void {
   if (doc.h && Number.isFinite(h)) vertex.assetHeight = h;
 }
 
-/** The metadata `label`, `icon` and `img`; an icon or image with no label drops the id text. */
+/**
+ * The metadata `label`, `icon` and `img`; an icon or image with no label drops the id text. A
+ * label is text unless it is a markdown string or has a `labelType` (#1368, #1432).
+ */
 function applyDocLabel(vertex: FlowVertex, doc: YamlMap): void {
   const docLabel = typeof doc.label === 'string' ? doc.label : undefined;
   if (doc.label) {
-    vertex.text = String(doc.label);
-    vertex.labelType = flowLabelType(doc.labelType);
+    const label = shapeDataLabel(String(doc.label), doc.labelType);
+    vertex.text = label.text;
+    vertex.labelType = label.labelType;
   }
   for (const key of ['icon', 'img'] as const) {
     if (!doc[key]) continue;

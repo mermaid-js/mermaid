@@ -4,8 +4,7 @@
  * `<script>`, `on*`, `<style>`, `foreignObject` or a script-capable URL.
  *
  * A linear hand-written scanner: the input may be hostile, so no backtracking regexes.
- * Structure follows Pele's test oracle (https://github.com/obsidianmd/pele, MIT,
- * (c) 2026 kepano), tests/support/inert.ts @ 3a2f075.
+ * Structure follows the reference implementation's test oracle, tests/support/inert.ts @ 3a2f075.
  */
 import {
   ALLOWED_ATTRS,
@@ -17,6 +16,7 @@ import {
   HREF_TAGS,
   LINK_TARGETS,
   NUMERIC_ATTRS,
+  PLAIN_ATTRS,
   RE_GRADIENT_ID,
   RE_USER_GRADIENT_ID,
   SVG_NS,
@@ -33,7 +33,14 @@ import {
   styleSheetProblem,
 } from './style.ts';
 import type { EmbeddedSvg } from './types.ts';
-import { isImageDataUrl, type SecurityLevel } from './url.ts';
+import {
+  DEFAULT_SCHEMES,
+  RE_NETWORK_PATH,
+  RE_SCHEME,
+  decodePercent,
+  isImageDataUrl,
+  type SecurityLevel,
+} from './url.ts';
 
 export interface InertOptions {
   readonly securityLevel?: SecurityLevel;
@@ -200,56 +207,34 @@ const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
 const RE_TRANSFORM_CHARS = /^[a-zA-Z(),.\d\s+-]*$/;
-const TRANSFORMS: ReadonlySet<string> = new Set([
-  'translate',
-  'rotate',
-  'scale',
-  'matrix',
-  'skewX',
-  'skewY',
-  'e',
-]);
+const TRANSFORMS: ReadonlySet<string> = new Set(
+  'translate rotate scale matrix skewX skewY e'.split(' ')
+);
 const RE_WORD = /[a-zA-Z]+/g;
-const RE_SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
-const RE_NETWORK_PATH = /^[\\/]{2}/;
 const RE_ENTITY = /^&(?:amp|lt|gt|quot|apos|#\d{1,8}|#x[0-9a-fA-F]{1,8});/;
-const FILL_RULES: ReadonlySet<string> = new Set(['nonzero', 'evenodd']);
-const CURSORS: ReadonlySet<string> = new Set(['pointer']);
-// An `<animate>` may move a dash pattern and nothing else (D606): never `href`, never an event.
-const ANIMATED: ReadonlySet<string> = new Set(['stroke-dashoffset']);
-const REPEATS: ReadonlySet<string> = new Set(['indefinite']);
-const PAINT_LIKE: ReadonlySet<string> = new Set([
-  'fill',
-  'stroke',
-  'color',
-  'font-family',
-  'font-size',
-  'font-weight',
-  'font-style',
-  'text-decoration',
-  'letter-spacing',
-  'opacity',
-  'fill-opacity',
-  'stroke-opacity',
-  'stroke-width',
-  'stroke-dasharray',
-  'stroke-dashoffset',
-]);
+const PAINT_LIKE: ReadonlySet<string> = new Set(
+  'fill stroke color font-family font-size font-weight font-style text-decoration letter-spacing opacity fill-opacity stroke-opacity stroke-width stroke-dasharray stroke-dashoffset'.split(
+    ' '
+  )
+);
+
+const XML_NAMED: Readonly<Record<string, string>> = {
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  amp: '&',
+};
 
 function decodeAttr(value: string): string {
   if (!value.includes('&')) return value;
-  return value
-    .replace(/&#x([0-9a-fA-F]{1,8});/g, (_m, hex: string) =>
-      String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff))
-    )
-    .replace(/&#(\d{1,8});/g, (_m, dec: string) =>
-      String.fromCodePoint(Math.min(Number(dec), 0x10ffff))
-    )
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
+  return value.replace(
+    /&(?:#x([0-9a-fA-F]{1,8})|#(\d{1,8})|(quot|apos|lt|gt|amp));/g,
+    (_all, hex?: string, dec?: string, named?: string) => {
+      if (named) return XML_NAMED[named] as string;
+      return String.fromCodePoint(Math.min(hex ? parseInt(hex, 16) : Number(dec), 0x10ffff));
+    }
+  );
 }
 
 // Every `&` must start a well-formed reference.
@@ -258,14 +243,6 @@ function badAmp(text: string): boolean {
     if (!RE_ENTITY.test(text.slice(i, i + 12))) return true;
   }
   return false;
-}
-
-function decodePercent(uri: string): string {
-  try {
-    return decodeURIComponent(uri);
-  } catch {
-    return uri;
-  }
 }
 
 // What a browser makes of an href: tabs and line breaks dropped, then leading spaces and controls.
@@ -281,7 +258,7 @@ function hrefProblem(tag: string, value: string, options: InertOptions): string 
   const seen = browserView(value);
   // An image source follows checkImageUrl: raster data URLs, and no mail or link schemes.
   if (image && isImageDataUrl(seen) && isImageDataUrl(decodePercent(seen))) return undefined;
-  let schemes: readonly string[] = options.linkSchemes ?? ['http', 'https', 'mailto'];
+  let schemes: readonly string[] = options.linkSchemes ?? DEFAULT_SCHEMES;
   if (strict) schemes = [];
   else if (image) schemes = ['http', 'https'];
   for (const form of [seen, browserView(decodePercent(seen))]) {
@@ -356,28 +333,32 @@ const styleRule: AttrRule = (_tag, name, value) => {
   return undefined;
 };
 
-const ATTR_RULES: ReadonlyMap<string, AttrRule> = new Map<string, AttrRule>([
-  ['width', sizeRule],
-  ['height', sizeRule],
-  ['rx', radiusRule],
-  ['ry', radiusRule],
-  ['xmlns', xmlnsRule],
-  ['href', hrefRule],
-  ['target', among(LINK_TARGETS)],
-  ['rel', relRule],
-  ['d', matching(RE_PATH)],
-  ['points', matching(RE_NUMBER_LIST)],
-  ['viewBox', matching(RE_NUMBER_LIST)],
-  ['transform', transformRule],
-  ['fill-rule', among(FILL_RULES)],
-  ['clip-rule', among(FILL_RULES)],
-  ['data-color-id', matching(RE_COLOR_ID)],
-  ['cursor', among(CURSORS)],
-  ['attributeName', among(ANIMATED)],
-  ['repeatCount', among(REPEATS)],
-  ['filter', filterRule],
-  ['style', styleRule],
-]);
+const keywordRule = (name: string): AttrRule => among(PLAIN_ATTRS.get(name)!);
+
+// Safe to index as a plain object: `attrProblem` checks `ALLOWED_ATTRS.has(name)` first.
+const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
+  width: sizeRule,
+  height: sizeRule,
+  rx: radiusRule,
+  ry: radiusRule,
+  xmlns: xmlnsRule,
+  href: hrefRule,
+  target: among(LINK_TARGETS),
+  rel: relRule,
+  d: matching(RE_PATH),
+  points: matching(RE_NUMBER_LIST),
+  viewBox: matching(RE_NUMBER_LIST),
+  transform: transformRule,
+  'fill-rule': keywordRule('fill-rule'),
+  'clip-rule': keywordRule('clip-rule'),
+  'data-color-id': matching(RE_COLOR_ID),
+  cursor: keywordRule('cursor'),
+  // An `<animate>` may move a dash pattern and nothing else (D606): never `href`, never an event.
+  attributeName: keywordRule('attributeName'),
+  repeatCount: keywordRule('repeatCount'),
+  filter: filterRule,
+  style: styleRule,
+};
 
 function attrProblem(
   tag: string,
@@ -388,7 +369,7 @@ function attrProblem(
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
   if (NUMERIC_ATTRS.has(name))
     return RE_NUMBER.test(value) ? undefined : `${name}="${value}" is not a number`;
-  const rule = ATTR_RULES.get(name);
+  const rule = ATTR_RULES[name];
   if (rule !== undefined) return rule(tag, name, value, options);
   if (PAINT_LIKE.has(name) && RE_UNSAFE_STYLE.test(value)) return shown(name, value);
   return undefined;

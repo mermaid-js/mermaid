@@ -51,6 +51,8 @@ const LOOK_GEOMETRY_WHY =
 const DIFFERENCES: Readonly<Record<string, string>> = {
   xyChartDataLabelColor:
     'D333(b): v12 neo sets no xyChart.dataLabelColor (its DB drew theme-default’s); v13 takes primaryTextColor',
+  xyChartDataLabelOutsideColor:
+    'D749: v12 has no variable; it drew labels outside the bars in dataLabelColor; v13 takes primaryTextColor',
   dropShadow: 'D181: the same blurred shadow, written in the syntax `checkFilter` accepts',
   // Journey (#327): v12 sets neither; `.face` falls back to #FFF8DC and dots to actorColours.
   faceColor: 'D245: v12 sets no faceColor; v13 gives its `.face` fallback #FFF8DC as the value',
@@ -80,6 +82,15 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   edgeLabelBackground: 'D628: every edge label is filled with the theme background',
   erEdgeLabelBackground: 'D628: every edge label is filled with the theme background',
   relationLabelBackground: 'D628: every edge label is filled with the theme background',
+  classEdgeLabelBackground: 'D628, D715: v13 class tag fill; edgeLabelBackground here',
+  classEdgeLabelColor: 'D713: v13 ink for the class tag; textColor here, where it reads',
+  flowchartEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
+  flowchartEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
+  stateEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
+  stateEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
+  erEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
+  requirementEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
+  requirementEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
   border1: 'D152: v12 neo leaves it unset; no ported diagram reads it (usedBy is empty)',
   quadrantPointFill:
     'D231: v12 resolved it to hsl(…, NaN%); v13 defaults to textColor, as v12 points showed',

@@ -149,6 +149,7 @@ e2e/diagrams/flowchart/nightly-check/classic/01-38-should-render-a-flowchart-whe
 e2e/diagrams/flowchart/nightly-check/classic/02-39-should-render-a-flowchart-when-usemaxwidth-is-false.mmd 1 b7bda6ad684b0a63
 e2e/diagrams/flowchart/nightly-check/classic/03-40-should-add-edge-animation.mmd 4 a720be3f1f0ac906
 e2e/diagrams/flowchart/nightly-check/clickable-callback.mmd 1 2a19cdc575f3290b
+e2e/diagrams/flowchart/nightly-check/curve-global.mmd 1 fdb51ad624f3cfe3
 e2e/diagrams/flowchart/nightly-check/curve-unknown-interpolate.mmd 1 97a58f467d81dcbe
 e2e/diagrams/flowchart/nightly-check/curve-unknown.mmd 1 72a917fcd34e9243
 e2e/diagrams/flowchart/nightly-check/dagre/01-7-dagre-should-render-a-flowchart-when-usemaxwidth-is-true-default.mmd 1 b899a033ded3e544
@@ -222,6 +223,7 @@ e2e/diagrams/flowchart/nightly-check/dagre/wrapping-long-text-with-a-new-line.mm
 e2e/diagrams/flowchart/nightly-check/elk-container-algorithms/elk-box-layout-with-edges.mmd 1 b4ed89facda2f669
 e2e/diagrams/flowchart/nightly-check/elk-container-algorithms/elk-rectpacking-layout-with-edges.mmd 1 d7519a1f5aab4a71
 e2e/diagrams/flowchart/nightly-check/elk-container-algorithms/elk-subgraph-with-box-algorithm.mmd 4 41c97c8fe654d1b8
+e2e/diagrams/flowchart/nightly-check/elk-self-loops.mmd 1 d01a2e903eb7b068
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-radial-keeps-a-gap.mmd 1 14e54cb23a499ae5
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-stress-keeps-a-gap.mmd 1 3cfb7873c4a2ad23
 e2e/diagrams/flowchart/nightly-check/embedded/987-unmentioned-node.mmd 1 46eef9d45edd129b
@@ -275,6 +277,7 @@ e2e/diagrams/flowchart/nightly-check/handdrawn/should-render-subgraphs.mmd 1 03c
 e2e/diagrams/flowchart/nightly-check/handdrawn/should-style-nodes-via-a-class.mmd 1 de0a44f694319a42
 e2e/diagrams/flowchart/nightly-check/handdrawn/testing-the-label-width-in-percy.mmd 1 ea628a04dea44c25
 e2e/diagrams/flowchart/nightly-check/handdrawn/text-color-from-classes.mmd 1 f7d784e5df1e23b5
+e2e/diagrams/flowchart/nightly-check/html-drawn-tags.mmd 1 c4c9895222db236d
 e2e/diagrams/flowchart/nightly-check/html-dropped-links.mmd 3 fb09a59f1b3f56f4
 e2e/diagrams/flowchart/nightly-check/icon/01-should-render-registered-icons-on-theme-default.mmd 1 f54a6f7eec0e5d54
 e2e/diagrams/flowchart/nightly-check/icon/02-should-render-icons-from-fontawesome-library-on-theme-default.mmd 1 f1f40325ab7c7688
@@ -287,6 +290,11 @@ e2e/diagrams/flowchart/nightly-check/icon/08-should-render-icons-from-fontawesom
 e2e/diagrams/flowchart/nightly-check/icon/09-should-render-icons-from-fontawesome-library-on-theme-neutral.mmd 1 da60d0004e723710
 e2e/diagrams/flowchart/nightly-check/icon/10-should-render-registered-icons-on-theme-neutral.mmd 1 29f9f2f3b88a8ae1
 e2e/diagrams/flowchart/nightly-check/layered/subgraph-to-member-edge.mmd 1 e60d4e064690d273
+e2e/diagrams/flowchart/nightly-check/layout-tala-branches.mmd 1 6ed264241190ad2f
+e2e/diagrams/flowchart/nightly-check/layout-tala-edge-ends.mmd 1 12595373c86280bd
+e2e/diagrams/flowchart/nightly-check/layout-tala-pins.mmd 5 0c3ce593ec9e0ec4
+e2e/diagrams/flowchart/nightly-check/layout-tala-subgraphs.mmd 1 3024641a9e6f7962
+e2e/diagrams/flowchart/nightly-check/misspelt-style-colour.mmd 1 10436d070d553bd6
 e2e/diagrams/flowchart/nightly-check/redux-color-subgraphs/01-should-render-subgraphs-subgraph-containers.mmd 1 50e6d2f5bfb0336d
 e2e/diagrams/flowchart/nightly-check/redux-color-subgraphs/02-should-render-nested-subgraph-containers.mmd 1 a98d439021cfcc73
 e2e/diagrams/flowchart/nightly-check/redux-color-subgraphs/03-should-render-collapsed-subgraph-containers.mmd 3 ea7fe308947e34eb
@@ -385,6 +393,7 @@ e2e/diagrams/flowchart/nightly-check/shape-themes/37-connect-all-shapes-with-eac
 e2e/diagrams/flowchart/nightly-check/shape-themes/38-connect-all-shapes-with-each-other.mmd 6 3487525dcd78cd93
 e2e/diagrams/flowchart/nightly-check/shape-themes/39-connect-all-shapes-with-each-other.mmd 6 a531b1e9377163b8
 e2e/diagrams/flowchart/nightly-check/shape-themes/40-connect-all-shapes-with-each-other.mmd 6 0db334bae05462f4
+e2e/diagrams/flowchart/nightly-check/style-comma-values.mmd 1 d583f59853db024e
 e2e/diagrams/flowchart/nightly-check/title-position-unknown.mmd 2 5c335cadc70f0087
 e2e/diagrams/flowchart/nightly-check/v2/01-7-should-render-a-flowchart-when-usemaxwidth-is-true-default.mmd 1 5fc842836e6a9605
 e2e/diagrams/flowchart/nightly-check/v2/02-8-should-render-a-flowchart-when-usemaxwidth-is-false.mmd 1 3fb8a7fb81e5c569
@@ -406,6 +415,8 @@ e2e/diagrams/flowchart/pr-check/7-markdown-label-html-false.mmd 1 30b0651169106e
 e2e/diagrams/flowchart/pr-check/edge-animation.mmd 4 3a939ec45ae30ccb
 e2e/diagrams/flowchart/pr-check/elk-fan-in-arrowheads.mmd 1 bd420347d9a7e15c
 e2e/diagrams/flowchart/pr-check/elk-subgraph-title-edge-crossing.mmd 1 f96ada3a10bb35ff
+e2e/diagrams/flowchart/pr-check/label-syntax-compat.mmd 6 f565da7504c40cb8
+e2e/diagrams/flowchart/pr-check/label-syntax.mmd 6 39414a1584e499e5
 e2e/diagrams/flowchart/pr-check/person-short-label.mmd 3 7df15b6abbbbbc00
 e2e/diagrams/flowchart/visual-check/1-should-render-a-simple-flowchart-no-htmllabels.mmd 1 fbb8eaa0130ef150
 e2e/diagrams/flowchart/visual-check/1-should-render-a-simple-flowchart.mmd 1 bdd36463cac9b858

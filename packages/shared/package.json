@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/shared",
-  "version": "13.0.0-alpha.0",
+  "version": "13.0.0-alpha.1",
   "description": "Code shared by several Mermaid diagram packages: lexer and parser families, node shapes, edge drawing, graph layout helpers and ASCII drawing. Each subpath loads only with the diagrams that use it.",
   "type": "module",
   "license": "MIT",
@@ -40,6 +40,16 @@
       "mermaid-source": "./src/parser/generic-types.ts",
       "types": "./dist/parser/generic-types.d.ts",
       "default": "./dist/parser/generic-types.js"
+    },
+    "./parser/fold": {
+      "mermaid-source": "./src/parser/fold.ts",
+      "types": "./dist/parser/fold.d.ts",
+      "default": "./dist/parser/fold.js"
+    },
+    "./parser/preamble": {
+      "mermaid-source": "./src/parser/preamble.ts",
+      "types": "./dist/parser/preamble.d.ts",
+      "default": "./dist/parser/preamble.js"
     },
     "./parser/drop": {
       "mermaid-source": "./src/parser/drop.ts",
@@ -96,10 +106,20 @@
       "types": "./dist/svg/graph.d.ts",
       "default": "./dist/svg/graph.js"
     },
+    "./svg/icons": {
+      "mermaid-source": "./src/svg/icons.ts",
+      "types": "./dist/svg/icons.d.ts",
+      "default": "./dist/svg/icons.js"
+    },
     "./svg/node-paint": {
       "mermaid-source": "./src/svg/node-paint.ts",
       "types": "./dist/svg/node-paint.d.ts",
       "default": "./dist/svg/node-paint.js"
+    },
+    "./svg/unknown-icon": {
+      "mermaid-source": "./src/svg/unknown-icon.ts",
+      "types": "./dist/svg/unknown-icon.d.ts",
+      "default": "./dist/svg/unknown-icon.js"
     },
     "./svg/route": {
       "mermaid-source": "./src/svg/route.ts",
@@ -136,10 +156,35 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./layout/grown": {
+      "mermaid-source": "./src/layout/grown.ts",
+      "types": "./dist/layout/grown.d.ts",
+      "default": "./dist/layout/grown.js"
+    },
+    "./layout/pin": {
+      "mermaid-source": "./src/layout/pin.ts",
+      "types": "./dist/layout/pin.d.ts",
+      "default": "./dist/layout/pin.js"
+    },
+    "./layout/symbol-end": {
+      "mermaid-source": "./src/layout/symbol-end.ts",
+      "types": "./dist/layout/symbol-end.d.ts",
+      "default": "./dist/layout/symbol-end.js"
+    },
+    "./layout/segment-clip": {
+      "mermaid-source": "./src/layout/segment-clip.ts",
+      "types": "./dist/layout/segment-clip.d.ts",
+      "default": "./dist/layout/segment-clip.js"
+    },
     "./ascii": {
       "mermaid-source": "./src/ascii/index.ts",
       "types": "./dist/ascii/index.d.ts",
       "default": "./dist/ascii/index.js"
+    },
+    "./config/authored": {
+      "mermaid-source": "./src/config/authored.ts",
+      "types": "./dist/config/authored.d.ts",
+      "default": "./dist/config/authored.js"
     },
     "./config/readers": {
       "mermaid-source": "./src/config/readers.ts",
@@ -150,6 +195,11 @@
       "mermaid-source": "./src/svg/document.ts",
       "types": "./dist/svg/document.d.ts",
       "default": "./dist/svg/document.js"
+    },
+    "./text/ellipsis": {
+      "mermaid-source": "./src/text/ellipsis.ts",
+      "types": "./dist/text/ellipsis.d.ts",
+      "default": "./dist/text/ellipsis.js"
     },
     "./parser/support": {
       "mermaid-source": "./src/parser/support.ts",
@@ -170,8 +220,7 @@
     }
   },
   "files": [
-    "dist",
-    "THIRD_PARTY_NOTICES"
+    "dist"
   ],
   "engines": {
     "node": ">=20"

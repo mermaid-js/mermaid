@@ -1,6 +1,7 @@
 // RequirementModel → LayoutGraph (DESIGN §6.1): every box and every relation label measured
 // before layout. The box is v12's `requirementBox.ts`; every length comes from the metrics
 // table (`metrics.ts`) or the px unit profile (pitfall 13).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
   type LayoutEdge,
   type LayoutGraph,
@@ -12,16 +13,23 @@ import {
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
 import {
   curveKind,
+  curveResolver,
   curveRouting,
-  DEFAULT_CURVE,
   type CurveKind,
 } from '@mermaid-js/shared/svg/route';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, Style, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  Style,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
-import type { BoxOf, Relation, RequirementModel } from '../model.ts';
+import type { BoxOf, MarkdownField, Relation, RequirementModel } from '../model.ts';
 import type { RequirementRenderContext } from './context.ts';
-import { v12Label } from '@mermaid-js/core/text/v12-label';
+import { REQUIREMENT_CURVE } from './curve.ts';
 import {
   markerGeometry,
   markerRoom,
@@ -99,7 +107,7 @@ export interface RelationView {
   readonly dashed: boolean;
 }
 
-/** How relation lines are drawn: v12 drew them with `flowchart.curve` (class's precedent). */
+/** How relation lines are drawn: one of flowchart's curve names (D733). */
 export type RequirementCurve = CurveKind;
 
 export interface RequirementPrepared {
@@ -108,7 +116,7 @@ export interface RequirementPrepared {
   readonly boxes: readonly BoxView[];
   /** The relations whose two ends name boxes, in model order (D434). */
   readonly relations: readonly RelationView[];
-  /** `flowchart.curve`, `rounded` when unset; the graph's `routing` follows it. */
+  /** `requirement.curve`, else the top-level `curve`, else `rounded` (D733); `routing` follows it. */
   readonly curve: RequirementCurve;
   /**
    * The theme's marker geometry, which the room was sized for and the renderer draws; unset in
@@ -119,22 +127,44 @@ export interface RequirementPrepared {
   readonly title?: MeasuredLabel;
 }
 
+/** A curve name's kind, for the text output's check that the curve it drops is not square (pitfall 22). */
 export const requirementCurve = curveKind;
 
-type Measure = (text: string, font: FontKey, bits: number) => MeasuredLabel;
+/**
+ * Measures one label. `text` is a box's name or body line when `written` is set (`false`, or
+ * `true` for a markdown string, its backticks dropped), and then read by the label handler
+ * (#1368); without it, a keyword the layout wrote (`<<kind>>`), which is no label: plain text.
+ */
+type Measure = (
+  text: string,
+  font: FontKey,
+  bits: number,
+  written?: boolean,
+  role?: LabelRole
+) => MeasuredLabel;
+
+/** A box's name or body line as the label handler takes it: its text and whether it is markdown. */
+export type BoxText = readonly [text: string, markdown: boolean];
 
 /** `<<text>>`, as v12 wrote it (entities, decoded by the label layout). */
 export const angled = (text: string): string => `&lt;&lt;${text}&gt;&gt;`;
 
-/** v12's head and body lines, in order: an empty field draws nothing. */
-export function linesOf(of: BoxOf): { kind: string; body: [LinePart, string][] } {
-  const [kind, fields]: [string, [LinePart, string, string][]] =
+/**
+ * v12's head and body lines, in order: an empty field draws nothing. A markdown string
+ * (`RequirementBox.markdown`) is given without its backticks, marked.
+ */
+export function linesOf(of: BoxOf): {
+  kind: string;
+  name: BoxText;
+  body: [LinePart, ...BoxText][];
+} {
+  const [kind, fields]: [string, [LinePart, string, string, MarkdownField?][]] =
     of.is === 'requirement'
       ? [
           of.box.kind,
           [
-            ['id', 'ID', of.box.requirementId],
-            ['text', 'Text', of.box.text],
+            ['id', 'ID', of.box.requirementId, 'requirementId'],
+            ['text', 'Text', of.box.text, 'text'],
             ['risk', 'Risk', of.box.risk],
             ['verification', 'Verification', of.box.verifyMethod],
           ],
@@ -142,14 +172,20 @@ export function linesOf(of: BoxOf): { kind: string; body: [LinePart, string][] }
       : [
           'Element',
           [
-            ['type', 'Type', of.box.type],
-            ['docRef', 'Doc Ref', of.box.docRef],
+            ['type', 'Type', of.box.type, 'type'],
+            ['docRef', 'Doc Ref', of.box.docRef, 'docRef'],
           ],
         ];
+  const marked = of.box.markdown ?? [];
+  const written = (text: string, field: MarkdownField | undefined): BoxText =>
+    field !== undefined && marked.includes(field) ? [text.slice(1, -1), true] : [text, false];
   const body = fields
     .filter(([, , v]) => v !== '')
-    .map(([part, key, v]): [LinePart, string] => [part, `${key}: ${v}`]);
-  return { kind: angled(kind), body };
+    .map(([part, key, v, field]): [LinePart, ...BoxText] => {
+      const [text, markdown] = written(v, field);
+      return [part, `${key}: ${text}`, markdown];
+    });
+  return { kind: angled(kind), name: written(of.box.name, 'name'), body };
 }
 
 /** What every box view is measured with. */
@@ -175,11 +211,11 @@ function boxView(of: BoxOf, { font, measure, styleOf }: BoxEnv): BoxView {
   const content = linesOf(of);
   const head: [LinePart, MeasuredLabel][] = [
     ['kind', measure(content.kind, f, bits)],
-    ['name', measure(box.name, f, bits | Style.Bold)],
+    ['name', measure(content.name[0], f, bits | Style.Bold, content.name[1])],
   ];
-  const body = content.body.map(([part, text]): [LinePart, MeasuredLabel] => [
+  const body = content.body.map(([part, text, markdown]): [LinePart, MeasuredLabel] => [
     part,
-    measure(text, f, bits),
+    measure(text, f, bits, markdown),
   ]);
   let widest = 0;
   for (const [, l] of [...head, ...body]) widest = Math.max(widest, l.width);
@@ -223,10 +259,10 @@ function cellBoxView(of: BoxOf, { font, measure, styleOf }: BoxEnv, units: UnitP
   const content = linesOf(of);
   const head: [LinePart, MeasuredLabel][] = [
     ['kind', measure(content.kind, font, 0)],
-    ['name', measure(box.name, font, 0)],
+    ['name', measure(content.name[0], font, 0, content.name[1])],
   ];
-  const body = content.body.map(([part, text]): [LinePart, MeasuredLabel, number[]] => {
-    const label = measure(text, font, 0);
+  const body = content.body.map(([part, text, markdown]): [LinePart, MeasuredLabel, number[]] => {
+    const label = measure(text, font, 0, markdown);
     const key = text.indexOf(': ') + ': '.length;
     return [part, label, label.lines.map((_, i) => (i === 0 ? key : 0) + C.value)];
   });
@@ -374,9 +410,17 @@ export function prepareRequirement(
     size: theme.number('fontSize'),
     weight: 400,
   };
-  const measure: Measure = (text, f, bits) => {
-    const [shown, mode] = v12Label(text);
-    return layoutLabel(shown, f, Infinity, measurer, { ...mode, style: bits, inline: ctx.inline });
+  const measure: Measure = (text, f, bits, written, role = 'node') => {
+    const source =
+      written === undefined
+        ? { text, markup: 'plain' as const }
+        : readLabel(text, { markdown: written }, ctx);
+    return layoutLabel(source.text, f, Infinity, measurer, {
+      ...source,
+      style: bits,
+      inline: ctx.inline,
+      role,
+    });
   };
   const styles = new Map<string, CheckedStyle>();
   const styleOf = (decls: readonly string[]): CheckedStyle => {
@@ -404,13 +448,15 @@ export function prepareRequirement(
       relation: r,
       source: r.from,
       target: r.to,
-      label: measure(angled(r.kind), font, 0),
+      label: measure(angled(r.kind), font, 0, undefined, 'edge'),
       marker: contains ? 'contains' : 'arrow',
       markerAt: contains ? 'source' : 'target',
       dashed: !contains,
     });
   });
-  const curve = requirementCurve(ctx.config.flowchart?.curve ?? DEFAULT_CURVE, (w) => ctx.warn(w));
+  const curve = curveResolver(ctx.config.curve, REQUIREMENT_CURVE, (w) => ctx.warn(w))(
+    ctx.config.requirement?.curve
+  );
   // The marker geometry and its room are the px drawing's; text output draws its own marks.
   let graph: LayoutGraph;
   let markers: MarkerGeometry | undefined;
@@ -424,7 +470,12 @@ export function prepareRequirement(
   const title = model.title?.trim();
   const inline = cells ? undefined : tagsOnly(ctx.inline);
   return {
-    graph,
+    graph: withConfigPins(
+      graph,
+      ctx.config,
+      (w) => ctx.warn(w),
+      (id) => [`requirement:${id}`, `element:${id}`]
+    ),
     boxes,
     relations,
     curve,

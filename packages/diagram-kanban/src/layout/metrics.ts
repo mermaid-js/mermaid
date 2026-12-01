@@ -26,7 +26,10 @@ export interface KanbanMetrics {
   readonly sectionWidth: number;
   /** `kanban.padding`'s default: the outer margin (D378). */
   readonly padding: number;
-  /** Column titles wrap at `W − titleInset` (v12: at `W`). */
+  /**
+   * Column titles wrap at `W − titleInset` and are centred inside it: `2 × labelInset`, in line
+   * with the card text (D764; v12 wrapped them at `W`).
+   */
   readonly titleInset: number;
   /** Between two columns (v12 `padding / 2`). */
   readonly columnGap: number;
@@ -36,12 +39,18 @@ export interface KanbanMetrics {
   readonly cardInset: number;
   /** Between two cards (v12 `padding / 2`). */
   readonly cardGap: number;
-  /** Card labels wrap at `W − wrapInset` (v12 `width − 15 − 10`). */
+  /**
+   * Card labels wrap at `W − wrapInset`: `cardInset + 2 × labelInset`, so every line ends
+   * `labelInset` inside the card's right edge, as v12 drew it (D764; v12 measured at
+   * `width − 15 − 10`, then padded the label).
+   */
   readonly wrapInset: number;
   /** The least width a label wraps at. */
   readonly minWrap: number;
   /** Card labels sit this far in from the card's left and right edges. */
   readonly labelInset: number;
+  /** Gap between an item's icon slot and its title (D816). */
+  readonly iconGap: number;
   /** Above and below a card's title (v12 `labelPaddingY`). */
   readonly cardPadY: number;
   /** v12 adds this to the column's card stack (`3 × padding`). */
@@ -63,14 +72,15 @@ export const KANBAN_METRICS: KanbanMetrics = {
   // The `kanban` config defaults (`pnpm gen:config`, the plugin's `configDefaults`).
   sectionWidth: SCHEMA_DEFAULTS.sectionWidth,
   padding: SCHEMA_DEFAULTS.padding,
-  titleInset: 0,
+  titleInset: 20,
   columnGap: 5,
   titleRow: 25,
   cardInset: 15,
   cardGap: 5,
-  wrapInset: 25,
+  wrapInset: 35,
   minWrap: 1,
   labelInset: 10,
+  iconGap: 6,
   cardPadY: 10,
   stackEnd: 30,
   stackMin: 50,
@@ -93,6 +103,7 @@ export const METRIC_AXIS: { readonly [K in keyof KanbanMetrics]: 'x' | 'y' } = {
   wrapInset: 'x',
   minWrap: 'x',
   labelInset: 'x',
+  iconGap: 'x',
   cardPadY: 'y',
   stackEnd: 'y',
   stackMin: 'y',
@@ -128,6 +139,7 @@ export const KANBAN_CELL_METRICS: KanbanLengths = {
   wrapInset: 8,
   minWrap: 1,
   labelInset: 2,
+  iconGap: 0,
   cardPadY: 1,
   stackEnd: 2,
   stackMin: 3,
@@ -170,6 +182,9 @@ export const CELL_UNITS: KanbanUnits = { lengths: KANBAN_CELL_METRICS, meta: CEL
 
 /** v12 places every column's top at `−COLUMN_TOP × W`: a multiple of `W`, not a length. */
 export const COLUMN_TOP = 1.5;
+
+/** A one-line title, measured for the room a one-line title leaves in the title row. */
+export const TITLE_PROBE = 'M';
 
 /** Labels are drawn in the theme font at normal weight (v12's HTML labels). */
 export const FONT_WEIGHT = 400;

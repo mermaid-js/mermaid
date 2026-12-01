@@ -22,18 +22,17 @@ import {
   LineIndex,
   ParseState,
   PERCENT,
-  Probe,
   ProbeCursor,
   syncTo,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
 import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import { span, trimmed } from '@mermaid-js/shared/parser/facet';
-import type { ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
+import type { ParseOptions, ParseResult, Probe, Range } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenValue } from '@mermaid-js/shared/parser/v12-text';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
+import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import type { XyChartModel, XyChartOrientation } from '../model.ts';
 import type {
   XyChartAxisNode,
@@ -199,18 +198,14 @@ class XyChartParser {
     private readonly src: string,
     private readonly options: XyChartParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const probe =
-      options.probe === undefined
-        ? undefined
-        : (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
     this.lexed = lex(src, v12Text(src, pre.bodyStart), undefined, probe);
-    if (probe === undefined) this.c = new TokenCursor(this.lexed.tokens, SKIPPED);
-    else {
-      if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-      this.c = new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
-    }
+    this.c =
+      probe === undefined
+        ? new TokenCursor(this.lexed.tokens, SKIPPED)
+        : new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
     [this.outerStart, this.outerEnd] = outerRanges(this.lexed, OPENS, CLOSES, SKIPPED);
   }
 
@@ -733,11 +728,41 @@ function buildModel(
       .sort((p, q) => p.range.start - q.range.start),
   };
   if (orientation) model.orientation = orientation;
+  return withTitle(model, title, frontMatterTitle);
+}
+
+/**
+ * `model` with its title: the last in-text `title`, else the front-matter one (D218); and the
+ * texts written as a quoted markdown string (`markdownStrings`).
+ */
+function withTitle(
+  model: Mutable<XyChartModel>,
+  title: XyChartTextStatementNode | undefined,
+  frontMatterTitle: string | undefined
+): XyChartModel {
   if (title) {
     model.title = title.text;
     model.titleAst = title.id;
   } else if (frontMatterTitle !== undefined) model.title = frontMatterTitle;
+  const markdown = markdownStrings(model, title?.text);
+  if (markdown.length > 0) model.markdownStrings = markdown;
   return model;
+}
+
+/** A text written as a quoted markdown string: backticks at both ends, none within. */
+const RE_MARKDOWN_STRING = /^`[^`]*`$/;
+
+/**
+ * The model's texts written as a quoted markdown string (`XyChartModel.markdownStrings`), each
+ * once: the in-text `title`, the axis titles, the categories, the plot names and the point
+ * labels. Only a quoted text can hold a backtick, so the test needs no quote mark.
+ */
+function markdownStrings(model: Mutable<XyChartModel>, title = ''): string[] {
+  const { xAxis, yAxis } = model;
+  const texts = [title, xAxis.title, yAxis.title];
+  if (xAxis.kind === 'band') texts.push(...xAxis.categories);
+  for (const p of model.plots) texts.push(p.name, ...(p.pointLabels ?? []));
+  return [...new Set(texts.filter((t) => RE_MARKDOWN_STRING.test(t)))];
 }
 
 /** An axis statement, as v12's grammar called the DB: the data first, then the title. */

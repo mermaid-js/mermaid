@@ -29,105 +29,109 @@
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-1": {
-      "match": "junction(?!-*\\w)",
+      "match": "architecture(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-2": {
-      "match": "service(?!-*\\w)",
+      "match": "junction(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-3": {
-      "match": "column(?!-*\\w)",
+      "match": "service(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-4": {
-      "match": "group(?!-*\\w)",
+      "match": "column(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-5": {
-      "match": "align(?!-*\\w)",
+      "match": "group(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-6": {
-      "match": "row(?!-*\\w)",
+      "match": "align(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
     "rule-7": {
+      "match": "row(?!-*\\w)",
+      "name": "keyword.control.mermaid-architecture"
+    },
+    "rule-8": {
       "match": "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-architecture"
     },
-    "rule-8": {
+    "rule-9": {
       "match": "--",
       "name": "keyword.operator.mermaid-architecture"
     },
-    "rule-9": {
+    "rule-10": {
       "match": "in(?!-*\\w)",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-10": {
+    "rule-11": {
       "match": ":",
       "name": "punctuation.definition.mermaid-architecture"
     },
-    "rule-11": {
+    "rule-12": {
       "match": "-",
       "name": "keyword.operator.mermaid-architecture"
     },
-    "rule-12": {
+    "rule-13": {
       "match": "[LRTB]",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-13": {
+    "rule-14": {
       "match": "\\{group\\}",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-14": {
+    "rule-15": {
       "match": "[<>]",
       "name": "keyword.operator.mermaid-architecture"
     },
-    "rule-15": {
+    "rule-16": {
       "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-16": {
+    "rule-17": {
       "begin": "[\\t ]*accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-17": {
+    "rule-18": {
       "match": "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-18": {
+    "rule-19": {
       "match": "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-architecture"
     },
-    "rule-19": {
+    "rule-20": {
       "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
       "name": "string.quoted.mermaid-architecture"
     },
-    "rule-20": {
+    "rule-21": {
       "match": "\\w(?:[-\\w]*\\w)?",
       "name": "variable.other.mermaid-architecture"
     },
-    "rule-21": {
+    "rule-22": {
       "match": "\\r?\\n"
     },
-    "rule-22": {
+    "rule-23": {
       "match": "[\\t ]+"
     },
-    "rule-23": {
+    "rule-24": {
       "match": "[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-architecture"
     },
-    "rule-24": {
+    "rule-25": {
       "match": "[\\t ]*%%[^\\n\\r]*",
       "name": "comment.line.mermaid-architecture"
     },
-    "rule-25": {
+    "rule-26": {
       "match": "\\([-\\w:]+\\)",
       "name": "string.quoted.mermaid-architecture"
     },
-    "rule-26": {
+    "rule-27": {
       "match": "\\[(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|[^\\[\\]\\r\\n]+)\\]",
       "name": "string.quoted.mermaid-architecture"
     },
@@ -219,6 +223,9 @@
         },
         {
           "include": "#rule-26"
+        },
+        {
+          "include": "#rule-27"
         }
       ]
     },

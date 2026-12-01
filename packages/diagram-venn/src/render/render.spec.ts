@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Attrs, OutlineDraw, OutlineRole, OutlineTag } from '@mermaid-js/core/svg';
 import { formatColor, parseColor } from '@mermaid-js/core/theme';
+import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { fixture, fixtureSource } from '../layout/mmd.fixtures.ts';
 import { venn } from '../plugin.ts';
 import { renderVennForTest, type RenderVennOptions } from './harness.ts';
@@ -133,6 +134,35 @@ describe('structure (spec #429 Renderer)', () => {
       }
     );
     expect(fixed.svg).toMatch(/width="800" height="450"/);
+  });
+});
+
+describe('label markup (D710, spec #1333 T5)', () => {
+  /** The whole `<text>` element whose characters hold `word`. */
+  const textWith = (svg: string, word: string): string =>
+    [...svg.matchAll(/<text\b[^>]*>.*?<\/text>/g)]
+      .map((m) => m[0])
+      .find((t) => t.replace(/<[^>]+>/g, '').includes(word)) ?? '';
+
+  it('lays a set, union or text-node label in backticks out as markdown, without them', async () => {
+    const { svg } = await render('nightly-check/markdown-labels');
+    expect(textWith(svg, 'bold')).toMatch(/font-weight="bold">bold<\/tspan><tspan[^>]*> set</);
+    expect(textWith(svg, 'both')).toMatch(/font-weight="bold">both</);
+    expect(textWith(svg, 'italic')).toMatch(
+      /font-style="italic">italic<\/tspan><tspan[^>]*> node</
+    );
+    // The characters drawn; a text node's `data-id` keeps its text as written.
+    for (const word of ['bold', 'both', 'italic'])
+      expect(textWith(svg, word).replace(/<[^>]+>/g, '')).not.toMatch(/`|\*/);
+  });
+
+  it('keeps markdown syntax literal in any other label, and draws its tags and breaks', async () => {
+    const { svg, warnings } = await render('nightly-check/markdown-labels');
+    expect(textWith(svg, 'literal')).toContain('**literal**');
+    expect(textWith(svg, 'literal')).not.toContain('font-weight');
+    expect(textWith(svg, 'Plain')).toMatch(/font-weight="bold">tag<\/tspan><tspan[^>]*>two lines</);
+    // The plain `**literal**` is markdown drawn as written: one warning (#1368).
+    expect(warnings.map((w) => w.code)).toEqual([MARKDOWN_NOT_READ.code]);
   });
 });
 

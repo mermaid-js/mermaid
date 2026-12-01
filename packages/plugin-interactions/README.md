@@ -25,6 +25,8 @@ callbacks on. Links, tooltips and actor menus do not need `loose`. For link URLs
 
 An actor menu is an HTML `div.actorPopupMenu` (with `data-menu-for="<id>"`) that the plugin puts right after the diagram's `<svg>`, never inside it. It holds a `div.actorPopupMenuPanel` (plus the actor's `properties.class`) with one `a` per link, which opens in a new tab. A click on the actor's top or bottom symbol toggles it, and it opens below the top symbol. With `sequence.forceMenus: true`, every menu is shown all the time. Menu links get the same URL checks as flowchart links (`securityLevel`, `linkSchemes`). A refused link becomes `about:blank`, as in v12.
 
+JSON diagrams get a fold toggle: a click on a summary row (`{3 keys}`, `[2 items]`), or on the stub of a folded fan-out item, folds or unfolds it. The plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again, through the mount context that `mount()` and `run()` give `afterMount` (`{ source, rerender(text) }`, D833). A diagram rendered with `render()` and bound by hand with `bindFunctions(el)` gets no toggle. `initialize({ interactions: { foldToggle: false } })` turns it off.
+
 Binding is keyed on content: calling `bindFunctions` again with the same interactions adds nothing, and calling it with different ones replaces what was bound for that svg. `mount()` rebinds on every render. When one element holds several diagrams, each render binds only its own svg.
 
 Install `@mermaid-js/plugin-interactions@v13-alpha` together with the newest `mermaid@v13-alpha`.

@@ -69,13 +69,24 @@ test('the language service attaches: semantic tokens, diagnostics and hover', as
   await expect(page.locator('dev-tab-code .cm-lintRange-error')).toHaveCount(1);
   await expect(page.locator('dev-tab-code .cm-lint-marker-error')).toHaveCount(1);
 
-  const at = await codeTab(page)
-    .locator('.cm-content .cm-mermaid-node', { hasText: /^B$/ })
-    .first()
-    .boundingBox();
-  if (!at) throw new Error('node B is not drawn');
-  await page.mouse.move(at.x + 2, at.y + at.height / 2);
-  await expect(page.locator('dev-tab-code .cm-tooltip-hover')).toContainText('node');
+  // CodeMirror starts a hover 300 ms after a move and drops it when the span under the pointer
+  // was replaced in between. The language state finishes its parse of the new text in idle time,
+  // which redraws the highlighted spans, and under load that lands inside the window. The error
+  // banner arriving after the render can also move the editor. A user moves again; so does this,
+  // finding the span anew each time, until the tooltip shows.
+  await expect(async () => {
+    const at = await codeTab(page)
+      .locator('.cm-content .cm-mermaid-node', { hasText: /^B$/ })
+      .first()
+      .boundingBox({ timeout: 1000 });
+    if (!at) throw new Error('node B is not drawn');
+    const y = at.y + at.height / 2;
+    await page.mouse.move(at.x + 1, y);
+    await page.mouse.move(at.x + 3, y);
+    await expect(page.locator('dev-tab-code .cm-tooltip-hover')).toContainText('node', {
+      timeout: 1000,
+    });
+  }).toPass();
 });
 
 test('Mod-s writes the file and clears the dirty status', async ({ page }) => {

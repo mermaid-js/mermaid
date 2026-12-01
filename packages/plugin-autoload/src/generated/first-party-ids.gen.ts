@@ -34,4 +34,5 @@ export const FIRST_PARTY_IDS: readonly string[] = [
   'wardley',
   'cynefin',
   'usecase',
+  'json',
 ];

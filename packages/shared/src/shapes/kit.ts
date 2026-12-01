@@ -1,10 +1,8 @@
-// What node shapes are built from: the padding a shape is sized with, the shape definition, and
-// the sizers, outline helpers and path builders several shapes (and the diagrams that draw a
-// shape their own way) share. Ported from Pele's src/svg/shapes.ts @ 3a2f075
-// (https://github.com/obsidianmd/pele, MIT, (c) 2026 kepano), with v12's shape names and the
-// theme's padding and radius tokens. Every shape goes through `w.outline` (D302): the outline as
-// `node`, inner lines as `divider`, a filled piece inside a shape as `part`, small dots as `mark`.
-// cspell:ignore kepano
+// What node shapes are built from: the padding a shape is sized with, the shape definition, and the
+// sizers, outline helpers and path builders several shapes (and the diagrams that draw a shape
+// their own way) share, with v12's shape names and the theme's padding and radius tokens. Every
+// shape goes through `w.outline` (D302): the outline as `node`, inner lines as `divider`, a filled
+// piece inside a shape as `part`, small dots as `mark`.
 import type { Attrs, OutlineRole, PathData, SvgWriter } from '@mermaid-js/core/svg';
 import type { Theme } from '@mermaid-js/core/theme';
 import type { Rect } from '../layout/bounds.ts';
@@ -128,6 +126,17 @@ export interface Shape {
    * clockwise: what `draw` writes, for a diagram that clips edges at the outline itself.
    */
   readonly points?: (W: number, H: number, p: Pads) => number[];
+  /**
+   * The drawn outline as closed polygons (flat coordinates about the centre, curves in short
+   * pieces), for a shape that is not one polygon: where an end anywhere along a side meets it
+   * ({@link outlineInset}). A shape with `points` and without this has `[points]`.
+   */
+  readonly outline?: (W: number, H: number, p: FramedPads) => number[][];
+  /**
+   * A symbol of a fixed size (a junction dot, a fork bar): drawn at its own size in whatever box
+   * a layout gives it, never scaled up (D785).
+   */
+  readonly symbol?: true;
   readonly noLabel?: true;
   /** Draws no fill of its own, so text keeps the theme ink. */
   readonly bare?: true;
@@ -186,6 +195,90 @@ export const polygonInset =
     }
     return best;
   };
+/**
+ * Where a line in from `side` at `t` first meets one closed polygon `c`, as a distance from the
+ * box's side; `Infinity` when the line misses it (`t` beyond its extent along the side).
+ */
+function polygonHit(c: readonly number[], W: number, H: number, side: number, t: number): number {
+  const u = side & 1;
+  const far = side === 1 || side === 2 ? 1 : -1;
+  let best = Infinity;
+  for (let i = 0; i < c.length; i += 2) {
+    const j = (i + 2) % c.length;
+    const [a, b] = [c[i + u]!, c[j + u]!];
+    if (a === b || (a - t) * (b - t) > 0) continue;
+    const [av, bv] = [c[i + (u ^ 1)]!, c[j + (u ^ 1)]!];
+    const v = av + ((t - a) / (b - a)) * (bv - av);
+    best = Math.min(best, (u ? W : H) / 2 - far * v);
+  }
+  return best;
+}
+
+/**
+ * How far the drawn outline (`polygons`, as {@link Shape.outline}) is inside its box on `side` at
+ * `t`, for an end anywhere along the side: the nearest polygon the line in from the side meets.
+ * Where it meets none (beyond the outline's ends along the side), the nearest point of the
+ * outline's extent is taken, as {@link polygonInset} holds `t` within the polygon.
+ */
+export function outlineInset(
+  polygons: readonly (readonly number[])[],
+  W: number,
+  H: number,
+  side: number,
+  t: number
+): number {
+  const u = side & 1;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const c of polygons)
+    for (let i = u; i < c.length; i += 2) {
+      lo = Math.min(lo, c[i]!);
+      hi = Math.max(hi, c[i]!);
+    }
+  // Just inside the extent, so a line along a flat end of the outline still meets its corner.
+  const at = Math.min(hi - 1e-9, Math.max(lo + 1e-9, t));
+  let best = Infinity;
+  for (const c of polygons) best = Math.min(best, polygonHit(c, W, H, side, at));
+  return best;
+}
+
+/** An ellipse about (`cx`, `cy`) as a closed polygon of `n` corners, for {@link Shape.outline}. */
+export function ellipsePolygon(cx: number, cy: number, rx: number, ry: number, n = 64): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    out.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a));
+  }
+  return out;
+}
+
+/** A rectangle with corners of radius `r`, as a closed polygon, for {@link Shape.outline}. */
+export function roundedRectPolygon(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): number[] {
+  const k = Math.min(r, w / 2, h / 2);
+  const corners: [number, number, number][] = [
+    [x + w - k, y + k, -Math.PI / 2],
+    [x + w - k, y + h - k, 0],
+    [x + k, y + h - k, Math.PI / 2],
+    [x + k, y + k, Math.PI],
+  ];
+  const out: number[] = [];
+  for (const [cx, cy, a0] of corners)
+    for (let i = 0; i <= 8; i++) {
+      const a = a0 + (i * Math.PI) / 16;
+      out.push(cx + k * Math.cos(a), cy + k * Math.sin(a));
+    }
+  return out;
+}
+
+/** A circle as wide as the box, about its centre: the outline of the round symbols. */
+export const circleOutline = (W: number): number[][] => [ellipsePolygon(0, 0, W / 2, W / 2)];
+
 export const bulge = (t: number, half: number, depth: number): number => {
   const k = Math.min(1, Math.abs(t) / half);
   return depth * (1 - Math.sqrt(1 - k * k));
@@ -407,4 +500,27 @@ export function personSize(W: number, h: number): { h: number; dy: number } {
 export function personFigure(W: number, H: number): { r: number; bodyTop: number } {
   const r = personHead(W);
   return { r, bodyTop: -H / 2 + 2 * r - r * OVERLAP };
+}
+
+/**
+ * The fraction of the way from `p` (about the node's centre, as a layout box's side) to the
+ * centre at which the line first meets the outline `polygons` (flat coordinates about the
+ * centre); 1 when it meets none (a shape that draws nothing: the end meets the centre).
+ */
+export function towardCentre(p: { x: number; y: number }, polygons: readonly number[][]): number {
+  let best = 1;
+  for (const c of polygons) {
+    // Each side runs from corner `j` to the next one, `i`.
+    for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) {
+      // p + s (-p) = a + u (b - a), for s and u in [0, 1].
+      const [ex, ey] = [c[i]! - c[j]!, c[i + 1]! - c[j + 1]!];
+      const [ax, ay] = [c[j]! - p.x, c[j + 1]! - p.y];
+      const den = ey * -p.x + ex * p.y;
+      if (den === 0) continue;
+      const s = (ax * ey - ay * ex) / den;
+      const u = (ay * p.x - ax * p.y) / den;
+      if (s >= 0 && s <= 1 && u >= 0 && u <= 1) best = Math.min(best, s);
+    }
+  }
+  return best;
 }

@@ -1,8 +1,7 @@
-// Ported from Pele (https://github.com/obsidianmd/pele), src/layout/compound.ts at 3a2f075.
-// Copyright (c) 2026 kepano. MIT License: see THIRD_PARTY_NOTICES in @mermaid-js/core.
-// Changes from Pele: split out of `compound.ts` (D596): the graph `layered` gets for one level, the
-// flat layout that orders the levels together, and the cache of levels laid out. The algorithm is unchanged.
-// cspell:ignore kepano lnode lnodes cnode
+// Changes from the reference implementation: split out of `compound.ts` (D596): the graph `layered`
+// gets for one level, the flat layout that orders the levels together, and the cache of levels laid
+// out. The algorithm is unchanged.
+// cspell:ignore lnode lnodes cnode
 //
 import type { CEdge, CNode } from './compound.ts';
 import { endpointBelow } from './compound-own.ts';
@@ -104,10 +103,13 @@ function layerEdges(c: Compound, level: Level, sized: boolean): LEdge[] {
       edge.labelW = vertical ? e.labelW : e.labelH;
       edge.labelH = vertical ? e.labelH : e.labelW;
       edge.heads = e.heads ?? 1;
-      edge.tailDx = endOffset(c, level, sized, le.a, le.e, true);
-      edge.headDx = endOffset(c, level, sized, le.b, le.e, false);
-      edge.tailFixed = heldEnd(c, le.a, le.e, true);
-      edge.headFixed = heldEnd(c, le.b, le.e, false);
+      const tail = le.a === e.src ? e.srcDx : undefined;
+      const head = le.b === e.dst ? e.dstDx : undefined;
+      edge.tailDx = tail ?? endOffset(c, level, sized, le.a, le.e, true);
+      edge.headDx = head ?? endOffset(c, level, sized, le.b, le.e, false);
+      edge.tailFixed = tail !== undefined || heldEnd(c, le.a, le.e, true);
+      edge.port = tail !== undefined || head !== undefined;
+      edge.headFixed = head !== undefined || heldEnd(c, le.b, le.e, false);
       if (le.a === e.src) edge.tailEnd = endRoom(e.start, vertical);
       if (le.b === e.dst) edge.headEnd = endRoom(e.end, vertical);
     }
@@ -123,13 +125,16 @@ function portEdge(c: Compound, level: Level, sized: boolean, port: PortEdge, d: 
   const vertical = isVertical(level);
   const edge = port.out ? ledge(local[port.inner]!, d) : ledge(d, local[port.inner]!);
   const e = edges[port.e]!;
+  // An end with a port (D794) on the item, held where its plan puts it.
+  const [item, dx] = port.out ? [e.src, e.srcDx] : [e.dst, e.dstDx];
+  const held = sized && port.inner === item ? dx : undefined;
   if (port.out) {
-    edge.tailDx = endOffset(c, level, sized, port.inner, port.e, true);
-    edge.tailFixed = heldEnd(c, port.inner, port.e, true);
+    edge.tailDx = held ?? endOffset(c, level, sized, port.inner, port.e, true);
+    edge.tailFixed = held !== undefined || heldEnd(c, port.inner, port.e, true);
     if (sized && port.inner === e.src) edge.tailEnd = endRoom(e.start, vertical);
   } else {
-    edge.headDx = endOffset(c, level, sized, port.inner, port.e, false);
-    edge.headFixed = heldEnd(c, port.inner, port.e, false);
+    edge.headDx = held ?? endOffset(c, level, sized, port.inner, port.e, false);
+    edge.headFixed = held !== undefined || heldEnd(c, port.inner, port.e, false);
     if (sized && port.inner === e.dst) edge.headEnd = endRoom(e.end, vertical);
   }
   return edge;
@@ -185,6 +190,9 @@ function flatLayout(c: Compound): void {
   });
   c.flatCrossings = Math.min(laid.crossings ?? 0, laid.declared ?? 0);
   const last = flatKeys(c, flat.leaf, flat.lnodes);
+  // Made by a factory, not written inline: V8 allocates a function literal assigned straight to a
+  // property in old space, where it keeps this call's arrays alive through every scavenge until
+  // the next full GC. A local (`const f = …; c.farHint = f`) works too, but terser and oxc fold it back.
   c.farHint = farHintOf(c, ledges, ledgeOf, last);
 }
 

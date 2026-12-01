@@ -8,6 +8,7 @@ import {
   checkLinkTarget,
   checkStyle,
   checkUrl,
+  joinStyle,
   translate,
   type Attrs,
   type CheckedStyle,
@@ -24,7 +25,9 @@ import {
   placeTitle,
   titledViewBox,
   type PaletteTint,
+  type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -77,7 +80,8 @@ interface Paints {
   readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
   /** Relationship labels and multiplicities, and the interface names. */
   readonly text?: Color;
-  readonly edgeLabel?: Color;
+  /** A relationship label's tag: its fill and the ink that reads on it (#1327). */
+  readonly edgeLabel?: { fill: Color; text: Color };
   /** Multiplicities' font size (`classTerminalFontSize`, v12 11px). */
   readonly terminalSize?: Length;
   readonly slotOf: (order: number) => PaletteTint | undefined;
@@ -91,7 +95,8 @@ function paints(theme: ThemeOf, p: ClassPrepared): Paints {
     // v12 neo strokes class boxes and their dividers with the gradient; notes keep
     // noteBorderColor (v12 `note.ts` writes it as an inline `!important` style).
     stroke: theme.outline('nodeBorder'),
-    // v12 `classText`: every class-diagram text but notes and namespace titles.
+    // v12 `classText`: every class-diagram text but notes, namespace titles and relation
+    // labels, whose tag takes `classEdgeLabelColor` (D713, D715).
     text: theme.color('classText'),
   };
   const shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
@@ -120,8 +125,11 @@ function paints(theme: ThemeOf, p: ClassPrepared): Paints {
   const terminalSize = p.edges.some((e) => e.startLabel ?? e.endLabel)
     ? theme.length('classTerminalFontSize')
     : undefined;
-  // The theme background, as every edge label's fill (D628).
-  const labelFill = labelled ? theme.color('background') : undefined;
+  // The tag: class's own fill, the shared edgeLabelBackground unless set (D628, D715), and the
+  // ink chosen against it (D713, #1327).
+  const labelTag = labelled
+    ? { fill: theme.color('classEdgeLabelBackground'), text: theme.color('classEdgeLabelColor') }
+    : undefined;
   return {
     font: theme.font(),
     fontSize: theme.length('fontSize'),
@@ -134,7 +142,7 @@ function paints(theme: ThemeOf, p: ClassPrepared): Paints {
     note,
     cluster,
     text,
-    edgeLabel: labelFill,
+    edgeLabel: labelTag,
     terminalSize,
     slotOf: paletteSlots(theme),
   };
@@ -167,7 +175,7 @@ export function renderClass(
     ctx.theme.number('fontSize')
   );
   const ink = title && ctx.theme.color('textColor');
-  openRoot(scene, model, titledViewBox(layout, title, 8));
+  openRoot(scene, model, classViewBox(layout, p, title));
   if (scene.paint.cluster) drawNamespaces(scene);
   // One `data-id` per relationship, on its line, its label and its multiplicities.
   const idOf = edgeIds(model);
@@ -184,6 +192,78 @@ export function renderClass(
   if (title && ink)
     w.label(title.label, title.x, title.y, { class: 'classDiagramTitleText', fill: ink });
   w.close();
+}
+
+/** Axis-aligned extents of a box in diagram coordinates. */
+interface Bounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The extents of `base`, as `openSvgRoot` resolves it. */
+function boxBounds(base: ReturnType<typeof titledViewBox>): Bounds {
+  if (!('width' in base)) {
+    const [x, y, w, h] = base;
+    return { left: x, top: y, right: x + w, bottom: y + h };
+  }
+  const left = base.x ?? 0;
+  const top = base.y ?? 0;
+  return {
+    left,
+    top,
+    right: left + Math.max(1, Math.ceil(base.width)),
+    bottom: top + Math.max(1, Math.ceil(base.height)),
+  };
+}
+
+/** `box` expanded to cover every placed multiplicity label. */
+function multiplicityBounds(layout: ClassLayout, p: ClassPrepared, box: Bounds): Bounds {
+  const b: Bounds = { ...box };
+  const grow = (label: MeasuredLabel | undefined, pos: { x: number; y: number } | undefined) => {
+    if (!label || !pos) return;
+    b.left = Math.min(b.left, pos.x - label.width / 2);
+    b.top = Math.min(b.top, pos.y - label.height / 2);
+    b.right = Math.max(b.right, pos.x + label.width / 2);
+    b.bottom = Math.max(b.bottom, pos.y + label.height / 2);
+  };
+  for (const e of p.edges) {
+    const at = layout.edges.get(e.layoutId);
+    if (!at) continue;
+    grow(e.startLabel, at.startLabel);
+    grow(e.endLabel, at.endLabel);
+  }
+  return b;
+}
+
+/**
+ * The viewBox of the drawing and its front-matter title, grown to hold any multiplicity label
+ * that extends past it (#1317). Diagrams whose multiplicities already sit inside the base box
+ * keep that box untouched.
+ */
+function classViewBox(
+  layout: ClassLayout,
+  p: ClassPrepared,
+  title: PlacedTitle | undefined
+): ReturnType<typeof titledViewBox> {
+  const base = titledViewBox(layout, title, 8);
+  const box = boxBounds(base);
+  const full = multiplicityBounds(layout, p, box);
+  if (
+    full.left === box.left &&
+    full.top === box.top &&
+    full.right === box.right &&
+    full.bottom === box.bottom
+  ) {
+    return base;
+  }
+  const pad = p.graph.diagramPadding ?? 8;
+  const left = full.left < box.left ? Math.floor(full.left - pad) : box.left;
+  const top = full.top < box.top ? Math.floor(full.top - pad) : box.top;
+  const right = full.right > box.right ? Math.ceil(full.right + pad) : box.right;
+  const bottom = full.bottom > box.bottom ? Math.ceil(full.bottom + pad) : box.bottom;
+  return [left, top, right - left, bottom - top] as const;
 }
 
 /** The `<svg>` root with its title and description (R-A11Y-1). */
@@ -210,30 +290,31 @@ function openRoot(
  * The checked style of a class, in v12's order: the `classDef`s of its CSS classes (v12's
  * generated `.name > *` rules), then its inline `style` (the model's `styles`, which already
  * holds the `classDef`s v12's `defineClass` copied in). A declaration is checked once: one
- * already inline is not repeated from the class rules, and the inline one wins as in v12.
+ * already inline is not repeated from the class rules, and the inline one wins as in v12. Each
+ * list's comma pieces are joined first (D706), so a repeat is a whole declaration.
  */
 function styleCache(model: ClassModel, ctx: ClassRenderContext): (node: ClassNode) => CheckedStyle {
   const defs = new Map<string, readonly string[]>();
-  for (const sc of model.styleClasses) defs.set(sc.id, sc.styles);
+  for (const sc of model.styleClasses)
+    defs.set(sc.id, joinStyle(sc.styles.flatMap((s) => s.split(','))));
   const seen = new Map<string, CheckedStyle>();
   return (node) => {
-    const inline = new Set(node.styles.map((d) => d.trim()));
+    const own = joinStyle(node.styles);
+    const inline = new Set(own.map((d) => d.trim()));
     const decls: string[] = [];
     const taken = new Set<string>();
     for (const c of node.classes) {
-      for (const s of defs.get(c) ?? []) {
-        for (const d of s.split(',')) {
-          const k = d.trim();
-          if (inline.has(k) || taken.has(k)) continue;
-          taken.add(k);
-          decls.push(d);
-        }
+      for (const d of defs.get(c) ?? []) {
+        const k = d.trim();
+        if (inline.has(k) || taken.has(k)) continue;
+        taken.add(k);
+        decls.push(d);
       }
     }
-    decls.push(...node.styles);
+    decls.push(...own);
     const key = decls.join(';');
     let style = seen.get(key);
-    if (!style) seen.set(key, (style = checkStyle(decls, (w) => ctx.warn(w))));
+    if (!style) seen.set(key, (style = checkStyle(decls, (w) => ctx.warn(w), true)));
     return style;
   };
 }
@@ -329,9 +410,9 @@ function drawEdgeLabels({ w, layout, ctx, paint }: Scene, e: ClassEdgeView, id: 
   // The middle label is a tag bordered in the line colour (D626, D627); the ends stay plain.
   if (e.label && at.label && paint.edgeLabel)
     edgeLabel(w, e.label, at.label, id, {
-      fill: paint.edgeLabel,
+      fill: paint.edgeLabel.fill,
       stroke: paint.line,
-      text: { fill: paint.text },
+      text: { fill: paint.edgeLabel.text },
       patch: (ctx.units ?? pxProfile).builder.labelPatch,
     });
   const ends: [MeasuredLabel | undefined, { x: number; y: number } | undefined][] = [
@@ -375,13 +456,15 @@ function drawClass(
   if (!box) return;
   const node = view.node;
   const slot = paint.slotOf(order);
+  // A box the layout grew (TALA, D785) is drawn whole, the content centred in it.
+  const frame = grownBox(view, box);
   const at = placed(box);
   w.open('g', {
     class: 'node' + cls(node.classes),
     'data-id': view.id,
     'data-ast': view.ast,
     'data-color-id': slot?.id,
-    transform: translate(at.x, at.y),
+    transform: translate(at.x + frame.dx, at.y + frame.dy),
     cursor: clickCursor(node.classes),
   });
   if (node.tooltip) textElement(w, 'title', node.tooltip);
@@ -404,10 +487,10 @@ function drawClass(
   };
   w.outline('node', 'rect', {
     class: 'outer-path',
-    x: 0,
-    y: 0,
-    width: view.width,
-    height: view.height,
+    x: -frame.dx,
+    y: -frame.dy,
+    width: frame.width,
+    height: frame.height,
     filter: paint.shadow,
     ...shape,
   });
@@ -419,8 +502,8 @@ function drawClass(
       class: 'divider',
       d: w
         .path()
-        .moveTo(0, y)
-        .lineTo(view.width, y + lift)
+        .moveTo(-frame.dx, y)
+        .lineTo(frame.width - frame.dx, y + lift)
         .done(),
       fill: 'none',
       stroke: shape.stroke,
@@ -459,19 +542,20 @@ function drawNote({ w, layout, paint }: Scene, view: NoteView): void {
   const box = layout.nodes.get(view.layoutId);
   if (!box) return;
   const note = paint.note!;
+  const frame = grownBox(view, box);
   const at = placed(box);
   w.open('g', {
     class: 'node note',
     'data-id': view.id,
     'data-ast': view.ast,
-    transform: translate(at.x, at.y),
+    transform: translate(at.x + frame.dx, at.y + frame.dy),
   });
   w.outline('node', 'rect', {
     class: 'outer-path',
-    x: 0,
-    y: 0,
-    width: view.width,
-    height: view.height,
+    x: -frame.dx,
+    y: -frame.dy,
+    width: frame.width,
+    height: frame.height,
     fill: note.fill,
     stroke: note.stroke,
     'stroke-width': paint.strokeWidth,

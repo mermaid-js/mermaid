@@ -38,10 +38,12 @@ import {
   cellRect,
   cellsOf,
   drawLineCells,
+  drawRule,
   finish,
   tee,
   writeLabel,
 } from '@mermaid-js/shared/ascii';
+import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 
 /** The actor's figure (D478), the same in both charsets. */
 const FIGURE = [' O ', '/|\\', '/ \\'] as const;
@@ -220,7 +222,6 @@ function drawJson(
   pad: number
 ): void {
   drawBox(canvas, glyphs, r);
-  const right = r.x + r.width - 1;
   const bottom = r.y + r.height - 1;
   const top = r.y + Math.floor((r.height - v.height) / 2);
   const titleTop = top + v.border + Math.floor((v.titleHeight - v.title.height) / 2);
@@ -228,10 +229,7 @@ function drawJson(
   if (v.rows.length === 0) return;
   const rule = top + v.border + v.titleHeight;
   // Stubs merged into what is drawn: the sides become tees, the divider crosses the rule.
-  for (let x = r.x; x <= right; x++) {
-    const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
-    canvas.draw(x, rule, glyphFor(arms, glyphs)!);
-  }
+  drawRule(canvas, glyphs, r, rule);
   const divider = r.x + v.border + v.keyWidth;
   for (let y = rule; y <= bottom; y++) {
     const arms = (y > rule ? armOf(UP, 1) : 0) | (y < bottom ? armOf(DOWN, 1) : 0);
@@ -326,6 +324,8 @@ export interface DrawOptions {
   readonly title?: string;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
+  /** The render context, for the title's label rule and warning (#1406). */
+  readonly ctx?: MarkdownWarningContext;
   /** Cells between a table cell's divider and its text (the profile's `nodePad.x`). */
   readonly pad: number;
 }
@@ -394,5 +394,5 @@ export function drawUsecase(
     else if (!actor) leave(canvas, glyphs, end);
   }
 
-  return finish(canvas, options.title, options.maxWidth);
+  return finish(canvas, options.title, options.maxWidth, options.ctx);
 }

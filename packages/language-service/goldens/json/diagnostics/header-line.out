@@ -1,0 +1,1 @@
+1:6-1:7 "{" error JSON_PARSE: Invalid JSON: the header stands alone on its line; start the JSON document on the next line, not with `{` here.

@@ -22,13 +22,25 @@ export interface PriorityBar {
   readonly priority: KanbanPriority;
 }
 
+/** A column or card's icon slot: a square left of (or, in a narrow box, above) its title (D816). */
+export interface KanbanIconSlot extends Rect {
+  /** The trimmed `::icon(…)` or `@{ icon }` reference as written. */
+  readonly reference: string;
+}
+
 export interface CardLayout extends Rect {
   readonly ast: AstId;
   /** Index into `KanbanLayout.columns` of its column. */
   readonly column: number;
   /** Its place in the column, from 0. */
   readonly index: number;
-  /** Left-aligned, wrapped at `W − 25`; undefined for a title with no text. */
+  /** Undefined without an icon, or in cells (text output drops icons, D816). */
+  readonly icon?: KanbanIconSlot;
+  /**
+   * Left-aligned, wrapped at `W − wrapInset` (165 at the default `W`, less the icon slot when
+   * an icon sits beside it), so it keeps `labelInset` on both sides (D764, D816); undefined for
+   * a title with no text.
+   */
   readonly title?: PlacedLabel;
   /** Left-aligned, under the title; undefined without a ticket. */
   readonly ticket?: PlacedLabel;
@@ -49,10 +61,13 @@ export interface ColumnLayout extends Rect {
    * `cScale` slot this number maps to (D374, `theme/columns.ts`).
    */
   readonly ordinal: number;
+  /** Undefined without an icon, or in cells (text output drops icons, D816). */
+  readonly icon?: KanbanIconSlot;
   /**
-   * Wrapped at `W` and centred on the column. A word wider than `W` stays whole and overflows
-   * both sides, as in v12 (in cells it is split between characters). The bounds hold the title
-   * (D224).
+   * Wrapped at `W − titleInset` (`labelInset` each side, D764, less the icon slot when an icon
+   * sits beside it, D816) and centred on the column (together with its icon when side by side).
+   * A word wider than that breaks between characters, so the title stays inside the column
+   * (D765). The bounds hold the title (D224).
    */
   readonly title?: PlacedLabel;
 }

@@ -4,14 +4,15 @@
  * formulas (D287), reserves the `::icon()` slot (D297), and joins each node to its parent.
  * Every length comes from the metrics table through the render's unit profile (pitfall 13).
  */
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { LayoutEdge, LayoutGraph, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx } from '@mermaid-js/core/layout';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 import type { MindmapModel, MindmapShape } from '../model.ts';
 import type { MindmapLayoutContext } from './context.ts';
 import { MINDMAP_METRICS, type ShapeMetrics } from './metrics.ts';
-import { v12Label } from '@mermaid-js/core/text/v12-label';
 import { bangOutline } from './outline.ts';
 import {
   cloudOutline,
@@ -21,7 +22,10 @@ import {
 } from '@mermaid-js/shared/shapes/outline';
 import { NUMERIC } from '@mermaid-js/shared/config/readers';
 
-/** A config value the layout can't honour (pitfall 22): it lays out with the default instead. */
+/**
+ * A config value the layout can't honour (pitfall 22): it lays out with the default instead, or,
+ * for a `maxNodeWidth` outside its range, with the nearest limit (D769).
+ */
 export const MINDMAP_CONFIG_IGNORED = 'MINDMAP_CONFIG_IGNORED';
 
 /** Where a node's `::icon()` goes (D297): a `slot` square centred at `at`, the glyph inside it. */
@@ -112,6 +116,24 @@ function lengthOf(
       path,
     });
   return fallback;
+}
+
+/**
+ * `mindmap.maxNodeWidth` (D769): a number above 0 (or a whole numeric string) is clamped to the
+ * range 120 to 1200, with one warning when that changes it; anything else is `lengthOf`'s.
+ */
+function wrapWidthOf(ctx: MindmapLayoutContext, value: unknown): number {
+  const path = 'mindmap.maxNodeWidth';
+  const width = lengthOf(ctx, value, MINDMAP_METRICS.maxNodeWidth, path, true);
+  const { min, max } = MINDMAP_METRICS.maxNodeWidthRange;
+  const clamped = Math.min(Math.max(width, min), max);
+  if (clamped !== width)
+    ctx.warn({
+      code: MINDMAP_CONFIG_IGNORED,
+      message: `Adjusted ${path}: ${width} is outside ${min} to ${max}; using ${clamped}`,
+      path,
+    });
+  return clamped;
 }
 
 interface Build {
@@ -226,14 +248,15 @@ function iconText(b: Build, raw: string): IconText {
 
 function nodeView(b: Build, model: MindmapModel, index: number): MindmapNodeView {
   const node = model.nodes[index]!;
-  // v12's HTML labels kept a long word whole and widened the node (#649).
-  // Bullets and inline code are read in a markdown string only (D564).
-  const [shown, mode] =
-    node.markdown === true ? [node.label, { markup: 'markdown' as const }] : v12Label(node.label);
-  const label = layoutLabel(shown, b.font, b.wrap, b.ctx.measurer, {
-    ...mode,
+  // Markdown is read in a markdown string only (#1368): the parser marks one written in a
+  // shape, and core's handler finds one written as a whole node line. v12's HTML labels kept a
+  // long word whole and widened the node (#649).
+  const source = readLabel(node.label, { markdown: node.markdown === true }, b.ctx);
+  const label = layoutLabel(source.text, b.font, b.wrap, b.ctx.measurer, {
+    ...source,
     inline: b.ctx.inline,
     keepWords: b.ctx.units.id !== 'cell',
+    role: 'node',
   });
   const shape = node.shape === 'default' && b.rounded ? 'rounded' : node.shape;
   const f = frameOf(b, shape, label, node.icon && iconText(b, node.icon.text));
@@ -280,13 +303,7 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
   const conf = ctx.config.mindmap ?? {};
   const px = (v: number, axis: 'x' | 'y'): number => fromPx(units, v, axis);
   const padding = lengthOf(ctx, conf.padding, MINDMAP_METRICS.padding, 'mindmap.padding', false);
-  const maxWidth = lengthOf(
-    ctx,
-    conf.maxNodeWidth,
-    MINDMAP_METRICS.maxNodeWidth,
-    'mindmap.maxNodeWidth',
-    true
-  );
+  const maxWidth = wrapWidthOf(ctx, conf.maxNodeWidth);
   const b: Build = {
     ctx,
     font: {
@@ -327,5 +344,14 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
     // v12's margin round the drawing is `mindmap.padding` (`setupViewPortForSVG`).
     diagramPadding: b.padding.x,
   };
-  return { graph, nodes, edges };
+  return {
+    graph: withConfigPins(
+      graph,
+      ctx.config,
+      (w) => ctx.warn(w),
+      (id) => [`n:${id}`]
+    ),
+    nodes,
+    edges,
+  };
 }

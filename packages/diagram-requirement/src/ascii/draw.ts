@@ -5,15 +5,12 @@
 // `contains` mark at the source (`⊕`, `(+)` in ascii: {@link RequirementGlyphs}), the arrowhead
 // at the target, and the front-matter title on the first line.
 import {
-  armOf,
   Canvas,
   cellWidth,
   DOWN,
   drawBox,
   drawText,
-  glyphFor,
   INTO,
-  LEFT,
   RIGHT,
   sideOf,
   UP,
@@ -24,7 +21,17 @@ import {
 import type { LayoutModel, Point, Side } from '@mermaid-js/core/layout';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { BoxView, RelationView, RequirementPrepared } from '../layout/prepare.ts';
-import { cellRect, cellsOf, cut, drawLineCells, finish, tee } from '@mermaid-js/shared/ascii';
+import {
+  cellRect,
+  cellsOf,
+  cut,
+  drawLineCells,
+  drawRule,
+  finish,
+  tee,
+  textOf,
+} from '@mermaid-js/shared/ascii';
+import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 
 /** A charset's glyphs and requirement's own marks in it, picked once (`glyphsFor`, `../ascii.ts`). */
 export interface RequirementGlyphs {
@@ -39,9 +46,6 @@ export interface RequirementGlyphs {
   /** Whether a tee joins what the border already has there (the unicode box glyphs do). */
   readonly joins: boolean;
 }
-
-const textOf = (label: MeasuredLabel, line: number): string =>
-  (label.lines[line] ?? []).map((r) => r.text).join('');
 
 /** Writes a label's lines centred in a `width`-cell-wide block from (x, y). */
 function writeCentred(
@@ -111,13 +115,8 @@ function drawBoxView(
   mark: string
 ): void {
   drawBox(canvas, glyphs, r);
-  const right = r.x + r.width - 1;
   if (view.divider !== undefined) {
-    const y = r.y + view.divider;
-    for (let x = r.x; x <= right; x++) {
-      const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
-      canvas.draw(x, y, glyphFor(arms, glyphs)!);
-    }
+    drawRule(canvas, glyphs, r, r.y + view.divider);
   }
   for (const line of view.lines) {
     if (line.align === 'center') {
@@ -138,6 +137,8 @@ export interface DrawOptions {
   readonly title?: string;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
+  /** The render context, for the title's label rule and warning (#1406). */
+  readonly ctx?: MarkdownWarningContext;
 }
 
 /**
@@ -186,5 +187,5 @@ export function drawRequirement(
     }
   }
 
-  return finish(canvas, options.title, options.maxWidth);
+  return finish(canvas, options.title, options.maxWidth, options.ctx);
 }

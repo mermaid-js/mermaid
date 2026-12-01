@@ -1,6 +1,7 @@
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
+import { kanbanIcons } from './icons.ts';
 import { kanbanLayoutInput, layoutKanban, type KanbanLayout } from './layout/index.ts';
 import type { KanbanModel } from './model.ts';
 import { parseKanban, type KanbanParseResult } from './parser/index.ts';
@@ -18,8 +19,10 @@ import { kanbanConfigDefaults } from './generated/config-defaults.ts';
 const DETECT = /^\s*kanban/;
 
 /**
- * Every text the layout hands to core's label layout (D176): read off `kanbanLayoutInput`, so
- * it is exactly the drawn titles, tickets and assignees.
+ * Every text the layout hands to core's label layout (D176), as written: read off
+ * `kanbanLayoutInput`, so it is the drawn titles, tickets and assignees, a markdown string
+ * without its wrapper (D712). Its readers, the math and icons extensions, look for `$$` and
+ * `fa:fa-` inside a label, which the wrapper does not change.
  */
 function kanbanLabels(model: KanbanModel): string[] {
   const out: string[] = [];
@@ -56,6 +59,7 @@ export const kanban = {
       maxNodes: (ctx.limits ?? resolveLimits(ctx.config)).maxNodes,
     }),
   labels: kanbanLabels,
+  icons: kanbanIcons,
   layout: (model: KanbanModel, ctx: RenderContext): KanbanLayout =>
     layoutKanban(kanbanLayoutInput(model), ctx),
   render: (model: KanbanModel, layout: KanbanLayout, ctx: RenderContext, w: SvgWriter): void =>

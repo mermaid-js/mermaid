@@ -427,3 +427,97 @@ describe('blank and spaced terminals (#774)', () => {
       expect(t.getAttr(kids(t, g)[1]!, 'xml:space')).toBeUndefined();
   });
 });
+
+// D710 (spec #1333 T3): terminals and names stay literal, as D268 keeps identifiers; a special
+// sequence follows the label rule (`<br>`, the drawn tags, entities, markdown only in a markdown
+// string), and its box is sized from the measured label.
+describe('label markup (D710)', () => {
+  const box = (t: SvgTree, g: SvgNode) => {
+    const [rect, text] = kids(t, g);
+    return {
+      text: textOf(t, text!),
+      tspans: kids(t, text!).map((s) => ({
+        text: textOf(t, s),
+        weight: t.getAttr(s, 'font-weight'),
+        style: t.getAttr(s, 'font-style'),
+      })),
+      width: Number(t.getAttr(rect!, 'width')),
+      height: Number(t.getAttr(rect!, 'height')),
+    };
+  };
+  const specials = async (...texts: string[]) => {
+    const args = texts.map((s) => `special(${JSON.stringify(s)})`).join(', ');
+    const { t } = await tree(`railroad-beta\na = sequence(${args}, special("plain")) ;\n`);
+    return t.find({ class: 'railroad-special' }).map((g) => box(t, g));
+  };
+
+  it('draws terminals, nonterminals and rule names as written', async () => {
+    const { t } = await tree(
+      'railroad-beta\na = sequence(terminal("<b>x</b>"), nonterminal("<i>y</i><br>z"), terminal("**w**")) ;\n'
+    );
+    const terminals = t.find({ class: 'railroad-terminal' }).map((g) => box(t, g));
+    expect(terminals.map((b) => [b.text, b.tspans.length])).toEqual([
+      ['<b>x</b>', 0],
+      ['**w**', 0],
+    ]);
+    const [nt] = t.find({ class: 'railroad-nonterminal' }).map((g) => box(t, g));
+    expect([nt!.text, nt!.tspans.length]).toEqual(['<i>y</i><br>z', 0]);
+  });
+
+  // A typed `&lt;` is text, as v12's `.text()` showed it; a `#lt;` code is the author's way to
+  // write `<`, which v12 drew as `<` (D710, amending D563).
+  it('draws a typed entity in a token as written and a #name; code as its character', async () => {
+    const { t } = await tree(
+      'railroad-ebnf-beta\nr = "&lt; &amp; #lt;b#gt; #35;" , "<b>x</b> **y**" ;\n'
+    );
+    const terminals = t.find({ class: 'railroad-terminal' }).map((g) => box(t, g));
+    expect(terminals.map((b) => [b.text, b.tspans.length])).toEqual([
+      ['&lt; &amp; <b> #', 0],
+      ['<b>x</b> **y**', 0],
+    ]);
+  });
+
+  it('draws a PEG predicate as written, and an EBNF special by the rule', async () => {
+    const peg = await tree('railroad-peg-beta\nr <- &"<b>a</b>" !"&lt;" "x" ;\n');
+    expect(peg.t.find({ class: 'railroad-special' }).map((g) => box(peg.t, g))).toMatchObject([
+      { text: '? &"<b>a</b>" ?', tspans: [] },
+      { text: '? !"&lt;" ?', tspans: [] },
+    ]);
+    const ebnf = await tree('railroad-ebnf-beta\nr = ? <b>a</b> #35; ? ;\n');
+    const [special] = ebnf.t.find({ class: 'railroad-special' }).map((g) => box(ebnf.t, g));
+    expect(special!.text).toBe('? a # ?');
+    expect(special!.tspans.find((x) => x.text === 'a')?.weight).toBe('bold');
+  });
+
+  it('breaks a special at <br> and grows its box by a line', async () => {
+    const [br, plain] = await specials('a<br>b');
+    expect(br!.tspans.map((s) => s.text)).toEqual(['? a', 'b ?']);
+    expect(br!.height).toBeGreaterThan(plain!.height);
+  });
+
+  it('draws a special’s <b> and <i> bold and italic, without the tags', async () => {
+    const [s] = await specials('<b>bold</b> and <i>it</i>');
+    expect(s!.text).toBe('? bold and it ?');
+    expect(s!.tspans.find((x) => x.text === 'bold')?.weight).toBe('bold');
+    expect(s!.tspans.find((x) => x.text === 'it')?.style).toBe('italic');
+  });
+
+  it('renders a special in a quoted markdown string as markdown; bare backticks and asterisks stay (#1368)', async () => {
+    const [md, bare, literal] = await specials('"`**bold** *it*`"', '`**bold** *it*`', '**x**');
+    expect(md!.text).toBe('? bold it ?');
+    expect(md!.tspans.find((x) => x.text === 'bold')?.weight).toBe('bold');
+    expect(bare!.text).toBe('? `**bold** *it*` ?');
+    expect(bare!.tspans).toEqual([]);
+    expect(literal!.text).toBe('? **x** ?');
+    expect(literal!.tspans).toEqual([]);
+  });
+
+  it('sizes a formatted special’s box from the measured label', async () => {
+    const { layout } = await tree('railroad-beta\na = special("<b>wide bold text</b>") ;\n');
+    const e = layout.rules[0]!.definition;
+    const p = layout.config.lengths.padding;
+    expect(e.text?.label).toBeDefined();
+    expect(e.box!.width).toBeCloseTo(e.text!.label!.width + 2 * p, 6);
+    expect(e.box!.height).toBeCloseTo(e.text!.label!.height + 2 * p, 6);
+  });
+});

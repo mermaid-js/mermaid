@@ -7,6 +7,8 @@ e2e/diagrams/c4beta/baseline/themes/default.mmd 1 b500561f66094e02
 e2e/diagrams/c4beta/baseline/themes/neo-dark.mmd 1 a8cf52697fba3355
 e2e/diagrams/c4beta/baseline/themes/neo.mmd 1 1b453e163a08613b
 e2e/diagrams/c4beta/baseline/themes/redux.mmd 1 f570f3c83d6734e2
+e2e/diagrams/c4beta/nightly-check/label-syntax-compat.mmd 1 15d61aafe602ddf5
+e2e/diagrams/c4beta/nightly-check/label-syntax.mmd 1 61e5e706dfc650f8
 e2e/diagrams/c4beta/nightly-check/legend-off.mmd 1 bef001a1f5614610
 e2e/diagrams/c4beta/pr-check/b01-header-only.mmd 1 583358711040a449
 e2e/diagrams/c4beta/pr-check/b02-basic-context.mmd 1 0d1601a15dc4ff6b
@@ -37,7 +39,7 @@ e2e/diagrams/c4beta/pr-check/context-diagram.mmd 1 377fc4fd1bbcb81d
 e2e/diagrams/c4beta/pr-check/dynamic-steps.mmd 1 801312d3c0c9d3bc
 e2e/diagrams/c4beta/pr-check/legend-kinds.mmd 1 e6f5c36e64d8282f
 e2e/diagrams/c4beta/pr-check/legend-tag-styles.mmd 1 f87e23d1d3bd6305
-e2e/diagrams/c4beta/pr-check/markup-and-quotes-in-every-text.mmd 1 5fd8ab5f450f1858
+e2e/diagrams/c4beta/pr-check/markup-and-quotes-in-every-text.mmd 1 0b7f1e015ab525ec
 e2e/diagrams/c4beta/pr-check/nested-boundaries.mmd 1 41d5ef82037ab03a
 e2e/diagrams/c4beta/pr-check/style-colour-alpha.mmd 1 c7d9f09e2bdc13a6
 e2e/diagrams/c4beta/pr-check/style-colour-forms.mmd 1 4aa6795ac0bcbceb

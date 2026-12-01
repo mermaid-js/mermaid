@@ -1,14 +1,15 @@
 /**
- * Interactions extension plugin: v12 click callbacks, `bindFunctions` and element menus
- * (DESIGN §12.3, R-PLUG-9, R-SVG-5, D47, D74, D105, D554).
+ * Interactions extension plugin: v12 click callbacks, `bindFunctions`, element menus and pie
+ * slice hover highlights (DESIGN §12.3, R-PLUG-9, R-SVG-5, D47, D74, D105, D554, D811).
  *
- * The plugin is a table of features (`FEATURES`), each owning one AST field from collection
- * to binding (`feature.ts`): `callback` (`AstCallback`: `click … callback` / `call`) and `menu`
- * (`AstMenu`: sequence actor `link`/`links`/`properties`/`details`, see `menus.ts`). A new
- * feature is one more entry. `postParse` walks the AST once and hands each field it finds, on
- * any node kind, to its feature; the plugin claims every feature's claim, so the diagram does
- * not warn. `afterMount` (reached through `RenderResult.bindFunctions` or the DOM adapter's
- * `run` / `mount`) binds each feature in each diagram root svg of the element (`scope.ts`).
+ * The plugin is a table of features (`FEATURES`), each owning one interaction capability from
+ * collection to binding (`feature.ts`): `callback` (`AstCallback`: `click … callback` / `call`),
+ * `menu` (`AstMenu`: sequence actor `link`/`links`/`properties`/`details`, see `menus.ts`) and
+ * `hover` (pie `highlightSlice: hover`, see `hover.ts`). A new feature is one more entry.
+ * `postParse` starts every feature and walks the AST once to hand each field it finds, on any
+ * node kind, to its feature; the plugin claims every feature's claim, so the diagram does not
+ * warn. `afterMount` (reached through `RenderResult.bindFunctions` or the DOM adapter's `run` /
+ * `mount`) binds each feature in each diagram root svg of the element (`scope.ts`).
  *
  * Binding is keyed on content per svg: binding the same interactions again adds nothing, and
  * different ones (a re-render whose svg did not change) replace what was bound before.
@@ -21,6 +22,9 @@
 import type { ExtensionPlugin } from '@mermaid-js/core';
 import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit';
 import { defineFeature, isBag, type AnyFeature } from './feature.ts';
+import { configFragment } from './generated/config-fragment.ts';
+import { folds } from './fold.ts';
+import { hover } from './hover.ts';
 import { menus } from './menus.ts';
 import { createScope, ownIds, rootsFor } from './scope.ts';
 
@@ -148,7 +152,7 @@ const callbacks = defineFeature<Callbacks>({
 });
 
 /** Every feature, in binding order. A new interaction feature is a new entry here. */
-const FEATURES: readonly AnyFeature[] = [callbacks, menus];
+const FEATURES: readonly AnyFeature[] = [callbacks, menus, folds, hover];
 
 /** What `postParse` hands to `afterMount`: each feature's collected state, by table index. */
 interface InteractionState {
@@ -166,30 +170,33 @@ function walk(node: AstNode, visit: (node: AstNode) => void): void {
 /** The interactions extension. Register it with `registerExternalDiagrams([interactions])`. */
 export const interactions: ExtensionPlugin<Element, unknown> = {
   id: 'interactions',
-  claims: FEATURES.map((f) => f.claim),
+  config: configFragment,
+  claims: FEATURES.flatMap((f) => (f.claim ? [f.claim] : [])),
   postParse(ast, ctx) {
     const collected = FEATURES.map((f) => f.start(ctx));
     walk(ast, (node) => {
       const fields = node as unknown as Record<string, unknown>;
       FEATURES.forEach((f, i) => {
-        if (fields[f.field] !== undefined) f.collect(fields[f.field], collected[i]);
+        if (f.field !== undefined && fields[f.field] !== undefined)
+          f.collect?.(fields[f.field], collected[i]);
       });
     });
     (ctx.state as InteractionState).collected = collected;
     return ast;
   },
-  afterMount(el, result, state) {
+  afterMount(el, result, state, mount) {
     const { collected } = state as InteractionState;
     if (collected === undefined) return;
     const svgText = (result as { svg?: unknown } | undefined)?.svg;
     const plans = FEATURES.map((f, i) => f.plan(collected[i], el.ownerDocument));
-    const key = JSON.stringify(plans.map((p) => p.key));
+    // The text is part of the key: the same svg with other text must bind the toggle again.
+    const key = JSON.stringify([plans.map((p) => p.key), mount?.source]);
     for (const svg of rootsFor(el, typeof svgText === 'string' ? svgText : '')) {
       const before = boundRoots.get(svg);
       if (before?.key === key) continue;
       before?.teardown();
       const { scope, teardown } = createScope(svg);
-      for (const p of plans) p.bind(scope);
+      for (const p of plans) p.bind(scope, mount);
       boundRoots.set(svg, { key, teardown });
     }
   },

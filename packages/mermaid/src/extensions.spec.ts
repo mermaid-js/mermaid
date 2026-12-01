@@ -485,6 +485,26 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
       /"diagram", "extension" or "layout"/
     );
   });
+
+  it('reads what a layout manifest offers (D784): the values it knows, of a list of strings', () => {
+    const m = { plugin: 'layout', names: ['g'], entry: './i.js' };
+    expect(readManifest(m)).toEqual(m);
+    // `supports` is an offer, so a value from a later Mermaid is left out and the layout still
+    // loads (#1515). `formats` differs on purpose: an unknown format is something the plugin
+    // needs from the host.
+    for (const [supports, read] of [
+      [['pin'], ['pin']],
+      [[], []],
+      [['pin', 'pin'], ['pin']],
+      [['pin', 'ports'], ['pin']],
+      [['pins'], []],
+    ])
+      expect(readManifest({ ...m, supports })).toStrictEqual({ ...m, supports: read });
+    for (const supports of ['pin', [1], ['pin', 1], {}, null])
+      expect(() => readManifest({ ...m, supports })).toThrow(
+        /"supports" must be an array of strings/
+      );
+  });
 });
 
 describe('extension resources (R-API-2, D178)', () => {

@@ -2,7 +2,7 @@
 // take `@{ … }` for this alone, and only on a block id; anything else is an error. The fold
 // may come before or after its block, so the target is checked once the whole text is read.
 import type { EmbeddedBlock, Range } from '@mermaid-js/core/parser-kit';
-import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
+import { isCollapsedView } from '@mermaid-js/shared/parser/fold';
 
 /** One `id@{ … }` statement: the id, where it is, and whether its data is `view: collapsed`. */
 export interface Fold {
@@ -18,12 +18,7 @@ export function foldData(data: string, range: Range, error: Report): boolean {
     error('UNCLOSED', 'Unclosed `@{`: add `}` at the end of the line to close it.', range);
     return false;
   }
-  const { value, diagnostics } = parseYaml(data.slice(1));
-  const ok =
-    !diagnostics.some((d) => d.severity === 'error') &&
-    isYamlMap(value) &&
-    Object.keys(value).length === 1 &&
-    value.view === 'collapsed';
+  const ok = isCollapsedView(data);
   if (!ok)
     error(
       'STATE_DATA',

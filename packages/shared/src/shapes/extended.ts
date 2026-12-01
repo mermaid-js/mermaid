@@ -1,9 +1,7 @@
-// The shapes v12.2 added by name (`@{ shape: … }`) and the ones it draws for other diagrams'
-// nodes, which only flowchart draws (those another diagram shares are `basic.ts`'s): each one's
-// size from its label, its drawer, and how far its outline sits inside the layout box. Ported
-// from Pele's src/svg/shapes.ts @ 3a2f075 (https://github.com/obsidianmd/pele, MIT, (c) 2026
-// kepano), with v12's shape names and the theme's padding and radius tokens.
-// cspell:ignore kepano
+// The shapes v12.2 added by name (`@{ shape: … }`) and the ones it draws for other diagrams' nodes,
+// which only flowchart draws (those another diagram shares are `basic.ts`'s): each one's size from
+// its label, its drawer, and how far its outline sits inside the layout box, with
+// v12's shape names and the theme's padding and radius tokens.
 import { checkStyle, translate, type Attrs, type SvgWriter } from '@mermaid-js/core/svg';
 import { drawCylinder, rhombusInset, rhombusPoints, waveInset } from './basic.ts';
 import { cloudOutline, outlineBox, outlinePoints, type Box, type Outline } from './outline.ts';
@@ -12,10 +10,12 @@ import {
   bulge,
   capInset,
   centred,
+  circleOutline,
   CORNER,
   cylinderSize,
   drawCircle,
   drawRect,
+  ellipsePolygon,
   fixed,
   flat,
   grown,
@@ -29,6 +29,7 @@ import {
   queueRim,
   queueRx,
   roundInset,
+  roundedRectPolygon,
   roundSpan,
   wave,
   WAVE,
@@ -169,6 +170,8 @@ export const text: Shape = {
 
 export const smallCircle: Shape = {
   noLabel: true,
+  symbol: true,
+  outline: circleOutline,
   inset: roundInset,
   span: roundSpan,
   size: /* @__PURE__ */ fixed(14, 14),
@@ -177,6 +180,8 @@ export const smallCircle: Shape = {
 
 export const filledCircle: Shape = {
   noLabel: true,
+  symbol: true,
+  outline: circleOutline,
   plain: true,
   inset: roundInset,
   span: roundSpan,
@@ -193,6 +198,8 @@ export const filledCircle: Shape = {
 
 export const framedCircle: Shape = {
   noLabel: true,
+  symbol: true,
+  outline: circleOutline,
   plain: true,
   inset: roundInset,
   span: roundSpan,
@@ -208,6 +215,8 @@ const narrow: Span = (W, H, s) => (s ? H : W) - 8;
 
 export const fork: Shape = {
   noLabel: true,
+  symbol: true,
+  outline: (W, H) => [[-W / 2, -H / 2, W / 2, -H / 2, W / 2, H / 2, -W / 2, H / 2]],
   plain: true,
   span: narrow,
   // v12 forkJoin is 70 × 10 (D604); a diagram that flows sideways swaps the two.
@@ -230,6 +239,8 @@ const hourglassPoints = (W: number, H: number): number[] => [
 
 export const hourglass: Shape = {
   noLabel: true,
+  symbol: true,
+  points: hourglassPoints,
   inset: /* @__PURE__ */ polygonInset(hourglassPoints),
   span: narrow,
   size: /* @__PURE__ */ fixed(32, 40),
@@ -253,6 +264,8 @@ const boltPoints = (W: number, H: number): number[] => [
 
 export const bolt: Shape = {
   noLabel: true,
+  symbol: true,
+  points: boltPoints,
   size: /* @__PURE__ */ fixed(36, 56),
   inset: /* @__PURE__ */ polygonInset(boltPoints),
   span: roundSpan,
@@ -261,6 +274,8 @@ export const bolt: Shape = {
 
 export const crossedCircle: Shape = {
   noLabel: true,
+  symbol: true,
+  outline: circleOutline,
   inset: roundInset,
   span: roundSpan,
   size: /* @__PURE__ */ fixed(44, 44),
@@ -274,6 +289,7 @@ export const crossedCircle: Shape = {
 /** v12's `choice` (state diagrams): a small diamond without a label. */
 export const choice: PolygonShape = {
   noLabel: true,
+  symbol: true,
   inset: rhombusInset,
   span: roundSpan,
   size: /* @__PURE__ */ fixed(28, 28),
@@ -284,6 +300,7 @@ export const choice: PolygonShape = {
 /** v12's `anchor`: a point edges can meet, drawn as nothing. */
 export const anchor: Shape = {
   noLabel: true,
+  symbol: true,
   bare: true,
   size: /* @__PURE__ */ fixed(2, 2),
   draw: () => undefined,
@@ -706,6 +723,14 @@ export const person: Shape = {
     const w = Math.max(tw + 2 * p.node.x, 56);
     return { w, ...personSize(w, th + 2 * p.node.y) };
   },
+  // The head and the body, for an end beside the head or below the body's corners.
+  outline: (W, H) => {
+    const { r, bodyTop } = personFigure(W, H);
+    return [
+      ellipsePolygon(0, -H / 2 + r, r, r),
+      roundedRectPolygon(-W / 2, bodyTop, W, H / 2 - bodyTop, CORNER),
+    ];
+  },
   draw: (w, W, H, a) => {
     const { r, bodyTop } = personFigure(W, H);
     drawRect(w, { x: -W / 2, y: bodyTop, width: W, height: H / 2 - bodyTop, rx: CORNER }, a);
@@ -728,6 +753,7 @@ export const bang: Shape = {
   // Ends stop on the polygon through the spikes' tips, so an arrowhead never reaches into a notch.
   inset: /* @__PURE__ */ polygonInset((W, H) => bangPoints(W, H).filter((_, i) => i % 4 < 2)),
   span: roundSpan,
+  outline: (W, H) => [bangPoints(W, H)],
   draw: (w, W, H, a) => poly(w, bangPoints(W, H), a),
 };
 
@@ -754,6 +780,10 @@ export const cloud: Shape = {
     const { o, dx, dy } = placedCloud(p.frame ?? { w: W, h: H });
     return outlinePoints(o, 16, dx, dy);
   }),
+  outline: (W, H, p) => {
+    const { o, dx, dy } = placedCloud(p.frame ?? { w: W, h: H });
+    return [outlinePoints(o, 64, dx, dy)];
+  },
   span: roundSpan,
   draw: (w, W, H, a, _line, p) => {
     const { o, dx, dy } = placedCloud(p.frame ?? { w: W, h: H });

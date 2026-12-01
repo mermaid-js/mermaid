@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-flowchart",
-  "version": "13.0.0-alpha.3",
+  "version": "13.0.0-alpha.4",
   "description": "Flowchart diagram plugin for Mermaid: parser, model, graph builder, shapes and renderer.",
   "type": "module",
   "license": "MIT",
@@ -36,8 +36,7 @@
     }
   },
   "files": [
-    "dist",
-    "THIRD_PARTY_NOTICES"
+    "dist"
   ],
   "engines": {
     "node": ">=20"

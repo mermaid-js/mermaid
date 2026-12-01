@@ -43,9 +43,20 @@ import {
   type Arrowheads,
   type MarkerPaint,
 } from '@mermaid-js/shared/svg/arrowheads';
+import { towardCentre } from '@mermaid-js/shared/shapes/kit';
 import { drawRoute } from '@mermaid-js/shared/svg/route';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
-import { drawShape, framed, shapeFilled, shapeInset, usesPlain, type Pads } from './shapes.ts';
+import {
+  drawShape,
+  framed,
+  isSymbol,
+  shapeFilled,
+  shapeInset,
+  shapeOutline,
+  shapeSize,
+  usesPlain,
+  type Pads,
+} from './shapes.ts';
 
 /** The flowchart's layout: the engine's LayoutModel, plus the measured views when they are fresh. */
 export interface FlowLayout extends LayoutModel {
@@ -116,14 +127,63 @@ const outlineInset = (view: NodeView, side: number, t: number, pads: Pads): numb
     ? iconInset(view, side, t, pads.pad)
     : shapeInset(view.shape, view.w, view.h, side, t, framed(pads, view.frame));
 
+/**
+ * The node as it is drawn in its layout box: at the box's size where the layout grew the box
+ * past the measured size (TALA grows a node whose sides are too short for its ports, and ends
+ * the routes on the box it grew, D785), else as measured. An image, an icon and a block keep
+ * their measured picture, and so does a fixed-size symbol; a cloud's frame grows to fill its box.
+ */
+/**
+ * The frame of a framed shape (the cloud) whose drawing covers `w` × `h`: the cloud bulges out of
+ * its frame by amounts that follow the frame's width, so a frame scaled with the box would leave
+ * the drawing short of the box. A few steps of the shape's own size bring it there.
+ */
+function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView['frame'] {
+  const frame = view.frame;
+  if (!frame) return undefined;
+  let tw = frame.w - pads.pad;
+  let th = frame.h - pads.pad;
+  let size = shapeSize(view.shape, tw, th, pads);
+  for (let i = 0; i < 8 && (Math.abs(size.w - w) > 0.01 || Math.abs(size.h - h) > 0.01); i++) {
+    tw *= w / size.w;
+    th = Math.max(0, th + (h - size.h));
+    size = shapeSize(view.shape, tw, th, pads);
+  }
+  return size.frame ?? frame;
+}
+
+function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
+  if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
+  // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box.
+  if (isSymbol(view.shape)) return view;
+  if (box.width <= view.w && box.height <= view.h) return view;
+  const w = Math.max(view.w, box.width);
+  const h = Math.max(view.h, box.height);
+  return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
+}
+
+/**
+ * An end at a fixed-size symbol in a box the layout grew (D785): the side of the box can be far
+ * from the symbol, so the end goes straight from there to the symbol's outline.
+ */
+function symbolEnd(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pads): RoutePoint {
+  const polygons = shapeOutline(view.shape, view.w, view.h, framed(pads, view.frame)) ?? [];
+  const local = { x: p.x - box.x, y: p.y - box.y };
+  const s = towardCentre(local, polygons);
+  return { ...p, x: p.x - s * local.x, y: p.y - s * local.y };
+}
+
 // Moves a route end from the node's box onto the outline of the shape drawn in it.
 function inset(
   p: RoutePoint,
-  view: NodeView | undefined,
+  measured: NodeView | undefined,
   box: LayoutModelNode | undefined,
   pads: Pads
 ): RoutePoint {
-  if (!view || !box || view.group) return p;
+  if (!measured || !box || measured.group) return p;
+  if (isSymbol(measured.shape) && (box.width > measured.w + 1 || box.height > measured.h + 1))
+    return symbolEnd(p, measured, box, pads);
+  const view = drawnView(measured, box, pads);
   const dx = p.x - box.x;
   const dy = p.y - box.y;
   if (Math.abs(Math.abs(dy) - box.height / 2) < 0.5) {
@@ -206,7 +266,10 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
   const labelPaint = flow.edges.some((e) => e.label.width > 0)
-    ? { fill: theme.color('edgeLabelBackground'), text: { fill: theme.color('textColor') } }
+    ? {
+        fill: theme.color('flowchartEdgeLabelBackground'),
+        text: { fill: theme.color('flowchartEdgeLabelColor') },
+      }
     : undefined;
   const shape: Attrs = {
     fill: node.fill,
@@ -628,7 +691,7 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
     w.close();
     return;
   }
-  drawNodeBody(scene, view, nodeAttrs(paint, view, slot));
+  drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
   const fill = view.style.shape.fill;
   const ink =
     fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block

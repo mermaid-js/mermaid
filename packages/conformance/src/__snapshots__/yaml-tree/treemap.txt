@@ -5,7 +5,7 @@ e2e/diagrams/treemap/baseline/config/value-formats.mmd 1 d733c21be1e3de5e
 e2e/diagrams/treemap/baseline/data/complex-many-leaves.mmd 1 ff4946fa85760fda
 e2e/diagrams/treemap/baseline/data/thirteen-sections.mmd 1 b0b04866941f005e
 e2e/diagrams/treemap/baseline/styles/classdef.mmd 1 237044078a924e7b
-e2e/diagrams/treemap/baseline/text/front-matter-title-and-entities.mmd 1 b82292d29b9f41bd
+e2e/diagrams/treemap/baseline/text/front-matter-title-and-entities.mmd 1 35f535933c84abed
 e2e/diagrams/treemap/baseline/text/long-labels.mmd 1 aacc7e68243c1666
 e2e/diagrams/treemap/baseline/theme-variables/nested-title-dark.mmd 1 9a6c8db91feb4069
 e2e/diagrams/treemap/baseline/theme-variables/peers-and-flat-redux.mmd 1 c57bce0b7a1622c5
@@ -36,6 +36,8 @@ e2e/diagrams/treemap/nightly-check/8c-should-handle-dollar-sign-with-decimal-pla
 e2e/diagrams/treemap/nightly-check/8e-should-handle-simple-thousands-separator.mmd 1 13a541c83bf382b9
 e2e/diagrams/treemap/nightly-check/8f-should-handle-valueformat-set-via-directive-with-dollar-and-thousands-separator.mmd 1 24a25c2df759dc29
 e2e/diagrams/treemap/nightly-check/8g-should-handle-scientific-notation-format.mmd 1 7774210ad54a1568
+e2e/diagrams/treemap/nightly-check/label-syntax-compat.mmd 1 098947b819516105
+e2e/diagrams/treemap/nightly-check/label-syntax.mmd 1 06821b5f28ed98ab
 e2e/diagrams/treemap/nightly-check/parser-ast-ids.mmd 1 66512e839b7ef422
 e2e/diagrams/treemap/nightly-check/parser-front-matter-title.mmd 1 231790640906608d
 e2e/diagrams/treemap/nightly-check/parser-model.mmd 1 171b5d32433f0ce1

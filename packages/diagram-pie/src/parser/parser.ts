@@ -33,15 +33,17 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { PieModel, PieSection } from '../model.ts';
 import type { PieDocument, PieSliceNode, PieStatementNode } from './ast.ts';
-import { labelValue } from './convert.ts';
+import { isMarkdownString, labelValue } from './convert.ts';
 import { lex } from './lexer.ts';
 import { PIE_TRIVIA, T } from './tokens.ts';
 
 /**
  * `maxNodes` is the integrator's cap on sections (core `DEFAULT_LIMITS.maxNodes` when absent,
- * R-SEC-5).
+ * R-SEC-5). `claims` names features registered extensions handle (`'hover'`, D811).
  */
-export interface PieParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
+export interface PieParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {
+  readonly claims?: readonly string[];
+}
 
 export type PieParseResult = ParseResult<PieModel, PieDocument>;
 
@@ -128,7 +130,11 @@ class PieParser extends RuleParser<PreprocessResult> {
   parse(): PieParseResult {
     this.statement(() => this.header());
     this.document();
-    const fields = { showData: this.showData, sections: Object.freeze(this.sections) };
+    const fields = {
+      showData: this.showData,
+      sections: Object.freeze(this.sections),
+      ...(this.options.claims?.includes('hover') ? { hoverClaimed: true as const } : {}),
+    };
     return this.finish(fields, this.texts, this.children, this.options);
   }
 
@@ -213,7 +219,9 @@ class PieParser extends RuleParser<PreprocessResult> {
     const v = this.expect(T.Number);
     const labelRange = this.range(s);
     const valueRange = this.range(v);
-    const label = labelValue(this.raw(s));
+    const raw = this.raw(s);
+    const label = labelValue(raw);
+    const mark = isMarkdownString(raw) ? { markdown: true as const } : {};
     const value = Number(this.raw(v));
     const range = { start: labelRange.start, end: valueRange.end };
     const base = `slice:${esc(label)}`;
@@ -255,7 +263,7 @@ class PieParser extends RuleParser<PreprocessResult> {
           range
         );
       } else {
-        const section: PieSection = Object.freeze({ label, value, astId: id });
+        const section: PieSection = Object.freeze({ label, ...mark, value, astId: id });
         this.byLabel.set(label, section);
         this.sections.push(section);
       }

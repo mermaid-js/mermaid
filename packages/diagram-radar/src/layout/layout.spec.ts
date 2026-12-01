@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import type { Measurer } from '@mermaid-js/core/text';
+import { Style, type Measurer, type MeasuredLabel } from '@mermaid-js/core/text';
+import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import type { RadarModel } from '../model.ts';
 import { radar as plugin } from '../plugin.ts';
@@ -316,10 +317,152 @@ describe('radar layout: legend and title', () => {
     expect(lay(FIXTURES.simple!, {}, [], { fontSize: '80px' }).fonts.title.size).toBe(80);
   });
 
-  it('lays out a markdown string as markdown', () => {
-    const l = lay(model([axis('A', '`**bold**`')], [], {}, { title: '`*it*`' }));
-    expect(l.spokes[0]!.label.text.lines[0]!.map((r) => r.text).join('')).toBe('bold');
-    expect(l.title!.text.lines[0]!.map((r) => r.text).join('')).toBe('it');
+  // #1257: a top label of two lines grows up from its `auto` baseline into the title.
+  const food = [axis('food', 'Food<br>Quality'), axis('b'), axis('c')];
+
+  it('moves the title up to 4 px above a top axis label it would meet, bounds grown (#1257, D739)', () => {
+    const l = lay(model(food, [curve('x', [1, 2, 3])], {}, { title: 'Restaurant comparison' }));
+    const label = l.spokes[0]!.label;
+    // The last baseline stays at 31, 9.6 below its line top: two 14.4 px lines start at 7.
+    expect(label.y).toBeCloseTo(31 - 9.6 - 14.4);
+    expect(l.title!.height).toBeCloseTo(19.2);
+    expect(l.title!.y + l.title!.height).toBeCloseTo(label.y - 4);
+    expect(l.title!.x + l.title!.width / 2).toBe(350);
+    expect(meets(l.title!, label)).toBe(false);
+    expect(l.bounds.y).toBeCloseTo(l.title!.y);
+    expect(l.bounds.y + l.bounds.height).toBe(700);
+  });
+
+  it('clears a title of several lines by its full box (#1257 comment case)', () => {
+    const l = lay(
+      model(
+        [axis('a', 'First<br>axis'), axis('b', 'Second<br/>axis'), axis('c', 'Third')],
+        [curve('x', [1, 2, 3], 'Series<br>one')],
+        {},
+        { title: 'Line one<br>Line two' }
+      )
+    );
+    const label = l.spokes[0]!.label;
+    expect(l.title!.height).toBeCloseTo(38.4);
+    expect(l.title!.y + l.title!.height).toBeCloseTo(label.y - 4);
+    for (const s of l.spokes) expect(meets(l.title!, s.label)).toBe(false);
+    expect(l.bounds.y).toBeCloseTo(l.title!.y);
+  });
+
+  it('keeps the title at y 0 when no axis label meets it (one-line top label, #1257)', () => {
+    const l = lay(model(abc, [curve('x', [1, 2, 3])], {}, { title: 'Restaurant comparison' }));
+    expect(l.title!.y).toBe(0);
+    expect(l.bounds).toEqual({ x: 0, y: 0, width: 700, height: 700 });
+    // A two-line top label the title does not reach across: a short title far up is left alone.
+    const high = lay(model(food, [], {}, { title: 'T' }), { marginTop: 100 });
+    expect(high.title!.y).toBe(0);
+  });
+});
+
+describe('radar layout: labels through the core label handler (#1368, #1394)', () => {
+  /** Each line's text, and whether a run of it is bold, for the title, axis 0 and legend row 0. */
+  const read = (l: MeasuredLabel) =>
+    l.lines.map((line) => ({
+      text: line.map((r) => r.text).join(''),
+      bold: line.some((r) => (r.style & Style.Bold) !== 0),
+    }));
+  const kinds = (src: string, markdownAlwaysOn = false) => {
+    const { model: m } = parseRadar(src);
+    const l = layoutRadar(m, {
+      config: { radar: {}, markdownAlwaysOn } as unknown as ResolvedConfig,
+      measurer: tenPx,
+      theme: createTheme(spec, { diagram: plugin.theme }),
+    });
+    return {
+      title: read(l.title!.text),
+      axis: read(l.spokes[0]!.label.text),
+      curve: read(l.legend[0]!.label.text),
+    };
+  };
+  const chart = (title: string, label: string) =>
+    `radar-beta\ntitle ${title}\naxis A[${label}], B, C\ncurve c[${label}]{1, 2, 3}`;
+  /** The default reading; with `same`, also checks that `markdownAlwaysOn` reads it alike. */
+  const each = (title: string, label: string, same = true) => {
+    const got = kinds(chart(title, label));
+    expect(got.axis).toEqual(got.curve);
+    if (same) expect(kinds(chart(title, label), true)).toEqual(got);
+    return got;
+  };
+
+  it('reads a quoted markdown string as markdown in every label kind', () => {
+    const got = each('"`**t**`"', '"`**l**`"');
+    expect(got.title).toEqual([{ text: 't', bold: true }]);
+    expect(got.axis).toEqual([{ text: 'l', bold: true }]);
+    // Either quote: the grammar's strings are one kind of string.
+    expect(each('x', "'`**l**`'").axis).toEqual([{ text: 'l', bold: true }]);
+  });
+
+  it('draws bare backticks, plain markdown and a code span as written (#1368)', () => {
+    expect(each('`**t**`', '"x"', false).title).toEqual([{ text: '`**t**`', bold: false }]);
+    expect(each('**t** _i_', '"**l** _i_"', false).axis).toEqual([
+      { text: '**l** _i_', bold: false },
+    ]);
+    expect(each('a `c` b', '"a `c` b"', false).title).toEqual([{ text: 'a `c` b', bold: false }]);
+    // A backtick inside the outer pair: no markdown string.
+    expect(each('"`a `b` c`"', '"`a `b` c`"', false)).toEqual({
+      title: [{ text: '"`a `b` c`"', bold: false }],
+      axis: [{ text: '`a `b` c`', bold: false }],
+      curve: [{ text: '`a `b` c`', bold: false }],
+    });
+  });
+
+  it('draws tags and breaks at <br> and a written \\n, in a markdown string too', () => {
+    const tags = each('t <b>b</b><br>n', '"l <b>b</b><br>n"');
+    expect(tags.title).toEqual([
+      { text: 't b', bold: true },
+      { text: 'n', bold: false },
+    ]);
+    expect(tags.axis).toEqual([
+      { text: 'l b', bold: true },
+      { text: 'n', bold: false },
+    ]);
+    const written = each('"`t\\nn`"', '"`l\\\\nn`"');
+    expect(written.title.map((line) => line.text)).toEqual(['t', 'n']);
+    expect(written.axis.map((line) => line.text)).toEqual(['l', 'n']);
+  });
+
+  it('with markdownAlwaysOn, reads every label kind as markdown', () => {
+    const runs = (l: MeasuredLabel) =>
+      l.lines.flat().map((r) => [r.text, r.style & (Style.Bold | Style.Italic | Style.Mono)]);
+    const { model: m } = parseRadar(chart('**t** _i_ `c`', '"**l** _i_ `c`"'));
+    const l = layoutRadar(m, {
+      config: { radar: {}, markdownAlwaysOn: true } as unknown as ResolvedConfig,
+      measurer: tenPx,
+      theme: createTheme(spec, { diagram: plugin.theme }),
+    });
+    const expected = (k: string) => [
+      [k, Style.Bold],
+      [' ', 0],
+      ['i', Style.Italic],
+      [' ', 0],
+      ['c', Style.Mono],
+    ];
+    expect(runs(l.title!.text)).toEqual(expected('t'));
+    expect(runs(l.spokes[0]!.label.text)).toEqual(expected('l'));
+    expect(runs(l.legend[0]!.label.text)).toEqual(expected('l'));
+  });
+
+  it('warns about markdown drawn as written, never in a markdown string', () => {
+    const codes = (src: string, markdownAlwaysOn = false) => {
+      const warnings: Warning[] = [];
+      layoutRadar(parseRadar(src).model, {
+        config: { radar: {}, markdownAlwaysOn } as unknown as ResolvedConfig,
+        measurer: tenPx,
+        theme: createTheme(spec, { diagram: plugin.theme }),
+        warn: (w) => warnings.push(w),
+      });
+      return warnings.map((w) => w.code);
+    };
+    // Without the API's `inline` (which gives it once per render), each such label warns:
+    // the title, the axis label and the legend label.
+    expect(codes(chart('**t**', '"**l**"'))).toEqual(Array(3).fill(MARKDOWN_NOT_READ.code));
+    expect(codes(chart('**t**', '"**l**"'), true)).toEqual([]);
+    expect(codes(chart('"`**t**`"', '"`**l**`"'))).toEqual([]);
   });
 });
 

@@ -8,8 +8,9 @@
  * - ids and labels as v12's grammar handed them to its DB, line breaks kept and entities as
  *   written (`&amp;` stays `&amp;`; v12's `#35;` form reads `&#35;`): nothing here decodes them,
  *   core's label layout does when the text is laid out. v12 passed them through `sanitizeText`;
- *   v13 writes text escaped instead, so nothing is removed here. Every label is markdown (v12
- *   set `labelType: 'markdown'`);
+ *   v13 writes text escaped instead, so nothing is removed here. A label written as a markdown
+ *   string in its shape (`["`…`"]`) is held without its wrapper, as v12's grammar handed it on,
+ *   and marked `markdown` (D712);
  * - `@{ … }` data as v12's `addNode` read it: a truthy `label` replaces the text; truthy
  *   `ticket`, `assigned` and `icon` are kept as JavaScript strings (`[x, y]` reads `x,y`); a
  *   truthy `priority` is kept, a string as it is and any other value as its YAML text as
@@ -19,7 +20,8 @@
  *
  * AST ids (D289, DESIGN §4.2): `n:<id>` for columns and cards alike, `n:<id>@k` for the k-th
  * item with the same id (blanks around the id dropped); an id-less item's id is its text.
- * Decorations and data belong to their item.
+ * Decorations and data belong to their item. `accTitle` and `accDescr` (D742) are no items:
+ * they set the SVG's title and description.
  */
 import type { AstId, Diagnostic } from '@mermaid-js/core/parser-kit';
 
@@ -33,6 +35,11 @@ export interface KanbanItem {
   readonly id: string;
   /** v12's `label`: the text in the shape (the inside of a string), the id, or `label:`'s value. */
   readonly label: string;
+  /**
+   * Whether the shape's text was a markdown string (`["`…`"]`), whose wrapper `label` does not
+   * hold: it is laid out as markdown (D710, D712). Undefined otherwise.
+   */
+  readonly markdown?: true;
   /** v12's `level`: the indent width as written (tabs count 1); 0 with none. */
   readonly level: number;
   /** Whether the item is a column (at the first item's level) or a card. */
@@ -52,7 +59,7 @@ export interface KanbanItem {
   readonly priority?: string;
   /** Set with `priority`. */
   readonly priorityKind?: KanbanPriorityKind;
-  /** The last of `@{ icon }` and the `::icon(…)` lines after the item (drawn by none, D376). */
+  /** The last of `@{ icon }` and the `::icon(…)` lines after the item (drawn in SVG, D816). */
   readonly icon?: string;
   /** The words of the last `:::` line after the item (a later line replaces it, as in v12). */
   readonly classes: readonly string[];
@@ -72,6 +79,10 @@ export interface KanbanModel {
   readonly columns: readonly KanbanColumn[];
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */
   readonly warnings: readonly Diagnostic[];
+  /** The last `accTitle: …`'s value, trimmed; empty without one (D742; v12 drew it as an item). */
+  readonly accTitle: string;
+  /** The last `accDescr`'s value (`: …` or `{ … }`); empty without one (D742). */
+  readonly accDescr: string;
 }
 
 /**

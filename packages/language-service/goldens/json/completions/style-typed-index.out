@@ -1,0 +1,3 @@
+@ 3:14  style fruits[| stroke:#000
+  fruits[0] property (object, 1 key) 3:7-3:14 "fruits[" -> "fruits[0]"
+  fruits[1] property (object, 1 key) 3:7-3:14 "fruits[" -> "fruits[1]"

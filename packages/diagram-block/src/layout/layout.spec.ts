@@ -6,7 +6,8 @@ import { layoutBlock } from './layout.ts';
 import { FIXTURES, fixture, gridMeasurer } from './mmd.fixtures.ts';
 import type { BlockLayout, BlockNodeLayout } from './types.ts';
 import { blockTestContext, blockTestTheme, parsedBlock } from '../test-context.ts';
-import { outlineDistance } from '../shapes/outline.ts';
+import { arrowheads, markerTrim } from '@mermaid-js/shared/svg/arrowheads';
+import { clipOutline, outlineDistance, type Point } from '../shapes/outline.ts';
 
 /**
  * The block layout (spec #521 T3) through `layoutBlock`, with the grid measurer (10 px a
@@ -172,6 +173,139 @@ describe('sizes', () => {
     expect(right(e.box) - right(i.box)).toBeGreaterThan(50);
     expect(blockLayoutViolations(l)).toEqual([]);
   });
+
+  it('stretches a shorter widest composite to its row sibling height (#1194)', () => {
+    // Repro from #1194: `ingest` (2 cols x 1 row) is widest, `transform` (1 col x 2 rows) is tallest.
+    const { model, config, resolved } = fixture('baseline/palette/style-beats-the-palette');
+    const l = layoutBlock(model, blockTestContext(theme, config));
+    expect(resolved.theme).toBe('redux-color');
+    const ingest = byId(l, 'ingest');
+    const transform = byId(l, 'transform');
+    const store = byId(l, 'store');
+    expect(ingest.cell.height).toBeCloseTo(transform.cell.height, 9);
+    expect(store.cell.height).toBeCloseTo(transform.cell.height, 9);
+    // Label band (D444) stays at the top and children fill the remaining height below it.
+    expect(ingest.label!.y).toBeCloseTo(ingest.cell.y + l.padding, 9);
+    const band = l.padding + ingest.label!.height;
+    const expectedChildH = ingest.cell.height - band - 2 * l.padding;
+    expect(byId(l, 'a').cell.height).toBeCloseTo(expectedChildH, 9);
+    expect(byId(l, 'b').cell.height).toBeCloseTo(expectedChildH, 9);
+    expect(byId(l, 'a').cell.y).toBeCloseTo(ingest.cell.y + band + l.padding, 9);
+    expect(blockLayoutViolations(l)).toEqual([]);
+  });
+
+  it('distributes stretched composite height evenly across child rows and keeps label band on top (#1194)', () => {
+    // `wide` (columns 2, 2 rows = 4 children, labelled) is widest; `tall` (columns 1, 4 rows) is tallest.
+    const l = lay(
+      [
+        'block',
+        '  columns 2',
+        '  block:wide["Wide"]',
+        '    columns 2',
+        '    a["AAAA"] b["BBBB"]',
+        '    c d',
+        '  end',
+        '  block:tall',
+        '    columns 1',
+        '    t1 t2 t3 t4',
+        '  end',
+      ].join('\n')
+    );
+    const wide = byId(l, 'wide');
+    const tall = byId(l, 'tall');
+    expect(wide.cell.width).toBeCloseTo(tall.cell.width, 9);
+    expect(wide.cell.height).toBeCloseTo(tall.cell.height, 9);
+    expect(wide.label!.y).toBeCloseTo(wide.cell.y + l.padding, 9);
+    const band = l.padding + wide.label!.height;
+    // 2 rows in `wide`: remaining height after band and 3 paddings divided evenly by 2.
+    const expectedRowH = (wide.cell.height - band - 3 * l.padding) / 2;
+    expect(byId(l, 'a').cell.height).toBeCloseTo(expectedRowH, 9);
+    expect(byId(l, 'b').cell.height).toBeCloseTo(expectedRowH, 9);
+    expect(byId(l, 'c').cell.height).toBeCloseTo(expectedRowH, 9);
+    expect(byId(l, 'd').cell.height).toBeCloseTo(expectedRowH, 9);
+    expect(byId(l, 'a').cell.y).toBeCloseTo(wide.cell.y + band + l.padding, 9);
+    expect(byId(l, 'c').cell.y).toBeCloseTo(
+      wide.cell.y + band + l.padding + expectedRowH + l.padding,
+      9
+    );
+    expect(blockLayoutViolations(l)).toEqual([]);
+  });
+
+  it('leaves rows unchanged when the widest composite is already the tallest (#1194)', () => {
+    // `big` is both widest (2 cols) and tallest (2 rows); `small` (1 col, 1 row) is stretched both ways.
+    const l = lay(
+      [
+        'block',
+        '  columns 2',
+        '  block:big',
+        '    columns 2',
+        '    a b',
+        '    c d',
+        '  end',
+        '  block:small',
+        '    e',
+        '  end',
+      ].join('\n')
+    );
+    const big = byId(l, 'big');
+    const small = byId(l, 'small');
+    // 2 * (44 + 8) + 8 = 112 wide; 2 * (41.5 + 8) + 8 = 107 tall.
+    expect(big.cell).toMatchObject({ width: 112, height: 107 });
+    expect(small.cell).toMatchObject({ width: 112, height: 107 });
+    expect(byId(l, 'a').cell).toMatchObject({ width: 44, height: 41.5 });
+    expect(byId(l, 'e').cell).toMatchObject({ width: 112 - 16, height: 107 - 16 });
+    expect(blockLayoutViolations(l)).toEqual([]);
+  });
+
+  it('subtracts a composite label band before distributing stretched height and never yields negative child heights (D444, D445)', () => {
+    const child: GridNode = {
+      space: false,
+      span: 1,
+      band: 0,
+      children: [],
+      w: 50,
+      h: 0,
+      x: 0,
+      y: 0,
+    };
+    const composite: GridNode = {
+      space: false,
+      span: 1,
+      band: 100,
+      children: [child],
+      w: 0,
+      h: 0,
+      x: 0,
+      y: 0,
+    };
+    const sibling: GridNode = {
+      space: false,
+      span: 1,
+      band: 0,
+      children: [],
+      w: 20,
+      h: 130,
+      x: 0,
+      y: 0,
+    };
+    const root: GridNode = {
+      space: false,
+      span: 1,
+      columns: 2,
+      band: 0,
+      children: [composite, sibling],
+      w: 0,
+      h: 0,
+      x: 0,
+      y: 0,
+    };
+    // composite is wider (74 > 20) and shorter (1*(0+12)+12+100 = 124 < 130):
+    // stretches vertically to 130 with child height (130 - 100 - 24) / 1 = 6 >= 0.
+    sizeGrid(root, 12, 16);
+    expect(composite.h).toBe(130);
+    expect(sibling.h).toBe(130);
+    expect(child.h).toBe(6);
+  });
 });
 
 describe('edges (D441)', () => {
@@ -243,6 +377,90 @@ describe('edges (D441)', () => {
     expect(label.x + label.width / 2).toBe(48);
     expect(label.y + label.height / 2).toBe(0);
   });
+
+  it('slides a tag that would sit on a block’s border along its edge, clear of it (#1362)', () => {
+    // `check -- "yes" --> work`: the centres' midpoint is on the top border of `Work`.
+    const { model, config } = fixture('baseline/themes/neo-dark');
+    const l = layoutBlock(model, blockTestContext(theme, config));
+    const e = l.edges.find((x) => x.start === 'check' && x.end === 'work')!;
+    const tag = e.label!;
+    const s = e.points[0]!;
+    const t = e.points.at(-1)!;
+    // Every point on the tag's outline is on one side of each block's outline.
+    const inside = (b: BlockNodeLayout, p: Point): boolean => {
+      const dx = p.x - b.centre.x;
+      const dy = p.y - b.centre.y;
+      const exit = clipOutline(b.outline!, dx, dy);
+      return Math.hypot(dx, dy) < Math.hypot(exit.x, exit.y);
+    };
+    const rim: Point[] = [];
+    for (let k = 0; k <= 40; k++) {
+      const f = k / 40;
+      rim.push(
+        { x: tag.x + f * tag.width, y: tag.y },
+        { x: tag.x + f * tag.width, y: tag.y + tag.height }
+      );
+      rim.push(
+        { x: tag.x, y: tag.y + f * tag.height },
+        { x: tag.x + tag.width, y: tag.y + f * tag.height }
+      );
+    }
+    for (const b of l.blocks.filter((x) => x.outline)) {
+      const sides = new Set(rim.map((p) => inside(b, p)));
+      expect([b.id, sides.size]).toEqual([b.id, 1]);
+    }
+    // The edge is too short for the tag between the borders and the head, so it sits beside
+    // the edge, 2 px clear of it, between the ends …
+    const c = { x: tag.x + tag.width / 2, y: tag.y + tag.height / 2 };
+    const len = Math.hypot(t.x - s.x, t.y - s.y);
+    const u = { x: (t.x - s.x) / len, y: (t.y - s.y) / len };
+    const k = (c.x - s.x) * u.x + (c.y - s.y) * u.y;
+    const across = (tag.width / 2 + 2) * Math.abs(u.y) + (tag.height / 2 + 2) * Math.abs(u.x);
+    expect(Math.abs((c.x - s.x) * u.y - (c.y - s.y) * u.x)).toBeCloseTo(across, 6);
+    expect(k).toBeGreaterThan(0);
+    expect(k).toBeLessThan(len);
+    // … and the arrowhead at `work` (the last `head` px of the edge) is not under it.
+    const head = markerTrim(e.arrowTypeEnd, arrowheads(theme));
+    expect(head).toBeGreaterThan(0);
+    for (const d of [0, head / 2, head - 0.01]) {
+      const p = { x: t.x - u.x * d, y: t.y - u.y * d };
+      const under =
+        p.x > tag.x && p.x < tag.x + tag.width && p.y > tag.y && p.y < tag.y + tag.height;
+      expect([d, under]).toEqual([d, false]);
+    }
+    // Nor are the corners of its base, beside the line.
+    const g = arrowheads(theme);
+    const base = { x: t.x - u.x * (g.gap + g.length), y: t.y - u.y * (g.gap + g.length) };
+    for (const side of [-1, 1]) {
+      const p = {
+        x: base.x - side * u.y * (g.width / 2),
+        y: base.y + side * u.x * (g.width / 2),
+      };
+      const under =
+        p.x > tag.x && p.x < tag.x + tag.width && p.y > tag.y && p.y < tag.y + tag.height;
+      expect([side, under]).toEqual([side, false]);
+    }
+  });
+});
+
+describe('block arrows (#1193)', () => {
+  // v12 sized an arrow from its drawn polygon, so the four-way arrow's heads stay inside its
+  // cell and the grid's padding stays between neighbouring arrows.
+  it('keeps every pair of arrow polygons at least block.padding apart', () => {
+    const { model, config } = fixture(
+      'nightly-check/should-handle-block-arrows-in-different-directions'
+    );
+    const l = layoutBlock(model, blockTestContext(theme, config, gridMeasurer));
+    const arrows = l.blocks.filter((b) => b.shape === 'block-arrow').map((b) => b.box);
+    expect(arrows).toHaveLength(7);
+    for (const [i, a] of arrows.entries()) {
+      for (const b of arrows.slice(i + 1)) {
+        const gapX = Math.max(b.x - right(a), a.x - right(b));
+        const gapY = Math.max(b.y - (a.y + a.height), a.y - (b.y + b.height));
+        expect(Math.max(gapX, gapY)).toBeGreaterThanOrEqual(l.padding - 1e-9);
+      }
+    }
+  });
 });
 
 describe('bounds (D224) and degenerate input (D445)', () => {
@@ -293,6 +511,30 @@ describe('bounds (D224) and degenerate input (D445)', () => {
 });
 
 describe('block layout invariants on the e2e fixtures', () => {
+  it('flags sibling blocks in the same grid row with unequal cell heights (#1194)', () => {
+    const top = lay('block\n  a b');
+    const unevenTop: BlockLayout = {
+      ...top,
+      blocks: top.blocks.map((b) =>
+        b.id === 'a'
+          ? { ...b, cell: { ...b.cell, y: b.cell.y + 5, height: b.cell.height - 10 } }
+          : b
+      ),
+    };
+    expect(blockLayoutViolations(unevenTop)).toEqual([expect.stringContaining('row siblings')]);
+
+    const nested = lay('block\n  block:g\n    a b\n  end');
+    const unevenNested: BlockLayout = {
+      ...nested,
+      blocks: nested.blocks.map((b) =>
+        b.id === 'a'
+          ? { ...b, cell: { ...b.cell, y: b.cell.y + 5, height: b.cell.height - 10 } }
+          : b
+      ),
+    };
+    expect(blockLayoutViolations(unevenNested)).toEqual([expect.stringContaining('row siblings')]);
+  });
+
   it.each(FIXTURES)('%s', async (path) => {
     const { model, config, resolved } = fixture(path);
     const sourceTheme = await blockTestTheme(resolved);

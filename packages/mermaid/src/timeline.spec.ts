@@ -69,6 +69,25 @@ describe('timelines through the public API (#315)', () => {
 });
 
 /** The SVG of `text` with `config` in an init directive, and its warnings. */
+describe('timeline label markup through the public API (D710, D711)', () => {
+  it('draws the label tags and markdown strings, and other tags as text (#1440)', async () => {
+    const src = [
+      'timeline',
+      '  2002 : <b>bold</b> and <i>italic</i> : <span>x</span>',
+      '  2004 : "`**md**`"',
+      '',
+    ].join('\n');
+    const result = await createMermaid().render('tm', src);
+    expect(result.svg).toMatch(/font-weight="bold">bold<\/tspan>/);
+    expect(result.svg).toContain('<tspan font-style="italic">italic</tspan>');
+    expect(result.svg).not.toContain('&lt;b&gt;');
+    expect(result.svg).not.toContain('**md**');
+    expect(result.svg).toContain('&lt;span&gt;x&lt;/span&gt;');
+    expect(result.warnings).toEqual([]);
+    assertInert(result.svg);
+  });
+});
+
 async function withInit(
   config: object,
   text = TEXT
@@ -157,7 +176,6 @@ describe('timeline config (#315, spec #291 "Config")', () => {
     ['activationWidth', 99],
     ['textPlacement', 'tspan'],
     ['actorColours', ['#123456']],
-    ['sectionFills', ['#123456']],
     ['sectionColours', ['#123456']],
     ['useWidth', 99],
   ])('ignores %s, which v12’s timeline never read', async (key, value) => {
@@ -165,6 +183,15 @@ describe('timeline config (#315, spec #291 "Config")', () => {
     const set = await withInit({ timeline: { [key]: value } });
     expect(set.svg).toBe(base.svg);
     expect(set.warnings).toEqual([]);
+  });
+
+  it('warns that sectionFills was removed and draws as without it (#1293, D708)', async () => {
+    const base = await withInit({});
+    const set = await withInit({ timeline: { sectionFills: ['#123456'] } });
+    expect(set.svg).toBe(base.svg);
+    expect(set.warnings).toEqual([
+      expect.objectContaining({ code: 'CONFIG_REMOVED_KEY', path: 'timeline.sectionFills' }),
+    ]);
   });
 
   it('takes a numbered cScale override', async () => {

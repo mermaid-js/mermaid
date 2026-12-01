@@ -17,21 +17,27 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   `swimlane.*` (in each source; a later source, front matter or a directive, still outranks
   `initialize()`). So `flowchart.layout: elk` or `flowchart.theme` moves a swimlane diagram
   unless `swimlane.layout` / `swimlane.theme` is set too, and a key both sections have
-  (`theme`, `layout`, `useMaxWidth`, `useWidth`) resolves the same way in both. An
-  `%%{init: {"config": …}}%%` key goes to `swimlane` when it is one of swimlane's own keys
-  (`theme`, `layout`, `useMaxWidth`, `lineHops` and the three below), else to `flowchart` (v12
-  sent all of it to `swimlane`). `flowchart.*` keys (spacing, curve, labels, padding) apply as
+  (`theme`, `layout`, `useMaxWidth`, `useWidth`, but not `curve`, D761) resolves the same way
+  in both. An `%%{init: {"config": …}}%%` key goes to `swimlane` when it is one of swimlane's
+  own keys (`theme`, `layout`, `useMaxWidth`, `lineHops`, `curve` and the three below), else
+  to `flowchart` (v12 sent all of it to `swimlane`). `flowchart.*` keys (spacing, curve, labels, padding) apply as
   in v12. `swimlane.look` is ignored, as `look` is everywhere (D153).
 - **Engine keys**, all honoured as in v12: `swimlane.ignoreCrossLaneEdges` (default `true`:
   each lane is ranked on its own edges), `optimizeRanksByCrossings` (default `true`; as in v12
   it acts only when `ignoreCrossLaneEdges` is `false`) and `automaticLaneOrdering` (default
   `false`: lanes keep their source order; `true` reorders them so busy lanes sit together).
 - **Curve.** Edges draw `rounded` unless the author sets a curve. v12's engine forced `rounded`
-  when the curve was unset or `basis`; in v13 an author's `flowchart.curve` (`basis` included)
-  or `linkStyle default interpolate` wins.
+  when the curve was unset or `basis`; in v13 an author's curve (`basis` included) wins: a
+  per-edge curve or `linkStyle default interpolate`, then the new `swimlane.curve`, then
+  `flowchart.curve`, then the new top-level `curve` (D733). `swimlane.curve` wins whenever it
+  is set, from any source: an `initialize()` `swimlane.curve` beats a front-matter
+  `flowchart.curve`. Config does not copy `curve` between the two sections, as it does the
+  keys both have. A flowchart drawn with `layout: swimlane` ignores `swimlane.curve`: it is the
+  diagram's key, not the layout's (D761).
 - **Lanes** draw as v12's swimlane cluster: `g.cluster.swimlane` holding `rect.swimlane-body`
-  (unfilled) and `rect.swimlane-title` (filled `clusterBkg`), both stroked `clusterBorder`,
-  then the label. The title band is on top for `TB` and `BT`, and on the left, its label turned
+  and `rect.swimlane-title`, both filled `clusterBkg` and stroked `clusterBorder`, then the
+  label. v12 wrote `fill="none"` on the body but its `.cluster rect` CSS filled it; v13 fills
+  it in every look, the default lane too, and the hand-drawn look hachures it (D768). The title band is on top for `TB` and `BT`, and on the left, its label turned
   to read upward, for `LR` and `RL`. **Fixed:** v12 turned only `LR`, so `RL` lanes got a top
   band over a left-reserved layout; in v13 `RL` matches `LR` (D536). The default lane (nodes
   outside every subgraph) has no label, `data-id="__swimlane_default__"` and the palette slot
@@ -43,6 +49,22 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   attributes. An author's `style` or `classDef` still wins. Lanes have no drop shadow (v12
   turned it off), and a lane without a slot is stroked `clusterBorder`, never the neo gradient.
   No new theme variables. With the hand-drawn plugin both halves are sketched (D301).
+- **Markdown in lane titles only in markdown strings** (#1368, #1407). v12 read a lane title as
+  Markdown, so `subgraph lane1 ["**Bold** lane"]` drew `Bold` bold. Now a lane title is read as
+  every flowchart label is: only a quoted markdown string (`` ["`**Bold** lane`"] ``) is read as
+  Markdown, and is drawn without its quotes and backticks; in any other title `**`, `_`, a code
+  span and bare backticks (`` [`**Bold** lane`] ``, which earlier v13 builds read as Markdown)
+  are drawn as written, with one `MARKDOWN_NOT_READ` warning per render. Wrap the title in
+  `` "`…`" ``, or set `markdownAlwaysOn: true` (global, `swimlane.markdownAlwaysOn` or
+  `flowchart.markdownAlwaysOn`), which draws every lane title, node and edge label as Markdown,
+  to keep the old look. `<br>`, a written `\n`, the drawn tags (`<b>`, `<i>`, `<u>`, `<s>`,
+  `<sub>`, `<sup>` and their synonyms) and entity codes work in every lane title.
+- **Shape-data labels are plain text** (#1368, #1432), as in flowchart. v12 read a node label
+  written in shape data with no `labelType` as Markdown, so `a@{ label: "**Bold**" }` drew
+  `Bold` bold. Now the value is read as Markdown only when it is a markdown string
+  (`` a@{ label: "`**Bold**`" } ``), without its backticks; otherwise `**`, `_` and a code span
+  are drawn as written, with one `MARKDOWN_NOT_READ` warning. A written `labelType` is read as
+  before, and `markdownAlwaysOn: true` draws every label as Markdown.
 - **Long lane titles.** v12 let a lane title wider than its lane run past it; v13 widens the
   lane across the flow to the title plus 20px each side.
 - **Warnings** (D226, D536), raised at layout and only when the `swimlane` engine lays the
@@ -72,6 +94,11 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     subgraph padding, v12's outer routes ran along the lane border.
   - `LR` and `RL` route on the drawn (turned) sizes; v12 routed `RL` with `TB` widths, so its
     detours could miss boxes or cut through them.
+  - In `LR` (and `RL`), the flow axis is stretched by `flowAxisStretch` (average node width
+    over average node height, unchanged from v12's formula; D531, D532, #1246). Because a plain
+    flowchart rectangle is 40 px high in v13 rather than v12's 45 px, a chain of nodes in `LR`
+    has a wider horizontal layer pitch (about 65–84 px wider per node; e.g. ~576–578 px vs
+    ~513 px centre-to-centre for 152 px-wide nodes). `TB` is unaffected (~90 px vs ~96 px).
   - Labelled self-loops are routed through their label, and unlabelled ones take a free side;
     v12's router skipped self-loops. A route end v12 left off its box is put back on it.
   - A labelled edge to or from a subgraph puts its label in the row of its ranked end, beside

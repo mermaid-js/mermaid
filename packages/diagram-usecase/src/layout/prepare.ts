@@ -5,17 +5,24 @@
 // note joins its target through an internal dotted edge. Every length comes from the unit
 // profile's sizing (`sizing.ts`: in px the metrics table, the config or core's px profile,
 // pitfall 13: `usecase-layout-literals.spec.ts`; in cells, text output's D478 forms, T7).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { labelledEdge } from '@mermaid-js/shared/layout';
+import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
+import type { ResolvedConfig } from '@mermaid-js/core/config';
 import {
   fontSizePx,
+  labelSource,
   layoutLabel,
   Style,
   type FontKey,
+  type LabelRole,
+  type LabelSource,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { USECASE_STYLE_IGNORED } from '../codes.ts';
 import {
   FONT_WEIGHT,
@@ -38,6 +45,7 @@ import type {
   UsecaseUseCase,
 } from '../model.ts';
 import type { UsecaseLayoutContext } from './context.ts';
+import { USECASE_CURVE } from './curve.ts';
 import { PX } from './metrics.ts';
 import { ANGLE_QUOTES, sizingOf, type Quotes, type Sizing } from './sizing.ts';
 
@@ -214,6 +222,11 @@ export interface UsecasePrepared {
   readonly edges: readonly UsecaseEdgeView[];
   readonly config: UsecaseLayoutConfig;
   /**
+   * The curve of every relationship and note line but a self-loop's (D733): `usecase.curve`,
+   * then the top-level `curve`, then {@link USECASE_CURVE}.
+   */
+  readonly curve: CurveKind;
+  /**
    * The front-matter title (D472), in the theme's font, unwrapped. The graph leaves room for
    * none: the renderer draws it above the laid-out diagram.
    */
@@ -242,13 +255,17 @@ const sideways = (d: UsecaseModel['direction']): boolean => d === 'LR' || d === 
 interface Measure {
   /** The font a label is drawn in: `font` with the style's size, weight. */
   font(font: FontKey, style: CheckedStyle): FontKey;
-  /** Measures `text` in `font` (already styled, see `font`), wrapped at `max`. */
+  /**
+   * Measures `text` in `font` (already styled, see `font`), wrapped at `max`: a label of `type`
+   * as {@link usecaseLabelSource} reads it, or, with no `type`, a text drawn as written.
+   */
   label(
     text: string,
     font: FontKey,
     max: number,
     style: CheckedStyle,
-    type?: UsecaseLabelType
+    type?: UsecaseLabelType,
+    role?: LabelRole
   ): MeasuredLabel;
   styleOf(classes: readonly string[], own?: readonly string[]): CheckedStyle;
 }
@@ -281,13 +298,29 @@ function fontOf(font: ConfigFont, family: string): FontKey {
 const styleBits = (style: CheckedStyle): number =>
   style.text['font-style'] === 'italic' ? Style.Italic : 0;
 
+/** The handler's options for a label of `type`: the parser's mark for a markdown string. */
+const optionsOf = (type: UsecaseLabelType) => ({ markdown: type === 'markdown' });
+
 /**
- * A plain label as text: v12 escaped `&`, `<` and `>` in every plain label, stereotype, JSON cell
- * and edge label (`usecaseRenderer.ts` `escapePlainLabel`), so its markup showed as written.
- * Core's label layout decodes the entities back to those characters, as text, so `<b>` and
- * `<img …>` stay text and only Markdown labels read the HTML subset.
+ * How an actor, use case, note, boundary or association label is read (#1368, #1398): core's
+ * label handler, with the parser's mark for a markdown string. Markdown is read only there, or in
+ * every label with `markdownAlwaysOn`; in every label the tags core draws draw, any other tag
+ * shows as written (#1440), entities decode and a written `\n` breaks the line. No warning:
+ * the layout's read ({@link measureFor}) gives that; this one is for the accessible names.
  */
-const escapePlain = (text: string): string =>
+export const usecaseLabelSource = (
+  text: string,
+  type: UsecaseLabelType,
+  config: ResolvedConfig
+): LabelSource => labelSource(text, optionsOf(type), config);
+
+/**
+ * A text drawn as written: a stereotype, an include or extend label, a JSON table's id or cell,
+ * the title. v12 escaped `&`, `<` and `>` in each (`usecaseRenderer.ts` `escapePlainLabel`), and
+ * they stay so: core's label layout decodes the entities back to those characters, as text, so
+ * the `<<` of the `ascii` charset's `<<s>>` is never a tag.
+ */
+const asWritten = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Builds the measure: styled fonts (one warning per size it cannot use), labels, styles. */
@@ -311,14 +344,18 @@ function measureFor(model: UsecaseModel, ctx: UsecaseLayoutContext): Measure {
       }
       return { ...font, weight };
     },
-    label: (text, font, max, style, type = 'text') =>
-      layoutLabel(type === 'markdown' ? text : escapePlain(text), font, max, ctx.measurer, {
-        markdown: type === 'markdown',
+    label(text, font, max, style, type, role) {
+      // The label read, with the render's markdown warning (once per render).
+      const source = type ? readLabel(text, optionsOf(type), ctx) : { text: asWritten(text) };
+      return layoutLabel(source.text, font, max, ctx.measurer, {
+        ...source,
         style: styleBits(style),
         inline: ctx.inline,
         // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
         keepWords: ctx.units?.id !== 'cell',
-      }),
+        ...(role ? { role } : {}),
+      });
+    },
     styleOf: styleCache(new Map(model.classDefs.map((c) => [c.id, c.styles])), (w) => ctx.warn(w), [
       'default',
     ]),
@@ -332,6 +369,9 @@ export function prepareUsecase(model: UsecaseModel, ctx: UsecaseLayoutContext): 
   const config = usecaseLayoutConfig(
     ctx.config.usecase as Readonly<Record<string, unknown>> | undefined,
     (w) => ctx.warn(w)
+  );
+  const curve = curveResolver(ctx.config.curve, USECASE_CURVE, (w) => ctx.warn(w))(
+    ctx.config.usecase?.curve
   );
   const family = ctx.theme.value('fontFamily');
   const base: FontKey = { family, size: ctx.theme.number('fontSize'), weight: FONT_WEIGHT.normal };
@@ -399,15 +439,30 @@ export function prepareUsecase(model: UsecaseModel, ctx: UsecaseLayoutContext): 
     });
   }
 
-  const graph = layoutGraph(
-    { direction: model.direction, nodes, boundaries, edges },
-    config,
-    parts.sizing
+  const graph = withConfigPins(
+    layoutGraph(
+      { direction: model.direction, nodes, boundaries, edges },
+      config,
+      parts.sizing,
+      curve
+    ),
+    ctx.config,
+    (w) => ctx.warn(w),
+    (id) => [layoutIds.get(id) ?? id]
   );
   const text = model.title?.trim();
   const plain = parts.measure.styleOf([]);
   const title = text ? parts.measure.label(text, base, Infinity, plain) : undefined;
-  return { graph, nodes, layoutIds, boundaries, edges, config, ...(title ? { title } : {}) };
+  return {
+    graph,
+    nodes,
+    layoutIds,
+    boundaries,
+    edges,
+    config,
+    curve,
+    ...(title ? { title } : {}),
+  };
 }
 
 function withParent<T extends object>(view: T, parent: string | undefined): T {
@@ -420,7 +475,7 @@ function actorView(actor: UsecaseActor, parent: string | undefined, parts: ViewI
   const actorPx = sizing.actor;
   const style = measure.styleOf(actor.classes, actor.styles);
   const font = measure.font(parts.fonts.actor, style);
-  const label = measure.label(actor.label, font, sizing.wrap, style, actor.labelType);
+  const label = measure.label(actor.label, font, sizing.wrap, style, actor.labelType, 'node');
   const stereotype = stereotypeOf(actor.stereotype, font, style, parts);
   const glyphTop = actorPx.pad;
   const stereotypeTop = glyphTop + actorPx.glyphHeight + actorPx.labelGap;
@@ -452,7 +507,14 @@ function stereotypeOf(
   { measure, sizing }: ViewInputs
 ): MeasuredLabel | undefined {
   if (text === undefined) return undefined;
-  return measure.label(stereotypeText(text, sizing.quotes), font, sizing.wrap, style);
+  return measure.label(
+    stereotypeText(text, sizing.quotes),
+    font,
+    sizing.wrap,
+    style,
+    undefined,
+    'node'
+  );
 }
 
 /**
@@ -472,7 +534,7 @@ function useCaseView(
   const { measure, sizing } = parts;
   const style = measure.styleOf(useCase.classes, useCase.styles);
   const font = measure.font(parts.fonts.usecase, style);
-  const label = measure.label(useCase.label, font, sizing.wrap, style, useCase.labelType);
+  const label = measure.label(useCase.label, font, sizing.wrap, style, useCase.labelType, 'node');
   const stereotype = stereotypeOf(useCase.stereotype, font, style, parts);
   const business = useCase.shape === 'ellipse' && useCase.business;
   const stereotypeGap = stereotype && business ? sizing.businessGap : 0;
@@ -506,7 +568,7 @@ function noteView(note: UsecaseNote, target: string, parts: ViewInputs): NoteVie
   const { measure, sizing } = parts;
   const style = measure.styleOf([]);
   const font = measure.font(parts.fonts.base, style);
-  const label = measure.label(note.label, font, sizing.wrap, style, note.labelType);
+  const label = measure.label(note.label, font, sizing.wrap, style, note.labelType, 'node');
   const pad = sizing.notePad;
   return {
     kind: 'note',
@@ -532,11 +594,11 @@ function jsonView(table: UsecaseJsonTable, parts: ViewInputs): JsonTableView {
   const jsonPx = sizing.json;
   const style = measure.styleOf(table.classes, table.styles);
   const font = measure.font(parts.fonts.base, style);
-  const title = measure.label(table.id, font, Infinity, style);
+  const title = measure.label(table.id, font, Infinity, style, undefined, 'node');
   const cells = table.rows.map((row) => ({
     row,
-    key: measure.label(row.key, font, sizing.cellWrap, style),
-    value: measure.label(row.value, font, sizing.cellWrap, style),
+    key: measure.label(row.key, font, sizing.cellWrap, style, undefined, 'node'),
+    value: measure.label(row.value, font, sizing.cellWrap, style, undefined, 'node'),
   }));
   const rule = cells.length > 0 ? jsonPx.rule : 0;
   let keys = 0;
@@ -582,7 +644,14 @@ function boundaryView(boundary: UsecaseBoundary, parts: ViewInputs): BoundaryVie
   const { measure, sizing } = parts;
   const style = measure.styleOf(boundary.classes, boundary.styles);
   const font = measure.font(parts.fonts.base, style);
-  const label = measure.label(boundary.label, font, sizing.titleWrap, style, boundary.labelType);
+  const label = measure.label(
+    boundary.label,
+    font,
+    sizing.titleWrap,
+    style,
+    boundary.labelType,
+    'group'
+  );
   const view: BoundaryView = { id: boundary.astId, boundary, label, style, font };
   if (boundary.type !== 'package' || !sizing.tabs) return view;
   return {
@@ -600,8 +669,8 @@ function blank(label: MeasuredLabel): boolean {
 }
 
 /**
- * A relationship's edge. Include and extend labels are plain text whatever the model says (v12
- * forced `labelType: 'text'` on them, `usecaseDb.ts:267-268`).
+ * A relationship's edge. Include and extend labels are drawn as written whatever the model says
+ * (v12 forced `labelType: 'text'` on them, `usecaseDb.ts:267-268`).
  */
 function relationView(
   r: UsecaseRelationship,
@@ -613,9 +682,11 @@ function relationView(
   const text = relationText(r, sizing.quotes);
   const style = measure.styleOf(r.classes, r.styles);
   const font = measure.font(parts.fonts.edge, style);
-  const type = r.type === 'association' ? r.labelType : 'text';
+  const type = r.type === 'association' ? (r.labelType ?? 'text') : undefined;
   const label =
-    text === undefined ? undefined : measure.label(text, font, sizing.edgeWrap, style, type);
+    text === undefined
+      ? undefined
+      : measure.label(text, font, sizing.edgeWrap, style, type, 'edge');
   return {
     id: r.astId,
     kind: 'relation',
@@ -641,9 +712,15 @@ interface Views {
 
 /**
  * The graph the layout engine gets: the config's spacing and margin, which the sizing may finish
- * (in cells, text output: on the grid, the spacing an author set converted).
+ * (in cells, text output: on the grid, the spacing an author set converted), and the routing the
+ * curve asks for. On the grid every edge is routed at right angles whatever it asks (D78).
  */
-function layoutGraph(views: Views, config: UsecaseLayoutConfig, sizing: Sizing): LayoutGraph {
+function layoutGraph(
+  views: Views,
+  config: UsecaseLayoutConfig,
+  sizing: Sizing,
+  curve: CurveKind
+): LayoutGraph {
   const builder = sizing.units.builder;
   const across = sideways(views.direction);
   const graph: LayoutGraph = {
@@ -677,6 +754,7 @@ function layoutGraph(views: Views, config: UsecaseLayoutConfig, sizing: Sizing):
     diagramPadding: config.diagramPadding,
     headRoom: builder.headRoom,
     metrics: sizing.units.engine,
+    routing: sizing.units.grid === undefined ? curveRouting(curve) : 'stepped',
   };
   return sizing.finish ? sizing.finish(graph) : graph;
 }

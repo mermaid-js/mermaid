@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
+import { DEFAULT_FONT_FAMILY, tableMeasurer } from '@mermaid-js/core/text';
 import {
   createMermaid,
   UnsupportedFormatError,
@@ -152,6 +153,27 @@ describe('class render: structure', () => {
     expect(tree.children(ends).map((n) => textIn(tree, n))).toEqual(['1', 'many']);
   });
 
+  it('expands the viewBox for a multiplicity that extends past the diagram edge (#1317)', async () => {
+    const viewBoxOf = (t: SvgView) =>
+      attr(t, t.find({ tag: 'svg' })[0]!, 'viewBox')!
+        .split(' ')
+        .map(Number) as [number, number, number, number];
+    const bare = await draw('classDiagram\n  G -- H');
+    const clipped = await draw('classDiagram\n  G "many" -- "1" H');
+    const [bx, by, bw, bh] = viewBoxOf(bare.tree);
+    const [cx, cy, cw, ch] = viewBoxOf(clipped.tree);
+    expect([cx, cy, ch]).toEqual([bx, by, bh]);
+    // `many` sits to the right of the narrow G--H boxes and would clip against `bw` (51).
+    expect(cw).toBeGreaterThan(bw + 10);
+
+    // Multiplicities that already sit inside the layout bounds keep the exact same viewBox.
+    const wideBare = await draw('classDiagram\n  VeryWideSourceClass -- VeryWideTargetClass');
+    const wideMult = await draw(
+      'classDiagram\n  VeryWideSourceClass "1" -- "*" VeryWideTargetClass'
+    );
+    expect(viewBoxOf(wideMult.tree)).toEqual(viewBoxOf(wideBare.tree));
+  });
+
   it('draws notes, interfaces and namespaces with their AST ids', async () => {
     const { tree } = await draw(src);
     expect(attr(tree, byId(tree, 'note0')!, 'data-ast')).toBe('note:1');
@@ -273,14 +295,16 @@ describe('class render: review fixes', () => {
   it('draws class text in classText (v12), so a themeVariables override reaches it', async () => {
     const { tree } = await draw('classDiagram\nclass A\nA --> B : x', {
       theme: 'default',
-      themeVariables: { classText: '#ff0000' },
+      themeVariables: { classText: '#ff0000', textColor: '#0000aa' },
       output: { cssVariables: false },
     });
     const nodes = tree.find({ class: 'nodes' })[0]!;
     expect(attr(tree, nodes, 'fill')).toBe('#ff0000');
+    // The relation label sits on a tag and takes classEdgeLabelColor, textColor where it reads
+    // there (D713, #1327).
     const label = tree.find({ class: 'edgeLabel' })[0]!;
     expect(attr(tree, tree.children(label).find((n) => tree.tag(n) === 'text')!, 'fill')).toBe(
-      '#ff0000'
+      '#0000aa'
     );
   });
 
@@ -387,4 +411,41 @@ describe('class render: styles, links and tooltips', () => {
     const texts = r.tree.find({ tag: 'text' }).map((n) => textIn(r.tree, n));
     expect(texts).toContain('+List<T> items');
   });
+});
+
+describe('class render: multiplicity viewBox (#1317)', () => {
+  const MULTIPLICITY_FIXTURES: readonly [string, number][] = [
+    ['nightly-check/multiplicity-viewbox-clipping.mmd', 2],
+    ['baseline/relationships/cardinality.mmd', 7],
+    ['baseline/relationships/cardinality-past-markers.mmd', 12],
+    ['baseline/relationships/cardinality-past-markers-lr.mmd', 12],
+    ['pr-check/17b-should-handle-the-direction-statement-with-rl-2.mmd', 4],
+    ['pr-check/2-should-render-a-simple-class-diagrams-with-cardinality-3.mmd', 16],
+  ];
+
+  it.each(MULTIPLICITY_FIXTURES)(
+    'covers every placed multiplicity inside the viewBox: %s',
+    async (rel, expectedCount) => {
+      const source = readFileSync(join(REPO_ROOT, 'e2e/diagrams/class-diagram', rel), 'utf8');
+      const { tree } = await draw(source);
+      const root = tree.find({ tag: 'svg' })[0]!;
+      const [vx, vy, vw, vh] = attr(tree, root, 'viewBox')!.split(' ').map(Number);
+      const font = { family: DEFAULT_FONT_FAMILY, size: 11, weight: 400 };
+      const metrics = tableMeasurer.metrics(font);
+      let checked = 0;
+      for (const g of tree.find({ class: 'edgeTerminals' })) {
+        for (const textEl of tree.children(g).filter((n) => tree.tag(n) === 'text')) {
+          const x = Number(attr(tree, textEl, 'x'));
+          const y = Number(attr(tree, textEl, 'y'));
+          const width = tableMeasurer.width(textIn(tree, textEl), font, 0);
+          checked++;
+          expect(x - width / 2).toBeGreaterThanOrEqual(vx!);
+          expect(x + width / 2).toBeLessThanOrEqual(vx! + vw!);
+          expect(y - metrics.ascent).toBeGreaterThanOrEqual(vy!);
+          expect(y + metrics.descent).toBeLessThanOrEqual(vy! + vh!);
+        }
+      }
+      expect(checked).toBe(expectedCount);
+    }
+  );
 });

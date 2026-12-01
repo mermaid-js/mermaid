@@ -5,8 +5,9 @@
 // `data-id` and `data-ast` (R-SVG-2, -3, R-PARSE-8). Sizes and colours come from theme
 // variables only, never a theme name or a look (R-THEME-11, D152; checked by conformance
 // `state/render-theme-names.spec.ts`).
-import { pxProfile } from '@mermaid-js/core/layout';
+import { pxProfile, type LayoutModelNode } from '@mermaid-js/core/layout';
 import { arrowheads, marker, markerTrim, type Arrowheads } from '@mermaid-js/shared/svg/arrowheads';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import {
@@ -71,8 +72,8 @@ interface Paints {
   readonly plainBorder: Color;
   readonly text: Color;
   /**
-   * Transitions and their label borders: the canvas line colour, which `default` and `dark` pin
-   * where v12 keeps its transitions under a lineColor override (D668).
+   * Transitions and their label borders: `transitionColor` (D825), defaulting to `lineColor` so
+   * `lineColor` overrides recolour edges and arrowheads together (D824, #1311).
    */
   readonly transition: Color;
   /** The filled pseudo-states' fill. */
@@ -142,13 +143,13 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     font: theme.font(),
     fontSize: theme.length('fontSize'),
     strokeWidth: theme.length('strokeWidth'),
-    fill: theme.color('mainBkg'),
+    fill: theme.color('stateBkg'),
     // v12 neo (`styles.ts` `[data-look=neo]` rules, `state/styles.js:318-327`) strokes these
     // with the gradient; lookups in the old order so other themes' roots are unchanged.
     border: theme.outline('nodeBorder'),
     plainBorder: theme.color('nodeBorder'),
     text: theme.color('stateLabelColor'),
-    transition: theme.color('canvasLineColor'),
+    transition: theme.color('transitionColor'),
     line: theme.color('lineColor'),
     lineOutline: theme.outline('lineColor'),
     arrow: theme.color('arrowheadColor'),
@@ -174,7 +175,7 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
       }
     : undefined;
   const labelPaint = s.edges.some((e) => e.label.width > 0)
-    ? { fill: theme.color('edgeLabelBackground'), text: theme.color('textColor') }
+    ? { fill: theme.color('stateEdgeLabelBackground'), text: theme.color('transitionLabelColor') }
     : undefined;
   // Read here, not in core, so the theme inventory lists the diagrams that use them.
   const folded = s.nodes.some((v) => v.block === 'folded')
@@ -305,7 +306,7 @@ function drawComposite({ w, layout, ctx, paint, titlePad }: Scene, g: StateGroup
   const left = box.x - box.width / 2;
   const top = box.y - box.height / 2;
   const bottom = top + box.height;
-  // The body starts halfway between the title and the content below it.
+  // The body starts `titlePad / 4` below the title, `groupPad` above the content (D732).
   const band = Math.min(bottom, box.title.y + g.label.height / 2 + titlePad / 4);
   w.open('g', {
     class:
@@ -398,7 +399,7 @@ function drawRegion({ w, layout, paint }: Scene, g: StateGroupView): void {
  * A transition: its path and a point arrowhead. A note's connector is dashed, with no
  * arrowhead and no `data-ast` (the note element carries the note's AST id, R-PARSE-8).
  */
-function drawEdge({ w, layout, paint }: Scene, e: StateEdgeView): void {
+function drawEdge({ w, layout, s, paint }: Scene, e: StateEdgeView): void {
   const route = layout.edges.get(e.id);
   w.open('g', {
     class: e.note
@@ -411,7 +412,7 @@ function drawEdge({ w, layout, paint }: Scene, e: StateEdgeView): void {
     const path = routePath(
       w,
       route.points,
-      e.source === e.target ? 'rounded' : 'curved',
+      e.source === e.target ? 'rounded' : s.curve,
       0,
       e.note ? 0 : markerTrim('arrow_point', paint.head)
     );
@@ -460,6 +461,18 @@ function blockAria(view: StateNodeView): Attrs {
   return { role: 'img', 'aria-label': view.state?.title || view.id };
 }
 
+/**
+ * The view as drawn in its layout box: a state or a note the layout grew (TALA, D785) is drawn
+ * at the box's size. The pseudo-states are symbols of a fixed size and keep theirs.
+ */
+function grown(view: StateNodeView, box: LayoutModelNode): StateNodeView {
+  if (view.shape !== 'state' && view.shape !== 'described' && view.shape !== 'note') return view;
+  const frame = grownBox({ width: view.w, height: view.h }, box);
+  return frame.width === view.w && frame.height === view.h
+    ? view
+    : { ...view, w: frame.width, h: frame.height };
+}
+
 function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined): void {
   const { w, layout, ctx, paint, warn } = scene;
   const box = layout.nodes.get(view.id);
@@ -501,7 +514,7 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
       const y = drawFramed(w, size, view.label.height, view.embed ?? null, frame);
       if (view.label.height > 0) w.label(view.label, 0, y, view.style.text);
     }
-  } else drawState(scene, view);
+  } else drawState(scene, grown(view, box));
   if (href) w.close();
   w.close();
 }

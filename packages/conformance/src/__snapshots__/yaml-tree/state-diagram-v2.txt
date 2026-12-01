@@ -28,9 +28,10 @@ e2e/diagrams/state-diagram-v2/baseline/states/described.mmd 1 9c4e01edb73cffe4
 e2e/diagrams/state-diagram-v2/baseline/states/fork-join.mmd 1 81e95f98f265f44a
 e2e/diagrams/state-diagram-v2/baseline/states/simple.mmd 1 79daeaf724db3d2b
 e2e/diagrams/state-diagram-v2/baseline/states/stateDiagram-v1-keyword.mmd 1 a52fb312cba523cd
-e2e/diagrams/state-diagram-v2/baseline/text/emphasis-beside-code-span.mmd 1 42c1d65bbcdd273a
+e2e/diagrams/state-diagram-v2/baseline/text/described-state-no-wrap.mmd 1 fc25c68bd7b20486
+e2e/diagrams/state-diagram-v2/baseline/text/emphasis-beside-code-span.mmd 1 6ffcb8c337b8cdc5
 e2e/diagrams/state-diagram-v2/baseline/text/entity-names.mmd 1 96adbf0b3d627732
-e2e/diagrams/state-diagram-v2/baseline/text/list-markers-and-backticks.mmd 1 469e30f42bec7ba4
+e2e/diagrams/state-diagram-v2/baseline/text/list-markers-and-backticks.mmd 1 853caa186757180f
 e2e/diagrams/state-diagram-v2/baseline/text/unicode.mmd 1 82187d0483e313dd
 e2e/diagrams/state-diagram-v2/baseline/text/wrapping.mmd 1 f851e5fd416e5768
 e2e/diagrams/state-diagram-v2/baseline/themes/base.mmd 1 dc33c2f0747676f5
@@ -71,7 +72,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-neo-theme
 e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-redux-dark-theme.mmd 1 313aee2b92d852cf
 e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-redux-theme.mmd 1 166610c656612e1f
 e2e/diagrams/state-diagram-v2/nightly-check/dark-theme.mmd 1 a9d637abedcc290e
-e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd 1 775b45b0f12edae8
+e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd 1 905e68bd2105bc4e
 e2e/diagrams/state-diagram-v2/nightly-check/default-theme.mmd 1 1b8e779d56a4340b
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-composite-entry-default-centering.mmd 1 0c8016e866e16424
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-notes-keep-their-layout.mmd 1 e25f65932b4eaa42
@@ -79,7 +80,11 @@ e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-start-end-edge-centering.mmd
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-between-nested-composites-written-in-the-inner.mmd 1 cbf50d69bf1fdbf9
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-child-to-its-own-composite.mmd 1 a09cb2110193c6e2
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-composite-to-its-own-child.mmd 1 ce3f82b6d4b2d361
+e2e/diagrams/state-diagram-v2/nightly-check/entity-without-semicolon.mmd 1 c36f1d72e143206d
 e2e/diagrams/state-diagram-v2/nightly-check/forest-theme.mmd 1 24814ef5ce393448
+e2e/diagrams/state-diagram-v2/nightly-check/label-syntax-compat.mmd 1 695cf59a964f9771
+e2e/diagrams/state-diagram-v2/nightly-check/label-syntax.mmd 1 f7d0fc8dfa45a78a
+e2e/diagrams/state-diagram-v2/nightly-check/layout-tala.mmd 1 81ce9446a5ebb273
 e2e/diagrams/state-diagram-v2/nightly-check/monospace-font-family-issue-759.mmd 1 0f7a70d0cc0f00f4
 e2e/diagrams/state-diagram-v2/nightly-check/nested-composite-containers-handdrawn-look-redux-color-theme.mmd 1 ee588f5ef1b9cd5f
 e2e/diagrams/state-diagram-v2/nightly-check/nested-composite-containers-handdrawn-look-redux-dark-color-theme.mmd 1 728f95f3fe345044
@@ -105,10 +110,13 @@ e2e/diagrams/state-diagram-v2/nightly-check/special-state-types-neo-look-neo-dar
 e2e/diagrams/state-diagram-v2/nightly-check/special-state-types-neo-look-neo-theme.mmd 1 689a65a875b58af7
 e2e/diagrams/state-diagram-v2/nightly-check/special-state-types-neo-look-redux-dark-theme.mmd 1 63c6ebb6a523a5bd
 e2e/diagrams/state-diagram-v2/nightly-check/special-state-types-neo-look-redux-theme.mmd 1 d262a822b3c67451
+e2e/diagrams/state-diagram-v2/nightly-check/state-curve-global.mmd 1 66c1c006d6c85e32
+e2e/diagrams/state-diagram-v2/nightly-check/state-curve-step.mmd 1 7e2c5996a3de05c8
 e2e/diagrams/state-diagram-v2/nightly-check/states-with-descriptions-neo-look-neo-dark-theme.mmd 1 2097ee084030638a
 e2e/diagrams/state-diagram-v2/nightly-check/states-with-descriptions-neo-look-neo-theme.mmd 1 23ca46047e0f9f24
 e2e/diagrams/state-diagram-v2/nightly-check/states-with-descriptions-neo-look-redux-dark-theme.mmd 1 67e809b0eef4048a
 e2e/diagrams/state-diagram-v2/nightly-check/states-with-descriptions-neo-look-redux-theme.mmd 1 8b2f0b7687fe9d3a
+e2e/diagrams/state-diagram-v2/nightly-check/style-comma-values.mmd 1 5c1d536e25149bd9
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-composite-containers-redux-color-theme.mmd 1 65ae75dd0c556410
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-composite-containers-redux-dark-color-theme.mmd 1 49d3a82e574f76c1
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-composite-containers-redux-dark-theme.mmd 1 87b97fdf87134411
@@ -117,6 +125,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-c
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-dark-color-theme.mmd 1 49c0c4463ff24560
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-dark-theme.mmd 1 08736e85b5e9638a
 e2e/diagrams/state-diagram-v2/nightly-check/user-styled-with-regions-composite-containers-redux-theme.mmd 1 20515cce9c579b8e
+e2e/diagrams/state-diagram-v2/nightly-check/v12-state-theme-variables.mmd 1 824854752ce54583
 e2e/diagrams/state-diagram-v2/nightly-check/v2-can-have-multiple-classes-applied-to-multiple-states.mmd 1 0da44a4173266fe5
 e2e/diagrams/state-diagram-v2/nightly-check/v2-it-should-be-possible-to-use-a-choice.mmd 1 b7fa45b18e397824
 e2e/diagrams/state-diagram-v2/nightly-check/v2-should-handle-different-rendering-directions-in-composite-states.mmd 1 4eb84d8d0782ec25

@@ -10,6 +10,9 @@ const FILES = {
   'a/warn.mmd': 'flowchart LR\n  A@{ icon: "fa:user", label: "User" } --> B[Beta]\n',
   // The `[` on line 3 is never closed: UNCLOSED at 3:10.
   'a/error.mmd': 'flowchart LR\n  A --> B\n  B --> C[oops\n',
+  // Two rows folded by statement (D796); the fold toggle (D833) opens one through the explorer.
+  'a/fold.mmd':
+    'json\nfruits[0]@{ view: collapsed }\nfruits[1]@{ view: collapsed }\n{"fruits":[{"name":"Apple","size":1},{"name":"Banana","size":2}]}\n',
   'a/ok.mmd': 'flowchart LR\n  A[Alpha] --> B[Beta]\n',
   // The e2e page's plugins (#391): `fa:fa-bell` is in the static packs, `look: handDrawn` sketches.
   'a/icon.mmd': 'flowchart LR\n  A["fa:fa-bell Alert"] --> B[Beta]\n',
@@ -141,4 +144,19 @@ test('the split position is remembered across reloads', async ({ page }) => {
   await page.reload();
   await expect(diagramSvg(page)).toContainText('Alpha');
   await expect(split).toHaveAttribute('position', '40');
+});
+
+test('the JSON fold toggle opens a row: the editor loses the fold statement and the drawing re-renders (D833)', async ({
+  page,
+}) => {
+  await page.goto(explorer.url('a/fold.mmd'));
+  const collapsed = diagramSvg(page).locator('.json-collapsed');
+  await expect(collapsed).toHaveCount(2);
+  await expect(diagramSvg(page)).not.toContainText('Apple');
+  await collapsed.first().click();
+  await expect(collapsed).toHaveCount(1);
+  await expect(diagramSvg(page)).toContainText('Apple');
+  await page.getByRole('tab', { name: 'Code' }).click();
+  await expect(page.locator('dev-tab-code .cm-content')).not.toContainText('fruits[0]@{');
+  await expect(page.locator('dev-tab-code .cm-content')).toContainText('fruits[1]@{ view: collapsed }');
 });

@@ -23,7 +23,7 @@ export { TEST_VERSION } from '@mermaid-js/shared/testing/test-context';
 
 export type RenderArchitectureOptions = Pick<
   TestRenderOptions,
-  'config' | 'idPrefix' | 'engine' | 'measurer' | 'icon' | 'inline'
+  'config' | 'idPrefix' | 'engine' | 'measurer' | 'icon' | 'inline' | 'cssVariables'
 >;
 
 export type RenderedArchitecture = SourceRender<

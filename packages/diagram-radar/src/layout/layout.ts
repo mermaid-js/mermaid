@@ -15,6 +15,7 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { largestEntry, type RadarModel, type RadarOptions } from '../model.ts';
 import { radarLayoutConfig, type RadarLayoutConfig } from '../config.ts';
 import { closedRoundCurve, relativeRadius } from './curve.ts';
@@ -90,17 +91,24 @@ export function layoutRadar(model: RadarModel, ctx: RadarLayoutContext): RadarLa
     graticule: theme.number('radarGraticuleStrokeWidth'),
   };
   const inline = ctx.inline ? { inline: ctx.inline } : {};
-  const measure = (text: string, labelFont: FontKey): MeasuredLabel => {
-    const md = markdownString(text);
-    return md === undefined
-      ? layoutLabel(text, labelFont, Infinity, ctx.measurer, inline)
-      : layoutLabel(md, labelFont, Infinity, ctx.measurer, { ...inline, markdown: true });
+  // Every label through core's label handler (#1368, #1394), which also warns about markdown
+  // that is drawn as written. A label the parser marked as a markdown string holds its
+  // backticks, without its quotes; the text between them is the markdown.
+  const reading: MarkdownWarningContext = {
+    config: ctx.config,
+    warn: ctx.warn ?? ignoreWarning,
+    ...inline,
+  };
+  const measure = (text: string, labelFont: FontKey, markdown = false): MeasuredLabel => {
+    const written = markdown ? text.slice(1, -1) : text;
+    const source = readLabel(written, { markdown }, reading);
+    return layoutLabel(source.text, labelFont, Infinity, ctx.measurer, { ...inline, ...source });
   };
 
   // Measure first: axis labels, legend rows, the title.
-  const axisText = model.axes.map((axis) => measure(axis.label, fonts.axis));
+  const axisText = model.axes.map((axis) => measure(axis.label, fonts.axis, axis.markdown));
   const legendText = model.options.showLegend
-    ? model.curves.map((curve) => measure(curve.label, fonts.legend))
+    ? model.curves.map((curve) => measure(curve.label, fonts.legend, curve.markdown))
     : [];
   const titleText = model.title === undefined ? undefined : measure(model.title, fonts.title);
 
@@ -156,8 +164,13 @@ export function layoutRadar(model: RadarModel, ctx: RadarLayoutContext): RadarLa
     swatchSize: theme.number('radarLegendBoxSize'),
     axisLabels: spokes.map((spoke) => spoke.label),
   });
-  // The title (`:41-45`): middle-anchored at the canvas top, `hanging`.
-  const title = titleText && placeAt(titleText, { x: center.x, y: 0 }, 'middle', 'hanging');
+  const title =
+    titleText &&
+    titleOf(
+      titleText,
+      center,
+      spokes.map((spoke) => spoke.label)
+    );
 
   const box = new Box();
   box.add({
@@ -294,6 +307,22 @@ function legendRowsAt(parts: LegendParts, x: number): RadarLegendRow[] {
   });
 }
 
+/**
+ * The title (`:41-45`): middle-anchored on the centre at the canvas top, `hanging`. When its
+ * box, all its lines, meets an axis label (#1257: a top label of several lines grows up from
+ * its `auto` baseline into it), it moves up to `titleLabelGap` above that label's top, again
+ * until it meets none (D739); the bounds grow with it (D354). With no overlap it is where v12
+ * put it.
+ */
+function titleOf(text: MeasuredLabel, center: Point, axisLabels: readonly Rect[]): PlacedLabel {
+  let title = placeAt(text, { x: center.x, y: 0 }, 'middle', 'hanging');
+  for (;;) {
+    const hit = axisLabels.find((label) => meets(title, label));
+    if (!hit) return title;
+    title = { ...title, y: hit.y - RADAR_METRICS.titleLabelGap - title.height };
+  }
+}
+
 /** Two boxes share area; boxes that only touch do not. */
 function meets(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -331,15 +360,6 @@ function placeAt(
 function extraLines(text: MeasuredLabel): number {
   return Math.max(0, text.height - text.lineHeight);
 }
-
-/**
- * The source of a markdown string (D355), written as in flowcharts: a backtick and a double
- * quote around it. A label comes without its quotes, so the backticks are enough.
- */
-function markdownString(text: string): string | undefined {
-  return RE_MARKDOWN.exec(text.trim())?.[2];
-}
-const RE_MARKDOWN = /^("?)`([^]*)`\1$/;
 
 /** The union of what is drawn. */
 class Box extends RectUnion {

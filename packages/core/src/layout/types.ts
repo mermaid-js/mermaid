@@ -55,6 +55,14 @@ export interface LayoutNode {
    * `compass` reads it, and `layered` for the ends it moves onto a named side (D503).
    */
   anchorY?: number;
+  /**
+   * Where the author pinned the node (D784): its centre, in layout units, as in `LayoutModel`.
+   * Absolute for a node outside every group; for a node inside one, a layout that places pins
+   * reads it relative to the group (D791). Diagrams fill it with `pinFor` of the shared package's `layout/pin`, the only
+   * code that knows what the syntax's `x` and `y` mean. Only a layout whose loader lists
+   * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
+   */
+  pin?: { x: number; y: number };
 }
 
 export interface LayoutEdge {
@@ -93,10 +101,20 @@ export interface LayoutEdge {
   heads?: { source: boolean; target: boolean };
   /**
    * The side each end leaves or enters by (D501, architecture's `a:R -- L:b`). In `compass`, an
-   * end with none takes the side `direction` gives (D327). `layered` treats it as a hint (D503):
-   * ranks and node order stay, and only the end's route moves onto the side (not on the grid).
+   * end with none takes the side `direction` gives (D327). `layered` does not read it: a caller
+   * that names sides passes `layered`'s model to `honourSides` of `@mermaid-js/core/layout/sides`
+   * (D503, D718), which keeps ranks, node order and boxes and draws each such route again from its
+   * sides (not on the grid). Architecture does.
    */
   sides?: { source?: Side; target?: Side };
+  /**
+   * Where each end meets its node, at a point on a side (D794): a JSON row's port. `layered`
+   * reads it off the grid: it orders the children of a node by where their ports lie, so the
+   * edges of a tree never cross, and each route leaves square to its port's side. For the same
+   * end it wins over `sides`. An end on a group, a self-loop and the grid ignore it, and so do
+   * the other engines (`mermaid` warns `LAYOUT_PORT_IGNORED`).
+   */
+  ports?: { source?: EdgePort; target?: EdgePort };
   /**
    * Ends that meet the border of the group their node sits in rather than the node (D501,
    * architecture's `{group}`). Only `compass` reads it.
@@ -112,6 +130,21 @@ export type TitlePosition =
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
+
+/** See `LayoutEdge.ports` (D794). */
+export interface EdgePort {
+  /**
+   * Where the end meets the box, measured from the box's top (on `left` and `right`) or its left
+   * (on `top` and `bottom`).
+   */
+  offset: number;
+  /**
+   * The side the end uses. `'facing'` lets the engine pick after placement: `right` when the
+   * other end's box centre lies at or right of this box's centre, `left` otherwise, and `right`
+   * when all of a box's facing ports at that end reach one node.
+   */
+  side: Side | 'facing';
+}
 
 /** See `LayoutEdge.startMarker`. */
 export interface EndMarker {

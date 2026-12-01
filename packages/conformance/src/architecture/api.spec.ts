@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
+import { THEME_NAMES, type ThemeName } from '@mermaid-js/core/theme';
 import { renderArchitectureForTest } from '@mermaid-js/diagram-architecture/testing';
 import { createMermaid } from 'mermaid';
+import { hex } from '../hex.ts';
+import { deterministicApi } from '../render-api.ts';
+import { parseSvg } from '../svg-tree.ts';
 
 /**
  * The plugin through the public API (#614), from the generated registry since its manifest
@@ -39,5 +43,60 @@ describe('architecture through createMermaid().render()', () => {
     const m = createMermaid();
     await m.prepare(SOURCE);
     expect(m.renderSync(SOURCE).diagramType).toBe('architecture');
+  });
+
+  it('recolours arrowheads from archEdgeColor when archEdgeArrowColor is unset, and lets explicit archEdgeArrowColor win (D813)', async () => {
+    for (const theme of THEME_NAMES) {
+      const inherited = deterministicApi({
+        theme,
+        output: { cssVariables: false },
+        themeVariables: { archEdgeColor: '#ff0000' },
+      });
+      const inhTree = parseSvg((await inherited.render('arch', SOURCE)).svg);
+      const inhEdge = inhTree.find((n, t) => t.getAttr(n, 'class') === 'edge')[0]!;
+      const inhArrow = inhTree.find((n, t) => t.getAttr(n, 'class') === 'arrow')[0]!;
+      expect(hex(inhTree.getAttr(inhEdge, 'stroke')), `${theme} inherited edge`).toBe('#ff0000');
+      expect(hex(inhTree.getAttr(inhArrow, 'fill')), `${theme} inherited arrow`).toBe('#ff0000');
+
+      const explicit = deterministicApi({
+        theme,
+        output: { cssVariables: false },
+        themeVariables: { archEdgeColor: '#ff0000', archEdgeArrowColor: '#00aa00' },
+      });
+      const expTree = parseSvg((await explicit.render('arch', SOURCE)).svg);
+      const expEdge = expTree.find((n, t) => t.getAttr(n, 'class') === 'edge')[0]!;
+      const expArrow = expTree.find((n, t) => t.getAttr(n, 'class') === 'arrow')[0]!;
+      expect(hex(expTree.getAttr(expEdge, 'stroke')), `${theme} explicit edge`).toBe('#ff0000');
+      expect(hex(expTree.getAttr(expArrow, 'fill')), `${theme} explicit arrow`).toBe('#00aa00');
+    }
+
+    // CSS-variable mode chains `--_aea` to `--_aec` so `--mermaid-archEdgeColor` flows to heads too.
+    const css = await deterministicApi({ theme: 'default' }).render('arch', SOURCE);
+    expect(css.svg).toContain('--_aea:var(--mermaid-archEdgeArrowColor,var(--_aec))');
+  });
+
+  it('keeps default built-in arrowhead colours identical without overrides (D813)', async () => {
+    const expected: readonly (readonly [ThemeName, string])[] = [
+      ['default', '#333333'],
+      ['dark', '#d3d3d3'],
+      ['forest', '#000000'],
+      ['neutral', '#666666'],
+      ['base', '#0b0b0b'],
+      ['redux', '#000000'],
+      ['redux-color', '#000000'],
+      ['redux-dark', '#cccccc'],
+      ['redux-dark-color', '#cccccc'],
+      ['neo', '#000000'],
+      ['neo-dark', '#cccccc'],
+    ];
+    expect(expected.map(([t]) => t).sort()).toEqual([...THEME_NAMES].sort());
+    for (const [theme, colour] of expected) {
+      const m = deterministicApi({ theme, output: { cssVariables: false } });
+      const tree = parseSvg((await m.render('arch', SOURCE)).svg);
+      const edge = tree.find((n, t) => t.getAttr(n, 'class') === 'edge')[0]!;
+      const arrow = tree.find((n, t) => t.getAttr(n, 'class') === 'arrow')[0]!;
+      expect(hex(tree.getAttr(edge, 'stroke')), `${theme} edge`).toBe(colour);
+      expect(hex(tree.getAttr(arrow, 'fill')), `${theme} arrow`).toBe(colour);
+    }
   });
 });

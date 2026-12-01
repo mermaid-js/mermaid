@@ -4,6 +4,7 @@
 import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
+import type { LabelMarkup, LabelRole } from './label.ts';
 import type { FontKey, Measurer, VerticalMetrics } from './measurer.ts';
 
 /** What a provider gets with each span: the label's font and how to size against it. */
@@ -62,6 +63,31 @@ export interface InlinePatternProvider {
   box(source: string, request: InlineRequest): InlineBox | undefined;
 }
 
+/**
+ * What a whole-label provider gets with each label (D695): the inline request, how the label
+ * wraps and what it names (D699).
+ */
+export interface LabelRequest extends InlineRequest {
+  /** The width the label wraps at, in px; `Infinity` for a label that wraps only where it says. */
+  readonly maxWidth: number;
+  /** The label's mode (D562). */
+  readonly markup: LabelMarkup;
+  /**
+   * What the label names in its diagram (D699): `LabelOptions.role`, when the diagram set it.
+   * `undefined` says nothing about the label.
+   */
+  readonly role?: LabelRole;
+}
+
+/** One render's whole-label providers as one function: the first box, or `undefined`. */
+export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
+
+/** What {@link InlineSpans.extract} and {@link InlineSpans.label} give label layout. */
+export interface LabelBoxes {
+  readonly source: string;
+  readonly boxes: readonly LabelBoxSpan[];
+}
+
 /** A warning sink, as `RenderContext.warn`. */
 type Warn = (warning: {
   readonly code: string;
@@ -75,11 +101,23 @@ export interface InlineSpans {
    * Replaces each span a provider boxes with a placeholder character (U+FDD0 + its index) and
    * returns the boxes, or `undefined` when the label has none.
    */
-  extract(
+  extract(raw: string, font: FontKey, measurer: Measurer): LabelBoxes | undefined;
+  /**
+   * The whole label as one box (D695), when {@link InlineSpans.boxer} is set and boxes it: the
+   * source is then one placeholder character. Label layout asks this before `extract`. Text
+   * output and a label that holds a placeholder character get `undefined`. Optional, so spans
+   * made by hand (a test's) need not have it.
+   */
+  label?(
     raw: string,
     font: FontKey,
-    measurer: Measurer
-  ): { readonly source: string; readonly boxes: readonly LabelBoxSpan[] } | undefined;
+    measurer: Measurer,
+    maxWidth: number,
+    markup: LabelMarkup,
+    role?: LabelRole
+  ): LabelBoxes | undefined;
+  /** The render's whole-label providers (D695). The hook run sets it when an extension has one. */
+  boxer?: LabelBoxer;
   /**
    * Whether this render has warned that `feature`'s spans (`'math'`, `'icon'`) are not drawn: its
    * not-rendered warning (`MATH_NOT_RENDERED`, `ICON_NOT_RENDERED`, from core or a provider) or
@@ -93,11 +131,6 @@ export interface InlineSpans {
    * message once per render.
    */
   readonly warn: Warn;
-  /**
-   * Names of the HTML tags this render's labels lost, other than `<br>` and the bold and italic
-   * subset (D566). Label layout adds to it; the API gives one `HTML_DROPPED` warning for them.
-   */
-  readonly dropped: Set<string>;
   /**
    * One render's scratch object, the same in every `InlineRequest` and `GlyphRequest` of the
    * render and in its hooks (`ctx.inline.scratch`): what providers note for a `postRender` hook,
@@ -178,6 +211,9 @@ const RE_PLACEHOLDER = new RegExp(
   `[\\u${hex(PLACEHOLDER)}-\\u${hex(PLACEHOLDER + MAX_BOXES - 1)}]`
 );
 
+/** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
+const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
+
 /** A span found from `at`: its owner (`by`), where it starts and ends (`next`), and its `source`. */
 interface Found<P> {
   readonly by: P;
@@ -216,6 +252,32 @@ const escape = (text: string): string => text.replace(/[^\w\s]/g, '\\$&');
 
 const FINDERS = FEATURES.map(finder);
 
+/** The span that starts first from `at`; on a tie, the first finder's. */
+function earliest<P>(finders: readonly Finder<P>[], raw: string, at: number): Found<P> | undefined {
+  let found: Found<P> | undefined;
+  for (const find of finders) {
+    const f = find(raw, at);
+    if (f && (!found || f.start < found.start)) found = f;
+  }
+  return found;
+}
+
+/**
+ * Gives `spans` the warning of each feature's span in `raw` that none of `covered` covers: it is
+ * not drawn (D291). A feature that has warned in this render is not looked for again.
+ */
+function warnUncovered(
+  raw: string,
+  covered: readonly Found<unknown>[],
+  spans: InlineSpans,
+  ascii: boolean
+): void {
+  for (const find of FINDERS)
+    for (let s = find(raw, 0); s && !spans.notRendered(s.by.ascii.feature); s = find(raw, s.next))
+      if (!covered.some((c) => c.start <= s.start && s.next <= c.next))
+        spans.warn(ascii ? s.by.ascii : s.by.warning);
+}
+
 /**
  * The inline spans of one render: `providers` in registration order (the span that starts first
  * wins; on a tie, the first registered), `warn` for the feature warnings, given once per render,
@@ -245,46 +307,50 @@ export function inlineSpans(
     given.add(key);
     warn(w);
   };
-  return {
+  const requestFor = (font: FontKey, measurer: Measurer): InlineRequest => ({
+    font,
+    measurer,
+    metrics: measurer.metrics(font),
+    ex: font.size / 2,
+    warn: once,
+    iconPacks,
+    scratch,
+    standIns,
+  });
+  const self: InlineSpans = {
     warn: once,
     scratch,
-    dropped: new Set(),
     notRendered: (feature) => notDrawn.has(feature),
+    label(raw, font, measurer, maxWidth, markup, role) {
+      if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
+      const box = self.boxer(raw, {
+        ...requestFor(font, measurer),
+        maxWidth,
+        markup,
+        role,
+      });
+      if (!box) return undefined;
+      const { width, height, baseline, node } = box;
+      return {
+        source: String.fromCharCode(PLACEHOLDER),
+        boxes: [{ kind: 'box', text: raw, width, height, baseline, node }],
+      };
+    },
     extract(raw, font, measurer) {
       // Without a provider, only a feature's span can be found, and each holds `$$` or `:fa-`.
       if (finders.length === 0 && !raw.includes('$$') && !raw.includes(':fa-')) return undefined;
-      // The spans that may be boxed: a label holding a placeholder character boxes none.
-      const blocked = RE_PLACEHOLDER.test(raw);
+      const room = roomIn(raw);
       const spans: Found<InlineProvider>[] = [];
       const boxes: LabelBoxSpan[] = [];
       let request: InlineRequest | undefined;
       let source = '';
       let at = 0;
-      for (;;) {
-        let found: Found<InlineProvider> | undefined;
-        for (const find of finders) {
-          const f = find(raw, at);
-          if (f && (!found || f.start < found.start)) found = f;
-        }
-        if (!found) break;
+      for (let found = earliest(finders, raw, at); found; found = earliest(finders, raw, at)) {
         const { by, start, next } = found;
         spans.push(found);
         let box: InlineBox | undefined;
-        if (blocked || boxes.length === MAX_BOXES) once(LIMIT);
-        else
-          box = by.box(
-            found.source,
-            (request ??= {
-              font,
-              measurer,
-              metrics: measurer.metrics(font),
-              ex: font.size / 2,
-              warn: once,
-              iconPacks,
-              scratch,
-              standIns,
-            })
-          );
+        if (boxes.length === room) once(LIMIT);
+        else box = by.box(found.source, (request ??= requestFor(font, measurer)));
         if (box) {
           source += raw.slice(at, start) + String.fromCharCode(PLACEHOLDER + boxes.length);
           const { width, height, baseline, node } = box;
@@ -292,12 +358,9 @@ export function inlineSpans(
         } else source += raw.slice(at, next);
         at = next;
       }
-      // A feature's span that no provider's span covers is not drawn (D291).
-      for (const find of FINDERS)
-        for (let s = find(raw, 0); s && !notDrawn.has(s.by.ascii.feature); s = find(raw, s.next))
-          if (!spans.some((c) => c.start <= s.start && s.next <= c.next))
-            once(ascii ? s.by.ascii : s.by.warning);
+      warnUncovered(raw, spans, self, ascii);
       return boxes.length > 0 ? { source: source + raw.slice(at), boxes } : undefined;
     },
   };
+  return self;
 }

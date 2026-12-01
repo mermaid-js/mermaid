@@ -3,13 +3,14 @@
  * graph engine's `validateLayout`. Each is a property of the output that the layout code does
  * not build by construction: no NaN; every message and note of the model laid out; messages
  * inside their participants' span and columns; frames holding their members (lines, labels,
- * notes, nested frames), their tab, title and section labels; notes clear of participant
- * boxes; activation bars on their lifeline or touching the bar they stack on. Each violation is
- * one readable line. Comparisons allow a float tolerance.
+ * notes, nested frames), their tab, title and section labels; a frame title right of its tab;
+ * notes clear of participant boxes; a wrapped label between neighbouring participants clear of
+ * both lifelines; activation bars on their lifeline or touching the bar they stack on. Each
+ * violation is one readable line. Comparisons allow a float tolerance.
  *
  * Not checked: that `bounds` holds everything, because the layout grows it to do so.
  */
-import type { SequenceModel, SequenceStatement } from '../model.ts';
+import type { SequenceMessage, SequenceModel, SequenceStatement } from '../model.ts';
 import type {
   ActivationLayout,
   MessageLayout,
@@ -23,6 +24,9 @@ import {
   rectsOverlap as overlaps,
   within,
 } from '@mermaid-js/shared/testing/layout-invariants';
+import type { MeasuredLabel } from '@mermaid-js/core/text';
+import { autoWrapOf } from './env.ts';
+import { metricsTable } from './metrics.ts';
 
 type Participants = ReadonlyMap<string, ParticipantLayout>;
 
@@ -145,11 +149,135 @@ function framesHold(
   }
 }
 
+/**
+ * A frame's title starts at or right of its tab's right edge, so the two never overlap (#1361,
+ * D734: a `critical` tab wider than `labelBoxWidth` ran into the title). Not in cells, where the
+ * keyword is written on the top border and the title on a row below it.
+ */
+function titlesClearTabs(layout: SequenceLayout, out: string[]): void {
+  if (layout.units === 'cell') return;
+  for (const f of layout.fragments)
+    if (f.title && f.title.x < f.tab.x + f.tab.width - EPS)
+      out.push(`the title of frame ${f.ast} overlaps its tab`);
+}
+
 function notesClear(layout: SequenceLayout, out: string[]): void {
   for (const n of layout.notes)
     for (const p of layout.participants)
       for (const r of boxesOf(p))
         if (overlaps(n, r)) out.push(`note ${n.ast} overlaps the box of ${p.id}`);
+}
+
+/** Whether a rectangle and a circle share more than `EPS` of area along any line. */
+function rectCuts(r: Rect, cx: number, cy: number, radius: number): boolean {
+  const dx = cx - Math.max(r.x, Math.min(cx, r.x + r.width));
+  const dy = cy - Math.max(r.y, Math.min(cy, r.y + r.height));
+  return Math.hypot(dx, dy) < radius - EPS;
+}
+
+/** A sequence number's circle: the message it numbers, and its centre. */
+interface Circle {
+  readonly ast: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * No message label runs into a sequence number's circle, its own or another message's
+ * (#1337: a self message's label lowered onto its number). The circles are sorted by y, and
+ * each label is checked against those within a radius of its rows only.
+ */
+function numbersClear(layout: SequenceLayout, out: string[]): void {
+  const radius = metricsTable({ id: layout.units }).fixed.numberRadius;
+  if (radius <= 0) return;
+  const circles: Circle[] = layout.messages
+    .flatMap((n) => (n.number ? [{ ast: n.ast, x: n.number.x, y: n.y }] : []))
+    .sort((a, b) => a.y - b.y);
+  for (const msg of layout.messages) {
+    const label = msg.label;
+    if (!label) continue;
+    // The first circle whose centre is at most a radius above the label.
+    let lo = 0;
+    let hi = circles.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((circles[mid] as Circle).y < label.y - radius) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < circles.length; i++) {
+      const c = circles[i] as Circle;
+      if (c.y > label.y + label.height + radius) break;
+      if (rectCuts(label, c.x, c.y, radius))
+        out.push(`the label of message ${msg.ast} overlaps the number of ${c.ast}`);
+    }
+  }
+}
+
+/**
+ * A message label ends at or above its line, so the line never strikes through it (#1337
+ * review: a large `wrapPadding`, a small message font or a square self message put the last
+ * baseline at or below the line). For a self message the line is the loop's start, where the
+ * label sits.
+ */
+function labelsAboveLines(layout: SequenceLayout, out: string[]): void {
+  for (const msg of layout.messages)
+    if (msg.label && msg.label.y + msg.label.height > msg.y + EPS)
+      out.push(`the label of message ${msg.ast} reaches below its line`);
+}
+
+/** The messages of `list`, at any depth. */
+function messagesOf(list: readonly SequenceStatement[], out: SequenceMessage[] = []) {
+  for (const s of list) {
+    if (s.kind === 'message') out.push(s);
+    const inner = innerOf(s);
+    if (inner) messagesOf(inner, out);
+  }
+  return out;
+}
+
+/** Whether a line of `text` is one word, which wrapping keeps whole, wider than `room`. */
+function wordWider(text: MeasuredLabel, room: number): boolean {
+  return text.lines.some((line, i) => {
+    const words = line
+      .map((r) => r.text)
+      .join('')
+      .trim();
+    return !/\s/.test(words) && (text.widths[i] ?? 0) > room + EPS;
+  });
+}
+
+/**
+ * The label of a wrapped message between neighbouring participants stays between their
+ * lifelines, in every `messageAlign` (#1239, D724). A self message and a message across several
+ * columns are not checked: their labels may reach past a lifeline, as in v12. Nor is a message
+ * whose line leaves the lifelines, when activation bars wider than the gap cover the other one,
+ * or whose label holds a word wider than its line, which stays whole (D724).
+ * Cells have their own rule: a label keeps off the lifeline columns and off box borders, and may
+ * move past a lifeline to do so (the conformance spec `layout-corpus.spec.ts` checks it).
+ */
+function wrappedInside(
+  model: SequenceModel,
+  layout: SequenceLayout,
+  autoWrap: boolean,
+  out: string[]
+): void {
+  if (layout.units !== 'px') return;
+  const wraps = new Map(messagesOf(model.statements).map((s) => [s.ast, s.wrap ?? autoWrap]));
+  const order = new Map(layout.participants.map((p, i) => [p.id, i]));
+  for (const msg of layout.messages) {
+    const a = order.get(msg.from);
+    const b = order.get(msg.to);
+    if (!msg.label || !wraps.get(msg.ast) || a === undefined || b === undefined) continue;
+    if (Math.abs(a - b) !== 1) continue;
+    const left = layout.participants[Math.min(a, b)] as ParticipantLayout;
+    const right = layout.participants[Math.max(a, b)] as ParticipantLayout;
+    const ends = [msg.startX, msg.stopX];
+    if (!ends.every((e) => within(e, left.lifeline.x, right.lifeline.x))) continue;
+    if (wordWider(msg.label.text, Math.abs(msg.startX - msg.stopX))) continue;
+    const { x, width } = msg.label;
+    if (x < left.lifeline.x - EPS || x + width > right.lifeline.x + EPS)
+      out.push(`the wrapped label of message ${msg.ast} crosses a lifeline`);
+  }
 }
 
 /**
@@ -208,8 +336,15 @@ function rowsHold(layout: SequenceLayout, out: string[]): void {
   }
 }
 
-/** Every invariant `layout` breaks; empty when it holds them all. */
-export function sequenceLayoutViolations(model: SequenceModel, layout: SequenceLayout): string[] {
+/**
+ * Every invariant `layout` breaks; empty when it holds them all. `config` is the config the
+ * layout was made with: its `wrap` and `sequence.wrap` say which messages wrap, as in the layout.
+ */
+export function sequenceLayoutViolations(
+  model: SequenceModel,
+  layout: SequenceLayout,
+  config: { readonly wrap?: unknown; readonly sequence?: Readonly<Record<string, unknown>> }
+): string[] {
   const out: string[] = [];
   numbers(layout, 'layout', out);
   const parts = new Map(layout.participants.map((p) => [p.id, p]));
@@ -220,7 +355,11 @@ export function sequenceLayoutViolations(model: SequenceModel, layout: SequenceL
   allLaidOut(model, rectsOf, out);
   messagesInSpan(layout, parts, out);
   framesHold(model, layout, rectsOf, out);
+  titlesClearTabs(layout, out);
   notesClear(layout, out);
+  numbersClear(layout, out);
+  labelsAboveLines(layout, out);
+  wrappedInside(model, layout, autoWrapOf(config), out);
   activationsOnLifeline(layout, parts, out);
   rowsHold(layout, out);
   return out;

@@ -21,7 +21,9 @@ import {
   type Run,
   type SvgFragment,
 } from '@mermaid-js/core/text';
+import { truncateLineWithEllipsis } from '@mermaid-js/shared/text/ellipsis';
 import { WARNING_NAMES } from '../codes.ts';
+import { readArchitectureLabel } from '../label.ts';
 import type { ArchitectureSizes } from '../layout/metrics.ts';
 import { ART_SIZE, BUILTIN_PACK, WHITE, builtinIcons } from './builtins.ts';
 import type { ArchitectureRenderContext } from './context.ts';
@@ -29,8 +31,6 @@ import type { ArchitectureRenderContext } from './context.ts';
 export { BUILTIN_PACK } from './builtins.ts';
 
 export const ICON_NOT_RENDERED = 'ICON_NOT_RENDERED';
-
-const ELLIPSIS = '…';
 
 const { listed: LISTED, longest: LONGEST } = WARNING_NAMES;
 
@@ -143,13 +143,20 @@ function lineBottoms(label: MeasuredLabel): number[] {
  */
 export function fitTextIcon(
   text: string,
+  markdown: true | undefined,
   sizes: ArchitectureSizes,
   font: FontKey,
   ctx: ArchitectureRenderContext
 ): MeasuredLabel | undefined {
   const room = sizes.iconSize - 2 * sizes.iconTextMargin;
   if (!(room > 0)) return undefined;
-  const label = layoutLabel(text, font, room, ctx.measurer, { inline: ctx.inline });
+  // Read by core's label handler (#1368), as every other architecture label.
+  const source = readArchitectureLabel(text, markdown, ctx);
+  const label = layoutLabel(source.text, font, room, ctx.measurer, {
+    ...source,
+    inline: ctx.inline,
+    role: 'node',
+  });
   const bottoms = lineBottoms(label);
   let most = 0;
   while (most < bottoms.length && bottoms[most]! <= room) most++;
@@ -163,7 +170,9 @@ export function fitTextIcon(
     let runs = label.lines[i]!;
     let width = label.widths[i]!;
     if (width > room || (cut && i === most - 1))
-      [runs, width] = withEllipsis(runs, room, font, ctx);
+      [runs, width] = truncateLineWithEllipsis(runs, room, font, ctx.measurer, {
+        allowEmpty: false,
+      });
     lines.push(runs);
     widths.push(width);
     indents.push(label.indents[i] ?? 0);
@@ -177,44 +186,6 @@ export function fitTextIcon(
     height: bottoms[most - 1]!,
     ...(label.baselines ? { baselines: label.baselines.slice(0, most) } : {}),
   };
-}
-
-/** `runs` cut from the end until it and an ellipsis fit in `room`, and its width. */
-function withEllipsis(
-  runs: readonly Run[],
-  room: number,
-  font: FontKey,
-  ctx: ArchitectureRenderContext
-): [Run[], number] {
-  const out = [...runs];
-  let width = out.reduce((s, r) => s + r.width, 0);
-  for (;;) {
-    const last = out.pop();
-    if (last === undefined) {
-      const dots = ctx.measurer.width(ELLIPSIS, font, 0);
-      return [[{ text: ELLIPSIS, style: 0, width: dots }], dots];
-    }
-    const rest = width - last.width;
-    const dots = ctx.measurer.width(ELLIPSIS, font, last.style);
-    if (last.kind !== 'box' && rest + dots <= room) {
-      // The longest head of this run that fits with the ellipsis (whole code points), found by
-      // halving: a head's width grows with its length.
-      const chars = [...last.text];
-      const textOf = (n: number): string => chars.slice(0, n).join('').trimEnd() + ELLIPSIS;
-      const widthOf = (n: number): number => ctx.measurer.width(textOf(n), font, last.style);
-      let lo = 0;
-      let hi = chars.length;
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        if (rest + widthOf(mid) <= room) lo = mid;
-        else hi = mid - 1;
-      }
-      const run: Run = { ...last, text: textOf(lo), width: widthOf(lo) };
-      out.push(run);
-      return [out, rest + run.width];
-    }
-    width = rest;
-  }
 }
 
 /** Writes a text icon: the `blank` square with the fitted text centred in it, in white. */

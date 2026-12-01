@@ -4,7 +4,14 @@
  * `createTheme` as in v12.
  */
 import type { DiagramPlugin } from '@mermaid-js/core';
-import { THEME_VARIABLES, createTheme, loadTheme } from '@mermaid-js/core/theme';
+import {
+  THEME_NAMES,
+  THEME_VARIABLES,
+  contrastRatio,
+  createTheme,
+  loadTheme,
+  parseColor,
+} from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { state } from '../plugin.ts';
 
@@ -15,6 +22,11 @@ const OWN = [
   'altBackground',
   'stateLabelColor',
   'compositeTitleColor',
+  'stateEdgeLabelBackground',
+  'stateEdgeLabelColor',
+  'stateBkg',
+  'transitionColor',
+  'transitionLabelColor',
 ];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>
@@ -125,5 +137,139 @@ describe('the state theme table (#414 T3)', () => {
     });
     expect(t.value('compositeTitleBackground')).toBe('#ff0000');
     expect(t.value('altBackground')).toBe('#00ff00');
+  });
+
+  it('fills the transition tag with edgeLabelBackground and inks it with textColor (#1346, D713, D715)', async () => {
+    // [ink, fill] with no override: the textColor and background the tag drew before.
+    const TAG: Record<string, [string, string]> = {
+      default: ['#333333', '#ffffff'],
+      dark: ['#cccccc', '#333333'],
+      forest: ['#000000', '#ffffff'],
+      neutral: ['#000000', '#ffffff'],
+      base: ['#333333', '#f4f4f4'],
+      redux: ['#28253d', '#ffffff'],
+      'redux-color': ['#28253d', '#ffffff'],
+      'redux-dark': ['#cccccc', '#333333'],
+      'redux-dark-color': ['#cccccc', '#333333'],
+      neo: ['#333333', '#ffffff'],
+      'neo-dark': ['#cccccc', '#333333'],
+    };
+    expect(THEME_NAMES).toHaveLength(11);
+    for (const name of THEME_NAMES) {
+      const t = await themed(name);
+      expect([t.value('stateEdgeLabelColor'), t.value('stateEdgeLabelBackground')], name).toEqual(
+        TAG[name]
+      );
+      expect(TAG[name], name).toEqual([t.value('textColor'), t.value('edgeLabelBackground')]);
+    }
+  });
+
+  it('follows edgeLabelBackground, and stateEdgeLabelBackground for state alone (D715)', async () => {
+    const shared = await themed('default', { edgeLabelBackground: '#ffe0a0' });
+    expect(shared.value('stateEdgeLabelBackground')).toBe('#ffe0a0');
+    const own = await themed('default', { stateEdgeLabelBackground: '#a0e0ff' });
+    expect([own.value('stateEdgeLabelBackground'), own.value('edgeLabelBackground')]).toEqual([
+      '#a0e0ff',
+      '#ffffff',
+    ]);
+  });
+
+  it('keeps the tag ink readable on a light tag under a dark theme (D713)', async () => {
+    for (const vars of [{ background: '#fafafa' }, { edgeLabelBackground: '#fafafa' }]) {
+      const t = await themed('dark', vars);
+      const ink = parseColor(t.value('stateEdgeLabelColor'))!;
+      const fill = parseColor(t.value('stateEdgeLabelBackground'))!;
+      expect(contrastRatio(ink, fill), JSON.stringify(vars)).toBeGreaterThanOrEqual(4.5);
+    }
+    // An author's own ink wins as written.
+    const own = await themed('dark', { stateEdgeLabelColor: '#123456' });
+    expect(own.value('stateEdgeLabelColor')).toBe('#123456');
+  });
+
+  // D825, #1315: v12's `stateBkg`, `transitionColor` and `transitionLabelColor` resolve to the
+  // existing defaults in every built-in theme when unset, and override each paint independently.
+  it('resolves stateBkg, transitionColor and transitionLabelColor to built-in defaults (D825, #1315)', async () => {
+    const DEFAULTS: Record<string, [string, string, string]> = {
+      default: ['#ececff', '#333333', '#333333'],
+      dark: ['#1f2020', '#d3d3d3', '#cccccc'],
+      forest: ['#cde498', '#000000', '#000000'],
+      neutral: ['#eeeeee', '#666666', '#000000'],
+      base: ['#fff4dd', '#0b0b0b', '#333333'],
+      redux: ['#ffffff', '#000000', '#28253d'],
+      'redux-color': ['#ffffff', '#000000', '#28253d'],
+      'redux-dark': ['#111113', '#cccccc', '#cccccc'],
+      'redux-dark-color': ['#111113', '#cccccc', '#cccccc'],
+      neo: ['#ffffff', '#000000', '#333333'],
+      'neo-dark': ['#2a2020', '#cccccc', '#cccccc'],
+    };
+    expect(THEME_NAMES).toHaveLength(11);
+    for (const name of THEME_NAMES) {
+      const t = await themed(name);
+      expect(
+        [t.value('stateBkg'), t.value('transitionColor'), t.value('transitionLabelColor')],
+        name
+      ).toEqual(DEFAULTS[name]);
+    }
+  });
+
+  it('honours stateBkg, transitionColor and transitionLabelColor overrides without leaking to shared variables (D825, #1315)', async () => {
+    const t = await themed('default', {
+      stateBkg: '#eeeeff',
+      transitionColor: '#0000cc',
+      transitionLabelColor: '#008800',
+    });
+    expect(t.value('stateBkg')).toBe('#eeeeff');
+    expect(t.value('mainBkg')).toBe('#ececff');
+    expect(t.value('transitionColor')).toBe('#0000cc');
+    expect(t.value('lineColor')).toBe('#333333');
+    expect(t.value('transitionLabelColor')).toBe('#008800');
+    expect(t.value('stateEdgeLabelColor')).toBe('#333333');
+
+    // Unset v12 names continue to follow their underlying variables.
+    const fromMain = await themed('default', { mainBkg: '#d9ead3' });
+    expect(fromMain.value('stateBkg')).toBe('#d9ead3');
+    const fromTagInk = await themed('dark', { stateEdgeLabelColor: '#123456' });
+    expect(fromTagInk.value('transitionLabelColor')).toBe('#123456');
+  });
+
+  // D824, #1311: `transitionColor` defaults to `lineColor` (replacing D668's `canvasLineColor`),
+  // so setting `lineColor` recolours both transitions and arrowheads in every theme while
+  // `transitionColor` and `arrowheadColor` still override each on its own (D680, D825).
+  it.each(['default', 'dark', 'forest', 'neutral', 'base'] as const)(
+    '%s: lineColor override reaches both transitionColor and arrowheadColor (D824, #1311)',
+    async (name) => {
+      const t = await themed(name, { lineColor: '#ffd966' });
+      expect(t.value('transitionColor')).toBe('#ffd966');
+      expect(t.value('arrowheadColor')).toBe('#ffd966');
+    }
+  );
+
+  it('keeps arrowheadColor and transitionColor independent overrides under D824 (D680, D825)', async () => {
+    const headOnly = await themed('default', { arrowheadColor: '#cc0000' });
+    expect(headOnly.value('arrowheadColor')).toBe('#cc0000');
+    expect(headOnly.value('transitionColor')).toBe('#333333');
+
+    const lineOnly = await themed('default', { transitionColor: '#0000cc' });
+    expect(lineOnly.value('transitionColor')).toBe('#0000cc');
+    expect(lineOnly.value('arrowheadColor')).toBe('#333333');
+  });
+
+  it('keeps transitionLabelColor readable under D713 contrast rules unless overridden directly (D825, #1315)', async () => {
+    for (const vars of [
+      { background: '#fafafa' },
+      { edgeLabelBackground: '#fafafa' },
+      { stateEdgeLabelBackground: '#fafafa' },
+    ]) {
+      const t = await themed('dark', vars);
+      expect(t.value('transitionLabelColor')).toBe(t.value('stateEdgeLabelColor'));
+      const ink = parseColor(t.value('transitionLabelColor'))!;
+      const fill = parseColor(t.value('stateEdgeLabelBackground'))!;
+      expect(contrastRatio(ink, fill), JSON.stringify(vars)).toBeGreaterThanOrEqual(4.5);
+    }
+    const own = await themed('dark', {
+      stateEdgeLabelBackground: '#fafafa',
+      transitionLabelColor: '#008800',
+    });
+    expect(own.value('transitionLabelColor')).toBe('#008800');
   });
 });

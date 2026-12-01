@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/core",
-  "version": "13.0.0-alpha.3",
+  "version": "13.0.0-alpha.4",
   "description": "DOM-free Mermaid core: pipeline, parser kit, text measurement, layout, SVG writer, theme and config.",
   "type": "module",
   "license": "MIT",
@@ -71,6 +71,11 @@
       "types": "./dist/text/font-tables.d.ts",
       "default": "./dist/text/font-tables.js"
     },
+    "./layout/sides": {
+      "mermaid-source": "./src/layout/layered/sides.ts",
+      "types": "./dist/layout/layered/sides.d.ts",
+      "default": "./dist/layout/layered/sides.js"
+    },
     "./layout/hops": {
       "mermaid-source": "./src/layout/hops/index.ts",
       "types": "./dist/layout/hops/index.d.ts",
@@ -106,15 +111,15 @@
       "types": "./dist/text/index.d.ts",
       "default": "./dist/text/index.js"
     },
+    "./text/markdown-warning": {
+      "mermaid-source": "./src/text/markdown-warning.ts",
+      "types": "./dist/text/markdown-warning.d.ts",
+      "default": "./dist/text/markdown-warning.js"
+    },
     "./text/tags-only": {
       "mermaid-source": "./src/text/tags-only.ts",
       "types": "./dist/text/tags-only.d.ts",
       "default": "./dist/text/tags-only.js"
-    },
-    "./text/v12-label": {
-      "mermaid-source": "./src/text/v12-label.ts",
-      "types": "./dist/text/v12-label.d.ts",
-      "default": "./dist/text/v12-label.js"
     },
     "./theme": {
       "mermaid-source": "./src/theme/index.ts",

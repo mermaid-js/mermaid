@@ -1,6 +1,6 @@
 {
   "name": "mermaid",
-  "version": "13.0.0-alpha.3",
+  "version": "13.0.0-alpha.4",
   "description": "Markdown-ish syntax for generating flowcharts and other diagrams.",
   "type": "module",
   "license": "MIT",
@@ -72,6 +72,7 @@
     "@mermaid-js/diagram-info": "workspace:*",
     "@mermaid-js/diagram-ishikawa": "workspace:*",
     "@mermaid-js/diagram-journey": "workspace:*",
+    "@mermaid-js/diagram-json": "workspace:*",
     "@mermaid-js/diagram-kanban": "workspace:*",
     "@mermaid-js/diagram-mindmap": "workspace:*",
     "@mermaid-js/diagram-packet": "workspace:*",

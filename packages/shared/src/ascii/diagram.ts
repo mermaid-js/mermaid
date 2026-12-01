@@ -5,13 +5,15 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import type { Point } from '@mermaid-js/core/layout';
-import { type MeasuredLabel, Style } from '@mermaid-js/core/text';
+import { labelSource, layoutLabel, type MeasuredLabel, Style } from '@mermaid-js/core/text';
+import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import {
   armOf,
   ascii as asciiSet,
   asciiOptions,
   Canvas,
   type CellRect,
+  cellMeasurer,
   cellWidth,
   type Dir,
   DOWN,
@@ -100,6 +102,18 @@ export function drawLineCells(
 }
 
 /**
+ * A rule across box `r` on row `y`, its ends merged into the box's sides (`├───┤`): under a
+ * header or a title. What is already drawn on the row merges too (a divider crosses it).
+ */
+export function drawRule(canvas: Canvas, glyphs: GlyphSet, r: CellRect, y: number): void {
+  const right = r.x + r.width - 1;
+  for (let x = r.x; x <= right; x++) {
+    const arms = (x > r.x ? armOf(LEFT, 1) : 0) | (x < right ? armOf(RIGHT, 1) : 0);
+    canvas.draw(x, y, glyphFor(arms, glyphs)!);
+  }
+}
+
+/**
  * A tee where a line leaves a box: on the border cell `end.into` of `end.cell`. With `merge`
  * (the Unicode set) a one-armed stub towards the edge is merged into the border; else, or when
  * nothing merges, the plain tee of `tees`.
@@ -121,6 +135,10 @@ export function tee(
   canvas.set(x, y, merged === stub ? fallback : merged);
 }
 
+/** The text of line `line` of a measured label, its runs joined; empty past its last line. */
+export const textOf = (label: MeasuredLabel, line = 0): string =>
+  (label.lines[line] ?? []).map((r) => r.text).join('');
+
 /**
  * Writes a label in a box `width` wide at `x`: each line centred, a list left-aligned as one
  * block. `bullet` replaces a list item's own marker (ASCII has no `•`).
@@ -133,8 +151,8 @@ export function writeLabel(
   width: number,
   bullet?: string
 ): void {
-  label.lines.forEach((runs, i) => {
-    let text = runs.map((r) => r.text).join('');
+  label.lines.forEach((_, i) => {
+    let text = textOf(label, i);
     // Only a list item's own marker: a bullet written in the text stays as written.
     if (bullet !== undefined && label.left) text = text.replace(/^(\s*)[•◦]/, `$1${bullet}`);
     const left = x + Math.floor((width - label.width) / 2) + (label.indents[i] ?? 0);
@@ -191,18 +209,40 @@ export function trimmed(drawn: Canvas | string): { text: string; top: number; le
   return { text: lines.join('\n'), top, left };
 }
 
+const TITLE_FONT = { family: 'monospace', size: 1, weight: 400 } as const;
+
+/**
+ * The front-matter title's lines as the drawing shows them: read by the label rule (#1368,
+ * #1406) with the render's config, so a markdown string's markers (every title's, under
+ * `markdownAlwaysOn`) and the tags are gone and a written `\n` breaks the line.
+ */
+function titleLines(title: string, ctx: MarkdownWarningContext | undefined): string[] {
+  const source = ctx ? readLabel(title, undefined, ctx) : labelSource(title);
+  const label = layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
+  return label.lines.map((line) => line.map((run) => run.text).join('')).filter((l) => l !== '');
+}
+
 /**
  * The drawing as text: blank rows at the ends and the common left margin dropped, the title
- * centred over it on the first lines.
+ * centred over it on the first lines. `ctx`, the render context, gives the label rule its config
+ * and the title's `MARKDOWN_NOT_READ` warning its way out; without it the title is read in the
+ * default mode.
  */
-export function finish(canvas: Canvas, title: string | undefined, maxWidth?: number): string {
+export function finish(
+  canvas: Canvas,
+  title: string | undefined,
+  maxWidth?: number,
+  ctx?: MarkdownWarningContext
+): string {
   const body = trimmed(canvas).text;
   const lines = body === '' ? [] : body.split('\n');
   const text = title?.trim();
   if (text) {
     const width = Math.max(0, ...lines.map(cellWidth));
     // Only a width budget wraps it: then to the budget, or to the drawing when that is wider.
-    const wrapped = maxWidth === undefined ? [text] : wrapTitle(text, Math.max(width, maxWidth));
+    const wrapped = titleLines(text, ctx).flatMap((line) =>
+      maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
+    );
     const out = new Canvas();
     wrapped.forEach((line, i) =>
       drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)

@@ -5,7 +5,7 @@
  *
  * | element                                  | id                                         |
  * | ---------------------------------------- | ------------------------------------------ |
- * | `architecture-beta`                      | `architecture`                             |
+ * | `architecture` or `architecture-beta`  | `architecture`                             |
  * | `service a …`                            | `service:a`, a repeat `service:a@2`, …     |
  * | `junction j …`                           | `junction:j` (`@2` …)                      |
  * | `group g …`                              | `group:g` (`@2` …)                         |
@@ -30,9 +30,11 @@ export interface ArchitectureName {
 export interface ArchitectureText {
   value: string;
   range: Range;
+  /** Set when a label or text icon was written as a quoted markdown string (#1368). */
+  markdown?: true;
 }
 
-/** `architecture-beta`. */
+/** `architecture` or `architecture-beta`. */
 export type ArchitectureHeaderNode = AstNode<'Header'>;
 
 /** `group id(icon)[Label] in parent`. */

@@ -42,7 +42,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "Exposed as `--mermaid-<name>` CSS variables (see theme-variables.md). Every difference between the redux and classic theme families is a theme variable (D152), listed here as redux / classic value: `borderColorArray` Tailwind-400 × 12 in `redux-color` and `redux-dark-color` / none; `bkgColorArray` Tailwind-50 × 12 in `redux-color`, empty in `redux-dark-color` / none; `arrowheadGap` 4 / 0; `arrowheadLength` 10.5 / 8; `arrowheadWidth` ≈12.8 / 8; `circleArrowheadSize` 14 / 11; `circleArrowheadGap` ≈3.15 / ≈1.1; `crossArrowheadSize` 10.4 / 9; `crossArrowheadGap` ≈2.96 / ≈2; `crossArrowheadStrokeWidth` 2 / 2; `erZeroOrMoreCircleOffset` 28 / 30; `rowOdd` and `rowEven` the entity fill (`mainBkg`) / v12's lightened `mainBkg`; `erMarkerFill` `mainBkg` / white; `nodePaddingX` (per side) 16 / 2 × padding; `nodePaddingY` (per side) 12 / padding; `stadiumPaddingX` (total) 40 / padding; `stadiumPaddingY` (total) 24 / padding; `hexagonPaddingX` 70 / padding; `hexagonPaddingY` 32 / padding; `hexagonSlant` 3.5 / 4; `doubleCircleGap` 12 / 5; `doubleCirclePadding` 16 / padding; `circlePadding` 16 / padding; `circleMinDiameter` 44 / none; `subroutinePaddingX` / `subroutinePaddingY` (totals) 28 / 12 and padding; `cylinderPaddingX` / `cylinderPaddingY` (totals) 24 and padding; `leanPaddingX` / `leanPaddingY` (totals) 2 × padding / padding and padding; `oddPaddingX` / `oddPaddingY` (totals) 42 / 24 and padding; `actorRadius` 6 / 3; `actorGlyphBand` 44 / 0; `messageEndGap` 3 / 0; `labelBoxExtraHeight` 15 / 0; `actorFooterPadding` 30 / 0; timeline `timelineRadius` 0 / 5, `timelineLabelOffset` padding / 0.5 × padding, `timelineEventLabelShift` 3 / 0, `timelineScaleColors` false / true (the neo themes take the classic timeline values, D227); gitGraph `gitCommitRadius` 7 / 10, `gitLaneShift` 9 / 0, `gitBranchLabelPaddingX` / `gitBranchLabelPaddingY` 16 / 12 and 0, `gitBranchLabelRadius` 0 / 4, `gitBranchLabelShiftX` 11 / 0, `gitBranchLabelOffsetY` 22 / 0, `gitArrowWidth` 2 / 8, `gitHighlightInnerSize` 8 / 12, `gitMergeRadius` 5 / 6, `gitReverseCrossSize` 4 / 5, `gitCherryPickDotRadius` 2.5 / 2.75, `gitPaletteColors` false / true, `commitLineColor` `#BDBCCC` / `lineColor` (the neo themes take the classic gitGraph values, D266), `gitNodeColors` true / false (true in the neo themes); `dropShadow` `drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))` (white instead of black on the dark redux themes) / `none`; `compositeBackground` `background` (`#16141f` on the dark redux themes) / `background`; `compositeTitleBackground` `#f9f9fb` (`#16141f` on the dark redux themes) / `mainBkg`; `altBackground` `#f9f9fb` (`#16141f`) / `#f0f0f0` (`#555555` in `dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`); `classText` `textColor` / `primaryTextColor`; class markers `classMarkerStrokeWidth` 2 / 1, `classFilledMarkerStrokeWidth` 0 / 1, `extensionMarkerLength` 8 / 17, `extensionMarkerGap` 8.25 / 0.25, `compositionMarkerGap` 2.75 / 0.25, `dependencyMarkerGap` 4 / 1. `classTerminalFontSize` (class multiplicities) is 11 in every theme. The quadrant chart's 15 colours (`quadrant1Fill`–`quadrant4Fill`, `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`, `quadrantXAxisTextFill`, `quadrantYAxisTextFill`, `quadrantInternalBorderStrokeFill`, `quadrantExternalBorderStrokeFill`, `quadrantTitleFill`) follow v12's rules in every theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color` and `neo` / `primaryColor`; fills 2–4 add 5, 10 and 15 to each RGB channel of `quadrant1Fill` and text fills 2–4 take 5, 10 and 15 off `primaryTextColor` (D232); `quadrantPointFill` `textColor` (D231); the other text fills `primaryTextColor`; both borders `primaryBorderColor`. The XY chart's 13 (`xyChartBackgroundColor`, `xyChartTitleColor`, `xyChartDataLabelColor`, `xyChartLegendTextColor`, the x and y axis `TitleColor`, `LabelColor`, `TickColor` and `LineColor`, `xyChartPlotColorPalette`; nested as v12's `xyChart.*`) are the same rules in both families: the background `background`, the other colours `primaryTextColor`, the palette `plotColorArray` (each theme's own ten, D381). The usecase diagram's eight (`usecaseActorBkg`, `usecaseActorBorder`, `usecaseBkg`, `usecaseBorder`, `usecaseBoundaryBkg`, `usecaseBoundaryBorder`, `usecaseIncludeLine`, `usecaseExtendLine`) are the same rules in both families, keyed by the palette, not the family (D474): where the theme or the author carries a palette, `borderColorArray` slots 5, 1, 10 and 2 for the actor and use case borders and the include and extend lines and `bkgColorArray` slots 5 and 1 for the two fills (an empty `bkgColorArray`, as `redux-dark-color`'s, keeps the fallback); else `actorBkg`, `actorBorder`, `mainBkg`, `nodeBorder` and `lineColor`; the boundaries `clusterBkg` and `clusterBorder` (redux-color's own boundary grey `#FAFAFC` is not kept, D541). \"padding\" is `flowchart.padding`. Plain `redux` and `redux-dark` carry no per-subgraph palette; every theme carries v12's `cScale`, `cScaleInv` and `cScaleLabel` (D258). `neo` carries the redux values of the geometry, ER and `classText` variables (v12 `look: neo`, D181) and no per-subgraph palette, with its own corner (`radius` 3) and shadow (`drop-shadow(0 1px 2px rgb(0 0 0 / 0.25))`); `neo-dark` the same, with `drop-shadow(1px 2px 2px rgb(185 185 185 / 0.2))`. Geometry variables are read as numbers at render time, because they feed layout, so overriding their CSS variables has no effect; `dropShadow` is a CSS value. As in v12, `base` derives `secondaryColor` and `tertiaryColor` from `primaryColor` and `lineColor` from `background` unless they are set (D569), arrowheads follow `lineColor` in `default`, `dark` and `base` (D575), and `default`, `dark`, `forest` and `neutral` pin v12's `mainBkg` and other constructor colours, so `primaryColor` (or `--mermaid-primaryColor`) does not repaint their nodes: set `mainBkg` (D570)."
+        "reason": "Exposed as `--mermaid-<name>` CSS variables (see theme-variables.md). Every difference between the redux and classic theme families is a theme variable (D152), listed here as redux / classic value: `borderColorArray` Tailwind-400 × 12 in `redux-color` and `redux-dark-color` / none; `bkgColorArray` Tailwind-50 × 12 in `redux-color`, empty in `redux-dark-color` / none; `arrowheadGap` 4 / 0; `arrowheadLength` 10.5 / 8; `arrowheadWidth` ≈12.8 / 8; `circleArrowheadSize` 14 / 11; `circleArrowheadGap` ≈3.15 / ≈1.1; `crossArrowheadSize` 10.4 / 9; `crossArrowheadGap` ≈2.96 / ≈2; `crossArrowheadStrokeWidth` 2 / 2; `erZeroOrMoreCircleOffset` 28 / 30; `rowOdd` and `rowEven` the entity fill (`mainBkg`) / v12's lightened `mainBkg`; `erMarkerFill` `mainBkg` / white; `nodePaddingX` (per side) 16 / 2 × padding; `nodePaddingY` (per side) 12 / padding; `stadiumPaddingX` (total) 40 / padding; `stadiumPaddingY` (total) 24 / padding; `hexagonPaddingX` 70 / padding; `hexagonPaddingY` 32 / padding; `hexagonSlant` 3.5 / 4; `doubleCircleGap` 12 / 5; `doubleCirclePadding` 16 / padding; `circlePadding` 16 / padding; `circleMinDiameter` 44 / none; `subroutinePaddingX` / `subroutinePaddingY` (totals) 28 / 12 and padding; `cylinderPaddingX` / `cylinderPaddingY` (totals) 24 and padding; `leanPaddingX` / `leanPaddingY` (totals) 2 × padding / padding and padding; `oddPaddingX` / `oddPaddingY` (totals) 42 / 24 and padding; `actorRadius` 6 / 3; `actorGlyphBand` 44 / 0; `messageEndGap` 3 / 0; `labelBoxExtraHeight` 15 / 0; `actorFooterPadding` 30 / 0; timeline `timelineRadius` 0 / 5, `timelineLabelOffset` padding / 0.5 × padding, `timelineEventLabelShift` 3 / 0, `timelineScaleColors` false / true (the neo themes take the classic timeline values, D227); gitGraph `gitCommitRadius` 7 / 10, `gitLaneShift` 9 / 0, `gitBranchLabelPaddingX` / `gitBranchLabelPaddingY` 16 / 12 and 0, `gitBranchLabelRadius` 0 / 4, `gitBranchLabelShiftX` 11 / 0, `gitBranchLabelOffsetY` 22 / 0, `gitArrowWidth` 2 / 8, `gitHighlightInnerSize` 8 / 12, `gitMergeRadius` 5 / 6, `gitReverseCrossSize` 4 / 5, `gitCherryPickDotRadius` 2.5 / 2.75, `gitPaletteColors` false / true, `commitLineColor` `#BDBCCC` / `lineColor` (the neo themes take the classic gitGraph values, D266), `gitNodeColors` true / false (true in the neo themes); `dropShadow` `drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))` (white instead of black on the dark redux themes) / `none`; `compositeBackground` `background` (`#16141f` on the dark redux themes) / `background`; `compositeTitleBackground` `#f9f9fb` (`#16141f` on the dark redux themes) / `mainBkg`; `altBackground` `#f9f9fb` (`#16141f`) / `#f0f0f0` (`#555555` in `dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`); `classText` `textColor` / `primaryTextColor`; class markers `classMarkerStrokeWidth` 2 / 1, `classFilledMarkerStrokeWidth` 0 / 1, `extensionMarkerLength` 8 / 17, `extensionMarkerGap` 8.25 / 0.25, `compositionMarkerGap` 2.75 / 0.25, `dependencyMarkerGap` 4 / 1. `classTerminalFontSize` (class multiplicities) is 11 in every theme. The quadrant chart's 15 colours (`quadrant1Fill`–`quadrant4Fill`, `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`, `quadrantXAxisTextFill`, `quadrantYAxisTextFill`, `quadrantInternalBorderStrokeFill`, `quadrantExternalBorderStrokeFill`, `quadrantTitleFill`) follow v12's rules in every theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color` and `neo` / `primaryColor`; fills 2–4 add 5, 10 and 15 to each RGB channel of the colour `quadrant1Fill`'s default comes from, not of `quadrant1Fill` itself, so an author's `quadrant1Fill` recolours quadrant 1 only (D738), and text fills 2–4 take 5, 10 and 15 off `primaryTextColor` (D232); `quadrantPointFill` `textColor` (D231); the other text fills `primaryTextColor`; both borders `primaryBorderColor`. The XY chart's 14 (`xyChartBackgroundColor`, `xyChartTitleColor`, `xyChartDataLabelColor`, `xyChartDataLabelOutsideColor`, `xyChartLegendTextColor`, the x and y axis `TitleColor`, `LabelColor`, `TickColor` and `LineColor`, `xyChartPlotColorPalette`; nested as v12's `xyChart.*`) are the same rules in both families: the background `background`, the other colours `primaryTextColor`, the palette `plotColorArray` (each theme's own ten, D381). In `redux-dark`, `redux-dark-color` and `neo-dark` the data labels inside the bars take `#131300` unless the text reads on the first bar colour; labels outside the bars take `xyChartDataLabelOutsideColor`, an author's `dataLabelColor` else the text colour (D749). The usecase diagram's eight (`usecaseActorBkg`, `usecaseActorBorder`, `usecaseBkg`, `usecaseBorder`, `usecaseBoundaryBkg`, `usecaseBoundaryBorder`, `usecaseIncludeLine`, `usecaseExtendLine`) are the same rules in both families, keyed by the palette, not the family (D474): where the theme or the author carries a palette, `borderColorArray` slots 5, 1, 10 and 2 for the actor and use case borders and the include and extend lines and `bkgColorArray` slots 5 and 1 for the two fills (an empty `bkgColorArray`, as `redux-dark-color`'s, keeps the fallback); else `actorBkg`, `actorBorder`, `mainBkg`, `nodeBorder` and `lineColor`; the boundaries `clusterBkg` and `clusterBorder` (redux-color's own boundary grey `#FAFAFC` is not kept, D541). \"padding\" is `flowchart.padding`. Plain `redux` and `redux-dark` carry no per-subgraph palette; every theme carries v12's `cScale`, `cScaleInv` and `cScaleLabel` (D258). `neo` carries the redux values of the geometry, ER and `classText` variables (v12 `look: neo`, D181) and no per-subgraph palette, with its own corner (`radius` 3) and shadow (`drop-shadow(0 1px 2px rgb(0 0 0 / 0.25))`); `neo-dark` the same, with `drop-shadow(1px 2px 2px rgb(185 185 185 / 0.2))`. Geometry variables are read as numbers at render time, because they feed layout, so overriding their CSS variables has no effect; `dropShadow` is a CSS value. As in v12, `base` derives `secondaryColor` and `tertiaryColor` from `primaryColor` and `lineColor` from `background` unless they are set (D569), arrowheads follow `lineColor` in `default`, `dark` and `base` (D575), and `default`, `dark`, `forest` and `neutral` pin v12's `mainBkg` and other constructor colours, so `primaryColor` (or `--mermaid-primaryColor`) does not repaint their nodes: set `mainBkg` (D570)."
       },
       "type": "object",
       "additionalProperties": true,
@@ -885,6 +885,15 @@ export const configSchema: ConfigSchema = {
         "reason": "New in v13 (D537, #78): one shared key for line hops, which v12 had only under swimlane and ELK. Off by default (D689, #1191): D672 turned it on, which made flowchart rendering 13.7% slower, so a crossing hops only where the author sets `lineHops` (or a layout engine's own key does). Drawn by a part of core (D672), so `render` and `renderSync` need nothing loaded for it."
       }
     },
+    "curve": {
+      "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+      "description": "How edges are drawn between their route points, for every diagram type\nthat draws edges and has a `curve` key of its own (D733). Unset by\ndefault: each type then draws its own default curve.\n\nPrecedence, per type: a per-edge curve where the type has one, then\nthe type's own key (`flowchart.curve`, `swimlane.curve`,\n`class.curve`, `requirement.curve`, `agentflow.curve`, `state.curve`,\n`usecase.curve`, `eventmodeling.curve`) when set, then this key when\nset, then the type's default (`rounded` for flowchart, swimlane, class,\nrequirement and agentflow; S-curves for state and usecase; today's\nroutes for eventmodeling). Other diagram types take no curve (D760).\nA swimlane diagram (`swimlane-beta`) reads `swimlane.curve`, then\n`flowchart.curve`, before this key; a flowchart with `layout:\nswimlane` reads only `flowchart.curve` (D761).\n",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0",
+        "reason": "New in v13 (D733, #1338): one key for the curve of every diagram type that draws edges. v12 had only `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+      }
+    },
     "maxTextSize": {
       "description": "The maximum allowed size of the users text diagram",
       "type": "number",
@@ -963,8 +972,8 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "removed",
         "since": "13.0.0",
-        "reason": "Labels are SVG text only; there is no HTML label mode (D5).",
-        "replacement": "none; labels support a markdown subset rendered as SVG text"
+        "reason": "Core draws labels as SVG text only (D5).",
+        "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
       }
     },
     "fontFamily": {
@@ -1158,7 +1167,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "Agentflow also reads three `flowchart` keys, as v12 did (D466): `flowchart.padding` (the padding between a node's label and its shape), `flowchart.inheritDir` (a flow without a `direction` of its own takes the diagram's) and `flowchart.subGraphTitleMargin` (room above and below a flow's title). Its edges follow `flowchart.curve`, as class diagrams do. `flowchart.arrowMarkerAbsolute` stays ignored: arrowheads are inline paths."
+        "reason": "Agentflow also reads three `flowchart` keys, as v12 did (D466): `flowchart.padding` (the padding between a node's label and its shape), `flowchart.inheritDir` (a flow without a `direction` of its own takes the diagram's) and `flowchart.subGraphTitleMargin` (room above and below a flow's title). Its edges do not follow `flowchart.curve` (D733): they follow `linkStyle … interpolate`, then `agentflow.curve`, then the top-level `curve`, then `rounded`. `flowchart.arrowMarkerAbsolute` stays ignored: arrowheads are inline paths."
       }
     },
     "sequence": {
@@ -1366,6 +1375,13 @@ export const configSchema: ConfigSchema = {
         "since": "13.0.0"
       }
     },
+    "json": {
+      "$ref": "#/$defs/JsonDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
     "dompurifyConfig": {
       "title": "DOM Purify Configuration",
       "description": "Configuration options to pass to the `dompurify` library.",
@@ -1398,6 +1414,15 @@ export const configSchema: ConfigSchema = {
         "status": "honoured",
         "since": "13.0.0",
         "reason": "Set to `false`, a flowchart markdown label (node, subgraph and edge) breaks only at its own line breaks, as v12 did for HTML labels. No other diagram type reads this key."
+      }
+    },
+    "markdownAlwaysOn": {
+      "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+      "default": false,
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0",
+        "reason": "v13 reads markdown only in a markdown string (D799). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer."
       }
     },
     "suppressErrorRendering": {
@@ -1475,6 +1500,15 @@ export const configSchema: ConfigSchema = {
           "type": "string",
           "x-mermaid": {
             "status": "pending"
+          }
+        },
+        "markdownAlwaysOn": {
+          "description": "Reads every label of the diagram as markdown, as a markdown string (`\"`…`\"`) is read,\nwhether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are\ndrawn as markdown. Tags and a written `\\n` are read as without it. Set in a diagram\nsection (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram\ntype within a config layer. Names and literal text that are no labels are not changed.\n",
+          "type": "boolean",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D799). Off, only a markdown string is markdown. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
           }
         }
       }
@@ -3197,6 +3231,15 @@ export const configSchema: ConfigSchema = {
             "reason": "v12.2.0's requirement renderer never read it: a box is as tall as its lines plus its padding (D436)."
           }
         },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How requirement edges are drawn between their route points (D733).\n\nDefaults to `rounded`: right angles whose corners are small arcs. Precedence:\n`requirement.curve` when set, then the top-level `curve` when set, then `rounded`.\n`flowchart.curve` does not apply to requirement diagrams (v12 drew them with it).\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, #1378): v12 drew requirement edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
         "fontSize": {
           "type": "number",
           "default": 14,
@@ -3242,7 +3285,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "Only v12's gantt renderer read `useWidth`; the architecture renderer never did."
+            "reason": "Only v12's gantt renderer read `useWidth`; the architecture renderer never did. Set, it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763)."
           }
         },
         "useMaxWidth": {
@@ -3289,78 +3332,72 @@ export const configSchema: ConfigSchema = {
           }
         },
         "fontSize": {
+          "description": "Ignored in v13 (D507). In v12 (default 16) it sized cytoscape's own label style; v13 draws\nevery architecture label in the theme's `fontSize`.\n",
           "type": "number",
-          "default": 16,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "In v12 it sized only cytoscape's own label style and moved a group's title by half of it; the text was drawn in the global font size. v13 draws every architecture label in the theme's `fontSize`, as v12 drew the text (D507).",
+            "reason": "In v12 it sized only cytoscape's own label style and moved a group's title by half of it; the text was drawn in the global font size. v13 draws every architecture label in the theme's `fontSize`, as v12 drew the text (D507). It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "`themeVariables.fontSize`"
           }
         },
         "randomize": {
-          "description": "Ignored in v13 (D328). In v12 it randomized the fcose layout's starting positions; v13 lays\narchitecture out with `compass`, which is deterministic and has no starting positions.\n",
+          "description": "Ignored in v13 (D328). In v12 (default false) it randomized the fcose layout's starting\npositions; v13 lays architecture out with `compass`, which is deterministic and has no\nstarting positions.\n",
           "type": "boolean",
-          "default": false,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune.",
+            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "none"
           }
         },
         "nodeSeparation": {
-          "description": "Ignored in v13 (D328). In v12 it set fcose's minimum separation between sibling nodes;\n`compass` places nodes on a grid with a fixed cell gap.\n",
+          "description": "Ignored in v13 (D328). In v12 (default 75) it set fcose's minimum separation between\nsibling nodes; `compass` places nodes on a grid with a fixed cell gap.\n",
           "type": "number",
-          "default": 75,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune.",
+            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "none"
           }
         },
         "idealEdgeLengthMultiplier": {
-          "description": "Ignored in v13 (D328). In v12 it scaled fcose's ideal edge length within a group;\n`compass` places nodes on a grid with a fixed cell gap.\n",
+          "description": "Ignored in v13 (D328). In v12 (default 1.5) it scaled fcose's ideal edge length within a\ngroup; `compass` places nodes on a grid with a fixed cell gap.\n",
           "type": "number",
-          "default": 1.5,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune.",
+            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "none"
           }
         },
         "edgeElasticity": {
-          "description": "Ignored in v13 (D328). In v12 it set fcose's spring elasticity within a group; `compass`\nhas no springs.\n",
+          "description": "Ignored in v13 (D328). In v12 (default 0.45) it set fcose's spring elasticity within a\ngroup; `compass` has no springs.\n",
           "type": "number",
-          "default": 0.45,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune.",
+            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "none"
           }
         },
         "numIter": {
-          "description": "Ignored in v13 (D328). In v12 it capped fcose's iterations; `compass` places nodes in one\npass.\n",
+          "description": "Ignored in v13 (D328). In v12 (default 2500) it capped fcose's iterations; `compass`\nplaces nodes in one pass.\n",
           "type": "number",
-          "default": 2500,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune.",
+            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "none"
           }
         },
         "seed": {
-          "description": "Ignored in v13 (D328). In v12 it seeded fcose's random number generator; `compass` is\ndeterministic, so every render of the same diagram has the same layout.\n",
+          "description": "Ignored in v13 (D328). In v12 (default 1) it seeded fcose's random number generator;\n`compass` is deterministic, so every render of the same diagram has the same layout.\n",
           "type": "number",
-          "default": 1,
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune.",
+            "reason": "An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763).",
             "replacement": "none"
           }
         }
@@ -3438,13 +3475,13 @@ export const configSchema: ConfigSchema = {
           }
         },
         "maxNodeWidth": {
-          "description": "The width in px at which node labels wrap.\n",
+          "description": "The width in px at which node labels wrap, in every node shape. Values below 120 or\nabove 1200 are clamped to that range.\n",
           "type": "number",
           "default": 200,
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Labels wrap at it in every shape (D287); v12 wrapped square, rounded and hexagon nodes at `flowchart.wrappingWidth` instead (both 200 by default). Numeric strings are read as numbers; anything else, or a value of 0 or less, lays out with 200 and warns `MINDMAP_CONFIG_IGNORED`."
+            "reason": "Labels wrap at it in every shape (D287, D769). v12 wrapped square, rounded and hexagon nodes at `flowchart.wrappingWidth` instead (120 by default); v13 never reads it. A value below 120 or above 1200 is clamped to the nearest limit and warns `MINDMAP_CONFIG_IGNORED` once. Numeric strings are read as numbers; anything else, or a value of 0 or less, lays out with 200 and warns `MINDMAP_CONFIG_IGNORED`."
           }
         },
         "layoutAlgorithm": {
@@ -3683,7 +3720,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "As v12's `sectionWidth || 200`. A number or a numeric string from 0 to 10,000; a width above 0 and below 26 is raised to 26, so cards keep a width, and anything else lays out with the default, each with one `KANBAN_CONFIG_IGNORED` warning."
+            "reason": "As v12's `sectionWidth || 200`. A number or a numeric string from 0 to 10,000; a width above 0 and below 36 is raised to 36, so cards keep a width, and anything else lays out with the default, each with one `KANBAN_CONFIG_IGNORED` warning."
           }
         },
         "ticketBaseUrl": {
@@ -4418,6 +4455,17 @@ export const configSchema: ConfigSchema = {
             "reason": "The padding inside every entity table cell, in px, across and down, in place of the layout's node padding (D116). Text output keeps its 1-cell padding."
           }
         },
+        "wrappingWidth": {
+          "description": "Width, in pixels, at which the name of an entity with no attributes wraps. It breaks\nbetween words and after a hyphen; a word wider than this stays whole. An entity with\nattributes keeps its name on one line.\n",
+          "type": "number",
+          "default": 120,
+          "minimum": 0,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D751). v12 wrapped these names at `flowchart.wrappingWidth`, which ER no longer reads. Text output wraps at its own width unless this is set to another value."
+          }
+        },
         "nodeSpacing": {
           "type": "integer",
           "default": 140,
@@ -4540,6 +4588,15 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0"
+          }
+        },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `curved`, today's state look. Precedence: this key when\nset, then the top-level `curve` when set, then `curved`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, #1324, #1325): v12 drew state edges with `flowchart.curve`, which v13 does not read. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
           }
         },
         "titleTopMargin": {
@@ -4763,6 +4820,15 @@ export const configSchema: ConfigSchema = {
             "reason": "v12's class renderer read `state.useMaxWidth` instead (a v12 bug); v13 reads `class.useMaxWidth`."
           }
         },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How class edges are drawn between their route points (D733).\n\nDefaults to `rounded`: right angles whose corners are small arcs. Precedence:\n`class.curve` when set, then the top-level `curve` when set, then `rounded`.\n`flowchart.curve` does not apply to class diagrams (v12 drew them with it).\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, #1378): v12 drew class edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
         "titleTopMargin": {
           "$ref": "#/$defs/GitGraphDiagramConfig/properties/titleTopMargin",
           "default": 25,
@@ -4842,8 +4908,8 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "removed",
             "since": "13.0.0",
-            "reason": "Labels are SVG text only; there is no HTML label mode (D5).",
-            "replacement": "none; labels support a markdown subset rendered as SVG text"
+            "reason": "Core draws labels as SVG text only (D5).",
+            "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
           }
         },
         "hideEmptyMembersBox": {
@@ -5103,9 +5169,10 @@ export const configSchema: ConfigSchema = {
             "#00008B"
           ],
           "x-mermaid": {
-            "status": "ignored",
+            "status": "removed",
             "since": "13.0.0",
-            "reason": "Sections are filled from the theme's `fillType0`–`fillType7`, cycling over all eight (D241). In v12 the theme's `fillType<n>` style rules hid these colours in every theme."
+            "reason": "v12's theme rules hid it.",
+            "replacement": "`fillType<n>`, n 0 to 7"
           }
         },
         "sectionColours": {
@@ -5408,9 +5475,10 @@ export const configSchema: ConfigSchema = {
             "#00008B"
           ],
           "x-mermaid": {
-            "status": "ignored",
+            "status": "removed",
             "since": "13.0.0",
-            "reason": "v12's timeline never read it; boxes take the `cScale` palettes or `mainBkg`."
+            "reason": "v12 never read it.",
+            "replacement": "`cScale<n>`, `mainBkg` or `borderColorArray` by theme"
           }
         },
         "sectionColours": {
@@ -6051,6 +6119,15 @@ export const configSchema: ConfigSchema = {
             "since": "13.0.0"
           }
         },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How swimlane edges are drawn between their route points (D733).\n\nDefaults to `rounded`, as flowchart's. Precedence in a\n`swimlane-beta` diagram: a per-edge curve (`curve:` on an edge,\n`linkStyle … interpolate`), then this key when set in any config\nsource (front matter, a directive or `initialize()`), then\n`flowchart.curve` when set, then the top-level `curve` when set,\nthen `rounded` (D761). It is the diagram's key, not the layout's: a\nflowchart drawn with `layout: swimlane` ignores it.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, #1377): v12's swimlane read only `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
         "ignoreCrossLaneEdges": {
           "description": "Ignores edges that cross swimlane boundaries during swimlane layer\nassignment. This can improve rank quality for diagrams with many\ncross-lane links.\n",
           "type": "boolean",
@@ -6123,6 +6200,15 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "As v12's `setupViewPortForSVG`, `width=\"100%\"` and a `max-width` when true."
+          }
+        },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How agentflow edges are drawn between their route points (D733).\n\nDefaults to `rounded`: right angles whose corners are small arcs. Precedence:\na per-edge `linkStyle <n> interpolate`, then `linkStyle default interpolate`, then\n`agentflow.curve` when set, then the top-level `curve` when set, then `rounded`.\n`flowchart.curve` does not apply to agentflow diagrams (v12 drew them with it).\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, #1378): v12 drew agentflow edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
           }
         },
         "useWidth": {
@@ -6313,8 +6399,8 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "removed",
             "since": "13.0.0",
-            "reason": "Labels are SVG text only; there is no HTML label mode (D5).",
-            "replacement": "none; labels support a markdown subset rendered as SVG text"
+            "reason": "Core draws labels as SVG text only (D5).",
+            "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
           }
         },
         "nodeSpacing": {
@@ -6338,7 +6424,7 @@ export const configSchema: ConfigSchema = {
           }
         },
         "curve": {
-          "description": "Defines how mermaid renders curves for flowcharts.\n",
+          "description": "How flowchart edges are drawn between their route points (D733).\n\nDefaults to `rounded`: right angles whose corners are small arcs.\nPrecedence: a per-edge curve (`curve:` on an edge, `linkStyle …\ninterpolate`), then this key when set, then the top-level `curve`\nwhen set, then `rounded`. A swimlane diagram reads `swimlane.curve`\nfirst. The top-level `curve` and every `<type>.curve` take these names.\n",
           "type": "string",
           "enum": [
             "basis",
@@ -6355,11 +6441,10 @@ export const configSchema: ConfigSchema = {
             "stepBefore",
             "rounded"
           ],
-          "default": "rounded",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`."
+            "reason": "The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`. The default lives in code, not in the schema (D733), so the resolved config shows no `flowchart.curve` unless it is set, and the top-level `curve` applies where it is not."
           }
         },
         "padding": {
@@ -6913,6 +6998,15 @@ export const configSchema: ConfigSchema = {
             "reason": "A negative value, one that is not a number, or one so large the drawing would not stay finite falls back to 30 with one `EVENTMODELING_CONFIG_INVALID` warning (D226); a numeric string counts as its number."
           }
         },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How the relations between frames are drawn between their route\npoints (D733, D760).\n\nUnset keeps today's look: straight lines between lanes and along a\nlane, and right-angled routes under a row, each ending in an\narrowhead. Precedence: this key when set, then the top-level `curve`\nwhen set, then today's look. With a curve set, the relations are\ndrawn with that curve and each arrowhead follows the end of its\nline. A relation from a frame to itself stays as it is.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, D760, #1380): v12's event modeling drew fixed straight lines and read no curve key. Unset, the output is unchanged. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
         "rowHeight": {
           "description": "The height of each row in the Event Modeling diagram.",
           "type": "number",
@@ -7232,6 +7326,15 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "A number, or a numeric string, from the minimum below 10000; anything else draws with the default and adds one `USECASE_CONFIG_IGNORED` warning."
+          }
+        },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How usecase relationship and note lines are drawn between their route\npoints (D733).\n\nDefaults to S-curves, as `basis` draws them: the curve usecase drew\nbefore this key. Precedence: this key when set, then the top-level\n`curve` when set, then S-curves. A line from a node back to itself\nstays rounded.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D733, #1379): v12's usecase drew a fixed curve and read no curve key. The text output stays on the grid's right angles (D78). A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
           }
         },
         "actorFontSize": {
@@ -7630,6 +7733,45 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "v12 hashed the SVG element id, which changed with every render id; v13 hashes the render's `idPrefix` with v12's hash (D362). A value that is not a finite number counts as 0, with one `CYNEFIN_CONFIG_INVALID` warning (D366)."
+          }
+        }
+      }
+    },
+    "JsonDiagramConfig": {
+      "title": "JSON Diagram Config",
+      "description": "Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The\nsection holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)\napplies to it.\n",
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": {
+        "maxValueWidth": {
+          "description": "The widest a value's text may be, in px, before it wraps onto more lines and its row\ngrows taller. A single word longer than this is broken.\n",
+          "type": "number",
+          "minimum": 1,
+          "default": 300,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "A value wider than this wraps at spaces; a word wider than it is broken between characters. The row takes the height of its lines."
+          }
+        },
+        "collapseDepth": {
+          "description": "Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the\ndocument's box is depth 0. A folded box and everything under it are not drawn, and its\nrow shows the collapsed marker. Unset, nothing is folded by depth.\n",
+          "type": "integer",
+          "minimum": 0,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`0` draws only the document's box, `1` also its children's, and so on. A fold statement folds a box above the depth as well."
+          }
+        },
+        "useMaxWidth": {
+          "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
+          "type": "boolean",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
           }
         }
       }

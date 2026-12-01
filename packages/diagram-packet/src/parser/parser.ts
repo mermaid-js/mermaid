@@ -22,6 +22,7 @@ import { checkLimit } from '@mermaid-js/core/limits';
 import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
+  isMarkdownString,
   RuleParser,
   textProbeMode,
   textStatements,
@@ -310,12 +311,20 @@ class PacketParser extends RuleParser<PreprocessResult> {
     this.expect(T.Colon, FIELD_FORM);
     const s = this.expect(T.String);
     const labelRange = this.range(s);
-    const label = labelValue(this.raw(s));
+    const image = this.raw(s);
+    const label = labelValue(image);
     const range = { start: written.range.start, end: labelRange.end };
     const astId = this.id(`field:${start}-${end}`);
+    const field: PacketField = {
+      start,
+      end,
+      bits: end - start + 1,
+      label,
+      astId,
+      ...(isMarkdownString(image) ? { markdown: true } : {}),
+    };
     let dropped = error;
-    if (!dropped && !this.place({ start, end, bits: end - start + 1, label, astId }, range))
-      dropped = { reason: 'rowCap' };
+    if (!dropped && !this.place(field, range)) dropped = { reason: 'rowCap' };
     this.children.push({
       id: astId,
       type: 'Field',

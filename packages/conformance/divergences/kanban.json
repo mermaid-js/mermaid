@@ -102,5 +102,117 @@
     "reason": "core's parseYaml rejects a tab-indented plain scalar document (`tabs are not allowed for indentation`), where js-yaml 4, which v12 used, read it as text; v12 then ignored the non-mapping data. Only the generated tabs variant writes it (core YAML, not kanban; #453).",
     "owner": "#453",
     "since": "2026-11-06"
+  },
+  {
+    "id": "kanban-theme/dark-with-darkMode",
+    "inputHash": "sha256:ede6c86614a50297",
+    "kind": "model",
+    "reason": "A colour difference, not a parse one: under `theme: dark` with `themeVariables.darkMode: true` v13 lightens the columns (`lightenHsl(cScale<n>, 10%)`), as `theme: dark` alone does in both, where v12's adjuster darkened them on the author's darkMode (D741, amends D374). Source: `---\\nconfig:\\n  theme: dark\\n  themeVariables:\\n    darkMode: true\\n---\\nkanban\\n  todo[Todo]\\n    a[Card]\\n`. No corpus item has this id, so the parity runner never observes it; `packages/conformance/src/kanban/theme.spec.ts` checks it against v12's style sheet (MIGRATION 220-kanban).",
+    "owner": "D741",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "e2e/diagrams/kanban/baseline/accessibility/acc-title-descr.mmd",
+    "inputHash": "sha256:4302b1d74e307ce4",
+    "kind": "accept",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: …`, `accDescr: …` and `accDescr { … }` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and rejects the `{` of the block form as a lexical error (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-cases/accessibility-words-are-columns",
+    "inputHash": "sha256:959308440d9767af",
+    "kind": "model",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: x` and `accDescr: y` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and drew each line as a column (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/e2e/baseline/accessibility/acc-title-descr.mmd (commented)",
+    "inputHash": "sha256:a32815dc45a3e319",
+    "kind": "accept",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: …`, `accDescr: …` and `accDescr { … }` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and rejects the `{` of the block form as a lexical error (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/kanban-cases/accessibility-words-are-columns (commented)",
+    "inputHash": "sha256:42eefef274643cee",
+    "kind": "model",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: x` and `accDescr: y` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and drew each line as a column (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/e2e/baseline/accessibility/acc-title-descr.mmd (CRLF)",
+    "inputHash": "sha256:5ae5ebc7e0b1d587",
+    "kind": "accept",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: …`, `accDescr: …` and `accDescr { … }` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and rejects the `{` of the block form as a lexical error (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/kanban-cases/accessibility-words-are-columns (CRLF)",
+    "inputHash": "sha256:5d63ee94b1c9c469",
+    "kind": "model",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: x` and `accDescr: y` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and drew each line as a column (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/e2e/baseline/accessibility/acc-title-descr.mmd (tabs)",
+    "inputHash": "sha256:3c282f4c8066675a",
+    "kind": "accept",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: …`, `accDescr: …` and `accDescr { … }` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and rejects the `{` of the block form as a lexical error (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/kanban-cases/accessibility-words-are-columns (tabs)",
+    "inputHash": "sha256:81d7f553810a90b2",
+    "kind": "model",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: x` and `accDescr: y` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and drew each line as a column (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/e2e/baseline/accessibility/acc-title-descr.mmd (mid-line directive)",
+    "inputHash": "sha256:0e8ad320d14a2274",
+    "kind": "accept",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: …`, `accDescr: …` and `accDescr { … }` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and rejects the `{` of the block form as a lexical error (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-gate/kanban-cases/accessibility-words-are-columns (mid-line directive)",
+    "inputHash": "sha256:fd07378260406c05",
+    "kind": "model",
+    "reason": "accTitle and accDescr (D742): v13 reads `accTitle: x` and `accDescr: y` as the SVG's <title> and <desc> and draws no card, as the other types do; v12's kanban grammar has no such statements and drew each line as a column (MIGRATION 220-kanban, #1300).",
+    "owner": "D742",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-layout/long-words",
+    "inputHash": "sha256:616b561e370a3c53",
+    "kind": "model",
+    "reason": "A layout difference, not a parse one: a word wider than its wrap (a column title, card title, ticket or assignee) is split between characters, so no text crosses its column's or card's right edge, where v12 kept it whole and let it overflow (D765, amends D372). Source: `e2e/diagrams/kanban/nightly-check/long-words.mmd`, whose hash this is; its models agree, so the parity runner never observes this entry. `packages/diagram-kanban/src/layout/layout.spec.ts` and the layout invariants (`kanbanLayoutViolations`, swept by `packages/conformance/src/kanban/layout-corpus.spec.ts`) check it (MIGRATION 220-kanban, #1304).",
+    "owner": "D765",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-layout/text-insets",
+    "inputHash": "sha256:991b016a0cc8ed59",
+    "kind": "model",
+    "reason": "A layout difference, not a parse one: card text (title, ticket, assignee) wraps at `W − cardInset − 2·labelInset` (165 px at the default width), where v12 measured it at `W − 25`, so every line ends `labelInset` inside the card's right edge; column titles wrap at `W − 2·labelInset`, where v12 wrapped them at `W`; and the least `kanban.sectionWidth` is 36 px, where v13 had 26 (D764, amends D372). Source: `e2e/diagrams/kanban/pr-check/3-should-render-a-kanban-with-a-single-wrapping-node.mmd`, whose hash this is; its models agree, so the parity runner never observes this entry. `packages/diagram-kanban/src/layout/layout.spec.ts` and the layout invariants (`kanbanLayoutViolations`, swept by `packages/conformance/src/kanban/layout-corpus.spec.ts`) check it (MIGRATION 220-kanban, #1294).",
+    "owner": "D764",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "kanban-render/item-icons",
+    "inputHash": "sha256:4ba1650fe381d40a",
+    "kind": "model",
+    "reason": "A render and layout difference, not a parse one: v13 draws `::icon(…)` and `@{ icon }` on kanban cards and columns through `RenderContext.icon` and declares them on `DiagramPlugin.icons`, reserving a one-line square slot plus 6 px gap before the title and falling back to v12's `?` square with `ICON_NOT_RENDERED` when unresolved, where v12 kept item icons in the model without drawing them (D816, amends D376). Source: `e2e/diagrams/kanban/nightly-check/classes-and-icons.mmd`, whose hash this is; its models agree, so the parity runner never observes this entry. `packages/diagram-kanban/src/render/icons.spec.ts` and `packages/conformance/src/kanban/render.spec.ts` check it (MIGRATION 220-kanban, #1298).",
+    "owner": "D816",
+    "since": "2026-11-30"
   }
 ]

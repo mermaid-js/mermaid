@@ -3,22 +3,22 @@
 
 import type { KeyNote, KeyTree } from '../keys.ts';
 
-const D_BaseDiagramConfig: KeyTree = { "useWidth": 0, "useMaxWidth": 0, "theme": 0, "look": 0, "layout": 0 };
+const D_BaseDiagramConfig: KeyTree = { "useWidth": 0, "useMaxWidth": 0, "theme": 0, "look": 0, "layout": 0, "markdownAlwaysOn": 0 };
 const D_FlowchartDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "titleTopMargin": 0, "subGraphTitleMargin": { "top": 0, "bottom": 0 }, "subGraphTitlePosition": 0, "arrowMarkerAbsolute": 0, "diagramPadding": 0, "htmlLabels": "removed", "nodeSpacing": 0, "rankSpacing": 0, "curve": 0, "padding": 0, "wrappingWidth": 0, "minNodeWidth": 0, "stepDuration": 0, "stepNumbers": 0, "inheritDir": 0 };
-const D_SwimlaneDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "lineHops": "open", "ignoreCrossLaneEdges": 0, "optimizeRanksByCrossings": 0, "automaticLaneOrdering": 0 };
-const D_AgentflowDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "titleTopMargin": 0, "diagramPadding": 0, "nodeSpacing": 0, "rankSpacing": 0, "wrappingWidth": 0, "minNodeWidth": 0 };
+const D_SwimlaneDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "lineHops": "open", "curve": 0, "ignoreCrossLaneEdges": 0, "optimizeRanksByCrossings": 0, "automaticLaneOrdering": 0 };
+const D_AgentflowDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "curve": 0, "titleTopMargin": 0, "diagramPadding": 0, "nodeSpacing": 0, "rankSpacing": 0, "wrappingWidth": 0, "minNodeWidth": 0 };
 const D_SequenceDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "arrowMarkerAbsolute": 0, "hideUnusedParticipants": 0, "activationWidth": 0, "diagramMarginX": 0, "diagramMarginY": 0, "actorMargin": 0, "width": 0, "height": 0, "boxMargin": 0, "boxTextMargin": 0, "noteMargin": 0, "messageMargin": 0, "messageAlign": 0, "mirrorActors": 0, "forceMenus": 0, "bottomMarginAdj": 0, "rightAngles": 0, "showSequenceNumbers": 0, "actorFontSize": 0, "actorFontFamily": 0, "actorFontWeight": 0, "noteFontSize": 0, "noteFontFamily": 0, "noteFontWeight": 0, "noteAlign": 0, "messageFontSize": 0, "messageFontFamily": 0, "messageFontWeight": 0, "wrap": 0, "wrapPadding": 0, "labelBoxWidth": 0, "labelBoxHeight": 0, "messageFont": "open", "noteFont": "open", "actorFont": "open" };
 const D_GanttDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "titleTopMargin": 0, "barHeight": 0, "barGap": 0, "topPadding": 0, "rightPadding": 0, "leftPadding": 0, "gridLineStartPadding": 0, "fontSize": 0, "sectionFontSize": 0, "numberSectionStyles": 0, "axisFormat": 0, "tickInterval": 0, "topAxis": 0, "displayMode": 0, "weekday": 0 };
-const D_JourneyDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "diagramMarginX": 0, "diagramMarginY": 0, "leftMargin": 0, "maxLabelWidth": 0, "width": 0, "height": 0, "boxMargin": 0, "boxTextMargin": 0, "noteMargin": 0, "messageMargin": 0, "messageAlign": 0, "bottomMarginAdj": 0, "rightAngles": 0, "taskFontSize": 0, "taskFontFamily": 0, "taskMargin": 0, "activationWidth": 0, "textPlacement": 0, "actorColours": 0, "sectionFills": 0, "sectionColours": 0, "titleColor": 0, "titleFontFamily": 0, "titleFontSize": 0 };
-const D_TimelineDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "diagramMarginX": 0, "diagramMarginY": 0, "leftMargin": 0, "width": 0, "height": 0, "padding": 0, "boxMargin": 0, "boxTextMargin": 0, "noteMargin": 0, "messageMargin": 0, "messageAlign": 0, "bottomMarginAdj": 0, "rightAngles": 0, "taskFontSize": 0, "taskFontFamily": 0, "taskMargin": 0, "activationWidth": 0, "textPlacement": 0, "actorColours": 0, "sectionFills": 0, "sectionColours": 0, "disableMulticolor": 0 };
-const D_ClassDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "titleTopMargin": 0, "arrowMarkerAbsolute": 0, "dividerMargin": 0, "padding": 0, "textHeight": 0, "nodeSpacing": 0, "rankSpacing": 0, "diagramPadding": 0, "htmlLabels": "removed", "hideEmptyMembersBox": 0, "hierarchicalNamespaces": 0 };
-const D_StateDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "wrappingWidth": 0, "minNodeWidth": 0, "titleTopMargin": 0, "arrowMarkerAbsolute": 0, "dividerMargin": 0, "sizeUnit": 0, "padding": 0, "textHeight": 0, "titleShift": 0, "noteMargin": 0, "nodeSpacing": 0, "rankSpacing": 0, "forkWidth": 0, "forkHeight": 0, "miniPadding": 0, "fontSizeFactor": 0, "fontSize": 0, "labelHeight": 0, "edgeLengthFactor": 0, "compositTitleSize": 0, "radius": 0 };
-const D_ErDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "titleTopMargin": 0, "diagramPadding": 0, "layoutDirection": 0, "minEntityWidth": 0, "minEntityHeight": 0, "entityPadding": 0, "nodeSpacing": 0, "rankSpacing": 0, "stroke": 0, "fill": 0, "fontSize": 0 };
+const D_JourneyDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "diagramMarginX": 0, "diagramMarginY": 0, "leftMargin": 0, "maxLabelWidth": 0, "width": 0, "height": 0, "boxMargin": 0, "boxTextMargin": 0, "noteMargin": 0, "messageMargin": 0, "messageAlign": 0, "bottomMarginAdj": 0, "rightAngles": 0, "taskFontSize": 0, "taskFontFamily": 0, "taskMargin": 0, "activationWidth": 0, "textPlacement": 0, "actorColours": 0, "sectionFills": "removed", "sectionColours": 0, "titleColor": 0, "titleFontFamily": 0, "titleFontSize": 0 };
+const D_TimelineDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "diagramMarginX": 0, "diagramMarginY": 0, "leftMargin": 0, "width": 0, "height": 0, "padding": 0, "boxMargin": 0, "boxTextMargin": 0, "noteMargin": 0, "messageMargin": 0, "messageAlign": 0, "bottomMarginAdj": 0, "rightAngles": 0, "taskFontSize": 0, "taskFontFamily": 0, "taskMargin": 0, "activationWidth": 0, "textPlacement": 0, "actorColours": 0, "sectionFills": "removed", "sectionColours": 0, "disableMulticolor": 0 };
+const D_ClassDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "curve": 0, "titleTopMargin": 0, "arrowMarkerAbsolute": 0, "dividerMargin": 0, "padding": 0, "textHeight": 0, "nodeSpacing": 0, "rankSpacing": 0, "diagramPadding": 0, "htmlLabels": "removed", "hideEmptyMembersBox": 0, "hierarchicalNamespaces": 0 };
+const D_StateDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "wrappingWidth": 0, "minNodeWidth": 0, "curve": 0, "titleTopMargin": 0, "arrowMarkerAbsolute": 0, "dividerMargin": 0, "sizeUnit": 0, "padding": 0, "textHeight": 0, "titleShift": 0, "noteMargin": 0, "nodeSpacing": 0, "rankSpacing": 0, "forkWidth": 0, "forkHeight": 0, "miniPadding": 0, "fontSizeFactor": 0, "fontSize": 0, "labelHeight": 0, "edgeLengthFactor": 0, "compositTitleSize": 0, "radius": 0 };
+const D_ErDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "titleTopMargin": 0, "diagramPadding": 0, "layoutDirection": 0, "minEntityWidth": 0, "minEntityHeight": 0, "entityPadding": 0, "wrappingWidth": 0, "nodeSpacing": 0, "rankSpacing": 0, "stroke": 0, "fill": 0, "fontSize": 0 };
 const D_PieDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "textPosition": 0, "donutHole": 0, "legendPosition": 0, "highlightSlice": 0 };
 const D_QuadrantChartConfig: KeyTree = { ...D_BaseDiagramConfig, "chartWidth": 0, "chartHeight": 0, "titleFontSize": 0, "titlePadding": 0, "quadrantPadding": 0, "xAxisLabelPadding": 0, "yAxisLabelPadding": 0, "xAxisLabelFontSize": 0, "yAxisLabelFontSize": 0, "quadrantLabelFontSize": 0, "quadrantTextTopPadding": 0, "pointTextPadding": 0, "pointLabelFontSize": 0, "pointRadius": 0, "xAxisPosition": 0, "yAxisPosition": 0, "quadrantInternalBorderStrokeWidth": 0, "quadrantExternalBorderStrokeWidth": 0 };
 const D_XYChartAxisConfig: KeyTree = { "$ref": 0, "showLabel": 0, "labelFontSize": 0, "labelPadding": 0, "showTitle": 0, "titleFontSize": 0, "titlePadding": 0, "showTick": 0, "tickLength": 0, "tickWidth": 0, "showAxisLine": 0, "axisLineWidth": 0, "labelRotation": 0 };
 const D_XYChartConfig: KeyTree = { ...D_BaseDiagramConfig, "width": 0, "height": 0, "titleFontSize": 0, "titlePadding": 0, "showDataLabel": 0, "showDataLabelOutsideBar": 0, "showTitle": 0, "showLegend": 0, "legendFontSize": 0, "legendPadding": 0, "xAxis": D_XYChartAxisConfig, "yAxis": D_XYChartAxisConfig, "chartOrientation": "open", "plotReservedSpacePercent": 0 };
-const D_RequirementDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "rect_fill": 0, "text_color": 0, "rect_border_size": 0, "rect_border_color": 0, "rect_min_width": 0, "rect_min_height": 0, "fontSize": 0, "rect_padding": 0, "line_height": 0 };
+const D_RequirementDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "rect_fill": 0, "text_color": 0, "rect_border_size": 0, "rect_border_color": 0, "rect_min_width": 0, "rect_min_height": 0, "curve": 0, "fontSize": 0, "rect_padding": 0, "line_height": 0 };
 const D_ArchitectureDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "padding": 0, "iconSize": 0, "fontSize": 0, "randomize": 0, "nodeSeparation": 0, "idealEdgeLengthMultiplier": 0, "edgeElasticity": 0, "numIter": 0, "seed": 0 };
 const D_MindmapDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "colorBy": 0, "padding": 0, "maxNodeWidth": 0, "layoutAlgorithm": 0 };
 const D_IshikawaDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "diagramPadding": 0 };
@@ -31,17 +31,18 @@ const D_C4BetaDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "diagramPadding
 const D_SankeyDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "width": 0, "height": 0, "linkColor": "open", "nodeAlignment": 0, "showValues": 0, "prefix": 0, "suffix": 0, "nodeWidth": 0, "nodePadding": 0, "labelStyle": 0, "nodeColors": "open" };
 const D_PacketDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "rowHeight": 0, "bitWidth": 0, "bitsPerRow": 0, "showBits": 0, "bitOrder": 0, "paddingX": 0, "paddingY": 0 };
 const D_BlockDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "padding": 0 };
-const D_EventModelingDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "padding": 0, "rowHeight": 0 };
+const D_EventModelingDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "padding": 0, "curve": 0, "rowHeight": 0 };
 const D_TreeViewDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "rowIndent": 0, "paddingX": 0, "paddingY": 0, "lineThickness": 0, "showIcons": 0, "defaultIconPack": 0, "filenameIcons": "open", "extensionIcons": "open" };
 const D_RadarDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "width": 0, "height": 0, "marginTop": 0, "marginRight": 0, "marginBottom": 0, "marginLeft": 0, "axisScaleFactor": 0, "axisLabelFactor": 0, "curveTension": 0 };
-const D_UsecaseDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "wrappingWidth": 0, "minNodeWidth": 0, "actorFontSize": 0, "actorFontFamily": 0, "actorFontWeight": 0, "usecaseFontSize": 0, "usecaseFontFamily": 0, "usecaseFontWeight": 0, "nodeSpacing": 0, "rankSpacing": 0, "diagramPadding": 0, "colorScheme": 0 };
+const D_UsecaseDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "wrappingWidth": 0, "minNodeWidth": 0, "curve": 0, "actorFontSize": 0, "actorFontFamily": 0, "actorFontWeight": 0, "usecaseFontSize": 0, "usecaseFontFamily": 0, "usecaseFontWeight": 0, "nodeSpacing": 0, "rankSpacing": 0, "diagramPadding": 0, "colorScheme": 0 };
 const D_VennDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "width": 0, "height": 0, "padding": 0, "useDebugLayout": 0 };
 const D_WardleyDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "width": 0, "height": 0, "padding": 0, "nodeRadius": 0, "nodeLabelOffset": 0, "axisFontSize": 0, "labelFontSize": 0, "showGrid": 0 };
 const D_CynefinDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "width": 0, "height": 0, "padding": 0, "showDomainDescriptions": 0, "boundaryAmplitude": 0, "seed": 0 };
 const D_RailroadDiagramConfig: KeyTree = { ...D_BaseDiagramConfig, "compactMode": 0, "padding": 0, "verticalSeparation": 0, "horizontalSeparation": 0, "arcRadius": 0, "fontSize": 0, "fontFamily": 0, "terminalFill": 0, "terminalStroke": 0, "terminalTextColor": 0, "nonTerminalFill": 0, "nonTerminalStroke": 0, "nonTerminalTextColor": 0, "lineColor": 0, "strokeWidth": 0, "markerFill": 0, "commentFill": 0, "commentStroke": 0, "commentTextColor": 0, "specialFill": 0, "specialStroke": 0, "ruleNameColor": 0, "showMarkers": 0, "markerRadius": 0 };
+const D_JsonDiagramConfig: KeyTree = { "maxValueWidth": 0, "collapseDepth": 0, "useMaxWidth": 0 };
 
 /** Every config key the schema declares, for unknown-key and removed-key warnings. */
-export const KEY_TREE: KeyTree = { "theme": 0, "themeVariables": "open", "themeCSS": "removed", "look": 0, "layout": 0, "lineHops": 0, "maxTextSize": 0, "maxEdges": 0, "ascii": { "charset": 0, "padding": 0, "maxWidth": 0 }, "darkMode": 0, "htmlLabels": "removed", "fontFamily": 0, "altFontFamily": 0, "logLevel": 0, "securityLevel": 0, "startOnLoad": 0, "discovery": 0, "cdnBase": 0, "arrowMarkerAbsolute": 0, "secure": 0, "legacyMathML": 0, "forceLegacyMathML": 0, "deterministicIds": 0, "deterministicIDSeed": 0, "flowchart": D_FlowchartDiagramConfig, "swimlane": D_SwimlaneDiagramConfig, "agentflow": D_AgentflowDiagramConfig, "sequence": D_SequenceDiagramConfig, "gantt": D_GanttDiagramConfig, "journey": D_JourneyDiagramConfig, "timeline": D_TimelineDiagramConfig, "class": D_ClassDiagramConfig, "state": D_StateDiagramConfig, "er": D_ErDiagramConfig, "pie": D_PieDiagramConfig, "quadrantChart": D_QuadrantChartConfig, "xyChart": D_XYChartConfig, "requirement": D_RequirementDiagramConfig, "architecture": D_ArchitectureDiagramConfig, "mindmap": D_MindmapDiagramConfig, "ishikawa": D_IshikawaDiagramConfig, "treemap": D_TreemapDiagramConfig, "kanban": D_KanbanDiagramConfig, "gitGraph": D_GitGraphDiagramConfig, "c4": D_C4DiagramConfig, "c4beta": D_C4BetaDiagramConfig, "sankey": D_SankeyDiagramConfig, "packet": D_PacketDiagramConfig, "block": D_BlockDiagramConfig, "eventmodeling": D_EventModelingDiagramConfig, "treeView": D_TreeViewDiagramConfig, "radar": D_RadarDiagramConfig, "usecase": D_UsecaseDiagramConfig, "venn": D_VennDiagramConfig, "wardley-beta": D_WardleyDiagramConfig, "cynefin": D_CynefinDiagramConfig, "railroad": D_RailroadDiagramConfig, "dompurifyConfig": "removed", "wrap": 0, "fontSize": 0, "markdownAutoWrap": 0, "suppressErrorRendering": 0 };
+export const KEY_TREE: KeyTree = { "theme": 0, "themeVariables": "open", "themeCSS": "removed", "look": 0, "layout": 0, "lineHops": 0, "curve": 0, "maxTextSize": 0, "maxEdges": 0, "ascii": { "charset": 0, "padding": 0, "maxWidth": 0 }, "darkMode": 0, "htmlLabels": "removed", "fontFamily": 0, "altFontFamily": 0, "logLevel": 0, "securityLevel": 0, "startOnLoad": 0, "discovery": 0, "cdnBase": 0, "arrowMarkerAbsolute": 0, "secure": 0, "legacyMathML": 0, "forceLegacyMathML": 0, "deterministicIds": 0, "deterministicIDSeed": 0, "flowchart": D_FlowchartDiagramConfig, "swimlane": D_SwimlaneDiagramConfig, "agentflow": D_AgentflowDiagramConfig, "sequence": D_SequenceDiagramConfig, "gantt": D_GanttDiagramConfig, "journey": D_JourneyDiagramConfig, "timeline": D_TimelineDiagramConfig, "class": D_ClassDiagramConfig, "state": D_StateDiagramConfig, "er": D_ErDiagramConfig, "pie": D_PieDiagramConfig, "quadrantChart": D_QuadrantChartConfig, "xyChart": D_XYChartConfig, "requirement": D_RequirementDiagramConfig, "architecture": D_ArchitectureDiagramConfig, "mindmap": D_MindmapDiagramConfig, "ishikawa": D_IshikawaDiagramConfig, "treemap": D_TreemapDiagramConfig, "kanban": D_KanbanDiagramConfig, "gitGraph": D_GitGraphDiagramConfig, "c4": D_C4DiagramConfig, "c4beta": D_C4BetaDiagramConfig, "sankey": D_SankeyDiagramConfig, "packet": D_PacketDiagramConfig, "block": D_BlockDiagramConfig, "eventmodeling": D_EventModelingDiagramConfig, "treeView": D_TreeViewDiagramConfig, "radar": D_RadarDiagramConfig, "usecase": D_UsecaseDiagramConfig, "venn": D_VennDiagramConfig, "wardley-beta": D_WardleyDiagramConfig, "cynefin": D_CynefinDiagramConfig, "railroad": D_RailroadDiagramConfig, "json": D_JsonDiagramConfig, "dompurifyConfig": "removed", "wrap": 0, "fontSize": 0, "markdownAutoWrap": 0, "markdownAlwaysOn": 0, "suppressErrorRendering": 0 };
 
 /** What a removed or moved key turned into, by dotted path. */
 export const KEY_NOTES: Readonly<Record<string, KeyNote>> = {
@@ -54,20 +55,32 @@ export const KEY_NOTES: Readonly<Record<string, KeyNote>> = {
   "htmlLabels": {
     "status": "removed",
     "since": "13.0.0",
-    "reason": "Labels are SVG text only; there is no HTML label mode (D5).",
-    "replacement": "none; labels support a markdown subset rendered as SVG text"
+    "reason": "Core draws labels as SVG text only (D5).",
+    "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
   },
   "flowchart.htmlLabels": {
     "status": "removed",
     "since": "13.0.0",
-    "reason": "Labels are SVG text only; there is no HTML label mode (D5).",
-    "replacement": "none; labels support a markdown subset rendered as SVG text"
+    "reason": "Core draws labels as SVG text only (D5).",
+    "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
+  },
+  "journey.sectionFills": {
+    "status": "removed",
+    "since": "13.0.0",
+    "reason": "v12's theme rules hid it.",
+    "replacement": "`fillType<n>`, n 0 to 7"
+  },
+  "timeline.sectionFills": {
+    "status": "removed",
+    "since": "13.0.0",
+    "reason": "v12 never read it.",
+    "replacement": "`cScale<n>`, `mainBkg` or `borderColorArray` by theme"
   },
   "class.htmlLabels": {
     "status": "removed",
     "since": "13.0.0",
-    "reason": "Labels are SVG text only; there is no HTML label mode (D5).",
-    "replacement": "none; labels support a markdown subset rendered as SVG text"
+    "reason": "Core draws labels as SVG text only (D5).",
+    "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
   },
   "dompurifyConfig": {
     "status": "removed",

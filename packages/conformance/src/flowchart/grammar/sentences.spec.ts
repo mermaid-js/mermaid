@@ -3,7 +3,7 @@ import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
 import { loadOracle } from '../../oracle.ts';
 import { d621Oracle } from '../d621.ts';
 import { flowchartV12Snapshot } from '../v12.ts';
-import { flowchartV13Snapshot, parseFlowchartForParity } from '../v13.ts';
+import { bridgeFlowchartV12, flowchartV13Snapshot, parseFlowchartForParity } from '../v13.ts';
 import { flowchartCorpus } from './corpus.ts';
 import {
   handWrittenVerdict,
@@ -15,7 +15,8 @@ import {
 
 /**
  * Sentences that once disagreed, checked on their own so that a corpus change (which moves
- * the generated sentences) cannot hide them again.
+ * the generated sentences) cannot hide them again. v12's model is compared through the parity
+ * bridge, which reads a shape-data label as #1368 does (#1432, #1548).
  */
 const REGRESSIONS: [id: string, text: string][] = [
   // #94 (seed 1716 once): shape data blocks written back to back, `A@{…}@{…}`.
@@ -56,7 +57,7 @@ describe('flowchart grammar differential (generated sentences)', () => {
     // Where v12 accepted, the model matches too.
     if (v12.accepted) {
       expect(flowchartV13Snapshot(parseFlowchartForParity(text))).toEqual(
-        flowchartV12Snapshot(v12.db)
+        bridgeFlowchartV12(flowchartV12Snapshot(v12.db), text)
       );
     }
   });

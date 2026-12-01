@@ -34,6 +34,16 @@ describe('boxes and track', () => {
     );
   });
 
+  it('draws tokens and PEG predicates as written (D710): a typed &lt; stays, a #lt; is <', async () => {
+    expect(await text('railroad-peg-beta\nr <- "&lt;#lt;" !"<b>" ;')).toBe(
+      lines(
+        '      ╭───────╮ ┌┄┄┄┄┄┄┄┄┄┄┄┄┐',
+        'r = ●─┤ &lt;< ├─┤ ? !"<b>" ? ├─●',
+        '      ╰───────╯ └┄┄┄┄┄┄┄┄┄┄┄┄┘'
+      )
+    );
+  });
+
   it('draws a text as one row: a line break is a space, a wide character two cells', async () => {
     expect(await text('railroad-ebnf-beta\nr = "顧客" , ? multi\nline ? ;')).toBe(
       lines(
@@ -50,6 +60,22 @@ describe('boxes and track', () => {
         '      ┌┄┄┄┄┄┄┄┄┄┄┐ ┌┄┄┄┄┄┄┄┄┐ ┌┄┄┄┄┄┄┄┐',
         'A = ●─┤ ? &"a" ? ├─┤ ? !B ? ├─┤ ? . ? ├─●',
         '      └┄┄┄┄┄┄┄┄┄┄┘ └┄┄┄┄┄┄┄┄┘ └┄┄┄┄┄┄┄┘'
+      )
+    );
+  });
+
+  it('draws a special’s tags and markdown string as plain text, a terminal as written (D710)', async () => {
+    expect(
+      await text(
+        ir(
+          'r = sequence(terminal("<b>t</b>"), special("<b>a</b><br>b"), special("\\"`**c**`\\""));'
+        )
+      )
+    ).toBe(
+      lines(
+        '      ╭──────────╮ ┌┄┄┄┄┄┄┄┄┄┐ ┌┄┄┄┄┄┄┄┐',
+        'r = ●─┤ <b>t</b> ├─┤ ? a b ? ├─┤ ? c ? ├─●',
+        '      ╰──────────╯ └┄┄┄┄┄┄┄┄┄┘ └┄┄┄┄┄┄┄┘'
       )
     );
   });

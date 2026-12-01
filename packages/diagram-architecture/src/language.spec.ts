@@ -14,6 +14,8 @@ describe('architecture language facet', () => {
     '_',
     '9',
     'services',
+    'architectures',
+    'architecture-betax',
     'rows',
     'inx',
     'l',
@@ -34,6 +36,7 @@ describe('architecture language facet', () => {
     ['L', 'side'],
     ['T1', 'side'],
     ['service', 'keyword'],
+    ['architecture', 'keyword'],
     ['architecture-beta', 'keyword'],
     ['in', 'keyword'],
     ['web-', 'not an id'],
@@ -59,4 +62,21 @@ describe('architecture language facet', () => {
       expect(language.isValidId(suggested!)).toBeUndefined();
     }
   );
+
+  it('offers both `architecture` and `architecture-beta` at start, and statements on the `architecture` line', () => {
+    const empty = language.parse('', { keepTokens: true, probe: 0 });
+    const startLabels = language
+      .completions(empty.probe!, { text: '', result: empty })
+      .map((c) => c.label);
+    expect(startLabels).toEqual(['architecture', 'architecture-beta']);
+
+    const text = 'architecture ';
+    const afterHeader = language.parse(text, { keepTokens: true, probe: text.length });
+    const lineLabels = language
+      .completions(afterHeader.probe!, { text, result: afterHeader })
+      .map((c) => c.label);
+    expect(lineLabels).toEqual(
+      expect.arrayContaining(['service', 'group', 'junction', 'align', 'title'])
+    );
+  });
 });

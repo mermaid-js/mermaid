@@ -36,7 +36,11 @@ import { architectureGateCorpus, E2E_FIXTURES } from './corpus.ts';
  *   regex also removed the line break after it (or, with a `{` argument, the rest of the text).
  *   The difference is in core's directive reading, shared by every type (pie's, radar's and
  *   wardley's gates list it too), not in an architecture lexer rule. An unclosed `%%{` after a
- *   statement (`architecture-cases/directive-unclosed-in-line`) is gated.
+ *   statement (`architecture-cases/directive-unclosed-in-line`) is gated. Also
+ *   `e2e/nightly-check/comment-before-frontmatter.mmd` in every variant, a `%%` line above the
+ *   front matter: core reads that front matter (D704) and the lexer starts after it; v12 did not
+ *   find it, so its lexer saw the block as hidden `YAML`. That difference is in core's
+ *   front-matter scanner, shared by every type.
  * - {@link NOT_REACHED}: the sources v12 never lexed as architecture: the cases written so
  *   (`header-upper`, `header-mixed-case`: v12's detector is `/^\s*architecture/`, case
  *   sensitive) and `header-cut-short-by-directive` (no `architecture` once the directive is cut)
@@ -44,14 +48,18 @@ import { architectureGateCorpus, E2E_FIXTURES } from './corpus.ts';
  *   inside the header. `architecture` alone is detected and lexed (as an ID), so it is gated.
  */
 const UNCLOSED = 'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)';
+const BEFORE_FENCE = 'core reads front matter after a leading `%%` line (D704)';
 const variants = (id: string) => [id, `${id} (CRLF)`, `${id} (commented)`];
-const EXCLUDED: ReadonlyMap<string, string> = new Map(
-  [
+const EXCLUDED: ReadonlyMap<string, string> = new Map([
+  ...[
     'architecture-cases/unclosed-directive',
     'architecture-cases/unclosed-directive (CRLF)',
     ...variants('architecture-cases/unclosed-directive-init'),
-  ].map((id) => [id, UNCLOSED])
-);
+  ].map((id) => [id, UNCLOSED] as const),
+  ...variants('e2e/nightly-check/comment-before-frontmatter.mmd').map(
+    (id) => [id, BEFORE_FENCE] as const
+  ),
+]);
 const CUT_HEADER = 'the commented() cut falls inside the header';
 const NOT_REACHED: ReadonlyMap<string, string> = new Map([
   ...[
@@ -89,17 +97,25 @@ function v12Streams(lexed: LangiumLex): Streams {
   return { tokens, hidden: lexed.hidden.map(decode) };
 }
 
-function v13Streams(source: string): Streams {
+function v13Streams(source: string): { streams: Streams; bareHeaderTokens: number } {
   const out: Streams = { tokens: [], hidden: [] };
+  let bareHeaderTokens = 0;
   for (const t of architectureTokens(source)) {
-    const name = LANGIUM_NAMES[t.kind] ?? `kind ${t.kind}`;
+    let name = LANGIUM_NAMES[t.kind] ?? `kind ${t.kind}`;
     if (t.kind === Kind.Error) {
       out.tokens.push([ERROR, `@${lexedBefore(source, t.range.start).length}`]);
       break;
     }
+    // D812: v13 lexes bare `architecture` as a header keyword; v12 had only `architecture-beta`
+    // and lexed bare `architecture` as `ID`. Normalise only that token so every other token of
+    // those sources stays gated against v12 Chevrotain.
+    if (name === 'architecture' && t.text === 'architecture') {
+      bareHeaderTokens++;
+      name = 'ID';
+    }
     (HIDDEN.has(name) ? out.hidden : out.tokens).push([name, t.text]);
   }
-  return out;
+  return { streams: out, bareHeaderTokens };
 }
 
 /** The text v12's lexer read before source offset `at`: v12's text, trimmed at its start. */
@@ -135,6 +151,7 @@ describe('architecture lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)',
     let compared = 0;
     let e2e = 0;
     let errors = 0;
+    let bareHeaderTokens = 0;
     for (const item of items) {
       const lexed = await oracle.lex(item.source);
       if (!lexed) {
@@ -149,16 +166,23 @@ describe('architecture lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)',
       if (item.id.startsWith('e2e/') && !item.id.endsWith(')')) e2e++;
       if (lexed.errorAt !== undefined) errors++;
       const v12 = v12Streams(lexed);
-      const v13 = v13Streams(item.source);
+      const v13Result = v13Streams(item.source);
+      const v13 = v13Result.streams;
+      bareHeaderTokens += v13Result.bareHeaderTokens;
       const tokens = firstDiff(v12.tokens, v13.tokens);
       const hidden = firstDiff(v12.hidden, v13.hidden);
       if (EXCLUDED.has(item.id)) {
         // Still different, and for the reason given: v13 rejects the source in preprocess.
         if (tokens ?? hidden) excluded.push(item.id);
-        const unclosed = preprocess(item.source).diagnostics.some(
-          (d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error'
-        );
-        if (!unclosed) accepted.push(item.id);
+        const pre = preprocess(item.source);
+        // D704: the front matter below the `%%` line is read.
+        const forReason =
+          EXCLUDED.get(item.id) === BEFORE_FENCE
+            ? pre.frontMatter !== undefined
+            : pre.diagnostics.some(
+                (d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error'
+              );
+        if (!forReason) accepted.push(item.id);
         continue;
       }
       if (tokens) diffs.push(`${item.id} tokens ${tokens}`);
@@ -172,6 +196,7 @@ describe('architecture lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)',
     expect(accepted).toEqual([]);
     expect(unreached.sort()).toEqual([...NOT_REACHED.keys()].sort());
     expect(headerKept).toEqual([]);
+    expect(bareHeaderTokens).toBeGreaterThanOrEqual(4);
     // Every e2e fixture reaches the architecture lexer: the 20 v12 ones, the 8 `lexer-*` ones of
     // `nightly-check/` (#594: arrowheads, text icons, quoted labels, names, the header's line,
     // blanks, a labelled `{group}` edge, like-side and self edges), the 2 `layout-*` ones (#607:

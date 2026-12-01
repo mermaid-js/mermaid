@@ -5,9 +5,9 @@ e2e/diagrams/xychart/baseline/text/labels.mmd 1 c2ca95637ed2005d
 e2e/diagrams/xychart/baseline/theme-variables/palette-array.mmd 1 8d5bfeab5b6e83a8
 e2e/diagrams/xychart/baseline/theme-variables/xychart-variables.mmd 1 02a681637ceb386c
 e2e/diagrams/xychart/baseline/themes/default.mmd 1 a9a466eeb376007c
-e2e/diagrams/xychart/baseline/themes/neo-dark.mmd 1 18c305f3b9cf0ae0
+e2e/diagrams/xychart/baseline/themes/neo-dark.mmd 1 c0907a28bd06c64a
 e2e/diagrams/xychart/baseline/themes/neo.mmd 1 4caee259f2ddc258
-e2e/diagrams/xychart/baseline/themes/redux-dark.mmd 1 810370c53b6dad1e
+e2e/diagrams/xychart/baseline/themes/redux-dark.mmd 1 0a4e699a99139d7e
 e2e/diagrams/xychart/baseline/themes/redux.mmd 1 3357b6b8b276fa69
 e2e/diagrams/xychart/nightly-check/correct-distances-between-data-points.mmd 1 985d1ec19732aa58
 e2e/diagrams/xychart/nightly-check/data-labels-auto-range-horizontal.mmd 1 abfd5fbefd00716a
@@ -21,6 +21,8 @@ e2e/diagrams/xychart/nightly-check/data-labels-within-bars-vertical.mmd 1 2f0ad2
 e2e/diagrams/xychart/nightly-check/default-theme-base-colour-overrides.mmd 1 5dd6f5f07ef64efd
 e2e/diagrams/xychart/nightly-check/label-rotation-clamped-above-limit.mmd 1 415939fb4f65c277
 e2e/diagrams/xychart/nightly-check/label-rotation-clamped-below-limit.mmd 1 4fd1c0fd4d82003e
+e2e/diagrams/xychart/nightly-check/label-syntax-compat.mmd 1 adca3ef0364dac72
+e2e/diagrams/xychart/nightly-check/label-syntax.mmd 1 88ba8ebdf07cefcf
 e2e/diagrams/xychart/nightly-check/legends-for-named-plots.mmd 1 64f4a104bb62665e
 e2e/diagrams/xychart/nightly-check/render-spark-bar-without-displaying-other-property.mmd 1 0d3ffcf6d68351c0
 e2e/diagrams/xychart/nightly-check/render-spark-line-with-plotreservedspacepercent.mmd 1 70f28b4a3cf9bfbb
