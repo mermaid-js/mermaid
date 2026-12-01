@@ -53,6 +53,17 @@ export function segmentEnters(p: Point, q: Point, r: Rect, inset: number, min = 
   return part !== undefined && part[1] - part[0] > min;
 }
 
+/** The segment from `p` to `q` meets the closed box `r` (including its outline). */
+export function segmentMeets(p: Point, q: Point, r: Rect): boolean {
+  return (
+    clipSegment(
+      p,
+      { x: q.x - p.x, y: q.y - p.y },
+      { x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height }
+    ) !== undefined
+  );
+}
+
 /** A run across the gap below lane `gap`, `level` steps off the gap's middle. */
 interface Run {
   readonly gap: number;
@@ -83,6 +94,8 @@ interface Scene {
   readonly rows: readonly (readonly number[])[];
   /** By lane, the y from its boxes' top to the lowest box bottom. */
   readonly bands: readonly Span[];
+  /** By box, the closed bounding box of its self loop, if it has one. */
+  readonly loops: ReadonlyMap<number, Rect>;
   readonly taken: Taken;
 }
 
@@ -109,8 +122,16 @@ export function detourRoutes(
     band[0] = Math.min(band[0], b.y);
     band[1] = Math.max(band[1], b.y + b.height);
   }
+  const loops = new Map<number, Rect>();
+  for (const r of routes) {
+    if (r.route !== 'self') continue;
+    const [p0, p1, p2] = r.points as [Point, Point, Point];
+    const lo = Math.min(p0.x, p2.x);
+    const hi = Math.max(p0.x, p2.x);
+    loops.set(r.source, { x: lo, y: p0.y, width: hi - lo, height: p1.y - p0.y });
+  }
   const taken: Taken = { runs: new Map(), columns: new Map(), ends: new Map() };
-  const scene: Scene = { boxes, lanes, rows, bands, taken };
+  const scene: Scene = { boxes, lanes, rows, bands, loops, taken };
   for (const r of routes) {
     addEnd(scene, r.source, r.points[0]);
     addEnd(scene, r.target, r.points[r.points.length - 1]);
@@ -454,9 +475,17 @@ function toward(scene: Scene, k: number, at: Point, x: number): number {
   return endFits(scene, k, at, near) ? near : at.x;
 }
 
-/** A moved end keeps `detourStep` from the other ends on its side of the box. */
+/** Whether `x` on box `k`'s edge at `y` lies inside (or within a step of) its self loop. */
+function inLoop(scene: Scene, k: number, y: number, x: number): boolean {
+  const loop = scene.loops.get(k);
+  if (!loop || y !== loop.y) return false;
+  return x > loop.x - M.detourStep && x < loop.x + loop.width + M.detourStep;
+}
+
+/** A moved end keeps `detourStep` from the other ends and any self loop on its side of the box. */
 function endFits(scene: Scene, k: number, was: Point, x: number): boolean {
   if (x === was.x) return true;
+  if (inLoop(scene, k, was.y, x)) return false;
   const others = endsAt(scene, k, was.y) ?? [];
   let own = false;
   for (const o of others) {

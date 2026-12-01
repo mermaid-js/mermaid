@@ -41,14 +41,13 @@ import { eventModelStructure, type EventModelRelation } from '../structure.ts';
 import { expandTabs } from '../tabs.ts';
 import { detourRoutes, type DetourLine } from './detour.ts';
 import {
-  departure,
-  departureBeforeLoop,
   EVENTMODELING_METRICS as M,
   FONT_WEIGHT,
   share,
   SOURCE_ANCHOR,
   TARGET_ANCHOR,
 } from './metrics.ts';
+import { planDepartures, upward, type LoopLegs } from './self-loop.ts';
 import { planUnder, type UnderRoute } from './under.ts';
 import type {
   EventModelBoxLayout,
@@ -175,9 +174,14 @@ export function layoutEventModel(
     return { ...b, y: top, ...placeText(texts[k] as BoxText, { ...b, y: top }) };
   });
 
-  const departures = departuresOf(structure.relations, boxes, lanes);
+  const { departures, loops } = planDepartures(
+    structure.relations,
+    boxes,
+    lanes,
+    underBoxesOf(under.routes, structure.relations)
+  );
   const first = structure.relations.map((r, k) =>
-    relationOf(r, boxes, lanes, under.routes.get(k), departures.get(k))
+    relationOf(r, boxes, lanes, under.routes.get(k), departures.get(k), loops.get(r.source))
   );
   // A relation between lanes that would meet another box takes a detour (D743).
   const lines = detourRoutes(first, boxes, lanes);
@@ -198,6 +202,20 @@ export function layoutEventModel(
 
 /** For a layout run without a `warn` sink (unit tests, the invariants). */
 const ignore = (): void => undefined;
+
+/** The box indices that have an `under` route ending on their bottom edge. */
+function underBoxesOf(
+  routes: ReadonlyMap<number, UnderRoute>,
+  relations: readonly EventModelRelation[]
+): Set<number> {
+  const out = new Set<number>();
+  for (const k of routes.keys()) {
+    const r = relations[k] as EventModelRelation;
+    out.add(r.source);
+    out.add(r.target);
+  }
+  return out;
+}
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -359,66 +377,21 @@ function placeText(
   return { name, data: placed(text.data, x + inset, top + text.name.height + text.gap) };
 }
 
-/** Whether a relation between lanes runs up; `undefined` for one within a lane. */
-function upward(
-  r: EventModelRelation,
-  boxes: readonly EventModelBoxLayout[],
-  lanes: readonly EventModelLaneLayout[]
-): boolean | undefined {
-  const s = boxes[r.source] as EventModelBoxLayout;
-  const t = boxes[r.target] as EventModelBoxLayout;
-  if (s.lane === t.lane) return undefined;
-  return (lanes[s.lane]?.y ?? 0) > (lanes[t.lane]?.y ?? 0);
-}
-
-/**
- * Where each relation between lanes leaves its source (D743): the relations that leave one side
- * of a box, ordered by where they meet their targets (then in v12's order), spread from v12's ⅔
- * to the right, so no two leave from one point; under a self loop, left of it. By relation index.
- */
-function departuresOf(
-  relations: readonly EventModelRelation[],
-  boxes: readonly EventModelBoxLayout[],
-  lanes: readonly EventModelLaneLayout[]
-): Map<number, number> {
-  // By source and side: `2 × source`, plus 1 for the top.
-  const sides = new Map<number, { k: number; at: number }[]>();
-  for (const [k, r] of relations.entries()) {
-    const up = upward(r, boxes, lanes);
-    if (up === undefined) continue;
-    const t = boxes[r.target] as EventModelBoxLayout;
-    const key = 2 * r.source + Number(up);
-    const list = sides.get(key) ?? [];
-    list.push({ k, at: t.x + share(t.width, TARGET_ANCHOR) });
-    sides.set(key, list);
-  }
-  // A self loop hangs under its box's bottom (D659).
-  const looped = new Set(relations.filter((r) => r.source === r.target).map((r) => 2 * r.source));
-  const out = new Map<number, number>();
-  for (const [key, list] of sides.entries()) {
-    list.sort((a, b) => a.at - b.at || a.k - b.k);
-    const spread = looped.has(key) ? departureBeforeLoop : departure;
-    for (const [i, { k }] of list.entries()) {
-      const s = boxes[(relations[k] as EventModelRelation).source] as EventModelBoxLayout;
-      out.set(k, s.x + spread(s.width, i, list.length));
-    }
-  }
-  return out;
-}
-
 /** A relation's route and first line; {@link detourRoutes} may redraw it and the head follows. */
 function relationOf(
   r: EventModelRelation,
   boxes: readonly EventModelBoxLayout[],
   lanes: readonly EventModelLaneLayout[],
   below: UnderRoute | undefined,
-  leaves: number | undefined
+  leaves: number | undefined,
+  legs: LoopLegs | undefined
 ): Omit<EventModelRelationLayout, 'head'> {
   const s = boxes[r.source] as EventModelBoxLayout;
   const t = boxes[r.target] as EventModelBoxLayout;
   const laneTop = lanes[s.lane]?.y ?? 0;
   const [route, points] =
-    bentRoute(r, s, t, laneTop, below) ?? straightRoute(s, t, upward(r, boxes, lanes), leaves);
+    bentRoute(r, s, t, laneTop, below, legs) ??
+    straightRoute(s, t, upward(r, boxes, lanes), leaves);
   return {
     source: r.source,
     target: r.target,
@@ -438,12 +411,13 @@ function bentRoute(
   s: Rect,
   t: Rect,
   laneTop: number,
-  below: UnderRoute | undefined
+  below: UnderRoute | undefined,
+  legs: LoopLegs | undefined
 ): Routed | undefined {
   if (r.source === r.target) {
-    // Under the bottom right corner, clear of the anchors of the relations between lanes.
     const to = s.x + s.width - M.selfLoopInset;
-    return ['self', underRow(s, s, to - M.selfLoopWidth, to, s.y + s.height + M.selfLoopDepth)];
+    const [from, end] = legs ?? [to - M.selfLoopWidth, to];
+    return ['self', underRow(s, s, from, end, s.y + s.height + M.selfLoopDepth)];
   }
   if (!below) return undefined;
   return ['under', underRow(s, t, below.from, below.to, laneTop + below.depth)];

@@ -138,8 +138,8 @@ function channel(
     const k = row[p] as number;
     const box = boxes[k] as RowBox;
     y = Math.max(y, bottomOf(box) + M.underDrop);
-    // The loop hangs under the right part of its box, so only a run past it goes lower.
-    if (looped.has(k) && p < arc.b) y = Math.max(y, bottomOf(box) + M.selfLoopDepth + M.underStep);
+    // A self loop hangs under its box's bottom, so any channel under that box runs below it.
+    if (looped.has(k)) y = Math.max(y, bottomOf(box) + M.selfLoopDepth + M.underStep);
   }
   for (let p = arc.a; p < arc.b; p++) {
     const g = gaps[p] ?? 0;
