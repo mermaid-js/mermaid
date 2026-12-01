@@ -81,7 +81,6 @@ describe('event modeling with layout: swimlane (#1426 prototype)', () => {
         // Frames of different lanes share a column (the adapter's `frameLayers`), so x order
         // follows frame order only loosely: the invariant asks for strictly increasing x.
         'box N is not right of box N': 170,
-        'relation R loop has a leg shorter than twice its head': 6,
         'box N is outside its lane': 3,
         'relations R and R share a run': 1,
         "relation R starts off its source's edge": 1,
