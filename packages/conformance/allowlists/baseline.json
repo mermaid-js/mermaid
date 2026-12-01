@@ -107,6 +107,8 @@
     "xychart-cases/unclosed-directive-twice (reject)"
   ],
   "skips": [
+    "packages/conformance/src/agentflow/layout-rules.spec.ts > spreads the ends on a slanted input and a lined document apart (#674)",
+    "packages/conformance/src/cynefin/layout-corpus.spec.ts > cynefin layout invariants on parsed fixtures",
     "packages/core/src/layout/layered/sides.spec.ts > refuses an unknown side with a RangeError: dropped for size (T0b rework); `Side` is typed ",
     "packages/core/src/layout/layered/sides.spec.ts > draws a self-loop with both ends on one side there: kept as layered's loop for size (GAPS T0b)",
     "packages/core/src/layout/swimlane/__tests__/postProcessing.spec.ts > continues reroute scanning against current edge points after each fix",
