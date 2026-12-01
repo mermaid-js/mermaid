@@ -14,10 +14,10 @@
  * - a bar with no room for its data label gets none, and the others are drawn at the smallest
  *   size that fits them, one size for every bar plot of the chart, capped at
  *   `yAxis.labelFontSize`; `XYCHART_LABEL_TOO_SMALL` when no bar of the chart has room
- *   (D611, D748, D856);
+ *   (D611, D748, D857);
  * - when the y-axis domain spans zero (`min < 0 && max >= 0`), bars run from zero to their value
  *   and negative bar labels anchor near the value tip; bar data labels and line point labels move
- *   clear of colliding line segments and one another (D856, #1374);
+ *   clear of colliding line segments and one another (D857, #1374);
  * - a legend name of several lines (D385) pushes the rows after it down by its extra lines;
  * - by the T3 invariant ("bars inside the plot box from axis to value"), not a D-id: a bar is
  *   held inside the plot box, where v12 drew a value past an end of the range with a negative
@@ -422,7 +422,7 @@ interface BuildPlotsContext {
   readonly missing: Set<AstId>;
 }
 
-/** Builds bar and line plots, then attaches bar data labels and line point labels (D748, D856). */
+/** Builds bar and line plots, then attaches bar data labels and line point labels (D748, D857). */
 function buildPlots(plots: readonly XyChartPlot[], ctx: BuildPlotsContext): XyPlotLayout[] {
   const { plot, axes, options, horizontal, fromZero, yInverted, family, texts, missing } = ctx;
   const pointLabels = { font: { family, size: pointLabelFontSize, weight: NORMAL_WEIGHT }, texts };

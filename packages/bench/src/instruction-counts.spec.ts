@@ -1,9 +1,15 @@
+// cspell:ignore dynamorio drrun insn
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { InstructionDiagram } from './instruction-counts.ts';
-import { countChange, findPerf, medianCount } from './instruction-counts.ts';
+import {
+  countChange,
+  findInstructionCounter,
+  findPerf,
+  medianCount,
+} from './instruction-counts.ts';
 
 const diagram = (counts: InstructionDiagram['counts']): InstructionDiagram => ({
   id: 'd',
@@ -83,5 +89,62 @@ describe('findPerf', () => {
     );
     process.env.BENCH_PERF = bin;
     expect(findPerf()).toBe(bin);
+  });
+});
+
+describe('findInstructionCounter', () => {
+  const dirs: string[] = [];
+  const origPerf = process.env.BENCH_PERF;
+  const origDrrun = process.env.BENCH_DRRUN;
+  const origClient = process.env.BENCH_DR_CLIENT;
+
+  const makeExe = (name: string, script: string): { dir: string; path: string } => {
+    const dir = mkdtempSync(join(tmpdir(), 'bench-counter-test-'));
+    dirs.push(dir);
+    const path = join(dir, name);
+    writeFileSync(path, `#!/bin/sh\n${script}\n`);
+    chmodSync(path, 0o755);
+    return { dir, path };
+  };
+
+  afterEach(() => {
+    if (origPerf === undefined) delete process.env.BENCH_PERF;
+    else process.env.BENCH_PERF = origPerf;
+    if (origDrrun === undefined) delete process.env.BENCH_DRRUN;
+    else process.env.BENCH_DRRUN = origDrrun;
+    if (origClient === undefined) delete process.env.BENCH_DR_CLIENT;
+    else process.env.BENCH_DR_CLIENT = origClient;
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('prefers hardware perf over DynamoRIO when perf scales', () => {
+    const perf = makeExe(
+      'perf',
+      'last=""; for a in "$@"; do last="$a"; done; if [ -n "$last" ]; then echo "250000000,,instructions:u,10000000,100.00,," >&2; else echo "50000000,,instructions:u,2000000,100.00,," >&2; fi'
+    );
+    const dr = makeExe(
+      'drrun',
+      'echo "__MERMAID_INSN__=50000000" >&2\necho "__MERMAID_INSN__=250000000" >&2'
+    );
+    const client = join(dr.dir, 'client.so');
+    writeFileSync(client, '');
+    process.env.BENCH_PERF = perf.path;
+    process.env.BENCH_DRRUN = dr.path;
+    process.env.BENCH_DR_CLIENT = client;
+    expect(findInstructionCounter()).toEqual({ kind: 'perf', perf: perf.path });
+  });
+
+  it('falls back to DynamoRIO when perf counters are flat (#1511)', () => {
+    const perf = makeExe('perf', 'echo "65,,instructions:u,1000,100.00,," >&2');
+    const dr = makeExe(
+      'drrun',
+      'echo "__MERMAID_INSN__=50000000" >&2\necho "__MERMAID_INSN__=250000000" >&2'
+    );
+    const client = join(dr.dir, 'client.so');
+    writeFileSync(client, '');
+    process.env.BENCH_PERF = perf.path;
+    process.env.BENCH_DRRUN = dr.path;
+    process.env.BENCH_DR_CLIENT = client;
+    expect(findInstructionCounter()).toEqual({ kind: 'dynamorio', drrun: dr.path, client });
   });
 });

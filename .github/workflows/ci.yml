@@ -329,6 +329,44 @@ jobs:
             sudo apt-get install -y -qq linux-tools-common linux-tools-generic > /dev/null || true
           fi
           sudo sysctl -w kernel.perf_event_paranoid=1 || true
+      # DynamoRIO software instruction counter fallback when the runner exposes no working hardware
+      # PMU counters (#1511, D856). Hardware `perf` is still tried first.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/mermaid-dynamorio
+          key: dynamorio-${{ runner.os }}-${{ runner.arch }}-11.92.20784-${{ hashFiles('packages/bench/src/dr/inscount.c') }}
+      - name: DynamoRIO software instruction counter fallback
+        run: |
+          if [ "$(uname -m)" != "x86_64" ]; then
+            echo "Skipping DynamoRIO fallback: unsupported arch $(uname -m)"
+            exit 0
+          fi
+          DR_CACHE="$HOME/.cache/mermaid-dynamorio"
+          DR_VER="11.92.20784"
+          DR_DIR="$DR_CACHE/DynamoRIO-Linux-$DR_VER"
+          DR_CLIENT="$DR_CACHE/libbench_inscount.so"
+          if [ ! -x "$DR_DIR/bin64/drrun" ]; then
+            mkdir -p "$DR_CACHE"
+            if ! curl -fsSL "https://github.com/DynamoRIO/dynamorio/releases/download/cronbuild-$DR_VER/DynamoRIO-Linux-$DR_VER.tar.gz" | tar -xz -C "$DR_CACHE"; then
+              echo "warning: DynamoRIO download failed; continuing without software counter fallback"
+              rm -rf "$DR_DIR"
+            fi
+          fi
+          if [ -x "$DR_DIR/bin64/drrun" ] && [ ! -f "$DR_CLIENT" ]; then
+            if ! gcc -O2 -shared -fPIC -DLINUX -DX86_64 \
+              -I"$DR_DIR/include" -I"$DR_DIR/ext/include" \
+              -L"$DR_DIR/lib64/release" -L"$DR_DIR/ext/lib64/release" \
+              -Wl,-rpath,"$DR_DIR/lib64/release:$DR_DIR/ext/lib64/release" \
+              packages/bench/src/dr/inscount.c -o "$DR_CLIENT" \
+              -ldynamorio -ldrmgr -ldrreg -ldrx; then
+              echo "warning: DynamoRIO client compile failed; continuing without software counter fallback"
+              rm -f "$DR_CLIENT"
+            fi
+          fi
+          if [ -x "$DR_DIR/bin64/drrun" ] && [ -f "$DR_CLIENT" ]; then
+            echo "BENCH_DRRUN=$DR_DIR/bin64/drrun" >> "$GITHUB_ENV"
+            echo "BENCH_DR_CLIENT=$DR_CLIENT" >> "$GITHUB_ENV"
+          fi
       - run: pnpm --filter @mermaid-js/bench pr --base HEAD^1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

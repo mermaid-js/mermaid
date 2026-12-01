@@ -1,3 +1,4 @@
+// cspell:ignore dynamorio drrun
 /**
  * The Node comparison by CPU instruction counts instead of time, when the machine has hardware
  * counters (`perf stat -e instructions:u`). On the CI runner they are about 50x steadier than
@@ -16,6 +17,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { DynamoRioCounter } from './dr-counter.ts';
+import { countInstructionsWithDynamoRio, findDynamoRio } from './dr-counter.ts';
 import type { Site } from './driver.ts';
 import { SITE_DIR, nodeEntry, versionOf } from './driver.ts';
 import type { Fixture } from './fixtures.ts';
@@ -85,6 +88,22 @@ export function findPerf(): string | undefined {
   return candidates.find(perfCountsInstructions);
 }
 
+export type InstructionCounter =
+  | { readonly kind: 'perf'; readonly perf: string }
+  | DynamoRioCounter;
+
+export type CounterKind = InstructionCounter['kind'];
+
+/**
+ * Hardware `perf` when this machine exposes working PMU counters, else DynamoRIO software
+ * instruction counting when configured (`BENCH_DRRUN` + `BENCH_DR_CLIENT`, #1511, D856).
+ */
+export function findInstructionCounter(): InstructionCounter | undefined {
+  const perf = findPerf();
+  if (perf) return { kind: 'perf', perf };
+  return findDynamoRio();
+}
+
 /** User-space instructions of one fresh `node --single-threaded <args>` process. */
 export function nodeInstructions(perf: string, args: readonly string[]): number {
   const r = spawnSync(
@@ -129,12 +148,14 @@ export interface InstructionDiagram extends NamedDiagram {
 
 export interface InstructionRun {
   repeats: number;
+  /** Which instruction counter produced these counts (defaults to `perf` when omitted). */
+  counter?: CounterKind;
   renderers: InstructionRenderer[];
   diagrams: InstructionDiagram[];
 }
 
 export interface InstructionOptions {
-  perf: string;
+  counter: InstructionCounter;
   site: Site;
   /** Node-capable renderers (v13 first is expected; v13-base and compare are compared with it). */
   renderers: RendererId[];
@@ -152,19 +173,19 @@ export const INSTRUCTION_DEFAULTS = { repeats: 3, warm: 20, target: 1e9 } as con
 const MIN_MEASURED = 10;
 const MAX_MEASURED = 500;
 
-/** Instructions per warm render of every diagram on every renderer, `repeats` times. */
-export function countInstructions(o: InstructionOptions): InstructionRun {
-  mkdirSync(DIR, { recursive: true });
-  writeFileSync(CHILD, CHILD_SOURCE);
+function resolveEntries(
+  site: Site,
+  renderers: readonly RendererId[]
+): { entries: Map<RendererId, string>; info: InstructionRenderer[] } {
   const entries = new Map<RendererId, string>();
   const info: InstructionRenderer[] = [];
-  for (const r of o.renderers) {
-    const entry = nodeEntry(o.site, r);
-    if (r === 'v13-base' && !o.site.base) {
+  for (const r of renderers) {
+    const entry = nodeEntry(site, r);
+    if (r === 'v13-base' && !site.base) {
       info.push({
         renderer: r,
         version: 'unknown',
-        error: o.site.baseError ?? 'not built',
+        error: site.baseError ?? 'not built',
       });
       continue;
     }
@@ -172,9 +193,20 @@ export function countInstructions(o: InstructionOptions): InstructionRun {
     entries.set(r, entry);
     info.push({
       renderer: r,
-      version: r === 'v13-base' ? o.site.base!.version : versionOf(r),
+      version: r === 'v13-base' ? site.base!.version : versionOf(r),
     });
   }
+  return { entries, info };
+}
+
+function countWithPerf(
+  perf: string,
+  entries: ReadonlyMap<RendererId, string>,
+  info: InstructionRenderer[],
+  o: InstructionOptions
+): InstructionRun {
+  mkdirSync(DIR, { recursive: true });
+  writeFileSync(CHILD, CHILD_SOURCE);
   const kindOf = (r: RendererId) => (r === 'compare' ? 'compare' : 'v13');
   const active = o.renderers.filter((r) => entries.has(r));
   o.log(
@@ -190,9 +222,7 @@ export function countInstructions(o: InstructionOptions): InstructionRun {
     const per = (r: RendererId, m: number) => {
       const e = entries.get(r)!;
       return (
-        (count(o.perf, kindOf(r), e, file, o.warm + m) -
-          count(o.perf, kindOf(r), e, file, o.warm)) /
-        m
+        (count(perf, kindOf(r), e, file, o.warm + m) - count(perf, kindOf(r), e, file, o.warm)) / m
       );
     };
     let measured = MIN_MEASURED;
@@ -218,7 +248,24 @@ export function countInstructions(o: InstructionOptions): InstructionRun {
     diagrams.push({ ...diagram, measured, counts: row });
     o.log(`  ${diagram.id}: ${measured} measured renders per count`);
   }
-  return { repeats: o.repeats, renderers: info, diagrams };
+  return { repeats: o.repeats, counter: 'perf', renderers: info, diagrams };
+}
+
+/** Instructions per warm render of every diagram on every renderer, `repeats` times. */
+export async function countInstructions(o: InstructionOptions): Promise<InstructionRun> {
+  const { entries, info } = resolveEntries(o.site, o.renderers);
+  if (o.counter.kind === 'dynamorio') {
+    return countInstructionsWithDynamoRio({
+      dr: o.counter,
+      renderers: o.renderers,
+      entries,
+      info,
+      diagrams: o.diagrams,
+      repeats: o.repeats,
+      log: o.log,
+    });
+  }
+  return countWithPerf(o.counter.perf, entries, info, o);
 }
 
 const median = (xs: number[]) => {

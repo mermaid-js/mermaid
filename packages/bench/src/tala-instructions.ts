@@ -1,16 +1,23 @@
+// cspell:ignore dynamorio
 /**
  * The speed of `layout: tala` in CPU instructions (#1480, D787): TALA against `layered` on the
  * TALA corpus, and the share of a layout the adapter's two passes take on its largest graph.
- * Counted as the render counts are (`instruction-counts.ts`): a fresh `node --single-threaded`
- * process runs W warm-up passes, another W + M, and the difference over M is one warm pass.
- * Counts need Linux `perf`; CI's Bench gates job has it. They are steady where the wall clock
- * of a shared machine is not, so the gate is a ratio of counts taken in one run (D787).
+ * Counted as the render counts are (`instruction-counts.ts`): with Linux `perf`, a fresh
+ * `node --single-threaded` process runs W warm-up passes, another W + M, and the difference
+ * over M is one warm pass; when hardware PMU counters are absent, DynamoRIO counts markers
+ * inside a warmed predictable Node process (D856). Counts are steady where the wall clock of a
+ * shared machine is not, so the gate is a ratio of counts taken in one run (D787).
  */
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import type { LayoutGraph } from '@mermaid-js/core/layout';
 import { build } from 'esbuild';
+import type { DynamoRioCounter } from './dr-counter.ts';
+import { markerDeltas, runDynamoRioMarkers } from './dr-counter.ts';
 import { SITE_DIR } from './driver.ts';
+import type { InstructionCounter } from './instruction-counts.ts';
 import { nodeInstructions } from './instruction-counts.ts';
 import { probePerf } from './perf-probe.ts';
 import { sizeOfGraph } from './layout-tala.ts';
@@ -33,7 +40,7 @@ export interface TalaInstructions {
 }
 
 export interface TalaInstructionOptions {
-  perf: string;
+  counter: InstructionCounter;
   corpus: readonly CorpusGraph[];
   repeats: number;
   log: (line: string) => void;
@@ -60,10 +67,81 @@ async function bundleEntry(): Promise<void> {
   });
 }
 
+type TalaMode = 'layered' | 'tala' | 'adapter' | 'whole';
+
+export interface TalaShards {
+  largestIndex: number;
+  warmGraph: LayoutGraph;
+  restShards: LayoutGraph[][];
+}
+
+/**
+ * Separates the largest corpus graph (counted once as `whole` and included in the `tala` sum)
+ * and greedily balances the remaining graphs across `shardCount` shards by `weights` (or graph
+ * size when weights are omitted, D856).
+ */
+export function shardTalaGraphs(
+  graphs: readonly LayoutGraph[],
+  shardCount: number,
+  weights?: readonly number[]
+): TalaShards {
+  const rankedBySize = graphs
+    .map((graph, index) => ({
+      graph,
+      index,
+      size: sizeOfGraph(graph),
+      weight: weights?.[index] ?? sizeOfGraph(graph),
+    }))
+    .sort((a, b) => b.size - a.size);
+  const largest = rankedBySize[0]!;
+  const warmGraph = rankedBySize[1]?.graph ?? largest.graph;
+  const rest = rankedBySize.slice(1).sort((a, b) => b.weight - a.weight);
+  const buckets = Array.from({ length: Math.max(1, shardCount) }, () => ({
+    weight: 0,
+    graphs: [] as LayoutGraph[],
+  }));
+  for (const item of rest) {
+    let target = buckets[0]!;
+    for (const b of buckets) if (b.weight < target.weight) target = b;
+    target.graphs.push(item.graph);
+    target.weight += item.weight;
+  }
+  return {
+    largestIndex: largest.index,
+    warmGraph,
+    restShards: buckets.map((b) => b.graphs).filter((g) => g.length > 0),
+  };
+}
+
+/** Measures each graph's native TALA time (~3 s total) so DynamoRIO shards balance evenly. */
+function profileTalaWeights(all: string): number[] | undefined {
+  const r = spawnSync(process.execPath, [BUNDLE, 'profile', all], { encoding: 'utf8' });
+  if (r.error || r.status !== 0) return undefined;
+  try {
+    const parsed = JSON.parse(r.stdout.trim()) as unknown;
+    return Array.isArray(parsed) && parsed.every((x) => typeof x === 'number') ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function runPool<T>(tasks: readonly (() => Promise<T>)[], concurrency: number): Promise<T[]> {
+  const out = new Array<T>(tasks.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < tasks.length) {
+      const i = next++;
+      out[i] = await tasks[i]!();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, worker));
+  return out;
+}
+
 /** Instructions of one warm pass of `mode` over the graphs in `file`, `measured` passes counted. */
 function perPass(
   perf: string,
-  mode: string,
+  mode: TalaMode,
   file: string,
   measured: number,
   log?: (line: string) => void
@@ -78,29 +156,128 @@ function perPass(
   return (long - short) / measured;
 }
 
-/** Counts TALA, `layered` and the adapter, `repeats` times each, interleaved. */
+interface DrPassOptions {
+  dr: DynamoRioCounter;
+  mode: TalaMode;
+  file: string;
+  warm?: number;
+  measured: number;
+  repeats: number;
+  log: (line: string) => void;
+  warmFile?: string;
+  label?: string;
+}
+
+async function perPassDynamoRio(o: DrPassOptions): Promise<number[]> {
+  const warm = o.warm ?? 1;
+  const label = o.label ?? o.mode;
+  const args = [BUNDLE, o.mode, o.file, String(warm), String(o.measured), String(o.repeats)];
+  if (o.warmFile) args.push(o.warmFile);
+  const marks = await runDynamoRioMarkers(o.dr, args);
+  const per = markerDeltas(marks, o.measured, o.repeats, label);
+  o.log(
+    `  ${label}: ${Math.round(median(per))} instructions per pass (DynamoRIO, ${o.measured} passes × ${o.repeats})`
+  );
+  return per;
+}
+
+async function countTalaWithDynamoRio(
+  dr: DynamoRioCounter,
+  graphs: readonly LayoutGraph[],
+  all: string,
+  one: string,
+  repeats: number,
+  log: (line: string) => void
+): Promise<Record<TalaMode, number[]>> {
+  const weights = profileTalaWeights(all);
+  const { warmGraph, restShards } = shardTalaGraphs(graphs, 7, weights);
+  const warmFile = join(DIR, 'warm.json');
+  writeFileSync(warmFile, JSON.stringify([warmGraph]));
+  const shardFiles = restShards.map((shard, i) => {
+    const file = join(DIR, `tala-shard-${i}.json`);
+    writeFileSync(file, JSON.stringify(shard));
+    return file;
+  });
+  // Run the largest graph (`whole`) plus 7 weight-balanced shards of the remaining graphs, then
+  // `layered` and `adapter`, across 4 concurrent DynamoRIO processes so all 4 vCPUs stay busy (D856).
+  const results = await runPool<number[]>(
+    [
+      () =>
+        perPassDynamoRio({ dr, mode: 'whole', file: one, measured: 1, repeats: 1, log, warmFile }),
+      ...shardFiles.map(
+        (file, i) => () =>
+          perPassDynamoRio({
+            dr,
+            mode: 'tala',
+            file,
+            measured: 1,
+            repeats: 1,
+            log,
+            warmFile,
+            label: `tala[shard ${i + 1}/${shardFiles.length}]`,
+          })
+      ),
+      () =>
+        perPassDynamoRio({
+          dr,
+          mode: 'layered',
+          file: all,
+          warm: 3,
+          measured: 10,
+          repeats,
+          log,
+        }),
+      () =>
+        perPassDynamoRio({
+          dr,
+          mode: 'adapter',
+          file: one,
+          warm: 3,
+          measured: 10,
+          repeats,
+          log,
+        }),
+    ],
+    4
+  );
+  const whole = results[0]!;
+  const shardSums = results.slice(1, 1 + shardFiles.length).map((xs) => xs[0]!);
+  const layered = results[1 + shardFiles.length]!;
+  const adapter = results[2 + shardFiles.length]!;
+  const talaTotal = whole[0]! + shardSums.reduce((a, b) => a + b, 0);
+  log(
+    `  tala: ${Math.round(talaTotal)} instructions per pass (DynamoRIO, sum of ${graphs.length} graphs)`
+  );
+  return { layered, tala: [talaTotal], adapter, whole };
+}
+
+/** Counts TALA, `layered` and the adapter, `repeats` times each, interleaved (or sharded under DynamoRIO). */
 export async function countTalaInstructions(o: TalaInstructionOptions): Promise<TalaInstructions> {
   mkdirSync(DIR, { recursive: true });
   await bundleEntry();
+  const graphs = o.corpus.map((c) => c.graph);
   const all = join(DIR, 'corpus.json');
-  writeFileSync(all, JSON.stringify(o.corpus.map((c) => c.graph)));
+  writeFileSync(all, JSON.stringify(graphs));
   const largest = o.corpus.reduce((a, b) => (sizeOfGraph(b.graph) > sizeOfGraph(a.graph) ? b : a));
   const one = join(DIR, 'largest.json');
   writeFileSync(one, JSON.stringify([largest.graph]));
-  o.log(`Counting TALA instructions on ${o.corpus.length} graphs, ${o.repeats} repeats`);
-  const counts: Record<'layered' | 'tala' | 'adapter' | 'whole', number[]> = {
-    layered: [],
-    tala: [],
-    adapter: [],
-    whole: [],
-  };
-  for (let k = 0; k < o.repeats; k++) {
-    // `layered` is fast: more passes keep its count clear of a process's own noise.
-    const log = k === 0 ? o.log : undefined;
-    counts.layered.push(perPass(o.perf, 'layered', all, 20, log));
-    counts.tala.push(perPass(o.perf, 'tala', all, 1, log));
-    counts.adapter.push(perPass(o.perf, 'adapter', one, 20, log));
-    counts.whole.push(perPass(o.perf, 'whole', one, 1, log));
+  o.log(
+    `Counting TALA instructions on ${o.corpus.length} graphs, ${o.repeats} repeats (${o.counter.kind})`
+  );
+  let counts: Record<TalaMode, number[]>;
+  if (o.counter.kind === 'dynamorio') {
+    counts = await countTalaWithDynamoRio(o.counter, graphs, all, one, o.repeats, o.log);
+  } else {
+    counts = { layered: [], tala: [], adapter: [], whole: [] };
+    const perf = o.counter.perf;
+    for (let k = 0; k < o.repeats; k++) {
+      // `layered` is fast: more passes keep its count clear of a process's own noise.
+      const log = k === 0 ? o.log : undefined;
+      counts.layered.push(perPass(perf, 'layered', all, 20, log));
+      counts.tala.push(perPass(perf, 'tala', all, 1, log));
+      counts.adapter.push(perPass(perf, 'adapter', one, 20, log));
+      counts.whole.push(perPass(perf, 'whole', one, 1, log));
+    }
   }
   const layered = median(counts.layered);
   const tala = median(counts.tala);

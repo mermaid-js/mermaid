@@ -66,7 +66,7 @@ function axisPaints(theme: Theme, a: XyAxisLayout, names: AxisNames): AxisPaints
   return { title: paint('title'), label: paint('label'), tick: paint('tick'), line: paint('line') };
 }
 
-/** Whether data label `t` sits on the canvas outside its bar (D749, D856). */
+/** Whether data label `t` sits on the canvas outside its bar (D749, D857). */
 export const isDataLabelOutside = (t: XyText, plot: XyBarPlotLayout): boolean =>
   t.outside ?? plot.dataLabelsOutside === true;
 
