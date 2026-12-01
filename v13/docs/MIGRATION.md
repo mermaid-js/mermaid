@@ -2303,9 +2303,11 @@ Class lists are written with single spaces and no trailing blank.
   rejected the `{` of the block form. A later statement replaces an earlier one. `accTitle[x]`,
   or `accTitle` without a `:`, is still an item. The text output drops them with an
   `ASCII_DROPPED` warning (`accessibility`).
-- **Columns that share an id** (D373): v12 listed the cards of every column with that id under
-  each of them, so two `docs` columns both drew both columns' cards. A card now belongs to the
-  column it follows. Repeated ids are allowed for columns and cards alike.
+- **Columns that share an id** (D855, replaces D373): v12 drew each column separately and listed
+  the cards of every column with that id under each of them, so two `docs` columns both drew both
+  columns' cards. Redefining or reusing a column id now merges into the existing column in its
+  original position, updating its title (when a shape or `@{ label }` is given) and appending its
+  cards in order. Repeated card ids remain distinct cards.
 - **Labels** (D372) are SVG text from core's label layout, measured in the theme's font, instead
   of HTML in `<foreignObject>`: `<br>`, the drawn tags, entities, math and `fa:` icons work in
   column titles, card titles, tickets and assignees. A raw line break inside a quoted label
@@ -3186,6 +3188,7 @@ D455). What changes (spec #522):
 | `accTitle:` set the visible title too; the in-text `title` kept its trailing blanks; a front-matter `title` was not drawn; `accDescr` leaked into every later render | `accTitle` sets the accessible name only; the in-text `title` is trimmed; a front-matter `title` is drawn where the in-text one is when the text has none (D218); `accDescr` belongs to its own render | D453 |
 | A relation to an alias nothing defines failed at render with `C4 rel "a" -> "b" references an unknown shape or boundary` | The same message, now a parse diagnostic (`C4_UNKNOWN_END`) at the statement | D457 |
 | A non-numeric `$offsetX`/`$offsetY` was read as `NaN` | It counts as 0, with one `C4_OFFSET_INVALID` warning | D457 |
+| A named `$lineColor` or `$textColor` written after `$offsetX`/`$offsetY` in `UpdateRelStyle` (the docs' order) was read as a number, so the colour became `NaN` and the default was drawn | A named argument sets the field it names in any slot: the colours are drawn as written | D808 |
 | `UpdateRelStyle`'s `$offsetX`/`$offsetY` moved a relation label by exactly that much, even onto a boundary's border or header | The offsets give the spot the placement starts from: a label there slides to a spot clear of every boundary border and header nearby. Where none lies near its line (a gap between two frames narrower than the label), it stays by its line, across the border | D746 |
 | v12's packer placed elements in rows by statement order with fixed widths, wrapping at `screen.availWidth`; boundaries in rows below their parent's header, each `c4BoundaryInRow` a fixed share of the parent | A grid: the same rows by statement order, each boundary sized bottom-up from its contents, with v12's lengths as gaps and margins (`c4ShapeMargin`, `diagramMarginX`/`Y`, `nextLinePaddingX`); the layout no longer depends on the screen | D454 |
 | Every row was top-aligned, so a shape beside a person stood level with its head and the relations between them ran to the head; elements stood `2·c4ShapeMargin` apart whatever their relation labels | A row holding a person lines up on the person's body, and relations beside a person end on its body (from above, still on the head); two row neighbours joined by labelled relations stand at least the widest tag between them apart, plus room for the arrowheads; tags of lines closer than a tag are staggered along them, each on its own line. Rows without a person stay top-aligned; text output and c4-beta are unchanged | D679, for the maintainer |
