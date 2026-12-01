@@ -175,7 +175,7 @@ function linksOf({ layout, ctx }: Scene): Map<number, SafeUrl> {
   const urls = new Map<string, SafeUrl | undefined>();
   const out = new Map<number, SafeUrl>();
   const options = {
-    securityLevel: ctx.securityLevel ?? 'default',
+    securityLevel: ctx.securityLevel ?? 'strict',
     linkSchemes: ctx.linkSchemes,
     warn: ctx.warn.bind(ctx),
   } as const;

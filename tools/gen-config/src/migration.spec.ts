@@ -52,8 +52,8 @@ describe('MIGRATION.md', () => {
       /`(?:RenderResult\.)?bindFunctions`[^\n]*interactions/,
     ],
     [
-      'securityLevel values mapped to default',
-      /`securityLevel: 'loose'` \(and `antiscript`, `sandbox`\) now means `default`/,
+      'securityLevel three levels and legacy values mapped to strict',
+      /`securityLevel` has three levels[^.]*`loose`, `strict`[^.]*`stricter`/,
     ],
     ['inline arrowheads instead of <marker>', /`<marker>`/],
     ['data-id and data-ast instead of ids', /`data-id`[^\n]*`data-ast`/],

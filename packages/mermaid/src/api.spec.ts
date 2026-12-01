@@ -306,39 +306,130 @@ describe('config sources', () => {
   });
 });
 
-describe('securityLevel (R-SEC-4, R-SEC-6, D75)', () => {
-  const text = 'flowchart TD\n  A --> B\n  click A "https://example.com"\n  click B "/docs/b"';
+describe('securityLevel (R-SEC-4, R-SEC-6, D849)', () => {
+  const text = [
+    'flowchart TD',
+    '  A --> B --> C --> D',
+    '  click A "https://example.com"',
+    '  click B "http://example.com/b"',
+    '  click C "mailto:a@example.com"',
+    '  click D "/docs/d"',
+  ].join('\n');
   const hrefs = (svg: string): string[] =>
     [...svg.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]!);
+  const imageHrefs = (svg: string): string[] =>
+    [...svg.matchAll(/<image href="([^"]*)"/g)].map((m) => m[1]!);
 
-  it('keeps absolute https links when securityLevel is unset', async () => {
+  it('defaults to strict when unset: allows http, https, mailto and relative links with no warning', async () => {
     const result = await createMermaid().render('s', text);
-    expect(hrefs(result.svg)).toEqual(['https://example.com', '/docs/b']);
+    expect(hrefs(result.svg)).toEqual([
+      'https://example.com',
+      'http://example.com/b',
+      'mailto:a@example.com',
+      '/docs/d',
+    ]);
     expect(result.warnings).toEqual([]);
   });
 
-  it('drops absolute links with a warning under an explicit strict', async () => {
+  it('allows http, https, mailto and relative links under explicit strict with no warning', async () => {
     const m = createMermaid();
     m.initialize({ securityLevel: 'strict' });
     const result = await m.render('s', text);
-    expect(hrefs(result.svg)).toEqual(['/docs/b']);
-    expect(result.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    expect(hrefs(result.svg)).toEqual([
+      'https://example.com',
+      'http://example.com/b',
+      'mailto:a@example.com',
+      '/docs/d',
+    ]);
+    expect(result.warnings).toEqual([]);
   });
 
-  it('treats the v12 levels as the default level, with one warning', async () => {
-    const m = createMermaid();
-    m.initialize({ securityLevel: 'antiscript' });
-    const result = await m.render('s', text);
-    expect(hrefs(result.svg)).toEqual(['https://example.com', '/docs/b']);
-    expect(result.warnings.map((w) => w.code)).toEqual(['SECURITY_LEVEL']);
-  });
-
-  it('keeps the default level for links under loose, with no warning (D634)', async () => {
+  it('resolves loose with no SECURITY_LEVEL warning and keeps links', async () => {
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
     const result = await m.render('s', text);
-    expect(hrefs(result.svg)).toEqual(['https://example.com', '/docs/b']);
+    expect(hrefs(result.svg)).toEqual([
+      'https://example.com',
+      'http://example.com/b',
+      'mailto:a@example.com',
+      '/docs/d',
+    ]);
     expect(result.warnings).toEqual([]);
+  });
+
+  it('refuses absolute links and external images under stricter while allowing relative URLs and raster data: images', async () => {
+    const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+    const JPEG = 'data:image/jpeg;base64,/9j/4AAQ';
+    const GIF = 'data:image/gif;base64,R0lGODlh';
+    const WEBP = 'data:image/webp;base64,UklG';
+    const imgText = [
+      'flowchart TD',
+      `  A@{ img: "https://example.com/a.png", label: "ext" }`,
+      `  B@{ img: "/local/b.png", label: "rel" }`,
+      `  C@{ img: "${PNG}", label: "png" }`,
+      `  D@{ img: "${JPEG}", label: "jpeg" }`,
+      `  E@{ img: "${GIF}", label: "gif" }`,
+      `  F@{ img: "${WEBP}", label: "webp" }`,
+    ].join('\n');
+
+    const m = createMermaid();
+    m.initialize({ securityLevel: 'stricter' });
+
+    const links = await m.render('s', text);
+    expect(hrefs(links.svg)).toEqual(['/docs/d']);
+    expect(links.warnings.map((w) => w.code)).toEqual([
+      'URL_REFUSED',
+      'URL_REFUSED',
+      'URL_REFUSED',
+    ]);
+
+    const imgs = await m.render('i', imgText);
+    expect(imageHrefs(imgs.svg)).toEqual(['/local/b.png', PNG, JPEG, GIF, WEBP]);
+    expect(imgs.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+  });
+
+  it('refuses data:image/svg+xml at every security level', async () => {
+    const svgImg = 'flowchart TD\n  A@{ img: "data:image/svg+xml;base64,PHN2Zz4=", label: "x" }';
+    for (const securityLevel of ['loose', 'strict', 'stricter'] as const) {
+      const m = createMermaid();
+      m.initialize({ securityLevel });
+      const result = await m.render('i', svgImg);
+      expect(imageHrefs(result.svg), securityLevel).toEqual([]);
+      expect(
+        result.warnings.map((w) => w.code),
+        securityLevel
+      ).toEqual(['URL_REFUSED']);
+    }
+  });
+
+  it('maps antiscript, sandbox, retired default, and unknown values to strict with one SECURITY_LEVEL warning', async () => {
+    for (const level of ['antiscript', 'sandbox', 'default', 'unknown'] as const) {
+      const m = createMermaid();
+      m.initialize({ securityLevel: level as 'strict' });
+      const result = await m.render('s', text);
+      expect(hrefs(result.svg), level).toEqual([
+        'https://example.com',
+        'http://example.com/b',
+        'mailto:a@example.com',
+        '/docs/d',
+      ]);
+      expect(
+        result.warnings.map((w) => w.code),
+        level
+      ).toEqual(['SECURITY_LEVEL']);
+    }
+  });
+
+  it('prevents diagram text from raising securityLevel via front matter or directives', async () => {
+    const m = createMermaid();
+    m.initialize({ securityLevel: 'stricter' });
+    const fm = `---\nconfig:\n  securityLevel: loose\n---\n${text}`;
+    const dir = `%%{init: {"securityLevel": "strict"}}%%\n${text}`;
+    for (const src of [fm, dir]) {
+      const result = await m.render('s', src);
+      expect(hrefs(result.svg)).toEqual(['/docs/d']);
+      expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
+    }
   });
 });
 
@@ -509,8 +600,8 @@ describe('measurer selection (R-TEXT-5, R-TEXT-7)', () => {
     });
     const custom = await m.render('m', FLOW);
     expect(widths).toContain('Start');
-    // Words wider than the wrapping width break over several lines.
-    expect(custom.height).toBeGreaterThan((await render('m', FLOW)).height);
+    // Unbroken words wider than the wrapping width widen the node (D852).
+    expect(custom.width).toBeGreaterThan((await render('m', FLOW)).width);
   });
 
   it('ignores an integrator measurer under deterministic: true', async () => {

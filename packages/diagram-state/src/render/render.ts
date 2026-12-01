@@ -487,7 +487,7 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
   if (link?.tooltip) textElement(w, 'title', link.tooltip);
   const href = link
     ? checkUrl(link.url, {
-        securityLevel: ctx.securityLevel ?? 'default',
+        securityLevel: ctx.securityLevel ?? 'strict',
         linkSchemes: ctx.linkSchemes,
         warn,
       })

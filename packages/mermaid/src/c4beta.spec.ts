@@ -262,10 +262,80 @@ describe('c4-beta through the public API (spec #730)', () => {
         assertInert(r.svg);
       });
 
+      it('draws distinct element-weight kind swatches under neo-dark matching each element (#1545)', async () => {
+        const neoDarkSource = fixture('legend-kinds.mmd').replace(
+          'theme: default',
+          'theme: neo-dark'
+        );
+        const r = await createMermaid().render('c1', neoDarkSource);
+        const legend = /<g class="c4-legend">([\s\S]*?)<\/g>/.exec(r.svg)![1]!;
+        const swatches = [
+          ...legend.matchAll(
+            /<rect class="c4-legend-swatch"[^>]*? fill="([^"]+)" stroke="([^"]+)" stroke-width="([^"]+)"/g
+          ),
+        ].map(([, fill, stroke, strokeWidth]) => ({ fill, stroke, strokeWidth }));
+        expect(swatches).toHaveLength(5);
+        // Each kind swatch uses element stroke weight (2) and its own distinct theme border alias.
+        for (const s of swatches) {
+          expect(s.fill).toBe('var(--_bg)');
+          expect(s.strokeWidth).toBe('2');
+        }
+        const rootStyle = /<svg[^>]*?style="([^"]+)"/.exec(r.svg)![1]!;
+        const fallback = (ref: string): string => {
+          const alias = /^var\((--_\w+)\)$/.exec(ref)![1]!;
+          return new RegExp(`${alias}:var\\(--mermaid-[^,]+,([^)]+)\\)`).exec(rootStyle)![1]!;
+        };
+        const resolvedStrokes = swatches.map((s) => fallback(s.stroke!));
+        expect(new Set(resolvedStrokes).size).toBe(5);
+        // Each swatch matches the fill and stroke of its representative element in the diagram.
+        for (const [index, id] of ['clerk', 'erp', 'bank', 'api', 'posting'].entries()) {
+          const el = r.svg.slice(r.svg.indexOf(`data-id="${id}" data-ast="element:${id}"`));
+          const [, stroke, strokeWidth, fill] =
+            /class="label-container" stroke="([^"]+)" stroke-width="([^"]+)" fill="([^"]+)"/.exec(
+              el
+            )!;
+          expect(swatches[index]).toEqual({ fill, stroke, strokeWidth });
+        }
+        // Dark kind borders remain well separated (no near-identical blue cluster).
+        const rgb = (hex: string): [number, number, number] => [
+          parseInt(hex.slice(1, 3), 16),
+          parseInt(hex.slice(3, 5), 16),
+          parseInt(hex.slice(5, 7), 16),
+        ];
+        for (let i = 0; i < resolvedStrokes.length; i++) {
+          for (let j = i + 1; j < resolvedStrokes.length; j++) {
+            const a = rgb(resolvedStrokes[i]!);
+            const b = rgb(resolvedStrokes[j]!);
+            expect(
+              Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+              `${resolvedStrokes[i]} vs ${resolvedStrokes[j]}`
+            ).toBeGreaterThanOrEqual(45);
+          }
+        }
+      });
+
       it('adds a row for each tag style with a colour that an element or relation uses, and for no other', async () => {
         const r = await createMermaid().render('c1', fixture('legend-tag-styles.mmd'));
         expect(legendRows(r.svg)).toEqual(['Legend', 'Person', 'Container', 'critical', 'async']);
         expect(r.warnings.map((w) => w.code)).toEqual([]);
+        // Spec #730 (#1545): shape-only and line-only styles without colour stay out of the legend.
+        const noColour = await createMermaid().render(
+          'c1',
+          [
+            '---',
+            'config:',
+            '  theme: neo-dark',
+            '---',
+            'c4-beta',
+            'legend on',
+            'style store shape:cylinder',
+            'style optional line:dotted',
+            'person a "A"',
+            'container b "B" :::store',
+            'a --> b : "Calls" :::optional',
+          ].join('\n')
+        );
+        expect(legendRows(noColour.svg)).toEqual(['Legend', 'Person', 'Container']);
       });
 
       it('is gone with `legend off`, and the canvas shrinks by what it held', async () => {

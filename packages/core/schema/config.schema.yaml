@@ -1035,26 +1035,28 @@ properties:
       reason: v13 does not log; problems are returned in `RenderResult.warnings`.
   securityLevel:
     description: |
-      Level of trust for parsed diagram. `default` allows `http`, `https`, `mailto` and
-      relative link URLs; `strict` allows relative links only (R-SEC-4, R-SEC-6).
+      Level of trust for parsed diagram (D849). `strict` (the default) allows `http`, `https`,
+      `mailto` and relative link URLs (matching v12's `strict`); `loose` also turns on click
+      callbacks and interactive widgets; `stricter` allows relative links only (and raster
+      `data:image/*` sources) (R-SEC-4, R-SEC-6).
     type: string
     enum:
-      - default
       - strict
       - loose
+      - stricter
       - antiscript
       - sandbox
     meta:enum:
-      default: (**default**) Link URLs may use `http`, `https`, `mailto` or be relative.
-      strict: Only relative link URLs are kept; absolute links are dropped with a warning.
-      antiscript: No longer supported; treated as `default`, with a warning.
-      loose: Turns on click callbacks (D554); link URLs follow `default`. No warning (D634).
-      sandbox: No longer supported; treated as `default`, with a warning.
-    default: default
+      strict: (**default**) Link URLs may use `http`, `https`, `mailto` or be relative; `http`/`https` and raster `data:image/*` image sources are allowed.
+      loose: Enables click callbacks and interactive widgets (D554, D849); link and image URLs follow `strict`. No warning.
+      stricter: Only relative link URLs and relative or raster `data:image/*` image sources are kept; absolute external URLs are dropped with a warning.
+      antiscript: No longer supported; treated as `strict`, with a warning.
+      sandbox: No longer supported; treated as `strict`, with a warning.
+    default: strict
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: "The default changes from `strict` to the new level `default` (D48, D75), which keeps v12's absolute `http`/`https`/`mailto` links; `strict` now keeps relative links only, so an integrator who set `strict` explicitly loses absolute links (set `default` to keep them). `loose` turns on click callbacks (D554) and acts as `default` for link URLs, with no warning (D634); `antiscript` and `sandbox` act as `default` with a warning."
+      reason: "`securityLevel` has three levels (D849, replacing D48/D75/D634): `strict` (the default, matching v12's `http`/`https`/`mailto`/relative links), `loose` (also enables click callbacks and interactive widgets, no warning), and `stricter` (relative links only; raster `data:image/*` images still allowed, `data:image/svg+xml` refused everywhere). `antiscript`, `sandbox`, and retired `default` resolve to `strict` with a `SECURITY_LEVEL` warning."
   startOnLoad:
     description: Dictates whether mermaid starts on Page load
     type: boolean

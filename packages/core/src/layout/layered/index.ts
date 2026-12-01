@@ -38,6 +38,7 @@ import {
   type PortPlan,
   type Sides,
 } from './ports.ts';
+import { clearTitles } from './titles.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 
 // A layout done again for its facing ports (D841): their sides, and how many more tries are left.
@@ -171,7 +172,7 @@ function check(graph: LayoutGraph): void {
 function grown(graph: LayoutGraph, dir: Dir, tight: boolean): LayoutModel {
   const hooks = gridHooks(graph.grid);
   const first = run(graph, dir, tight, hooks);
-  if (!hooks) return endLabels(graph, first, 0);
+  if (!hooks) return endLabels(graph, clearTitles(graph, first), 0);
   const done = hooks.grow(graph, first, (g) => run(g, dir, tight, hooks));
   return endLabels(done.graph, done.model, hooks.cell);
 }

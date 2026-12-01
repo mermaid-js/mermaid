@@ -473,7 +473,7 @@ function drawClass(
     node.link === undefined
       ? undefined
       : checkUrl(node.link, {
-          securityLevel: ctx.securityLevel ?? 'default',
+          securityLevel: ctx.securityLevel ?? 'strict',
           linkSchemes: ctx.linkSchemes,
           warn,
         });
