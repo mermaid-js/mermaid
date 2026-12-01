@@ -10,7 +10,12 @@ import { erConfigDefaults } from '../generated/config-defaults.ts';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type {
   ErAttribute,
@@ -122,6 +127,7 @@ interface LabelHow {
   readonly markdown?: boolean | undefined;
   /** Break between words and after a hyphen only, never inside a word (#1226). */
   readonly keepWords?: boolean;
+  readonly role?: LabelRole;
 }
 
 interface Measure {
@@ -204,6 +210,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
         style: bits,
         inline: ctx.inline,
         keepWords: how.keepWords ?? false,
+        role: how.role ?? 'node',
       });
     },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.name, c.styles])), (w) => ctx.warn(w)),
@@ -227,7 +234,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     return {
       id: sg.id,
       subgraph: sg,
-      label: m.label(sg.title, f, Infinity, bits, { markdown: sg.titleMarkdown }),
+      label: m.label(sg.title, f, Infinity, bits, { markdown: sg.titleMarkdown, role: 'group' }),
       style,
       ...(parent !== undefined ? { parent } : {}),
       depth: nest.depthOf(sg.id),
@@ -247,7 +254,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       relationship: r,
       source,
       target,
-      label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown }),
+      label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown, role: 'edge' }),
     });
   }
   const graph = withConfigPins(

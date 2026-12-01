@@ -1092,8 +1092,8 @@ await mermaid.registerExternalDiagrams([htmlLabels]);
 | `securityLevel` decided what HTML a label kept | The plugin's list decides it, at every level. `strict` still limits links and image sources to relative ones, as it does for core's links | D694 |
 | v12 always ran with a DOM | Browser only. Without a DOM, in a deterministic render and in text output the labels are SVG text, as without the plugin | D697 |
 | Math and `fa:` icons inside HTML labels | A label with `$$…$$` or `fa:…` stays an SVG label, drawn by the math and icons plugins; its other tags are drawn as written text, as without the plugin | D697, #1440 |
-| Every label of the unified renderer | Every label core lays out. Text a diagram draws itself (info, railroad, sankey, treeView, wardley, and secondary text in gantt, kanban, class, packet, quadrant, sequence, treemap and xychart) stays SVG | D697 |
-| Labels styled by the diagram's style sheet (`.nodeLabel`, `.edgeLabel`) | No style sheet. A label takes the font and text colour core resolved; its wrapper has the class `html-label` for the page's own CSS | D697 |
+| Every label of the unified renderer | Every label core lays out. Text a diagram draws itself stays SVG: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley, and much of it in cynefin, gantt, packet and xychart | D697 |
+| Labels styled by the diagram's style sheet (`.nodeLabel`, `.edgeLabel`) | No style sheet. A label takes the font and text colour core resolved; its wrapper has the class `html-label` for the page's own CSS, and in node/edge/group diagrams also `nodeLabel` or `edgeLabel`, as in v12 | D697, D699 |
 
 A page that exports the svg string, or shows it through `<img>`, sets `htmlLabels: false`: the placeholders hold no visible text, and most rasterizers do not draw `<foreignObject>`.
 

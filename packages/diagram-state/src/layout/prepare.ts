@@ -10,7 +10,12 @@ import { graphSpacing, labelledEdge, sideways } from '@mermaid-js/shared/layout'
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type { StateModel, StateNode, StateNote, StateTransition } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from '@mermaid-js/shared/config/readers';
@@ -149,7 +154,12 @@ interface Measure {
    * A measured label, read by core's label handler (#1368): markdown only in a markdown string
    * (or everywhere with `markdownAlwaysOn`), with the render's warning for markdown outside one.
    */
-  readonly label: (text: string | Text, style: CheckedStyle, max: number) => MeasuredLabel;
+  readonly label: (
+    text: string | Text,
+    style: CheckedStyle,
+    max: number,
+    role?: LabelRole
+  ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
   readonly embed: StateRenderContext['embed'];
   /** A folded block's type label (#670): small capitals, measured at their size. */
@@ -170,7 +180,12 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
   const length = configLengths('state', 'STATE_CONFIG_IGNORED', cfg, stateConfigDefaults, (w) =>
     ctx.warn(w)
   );
-  const measure = (written: string | Text, style: CheckedStyle, max: number): MeasuredLabel => {
+  const measure = (
+    written: string | Text,
+    style: CheckedStyle,
+    max: number,
+    role: LabelRole = 'node'
+  ): MeasuredLabel => {
     const { text, markdown } = typeof written === 'string' ? { text: written } : written;
     // A marked markdown string still holds its backticks: the handler takes it without them.
     const label = markdown ? text.trim().slice(1, -1) : text;
@@ -182,6 +197,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
       inline: ctx.inline,
       // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
       keepWords: units.id !== 'cell',
+      role,
     });
   };
   const m: Measure = {
@@ -223,7 +239,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
         id: s.id,
         ast: s.ast,
         region: false,
-        label: m.label(labelText(s), style, Infinity),
+        label: m.label(labelText(s), style, Infinity, 'group'),
         parent: parentOf(s.id),
         depth: depthOf(s.id),
         flow: flowOf(s.id),
@@ -280,7 +296,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
         ast: t.ast,
         source: t.from,
         target: t.to,
-        label: m.label(t.label, m.styleOf([]), b.edgeWrap),
+        label: m.label(t.label, m.styleOf([]), b.edgeWrap, 'edge'),
         note: false,
         transition: t,
       })

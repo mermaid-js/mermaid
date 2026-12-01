@@ -30,7 +30,12 @@ import {
   type Side,
   type Size,
 } from '@mermaid-js/core/layout';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { configLengths } from '@mermaid-js/shared/config/readers';
 import { ARCHITECTURE_CONFIG_IGNORED, ARCHITECTURE_SETTINGS_IGNORED } from '../codes.ts';
 import { readArchitectureLabel } from '../label.ts';
@@ -186,20 +191,22 @@ export function prepareArchitecture(
   // label).
   const measure = (
     { title: text, titleMarkdown }: { title?: string; titleMarkdown?: true },
-    maxWidth: number
+    maxWidth: number,
+    role: LabelRole
   ): MeasuredLabel | undefined => {
     if (text === undefined || text.trim() === '') return undefined;
     const source = readArchitectureLabel(text, titleMarkdown, ctx);
     return layoutLabel(source.text, font, maxWidth, ctx.measurer, {
       ...source,
       inline: ctx.inline,
+      role,
     });
   };
 
   const nodes: ArchitectureNodeView[] = [];
   const layoutNodes: LayoutNode[] = [];
   for (const [index, s] of model.services.entries()) {
-    const label = measure(s, sizes.labelWidth);
+    const label = measure(s, sizes.labelWidth, 'node');
     const width = Math.max(iconSize, label?.width ?? 0);
     const height = iconSize + (label ? labelGap + label.height : 0);
     nodes.push({ id: s.id, kind: 'service', index, ...(label ? { label } : {}) });
@@ -227,7 +234,7 @@ export function prepareArchitecture(
   const groups: ArchitectureGroupView[] = [];
   const layoutGroups: LayoutGroup[] = [];
   for (const [index, g] of model.groups.entries()) {
-    const label = measure(g, Infinity);
+    const label = measure(g, Infinity, 'group');
     const title = titleOf(g.icon !== undefined, label, sizes);
     groups.push({ id: g.id, index, ...(label ? { label } : {}), ...(title ? { title } : {}) });
     layoutGroups.push({
@@ -241,7 +248,7 @@ export function prepareArchitecture(
   const edges: ArchitectureEdgeView[] = [];
   const layoutEdges: LayoutEdge[] = [];
   for (const [index, e] of model.edges.entries()) {
-    const label = measure(e, Infinity);
+    const label = measure(e, Infinity, 'edge');
     edges.push({ id: e.astId, index, ...(label ? { label } : {}) });
     layoutEdges.push({
       id: e.astId,

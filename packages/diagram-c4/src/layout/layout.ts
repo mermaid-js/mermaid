@@ -11,6 +11,7 @@ import {
   layoutLabel,
   Style,
   type FontKey,
+  type LabelRole,
   type Measurer,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
@@ -147,7 +148,8 @@ export type Measure = (
   text: C4Text | string | undefined,
   font: FontKey,
   maxWidth: number,
-  style?: number
+  style?: number,
+  role?: LabelRole
 ) => Measured | undefined;
 
 /**
@@ -164,7 +166,7 @@ export function textMeasure(
   const inline = ctx.inline ? { inline: ctx.inline } : {};
   const read = (field: C4Field) =>
     readLabel(field.text, { markdown: field.markdown === true }, ctx);
-  return (written, font, maxWidth, style = 0) => {
+  return (written, font, maxWidth, style = 0, role) => {
     if (written === undefined) return undefined;
     const source = readText(typeof written === 'string' ? { text: written } : written, read);
     if (source.text.trim() === '') return undefined;
@@ -174,6 +176,7 @@ export function textMeasure(
         ...source,
         keepWords: true,
         style,
+        ...(role ? { role } : {}),
       }),
       font,
       style,
@@ -421,9 +424,9 @@ export function measureSections(
     : Infinity;
   const sized = (scale: number): FontKey => ({ ...font, size: font.size * scale });
   return [
-    measure(texts.name, font, wrapW, Style.Bold),
-    measure(texts.type, sized(M.typeScale), wrapW),
-    measure(texts.descr, sized(M.descrScale), wrapW),
+    measure(texts.name, font, wrapW, Style.Bold, 'node'),
+    measure(texts.type, sized(M.typeScale), wrapW, 0, 'node'),
+    measure(texts.descr, sized(M.descrScale), wrapW, 0, 'node'),
   ];
 }
 
@@ -496,13 +499,16 @@ function header(g: Group, contentW: number, { config, fonts, measure }: Measurin
     labelText(b),
     { ...f, size: f.size + M.boundaryLabelGrow },
     wrapW,
-    Style.Bold
+    Style.Bold,
+    'group'
   );
-  const type = measure(boundaryTypeText(b), f, wrapW);
+  const type = measure(boundaryTypeText(b), f, wrapW, 0, 'group');
   const descr = measure(
     descrText(b),
     { ...f, size: Math.max(M.minFontSize, f.size - M.boundaryDescrShrink) },
-    wrapW
+    wrapW,
+    0,
+    'group'
   );
   let head = M.boundaryLabelTop + (label?.text.height ?? 0);
   if (type) head += M.boundaryTypeGap + type.text.height;

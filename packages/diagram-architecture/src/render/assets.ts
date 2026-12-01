@@ -155,6 +155,7 @@ export function fitTextIcon(
   const label = layoutLabel(source.text, font, room, ctx.measurer, {
     ...source,
     inline: ctx.inline,
+    role: 'node',
   });
   const bottoms = lineBottoms(label);
   let most = 0;

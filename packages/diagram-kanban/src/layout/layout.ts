@@ -20,7 +20,12 @@
 import type { Warning } from '@mermaid-js/core';
 import { KANBAN_CONFIG_IGNORED } from '../codes.ts';
 import { fromPx, growRect, type UnitProfile } from '@mermaid-js/core/layout';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { isBarPriority } from '../priority.ts';
 import type { KanbanLayoutContext } from './context.ts';
@@ -84,7 +89,12 @@ interface Env {
    * overflow). Read by core's label handler (#1368): `markdown` marks a markdown string the
    * parser unwrapped.
    */
-  measure(text: string | undefined, wrap: number, markdown?: true): MeasuredLabel | undefined;
+  measure(
+    text: string | undefined,
+    wrap: number,
+    markdown?: true,
+    role?: LabelRole
+  ): MeasuredLabel | undefined;
 }
 
 /**
@@ -128,12 +138,13 @@ function envOf(ctx: KanbanLayoutContext): Env {
     size: ctx.theme.number('fontSize'),
     weight: FONT_WEIGHT,
   };
-  const measure: Env['measure'] = (text, wrap, markdown) => {
+  const measure: Env['measure'] = (text, wrap, markdown, role) => {
     if (text === undefined) return undefined;
     const source = readLabel(text, { markdown }, ctx);
     const label = layoutLabel(source.text, font, wrap, ctx.measurer, {
       ...source,
       ...(ctx.inline ? { inline: ctx.inline } : {}),
+      ...(role ? { role } : {}),
     });
     return label.lines.length === 0 ? undefined : label;
   };
@@ -179,17 +190,18 @@ interface MeasuredHeader {
 function measureHeader(
   env: Env,
   source: { readonly title: string; readonly markdown?: true; readonly icon?: string },
-  room: number
+  room: number,
+  role: LabelRole
 ): MeasuredHeader {
   if (!env.drawIcons || source.icon === undefined) {
-    const title = env.measure(source.title, room, source.markdown);
+    const title = env.measure(source.title, room, source.markdown, role);
     return { ...(title ? { title } : {}), height: heightOf(title) };
   }
   const { iconGap } = env.lengths;
   const slot = env.iconSize + iconGap;
   const beside = room >= slot + env.iconMinTitle;
   const size = beside ? env.iconSize : Math.min(env.iconSize, room);
-  const title = env.measure(source.title, beside ? room - slot : room, source.markdown);
+  const title = env.measure(source.title, beside ? room - slot : room, source.markdown, role);
   let height = size;
   if (title) height = beside ? Math.max(title.height, size) : size + iconGap + title.height;
   return {
@@ -236,9 +248,9 @@ function cardOf(
 ): CardLayout {
   const { lengths } = env;
   const wrap = env.sectionWidth - lengths.wrapInset;
-  const header = measureHeader(env, source, wrap);
-  const ticket = env.measure(source.ticket, wrap);
-  const assignee = env.measure(source.assigned, wrap);
+  const header = measureHeader(env, source, wrap, 'node');
+  const ticket = env.measure(source.ticket, wrap, undefined, 'node');
+  const assignee = env.measure(source.assigned, wrap, undefined, 'node');
   const width = env.sectionWidth - lengths.cardInset;
   const left = centre - width / 2;
   // Side by side, the ticket starts and the assignee ends `labelInset` in from the card's edges;
@@ -295,7 +307,7 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
   const { lengths, sectionWidth: W } = env;
   const top = -COLUMN_TOP * W;
   // Headers first: the tallest sets the row every column shares.
-  const headers = input.columns.map((c) => measureHeader(env, c, W - lengths.titleInset));
+  const headers = input.columns.map((c) => measureHeader(env, c, W - lengths.titleInset, 'group'));
   const titleRow = Math.max(lengths.titleRow, ...headers.map((h) => h.height + env.titleRoom));
   const columns: ColumnLayout[] = [];
   const cards: CardLayout[] = [];
