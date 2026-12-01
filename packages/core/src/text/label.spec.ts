@@ -225,6 +225,68 @@ describe('wrapping (R-TEXT-8)', () => {
     // One measure per piece (2001), one per drawn line, the fast-path try and a few small widths.
     expect(calls).toBeLessThan(2001 + box.lines.length + 10);
   });
+
+  // #1452: UAX #14 punctuation break opportunities matching Chromium/Blink.
+  it('breaks at UAX #14 punctuation opportunities matching Chromium (#1452)', () => {
+    const keep = (raw: string, max = 35): string[] =>
+      texts(layoutLabel(raw, arial, max, tableMeasurer, { keepWords: true }));
+    expect(keep('really?yes')).toEqual(['really?', 'yes']);
+    expect(keep('aaaa??bbbb')).toEqual(['aaaa??', 'bbbb']);
+    expect(keep('loading…done')).toEqual(['loading…', 'done']);
+    expect(keep('aaaa……bbbb')).toEqual(['aaaa……', 'bbbb']);
+    expect(keep('2020–2025')).toEqual(['2020–', '2025']);
+    expect(keep('aaaa‐bbbb')).toEqual(['aaaa‐', 'bbbb']);
+    expect(keep('aaaa‒bbbb')).toEqual(['aaaa‒', 'bbbb']);
+    expect(keep('hello—world')).toEqual(['hello—', 'world']);
+    expect(keep('hello—world', 25)).toEqual(['hello', '—', 'world']);
+    expect(keep('aaaa——bbbb', 30)).toEqual(['aaaa', '——', 'bbbb']);
+    expect(keep('foo(bar)(baz)', 45)).toEqual(['foo(bar)', '(baz)']);
+    expect(keep('[Server].[SupportDb]', 60)).toEqual(['[Server].', '[SupportDb]']);
+    expect(keep('foo€£bar', 25)).toEqual(['foo€', '£bar']);
+    expect(keep('100%€50', 25)).toEqual(['100%', '€50']);
+    expect(keep('foo.€100', 25)).toEqual(['foo.', '€100']);
+    expect(keep('aaaa)-=bbbb', 40)).toEqual(['aaaa)-', '=bbbb']);
+  });
+
+  it('keeps non-breaking punctuation and delimiters intact (#1452)', () => {
+    const keep = (raw: string, max = 20): string[] =>
+      texts(layoutLabel(raw, arial, max, tableMeasurer, { keepWords: true }));
+    expect(keep('JSON/HTTPS')).toEqual(['JSON/HTTPS']);
+    expect(keep('alpha/beta/gamma')).toEqual(['alpha/beta/gamma']);
+    expect(keep('foo.bar.baz')).toEqual(['foo.bar.baz']);
+    expect(keep('foo,bar,baz')).toEqual(['foo,bar,baz']);
+    expect(keep('foo:bar;baz')).toEqual(['foo:bar;baz']);
+    expect(keep('foo!bar')).toEqual(['foo!bar']);
+    expect(keep('foo(bar)')).toEqual(['foo(bar)']);
+    expect(keep('items[0]')).toEqual(['items[0]']);
+    expect(keep('Array<Item>')).toEqual(['Array<Item>']);
+    expect(keep('$$x^2$$')).toEqual(['$$x^2$$']);
+    expect(keep('€100')).toEqual(['€100']);
+    expect(keep('aaaa?!bbbb')).toEqual(['aaaa?!bbbb']);
+    expect(keep('aaaa?)bbbb')).toEqual(['aaaa?)bbbb']);
+    expect(keep('–aaaa')).toEqual(['–aaaa']);
+    expect(keep('(-aaaa)')).toEqual(['(-aaaa)']);
+    expect(keep('(—aaaa)', 30)).toEqual(['(—', 'aaaa)']);
+  });
+
+  it('wraps the #1452 symbol-only ER entity name instead of keeping one line', () => {
+    const raw =
+      "a~`!@#$^&*()-=+[]{}|/;:'" +
+      '.?¡⁄™€£‹¢›∞ﬁ§‡•°ª·º‚≠±œŒ∑„®†ˇ¥Á¨ˆˆØπ∏“«»åÅßÍ∂ÎƒÏ©˙Ó∆Ô˚¬Ò…ÚæÆΩ¸≈π˛çÇ√◊∫ı˜µÂ≤¯≥˘÷¿';
+    const font: FontKey = {
+      family: 'trebuchet ms, verdana, arial, sans-serif',
+      size: 16,
+      weight: 400,
+    };
+    const box = layoutLabel(raw, font, 120, tableMeasurer, { keepWords: true });
+    expect(texts(box)).toEqual([
+      'a~`!@#$^&*()-',
+      "=+[]{}|/;:'.?¡⁄™€",
+      '£‹¢›∞ﬁ§‡•°ª·º‚≠±œŒ∑„®†ˇ¥Á¨ˆˆØπ∏“«»åÅßÍ∂ÎƒÏ©˙Ó∆Ô˚¬Ò…',
+      'ÚæÆΩ¸≈π˛çÇ√◊∫ı˜µÂ≤¯≥˘÷¿',
+    ]);
+    expect(box.width).toBeLessThan(430);
+  });
 });
 
 describe('HTML subset (R-TEXT-3)', () => {
@@ -667,6 +729,20 @@ describe('plain-label wrapper', () => {
     }
     return words.join(' ').trim();
   };
+  // Punctuated words (#1452): UAX #14 break opportunities and non-starters across plain and
+  // general paths.
+  const PUNCTUATED = [...'aeiostnr01', ...'--??……––——‐‒', ...'()[]{}.!/,:;=$%€£¥¡¿', ...'漢ー)。'];
+  const punctuated = (rnd: () => number): string => {
+    const words: string[] = [];
+    const n = 1 + Math.floor(rnd() * 6);
+    for (let i = 0; i < n; i++) {
+      const m = rnd() < 0.2 ? 12 + Math.floor(rnd() * 30) : 1 + Math.floor(rnd() * 10);
+      let w = '';
+      for (let j = 0; j < m; j++) w += PUNCTUATED[Math.floor(rnd() * PUNCTUATED.length)];
+      words.push(w);
+    }
+    return words.join(' ').trim();
+  };
   const FONTS: FontKey[] = [
     arial,
     { family: '"trebuchet ms", verdana, arial, sans-serif', size: 14, weight: 400 },
@@ -760,6 +836,16 @@ describe('plain-label wrapper', () => {
     };
     expect(differential(tableMeasurer, 3, 3000, hyphenated)).toBeGreaterThan(40000);
     expect(differential(lumpy, 4, 1500, hyphenated)).toBeGreaterThan(20000);
+  }, 60_000);
+
+  it('breaks generated punctuated labels exactly as the general path (#1452)', () => {
+    const lumpy: Measurer = {
+      id: 'lumpy',
+      width: (text, font, style) => text.length ** 1.1 * font.size * 0.47 + (style % 3) / 7,
+      metrics: (font) => tableMeasurer.metrics(font),
+    };
+    expect(differential(tableMeasurer, 9, 2000, punctuated)).toBeGreaterThan(25000);
+    expect(differential(lumpy, 10, 1000, punctuated)).toBeGreaterThan(12000);
   }, 60_000);
 
   it('breaks hyphenated plain labels at several widths as the general path (#394)', () => {

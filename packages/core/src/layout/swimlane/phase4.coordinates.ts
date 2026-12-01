@@ -3,6 +3,7 @@ import type { Graph, OrderedLayers, Coordinates, NodeId, EdgeRef, Node } from '.
 import { COORDINATES } from './config.ts';
 import { flowAxisStretch } from './direction/lrTransform.ts';
 import { createTopLaneResolver, resolveTopLaneOrder } from './phase2.options.ts';
+import { selfLoopRoomAcross } from './selfLoops.ts';
 
 /** The key v12 keeps the width of the column outside every lane under. */
 const NULL_LANE = 'null';
@@ -31,6 +32,37 @@ interface GapLabel {
   end: NodeId;
   gap: number;
   crossesLanes: boolean;
+}
+
+/** Gap between adjacent siblings `ids[i]` and `ids[i + 1]` in one lane row, widening for self-loops. */
+function rowSiblingGap(
+  ids: readonly NodeId[],
+  i: number,
+  nodeGap: number,
+  loopRoom: ReadonlyMap<NodeId, number>,
+  edgesBefore: ReadonlySet<NodeId>,
+  edgesAfter: ReadonlySet<NodeId>
+): number {
+  const left = ids[i]!;
+  const right = ids[i + 1]!;
+  const leftNeed = i > 0 || edgesBefore.has(left) ? (loopRoom.get(left) ?? 0) : 0;
+  const rightNeed =
+    i + 1 < ids.length - 1 || edgesAfter.has(right) ? (loopRoom.get(right) ?? 0) : 0;
+  return Math.max(nodeGap, leftNeed, rightNeed);
+}
+
+/** Total width of `ids` in one lane row, including sibling gaps. */
+function rowNodesWidth(
+  ids: readonly NodeId[],
+  getWidth: (id: NodeId) => number,
+  gapAt: (i: number) => number
+): number {
+  let total = 0;
+  for (let i = 0; i < ids.length; i++) {
+    total += getWidth(ids[i]!);
+    if (i + 1 < ids.length) total += gapAt(i);
+  }
+  return total;
 }
 
 /**
@@ -94,7 +126,8 @@ export function assignCoordinates(
     const labelId = edge.labelNodeId;
     const start = edge.start;
     const end = edge.end;
-    if (!labelId || !labelById.has(labelId)) {
+    // Self-loops are placed with their labels after routing (`selfLoops.ts`), once busy faces are known.
+    if (!labelId || !labelById.has(labelId) || start === end) {
       continue;
     }
     const rs = rankOf.get(start);
@@ -129,7 +162,7 @@ export function assignCoordinates(
         labelId,
         rank: rt,
         lane: topLaneOfNode(end),
-        side: start !== end && column(start) < column(end) ? 'before' : 'after',
+        side: column(start) < column(end) ? 'before' : 'after',
       });
       continue;
     }
@@ -182,6 +215,26 @@ export function assignCoordinates(
     extraLayerGaps[gap]! += need;
   }
 
+  const loopRoom = selfLoopRoomAcross(gWithDummies.layout, isHorizontal);
+  const crossBefore = new Set<NodeId>();
+  const crossAfter = new Set<NodeId>();
+  if (loopRoom.size > 0) {
+    const colOf = (id: NodeId) => laneOrderColumns.indexOf(topLaneOfNode(id));
+    for (const e of gWithDummies.layout.edges) {
+      if (e.isLayoutOnly || e.start === e.end) continue;
+      const [cs, ct] = [colOf(e.start), colOf(e.end)];
+      if (cs < 0 || ct < 0 || cs === ct) continue;
+      if (ct < cs) crossBefore.add(e.start);
+      if (ct > cs) crossAfter.add(e.start);
+      if (cs < ct) crossBefore.add(e.end);
+      if (cs > ct) crossAfter.add(e.end);
+    }
+  }
+  const gapFor = (ids: readonly NodeId[]) => (i: number) =>
+    loopRoom.size === 0
+      ? nodeGap
+      : rowSiblingGap(ids, i, nodeGap, loopRoom, crossBefore, crossAfter);
+
   const laneWidth = Object.create(null) as Record<string, number>;
   for (const L of lanesUsed) {
     laneWidth[L] = 0;
@@ -201,13 +254,11 @@ export function assignCoordinates(
       }
     }
     for (const [L, ids] of Object.entries(perLane)) {
-      const total =
-        ids.reduce((s, id) => s + getWidth(id), 0) + nodeGap * Math.max(0, ids.length - 1);
+      const total = rowNodesWidth(ids, getWidth, gapFor(ids));
       laneWidth[L] = Math.max(laneWidth[L] ?? 0, total);
     }
     if (hasNullLane && nullIds.length) {
-      const totalNull =
-        nullIds.reduce((s, id) => s + getWidth(id), 0) + nodeGap * Math.max(0, nullIds.length - 1);
+      const totalNull = rowNodesWidth(nullIds, getWidth, gapFor(nullIds));
       laneWidth[NULL_LANE] = Math.max(laneWidth[NULL_LANE] ?? 0, totalNull);
     }
   }
@@ -243,10 +294,8 @@ export function assignCoordinates(
   const rowLabelSpan = (rank: number, lane: string | null, side: RowLabel['side']) =>
     rowLabelSpans.get(`${rank}:${lane}:${side}`) ?? 0;
   for (const { rank, lane } of rowLabels) {
-    const nodesWidth = layers[rank]!.filter((id) => topLaneOf(id) === lane).reduce(
-      (sum, id, i) => sum + getWidth(id) + (i > 0 ? nodeGap : 0),
-      0
-    );
+    const rowIds = layers[rank]!.filter((id) => topLaneOf(id) === lane);
+    const nodesWidth = rowNodesWidth(rowIds, getWidth, gapFor(rowIds));
     const side = Math.max(rowLabelSpan(rank, lane, 'before'), rowLabelSpan(rank, lane, 'after'));
     const key = lane ?? NULL_LANE;
     laneWidth[key] = Math.max(laneWidth[key] ?? 0, nodesWidth + 2 * side);
@@ -296,13 +345,14 @@ export function assignCoordinates(
       } else {
         // Preserve phase 3 order while spreading nodes around the lane center.
         const widths = nodesInLane.map((id) => getWidth(id));
-        const total = widths.reduce((a, b) => a + b, 0) + nodeGap * (nodesInLane.length - 1);
+        const gap = gapFor(nodesInLane);
+        const total = rowNodesWidth(nodesInLane, getWidth, gap);
         let start = cx - total / 2;
         for (const [i, id] of nodesInLane.entries()) {
           const w = widths[i]!;
           x[id] = start + w / 2;
           y[id] = yOffset + layerH / 2;
-          start += w + nodeGap;
+          start += w + (i + 1 < nodesInLane.length ? gap(i) : 0);
         }
       }
     }

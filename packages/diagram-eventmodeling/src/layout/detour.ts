@@ -20,6 +20,7 @@
  */
 import { clipSegment } from '@mermaid-js/shared/layout/segment-clip';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
+import { loopBox } from './self-loop.ts';
 import type {
   EventModelBoxLayout,
   EventModelLaneLayout,
@@ -83,6 +84,8 @@ interface Scene {
   readonly rows: readonly (readonly number[])[];
   /** By lane, the y from its boxes' top to the lowest box bottom. */
   readonly bands: readonly Span[];
+  /** By box, the closed bounding box of its self loop, if it has one. */
+  readonly loops: ReadonlyMap<number, Rect>;
   readonly taken: Taken;
 }
 
@@ -109,8 +112,10 @@ export function detourRoutes(
     band[0] = Math.min(band[0], b.y);
     band[1] = Math.max(band[1], b.y + b.height);
   }
+  const loops = new Map<number, Rect>();
+  for (const r of routes) if (r.route === 'self') loops.set(r.source, loopBox(r.points));
   const taken: Taken = { runs: new Map(), columns: new Map(), ends: new Map() };
-  const scene: Scene = { boxes, lanes, rows, bands, taken };
+  const scene: Scene = { boxes, lanes, rows, bands, loops, taken };
   for (const r of routes) {
     addEnd(scene, r.source, r.points[0]);
     addEnd(scene, r.target, r.points[r.points.length - 1]);
@@ -454,9 +459,17 @@ function toward(scene: Scene, k: number, at: Point, x: number): number {
   return endFits(scene, k, at, near) ? near : at.x;
 }
 
-/** A moved end keeps `detourStep` from the other ends on its side of the box. */
+/** Whether `x` on box `k`'s edge at `y` lies inside (or within a step of) its self loop. */
+function inLoop(scene: Scene, k: number, y: number, x: number): boolean {
+  const loop = scene.loops.get(k);
+  if (!loop || y !== loop.y) return false;
+  return x > loop.x - M.detourStep && x < loop.x + loop.width + M.detourStep;
+}
+
+/** A moved end keeps `detourStep` from the other ends and any self loop on its side of the box. */
 function endFits(scene: Scene, k: number, was: Point, x: number): boolean {
   if (x === was.x) return true;
+  if (inLoop(scene, k, was.y, x)) return false;
   const others = endsAt(scene, k, was.y) ?? [];
   let own = false;
   for (const o of others) {

@@ -4,11 +4,17 @@
  * colours written with `cssVariables: false` equal what the browser computes from the CSS
  * variable rules (color-mix and friends).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fixturePath } from '../helpers/mmd-snapshots.ts';
 import { assertInert, streamWriter } from '../../packages/core/src/svg/index.ts';
-import { createTheme, loadTheme } from '../../packages/core/src/theme/index.ts';
+import {
+  contrastRatio,
+  createTheme,
+  loadTheme,
+  type Rgba,
+  type ThemeSpec,
+} from '../../packages/core/src/theme/index.ts';
 import { channels, computedPaints, openHarness } from './page.ts';
 
 const SIMPLE = 'flowchart LR\n  A[Start] --> B{Choice}\n  B -- yes --> C[(Store)]';
@@ -78,55 +84,208 @@ test('contrast text follows a host override of the base colour it sits on (R-THE
   expect(channels(await page.evaluate(label))).toEqual([255, 255, 255, 1]);
 });
 
-test('contrast(), invert(), lightenHsl(), darkenHsl() and adjust() CSS equals the JS-computed literal on many backgrounds', async ({
-  page,
-}) => {
-  await openHarness(page);
-  const base = await loadTheme('base');
-  const cases: [string, string][] = [];
-  for (const bg of ['#000000', '#ffffff', '#777777', '#3366cc', '#fff5ad', '#552222', '#c0ffee']) {
-    const rules = {
-      inv: 'invert(primaryColor)',
-      ink: 'contrast(primaryColor, #333333, #ffffff)',
-      ink2: 'contrast(primaryColor, #ffffff, #333333)',
-      up: 'lightenHsl(primaryColor, 20%)',
-      down: 'darkenHsl(primaryColor, 15%)',
-      adj: 'adjust(primaryColor, 15, 15, 15)',
-      adj2: 'adjust(primaryColor, -15, 40, -255)',
-    };
-    for (const name of ['inv', 'ink', 'ink2', 'up', 'down', 'adj', 'adj2']) {
-      const vars = createTheme(base, { rules });
-      vars.color(name);
-      const style = Object.entries({ ...vars.rootStyle(), '--mermaid-primaryColor': bg })
-        .map(([k, v]) => `${k}:${v}`)
-        .join(';');
-      const lit = createTheme(base, {
-        rules,
-        cssVariables: false,
-        themeVariables: { primaryColor: bg },
-      }).color(name);
-      cases.push([`${style};color:var(--_${name})`, lit]);
-    }
-  }
+function themedStyle(
+  spec: ThemeSpec,
+  rules: Record<string, string>,
+  name: string,
+  hostVars: Record<string, string>
+): string {
+  const vars = createTheme(spec, { rules });
+  vars.color(name);
+  const decls = Object.entries<string>({ ...vars.rootStyle(), ...hostVars })
+    .map(([k, v]) => `${k}:${v}`)
+    .join(';');
+  return `${decls};color:var(--_${name})`;
+}
+
+async function assertCssMatchesLit(
+  page: Page,
+  cases: readonly (readonly [string, string, string])[]
+): Promise<void> {
   const got = await page.evaluate(
     (all) =>
-      all.map(([style, lit]) => {
+      all.map(([label, style, lit]) => {
         const a = document.createElement('div');
         const b = document.createElement('div');
         a.setAttribute('style', style);
         b.style.color = lit;
         document.body.append(a, b);
-        return [getComputedStyle(a).color, getComputedStyle(b).color];
+        return [label, getComputedStyle(a).color, getComputedStyle(b).color] as const;
       }),
     cases
   );
-  const off = got.filter(([css, lit]) => {
+  const off = got.filter(([, css, lit]) => {
     const [x, y] = [channels(css), channels(lit)];
     return (
-      typeof x === 'string' || typeof y === 'string' || x.some((v, i) => Math.abs(v - y[i]) > 1)
+      typeof x === 'string' ||
+      typeof y === 'string' ||
+      x.some((v, i) => Math.abs(v - y[i]) > (i === 3 ? 0.01 : 1))
     );
   });
   expect(off).toEqual([]);
+}
+
+function toRgba(css: string, label: string): Rgba {
+  const c = channels(css);
+  expect(Array.isArray(c) && c.length === 4, `${label}: ${css}`).toBe(true);
+  const [r, g, b, a] = c as number[];
+  return [r, g, b, a];
+}
+
+test('contrast(), invert(), lightenHsl(), darkenHsl() and adjust() CSS equals the JS-computed literal on many backgrounds', async ({
+  page,
+}) => {
+  await openHarness(page);
+  const base = await loadTheme('base');
+  const rules = {
+    inv: 'invert(primaryColor)',
+    ink: 'contrast(primaryColor, #333333, #ffffff)',
+    ink2: 'contrast(primaryColor, #ffffff, #333333)',
+    up: 'lightenHsl(primaryColor, 20%)',
+    down: 'darkenHsl(primaryColor, 15%)',
+    adj: 'adjust(primaryColor, 15, 15, 15)',
+    adj2: 'adjust(primaryColor, -15, 40, -255)',
+  };
+  const cases: [string, string, string][] = [];
+  for (const bg of ['#000000', '#ffffff', '#777777', '#3366cc', '#fff5ad', '#552222', '#c0ffee']) {
+    for (const name of ['inv', 'ink', 'ink2', 'up', 'down', 'adj', 'adj2']) {
+      const lit = createTheme(base, {
+        rules,
+        cssVariables: false,
+        themeVariables: { primaryColor: bg },
+      }).color(name);
+      cases.push([
+        `${name}@${bg}`,
+        themedStyle(base, rules, name, { '--mermaid-primaryColor': bg }),
+        lit,
+      ]);
+    }
+  }
+  await assertCssMatchesLit(page, cases);
+});
+
+test('nested contrast() CSS equals JS across backgrounds, including indirect, 4-piece and translucent bgs (#1360)', async ({
+  page,
+}) => {
+  await openHarness(page);
+  const dark = await loadTheme('dark');
+  const forest = await loadTheme('forest');
+  const rules = {
+    tag: 'contrast(primaryColor, textColor, contrast(primaryColor, #000000, #ffffff))',
+    inner: 'contrast(primaryColor, #000000, #ffffff)',
+    indirect: 'contrast(primaryColor, textColor, inner)',
+    inA: 'contrast(primaryColor, contrast(primaryColor, #ffcc00, textColor), #333333)',
+    four: 'contrast(primaryColor, #cccccc, contrast(primaryColor, #333333, contrast(primaryColor, #000000, #ffffff)))',
+    alpha: 'contrast(primaryColor, #cccccc80, contrast(primaryColor, #000000, #ffffff))',
+  };
+  const bgs = [
+    '#000000',
+    '#1f2020',
+    '#333333',
+    '#555555',
+    '#606060',
+    '#777777',
+    '#999999',
+    '#cccccc',
+    '#ffffff',
+    '#3366cc',
+    '#fff5ad',
+    '#552222',
+    '#c0ffee',
+  ];
+  const cases: [string, string, string][] = [];
+  for (const spec of [dark, forest]) {
+    for (const bg of bgs) {
+      for (const name of ['tag', 'indirect', 'inA', 'four'] as const) {
+        const lit = createTheme(spec, {
+          rules,
+          cssVariables: false,
+          themeVariables: { primaryColor: bg },
+        }).color(name);
+        cases.push([
+          `${spec.name}:${name}@${bg}`,
+          themedStyle(spec, rules, name, { '--mermaid-primaryColor': bg }),
+          lit,
+        ]);
+      }
+    }
+  }
+  // Translucent candidate ink keeps its alpha when selected and switches to opaque ink otherwise.
+  for (const [bg, want] of [
+    ['#000000', '#cccccc80'],
+    ['#606060', '#ffffff'],
+  ] as const) {
+    cases.push([
+      `dark:alpha@${bg}`,
+      themedStyle(dark, rules, 'alpha', { '--mermaid-primaryColor': bg }),
+      want,
+    ]);
+  }
+  // Translucent host background never leaks alpha onto opaque ink.
+  for (const name of ['tag', 'four'] as const) {
+    const lit = createTheme(dark, {
+      rules,
+      cssVariables: false,
+      themeVariables: { primaryColor: '#ffffff' },
+    }).color(name);
+    cases.push([
+      `dark:${name}@translucent-white`,
+      themedStyle(dark, rules, name, { '--mermaid-primaryColor': 'rgba(255, 255, 255, 0.8)' }),
+      lit,
+    ]);
+  }
+  await assertCssMatchesLit(page, cases);
+});
+
+test('dark requirement and class edge-label tags keep >= 4.5:1 ink under light host variables (#1360)', async ({
+  page,
+}) => {
+  await openHarness(page);
+  const diagrams = [
+    [
+      'requirement',
+      'requirementDiagram\n  requirement r1 {\n    id: 1\n    text: "the text"\n    risk: low\n    verifymethod: test\n  }\n  element e1 {\n    type: module\n  }\n  e1 - satisfies -> r1',
+    ],
+    ['class', 'classDiagram\n  A --> B : uses'],
+  ] as const;
+  const setHostVar = (name: string, value: string | null) =>
+    page.evaluate(
+      ([n, v]) => {
+        const el = document.querySelector<HTMLElement>('.diagram');
+        if (!el) return;
+        if (v === null) el.style.removeProperty(n);
+        else el.style.setProperty(n, v);
+      },
+      [name, value] as const
+    );
+  const readTag = () =>
+    page.evaluate(() => ({
+      fill: getComputedStyle(document.querySelector('.diagram svg .edgeLabel rect')!).fill,
+      ink: getComputedStyle(document.querySelector('.diagram svg .edgeLabel text')!).fill,
+    }));
+
+  for (const [kind, code] of diagrams) {
+    await setHostVar('--mermaid-background', null);
+    await setHostVar('--mermaid-edgeLabelBackground', null);
+    await page.evaluate((c) => window.v13.mount(c, { config: { theme: 'dark' } }), code);
+    // Default dark tag: #cccccc ink on #333333 fill.
+    expect(channels((await readTag()).ink), `${kind} default dark ink`).toEqual([204, 204, 204, 1]);
+
+    for (const prop of ['--mermaid-background', '--mermaid-edgeLabelBackground'] as const) {
+      for (const hostBg of ['#ffffff', '#f4f4f4', '#cccccc', '#606060', '#111111']) {
+        await setHostVar(prop, hostBg);
+        const { fill, ink } = await readTag();
+        expect(
+          contrastRatio(toRgba(ink, `${kind} ink`), toRgba(fill, `${kind} fill`)),
+          `${kind} ${prop}=${hostBg} (${ink} on ${fill})`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      // On white, the inner fallback flips to black (#000000), not frozen #ffffff.
+      await setHostVar(prop, '#ffffff');
+      expect(channels((await readTag()).ink), `${kind} ${prop}=#ffffff`).toEqual([0, 0, 0, 1]);
+      await setHostVar(prop, null);
+    }
+  }
 });
 
 test("theme 'auto' follows prefers-color-scheme without re-rendering", async ({ page }) => {

@@ -67,7 +67,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
       "<SCRIPTtype='text/javascript'>alert(2)alert(3)</SCRIPT>",
       '<script>alert(4)</script>',
     ]);
-    for (const part of ['<script>alert(4', ')</script>', 'alert(3)</SCRIP'])
+    for (const part of ['<script>alert(4', ')</script>', 'alert(3)', '</SCRIPT>'])
       expect(out.text).toContain(part);
     noElement(out.svg, 'script', 'style');
     expect(out.warned).toEqual([]);

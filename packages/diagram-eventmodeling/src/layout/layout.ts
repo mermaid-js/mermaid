@@ -19,11 +19,11 @@
  * middle (D521), and one that skips a box of its lane under the row instead (D659, `under.ts`),
  * the lanes holding one grown to fit while every box keeps v12's top; box text is the bold name and the data in mono, as written (D523), wrapped at
  * 430, measured with the theme font; the margin is `eventmodeling.padding` around what is drawn
- * (D224). New: a frame that names itself as its source gets a loop under its box's bottom right
- * corner, clear of the other relations' ends (D659; v12 drew a line through the box), and text past the
- * greatest box height is left out and flagged (v12 clipped it). Relations leaving one side of a
- * box leave from distinct points, and one between lanes that would meet another box goes around
- * it (D743, `detour.ts`).
+ * (D224). New: a frame that names itself as its source gets a loop under its box's bottom edge
+ * (bottom-right by default, moving to bottom-left or centre when a downward departure would cross
+ * it; D659, #1457; v12 drew a line through the box), and text past the greatest box height is left
+ * out and flagged (v12 clipped it). Relations leaving one side of a box leave from distinct points,
+ * and one between lanes that would meet another box goes around it (D743, `detour.ts`).
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
@@ -37,18 +37,23 @@ import {
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 import { eventModelingConfig } from '../config.ts';
 import type { EventModel, EventModelFrame } from '../model.ts';
-import { eventModelStructure, type EventModelRelation } from '../structure.ts';
+import {
+  eventModelStructure,
+  type EventModelRelation,
+  type EventModelStructure,
+} from '../structure.ts';
 import { expandTabs } from '../tabs.ts';
 import { detourRoutes, type DetourLine } from './detour.ts';
+import { drawn, headAt } from './geometry.ts';
 import {
-  departure,
-  departureBeforeLoop,
   EVENTMODELING_METRICS as M,
   FONT_WEIGHT,
   share,
   SOURCE_ANCHOR,
   TARGET_ANCHOR,
 } from './metrics.ts';
+import { planDepartures, upward, type LoopLegs } from './self-loop.ts';
+import { swimlaneEventModel } from './swimlane.ts';
 import { planUnder, type UnderRoute } from './under.ts';
 import type {
   EventModelBoxLayout,
@@ -92,21 +97,16 @@ function environment(font: FontKey, { measurer, inline }: EventModelLayoutContex
   };
 }
 
-/** Lays out an event model in px. */
-export function layoutEventModel(
+/** The boxes sized from their text and placed left to right (D521), with each lane's tallest. */
+function sizeBoxes(
   model: EventModel,
-  ctx: EventModelLayoutContext
-): EventModelLayout {
-  const font: FontKey = {
-    family: ctx.theme.value('fontFamily'),
-    size: ctx.theme.number('fontSize'),
-    weight: FONT_WEIGHT,
-  };
-  const env = environment(font, ctx);
-  const { padding } = eventModelingConfig(ctx.config.eventmodeling, ctx.warn ?? ignore);
-  const structure = eventModelStructure(model);
-
-  // Boxes: sized from their text, then placed left to right (D521).
+  structure: EventModelStructure,
+  env: Env
+): {
+  sized: Omit<EventModelBoxLayout, 'y' | 'name' | 'data'>[];
+  texts: BoxText[];
+  laneTallest: number[];
+} {
   const laneRight: (number | undefined)[] = structure.lanes.map(() => undefined);
   const laneTallest: number[] = structure.lanes.map(() => 0);
   const sized: Omit<EventModelBoxLayout, 'y' | 'name' | 'data'>[] = [];
@@ -140,6 +140,34 @@ export function layoutEventModel(
       ...(text.clipped ? { clipped: true as const } : {}),
     });
   }
+  return { sized, texts, laneTallest };
+}
+
+/** Lays out an event model in px. */
+export function layoutEventModel(
+  model: EventModel,
+  ctx: EventModelLayoutContext
+): EventModelLayout {
+  const font: FontKey = {
+    family: ctx.theme.value('fontFamily'),
+    size: ctx.theme.number('fontSize'),
+    weight: FONT_WEIGHT,
+  };
+  const env = environment(font, ctx);
+  const { padding } = eventModelingConfig(ctx.config.eventmodeling, ctx.warn ?? ignore);
+  const structure = eventModelStructure(model);
+  const { sized, texts, laneTallest } = sizeBoxes(model, structure, env);
+  // #1426 prototype: `layout: swimlane` places and routes with core's swimlane engine.
+  if (ctx.config.layout === 'swimlane')
+    return swimlaneEventModel({
+      structure,
+      sized,
+      laneLabel: (label) => env.label(label, Infinity, Style.Bold, 'group'),
+      placeText: (k, rect) => placeText(texts[k] as BoxText, rect),
+      config: ctx.config,
+      font,
+      padding,
+    });
   let maxR = 0;
   for (const b of sized) maxR = Math.max(maxR, b.x + b.width + M.boxPadding);
 
@@ -175,9 +203,14 @@ export function layoutEventModel(
     return { ...b, y: top, ...placeText(texts[k] as BoxText, { ...b, y: top }) };
   });
 
-  const departures = departuresOf(structure.relations, boxes, lanes);
+  const { departures, loops } = planDepartures(
+    structure.relations,
+    boxes,
+    lanes,
+    underBoxesOf(under.routes, structure.relations)
+  );
   const first = structure.relations.map((r, k) =>
-    relationOf(r, boxes, lanes, under.routes.get(k), departures.get(k))
+    relationOf(r, boxes, lanes, under.routes.get(k), departures.get(k), loops.get(r.source))
   );
   // A relation between lanes that would meet another box takes a detour (D743).
   const lines = detourRoutes(first, boxes, lanes);
@@ -198,6 +231,20 @@ export function layoutEventModel(
 
 /** For a layout run without a `warn` sink (unit tests, the invariants). */
 const ignore = (): void => undefined;
+
+/** The box indices that have an `under` route ending on their bottom edge. */
+function underBoxesOf(
+  routes: ReadonlyMap<number, UnderRoute>,
+  relations: readonly EventModelRelation[]
+): Set<number> {
+  const out = new Set<number>();
+  for (const k of routes.keys()) {
+    const r = relations[k] as EventModelRelation;
+    out.add(r.source);
+    out.add(r.target);
+  }
+  return out;
+}
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -359,66 +406,21 @@ function placeText(
   return { name, data: placed(text.data, x + inset, top + text.name.height + text.gap) };
 }
 
-/** Whether a relation between lanes runs up; `undefined` for one within a lane. */
-function upward(
-  r: EventModelRelation,
-  boxes: readonly EventModelBoxLayout[],
-  lanes: readonly EventModelLaneLayout[]
-): boolean | undefined {
-  const s = boxes[r.source] as EventModelBoxLayout;
-  const t = boxes[r.target] as EventModelBoxLayout;
-  if (s.lane === t.lane) return undefined;
-  return (lanes[s.lane]?.y ?? 0) > (lanes[t.lane]?.y ?? 0);
-}
-
-/**
- * Where each relation between lanes leaves its source (D743): the relations that leave one side
- * of a box, ordered by where they meet their targets (then in v12's order), spread from v12's ⅔
- * to the right, so no two leave from one point; under a self loop, left of it. By relation index.
- */
-function departuresOf(
-  relations: readonly EventModelRelation[],
-  boxes: readonly EventModelBoxLayout[],
-  lanes: readonly EventModelLaneLayout[]
-): Map<number, number> {
-  // By source and side: `2 × source`, plus 1 for the top.
-  const sides = new Map<number, { k: number; at: number }[]>();
-  for (const [k, r] of relations.entries()) {
-    const up = upward(r, boxes, lanes);
-    if (up === undefined) continue;
-    const t = boxes[r.target] as EventModelBoxLayout;
-    const key = 2 * r.source + Number(up);
-    const list = sides.get(key) ?? [];
-    list.push({ k, at: t.x + share(t.width, TARGET_ANCHOR) });
-    sides.set(key, list);
-  }
-  // A self loop hangs under its box's bottom (D659).
-  const looped = new Set(relations.filter((r) => r.source === r.target).map((r) => 2 * r.source));
-  const out = new Map<number, number>();
-  for (const [key, list] of sides.entries()) {
-    list.sort((a, b) => a.at - b.at || a.k - b.k);
-    const spread = looped.has(key) ? departureBeforeLoop : departure;
-    for (const [i, { k }] of list.entries()) {
-      const s = boxes[(relations[k] as EventModelRelation).source] as EventModelBoxLayout;
-      out.set(k, s.x + spread(s.width, i, list.length));
-    }
-  }
-  return out;
-}
-
 /** A relation's route and first line; {@link detourRoutes} may redraw it and the head follows. */
 function relationOf(
   r: EventModelRelation,
   boxes: readonly EventModelBoxLayout[],
   lanes: readonly EventModelLaneLayout[],
   below: UnderRoute | undefined,
-  leaves: number | undefined
+  leaves: number | undefined,
+  legs: LoopLegs | undefined
 ): Omit<EventModelRelationLayout, 'head'> {
   const s = boxes[r.source] as EventModelBoxLayout;
   const t = boxes[r.target] as EventModelBoxLayout;
   const laneTop = lanes[s.lane]?.y ?? 0;
   const [route, points] =
-    bentRoute(r, s, t, laneTop, below) ?? straightRoute(s, t, upward(r, boxes, lanes), leaves);
+    bentRoute(r, s, t, laneTop, below, legs) ??
+    straightRoute(s, t, upward(r, boxes, lanes), leaves);
   return {
     source: r.source,
     target: r.target,
@@ -438,12 +440,12 @@ function bentRoute(
   s: Rect,
   t: Rect,
   laneTop: number,
-  below: UnderRoute | undefined
+  below: UnderRoute | undefined,
+  legs: LoopLegs | undefined
 ): Routed | undefined {
   if (r.source === r.target) {
-    // Under the bottom right corner, clear of the anchors of the relations between lanes.
-    const to = s.x + s.width - M.selfLoopInset;
-    return ['self', underRow(s, s, to - M.selfLoopWidth, to, s.y + s.height + M.selfLoopDepth)];
+    const [from, end] = legs as LoopLegs;
+    return ['self', underRow(s, s, from, end, s.y + s.height + M.selfLoopDepth)];
   }
   if (!below) return undefined;
   return ['under', underRow(s, t, below.from, below.to, laneTop + below.depth)];
@@ -495,35 +497,6 @@ function headOf(points: readonly Point[]): [Point, Point, Point] {
   const dy = tip.y - from.y;
   const length = Math.hypot(dx, dy);
   return headAt(tip, length > 0 ? dx / length : 0, length > 0 ? dy / length : 1);
-}
-
-/**
- * The arrowhead with its tip at `tip`, pointing along the unit vector (`ux`, `uy`): base corner,
- * tip, base corner. The renderer takes the direction from the drawn path when a curve is set
- * (D760).
- */
-export function headAt(tip: Point, ux: number, uy: number): [Point, Point, Point] {
-  const bx = tip.x - ux * M.headLength;
-  const by = tip.y - uy * M.headLength;
-  const half = M.headWidth / 2;
-  return [{ x: bx - uy * half, y: by + ux * half }, tip, { x: bx + uy * half, y: by - ux * half }];
-}
-
-/** Every drawn part as a rectangle: the bounds and the invariants' containment check read it. */
-export function drawn(
-  lanes: readonly EventModelLaneLayout[],
-  boxes: readonly EventModelBoxLayout[],
-  relations: readonly EventModelRelationLayout[]
-): Rect[] {
-  const out: Rect[] = [];
-  for (const lane of lanes) out.push(lane, lane.label);
-  for (const box of boxes) {
-    out.push(box, box.name);
-    if (box.data) out.push(box.data);
-  }
-  for (const r of relations)
-    for (const p of [...r.points, ...r.head]) out.push({ x: p.x, y: p.y, width: 0, height: 0 });
-  return out;
 }
 
 const union = unionRects;

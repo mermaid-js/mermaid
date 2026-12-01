@@ -69,6 +69,8 @@ export interface LayoutData {
    * beside the lanes declared next to it.
    */
   laneOrder?: string[];
+  /** Each node's layer, from the caller (#1426 prototype); without it phase 2 computes them. */
+  fixedRanks?: Readonly<Record<string, number>>;
   config: {
     /** From `graph.spacing`: `node` and `rank`. */
     flowchart: { nodeSpacing: number; rankSpacing: number };

@@ -1,50 +1,85 @@
 import { formatColor, type Rgba } from './color.ts';
 
-/** A number for CSS calc(), to 6 decimals. */
-const dec = (n: number): string => String(Number(n.toFixed(6)));
+const dec = (n: number): string => String(+n.toFixed(6));
 
-/** `[r, g, b]` as 0–1 srgb, and alpha. */
-const unit = (c: Rgba): [number, number, number, number] => [
-  c[0] / 255,
-  c[1] / 255,
-  c[2] / 255,
-  c[3],
-];
+/** One luminance piece `[hi, color, lum]` in a sorted `[0, 1]` partition of `L(bg)`. */
+export type ContrastPiece = [hi: number, color: Rgba, lum: number];
 
 /**
- * `contrast(bg, a, b)` as live CSS (R-THEME-4): the same choice as the JS rule (a unless it
- * misses AA and b reads better), made by the browser on the current value of `bg`.
- *
- * With the inks fixed, the choice depends only on bg's WCAG luminance L: a wins when
- * L \>= 4.5(La+.05)-.05 or L \<= (La+.05)/4.5-.05 (AA either way), or when L is on a's far side
- * of the geometric midpoint sqrt((La+.05)(Lb+.05))-.05 (a's ratio beats b's). The inner
- * relative colour reads L from bg in srgb-linear (exact WCAG weights) and turns those tests
- * into t = 0 (a) or 1 (b) with steep clamps; the outer one maps t onto the two inks. Limits:
- * the inks are the theme's values (a host override of the ink variables doesn't reach this
- * colour), and bg's own alpha is ignored (the JS rule composites it over the background).
+ * A `contrast()` rule as a piecewise-constant function of `L(bg) ∈ [0, 1]`. Carried on `Resolved`
+ * so an enclosing `contrast()` on the same `bg` composes the inner choice live in CSS (#1360).
  */
-export function contrastCss(bg: string, a: Rgba, b: Rgba, la: number, lb: number): string {
-  const ka = la + 0.05;
-  const kb = lb + 0.05;
-  // Equal luminances tie on every background, and JS keeps a.
-  if (la === lb) return formatColor(a);
-  // a wins when L >= above or L <= below (the union of the three tests above).
-  const mid = Math.sqrt(ka * kb) - 0.05;
-  const hi = 4.5 * ka - 0.05;
-  const lo = ka / 4.5 - 0.05;
-  const above = Math.min(hi, la < lb ? mid : Infinity);
-  const below = Math.max(lo, la > lb ? mid : -Infinity);
-  const L = '(0.2126*r + 0.7152*g + 0.0722*b)';
-  const step = (expr: string) => `clamp(0,(${expr})*1e9,1)`;
-  const checks: string[] = [];
-  if (above <= 1) checks.push(step(`${L} - ${dec(above)}`));
-  if (below >= 0) checks.push(step(`${dec(below)} - ${L}`));
-  if (checks.length === 0) return formatColor(b);
-  const [ar, ag, ab, aa] = unit(a);
-  const [br, bgr, bb, ba] = unit(b);
-  const t = `color(from ${bg} srgb-linear calc(1 - max(${checks.join(',')})) 0 0)`;
-  const ch = (x: number, y: number) => (x === y ? dec(x) : `calc(${dec(x)} + ${dec(y - x)}*r)`);
-  const opaque = aa === ba && aa >= 1;
-  const alpha = opaque ? '' : ` / ${ch(aa, ba)}`;
-  return `color(from ${t} srgb ${ch(ar, br)} ${ch(ag, bgr)} ${ch(ab, bb)}${alpha})`;
+export interface ContrastPlan {
+  readonly bg: string;
+  readonly pieces: readonly ContrastPiece[];
+}
+
+function combine(as: readonly ContrastPiece[], bs: readonly ContrastPiece[]): ContrastPiece[] {
+  const out: ContrastPiece[] = [];
+  const push = (lo: number, hi: number, p: ContrastPiece) => {
+    if (hi - lo <= 1e-12) return;
+    const prev = out.at(-1);
+    if (prev?.[1].every((v, k) => v === p[1][k])) prev[0] = hi;
+    else out.push([hi, p[1], p[2]]);
+  };
+  for (let i = 0, j = 0, lo = 0; i < as.length && j < bs.length; ) {
+    const x = as[i]!;
+    const y = bs[j]!;
+    const hi = Math.min(x[0], y[0]);
+    const la = x[2];
+    const lb = y[2];
+    if (la === lb) {
+      push(lo, hi, x);
+    } else {
+      const ka = la + 0.05;
+      const mid = Math.sqrt(ka * (lb + 0.05)) - 0.05;
+      const b1 = Math.max(lo, Math.min(hi, Math.max(ka / 4.5 - 0.05, la > lb ? mid : -1)));
+      const b2 = Math.max(lo, Math.min(hi, Math.min(4.5 * ka - 0.05, la < lb ? mid : 2)));
+      push(lo, b1, x);
+      push(b1, b2, y);
+      push(b2, hi, x);
+    }
+    lo = hi;
+    if (x[0] <= hi) i++;
+    if (y[0] <= hi) j++;
+  }
+  return out;
+}
+
+function emit(bg: string, out: readonly ContrastPiece[]): string {
+  // Up to 4 pieces (3 thresholds) fit in the 3 srgb-linear channels (`/ 1` stops a translucent
+  // `bg` from leaking alpha onto opaque ink); 0 and 1 are fixed points of the sRGB transfer.
+  const n = Math.min(out.length - 1, 3);
+  if (!n) return formatColor(out[0]![1]);
+  const steps = [0, 1, 2]
+    .map((i) =>
+      i < n ? `clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - ${dec(out[i]![0])})*1e9,1)` : '0'
+    )
+    .join(' ');
+  const ch = (k: number) => {
+    const div = k < 3 ? 255 : 1;
+    let s = dec(out[0]![1][k]! / div);
+    for (let i = 0; i < n; i++) {
+      const d = (out[i + 1]![1][k]! - out[i]![1][k]!) / div;
+      if (d) s += ` + ${dec(d)}*${'rgb'[i]}`;
+    }
+    return s.includes(' ') ? `calc(${s})` : s;
+  };
+  const alpha = out.every((p) => p[1][3] >= 1) ? '' : ` / ${ch(3)}`;
+  return `color(from color(from ${bg} srgb-linear ${steps} / 1) srgb ${ch(0)} ${ch(1)} ${ch(2)}${alpha})`;
+}
+
+/**
+ * `contrast(bg, a, b)` as live CSS (R-THEME-4, #1360): composes any inner `contrast()` on the
+ * same `bg` into one luminance partition so nested rules stay live under `cssVariables`.
+ */
+export function contrastCss(
+  bg: string,
+  a: ContrastPiece,
+  b: ContrastPiece,
+  pa?: ContrastPlan,
+  pb?: ContrastPlan
+): { css: string; plan: ContrastPlan } {
+  const pieces = combine(pa?.bg === bg ? pa.pieces : [a], pb?.bg === bg ? pb.pieces : [b]);
+  return { css: emit(bg, pieces), plan: { bg, pieces } };
 }

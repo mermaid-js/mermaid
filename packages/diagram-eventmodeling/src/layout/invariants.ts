@@ -7,8 +7,8 @@
  * - no two boxes overlap; each box lies inside its lane;
  * - lanes never overlap and run top to bottom in index order;
  * - boxes' x order follows the frames' order;
- * - each relation starts on its source box's edge and ends on its target's, and a self loop's
- *   ends meet no other relation's;
+ * - each relation starts on its source box's edge and ends on its target's, a self loop's ends
+ *   meet no other relation's, and no relation leaving the same side as a self loop crosses it;
  * - no relation enters a box other than its ends, so none strikes out a box's name or data, and
  *   no two relations share a run (D659; D743 adds the relations between lanes to the first);
  * - a relation within a lane stays inside the lane, and a self loop's legs are at least twice
@@ -19,8 +19,9 @@
 import type { EventModel } from '../model.ts';
 import { eventModelStructure } from '../structure.ts';
 import { segmentEnters } from './detour.ts';
-import { drawn } from './layout.ts';
+import { drawn } from './geometry.ts';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
+import { loopBox, segmentMeets } from './self-loop.ts';
 import type { EventModelLayout, EventModelRelationLayout, Point, Rect } from './types.ts';
 import {
   EPS,
@@ -150,6 +151,36 @@ function relationViolations(layout: EventModelLayout, out: string[]): void {
   throughViolations(layout, out);
   sharedRunViolations(relations, out);
   loopEndViolations(relations, out);
+  loopCrossingViolations(relations, out);
+}
+
+/** Indexes each self loop's bounding box and departure side `y` by its box index. */
+function selfLoopBoxes(
+  relations: readonly EventModelRelationLayout[]
+): Map<number, { loop: EventModelRelationLayout; box: Rect; y: number }> {
+  const loops = new Map<number, { loop: EventModelRelationLayout; box: Rect; y: number }>();
+  for (const r of relations) {
+    if (r.source !== r.target || r.points.length < 2) continue;
+    loops.set(r.source, { loop: r, box: loopBox(r.points), y: (r.points[0] as Point).y });
+  }
+  return loops;
+}
+
+/**
+ * A relation leaving the same side as a self loop does not cross the loop (#1457).
+ */
+function loopCrossingViolations(
+  relations: readonly EventModelRelationLayout[],
+  out: string[]
+): void {
+  const loops = selfLoopBoxes(relations);
+  for (const r of relations) {
+    const entry = loops.get(r.source);
+    const start = r.points[0];
+    if (!entry || r.source === r.target || !start || !near(start.y, entry.y)) continue;
+    if (segments(r).some(([p, q]) => segmentMeets(p, q, entry.box)))
+      out.push(`relation ${r.id} crosses self loop ${entry.loop.id}`);
+  }
 }
 
 /**

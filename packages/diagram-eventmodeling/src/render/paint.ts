@@ -5,6 +5,7 @@
 // literal, so the `usedBy` scan sees it. No theme-name, `look` or hand-drawn branch (D227).
 import type { RenderContext } from '@mermaid-js/core';
 import type { Paint } from '@mermaid-js/core/svg';
+import { paletteSlots, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import type { EventModelKind } from '../model.ts';
 
 type Theme = RenderContext['theme'];
@@ -24,11 +25,20 @@ export interface Paints {
   readonly arrowhead: Paint;
   /** Box and lane text (v12 left it to the page's colour). */
   readonly text: Paint;
+  /**
+   * The `order`-th lane's palette slot, as flowchart's swimlane colours its lanes; only with
+   * `layout: swimlane` (#1426 prototype), and undefined when the theme has no palette.
+   */
+  readonly laneSlot?: (order: number) => PaletteTint | undefined;
 }
 
-/** Every paint the diagram uses, read before the root is written so that it declares them. */
-export function paints(theme: Theme): Paints {
+/**
+ * Every paint the diagram uses, read before the root is written so that it declares them. The
+ * palette is read only for `layout: swimlane` (`slots`), so no other drawing changes.
+ */
+export function paints(theme: Theme, slots = false): Paints {
   return {
+    ...(slots ? { laneSlot: paletteSlots(theme) } : {}),
     kind: {
       ui: { fill: theme.color('emUiFill'), stroke: theme.color('emUiStroke') },
       pcr: { fill: theme.color('emProcessorFill'), stroke: theme.color('emProcessorStroke') },

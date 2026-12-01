@@ -10,8 +10,8 @@
  * - The ends on one box spread evenly between the ⅓ and ⅔ anchors of the relations between lanes
  *   (one end sits at ½): those whose other box is to the left first, then those to the right,
  *   each ordered so a deeper channel's legs stay outside a shallower one's run.
- * - A self loop hangs `selfLoopDepth` under its box's bottom right corner; a relation that runs
- *   under the loop takes a channel `underStep` below it.
+ * - A self loop hangs `selfLoopDepth` under its box's bottom edge; a relation that runs under a
+ *   looped box takes a channel `underStep` below it.
  */
 import { EVENTMODELING_METRICS as M, share, SOURCE_ANCHOR, TARGET_ANCHOR } from './metrics.ts';
 
@@ -138,8 +138,8 @@ function channel(
     const k = row[p] as number;
     const box = boxes[k] as RowBox;
     y = Math.max(y, bottomOf(box) + M.underDrop);
-    // The loop hangs under the right part of its box, so only a run past it goes lower.
-    if (looped.has(k) && p < arc.b) y = Math.max(y, bottomOf(box) + M.selfLoopDepth + M.underStep);
+    // A self loop hangs under its box's bottom, so any channel under that box runs below it.
+    if (looped.has(k)) y = Math.max(y, bottomOf(box) + M.selfLoopDepth + M.underStep);
   }
   for (let p = arc.a; p < arc.b; p++) {
     const g = gaps[p] ?? 0;

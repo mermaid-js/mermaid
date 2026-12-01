@@ -410,10 +410,95 @@ describe('diagram text is sanitised as in v12', () => {
   });
 
   it('blanks theme variables outside the v12 character set', () => {
-    const { config } = resolve({
-      directives: [{ themeVariables: { primaryColor: '#fff', lineColor: 'red; x: url(evil)' } }],
+    const { config, warnings } = resolve({
+      directives: [
+        {
+          themeVariables: {
+            primaryColor: '#fff',
+            lineColor: 'red; x: url(evil)',
+            secondaryColor: 'rgb(255, 0, 0); x: url(evil)',
+            tertiaryColor: 'rgb(255 0 0 / 50%) extra',
+            mainBkg: 'rgb(255 0 0 / 50%) foo(bar)',
+            nodeBorder: 'foo, color(display-p3 1 0 0',
+            clusterBkg: 'rgb(1 / 2',
+            fontFamily: 'sans-serif',
+            dropShadow: 'drop-shadow(2px 2px 0 red)',
+          },
+        },
+      ],
     });
-    expect(config.themeVariables).toEqual({ primaryColor: '#fff', lineColor: '' });
+    expect(config.themeVariables).toEqual({
+      primaryColor: '#fff',
+      lineColor: '',
+      secondaryColor: '',
+      tertiaryColor: '',
+      mainBkg: '',
+      nodeBorder: '',
+      clusterBkg: '',
+      fontFamily: '',
+      dropShadow: '',
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  it('does not sanitise a nested themeVariables object outside the top level', () => {
+    const { config, warnings } = resolve({
+      pluginDefaults: { zenuml: { themeVariables: {} } } as MermaidConfig,
+      frontMatter: {
+        zenuml: { themeVariables: { primaryColor: 'color-mix(in srgb, red, blue)' } },
+      },
+    });
+    expect(config).toHaveProperty(
+      'zenuml.themeVariables.primaryColor',
+      'color-mix(in srgb, red, blue)'
+    );
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns THEME_VARIABLE_DROPPED when diagram text blanks a colour function (#1442)', () => {
+    const mix = 'color-mix(in srgb, red, blue)';
+    const ld = 'light-dark(red, blue)';
+    const front = resolve({ frontMatter: { themeVariables: { primaryColor: mix } } });
+    expect(front.config.themeVariables).toEqual({ primaryColor: '' });
+    expect(front.warnings).toEqual([
+      {
+        code: 'THEME_VARIABLE_DROPPED',
+        path: 'themeVariables.primaryColor',
+        source: 'frontMatter',
+        message: `themeVariables.primaryColor value ${JSON.stringify(mix)} is not allowed and was dropped.`,
+      },
+    ]);
+
+    const dir = resolve({ directives: [{ themeVariables: { primaryColor: ld } }] });
+    expect(dir.config.themeVariables).toEqual({ primaryColor: '' });
+    expect(dir.warnings).toEqual([
+      {
+        code: 'THEME_VARIABLE_DROPPED',
+        path: 'themeVariables.primaryColor',
+        source: 'directive',
+        message: `themeVariables.primaryColor value ${JSON.stringify(ld)} is not allowed and was dropped.`,
+      },
+    ]);
+
+    for (const value of [
+      'color(display-p3 1 0 0)',
+      'rgb(255 0 0 / 50%)',
+      'lab(50% -20 30)',
+      `#111, ${mix}`,
+    ]) {
+      const { config, warnings } = resolve({
+        frontMatter: { themeVariables: { primaryColor: value } },
+      });
+      expect(config.themeVariables, value).toEqual({ primaryColor: '' });
+      expect(codes(warnings), value).toEqual([
+        'THEME_VARIABLE_DROPPED themeVariables.primaryColor',
+      ]);
+      expect(warnings[0]?.message, value).toContain(JSON.stringify(value));
+    }
+
+    const site = resolve({ initialize: { themeVariables: { primaryColor: mix, lineColor: ld } } });
+    expect(site.config.themeVariables).toEqual({ primaryColor: mix, lineColor: ld });
+    expect(site.warnings).toEqual([]);
   });
 
   it('replaces unbalanced CSS in font families', () => {

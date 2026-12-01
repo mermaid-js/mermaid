@@ -30,6 +30,7 @@ import type {
   TimelineLine,
   TimelinePeriodLayout,
 } from './types.ts';
+import { clipSegment } from '@mermaid-js/shared/layout/segment-clip';
 import {
   EPS,
   near,
@@ -204,27 +205,13 @@ function bands(layout: TimelineLayout, own: BySection, out: string[]): void {
  * Liang–Barsky clipping against `r` shrunk by the tolerance.
  */
 function crosses(l: TimelineLine, r: Rect): boolean {
-  const dx = l.x2 - l.x1;
-  const dy = l.y2 - l.y1;
-  let lo = 0;
-  let hi = 1;
-  const sides: [number, number][] = [
-    [-dx, l.x1 - (r.x + EPS)],
-    [dx, right(r) - EPS - l.x1],
-    [-dy, l.y1 - (r.y + EPS)],
-    [dy, bottom(r) - EPS - l.y1],
-  ];
-  for (const [p, q] of sides) {
-    if (p === 0) {
-      if (q < 0) return false;
-      continue;
-    }
-    const t = q / p;
-    if (p < 0) lo = Math.max(lo, t);
-    else hi = Math.min(hi, t);
-    if (lo > hi) return false;
-  }
-  return true;
+  return (
+    clipSegment(
+      { x: l.x1, y: l.y1 },
+      { x: l.x2 - l.x1, y: l.y2 - l.y1 },
+      { x0: r.x + EPS, y0: r.y + EPS, x1: right(r) - EPS, y1: bottom(r) - EPS }
+    ) !== undefined
+  );
 }
 
 function clearOfTitle(layout: TimelineLayout, out: string[]): void {
