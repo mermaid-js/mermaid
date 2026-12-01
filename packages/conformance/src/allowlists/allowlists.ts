@@ -5,7 +5,7 @@
  * | list           | where                                                            | reference |
  * | -------------- | ---------------------------------------------------------------- | --------- |
  * | `divergences`  | `packages/conformance/divergences/*.json`                        | `owner` (issue or D-id), D-ids in `reason` |
- * | `skips`        | `.skip(`, `.todo(` and `.fails(` in `packages/<pkg>/src` specs   | `packages/conformance/allowlists/skips.json` |
+ * | `skips`        | `.skip`, `.todo`, `.fails`, `.skipIf`, `.runIf` and `ctx.skip()` in `packages/<pkg>/src` specs | `packages/conformance/allowlists/skips.json` |
  * | `swimlane`     | `swimlane/__tests__/unresolvedTouches.json`, `v12Fixtures.json`  | `ref` of the entry |
  * | `lintDisables` | `eslint-disable` comments in tracked source                      | the comment's own text |
  *
@@ -16,6 +16,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../corpus.ts';
+import { skipsIn } from './skips.ts';
+
+export { skipsIn };
 
 type ListName = 'divergences' | 'skips' | 'swimlane' | 'lintDisables';
 
@@ -164,28 +167,6 @@ function divergenceEntries(): Entry[] {
         })
       )
     );
-}
-
-const SKIP_CALL = /^\s*(?:describe|it|test)\.(?:skip|todo|fails)\(\s*/gm;
-
-/** The string literal at `from`, unescaped enough to name a test. */
-function titleAt(text: string, from: number): string {
-  const quote = text[from];
-  if (quote !== "'" && quote !== '"' && quote !== '`') return text.slice(from, from + 40);
-  let end = from + 1;
-  while (end < text.length && text[end] !== quote) end += text[end] === '\\' ? 2 : 1;
-  return text.slice(from + 1, end).replace(/\\(.)/g, '$1');
-}
-
-/** Every skipped, todo and expected-to-fail test of a spec, keyed `<title>` (`<title> #2` for a repeat). */
-function skipsIn(text: string): string[] {
-  const seen = new Map<string, number>();
-  return [...text.matchAll(SKIP_CALL)].map((m) => {
-    const title = titleAt(text, m.index + m[0].length);
-    const n = (seen.get(title) ?? 0) + 1;
-    seen.set(title, n);
-    return n === 1 ? title : `${title} #${n}`;
-  });
 }
 
 type SkipRefs = Record<string, Record<string, string>>;

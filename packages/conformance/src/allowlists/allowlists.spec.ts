@@ -17,11 +17,12 @@ import {
   loadRules,
   refsIn,
   sizeBudgets,
+  skipsIn,
   staleSkipRefs,
 } from './allowlists.ts';
 
 /** Only ever lower these. A new entry takes a reference, not a place in the baseline. */
-const BASELINE_SIZE = { divergences: 105, skips: 78, lintDisables: 204, swimlane: 0 };
+const BASELINE_SIZE = { divergences: 105, skips: 80, lintDisables: 204, swimlane: 0 };
 
 const rules: Rules = {
   decisions: new Set(['D7', 'D310']),
@@ -105,6 +106,135 @@ describe('allowlist references', () => {
     expect(budgetProblems([budget(94208, 'D8')], text)).toEqual([
       'size budget core: D8 is not in the decision log',
     ]);
+  });
+});
+
+describe('skip detection', () => {
+  const src = (...lines: string[]) => lines.join('\n');
+
+  it('finds direct .skip, .todo and .fails calls and numbers repeats', () => {
+    const code = src(
+      "describe.skip('suite', () => {",
+      "  it.todo('pending');",
+      "  test.fails('broken', () => {});",
+      '  it.skip(',
+      "    'pending',",
+      '    () => {}',
+      '  );',
+      '});'
+    );
+    expect(skipsIn(code)).toEqual(['suite', 'pending', 'broken', 'pending #2']);
+  });
+
+  it('finds skipIf and runIf with nested parens, strings and multiline calls', () => {
+    const code = src(
+      "describe.skipIf(!hasV12History())('harvest', () => {",
+      "  it.runIf(fn(a, b) && s.includes(')'))('runs sometimes', () => {});",
+      '  test.skipIf(',
+      '    // comment with ( unmatched paren',
+      "    types.size === 0 || ![...types].every((t) => ok(t, 'svg'))",
+      '  )(',
+      "    'multiline skipIf',",
+      '    () => {}',
+      '  );',
+      '});'
+    );
+    expect(skipsIn(code)).toEqual(['harvest', 'runs sometimes', 'multiline skipIf']);
+  });
+
+  it('finds parameterized skips (.each, .for, template literals, generics and chained skipIf/runIf)', () => {
+    const code = src(
+      "it.skip.each([1, 2])('skips each %d', () => {});",
+      "test.todo.each(['a'])('todo each %s');",
+      "describe.fails.for([1])('fails for %d', () => {});",
+      "it.skip.each`a | b`('tagged template', () => {});",
+      "it.skip.each<[string, (x: number) => void]>(rows)('generic each', () => {});",
+      "it.skipIf(cond).each(rows)('cond each', () => {});",
+      "test.runIf(cond).for(rows)('cond for', () => {});",
+      "it.concurrent.skip('concurrent before', () => {});",
+      "it.skip.concurrent('concurrent after', () => {});"
+    );
+    expect(skipsIn(code)).toEqual([
+      'skips each %d',
+      'todo each %s',
+      'fails for %d',
+      'tagged template',
+      'generic each',
+      'cond each',
+      'cond for',
+      'concurrent before',
+      'concurrent after',
+    ]);
+  });
+
+  it('finds runtime ctx.skip() and context.skip() and keys them by their enclosing test', () => {
+    const code = src(
+      "describe('runtime', () => {",
+      "  it('checks one', (ctx) => {",
+      '    if (a) ctx.skip();',
+      '  });',
+      "  test('checks two', async (context) => {",
+      "    if (b) context.skip('why');",
+      '  });',
+      "  it.for(['x', 'y'])(",
+      "    'checks %s',",
+      '    async (v, ctx) => {',
+      '      const sample = `line1',
+      'flush-left-line`;',
+      '      if (v === "y")',
+      '        ctx.skip();',
+      '    }',
+      '  );',
+      "  it('same line', (ctx) => ctx.skip());",
+      "  it('two runtime skips', (ctx) => {",
+      '    if (a) ctx.skip();',
+      '    if (b) ctx.skip();',
+      '  });',
+      '});'
+    );
+    expect(skipsIn(code)).toEqual([
+      'checks one',
+      'checks two',
+      'checks %s',
+      'same line',
+      'two runtime skips',
+      'two runtime skips #2',
+    ]);
+  });
+
+  it('scopes ctx.skip() in hooks to the enclosing describe and falls back outside tests', () => {
+    const code = src(
+      "describe('suite', () => {",
+      "  it('earlier test', () => {",
+      '    expect(1).toBe(1);',
+      '  });',
+      '  beforeEach((ctx) => {',
+      '    ctx.skip();',
+      '  });',
+      '});',
+      'function helper(ctx: { skip(): void }) {',
+      '  ctx.skip();',
+      '}'
+    );
+    expect(skipsIn(code)).toEqual(['suite', 'ctx.skip()']);
+  });
+
+  it('ignores comments, strings, non-context .skip() calls and ordinary tests', () => {
+    const code = src(
+      "// it.skip('commented', () => {});",
+      '// ctx.skip();',
+      '/*',
+      "  it.skipIf(true)('block commented', () => {});",
+      '  ctx.skip();',
+      '*/',
+      "it('ordinary', () => {",
+      '  lexer.skip(1);',
+      '  expect(x).toContain("ctx.skip()");',
+      "  expect(x).toContain(`it.skip('in string')`);",
+      '});',
+      "it.each([1])('ordinary %d', () => {});"
+    );
+    expect(skipsIn(code)).toEqual([]);
   });
 });
 
