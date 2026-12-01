@@ -258,6 +258,39 @@ test('linkSchemes decide which links a label keeps', async ({ page }) => {
   expect(hrefs).toEqual(['tel:123', null]);
 });
 
+test('stricter keeps raster data: images, drops external img src, and refuses svg data: images at every level (D849)', async ({
+  page,
+}) => {
+  await open(page);
+  const png =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const svgData =
+    'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
+  const source = [
+    'flowchart LR',
+    `  A["<img src='${png}'> <img src='https://example.com/pic.png'> <img src='${svgData}'>"]`,
+  ].join('\n');
+  const out = await page.evaluate(
+    async ([src]) => {
+      window.mermaid.initialize({ securityLevel: 'stricter' });
+      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      const result = await window.mermaid.render('d-img', src);
+      const el = document.createElement('div');
+      el.id = 'd';
+      el.innerHTML = result.svg;
+      document.body.appendChild(el);
+      result.bindFunctions?.(el);
+      return {
+        srcs: [...el.querySelectorAll('img')].map((img) => img.getAttribute('src')),
+        warnings: result.warnings.map((w) => w.code),
+      };
+    },
+    [source] as const
+  );
+  expect(out.srcs).toEqual([png, null, null]);
+  expect(out.warnings).toEqual(['URL_REFUSED', 'URL_REFUSED']);
+});
+
 test('htmlLabels: false draws SVG labels, as without the plugin', async ({ page }) => {
   await open(page);
   await run(page, FLOW, { htmlLabels: false });

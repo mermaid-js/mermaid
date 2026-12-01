@@ -15,9 +15,9 @@
  * different ones (a re-render whose svg did not change) replace what was bound before.
  *
  * Nothing in the diagram text can turn this on: only registering the plugin does
- * (`registerExternalDiagrams([interactions])`), and callbacks also need
- * `initialize({ securityLevel: 'loose' })`, as in v12 (D554). The svg itself is unchanged, so
- * it still passes the allow-list (R-SEC-2).
+ * (`registerExternalDiagrams([interactions])`), and click callbacks and sequence actor menus also
+ * need `initialize({ securityLevel: 'loose' })` (D554, amended by D849). The svg itself is
+ * unchanged, so it still passes the allow-list (R-SEC-2).
  */
 import type { ExtensionPlugin } from '@mermaid-js/core';
 import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit';
@@ -101,9 +101,8 @@ const NOT_LOOSE =
  * binds its `clickable` elements instead (gantt's bar and label).
  *
  * As in v12, where each diagram's `setClickFun` returned early unless the level was `loose`
- * (#697, D554): under any other level nothing is collected, so nothing is bound, and the
- * render warns `CALLBACK_IGNORED` once. Core maps `loose` to its `default` level for URLs
- * (D75), so the configured value is read here.
+ * (#697, D554, D849): under any other level nothing is collected, so nothing is bound, and the
+ * render warns `CALLBACK_IGNORED` once. Core resolves `loose` directly (`ctx.securityLevel`).
  */
 const callbacks = defineFeature<Callbacks>({
   field: 'callback',
@@ -112,7 +111,7 @@ const callbacks = defineFeature<Callbacks>({
     let warned = false;
     return {
       bindings: [],
-      loose: (ctx.config as { securityLevel?: unknown }).securityLevel === 'loose',
+      loose: ctx.securityLevel === 'loose',
       refuse() {
         if (warned) return;
         warned = true;

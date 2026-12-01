@@ -24,6 +24,7 @@ afterEach(() => FakeResizeObserver.live.clear());
 
 async function mermaid(plugin = true) {
   const m = createMermaid();
+  if (plugin) m.initialize({ securityLevel: 'loose' });
   await m.registerExternalDiagrams(plugin ? [menuDiagram, interactions] : [menuDiagram], {
     replace: true,
   });
@@ -186,19 +187,23 @@ describe('element menus (R-PLUG-9, D105)', () => {
     expect(dom.links(dom.menus()[0]!).map(([l]) => l)).toEqual(['2', '10', 'Docs', 'b']);
   });
 
-  it('honours securityLevel stricter and integrator linkSchemes', async () => {
+  it('requires securityLevel loose (D849) and honours integrator linkSchemes under loose', async () => {
     const links = { Web: 'https://example.com', Rel: './page', Tel: 'tel:123' };
-    const stricter = createMermaid();
-    stricter.initialize({ securityLevel: 'stricter' });
-    await stricter.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
-    const s = await stricter.render('d', menuText([{ target: 'P', links }]));
-    const sd = mounted(s.svg);
-    s.bindFunctions!(sd.el);
-    expect(sd.links(sd.menus()[0]!).filter(([, h]) => h !== 'about:blank')).toEqual([
-      ['Rel', './page'],
-    ]);
+    for (const level of ['strict', 'stricter'] as const) {
+      const gated = createMermaid();
+      gated.initialize({ securityLevel: level });
+      await gated.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
+      const s = await gated.render('d', menuText([{ target: 'P', links }]));
+      const sd = mounted(s.svg);
+      s.bindFunctions?.(sd.el);
+      expect(sd.menus(), level).toEqual([]);
+      expect(
+        s.warnings.map((w) => w.code),
+        level
+      ).toEqual(['MENU_IGNORED']);
+    }
     const tel = createMermaid();
-    tel.initialize({ linkSchemes: ['tel'] });
+    tel.initialize({ securityLevel: 'loose', linkSchemes: ['tel'] });
     await tel.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
     const t = await tel.render('d', menuText([{ target: 'P', links }]));
     const td = mounted(t.svg);
