@@ -13,7 +13,7 @@
 // `->>`'s id) and `data-id`; an inferred relation's path, the lanes (`lane:<index>`), the heads,
 // rects and texts carry `data-id` only (pitfall 12).
 import type { RenderContext } from '@mermaid-js/core';
-import type { Attrs, PathData, SvgWriter } from '@mermaid-js/core/svg';
+import { rotate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
 import type { CurveKind } from '@mermaid-js/shared/svg/route';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
 import { eventModelingUseMaxWidth } from '../config.ts';
@@ -79,8 +79,15 @@ function drawLane(
     fill: paint.laneFill,
     stroke: paint.laneStroke,
   });
-  // v12's start-anchored label: its left edge at `labelAt.x`, first baseline at `labelAt.y`.
   const text = lane.label.text;
+  // `layout: swimlane` (#1426 prototype): centred on `labelAt`, turned −90°.
+  if (lane.turned) {
+    const { x, y } = lane.labelAt;
+    w.label(text, x, y, { 'data-id': id, fill: paint.text, transform: rotate(-90, x, y), ...font });
+    w.close();
+    return;
+  }
+  // v12's start-anchored label: its left edge at `labelAt.x`, first baseline at `labelAt.y`.
   w.label(
     { ...text, left: true },
     lane.labelAt.x + text.width / 2,

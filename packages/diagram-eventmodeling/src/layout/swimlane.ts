@@ -88,25 +88,31 @@ const topLeft = (r: { x: number; y: number; width: number; height: number }): Re
   height: r.height,
 });
 
+/**
+ * The lanes, each label turned −90° and centred in the title band the engine reserves at the
+ * lane's left edge (D536, as flowchart's swimlane draws it): `labelAt` is the band's centre and
+ * `label` the turned label's box.
+ */
 function lanesOf(input: SwimlaneInput, model: LayoutModel): EventModelLaneLayout[] {
   return input.structure.lanes.map((lane, k) => {
-    const rect = topLeft(model.groups.get(laneId(k))!);
+    const group = model.groups.get(laneId(k))!;
     const text = input.laneLabel(lane.label);
-    const labelAt = { x: rect.x + M.laneLabelX, y: rect.y + M.laneLabelY };
+    const labelAt = { x: group.title.x, y: group.title.y };
     return {
       index: lane.index,
       band: lane.band,
       ...(lane.namespace === undefined ? {} : { namespace: lane.namespace }),
       id: `lane:${lane.index}`,
-      ...rect,
+      ...topLeft(group),
       labelAt,
       label: {
-        x: labelAt.x,
-        y: labelAt.y - text.baseline,
-        width: text.width,
-        height: text.height,
+        x: labelAt.x - text.height / 2,
+        y: labelAt.y - text.width / 2,
+        width: text.height,
+        height: text.width,
         text,
       },
+      turned: true,
     };
   });
 }
@@ -128,12 +134,29 @@ function head(points: readonly Point[]): EventModelRelationLayout['head'] {
     : headAt(tip, 0, 1);
 }
 
-/** Lays the event model out with the swimlane engine, one layer per frame. */
+/**
+ * Each box's layer: the earliest that is not before the previous frame's layer and is free in
+ * its own lane. Frames of different lanes share a layer, as the engine's lane-aware layering
+ * lets an edge between lanes stay in one column, so CartScreen, AddItem and ItemAdded stack;
+ * time still never runs backwards, and a lane never holds two boxes in one layer.
+ */
+function frameLayers(sized: readonly SizedBox[]): Record<string, number> {
+  const layers: Record<string, number> = {};
+  const nextFree = new Map<number, number>();
+  let previous = 0;
+  for (const [k, b] of sized.entries()) {
+    const layer = Math.max(previous, nextFree.get(b.lane) ?? 0);
+    layers[boxId(k)] = layer;
+    nextFree.set(b.lane, layer + 1);
+    previous = layer;
+  }
+  return layers;
+}
+
+/** Lays the event model out with the swimlane engine, frames in time order. */
 export function swimlaneEventModel(input: SwimlaneInput): EventModelLayout {
   const { structure, sized, config, font, padding } = input;
-  const layers: Record<string, number> = {};
-  for (const [k, b] of sized.entries()) layers[boxId(k)] = b.frame;
-  const model = swimlaneInLayers(graphOf(input), layers, { config });
+  const model = swimlaneInLayers(graphOf(input), frameLayers(sized), { config });
 
   const lanes = lanesOf(input, model);
   const boxes: EventModelBoxLayout[] = sized.map((b, k) => {

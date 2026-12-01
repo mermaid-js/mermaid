@@ -32,16 +32,17 @@ The graphs in `1-…` to `5-…` are generated from `eventModelStructure`, so th
 | --- | --- | --- | --- |
 | D522: one lane per band and namespace | Kept | Kept | Kept |
 | Lanes top to bottom in index order | Kept (seen) | Kept (0 of 74) | **Broken**: groups are placed freely (seen) |
-| Boxes' x order follows frame order (invariant) | **Partly broken**: columns follow graph depth (seen, checkout) | Kept: one layer per frame (0 of 74) | **Broken**: no time axis (seen) |
-| D521: v12's placement (first box at x 250, stagger, top alignment) | **Broken**: the engine's spacing (seen) | **Broken**: one column per frame, no stagger, boxes centred in their lane | **Broken** (seen) |
-| D521: lane label at (30, y + 30) | **Broken**: turned label (seen) | Kept, relative to the lane | **Broken** |
+| Boxes' x order follows frame order (invariant: strictly increasing x) | **Partly broken**: columns follow graph depth (seen, checkout) | **Broken in 67 of 74** as the invariant reads it: frames of different lanes share a column. Time never runs backwards. | **Broken**: no time axis (seen) |
+| D521: v12's placement (first box at x 250, stagger, top alignment) | **Broken**: the engine's spacing (seen) | **Broken**: packed columns, boxes centred in their lane | **Broken** (seen) |
+| D521: lane label at (30, y + 30) | **Broken**: turned label (seen) | **Broken**: turned, in the engine's title band, as in the graph | **Broken** |
 | D521: boxes never overlap | Kept | Kept (0 of 74) | Kept |
 | Each box inside its lane (invariant) | Kept | **Broken in 3 of 74**: the tallest boxes (`layout-long-text`) | Kept |
 | D659: no two relations share a run | **Broken**: the edges into CartTotals run together (seen) | **Broken in 1 of 74** | Expected broken, not checked |
 | D659: a relation that skips a box of its lane runs under the row, in its own channel | **Broken**: the engine's channels | **Broken**: the engine's channels (not an invariant) | **Broken** |
 | D659: a self loop hangs under the box's bottom right corner, legs twice the head | **Broken**: a stray arrow on Screen (seen) | **Broken**: the engine's loop on top of the box, legs too short (6 loops) | **Broken**: TALA's own loop |
 | D743: relations leave a side of a box from distinct points | **Broken**: two of ItemAdded's edges leave from one point (seen) | Kept (0 of 74) | Expected broken, not checked |
-| D743: no relation runs through a box other than its two | Kept in the fixtures | **Broken in 1 of 74** (a v12 spec string) | Kept in the fixtures |
+| D743: no relation runs through a box other than its two | Kept in the fixtures | Kept (0 of 74) | Kept in the fixtures |
+| Each relation starts and ends on its boxes' edges (invariant) | Kept | **Broken in 1 of 74**, one end each | Kept |
 | D224: `eventmodeling.padding` around the drawing | The adapter can keep it | Kept | The adapter can keep it |
 | D523: box text, the bold name and the data in mono | Kept if the adapter passes the box sizes | Kept: the type's own sizes and text | Same |
 
@@ -65,48 +66,56 @@ The adapter cannot give swimlane the frame order with what `LayoutGraph` holds. 
 - **Nothing in `LayoutGraph` carries an order.** `LayoutNode` has no rank, and swimlane uses neither `minLen` nor `pin`.
 - **What works:** a fixed layer per node, used by phase 2 (layering) in place of the computed one. For an event model the frame index is always a valid layer: every relation goes from an earlier frame to a later one, or to itself.
 
-With the layers fixed, swimlane's placement is close to the type's own (a column per frame, lanes as bands). What it adds is its router: orthogonal routes, hops at crossings, ends spread over a box's sides.
+With the layers fixed, swimlane's placement is close to the type's own (columns in time order, lanes as bands). What it adds is its router: orthogonal routes, hops at crossings, ends spread over a box's sides.
 
 ## Prototype results
 
-Built on `explore/1426-eventmodeling-layout` (commit `d5ce1dbd23`), not for merge.
+Built on `explore/1426-eventmodeling-layout`, not for merge.
 
 | Step | Where | What was built |
 | --- | --- | --- |
 | P1 | `packages/core/src/layout/swimlane/` | `phase2.fixed.ts`: each node in the layer the caller gives, a node without one past its predecessors. The subpath exports `swimlaneInLayers(graph, layers, ctx)`. `LayoutGraph` and the default path are unchanged (the 962 existing swimlane tests pass); `phase2.fixed.spec.ts` covers it. |
-| P2 | `packages/diagram-eventmodeling/src/layout/swimlane.ts` | With `layout: swimlane`, the boxes the type's layout has sized and the lanes go to the engine, each box in its frame's layer; the `LayoutModel` comes back as an `EventModelLayout`, so the renderer is unchanged. The type stays `layoutKind: 'custom'` and imports the engine statically. |
+| P2 | `packages/diagram-eventmodeling/src/layout/swimlane.ts` | With `layout: swimlane`, the boxes the type's layout has sized and the lanes go to the engine; the `LayoutModel` comes back as an `EventModelLayout`, so the renderer is unchanged apart from turned lane labels. The type stays `layoutKind: 'custom'` and imports the engine statically. |
 | P3 | `packages/conformance/src/eventmodeling/swimlane-prototype.spec.ts` | The layout invariants on `layout: swimlane` over the 74 diagrams of the corpus (e2e fixtures and v12 spec strings), with the table measurer, pinned rule by rule. |
 
-**Invariants.** 68 of 74 diagrams pass every invariant. The 6 that do not break these rules:
+**Layers.** The adapter packs the frames (`frameLayers`): each goes to the earliest layer that is not before the previous frame's and is free in its own lane. Frames of different lanes share a column, as the engine's own lane-aware layering lets an edge between lanes stay in one column, so in the state change model CartScreen, AddItem and ItemAdded stack, as in `5-swimlane.mmd`. Time never runs backwards, and a lane never holds two boxes in one column. The first prototype gave every frame a column of its own; the table below compares the two.
 
-| Rule | Violations |
-| --- | --- |
-| A self loop's legs are at least twice the head long (D659) | 6 |
-| Each box lies inside its lane | 3 |
-| No two relations share a run (D659) | 1 |
-| No relation runs through a box other than its two (D743) | 1 |
+**Lane labels** are turned −90° and centred in the title band the engine reserves at each lane's left edge (D536), as flowchart's swimlane draws them.
 
-No two relations leave a box from the same point (D743, counted apart from the invariants). Frame order, lane order, overlaps, ends on their boxes and bounds hold everywhere. The swimlane graph fixtures had suggested shared leave points; they come from flowchart's drawing, not from the engine's routes.
+**Invariants and size** over the 74 diagrams, against the type's own layout:
 
-**Size.** Against the type's own layout, over the same 74 diagrams: the median drawing is 1.30 times as wide and 1.34 times as tall, the widest 2.59 times. The checkout model is 4346 × 1855 where today's layout draws 1833 × 1310: one column per frame, where today's stagger lets boxes of different lanes share x.
+| | One column per frame | Packed (now) |
+| --- | --- | --- |
+| Diagrams breaking an invariant | 6 | 67 |
+| Box k + 1 right of box k (strictly increasing x) | 0 | 170 |
+| A self loop's legs at least twice the head long (D659) | 6 | 6 |
+| Each box inside its lane | 3 | 3 |
+| No two relations share a run (D659) | 1 | 1 |
+| No relation through a box other than its two (D743) | 1 | 0 |
+| Each relation starts and ends on its boxes' edges | 0 | 1 each |
+| Width, median and widest | 1.30, 2.59 | **0.52**, 1.41 |
+| Height, median and widest | 1.34, 2.39 | 1.34, 2.39 |
+| Checkout model (today 1833 × 1310) | 4346 × 1855 | 1461 × 1841 |
+
+Packed, 7 of the 74 diagrams pass every invariant, 62 break only the strictly increasing x, which stacking breaks by design, and 5 break other rules as well ([decision 4](#decisions-for-knut)). No two relations leave a box from the same point in either (D743, counted apart from the invariants). Lane order, overlaps and bounds hold everywhere. The swimlane graph fixtures had suggested shared leave points; they come from flowchart's drawing, not from the engine's routes.
 
 **Bundle.** The engine bundles to about 144 KB minified, 53 KB gzipped, on its own. A static import adds up to that to the event modeling chunk of every render (R-PERF-8); part of it is core layout code the chunk may already hold.
 
-**Reading.** The dense-relations model reads better than with today's layout: no diagonal crosses a box, and the routes are orthogonal. In the checkout model some long routes run around the drawing, and the self loop sits on top of its box.
+**Reading.** The state change and dense-relations models read better than with today's layout: no diagonal crosses a box, the routes are orthogonal, and the drawing is about half as wide. In the checkout model the relation from RemoveItem to ItemRemoved, two boxes stacked in one column, runs up and around the whole left side of the drawing, and the self loop sits on top of its box.
 
 ## Decisions for Knut
 
 1. **How event modeling reaches the engine.** (a) Import it statically, as the prototype does: no contract change, up to 53 KB gzipped more for every event model render (R-PERF-8). (b) Make event modeling a graph diagram, so the registry loads the engine lazily (DESIGN §12.1): the layout returns a `LayoutModel` and the renderer changes. (c) Let a custom diagram ask the registry for an engine: a change to core's and `mermaid`'s plugin contract.
 2. **Fixed layers in core's swimlane engine.** (a) An argument of an internal export, as in P1: only callers that know it use it. (b) A field of `LayoutNode` (a rank), a `LayoutGraph` contract change that flowchart's `swimlane-beta` could use too.
-3. **Which D659 and D743 rules hold for `layout: swimlane`.** The adapter can draw the type's own self loop (D659) in place of the engine's, which would clear 6 of the 11 violations. Shared runs and relations through a box (1 diagram each) need the engine's router, or a decision to accept them. Relations that skip a box of their lane would route the engine's way, not under the row.
-4. **Width.** One column per frame makes drawings about a third wider, up to 2.6 times. Letting frames of different lanes share a column, as today's stagger does, needs more engine work. Is the width acceptable for an opt-in?
+3. **Which D659 and D743 rules hold for `layout: swimlane`.** The adapter can draw the type's own self loop (D659) in place of the engine's, which would clear 6 violations. The shared run and the two route ends off their boxes need the engine's router, or a decision to accept them. Relations that skip a box of their lane would route the engine's way, not under the row.
+4. **What frame order means.** Packed, frames of different lanes share a column, as swimlane does for a graph: the drawing is about half as wide as today's, and time never runs backwards. The invariant asks for strictly increasing x, which packing breaks in 67 of 74 diagrams. Either the rule becomes "never backwards" for `layout: swimlane`, or every frame keeps its own column, at about a third more width than today's layout (up to 2.6 times).
 5. **Opt-in only.** v13 ignores `layout` on an event model today (`chooseLayout` returns early for a custom layout; v12 not checked), so `layout: swimlane` would be a new meaning for an existing key, and the default stays.
 
 The 3 boxes outside their lane are an adapter fault to find (the tallest boxes, in `layout-long-text`), not a decision.
 
 ## Conclusions so far
 
-- **Swimlane with fixed layers fits event modeling.** It keeps lanes as bands in order and frames in time order, and passes the invariants on 68 of 74 diagrams. What it changes is placement (D521's stagger) and routing (D659's channels and loop). It needs the decisions above before it is built for real.
+- **Swimlane with fixed layers fits event modeling.** It keeps lanes as bands in order and time running left to right. Packed, the drawings are about half as wide as today's, and 69 of 74 diagrams break no invariant but the strict x order that packing gives up. What it changes is placement (D521's stagger) and routing (D659's channels and loop). It needs the decisions above before it is built for real.
 - **Tala is at most a later opt-in.** It loses lane order and time order, which no adapter fixes, and it can never be the default. The one path that keeps an event model readable is to place and pin every box as today and let TALA route only. TALA's standalone router (`RouteEdges`) was not ported (D783), so with every node pinned the whole pipeline still runs; that needs a prototype first.
 - **`layered`, `elk` and `compass`** are not candidates: none keeps lanes as bands or time left to right.
 
@@ -114,5 +123,6 @@ The 3 boxes outside their lane are an adapter fault to find (the tallest boxes, 
 
 - The [decisions for Knut](#decisions-for-knut).
 - Find why the tallest boxes fall outside their lane, and draw the type's self loop in the adapter.
+- Find why a relation between two boxes stacked in one column runs around the drawing (checkout, RemoveItem to ItemRemoved), and why one relation's ends are off its boxes.
 - Run the invariants on Tala's layouts, to settle its "expected" rows.
 - Prototype Tala with every box pinned, if Tala stays of interest.
