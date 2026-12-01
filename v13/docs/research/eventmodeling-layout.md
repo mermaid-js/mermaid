@@ -53,15 +53,38 @@ The fixtures are in `dev-diagrams/layout-tests/eventmodeling/`, one folder per m
 
 Today's layout draws the checkout model at 1833 × 1310. `layered` and `elk` draw it smaller (1354 × 801, 1568 × 802) but, like `compass`, turn lanes into clusters placed by data flow and lose the time axis.
 
+## Swimlane: frame order
+
+The adapter cannot give swimlane the frame order. The engine has to change.
+
+- **Invisible edges do not order the frames.** Chaining consecutive frames with `~~~` (an invisible edge, which the engine ranks and routes like any other) barely moves the columns: the checkout model is 3659 wide with the chain and 3669 without. In `5-fan-out`, CartItems (frame 3) still shares a column with OtherUI (frame 2), and seven boxes take 2003 px where today's layout takes 872. The reason is in `packages/core/src/layout/swimlane/pipeline.ts`: layering ignores edges between lanes by default (`ignoreCrossLaneEdges: true`, v12's behaviour, D532), and in an event model nearly every relation is between lanes.
+- **Nothing in `LayoutGraph` carries an order.** `LayoutNode` has no rank, and swimlane uses neither `minLen` nor `pin`.
+- **What would work:** a fixed layer per node, used by phase 2 (layering) in place of the computed one. For an event model the frame index is always a valid layer: every relation goes from an earlier frame to a later one, or to itself.
+
+With the layers fixed, swimlane's placement would be close to the type's own (a column per frame, lanes as bands). What it adds is its router: orthogonal routes, hops at crossings, ends spread over a box's sides. That is also where it breaks D659 and D743. So the question for a decision may be narrower than the issue's: should event models route with swimlane's router instead of the D659 and D743 routes?
+
+**Wiring.** `@mermaid-js/core/layout/swimlane` is a core subpath, so the event modeling package may import it and stay `layoutKind: 'custom'`, with no change to the plugin contract. A static import, though, puts the engine into the event modeling chunk for every render, against the size gates (R-PERF-8). Loading it lazily needs the graph-diagram path of item 1 of [What any engine needs](#what-any-engine-needs).
+
+### Proposed prototype
+
+On `explore/1426-eventmodeling-layout`, not for merge. Steps P1 and P2 change core and the plugin, so each needs a decision before it is done for real.
+
+| Step | Where | What |
+| --- | --- | --- |
+| P1 | core, swimlane | An optional fixed layer per node, used in place of computed layering when given. Smallest form: an argument of a new internal export, so `LayoutGraph` does not change. |
+| P2 | diagram-eventmodeling | With `layout: swimlane`, build the `LayoutGraph` from `eventModelStructure` (layer = frame index), call the engine, and convert its `LayoutModel` to `EventModelLayout`. The renderer stays; routes become polylines. |
+| P3 | tests | Run `eventModelLayoutViolations` on the swimlane result of every fixture, and list the rules that fail. |
+| P4 | this note | The results, and the decisions they call for: the contract or the bundling, frame layers in core, and which rules of D659 and D743 to keep. |
+
 ## Conclusions so far
 
-- **Swimlane is the candidate to prototype.** It keeps what makes an event model readable: lanes as bands in order, and roughly time order. It breaks D521's placement and D659's and D743's routing rules. Frame order can be fixed in the adapter by giving the engine the columns; the routing rules need changes to swimlane or a decision to relax them.
+- **Swimlane is the candidate to prototype.** It keeps lanes as bands in order, which makes an event model readable, but only roughly keeps time order. It breaks D521's placement and D659's and D743's routing rules. Frame order needs a fixed layer per node in the engine ([Swimlane: frame order](#swimlane-frame-order)); the routing rules need changes to swimlane or a decision to relax them.
 - **Tala is at most a later opt-in.** It loses lane order and time order, which no adapter fixes, and it can never be the default. The one path that keeps an event model readable is to place and pin every box as today and let TALA route only. TALA's standalone router (`RouteEdges`) was not ported (D783), so with every node pinned the whole pipeline still runs; that needs a prototype first.
 - **`layered`, `elk` and `compass`** are not candidates: none keeps lanes as bands or time left to right.
 
 ## Open
 
 - Run the event modeling invariants on every engine's layout, to settle the "expected" rows (D659's shared runs and D743's distinct points for Tala).
-- Try swimlane with the frame order given, for example invisible `~~~` edges between consecutive frames, and measure what remains broken.
+- Decide whether to build the [proposed prototype](#proposed-prototype) (P1 to P3).
 - Prototype Tala with every box pinned.
-- Decide item 1 of [What any engine needs](#what-any-engine-needs) before any adapter is written.
+- Decide item 1 of [What any engine needs](#what-any-engine-needs) before an adapter is written for real.
