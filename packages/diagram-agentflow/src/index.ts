@@ -14,7 +14,6 @@ export {
   agentflowTokens,
   AgentflowTokenKind,
   detectAgentflow,
-  JISON_NAMES,
   parseAgentflow,
 } from './parser/index.ts';
 export type * from './parser/index.ts';

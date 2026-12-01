@@ -153,6 +153,7 @@ export function copyEntitiesFrom(g: Graph, other: Graph): void {
   g.directions = other.directions;
   g.commonUncleSiblings = other.commonUncleSiblings;
   g.isRootHierarchy = other.isRootHierarchy;
+  if (other.renderBudget !== undefined) g.renderBudget = other.renderBudget;
 }
 
 /** Go's `(*Graph).boundingBox(roundNodeDimensions)`. */

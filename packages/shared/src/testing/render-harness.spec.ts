@@ -153,21 +153,21 @@ describe('createRenderHarness', () => {
     const iconPacks = { state: () => 'ready' } as unknown as RenderContext['iconPacks'];
     await createRenderHarness(toy)('x', {
       cssVariables: false,
-      securityLevel: 'strict',
+      securityLevel: 'stricter',
       linkSchemes: ['ftp'],
       icon,
       iconPacks,
       inline,
     });
     expect(seen?.theme.cssVariables).toBe(false);
-    expect(seen?.securityLevel).toBe('strict');
+    expect(seen?.securityLevel).toBe('stricter');
     expect(seen?.linkSchemes).toEqual(['ftp']);
     expect(seen?.icon).toBe(icon);
     expect(seen?.iconPacks).toBe(iconPacks);
     expect(seen?.inline).toBe(inline);
     await createRenderHarness(toy)('x');
     expect(seen?.theme.cssVariables).toBe(true);
-    expect(seen?.securityLevel).toBe('default');
+    expect(seen?.securityLevel).toBe('strict');
     expect(seen && 'linkSchemes' in seen).toBe(false);
   });
 

@@ -5,7 +5,9 @@
  * when something drawn uses it, so the root declares exactly the aliases used.
  *
  * - a boundary: fill `$bgColor`, else none; stroke `$borderColor`, else `c4BoundaryColor`; its
- *   header `c4BoundaryColor` (v12 drew `#444444` whatever `$fontColor` said);
+ *   header `c4BoundaryColor` when unstyled or when it reaches 4.5:1 on `$bgColor`, else whichever
+ *   of `background` and `textColor` reads better on that fill (D456, D853; v12 drew `#444444`
+ *   whatever `$fontColor` said);
  * - an element: fill and stroke `UpdateElementStyle`'s `$bgColor`/`$borderColor`, else the
  *   config's `<kind>_bg_color`/`_border_color`, else the section's generated default (the
  *   schema's); text `$fontColor`, else `#FFFFFF` (v12 `c4ShapeAdapter.ts`);
@@ -19,7 +21,7 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import { checkColor, checkCssColor, type Paint, type SafeValue } from '@mermaid-js/core/svg';
-import { parseColor, type Rgba } from '@mermaid-js/core/theme';
+import { composite, contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { C4_COLOR_INVALID } from '../codes.ts';
 import { c4Default, c4Section } from '../config.ts';
 import type { C4Layout } from '../layout/types.ts';
@@ -122,6 +124,28 @@ export class Colours {
   }
 }
 
+/** The least contrast of text on its fill: WCAG 2.1 success criterion 1.4.3, level AA. */
+export const TEXT_CONTRAST = 4.5;
+
+/**
+ * The text colour on an explicit fill: the theme's `name` when it reaches `TEXT_CONTRAST` on that
+ * fill (composited over the page's `background` when translucent), else whichever of the theme's
+ * `background` and `textColor` reads better on it (D592, D853). With no fill (or one that is not
+ * a colour that can be measured) the theme's `name` stands.
+ */
+export function textOn(colours: Colours, fill: Paint | undefined, name: string): Paint {
+  const given = fill === undefined ? undefined : parseColor(String(fill));
+  // A translucent fill (`#ff000080`) shows the page through it: the text sits on the two together.
+  const page = given && given[3] < 1 ? colours.themeRgba('background') : undefined;
+  const on = given && page ? composite(given, page) : given;
+  const ink = (n: string): number => {
+    const c = colours.themeRgba(n);
+    return c && on ? contrastRatio(c, on) : Infinity;
+  };
+  if (on === undefined || ink(name) >= TEXT_CONTRAST) return colours.theme(name);
+  return colours.theme(ink('background') >= ink('textColor') ? 'background' : 'textColor');
+}
+
 /** Where an `Update…Style` argument was given: `$<name> of <owner>`. */
 const named = (name: string, owner: string): string => `$${name} of ${owner}`;
 
@@ -144,7 +168,8 @@ function boundaryPaints(
   const out = new Map<number, BoundaryPaint>();
   for (const b of layout.boundaries) {
     const { alias, ast, bgColor, borderColor } = model.boundaries[b.index]!;
-    const fill = colours.checked(bgColor, named('bgColor', alias), ast) ?? 'none';
+    const bg = colours.checked(bgColor, named('bgColor', alias), ast);
+    const fill = bg ?? 'none';
     const stroke =
       colours.checked(borderColor, named('borderColor', alias), ast) ??
       colours.theme('c4BoundaryColor');
@@ -152,7 +177,7 @@ function boundaryPaints(
     out.set(b.index, {
       fill,
       stroke,
-      ...(header ? { text: colours.theme('c4BoundaryColor') } : {}),
+      ...(header ? { text: textOn(colours, bg, 'c4BoundaryColor') } : {}),
     });
   }
   return out;

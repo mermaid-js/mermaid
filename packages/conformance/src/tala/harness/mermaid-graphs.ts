@@ -7,6 +7,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { LayoutContext, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import talaLayouts from '@mermaid-js/layout-tala';
+import { talaEngineWith } from '@mermaid-js/layout-tala/adapter';
+import type { TalaEngineOptions } from '@mermaid-js/layout-tala/adapter';
 import { createMermaid } from 'mermaid';
 import type { Warning } from 'mermaid';
 
@@ -41,7 +43,10 @@ export function fixtureText(type: string, file: string): string {
 }
 
 /** Renders `text` with `tala` as the default layout and records each call of the engine. */
-export async function renderWithTala(text: string): Promise<TalaRender> {
+export async function renderWithTala(
+  text: string,
+  options?: TalaEngineOptions
+): Promise<TalaRender> {
   const laid: Laid[] = [];
   const mermaid = createMermaid();
   mermaid.initialize({ layout: 'tala', deterministic: true });
@@ -49,7 +54,7 @@ export async function renderWithTala(text: string): Promise<TalaRender> {
     talaLayouts.map((entry) => ({
       ...entry,
       loader: async () => {
-        const engine = await entry.loader();
+        const engine = options === undefined ? await entry.loader() : talaEngineWith(options);
         return (graph: LayoutGraph, ctx?: LayoutContext) => {
           const model = engine(graph, ctx);
           // A copy: a diagram may change the model after the engine returns it (architecture's

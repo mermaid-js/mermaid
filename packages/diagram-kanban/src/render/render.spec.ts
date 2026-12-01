@@ -440,9 +440,9 @@ describe('ticket links (D377)', () => {
 
   it('follows securityLevel and the integrator link schemes', async () => {
     const src = board('https://example.com/#TICKET#', 'MC-1');
-    const strict = await renderKanbanForTest(src, { securityLevel: 'strict' });
-    expect(links(strict.svg)).toEqual([]);
-    expect(refused(strict.warnings)).toBe(1);
+    const stricter = await renderKanbanForTest(src, { securityLevel: 'stricter' });
+    expect(links(stricter.svg)).toEqual([]);
+    expect(refused(stricter.warnings)).toBe(1);
     const jira = board('jira://browse/#TICKET#', 'MC-1');
     expect(links((await renderKanbanForTest(jira)).svg)).toEqual([]);
     const allowed = await renderKanbanForTest(jira, { linkSchemes: ['jira'] });

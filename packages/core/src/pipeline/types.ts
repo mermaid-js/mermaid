@@ -62,7 +62,7 @@ export interface RenderContext {
   readonly units: UnitProfile;
   /** One render's theme: it records the variables used, so it is never shared. */
   readonly theme: Theme;
-  /** The level resolved once per render from `config.securityLevel` (D75). */
+  /** The level resolved once per render from `config.securityLevel` (D854). */
   readonly securityLevel: SecurityLevel;
   /** Prefix of every id the output writes. */
   readonly idPrefix: string;

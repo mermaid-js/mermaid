@@ -100,7 +100,11 @@ export function initializeNodes(ctx: RunContext, graph: Graph): void {
   const originalPositions = snapshotNodePositionsContext('InitializeNodes', graph.nodes);
   let complete = false;
   try {
-    const reachabilityGuard = new WorkGuard('InitializeNodesReachability', MAX_ENGINE_WORK_UNITS);
+    const reachabilityGuard = new WorkGuard(
+      'InitializeNodesReachability',
+      MAX_ENGINE_WORK_UNITS,
+      ctx.renderBudget ?? graph.renderBudget
+    );
     const sizelessFactor = graph.cellSize * COMPACTION_FACTOR;
     // The first subgraph has all the fixed node subgraphs (each may be disconnected).
     if (graphHasFixedNode(graph))

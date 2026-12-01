@@ -117,9 +117,9 @@ describe('pattern providers (D293)', () => {
       rows.push(lines([...baselines(svg), ...boxes(svg).map((b) => b.y + 12.25)]));
     }
     // The 40 px box: one line at 200; at 60 it fits beside neither 'aaaa' (about 35 px), so it
-    // takes a line of its own; at 30 each 'aaaa' splits in two and the box keeps its line; at 5
-    // every character takes a line and the box one more, whole.
-    expect(rows).toEqual([1, 3, 5, 9]);
+    // takes a line of its own; at 30 and 5 flowchart keeps words whole (D852) and the box stays
+    // whole on its own line.
+    expect(rows).toEqual([1, 3, 3, 3]);
   });
 
   it('lets the span that starts first win, pairs and patterns alike', async () => {

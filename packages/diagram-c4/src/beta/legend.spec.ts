@@ -193,13 +193,19 @@ describe('what the legend draws', () => {
     expect(r.svg).toContain('stroke="#7f1d1d"');
   });
 
-  it('paints a kind swatch with the colours its elements use', async () => {
-    const r = await renderC4BetaForTest(KINDS);
-    const [, fill, stroke] =
-      /class="node c4-shape c4-person"[^]*?fill="([^"]+)"[^]*?stroke="([^"]+)"/.exec(r.svg)!;
-    const legend = r.svg.slice(r.svg.indexOf('<g class="c4-legend">'));
-    expect(legend).toContain(`fill="${fill}"`);
-    expect(legend).toContain(`stroke="${stroke}"`);
+  it('paints a kind swatch with the colours and outline weight its elements use', async () => {
+    for (const theme of ['default', 'neo-dark'] as const) {
+      const r = await renderC4BetaForTest(KINDS, { config: { theme } });
+      const [, stroke, strokeWidth, fill] =
+        /class="node c4-shape c4-person"[^]*?stroke="([^"]+)" stroke-width="([^"]+)" fill="([^"]+)"/.exec(
+          r.svg
+        )!;
+      const legend = r.svg.slice(r.svg.indexOf('<g class="c4-legend">'));
+      const firstSwatch = /<rect class="c4-legend-swatch"[^>]+>/.exec(legend)![0];
+      expect(firstSwatch, theme).toContain(`fill="${fill}"`);
+      expect(firstSwatch, theme).toContain(`stroke="${stroke}"`);
+      expect(firstSwatch, theme).toContain(`stroke-width="${strokeWidth}"`);
+    }
   });
 
   it('draws nothing for `legend off`', async () => {

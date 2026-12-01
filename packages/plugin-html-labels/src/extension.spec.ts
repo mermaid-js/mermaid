@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
 import type { LabelSource, Measured } from './dom.ts';
 import { extensionWith, type Env } from './extension.ts';
-import type { LinkRules } from './sanitize.ts';
+import { tidyAttributes, type LinkRules } from './sanitize.ts';
 
 /** What the stand-in environment was asked. */
 interface Calls {
@@ -194,4 +194,132 @@ describe('the HTML labels extension declines (D697)', () => {
     r.bindFunctions?.({} as Element);
     expect(calls.mounted).toBe(0);
   });
+});
+
+/**
+ * Minimal tag-attribute sanitizer backed by the real `tidyAttributes`, so tests exercise
+ * `createMermaid().render()` + `bindFunctions(el)` in Node (R-ARCH-1).
+ */
+function sanitizingEnv() {
+  const mountedHtml: string[] = [];
+  function runTidy(html: string, links: LinkRules): string {
+    return html.replace(
+      /<([a-zA-Z][\w-]*)(\s[^<>]*)?(\/?)>/g,
+      (_all, tag: string, raw: string | undefined, end: string) => {
+        const attrs = new Map<string, string>();
+        const re = /([a-zA-Z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+        for (const m of (raw ?? '').matchAll(re))
+          attrs.set(m[1]!.toLowerCase(), m[2] ?? m[3] ?? '');
+        const fake = {
+          getAttribute: (name: string) => attrs.get(name) ?? null,
+          hasAttribute: (name: string) => attrs.has(name),
+          setAttribute: (name: string, value: string) => void attrs.set(name, value),
+          removeAttribute: (name: string) => void attrs.delete(name),
+        };
+        tidyAttributes(fake as unknown as Element, links);
+        const rendered = [...attrs].map(([k, v]) => ` ${k}="${v}"`).join('');
+        return `<${tag}${rendered}${end}>`;
+      }
+    );
+  }
+  const env: Env = {
+    document: () => ({}) as Document,
+    sanitizer(_document, links) {
+      return ((html: string) => runTidy(html, links)) as never;
+    },
+    measure(_document, sanitize, label): Measured {
+      const html = `<div class="${label.className}">${(sanitize as unknown as (h: string) => string)(label.html)}</div>`;
+      return { width: 200, height: 60, html };
+    },
+    mount(root, sanitize) {
+      const raw = (root as unknown as { html: string }).html;
+      mountedHtml.push((sanitize as unknown as (h: string) => string)(raw));
+      return 1;
+    },
+  };
+  return { env, mountedHtml };
+}
+
+function descText(svg: string): string {
+  const m = /<desc>([^<]*)<\/desc>/.exec(svg);
+  return (m?.[1] ?? '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+}
+
+describe('HTML label URL and image sanitization through render() + bindFunctions() (D854)', () => {
+  const RASTER = [
+    ['png', 'data:image/png;base64,iVBORw0KGgo='],
+    ['jpeg', 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='],
+    ['gif', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'],
+    ['webp', 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='],
+  ] as const;
+
+  it.each(RASTER)(
+    'under stricter, keeps inline %s data: <img src> with no warning',
+    async (_kind, url) => {
+      const { env, mountedHtml } = sanitizingEnv();
+      const m = await api(extensionWith(env), { securityLevel: 'stricter' });
+      const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
+      expect(r.warnings).toEqual([]);
+      const stored = descText(r.svg);
+      expect(stored).toContain(`src="${url}"`);
+      r.bindFunctions!({ html: stored } as unknown as Element);
+      expect(mountedHtml[0]).toContain(`src="${url}"`);
+    }
+  );
+
+  it('under stricter, strips external https:// <img src> with URL_REFUSED and keeps relative src', async () => {
+    const { env, mountedHtml } = sanitizingEnv();
+    const m = await api(extensionWith(env), { securityLevel: 'stricter' });
+    const r = await m.render(
+      'x',
+      "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <img src='./ok.png'>\"]"
+    );
+    expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    const stored = descText(r.svg);
+    expect(stored).not.toContain('https://example.com/pic.png');
+    expect(stored).toContain('src="./ok.png"');
+    r.bindFunctions!({ html: stored } as unknown as Element);
+    expect(mountedHtml[0]).not.toContain('https://example.com/pic.png');
+    expect(mountedHtml[0]).toContain('src="./ok.png"');
+  });
+
+  it.each(['loose', 'strict', 'stricter'] as const)(
+    'under %s, refuses data:image/svg+xml <img src> with URL_REFUSED and does not warn again on mount',
+    async (level) => {
+      const { env, mountedHtml } = sanitizingEnv();
+      const m = await api(extensionWith(env), { securityLevel: level });
+      const svgData = 'data:image/svg+xml;base64,PHN2Zy8+';
+      const r = await m.render('x', `flowchart LR\n  A["<img src='${svgData}'>"]`);
+      expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+      expect(descText(r.svg)).not.toContain('src=');
+      // Even if a stored placeholder were tampered with before mount, re-sanitizing strips it
+      // without mutating `result.warnings` after render() returned.
+      r.bindFunctions!({ html: `<img src="${svgData}">` } as unknown as Element);
+      expect(mountedHtml[0]).not.toContain('src=');
+      expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    }
+  );
+
+  it.each(['loose', 'strict'] as const)(
+    'under %s, keeps external https:// <img src> and <a href> with no warning',
+    async (level) => {
+      const { env, mountedHtml } = sanitizingEnv();
+      const m = await api(extensionWith(env), { securityLevel: level });
+      const r = await m.render(
+        'x',
+        "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <a href='https://example.com'>go</a>\"]"
+      );
+      expect(r.warnings).toEqual([]);
+      const stored = descText(r.svg);
+      expect(stored).toContain('src="https://example.com/pic.png"');
+      expect(stored).toContain('href="https://example.com"');
+      r.bindFunctions!({ html: stored } as unknown as Element);
+      expect(mountedHtml[0]).toContain('src="https://example.com/pic.png"');
+      expect(mountedHtml[0]).toContain('href="https://example.com"');
+    }
+  );
 });

@@ -4,4 +4,5 @@
  * each other); conformance checks the two draw the same paths. `shapeNames` lists every
  * `@{ shape }` name, so a spec can draw them all.
  */
+export { JISON_NAMES } from './parser/jison-names.ts';
 export { shapeNames } from './parser/shapes.ts';

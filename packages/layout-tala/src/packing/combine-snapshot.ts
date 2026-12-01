@@ -53,10 +53,14 @@ function childrenOf(node: Node, graph: Graph): Node[][] {
  * kept as the same object.
  */
 export function snapshotCombineNodePositions(
-  _ctx: RunContext,
+  ctx: RunContext,
   nodes: readonly (Node | undefined)[]
 ): CombineNodePositionSnapshot[] {
-  const guard = new WorkGuard('CombineSubgraphs', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    'CombineSubgraphs',
+    MAX_ENGINE_WORK_UNITS,
+    ctx.renderBudget ?? nodes.find((n) => n?.graph?.renderBudget !== undefined)?.graph?.renderBudget
+  );
   const seen = new Set<Node>();
   const snapshots: CombineNodePositionSnapshot[] = [];
   const queue: PendingNode[] = [];

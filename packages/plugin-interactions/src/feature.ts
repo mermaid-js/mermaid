@@ -39,3 +39,21 @@ export function defineFeature<T>(feature: Feature<T>): AnyFeature {
 export function isBag(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+/**
+ * Gate for features that run only under `securityLevel: 'loose'` (D554, amended by D854).
+ * Returns `true` when the render's level is `'loose'`; otherwise warns once with `code` and
+ * `message` and returns `false`.
+ */
+export function looseGate(ctx: HookContext, code: string, message: string): () => boolean {
+  const loose = ctx.securityLevel === 'loose';
+  let warned = false;
+  return () => {
+    if (loose) return true;
+    if (!warned) {
+      warned = true;
+      ctx.warn({ code, message });
+    }
+    return false;
+  };
+}

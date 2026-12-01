@@ -150,13 +150,13 @@ function pairUncleNodes(nodes: readonly Node[], nears: NearReplacements, guard: 
 
 /** Go's `assignNearsWithWorkLimit`. The near sets change only once every check has passed. */
 export function assignNearsWithWorkLimit(
-  _ctx: RunContext,
+  ctx: RunContext,
   graph: Graph,
   root: Node | undefined,
   abductions: readonly (EdgeAbduction | undefined)[],
   workLimit: number
 ): void {
-  const guard = new WorkGuard('AssignNears', workLimit);
+  const guard = new WorkGuard('AssignNears', workLimit, ctx.renderBudget ?? graph.renderBudget);
   const uncles = collectUncles(graph, root, abductions, guard);
 
   const orderedUncles: Node[] = [];

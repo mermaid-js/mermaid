@@ -54,7 +54,7 @@ Discovery finds the package through its `mermaid` manifest in `package.json`, as
 | Warning | When |
 | --- | --- |
 | `TALA_SEEDS_INVALID` | `tala.seeds` is empty, has more than 16 distinct seeds or more than 64 entries, or holds a value that is not an integer. The default seeds are used. |
-| `TALA_WORK_LIMIT` | Every seed's run used more work than TALA's budget. The diagram is laid out by `layered`. |
+| `TALA_WORK_LIMIT` | The render exceeded its shared deterministic work budget across all seeds and guards (200,000,000 units: D851), or every seed's run exceeded a per-stage work limit. The diagram is laid out by `layered`. |
 | `TALA_FAILED` | Every seed's run found one of TALA's invariants broken (a drawing wider than 30,000, for example), panicked as Go does, or gave a result that does not validate; or the port stopped on an internal error, which the message names. `layered` lays the diagram out. |
 | `TALA_INPUT` | The diagram is past the size a render takes (200 nodes and groups, 200 edges: D790, `adapter/size-cap.ts`), the graph is beyond TALA's limits (10,000 nodes, 50,000 edges; the topology preflight's bounds) or it is not a graph (a group inside itself). `layered` lays the diagram out. |
 

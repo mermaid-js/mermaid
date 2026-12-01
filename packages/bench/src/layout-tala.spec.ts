@@ -7,7 +7,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import talaLayouts from '@mermaid-js/layout-tala';
-import { checkRenderSize, MAX_RENDER_NODES } from '@mermaid-js/layout-tala/adapter';
+import {
+  checkRenderSize,
+  DEFAULT_RENDER_WORK_BUDGET,
+  DEFAULT_SEEDS,
+  layoutWithTala,
+  MAX_RENDER_NODES,
+} from '@mermaid-js/layout-tala/adapter';
 import { createMermaid } from 'mermaid';
 import { loadFixtures } from './fixtures.ts';
 import {
@@ -65,6 +71,17 @@ describe('the TALA corpus (D787)', () => {
     // laid out by `layered`, and the bench would count the fallback.
     expect(MAX_RENDER_NODES).toBe(TALA_CORPUS_MAX_NODES);
     for (const c of corpus) expect(() => checkRenderSize(c.graph), c.id).not.toThrow();
+  }, 120_000);
+
+  it('completes all 77 corpus graphs within the default render work budget without fallback (D851)', async () => {
+    const corpus = await talaCorpus();
+    expect(corpus).toHaveLength(77);
+    for (const c of corpus) {
+      expect(
+        () => layoutWithTala(c.graph, DEFAULT_SEEDS, { workBudget: DEFAULT_RENDER_WORK_BUDGET }),
+        c.id
+      ).not.toThrow();
+    }
   }, 120_000);
 
   it('has `layered` draw a graph past the cap at once: `perf/medium2`, 260 nodes (D790)', async () => {
