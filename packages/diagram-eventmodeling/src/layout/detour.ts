@@ -20,6 +20,7 @@
  */
 import { clipSegment } from '@mermaid-js/shared/layout/segment-clip';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
+import { loopBox } from './self-loop.ts';
 import type {
   EventModelBoxLayout,
   EventModelLaneLayout,
@@ -51,17 +52,6 @@ export function segmentEnters(p: Point, q: Point, r: Rect, inset: number, min = 
   };
   const part = clipSegment(p, { x: q.x - p.x, y: q.y - p.y }, inner);
   return part !== undefined && part[1] - part[0] > min;
-}
-
-/** The segment from `p` to `q` meets the closed box `r` (including its outline). */
-export function segmentMeets(p: Point, q: Point, r: Rect): boolean {
-  return (
-    clipSegment(
-      p,
-      { x: q.x - p.x, y: q.y - p.y },
-      { x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height }
-    ) !== undefined
-  );
 }
 
 /** A run across the gap below lane `gap`, `level` steps off the gap's middle. */
@@ -123,13 +113,7 @@ export function detourRoutes(
     band[1] = Math.max(band[1], b.y + b.height);
   }
   const loops = new Map<number, Rect>();
-  for (const r of routes) {
-    if (r.route !== 'self') continue;
-    const [p0, p1, p2] = r.points as [Point, Point, Point];
-    const lo = Math.min(p0.x, p2.x);
-    const hi = Math.max(p0.x, p2.x);
-    loops.set(r.source, { x: lo, y: p0.y, width: hi - lo, height: p1.y - p0.y });
-  }
+  for (const r of routes) if (r.route === 'self') loops.set(r.source, loopBox(r.points));
   const taken: Taken = { runs: new Map(), columns: new Map(), ends: new Map() };
   const scene: Scene = { boxes, lanes, rows, bands, loops, taken };
   for (const r of routes) {

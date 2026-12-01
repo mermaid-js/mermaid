@@ -19,11 +19,11 @@
  * middle (D521), and one that skips a box of its lane under the row instead (D659, `under.ts`),
  * the lanes holding one grown to fit while every box keeps v12's top; box text is the bold name and the data in mono, as written (D523), wrapped at
  * 430, measured with the theme font; the margin is `eventmodeling.padding` around what is drawn
- * (D224). New: a frame that names itself as its source gets a loop under its box's bottom right
- * corner, clear of the other relations' ends (D659; v12 drew a line through the box), and text past the
- * greatest box height is left out and flagged (v12 clipped it). Relations leaving one side of a
- * box leave from distinct points, and one between lanes that would meet another box goes around
- * it (D743, `detour.ts`).
+ * (D224). New: a frame that names itself as its source gets a loop under its box's bottom edge
+ * (bottom-right by default, moving to bottom-left or centre when a downward departure would cross
+ * it; D659, #1457; v12 drew a line through the box), and text past the greatest box height is left
+ * out and flagged (v12 clipped it). Relations leaving one side of a box leave from distinct points,
+ * and one between lanes that would meet another box goes around it (D743, `detour.ts`).
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
@@ -415,8 +415,7 @@ function bentRoute(
   legs: LoopLegs | undefined
 ): Routed | undefined {
   if (r.source === r.target) {
-    const to = s.x + s.width - M.selfLoopInset;
-    const [from, end] = legs ?? [to - M.selfLoopWidth, to];
+    const [from, end] = legs as LoopLegs;
     return ['self', underRow(s, s, from, end, s.y + s.height + M.selfLoopDepth)];
   }
   if (!below) return undefined;

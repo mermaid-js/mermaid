@@ -247,16 +247,22 @@ describe('layoutEventModel', () => {
   });
 
   it('keeps a detoured departure clear of its box self loop (#1457)', () => {
-    // A loops on itself and points down to E across C, forcing a detour around C.
+    // D pushes A's self loop to bottom-left [260, 280], right across C's left detour column (270);
+    // A → E must detour around C without starting inside A's loop.
     const l = lay(
       model(
         frame('ui', 'A', { sources: ['01'] }),
         frame('cmd', 'C', { sources: ['01'] }),
-        frame('evt', 'E', { sources: ['01'] })
+        frame('evt', 'E', { sources: ['01'] }),
+        frame('cmd', 'D', { sources: ['01'] })
       )
     );
+    const a = l.boxes[0]!;
+    const self = l.relations.find((r) => r.route === 'self');
+    expect(self?.points[3]?.x).toBe(a.x + 10);
     const toE = l.relations.find((r) => r.id === 'relation:01->03');
-    expect(toE?.points.length).toBeGreaterThanOrEqual(2);
+    expect(toE?.points.length).toBeGreaterThan(2);
+    expect(toE?.points[0]?.x).toBeGreaterThan(a.x + 30);
   });
 
   it('keeps every detour run inside the gap between its lanes (D743)', () => {

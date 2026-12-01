@@ -18,9 +18,10 @@
  */
 import type { EventModel } from '../model.ts';
 import { eventModelStructure } from '../structure.ts';
-import { segmentEnters, segmentMeets } from './detour.ts';
+import { segmentEnters } from './detour.ts';
 import { drawn } from './layout.ts';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
+import { loopBox, segmentMeets } from './self-loop.ts';
 import type { EventModelLayout, EventModelRelationLayout, Point, Rect } from './types.ts';
 import {
   EPS,
@@ -160,15 +161,7 @@ function selfLoopBoxes(
   const loops = new Map<number, { loop: EventModelRelationLayout; box: Rect; y: number }>();
   for (const r of relations) {
     if (r.source !== r.target || r.points.length < 2) continue;
-    const loopXs = r.points.map((p) => p.x);
-    const loopYs = r.points.map((p) => p.y);
-    const x = Math.min(...loopXs);
-    const y = Math.min(...loopYs);
-    loops.set(r.source, {
-      loop: r,
-      box: { x, y, width: Math.max(...loopXs) - x, height: Math.max(...loopYs) - y },
-      y: (r.points[0] as Point).y,
-    });
+    loops.set(r.source, { loop: r, box: loopBox(r.points), y: (r.points[0] as Point).y });
   }
   return loops;
 }

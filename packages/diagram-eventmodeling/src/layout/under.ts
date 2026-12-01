@@ -10,8 +10,8 @@
  * - The ends on one box spread evenly between the ⅓ and ⅔ anchors of the relations between lanes
  *   (one end sits at ½): those whose other box is to the left first, then those to the right,
  *   each ordered so a deeper channel's legs stay outside a shallower one's run.
- * - A self loop hangs `selfLoopDepth` under its box's bottom right corner; a relation that runs
- *   under the loop takes a channel `underStep` below it.
+ * - A self loop hangs `selfLoopDepth` under its box's bottom edge; a relation that runs under a
+ *   looped box takes a channel `underStep` below it.
  */
 import { EVENTMODELING_METRICS as M, share, SOURCE_ANCHOR, TARGET_ANCHOR } from './metrics.ts';
 
