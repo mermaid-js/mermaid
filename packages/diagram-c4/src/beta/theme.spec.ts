@@ -1,7 +1,7 @@
 import { contrastRatio, parseColor } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { renderC4BetaForTest } from '../render/harness.ts';
-import { TEXT_CONTRAST } from './paint.ts';
+import { TEXT_CONTRAST } from '../render/paint.ts';
 import { c4TestTheme } from '../test-context.ts';
 
 /**
