@@ -1522,13 +1522,16 @@ flowchart LR
 
 ## Multi directional arrows
 
-There is the possibility to use multidirectional arrows.
+There is the possibility to use multidirectional arrows. The two ends of an
+arrow can also have different heads, e.g. a circle at the start and a point
+at the end.
 
 ```mermaid
 flowchart LR
     A o--o B
     B <--> C
     C x--x D
+    D o--> E
 ```
 
 ```mermaid-example
@@ -1536,6 +1539,7 @@ flowchart LR
     A o--o B
     B <--> C
     C x--x D
+    D o--> E
 ```
 
 ### Minimum length of a link
