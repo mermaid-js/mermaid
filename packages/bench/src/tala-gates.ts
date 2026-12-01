@@ -1,9 +1,10 @@
+// cspell:ignore dynamorio
 /**
  * The gates of `@mermaid-js/layout-tala` (#1480, D787), by D772's rule: the size cap is the
  * measured size plus 10%, the speed cap is the measured instruction ratio against `layered`
  * plus 25%, and the adapter's share of a layout gets the same 25%. The measurements and the
  * caps are in D787. The size gate also runs in `pnpm check` (`layout-tala.spec.ts`); the
- * instruction gates run in CI's Bench gates job, the only place with `perf`.
+ * instruction gates run in CI's Bench gates job via `perf` or DynamoRIO (D856).
  */
 import type { GateMode, GateOutcome, GateResult } from './gates.ts';
 import type { TalaSize } from './layout-tala.ts';
@@ -39,7 +40,7 @@ export function talaSizeGate(size: TalaSize, mode: GateMode): GateResult {
   };
 }
 
-const NO_PERF = 'no `perf` that can count instructions here';
+const NO_PERF = 'no `perf` or DynamoRIO that can count instructions here';
 /**
  * Seen on CI's runner (#1480): `perf` runs, but counts the same few instructions (66) for one
  * pass and for twenty, so every difference is 0. The render counts of `pr` show 0 M there too.

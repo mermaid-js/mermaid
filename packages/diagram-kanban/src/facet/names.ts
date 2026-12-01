@@ -53,7 +53,7 @@ export function invalidReason(name: string, kind = 'node'): string | undefined {
       ? undefined
       : `'${name}' would not read as an assignee written as \`assigned: ${name}\`.`;
   }
-  if (kind !== 'node') return `'${kind}' is not a kanban symbol kind.`;
+  if (kind !== 'node' && kind !== 'column') return `'${kind}' is not a kanban symbol kind.`;
   if (name.trim() === '') return 'An item id cannot be empty.';
   if (LINE_BREAK.test(name)) return 'An item id cannot hold a line break.';
   if (name !== name.trim())

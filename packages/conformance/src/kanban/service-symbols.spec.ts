@@ -24,8 +24,9 @@ import { kanbanV12Snapshot } from './v12.ts';
  * - folding per column: every v12 column with a card on a later line has a `column` fold
  *   starting at it that holds its cards and no later column.
  *
- * Sources whose columns share an id are left out: v12 lists the cards of each under every one
- * of them (D373, a listed divergence), so its items do not line up with the board.
+ * Sources whose columns share an id are left out: v12 draws each column and lists the cards of
+ * all of them under each, while v13 merges redefined column ids in place (D855, a listed
+ * divergence), so its items do not line up with the board.
  *
  * The service loads the facet through the generated registry row (kanban's manifest
  * `language` entry, #459).
@@ -72,14 +73,15 @@ describe('kanban symbols and folding through the service match v12', () => {
       const itemNodes = parsed.ast.children.filter((n): n is KanbanItemNode => n.type === 'Item');
       const astOf = new Map(itemNodes.map((n) => [n.id, n]));
       const asts = board.map((b) => astOf.get(b.ast)!);
-      const nodeSymbols = parsed.symbols.filter((s) => s.kind === 'node');
+      const idSymbols = parsed.symbols.filter((s) => s.kind === 'column' || s.kind === 'node');
       const seen = new Map<string, number>();
 
       model.nodes.forEach((v, k) => {
         const ast = asts[k]!;
         if (ast.nodeId === undefined || ast.nodeId.trim() === '') return;
         const name = v.id.trim();
-        const mine = nodeSymbols.filter((s) => inside(s.range, ast.range));
+        const expectedKind = board[k]!.isColumn ? 'column' : 'node';
+        const mine = idSymbols.filter((s) => s.kind === expectedKind && inside(s.range, ast.range));
         if (mine.length !== 1 || mine[0]!.name !== name) {
           return fail(`item ${name}: ${mine.length} occurrences`);
         }

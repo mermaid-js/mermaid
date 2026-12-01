@@ -1,6 +1,6 @@
 /**
  * `KanbanModel` → `KanbanLayoutInput` (spec #424 T3): the drawn part of T2's model. Columns in
- * source order with their cards by position (D373); labels, tickets and assignees as the model
+ * source order with their cards (D855); labels, tickets and assignees as the model
  * holds them (entities as written, core's label layout decodes them), a label the model marks
  * as a markdown string with its `markdown` mark, so the layout reads it as one (D712, #1368);
  * `priority` only when it was a YAML string (`priorityKind: 'other'` draws no bar,

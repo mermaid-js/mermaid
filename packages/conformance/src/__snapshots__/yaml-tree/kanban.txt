@@ -1,7 +1,7 @@
 e2e/diagrams/kanban/baseline/accessibility/acc-title-descr.mmd 1 7427c4dc6ae72ef2
 e2e/diagrams/kanban/baseline/cards/priorities.mmd 6 552fc1b7fec272f1
 e2e/diagrams/kanban/baseline/columns/palette-overrides.mmd 1 d983f95996775b6d
-e2e/diagrams/kanban/baseline/columns/shared-ids.mmd 1 ffae834f50759c00
+e2e/diagrams/kanban/baseline/columns/shared-ids.mmd 1 f68a01213403e166
 e2e/diagrams/kanban/baseline/columns/thirteen-columns-default.mmd 1 5cc68873433c4d0f
 e2e/diagrams/kanban/baseline/columns/thirteen-columns-neo-dark.mmd 1 ee86950aa4310e03
 e2e/diagrams/kanban/baseline/config/max-width-off.mmd 2 b45a4a0cc0e1ce19
