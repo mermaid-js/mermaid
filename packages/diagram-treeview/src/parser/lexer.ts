@@ -29,47 +29,44 @@
 // cspell:words accdescr acctitle
 import {
   APOSTROPHE,
-  codePointEnd,
   COLON,
   cook,
-  CR,
   DASH,
   DQUOTE,
-  firstHole,
   HASH,
   isBlank,
   isLetter,
   isSpace,
   isWord,
   Kind,
-  LBRACE,
-  LF,
   lineEnd,
   localOffset,
   newlineAt,
   PERCENT,
-  RBRACE,
   RPAREN,
   scanWhile,
-  SourceOffsets,
-  TokenWriter,
   UNDERSCORE,
 } from '@mermaid-js/core/parser-kit';
 import { dropAt, tagQuotes } from '@mermaid-js/shared/parser/drop';
-import type { Hole, SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
+import { isBreak, RuleLexer } from '@mermaid-js/shared/parser/rule';
+import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
+import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { ampEntities } from '@mermaid-js/core/parser-kit/support';
 import { boxDrawing } from './box.ts';
 import type { BoxPass, BoxRewrite } from './box.ts';
 import { grow } from './text.ts';
 import { HEADER, T } from './tokens.ts';
 
-/** A memo not set yet. */
-const UNSET = -2;
-
 const ICON = 'icon(';
 
-/** Not in `[^\n\r]`. */
-const isBreak = (c: number) => c === LF || c === CR;
+/** The shared terminals' kinds. The leading blanks are trimmed before the box pass. */
+const OPTIONS: RuleLexerOptions = {
+  accDescr: T.AccDescr,
+  accTitle: T.AccTitle,
+  title: T.Title,
+  charsPerToken: 4,
+  trim: false,
+};
 /** `[A-Za-z_]`. */
 const isNameStart = (c: number) => isLetter(c) || c === UNDERSCORE;
 /** `[\w-]`. */
@@ -103,87 +100,48 @@ export interface TreeViewLex {
  * lines dropped, so the parser still reads the other lines (v12 lexed nothing).
  */
 export function lex(src: string, from: number, view: SourceView): TreeViewLex {
-  return new TreeViewLexer(src, from, view).run();
+  const viewText = view.mask ? tagQuotes(view) : view.text;
+  let p = localOffset(view, from);
+  // v12 trimmed leading blanks (after removing comment lines) before its parser ran.
+  while (p < viewText.length && isSpace(viewText.charCodeAt(p))) p++;
+  return new TreeViewLexer(src, from, view, boxDrawing(viewText, p), viewText, p).lexed();
 }
 
-/** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
-class TreeViewLexer {
-  /** The text v12's lexer read, plus the line break v12 appended. */
-  private readonly text: string;
-  /** Length of {@link text} without the appended line break. */
-  private readonly len: number;
-  private readonly n: number;
-  private readonly box: BoxPass;
+/** One lex. Offsets are into the lexed text; {@link emit} maps them to the source. */
+class TreeViewLexer extends RuleLexer {
   private readonly rewrite: BoxRewrite | undefined;
-  private readonly offsets: SourceOffsets | undefined;
-  private readonly holes: readonly Hole[];
-  /** The next removed span to write as trivia. */
-  private hole: number;
-  private readonly w: TokenWriter;
-  /** Each token's start and end in {@link text}, -1 for a removed span. */
+  /** Each token's start and end in the lexed text, -1 for a removed span. */
   private starts: Int32Array;
   private ends: Int32Array;
   private count = 0;
-  private p: number;
-  /** The kind of the last match of {@link scan}. */
-  private kind: number = Kind.Error;
 
-  /** Where the last `}` search started and what it found (-1: none). */
-  private braceFrom = -1;
-  private braceAt = UNSET;
-
+  /**
+   * @param viewText - The view's text, tag quotes turned.
+   * @param p - Where the body starts in `viewText`, after its leading blanks.
+   */
   constructor(
-    private readonly src: string,
+    src: string,
     private readonly from: number,
-    private readonly view: SourceView
+    private readonly view: SourceView,
+    private readonly box: BoxPass,
+    viewText: string,
+    p: number
   ) {
-    const viewText = view.mask ? tagQuotes(view) : view.text;
-    let p = localOffset(view, from);
-    // v12 trimmed leading blanks (after removing comment lines) before its parser ran.
-    while (p < viewText.length && isSpace(viewText.charCodeAt(p))) p++;
-    this.box = boxDrawing(viewText, p);
     // After a box error: the rewrite with the rejected lines dropped (v12 lexed nothing).
-    this.rewrite = this.box.kind === 'none' ? undefined : this.box.rewrite;
-    if (this.rewrite) {
-      this.text = this.rewrite.text;
-      this.len = this.text.length - 1;
-      this.p = 0;
-    } else {
-      this.text = viewText + '\n';
-      this.len = viewText.length;
-      this.p = p;
-    }
-    this.n = this.text.length;
-    this.offsets = view.runs && new SourceOffsets(view.runs);
-    this.holes = view.holes;
-    this.hole = firstHole(view, from);
+    const rewrite = box.kind === 'none' ? undefined : box.rewrite;
+    // The base lexes the rewrite (without the line break it appends again) in place of the view's text.
+    const text = rewrite ? rewrite.text.slice(0, -1) : viewText;
+    super(src, from, { ...view, text, mask: undefined }, OPTIONS);
+    this.rewrite = rewrite;
+    this.p = rewrite ? 0 : p;
     // About one token per four characters of treeView text.
     const capacity = ((this.len - this.p) >> 2) + 8;
-    this.w = new TokenWriter(capacity);
     this.starts = new Int32Array(capacity);
     this.ends = new Int32Array(capacity);
   }
 
-  run(): TreeViewLex {
-    const { text, n } = this;
-    let error = -1;
-    while (this.p < n) {
-      const p = this.p;
-      const end = this.scan(p);
-      if (end < 0) {
-        // No rule matches: skip to the next offset where one does, as Chevrotain does.
-        if (error < 0) error = p;
-        this.p = codePointEnd(text, p);
-        continue;
-      }
-      if (error >= 0) {
-        this.emit(Kind.Error, error, p);
-        error = -1;
-      }
-      this.emit(this.kind, p, end);
-      this.p = end;
-    }
-    this.trivia(this.src.length + 1);
+  lexed(): TreeViewLex {
+    this.lexAll();
     const tokens = this.w.finish(this.src);
     this.record(-1, -1);
     const { src, view, rewrite, starts, ends, len } = this;
@@ -206,7 +164,7 @@ class TreeViewLexer {
   }
 
   /** The end of the rule that matches at `p` (its kind in {@link kind}), or -1. */
-  private scan(p: number): number {
+  protected scan(p: number): number {
     const { text } = this;
     const c = text.charCodeAt(p);
     if (text.startsWith(HEADER, p)) {
@@ -220,7 +178,7 @@ class TreeViewLexer {
     }
     const blank = isBlank(c);
     const q = blank ? this.blanks(p) : p;
-    let e = this.accessibility(q);
+    let e = this.accessibilityAt(q);
     if (e < 0 && blank) e = this.annotation(q);
     if (e < 0 && blank) e = this.match(T.Indentation, q);
     if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.quoted(p, c);
@@ -235,44 +193,7 @@ class TreeViewLexer {
     return e;
   }
 
-  private match(kind: number, end: number): number {
-    this.kind = kind;
-    return end;
-  }
-
   // --- Rules --------------------------------------------------------------------------------
-
-  /**
-   * ACC_DESCR, ACC_TITLE and TITLE at `q`, the end of the blank run they all start with (the
-   * run is scanned once for the three, the annotations and INDENTATION).
-   */
-  private accessibility(q: number): number {
-    const { text } = this;
-    if (text.startsWith('accDescr', q)) {
-      const e = this.accDescr(q + 8);
-      if (e >= 0) return this.match(T.AccDescr, e);
-    }
-    if (text.startsWith('accTitle', q)) {
-      const r = this.blanks(q + 8);
-      if (text.charCodeAt(r) === COLON) return this.match(T.AccTitle, this.lineTail(r + 1));
-    }
-    if (text.startsWith('title', q)) {
-      const r = q + 5;
-      return this.match(T.Title, isBlank(text.charCodeAt(r)) ? this.lineTail(r + 1) : r);
-    }
-    return -1;
-  }
-
-  /** After `accDescr`: `[\t ]*:` and a line tail, or `\s*{[^}]*}`. */
-  private accDescr(r: number): number {
-    const { text } = this;
-    const colon = this.blanks(r);
-    if (text.charCodeAt(colon) === COLON) return this.lineTail(colon + 1);
-    const b = this.spaces(r);
-    if (text.charCodeAt(b) !== LBRACE) return -1;
-    const close = this.brace(b + 1);
-    return close < 0 ? -1 : close + 1;
-  }
 
   /**
    * CLASS_ANNOTATION, ICON_ANNOTATION and DESC_ANNOTATION at `q`, the end of the blank run
@@ -353,37 +274,6 @@ class TreeViewLexer {
     return scanWhile(this.text, q, isNameChar);
   }
 
-  /** The end of the run of `[\t ]` from `q`. */
-  private blanks(q: number): number {
-    return scanWhile(this.text, q, isBlank);
-  }
-
-  /** The end of the run of `\s` from `q`. */
-  private spaces(q: number): number {
-    return scanWhile(this.text, q, isSpace);
-  }
-
-  /** `[^\n\r]*?(?=%%)|[^\n\r]*` from `q`: the first `%%` on the line, else the line end. */
-  private lineTail(q: number): number {
-    const { text, n } = this;
-    let j = q;
-    while (j < n) {
-      const c = text.charCodeAt(j);
-      if (isBreak(c) || (c === PERCENT && text.charCodeAt(j + 1) === PERCENT)) break;
-      j++;
-    }
-    return j;
-  }
-
-  /** The first `}` at or after `q`, or -1; one search serves every start before what it found. */
-  private brace(q: number): number {
-    const at = this.braceAt;
-    if (at !== UNSET && q >= this.braceFrom && (at === -1 || q <= at)) return at;
-    this.braceFrom = q;
-    this.braceAt = this.text.indexOf(String.fromCharCode(RBRACE), q);
-    return this.braceAt;
-  }
-
   // --- Offsets and output -------------------------------------------------------------------
 
   /** Source offset of the first source character `text[i]` stands for. */
@@ -400,7 +290,7 @@ class TreeViewLexer {
   }
 
   /** Write the removed spans that start before `at` (a source offset) as trivia. */
-  private trivia(at: number): void {
+  protected override trivia(at: number): void {
     const hs = this.holes;
     for (let h = hs[this.hole]; h && h.start < at; h = hs[++this.hole]) {
       if (h.kind === 'comment') this.push(Kind.Comment, h.start, h.end, -1, -1);
@@ -409,7 +299,7 @@ class TreeViewLexer {
   }
 
   /** Write the token `text[s, e)` with its source range. */
-  private emit(kind: number, s: number, e: number): void {
+  protected override emit(kind: number, s: number, e: number): void {
     const a = this.sourceStart(s);
     const last = Math.min(e, this.len);
     let b = last > s ? this.sourceLast(last - 1) + 1 : a;

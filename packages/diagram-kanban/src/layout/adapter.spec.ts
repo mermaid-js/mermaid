@@ -5,17 +5,19 @@ import { kanban, parsed } from './fixtures.ts';
 const input = (...lines: string[]) => parsed(kanban(...lines)).input;
 
 describe('kanbanLayoutInput (KanbanModel → layout input)', () => {
-  it('lists columns in order, each with its own cards by position (D373)', () => {
+  it('merges columns that share an id in place, updating the title and appending cards (D855)', () => {
     const { columns } = input(
       '  docs[A]',
       '    x[One]',
+      '  todo[Todo]',
+      '    t[Item]',
       '  docs[B]',
       '    y[Two]',
       '      z[Deep]'
     );
     expect(columns.map((c) => [c.ast, c.title, c.cards.map((k) => k.ast)])).toEqual([
-      ['n:docs', 'A', ['n:x']],
-      ['n:docs@2', 'B', ['n:y', 'n:z']],
+      ['n:docs', 'B', ['n:x', 'n:y', 'n:z']],
+      ['n:todo', 'Todo', ['n:t']],
     ]);
   });
 

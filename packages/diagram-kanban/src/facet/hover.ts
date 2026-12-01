@@ -115,7 +115,14 @@ export function kanbanHover(at: HoverTarget, doc: DocumentView<KanbanDocument>):
   }
   if (!ITEM_TOKENS.has(t.kind)) return undefined;
   const node = statementOverlapping(doc.result.ast.children, at.offset);
-  const item = node && model.items.find((x) => x.ast === node.id);
+  const item =
+    node &&
+    (model.items.find((x) => x.ast === node.id) ??
+      (node.type === 'Item'
+        ? model.items.find(
+            (x) => x.isColumn && x.level === node.indent && x.id === (node.nodeId ?? node.text)
+          )
+        : undefined));
   if (!node || !item) return undefined;
   return { range: node.range, contents: itemHover(model, item) };
 }
