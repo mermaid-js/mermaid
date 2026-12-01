@@ -308,6 +308,134 @@ describe('sequence layout, review regressions', () => {
     );
     expect(violations(FIXTURES.messagesAndNotes!, false, { width: 0, wrap: true })).toEqual([]);
   });
+
+  it('contains a wide fragment title and section label in cells when participants are boxed (#1427)', () => {
+    const boxes = [
+      { ast: 'box:0', label: 'One', participants: ['A'] },
+      { ast: 'box:1', label: 'Two', participants: ['B'] },
+    ];
+    const parts = [p('A', 'participant', { box: 0 }), p('B', 'participant', { box: 1 })];
+    const loopModel = model(
+      parts,
+      [frag('loop', ['loop **bold** _ital_', [msg('A', 'B', 'hi')]])],
+      {
+        boxes,
+      }
+    );
+    const nestedModel = model(
+      parts,
+      [
+        frag('opt', [
+          'outer',
+          [
+            frag(
+              'alt',
+              ['alt **bold** _ital_', [msg('A', 'B', 'hi')]],
+              ['else **bold** _ital_', [msg('B', 'A', 'ok')]]
+            ),
+          ],
+        ]),
+      ],
+      { boxes }
+    );
+    const configs = [
+      {},
+      { wrap: true },
+      { wrap: true, showSequenceNumbers: true, actorMargin: 80, boxMargin: 15, width: 120 },
+    ];
+    for (const m of [loopModel, nestedModel]) {
+      for (const sequence of configs) {
+        const l = lay(m, true, sequence);
+        expect(sequenceLayoutViolations(m, l, { sequence }), JSON.stringify(sequence)).toEqual([]);
+        // Box borders stay clear of every fragment title and section label.
+        const borders = l.boxes.flatMap((b) => [b.x, b.x + b.width - 1]);
+        for (const f of l.fragments) {
+          const labels = [f.title, ...f.sections.map((s) => s.label)].filter(
+            (x): x is NonNullable<typeof x> => x !== undefined
+          );
+          for (const lbl of labels)
+            for (const c of borders)
+              expect(c < lbl.x - 1 || c > lbl.x + lbl.width, `${f.ast} border ${c}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps long message labels between boxed neighbours off box borders and lifelines in cells (#1427)', () => {
+    const long = 'a long message label between boxed neighbours';
+    const repro = model(
+      [p('A', 'participant', { box: 0 }), p('B', 'participant', { box: 1 })],
+      [frag('loop', ['loop **bold** _ital_', [msg('A', 'B', long)]])],
+      {
+        boxes: [
+          { ast: 'box:0', label: 'One', participants: ['A'] },
+          { ast: 'box:1', label: 'Two', participants: ['B'] },
+        ],
+      }
+    );
+    const withUnboxedNeighbours = model(
+      [p('P0'), p('A', 'participant', { box: 0 }), p('B', 'participant', { box: 1 }), p('P3')],
+      [msg('A', 'B', long)],
+      {
+        boxes: [
+          { ast: 'box:0', label: 'One', participants: ['A'] },
+          { ast: 'box:1', label: 'Two', participants: ['B'] },
+        ],
+      }
+    );
+    const wideBoxed = model(
+      [
+        p('P0', 'participant', { box: 0, label: 'alias **bold** _ital_' }),
+        p('A', 'participant', { box: 1, label: 'alias **bold** _ital_' }),
+        p('B', 'participant', { box: 2, label: 'alias **bold** _ital_' }),
+      ],
+      [msg('A', 'B', long)],
+      {
+        boxes: [
+          { ast: 'box:0', label: 'Zero', participants: ['P0'] },
+          { ast: 'box:1', label: 'One', participants: ['A'] },
+          { ast: 'box:2', label: 'Two', participants: ['B'] },
+        ],
+      }
+    );
+    const configs = [
+      {},
+      { wrap: true },
+      {
+        wrap: true,
+        messageAlign: 'left',
+        showSequenceNumbers: true,
+        actorMargin: 80,
+        boxMargin: 15,
+        width: 120,
+      },
+    ];
+    for (const [name, m] of [
+      ['repro', repro],
+      ['withUnboxedNeighbours', withUnboxedNeighbours],
+      ['wideBoxed', wideBoxed],
+    ] as const) {
+      for (const sequence of configs) {
+        const l = lay(m, true, sequence);
+        const tag = `${name} ${JSON.stringify(sequence)}`;
+        expect(sequenceLayoutViolations(m, l, { sequence }), tag).toEqual([]);
+        const lifelines = new Map(l.participants.map((part) => [part.id, part.lifeline.x]));
+        const borders = l.boxes.flatMap((b) => [b.x, b.x + b.width - 1]);
+        for (const message of l.messages) {
+          const lbl = message.label!;
+          const a = lifelines.get(message.from)!;
+          const b = lifelines.get(message.to)!;
+          const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
+          const first = lbl.x;
+          const last = lbl.x + lbl.width - 1;
+          expect(first, `${tag}: left of lo`).toBeGreaterThan(lo);
+          expect(last, `${tag}: right of hi`).toBeLessThan(hi);
+          for (const c of borders)
+            expect(c < first - 1 || c > last + 1, `${tag}: border ${c}`).toBe(true);
+        }
+      }
+    }
+  });
 });
 
 describe('sequence layout, config fuzz', () => {
