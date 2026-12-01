@@ -611,13 +611,14 @@ function availableJumpRadius(
   const segment = { a, b };
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const d = crossingDistance(segment, crossing.point);
+  const cornerRadius = resolveEdgeCornerRadius(edge.cornerRadius);
   const entering =
     edge.curve === 'rounded' && i > 0
-      ? computeRoundedCorner(points[i - 1], a, b, ROUNDED_CORNER_RADIUS)
+      ? computeRoundedCorner(points[i - 1], a, b, cornerRadius)
       : null;
   const leaving =
     edge.curve === 'rounded' && i + 2 < points.length
-      ? computeRoundedCorner(a, b, points[i + 2], ROUNDED_CORNER_RADIUS)
+      ? computeRoundedCorner(a, b, points[i + 2], cornerRadius)
       : null;
   let available = Math.min(
     radius,
