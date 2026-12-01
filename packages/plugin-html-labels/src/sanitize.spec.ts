@@ -40,10 +40,10 @@ describe('tidyAttributes', () => {
     expect(a.attrs()).toEqual({ href: 'https://example.com/' });
   });
 
-  it('follows the render: strict drops every link, linkSchemes adds a scheme', () => {
-    const strict = element({ href: 'https://example.com/' });
-    tidy(strict, { securityLevel: 'strict' });
-    expect(strict.attrs()).toEqual({});
+  it('follows the render: stricter drops absolute links, linkSchemes adds a scheme', () => {
+    const stricter = element({ href: 'https://example.com/' });
+    tidy(stricter, { securityLevel: 'stricter' });
+    expect(stricter.attrs()).toEqual({});
 
     const listed = element({ href: 'myapp://open' });
     tidy(listed, { linkSchemes: ['myapp'] });

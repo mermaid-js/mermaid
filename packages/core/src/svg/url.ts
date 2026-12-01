@@ -10,11 +10,11 @@
 import { LINK_TARGETS } from './allowlist.ts';
 import type { LinkTarget, SafeUrl, Warn } from './types.ts';
 
-/** The two v13 security levels. */
-export type SecurityLevel = 'default' | 'strict';
+/** The three v13 security levels (D849). */
+export type SecurityLevel = 'loose' | 'strict' | 'stricter';
 
 export interface UrlOptions {
-  /** `default`: http, https, mailto and relative. `strict`: relative only. */
+  /** `strict` / `loose`: http, https, mailto and relative. `stricter`: relative only. */
   readonly securityLevel?: SecurityLevel;
   /** Integrator-only replacement for the default scheme list (lowercase, without `:`). */
   readonly linkSchemes?: readonly string[];
@@ -22,23 +22,23 @@ export interface UrlOptions {
 }
 
 export const DEFAULT_SCHEMES: readonly string[] = ['http', 'https', 'mailto'];
-const V12_LEVELS: ReadonlySet<string> = new Set(['antiscript', 'sandbox']);
+const RETIRED_LEVELS: ReadonlySet<string> = new Set(['antiscript', 'sandbox', 'default']);
 
 /**
- * Maps a configured `securityLevel` to one of the two v13 levels. `loose` is `default` for
- * URLs with no warning, since it is what turns click callbacks on (D554, D634); the other v12
- * values are treated as the default, with a warning.
+ * Maps a configured `securityLevel` to one of the three v13 levels (D849). `strict` is the
+ * default; `loose` and `stricter` resolve as themselves with no warning. Legacy `antiscript`,
+ * `sandbox`, retired `default`, and unknown values resolve to `strict` with a warning.
  */
 export function resolveSecurityLevel(value: unknown, warn?: Warn): SecurityLevel {
-  if (value === undefined || value === 'default' || value === 'loose') return 'default';
-  if (value === 'strict') return 'strict';
+  if (value === undefined || value === 'strict') return 'strict';
+  if (value === 'loose' || value === 'stricter') return value;
   warn?.({
     code: 'SECURITY_LEVEL',
-    message: V12_LEVELS.has(String(value))
-      ? `securityLevel "${String(value)}" is no longer supported and is treated as the default level.`
-      : `Unknown securityLevel ${JSON.stringify(value)}; using the default level.`,
+    message: RETIRED_LEVELS.has(String(value))
+      ? `securityLevel "${String(value)}" is no longer supported and is treated as "strict".`
+      : `Unknown securityLevel ${JSON.stringify(value)}; using "strict".`,
   });
-  return 'default';
+  return 'strict';
 }
 
 // C0/C1 controls, spaces that render as nothing (U+2000-U+200D), BOM, lone surrogates and
@@ -127,8 +127,8 @@ function allowed(url: string, schemes: readonly string[]): boolean {
  * removed, or undefined (with a warning) when it is refused. Percent escapes are kept.
  */
 export function checkUrl(url: string, options: UrlOptions): SafeUrl | undefined {
-  const schemes =
-    options.securityLevel === 'strict' ? [] : (options.linkSchemes ?? DEFAULT_SCHEMES);
+  const stricter = options.securityLevel === 'stricter';
+  const schemes = stricter ? [] : (options.linkSchemes ?? DEFAULT_SCHEMES);
   const kept = typeof url === 'string' ? unwrap(url, false) : undefined;
   const decoded = typeof url === 'string' ? unwrap(url, true) : undefined;
   if (kept && decoded !== undefined && allowed(kept, schemes) && allowed(decoded, schemes)) {
@@ -137,7 +137,7 @@ export function checkUrl(url: string, options: UrlOptions): SafeUrl | undefined 
   options.warn?.({
     code: 'URL_REFUSED',
     message: `The link ${JSON.stringify(String(url).slice(0, 200))} was removed: ${
-      options.securityLevel === 'strict'
+      stricter
         ? 'only relative links are allowed'
         : `only ${schemes.join(', ')} and relative links are allowed`
     }.`,
@@ -154,14 +154,15 @@ export function isImageDataUrl(url: string): boolean {
 }
 
 /**
- * Checks an image source (`<image href>`): relative, `http`/`https` (not under `strict`), or a
+ * Checks an image source (`<image href>`): relative, `http`/`https` (not under `stricter`), or a
  * raster data URL. Mail and integrator link schemes are for links, not images.
  */
 export function checkImageUrl(
   url: string,
   options: Pick<UrlOptions, 'securityLevel' | 'warn'>
 ): SafeUrl | undefined {
-  const schemes = options.securityLevel === 'strict' ? [] : ['http', 'https'];
+  const stricter = options.securityLevel === 'stricter';
+  const schemes = stricter ? [] : ['http', 'https'];
   const kept = typeof url === 'string' ? unwrap(url, false) : undefined;
   const decoded = typeof url === 'string' ? unwrap(url, true) : undefined;
   if (kept && decoded !== undefined) {
@@ -171,7 +172,7 @@ export function checkImageUrl(
   options.warn?.({
     code: 'URL_REFUSED',
     message: `The image ${JSON.stringify(String(url).slice(0, 200))} was removed: ${
-      options.securityLevel === 'strict'
+      stricter
         ? 'only relative and data:image sources are allowed'
         : 'only http, https, relative and data:image (png, jpeg, gif, webp) sources are allowed'
     }.`,

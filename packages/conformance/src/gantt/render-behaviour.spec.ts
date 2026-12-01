@@ -162,11 +162,14 @@ describe('gantt links (R-SVG-4, R-SEC-4)', () => {
     expect(byClass(tree, 'rect', 'clickable')).toHaveLength(2);
   });
 
-  it('links nothing under securityLevel strict but a relative URL', async () => {
-    const strict = { securityLevel: 'strict' };
-    const abs = await render('a :a1, 2014-01-01, 1d\nclick a1 href "https://example.com"', strict);
+  it('links nothing under securityLevel stricter but a relative URL', async () => {
+    const stricter = { securityLevel: 'stricter' };
+    const abs = await render(
+      'a :a1, 2014-01-01, 1d\nclick a1 href "https://example.com"',
+      stricter
+    );
     expect(abs.tree.find({ tag: 'a' })).toEqual([]);
-    const rel = await render('a :a1, 2014-01-01, 1d\nclick a1 href "#here"', strict);
+    const rel = await render('a :a1, 2014-01-01, 1d\nclick a1 href "#here"', stricter);
     expect(attr(rel.tree, rel.tree.find({ tag: 'a' })[0], 'href')).toBe('#here');
   });
 

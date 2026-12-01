@@ -58,7 +58,7 @@ const ignored = (result: { warnings: readonly { code: string; message: string }[
   result.warnings.filter((w) => w.code === 'CALLBACK_IGNORED');
 
 describe.each(SOURCES)('%s callbacks and securityLevel (#697)', (_name, text) => {
-  it.each([undefined, 'default', 'strict', 'antiscript', 'sandbox'])(
+  it.each([undefined, 'default', 'strict', 'stricter', 'antiscript', 'sandbox'])(
     'does not bind or call under %s, and warns once',
     async (level) => {
       const result = await render(text, level);
@@ -80,7 +80,7 @@ describe.each(SOURCES)('%s callbacks and securityLevel (#697)', (_name, text) =>
   });
 
   it('draws the same svg (links and tooltips included) with and without the plugin, at every level', async () => {
-    for (const level of [undefined, 'strict', 'antiscript', 'sandbox', 'loose']) {
+    for (const level of [undefined, 'strict', 'stricter', 'antiscript', 'sandbox', 'loose']) {
       const withPlugin = await render(text, level);
       const without = await render(text, level, false);
       expect(withPlugin.svg, String(level)).toBe(without.svg);

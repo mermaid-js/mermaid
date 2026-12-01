@@ -186,12 +186,12 @@ describe('element menus (R-PLUG-9, D105)', () => {
     expect(dom.links(dom.menus()[0]!).map(([l]) => l)).toEqual(['2', '10', 'Docs', 'b']);
   });
 
-  it('honours securityLevel strict and integrator linkSchemes', async () => {
+  it('honours securityLevel stricter and integrator linkSchemes', async () => {
     const links = { Web: 'https://example.com', Rel: './page', Tel: 'tel:123' };
-    const strict = createMermaid();
-    strict.initialize({ securityLevel: 'strict' });
-    await strict.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
-    const s = await strict.render('d', menuText([{ target: 'P', links }]));
+    const stricter = createMermaid();
+    stricter.initialize({ securityLevel: 'stricter' });
+    await stricter.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
+    const s = await stricter.render('d', menuText([{ target: 'P', links }]));
     const sd = mounted(s.svg);
     s.bindFunctions!(sd.el);
     expect(sd.links(sd.menus()[0]!).filter(([, h]) => h !== 'about:blank')).toEqual([

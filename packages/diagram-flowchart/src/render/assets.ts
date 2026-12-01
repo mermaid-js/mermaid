@@ -5,6 +5,7 @@ import {
   writeFragment,
   type Attrs,
   type OutlinePaint,
+  type SecurityLevel,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { FlowRenderContext, FlowWarning } from './context.ts';
@@ -71,7 +72,7 @@ export function drawImage(
   w: SvgWriter,
   view: NodeView,
   url: string,
-  securityLevel: 'default' | 'strict',
+  securityLevel: SecurityLevel,
   warn: FlowRenderContext['warn']
 ): void {
   const v = view.vertex!;

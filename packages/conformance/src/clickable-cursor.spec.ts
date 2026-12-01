@@ -31,7 +31,7 @@ async function svgOf(name: string, securityLevel: string): Promise<string> {
 
 describe('pointer cursor on clickable elements', () => {
   for (const name of FIXTURES) {
-    for (const level of ['strict', 'loose']) {
+    for (const level of ['strict', 'stricter', 'loose']) {
       it(`${name} at securityLevel ${level}`, async () => {
         const nodes = parseSvg(await svgOf(name, level)).find(() => true);
         const clickable = nodes.filter((n) =>
