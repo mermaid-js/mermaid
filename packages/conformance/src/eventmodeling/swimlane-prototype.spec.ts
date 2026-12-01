@@ -41,8 +41,10 @@ let theme: Theme;
 let corpus: CorpusItem[];
 beforeAll(async () => {
   theme = await eventModelTestTheme();
+  // Every diagram is laid out with `layout: swimlane` here, so the `layout-swimlane/` fixtures,
+  // copies of others with that config, are left out: they would count their originals twice.
   corpus = (await eventModelingCorpus()).filter(
-    (i) => parseEventModel(i.source).model.frames.length > 0
+    (i) => !i.id.includes('/layout-swimlane/') && parseEventModel(i.source).model.frames.length > 0
   );
 });
 

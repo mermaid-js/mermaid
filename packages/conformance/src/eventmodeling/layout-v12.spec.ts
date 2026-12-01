@@ -89,7 +89,10 @@ let corpus: CorpusItem[];
 beforeAll(async () => {
   theme = await eventModelTestTheme();
   oracle = await loadOracle();
-  corpus = await eventModelingGateCorpus();
+  // The `layout-swimlane/` fixtures (#1426 prototype) are other fixtures with `layout: swimlane`,
+  // which v12 has no counterpart for; this spec lays out with the type's own layout, so they
+  // would only count their originals twice.
+  corpus = (await eventModelingGateCorpus()).filter((i) => !i.id.includes('/layout-swimlane/'));
 });
 
 /** The first box v12 put less than `PAD` after the previous box of its lane, if any. */
