@@ -23,6 +23,7 @@ import { wrapChildren } from '../layoutgraph/node-fit.ts';
 import { translate } from '../layoutgraph/node-overlap.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { sortOrdered } from '../xsort/index.ts';
 import { levelNodes } from './crossing.ts';
 import type { ByLevel } from './crossing.ts';
@@ -59,7 +60,12 @@ interface Sweeps {
 }
 
 /** The four sweeps: alignment, compaction and each node's resulting left edge. */
-function runSweeps(byLevel: ByLevel, compactSpacing: boolean, guard: WorkGuard): Sweeps {
+function runSweeps(
+  byLevel: ByLevel,
+  compactSpacing: boolean,
+  guard: WorkGuard,
+  renderBudget?: RenderWorkBudget
+): Sweeps {
   const s: Sweeps = { minX: [], maxX: [], xs: new Map(), minWidthAlignment: -1 };
   let conflicts: Conflicts = new Map();
   let minWidth = Infinity;
@@ -67,10 +73,16 @@ function runSweeps(byLevel: ByLevel, compactSpacing: boolean, guard: WorkGuard):
     guard.step();
     let minX = Infinity;
     let maxX = -Infinity;
-    const nodes = createAlignmentNodes(byLevel, d.vertical, d.horizontal, compactSpacing);
-    if (i === 0) conflicts = markConflicts(nodes);
-    verticalAlignment(nodes, conflicts, d.horizontal);
-    horizontalCompaction(nodes, d.horizontal);
+    const nodes = createAlignmentNodes(
+      byLevel,
+      d.vertical,
+      d.horizontal,
+      compactSpacing,
+      renderBudget
+    );
+    if (i === 0) conflicts = markConflicts(nodes, renderBudget);
+    verticalAlignment(nodes, conflicts, d.horizontal, renderBudget);
+    horizontalCompaction(nodes, d.horizontal, renderBudget);
     for (const n of nodes) {
       guard.step();
       const x = n.x + n.root.blockSize / 2.0 - alignmentGraphNode(n).width / 2.0;
@@ -95,9 +107,13 @@ function runSweeps(byLevel: ByLevel, compactSpacing: boolean, guard: WorkGuard):
  * Go's `(Placement).alignHierarchy`: sets each node's x to the rounded median of its four
  * sweeps, each shifted into the narrowest sweep's frame, then fits the containers.
  */
-export function alignHierarchy(byLevel: ByLevel, compactSpacing: boolean): void {
-  const guard = new WorkGuard('AlignHierarchy', MAX_ENGINE_WORK_UNITS);
-  const s = runSweeps(byLevel, compactSpacing, guard);
+export function alignHierarchy(
+  byLevel: ByLevel,
+  compactSpacing: boolean,
+  renderBudget?: RenderWorkBudget
+): void {
+  const guard = new WorkGuard('AlignHierarchy', MAX_ENGINE_WORK_UNITS, renderBudget);
+  const s = runSweeps(byLevel, compactSpacing, guard, renderBudget);
   const shift = ALIGNMENTS.map((d, i) => {
     guard.step();
     const best = s.minWidthAlignment;

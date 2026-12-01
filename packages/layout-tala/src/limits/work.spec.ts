@@ -5,7 +5,13 @@
 // The work guard (limits/work.go), with the cases of Go's work_test.go that do not need a
 // context: the port has no cancellation, only the limit.
 import { describe, expect, it } from 'vitest';
-import { MAX_ENGINE_WORK_UNITS, WorkGuard, WorkLimitError } from './work.ts';
+import {
+  MAX_ENGINE_WORK_UNITS,
+  RenderWorkBudget,
+  RenderWorkBudgetError,
+  WorkGuard,
+  WorkLimitError,
+} from './work.ts';
 
 describe('WorkGuard', () => {
   it('allows work up to its limit and stops at the next unit', () => {
@@ -64,5 +70,45 @@ describe('WorkGuard', () => {
 
   it("has TALA's default budget", () => {
     expect(MAX_ENGINE_WORK_UNITS).toBe(61_440_000);
+  });
+});
+
+describe('RenderWorkBudget (D851)', () => {
+  it('shares one deterministic account across multiple WorkGuards', () => {
+    const budget = new RenderWorkBudget(5);
+    const a = new WorkGuard('StageA', 100, budget);
+    const b = new WorkGuard('StageB', 100, budget);
+    a.add(3);
+    b.step();
+    b.step();
+    expect(budget.used).toBe(5);
+    expect(budget.remaining()).toBe(0);
+    expect(() => a.step()).toThrow(RenderWorkBudgetError);
+    expect(() => b.add(1)).toThrow('TALA render work budget exceeds limit 5');
+  });
+
+  it('is a WorkLimitError so the adapter reports TALA_WORK_LIMIT', () => {
+    const budget = new RenderWorkBudget(2);
+    const guard = new WorkGuard('StageA', 100, budget);
+    try {
+      guard.add(3);
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(RenderWorkBudgetError);
+      expect(error).toBeInstanceOf(WorkLimitError);
+      expect(error).toMatchObject({ location: 'render', limit: 2 });
+    }
+  });
+
+  it('refuses a negative or non-integer budget', () => {
+    expect(() => new RenderWorkBudget(-1)).toThrow(/work budget/);
+    expect(() => new RenderWorkBudget(1.5)).toThrow(/work budget/);
+  });
+
+  it('checks the guard own limit before the render budget', () => {
+    const budget = new RenderWorkBudget(100);
+    const guard = new WorkGuard('Local', 2, budget);
+    guard.add(2);
+    expect(() => guard.step()).toThrow('TALA Local work exceeds limit 2');
   });
 });

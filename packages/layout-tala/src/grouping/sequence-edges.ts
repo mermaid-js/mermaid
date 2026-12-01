@@ -33,7 +33,11 @@ export function sequenceDefiningEdges(
   validate('GetSequenceDefiningEdges', graph);
   if (result === undefined) throw new Error('missing layout result for sequence edge validation');
   if (result.sequences.size === 0) return undefined;
-  const guard = new WorkGuard('GetSequenceDefiningEdges', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    'GetSequenceDefiningEdges',
+    MAX_ENGINE_WORK_UNITS,
+    result.renderBudget ?? graph.renderBudget
+  );
   const containerOrder = containerRdfsOrder(graph, undefined, guard);
   const active = activeSequenceNodes(graph, guard);
   const fused = fusedCheck(result, resultNodesById(result, guard));

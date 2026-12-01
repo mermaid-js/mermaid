@@ -11,6 +11,7 @@
 import { Orientation } from '../geo/orientation.ts';
 import { copyPoint } from '../geo/point.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { isActiveCluster } from './cluster.ts';
 import type { Cluster, EdgeAbduction } from './cluster.ts';
 import { copyEdgeStyle } from './edge-style.ts';
@@ -69,12 +70,17 @@ interface CloneState {
  * assignments, long-distance requirements and fixed-label marks are reset. Every node, cluster
  * and sequence of the copy belongs to the copy; vessels that are not active stay detached.
  */
-export function clone(source: Graph): Graph {
-  validateEngineGraph('CloneGraph', source);
+export function clone(
+  source: Graph,
+  renderBudget: RenderWorkBudget | undefined = source.renderBudget
+): Graph {
+  validateEngineGraph('CloneGraph', source, renderBudget);
+  const cloned = newGraph();
+  if (renderBudget !== undefined) cloned.renderBudget = renderBudget;
   const state: CloneState = {
     source,
-    clone: newGraph(),
-    guard: new WorkGuard('CloneGraph', MAX_ENGINE_WORK_UNITS),
+    clone: cloned,
+    guard: new WorkGuard('CloneGraph', MAX_ENGINE_WORK_UNITS, renderBudget),
     nodesById: new Map(),
     nodeRecordsById: new Map(),
     topLevelNodeIds: new Set(),

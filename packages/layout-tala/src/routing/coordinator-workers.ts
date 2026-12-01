@@ -27,6 +27,7 @@
 //   atomic stage restores the graph.
 
 import { InvariantError } from '../invariant/errors.ts';
+import { RenderWorkBudgetError } from '../limits/work.ts';
 import type { GenerateRouteResponse, RouteGenerationFlavor } from './coordinator-flavors.ts';
 import { generateRoutes } from './ovg-edge-router-generate.ts';
 import type { OVGEdgeRouter } from './ovg-edge-router.ts';
@@ -68,6 +69,7 @@ export function runRouteFlavorWorker(
     response.flavor = flavor;
     return { index, response, workerPanic: undefined };
   } catch (cause) {
+    if (cause instanceof RenderWorkBudgetError) throw cause;
     return { index, response: emptyResponse(flavor), workerPanic: { flavor, cause } };
   }
 }

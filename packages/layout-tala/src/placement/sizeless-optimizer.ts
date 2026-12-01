@@ -193,7 +193,11 @@ export class SizelessOptimizer {
 
   /** Go's `optimizeWithLimit`: a pass that rolls back everything it changed when it fails. */
   optimizeWithLimit(ctx: RunContext, temp: number, workLimit: number): void {
-    const guard = new OptimizationWorkGuard('sizelessOptimizer.optimize', workLimit);
+    const guard = new OptimizationWorkGuard(
+      'sizelessOptimizer.optimize',
+      workLimit,
+      ctx.renderBudget ?? this.g.renderBudget
+    );
     if (this.randGenerator === undefined) {
       throw new Error('TALA sizelessOptimizer.optimize requires a random generator');
     }
@@ -344,10 +348,11 @@ export class SizelessOptimizer {
    * Go's `FindClosestUnoccupiedDistance`: the smallest Manhattan distance from `medianPoint` at
    * which a point is free, with a guard of its own.
    */
-  findClosestUnoccupiedDistance(_ctx: RunContext, node: Node, medianPoint: Point): number {
+  findClosestUnoccupiedDistance(ctx: RunContext, node: Node, medianPoint: Point): number {
     const guard = new OptimizationWorkGuard(
       'sizelessOptimizer.optimize',
-      MAX_OPTIMIZATION_WORK_UNITS
+      MAX_OPTIMIZATION_WORK_UNITS,
+      ctx.renderBudget ?? this.g.renderBudget
     );
     return this.findClosestUnoccupiedDistanceGuarded(node, medianPoint, guard);
   }
@@ -552,7 +557,7 @@ export class SizelessOptimizer {
  * fixed position and no tree.
  */
 export function newSizelessOptimizer(
-  _ctx: RunContext,
+  ctx: RunContext,
   g: Graph | undefined,
   randGenerator: GoRand | undefined
 ): SizelessOptimizer {
@@ -563,7 +568,11 @@ export function newSizelessOptimizer(
   if (g.edges.length > MAX_ENGINE_EDGES) {
     throw new Error(`TALA sizelessOptimizer edge count exceeds limit ${MAX_ENGINE_EDGES}`);
   }
-  const guard = new OptimizationWorkGuard('sizelessOptimizer.setup', MAX_OPTIMIZATION_WORK_UNITS);
+  const guard = new OptimizationWorkGuard(
+    'sizelessOptimizer.setup',
+    MAX_OPTIMIZATION_WORK_UNITS,
+    ctx.renderBudget ?? g.renderBudget
+  );
   for (const node of g.nodes) {
     guard.step();
     const nodeGraph = node.graph;

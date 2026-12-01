@@ -34,7 +34,10 @@ interface Frame {
 
 /** Go's `findCycleEdges`: the feedback edges inside each strongly connected component. */
 export function findCycleEdges(g: Graph): Set<Edge> {
-  return findCycleEdgesGuarded(g, new WorkGuard('FindCycleEdges', MAX_ENGINE_WORK_UNITS));
+  return findCycleEdgesGuarded(
+    g,
+    new WorkGuard('FindCycleEdges', MAX_ENGINE_WORK_UNITS, g.renderBudget)
+  );
 }
 
 /** One depth-first search from `start`, appending to `finished`; whether it met a cycle. */

@@ -28,6 +28,7 @@
 // Every other nil check is kept, for a graph built with a cast or read from outside.
 
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { ancestryParent } from './graph-walk.ts';
 import type { Graph } from './graph.ts';
 import { owningContainer } from './node.ts';
@@ -54,8 +55,8 @@ const COMBINE_TEXTS: TopologyTexts = {
 };
 
 /** Go's `NewWorkGuard(ctx, location, maxEngineWorkUnits)` and `SetLimit` that follows it. */
-function preflightGuard(location: string): WorkGuard {
-  const guard = new WorkGuard(location, MAX_ENGINE_WORK_UNITS);
+function preflightGuard(location: string, renderBudget?: RenderWorkBudget): WorkGuard {
+  const guard = new WorkGuard(location, MAX_ENGINE_WORK_UNITS, renderBudget);
   guard.setLimit(MAX_ENGINE_PREFLIGHT_WORK);
   return guard;
 }
@@ -148,9 +149,13 @@ function validateParentRelations(inventory: TopologyInventory): void {
  * text for a graph that is not safe to walk, and a `WorkLimitError` when the walk passes
  * `MAX_TOPOLOGY_REFERENCES * 8` units.
  */
-export function validateEngineGraph(location: string, graph: Graph | undefined): void {
+export function validateEngineGraph(
+  location: string,
+  graph: Graph | undefined,
+  renderBudget: RenderWorkBudget | undefined = graph?.renderBudget
+): void {
   if (graph === undefined) throw new TopologyError('TALA engine requires a graph');
-  const inventory = new TopologyInventory(preflightGuard(location), ENGINE_TEXTS);
+  const inventory = new TopologyInventory(preflightGuard(location, renderBudget), ENGINE_TEXTS);
   queueGraphLists(graph, inventory);
   queueGraphMaps(graph, inventory);
   inventory.drain();
@@ -172,7 +177,11 @@ export function validate(operation: string, g: Graph | undefined): void {
  * `validate`.
  */
 export function validateSubgraphCombination(graphs: readonly (Graph | undefined)[]): void {
-  const inventory = new TopologyInventory(preflightGuard('CombineSubgraphs'), COMBINE_TEXTS);
+  const budget = graphs.find((g) => g?.renderBudget !== undefined)?.renderBudget;
+  const inventory = new TopologyInventory(
+    preflightGuard('CombineSubgraphs', budget),
+    COMBINE_TEXTS
+  );
   for (const graph of graphs) {
     if (graph === undefined) throw new TopologyError('TALA CombineSubgraphs received a nil graph');
     for (let i = 0; i < graph.nodes.length; i++) {
