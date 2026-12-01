@@ -49,6 +49,7 @@ e2e/diagrams/c4/nightly-check/sprite-attribute-not-rendered.mmd 1 71b8416973f753
 e2e/diagrams/c4/nightly-check/styling/boundary-bg-dark.mmd 1 d37559c6b6c963d6
 e2e/diagrams/c4/nightly-check/styling/misspelt-colours.mmd 1 a1d9f19aa6a42649
 e2e/diagrams/c4/nightly-check/styling/update-element-style-empty-slots.mmd 1 56c517e0ec9c712b
+e2e/diagrams/c4/nightly-check/styling/update-rel-style-named.mmd 1 1b3ed83ecb0018c9
 e2e/diagrams/c4/nightly-check/styling/update-relationship-style.mmd 1 0eb56661982d7a9d
 e2e/diagrams/c4/nightly-check/tags-attribute-not-rendered.mmd 1 11813fe7e055899d
 e2e/diagrams/c4/nightly-check/titles.mmd 1 271701e4e7bd12f2
@@ -75,7 +76,6 @@ e2e/diagrams/c4/pr-check/repeated-relations.mmd 1 be1174ec1b739b9d
 e2e/diagrams/c4/pr-check/repeated-steps.mmd 1 e7d675283e50ac7c
 e2e/diagrams/c4/pr-check/title-with-hash.mmd 1 7ad39b0493b7ad30
 e2e/diagrams/c4/pr-check/update-element-style-colors.mmd 1 7a2351ed17458741
-e2e/diagrams/c4/pr-check/update-rel-style-named.mmd 1 1b3ed83ecb0018c9
 e2e/diagrams/c4/pr-check/wrap-root-false.mmd 1 25dfc31f67f502c4
 e2e/diagrams/c4/visual-check/update-layout-config-2-shapes-per-row.mmd 1 c1512e8d5409bfab
 e2e/diagrams/c4/visual-check/update-layout-config-4-shapes-per-row.mmd 1 6661f82d8dd87c1f
