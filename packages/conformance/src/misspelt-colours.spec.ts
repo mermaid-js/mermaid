@@ -210,3 +210,35 @@ describe('#1232, D690: a misspelt colour after a sequence `box`', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('#1442: colour functions in diagram-text themeVariables warn instead of blanking silently', () => {
+  const source = readFileSync(
+    join(DIAGRAMS, 'flowchart/baseline/themes/base-primary-only.mmd'),
+    'utf8'
+  );
+  const body = source.replace(/^---[\s\S]*?---\n/, '');
+  const plainSource = source.replace(/\n\s*themeVariables:\n\s*primaryColor:.*\n/, '\n');
+  const inputs: readonly [string, (value: string) => string][] = [
+    ['front-matter', (value) => source.replace("'#3366cc'", `'${value}'`)],
+    [
+      'directive',
+      (value) =>
+        `%%{init: ${JSON.stringify({ theme: 'base', themeVariables: { primaryColor: value } })}}%%\n${body}`,
+    ],
+  ];
+  const values = ['color-mix(in srgb, red, blue)', 'light-dark(red, blue)'];
+
+  it.for(inputs.flatMap(([kind, build]) => values.map((value) => [kind, value, build] as const)))(
+    'warns once and draws the theme colour for %s %s',
+    async ([, value, build]) => {
+      const plain = await render(plainSource);
+      const { svg, warnings } = await render(build(value));
+      expect(svg).toBe(plain.svg);
+      expect(svg).not.toContain(value);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.code).toBe('THEME_VARIABLE_DROPPED');
+      expect(warnings[0]?.message).toContain('themeVariables.primaryColor');
+      expect(warnings[0]?.message).toContain(JSON.stringify(value));
+    }
+  );
+});

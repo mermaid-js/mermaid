@@ -179,11 +179,12 @@ export function leftTitleBandWidth(lanes: readonly Node[]): number {
 
 /** Rotates the TB layout onto LR: ranks run along x, stretched by `flowAxisStretch`. */
 function rotateContent(layout: LayoutData, contentNodes: LayoutNode[], titleBandSize: number) {
+  const placed = contentNodes.filter((n) => typeof n.x === 'number' && typeof n.y === 'number');
   let minX = Infinity;
   let minY = Infinity;
-  for (const n of contentNodes) {
-    minX = Math.min(minX, n.x ?? 0);
-    minY = Math.min(minY, n.y ?? 0);
+  for (const n of placed) {
+    minX = Math.min(minX, n.x!);
+    minY = Math.min(minY, n.y!);
   }
   if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
     return false;
@@ -195,7 +196,7 @@ function rotateContent(layout: LayoutData, contentNodes: LayoutNode[], titleBand
     p.x = (y0 - minY) * horizontalScaleFactor + titleBandSize;
     p.y = x0 - minX;
   };
-  for (const n of contentNodes) {
+  for (const n of placed) {
     rotate(n);
   }
   for (const e of layout.edges) {

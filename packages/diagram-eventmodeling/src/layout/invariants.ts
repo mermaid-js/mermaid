@@ -19,7 +19,7 @@
 import type { EventModel } from '../model.ts';
 import { eventModelStructure } from '../structure.ts';
 import { segmentEnters } from './detour.ts';
-import { drawn } from './layout.ts';
+import { drawn } from './geometry.ts';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
 import { loopBox, segmentMeets } from './self-loop.ts';
 import type { EventModelLayout, EventModelRelationLayout, Point, Rect } from './types.ts';

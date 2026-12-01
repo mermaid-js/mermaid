@@ -40,6 +40,7 @@ export function runSwimlaneLayoutCore(data4Layout: LayoutData): SwimlaneDirectio
     optimizeRanksByCrossings,
     automaticLaneOrdering,
     direction,
+    ...(data4Layout.fixedRanks ? { fixedRanks: data4Layout.fixedRanks } : {}),
   });
   writeBackToLayoutData(g, ordered, coordinates, { nodeGap, layerGap });
   // The phases size every lane with nodes; the adapter places the rest in this order.
@@ -62,11 +63,13 @@ export function runSwimlaneLayoutCore(data4Layout: LayoutData): SwimlaneDirectio
   routeForDirection(data4Layout, direction);
 
   postProcessSwimlaneLayout(data4Layout, direction);
-  // v12's router skips self-loops; v13's model routes every edge.
-  routeSelfLoops(data4Layout);
   // v13: ends v12 leaves off their (turned) boxes go back on them (`terminalReattach.ts`).
   reattachTerminals(data4Layout);
   // v13: lanes hold every route, now that flowchart's groups have 20 padding (`laneFit.ts`).
+  fitLanesToRoutes(data4Layout);
+  // v12's router skips self-loops; v13's model routes every edge, widening lanes as needed.
+  routeSelfLoops(data4Layout);
+  // Along-flow self-loops can extend past the lanes; grow along the flow to hold them too.
   fitLanesToRoutes(data4Layout);
   // v13: a lane is at least as wide across the flow as its title (`laneFit.ts`).
   fitLanesToTitles(data4Layout);
