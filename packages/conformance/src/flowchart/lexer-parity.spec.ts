@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { flowchartTokens, FlowTokenKind, JISON_NAMES } from '@mermaid-js/diagram-flowchart';
+import { flowchartTokens, FlowTokenKind } from '@mermaid-js/diagram-flowchart';
+import { JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
 import { corpusFromDir, isEmbeddedFixture, REPO_ROOT } from '../corpus.ts';
 import type { CorpusItem } from '../types.ts';
 import { v12TokenText } from '../v12-entities.ts';
