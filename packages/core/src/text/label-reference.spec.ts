@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import type { SafeValue } from '../svg/types.ts';
 import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
+import { breakEnd, lineBreaks } from './breaks.ts';
 import { entityAt } from './entities.ts';
 import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
@@ -848,39 +849,8 @@ function lineWidth(runs: Run[]): number {
   return w;
 }
 
-// A hyphen between a letter or digit and a letter is a break opportunity (UAX #14 class HY,
-// #394): 'well-known' may break after 'well-'. Not before a digit ('2020-01-15', '-1'), after a
-// leading hyphen ('-flag') or inside a run of hyphens.
-const RE_BEFORE_HYPHEN = /[\p{L}\p{N}]/u;
-const RE_AFTER_HYPHEN = /\p{L}/u;
-
-/**
- * The end of the first piece of `s[from, to)`, a part of `RE_PIECE`: after its first hyphen that
- * is a break opportunity, or `to`.
- */
-function hyphenEnd(s: string, from: number, to: number): number {
-  for (let at = from + 1; at + 1 < to; at++) {
-    if (
-      s[at] === '-' &&
-      RE_BEFORE_HYPHEN.test(s[at - 1] as string) &&
-      RE_AFTER_HYPHEN.test(s[at + 1] as string)
-    ) {
-      return at + 1;
-    }
-  }
-  return to;
-}
-
-/** Splits pieces after each hyphen that is a break opportunity, in one scan of the text. */
-function hyphenBreaks(parts: string[]): string[] {
-  const out: string[] = [];
-  for (const part of parts) {
-    for (let from = 0, to = 0; from < part.length; from = to) {
-      out.push(part.slice(from, (to = hyphenEnd(part, from, part.length))));
-    }
-  }
-  return out;
-}
+// UAX #14 punctuation break opportunities (`breakEnd` / `lineBreaks`, #1452) replace the old
+// hyphen-only splitter so this spec continues checking the advance-unit and `<br>` fast paths.
 
 /**
  * Greedy word wrap. Returns lines of pieces whose trimmed width fits `max` where possible. A word
@@ -914,7 +884,7 @@ function wrap(
       continue;
     }
     const style = piece.style;
-    const parts = hyphenBreaks(piece.text.match(RE_PIECE) ?? []);
+    const parts = lineBreaks(piece.text.match(RE_PIECE) ?? []);
     for (let p = 0; p < parts.length; p++) {
       let part = parts[p] as string;
       const core = part.trim();
@@ -1040,7 +1010,7 @@ function wrapPlain(
     // one space after it, if any: a CJK word can end without one. `hyphenBreaks` splits it after
     // its hyphens that are break opportunities, into pieces without a space after them.
     if (i >= part) part = pieceEnd(text, i);
-    const next = hyphenEnd(text, i, part);
+    const next = breakEnd(text, i, part);
     const core = text.charCodeAt(next - 1) === SPACE ? next - 1 : next;
     const coreWidth = width(i, core);
     if (!(line + coreWidth <= max) && line > 0) {

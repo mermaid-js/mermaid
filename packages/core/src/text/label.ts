@@ -3,6 +3,7 @@
 // styled runs, measured through the injected Measurer, ready to emit as <text>/<tspan>.
 import type { LabelBox, LabelBoxSpan, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
+import { breakEnd, CLOSE, lineBreaks, OPEN } from './breaks.ts';
 import { entityAt } from './entities.ts';
 import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
 import { SPACE } from '../parser-kit/char-codes.ts';
@@ -108,9 +109,6 @@ const RE_SHY = /\u00ad/g;
 // between words). Kinsoku: closing punctuation sticks to the character before it and opening
 // punctuation to the character after it, so neither starts or ends a line on its own.
 const CJK = '\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uff60';
-const CLOSE =
-  '、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)\\]}';
-const OPEN = '（［｛「『【〔〈《〘〖([{';
 const HINT = '\\u200b\\u00ad';
 const RE_PIECE = new RegExp(
   `\\s*(?:[${OPEN}]*[${CJK}][${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
@@ -533,45 +531,11 @@ function lineWidth(runs: Run[]): number {
   return w;
 }
 
-// A hyphen between a letter or digit and a letter is a break opportunity (UAX #14 class HY,
-// #394): 'well-known' may break after 'well-'. Not before a digit ('2020-01-15', '-1'), after a
-// leading hyphen ('-flag') or inside a run of hyphens.
-const RE_BEFORE_HYPHEN = /[\p{L}\p{N}]/u;
-const RE_AFTER_HYPHEN = /\p{L}/u;
-
-/**
- * The end of the first piece of `s[from, to)`, a part of `RE_PIECE`: after its first hyphen that
- * is a break opportunity, or `to`.
- */
-function hyphenEnd(s: string, from: number, to: number): number {
-  for (let at = from + 1; at + 1 < to; at++) {
-    if (
-      s[at] === '-' &&
-      RE_BEFORE_HYPHEN.test(s[at - 1] as string) &&
-      RE_AFTER_HYPHEN.test(s[at + 1] as string)
-    ) {
-      return at + 1;
-    }
-  }
-  return to;
-}
-
-/** Splits pieces after each hyphen that is a break opportunity, in one scan of the text. */
-function hyphenBreaks(parts: string[]): string[] {
-  const out: string[] = [];
-  for (const part of parts) {
-    for (let from = 0, to = 0; from < part.length; from = to) {
-      out.push(part.slice(from, (to = hyphenEnd(part, from, part.length))));
-    }
-  }
-  return out;
-}
-
 /**
  * Greedy word wrap. Returns lines of pieces whose trimmed width fits `max` where possible. A word
- * breaks at white space, CJK characters, break hints and hyphens. Each piece is measured once;
- * the white space around it and single characters come from `small`. A piece wider than `max` is
- * split between characters, or with `keep` left whole on its line.
+ * breaks at white space, CJK characters, break hints and UAX #14 punctuation opportunities. Each
+ * piece is measured once; the white space around it and single characters come from `small`. A
+ * piece wider than `max` is split between characters, or with `keep` left whole on its line.
  */
 function wrap(
   pieces: Piece[],
@@ -636,7 +600,7 @@ function wrap(
       width += piece.box.width;
       continue;
     }
-    const parts = hyphenBreaks(piece.text.match(RE_PIECE) ?? []);
+    const parts = lineBreaks(piece.text.match(RE_PIECE) ?? []);
     for (let p = 0; p < parts.length; p++) addPart(parts, p, piece.style);
   }
   if (current.length > 0 || out.length === 0) commit();
@@ -751,7 +715,7 @@ function wrapPlain(
   let i = 0;
   while (i < text.length) {
     if (i >= part) part = pieceEnd(text, i);
-    const next = hyphenEnd(text, i, part);
+    const next = breakEnd(text, i, part);
     // Without the space after it: `next - core` is 1 where the piece has one, else 0.
     const core = next - Number(text.charCodeAt(next - 1) === SPACE);
     const coreUnits = table.units(text, i, core, font, style);
