@@ -1,5 +1,7 @@
 # Event modeling layout: another engine, or the type's own
 
+<!-- cspell:ignore pebr -->
+
 #1426, a follow-up Knut asked for on 2026-11-27. Today event modeling is laid out by its own algorithm (`packages/diagram-eventmodeling/src/layout/layout.ts`, `layoutKind: 'custom'`). This note compares that layout with the engines v13 has, and lists what using one would take and which decisions each engine breaks. It ends with a prototype of `layout: swimlane` and the decisions it calls for, which are for Knut.
 
 ## Question
@@ -106,6 +108,17 @@ Packed, 7 of the 74 diagrams pass every invariant, 62 break only the strictly in
 
 **Reading.** The state change and dense-relations models read better than with today's layout: no diagonal crosses a box, the routes are orthogonal, and the drawing is about half as wide. In the checkout model the relation from RemoveItem to ItemRemoved, two boxes stacked in one column, runs up and around the whole left side of the drawing, and the self loop sits on top of its box.
 
+## Engine faults found
+
+Packed columns put boxes of neighbouring lanes in one column, which core's swimlane engine routes poorly in places. Flowchart's `swimlane-beta` reaches the same shapes, since the engine's own layering also stacks boxes of different lanes. Each fault below was traced to one step of the engine with the checkout model.
+
+| Fault | Step | State |
+| --- | --- | --- |
+| A route runs through its own target (fan-out: ItemAdded to CartItems, the box above it) | The crossing cleanup (`resolveRenderedOrthogonalCrossings`) took a candidate through the edge's own boxes, which its obstacle check left out | Fixed: a candidate may end on its own boxes but not enter them (`ownBoxes.spec.ts`). No fixture changes. |
+| A route runs through another box (checkout: ItemRemoved to CartTotals through RemoveItem) | Phase 3 of the router spreads the segments of a pipe over parallel tracks without looking at boxes, and moved a leg 20 px into one the search had passed | Fixed: a track that would meet a box takes the other side of the pipe, or the pipe (`trackClearance.spec.ts`). Two nightly swimlane stress fixtures change: `random-edges-across-lanes` (3 segments through a node to 0) and `parallel-edges`. |
+| A route runs along its own box's border (checkout: PaymentRobot to ChargeCard) | Phase 3 moves the leg next to a port onto the port's face line, so the stub between them is gone and the leg runs 75 px along the face | Open. The same happens in the flowchart fixture `pebr-2-edge-intrudes-lane-label` (66 px along Dep1.Proc2), and #636's regression test and `routeTouches.spec.ts` pin its routes. Keeping the stub there changes how the pipe's other tracks spread, and the twin edges between Dep1.Proc2 and Dep2.Proc2 then cross. A fix has to reserve the stub's track before the others spread. |
+| A route goes round the whole drawing (checkout: RemoveItem to ItemRemoved, stacked in one column) | The crossing cleanup replaces the route (by then a U of about 720 px, out of RemoveItem's left side and into ItemRemoved's) with a loop about five times as long, because the loop crosses fewer edges; it ranks crossings before bends and length, and nothing bounds the length of a replacement | Open. A bound of three times the route's length breaks `terminalGeometry.spec.ts` for the flowchart fixture `8-query-process-2`, whose pinned routes need replacements many times as long (686 px offered 2,300 to 3,400). A bound only for straight routes misses this case. A fix has to weigh length against crossings rather than cap it. |
+
 ## Decisions for Knut
 
 1. **How event modeling reaches the engine.** (a) Import it statically, as the prototype does: no contract change, up to 53 KB gzipped more for every event model render (R-PERF-8). (b) Make event modeling a graph diagram, so the registry loads the engine lazily (DESIGN §12.1): the layout returns a `LayoutModel` and the renderer changes. (c) Let a custom diagram ask the registry for an engine: a change to core's and `mermaid`'s plugin contract.
@@ -126,6 +139,6 @@ The 3 boxes outside their lane are an adapter fault to find (the tallest boxes, 
 
 - The [decisions for Knut](#decisions-for-knut).
 - Find why the tallest boxes fall outside their lane, and draw the type's self loop in the adapter.
-- Find why a relation between two boxes stacked in one column runs around the drawing (checkout, RemoveItem to ItemRemoved), and why one relation's ends are off its boxes.
+- The [engine faults](#engine-faults-found) still open: the stub phase 3 removes (PaymentRobot to ChargeCard), and the crossing cleanup's long replacement routes (RemoveItem to ItemRemoved); and why one relation's ends are off its boxes.
 - Run the invariants on Tala's layouts, to settle its "expected" rows.
 - Prototype Tala with every box pinned, if Tala stays of interest.
