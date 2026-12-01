@@ -3,6 +3,8 @@
 import type { Graph, Layering, NodeId } from './helpers.ts';
 import { buildLayersFromRanks, normalizeGraph, topoSortIfAcyclic } from './phase0.helpers.ts';
 
+// cspell:ignore topo
+
 /**
  * Each node in `ranks` goes to that layer. A node without one (an edge label node the engine
  * added, for example) goes one layer past the highest of its predecessors, or to layer 0. Groups
