@@ -33,6 +33,7 @@ import railroadDiagram from './examples/railroad.js';
 import railroadEbnfDiagram from './examples/railroad-ebnf.js';
 import railroadAbnfDiagram from './examples/railroad-abnf.js';
 import railroadPegDiagram from './examples/railroad-peg.js';
+import swimlaneDiagram from './examples/swimlane.js';
 
 export const diagramData: DiagramMetadata[] = [
   flowChart,
@@ -69,4 +70,5 @@ export const diagramData: DiagramMetadata[] = [
   railroadEbnfDiagram,
   railroadAbnfDiagram,
   railroadPegDiagram,
+  swimlaneDiagram,
 ];
