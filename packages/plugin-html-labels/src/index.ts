@@ -22,7 +22,7 @@
  * the label names (D699).
  */
 import type { ExtensionPlugin } from '@mermaid-js/core';
-import { measure, mountLabels } from './dom.ts';
+import { loadImage, measure, mountLabels } from './dom.ts';
 import { extensionWith } from './extension.ts';
 import { createSanitizer, type LinkRules } from './sanitize.ts';
 
@@ -41,6 +41,7 @@ export const htmlLabels: ExtensionPlugin<Element, unknown> = extensionWith({
   sanitizer: (document, links) => createSanitizer(document.defaultView as View, links),
   measure,
   mount: mountLabels,
+  loadImage,
 });
 
 export default htmlLabels;

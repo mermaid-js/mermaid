@@ -61,7 +61,7 @@ export async function prepareWith(
   await (
     await k.blocks.load(analysis)
   )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg');
-  await Promise.all([loadFor(k, analysis, ascii), ascii || loadFontTables(k, s)]);
+  await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
   return parsed;
 }
 
