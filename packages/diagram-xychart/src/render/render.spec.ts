@@ -172,8 +172,10 @@ describe('colours (D381, D382, D384)', () => {
   });
 
   it('draws labels outside the bars in their own colour, inside ones in the data-label colour (D749)', async () => {
+    const barsOnly =
+      'xychart\n  title "Sales"\n  x-axis Months [jan, feb, mar]\n  y-axis "Revenue" 0 --> 100\n  bar Sales [10, 50, 80]\n';
     const fills = async (outside: boolean, themeVariables: Record<string, string>) => {
-      const { svg } = await renderXyChartForTest(CHART, {
+      const { svg } = await renderXyChartForTest(barsOnly, {
         ...LITERAL,
         config: {
           theme: 'redux-dark',
@@ -181,7 +183,7 @@ describe('colours (D381, D382, D384)', () => {
           themeVariables,
         },
       });
-      return [...new Set(elements(group(svg, 'bar-plot-1'), 'text').map((t) => t.fill))];
+      return [...new Set(elements(group(svg, 'bar-plot-0'), 'text').map((t) => t.fill))];
     };
     // The theme's own inks: v12's #131300 on the light bars, the canvas text beside them.
     expect(await fills(false, {})).toEqual(['#131300']);
@@ -189,6 +191,20 @@ describe('colours (D381, D382, D384)', () => {
     const own = { xyChartDataLabelColor: '#ab0000', xyChartDataLabelOutsideColor: '#00ab00' };
     expect(await fills(false, own)).toEqual(['#ab0000']);
     expect(await fills(true, own)).toEqual(['#00ab00']);
+    // When collision avoidance flips a single bar label outside to clear a line (#1374), only that
+    // label takes the outside ink so both stay readable on dark themes.
+    const flipped = await renderXyChartForTest(
+      'xychart\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  bar [4, 80, 80]\n  line [2, 2, 2]\n',
+      {
+        ...LITERAL,
+        config: { theme: 'redux-dark', xyChart: { showDataLabel: true } },
+      }
+    );
+    expect(elements(group(flipped.svg, 'bar-plot-0'), 'text').map((t) => t.fill)).toEqual([
+      '#e0dfdf',
+      '#131300',
+      '#131300',
+    ]);
   });
 
   it('places data labels outside bars and in horizontal charts as v12 did', async () => {

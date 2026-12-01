@@ -17,8 +17,8 @@
 import type { XyChartModel } from '../model.ts';
 import { linearScale } from './scale.ts';
 import { textBounds } from './text.ts';
-import type { Rect, XyAxisLayout, XyChartLayout } from './types.ts';
-import { clamp, visitDrawn } from './walk.ts';
+import type { Rect, XyAxisLayout, XyBarPlotLayout, XyChartLayout } from './types.ts';
+import { clamp, spansZero, visitDrawn } from './walk.ts';
 import { EPS, rectInside as inBox } from '@mermaid-js/shared/testing/layout-invariants';
 
 export function xyChartLayoutViolations(model: XyChartModel, layout: XyChartLayout): string[] {
@@ -35,7 +35,37 @@ export function xyChartLayoutViolations(model: XyChartModel, layout: XyChartLayo
 const near = (a: number, b: number): boolean =>
   Math.abs(a - b) <= EPS * Math.max(1, Math.abs(a), Math.abs(b));
 
-/** One drawn mark per value; bars inside the plot, from the axis to the value. */
+interface BarCheckContext {
+  readonly plot: Rect;
+  readonly horizontal: boolean;
+  readonly fromZero: boolean;
+  readonly lo: number;
+  readonly hi: number;
+  readonly base: number;
+  readonly value: ((v: number) => number) | undefined;
+}
+
+function barMatchesSpan(bar: XyBarPlotLayout['bars'][number], ctx: BarCheckContext): boolean {
+  const { horizontal, lo, hi, base, value } = ctx;
+  const end = value ? clamp(value(bar.value), lo, hi) : Number.NaN;
+  const start = Math.min(base, end);
+  const stop = Math.max(base, end);
+  return horizontal
+    ? near(bar.x, start) && near(bar.x + bar.width, stop)
+    : near(bar.y, start) && near(bar.y + bar.height, stop);
+}
+
+function checkBars(p: XyBarPlotLayout, ctx: BarCheckContext, out: string[]): void {
+  const origin = ctx.fromZero ? 'baseline' : 'axis';
+  for (const bar of p.bars) {
+    const name = `plot ${p.index}, bar ${bar.datum}`;
+    if (bar.width < -EPS || bar.height < -EPS) out.push(`${name} has a negative size`);
+    if (!inBox(bar, ctx.plot)) out.push(`${name} is outside the plot box`);
+    if (!barMatchesSpan(bar, ctx)) out.push(`${name} does not run from the ${origin} to its value`);
+  }
+}
+
+/** One drawn mark per value; bars inside the plot, from the axis or zero baseline to the value. */
 function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void {
   const { plot } = layout;
   const horizontal = layout.orientation === 'horizontal';
@@ -43,6 +73,10 @@ function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void 
     out.push(`${layout.plots.length} plots for ${model.plots.length}`);
   const value = scaleOf(layout.yAxis);
   const [lo, hi] = horizontal ? [plot.x, plot.x + plot.width] : [plot.y, plot.y + plot.height];
+  const fromZero = spansZero(layout.yAxis.domain);
+  const axisEdge = horizontal ? plot.x : plot.y + plot.height;
+  const base = fromZero && value ? clamp(value(0), lo, hi) : axisEdge;
+  const ctx: BarCheckContext = { plot, horizontal, fromZero, lo, hi, base, value };
   for (const p of layout.plots) {
     const src = model.plots[p.index];
     if (src?.kind !== p.kind) {
@@ -52,17 +86,7 @@ function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void 
     const want = src.data.filter((d) => d.y !== undefined).length;
     const drawn = p.kind === 'bar' ? p.bars.length : p.points.length;
     if (drawn !== want) out.push(`plot ${p.index} draws ${drawn} of ${want} values`);
-    if (p.kind !== 'bar') continue;
-    for (const bar of p.bars) {
-      const name = `plot ${p.index}, bar ${bar.datum}`;
-      if (bar.width < -EPS || bar.height < -EPS) out.push(`${name} has a negative size`);
-      if (!inBox(bar, plot)) out.push(`${name} is outside the plot box`);
-      const end = value ? clamp(value(bar.value), lo, hi) : Number.NaN;
-      const ok = horizontal
-        ? near(bar.x, plot.x) && near(bar.x + bar.width, end)
-        : near(bar.y + bar.height, plot.y + plot.height) && near(bar.y, end);
-      if (!ok) out.push(`${name} does not run from the axis to its value`);
-    }
+    if (p.kind === 'bar') checkBars(p, ctx, out);
   }
 }
 

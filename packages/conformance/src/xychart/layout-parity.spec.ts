@@ -47,8 +47,10 @@ import { v12DataLabels, type V12Rect } from './v12-data-labels.ts';
  * - `v12: a negative titlePadding …`: a value outside the schema, taken as v12 takes it; v12
  *   itself then draws the title over the plot, which the invariant reports.
  * Data labels use each bar plot's own values (D382; v12 used plot 0's) at one size for every
- * bar plot (D748; v12 sized each plot on its own), and legend swatches get none (a maintainer
- * choice; v12 labelled every `rect`).
+ * bar plot, capped at `yAxis.labelFontSize` (D748, D856; v12 sized each plot on its own with no
+ * cap), and legend swatches get none (a maintainer choice; v12 labelled every `rect`). Bars run
+ * from zero when the y range spans zero, and bar data labels and line point labels move out of
+ * the way of line segments and one another (D856, #1374).
  */
 
 /** v12's headless text measure: `length × fontSize` by `fontSize`. */
@@ -85,6 +87,7 @@ interface XyChartDb {
     chartOrientation: string;
     showDataLabel: boolean;
     showDataLabelOutsideBar: boolean;
+    yAxis: { labelFontSize: number };
   };
 }
 
@@ -176,7 +179,7 @@ async function v12Drawn(
       const own = plots[index]!.data.map((d) => d[1]);
       dataLabels.set(index, v12DataLabels(e.data, own, config));
     }
-  return { elems, dataLabels: oneLabelSize(dataLabels) };
+  return { elems, dataLabels: oneLabelSize(dataLabels, config.yAxis.labelFontSize) };
 }
 
 /**
@@ -190,14 +193,17 @@ function tooSmall(d: string, index: number, tiny: readonly [number, unknown][]):
 }
 
 /**
- * D748: v13 draws every bar plot's labels at one size, the smallest of the plots' sizes. v12
- * sized each plot on its own. A plot whose v12 size is under 1 (D383) is left as it is.
+ * D748 + D856: v13 draws every bar plot's labels at one size, the smallest of the plots' sizes,
+ * capped at `yAxis.labelFontSize` (at least 1). v12 sized each plot on its own with no cap. A
+ * plot whose v12 size is under 1 (D383) is left as it is.
  */
 function oneLabelSize(
-  dataLabels: Map<number, ReturnType<typeof v12DataLabels>>
+  dataLabels: Map<number, ReturnType<typeof v12DataLabels>>,
+  yLabelFontSize: number
 ): Map<number, ReturnType<typeof v12DataLabels>> {
+  const cap = Math.max(1, Math.floor(yLabelFontSize));
   const sizes = [...dataLabels.values()].flatMap((ls) => ls.map((l) => l.fontSize));
-  const size = Math.min(...sizes.filter((s) => s > 0));
+  const size = Math.min(Math.min(...sizes.filter((s) => s > 0)), cap);
   const one = new Map<number, ReturnType<typeof v12DataLabels>>();
   for (const [index, ls] of dataLabels)
     one.set(
@@ -206,6 +212,20 @@ function oneLabelSize(
     );
   return one;
 }
+
+/** Whether `layout`'s y-axis domain spans zero (D856: bars run from 0 instead of the axis min). */
+function spansZero(layout: XyChartLayout): boolean {
+  const domain = layout.yAxis.domain;
+  return (
+    domain !== undefined &&
+    Math.min(domain[0], domain[1]) < 0 &&
+    Math.max(domain[0], domain[1]) >= 0
+  );
+}
+
+/** Whether diff `d` is a data-label or point-label placement move from D856 collision avoidance. */
+const RE_LABEL_MOVE =
+  /^plot\/(?:bar-plot-\d+\/data-labels|line-plot-\d+\/labels)\[\d+\]\.(?:x|y|anchor|baseline):/;
 
 /** The v13 parser's model of `source`, or undefined when it rejects it. */
 function model(source: string): XyChartModel | undefined {
@@ -435,10 +455,13 @@ async function compare(
     const tag = `${item.id} ${JSON.stringify(extra)}`;
     const held = heldPlots(drawn, layout.plot);
     const tiny = [...drawn.dataLabels].filter(([, ls]) => ls.some((l) => !(l.fontSize > 0)));
+    const zeroBased = spansZero(layout);
     for (const d of differences(v13Shape(layout), v12Shape(drawn))) {
       const bar = /^plot\/bar-plot-(\d+)/.exec(d);
       if (bar && held.has(Number(bar[1]))) list('bar held in the plot box', item.id);
+      else if (bar && zeroBased) list('D856 bars from zero', item.id);
       else if (bar && tooSmall(d, Number(bar[1]), tiny)) list('D383 label too small', item.id);
+      else if (RE_LABEL_MOVE.test(d)) list('D856 label collision avoidance', item.id);
       else problems.push(`${tag}: ${d}`);
     }
     // v12 itself puts the title over the plot when `titlePadding` is negative.
@@ -472,13 +495,22 @@ const VARIANTS: readonly Record<string, unknown>[] = [
 
 describe('xychart layout parity with v12', () => {
   it('equals v12 on the e2e corpus, to 0.01 px', async () => {
-    expect(corpus.length).toBe(65);
+    expect(corpus.length).toBe(66);
     const { problems, listed, compared } = await compare(corpus, {});
     expect(problems.slice(0, 30)).toEqual([]);
     // The text baseline's `<br>` labels (D385), the label-syntax fixtures' (#1368) and #683's
     // fixture are not compared. v12 wrote the automatic-range fixture's data labels at a size
-    // under 1; v13 draws those that fit (D611).
+    // under 1; v13 draws those that fit (D611). Zero-spanning bar charts draw bars from zero, and
+    // labels clear colliding lines and point labels (D856, #1374).
     expect([...listed]).toEqual([
+      [
+        'D856 bars from zero',
+        [
+          'e2e/diagrams/xychart/baseline/data/many-plots.mmd',
+          'e2e/diagrams/xychart/nightly-check/should-render-negative-and-decimal-values-with-correct-labels-for-vertical-xy-chart.mmd',
+          'e2e/diagrams/xychart/pr-check/should-render-negative-and-decimal-values-with-correct-labels-for-horizontal-xy-chart.mmd',
+        ],
+      ],
       [
         'D385 line break',
         [
@@ -488,12 +520,25 @@ describe('xychart layout parity with v12', () => {
         ],
       ],
       [
+        'D856 label collision avoidance',
+        [
+          'e2e/diagrams/xychart/baseline/themes/default.mmd',
+          'e2e/diagrams/xychart/baseline/themes/neo-dark.mmd',
+          'e2e/diagrams/xychart/baseline/themes/neo.mmd',
+          'e2e/diagrams/xychart/baseline/themes/redux-dark.mmd',
+          'e2e/diagrams/xychart/baseline/themes/redux.mmd',
+          'e2e/diagrams/xychart/nightly-check/data-labels-clear-point-labels.mmd',
+          'e2e/diagrams/xychart/nightly-check/default-theme-base-colour-overrides.mmd',
+          'e2e/diagrams/xychart/nightly-check/should-use-all-the-config-from-yaml.mmd',
+        ],
+      ],
+      [
         'D383 label too small',
         ['e2e/diagrams/xychart/nightly-check/data-labels-auto-range-vertical.mmd'],
       ],
       ['#683 spaced words', ['e2e/diagrams/xychart/pr-check/unquoted-text-keeps-spaces.mmd']],
     ]);
-    expect(compared).toBe(61);
+    expect(compared).toBe(62);
   });
 
   it.each(VARIANTS)('equals v12 on the e2e corpus under %o', async (extra) => {
@@ -503,6 +548,8 @@ describe('xychart layout parity with v12', () => {
       'D385 line break',
       '#683 spaced words',
       'D383 label too small',
+      'D856 bars from zero',
+      'D856 label collision avoidance',
       'v12: a negative titlePadding overlaps the title and the plot',
     ];
     expect([...listed.keys()].filter((r) => !allowed.includes(r))).toEqual([]);
@@ -518,6 +565,8 @@ describe('xychart layout parity with v12', () => {
       'D383 label too small',
       'D383 missing value',
       'D385 line break',
+      'D856 bars from zero',
+      'D856 label collision avoidance',
       'bar held in the plot box',
     ]);
     // The held bars, by source: values under a `y-axis` minimum read after the plot

@@ -196,6 +196,85 @@ describe('layoutXyChart: bars and lines', () => {
     expect(high!.y).toBe(plot.y);
   });
 
+  it('draws vertical bars from zero when the y range spans zero (#1374)', () => {
+    const { layout } = lay(
+      'xychart\n  x-axis [a, b, c]\n  y-axis -20 --> 40\n  bar [20, -10, 0]\n',
+      {
+        showDataLabel: true,
+      }
+    );
+    const [top, low] = layout.yAxis.range;
+    // y=0 is 2/3 of the way from top (40) down to low (-20).
+    const zeroY = top + ((40 - 0) / (40 - -20)) * (low - top);
+    const [pos, neg, zero] = bars(layout).bars;
+    expect(pos!.y + pos!.height).toBeCloseTo(zeroY, 6);
+    expect(pos!.y).toBeLessThan(zeroY);
+    expect(neg!.y).toBeCloseTo(zeroY, 6);
+    expect(neg!.y + neg!.height).toBeGreaterThan(zeroY);
+    expect(zero!.y).toBeCloseTo(zeroY, 6);
+    expect(zero!.height).toBeCloseTo(0, 6);
+    // Negative bar data label anchors near its bottom tip (inside), positive near its top tip.
+    const labels = bars(layout).dataLabels;
+    expect(labels.map((l) => l.text)).toEqual(['20', '-10']);
+    expect(labels[0]).toMatchObject({ y: pos!.y + 10, baseline: 'hanging' });
+    expect(labels[1]).toMatchObject({ y: neg!.y + neg!.height - 10, baseline: 'alphabetic' });
+    // Outside labels sit above positive bars and below negative bars.
+    const out = bars(
+      lay('xychart\n  x-axis [a, b]\n  y-axis -20 --> 40\n  bar [20, -10]\n', {
+        showDataLabel: true,
+        showDataLabelOutsideBar: true,
+      }).layout
+    );
+    expect(out.dataLabels[0]).toMatchObject({ y: out.bars[0]!.y - 10, baseline: 'alphabetic' });
+    expect(out.dataLabels[1]).toMatchObject({
+      y: out.bars[1]!.y + out.bars[1]!.height + 10,
+      baseline: 'hanging',
+    });
+  });
+
+  it('draws horizontal bars from zero when the y range spans zero (#1374)', () => {
+    const { layout } = lay(
+      'xychart horizontal\n  x-axis [a, b, c]\n  y-axis -10 --> 10\n  bar [5, -5, 0]\n',
+      { showDataLabel: true }
+    );
+    const [left, right] = layout.yAxis.range;
+    const zeroX = (left + right) / 2;
+    const [pos, neg, zero] = bars(layout).bars;
+    expect(pos!.x).toBeCloseTo(zeroX, 6);
+    expect(pos!.x + pos!.width).toBeGreaterThan(zeroX);
+    expect(neg!.x + neg!.width).toBeCloseTo(zeroX, 6);
+    expect(neg!.x).toBeLessThan(zeroX);
+    expect(zero!.x).toBeCloseTo(zeroX, 6);
+    expect(zero!.width).toBeCloseTo(0, 6);
+    // Negative horizontal bar label anchors near its left tip.
+    const labels = bars(layout).dataLabels;
+    expect(labels.map((l) => l.text)).toEqual(['5', '-5']);
+    expect(labels[0]).toMatchObject({ x: pos!.x + pos!.width - 10, anchor: 'end' });
+    expect(labels[1]).toMatchObject({ x: neg!.x + 10, anchor: 'start' });
+    const out = bars(
+      lay('xychart horizontal\n  x-axis [a, b]\n  y-axis -10 --> 10\n  bar [5, -5]\n', {
+        showDataLabel: true,
+        showDataLabelOutsideBar: true,
+      }).layout
+    );
+    expect(out.dataLabels[0]).toMatchObject({
+      x: out.bars[0]!.x + out.bars[0]!.width + 10,
+      anchor: 'start',
+    });
+    expect(out.dataLabels[1]).toMatchObject({ x: out.bars[1]!.x - 10, anchor: 'end' });
+  });
+
+  it('anchors data labels at the value tip on an inverted zero-spanning y axis (#1374)', () => {
+    const { layout } = lay('xychart\n  x-axis [a, b]\n  y-axis 40 --> -20\n  bar [20, -10]\n', {
+      showDataLabel: true,
+    });
+    const [pos, neg] = bars(layout).bars;
+    const [posLabel, negLabel] = bars(layout).dataLabels;
+    // On an inverted axis (40 at bottom, -20 at top), +20 grows downward and -10 grows upward.
+    expect(posLabel).toMatchObject({ y: pos!.y + pos!.height - 10, baseline: 'alphabetic' });
+    expect(negLabel).toMatchObject({ y: neg!.y + 10, baseline: 'hanging' });
+  });
+
   it('draws a line through its points as d3 line(), and one point as `M…Z`', () => {
     const { layout } = lay('xychart\n  line [1, 2, 3]\n');
     expect(line(layout).points.length).toBe(3);
@@ -270,6 +349,10 @@ describe('layoutXyChart: D383, never NaN or Infinity, one warning per kind', () 
 
 describe('layoutXyChart: data labels', () => {
   const src = 'xychart\n  x-axis [a, b]\n  y-axis 0 --> 100\n  bar [50, 100]\n  bar [10, 20]\n';
+  const rectsOverlap = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number }
+  ) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
   it('labels each bar plot with its own values (D382), at one font size', () => {
     const { layout } = lay(src, { showDataLabel: true });
@@ -343,10 +426,10 @@ describe('layoutXyChart: data labels', () => {
   });
 
   it('sizes the labels by the smallest bar that has room, not by the bars with none (D611)', () => {
-    const { layout, warnings } = lay('xychart\n  bar [10, 30, 11]\n', { showDataLabel: true });
+    const { layout, warnings } = lay('xychart\n  bar [10, 100, 12]\n', { showDataLabel: true });
     const p = bars(layout);
-    expect(p.dataLabels.map((t) => t.text)).toEqual(['30', '11']);
-    // The 11 is the shortest bar with room: its label leaves the 10 px margin and no more.
+    expect(p.dataLabels.map((t) => t.text)).toEqual(['100', '12']);
+    // The 12 is the shortest bar with room (below the cap): its label leaves the 10 px margin and no more.
     const short = p.bars[2]!;
     const sizes = [...new Set(p.dataLabels.map((t) => t.font.size))];
     expect(sizes).toHaveLength(1);
@@ -356,18 +439,18 @@ describe('layoutXyChart: data labels', () => {
   });
 
   it('gives every bar plot one label size, the smallest any of them fits (D748)', () => {
-    // Alone, the plot of short bars fits smaller labels than the plot of tall ones (the 3 is
-    // the shortest bar with room in either); together, both plots take that smaller size.
+    // Alone, the plot of short bars fits smaller labels than the plot of tall ones (the 2 is
+    // the shortest bar with room in either, below the cap); together, both plots take that smaller size.
     const plotOf = (values: string) =>
-      `xychart\n  x-axis [a, b, c]\n  y-axis 0 --> 40\n  bar [${values}]\n`;
+      `xychart\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  bar [${values}]\n`;
     const sizeOf = (p: XyBarPlotLayout) => [...new Set(p.dataLabels.map((t) => t.font.size))];
-    const tall = sizeOf(bars(lay(plotOf('30, 35, 40'), { showDataLabel: true }).layout));
-    const short = sizeOf(bars(lay(plotOf('3, 6, 9'), { showDataLabel: true }).layout));
+    const tall = sizeOf(bars(lay(plotOf('60, 70, 80'), { showDataLabel: true }).layout));
+    const short = sizeOf(bars(lay(plotOf('2, 6, 9'), { showDataLabel: true }).layout));
     expect(tall).toHaveLength(1);
     expect(short).toHaveLength(1);
     expect(short[0]!).toBeLessThan(tall[0]!);
     for (const orientation of ['vertical', 'horizontal']) {
-      const both = `${plotOf('30, 35, 40')}  bar [3, 6, 9]\n  line [5, 10, 15]\n`;
+      const both = `${plotOf('60, 70, 80')}  bar [2, 6, 9]\n  line [15, 25, 35]\n`;
       const { layout, warnings } = lay(both, {
         showDataLabel: true,
         chartOrientation: orientation,
@@ -400,5 +483,138 @@ describe('layoutXyChart: data labels', () => {
 
   it('draws no data labels without showDataLabel', () => {
     expect(bars(lay(src).layout).dataLabels).toEqual([]);
+  });
+
+  it('caps bar data-label size at the y-axis label font size (#1374)', () => {
+    // Wide, tall bars would otherwise fit 60+ px numerals; default yAxis.labelFontSize is 14.
+    for (const orientation of ['vertical', 'horizontal']) {
+      const { layout } = lay(src, { showDataLabel: true, chartOrientation: orientation });
+      const sizes = [0, 1].flatMap((i) => bars(layout, i).dataLabels.map((t) => t.font.size));
+      expect(sizes.length, orientation).toBe(4);
+      expect(Math.max(...sizes), orientation).toBe(14);
+    }
+    // Tracks a custom yAxis.labelFontSize when bars have room, and still shrinks below it when tight.
+    const larger = bars(
+      lay(src, { showDataLabel: true, yAxis: { labelFontSize: 18 } }).layout
+    ).dataLabels.map((t) => t.font.size);
+    expect(Math.max(...larger)).toBe(18);
+    const tight = bars(
+      lay('xychart\n  bar [10, 100, 12]\n', { showDataLabel: true }).layout
+    ).dataLabels.map((t) => t.font.size);
+    expect(Math.max(...tight)).toBeLessThan(14);
+  });
+
+  it('keeps bar data labels clear of line plots in vertical and horizontal charts (#1374)', () => {
+    const segHitsBox = (
+      ax: number,
+      ay: number,
+      bx: number,
+      by: number,
+      r: { x: number; y: number; width: number; height: number },
+      pad: number
+    ) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      let t0 = 0;
+      let t1 = 1;
+      for (const [p, q] of [
+        [-dx, ax - (r.x - pad)],
+        [dx, r.x + r.width + pad - ax],
+        [-dy, ay - (r.y - pad)],
+        [dy, r.y + r.height + pad - ay],
+      ] as const) {
+        if (p === 0) {
+          if (q < 0) return false;
+        } else {
+          const t = q / p;
+          if (p < 0) {
+            if (t > t1) return false;
+            if (t > t0) t0 = t;
+          } else {
+            if (t < t0) return false;
+            if (t < t1) t1 = t;
+          }
+        }
+      }
+      return t0 <= t1;
+    };
+
+    const themes = [
+      'xychart',
+      '  x-axis Month [jan, feb, mar, apr, may, jun]',
+      '  y-axis "Revenue (k$)" 0 --> 120',
+      '  bar Online [42, 55, 61, 78, 90, 104]',
+      '  bar Store [30, 38, 35, 44, 52, 49]',
+      '  line Target [40, 50, 60, 70, 80, 90]',
+      '',
+    ].join('\n');
+    for (const orientation of ['vertical', 'horizontal']) {
+      const { layout } = lay(themes, { showDataLabel: true, chartOrientation: orientation });
+      const target = line(layout, 2);
+      const dataLabels = [0, 1].flatMap((i) => bars(layout, i).dataLabels);
+      expect(dataLabels.length, orientation).toBe(12);
+      for (const label of dataLabels) {
+        for (let i = 0; i + 1 < target.points.length; i++) {
+          const a = target.points[i]!;
+          const b = target.points[i + 1]!;
+          expect(
+            segHitsBox(a.x, a.y, b.x, b.y, label.box, target.strokeWidth / 2),
+            `${orientation}: data label ${label.text} hit line segment ${i}`
+          ).toBe(false);
+        }
+      }
+      // Data labels from the two bar plots do not overlap each other either.
+      for (let i = 0; i < dataLabels.length; i++)
+        for (let j = i + 1; j < dataLabels.length; j++)
+          expect(
+            rectsOverlap(dataLabels[i]!.box, dataLabels[j]!.box),
+            `${orientation}: ${dataLabels[i]!.text} overlapped ${dataLabels[j]!.text}`
+          ).toBe(false);
+    }
+  });
+
+  it('flips a bar data label outside when no inside position clears a line (#1374)', () => {
+    // A short bar (value 4 on 0..100) is ~25 px tall (enough for a 14 px label); a line right
+    // across its middle leaves no room inside, so the label flips outside with `outside: true`.
+    const shortBar = [
+      'xychart',
+      '  x-axis [a, b, c]',
+      '  y-axis 0 --> 100',
+      '  bar [4, 80, 80]',
+      '  line [2, 2, 2]',
+      '',
+    ].join('\n');
+    const { layout } = lay(shortBar, { showDataLabel: true });
+    const p = bars(layout, 0);
+    const first = p.dataLabels[0]!;
+    expect(first.text).toBe('4');
+    expect(first.outside).toBe(true);
+    expect(first.box.y + first.box.height).toBeLessThanOrEqual(p.bars[0]!.y);
+    // Tall bars with no line near their top stay inside (`outside` unset).
+    expect(p.dataLabels[1]!.outside).toBeUndefined();
+  });
+
+  it('keeps bar data labels and line point labels clear of each other (#1374)', () => {
+    const mixed = [
+      'xychart',
+      '  x-axis [a, b, c]',
+      '  y-axis 0 --> 40',
+      '  bar [12, 25, 30]',
+      '  line [10 "start", 23 "peak", 28 "end"]',
+      '',
+    ].join('\n');
+    for (const orientation of ['vertical', 'horizontal']) {
+      const { layout } = lay(mixed, { showDataLabel: true, chartOrientation: orientation });
+      const dataLabels = bars(layout, 0).dataLabels;
+      const pointLabels = line(layout, 1).pointLabels;
+      expect(dataLabels.length, orientation).toBe(3);
+      expect(pointLabels.length, orientation).toBe(3);
+      for (const dl of dataLabels)
+        for (const pl of pointLabels)
+          expect(
+            rectsOverlap(dl.box, pl.box),
+            `${orientation}: data label ${dl.text} overlapped point label ${pl.text}`
+          ).toBe(false);
+    }
   });
 });
