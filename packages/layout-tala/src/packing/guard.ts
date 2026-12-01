@@ -24,11 +24,12 @@ import { adjacent } from '../layoutgraph/node-geometry.ts';
 import { sortNodesById } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { MAX_ENGINE_NODES, MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { packBoundingBox } from './bounds.ts';
 
 /** Go's `newWorkGuard`: a `BinPack` guard with the engine's default limit, then `limit`. */
-export function newWorkGuard(limit: number): WorkGuard {
-  const guard = new WorkGuard('BinPack', MAX_ENGINE_WORK_UNITS);
+export function newWorkGuard(limit: number, renderBudget?: RenderWorkBudget): WorkGuard {
+  const guard = new WorkGuard('BinPack', MAX_ENGINE_WORK_UNITS, renderBudget);
   guard.setLimit(limit);
   return guard;
 }

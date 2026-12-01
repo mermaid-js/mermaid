@@ -11,6 +11,7 @@
 import { getOpposite } from '../geo/orientation-methods.ts';
 import { Orientation } from '../geo/orientation.ts';
 import { InvariantError } from '../invariant/errors.ts';
+import { RenderWorkBudgetError } from '../limits/work.ts';
 import { hasTableColumn, isBetweenTableColumns } from '../layoutgraph/edge-arrows.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -271,7 +272,9 @@ function popLeast(router: OVGEdgeRouter, gEdge: Edge) {
   } catch (error) {
     // Go returns the search's own limit as it is; anything else, the stage's limit included,
     // becomes the invariant violation.
-    if (error instanceof RouteSearchWorkLimitError) throw error;
+    if (error instanceof RenderWorkBudgetError || error instanceof RouteSearchWorkLimitError) {
+      throw error;
+    }
     const message = error instanceof Error ? error.message : String(error);
     throw new InvariantError(`Path not found for '${edgeDebugId(gEdge)}'. Error ${message}`);
   }

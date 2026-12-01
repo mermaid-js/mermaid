@@ -11,6 +11,7 @@
 // transactions, packing, cell size) comes with the stage tickets that call it.
 
 import { Orientation } from '../geo/orientation.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import type { Cluster } from './cluster.ts';
 import { newEdge } from './edge.ts';
 import type { Edge } from './edge.ts';
@@ -56,6 +57,8 @@ export interface Graph {
   commonUncleSiblings: Map<Node, Node[]> | undefined;
   /** Go's unexported `edgeLengthCache`, keyed by a uint64 state hash. */
   edgeLengthCache: Map<bigint, number>;
+  /** Render-wide deterministic work budget shared across all guards of one render (D851). */
+  renderBudget?: RenderWorkBudget;
 }
 
 /** Go's `NewGraph`. */

@@ -102,7 +102,8 @@ function considerCompound(input: SeedInput, best: SeedResult): SeedResult {
   return considerSeedCandidate(best, () => {
     const ctx = newRunContext(
       'AutolayoutTransactions',
-      input.workLimit ?? MAX_TRANSACTION_WORK_UNITS
+      input.workLimit ?? MAX_TRANSACTION_WORK_UNITS,
+      input.renderBudget
     );
     const candidate = compoundCandidate(ctx, best.graph);
     if (candidate === best.graph) return best;

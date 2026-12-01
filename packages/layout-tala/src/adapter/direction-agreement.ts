@@ -59,7 +59,7 @@ function directionVote(
 export function measureDirectionAgreement(graph: Graph): DirectionAgreement {
   const score: DirectionAgreement = { all: 0, distinct: 0 };
   if (graph.directions.size === 0 || graph.edges.length < 3) return score;
-  const guard = new WorkGuard('DirectionAgreement', MAX_ENGINE_EDGES);
+  const guard = new WorkGuard('DirectionAgreement', MAX_ENGINE_EDGES, graph.renderBudget);
   const seen = new NodePairs();
   for (const edge of graph.edges) {
     guard.step();

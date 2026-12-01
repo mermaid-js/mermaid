@@ -29,7 +29,11 @@ export function restoreNodeGraphOwnership(snapshot: NodeGraphOwnershipSnapshot):
  * own guard of `MaxEngineWorkUnits`, one unit per reference and one per node captured.
  */
 export function snapshotNodeGraphOwnership(graph: Graph): NodeGraphOwnershipSnapshot {
-  const guard = new WorkGuard(NODE_GRAPH_OWNERSHIP_SNAPSHOT_LOCATION, MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard(
+    NODE_GRAPH_OWNERSHIP_SNAPSHOT_LOCATION,
+    MAX_ENGINE_WORK_UNITS,
+    graph.renderBudget
+  );
   const objects = collectRuntimeObjects(graph, guard, 'ownership runtime');
   const owners: NodeGraphOwnershipSnapshot['owners'] = [];
   for (const node of objects.nodes) {

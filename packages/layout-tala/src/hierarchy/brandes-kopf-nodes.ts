@@ -17,6 +17,7 @@ import type { Node, Spacing } from '../layoutgraph/node.ts';
 import { CONTAINER_PADDING } from '../layoutgraph/geometry-gaps.ts';
 import { uniformSpacing } from '../layoutgraph/hierarchy-access.ts';
 import { MAX_ENGINE_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import type { RenderWorkBudget } from '../limits/work.ts';
 import { sortSlice } from '../go-sort/index.ts';
 import { levelNodes } from './crossing.ts';
 import type { ByLevel } from './crossing.ts';
@@ -69,9 +70,10 @@ export function createAlignmentNodes(
   byLevel: ByLevel,
   vertical: Orientation,
   horizontal: Orientation,
-  compactSpacing: boolean
+  compactSpacing: boolean,
+  renderBudget?: RenderWorkBudget
 ): AlignmentNode[] {
-  const guard = new WorkGuard('CreateAlignmentNodes', MAX_ENGINE_WORK_UNITS);
+  const guard = new WorkGuard('CreateAlignmentNodes', MAX_ENGINE_WORK_UNITS, renderBudget);
   const placementToAlignment = new Map<PlacementNode, AlignmentNode>();
   const nodes: AlignmentNode[] = [];
   for (let l = 0; l < byLevel.size; l++) {

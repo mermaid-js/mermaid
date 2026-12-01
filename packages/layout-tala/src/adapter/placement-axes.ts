@@ -83,7 +83,7 @@ interface AxesTrial {
 /** Whether the trial's graph keeps the clearance of every affected node's ports, and widens the crowded gaps. */
 function relievesPorts(demand: PortDemand, graph: Graph): boolean {
   if (demand.affected.size === 0) return true;
-  const guard = new WorkGuard('PortClearance', MAX_ENGINE_EDGES);
+  const guard = new WorkGuard('PortClearance', MAX_ENGINE_EDGES, graph.renderBudget);
   for (const n of graph.nodes) {
     const prior = demand.affected.get(n.id);
     if (prior === undefined) continue;

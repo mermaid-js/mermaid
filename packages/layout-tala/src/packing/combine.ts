@@ -452,7 +452,8 @@ export function combineSubgraphs(
   const allGraphs = checkInputs(masterGraph, graphs);
   const master = allGraphs[0] as Graph;
   let subgraphs = allGraphs.slice(1);
-  const guard = new WorkGuard('CombineSubgraphs', MAX_ENGINE_WORK_UNITS);
+  const renderBudget = ctx.renderBudget ?? master.renderBudget;
+  const guard = new WorkGuard('CombineSubgraphs', MAX_ENGINE_WORK_UNITS, renderBudget);
   const { allNodes, edgeSnapshots, hasNears } = collectGraphs(allGraphs, guard);
   const nodeSnapshots = snapshotCombineNodePositions(ctx, allNodes);
   const nodeGraphReferences = new Map<Node, Graph | undefined>();
@@ -460,6 +461,7 @@ export function combineSubgraphs(
   let complete = false;
   try {
     const combined = newGraph();
+    if (renderBudget !== undefined) combined.renderBudget = renderBudget;
     copyEntitiesFrom(combined, master);
     if (subgraphs.length === 0) {
       complete = true;

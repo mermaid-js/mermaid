@@ -13,6 +13,7 @@ export { hasTalaShape, talaShape } from './shapes.ts';
 export { selectLayout } from './select.ts';
 export {
   checkRenderSize,
+  DEFAULT_RENDER_WORK_BUDGET,
   MAX_RENDER_EDGES,
   MAX_RENDER_NODES,
   RENDER_SIZE_CAP,
