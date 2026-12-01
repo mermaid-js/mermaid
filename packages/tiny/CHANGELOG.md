@@ -1,5 +1,11 @@
 # mermaid
 
+## 12.4.1
+
+### Patch Changes
+
+- [#8947](https://github.com/mermaid-js/mermaid/pull/8947) [`e4793cc`](https://github.com/mermaid-js/mermaid/commit/e4793cc1907437db89517bc28843487f62f85cc6) Thanks [@sidharthv96](https://github.com/sidharthv96)! - fix: Prevent state, flowchart, ER and class diagrams from hanging when a container is nested inside itself or a class shares its namespace's name
+
 ## 12.4.0
 
 ### Minor Changes
