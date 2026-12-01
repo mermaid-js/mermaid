@@ -33,7 +33,7 @@ export interface Env {
   sanitizer(document: Document, links: LinkRules): Sanitize;
   measure: typeof measure;
   mount: typeof mountLabels;
-  /** Preloads an allowed image URL in `document` before synchronous measurement (D856). */
+  /** Preloads an allowed image URL in `document` before synchronous measurement (D858). */
   loadImage?: typeof loadImage;
 }
 
@@ -42,7 +42,7 @@ export interface Env {
 // cspell:disable-next-line
 const RE_INLINE = /\$\$[^]*?\$\$|fa[bdklrs]?:fa-[\w-]+/;
 
-/** Dynamic resource declaration for preloaded label images (D856). */
+/** Dynamic resource declaration for preloaded label images (D858). */
 const IMAGE_WILDCARD: Resource = { kind: 'image', name: '*' };
 const FAILED_IMAGE: LoadedImage = { loaded: false, naturalWidth: 0, naturalHeight: 0 };
 
@@ -72,7 +72,7 @@ function active(config: unknown, deterministic: boolean | undefined): boolean {
 const classOf = (role: LabelRequest['role']): string =>
   role ? `${LABEL_CLASS} ${role === 'edge' ? 'edgeLabel' : 'nodeLabel'}` : LABEL_CLASS;
 
-/** Collects every allowed `<img src>` URL in `parse`'s labels under `request`'s config (D856). */
+/** Collects every allowed `<img src>` URL in `parse`'s labels under `request`'s config (D858). */
 function collectImageUrls(parse: ParseOutput<unknown>, request: ResourceRequest): string[] {
   if (request.format !== 'svg' || !active(request.config, request.deterministic)) return [];
   const securityLevel = resolveSecurityLevel(request.config.securityLevel);
@@ -121,7 +121,7 @@ function measured(
 
 /** The extension that measures, sanitizes and mounts through `env`. */
 export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
-  // Pure per-document cache of preloaded image dimensions (D856): mirrors the browser's own
+  // Pure per-document cache of preloaded image dimensions (D858): mirrors the browser's own
   // image cache for `document` so synchronous `measure()` sees the intrinsic size that `load()`
   // fetched, and records settled failures so `draw()` does not throw `NotLoadedError` on broken
   // `<img>` URLs after `prepare()` has already run. Keyed by `Document` so nothing leaks.

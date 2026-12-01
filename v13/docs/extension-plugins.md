@@ -98,7 +98,7 @@ Decline whenever you cannot do better than core. `plugin-html-labels` declines w
 
 `box()`, `glyph()` and `draw()` are synchronous, because layout and drawing are. An engine or a data file that loads later is a resource (R-API-2, D178):
 
-- `resources.provides` lists what you can load, `missing(parse, request)` says which of it this diagram needs and has not loaded, and `load(resource)` loads one. For dynamic per-URL resources (such as `{ kind: 'image', name: url }`, D856), list `{ kind: 'image', name: '*' }` in `provides`.
+- `resources.provides` lists what you can load, `missing(parse, request)` says which of it this diagram needs and has not loaded, and `load(resource)` loads one. For dynamic per-URL resources (such as `{ kind: 'image', name: url }`, D858), list `{ kind: 'image', name: '*' }` in `provides`.
 - `prepare()` and `render()` load what is missing first. `renderSync()` throws `NotLoadedError` naming it, or draws stand-ins when the caller asked for `placeholders`. `request.deterministic` is true for deterministic renders so DOM extensions can skip preloading.
 - While your engine has not loaded, the provider returns `undefined` and the span is drawn as written. `request.standIns` lists what the render is drawn without: if your engine is in it, do not warn, because the render already has.
 

@@ -24,7 +24,7 @@ export type Resource =
   | { readonly kind: 'math'; readonly name: string }
   /** The integrator's `fontTables` (D645), named by their families. */
   | { readonly kind: 'fontTables'; readonly name: string }
-  /** An image URL an extension needs loaded before a synchronous draw can measure it (D856). */
+  /** An image URL an extension needs loaded before a synchronous draw can measure it (D858). */
   | { readonly kind: 'image'; readonly name: string };
 
 export interface MermaidErrorInit {

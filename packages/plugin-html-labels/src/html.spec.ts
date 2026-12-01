@@ -95,7 +95,7 @@ describe('the allowed tags', () => {
   });
 });
 
-describe('imageUrls (D856)', () => {
+describe('imageUrls (D858)', () => {
   it('extracts double-quoted, single-quoted, unquoted and entity-encoded src values', () => {
     const label = [
       '<img src="https://example.test/a.png?x=1&amp;y=2">',

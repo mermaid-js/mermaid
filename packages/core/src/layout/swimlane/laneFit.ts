@@ -5,6 +5,7 @@
 // So once the routes are final, the lanes grow until every route keeps `MARGIN` inside them:
 // all lanes along the flow (they share that extent; the title band stays at the start), and the
 // first and last lane outward across it. Ends of edges that meet a lane move with its border.
+import type { Box } from '../types.ts';
 import type { Edge, LayoutData, Node } from './layoutData.ts';
 import { topLaneHorizontalPadding } from './helpers.ts';
 import { buildLaneModel } from './lanes.ts';
@@ -201,5 +202,52 @@ export function fitLanesToTitles(data: LayoutData): void {
     lane[cross] = centre;
     if (rect) lane.groupTitleRect = rect;
     setSpan(lane, cross, { lo: span.lo, hi: span.hi + grow });
+  }
+}
+
+/**
+ * Widens `lane` by `grow` on its `lo` or `hi` side along `axis`, moving everything beyond that
+ * border on by `grow` so right-angled routes stay right-angled and the lane's title band
+ * stretches with it.
+ */
+export function widenLaneSide(
+  data: LayoutData,
+  lane: Node,
+  axis: 'x' | 'y',
+  side: 'lo' | 'hi',
+  grow: number
+): void {
+  if (grow <= 0) return;
+  const span = spanOf(lane, axis);
+  const [centre, rect] = [lane[axis], lane.groupTitleRect];
+  shiftBeyond(data, axis, side === 'lo' ? span.lo + 0.5 : span.hi - 0.5, grow);
+  lane[axis] = centre;
+  if (rect) lane.groupTitleRect = rect;
+  setSpan(lane, axis, { lo: span.lo, hi: span.hi + grow });
+}
+
+/** Grows a nested group so its box holds `box` with `margin` on each side (top keeps title pad). */
+export function growGroupToBox(data: LayoutData, group: Node, box: Box, margin = MARGIN): void {
+  if (!isPlaced(group)) return;
+  const padTop = Math.max(margin, group.paddingBox?.top ?? margin);
+  const oldX = spanOf(group, 'x');
+  const newX = {
+    lo: Math.min(oldX.lo, box.left - margin),
+    hi: Math.max(oldX.hi, box.right + margin),
+  };
+  if (newX.lo < oldX.lo || newX.hi > oldX.hi) {
+    setSpan(group, 'x', newX);
+    if (newX.lo < oldX.lo) followBorder(data.edges, group, 'x', oldX.lo, newX.lo);
+    if (newX.hi > oldX.hi) followBorder(data.edges, group, 'x', oldX.hi, newX.hi);
+  }
+  const oldY = spanOf(group, 'y');
+  const newY = {
+    lo: Math.min(oldY.lo, box.top - padTop),
+    hi: Math.max(oldY.hi, box.bottom + margin),
+  };
+  if (newY.lo < oldY.lo || newY.hi > oldY.hi) {
+    setSpan(group, 'y', newY);
+    if (newY.lo < oldY.lo) followBorder(data.edges, group, 'y', oldY.lo, newY.lo);
+    if (newY.hi > oldY.hi) followBorder(data.edges, group, 'y', oldY.hi, newY.hi);
   }
 }

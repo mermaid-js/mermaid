@@ -1,7 +1,8 @@
 /** The PR comment (and the PR check's report): one table and one status line. */
+// cspell:ignore dynamorio
 import type { GateOutcome } from './gates.ts';
 import { countChange, medianCount } from './instruction-counts.ts';
-import type { InstructionDiagram } from './instruction-counts.ts';
+import type { CounterKind, InstructionDiagram } from './instruction-counts.ts';
 import { gatesLines } from './markdown.ts';
 import { dash, kb, ms, row, rule } from './md.ts';
 import type { PrReport } from './pr-check.ts';
@@ -98,8 +99,13 @@ function problemLines(report: PrReport, outcome: GateOutcome): string[] {
   return lines.length > 0 ? [...lines, ''] : [];
 }
 
-const NOTE =
-  'Instructions: CPU instructions per warm render, the median of 3 fresh `node --single-threaded` processes counted with `perf`. They vary by about 1% between runs, so changes under 2% are noise (2% and over is in bold). Browser: one Chromium session per renderer, indicative only. The full browser bench (corpus speed for R-PERF-3, compare, stages) runs nightly and at release.';
+const noteFor = (counter: CounterKind | undefined): string => {
+  const method =
+    counter === 'dynamorio'
+      ? 'the median of 3 repeats in a warmed `node --single-threaded --predictable` process counted with DynamoRIO (software fallback; hardware `perf` counters unavailable, D856)'
+      : 'the median of 3 fresh `node --single-threaded` processes counted with `perf`';
+  return `Instructions: CPU instructions per warm render, ${method}. They vary by about 1% between runs, so changes under 2% are noise (2% and over is in bold). Browser: one Chromium session per renderer, indicative only. The full browser bench (corpus speed for R-PERF-3, compare, stages) runs nightly and at release.`;
+};
 
 /** The PR comment: verdict, one 5-row table, one status line, problems when there are any. */
 export function formatPrComment(
@@ -141,7 +147,7 @@ export function formatPrComment(
     ...(report.instructionsSkipped
       ? [`Instruction counts not measured: ${report.instructionsSkipped}.`, '']
       : []),
-    `<sub>${NOTE}</sub>`,
+    `<sub>${noteFor(report.instructions?.counter)}</sub>`,
     '',
     `Full report: \`bench-report\` artifact of ${run}.`,
   ].join('\n');

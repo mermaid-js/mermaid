@@ -625,7 +625,7 @@ describe('extension resources (R-API-2, D178)', () => {
     );
   });
 
-  it('supports wildcard dynamic resources (image) and passes deterministic to missing() (D856)', async () => {
+  it('supports wildcard dynamic resources (image) and passes deterministic to missing() (D858)', async () => {
     const loaded = new Set<string>();
     const seenDeterministic: (boolean | undefined)[] = [];
     const plugin: ExtensionPlugin = {

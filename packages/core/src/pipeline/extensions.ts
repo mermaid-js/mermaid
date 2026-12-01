@@ -184,7 +184,7 @@ export interface ResourceRequest {
   readonly config: ResolvedConfig;
   /** The output being prepared or drawn: text output draws no inline boxes (D179). */
   readonly format: 'svg' | 'ascii';
-  /** Whether the integrator asked for a deterministic render (D695, D856). */
+  /** Whether the integrator asked for a deterministic render (D695, D858). */
   readonly deterministic?: boolean;
   /**
    * The API object's icon packs (D294), read-only, with their loader. `iconPack` resources are
@@ -272,7 +272,7 @@ export interface GlyphRequest {
 export interface ExtensionResources {
   /**
    * Every resource it can load; `preload` loads those of a kind it is asked for (`math`). A `name`
-   * of `'*'` declares a dynamic kind (such as `'image'` URLs, D856): `missing()` may then report
+   * of `'*'` declares a dynamic kind (such as `'image'` URLs, D858): `missing()` may then report
    * any `name` of that kind and `preload` skips the wildcard entry.
    */
   readonly provides: readonly Resource[];

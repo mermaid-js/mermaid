@@ -351,7 +351,7 @@ describe('HTML label URL and image sanitization through render() + bindFunctions
   );
 });
 
-describe('HTML label image preloading through resources (#1577, D856)', () => {
+describe('HTML label image preloading through resources (#1577, D858)', () => {
   function preloadEnv(
     loader: (url: string) => Promise<LoadedImage> = async () => ({
       loaded: true,

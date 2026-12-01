@@ -33,7 +33,7 @@ export interface Measured {
   readonly html: string;
 }
 
-/** Outcome of preloading one image URL in a document (D856). */
+/** Outcome of preloading one image URL in a document (D858). */
 export interface LoadedImage {
   readonly loaded: boolean;
   readonly naturalWidth: number;

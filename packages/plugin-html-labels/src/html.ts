@@ -175,7 +175,7 @@ function imgSrcOf(attrs: string): string | undefined {
 
 /**
  * Allowed `<img src>` URLs in `raw` under `securityLevel`, without touching the DOM or emitting
- * warnings (D856). Used by `resources.missing` so `prepare()` preloads them before `measure()`.
+ * warnings (D858). Used by `resources.missing` so `prepare()` preloads them before `measure()`.
  */
 export function imageUrls(raw: string, securityLevel: SecurityLevel): string[] {
   if (!RE_IMG_HINT.test(raw)) return [];
