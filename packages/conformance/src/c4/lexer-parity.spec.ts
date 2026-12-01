@@ -60,10 +60,10 @@ import type { Exclusion } from './d452.ts';
  */
 /**
  * The e2e fixtures under `e2e/diagrams/c4` (the 32 of 12.2.0's corpus, #538's 12, #539's 2,
- * #542's 14 baselines, #683's 3, #739's 1, #681's 1, #680's 3, #730's 5, #774's 2, #1400's 2
- * and #1544's 1).
+ * #542's 14 baselines, #683's 3, #739's 1, #681's 1, #680's 3, #730's 5, #774's 2, #1400's 2,
+ * #1542's 1 and #1544's 1).
  */
-const E2E_FIXTURES = 80;
+const E2E_FIXTURES = 81;
 
 /** The sources each D452 exclusion covers as they are (not in a variant), in corpus order. */
 const D452_EXCLUDED: Record<Exclusion, string[]> = {
@@ -129,7 +129,7 @@ const D452_EXCLUDED: Record<Exclusion, string[]> = {
  * How many sources, variants included, each exclusion covers: unquoted, comment, title, hash,
  * quote, direction.
  */
-const D452_COUNTS = [385, 43, 23, 22, 21, 95];
+const D452_COUNTS = [386, 43, 23, 22, 21, 95];
 
 /** A C4 header at the start of a text, as v12's detector and lexer read it. */
 const HEADER = /^\s*C4(?:Context|Container|Component|Dynamic|Deployment)\b/;
