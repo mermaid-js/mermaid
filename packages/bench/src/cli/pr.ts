@@ -1,3 +1,4 @@
+// cspell:ignore dynamorio drrun
 /*
  * The PR check (`pr-check.ts`): sizes, one Node render of the corpus, instruction counts of v13
  * against its base and compare, the size and instruction counts of `layout: tala` (D787), and a
@@ -8,7 +9,8 @@
  *     [--report-only speed,...] [--headed]
  *
  * `--base` defaults to BENCH_BASE_REF, else origin/mermaid-v13 (CI passes HEAD^1). Instruction
- * counts need Linux `perf` (BENCH_PERF names the binary); without it they are skipped.
+ * counts use Linux `perf` (BENCH_PERF) or DynamoRIO (BENCH_DRRUN + BENCH_DR_CLIENT, D856);
+ * without either they are skipped.
  */
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,7 +22,11 @@ import { runnerId } from '../baseline.ts';
 import type { Bundle } from '../build.ts';
 import { buildSite, driveBrowser, nodeEntry, serve } from '../driver.ts';
 import { loadFixtures } from '../fixtures.ts';
-import { INSTRUCTION_DEFAULTS, countInstructions, findPerf } from '../instruction-counts.ts';
+import {
+  INSTRUCTION_DEFAULTS,
+  countInstructions,
+  findInstructionCounter,
+} from '../instruction-counts.ts';
 import { measureTalaSize, talaCorpus } from '../layout-tala.ts';
 import { talaSizeGate, talaSpeedGates, withTalaGates } from '../tala-gates.ts';
 import { countTalaInstructions } from '../tala-instructions.ts';
@@ -68,10 +74,10 @@ const corpusCheck = await corpusInNode(nodeEntry(site, 'v13')!, corpus);
 log(`Corpus in Node: ${corpusCheck.ok}/${corpusCheck.total} rendered`);
 
 // 2. Instruction counts of v13, v13-base and compare (reported, never gating).
-const perf = findPerf();
-const instructions = perf
-  ? countInstructions({
-      perf,
+const counter = findInstructionCounter();
+const instructions = counter
+  ? await countInstructions({
+      counter,
       site,
       renderers: ['v13', 'v13-base', 'compare'],
       diagrams,
@@ -79,14 +85,15 @@ const instructions = perf
       log,
     })
   : undefined;
-if (!perf) log('Instruction counts skipped: no perf that can count instructions here');
+if (!counter)
+  log('Instruction counts skipped: no perf or DynamoRIO that can count instructions here');
 
 // 2b. layout-tala (#1480, D787): its size, and its instructions against layered.
 const talaOut = mkdtempSync(join(tmpdir(), 'bench-tala-'));
 const talaSize = await measureTalaSize(talaOut);
 rmSync(talaOut, { recursive: true, force: true });
-const talaCounts = perf
-  ? await countTalaInstructions({ perf, corpus: await talaCorpus(), repeats: 3, log })
+const talaCounts = counter
+  ? await countTalaInstructions({ counter, corpus: await talaCorpus(), repeats: 3, log })
   : undefined;
 
 // 3. A small browser run: v13 and mermaid@12 on the PR diagrams (size, Ready at, speed).
@@ -136,7 +143,9 @@ const report: PrReport = {
   corpus: corpusCheck,
   ...(instructions
     ? { instructions }
-    : { instructionsSkipped: 'this machine has no `perf` that can count instructions' }),
+    : {
+        instructionsSkipped: 'this machine has no `perf` or DynamoRIO that can count instructions',
+      }),
 };
 
 // The gates read a bench report; the corpus count comes from Node, and the gates that need the
