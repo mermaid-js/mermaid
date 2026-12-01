@@ -25,8 +25,13 @@ function emptyNestedGroups(data: LayoutData): Node[] {
 }
 
 /** v12's `prepareSwimlaneLayout` and `runSwimlaneLayoutCore`, on data built from `graph`. */
-export function runSwimlane(graph: LayoutGraph, tuning?: Readonly<SwimlaneTuning>): LayoutData {
+export function runSwimlane(
+  graph: LayoutGraph,
+  tuning?: Readonly<SwimlaneTuning>,
+  fixedRanks?: Readonly<Record<string, number>>
+): LayoutData {
   const data = toLayoutData(graph, tuning);
+  if (fixedRanks) data.fixedRanks = fixedRanks;
   const empty = emptyNestedGroups(data);
   prepareLayoutForSwimlanes(data);
   const withLabels = createEdgeLabelNodes(data);
@@ -37,6 +42,10 @@ export function runSwimlane(graph: LayoutGraph, tuning?: Readonly<SwimlaneTuning
   return data;
 }
 
-export function swimlaneLayout(graph: LayoutGraph, tuning?: Readonly<SwimlaneTuning>): LayoutModel {
-  return toLayoutModel(graph, runSwimlane(graph, tuning));
+export function swimlaneLayout(
+  graph: LayoutGraph,
+  tuning?: Readonly<SwimlaneTuning>,
+  fixedRanks?: Readonly<Record<string, number>>
+): LayoutModel {
+  return toLayoutModel(graph, runSwimlane(graph, tuning, fixedRanks));
 }

@@ -40,6 +40,7 @@ export function runSwimlaneLayoutCore(data4Layout: LayoutData): SwimlaneDirectio
     optimizeRanksByCrossings,
     automaticLaneOrdering,
     direction,
+    ...(data4Layout.fixedRanks ? { fixedRanks: data4Layout.fixedRanks } : {}),
   });
   writeBackToLayoutData(g, ordered, coordinates, { nodeGap, layerGap });
   // The phases size every lane with nodes; the adapter places the rest in this order.
