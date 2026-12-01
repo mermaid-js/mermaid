@@ -1,75 +1,113 @@
 // Self-loops, which v12's router skips (`orthogonalRouter/router.ts`: "Skip self-loops") and v12's
 // renderer drew without points. v13's model needs a route for every edge, so each self-loop gets
-// a right-angled loop off one side of its node, in final coordinates, after post-processing.
-// - A labelled loop leaves the side that faces its label node (which the phases place beside the
-//   node) and its far leg runs through the label's centre, so the label sits on the line as other
-//   edge labels do. The label moves level with the node's centre when nothing is in the way there;
-//   otherwise it stays and the loop reaches it.
-// - An unlabelled loop takes the first free face across the flow (right or left for TB/BT, bottom
-//   or top for LR/RL), then the face the flow enters by, then the one it leaves by: free means no
-//   other edge ends on it and the loop meets no other node, label or route.
+// a right-angled loop off a free side of its node, in final coordinates, after post-processing
+// (issue #1546).
+// - Both labelled and unlabelled loops choose the first side free of other edges (across the flow
+//   first: right/left for TB/BT, bottom/top for LR/RL; then in, then out) where the loop and its
+//   label stay clear of every other node, label and route once the lane widens to hold them.
+// - A labelled loop's far leg runs through its label's centre, standing clear of the arrowhead; an
+//   unlabelled loop stands off by `LOOP` (matching `layered`'s loop standoff).
+// - When a cross-flow loop would cross a lane divider, `widenLaneSide` grows that side of the lane
+//   so the loop and its label stay inside the lane without creating an empty band on the other side.
 import type { Box } from '../types.ts';
-import type { LayoutData, Node } from './layoutData.ts';
+import type { Edge, LayoutData, Node } from './layoutData.ts';
+import { buildLaneModel, type LaneModel } from './lanes.ts';
+import { growGroupToBox, isPlaced, widenLaneSide } from './laneFit.ts';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
+type Axis = 'x' | 'y';
 
 interface Pt {
   x: number;
   y: number;
 }
 
-/** How far an unlabelled loop stands off its node. */
-const LOOP = 10;
-/** Room kept between a loop's legs and the label they pass. */
-const LABEL_GAP = 3;
-/** How far a leg keeps from the node's corners. */
+interface Candidate {
+  points: Pt[];
+  labelCenter?: Pt;
+  labelBox?: Box;
+  outerEdge: number;
+  reach: number;
+  bounds: Box;
+}
+
+interface ShiftPlan {
+  axis: Axis;
+  laneSide: 'lo' | 'hi';
+  grow: number;
+  cut: number;
+  shiftCandidate: number;
+}
+
+interface StackEntry {
+  reach: number;
+  count: number;
+}
+
+/** How far an unlabelled loop stands off its node (matches `layered`'s `M.loop`). */
+const LOOP = 26;
+/** Minimum room between a node's face and the near edge of a self-loop's label (clears arrowhead). */
+const LABEL_CLEARANCE = 16;
+/** Room kept between a labelled loop's legs and the label box (clears rounded corners). */
+const LABEL_GAP = 5;
+/** Extra standoff between nested self-loops stacked on the same side of one node. */
+const STACK_GAP = 12;
+/** Leg spread per nested loop on one side so legs and arrowheads stay apart. */
+const LEG_STEP = 6;
+/** How far a leg keeps from the node's corners (clears `EPS_CORNER = 3`). */
 const CORNER = 4;
-/** Distance under which two things count as touching. */
-const TOUCH = 1;
+/** Buffer under which a candidate loop or label counts as meeting an obstacle (clears `EPS_BORDER = 2`). */
+const CLEAR_BUFFER = 3;
+/** Distance under which a route end counts as sitting on a node's side. */
+const SIDE_TOUCH = 1;
+/** Room kept between a self-loop (or its label) and a lane border (matches `laneFit.ts` `MARGIN`). */
+const LANE_MARGIN = 10;
 
 const centre = (n: Node): Pt => ({ x: n.x ?? 0, y: n.y ?? 0 });
 
-const rectOf = (n: Node): Box => {
-  const { x, y } = centre(n);
-  const [w, h] = [(n.width ?? 0) / 2, (n.height ?? 0) / 2];
-  return { left: x - w, right: x + w, top: y - h, bottom: y + h };
-};
+const boxFromCenter = (c: Pt, w: number, h: number): Box => ({
+  left: c.x - w / 2,
+  right: c.x + w / 2,
+  top: c.y - h / 2,
+  bottom: c.y + h / 2,
+});
 
-const overlaps = (a: Box, b: Box): boolean =>
-  a.left < b.right - TOUCH &&
-  b.left < a.right - TOUCH &&
-  a.top < b.bottom - TOUCH &&
-  b.top < a.bottom - TOUCH;
-
-/** Whether the segment a–b comes within `TOUCH` of `r`. */
-function segmentMeets(a: Pt, b: Pt, r: Box): boolean {
-  const s = {
-    left: Math.min(a.x, b.x) - TOUCH,
-    right: Math.max(a.x, b.x) + TOUCH,
-    top: Math.min(a.y, b.y) - TOUCH,
-    bottom: Math.max(a.y, b.y) + TOUCH,
-  };
-  return s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom;
-}
-
-/** The side of `node` that faces `label`: the axis on which the gap between them is larger. */
-function facing(node: Node, label: Node): Side {
-  const n = centre(node);
-  const l = centre(label);
-  const gapX = Math.abs(l.x - n.x) - ((node.width ?? 0) + (label.width ?? 0)) / 2;
-  const gapY = Math.abs(l.y - n.y) - ((node.height ?? 0) + (label.height ?? 0)) / 2;
-  if (gapX >= gapY) return l.x >= n.x ? 'right' : 'left';
-  return l.y >= n.y ? 'bottom' : 'top';
-}
+const rectOf = (n: Node): Box => boxFromCenter(centre(n), n.width ?? 0, n.height ?? 0);
 
 const across = (side: Side): boolean => side === 'left' || side === 'right';
 
-/**
- * Points in the frame of `side`: `u` along the side, `v` out from the node, in drawing
- * coordinates.
- */
 const toPoint = (side: Side, u: number, v: number): Pt =>
   across(side) ? { x: v, y: u } : { x: u, y: v };
+
+/** Standoff to the far leg and total outer reach of a self-loop with label extent `labelOut`. */
+function selfLoopReach(
+  labelOut: number | undefined,
+  extraOut = 0
+): { standoff: number; reach: number } {
+  if (labelOut === undefined) {
+    const standoff = LOOP + extraOut;
+    return { standoff, reach: standoff };
+  }
+  const standoff = Math.max(LOOP + extraOut, LABEL_CLEARANCE + extraOut + labelOut / 2);
+  return { standoff, reach: standoff + labelOut / 2 };
+}
+
+/**
+ * Room across the flow each node with a self-loop needs beside it (its largest loop reach plus
+ * lane margin), for sibling spacing in multi-node rows (`phase4.coordinates.ts`).
+ */
+export function selfLoopRoomAcross(layout: LayoutData, isHorizontal: boolean): Map<string, number> {
+  const byId = new Map(layout.nodes.map((n) => [n.id, n]));
+  const room = new Map<string, number>();
+  for (const edge of layout.edges) {
+    if (edge.isLayoutOnly || edge.start !== edge.end) continue;
+    const label = edge.labelNodeId ? byId.get(edge.labelNodeId) : undefined;
+    const labelOut = label ? ((isHorizontal ? label.height : label.width) ?? 0) : undefined;
+    const need = selfLoopReach(labelOut).reach + LANE_MARGIN;
+    room.set(edge.start, Math.max(room.get(edge.start) ?? 0, need));
+  }
+  return room;
+}
 
 /** The node's side line (`v`) and its span along the side (`u`). */
 function sideFrame(node: Node, side: Side): { edge: number; lo: number; hi: number; mid: number } {
@@ -79,47 +117,68 @@ function sideFrame(node: Node, side: Side): { edge: number; lo: number; hi: numb
   return { edge, lo, hi, mid: (lo + hi) / 2 };
 }
 
-/**
- * A loop off `side` with its far leg at `far`, legs `offset` either side of the side's middle;
- * when `through` (a `u` the far leg must reach) lies beyond the legs, the loop runs out to it
- * along the far leg and back in beside the label, short of `near` (the label's near edge).
- */
-function loopPoints(
+/** The legs' offsets along the side, either side of its middle, spreading outward as loops stack. */
+function legOffset(sideLength: number, labelAcross: number | undefined, nestLevel: number): number {
+  const most = Math.max(0, sideLength / 2 - CORNER);
+  const base = labelAcross === undefined ? sideLength / 4 : labelAcross / 2 + LABEL_GAP;
+  return Math.min(base + nestLevel * LEG_STEP, most);
+}
+
+/** Bounding box covering `points` and optional `labelBox`. */
+function boundsOf(points: readonly Pt[], labelBox?: Box): Box {
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const p of points) {
+    left = Math.min(left, p.x);
+    right = Math.max(right, p.x);
+    top = Math.min(top, p.y);
+    bottom = Math.max(bottom, p.y);
+  }
+  if (labelBox) {
+    left = Math.min(left, labelBox.left);
+    right = Math.max(right, labelBox.right);
+    top = Math.min(top, labelBox.top);
+    bottom = Math.max(bottom, labelBox.bottom);
+  }
+  return { left, right, top, bottom };
+}
+
+/** Builds a 4-point right-angled self-loop candidate on `side` of `node`. */
+function buildCandidate(
   node: Node,
   side: Side,
-  far: number,
-  offset: number,
-  through?: { u: number; near: number }
-): Pt[] {
+  label: Node | undefined,
+  extraOut: number,
+  nestLevel: number
+): Candidate {
   const f = sideFrame(node, side);
+  const out = side === 'right' || side === 'bottom' ? 1 : -1;
+  const labelOut = label ? ((across(side) ? label.width : label.height) ?? 0) : undefined;
+  const labelAcross = label ? ((across(side) ? label.height : label.width) ?? 0) : undefined;
+  const { standoff, reach } = selfLoopReach(labelOut, extraOut);
+  const far = f.edge + out * standoff;
+  const offset = legOffset(f.hi - f.lo, labelAcross, nestLevel);
   const [a, b] = [f.mid - offset, f.mid + offset];
-  const at = (u: number, v: number): Pt => toPoint(side, u, v);
-  if (!through || (through.u >= a && through.u <= b)) {
-    return [at(a, f.edge), at(a, far), at(b, far), at(b, f.edge)];
-  }
-  const back = (f.edge + through.near) / 2;
-  const [stay, turn] = through.u < a ? [b, a] : [a, b];
-  return [
-    at(stay, f.edge),
-    at(stay, far),
-    at(through.u, far),
-    at(through.u, back),
-    at(turn, back),
-    at(turn, f.edge),
+  const points = [
+    toPoint(side, a, f.edge),
+    toPoint(side, a, far),
+    toPoint(side, b, far),
+    toPoint(side, b, f.edge),
   ];
+  const labelCenter = label ? toPoint(side, f.mid, far) : undefined;
+  const labelBox = labelCenter
+    ? boxFromCenter(labelCenter, label!.width ?? 0, label!.height ?? 0)
+    : undefined;
+  return {
+    points,
+    labelCenter,
+    labelBox,
+    outerEdge: f.edge + out * reach,
+    reach,
+    bounds: boundsOf(points, labelBox),
+  };
 }
 
-/**
- * The legs' offsets along the side, either side of its middle: clear of the label when the side
- * is long enough, else as far apart as the corners allow.
- */
-function legOffset(sideLength: number, labelAcross: number | undefined): number {
-  const most = Math.max(0, sideLength / 2 - CORNER);
-  const wanted = labelAcross === undefined ? sideLength / 4 : labelAcross / 2 + LABEL_GAP;
-  return Math.min(wanted, most);
-}
-
-/** The faces an unlabelled loop tries, in order: across the flow, then in, then out. */
+/** The faces a self-loop tries, in order: across the flow, then in, then out. */
 function preferredSides(direction: string): Side[] {
   switch (direction) {
     case 'LR':
@@ -136,91 +195,342 @@ function preferredSides(direction: string): Side[] {
 /** The side of `node` that `p` lies on, if it lies on the node's border. */
 function sideAt(node: Node, p: Pt): Side | undefined {
   const r = rectOf(node);
-  if (Math.abs(p.x - r.left) <= TOUCH) return 'left';
-  if (Math.abs(p.x - r.right) <= TOUCH) return 'right';
-  if (Math.abs(p.y - r.top) <= TOUCH) return 'top';
-  if (Math.abs(p.y - r.bottom) <= TOUCH) return 'bottom';
+  if (Math.abs(p.x - r.left) <= SIDE_TOUCH) return 'left';
+  if (Math.abs(p.x - r.right) <= SIDE_TOUCH) return 'right';
+  if (Math.abs(p.y - r.top) <= SIDE_TOUCH) return 'top';
+  if (Math.abs(p.y - r.bottom) <= SIDE_TOUCH) return 'bottom';
   return undefined;
 }
 
-/** Whether a loop's points stay clear of every other node, label and route. */
-function clear(data: LayoutData, node: Node, points: Pt[]): boolean {
-  for (const n of data.nodes) {
-    if (n === node || n.isGroup || n.x === undefined) continue;
-    const r = rectOf(n);
-    for (let i = 1; i < points.length; i++)
-      if (segmentMeets(points[i - 1]!, points[i]!, r)) return false;
+const boxesMeet = (a: Box, b: Box, buf: number): boolean =>
+  a.left - buf < b.right &&
+  b.left < a.right + buf &&
+  a.top - buf < b.bottom &&
+  b.top < a.bottom + buf;
+
+const segmentBox = (a: Pt, b: Pt): Box => ({
+  left: Math.min(a.x, b.x),
+  right: Math.max(a.x, b.x),
+  top: Math.min(a.y, b.y),
+  bottom: Math.max(a.y, b.y),
+});
+
+const shiftPt = (p: Pt, axis: Axis, by: number): Pt => {
+  if (by === 0) return p;
+  return axis === 'x' ? { x: p.x + by, y: p.y } : { x: p.x, y: p.y + by };
+};
+
+const shiftBox = (b: Box, axis: Axis, by: number): Box => {
+  if (by === 0) return b;
+  return axis === 'x'
+    ? { ...b, left: b.left + by, right: b.right + by }
+    : { ...b, top: b.top + by, bottom: b.bottom + by };
+};
+
+const shiftCoord = (p: Pt, plan: ShiftPlan): Pt =>
+  plan.grow > 0 && p[plan.axis] >= plan.cut ? shiftPt(p, plan.axis, plan.grow) : p;
+
+/** Whether `side` runs across the diagram's flow direction. */
+const isCrossSide = (sideways: boolean, side: Side): boolean =>
+  sideways ? side === 'top' || side === 'bottom' : side === 'left' || side === 'right';
+
+/** How `lane` would widen on `side` so `outerEdge` keeps `(nestedDepth + 1) * LANE_MARGIN` inside. */
+function laneWidening(
+  direction: string,
+  lane: Node | undefined,
+  side: Side,
+  outerEdge: number,
+  nestedDepth: number
+): ShiftPlan {
+  const sideways = direction === 'LR' || direction === 'RL';
+  const axis: Axis = sideways ? 'y' : 'x';
+  if (!isCrossSide(sideways, side) || !lane || !isPlaced(lane)) {
+    return { axis, laneSide: 'hi', grow: 0, cut: Infinity, shiftCandidate: 0 };
   }
+  const half = ((axis === 'x' ? lane.width : lane.height) ?? 0) / 2;
+  const center = lane[axis] ?? 0;
+  const margin = (nestedDepth + 1) * LANE_MARGIN;
+  if (side === 'left' || side === 'top') {
+    const lo = center - half;
+    const grow = Math.max(0, lo + margin - outerEdge);
+    return { axis, laneSide: 'lo', grow, cut: lo + 0.5, shiftCandidate: grow };
+  }
+  const hi = center + half;
+  const grow = Math.max(0, outerEdge - (hi - margin));
+  return { axis, laneSide: 'hi', grow, cut: hi - 0.5, shiftCandidate: 0 };
+}
+
+/** Whether `points` and `labelBox` stay clear of `target` by `CLEAR_BUFFER`. */
+function candidateHitsBox(points: readonly Pt[], labelBox: Box | undefined, target: Box): boolean {
+  if (labelBox && boxesMeet(labelBox, target, CLEAR_BUFFER)) return true;
+  for (let i = 1; i < points.length; i++) {
+    if (boxesMeet(segmentBox(points[i - 1]!, points[i]!), target, CLEAR_BUFFER)) return true;
+  }
+  return false;
+}
+
+/** Candidate points and optional label box shifted by `plan.shiftCandidate`. */
+function shiftedCandidate(
+  candidate: Candidate,
+  plan: ShiftPlan
+): { pts: Pt[]; lBox: Box | undefined } {
+  const pts = candidate.points.map((p) => shiftPt(p, plan.axis, plan.shiftCandidate));
+  const lBox = candidate.labelBox
+    ? shiftBox(candidate.labelBox, plan.axis, plan.shiftCandidate)
+    : undefined;
+  return { pts, lBox };
+}
+
+/** Whether shifted `pts` or `lBox` hits any other placed non-group node (including foreign labels). */
+function hitsOtherNode(
+  data: LayoutData,
+  node: Node,
+  label: Node | undefined,
+  pts: readonly Pt[],
+  lBox: Box | undefined,
+  plan: ShiftPlan
+): boolean {
+  for (const n of data.nodes) {
+    if (n === node || n === label || n.isGroup || n.x === undefined || n.y === undefined) continue;
+    const by = plan.grow > 0 && n[plan.axis]! >= plan.cut ? plan.grow : 0;
+    if (candidateHitsBox(pts, lBox, shiftBox(rectOf(n), plan.axis, by))) return true;
+  }
+  return false;
+}
+
+/** Visits every shifted segment box of every routed edge other than `edge`. */
+function someEdgeSegment(
+  data: LayoutData,
+  edge: Edge,
+  plan: ShiftPlan,
+  predicate: (seg: Box) => boolean
+): boolean {
   for (const e of data.edges) {
-    const pts = e.points ?? [];
-    if (e.isLayoutOnly || e.start === e.end) continue;
-    for (let j = 1; j < pts.length; j++) {
-      const [c, d] = [pts[j - 1]!, pts[j]!];
-      const seg = {
-        left: Math.min(c.x, d.x),
-        right: Math.max(c.x, d.x),
-        top: Math.min(c.y, d.y),
-        bottom: Math.max(c.y, d.y),
-      };
-      for (let i = 1; i < points.length; i++)
-        if (segmentMeets(points[i - 1]!, points[i]!, seg)) return false;
+    const ePts = e.points;
+    if (e === edge || e.isLayoutOnly || !ePts || ePts.length < 2) continue;
+    for (let j = 1; j < ePts.length; j++) {
+      if (predicate(segmentBox(shiftCoord(ePts[j - 1]!, plan), shiftCoord(ePts[j]!, plan)))) {
+        return true;
+      }
     }
   }
-  return true;
+  return false;
 }
 
-function unlabelledLoop(data: LayoutData, node: Node): Pt[] {
-  const used = new Set<Side>();
+/** Whether `candidate` stays clear of every other node, label and route after applying `plan`. */
+function clearWithShift(
+  data: LayoutData,
+  edge: Edge,
+  node: Node,
+  label: Node | undefined,
+  candidate: Candidate,
+  plan: ShiftPlan
+): boolean {
+  const { pts, lBox } = shiftedCandidate(candidate, plan);
+  if (hitsOtherNode(data, node, label, pts, lBox, plan)) return false;
+  return !someEdgeSegment(data, edge, plan, (seg) => candidateHitsBox(pts, lBox, seg));
+}
+
+/** Whether `candidate` clears all nodes/other labels (and its own label clears all edges). */
+function clearOfNodesAndLabelOfEdges(
+  data: LayoutData,
+  edge: Edge,
+  node: Node,
+  label: Node | undefined,
+  candidate: Candidate,
+  plan: ShiftPlan
+): boolean {
+  const { pts, lBox } = shiftedCandidate(candidate, plan);
+  if (hitsOtherNode(data, node, label, pts, lBox, plan)) return false;
+  if (!lBox) return true;
+  return !someEdgeSegment(data, edge, plan, (seg) => boxesMeet(lBox, seg, CLEAR_BUFFER));
+}
+
+/** Distance needed to push `lBox` along `side` clear of `seg` by `CLEAR_BUFFER`. */
+function clearancePast(side: Side, lBox: Box, seg: Box): number {
+  switch (side) {
+    case 'right':
+      return seg.right + CLEAR_BUFFER - lBox.left;
+    case 'left':
+      return lBox.right - (seg.left - CLEAR_BUFFER);
+    case 'bottom':
+      return seg.bottom + CLEAR_BUFFER - lBox.top;
+    case 'top':
+      return lBox.bottom - (seg.top - CLEAR_BUFFER);
+  }
+}
+
+/** Extra standoff needed so `candidate.labelBox` sits past any edge segment crossing it. */
+function extraToClearLabel(
+  data: LayoutData,
+  edge: Edge,
+  side: Side,
+  candidate: Candidate,
+  plan: ShiftPlan
+): number {
+  const { lBox } = shiftedCandidate(candidate, plan);
+  if (!lBox) return 0;
+  let extra = 0;
+  someEdgeSegment(data, edge, plan, (seg) => {
+    if (boxesMeet(lBox, seg, CLEAR_BUFFER)) {
+      extra = Math.max(extra, clearancePast(side, lBox, seg));
+    }
+    return false;
+  });
+  return extra;
+}
+
+/** Records the side of `node` touched by point `p` into `bucket`. */
+function recordSide(node: Node, p: Pt, bucket: Set<Side>): void {
+  const side = sideAt(node, p);
+  if (side) bucket.add(side);
+}
+
+/** Sides of `node` already used by non-loop edges vs already-routed self-loops. */
+function usedSidesOf(
+  data: LayoutData,
+  edge: Edge,
+  node: Node
+): { byOther: Set<Side>; byLoop: Set<Side> } {
+  const byOther = new Set<Side>();
+  const byLoop = new Set<Side>();
   for (const e of data.edges) {
-    if (e.isLayoutOnly || e.start === e.end || !e.points?.length) continue;
-    if (e.start === node.id) used.add(sideAt(node, e.points[0]!) ?? 'top');
-    if (e.end === node.id) used.add(sideAt(node, e.points.at(-1)!) ?? 'top');
+    if (e === edge || e.isLayoutOnly || !e.points?.length) continue;
+    const bucket = e.start === e.end ? byLoop : byOther;
+    if (e.start === node.id) recordSide(node, e.points[0]!, bucket);
+    if (e.end === node.id) recordSide(node, e.points.at(-1)!, bucket);
   }
-  const loopFor = (side: Side): Pt[] => {
-    const f = sideFrame(node, side);
-    const out = side === 'right' || side === 'bottom' ? 1 : -1;
-    return loopPoints(node, side, f.edge + out * LOOP, legOffset(f.hi - f.lo, undefined));
-  };
+  return { byOther, byLoop };
+}
+
+/** Nested groups between `node` and its lane (innermost first), and the lane itself (if any). */
+function ancestryOf(
+  node: Node,
+  byId: ReadonlyMap<string, Node>,
+  laneModel: LaneModel
+): { lane: Node | undefined; nested: Node[] } {
+  if (node.isGroup && laneModel.isLane(node.id)) return { lane: undefined, nested: [] };
+  const nested: Node[] = [];
+  const seen = new Set<string>([node.id]);
+  for (let p = node.parentId; p !== undefined && !seen.has(p); p = byId.get(p)?.parentId) {
+    seen.add(p);
+    const group = byId.get(p);
+    if (!group?.isGroup) break;
+    if (laneModel.isLane(group.id)) return { lane: group, nested };
+    nested.push(group);
+  }
+  return { lane: undefined, nested };
+}
+
+interface Choice {
+  side: Side;
+  extraOut: number;
+  nestLevel: number;
+}
+
+interface PickContext {
+  data: LayoutData;
+  edge: Edge;
+  node: Node;
+  label: Node | undefined;
+  lane: Node | undefined;
+  nestedDepth: number;
+  stack: ReadonlyMap<string, StackEntry>;
+}
+
+/** Chooses the best side and nesting depth for `edge` on `node`. */
+function pickSide(ctx: PickContext): Choice {
+  const { data, edge, node, label, lane, nestedDepth, stack } = ctx;
   const sides = preferredSides(data.direction);
+  const { byOther, byLoop } = usedSidesOf(data, edge, node);
+  const stackOf = (side: Side): { extraOut: number; nestLevel: number } => {
+    const entry = stack.get(`${node.id}\0${side}`);
+    return entry
+      ? { extraOut: entry.reach + STACK_GAP, nestLevel: entry.count }
+      : { extraOut: 0, nestLevel: 0 };
+  };
+  const fits = (side: Side, extraOut: number, nestLevel: number): boolean => {
+    const candidate = buildCandidate(node, side, label, extraOut, nestLevel);
+    const plan = laneWidening(data.direction, lane, side, candidate.outerEdge, nestedDepth);
+    return clearWithShift(data, edge, node, label, candidate, plan);
+  };
+
+  const fitsLabel = (side: Side, extraOut: number, nestLevel: number): Choice | undefined => {
+    const candidate = buildCandidate(node, side, label, extraOut, nestLevel);
+    const plan = laneWidening(data.direction, lane, side, candidate.outerEdge, nestedDepth);
+    const bump = extraToClearLabel(data, edge, side, candidate, plan);
+    const total = extraOut + bump;
+    const next = bump > 0 ? buildCandidate(node, side, label, total, nestLevel) : candidate;
+    const nextPlan = laneWidening(data.direction, lane, side, next.outerEdge, nestedDepth);
+    return clearOfNodesAndLabelOfEdges(data, edge, node, label, next, nextPlan)
+      ? { side, extraOut: total, nestLevel }
+      : undefined;
+  };
+
   for (const side of sides) {
-    const points = loopFor(side);
-    if (!used.has(side) && clear(data, node, points)) return points;
+    if (!byOther.has(side) && !byLoop.has(side) && fits(side, 0, 0)) {
+      return { side, extraOut: 0, nestLevel: 0 };
+    }
   }
-  return loopFor(sides[0]!);
+  for (const side of sides) {
+    if (!byOther.has(side) && byLoop.has(side)) {
+      const s = stackOf(side);
+      if (fits(side, s.extraOut, s.nestLevel)) return { side, ...s };
+    }
+  }
+  for (const side of sides) {
+    if (!byOther.has(side)) {
+      const s = stackOf(side);
+      const ok = fitsLabel(side, s.extraOut, s.nestLevel);
+      if (ok) return ok;
+    }
+  }
+  for (const side of sides) {
+    if (!byOther.has(side)) return { side, ...stackOf(side) };
+  }
+  for (const side of sides) {
+    const s = stackOf(side);
+    if (fits(side, s.extraOut, s.nestLevel)) return { side, ...s };
+  }
+  return { side: sides[0]!, ...stackOf(sides[0]!) };
 }
 
-function labelledLoop(data: LayoutData, node: Node, label: Node): Pt[] {
-  const side = facing(node, label);
-  const f = sideFrame(node, side);
-  // The label rides the far leg: centred on it, level with the node's centre where nothing is
-  // in the way, else where the phases put it.
-  const moved = across(side) ? { ...label, y: f.mid } : { ...label, x: f.mid };
-  const blocked = data.nodes.some(
-    (n) =>
-      n !== label &&
-      n !== node &&
-      !n.isGroup &&
-      n.x !== undefined &&
-      overlaps(rectOf(moved), rectOf(n))
-  );
-  if (!blocked) [label.x, label.y] = [moved.x, moved.y];
-  const l = centre(label);
-  const far = across(side) ? l.x : l.y;
-  const u = across(side) ? l.y : l.x;
-  const labelOut = (across(side) ? label.width : label.height) ?? 0;
-  const near = far - Math.sign(far - f.edge) * (labelOut / 2 + LABEL_GAP);
-  const offset = legOffset(f.hi - f.lo, (across(side) ? label.height : label.width) ?? 0);
-  return loopPoints(node, side, far, offset, { u, near });
-}
-
-/** Gives every self-loop of `data` its route, through its label when it has one. */
+/** Gives every self-loop of `data` its route, placing its label and widening its lane as needed. */
 export function routeSelfLoops(data: LayoutData): void {
   const byId = new Map(data.nodes.map((n) => [n.id, n]));
+  const laneModel = buildLaneModel(data.nodes);
+  const stack = new Map<string, StackEntry>();
   for (const edge of data.edges) {
     if (edge.isLayoutOnly || edge.start !== edge.end) continue;
     const node = byId.get(edge.start);
     if (!node) continue;
     const label = edge.labelNodeId ? byId.get(edge.labelNodeId) : undefined;
-    edge.points = label ? labelledLoop(data, node, label) : unlabelledLoop(data, node);
+    const { lane, nested } = ancestryOf(node, byId, laneModel);
+    const { side, extraOut, nestLevel } = pickSide({
+      data,
+      edge,
+      node,
+      label,
+      lane,
+      nestedDepth: nested.length,
+      stack,
+    });
+    let candidate = buildCandidate(node, side, label, extraOut, nestLevel);
+    const plan = laneWidening(data.direction, lane, side, candidate.outerEdge, nested.length);
+    if (plan.grow > 0 && lane) {
+      widenLaneSide(data, lane, plan.axis, plan.laneSide, plan.grow);
+      candidate = buildCandidate(node, side, label, extraOut, nestLevel);
+    }
+    edge.points = candidate.points;
+    if (label && candidate.labelCenter) {
+      label.x = candidate.labelCenter.x;
+      label.y = candidate.labelCenter.y;
+    }
+    stack.set(`${node.id}\0${side}`, { reach: candidate.reach, count: nestLevel + 1 });
+    let box = candidate.bounds;
+    for (const group of nested) {
+      growGroupToBox(data, group, box, LANE_MARGIN);
+      box = rectOf(group);
+    }
   }
 }
