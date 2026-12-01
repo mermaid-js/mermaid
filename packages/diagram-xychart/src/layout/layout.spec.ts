@@ -426,10 +426,10 @@ describe('layoutXyChart: data labels', () => {
   });
 
   it('sizes the labels by the smallest bar that has room, not by the bars with none (D611)', () => {
-    const { layout, warnings } = lay('xychart\n  bar [10, 100, 12]\n', { showDataLabel: true });
+    const { layout, warnings } = lay('xychart\n  bar [10, 100, 12.5]\n', { showDataLabel: true });
     const p = bars(layout);
-    expect(p.dataLabels.map((t) => t.text)).toEqual(['100', '12']);
-    // The 12 is the shortest bar with room (below the cap): its label leaves the 10 px margin and no more.
+    expect(p.dataLabels.map((t) => t.text)).toEqual(['100', '12.5']);
+    // The 12.5 is the shortest bar with readable room (below the cap): its label leaves the 10 px margin and no more.
     const short = p.bars[2]!;
     const sizes = [...new Set(p.dataLabels.map((t) => t.font.size))];
     expect(sizes).toHaveLength(1);
@@ -439,18 +439,18 @@ describe('layoutXyChart: data labels', () => {
   });
 
   it('gives every bar plot one label size, the smallest any of them fits (D748)', () => {
-    // Alone, the plot of short bars fits smaller labels than the plot of tall ones (the 2 is
-    // the shortest bar with room in either, below the cap); together, both plots take that smaller size.
+    // Alone, the plot of short bars fits smaller labels than the plot of tall ones (the 3 is
+    // the shortest bar with readable room in either, below the cap); together, both plots take that smaller size.
     const plotOf = (values: string) =>
       `xychart\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  bar [${values}]\n`;
     const sizeOf = (p: XyBarPlotLayout) => [...new Set(p.dataLabels.map((t) => t.font.size))];
     const tall = sizeOf(bars(lay(plotOf('60, 70, 80'), { showDataLabel: true }).layout));
-    const short = sizeOf(bars(lay(plotOf('2, 6, 9'), { showDataLabel: true }).layout));
+    const short = sizeOf(bars(lay(plotOf('3, 6, 9'), { showDataLabel: true }).layout));
     expect(tall).toHaveLength(1);
     expect(short).toHaveLength(1);
     expect(short[0]!).toBeLessThan(tall[0]!);
     for (const orientation of ['vertical', 'horizontal']) {
-      const both = `${plotOf('60, 70, 80')}  bar [2, 6, 9]\n  line [15, 25, 35]\n`;
+      const both = `${plotOf('60, 70, 80')}  bar [3, 6, 9]\n  line [15, 25, 35]\n`;
       const { layout, warnings } = lay(both, {
         showDataLabel: true,
         chartOrientation: orientation,
@@ -499,9 +499,36 @@ describe('layoutXyChart: data labels', () => {
     ).dataLabels.map((t) => t.font.size);
     expect(Math.max(...larger)).toBe(18);
     const tight = bars(
-      lay('xychart\n  bar [10, 100, 12]\n', { showDataLabel: true }).layout
+      lay('xychart\n  bar [10, 100, 12.5]\n', { showDataLabel: true }).layout
     ).dataLabels.map((t) => t.font.size);
     expect(Math.max(...tight)).toBeLessThan(14);
+  });
+
+  it('keeps data labels readable when a short zero-based bar cannot fit them inside (#1374)', () => {
+    const decimals = [
+      'xychart',
+      '  title "Decimal and Negative Values"',
+      '  x-axis Categories [A, B, C]',
+      '  y-axis -10 --> 10',
+      '  bar [-2.5, 0.75, 5.1]',
+      '',
+    ].join('\n');
+    for (const orientation of ['horizontal', 'vertical']) {
+      const { layout } = lay(decimals, { showDataLabel: true, chartOrientation: orientation });
+      const p = bars(layout);
+      expect(
+        p.dataLabels.map((t) => t.text),
+        orientation
+      ).toEqual(['-2.5', '0.75', '5.1']);
+      expect(
+        p.dataLabels.map((t) => t.font.size),
+        orientation
+      ).toEqual([14, 14, 14]);
+      // The short 0.75 stub bar flips its label outside with outside ink; the others stay inside.
+      expect(p.dataLabels[0]!.outside, orientation).toBeUndefined();
+      expect(p.dataLabels[1]!.outside, orientation).toBe(true);
+      expect(p.dataLabels[2]!.outside, orientation).toBeUndefined();
+    }
   });
 
   it('keeps bar data labels clear of line plots in vertical and horizontal charts (#1374)', () => {

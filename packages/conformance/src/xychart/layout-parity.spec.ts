@@ -227,6 +227,15 @@ function spansZero(layout: XyChartLayout): boolean {
 const RE_LABEL_MOVE =
   /^plot\/(?:bar-plot-\d+\/data-labels|line-plot-\d+\/labels)\[\d+\]\.(?:x|y|anchor|baseline):/;
 
+/**
+ * Whether diff `d` is a bar data-label font size raised by D856 because v12 let a short stub bar
+ * shrink the uniform size below the 8 px readable floor while v13 flips the stub outside.
+ */
+function stubSize(d: string): boolean {
+  const m = /^plot\/bar-plot-\d+\/data-labels\[\d+\]\.size: v13 (\d+), v12 (\d+)$/.exec(d);
+  return m !== null && Number(m[2]) < 8 && Number(m[1]) > Number(m[2]);
+}
+
 /** The v13 parser's model of `source`, or undefined when it rejects it. */
 function model(source: string): XyChartModel | undefined {
   const result = parseXyChart(source);
@@ -461,6 +470,7 @@ async function compare(
       if (bar && held.has(Number(bar[1]))) list('bar held in the plot box', item.id);
       else if (bar && zeroBased) list('D856 bars from zero', item.id);
       else if (bar && tooSmall(d, Number(bar[1]), tiny)) list('D383 label too small', item.id);
+      else if (bar && stubSize(d)) list('D856 short stub data label', item.id);
       else if (RE_LABEL_MOVE.test(d)) list('D856 label collision avoidance', item.id);
       else problems.push(`${tag}: ${d}`);
     }
@@ -527,10 +537,15 @@ describe('xychart layout parity with v12', () => {
           'e2e/diagrams/xychart/baseline/themes/neo.mmd',
           'e2e/diagrams/xychart/baseline/themes/redux-dark.mmd',
           'e2e/diagrams/xychart/baseline/themes/redux.mmd',
+          'e2e/diagrams/xychart/nightly-check/data-labels-auto-range-horizontal.mmd',
           'e2e/diagrams/xychart/nightly-check/data-labels-clear-point-labels.mmd',
           'e2e/diagrams/xychart/nightly-check/default-theme-base-colour-overrides.mmd',
           'e2e/diagrams/xychart/nightly-check/should-use-all-the-config-from-yaml.mmd',
         ],
+      ],
+      [
+        'D856 short stub data label',
+        ['e2e/diagrams/xychart/nightly-check/data-labels-auto-range-horizontal.mmd'],
       ],
       [
         'D383 label too small',
@@ -550,6 +565,7 @@ describe('xychart layout parity with v12', () => {
       'D383 label too small',
       'D856 bars from zero',
       'D856 label collision avoidance',
+      'D856 short stub data label',
       'v12: a negative titlePadding overlaps the title and the plot',
     ];
     expect([...listed.keys()].filter((r) => !allowed.includes(r))).toEqual([]);
@@ -567,6 +583,7 @@ describe('xychart layout parity with v12', () => {
       'D385 line break',
       'D856 bars from zero',
       'D856 label collision avoidance',
+      'D856 short stub data label',
       'bar held in the plot box',
     ]);
     // The held bars, by source: values under a `y-axis` minimum read after the plot

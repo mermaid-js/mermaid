@@ -237,6 +237,8 @@ export interface BarLabelPlaceInput {
   /** True when the bar's value tip is at its bottom (vertical) or left (horizontal) edge. */
   readonly tipReversed: boolean;
   readonly preferOutside: boolean;
+  /** True when the bar is too short to fit the uniform font size inside, so it flips outside. */
+  readonly forceOutside?: boolean;
   readonly plot: Rect;
   readonly index: CollisionIndex;
   readonly laterBars: ObstacleGrid<Rect> | undefined;
@@ -355,6 +357,16 @@ function scanBarCandidates(
   return { clear: undefined, coveredClear, best: curBest, bestScore: curScore };
 }
 
+function placeForcedOutside(input: BarLabelPlaceInput): XyText {
+  const { index, laterBars } = input;
+  const def = placeBarLabel(input, dataLabelMargin, true, true);
+  const defHits = scoreBox(index, def.box).primary;
+  if (defHits === 0) return def;
+  const alts = outsideBarCandidates(input, dataLabelMargin + labelNudgeStep, true);
+  const found = scanBarCandidates(alts, index, laterBars, def, defHits);
+  return found.clear ?? found.coveredClear ?? found.best;
+}
+
 /**
  * Places one bar data label: keeps the default position when clear of lines and other labels;
  * otherwise prefers an uncovered clear spot on the preferred side, then an uncovered clear spot on
@@ -362,6 +374,7 @@ function scanBarCandidates(
  * behind a later bar, and finally the fewest-collision candidate.
  */
 export function placeBarDataLabel(input: BarLabelPlaceInput): XyText {
+  if (input.forceOutside) return placeForcedOutside(input);
   const { preferOutside, index, laterBars } = input;
   const def = placeBarLabel(input, dataLabelMargin, preferOutside);
   const defHits = scoreBox(index, def.box).primary;

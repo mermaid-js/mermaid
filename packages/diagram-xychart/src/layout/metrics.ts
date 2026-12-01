@@ -31,6 +31,8 @@ export interface XyChartMetrics {
   readonly dataLabelStart: number;
   /** Data label font sizes are tried from the start down in steps of this (`:131`, `:197`). */
   readonly dataLabelStep: number;
+  /** Minimum readable inside font size (px); shorter stub bars flip outside when other bars fit (#1374). */
+  readonly dataLabelMinSize: number;
   /** Minimum clearance between a label and a line stroke or another label (#1374). */
   readonly labelClearance: number;
   /** Step when nudging a colliding bar data label along its bar (#1374). */
@@ -73,6 +75,7 @@ export const XYCHART_METRICS: XyChartMetrics = {
   dataLabelMargin: 10,
   dataLabelStart: 0.7,
   dataLabelStep: 1,
+  dataLabelMinSize: 8,
   labelClearance: 4,
   labelNudgeStep: 4,
   labelMaxNudgeSteps: 32,

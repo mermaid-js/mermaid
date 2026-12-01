@@ -75,6 +75,7 @@ const {
   dataLabelMargin,
   dataLabelStart,
   dataLabelStep,
+  dataLabelMinSize,
   valueLimit,
 } = XYCHART_METRICS;
 
@@ -507,11 +508,12 @@ function withPointLabels(plots: readonly XyPlotLayout[], ctx: PointLabelContext)
   });
 }
 
-/** A bar's data label text and the largest font size it fits at, over 0. */
+/** A bar's data label text, its fitted inside size (over 0), and its cross-axis thickness limit. */
 interface Fitted {
   readonly bar: XyBar;
   readonly text: string;
   readonly size: number;
+  readonly crossSize: number;
 }
 
 /**
@@ -547,14 +549,23 @@ function withDataLabels(plots: readonly XyPlotLayout[], ctx: DataLabelContext): 
     texts,
   } = ctx;
   const fitted = plots.map((p) => (p.kind === 'bar' ? fittedLabels(p, horizontal) : []));
-  const raw = fitted.flat().reduce((min, item) => Math.min(min, item.size), Infinity);
-  if (raw === Infinity) return [...plots];
+  const allFitted = fitted.flat();
+  if (allFitted.length === 0) return [...plots];
+  const nonStubs = allFitted.filter(
+    (item) => item.size >= dataLabelMinSize || item.crossSize < dataLabelMinSize
+  );
+  const pool = nonStubs.length > 0 ? nonStubs : allFitted;
+  const raw = pool.reduce((min, item) => Math.min(min, item.size), Infinity);
   const cap = Math.max(1, Math.floor(options.yAxis.labelFontSize));
   const size = Math.min(raw, cap);
   const font: FontKey = { family, size, weight: NORMAL_WEIGHT };
   const preferOutside = options.showDataLabelOutsideBar;
-  const totalFitted = fitted.reduce((sum, items) => sum + items.length, 0);
-  const index = new CollisionIndex(plot, horizontal, lines, totalFitted + initialPointBoxes.length);
+  const index = new CollisionIndex(
+    plot,
+    horizontal,
+    lines,
+    allFitted.length + initialPointBoxes.length
+  );
   for (const box of initialPointBoxes) index.addBox(box);
   return plots.map((p, i) => {
     const items = fitted[i]!;
@@ -565,7 +576,7 @@ function withDataLabels(plots: readonly XyPlotLayout[], ctx: DataLabelContext): 
       laterBars = new ObstacleGrid<Rect>(plot, horizontal, later.length);
       for (const b of later) laterBars.add(b, b);
     }
-    const dataLabels = items.map(({ bar, text }) => {
+    const dataLabels = items.map(({ bar, text, size: itemSize }) => {
       const measured = texts.plain(text, font);
       const placed = placeBarDataLabel({
         measured,
@@ -573,6 +584,7 @@ function withDataLabels(plots: readonly XyPlotLayout[], ctx: DataLabelContext): 
         horizontal,
         tipReversed: fromZero && (yInverted ? bar.value > 0 : bar.value < 0),
         preferOutside,
+        forceOutside: !preferOutside && itemSize < size,
         plot,
         index,
         laterBars,
@@ -593,15 +605,16 @@ function fittedLabels(layout: XyBarPlotLayout, horizontal: boolean): Fitted[] {
     .map((bar) => {
       const text = String(bar.value);
       const n = text.length;
+      const crossStart = horizontal ? bar.height * dataLabelStart : bar.width / (n * char);
       const fitted = horizontal
-        ? fit(bar.height * dataLabelStart, (f) => f * n * char <= bar.width - margin)
-        : fit(bar.width / (n * char), (f) => {
+        ? fit(crossStart, (f) => f * n * char <= bar.width - margin)
+        : fit(crossStart, (f) => {
             const w = f * n * char;
             const center = bar.x + bar.width / 2;
             const across = center - w / 2 >= bar.x && center + w / 2 <= bar.x + bar.width;
             return across && bar.y + margin + f <= bar.y + bar.height;
           });
-      return { bar, text, size: Math.floor(fitted) };
+      return { bar, text, size: Math.floor(fitted), crossSize: Math.floor(crossStart) };
     })
     .filter((item) => item.size > 0);
 }
