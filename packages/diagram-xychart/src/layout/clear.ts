@@ -385,7 +385,7 @@ function placeForcedOutside(input: BarLabelPlaceInput): XyText {
 
 /**
  * Places one bar data label: moves an outside label inside its bar when it would cross outside
- * the plot box (D858, #1439); otherwise keeps the default position when clear of lines and other
+ * the plot box (D860, #1439); otherwise keeps the default position when clear of lines and other
  * labels, or prefers an uncovered clear spot on the preferred side, then an uncovered clear spot
  * on the opposite side (marking `outside` for D749 ink contrast), then a clear preferred-side
  * spot behind a later bar, and finally the fewest-collision candidate.

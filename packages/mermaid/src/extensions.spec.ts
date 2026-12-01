@@ -624,4 +624,41 @@ describe('extension resources (R-API-2, D178)', () => {
       'Extension "bad": resources needs provides, missing() and load()'
     );
   });
+
+  it('supports wildcard dynamic resources (image) and passes deterministic to missing() (D858)', async () => {
+    const loaded = new Set<string>();
+    const seenDeterministic: (boolean | undefined)[] = [];
+    const plugin: ExtensionPlugin = {
+      id: 'dyn-img',
+      resources: {
+        provides: [{ kind: 'image', name: '*' }],
+        missing: (_parse, req) => {
+          seenDeterministic.push(req.deterministic);
+          if (req.format !== 'svg' || req.deterministic) return [];
+          const url = 'https://example.test/logo.svg';
+          return loaded.has(url) ? [] : [{ kind: 'image', name: url }];
+        },
+        load: async (r) => void loaded.add(r.name),
+      },
+    };
+    const m = await api(plugin);
+    expect(() => m.renderSync(FLOW)).toThrow('Not loaded: image "https://example.test/logo.svg"');
+    expect(m.renderSync(FLOW, { placeholders: true }).warnings.map((w) => w.code)).toEqual([
+      'PLACEHOLDER',
+    ]);
+    await m.prepare(FLOW);
+    expect([...loaded]).toEqual(['https://example.test/logo.svg']);
+    expect(() => m.renderSync(FLOW)).not.toThrow();
+
+    // Deterministic renders skip the dynamic resource and never throw.
+    const det = createMermaid();
+    det.initialize({ deterministic: true });
+    await det.registerExternalDiagrams([plugin]);
+    await det.preload({ types: ['flowchart'] });
+    loaded.clear();
+    expect(() => det.renderSync(FLOW)).not.toThrow();
+    await det.render('d', FLOW);
+    expect(loaded.size).toBe(0);
+    expect(seenDeterministic).toContain(true);
+  });
 });

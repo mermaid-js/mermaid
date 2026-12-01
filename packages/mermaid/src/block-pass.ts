@@ -346,7 +346,7 @@ export interface BlockDeps {
   load(id: string): Promise<AnyPlugin | undefined>;
   loaded(id: string): AnyPlugin | undefined;
   /** Loads what `a` draws with in `format` (layout, themes, extension resources, text entry). */
-  resources(a: Analysis, format: PluginFormat): Promise<unknown>;
+  resources(a: Analysis, format: PluginFormat, s: Snapshot): Promise<unknown>;
   /** Draws `a`, its ids prefixed `id`, with `blocks` for its own blocks. */
   draw(
     text: string,
@@ -642,7 +642,7 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
       checkDepth(placeOf(h, b), b, depth);
       const inner = counted(h, b, walk, await prepared(h, b, walk.missing));
       if (!inner) continue;
-      if (walk.resources) await deps.resources(inner.a, walk.resources);
+      if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s);
       await prepareLevel(inner, walk, depth + 1);
     }
   }

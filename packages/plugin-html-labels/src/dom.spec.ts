@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mountLabels } from './dom.ts';
+import { hasTextBesidesImages, mountLabels, styleLabelImages } from './dom.ts';
 import type { Sanitize } from './sanitize.ts';
 
 // The unit suite has no DOM (R-ARCH-1), so these stand-ins carry only what `mountLabels` reads.
@@ -101,5 +101,103 @@ describe('mountLabels', () => {
   it('mounts nothing in a document without a window', () => {
     const g = placeholder({});
     expect(mountLabels(rootOf([g], false), sanitize)).toBe(0);
+  });
+});
+
+interface FakeNode {
+  nodeType: number;
+  tagName?: string;
+  textContent?: string;
+  childNodes: FakeNode[];
+  attrs?: Record<string, string>;
+  style?: Record<string, string>;
+  hasAttribute?: (name: string) => boolean;
+}
+
+const textNode = (text: string): FakeNode => ({ nodeType: 3, textContent: text, childNodes: [] });
+
+function imgNode(attrs: Record<string, string> = {}, style: Record<string, string> = {}): FakeNode {
+  return {
+    nodeType: 1,
+    tagName: 'IMG',
+    childNodes: [],
+    attrs,
+    style: { display: '', flexDirection: '', width: '', minWidth: '', maxWidth: '', ...style },
+    hasAttribute: (name) => name in attrs,
+  };
+}
+
+function elNode(tagName: string, childNodes: FakeNode[]): FakeNode {
+  return { nodeType: 1, tagName, childNodes };
+}
+
+function wrapperOf(childNodes: FakeNode[]) {
+  const imgs: FakeNode[] = [];
+  const walk = (n: FakeNode): void => {
+    if (n.tagName?.toLowerCase() === 'img') imgs.push(n);
+    for (const c of n.childNodes) walk(c);
+  };
+  const root = elNode('DIV', childNodes);
+  walk(root);
+  return {
+    ...root,
+    querySelectorAll: (sel: string) => (sel === 'img' ? imgs : []),
+  } as unknown as HTMLElement;
+}
+
+describe('hasTextBesidesImages and styleLabelImages (#1577)', () => {
+  it('detects whether a wrapper has non-whitespace text beside its images', () => {
+    expect(hasTextBesidesImages(wrapperOf([imgNode()]))).toBe(false);
+    expect(hasTextBesidesImages(wrapperOf([textNode('   '), imgNode(), textNode('\n')]))).toBe(
+      false
+    );
+    expect(hasTextBesidesImages(wrapperOf([elNode('SPAN', [imgNode()])]))).toBe(false);
+    expect(hasTextBesidesImages(wrapperOf([imgNode(), textNode(' hello')]))).toBe(true);
+    expect(hasTextBesidesImages(wrapperOf([imgNode(), elNode('B', [textNode('bold')])]))).toBe(
+      true
+    );
+  });
+
+  it('gives an image-only label 5 × fontSize width and flex layout', () => {
+    const img = imgNode();
+    styleLabelImages(wrapperOf([img]), 16);
+    expect(img.style).toMatchObject({
+      display: 'flex',
+      flexDirection: 'column',
+      minWidth: '80px',
+      maxWidth: '80px',
+      width: '',
+    });
+  });
+
+  it('gives images beside text width: 100% and flex layout', () => {
+    const first = imgNode();
+    const second = imgNode();
+    styleLabelImages(wrapperOf([first, textNode(' more text '), second]), 16);
+    for (const img of [first, second]) {
+      expect(img.style).toMatchObject({
+        display: 'flex',
+        flexDirection: 'column',
+        width: '100%',
+        minWidth: '',
+        maxWidth: '',
+      });
+    }
+  });
+
+  it('preserves explicit width attribute or inline width styles, and sizes max-width-only images', () => {
+    const withAttr = imgNode({ width: '140' });
+    const withStyle = imgNode({}, { width: '50px' });
+    const withMax = imgNode({}, { maxWidth: '120px' });
+    styleLabelImages(wrapperOf([withAttr, withStyle, withMax]), 16);
+    expect(withAttr.style).toMatchObject({
+      display: 'flex',
+      flexDirection: 'column',
+      width: '',
+      minWidth: '',
+      maxWidth: '',
+    });
+    expect(withStyle.style).toMatchObject({ width: '50px', minWidth: '', maxWidth: '' });
+    expect(withMax.style).toMatchObject({ width: '80px', minWidth: '', maxWidth: '120px' });
   });
 });

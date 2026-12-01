@@ -380,7 +380,7 @@ describe('layoutXyChart: data labels', () => {
     expect(outside.dataLabels[0]!.outside).toBeUndefined();
   });
 
-  it('moves an outside label inside its bar when it would cross outside the plot box (D858, #1439)', () => {
+  it('moves an outside label inside its bar when it would cross outside the plot box (D860, #1439)', () => {
     const v =
       'xychart\n  title "Outside labels"\n  x-axis [a, b, c]\n  y-axis 0 --> 30\n  bar [10, 20, 30]\n';
     const { layout } = lay(v, { showDataLabel: true, showDataLabelOutsideBar: true });

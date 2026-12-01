@@ -48,7 +48,7 @@ import { v12DataLabels, type V12DataLabel, type V12Rect } from './v12-data-label
  *   itself then draws the title over the plot, which the invariant reports.
  * Data labels use each bar plot's own values (D382; v12 used plot 0's) at one size for every
  * bar plot, capped at `yAxis.labelFontSize` (D748, D857; v12 sized each plot on its own with no
- * cap), an outside label that would cross outside the plot box moves inside its bar (D858,
+ * cap), an outside label that would cross outside the plot box moves inside its bar (D860,
  * #1439), and legend swatches get none (a maintainer choice; v12 labelled every `rect`). Bars run
  * from zero when the y range spans zero, and bar data labels and line point labels move out of
  * the way of line segments and one another (D857, #1374).
@@ -285,7 +285,7 @@ type Flat = Record<string, number | string>;
 const DATA_LABEL_FLIP = 20;
 
 /**
- * D858 (#1439): an outside data label that would cross outside the plot box moves inside its bar
+ * D860 (#1439): an outside data label that would cross outside the plot box moves inside its bar
  * (10 px inside instead of 10 px outside, `hanging`/`end` instead of `auto`/`start`). Under
  * `v12Measurer`, ascent is `fontSize` and width is `text.length * fontSize`.
  */

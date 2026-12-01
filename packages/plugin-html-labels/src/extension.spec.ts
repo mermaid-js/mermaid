@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
-import type { LabelSource, Measured } from './dom.ts';
+import type { LabelSource, LoadedImage, Measured } from './dom.ts';
 import { extensionWith, type Env } from './extension.ts';
 import { tidyAttributes, type LinkRules } from './sanitize.ts';
 
@@ -104,6 +106,31 @@ describe('the HTML labels extension', () => {
     const m = await api(extensionWith(env), { linkSchemes: ['https', 'tel'] });
     await m.render('x', FLOW);
     expect(calls.links[0]!.linkSchemes).toEqual(['https', 'tel']);
+  });
+
+  it('boxes kanban column titles, card titles, ticket and assigned with no HTML_DROPPED (#1370)', async () => {
+    const { env, calls } = standIn();
+    const fixture = fileURLToPath(
+      new URL(
+        '../../../e2e/diagrams/kanban/nightly-check/html-attribute-in-quoted-label.mmd',
+        import.meta.url
+      )
+    );
+    const source = readFileSync(fixture, 'utf8');
+    const r = await (await api(extensionWith(env))).render('x', source);
+    assertInert(r.svg);
+    expect(r.warnings.map((w) => w.code)).not.toContain('HTML_DROPPED');
+    const htmls = calls.measured.map((m) => m.html);
+    // Column title and card `a` title share the same HTML (measured separately by role/width).
+    expect(htmls.filter((h) => h === "<span style='color:red'>red</span> text")).toHaveLength(2);
+    // Card `b` (markdown), `c` (two attributes) and `d` (handler) titles.
+    expect(htmls).toContain("<span style='color:red'>red</span> <strong>text</strong>");
+    expect(htmls).toContain("<span class='k' style='color:blue'>two</span> attributes");
+    expect(htmls).toContain("<span onclick='alert(1)'>click</span> handler");
+    // Card `d` metadata: `ticket` and `assigned`.
+    expect(htmls).toContain("<span class='k'>T-1</span>");
+    expect(htmls).toContain('knsv');
+    expect(count(r.svg, PLACEHOLDER)).toBe(7);
   });
 });
 
@@ -322,4 +349,109 @@ describe('HTML label URL and image sanitization through render() + bindFunctions
       expect(mountedHtml[0]).toContain('href="https://example.com"');
     }
   );
+});
+
+describe('HTML label image preloading through resources (#1577, D858)', () => {
+  function preloadEnv(
+    loader: (url: string) => Promise<LoadedImage> = async () => ({
+      loaded: true,
+      naturalWidth: 100,
+      naturalHeight: 80,
+    })
+  ) {
+    const document = {} as Document;
+    const loadedUrls: string[] = [];
+    const seenMaps: (ReadonlyMap<string, LoadedImage> | undefined)[] = [];
+    const env: Env = {
+      document: () => document,
+      sanitizer: () => (() => undefined) as never,
+      measure(_doc, _sanitize, label, loadedImages): Measured {
+        seenMaps.push(loadedImages);
+        return {
+          width: 120,
+          height: 80,
+          html: `<div class="${label.className}">${label.html}</div>`,
+        };
+      },
+      mount: () => 0,
+      loadImage(_doc, url) {
+        loadedUrls.push(url);
+        return loader(url);
+      },
+    };
+    return { env, loadedUrls, seenMaps };
+  }
+
+  const IMG_FLOW =
+    "flowchart TD\n  B[<img src='https://example.test/logo.svg'>]\n  B-->C[<img src='https://example.test/logo.svg'> text]";
+
+  it('preloads each distinct image URL once during render() before measure() runs', async () => {
+    const { env, loadedUrls, seenMaps } = preloadEnv();
+    const m = await api(extensionWith(env));
+    await m.render('x', IMG_FLOW);
+    expect(loadedUrls).toEqual(['https://example.test/logo.svg']);
+    expect(seenMaps[0]?.get('https://example.test/logo.svg')).toEqual({
+      loaded: true,
+      naturalWidth: 100,
+      naturalHeight: 80,
+    });
+    // Cached on the next render: never fetches again.
+    await m.render('y', IMG_FLOW);
+    expect(loadedUrls).toEqual(['https://example.test/logo.svg']);
+  });
+
+  it('renderSync() throws NotLoadedError until prepare() preloads the image, or warns with placeholders', async () => {
+    const { env, loadedUrls } = preloadEnv();
+    const m = await api(extensionWith(env));
+    await m.preload({ types: ['flowchart'] });
+    expect(() => m.renderSync(IMG_FLOW)).toThrow(
+      'Not loaded: image "https://example.test/logo.svg"'
+    );
+    expect(m.renderSync(IMG_FLOW, { placeholders: true }).warnings.map((w) => w.code)).toEqual([
+      'PLACEHOLDER',
+    ]);
+    await m.prepare(IMG_FLOW);
+    expect(loadedUrls).toEqual(['https://example.test/logo.svg']);
+    expect(() => m.renderSync(IMG_FLOW)).not.toThrow();
+  });
+
+  it('settles a failed image load without rejecting render()', async () => {
+    const { env, loadedUrls, seenMaps } = preloadEnv(async () => ({
+      loaded: false,
+      naturalWidth: 0,
+      naturalHeight: 0,
+    }));
+    const m = await api(extensionWith(env));
+    const r = await m.render('x', 'flowchart TD\n  A[<img src="broken.png">]');
+    assertInert(r.svg);
+    expect(loadedUrls).toEqual(['broken.png']);
+    expect(seenMaps[0]?.get('broken.png')).toEqual({
+      loaded: false,
+      naturalWidth: 0,
+      naturalHeight: 0,
+    });
+  });
+
+  it('never preloads refused external images under securityLevel: stricter', async () => {
+    const { env, loadedUrls } = preloadEnv();
+    const m = await api(extensionWith(env), { securityLevel: 'stricter' });
+    await m.render(
+      'x',
+      "flowchart LR\n  A[\"<img src='https://evil.test/t.png'> <img src='./ok.png'>\"]"
+    );
+    expect(loadedUrls).toEqual(['./ok.png']);
+  });
+
+  it('skips image preloading in deterministic renders, text output, and when htmlLabels is false', async () => {
+    for (const [config, options] of [
+      [{ deterministic: true }, undefined],
+      [{ htmlLabels: false }, undefined],
+      [{}, { format: 'ascii' as const }],
+    ] as const) {
+      const { env, loadedUrls } = preloadEnv();
+      const m = await api(extensionWith(env), config);
+      await m.render('x', IMG_FLOW, options as never);
+      expect(loadedUrls, JSON.stringify({ config, options })).toEqual([]);
+    }
+  });
 });

@@ -114,7 +114,7 @@ describe('xyChartLayoutViolations', () => {
     expect(v.some((x) => x.endsWith('is outside the bounds'))).toBe(true);
   });
 
-  it('catches a data label overflowing the plot box (D858, #1439)', () => {
+  it('catches a data label overflowing the plot box (D860, #1439)', () => {
     const labelled = layoutXyChart(
       model(),
       xyChartTestContext(theme, { showDataLabel: true, showDataLabelOutsideBar: true })
