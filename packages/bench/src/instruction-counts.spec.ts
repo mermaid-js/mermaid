@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { InstructionDiagram } from './instruction-counts.ts';
-import { countChange, medianCount } from './instruction-counts.ts';
+import { countChange, findPerf, medianCount } from './instruction-counts.ts';
 
 const diagram = (counts: InstructionDiagram['counts']): InstructionDiagram => ({
   id: 'd',
@@ -29,5 +32,56 @@ describe('instruction count statistics', () => {
       countChange(diagram({ v13: [101, null], 'v13-base': [100, 100] }), 'v13', 'v13-base')!.change
     ).toBeCloseTo(0.01, 6);
     expect(countChange(diagram({ v13: [null], 'v13-base': [100] }), 'v13', 'v13-base')).toBeNull();
+  });
+});
+
+describe('findPerf', () => {
+  const dirs: string[] = [];
+  const originalBenchPerf = process.env.BENCH_PERF;
+
+  const makeFakePerf = (script: string): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'bench-perf-test-'));
+    dirs.push(dir);
+    const bin = join(dir, 'perf');
+    writeFileSync(bin, `#!/bin/sh\n${script}\n`);
+    chmodSync(bin, 0o755);
+    return bin;
+  };
+
+  afterEach(() => {
+    if (originalBenchPerf === undefined) delete process.env.BENCH_PERF;
+    else process.env.BENCH_PERF = originalBenchPerf;
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('rejects a perf binary whose counters stay flat regardless of workload (#1511)', () => {
+    // Reproduces the broken Blacksmith AMD host: perf exits 0 and prints a fixed number
+    // (37 for /bin/true, 65 for any Node process) without counting user-space instructions.
+    process.env.BENCH_PERF = makeFakePerf('echo "65,,instructions:u,1000,100.00,," >&2');
+    expect(findPerf()).toBeUndefined();
+  });
+
+  it('rejects a perf binary that reports <not supported>', () => {
+    process.env.BENCH_PERF = makeFakePerf('echo "<not supported>,,instructions:u,0,100.00,," >&2');
+    expect(findPerf()).toBeUndefined();
+  });
+
+  it('rejects a perf binary that exits non-zero', () => {
+    process.env.BENCH_PERF = makeFakePerf('exit 1');
+    expect(findPerf()).toBeUndefined();
+  });
+
+  it('rejects a perf path that does not exist', () => {
+    process.env.BENCH_PERF = join(tmpdir(), 'bench-perf-does-not-exist');
+    expect(findPerf()).toBeUndefined();
+  });
+
+  it('accepts a perf binary whose user-space instruction counts scale with workload', () => {
+    // Counts more instructions for a non-empty Node script than an empty one (like real hardware PMU).
+    const bin = makeFakePerf(
+      'last=""; for a in "$@"; do last="$a"; done; if [ -n "$last" ]; then echo "250000000,,instructions:u,10000000,100.00,," >&2; else echo "50000000,,instructions:u,2000000,100.00,," >&2; fi'
+    );
+    process.env.BENCH_PERF = bin;
+    expect(findPerf()).toBe(bin);
   });
 });
