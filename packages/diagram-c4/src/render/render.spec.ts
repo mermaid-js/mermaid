@@ -6,6 +6,7 @@
 // `conformance/src/c4/render.spec.ts`.
 import { describe, expect, it } from 'vitest';
 import type { OutlineDraw, OutlineRole } from '@mermaid-js/core/svg';
+import { composite, contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { C4_COLOR_INVALID } from '../codes.ts';
 import { c4 } from '../plugin.ts';
 import { fixtureSource } from '../layout/mmd.fixtures.ts';
@@ -319,6 +320,32 @@ UpdateRelStyle(a, s, $textColor="redd", $lineColor="bluu")`;
   });
 });
 
+/** Resolve a paint attribute (literal or `var(--_alias)`) against the root `<svg style>` map. */
+function resolvePaint(svg: string, paint: string): Rgba {
+  const style = elements(svg, 'svg')[0]!.style ?? '';
+  const map = new Map([...style.matchAll(/--_(\w+):([^;]+)(?:;|$)/g)].map(([, k, v]) => [k!, v!]));
+  let cur = paint.trim();
+  for (let depth = 0; depth < 8; depth++) {
+    const ref = /^var\((--[\w-]+)(?:,(.*))?\)$/.exec(cur);
+    if (!ref) break;
+    const own = /^--_(\w+)$/.exec(ref[1]!);
+    const next = own ? map.get(own[1]!) : ref[2];
+    if (next === undefined) break;
+    cur = next.trim();
+  }
+  const rgba = parseColor(cur);
+  expect(rgba, `parseColor(${paint} -> ${cur})`).toBeDefined();
+  return rgba!;
+}
+
+/** Effective background colour of a boundary `rect` (compositing translucent fills over the page). */
+function boundaryBg(svg: string, rectFill: string, pageHex: string): Rgba {
+  const page = parseColor(pageHex)!;
+  if (rectFill === 'none') return page;
+  const given = resolvePaint(svg, rectFill);
+  return given[3] < 1 ? composite(given, page) : given;
+}
+
 describe('boundaries', () => {
   it('draws a dashed frame (solid for a deployment node), rx 2.5, its header in c4BoundaryColor', async () => {
     const src = `C4Deployment
@@ -349,6 +376,128 @@ UpdateElementStyle(b, $bgColor="lightyellow", $borderColor="green", $fontColor="
       ['c4-boundary-type', 'var(--_c4b)'],
     ]);
     expect(b).toContain('>[TYPE]<');
+  });
+
+  it('picks >= 4.5:1 WCAG AA header contrast on a light $bgColor in dark themes (D853)', async () => {
+    const src = `C4Context
+Boundary(b, "Boundary", "TYPE", $descr="Details") {
+  System(s, "S")
+}
+UpdateElementStyle(b, $bgColor="lightyellow")`;
+    for (const config of [
+      { theme: 'dark' },
+      { theme: 'redux-dark' },
+      { theme: 'redux-dark-color' },
+      { theme: 'neo-dark' },
+      { theme: 'base', themeVariables: { darkMode: true } },
+    ]) {
+      const { svg } = await renderC4ForTest(src, { config });
+      const b = group(svg, 'class="c4-boundary" data-id="b"');
+      const rectFill = elements(b, 'rect')[0]!.fill!;
+      expect(rectFill, JSON.stringify(config)).toBe('lightyellow');
+      const bg = boundaryBg(svg, rectFill, '#333333');
+      const texts = elements(b, 'text');
+      expect(texts.map((t) => t.class)).toEqual([
+        'c4-boundary-label',
+        'c4-boundary-type',
+        'c4-boundary-descr',
+      ]);
+      for (const t of texts) {
+        const ink = resolvePaint(svg, t.fill!);
+        expect(
+          contrastRatio(ink, bg),
+          `${JSON.stringify(config)} ${t.class} (${t.fill})`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('picks >= 4.5:1 WCAG AA header contrast on a dark $bgColor in light themes (D853)', async () => {
+    const src = `C4Context
+Boundary(b, "Boundary", "TYPE", $bgColor="#1e3a8a") {
+  System(s, "S")
+}`;
+    for (const theme of ['default', 'forest', 'neutral', 'base', 'redux', 'redux-color', 'neo']) {
+      const { svg } = await renderC4ForTest(src, { config: { theme } });
+      const b = group(svg, 'class="c4-boundary" data-id="b"');
+      const bg = boundaryBg(svg, elements(b, 'rect')[0]!.fill!, '#ffffff');
+      for (const t of elements(b, 'text')) {
+        expect(
+          contrastRatio(resolvePaint(svg, t.fill!), bg),
+          `${theme} ${t.class} (${t.fill})`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('keeps c4BoundaryColor on unstyled, invalid-fill, and already-contrasting boundaries (D456, D853)', async () => {
+    const src = `C4Context
+Boundary(plain, "Plain", "TYPE") {
+  System(s1, "S1")
+}
+Boundary(bad, "Bad", "TYPE", $bgColor="notacolour") {
+  System(s2, "S2")
+}
+Boundary(darkFill, "Dark", "TYPE", $bgColor="#1e3a8a") {
+  System(s3, "S3")
+}
+Boundary(lightFill, "Light", "TYPE", $bgColor="lightyellow") {
+  System(s4, "S4")
+}`;
+    for (const theme of ['default', 'redux', 'neo']) {
+      const { svg } = await renderC4ForTest(src, { config: { theme } });
+      for (const id of ['plain', 'bad', 'lightFill']) {
+        const b = group(svg, `class="c4-boundary" data-id="${id}"`);
+        expect(
+          elements(b, 'text').map((t) => t.fill),
+          `${theme} ${id}`
+        ).toEqual(['var(--_c4b)', 'var(--_c4b)']);
+      }
+    }
+    for (const theme of ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark']) {
+      const { svg } = await renderC4ForTest(src, { config: { theme } });
+      for (const id of ['plain', 'bad', 'darkFill']) {
+        const b = group(svg, `class="c4-boundary" data-id="${id}"`);
+        expect(
+          elements(b, 'text').map((t) => t.fill),
+          `${theme} ${id}`
+        ).toEqual(['var(--_c4b)', 'var(--_c4b)']);
+      }
+    }
+  });
+
+  it('composites translucent $bgColor fills over the page background before measuring contrast (D853)', async () => {
+    const src = `C4Context
+Boundary(strong, "Strong", "TYPE", $bgColor="rgba(255, 255, 224, 0.85)") {
+  System(s1, "S1")
+}
+Boundary(faint, "Faint", "TYPE", $bgColor="rgba(255, 255, 224, 0.1)") {
+  System(s2, "S2")
+}`;
+    const { svg } = await renderC4ForTest(src, { config: { theme: 'dark' } });
+    const strong = group(svg, 'class="c4-boundary" data-id="strong"');
+    const strongBg = boundaryBg(svg, elements(strong, 'rect')[0]!.fill!, '#333333');
+    for (const t of elements(strong, 'text')) {
+      expect(t.fill).toBe('var(--_bg)');
+      expect(contrastRatio(resolvePaint(svg, t.fill!), strongBg)).toBeGreaterThanOrEqual(4.5);
+    }
+    const faint = group(svg, 'class="c4-boundary" data-id="faint"');
+    const faintBg = boundaryBg(svg, elements(faint, 'rect')[0]!.fill!, '#333333');
+    for (const t of elements(faint, 'text')) {
+      expect(t.fill).toBe('var(--_c4b)');
+      expect(contrastRatio(resolvePaint(svg, t.fill!), faintBg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('declares only the aliases used when a filled boundary overrides both $bgColor and $borderColor', async () => {
+    const src = `C4Context
+Boundary(b, "Boundary", "TYPE", $bgColor="lightyellow", $borderColor="green") {
+  System(s, "S")
+}`;
+    const { svg } = await renderC4ForTest(src, { config: { theme: 'dark' } });
+    const style = elements(svg, 'svg')[0]!.style!;
+    expect(style).toContain('--_bg:');
+    expect(style).not.toContain('--_c4b:');
   });
 });
 
