@@ -13,7 +13,8 @@
  *   every value to the axis middle (`XYCHART_EMPTY_RANGE`); one warning per kind (D383);
  * - a bar with no room for its data label gets none, and the others are drawn at the smallest
  *   size that fits them, one size for every bar plot of the chart; `XYCHART_LABEL_TOO_SMALL`
- *   when no bar of the chart has room (D611, D748);
+ *   when no bar of the chart has room (D611, D748); an outside label (`showDataLabelOutsideBar`)
+ *   that would cross outside the plot box moves inside its bar (#1439);
  * - a legend name of several lines (D385) pushes the rows after it down by its extra lines;
  * - by the T3 invariant ("bars inside the plot box from axis to value"), not a D-id: a bar is
  *   held inside the plot box, where v12 drew a value past an end of the range with a negative
@@ -33,11 +34,11 @@ import { NORMAL_WEIGHT, XYCHART_METRICS } from './metrics.ts';
 import { linePath } from './scale.ts';
 import { place, textMeasure, type Measured, type TextMeasure } from './text.ts';
 import type {
-  Point,
   Rect,
   XyBar,
   XyBarPlotLayout,
   XyChartLayout,
+  XyDataLabel,
   XyLinePlotLayout,
   XyLinePoint,
   XyPlotLayout,
@@ -153,7 +154,7 @@ export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): X
       [...missing]
     );
   const labelled = options.showDataLabel
-    ? withDataLabels(plots, options, horizontal, family, texts)
+    ? withDataLabels(plots, plot, options, horizontal, family, texts)
     : plots;
   const barPlots = labelled.filter(
     (p): p is XyBarPlotLayout => p.kind === 'bar' && p.bars.length > 0
@@ -402,6 +403,7 @@ interface Fitted {
  */
 function withDataLabels(
   plots: readonly XyPlotLayout[],
+  plot: Rect,
   options: XyChartOptions,
   horizontal: boolean,
   family: string,
@@ -412,21 +414,42 @@ function withDataLabels(
   if (size === Infinity) return [...plots];
   const font: FontKey = { family, size, weight: NORMAL_WEIGHT };
   const outside = options.showDataLabelOutsideBar;
-  const margin = dataLabelMargin;
   return plots.map((p, i) => {
     const items = fitted[i]!;
     if (p.kind !== 'bar' || items.length === 0) return p;
-    const dataLabels = items.map(({ bar, text }) => {
-      const m = texts.plain(text, font);
-      if (horizontal) {
-        const x = outside ? bar.x + bar.width + margin : bar.x + bar.width - margin;
-        return place(m, { x, y: bar.y + bar.height / 2 }, outside ? 'start' : 'end', 'middle');
-      }
-      const at: Point = { x: bar.x + bar.width / 2, y: outside ? bar.y - margin : bar.y + margin };
-      return place(m, at, 'middle', outside ? 'alphabetic' : 'hanging');
-    });
-    return outside ? { ...p, dataLabels, dataLabelsOutside: true } : { ...p, dataLabels };
+    const dataLabels = items.map(({ bar, text }) =>
+      placeDataLabel(bar, texts.plain(text, font), plot, horizontal, outside)
+    );
+    return { ...p, dataLabels };
   });
+}
+
+/** Places one bar's data label: outside when asked and inside `plot`, else inside the bar (#1439). */
+function placeDataLabel(
+  bar: XyBar,
+  m: Measured,
+  plot: Rect,
+  horizontal: boolean,
+  wantOutside: boolean
+): XyDataLabel {
+  const margin = dataLabelMargin;
+  if (horizontal) {
+    if (wantOutside) {
+      const out = place(
+        m,
+        { x: bar.x + bar.width + margin, y: bar.y + bar.height / 2 },
+        'start',
+        'middle'
+      );
+      if (out.box.x + out.box.width <= plot.x + plot.width) return { ...out, outside: true };
+    }
+    return place(m, { x: bar.x + bar.width - margin, y: bar.y + bar.height / 2 }, 'end', 'middle');
+  }
+  if (wantOutside) {
+    const out = place(m, { x: bar.x + bar.width / 2, y: bar.y - margin }, 'middle', 'alphabetic');
+    if (out.box.y >= plot.y) return { ...out, outside: true };
+  }
+  return place(m, { x: bar.x + bar.width / 2, y: bar.y + margin }, 'middle', 'hanging');
 }
 
 /** The bars of one plot that have room for their data label, each with its fitted size. */

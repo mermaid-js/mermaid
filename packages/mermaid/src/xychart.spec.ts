@@ -144,6 +144,32 @@ describe('XY charts through the public API (#513)', () => {
     expect(sizes(1).length).toBeGreaterThan(0);
     expect(new Set([...sizes(0), ...sizes(1)]).size).toBe(1);
   });
+
+  it('moves an overflowing outside data label on a full-height bar inside the bar (#1439)', async () => {
+    const text = [
+      'xychart',
+      '  title "Outside labels"',
+      '  x-axis [a, b, c]',
+      '  y-axis 0 --> 30',
+      '  bar [10, 20, 30]',
+      '',
+    ].join('\n');
+    const r = await createMermaid().render(
+      'x',
+      withConfig('    showDataLabel: true\n    showDataLabelOutsideBar: true\n', text)
+    );
+    const [, y] = /viewBox="([^"]+)"/.exec(r.svg)![1]!.split(' ').map(Number);
+    expect(y).toBeGreaterThanOrEqual(0);
+    const barPlot = /<g class="bar-plot-0"[^]*?<\/g>/.exec(r.svg)![0];
+    const baselines = [
+      ...barPlot.matchAll(/<text [^>]*dominant-baseline="([^"]+)"[^>]*>([^<]+)</g),
+    ].map((m) => [m[2], m[1]]);
+    expect(baselines).toEqual([
+      ['10', 'auto'],
+      ['20', 'auto'],
+      ['30', 'hanging'],
+    ]);
+  });
 });
 
 describe('the xyChart config section through render() (#513, D387)', () => {

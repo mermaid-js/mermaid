@@ -47,8 +47,9 @@ import { v12DataLabels, type V12Rect } from './v12-data-labels.ts';
  * - `v12: a negative titlePadding …`: a value outside the schema, taken as v12 takes it; v12
  *   itself then draws the title over the plot, which the invariant reports.
  * Data labels use each bar plot's own values (D382; v12 used plot 0's) at one size for every
- * bar plot (D748; v12 sized each plot on its own), and legend swatches get none (a maintainer
- * choice; v12 labelled every `rect`).
+ * bar plot (D748; v12 sized each plot on its own), an outside label that would cross outside
+ * the plot box moves inside its bar (#1439), and legend swatches get none (a maintainer choice;
+ * v12 labelled every `rect`).
  */
 
 /** v12's headless text measure: `length × fontSize` by `fontSize`. */
@@ -251,8 +252,25 @@ const v13Text = (t: XyText) => ({
 
 type Flat = Record<string, number | string>;
 
+/**
+ * #1439: an outside data label that would cross outside the plot box moves inside its bar
+ * (10 px inside instead of 10 px outside, `hanging`/`end` instead of `auto`/`start`). Under
+ * `v12Measurer`, ascent is `fontSize` and width is `text.length * fontSize`.
+ */
+function keepOutsideInPlot(
+  l: ReturnType<typeof v12DataLabels>[number],
+  plot: XyChartLayout['plot']
+): ReturnType<typeof v12DataLabels>[number] {
+  if (!(l.fontSize > 0)) return l;
+  if (l.baseline === 'auto' && l.y - l.fontSize < plot.y)
+    return { ...l, y: l.y + 20, baseline: 'hanging' };
+  if (l.anchor === 'start' && l.x + l.text.length * l.fontSize > plot.x + plot.width)
+    return { ...l, x: l.x - 20, anchor: 'end' };
+  return l;
+}
+
 /** v12's drawing in a shape both sides map to, keyed by v12's group path. */
-function v12Shape(drawn: V12Drawn): Flat {
+function v12Shape(drawn: V12Drawn, plot: XyChartLayout['plot']): Flat {
   const out: Record<string, unknown[]> = {};
   const push = (key: string, v: unknown): void => {
     (out[key] ??= []).push(v);
@@ -276,7 +294,8 @@ function v12Shape(drawn: V12Drawn): Flat {
     }
   }
   for (const [index, labels] of drawn.dataLabels)
-    for (const l of labels)
+    for (const raw of labels) {
+      const l = keepOutsideInPlot(raw, plot);
       push(`plot/bar-plot-${index}/data-labels`, {
         text: l.text,
         x: l.x,
@@ -285,6 +304,7 @@ function v12Shape(drawn: V12Drawn): Flat {
         anchor: l.anchor,
         baseline: BASELINE[l.baseline],
       });
+    }
   return flatten(out);
 }
 
@@ -435,7 +455,7 @@ async function compare(
     const tag = `${item.id} ${JSON.stringify(extra)}`;
     const held = heldPlots(drawn, layout.plot);
     const tiny = [...drawn.dataLabels].filter(([, ls]) => ls.some((l) => !(l.fontSize > 0)));
-    for (const d of differences(v13Shape(layout), v12Shape(drawn))) {
+    for (const d of differences(v13Shape(layout), v12Shape(drawn, layout.plot))) {
       const bar = /^plot\/bar-plot-(\d+)/.exec(d);
       if (bar && held.has(Number(bar[1]))) list('bar held in the plot box', item.id);
       else if (bar && tooSmall(d, Number(bar[1]), tiny)) list('D383 label too small', item.id);

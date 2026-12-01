@@ -113,4 +113,21 @@ describe('xyChartLayoutViolations', () => {
     const v = broken((l) => ({ ...l, bounds: { ...l.bounds, width: l.bounds.width / 2 } }));
     expect(v.some((x) => x.endsWith('is outside the bounds'))).toBe(true);
   });
+
+  it('catches a data label overflowing the plot box (#1439)', () => {
+    const labelled = layoutXyChart(
+      model(),
+      xyChartTestContext(theme, { showDataLabel: true, showDataLabelOutsideBar: true })
+    );
+    const v = xyChartLayoutViolations(
+      model(),
+      withBars(labelled, (p) => ({
+        ...p,
+        dataLabels: p.dataLabels.map((t, i) =>
+          i === 2 ? { ...t, box: { ...t.box, y: labelled.plot.y - 10 } } : t
+        ),
+      }))
+    );
+    expect(v).toContain('plot 0, data label 9 overflows the plot box');
+  });
 });

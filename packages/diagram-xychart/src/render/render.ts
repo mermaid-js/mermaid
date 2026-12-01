@@ -172,10 +172,10 @@ function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
       'stroke-width': 0,
       'data-id': id,
     });
-  // The layout chooses each data label's baseline (`hanging` inside a vertical bar,
-  // `withDataLabels`); this draws it.
-  const label = plot.dataLabelsOutside ? paint.dataLabelOutside : paint.dataLabel;
-  for (const t of plot.dataLabels) drawText(w, t, { fill: label, 'data-id': id });
+  // The layout chooses each data label's placement and baseline (`placeDataLabel`): outside on
+  // the canvas when it fits in the plot box, else inside its bar (#1439).
+  for (const t of plot.dataLabels)
+    drawText(w, t, { fill: t.outside ? paint.dataLabelOutside : paint.dataLabel, 'data-id': id });
   w.close();
 }
 

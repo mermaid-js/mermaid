@@ -74,8 +74,7 @@ export function paints(theme: Theme, layout: XyChartLayout): Paints {
   const palette = theme.palette('xyChartPlotColorPalette');
   const labelled = (outside: boolean) =>
     layout.plots.some(
-      (p) =>
-        p.kind === 'bar' && p.dataLabels.length > 0 && (p.dataLabelsOutside === true) === outside
+      (p) => p.kind === 'bar' && p.dataLabels.some((t) => (t.outside === true) === outside)
     );
   return {
     background: theme.color('xyChartBackgroundColor'),

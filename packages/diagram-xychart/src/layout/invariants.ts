@@ -25,6 +25,7 @@ export function xyChartLayoutViolations(model: XyChartModel, layout: XyChartLayo
   const out: string[] = [];
   finite(layout, 'layout', out);
   plots(model, layout, out);
+  dataLabels(layout, out);
   band(layout.xAxis, out);
   ticks(layout, out);
   frame(layout, out);
@@ -62,6 +63,21 @@ function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void 
         ? near(bar.x, plot.x) && near(bar.x + bar.width, end)
         : near(bar.y + bar.height, plot.y + plot.height) && near(bar.y, end);
       if (!ok) out.push(`${name} does not run from the axis to its value`);
+    }
+  }
+}
+
+/** Data labels stay inside the plot's value end (#1439). */
+function dataLabels(layout: XyChartLayout, out: string[]): void {
+  const { plot } = layout;
+  const horizontal = layout.orientation === 'horizontal';
+  for (const p of layout.plots) {
+    if (p.kind !== 'bar') continue;
+    for (const label of p.dataLabels) {
+      const off = horizontal
+        ? label.box.x + label.box.width > plot.x + plot.width + EPS
+        : label.box.y < plot.y - EPS;
+      if (off) out.push(`plot ${p.index}, data label ${label.text} overflows the plot box`);
     }
   }
 }
