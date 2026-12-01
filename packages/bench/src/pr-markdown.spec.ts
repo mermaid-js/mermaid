@@ -1,3 +1,4 @@
+// cspell:ignore dynamorio
 import { describe, expect, it } from 'vitest';
 import { evaluateGates } from './gates.ts';
 import type { InstructionDiagram, InstructionRun } from './instruction-counts.ts';
@@ -135,6 +136,15 @@ describe('PR comment', () => {
     const c = formatPrComment(noPerf, outcomeOf(noPerf));
     expect(c).toContain('| Small (7 nodes) | – | – | – | 0.5 ms | 50× faster |');
     expect(c).toContain('Instruction counts not measured: no perf here.');
+  });
+
+  it('notes DynamoRIO in the footnote when software counting was used (D856)', () => {
+    const drReport: PrReport = {
+      ...report,
+      instructions: { ...instructions, counter: 'dynamorio' },
+    };
+    const c = formatPrComment(drReport, outcomeOf(drReport));
+    expect(c).toContain('counted with DynamoRIO');
   });
 });
 
