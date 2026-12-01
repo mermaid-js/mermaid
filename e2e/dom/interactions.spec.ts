@@ -118,6 +118,7 @@ async function setUp(page: Page): Promise<void> {
   // The test diagram is `width="100%"`: keep it small enough to fit the viewport.
   await page.addStyleTag({ content: '#d { width: 300px; }' });
   await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'loose' });
     await window.mermaid.registerExternalDiagrams(
       [window.menuDiagram as never, window.mermaidInteractions],
       { replace: true }
@@ -296,6 +297,7 @@ test('the real sequence diagram: menus bind on its participant symbols (#145)', 
   await open(page);
   await page.addStyleTag({ content: '#d { width: 600px; }' });
   const codes = await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'loose' });
     await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
     const text = [
       'sequenceDiagram',
@@ -325,6 +327,32 @@ test('the real sequence diagram: menus bind on its participant symbols (#145)', 
   await expect(menu).toBeHidden();
   await symbol(page, '#d', 'B', 'top').click();
   await expect(page.locator('#d div.actorPopupMenu')).toHaveCount(1);
+});
+
+test('the real sequence diagram: menus do not bind outside securityLevel loose (D849)', async ({
+  page,
+}) => {
+  await open(page);
+  const codes = await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'strict' });
+    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    const text = [
+      'sequenceDiagram',
+      '  participant A as Alice',
+      '  participant B as Bob',
+      '  links A: {"Docs": "/docs"}',
+      '  A->>B: hi',
+    ].join('\n');
+    const { svg, bindFunctions, warnings } = await window.mermaid.render('seq-strict', text);
+    const el = document.createElement('div');
+    el.id = 'd';
+    el.innerHTML = svg;
+    document.body.appendChild(el);
+    bindFunctions?.(el);
+    return warnings.map((w) => w.code);
+  });
+  expect(codes).toEqual(['MENU_IGNORED']);
+  await expect(page.locator('#d div.actorPopupMenu')).toHaveCount(0);
 });
 
 const PIE_HOVER_SOURCE = [
