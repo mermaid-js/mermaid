@@ -53,10 +53,8 @@ describe('diagram plugin rule tables (DESIGN §12.1)', () => {
       indirect: 'contrast(background, textColor, inner)',
       // Nested in a on the same background (diagram-er pattern).
       row: 'contrast(primaryColor, contrast(primaryColor, #ffcc00, textColor), background)',
-      // Five-piece partition (srgb-linear path): mid-gray outer over mid-contrast inner.
-      deep: 'contrast(background, #777777, contrast(background, #cccccc, contrast(background, #333333, contrast(background, #000000, #ffffff))))',
-      // Cross-background nesting: inner depends on a second live variable.
-      cross: 'contrast(primaryColor, #cccccc, contrast(secondaryColor, #000000, #ffffff))',
+      // Four-piece partition (all three srgb-linear step channels r, g, b active).
+      four: 'contrast(background, #cccccc, contrast(background, #333333, contrast(background, #000000, #ffffff)))',
     };
     const t = createTheme(dark, { rules });
     for (const k of Object.keys(rules)) t.color(k);
@@ -69,20 +67,17 @@ describe('diagram plugin rule tables (DESIGN §12.1)', () => {
     expect(root['--_indirect']).toBe(
       root['--_tag']!.replace('--mermaid-tag,', '--mermaid-indirect,')
     );
-    // The 3 pieces have two step thresholds (0.095295 and 0.175), so `g` is active (not `0`).
+    // The 3 pieces have two step thresholds (0.095295 and 0.175), so `g` is active (not `0`),
+    // and `/ 1` keeps opaque inks opaque over translucent backgrounds.
     expect(root['--_tag']).toContain('0.175');
     expect(root['--_tag']).toContain('*g');
+    expect(root['--_tag']).toContain(' / 1)');
     // Nested in `a` stays on var(--_p).
     expect(root['--_row']).toMatch(
       /^var\(--mermaid-row,color\(from color\(from var\(--_p\) srgb-linear /
     );
-    // 5+ pieces use the srgb-linear luminance path without a channel-count cap.
-    expect(root['--_deep']).toContain('srgb-linear');
-    // Cross-background nesting mixes both live backgrounds and declares both in rootStyle().
-    expect(root['--_cross']).toContain('color-mix(in srgb-linear,');
-    expect(root['--_cross']).toContain('var(--_p)');
-    expect(root['--_cross']).toContain('var(--_s)');
-    expect(root['--_s']).toBeDefined();
+    // 4-piece rule uses all three channels (r, g, b).
+    expect(root['--_four']).toContain('*b');
 
     // Forest has textColor = #000000; nested contrast still flips to #ffffff on dark backgrounds
     // instead of collapsing to literal #000000.

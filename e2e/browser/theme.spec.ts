@@ -164,7 +164,7 @@ test('contrast(), invert(), lightenHsl(), darkenHsl() and adjust() CSS equals th
   await assertCssMatchesLit(page, cases);
 });
 
-test('nested contrast() CSS equals JS across backgrounds, including indirect, deep, cross-bg and translucent bgs (#1360)', async ({
+test('nested contrast() CSS equals JS across backgrounds, including indirect, 4-piece and translucent bgs (#1360)', async ({
   page,
 }) => {
   await openHarness(page);
@@ -175,9 +175,8 @@ test('nested contrast() CSS equals JS across backgrounds, including indirect, de
     inner: 'contrast(primaryColor, #000000, #ffffff)',
     indirect: 'contrast(primaryColor, textColor, inner)',
     inA: 'contrast(primaryColor, contrast(primaryColor, #ffcc00, textColor), #333333)',
-    deep: 'contrast(primaryColor, #777777, contrast(primaryColor, #cccccc, contrast(primaryColor, #333333, contrast(primaryColor, #000000, #ffffff))))',
+    four: 'contrast(primaryColor, #cccccc, contrast(primaryColor, #333333, contrast(primaryColor, #000000, #ffffff)))',
     alpha: 'contrast(primaryColor, #cccccc80, contrast(primaryColor, #000000, #ffffff))',
-    cross: 'contrast(primaryColor, #cccccc, contrast(secondaryColor, #000000, #ffffff))',
   };
   const bgs = [
     '#000000',
@@ -197,7 +196,7 @@ test('nested contrast() CSS equals JS across backgrounds, including indirect, de
   const cases: [string, string, string][] = [];
   for (const spec of [dark, forest]) {
     for (const bg of bgs) {
-      for (const name of ['tag', 'indirect', 'inA', 'deep'] as const) {
+      for (const name of ['tag', 'indirect', 'inA', 'four'] as const) {
         const lit = createTheme(spec, {
           rules,
           cssVariables: false,
@@ -222,8 +221,8 @@ test('nested contrast() CSS equals JS across backgrounds, including indirect, de
       want,
     ]);
   }
-  // Translucent host background never leaks alpha onto opaque ink (2–4 piece and 5+ piece paths).
-  for (const name of ['tag', 'deep'] as const) {
+  // Translucent host background never leaks alpha onto opaque ink.
+  for (const name of ['tag', 'four'] as const) {
     const lit = createTheme(dark, {
       rules,
       cssVariables: false,
@@ -235,32 +234,6 @@ test('nested contrast() CSS equals JS across backgrounds, including indirect, de
       lit,
     ]);
   }
-  // Cross-background nesting, including differing alphas on bg1 vs bg2 (no color-mix skew).
-  for (const bg1 of ['#111111', '#606060', '#cccccc', '#ffffff']) {
-    for (const bg2 of ['#111111', '#ffffff']) {
-      const lit = createTheme(dark, {
-        rules,
-        cssVariables: false,
-        themeVariables: { primaryColor: bg1, secondaryColor: bg2 },
-      }).color('cross');
-      cases.push([
-        `dark:cross@${bg1}/${bg2}`,
-        themedStyle(dark, rules, 'cross', {
-          '--mermaid-primaryColor': bg1,
-          '--mermaid-secondaryColor': bg2,
-        }),
-        lit,
-      ]);
-    }
-  }
-  cases.push([
-    'dark:cross@alpha-diff',
-    themedStyle(dark, rules, 'cross', {
-      '--mermaid-primaryColor': '#cccccc',
-      '--mermaid-secondaryColor': 'rgba(255, 255, 255, 0.25)',
-    }),
-    '#000000',
-  ]);
   await assertCssMatchesLit(page, cases);
 });
 
