@@ -60,6 +60,21 @@ describe('elk arrow type mapping', () => {
     });
   });
 
+    it('maps mixed arrowheads to both ends', () => {
+    expect(prepare({ id: 'e', start: 'A', end: 'B', type: 'arrow_circle_point' })).toMatchObject({
+      arrowTypeStart: 'arrow_circle',
+      arrowTypeEnd: 'arrow_point',
+    });
+    expect(prepare({ id: 'e', start: 'A', end: 'B', type: 'arrow_cross_circle' })).toMatchObject({
+      arrowTypeStart: 'arrow_cross',
+      arrowTypeEnd: 'arrow_circle',
+    });
+    expect(prepare({ id: 'e', start: 'A', end: 'B', type: 'arrow_point_cross' })).toMatchObject({
+      arrowTypeStart: 'arrow_point',
+      arrowTypeEnd: 'arrow_cross',
+    });
+  });
+
   it('never emits arrow_open as an arrow type for any known edge type', () => {
     const types = [
       'arrow_open',
@@ -69,6 +84,12 @@ describe('elk arrow type mapping', () => {
       'double_arrow_point',
       'arrow_circle',
       'double_arrow_circle',
+      'arrow_circle_point',
+      'arrow_circle_cross',
+      'arrow_cross_point',
+      'arrow_cross_circle',
+      'arrow_point_circle',
+      'arrow_point_cross',
       undefined,
     ];
     for (const type of types) {
