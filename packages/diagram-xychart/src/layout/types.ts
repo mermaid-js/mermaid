@@ -99,9 +99,9 @@ export interface XyBar extends Rect {
 export interface XyDataLabel extends XyText {
   /**
    * Sits on the canvas beside its bar, so the renderer draws it in
-   * `xyChartDataLabelOutsideColor` (D749). Absent when it sits inside the bar — either because
-   * `showDataLabelOutsideBar` is off, or because an outside label would cross outside the plot
-   * box (#1439).
+   * `xyChartDataLabelOutsideColor` (D749, D858). Absent when it sits inside the bar — either
+   * because `showDataLabelOutsideBar` is off, or because an outside label would cross outside
+   * the plot box (D858, #1439).
    */
   readonly outside?: true;
 }
@@ -117,7 +117,7 @@ export interface XyBarPlotLayout {
    * `showDataLabel`: one label per bar with room for it, each the plot's own value (D382), all
    * at one font size for every bar plot of the chart, the smallest that fits them (D611, D748);
    * none when no bar has room (`XYCHART_LABEL_TOO_SMALL`). An outside label that does not fit
-   * inside the plot box moves inside its bar (#1439).
+   * inside the plot box moves inside its bar (D858, #1439).
    */
   readonly dataLabels: readonly XyDataLabel[];
 }

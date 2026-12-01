@@ -7,6 +7,7 @@
  * - no NaN or Infinity anywhere, in numbers, paths and number texts (D383);
  * - bars inside the plot box, each from the axis (the plot's bottom or left edge) to its value
  *   held inside the box, one per data point with a value;
+ * - bar data labels inside the plot box at the value end (D858, #1439);
  * - band centres strictly ordered along the axis, except that a duplicate category shares the
  *   place of its first one;
  * - ticks inside the axis's range;

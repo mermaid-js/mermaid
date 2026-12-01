@@ -22,7 +22,7 @@ import { v12DecodeEntities } from '../v12-entities.ts';
 import { loadOracle } from '../oracle.ts';
 import type { CorpusItem } from '../types.ts';
 import { spacedWords, xyChartCases, xyChartCorpus, xyChartOrderCorpus } from './corpus.ts';
-import { v12DataLabels, type V12Rect } from './v12-data-labels.ts';
+import { v12DataLabels, type V12DataLabel, type V12Rect } from './v12-data-labels.ts';
 
 /**
  * Layout parity (spec #426 T3): `layoutXyChart` equals v12 to 0.01 px on every drawn part: what
@@ -48,8 +48,8 @@ import { v12DataLabels, type V12Rect } from './v12-data-labels.ts';
  *   itself then draws the title over the plot, which the invariant reports.
  * Data labels use each bar plot's own values (D382; v12 used plot 0's) at one size for every
  * bar plot (D748; v12 sized each plot on its own), an outside label that would cross outside
- * the plot box moves inside its bar (#1439), and legend swatches get none (a maintainer choice;
- * v12 labelled every `rect`).
+ * the plot box moves inside its bar (D858, #1439), and legend swatches get none (a maintainer
+ * choice; v12 labelled every `rect`).
  */
 
 /** v12's headless text measure: `length × fontSize` by `fontSize`. */
@@ -252,20 +252,20 @@ const v13Text = (t: XyText) => ({
 
 type Flat = Record<string, number | string>;
 
+/** Twice v12's 10 px data-label margin: the shift from outside to inside a bar end. */
+const DATA_LABEL_FLIP = 20;
+
 /**
- * #1439: an outside data label that would cross outside the plot box moves inside its bar
+ * D858 (#1439): an outside data label that would cross outside the plot box moves inside its bar
  * (10 px inside instead of 10 px outside, `hanging`/`end` instead of `auto`/`start`). Under
  * `v12Measurer`, ascent is `fontSize` and width is `text.length * fontSize`.
  */
-function keepOutsideInPlot(
-  l: ReturnType<typeof v12DataLabels>[number],
-  plot: XyChartLayout['plot']
-): ReturnType<typeof v12DataLabels>[number] {
+function keepOutsideInPlot(l: V12DataLabel, plot: XyChartLayout['plot']): V12DataLabel {
   if (!(l.fontSize > 0)) return l;
   if (l.baseline === 'auto' && l.y - l.fontSize < plot.y)
-    return { ...l, y: l.y + 20, baseline: 'hanging' };
+    return { ...l, y: l.y + DATA_LABEL_FLIP, baseline: 'hanging' };
   if (l.anchor === 'start' && l.x + l.text.length * l.fontSize > plot.x + plot.width)
-    return { ...l, x: l.x - 20, anchor: 'end' };
+    return { ...l, x: l.x - DATA_LABEL_FLIP, anchor: 'end' };
   return l;
 }
 

@@ -114,12 +114,12 @@ describe('xyChartLayoutViolations', () => {
     expect(v.some((x) => x.endsWith('is outside the bounds'))).toBe(true);
   });
 
-  it('catches a data label overflowing the plot box (#1439)', () => {
+  it('catches a data label overflowing the plot box (D858, #1439)', () => {
     const labelled = layoutXyChart(
       model(),
       xyChartTestContext(theme, { showDataLabel: true, showDataLabelOutsideBar: true })
     );
-    const v = xyChartLayoutViolations(
+    const vertical = xyChartLayoutViolations(
       model(),
       withBars(labelled, (p) => ({
         ...p,
@@ -128,6 +128,25 @@ describe('xyChartLayoutViolations', () => {
         ),
       }))
     );
-    expect(v).toContain('plot 0, data label 9 overflows the plot box');
+    expect(vertical).toContain('plot 0, data label 9 overflows the plot box');
+
+    const across = layoutXyChart(
+      model(),
+      xyChartTestContext(theme, {
+        chartOrientation: 'horizontal',
+        showDataLabel: true,
+        showDataLabelOutsideBar: true,
+      })
+    );
+    const horizontal = xyChartLayoutViolations(
+      model(),
+      withBars(across, (p) => ({
+        ...p,
+        dataLabels: p.dataLabels.map((t, i) =>
+          i === 2 ? { ...t, box: { ...t.box, x: across.plot.x + across.plot.width } } : t
+        ),
+      }))
+    );
+    expect(horizontal).toContain('plot 0, data label 9 overflows the plot box');
   });
 });

@@ -14,7 +14,7 @@
  * - a bar with no room for its data label gets none, and the others are drawn at the smallest
  *   size that fits them, one size for every bar plot of the chart; `XYCHART_LABEL_TOO_SMALL`
  *   when no bar of the chart has room (D611, D748); an outside label (`showDataLabelOutsideBar`)
- *   that would cross outside the plot box moves inside its bar (#1439);
+ *   that would cross outside the plot box moves inside its bar (D858, #1439);
  * - a legend name of several lines (D385) pushes the rows after it down by its extra lines;
  * - by the T3 invariant ("bars inside the plot box from axis to value"), not a D-id: a bar is
  *   held inside the plot box, where v12 drew a value past an end of the range with a negative
@@ -424,7 +424,7 @@ function withDataLabels(
   });
 }
 
-/** Places one bar's data label: outside when asked and inside `plot`, else inside the bar (#1439). */
+/** Places one bar's data label: outside when asked and inside `plot`, else inside the bar (D858, #1439). */
 function placeDataLabel(
   bar: XyBar,
   m: Measured,
@@ -434,22 +434,20 @@ function placeDataLabel(
 ): XyDataLabel {
   const margin = dataLabelMargin;
   if (horizontal) {
+    const end = bar.x + bar.width;
+    const midY = bar.y + bar.height / 2;
     if (wantOutside) {
-      const out = place(
-        m,
-        { x: bar.x + bar.width + margin, y: bar.y + bar.height / 2 },
-        'start',
-        'middle'
-      );
+      const out = place(m, { x: end + margin, y: midY }, 'start', 'middle');
       if (out.box.x + out.box.width <= plot.x + plot.width) return { ...out, outside: true };
     }
-    return place(m, { x: bar.x + bar.width - margin, y: bar.y + bar.height / 2 }, 'end', 'middle');
+    return place(m, { x: end - margin, y: midY }, 'end', 'middle');
   }
+  const midX = bar.x + bar.width / 2;
   if (wantOutside) {
-    const out = place(m, { x: bar.x + bar.width / 2, y: bar.y - margin }, 'middle', 'alphabetic');
+    const out = place(m, { x: midX, y: bar.y - margin }, 'middle', 'alphabetic');
     if (out.box.y >= plot.y) return { ...out, outside: true };
   }
-  return place(m, { x: bar.x + bar.width / 2, y: bar.y + margin }, 'middle', 'hanging');
+  return place(m, { x: midX, y: bar.y + margin }, 'middle', 'hanging');
 }
 
 /** The bars of one plot that have room for their data label, each with its fitted size. */
