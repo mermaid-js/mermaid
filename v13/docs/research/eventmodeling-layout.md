@@ -11,10 +11,11 @@ Is the swimlane layout, or another engine, a good fit for event modeling? The op
 The fixtures are in `dev-diagrams/layout-tests/eventmodeling/`, one folder per model. Open them with `pnpm dev`. Nothing in CI reads this folder. Each folder has:
 
 - `0-eventmodeling.mmd`: the event model, with the type's own layout;
-- `1-layered` to `5-swimlane`: the same graph as a flowchart (`5-swimlane` as `swimlane-beta`), laid out by that engine and drawn by flowchart's renderer;
-- `6-eventmodeling-swimlane.mmd`: the event model of `0-…` with only `config: layout: swimlane` added, drawn by the [prototype](#prototype-results).
+- `1-eventmodeling-swimlane.mmd`: the same event model with only `config: layout: swimlane` added, drawn by the [prototype](#prototype-results).
 
-The graphs in `1-…` to `5-…` are generated from `eventModelStructure`, so they hold the lanes, boxes and relations, inferred ones included, that the event modeling layout places. Lanes are subgraphs and every relation is a plain edge. Six models are copies of existing fixtures (state change, translation, multiple sources, namespaces, fan-out, dense relations). `7-checkout` is new: 22 frames in 9 lanes, two automations and a reset frame, larger than any existing fixture (9 frames at most). Every file renders without errors; `5-fan-out` and `6-dense-relations` warn `EVENTMODELING_INVALID_SOURCE`, as their originals do.
+The engine comparison used five more files per folder, since removed: the same graph as a flowchart, laid out by `layered`, `elk`, `tala`, `compass` and `swimlane` (as `swimlane-beta`) and drawn by flowchart's renderer. They are in commit `2ddd33b6d0` (`1-layered.mmd` to `5-swimlane.mmd`). The graphs were generated from `eventModelStructure`, so they held the lanes, boxes and relations, inferred ones included, that the event modeling layout places. Lanes were subgraphs and every relation a plain edge.
+
+Six models are copies of existing fixtures (state change, translation, multiple sources, namespaces, fan-out, dense relations). `7-checkout` is new: 22 frames in 9 lanes, two automations and a reset frame, larger than any existing fixture (9 frames at most). Every file renders without errors; `5-fan-out` and `6-dense-relations` warn `EVENTMODELING_INVALID_SOURCE`, as their originals do.
 
 ## What any engine needs
 
@@ -26,7 +27,7 @@ The graphs in `1-…` to `5-…` are generated from `eventModelStructure`, so th
 
 ## Decisions each engine breaks
 
-"Seen" means a fixture shows it; "expected" means it follows from what the engine reads but is not checked. The swimlane graph column is `5-swimlane.mmd` (flowchart's `swimlane-beta`); the prototype column is `layout: swimlane` through the event modeling adapter, with counts from the invariants over 74 diagrams ([Prototype results](#prototype-results)).
+"Seen" means a fixture shows it; "expected" means it follows from what the engine reads but is not checked. The swimlane graph column is the removed `5-swimlane.mmd` (flowchart's `swimlane-beta`); the prototype column is `layout: swimlane` through the event modeling adapter, with counts from the invariants over 74 diagrams ([Prototype results](#prototype-results)).
 
 | Decision: rule | Swimlane graph | Swimlane prototype | Tala |
 | --- | --- | --- | --- |
@@ -78,7 +79,7 @@ Built on `explore/1426-eventmodeling-layout`, not for merge.
 | P2 | `packages/diagram-eventmodeling/src/layout/swimlane.ts` | With `layout: swimlane`, the boxes the type's layout has sized and the lanes go to the engine; the `LayoutModel` comes back as an `EventModelLayout`, so the renderer is unchanged apart from turned lane labels. The type stays `layoutKind: 'custom'` and imports the engine statically. |
 | P3 | `packages/conformance/src/eventmodeling/swimlane-prototype.spec.ts` | The layout invariants on `layout: swimlane` over the 74 diagrams of the corpus (e2e fixtures and v12 spec strings), with the table measurer, pinned rule by rule. |
 
-**Layers.** The adapter packs the frames (`frameLayers`): each goes to the earliest layer that is not before the previous frame's and is free in its own lane. Frames of different lanes share a column, as the engine's own lane-aware layering lets an edge between lanes stay in one column, so in the state change model CartScreen, AddItem and ItemAdded stack, as in `5-swimlane.mmd`. Time never runs backwards, and a lane never holds two boxes in one column. The first prototype gave every frame a column of its own; the table below compares the two.
+**Layers.** The adapter packs the frames (`frameLayers`): each goes to the earliest layer that is not before the previous frame's and is free in its own lane. Frames of different lanes share a column, as the engine's own lane-aware layering lets an edge between lanes stay in one column, so in the state change model CartScreen, AddItem and ItemAdded stack, as they did in the swimlane graph. Time never runs backwards, and a lane never holds two boxes in one column. The first prototype gave every frame a column of its own; the table below compares the two.
 
 **Lane labels** are turned −90° and centred in the title band the engine reserves at each lane's left edge (D536), as flowchart's swimlane draws them.
 
