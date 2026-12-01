@@ -8,6 +8,7 @@ import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
 import { PLACEHOLDER } from './inline.ts';
 import {
+  breakAt,
   layoutLabel,
   type BoxRun,
   type LabelMarkup,
@@ -848,35 +849,15 @@ function lineWidth(runs: Run[]): number {
   return w;
 }
 
-// A hyphen between a letter or digit and a letter is a break opportunity (UAX #14 class HY,
-// #394): 'well-known' may break after 'well-'. Not before a digit ('2020-01-15', '-1'), after a
-// leading hyphen ('-flag') or inside a run of hyphens.
-const RE_BEFORE_HYPHEN = /[\p{L}\p{N}]/u;
-const RE_AFTER_HYPHEN = /\p{L}/u;
-
-/**
- * The end of the first piece of `s[from, to)`, a part of `RE_PIECE`: after its first hyphen that
- * is a break opportunity, or `to`.
- */
-function hyphenEnd(s: string, from: number, to: number): number {
-  for (let at = from + 1; at + 1 < to; at++) {
-    if (
-      s[at] === '-' &&
-      RE_BEFORE_HYPHEN.test(s[at - 1] as string) &&
-      RE_AFTER_HYPHEN.test(s[at + 1] as string)
-    ) {
-      return at + 1;
-    }
-  }
-  return to;
-}
-
-/** Splits pieces after each hyphen that is a break opportunity, in one scan of the text. */
-function hyphenBreaks(parts: string[]): string[] {
+// UAX #14 punctuation break opportunities (`breakAt`, #1452) replace the old
+// hyphen-only splitter so this spec continues checking the advance-unit and `<br>` fast paths.
+function lineBreaks(parts: string[]): string[] {
   const out: string[] = [];
   for (const part of parts) {
+    let brk = 0;
     for (let from = 0, to = 0; from < part.length; from = to) {
-      out.push(part.slice(from, (to = hyphenEnd(part, from, part.length))));
+      brk = breakAt(part, from, brk);
+      out.push(part.slice(from, (to = Math.min(brk, part.length))));
     }
   }
   return out;
@@ -914,7 +895,7 @@ function wrap(
       continue;
     }
     const style = piece.style;
-    const parts = hyphenBreaks(piece.text.match(RE_PIECE) ?? []);
+    const parts = lineBreaks(piece.text.match(RE_PIECE) ?? []);
     for (let p = 0; p < parts.length; p++) {
       let part = parts[p] as string;
       const core = part.trim();
@@ -1034,13 +1015,15 @@ function wrapPlain(
   let start = -1;
   let end = 0;
   let part = 0;
+  let brk = 0;
   let i = 0;
   while (i < text.length) {
     // `RE_PIECE` matches the word at i (not a space; a plain label has no break hints) with the
-    // one space after it, if any: a CJK word can end without one. `hyphenBreaks` splits it after
-    // its hyphens that are break opportunities, into pieces without a space after them.
+    // one space after it, if any: a CJK word can end without one. `lineBreaks` splits it at
+    // UAX #14 break opportunities, into pieces without a space after them.
     if (i >= part) part = pieceEnd(text, i);
-    const next = hyphenEnd(text, i, part);
+    brk = breakAt(text, i, brk);
+    const next = Math.min(brk, part);
     const core = text.charCodeAt(next - 1) === SPACE ? next - 1 : next;
     const coreWidth = width(i, core);
     if (!(line + coreWidth <= max) && line > 0) {

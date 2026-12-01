@@ -533,35 +533,43 @@ function lineWidth(runs: Run[]): number {
   return w;
 }
 
-// A hyphen between a letter or digit and a letter is a break opportunity (UAX #14 class HY,
-// #394): 'well-known' may break after 'well-'. Not before a digit ('2020-01-15', '-1'), after a
-// leading hyphen ('-flag') or inside a run of hyphens.
-const RE_BEFORE_HYPHEN = /[\p{L}\p{N}]/u;
-const RE_AFTER_HYPHEN = /\p{L}/u;
+// Chromium/Blink UAX #14 punctuation break opportunities inside a non-CJK word (#394, #1452).
+const DASH_AFTER = '\u2010\u2012\u2013';
+const NO_START = `\\s${HINT}"'/\\u2010-\\u2013${CLOSE}`;
+const OPEN_BEFORE = `\\s<${OPEN}`;
+const CURRENCY = '€£¥¢°±‰';
+const RE_BREAK = new RegExp(
+  `(?<=[^${OPEN_BEFORE}-])-(?=[^\\d$${NO_START}-])|` +
+    `(?:(?<=[^${OPEN_BEFORE}])[${DASH_AFTER}]|…)(?=[^-${NO_START}])|` +
+    `[^${OPEN_BEFORE}—](?=—)|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
+    `[!"#%&)-,.:;=>\\\\\\]|}~](?=[([{<])|` +
+    `\\$(?=[%${CURRENCY}])|[%${CURRENCY}](?=[$%${CURRENCY}])|` +
+    `[!.,:;)\\]}/](?=[${CURRENCY}¡¿])`,
+  'g'
+);
 
 /**
- * The end of the first piece of `s[from, to)`, a part of `RE_PIECE`: after its first hyphen that
- * is a break opportunity, or `to`.
+ * Advances a monotonic UAX #14 break cursor `brk` (start at 0) to the next break position in `s`
+ * strictly after `from`, or `Infinity` when none remain. Scanning once per match keeps wrapping
+ * linear even on labels with thousands of words or breaks (#1452).
  */
-function hyphenEnd(s: string, from: number, to: number): number {
-  for (let at = from + 1; at + 1 < to; at++) {
-    if (
-      s[at] === '-' &&
-      RE_BEFORE_HYPHEN.test(s[at - 1] as string) &&
-      RE_AFTER_HYPHEN.test(s[at + 1] as string)
-    ) {
-      return at + 1;
-    }
+export function breakAt(s: string, from: number, brk: number): number {
+  let at = brk;
+  while (at <= from || (at === from + 1 && `-${DASH_AFTER}`.includes(s[from] as string))) {
+    RE_BREAK.lastIndex = at;
+    at = (RE_BREAK.exec(s)?.index ?? Infinity) + 1;
   }
-  return to;
+  return at;
 }
 
-/** Splits pieces after each hyphen that is a break opportunity, in one scan of the text. */
-function hyphenBreaks(parts: string[]): string[] {
+/** Splits `RE_PIECE` parts at each UAX #14 break opportunity, in one scan of the text. */
+function lineBreaks(parts: string[]): string[] {
   const out: string[] = [];
   for (const part of parts) {
+    let brk = 0;
     for (let from = 0, to = 0; from < part.length; from = to) {
-      out.push(part.slice(from, (to = hyphenEnd(part, from, part.length))));
+      brk = breakAt(part, from, brk);
+      out.push(part.slice(from, (to = brk < part.length ? brk : part.length)));
     }
   }
   return out;
@@ -569,9 +577,9 @@ function hyphenBreaks(parts: string[]): string[] {
 
 /**
  * Greedy word wrap. Returns lines of pieces whose trimmed width fits `max` where possible. A word
- * breaks at white space, CJK characters, break hints and hyphens. Each piece is measured once;
- * the white space around it and single characters come from `small`. A piece wider than `max` is
- * split between characters, or with `keep` left whole on its line.
+ * breaks at white space, CJK characters, break hints and UAX #14 punctuation opportunities. Each
+ * piece is measured once; the white space around it and single characters come from `small`. A
+ * piece wider than `max` is split between characters, or with `keep` left whole on its line.
  */
 function wrap(
   pieces: Piece[],
@@ -636,7 +644,7 @@ function wrap(
       width += piece.box.width;
       continue;
     }
-    const parts = hyphenBreaks(piece.text.match(RE_PIECE) ?? []);
+    const parts = lineBreaks(piece.text.match(RE_PIECE) ?? []);
     for (let p = 0; p < parts.length; p++) addPart(parts, p, piece.style);
   }
   if (current.length > 0 || out.length === 0) commit();
@@ -748,10 +756,12 @@ function wrapPlain(
   let units = 0;
   let gap = 0;
   let part = 0;
+  let brk = 0;
   let i = 0;
   while (i < text.length) {
     if (i >= part) part = pieceEnd(text, i);
-    const next = hyphenEnd(text, i, part);
+    brk = breakAt(text, i, brk);
+    const next = brk < part ? brk : part;
     // Without the space after it: `next - core` is 1 where the piece has one, else 0.
     const core = next - Number(text.charCodeAt(next - 1) === SPACE);
     const coreUnits = table.units(text, i, core, font, style);
