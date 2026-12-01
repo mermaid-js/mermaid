@@ -57,4 +57,20 @@ describe('kanbanLayoutInput (KanbanModel → layout input)', () => {
   it('gives an empty board no columns', () => {
     expect(input('')).toEqual({ columns: [] });
   });
+
+  it('threads trimmed icons on columns and cards, omitting empty or whitespace-only icons (D816)', () => {
+    const { columns } = input(
+      '  todo[Todo]',
+      '  ::icon( fa fa-list )',
+      '    a[Card]@{ icon: "mdi:fire" }',
+      '    b[Overridden]@{ icon: star }',
+      '    ::icon(mdi mdi-fire)',
+      '    c[Blank]',
+      '    ::icon(   )',
+      '  done[Done]@{ icon: "  " }'
+    );
+    expect(columns[0]!.icon).toBe('fa fa-list');
+    expect(columns[0]!.cards.map((c) => c.icon)).toEqual(['mdi:fire', 'mdi mdi-fire', undefined]);
+    expect(columns[1]!.icon).toBeUndefined();
+  });
 });

@@ -1,0 +1,24 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): every relation kind, where TALA grows two requirements to 160 by 160; the boxes are drawn at the grown size and every line meets them.
+config:
+  layout: tala
+---
+requirementDiagram
+  direction LR
+  requirement a {
+    id: 1
+  }
+  requirement b {
+    id: 2
+  }
+  element c {
+    type: system
+  }
+  a - contains -> b
+  a - copies -> b
+  b - derives -> a
+  c - satisfies -> a
+  c - verifies -> b
+  a - refines -> a
+  b - traces -> c

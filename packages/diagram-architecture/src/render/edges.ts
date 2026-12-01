@@ -309,6 +309,7 @@ function placeLabel(
   const box = layoutLabel(source.text, font, wrap > 0 ? wrap : Infinity, ctx.measurer, {
     ...source,
     inline: ctx.inline,
+    role: 'edge',
   });
   if (box.lines.length === 0) return undefined;
   if (axis === 'XY') {

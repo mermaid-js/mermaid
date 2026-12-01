@@ -11,6 +11,7 @@
  * Changed from flowchart's builder: flows and collapsed cards instead of subgraphs, agentflow's
  * config section and shapes, as above.
  */
+import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type {
   Dir,
   LayoutGraph,
@@ -25,7 +26,12 @@ import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type {
   AgentflowFlowModel,
@@ -140,7 +146,8 @@ interface Measure {
     markdown: boolean,
     f: FontKey,
     max: number,
-    bits?: number
+    bits?: number,
+    role?: LabelRole
   ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
 }
@@ -191,13 +198,14 @@ export function prepareAgentflow(
     // Read by core's label handler (#1368, #1396), which gives the render its one warning for
     // markdown outside a markdown string. v12's HTML labels kept a long word whole (#649); in
     // cells it is split to fit.
-    label: (text, markdown, f, max, bits = 0) => {
+    label: (text, markdown, f, max, bits = 0, role = 'node') => {
       const source = readLabel(text, { markdown }, ctx);
       return layoutLabel(source.text, f, max, measurer, {
         ...source,
         style: bits,
         inline,
         keepWords: units.id !== 'cell',
+        role,
       });
     },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.id, c.styles])), (w) => ctx.warn(w)),
@@ -206,7 +214,11 @@ export function prepareAgentflow(
   const { views, groups, nodes, flowDir } = nodeViews(model, rootDir, m);
   const edges = edgeViews(model, views, groups, m);
   const titleMargin = { top: titleMarginLength('top'), bottom: titleMarginLength('bottom') };
-  const graph = layoutGraph(model, rootDir, { groups, nodes, edges, flowDir, titleMargin }, m);
+  const graph = withConfigPins(
+    layoutGraph(model, rootDir, { groups, nodes, edges, flowDir, titleMargin }, m),
+    ctx.config,
+    (w) => ctx.warn(w)
+  );
   // Read only for a title, so an unused bad value raises no warning.
   const titleTopMargin = model.title?.trim()
     ? agentflowLength('titleTopMargin')
@@ -316,7 +328,7 @@ function nodeViews(model: AgentflowModel, rootDir: Dir, m: Measure): Views {
   for (const g of groups) {
     g.depth = depthOf(g.id) - 1;
     const [f, bits] = textStyle(g.style, m.font);
-    g.label = m.label(g.flow.title, g.flow.labelType === 'markdown', f, Infinity, bits);
+    g.label = m.label(g.flow.title, g.flow.labelType === 'markdown', f, Infinity, bits, 'group');
   }
   groups.sort((a, b) => a.depth - b.depth);
   return { views, groups, nodes, flowDir };
@@ -385,7 +397,7 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, m.edgeWrap, bits),
+      label: m.label(e.text, e.labelType === 'markdown', f, m.edgeWrap, bits, 'edge'),
       style,
       start,
       end,
@@ -419,6 +431,7 @@ function layoutGraph(
     nodes: nodes.map((n): LayoutNode => {
       const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
       if (n.parent !== undefined) node.parent = n.parent;
+      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
       // A text-form box leaves the span to the engine's `corner` metric.
       if (!m.cells) node.span = shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent)));
       return node;

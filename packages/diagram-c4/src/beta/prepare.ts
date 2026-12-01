@@ -215,13 +215,16 @@ function measureFrame(element: C4BetaElement, { config, fonts, measure }: Measur
     fieldText(element, 'name', element.name),
     { ...f, size: f.size + M.boundaryLabelGrow },
     wrapW,
-    Style.Bold
+    Style.Bold,
+    'group'
   );
-  const type = measure(headerType(element), f, wrapW);
+  const type = measure(headerType(element), f, wrapW, 0, 'group');
   const descr = measure(
     fieldText(element, 'description', element.description),
     { ...f, size: Math.max(M.minFontSize, f.size - M.boundaryDescrShrink) },
-    wrapW
+    wrapW,
+    0,
+    'group'
   );
   let height = label?.text.height ?? 0;
   if (type) height += M.boundaryTypeGap + type.text.height;
@@ -241,13 +244,14 @@ export function edgeLabelText(
 function measureEdge(relation: C4BetaRelation, index: number, m: Measuring): BetaEdge {
   const { config, fonts, measure } = m;
   const wrapW = config.wrapAll ? M.wide : Infinity;
-  const label = measure(edgeLabelText(relation), fonts.message, wrapW, Style.Bold);
+  const label = measure(edgeLabelText(relation), fonts.message, wrapW, Style.Bold, 'edge');
   const technology = technologyOf(relation);
   const techn = measure(
     technology ? joinTexts(['[', technology, ']']) : undefined,
     fonts.message,
     wrapW,
-    Style.Italic
+    Style.Italic,
+    'edge'
   );
   return {
     index,

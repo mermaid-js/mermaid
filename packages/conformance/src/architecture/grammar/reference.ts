@@ -14,7 +14,7 @@ import {
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
 import { parseArchitecture } from '@mermaid-js/diagram-architecture';
 import type { ArchitectureStatementNode } from '@mermaid-js/diagram-architecture';
-import { preprocess } from '@mermaid-js/core/preprocess';
+import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, architectureGrammar } from './architecture-grammar.ts';
 
 /**
@@ -119,6 +119,17 @@ export function learnSentenceModel(sources: readonly string[]): SentenceModel {
     }
   }
   return model;
+}
+
+/**
+ * Rewrite a leading bare `architecture` header to `architecture-beta` so mermaid\@12's parser can
+ * check the rest of the syntax (D812: v13 accepts bare `architecture`, v12 accepted only
+ * `architecture-beta`).
+ */
+export function asV12Header(source: string): string {
+  const at = diagramStart(source, preprocess(source));
+  if (!/^architecture(?!-*\w)/.test(source.slice(at))) return source;
+  return `${source.slice(0, at)}architecture-beta${source.slice(at + 'architecture'.length)}`;
 }
 
 /**

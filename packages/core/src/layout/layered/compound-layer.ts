@@ -3,7 +3,7 @@
 // out. The algorithm is unchanged.
 // cspell:ignore lnode lnodes cnode
 //
-import type { CEdge } from './compound.ts';
+import type { CEdge, CNode } from './compound.ts';
 import { endpointBelow } from './compound-own.ts';
 import {
   opposite,
@@ -58,6 +58,21 @@ function endOffset(
   return isVertical(level) ? port.px - nodes[item]!.w / 2 : port.py - nodes[item]!.h / 2;
 }
 
+// A node's bias across the flow of a level that runs down (`vertical`) or across.
+function biasAcross(node: CNode, vertical: boolean): number {
+  return vertical ? node.biasX : node.biasY;
+}
+
+// The layout node for the room laid out for `node` in a level, across the flow first: its box
+// with any room kept round it (`loopW`, `loopH`), and the bias of its middle.
+function roomNode(node: CNode, vertical: boolean): LNode {
+  const sw = node.w + node.loopW;
+  const sh = node.h + node.loopH;
+  const ln = lnode(vertical ? sw : sh, vertical ? sh : sw);
+  ln.bias = biasAcross(node, vertical);
+  return ln;
+}
+
 function layerNodes(c: Compound, level: Level, sized: boolean): LNode[] {
   const { nodes, local, key, M, hooks } = c;
   const vertical = isVertical(level);
@@ -65,9 +80,7 @@ function layerNodes(c: Compound, level: Level, sized: boolean): LNode[] {
   level.items.forEach((item, i) => {
     local[item] = i;
     const node = nodes[item]!;
-    const sw = node.w + node.loopW;
-    const sh = node.h + node.loopH;
-    const ln = sized ? lnode(vertical ? sw : sh, vertical ? sh : sw) : lnode(0, 0);
+    const ln = sized ? roomNode(node, vertical) : lnode(0, 0);
     // On the grid a group's ends may use its whole side off the corners, which it grows for.
     const inset = hooks ? M.corner : node.padX;
     ln.span = node.isGroup
@@ -90,10 +103,13 @@ function layerEdges(c: Compound, level: Level, sized: boolean): LEdge[] {
       edge.labelW = vertical ? e.labelW : e.labelH;
       edge.labelH = vertical ? e.labelH : e.labelW;
       edge.heads = e.heads ?? 1;
-      edge.tailDx = endOffset(c, level, sized, le.a, le.e, true);
-      edge.headDx = endOffset(c, level, sized, le.b, le.e, false);
-      edge.tailFixed = heldEnd(c, le.a, le.e, true);
-      edge.headFixed = heldEnd(c, le.b, le.e, false);
+      const tail = le.a === e.src ? e.srcDx : undefined;
+      const head = le.b === e.dst ? e.dstDx : undefined;
+      edge.tailDx = tail ?? endOffset(c, level, sized, le.a, le.e, true);
+      edge.headDx = head ?? endOffset(c, level, sized, le.b, le.e, false);
+      edge.tailFixed = tail !== undefined || heldEnd(c, le.a, le.e, true);
+      edge.port = tail !== undefined || head !== undefined;
+      edge.headFixed = head !== undefined || heldEnd(c, le.b, le.e, false);
       if (le.a === e.src) edge.tailEnd = endRoom(e.start, vertical);
       if (le.b === e.dst) edge.headEnd = endRoom(e.end, vertical);
     }
@@ -109,13 +125,16 @@ function portEdge(c: Compound, level: Level, sized: boolean, port: PortEdge, d: 
   const vertical = isVertical(level);
   const edge = port.out ? ledge(local[port.inner]!, d) : ledge(d, local[port.inner]!);
   const e = edges[port.e]!;
+  // An end with a port (D794) on the item, held where its plan puts it.
+  const [item, dx] = port.out ? [e.src, e.srcDx] : [e.dst, e.dstDx];
+  const held = sized && port.inner === item ? dx : undefined;
   if (port.out) {
-    edge.tailDx = endOffset(c, level, sized, port.inner, port.e, true);
-    edge.tailFixed = heldEnd(c, port.inner, port.e, true);
+    edge.tailDx = held ?? endOffset(c, level, sized, port.inner, port.e, true);
+    edge.tailFixed = held !== undefined || heldEnd(c, port.inner, port.e, true);
     if (sized && port.inner === e.src) edge.tailEnd = endRoom(e.start, vertical);
   } else {
-    edge.headDx = endOffset(c, level, sized, port.inner, port.e, false);
-    edge.headFixed = heldEnd(c, port.inner, port.e, false);
+    edge.headDx = held ?? endOffset(c, level, sized, port.inner, port.e, false);
+    edge.headFixed = held !== undefined || heldEnd(c, port.inner, port.e, false);
     if (sized && port.inner === e.dst) edge.headEnd = endRoom(e.end, vertical);
   }
   return edge;
@@ -161,30 +180,71 @@ export function buildLayer(c: Compound, level: Level, sized: boolean): Layer {
 // The leaves and groups of the nodes as a flat graph, with the edges between leaves, laid out
 // ordering only. Nodes then take their mean x as `c.key`, and a group's far ports a `farHint`.
 function flatLayout(c: Compound): void {
-  const { nodes, edges, rootDir, key } = c;
+  const vertical = c.rootDir === 'TB' || c.rootDir === 'BT';
+  const flat = flatNodes(c.nodes, vertical);
+  const { ledges, ledgeOf } = flatEdges(c.edges, flat.leaf, vertical);
+  const laid = layered(flat.lnodes, ledges, {
+    ...c.opt,
+    groups: { of: Int32Array.from(flat.of), parent: Int32Array.from(flat.parent) },
+    orderOnly: true,
+  });
+  c.flatCrossings = Math.min(laid.crossings ?? 0, laid.declared ?? 0);
+  const last = flatKeys(c, flat.leaf, flat.lnodes);
+  // Made by a factory, not written inline: V8 allocates a function literal assigned straight to a
+  // property in old space, where it keeps this call's arrays alive through every scavenge until
+  // the next full GC. A local (`const f = …; c.farHint = f`) works too, but terser and oxc fold it back.
+  c.farHint = farHintOf(c, ledges, ledgeOf, last);
+}
+
+// The flat graph's nodes: a layout node for each leaf (`leaf` gives its place), and for each
+// group its place among the groups (`group`) and its parent group's (`parent`); `of` gives each
+// leaf's group.
+function flatNodes(
+  nodes: CNode[],
+  vertical: boolean
+): { leaf: Int32Array; lnodes: LNode[]; of: number[]; parent: number[] } {
   const n = nodes.length;
-  const vertical = rootDir === 'TB' || rootDir === 'BT';
   const leaf = new Int32Array(n).fill(-1);
-  const group = new Int32Array(n).fill(-1);
+  const { group, parent } = groupSlots(nodes);
   const lnodes: LNode[] = [];
   const of: number[] = [];
-  const parent: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (!nodes[i]!.isGroup) continue;
-    group[i] = parent.length;
-    parent.push(-1);
-  }
   for (let i = 0; i < n; i++) {
     const p = nodes[i]!.parent;
     if (nodes[i]!.isGroup) parent[group[i]!] = p >= 0 ? group[p]! : -1;
     else {
       leaf[i] = lnodes.length;
-      lnodes.push(
-        lnode(vertical ? nodes[i]!.w : nodes[i]!.h, vertical ? nodes[i]!.h : nodes[i]!.w)
-      );
+      lnodes.push(flatLeaf(nodes[i]!, vertical));
       of.push(p >= 0 ? group[p]! : -1);
     }
   }
+  return { leaf, lnodes, of, parent };
+}
+
+// Each group's place among the groups, and a parent slot for each, still unset.
+function groupSlots(nodes: CNode[]): { group: Int32Array; parent: number[] } {
+  const group = new Int32Array(nodes.length).fill(-1);
+  const parent: number[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    if (!nodes[i]!.isGroup) continue;
+    group[i] = parent.length;
+    parent.push(-1);
+  }
+  return { group, parent };
+}
+
+// A leaf's layout node, across the flow first.
+function flatLeaf(node: CNode, vertical: boolean): LNode {
+  const ln = lnode(vertical ? node.w : node.h, vertical ? node.h : node.w);
+  ln.bias = biasAcross(node, vertical);
+  return ln;
+}
+
+// The flat graph's edges, between leaves only, and the place of each among them (-1 for none).
+function flatEdges(
+  edges: CEdge[],
+  leaf: Int32Array,
+  vertical: boolean
+): { ledges: LEdge[]; ledgeOf: Int32Array } {
   const ledges: LEdge[] = [];
   const ledgeOf = new Int32Array(edges.length).fill(-1);
   edges.forEach((e, ei) => {
@@ -200,15 +260,16 @@ function flatLayout(c: Compound): void {
       )
     );
   });
-  const flat = layered(lnodes, ledges, {
-    ...c.opt,
-    groups: { of: Int32Array.from(of), parent: Int32Array.from(parent) },
-    orderOnly: true,
-  });
-  c.flatCrossings = Math.min(flat.crossings ?? 0, flat.declared ?? 0);
+  return { ledges, ledgeOf };
+}
+
+// Sets each node's key to its x in the flat layout, and each group's to the mean of its leaves'.
+// Gives the last rank each group occupies.
+function flatKeys(c: Compound, leaf: Int32Array, lnodes: LNode[]): Int32Array {
+  const { nodes, key } = c;
+  const n = nodes.length;
   const sum = new Float64Array(n);
   const count = new Int32Array(n);
-  // Last rank occupied by each group.
   const last = new Int32Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
     if (leaf[i]! < 0) continue;
@@ -220,21 +281,22 @@ function flatLayout(c: Compound): void {
     }
   }
   for (let i = 0; i < n; i++) if (count[i]! > 0) key[i] = sum[i]! / count[i]!;
-  // Made by a factory, not written inline: V8 allocates a function literal assigned straight to a
-  // property in old space, where it keeps this call's arrays alive through every scavenge until
-  // the next full GC. A local (`const f = …; c.farHint = f`) works too, but terser and oxc fold it back.
-  c.farHint = farHintOf(ledgeOf, ledges, key, edges, last);
+  return last;
 }
 
-// Order outgoing ports at the group's last rank; break ties using the next rank.
+// How much the place at the next rank counts in a far port's hint: little enough that it only
+// breaks ties between places at the group's last rank.
+const NEXT_RANK_WEIGHT = 1e-6;
+
+// Orders outgoing ports at the group's last rank; breaks ties using the next rank.
 function farHintOf(
-  ledgeOf: Int32Array,
+  c: Compound,
   ledges: LEdge[],
-  key: Float64Array,
-  edges: readonly CEdge[],
+  ledgeOf: Int32Array,
   last: Int32Array
 ): (level: Level, port: PortEdge) => number {
-  return (level: Level, port: PortEdge): number => {
+  const { edges, key } = c;
+  return (level, port) => {
     const le = ledgeOf[port.e]!;
     if (le < 0 || level.id < 0 || !port.out || port.side !== opposite(startSide(level.dir)))
       return NaN;
@@ -245,7 +307,7 @@ function farHintOf(
       if (points[k]! === last[level.id]!) inside = points[k + 1]!;
       if (points[k]! === last[level.id]! + 1) outside = points[k + 1]!;
     }
-    return inside + outside * 1e-6;
+    return inside + outside * NEXT_RANK_WEIGHT;
   };
 }
 

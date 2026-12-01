@@ -32,6 +32,7 @@ e2e/diagrams/sequence/baseline/themes/redux-color.mmd 2 2b5c18fb96b55cd6
 e2e/diagrams/sequence/baseline/themes/redux-dark-color.mmd 2 171c8c60f2cd706b
 e2e/diagrams/sequence/baseline/themes/redux-dark.mmd 2 ff62660689b553bb
 e2e/diagrams/sequence/baseline/themes/redux.mmd 2 8c1c4ae9fc80ba7f
+e2e/diagrams/sequence/nightly-check/boxed-fragment-title-and-long-message.mmd 1 81ee99ffc717642f
 e2e/diagrams/sequence/nightly-check/critical-long-title-default-theme.mmd 1 a904d240792a3a3d
 e2e/diagrams/sequence/nightly-check/dark-theme-base-colour-overrides.mmd 2 5321daaa097c28c2
 e2e/diagrams/sequence/nightly-check/dark-theme.mmd 1 4cff0f136587964c
@@ -42,6 +43,7 @@ e2e/diagrams/sequence/nightly-check/front-matter-title.mmd 1 eb39adc4bc5ce601
 e2e/diagrams/sequence/nightly-check/label-syntax-compat.mmd 1 02b0eaf395d48d53
 e2e/diagrams/sequence/nightly-check/label-syntax.mmd 1 7c549715c359200c
 e2e/diagrams/sequence/nightly-check/misspelt-box-colour.mmd 1 f7bfca307ebf1508
+e2e/diagrams/sequence/nightly-check/misspelt-rect-colour.mmd 1 775e85330ad75074
 e2e/diagrams/sequence/nightly-check/neutral-theme.mmd 1 ad5a0314ca092953
 e2e/diagrams/sequence/nightly-check/redux-neo-all-participant-types-redux-color-theme.mmd 8 4d2849b463bf2d4c
 e2e/diagrams/sequence/nightly-check/redux-neo-all-participant-types-redux-dark-color-theme.mmd 8 d7ffb4bd4fecb5aa

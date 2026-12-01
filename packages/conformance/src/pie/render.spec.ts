@@ -278,6 +278,19 @@ describe('pie render: what is drawn', () => {
     expect(warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toHaveLength(1);
   });
 
+  it('suppresses PIE_HOVER_IGNORED when an extension claims hover while keeping SVG identical (D811)', async () => {
+    const src = '%%{init: {"pie": {"highlightSlice": "hover"}}}%%\npie\n"A": 1\n"B": 2';
+    const plain = await api.render('x', src);
+    expect(plain.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toHaveLength(1);
+
+    const withHover = deterministicApi();
+    await withHover.registerExternalDiagrams([{ id: 'test-hover', claims: ['hover'] }]);
+    const claimed = await withHover.render('x', src);
+    expect(claimed.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toEqual([]);
+    expect(claimed.svg).toBe(plain.svg);
+    expect(claimed.svg).not.toContain('<style');
+  });
+
   it('draws the outer circle, title and legend with no sections or a zero sum', async () => {
     for (const src of ['pie title Nothing', 'pie title Zero\n"a": 0\n"b": 0']) {
       const { svg } = await api.render('x', src);

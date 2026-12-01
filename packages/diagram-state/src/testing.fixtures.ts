@@ -24,7 +24,7 @@ const harness = createSourceHarness<StateModel, CompleteStateLayout, StateDocume
 
 export const renderForTest = async (
   source: string,
-  options?: Pick<TestRenderOptions, 'config' | 'idPrefix'>
+  options?: Pick<TestRenderOptions, 'config' | 'idPrefix' | 'cssVariables'>
 ): Promise<Rendered & { readonly tree: SvgTree }> => {
   const r = await harness(source, { ...options, tree: true });
   return { ...r, tree: r.tree! };

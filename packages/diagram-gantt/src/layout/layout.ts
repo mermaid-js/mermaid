@@ -180,14 +180,15 @@ function unknownTaskMessage(model: GanttModel, plan: Schedule): string | undefin
   return clauses.join(' ');
 }
 
-/** D276, D727: one warning for unknown ids (`after`, `until`, `click`), one for bad durations. */
+/** D276, D727, D826: one warning for unknown ids (`after`, `until`, `click`), one for bad durations. */
 function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): void {
   const message = unknownTaskMessage(model, plan);
   if (message !== undefined) ctx.warn({ code: GANTT_UNKNOWN_TASK, message });
   if (plan.badDurations.length > 0) {
+    const hint = plan.milestoneBadDurations.length > 0 ? ` ${HINT_MILESTONE}` : '';
     ctx.warn({
       code: GANTT_BAD_DURATION,
-      message: `${quoted(plan.badDurations)}: neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration.`,
+      message: `${quoted(plan.badDurations)}: neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration.${hint}`,
     });
   }
 }

@@ -6,7 +6,7 @@
  * holds no HTML, and what is mounted has been through the sanitizer.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { PAYLOADS, V12_XSS_CASES } from '../../packages/core/src/svg/testing/index.ts';
+import { hostileLabelSources } from '../../packages/core/src/svg/testing/index.ts';
 
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta** two`")';
 
@@ -80,6 +80,27 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
     expect(label.color).toBe(label.fill);
   }
   await expect(page.locator('#d text')).toHaveCount(0);
+});
+
+test("a node's label and an edge's carry v12's classes (D699)", async ({ page }) => {
+  await open(page);
+  await run(page, 'flowchart LR\n  subgraph G["Group"]\n    A["Alpha"]\n  end\n  A -->|goes| B');
+  const classes = await page.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll('#d foreignObject > div')].map((w) => [
+        w.textContent,
+        w.className,
+      ])
+    )
+  );
+  expect(classes).toEqual({
+    Alpha: 'html-label nodeLabel',
+    B: 'html-label nodeLabel',
+    Group: 'html-label nodeLabel',
+    goes: 'html-label edgeLabel',
+  });
+  // v12's selectors find them again.
+  await expect(page.locator('#d .edgeLabel .edgeLabel')).toHaveText('goes');
 });
 
 test('a node is laid out around its HTML label', async ({ page }) => {
@@ -183,11 +204,9 @@ test('what is mounted has been sanitized', async ({ page }) => {
 
 test('hostile labels run nothing once mounted', async ({ page }) => {
   await open(page);
-  // Core's payloads and every hostile text of v12's XSS cases, each as a node and an edge label.
-  const sources = [...PAYLOADS, ...V12_XSS_CASES.flatMap((c) => c.text ?? [])].map((text) => {
-    const label = text.replace(/"/g, '#quot;');
-    return `flowchart LR\n  A["${label}"] -->|"${label}"| B`;
-  });
+  // v12's XSS sources as written, and every hostile text (v12's and core's payloads) as a node
+  // label and an edge label.
+  const sources = hostileLabelSources().map(([, source]) => source);
   const seen = await page.evaluate(async (all) => {
     const trap = (): void => void (window.pwned = 1);
     Object.assign(window, { alert: trap, xssAttack: trap, msgbox: trap });
@@ -237,6 +256,39 @@ test('linkSchemes decide which links a label keeps', async ({ page }) => {
     [...document.querySelectorAll('#d a')].map((a) => a.getAttribute('href'))
   );
   expect(hrefs).toEqual(['tel:123', null]);
+});
+
+test('stricter keeps raster data: images, drops external img src, and refuses svg data: images at every level (D849)', async ({
+  page,
+}) => {
+  await open(page);
+  const png =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const svgData =
+    'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
+  const source = [
+    'flowchart LR',
+    `  A["<img src='${png}'> <img src='https://example.com/pic.png'> <img src='${svgData}'>"]`,
+  ].join('\n');
+  const out = await page.evaluate(
+    async ([src]) => {
+      window.mermaid.initialize({ securityLevel: 'stricter' });
+      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      const result = await window.mermaid.render('d-img', src);
+      const el = document.createElement('div');
+      el.id = 'd';
+      el.innerHTML = result.svg;
+      document.body.appendChild(el);
+      result.bindFunctions?.(el);
+      return {
+        srcs: [...el.querySelectorAll('img')].map((img) => img.getAttribute('src')),
+        warnings: result.warnings.map((w) => w.code),
+      };
+    },
+    [source] as const
+  );
+  expect(out.srcs).toEqual([png, null, null]);
+  expect(out.warnings).toEqual(['URL_REFUSED', 'URL_REFUSED']);
 });
 
 test('htmlLabels: false draws SVG labels, as without the plugin', async ({ page }) => {

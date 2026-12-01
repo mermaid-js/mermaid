@@ -4,6 +4,7 @@
   flowchart-elk keyword 1:1-1:1 "" -> "flowchart-elk"
   swimlane-beta keyword 1:1-1:1 "" -> "swimlane-beta"
   mindmap keyword 1:1-1:1 "" -> "mindmap"
+  architecture keyword 1:1-1:1 "" -> "architecture"
   architecture-beta keyword 1:1-1:1 "" -> "architecture-beta"
   agentflow-beta keyword 1:1-1:1 "" -> "agentflow-beta"
   C4Context keyword 1:1-1:1 "" -> "C4Context"
@@ -49,3 +50,5 @@
   wardley-beta keyword 1:1-1:1 "" -> "wardley-beta"
   cynefin-beta keyword 1:1-1:1 "" -> "cynefin-beta"
   usecase-beta keyword 1:1-1:1 "" -> "usecase-beta"
+  json keyword 1:1-1:1 "" -> "json"
+  json-beta keyword 1:1-1:1 "" -> "json-beta"

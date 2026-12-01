@@ -154,6 +154,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:^
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:^
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:^
         version: link:../diagram-kanban
@@ -211,6 +214,9 @@ importers:
       '@mermaid-js/language-service':
         specifier: workspace:^
         version: link:../language-service
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -308,6 +314,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:^
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:^
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:^
         version: link:../diagram-kanban
@@ -371,6 +380,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@mermaid-js/plugin-math':
         specifier: workspace:^
         version: link:../plugin-math
@@ -451,6 +463,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-tala':
+        specifier: workspace:^
+        version: link:../layout-tala
       '@mermaid-js/plugin-hand-drawn':
         specifier: workspace:^
         version: link:../plugin-hand-drawn
@@ -612,6 +627,15 @@ importers:
         version: link:../shared
 
   packages/diagram-journey:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      '@mermaid-js/shared':
+        specifier: workspace:^
+        version: link:../shared
+
+  packages/diagram-json:
     devDependencies:
       '@mermaid-js/core':
         specifier: workspace:^
@@ -829,6 +853,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:*
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:*
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:*
         version: link:../diagram-kanban
@@ -968,6 +995,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:*
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:*
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:*
         version: link:../diagram-kanban
@@ -1180,6 +1210,18 @@ importers:
         specifier: workspace:*
         version: link:../mermaid
 
+  packages/layout-tala:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
   packages/mermaid:
     dependencies:
       '@mermaid-js/core':
@@ -1227,6 +1269,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:*
         version: link:../diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:*
+        version: link:../diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:*
         version: link:../diagram-kanban
@@ -1456,6 +1501,9 @@ importers:
       '@mermaid-js/diagram-journey':
         specifier: workspace:^
         version: link:../../packages/diagram-journey
+      '@mermaid-js/diagram-json':
+        specifier: workspace:^
+        version: link:../../packages/diagram-json
       '@mermaid-js/diagram-kanban':
         specifier: workspace:^
         version: link:../../packages/diagram-kanban

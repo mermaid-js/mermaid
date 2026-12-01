@@ -1035,26 +1035,28 @@ properties:
       reason: v13 does not log; problems are returned in `RenderResult.warnings`.
   securityLevel:
     description: |
-      Level of trust for parsed diagram. `default` allows `http`, `https`, `mailto` and
-      relative link URLs; `strict` allows relative links only (R-SEC-4, R-SEC-6).
+      Level of trust for parsed diagram (D854). `strict` (the default) allows `http`, `https`,
+      `mailto` and relative link URLs (matching v12's `strict`); `loose` also turns on click
+      callbacks and interactive widgets; `stricter` allows relative links only (and raster
+      `data:image/*` sources) (R-SEC-4, R-SEC-6).
     type: string
     enum:
-      - default
       - strict
       - loose
+      - stricter
       - antiscript
       - sandbox
     meta:enum:
-      default: (**default**) Link URLs may use `http`, `https`, `mailto` or be relative.
-      strict: Only relative link URLs are kept; absolute links are dropped with a warning.
-      antiscript: No longer supported; treated as `default`, with a warning.
-      loose: Turns on click callbacks (D554); link URLs follow `default`. No warning (D634).
-      sandbox: No longer supported; treated as `default`, with a warning.
-    default: default
+      strict: (**default**) Link URLs may use `http`, `https`, `mailto` or be relative; `http`/`https` and raster `data:image/*` image sources are allowed.
+      loose: Enables click callbacks and interactive widgets (D554, D854); link and image URLs follow `strict`. No warning.
+      stricter: Only relative link URLs and relative or raster `data:image/*` image sources are kept; absolute external URLs are dropped with a warning.
+      antiscript: No longer supported; treated as `strict`, with a warning.
+      sandbox: No longer supported; treated as `strict`, with a warning.
+    default: strict
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: "The default changes from `strict` to the new level `default` (D48, D75), which keeps v12's absolute `http`/`https`/`mailto` links; `strict` now keeps relative links only, so an integrator who set `strict` explicitly loses absolute links (set `default` to keep them). `loose` turns on click callbacks (D554) and acts as `default` for link URLs, with no warning (D634); `antiscript` and `sandbox` act as `default` with a warning."
+      reason: "`securityLevel` has three levels (D854, replacing D48/D75/D634): `strict` (the default, matching v12's `http`/`https`/`mailto`/relative links), `loose` (also enables click callbacks and interactive widgets, no warning), and `stricter` (relative links only; raster `data:image/*` images still allowed, `data:image/svg+xml` refused everywhere). `antiscript`, `sandbox`, and retired `default` resolve to `strict` with a `SECURITY_LEVEL` warning."
   startOnLoad:
     description: Dictates whether mermaid starts on Page load
     type: boolean
@@ -1281,6 +1283,9 @@ properties:
     x-mermaid: { status: pending }
   railroad:
     $ref: '#/$defs/RailroadDiagramConfig'
+    x-mermaid: { status: honoured, since: 13.0.0 }
+  json:
+    $ref: '#/$defs/JsonDiagramConfig'
     x-mermaid: { status: honoured, since: 13.0.0 }
   dompurifyConfig:
     title: DOM Purify Configuration
@@ -6445,6 +6450,55 @@ $defs:
             v12 hashed the SVG element id, which changed with every render id; v13 hashes the
             render's `idPrefix` with v12's hash (D362). A value that is not a finite number
             counts as 0, with one `CYNEFIN_CONFIG_INVALID` warning (D366).
+
+  JsonDiagramConfig:
+    title: JSON Diagram Config
+    description: |
+      Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The
+      section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)
+      applies to it.
+    type: object
+    unevaluatedProperties: false
+    properties:
+      maxValueWidth:
+        description: |
+          The widest a value's text may be, in px, before it wraps onto more lines and its row
+          grows taller. A single word longer than this is broken.
+        type: number
+        minimum: 1
+        default: 300
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            A value wider than this wraps at spaces; a word wider than it is broken
+            between characters. The row takes the height of its lines.
+      collapseDepth:
+        description: |
+          Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the
+          document's box is depth 0. A folded box and everything under it are not drawn, and its
+          row shows the collapsed marker. Unset, nothing is folded by depth.
+        type: integer
+        minimum: 0
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            `0` draws only the document's box, `1` also its children's, and so on. A fold
+            statement folds a box above the depth as well.
+      useMaxWidth:
+        description: |
+          When this flag is set to `true`, the height and width is set to 100%
+          and is then scaled with the available space.
+          If set to `false`, the absolute space required is used.
+        type: boolean
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            `false` gives the root its drawn width and height; any other value keeps
+            `width="100%"` and a `max-width`.
 
   RailroadDiagramConfig:
     title: Railroad Diagram Config

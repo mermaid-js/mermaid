@@ -1,6 +1,10 @@
 {
   "packages/conformance/src/c4beta/layout.spec.ts": {
-    "TB: a long title is not crossed either": "#730"
+    "TB: a long title is not crossed either": "#675"
+  },
+  "packages/conformance/src/tala/diagram-types.spec.ts": {
+    "class-diagram lollipop: a lollipop interface draws no outline for its end to meet": "D789",
+    "architecture group edges: a {group} end meets the service, not the group (D789)": "D789"
   },
   "packages/core/src/layout/swimlane/__tests__/terminalGeometry.spec.ts": {
     "8-query-process-2: \"No\" leaves the diamond vertex and enters the middle of Investigate": "#677",

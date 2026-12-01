@@ -65,7 +65,7 @@ describe('stress: the C4 renderer is linear in diagram size', () => {
           ...c4TestContext(config, theme),
           limits: resolveLimits(config),
           units: pxProfile,
-          securityLevel: 'default',
+          securityLevel: 'strict',
           idPrefix: 'm',
           version: '0',
           layout: () => {

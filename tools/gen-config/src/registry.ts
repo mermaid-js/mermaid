@@ -69,6 +69,9 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['wardley', '^\\s*wardley-beta', 'i'],
   ['cynefin', '^\\s*cynefin-beta(?:[\\s:]|$)', ''],
   ['usecase', '^\\s*usecase-beta(?:\\s|$)', ''],
+  // json (spec #1519, D793): a type v12 12.2.0 lacks, so `detection.spec.ts` has no oracle for
+  // it. It is the last row: no earlier header starts with `json`.
+  ['json', '^\\s*json(?:-beta)?(?![\\w-])', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */

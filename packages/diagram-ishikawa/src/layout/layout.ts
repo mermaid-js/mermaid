@@ -108,6 +108,7 @@ function layout(model: IshikawaModel, ctx: IshikawaLayoutContext, fix: boolean):
       ...inline,
       ...source,
       keepWords: true,
+      role: 'node',
     });
   };
 

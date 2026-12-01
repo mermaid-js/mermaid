@@ -9,15 +9,12 @@
  */
 import type { Point } from '@mermaid-js/core/layout';
 import { translate, writeFragment, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
+import { warnIconsNotRendered } from '@mermaid-js/shared/svg/icons';
 import { mindmapIconName } from '../icons.ts';
 import type { MindmapIconSlot } from '../layout/prepare.ts';
 import type { MindmapRenderContext } from './context.ts';
 
 export const ICON_NOT_RENDERED = 'ICON_NOT_RENDERED';
-
-/** How many references the warning names, and how long each may be (as flowchart's alias). */
-const LISTED = 8;
-const LONGEST = 60;
 
 /**
  * Draws the icon `reference` in its slot centred at `at`: the glyph, nothing (its pack is
@@ -53,17 +50,9 @@ export function drawIcon(
  * gives it).
  */
 export function iconsNotRendered(ctx: MindmapRenderContext, references: readonly string[]): void {
-  const quoted = references
-    .slice(0, LISTED)
-    .map((r) => JSON.stringify(r.trim().slice(0, LONGEST)))
-    .join(', ');
-  const more = references.length > LISTED ? ` and ${String(references.length - LISTED)} more` : '';
-  const warning = {
-    code: ICON_NOT_RENDERED,
-    message: ctx.icon
-      ? `Icons not rendered: ${quoted}${more}. Mindmap ::icon() references no icons extension draws, or not written as pack:name or "<pack> <pack>-<name>", are shown as written.`
-      : 'Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written.',
-  };
-  if (ctx.inline) ctx.inline.warn(warning);
-  else ctx.warn(warning);
+  warnIconsNotRendered(references, ICON_NOT_RENDERED, ctx, (list) =>
+    ctx.icon
+      ? `Icons not rendered: ${list}. Mindmap ::icon() references no icons extension draws, or not written as pack:name or "<pack> <pack>-<name>", are shown as written.`
+      : 'Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written.'
+  );
 }

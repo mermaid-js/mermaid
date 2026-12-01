@@ -2,6 +2,7 @@
 // subgraph title measured, before layout. Groups and edge ends follow v12's `ErDB.getData`.
 // Every length comes from the unit profile (ADR-13); this file holds no length literal
 // (`packages/conformance/src/er-prepare-literals.spec.ts`).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { LayoutGraph, LayoutGroup, LayoutNode, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, groupPadding, labelledEdge } from '@mermaid-js/shared/layout';
@@ -9,7 +10,12 @@ import { erConfigDefaults } from '../generated/config-defaults.ts';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type {
   ErAttribute,
@@ -121,6 +127,7 @@ interface LabelHow {
   readonly markdown?: boolean | undefined;
   /** Break between words and after a hyphen only, never inside a word (#1226). */
   readonly keepWords?: boolean;
+  readonly role?: LabelRole;
 }
 
 interface Measure {
@@ -203,6 +210,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
         style: bits,
         inline: ctx.inline,
         keepWords: how.keepWords ?? false,
+        role: how.role ?? 'node',
       });
     },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.name, c.styles])), (w) => ctx.warn(w)),
@@ -226,7 +234,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     return {
       id: sg.id,
       subgraph: sg,
-      label: m.label(sg.title, f, Infinity, bits, { markdown: sg.titleMarkdown }),
+      label: m.label(sg.title, f, Infinity, bits, { markdown: sg.titleMarkdown, role: 'group' }),
       style,
       ...(parent !== undefined ? { parent } : {}),
       depth: nest.depthOf(sg.id),
@@ -246,10 +254,15 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       relationship: r,
       source,
       target,
-      label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown }),
+      label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown, role: 'edge' }),
     });
   }
-  const graph = layoutGraph(model, { entities, groups, edges }, ctx, length);
+  const graph = withConfigPins(
+    layoutGraph(model, { entities, groups, edges }, ctx, length),
+    ctx.config,
+    (w) => ctx.warn(w),
+    (id) => [`n:${id}`]
+  );
   return { graph, entities, edges, groups, pad: m.pad };
 }
 

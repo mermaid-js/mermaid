@@ -25,6 +25,7 @@ e2e/diagrams/pie/baseline/themes/redux-color.mmd 1 77cbb8e21bda6f84
 e2e/diagrams/pie/baseline/themes/redux-dark-color.mmd 1 f27147e1ea3451a6
 e2e/diagrams/pie/baseline/themes/redux-dark.mmd 1 d6ebca92f098371c
 e2e/diagrams/pie/baseline/themes/redux.mmd 1 9423d267d9b6b723
+e2e/diagrams/pie/nightly-check/comment-before-frontmatter.mmd 1 98ed34040f5ba69b
 e2e/diagrams/pie/nightly-check/cscale-override-redux-color.mmd 1 2ff439f81c4edee6
 e2e/diagrams/pie/nightly-check/dark-theme.mmd 1 7bdd9d68599d5583
 e2e/diagrams/pie/nightly-check/default-theme.mmd 1 f7ee6e01899a32cd

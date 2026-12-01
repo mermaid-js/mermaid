@@ -8,6 +8,7 @@
  */
 import { layered, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';
 import type { UsecaseModel } from '../model.ts';
+import { endsOnActors } from './actor-ends.ts';
 import { clipToOvals } from './clip.ts';
 import type { UsecaseLayoutContext } from './context.ts';
 import { placeNotes } from './notes.ts';
@@ -30,7 +31,7 @@ export function layoutUsecase(model: UsecaseModel, ctx: UsecaseLayoutContext): U
   if (prepared.graph.grid !== undefined) return { ...laid, usecase: prepared };
   const ends = new Map(prepared.edges.map((e) => [e.id, e]));
   const oval = (id: string): boolean => isOval(prepared.nodes.get(id));
-  return { ...clipToOvals(laid, ends, oval), usecase: prepared };
+  return { ...endsOnActors(clipToOvals(laid, ends, oval), prepared, ends), usecase: prepared };
 }
 
 export type { UsecaseLayoutContext } from './context.ts';

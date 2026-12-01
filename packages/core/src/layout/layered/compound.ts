@@ -11,9 +11,10 @@ import { hintPorts, place } from './compound-place.ts';
 import { restore, snapshot, type Compound } from './compound-state.ts';
 import { routeCrossings, styleOf, type Style } from './crossings.ts';
 import type { LayeredOptions } from './layered.ts';
+import type { Dir } from '../types.ts';
 import { pxProfile } from '../units.ts';
 
-export type Dir = 'TB' | 'BT' | 'LR' | 'RL';
+export type { Dir };
 
 // The direction a diagram names, or top to bottom for anything else.
 export function direction(dir: string | undefined): Dir {
@@ -41,6 +42,10 @@ export interface CNode {
   // Room kept clear around a group's box in its parent, each way (a self-loop's, on the grid).
   loopW: number;
   loopH: number;
+  // How far the middle of the room `w` by `h` lies from the node's middle `x`, `y`: a node whose
+  // self-loops take more room on one side than on the other.
+  biasX: number;
+  biasY: number;
   x: number;
   y: number;
 }
@@ -57,6 +62,9 @@ export interface CEdge {
   // the edge (`endLabelAlong`, its marker or the head room, a gap to the middle label: D607).
   start?: { width: number; height: number; along: number };
   end?: { width: number; height: number; along: number };
+  // Where an end with a port (D794) is held, off its node's middle across the flow (`LEdge.tailDx`).
+  srcDx?: number;
+  dstDx?: number;
   // x, y, axis triples; axis is 0 where the edge runs vertically into the point, 1 horizontally.
   route: number[];
   labelX: number;
@@ -128,6 +136,8 @@ export function cnode(w: number, h: number, parent = -1): CNode {
     span: 0,
     loopW: 0,
     loopH: 0,
+    biasX: 0,
+    biasY: 0,
     x: 0,
     y: 0,
   };

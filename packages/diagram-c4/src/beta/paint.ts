@@ -22,7 +22,6 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import type { Paint, SafeValue } from '@mermaid-js/core/svg';
-import { composite, contrastRatio, parseColor } from '@mermaid-js/core/theme';
 import type {
   C4BoundaryLayout,
   C4Layout,
@@ -35,6 +34,7 @@ import { C4_COLOR_INVALID } from '../codes.ts';
 import { C4_RENDER_METRICS as R } from '../render/metrics.ts';
 import {
   Colours,
+  textOn,
   type BoundaryPaint,
   type ElementPaint,
   type LegendPaint,
@@ -186,28 +186,6 @@ function themed(
   return { color: rows.color, text: colours.theme(rows.color), stroke: colours.theme(rows.border) };
 }
 
-/** The least contrast of text on its fill: WCAG 2.1 success criterion 1.4.3, level AA. */
-export const TEXT_CONTRAST = 4.5;
-
-/**
- * The text colour on a fill a style gave: the theme's `name` when it reaches `TEXT_CONTRAST` on
- * that fill, else whichever of the theme's `background` and `textColor` reads better on it. With
- * no style fill (or one that is not a colour that can be measured) the theme's `name` stands.
- */
-function textOn(st: Styling, fill: Paint | undefined, name: string): Paint {
-  const { colours } = st;
-  const given = fill === undefined ? undefined : parseColor(String(fill));
-  // A translucent fill (`#ff000080`) shows the page through it: the text sits on the two together.
-  const page = given && given[3] < 1 ? colours.themeRgba('background') : undefined;
-  const on = given && page ? composite(given, page) : given;
-  const ink = (n: string): number => {
-    const c = colours.themeRgba(n);
-    return c && on ? contrastRatio(c, on) : Infinity;
-  };
-  if (on === undefined || ink(name) >= TEXT_CONTRAST) return colours.theme(name);
-  return colours.theme(ink('background') >= ink('textColor') ? 'background' : 'textColor');
-}
-
 /** The styles an element or boundary takes: its kind's, then each tag's. */
 function elementStyle(st: Styling, ast: string): ReturnType<typeof coloursOf> {
   const element = st.elementAt.get(ast);
@@ -222,7 +200,7 @@ function boundaryPaint(st: Styling, b: C4BoundaryLayout): BoundaryPaint {
   return {
     fill: s.fill ?? 'none',
     stroke: s.stroke ?? frame,
-    ...(header ? { text: s.color ?? textOn(st, s.fill, 'c4BoundaryColor') } : {}),
+    ...(header ? { text: s.color ?? textOn(st.colours, s.fill, 'c4BoundaryColor') } : {}),
   };
 }
 
@@ -241,7 +219,7 @@ function elementPaints(st: Styling, layout: C4Layout): Map<number, ElementPaint>
         {
           fill: s.fill ?? st.colours.theme('background'),
           stroke: s.stroke ?? base.stroke,
-          text: s.color ?? textOn(st, s.fill, base.color),
+          text: s.color ?? textOn(st.colours, s.fill, base.color),
         },
       ];
     })

@@ -29,6 +29,7 @@ e2e/diagrams/er-diagram/nightly-check/attribute-generics-named-like-html.mmd 1 1
 e2e/diagrams/er-diagram/nightly-check/has-a-label-with-char-sequence-graph.mmd 1 6be12a8d9e79e394
 e2e/diagrams/er-diagram/nightly-check/label-syntax-compat.mmd 1 36b16a2252a4c2b1
 e2e/diagrams/er-diagram/nightly-check/label-syntax.mmd 1 377938abfbabbceb
+e2e/diagrams/er-diagram/nightly-check/layout-tala.mmd 1 c5e707b61c240358
 e2e/diagrams/er-diagram/nightly-check/should-render-a-simple-er-diagram.mmd 1 d26066d6bfaf70c6
 e2e/diagrams/er-diagram/nightly-check/should-render-a-simple-subgraph.mmd 1 f8b3ce47862c7b4e
 e2e/diagrams/er-diagram/nightly-check/should-render-an-er-diagram-with-a-recursive-relationship.mmd 1 4d0a5d71413e6834

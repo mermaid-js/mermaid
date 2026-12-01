@@ -24,6 +24,7 @@ afterEach(() => FakeResizeObserver.live.clear());
 
 async function mermaid(plugin = true) {
   const m = createMermaid();
+  if (plugin) m.initialize({ securityLevel: 'loose' });
   await m.registerExternalDiagrams(plugin ? [menuDiagram, interactions] : [menuDiagram], {
     replace: true,
   });
@@ -186,19 +187,23 @@ describe('element menus (R-PLUG-9, D105)', () => {
     expect(dom.links(dom.menus()[0]!).map(([l]) => l)).toEqual(['2', '10', 'Docs', 'b']);
   });
 
-  it('honours securityLevel strict and integrator linkSchemes', async () => {
+  it('requires securityLevel loose (D854) and honours integrator linkSchemes under loose', async () => {
     const links = { Web: 'https://example.com', Rel: './page', Tel: 'tel:123' };
-    const strict = createMermaid();
-    strict.initialize({ securityLevel: 'strict' });
-    await strict.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
-    const s = await strict.render('d', menuText([{ target: 'P', links }]));
-    const sd = mounted(s.svg);
-    s.bindFunctions!(sd.el);
-    expect(sd.links(sd.menus()[0]!).filter(([, h]) => h !== 'about:blank')).toEqual([
-      ['Rel', './page'],
-    ]);
+    for (const level of ['strict', 'stricter'] as const) {
+      const gated = createMermaid();
+      gated.initialize({ securityLevel: level });
+      await gated.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
+      const s = await gated.render('d', menuText([{ target: 'P', links }]));
+      const sd = mounted(s.svg);
+      s.bindFunctions?.(sd.el);
+      expect(sd.menus(), level).toEqual([]);
+      expect(
+        s.warnings.map((w) => w.code),
+        level
+      ).toEqual(['MENU_IGNORED']);
+    }
     const tel = createMermaid();
-    tel.initialize({ linkSchemes: ['tel'] });
+    tel.initialize({ securityLevel: 'loose', linkSchemes: ['tel'] });
     await tel.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
     const t = await tel.render('d', menuText([{ target: 'P', links }]));
     const td = mounted(t.svg);
@@ -319,7 +324,7 @@ describe('element menus (R-PLUG-9, D105)', () => {
   });
 
   it('claims menus; without the plugin, menus are dropped and the svg is inert', async () => {
-    expect(interactions.claims).toEqual(['callbacks', 'menus']);
+    expect(interactions.claims).toEqual(['callbacks', 'menus', 'hover']);
     const result = await (await mermaid(false)).render('d', menuText([DOCS]));
     expect(result.warnings).toEqual([]);
     expect(result.bindFunctions).toBeUndefined();

@@ -29,6 +29,7 @@ export {
   type ExtensionClaim,
   type ExtensionNeed,
   type ExtensionPlugin,
+  type MountContext,
   type ExtensionResources,
   type GlyphProvider,
   type GlyphRequest,
@@ -53,6 +54,7 @@ export {
   type DiagramManifest,
   type ExtensionManifest,
   type LayoutManifest,
+  type LayoutSupport,
   type PluginFormat,
   type PluginManifest,
 } from './pipeline/manifest.ts';

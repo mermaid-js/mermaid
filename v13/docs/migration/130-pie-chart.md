@@ -51,4 +51,10 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   | `redux-dark` | `pie5` | `#2e3030` | `#2e2f2f` (`secondaryColor` darkened 10) | D333(a) |
   | `neo-dark` | `pie5` | `#2e3030` | `#2e2f2f` (`secondaryColor` darkened 10) | D333(a) |
 
+- **`highlightSlice: "hover"` (D811, amending D222).** Core SVG output stays free of `<style>`
+  tags (D6) and emits one `PIE_HOVER_IGNORED` warning when rendered alone. Registering
+  `@mermaid-js/plugin-interactions` claims `'hover'`, suppresses `PIE_HOVER_IGNORED`, and binds
+  `pointerenter` / `pointerleave` on each `.pieCircle.highlightedOnHover` slice (scoped to its
+  root `<svg>` per ADR-15) to apply `scale(1.05)` and `opacity: 1` on hover and restore resting
+  styles on leave or teardown.
 - **`format: 'ascii'`** throws `UnsupportedFormatError`: pie has no text output (D216).

@@ -28,7 +28,24 @@ import { hits, markerRect, OUTWARD, rectOf, type Rect } from './end-markers.ts';
 import { gridHooks, type GridHooks } from './grid.ts';
 import { gridObstacles, type GridBorders } from './grid-obstacles.ts';
 import type { LayeredOptions } from './layered.ts';
+import {
+  grow,
+  misfits,
+  planPorts,
+  portEnds,
+  routePoints,
+  widener,
+  type PortPlan,
+  type Sides,
+} from './ports.ts';
+import { clearTitles } from './titles.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
+
+// A layout done again for its facing ports (D841): their sides, and how many more tries are left.
+interface Again {
+  sides: Sides;
+  tries: number;
+}
 
 // Length constants (port and loop sizes, corners, the turn breakpoint) come from
 // `graph.metrics`, or the px profile's when absent (D77).
@@ -155,14 +172,21 @@ function check(graph: LayoutGraph): void {
 function grown(graph: LayoutGraph, dir: Dir, tight: boolean): LayoutModel {
   const hooks = gridHooks(graph.grid);
   const first = run(graph, dir, tight, hooks);
-  if (!hooks) return endLabels(graph, first, 0);
+  if (!hooks) return endLabels(graph, clearTitles(graph, first), 0);
   const done = hooks.grow(graph, first, (g) => run(g, dir, tight, hooks));
   return endLabels(done.graph, done.model, hooks.cell);
 }
 
 // The engine's edge for `e` from item `src` to `dst`: its label's size, the ends with a head
-// (D682), and its end labels with the room before each, `gap` past a middle label (D607).
-function toCEdge(graph: LayoutGraph, e: LayoutEdge, src: number, dst: number, gap: number): CEdge {
+// (D682), its end labels with the room before each, `gap` past a middle label (D607), and where
+// its ends with a port are held (D794).
+function toCEdge(
+  graph: LayoutGraph,
+  e: LayoutEdge,
+  [src, dst]: readonly [number, number],
+  gap: number,
+  plan?: (PortPlan | undefined)[]
+): CEdge {
   const ce: CEdge = {
     src,
     dst,
@@ -174,6 +198,7 @@ function toCEdge(graph: LayoutGraph, e: LayoutEdge, src: number, dst: number, ga
     labelY: 0,
   };
   if (e.heads) ce.heads = +e.heads.target | (2 * +e.heads.source);
+  if (plan) [ce.srcDx, ce.dstDx] = [plan[0]?.dx, plan[1]?.dx];
   if (e.startLabel) ce.start = { ...e.startLabel, along: before(graph, e, false) + gap };
   if (e.endLabel) ce.end = { ...e.endLabel, along: before(graph, e, true) + gap };
   return ce;
@@ -236,15 +261,30 @@ function groupModels(
 }
 
 // A self-loop sits beside its node, across the flow; the room laid out for the node grows to hold
-// it. `round` keeps the box's own size and puts the room round it (`loopW/H`): groups always, so
-// the loop stays inside their parent, and every node on the grid, so ports and edges from its
-// group see the box itself.
-function reserveLoop(c: CNode, below: boolean, label: number, round: boolean, M: LayoutMetrics) {
-  const room = 2 * (M.loop + (label > 0 ? label + M.loopGap : 0));
-  if (below && round) c.loopH += room;
-  else if (below) c.h += room;
-  else if (round) c.loopW += room;
-  else c.w += room;
+// it. `round` keeps the box's own size and puts the room round it (`loopW/H`), on both sides:
+// groups always (a composite state's loop among them), so the loop stays inside their parent,
+// and every node on the grid, so ports and edges from its group see the box itself. Any other
+// node grows on the side `selfLoop` draws the loop on, the far one when `far` (D692), and the
+// middle of its room moves that way (`biasX/Y`).
+function reserveLoop(
+  c: CNode,
+  below: boolean,
+  label: number,
+  round: boolean,
+  far: boolean,
+  M: LayoutMetrics
+) {
+  const room = M.loop + (label > 0 ? label + M.loopGap : 0);
+  const shift = (far ? -room : room) / 2;
+  if (below && round) c.loopH += 2 * room;
+  else if (round) c.loopW += 2 * room;
+  else if (below) {
+    c.h += room;
+    c.biasY += shift;
+  } else {
+    c.w += room;
+    c.biasX += shift;
+  }
 }
 
 // The direction of the nearest group around node `i` that names one.
@@ -260,13 +300,22 @@ function directionOf(cnodes: CNode[], i: number): Dir | undefined {
   return dir;
 }
 
-function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks): LayoutModel {
-  const M = graph.metrics ?? pxProfile.engine;
-  // A length scaled for a tight layout; on the grid it stays a whole multiple of the cell.
-  const scaled = (v: number, scale: number): number =>
-    hooks && scale !== 1 ? hooks.scale(v, scale) : v * scale;
-  // The room the frame of a group takes on the grid, and the margin the cells are counted from.
-  const cell = hooks?.cell ?? 0;
+// A length scaled for a tight layout; on the grid it stays a whole multiple of the cell.
+type Scaled = (v: number, scale: number) => number;
+
+function scaler(hooks: GridHooks | undefined): Scaled {
+  return (v, scale) => (hooks && scale !== 1 ? hooks.scale(v, scale) : v * scale);
+}
+
+// The graph's nodes, then its groups, as the compound layout takes them, the place of each id
+// among them, and the band each group's title sits in. `cell` is the room the frame of a group
+// takes on the grid.
+function compoundNodes(
+  graph: LayoutGraph,
+  tight: boolean,
+  scaled: Scaled,
+  cell: number
+): { cnodes: CNode[]; index: Map<string, number>; bands: number[] } {
   const padScale = tight ? TIGHT_PAD : 1;
   const nodeCount = graph.nodes.length;
   const index = new Map<string, number>();
@@ -301,67 +350,150 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
   };
   graph.nodes.forEach((n, i) => (cnodes[i]!.parent = parentOf(n.parent)));
   graph.groups.forEach((g, j) => (cnodes[nodeCount + j]!.parent = parentOf(g.parent)));
+  return { cnodes, index, bands };
+}
 
-  const ends = graph.edges.map((e) => [index.get(e.source)!, index.get(e.target)!] as const);
-  hooks?.roomForMembers(cnodes, ends);
-  inheritCrossedDirections(cnodes, ends);
+// The self-loops of each node: on which side they go (`side`, 2 below, 1 beside), how many there
+// are and how many have been placed (on the grid each takes its own pair of cells along the
+// side), and off the grid how far out those placed on each side reach (`used`, #768).
+interface Loops {
+  side: Uint8Array;
+  count: Int32Array;
+  seen: Int32Array;
+  used: Float64Array;
+}
 
-  const sideways = (i: number): boolean => runsAcross(directionOf(cnodes, i) ?? rootDir);
-  graph.nodes.forEach((n, i) => {
-    cnodes[i]!.span = n.span ?? Math.max(0, (sideways(i) ? n.height : n.width) - 2 * M.corner);
-  });
+function loopsFor(n: number): Loops {
+  return {
+    side: new Uint8Array(n),
+    count: new Int32Array(n),
+    seen: new Int32Array(n),
+    used: new Float64Array(2 * n),
+  };
+}
 
-  // A self-loop sits beside its node, across the flow; the box laid out grows to hold it.
-  // How many self-loops each node has, and how many have been placed: on the grid each takes
-  // its own pair of cells along the side. Off the grid, how far out the loops already placed on
-  // each side of a node reach (#768). Made at the first loop.
-  let loopSide: Uint8Array | undefined;
-  let loopCount: Int32Array | undefined;
-  let loopsSeen: Int32Array | undefined;
-  let loopUsed: Float64Array | undefined;
-  const cedges: CEdge[] = graph.edges.map((e, k) => {
-    const [src, dst] = ends[k]!;
-    const labelW = e.label?.width ?? 0;
-    const labelH = e.label?.height ?? 0;
-    // An end label next to a middle label keeps `endLabelAlong` from it too (D607).
-    const gap = e.label ? M.endLabelAlong : 0;
-    if (src === dst) {
-      if (!loopCount) {
-        loopSide = new Uint8Array(cnodes.length);
-        loopCount = new Int32Array(cnodes.length);
-        loopsSeen = new Int32Array(cnodes.length);
-        loopUsed = new Float64Array(2 * cnodes.length);
-      }
-      loopCount[src]!++;
-      const below = sideways(src);
-      reserveLoop(
-        cnodes[src]!,
-        below,
-        below ? labelH : labelW,
-        src >= nodeCount || hooks !== undefined,
-        M
-      );
-      loopSide![src] = below ? 2 : 1;
-    }
-    return toCEdge(graph, e, src, dst, gap);
-  });
+// Reserves the room of self-loop `e` on its node (`reserveLoop`), on the far side when `far`, and
+// gives the side it goes on: 2 below the node, 1 beside it.
+function loopRoom(
+  c: CNode,
+  e: LayoutEdge,
+  below: boolean,
+  round: boolean,
+  far: boolean,
+  M: LayoutMetrics
+) {
+  reserveLoop(c, below, (below ? e.label?.height : e.label?.width) ?? 0, round, far, M);
+  return below ? 2 : 1;
+}
 
+// The options the compound layout runs with. Spacing is scaled down for a tight layout; on the
+// grid every edge runs at right angles on tracks, whatever routing asks (D78).
+function layeredOptions(
+  graph: LayoutGraph,
+  tight: boolean,
+  scaled: Scaled,
+  M: LayoutMetrics,
+  hooks: GridHooks | undefined
+): LayeredOptions {
   const routing = graph.routing ?? 'curved';
-  const opt: LayeredOptions = {
+  return {
     nodeSep: scaled(graph.spacing.node, tight ? TIGHT_NODE : 1),
     edgeSep: graph.spacing.edge,
     rankSep: scaled(graph.spacing.rank, tight ? TIGHT_RANK : 1),
     portSep: M.portSep,
-    // On the grid every edge runs at right angles on tracks, whatever routing asks (D78).
     tracks: routing === 'stepped' || hooks !== undefined,
     straight: routing === 'straight' && !hooks,
     headRoom: graph.headRoom ?? 0,
     metrics: M,
     ...(hooks ? { grid: hooks } : {}),
   };
+}
+
+// The margin round the drawing; on the grid, whole cells.
+function marginOf(graph: LayoutGraph, hooks: GridHooks | undefined): number {
+  const padding = graph.diagramPadding ?? 0;
+  return hooks ? Math.ceil(padding) : padding;
+}
+
+// The route of the next self-loop of node `src` (`loops.seen` counts them), round its box `b`.
+function loopModel(
+  loops: Loops,
+  src: number,
+  b: LayoutModelNode,
+  label: LayoutEdge['label'],
+  M: LayoutMetrics,
+  hooks: GridHooks | undefined
+): LayoutModelEdge {
+  const nth = loops.seen[src]!++;
+  const below = loops.side[src] === 2;
+  return hooks
+    ? hooks.loop(b, below, label, M, { nth, count: loops.count[src]! })
+    : selfLoop(b, below, label, M, nth, loops.used.subarray(2 * src));
+}
+
+// A compound route (x, y, axis triples) as route points, moved by `pad`.
+function compoundRoute(route: readonly number[], pad: number): RoutePoint[] {
+  const points: RoutePoint[] = [];
+  for (let p = 0; p + 2 < route.length; p += 3) {
+    points.push({
+      x: route[p]! + pad,
+      y: route[p + 1]! + pad,
+      axis: route[p + 2] === 1 ? 'h' : 'v',
+    });
+  }
+  return points;
+}
+
+// `again`: the sides of the facing ports (D794) when a layout put one on the wrong side, and how
+// many more times the graph may be laid out again for that (D841, 4 at first). Off the grid, edge
+// ports widen the nodes they are held past, and the drawing grows for routes past its margin.
+function run(
+  graph: LayoutGraph,
+  rootDir: Dir,
+  tight: boolean,
+  hooks?: GridHooks,
+  again?: Again
+): LayoutModel {
+  const M = graph.metrics ?? pxProfile.engine;
+  const scaled = scaler(hooks);
+  // The room the frame of a group takes on the grid, and the margin the cells are counted from.
+  const cell = hooks?.cell ?? 0;
+  const nodeCount = graph.nodes.length;
+  const { cnodes, index, bands } = compoundNodes(graph, tight, scaled, cell);
+
+  const ends = graph.edges.map((e) => [index.get(e.source)!, index.get(e.target)!] as const);
+  hooks?.roomForMembers(cnodes, ends);
+  inheritCrossedDirections(cnodes, ends);
+
+  const dirOf = (i: number): Dir => directionOf(cnodes, i) ?? rootDir;
+  const sideways = (i: number): boolean => runsAcross(dirOf(i));
+  const widen = widener(cnodes, graph, sideways); // a node grows for the ports held past it
+  const plans = hooks ? undefined : planPorts(graph, ends, dirOf, M, widen, again?.sides);
+  graph.nodes.forEach((n, i) => {
+    cnodes[i]!.span = n.span ?? Math.max(0, (sideways(i) ? n.height : n.width) - 2 * M.corner);
+  });
+
+  // A self-loop sits beside its node, across the flow; the box laid out grows to hold it. The
+  // loops' record is made at the first loop.
+  let loops: Loops | undefined;
+  const cedges: CEdge[] = graph.edges.map((e, k) => {
+    const [src, dst] = ends[k]!;
+    if (src === dst) {
+      loops ??= loopsFor(cnodes.length);
+      loops.count[src]!++;
+      const round = src >= nodeCount || hooks !== undefined;
+      // `selfLoop` puts every other loop on the far side (D618).
+      const far = (loops.count[src]! & 1) === 0;
+      loops.side[src] = loopRoom(cnodes[src]!, e, sideways(src), round, far, M);
+    }
+    // An end label next to a middle label keeps `endLabelAlong` from it too (D607).
+    return toCEdge(graph, e, [src, dst], e.label ? M.endLabelAlong : 0, plans?.[k]);
+  });
+
+  const opt = layeredOptions(graph, tight, scaled, M, hooks);
   const total = compoundLayout(cnodes, cedges, rootDir, opt);
 
-  const margin = hooks ? Math.ceil(graph.diagramPadding ?? 0) : (graph.diagramPadding ?? 0);
+  const margin = marginOf(graph, hooks);
   const pad = margin - cell / 2; // on the grid, a coordinate is a cell index (D78)
   const nodes = new Map<string, LayoutModelNode>();
   // The boxes of the nodes, then the groups, by index, for reading only.
@@ -377,25 +509,10 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
     const ce = cedges[k]!;
     const [src, dst] = ends[k]!;
     if (src === dst) {
-      const nth = loopsSeen![src]!++;
-      const slot = { nth, count: loopCount![src]! };
-      const below = loopSide![src] === 2;
-      edges.set(
-        e.id,
-        hooks
-          ? hooks.loop(boxes[src]!, below, e.label, M, slot)
-          : selfLoop(boxes[src]!, below, e.label, M, nth, loopUsed!.subarray(2 * src))
-      );
+      edges.set(e.id, loopModel(loops!, src, boxes[src]!, e.label, M, hooks));
       return;
     }
-    const points: RoutePoint[] = [];
-    for (let p = 0; p + 2 < ce.route.length; p += 3) {
-      points.push({
-        x: ce.route[p]! + pad,
-        y: ce.route[p + 1]! + pad,
-        axis: ce.route[p + 2] === 1 ? 'h' : 'v',
-      });
-    }
+    const points = compoundRoute(ce.route, pad);
     // On the grid an edge between a group and its own member runs down from the group's top
     // border into the member's top (compound.ts), whatever side the ends lie nearest.
     const own = hooks?.isOwnEdge(cnodes, src, dst) === true;
@@ -406,6 +523,7 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
       ports: { source, target },
     };
     if (ce.labelW > 0 || ce.labelH > 0) model.label = { x: ce.labelX + pad, y: ce.labelY + pad };
+    if (plans?.[k]) portEnds(model, plans[k], [boxes[src]!, boxes[dst]!], M);
     edges.set(e.id, model);
   });
 
@@ -417,6 +535,10 @@ function run(graph: LayoutGraph, rootDir: Dir, tight: boolean, hooks?: GridHooks
     groups,
     direction: rootDir,
   };
+  const tries = again?.tries ?? 4;
+  const sides = plans && tries > 0 && misfits(graph, plans, ends, dirOf, (i) => boxes[i]!);
+  if (sides) return run(graph, rootDir, tight, hooks, { sides, tries: tries - 1 });
+  if (plans) grow(laid, routePoints(laid), margin);
   // Named sides are not read here: `honourSides` (`@mermaid-js/core/layout/sides`) draws them
   // on the model, called by the diagram that names them, and places the end labels again (D718).
   return laid;

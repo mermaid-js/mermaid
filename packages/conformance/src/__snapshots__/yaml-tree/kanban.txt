@@ -1,3 +1,4 @@
+e2e/diagrams/kanban/baseline/accessibility/acc-title-descr.mmd 1 7427c4dc6ae72ef2
 e2e/diagrams/kanban/baseline/cards/priorities.mmd 6 552fc1b7fec272f1
 e2e/diagrams/kanban/baseline/columns/palette-overrides.mmd 1 d983f95996775b6d
 e2e/diagrams/kanban/baseline/columns/shared-ids.mmd 1 ffae834f50759c00
@@ -23,7 +24,7 @@ e2e/diagrams/kanban/baseline/themes/redux-dark.mmd 6 e0e0cbfae7af6330
 e2e/diagrams/kanban/baseline/themes/redux.mmd 6 1ea75b2a9f975f5f
 e2e/diagrams/kanban/nightly-check/7-should-handle-prioritization.mmd 5 819423d6bd3ae8f6
 e2e/diagrams/kanban/nightly-check/cards-at-any-depth.mmd 1 7d6412041aa9b79f
-e2e/diagrams/kanban/nightly-check/classes-and-icons.mmd 3 6ff15263e6eb86b3
+e2e/diagrams/kanban/nightly-check/classes-and-icons.mmd 3 4115894845048aeb
 e2e/diagrams/kanban/nightly-check/comments.mmd 1 6b6103506b9c8b73
 e2e/diagrams/kanban/nightly-check/example-personal-board.mmd 1 c0de229f8975f0fa
 e2e/diagrams/kanban/nightly-check/example-sprint-board.mmd 7 c02f398cb0621b29
@@ -34,6 +35,7 @@ e2e/diagrams/kanban/nightly-check/knsv2-46-kanban-tickets.mmd 6 160f3c62fc55a9cf
 e2e/diagrams/kanban/nightly-check/label-syntax-compat.mmd 1 d34a6fe3418756f1
 e2e/diagrams/kanban/nightly-check/label-syntax.mmd 1 ab998c7b0f222b1e
 e2e/diagrams/kanban/nightly-check/long-ticket-and-assignee.mmd 2 e6b769e3d63d4c44
+e2e/diagrams/kanban/nightly-check/long-words.mmd 2 981b44eb4d0faa5e
 e2e/diagrams/kanban/nightly-check/misplaced-indent.mmd 1 f04c1a5dd2dc84be
 e2e/diagrams/kanban/nightly-check/plain-vs-markdown.mmd 2 dca5a7e5c1d2cda1
 e2e/diagrams/kanban/nightly-check/priority-other-values.mmd 5 ca93afd3415fd547

@@ -85,19 +85,21 @@ const HEADERS: Readonly<Record<string, string>> = {
   wardley: 'wardley-beta',
   cynefin: 'cynefin-beta',
   usecase: 'usecase-beta',
+  json: 'json',
 };
 
 const BODY = '\n  x\n';
 
 /**
- * Types with no v12 oracle: 12.2.0 does not know them (spec #730's `c4beta`), so v12's
+ * Types with no v12 oracle: 12.2.0 does not know them (spec #730's `c4beta`, spec #1519's
+ * `json`), so v12's
  * `detectType` rejects their header and there is nothing to compare v13 with. They are held to
  * the rule the cases show for every other type, that a comment or directive around the header does
  * not change the type, and to their own probes below. The comparison with v12 stays for every
  * other type, and for these it says only that v12 rejects them, so a v12 that gains the type
  * fails here and the exception is removed.
  */
-const NO_V12_ORACLE: ReadonlySet<string> = new Set(['c4beta']);
+const NO_V12_ORACLE: ReadonlySet<string> = new Set(['c4beta', 'json']);
 
 /** The cases for one header. */
 function cases(h: string): [name: string, text: string][] {

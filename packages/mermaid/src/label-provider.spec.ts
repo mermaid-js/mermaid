@@ -190,4 +190,146 @@ describe('a whole-label provider (D695)', () => {
     await m.render('x', FLOW);
     expect(asked[0]!.deterministic).toBeUndefined();
   });
+
+  it('says what each flowchart label names: a node, an edge or a group (D699)', async () => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    await m.render(
+      'x',
+      'flowchart LR\n  subgraph G["Group"]\n    A["Alpha"]\n  end\n  A -->|goes| B'
+    );
+    const roleOf = (raw: string) => asked.find((a) => a.raw === raw)?.request.role;
+    expect(roleOf('Alpha')).toBe('node');
+    expect(roleOf('goes')).toBe('edge');
+    expect(roleOf('Group')).toBe('group');
+  });
+
+  it.each([
+    [
+      'class',
+      'classDiagram\n  namespace Ns {\n    class Duck\n  }\n  Duck "1" --> "2" Fish : eats',
+      [
+        ['Duck', 'node'],
+        ['eats', 'edge'],
+        ['1', 'edge'],
+        ['Ns', 'group'],
+      ],
+    ],
+    [
+      'state',
+      'stateDiagram-v2\n  state Comp {\n    s1 --> s2 : go\n  }',
+      [
+        ['s1', 'node'],
+        ['go', 'edge'],
+        ['Comp', 'group'],
+      ],
+    ],
+    [
+      'er',
+      'erDiagram\n  CUSTOMER ||--o{ ORDER : places',
+      [
+        ['CUSTOMER', 'node'],
+        ['places', 'edge'],
+      ],
+    ],
+    [
+      'requirement',
+      'requirementDiagram\n  requirement r1 {\n    id: 1\n    text: hello\n  }\n  element e1 {\n    type: sim\n  }\n  e1 - satisfies -> r1',
+      [
+        ['r1', 'node'],
+        ['&lt;&lt;satisfies&gt;&gt;', 'edge'],
+      ],
+    ],
+    [
+      'architecture',
+      'architecture-beta\n  group api[API]\n  service db[Database] in api\n  service app[App]\n  app:R -[calls]-> L:db',
+      [
+        ['Database', 'node'],
+        ['calls', 'edge'],
+        ['API', 'group'],
+      ],
+    ],
+    [
+      'agentflow',
+      'agentflow-beta TB\n  flow F["Group"]\n    A["Alpha"] -->|goes| B["Beta"]\n  end',
+      [
+        ['Alpha', 'node'],
+        ['goes', 'edge'],
+        ['Group', 'group'],
+      ],
+    ],
+    [
+      'block',
+      'block\n  block:grp["Group"]\n    a["Alpha"]\n  end\n  b["Beta"]\n  a -- "goes" --> b',
+      [
+        ['Alpha', 'node'],
+        ['goes', 'edge'],
+        ['Group', 'group'],
+      ],
+    ],
+    [
+      'c4',
+      'C4Context\n  Boundary(b1, "Group") {\n    Person(u, "User")\n  }\n  System(s, "Sys")\n  Rel(u, s, "Uses")',
+      [
+        ['User', 'node'],
+        ['Uses', 'edge'],
+        ['Group', 'group'],
+      ],
+    ],
+    [
+      'usecase',
+      'usecase-beta\n  actor User("User")\n  systemBoundary "Group"\n    Login("Login")\n  end\n  User -- "enters" --> Login',
+      [
+        ['User', 'node'],
+        ['Login', 'node'],
+        ['enters', 'edge'],
+        ['Group', 'group'],
+      ],
+    ],
+    ['mindmap', 'mindmap\n  root((Root))\n    Leaf', [['Root', 'node']]],
+    [
+      'kanban',
+      'kanban\n  todo[Todo]\n    c1[Task]',
+      [
+        ['Task', 'node'],
+        ['Todo', 'group'],
+      ],
+    ],
+    [
+      'ishikawa',
+      'ishikawa-beta\n  Effect\n    Cause\n      Detail',
+      [
+        ['Effect', 'node'],
+        ['Cause', 'node'],
+      ],
+    ],
+    [
+      'eventmodeling',
+      'eventmodeling\n  tf 01 cmd PlaceOrder\n  tf 02 evt OrderPlaced',
+      [
+        ['OrderPlaced', 'node'],
+        ['Events', 'group'],
+      ],
+    ],
+  ] as const)('passes label roles for %s diagrams (D699)', async (_name, source, expected) => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    await m.render('x', source);
+    for (const [raw, role] of expected) {
+      const hit = asked.find((a) => a.raw === raw);
+      expect(hit, `expected label ${JSON.stringify(raw)}`).toBeDefined();
+      expect(hit!.request.role).toBe(role);
+    }
+  });
+
+  it('gets no role from a diagram that sets none', async () => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    await m.render('x', 'pie\n  title Pets\n  "Dogs" : 3');
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((a) => a.request.role === undefined)).toBe(true);
+  });
 });

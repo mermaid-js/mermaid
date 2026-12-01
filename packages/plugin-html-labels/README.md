@@ -45,17 +45,17 @@ Until it is mounted, the diagram shows no label text. If you export the string, 
 Every label goes through [DOMPurify](https://github.com/cure53/DOMPurify) before it enters the page, when it is measured and again when it is mounted. The sanitizer cannot be turned off or configured.
 
 - **Elements:** text formatting (`b`, `i`, `u`, `s`, `em`, `strong`, `code`, `sub`, `sup`, `small`, `mark`, `span`, `font` and the like), blocks (`div`, `p`, `h1` to `h6`, `blockquote`, `pre`, `hr`, `br`), lists, tables, `a` and `img`. The full list is the exported `ALLOWED_TAGS`.
-- **Links and images:** `href` and `src` pass the same check as Mermaid's own links: relative URLs and the schemes in `linkSchemes` (http, https and mailto by default). A link that opens a new window gets `rel="noopener noreferrer"`.
+- **Links and images:** `href` passes core's link check (`checkUrl`: relative URLs and `linkSchemes`, http/https/mailto by default, or relative-only under `stricter`). `src` passes core's image check (`checkImageUrl`: relative URLs, `http`/`https` outside `stricter`, and inline raster `data:image/*` for `png`, `jpeg`, `gif`, `webp`; `data:image/svg+xml` is always refused). Refused attributes are stripped with `URL_REFUSED`. A link that opens a new window gets `rel="noopener noreferrer"`.
 - **Styles:** a `style` attribute is kept, without declarations that position the element or load something (`url(…)`).
 - **Anything else** shaped like a tag, such as `List<T>` or `<iframe>`, is shown as written. `<script>` and `<style>` are dropped with what they hold.
 
-Mermaid draws no style sheet. A label takes the font and text colour of the diagram; its wrapper has the class `html-label` if your page wants to style it.
+Mermaid draws no style sheet. A label takes the font and text colour of the diagram. Its wrapper has the class `html-label` if your page wants to style it, and in node/edge/group diagrams (flowchart, class, state, ER, requirement, architecture, agentflow, block, C4, usecase, mindmap, kanban, ishikawa and eventmodeling) also v12's class: `nodeLabel` for a node's label or a group's, `edgeLabel` for an edge's. Non-graph diagrams and diagram titles have only `html-label`.
 
 ## Where labels stay SVG
 
 - Outside a browser (Node, a worker), in a deterministic render (`deterministic: true`) and in text output. The output is then the same as without the plugin.
 - A label with math (`$$…$$`) or an icon (`fa:…`), so `@mermaid-js/plugin-math` and `@mermaid-js/plugin-icons` still draw it.
-- Text a diagram draws without Mermaid's label layout: info, railroad, sankey, treeView and wardley diagrams, and secondary text in gantt, kanban, class, packet, quadrant, sequence, treemap and xychart.
+- Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley diagrams, and much of it in cynefin, gantt, packet and xychart.
 
 > [!WARNING]
 > Alpha: APIs can change between builds. Pin an exact version.

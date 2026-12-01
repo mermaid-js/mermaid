@@ -43,6 +43,20 @@ const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
     'architecture-cases/entities-outside-core',
     { kind: 'model', detail: /^services\[0\]\.title, services\[1\]\.title$/ },
   ],
+  [
+    'architecture-cases/header-bare',
+    {
+      kind: 'accept',
+      detail: /Expecting token of type 'architecture-beta' but found `architecture`/,
+    },
+  ],
+  [
+    'v12-specs/architecture.test.ts#1',
+    {
+      kind: 'accept',
+      detail: /Expecting token of type 'architecture-beta' but found `architecture`/,
+    },
+  ],
 ]);
 
 /** v12's syntax errors (Langium) and detection failures, which carry no DB message. */

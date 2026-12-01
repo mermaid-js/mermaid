@@ -12,109 +12,29 @@
 import { escAttr } from './escape.ts';
 import type { AllowedAttr, AllowedTag, AttrTypes, GradientAttr, GradientTag } from './types.ts';
 
-const TAG_TABLE: Record<AllowedTag | GradientTag, true> = {
-  svg: true,
-  g: true,
-  path: true,
-  rect: true,
-  circle: true,
-  ellipse: true,
-  polygon: true,
-  polyline: true,
-  line: true,
-  text: true,
-  tspan: true,
-  a: true,
-  title: true,
-  desc: true,
-  image: true,
-  animate: true,
-  defs: true,
-  linearGradient: true,
-  stop: true,
-};
-
-const ATTR_TABLE: Record<AllowedAttr | GradientAttr, true> = {
-  xmlns: true,
-  viewBox: true,
-  width: true,
-  height: true,
-  preserveAspectRatio: true,
-  class: true,
-  id: true,
-  role: true,
-  'aria-roledescription': true,
-  'aria-labelledby': true,
-  'aria-describedby': true,
-  'aria-label': true,
-  'aria-hidden': true,
-  'data-id': true,
-  'data-ast': true,
-  'data-mermaid-version': true,
-  'data-p': true,
-  'data-color-id': true,
-  'data-venn-sets': true,
-  style: true,
-  transform: true,
-  'pointer-events': true,
-  cursor: true,
-  x: true,
-  y: true,
-  x1: true,
-  y1: true,
-  x2: true,
-  y2: true,
-  cx: true,
-  cy: true,
-  r: true,
-  rx: true,
-  ry: true,
-  dx: true,
-  dy: true,
-  d: true,
-  points: true,
-  fill: true,
-  'fill-opacity': true,
-  'fill-rule': true,
-  'clip-rule': true,
-  stroke: true,
-  'stroke-width': true,
-  'stroke-dasharray': true,
-  'stroke-dashoffset': true,
-  'stroke-linecap': true,
-  'stroke-linejoin': true,
-  'stroke-miterlimit': true,
-  'stroke-opacity': true,
-  opacity: true,
-  filter: true,
-  color: true,
-  'font-family': true,
-  'font-size': true,
-  'font-weight': true,
-  'font-style': true,
-  'text-anchor': true,
-  'dominant-baseline': true,
-  'text-decoration': true,
-  'letter-spacing': true,
-  'xml:space': true,
-  href: true,
-  target: true,
-  rel: true,
-  attributeName: true,
-  from: true,
-  to: true,
-  dur: true,
-  repeatCount: true,
-  offset: true,
-  'stop-color': true,
-  'stop-opacity': true,
-  gradientUnits: true,
-};
+const words = (s: string): readonly string[] => s.split(' ');
 
 /** Every element the writer may emit. */
-export const ALLOWED_TAGS: ReadonlySet<string> = new Set(Object.keys(TAG_TABLE));
+export const ALLOWED_TAGS: ReadonlySet<string> = new Set(
+  words(
+    'svg g path rect circle ellipse polygon polyline line text tspan a title desc image animate defs linearGradient stop'
+  )
+);
 /** Every attribute the writer may emit. */
-export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(Object.keys(ATTR_TABLE));
+export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
+  words(
+    'xmlns viewBox width height preserveAspectRatio class id role ' +
+      'aria-roledescription aria-labelledby aria-describedby aria-label aria-hidden ' +
+      'data-id data-ast data-mermaid-version data-p data-color-id data-venn-sets ' +
+      'style transform pointer-events cursor ' +
+      'x y x1 y1 x2 y2 cx cy r rx ry dx dy d points ' +
+      'fill fill-opacity fill-rule clip-rule ' +
+      'stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity ' +
+      'opacity filter color font-family font-size font-weight font-style ' +
+      'text-anchor dominant-baseline text-decoration letter-spacing xml:space ' +
+      'href target rel attributeName from to dur repeatCount offset stop-color stop-opacity gradientUnits'
+  )
+);
 /** The gradients' elements: only the writer itself emits them (D182, D391). */
 export const GRADIENT_TAGS: ReadonlySet<string> = new Set<GradientTag>([
   'defs',
@@ -145,29 +65,16 @@ export const RE_GRADIENT_ID = /^[A-Za-z_][\w-]{0,63}-gradient$/;
 /** A user-space gradient id (D391): a style scope, `-g-` and a base-36 hash. */
 export const RE_USER_GRADIENT_ID = /^([A-Za-z_][\w-]{0,63})-g-[0-9a-z]{1,7}$/;
 /** Elements that may hold character data. */
-export const TEXT_HOLDERS: ReadonlySet<string> = new Set(['text', 'tspan', 'title', 'desc']);
+export const TEXT_HOLDERS: ReadonlySet<string> = new Set(words('text tspan title desc'));
 /** Attributes whose value must be a number. */
-export const NUMERIC_ATTRS: ReadonlySet<string> = new Set([
-  'x',
-  'y',
-  'x1',
-  'y1',
-  'x2',
-  'y2',
-  'cx',
-  'cy',
-  'r',
-  'dx',
-  'dy',
-  'stroke-miterlimit',
-  'from',
-  'to',
-  'dur',
-]);
+export const NUMERIC_ATTRS: ReadonlySet<string> = new Set(
+  words('x y x1 y1 x2 y2 cx cy r dx dy stroke-miterlimit from to dur')
+);
 /** Elements that may carry `href`. */
 export const HREF_TAGS: ReadonlySet<string> = new Set(['a', 'image']);
+const TARGET_KEYWORDS = ['_self', '_blank', '_parent', '_top'] as const;
 /** Link targets that are kept (D62). */
-export const LINK_TARGETS: ReadonlySet<string> = new Set(['_self', '_blank', '_parent', '_top']);
+export const LINK_TARGETS: ReadonlySet<string> = new Set(TARGET_KEYWORDS);
 /** The value of `rel` written on every `_blank` link. */
 export const BLANK_REL = 'noopener noreferrer';
 export const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -180,6 +87,9 @@ export const WRITABLE_TAGS: ReadonlySet<string> = new Set(
   [...ALLOWED_TAGS].filter((t) => !GRADIENT_TAGS.has(t))
 );
 
+const PAINT_KEYWORDS = ['none', 'currentColor', 'transparent'] as const;
+const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
+
 /**
  * Keyword values the attribute types spell out (`AttrTypes`), such as `text-anchor="middle"` or
  * `fill="none"`. Each is a code constant, checked at module load to escape to itself, so the
@@ -191,11 +101,11 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
   'aria-hidden': ['true', 'false'],
   'pointer-events': ['none', 'all', 'visiblePainted'],
   cursor: ['pointer'],
-  fill: ['none', 'currentColor', 'transparent'],
-  stroke: ['none', 'currentColor', 'transparent'],
-  color: ['none', 'currentColor', 'transparent'],
-  'fill-rule': ['nonzero', 'evenodd'],
-  'clip-rule': ['nonzero', 'evenodd'],
+  fill: PAINT_KEYWORDS,
+  stroke: PAINT_KEYWORDS,
+  color: PAINT_KEYWORDS,
+  'fill-rule': RULE_KEYWORDS,
+  'clip-rule': RULE_KEYWORDS,
   'stroke-dasharray': ['none'],
   'stroke-linecap': ['butt', 'round', 'square'],
   'stroke-linejoin': ['miter', 'round', 'bevel'],
@@ -205,8 +115,8 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
   'dominant-baseline': ['auto', 'middle', 'central', 'hanging', 'alphabetic', 'text-before-edge'],
   'text-decoration': ['underline', 'line-through', 'underline line-through', 'none'],
   'xml:space': ['preserve'],
-  target: ['_self', '_blank', '_parent', '_top'],
-  rel: ['noopener noreferrer'],
+  target: TARGET_KEYWORDS,
+  rel: [BLANK_REL],
   attributeName: ['stroke-dashoffset'],
   repeatCount: ['indefinite'],
 };

@@ -68,9 +68,10 @@ describe('usecase diagrams through the public API (#567)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('usecase');
   });
 
-  it('keeps v12’s detector pattern and place, last, after cynefin', () => {
+  it('keeps v12’s detector pattern and place, last of v12’s types, after cynefin', () => {
     const types = DETECTORS.map((d) => d.type);
-    expect(types.at(-1)).toBe('usecase');
+    // Only `json`, a type v12 does not have (D793), comes after it.
+    expect(types.slice(types.indexOf('usecase'))).toEqual(['usecase', 'json']);
     expect(types.indexOf('usecase')).toBe(types.indexOf('cynefin') + 1);
     const m = createMermaid();
     // Case-sensitive, ending at a blank or the end, as v12's `/^\s*usecase-beta(?:\s|$)/`.

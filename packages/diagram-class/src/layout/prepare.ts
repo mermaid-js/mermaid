@@ -1,6 +1,7 @@
 // ClassModel → LayoutGraph (spec #126 T3, DESIGN §6.1): what v12's `ClassDB.getData`
 // (classDb.ts at fa796a943) handed its layout, with every box measured before layout through
 // the injected measurer and every length from the unit profile (D77, ADR-13).
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import {
   fromPx,
@@ -17,6 +18,7 @@ import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/
 import {
   layoutLabel,
   type FontKey,
+  type LabelRole,
   type LabelSource,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
@@ -174,7 +176,12 @@ interface Build {
    */
   readonly read: ReadLabel;
   /** A note, relation label, namespace title or interface name. */
-  readonly label: (text: string, max?: number, markdown?: boolean) => MeasuredLabel;
+  readonly label: (
+    text: string,
+    max?: number,
+    markdown?: boolean,
+    role?: LabelRole
+  ) => MeasuredLabel;
   /** A multiplicity, in `classTerminalFontSize` (v12 `.edgeTerminals`, 11px). */
   readonly terminal: (text: string) => MeasuredLabel;
   readonly px: (value: number, axis: 'x' | 'y') => number;
@@ -214,15 +221,17 @@ export function prepare(model: ClassModel, ctx: ClassLayoutContext): ClassPrepar
   );
   const warnCtx = { config: ctx.config, inline: ctx.inline, warn: (w: Warning) => ctx.warn?.(w) };
   const read: ReadLabel = (text, markdown = false) => readLabel(text, { markdown }, warnCtx);
-  const lay = (source: LabelSource, max: number, key = font): MeasuredLabel =>
-    layoutLabel(source.text, key, max, ctx.measurer, { ...source, inline: ctx.inline });
+  const lay = (source: LabelSource, max: number, role: LabelRole, key = font): MeasuredLabel =>
+    layoutLabel(source.text, key, max, ctx.measurer, { ...source, inline: ctx.inline, role });
   const build: Build = {
     model,
     ctx,
     units,
     read,
-    label: (text, max = Infinity, markdown = false) => lay(read(text, markdown), max),
-    terminal: (text) => lay(read(text), Infinity, { ...font, size: terminalSize(ctx, font.size) }),
+    label: (text, max = Infinity, markdown = false, role = 'node') =>
+      lay(read(text, markdown), max, role),
+    terminal: (text) =>
+      lay(read(text), Infinity, 'edge', { ...font, size: terminalSize(ctx, font.size) }),
     px: (value, axis) => fromPx(units, value, axis),
     groupOf: (ns) => {
       const g = parentOf(ns);
@@ -249,13 +258,12 @@ export function prepare(model: ClassModel, ctx: ClassLayoutContext): ClassPrepar
   const interfaces = model.interfaces.map((iface) => interfaceView(iface, build));
   edges.push(...relationEdges(build));
   const curve = curveResolver(ctx.config.curve, CLASS_CURVE, (w) => ctx.warn?.(w))(conf.curve);
-  const graph = layoutGraph(model, ctx, units, curve, length, {
-    boxes,
-    notes,
-    interfaces,
-    groups,
-    edges,
-  });
+  const graph = withConfigPins(
+    layoutGraph(model, ctx, units, curve, length, { boxes, notes, interfaces, groups, edges }),
+    ctx.config,
+    (w) => ctx.warn?.(w),
+    (id) => [`c:${id}`]
+  );
   return { graph, boxes, notes, interfaces, groups, edges, views: build.views, curve };
 }
 
@@ -269,7 +277,9 @@ function groupViews(nsGroups: readonly NamespaceGroup[], build: Build): Namespac
       layoutId: `s:${g.id}`,
       id: g.id,
       ...(g.ast !== undefined ? { ast: g.ast } : {}),
-      label: g.markdown ? build.label(g.label.slice(1, -1), Infinity, true) : build.label(g.label),
+      label: g.markdown
+        ? build.label(g.label.slice(1, -1), Infinity, true, 'group')
+        : build.label(g.label, Infinity, false, 'group'),
       ...withParent(g.parent === undefined ? undefined : `s:${g.parent}`),
       depth,
     };
@@ -367,7 +377,7 @@ function relationEdges(build: Build): ClassEdgeView[] {
     const source = endOf(rel.start);
     const target = endOf(rel.end);
     if (source === undefined || target === undefined) continue;
-    const middle = rel.label ? build.label(rel.label, edgeWrap) : undefined;
+    const middle = rel.label ? build.label(rel.label, edgeWrap, false, 'edge') : undefined;
     const startLabel = multiplicity(rel.start.multiplicity);
     const endLabel = multiplicity(rel.end.multiplicity);
     // AST ids are unique per parse (parallel relationships are `e:A>B#2`, …), so the

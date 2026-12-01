@@ -72,8 +72,11 @@ export interface ViewerContext {
   siblings(): Promise<readonly string[]>;
   /** A file's text on disk (root-relative path). Rejects when it can't be read. */
   read(path: string): Promise<string>;
-  /** Replaces `text` (unsaved edits); the shell re-renders and updates `dirty`. */
-  setText(text: string): void;
+  /**
+   * Replaces `text` (unsaved edits); the shell re-renders and updates `dirty`. Resolves once
+   * that render has landed in `outcome` (or a newer one superseded it).
+   */
+  setText(text: string): Promise<void>;
   /** Writes `text` to disk (`PUT`). Resolves `false` and shows the banner on failure. */
   save(): Promise<boolean>;
   /** Drops unsaved edits and reloads the file from disk. */

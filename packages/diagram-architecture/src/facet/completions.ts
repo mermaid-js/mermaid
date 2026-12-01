@@ -1,10 +1,10 @@
 /**
  * Architecture completion (DESIGN §4.5, D95, R-LANG-7): the probe's expected kinds mapped to
  * items. An item is offered only where the parser tests its kind at the cursor:
- * `architecture-beta` at the start; the statements as the first word of a line, or after the
- * header on its own line (v12 accepts a first statement there); `row` and `column` after
- * `align`; `in` after a declaration's id, icon or label; the sides after an edge end's `:` (and
- * before the right-hand one's); the arrows after the left-hand side, and the right-hand `>`
+ * `architecture` / `architecture-beta` at the start; the statements as the first word of a line,
+ * or after the header on its own line (v12 accepts a first statement there); `row` and `column`
+ * after `align`; `in` after a declaration's id, icon or label; the sides after an edge end's `:`
+ * (and before the right-hand one's); the arrows after the left-hand side, and the right-hand `>`
  * after `--` or `-[label]-`.
  *
  * Ids, from the model (so only ids v12 registered):
@@ -204,8 +204,8 @@ export function architectureCompletions(
   const range = wordRange(text, tokens, probe, wordStop);
   const prefix = text.slice(range.start, probe.offset);
   const c: Context = { ...c0, before: lineTokens(tokens, range.start) };
-  // Nothing but the header before the word on its line: a statement starts here (v12 lets the
-  // first statement share the `architecture-beta` line).
+  // Nothing but the header before the word on its line: a statement starts here (the first
+  // statement may share the `architecture` / `architecture-beta` line).
   const lineStart = c.before.length === 0;
   const out = keywords(
     expected,

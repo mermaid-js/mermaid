@@ -275,9 +275,10 @@ describe('state render properties over both e2e corpora', () => {
   });
 });
 
-describe('state render: transition colour under a lineColor override (D668)', () => {
-  // v12 sets `transitionColor` once, before an author's overrides in `default` and `dark`, so
-  // their transitions keep #333333 and #d3d3d3; `forest` and `base` recompute it from lineColor.
+describe('state render: transition colour under a lineColor override (D824, #1311)', () => {
+  // D824 (replacing D668): `transitionColor` defaults to `lineColor` and arrowheads stay on
+  // `arrowheadColor` (D680), so setting `lineColor` recolours transition lines, their label tag
+  // borders (D627) and arrowheads together in every theme, including `default` and `dark`.
   const source = 'stateDiagram-v2\n  [*] --> A\n  A --> B : go';
   const draw = async (theme: MermaidConfig['theme'], themeVariables: Record<string, string>) => {
     const m = createMermaid();
@@ -286,17 +287,20 @@ describe('state render: transition colour under a lineColor override (D668)', ()
     return {
       line: /<g class="edgePaths"[^>]* stroke="([^"]+)"/.exec(svg)?.[1],
       label: /<g class="edgeLabel"[^>]*><rect [^>]* stroke="([^"]+)"/.exec(svg)?.[1],
+      arrow: /<path class="marker"[^>]* fill="([^"]+)"/.exec(svg)?.[1],
     };
   };
 
-  it.each([
-    ['default', '#333333'],
-    ['dark', '#d3d3d3'],
-    ['forest', '#ffd966'],
-    ['base', '#ffd966'],
-  ] as const)('%s draws its transitions and their label borders %s', async (theme, want) => {
-    expect(await draw(theme, { lineColor: '#ffd966' })).toEqual({ line: want, label: want });
-  });
+  it.each(['default', 'dark', 'forest', 'neutral', 'base'] as const)(
+    '%s draws its transitions, label borders and arrowheads with the lineColor override',
+    async (theme) => {
+      expect(await draw(theme, { lineColor: '#ffd966' })).toEqual({
+        line: '#ffd966',
+        label: '#ffd966',
+        arrow: '#ffd966',
+      });
+    }
+  );
 });
 
 describe('state render: security and ids', () => {

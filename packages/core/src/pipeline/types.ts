@@ -62,7 +62,7 @@ export interface RenderContext {
   readonly units: UnitProfile;
   /** One render's theme: it records the variables used, so it is never shared. */
   readonly theme: Theme;
-  /** The level resolved once per render from `config.securityLevel` (D75). */
+  /** The level resolved once per render from `config.securityLevel` (D854). */
   readonly securityLevel: SecurityLevel;
   /** Prefix of every id the output writes. */
   readonly idPrefix: string;
@@ -121,6 +121,16 @@ export interface RenderContext {
    * absent for a stand-in engine, text output, or a layout with no part.
    */
   readonly layoutPart?: unknown;
+  /**
+   * Whether the name in `config.layout` found a layout: a built-in one, or one that is
+   * registered. False when the name is unknown or its plugin is not registered
+   * (`LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED`): the diagram's own default engine then draws, or
+   * `layered`. True also while a registered layout is not loaded yet and `layered` draws in its
+   * place (`placeholders`). Absent outside a graph layout and in a context that `mermaid` did
+   * not make. A diagram that treats engines differently reads it with the name (D792), not the
+   * name alone.
+   */
+  readonly layoutFound?: boolean;
   /**
    * The diagrams this one embeds (ADR-15), rendered before the draw: the block with this id
    * (`ParseResult.embeds`), for `SvgWriter.embed()`. Absent when there are none, in text

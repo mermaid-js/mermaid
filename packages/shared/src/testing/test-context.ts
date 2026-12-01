@@ -159,7 +159,7 @@ export function testRenderContext(
     measurer: options.measurer ?? tableMeasurer,
     units: pxProfile,
     theme,
-    securityLevel: options.securityLevel ?? 'default',
+    securityLevel: options.securityLevel ?? 'strict',
     idPrefix: options.idPrefix ?? TEST_ID_PREFIX,
     version: TEST_VERSION,
     layout,

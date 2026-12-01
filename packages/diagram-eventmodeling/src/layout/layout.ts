@@ -30,6 +30,7 @@ import {
   layoutLabel,
   Style,
   type FontKey,
+  type LabelRole,
   type MeasuredLabel,
   type Run,
 } from '@mermaid-js/core/text';
@@ -71,7 +72,7 @@ export type EventModelLayoutContext = Pick<RenderContext, 'config' | 'measurer' 
 
 interface Env {
   /** `text` through core's label layout in the layout's font, wrapped at `wrap`. */
-  label(text: string, wrap: number, style: number): MeasuredLabel;
+  label(text: string, wrap: number, style: number, role?: LabelRole): MeasuredLabel;
   /** The width of `text` in mono. */
   monoWidth(text: string): number;
 }
@@ -81,7 +82,12 @@ function environment(font: FontKey, { measurer, inline }: EventModelLayoutContex
   // No inline boxes here.
   const options = { inline: tagsOnly(inline) };
   return {
-    label: (text, wrap, style) => layoutLabel(text, font, wrap, measurer, { ...options, style }),
+    label: (text, wrap, style, role) =>
+      layoutLabel(text, font, wrap, measurer, {
+        ...options,
+        style,
+        ...(role ? { role } : {}),
+      }),
     monoWidth: (text) => measurer.width(text, font, Style.Mono),
   };
 }
@@ -147,7 +153,7 @@ export function layoutEventModel(
     // A lane holding a route under its row or a self loop reaches `lanePadding` below it (D659).
     const fit = Math.max(M.laneMinHeight, laneTallest[k] ?? 0) + 2 * M.lanePadding;
     const height = Math.max(fit, (under.depth[k] as number) + M.lanePadding);
-    const text = env.label(lane.label, Infinity, Style.Bold);
+    const text = env.label(lane.label, Infinity, Style.Bold, 'group');
     const labelAt = { x: M.laneLabelX, y: y + M.laneLabelY };
     lanes.push({
       index: lane.index,
@@ -220,7 +226,7 @@ interface BoxText {
  */
 function boxText(env: Env, name: string, data: string | undefined): BoxText {
   const room = M.boxMaxHeight - 2 * M.boxTextPadding;
-  const fullName = env.label(name, M.textWrap, Style.Bold);
+  const fullName = env.label(name, M.textWrap, Style.Bold, 'node');
   const nameLabel = upTo(fullName, room);
   const gap = nameLabel.lineHeight;
   // Empty data (`""`, `{}`, a `[[ref]]` to an empty block) is no data: no gap, no line.
@@ -274,7 +280,7 @@ function dataLabel(env: Env, text: string): MeasuredLabel {
     const body = source.trimStart();
     const lead = source.slice(0, source.length - body.length);
     const indent = lead === '' ? 0 : Math.min(env.monoWidth(lead), M.textWrap / 2);
-    const label = env.label(literal(body), M.textWrap - indent, Style.Mono);
+    const label = env.label(literal(body), M.textWrap - indent, Style.Mono, 'node');
     lineHeight = label.lineHeight;
     baseline = label.baseline;
     if (label.lines.length === 0) {

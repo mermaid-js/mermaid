@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule16": [
+    "spanRule17": [
       [
         "\\}",
         {
@@ -52,6 +52,12 @@ export default {
       ],
       [
         "architecture-beta(?!-*\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "architecture(?!-*\\w)",
         {
           "token": "keyword"
         }
@@ -150,7 +156,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule16"
+          "next": "@spanRule17"
         }
       ],
       [

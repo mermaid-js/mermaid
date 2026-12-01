@@ -67,30 +67,71 @@ export function layoutSequence(model: SequenceModel, ctx: SequenceLayoutContext)
 /** How many times the label room is checked and the columns placed again (cells only). */
 const LABEL_ROUNDS = 2;
 
+interface BoxBorders {
+  readonly byParticipant: Map<string, BoxLayout>;
+  readonly columns: number[];
+}
+
+/** Maps each boxed participant to its box and collects every vertical box border column. */
+function boxBorders(boxes: readonly BoxLayout[]): BoxBorders {
+  const byParticipant = new Map<string, BoxLayout>();
+  const columns: number[] = [];
+  for (const box of boxes) {
+    columns.push(box.x, box.x + box.width - 1);
+    for (const id of box.participants) byParticipant.set(id, box);
+  }
+  return { byParticipant, columns };
+}
+
+/**
+ * The number of border-free cells strictly between `lo` and `hi` in the gap widened by
+ * `before`'s margin, accounting for box borders inside `(lo, hi)` (#1427).
+ */
+function clearGapCells(
+  lo: number,
+  hi: number,
+  before: string,
+  right: string,
+  at: ReadonlyMap<string, number>,
+  boxes: BoxBorders
+): number {
+  const between = boxes.columns.filter((c) => c > lo && c < hi);
+  if (between.length === 0) return hi - lo - 1;
+  const xBefore = at.get(before) ?? lo;
+  const boxBefore = boxes.byParticipant.get(before);
+  const boxRight = boxes.byParticipant.get(right);
+  const gapLo =
+    boxBefore && boxBefore !== boxRight
+      ? boxBefore.x + boxBefore.width - 1
+      : Math.max(lo, ...between.filter((c) => c < xBefore));
+  const gapHi = boxRight && boxRight !== boxBefore ? boxRight.x : hi;
+  return gapHi - gapLo - 1;
+}
+
 /**
  * The cells to add after a column so that each message label between two participants fits
- * between their lifelines with a space on each side: the gap just left of the message's
- * right-hand end takes the shortfall (cells only).
+ * between their lifelines (and clear of any box borders between them, #1427) with a space on
+ * each side: the gap just left of the message's right-hand end takes the shortfall (cells only).
  */
 function labelRoom(layout: SequenceLayout): Map<string, number> {
   const out = new Map<string, number>();
   const order = layout.participants.map((p) => p.id);
   const at = new Map(layout.participants.map((p) => [p.id, p.lifeline.x]));
+  const boxes = boxBorders(layout.boxes);
   for (const msg of layout.messages) {
     if (!msg.label || msg.from === msg.to) continue;
     const a = at.get(msg.from);
     const b = at.get(msg.to);
     if (a === undefined || b === undefined) continue;
-    const [lo, hi] = a < b ? [a, b] : [b, a];
-    const first = msg.label.x;
-    const last = msg.label.x + msg.label.width - 1;
-    if (first > lo && last < hi) continue;
-    const right = a < b ? msg.to : msg.from;
+    const [lo, hi, right] = a < b ? [a, b, msg.to] : [b, a, msg.from];
+    if (msg.label.x > lo && msg.label.x + msg.label.width - 1 < hi) continue;
     const before = order[order.indexOf(right) - 1];
-    // The cells strictly between the lifelines hold the label, a space on each side and, as a
-    // centred label sits a cell off the middle of an arrow that stops short, one more each side.
-    const short = msg.label.width + 2 * 2 - (hi - lo - 1);
-    if (before !== undefined && short > 0) out.set(before, Math.max(out.get(before) ?? 0, short));
+    if (before === undefined) continue;
+    // The cells strictly between the lifelines (or box borders) hold the label, a space on each
+    // side and, as a centred label sits a cell off the middle of an arrow that stops short, one
+    // more each side.
+    const short = msg.label.width + 2 * 2 - clearGapCells(lo, hi, before, right, at, boxes);
+    if (short > 0) out.set(before, Math.max(out.get(before) ?? 0, short));
   }
   return out;
 }
@@ -150,7 +191,7 @@ function layoutOnce(
   // The columns of the box borders, which labels keep clear of in cells.
   const pad = 2 * m.boxMargin.x;
   const borders = m.cells ? boxes.flatMap((g) => [g.x - pad, g.x + g.width + pad - 1]) : [];
-  const rows = new Rows(env, geometryOf(model.statements, env), b, borders);
+  const rows = new Rows(env, geometryOf(model.statements, env, borders), b, borders);
   rows.statements(model.statements);
 
   // The bottom row: mirrored boxes, or where they would be; below the tail of any activation.

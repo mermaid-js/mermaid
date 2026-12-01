@@ -124,8 +124,8 @@ function readMember(text: string, read: ReadLabel): LabelSource {
  *
  * Heights follow v12's `classBox` (P = padding, rows = the compartment's text):
  * - header: P, the annotation and the name, P;
- * - a compartment with rows: P, rows (3 px apart), P; a methods compartment under an empty
- *   attributes one starts 1.5 P down (v12 held P/2 for the missing attributes);
+ * - a compartment with rows: P, rows (3 px apart), P (D822: symmetric P top and bottom,
+ *   including methods under an empty attributes compartment);
  * - an empty compartment: 2 P, or 1.5 P each when the class has no members at all;
  * - `hideEmptyMembersBox` and no members: the header alone.
  */
@@ -138,7 +138,12 @@ export function measureBox(
   inline?: InlineSpans
 ): ClassBoxGeometry {
   const measure = (source: LabelSource, style: StyleBits): MeasuredLabel =>
-    layoutLabel(source.text, font, Infinity, measurer, { ...source, style, inline });
+    layoutLabel(source.text, font, Infinity, measurer, {
+      ...source,
+      style,
+      inline,
+      role: 'node',
+    });
   // A blank row (`class A[" "]`) still takes a line.
   const { lineHeight } = measurer.metrics(font);
   const tall = (label: MeasuredLabel): number => Math.max(label.height, lineHeight);
@@ -175,8 +180,7 @@ export function measureBox(
       dividers.push(y);
       const top = y;
       const rows: ClassRow[] = [];
-      const lead = kind === 'methods' && node.attributes.length === 0 ? 1.5 * P : P;
-      let at = top + lead;
+      let at = top + P;
       for (const member of list) {
         const text = memberLabel(member);
         const style = CLASSIFIER_STYLE[member.classifier] ?? 0;

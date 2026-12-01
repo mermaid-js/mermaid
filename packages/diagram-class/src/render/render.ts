@@ -25,7 +25,9 @@ import {
   placeTitle,
   titledViewBox,
   type PaletteTint,
+  type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -173,7 +175,7 @@ export function renderClass(
     ctx.theme.number('fontSize')
   );
   const ink = title && ctx.theme.color('textColor');
-  openRoot(scene, model, titledViewBox(layout, title, 8));
+  openRoot(scene, model, classViewBox(layout, p, title));
   if (scene.paint.cluster) drawNamespaces(scene);
   // One `data-id` per relationship, on its line, its label and its multiplicities.
   const idOf = edgeIds(model);
@@ -190,6 +192,78 @@ export function renderClass(
   if (title && ink)
     w.label(title.label, title.x, title.y, { class: 'classDiagramTitleText', fill: ink });
   w.close();
+}
+
+/** Axis-aligned extents of a box in diagram coordinates. */
+interface Bounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The extents of `base`, as `openSvgRoot` resolves it. */
+function boxBounds(base: ReturnType<typeof titledViewBox>): Bounds {
+  if (!('width' in base)) {
+    const [x, y, w, h] = base;
+    return { left: x, top: y, right: x + w, bottom: y + h };
+  }
+  const left = base.x ?? 0;
+  const top = base.y ?? 0;
+  return {
+    left,
+    top,
+    right: left + Math.max(1, Math.ceil(base.width)),
+    bottom: top + Math.max(1, Math.ceil(base.height)),
+  };
+}
+
+/** `box` expanded to cover every placed multiplicity label. */
+function multiplicityBounds(layout: ClassLayout, p: ClassPrepared, box: Bounds): Bounds {
+  const b: Bounds = { ...box };
+  const grow = (label: MeasuredLabel | undefined, pos: { x: number; y: number } | undefined) => {
+    if (!label || !pos) return;
+    b.left = Math.min(b.left, pos.x - label.width / 2);
+    b.top = Math.min(b.top, pos.y - label.height / 2);
+    b.right = Math.max(b.right, pos.x + label.width / 2);
+    b.bottom = Math.max(b.bottom, pos.y + label.height / 2);
+  };
+  for (const e of p.edges) {
+    const at = layout.edges.get(e.layoutId);
+    if (!at) continue;
+    grow(e.startLabel, at.startLabel);
+    grow(e.endLabel, at.endLabel);
+  }
+  return b;
+}
+
+/**
+ * The viewBox of the drawing and its front-matter title, grown to hold any multiplicity label
+ * that extends past it (#1317). Diagrams whose multiplicities already sit inside the base box
+ * keep that box untouched.
+ */
+function classViewBox(
+  layout: ClassLayout,
+  p: ClassPrepared,
+  title: PlacedTitle | undefined
+): ReturnType<typeof titledViewBox> {
+  const base = titledViewBox(layout, title, 8);
+  const box = boxBounds(base);
+  const full = multiplicityBounds(layout, p, box);
+  if (
+    full.left === box.left &&
+    full.top === box.top &&
+    full.right === box.right &&
+    full.bottom === box.bottom
+  ) {
+    return base;
+  }
+  const pad = p.graph.diagramPadding ?? 8;
+  const left = full.left < box.left ? Math.floor(full.left - pad) : box.left;
+  const top = full.top < box.top ? Math.floor(full.top - pad) : box.top;
+  const right = full.right > box.right ? Math.ceil(full.right + pad) : box.right;
+  const bottom = full.bottom > box.bottom ? Math.ceil(full.bottom + pad) : box.bottom;
+  return [left, top, right - left, bottom - top] as const;
 }
 
 /** The `<svg>` root with its title and description (R-A11Y-1). */
@@ -382,13 +456,15 @@ function drawClass(
   if (!box) return;
   const node = view.node;
   const slot = paint.slotOf(order);
+  // A box the layout grew (TALA, D785) is drawn whole, the content centred in it.
+  const frame = grownBox(view, box);
   const at = placed(box);
   w.open('g', {
     class: 'node' + cls(node.classes),
     'data-id': view.id,
     'data-ast': view.ast,
     'data-color-id': slot?.id,
-    transform: translate(at.x, at.y),
+    transform: translate(at.x + frame.dx, at.y + frame.dy),
     cursor: clickCursor(node.classes),
   });
   if (node.tooltip) textElement(w, 'title', node.tooltip);
@@ -397,7 +473,7 @@ function drawClass(
     node.link === undefined
       ? undefined
       : checkUrl(node.link, {
-          securityLevel: ctx.securityLevel ?? 'default',
+          securityLevel: ctx.securityLevel ?? 'strict',
           linkSchemes: ctx.linkSchemes,
           warn,
         });
@@ -411,10 +487,10 @@ function drawClass(
   };
   w.outline('node', 'rect', {
     class: 'outer-path',
-    x: 0,
-    y: 0,
-    width: view.width,
-    height: view.height,
+    x: -frame.dx,
+    y: -frame.dy,
+    width: frame.width,
+    height: frame.height,
     filter: paint.shadow,
     ...shape,
   });
@@ -426,8 +502,8 @@ function drawClass(
       class: 'divider',
       d: w
         .path()
-        .moveTo(0, y)
-        .lineTo(view.width, y + lift)
+        .moveTo(-frame.dx, y)
+        .lineTo(frame.width - frame.dx, y + lift)
         .done(),
       fill: 'none',
       stroke: shape.stroke,
@@ -466,19 +542,20 @@ function drawNote({ w, layout, paint }: Scene, view: NoteView): void {
   const box = layout.nodes.get(view.layoutId);
   if (!box) return;
   const note = paint.note!;
+  const frame = grownBox(view, box);
   const at = placed(box);
   w.open('g', {
     class: 'node note',
     'data-id': view.id,
     'data-ast': view.ast,
-    transform: translate(at.x, at.y),
+    transform: translate(at.x + frame.dx, at.y + frame.dy),
   });
   w.outline('node', 'rect', {
     class: 'outer-path',
-    x: 0,
-    y: 0,
-    width: view.width,
-    height: view.height,
+    x: -frame.dx,
+    y: -frame.dy,
+    width: frame.width,
+    height: frame.height,
     fill: note.fill,
     stroke: note.stroke,
     'stroke-width': paint.strokeWidth,

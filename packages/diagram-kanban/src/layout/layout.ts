@@ -20,7 +20,12 @@
 import type { Warning } from '@mermaid-js/core';
 import { KANBAN_CONFIG_IGNORED } from '../codes.ts';
 import { fromPx, growRect, type UnitProfile } from '@mermaid-js/core/layout';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { isBarPriority } from '../priority.ts';
 import type { KanbanLayoutContext } from './context.ts';
@@ -41,7 +46,14 @@ import {
   type KanbanUnits,
   type MetaRow,
 } from './metrics.ts';
-import type { CardLayout, ColumnLayout, KanbanLayout, PlacedLabel, PriorityBar } from './types.ts';
+import type {
+  CardLayout,
+  ColumnLayout,
+  KanbanIconSlot,
+  KanbanLayout,
+  PlacedLabel,
+  PriorityBar,
+} from './types.ts';
 
 /** The metrics table in the render's units. */
 type Lengths = { readonly [K in keyof KanbanLengths]: number };
@@ -63,13 +75,26 @@ interface Env {
   readonly sectionWidth: number;
   readonly padding: number;
   readonly font: FontKey;
+  /** False in cells: text output drops icons without reserving a slot (D816). */
+  readonly drawIcons: boolean;
+  /** One line height of the title font: the square icon's desired side (D816). */
+  readonly iconSize: number;
+  /** Width of one probe character: least title wrap to keep an icon beside its title. */
+  readonly iconMinTitle: number;
+  /** Room left under a one-line title in the title row (`max(0, titleRow − line)`). */
+  readonly titleRoom: number;
   /**
    * Lays out `text` wrapped at `wrap`; undefined when there is no text. A word wider than `wrap`
    * is split between characters, in px as in cells, so it stays inside its box (D765; v12 let it
    * overflow). Read by core's label handler (#1368): `markdown` marks a markdown string the
    * parser unwrapped.
    */
-  measure(text: string | undefined, wrap: number, markdown?: true): MeasuredLabel | undefined;
+  measure(
+    text: string | undefined,
+    wrap: number,
+    markdown?: true,
+    role?: LabelRole
+  ): MeasuredLabel | undefined;
 }
 
 /**
@@ -113,21 +138,29 @@ function envOf(ctx: KanbanLayoutContext): Env {
     size: ctx.theme.number('fontSize'),
     weight: FONT_WEIGHT,
   };
+  const measure: Env['measure'] = (text, wrap, markdown, role) => {
+    if (text === undefined) return undefined;
+    const source = readLabel(text, { markdown }, ctx);
+    const label = layoutLabel(source.text, font, wrap, ctx.measurer, {
+      ...source,
+      ...(ctx.inline ? { inline: ctx.inline } : {}),
+      ...(role ? { role } : {}),
+    });
+    return label.lines.length === 0 ? undefined : label;
+  };
+  const probe = measure(TITLE_PROBE, sectionWidth - lengths.titleInset);
+  const line = heightOf(probe);
   return {
     lengths,
     meta,
     sectionWidth,
     padding: convert(config.padding, 'x'),
     font,
-    measure: (text, wrap, markdown) => {
-      if (text === undefined) return undefined;
-      const source = readLabel(text, { markdown }, ctx);
-      const label = layoutLabel(source.text, font, wrap, ctx.measurer, {
-        ...source,
-        ...(ctx.inline ? { inline: ctx.inline } : {}),
-      });
-      return label.lines.length === 0 ? undefined : label;
-    },
+    drawIcons: ctx.units.id !== 'cell',
+    iconSize: line,
+    iconMinTitle: probe?.width ?? lengths.minWrap,
+    titleRoom: Math.max(0, lengths.titleRow - line),
+    measure,
   };
 }
 
@@ -141,6 +174,69 @@ const placed = (text: MeasuredLabel, x: number, y: number): PlacedLabel => ({
 
 const heightOf = (label: MeasuredLabel | undefined): number => label?.height ?? 0;
 
+/** A measured icon + title header before placement, for both cards and columns (D816). */
+interface MeasuredHeader {
+  readonly title?: MeasuredLabel;
+  readonly icon?: { readonly size: number; readonly reference: string; readonly beside: boolean };
+  readonly height: number;
+}
+
+/**
+ * Measures an item's title together with its icon slot (D816). When `room` holds a one-line
+ * square icon, `iconGap` and at least one probe character of title, the icon sits beside the
+ * title and the title wraps in the remaining width; in a very narrow box it stacks above the
+ * title and shrinks to fit `room` so neither overflows.
+ */
+function measureHeader(
+  env: Env,
+  source: { readonly title: string; readonly markdown?: true; readonly icon?: string },
+  room: number,
+  role: LabelRole
+): MeasuredHeader {
+  if (!env.drawIcons || source.icon === undefined) {
+    const title = env.measure(source.title, room, source.markdown, role);
+    return { ...(title ? { title } : {}), height: heightOf(title) };
+  }
+  const { iconGap } = env.lengths;
+  const slot = env.iconSize + iconGap;
+  const beside = room >= slot + env.iconMinTitle;
+  const size = beside ? env.iconSize : Math.min(env.iconSize, room);
+  const title = env.measure(source.title, beside ? room - slot : room, source.markdown, role);
+  let height = size;
+  if (title) height = beside ? Math.max(title.height, size) : size + iconGap + title.height;
+  return {
+    ...(title ? { title } : {}),
+    icon: { size, reference: source.icon, beside },
+    height,
+  };
+}
+
+/** Places a measured header left-aligned at `anchor` or centred on `anchor`, starting at `y`. */
+function placeHeader(
+  header: MeasuredHeader,
+  anchor: number,
+  y: number,
+  iconGap: number,
+  align: 'left' | 'centre'
+): { readonly icon?: KanbanIconSlot; readonly title?: PlacedLabel } {
+  const start = (width: number): number => (align === 'centre' ? anchor - width / 2 : anchor);
+  if (!header.icon)
+    return header.title ? { title: placed(header.title, start(header.title.width), y) } : {};
+  const { size, reference, beside } = header.icon;
+  if (!header.title) return { icon: { x: start(size), y, width: size, height: size, reference } };
+  if (beside) {
+    const iconX = start(size + iconGap + header.title.width);
+    return {
+      icon: { x: iconX, y, width: size, height: size, reference },
+      title: placed(header.title, iconX + size + iconGap, y),
+    };
+  }
+  return {
+    icon: { x: start(size), y, width: size, height: size, reference },
+    title: placed(header.title, start(header.title.width), y + size + iconGap),
+  };
+}
+
 /** One card, its top at `top`, centred on `centre`. */
 function cardOf(
   env: Env,
@@ -152,9 +248,9 @@ function cardOf(
 ): CardLayout {
   const { lengths } = env;
   const wrap = env.sectionWidth - lengths.wrapInset;
-  const title = env.measure(source.title, wrap, source.markdown);
-  const ticket = env.measure(source.ticket, wrap);
-  const assignee = env.measure(source.assigned, wrap);
+  const header = measureHeader(env, source, wrap, 'node');
+  const ticket = env.measure(source.ticket, wrap, undefined, 'node');
+  const assignee = env.measure(source.assigned, wrap, undefined, 'node');
   const width = env.sectionWidth - lengths.cardInset;
   const left = centre - width / 2;
   // Side by side, the ticket starts and the assignee ends `labelInset` in from the card's edges;
@@ -170,9 +266,9 @@ function cardOf(
   const metaRow = stacked
     ? heightOf(ticket) + heightOf(assignee)
     : Math.max(heightOf(ticket), heightOf(assignee));
-  const height = heightOf(title) + 2 * lengths.cardPadY + metaRow * meta.grow;
+  const height = header.height + 2 * lengths.cardPadY + metaRow * meta.grow;
   const titleTop = top + lengths.cardPadY - metaRow * meta.lift;
-  const metaTop = titleTop + heightOf(title);
+  const metaTop = titleTop + header.height;
   const bar: PriorityBar | undefined =
     source.priority !== undefined && isBarPriority(source.priority)
       ? {
@@ -191,7 +287,7 @@ function cardOf(
     y: top,
     width,
     height,
-    ...(title ? { title: placed(title, left + lengths.labelInset, titleTop) } : {}),
+    ...placeHeader(header, left + lengths.labelInset, titleTop, lengths.iconGap, 'left'),
     ...(ticket ? { ticket: placed(ticket, left + lengths.labelInset, metaTop) } : {}),
     ...(assignee
       ? {
@@ -206,25 +302,13 @@ function cardOf(
   };
 }
 
-/**
- * The room the title row leaves under a one-line title: what its least height holds beyond one
- * line of the title font. v12's HTML title had a 1.5 line height that left this room under every
- * line it drew; the SVG title's lines are one font line apart and leave none, so a wrapped title
- * adds it under its last line and keeps the gap a one-line title has above the cards.
- */
-function titleRoom(env: Env): number {
-  const line = heightOf(env.measure(TITLE_PROBE, env.sectionWidth - env.lengths.titleInset));
-  return Math.max(0, env.lengths.titleRow - line);
-}
-
 export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext): KanbanLayout {
   const env = envOf(ctx);
   const { lengths, sectionWidth: W } = env;
   const top = -COLUMN_TOP * W;
-  // Titles first: the tallest sets the row every column shares.
-  const titles = input.columns.map((c) => env.measure(c.title, W - lengths.titleInset, c.markdown));
-  const room = titleRoom(env);
-  const titleRow = Math.max(lengths.titleRow, ...titles.map((t) => heightOf(t) + room));
+  // Headers first: the tallest sets the row every column shares.
+  const headers = input.columns.map((c) => measureHeader(env, c, W - lengths.titleInset, 'group'));
+  const titleRow = Math.max(lengths.titleRow, ...headers.map((h) => h.height + env.titleRoom));
   const columns: ColumnLayout[] = [];
   const cards: CardLayout[] = [];
   let ordinal = 0;
@@ -240,7 +324,6 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
       cards.push(laid);
       y += laid.height + lengths.cardGap;
     });
-    const title = titles[k];
     columns.push({
       ast: source.ast,
       ordinal,
@@ -249,7 +332,7 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
       width: W,
       height:
         Math.max(y - stackTop + lengths.stackEnd, lengths.stackMin) + titleRow - lengths.titleRow,
-      ...(title ? { title: placed(title, centre - title.width / 2, top) } : {}),
+      ...placeHeader(headers[k]!, centre, top, lengths.iconGap, 'centre'),
     });
   });
   const stroke = lengths.stroke;

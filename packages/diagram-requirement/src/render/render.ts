@@ -13,6 +13,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import { pxProfile } from '@mermaid-js/core/layout';
+import { authoredColours } from '@mermaid-js/shared/config/authored';
 import {
   cls,
   openSvgRoot,
@@ -21,6 +22,7 @@ import {
   titledViewBox,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { RequirementRenderContext } from '../layout/context.ts';
@@ -55,6 +57,9 @@ interface Paints {
     readonly shadow: ReturnType<ThemeOf['filter']> | undefined;
     /** How far a divider in `stroke` is lifted: `dividerLift` under the gradient, else 0. */
     readonly lift: number;
+    /** Whether the author set `requirementBackground` / `requirementBorderColor` (beat a palette slot, D815). */
+    readonly authoredFill: boolean;
+    readonly authoredStroke: boolean;
   };
   /** Set exactly when there are relations, the only time `drawRelation*` runs. */
   readonly line?: { readonly stroke: Color; readonly strokeWidth: Length };
@@ -68,7 +73,9 @@ interface Paints {
  * Every theme variable the body uses, looked up before the root is written, so the root
  * `style` declares exactly the aliases used (`theme.rootStyle()`).
  */
-function paints(theme: ThemeOf, p: RequirementPrepared): Paints {
+function paints(ctx: RequirementRenderContext, p: RequirementPrepared): Paints {
+  const { theme } = ctx;
+  const authored = authoredColours(ctx.config);
   const relations = p.relations.length > 0;
   return {
     font: theme.font(),
@@ -80,6 +87,8 @@ function paints(theme: ThemeOf, p: RequirementPrepared): Paints {
       text: theme.color('requirementTextColor'),
       shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
       lift: theme.gradient() ? M.dividerLift : 0,
+      authoredFill: authored.has('requirementBackground'),
+      authoredStroke: authored.has('requirementBorderColor'),
     },
     line: relations
       ? { stroke: theme.color('relationColor'), strokeWidth: theme.length('relationStrokeWidth') }
@@ -113,7 +122,7 @@ export function renderRequirement(
   w: SvgWriter
 ): void {
   const p = layout.requirement ?? prepareRequirement(model, ctx);
-  const scene: Scene = { w, layout, p, ctx, paint: paints(ctx.theme, p) };
+  const scene: Scene = { w, layout, p, ctx, paint: paints(ctx, p) };
   // v12 writes the title centred over the drawing with its baseline `titleTopMargin` (25) above
   // the layout's origin, so 33 above the boxes' top, then fits the viewBox to everything with 8
   // around it (`setupViewPortForSVG`; D218, D652).
@@ -197,6 +206,19 @@ function drawRelationLabel({ w, layout, ctx, paint }: Scene, r: RelationView): v
   });
 }
 
+/**
+ * Box outline paint with precedence: per-element `style` / `classDef` (`...shape`) beats authored
+ * diagram variables (D815), which beat the per-kind palette slot, which beats the theme default.
+ */
+function boxOutline(boxPaint: Paints['box'], slot: PaletteTint | undefined, shape: Attrs): Attrs {
+  return {
+    fill: boxPaint.authoredFill ? boxPaint.fill : (slot?.fill ?? boxPaint.fill),
+    stroke: boxPaint.authoredStroke ? boxPaint.stroke : (slot?.stroke ?? boxPaint.stroke),
+    'stroke-width': boxPaint.strokeWidth,
+    ...shape,
+  };
+}
+
 function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
   const placed = layout.nodes.get(view.id);
   if (!placed) return;
@@ -210,22 +232,17 @@ function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
     'data-color-id': slot?.id,
     transform: translate(placed.x, placed.y),
   });
+  // A box the layout grew (TALA, D785) is drawn whole, the content centred in it.
+  const frame = grownBox(view, placed);
   const left = -view.width / 2;
   const top = -view.height / 2;
-  // The author's `style` / `classDef` wins over the palette (v12 put them inline, over the
-  // palette's CSS), so it is spread after.
-  const outline: Attrs = {
-    fill: slot?.fill ?? boxPaint.fill,
-    stroke: slot?.stroke ?? boxPaint.stroke,
-    'stroke-width': boxPaint.strokeWidth,
-    ...shape,
-  };
+  const outline = boxOutline(boxPaint, slot, shape);
   w.outline('node', 'rect', {
     class: 'basic label-container outer-path',
-    x: left,
-    y: top,
-    width: view.width,
-    height: view.height,
+    x: left - frame.dx,
+    y: top - frame.dy,
+    width: frame.width,
+    height: frame.height,
     filter: boxPaint.shadow,
     ...outline,
   });
@@ -241,7 +258,7 @@ function drawBox({ w, layout, ctx, paint }: Scene, view: BoxView): void {
   if (view.divider !== undefined) {
     // Lifted only where the gradient strokes it; an author's or the palette's stroke is plain.
     const lift = outline.stroke === boxPaint.stroke ? boxPaint.lift : 0;
-    drawDivider(w, view, outline, left, top, lift);
+    drawDivider(w, view, outline, { left: left - frame.dx, top, width: frame.width }, lift);
   }
   w.close();
 }
@@ -256,15 +273,14 @@ function drawDivider(
   w: SvgWriter,
   view: BoxView,
   outline: Attrs,
-  left: number,
-  top: number,
+  { left, top, width }: { left: number; top: number; width: number },
   lift: number
 ): void {
   const y = top + view.divider!;
   const rule = w
     .path()
     .moveTo(left, y)
-    .lineTo(left + view.width, y - lift)
+    .lineTo(left + width, y - lift)
     .done();
   w.open('g', { class: 'divider' });
   w.outline('divider', 'path', {

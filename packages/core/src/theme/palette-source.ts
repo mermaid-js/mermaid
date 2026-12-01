@@ -7,7 +7,7 @@ import { checkCssColor, splitTopLevel } from '../svg/style.ts';
 import type { SafeColor } from '../svg/types.ts';
 import type { ThemeSpec } from './spec.ts';
 import { BASE_PLOT } from './specs/palettes.ts';
-import { baseScalesFor } from './specs/scales.ts';
+import { baseScalesFor } from './specs/base-scales.ts';
 import type { ThemeWarning } from './theme.ts';
 import { GIT_PALETTE_LIMIT, PALETTE_LIMIT, PALETTE_VARIABLES } from './vocabulary.ts';
 

@@ -118,6 +118,7 @@ async function setUp(page: Page): Promise<void> {
   // The test diagram is `width="100%"`: keep it small enough to fit the viewport.
   await page.addStyleTag({ content: '#d { width: 300px; }' });
   await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'loose' });
     await window.mermaid.registerExternalDiagrams(
       [window.menuDiagram as never, window.mermaidInteractions],
       { replace: true }
@@ -296,6 +297,7 @@ test('the real sequence diagram: menus bind on its participant symbols (#145)', 
   await open(page);
   await page.addStyleTag({ content: '#d { width: 600px; }' });
   const codes = await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'loose' });
     await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
     const text = [
       'sequenceDiagram',
@@ -325,4 +327,106 @@ test('the real sequence diagram: menus bind on its participant symbols (#145)', 
   await expect(menu).toBeHidden();
   await symbol(page, '#d', 'B', 'top').click();
   await expect(page.locator('#d div.actorPopupMenu')).toHaveCount(1);
+});
+
+test('the real sequence diagram: menus do not bind outside securityLevel loose (D849)', async ({
+  page,
+}) => {
+  await open(page);
+  const codes = await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'strict' });
+    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    const text = [
+      'sequenceDiagram',
+      '  participant A as Alice',
+      '  participant B as Bob',
+      '  links A: {"Docs": "/docs"}',
+      '  A->>B: hi',
+    ].join('\n');
+    const { svg, bindFunctions, warnings } = await window.mermaid.render('seq-strict', text);
+    const el = document.createElement('div');
+    el.id = 'd';
+    el.innerHTML = svg;
+    document.body.appendChild(el);
+    bindFunctions?.(el);
+    return warnings.map((w) => w.code);
+  });
+  expect(codes).toEqual(['MENU_IGNORED']);
+  await expect(page.locator('#d div.actorPopupMenu')).toHaveCount(0);
+});
+
+const PIE_HOVER_SOURCE = [
+  '---',
+  'config:',
+  '  pie:',
+  '    highlightSlice: hover',
+  '---',
+  'pie title Portfolio Holdings',
+  '  "Stock": 60',
+  '  "Bond": 30',
+  '  "Cash": 10',
+].join('\n');
+
+test('pie highlightSlice hover scales and brightens a hovered slice and restores on leave (D811)', async ({
+  page,
+}) => {
+  await open(page);
+  const warnings = await page.evaluate(async (src) => {
+    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    const result = await window.mermaid.render('pie-hover', src);
+    const el = document.createElement('div');
+    el.id = 'd';
+    el.innerHTML = result.svg;
+    document.body.appendChild(el);
+    result.bindFunctions?.(el);
+    result.bindFunctions?.(el);
+    return result.warnings.map((w) => w.code);
+  }, PIE_HOVER_SOURCE);
+  expect(warnings).not.toContain('PIE_HOVER_IGNORED');
+
+  const stock = page.locator('#d path.pieCircle.highlightedOnHover[data-id="slice:Stock"]');
+  const bond = page.locator('#d path.pieCircle.highlightedOnHover[data-id="slice:Bond"]');
+  await expect(stock).toHaveCount(1);
+  await expect(bond).toHaveCount(1);
+
+  const styles = (sel: string) =>
+    page.locator(sel).evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { transform: cs.transform, opacity: cs.opacity };
+    });
+
+  // Compute a viewport point at 35% of the pie radius along the Stock slice midpoint (108 deg),
+  // clear of the percentage `<text class="slice">` at 75% radius.
+  const hit = await page.evaluate(() => {
+    const circle = document.querySelector('#d circle.pieOuterCircle')!.getBoundingClientRect();
+    const cx = circle.left + circle.width / 2;
+    const cy = circle.top + circle.height / 2;
+    const r = (circle.width / 2) * 0.35;
+    const angle = (108 * Math.PI) / 180;
+    const x = cx + r * Math.sin(angle);
+    const y = cy - r * Math.cos(angle);
+    const target = document.elementFromPoint(x, y);
+    return { x, y, hitId: target?.getAttribute('data-id'), hitTag: target?.tagName.toLowerCase() };
+  });
+  expect(hit.hitTag).toBe('path');
+  expect(hit.hitId).toBe('slice:Stock');
+
+  expect(await styles('#d path.pieCircle[data-id="slice:Stock"]')).toEqual({
+    transform: 'none',
+    opacity: '0.7',
+  });
+
+  await page.mouse.move(hit.x, hit.y);
+  await expect
+    .poll(() => styles('#d path.pieCircle[data-id="slice:Stock"]'))
+    .toEqual({ transform: 'matrix(1.05, 0, 0, 1.05, 0, 0)', opacity: '1' });
+  expect(await styles('#d path.pieCircle[data-id="slice:Bond"]')).toEqual({
+    transform: 'none',
+    opacity: '0.7',
+  });
+
+  await page.mouse.move(2, 2);
+  await expect
+    .poll(() => styles('#d path.pieCircle[data-id="slice:Stock"]'))
+    .toEqual({ transform: 'none', opacity: '0.7' });
 });

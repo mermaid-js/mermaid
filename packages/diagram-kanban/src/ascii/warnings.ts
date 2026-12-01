@@ -1,9 +1,10 @@
 // What the kanban text output cannot show (D82, R-ASCII-5): one `ASCII_DROPPED` warning per
 // feature kind, naming the AST ids of the items it dropped it for, in board order. Each rule is
 // the SVG renderer's own: shared `cls` for the classes it writes and `ticketUrl` for the links
-// it draws. Column colours come from the theme, not the author, so they are not named; icons
-// are drawn by neither output (D376). A board's `accTitle` and `accDescr` (D742) have no text
-// form either: the statements' AST ids are named when the AST is given.
+// it draws. Column colours come from the theme, not the author, so they are not named; item
+// icons (`::icon()` and `@{ icon }`, D816) are drawn in SVG and dropped in text output. A board's
+// `accTitle` and `accDescr` (D742) have no text form either: the statements' AST ids are named
+// when the AST is given.
 import type { Warning } from '@mermaid-js/core';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { KanbanLayout, PlacedLabel } from '../layout/index.ts';
@@ -14,7 +15,7 @@ import { droppedFeatures, emphasised } from '@mermaid-js/shared/ascii';
 import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
-export type AsciiDroppedFeature = 'style' | 'emphasis' | 'link' | 'accessibility';
+export type AsciiDroppedFeature = 'style' | 'emphasis' | 'link' | 'icon' | 'accessibility';
 
 /** One feature kind text output dropped (D82). */
 export type AsciiDroppedWarning = SharedAsciiDroppedWarning<AsciiDroppedFeature>;
@@ -25,6 +26,7 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'classes (:::)',
   emphasis: 'bold and italic text',
   link: 'ticket links (kanban.ticketBaseUrl)',
+  icon: 'icons (::icon() and @{ icon })',
   accessibility: 'accTitle and accDescr',
 };
 
@@ -72,6 +74,7 @@ export function asciiWarnings(
     if (drawn.labels.some((l) => emphasised(l?.text))) dropped.add('emphasis', item.ast);
     // As `drawCard`: a drawn ticket whose URL passes the check is a link.
     if (drawn.ticket && ticketUrl(item.ticket, linkCtx)) dropped.add('link', item.ast);
+    if (item.icon !== undefined && item.icon.trim() !== '') dropped.add('icon', item.ast);
   }
   return dropped.warnings(ast);
 }

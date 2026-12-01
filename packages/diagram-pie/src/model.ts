@@ -32,4 +32,6 @@ export interface PieModel {
   readonly accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`), e.g. `PIE_DUPLICATE_SLICE`. */
   readonly warnings: readonly Diagnostic[];
+  /** Set when a registered extension claims `'hover'` so `PIE_HOVER_IGNORED` is suppressed (D811). */
+  readonly hoverClaimed?: true;
 }

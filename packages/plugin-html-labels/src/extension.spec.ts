@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
-import type { Measured } from './dom.ts';
+import type { LabelSource, Measured } from './dom.ts';
 import { extensionWith, type Env } from './extension.ts';
-import type { LinkRules } from './sanitize.ts';
+import { tidyAttributes, type LinkRules } from './sanitize.ts';
 
 /** What the stand-in environment was asked. */
 interface Calls {
-  measured: { html: string; maxWidth: number; family: string }[];
+  measured: LabelSource[];
   links: LinkRules[];
   mounted: number;
 }
@@ -25,9 +25,10 @@ function standIn(hasDocument = true): { env: Env; calls: Calls } {
       calls.links.push({ linkSchemes: links.linkSchemes, securityLevel: links.securityLevel });
       return (() => undefined) as never;
     },
-    measure(_document, _sanitize, html, font, maxWidth): Measured {
-      calls.measured.push({ html, maxWidth, family: font.family });
-      return { width: 200, height: 60, html: `<div class="html-label">${html}</div>` };
+    measure(_document, _sanitize, label): Measured {
+      calls.measured.push(label);
+      const html = `<div class="${label.className}">${label.html}</div>`;
+      return { width: 200, height: 60, html };
     },
     mount: () => ++calls.mounted,
   };
@@ -51,7 +52,7 @@ describe('the HTML labels extension', () => {
     const r = await (await api(extensionWith(env))).render('x', FLOW);
     expect(count(r.svg, PLACEHOLDER)).toBe(3);
     expect(r.svg).toContain(
-      '<desc>&lt;div class=&quot;html-label&quot;&gt;Alpha &lt;b&gt;one&lt;/b&gt;&lt;/div&gt;</desc>'
+      '<desc>&lt;div class=&quot;html-label nodeLabel&quot;&gt;Alpha &lt;b&gt;one&lt;/b&gt;&lt;/div&gt;</desc>'
     );
     expect(r.svg).toContain('&lt;strong&gt;Beta&lt;/strong&gt;');
     expect(calls.measured.map((m) => m.html)).toContain('goes');
@@ -70,7 +71,24 @@ describe('the HTML labels extension', () => {
     await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Same"] --> B["Same"]');
     expect(calls.measured).toHaveLength(1);
     expect(calls.measured[0]!.maxWidth).toBeGreaterThan(0);
-    expect(calls.measured[0]!.family).not.toBe('');
+    expect(calls.measured[0]!.font.family).not.toBe('');
+  });
+
+  it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {
+    const { env, calls } = standIn();
+    const text = 'flowchart LR\n  subgraph G["Group"]\n    A["Alpha"]\n  end\n  A -->|goes| B';
+    await (await api(extensionWith(env))).render('x', text);
+    const classOf = (html: string) => calls.measured.find((m) => m.html === html)?.className;
+    expect(classOf('Alpha')).toBe('html-label nodeLabel');
+    expect(classOf('Group')).toBe('html-label nodeLabel');
+    expect(classOf('goes')).toBe('html-label edgeLabel');
+  });
+
+  it('gives the label of a diagram that names no role the plain class', async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'pie\n  title Pets\n  "Dogs" : 3');
+    expect(calls.measured.length).toBeGreaterThan(0);
+    expect(calls.measured.every((m) => m.className === 'html-label')).toBe(true);
   });
 
   it('mounts through bindFunctions, with the sanitizer of the render', async () => {
@@ -176,4 +194,132 @@ describe('the HTML labels extension declines (D697)', () => {
     r.bindFunctions?.({} as Element);
     expect(calls.mounted).toBe(0);
   });
+});
+
+/**
+ * Minimal tag-attribute sanitizer backed by the real `tidyAttributes`, so tests exercise
+ * `createMermaid().render()` + `bindFunctions(el)` in Node (R-ARCH-1).
+ */
+function sanitizingEnv() {
+  const mountedHtml: string[] = [];
+  function runTidy(html: string, links: LinkRules): string {
+    return html.replace(
+      /<([a-zA-Z][\w-]*)(\s[^<>]*)?(\/?)>/g,
+      (_all, tag: string, raw: string | undefined, end: string) => {
+        const attrs = new Map<string, string>();
+        const re = /([a-zA-Z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+        for (const m of (raw ?? '').matchAll(re))
+          attrs.set(m[1]!.toLowerCase(), m[2] ?? m[3] ?? '');
+        const fake = {
+          getAttribute: (name: string) => attrs.get(name) ?? null,
+          hasAttribute: (name: string) => attrs.has(name),
+          setAttribute: (name: string, value: string) => void attrs.set(name, value),
+          removeAttribute: (name: string) => void attrs.delete(name),
+        };
+        tidyAttributes(fake as unknown as Element, links);
+        const rendered = [...attrs].map(([k, v]) => ` ${k}="${v}"`).join('');
+        return `<${tag}${rendered}${end}>`;
+      }
+    );
+  }
+  const env: Env = {
+    document: () => ({}) as Document,
+    sanitizer(_document, links) {
+      return ((html: string) => runTidy(html, links)) as never;
+    },
+    measure(_document, sanitize, label): Measured {
+      const html = `<div class="${label.className}">${(sanitize as unknown as (h: string) => string)(label.html)}</div>`;
+      return { width: 200, height: 60, html };
+    },
+    mount(root, sanitize) {
+      const raw = (root as unknown as { html: string }).html;
+      mountedHtml.push((sanitize as unknown as (h: string) => string)(raw));
+      return 1;
+    },
+  };
+  return { env, mountedHtml };
+}
+
+function descText(svg: string): string {
+  const m = /<desc>([^<]*)<\/desc>/.exec(svg);
+  return (m?.[1] ?? '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+}
+
+describe('HTML label URL and image sanitization through render() + bindFunctions() (D854)', () => {
+  const RASTER = [
+    ['png', 'data:image/png;base64,iVBORw0KGgo='],
+    ['jpeg', 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='],
+    ['gif', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'],
+    ['webp', 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='],
+  ] as const;
+
+  it.each(RASTER)(
+    'under stricter, keeps inline %s data: <img src> with no warning',
+    async (_kind, url) => {
+      const { env, mountedHtml } = sanitizingEnv();
+      const m = await api(extensionWith(env), { securityLevel: 'stricter' });
+      const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
+      expect(r.warnings).toEqual([]);
+      const stored = descText(r.svg);
+      expect(stored).toContain(`src="${url}"`);
+      r.bindFunctions!({ html: stored } as unknown as Element);
+      expect(mountedHtml[0]).toContain(`src="${url}"`);
+    }
+  );
+
+  it('under stricter, strips external https:// <img src> with URL_REFUSED and keeps relative src', async () => {
+    const { env, mountedHtml } = sanitizingEnv();
+    const m = await api(extensionWith(env), { securityLevel: 'stricter' });
+    const r = await m.render(
+      'x',
+      "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <img src='./ok.png'>\"]"
+    );
+    expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    const stored = descText(r.svg);
+    expect(stored).not.toContain('https://example.com/pic.png');
+    expect(stored).toContain('src="./ok.png"');
+    r.bindFunctions!({ html: stored } as unknown as Element);
+    expect(mountedHtml[0]).not.toContain('https://example.com/pic.png');
+    expect(mountedHtml[0]).toContain('src="./ok.png"');
+  });
+
+  it.each(['loose', 'strict', 'stricter'] as const)(
+    'under %s, refuses data:image/svg+xml <img src> with URL_REFUSED and does not warn again on mount',
+    async (level) => {
+      const { env, mountedHtml } = sanitizingEnv();
+      const m = await api(extensionWith(env), { securityLevel: level });
+      const svgData = 'data:image/svg+xml;base64,PHN2Zy8+';
+      const r = await m.render('x', `flowchart LR\n  A["<img src='${svgData}'>"]`);
+      expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+      expect(descText(r.svg)).not.toContain('src=');
+      // Even if a stored placeholder were tampered with before mount, re-sanitizing strips it
+      // without mutating `result.warnings` after render() returned.
+      r.bindFunctions!({ html: `<img src="${svgData}">` } as unknown as Element);
+      expect(mountedHtml[0]).not.toContain('src=');
+      expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    }
+  );
+
+  it.each(['loose', 'strict'] as const)(
+    'under %s, keeps external https:// <img src> and <a href> with no warning',
+    async (level) => {
+      const { env, mountedHtml } = sanitizingEnv();
+      const m = await api(extensionWith(env), { securityLevel: level });
+      const r = await m.render(
+        'x',
+        "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <a href='https://example.com'>go</a>\"]"
+      );
+      expect(r.warnings).toEqual([]);
+      const stored = descText(r.svg);
+      expect(stored).toContain('src="https://example.com/pic.png"');
+      expect(stored).toContain('href="https://example.com"');
+      r.bindFunctions!({ html: stored } as unknown as Element);
+      expect(mountedHtml[0]).toContain('src="https://example.com/pic.png"');
+      expect(mountedHtml[0]).toContain('href="https://example.com"');
+    }
+  );
 });

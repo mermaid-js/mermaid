@@ -213,19 +213,24 @@ describe('class links (#156 renderer, checked as flowchart links)', () => {
     }
   });
 
-  it('honours securityLevel strict and linkSchemes as flowchart does', async () => {
+  it('honours securityLevel stricter and linkSchemes as flowchart does', async () => {
     const text =
       'classDiagram\nclass A\nclass B\nclass C\nlink A "https://example.com"\nlink B "./page"\nlink C "tel:123"\n';
     const flow =
       'flowchart LR\nA\nB\nC\nclick A "https://example.com"\nclick B "./page"\nclick C "tel:123"\n';
     const hrefs = (svg: string) => [...svg.matchAll(/<a href="([^"]*)"/g)].map(([, h]) => h);
-    for (const config of [{ securityLevel: 'strict' as const }, { linkSchemes: ['tel'] }, {}]) {
+    for (const config of [
+      { securityLevel: 'stricter' as const },
+      { securityLevel: 'strict' as const },
+      { linkSchemes: ['tel'] },
+      {},
+    ]) {
       const m = await mermaid(config);
       const cls = hrefs((await m.render('d', text)).svg);
       expect(cls, JSON.stringify(config)).toEqual(hrefs((await m.render('d', flow)).svg));
     }
-    const strict = await mermaid({ securityLevel: 'strict' });
-    expect(hrefs((await strict.render('d', text)).svg)).toEqual(['./page']);
+    const stricter = await mermaid({ securityLevel: 'stricter' });
+    expect(hrefs((await stricter.render('d', text)).svg)).toEqual(['./page']);
   });
 
   it("treats securityLevel 'sandbox' as the default level, as flowchart does (D48)", async () => {

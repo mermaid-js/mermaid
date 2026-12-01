@@ -23,4 +23,5 @@ export const architectureDocs: Readonly<Partial<Record<number, string>>> = {
   [T.AccDescr]: "`accDescr: …` or `accDescr { … }`: the accessible description.",
   [T.AccTitle]: "`accTitle: …`: the accessible title.",
   [T.Title]: "`title Shop`: the title, kept for accessibility tools but not drawn (the last one wins).",
+  [T.Architecture]: "`architecture`: starts an architecture diagram.",
 };

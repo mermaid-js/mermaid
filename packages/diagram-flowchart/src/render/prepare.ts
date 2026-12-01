@@ -5,6 +5,7 @@
 // before layout (DESIGN §6.1).
 import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
+import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { pointTrim } from '@mermaid-js/shared/svg/arrowheads';
@@ -16,7 +17,12 @@ import {
   foldedTypeText,
 } from '@mermaid-js/core/svg/folded';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
 import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from './config-length.ts';
 import type { FlowRenderContext } from './context.ts';
@@ -127,7 +133,8 @@ interface Measure {
     markdown: boolean,
     f: FontKey,
     max: number,
-    bits?: number
+    bits?: number,
+    role?: LabelRole
   ) => MeasuredLabel;
   /**
    * The curve for the given names, strongest first, then the global `curve`, then `rounded`
@@ -154,23 +161,27 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   // flowchart.padding: the classic themes' padding variables are multiples of it (D152).
   const length = configLengths(flow, flowchartConfigDefaults, (w) => ctx.warn(w));
   const pad = length('padding') ?? flowchartConfigDefaults.padding!;
+  // This is the only place the builder looks at which profile it has.
+  const cells = units.id === 'cell';
   const m: Measure = {
     ctx,
     font,
     pads: themePads(ctx.theme, pad),
     wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
     minWidth: length('minNodeWidth') ?? 0,
-    // This is the only place the builder looks at which profile it has.
-    cells: units.id === 'cell',
+    cells,
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
-    label: (text, markdown, f, max, bits = 0) => {
+    // v12's HTML labels kept a long word whole (D852, #1547); in cells it is split to fit its box.
+    label: (text, markdown, f, max, bits = 0, role = 'node') => {
       const source = readLabel(text, { markdown }, ctx);
       const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
       return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, {
         ...source,
         style: bits,
         inline,
+        role,
+        keepWords: !cells,
       });
     },
     curveOf: curveResolver(ctx.config.curve, FLOWCHART_CURVE, (w) => ctx.warn(w)),
@@ -180,7 +191,11 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const nest = nesting(model, rootDir);
   const { views, groups, nodes } = nodeViews(model, nest, m);
   const edges = edgeViews(model, nest.collapsedInto, views, m);
-  const graph = layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length);
+  const graph = withConfigPins(
+    layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
+    ctx.config,
+    (w) => ctx.warn(w)
+  );
   return { graph, groups, nodes, edges, views, pads: m.pads };
 }
 
@@ -270,7 +285,7 @@ function nodeViews(
   for (const view of groups) {
     const sg = subgraphs.get(view.id)!;
     const [f, bits] = textStyle(view.style, m.font);
-    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits);
+    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, 'group');
   }
   groups.sort((g, h) => g.depth - h.depth);
   return { views, groups, nodes };
@@ -383,7 +398,7 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits),
+      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, 'edge'),
       style,
       start,
       end,
@@ -435,6 +450,7 @@ function layoutGraph(
     nodes: nodes.map((n): LayoutNode => {
       const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
       if (n.parent !== undefined) node.parent = n.parent;
+      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
       // A text-form box leaves the span to the engine's `corner` metric.
       if (!m.cells && n.shape !== 'img' && n.shape !== 'icon') {
         node.span = shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)));

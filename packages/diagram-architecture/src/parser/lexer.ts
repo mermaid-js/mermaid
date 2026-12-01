@@ -3,13 +3,15 @@
  * built from `architecture.langium`, `arch.langium` and `common.langium`), in its order, as
  * dumped from the 2.0.1 runtime (parser-method §1, D213):
  *
- *   architecture-beta, junction, service, column, group, align, row, `--`, in, `:`, `-`,
- *   ARROW_DIRECTION, ARROW_GROUP, ARROW_INTO, ACC_DESCR, ACC_TITLE, TITLE, STRING, ID, NEWLINE,
- *   WHITESPACE (skipped), YAML, DIRECTIVE, SINGLE_LINE_COMMENT (hidden), ARCH_ICON, ARCH_TITLE.
+ *   architecture-beta, architecture (D812), junction, service, column, group, align, row, `--`,
+ *   in, `:`, `-`, ARROW_DIRECTION, ARROW_GROUP, ARROW_INTO, ACC_DESCR, ACC_TITLE, TITLE, STRING,
+ *   ID, NEWLINE, WHITESPACE (skipped), YAML, DIRECTIVE, SINGLE_LINE_COMMENT (hidden), ARCH_ICON,
+ *   ARCH_TITLE.
  *
  * Chevrotain facts it reproduces: the first rule in order wins, except that the word keywords
- * have ID as their longer alternative (`services`, `rows` and `architecture-betax` are names,
- * `row` and `in` are keywords) and `--` and `-` have YAML (a `---` block wins over them).
+ * have ID as their longer alternative (`architectures`, `services`, `rows` and
+ * `architecture-betax` are names, `architecture`, `row` and `in` are keywords) and `--` and `-`
+ * have YAML (a `---` block wins over them).
  * ARROW_DIRECTION has none and comes before ID, so a name that starts with a capital `L`, `R`,
  * `T` or `B` splits (`Backend` is `B` then the name `ackend`); so does one that starts with
  * `title` (TITLE has no boundary). The header needs no boundary either: a statement may

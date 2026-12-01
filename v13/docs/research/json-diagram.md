@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore todiagram startjson endjson rrggbb -->
 
-Spec for a new diagram type, `json`, that draws a JSON document as boxes of rows joined by edges. It is modelled on PlantUML's JSON diagram (`@startjson`, <https://plantuml.com/json>) and on todiagram's look. The scope was settled with Knut on 2026-11-29. Decisions: D793 (the diagram type and its syntax), D794 (edge ports in the layout contract), D795 (theme variables) and D796 (collapse). All four are drafts until merged.
+Spec for a new diagram type, `json`, that draws a JSON document as boxes of rows joined by edges. It is modelled on PlantUML's JSON diagram (`@startjson`, <https://plantuml.com/json>) and on todiagram's look. The scope was settled with Knut on 2026-11-29. Decisions: D793 (the diagram type and its syntax), D794 (edge ports in the layout contract), D795 (theme variables) and D796 (collapse). All four were decided on 2026-11-29 (#1519); later decisions refine them.
 
 The design review canvas is <https://claude.ai/artifact/N8ypj2xN8cErNkHuC9fWq6> (private; ask Knut for access). It has three boards: LR with the fruits sample, TB with the PlantUML person sample, and the anatomy with the theme variables.
 
@@ -63,13 +63,14 @@ PlantUML's `#highlight` and `<style>` block are not supported. Classes cover bot
 - **Fan-out.** An array whose items are all non-empty objects or arrays has no box of its own. Its summary row's port fans out straight to one box per item.
 - **Other arrays.** An array of scalars, or of mixed items, gets its own box with `0`, `1`, … rows. A nested item is a summary row with a port.
 - **Top-level scalar.** A one-row box with no key column.
+- **Top-level array.** It has no parent row, so it never fans out: it is a box of index rows, and each nested item is a summary row with a port to its box, headed `$[0]`, `$[1]`, … (D848).
 
 ## Layout
 
 The diagram's layout kind is `graph`, and its default engine is `layered`. Each box is a `LayoutNode`. Each parent-to-child link is a `LayoutEdge` whose `source` end carries a port (D794): the row's centre, on the side of the box that faces the child.
 
 - In `LR` and `RL`, children stack in the order of their rows. Edges never cross.
-- In `TB` and `BT`, a port leaves on the left or right, whichever faces its child. Rows further up reach children further out, so children to the left of the box read from the top row inwards and children to the right read from the bottom row outwards. Edges never cross. A box with one child uses the right side.
+- In `TB` and `BT`, a port leaves on the left or right, whichever faces its child. Rows further from the children reach children further out (D840): in `TB` the children to the left of the box read from the top row inwards and those to the right from the bottom row outwards, and `BT` is the mirror. Edges never cross. A box with one child uses the right side.
 - An edge enters its child's header on the side that `direction` gives: the left side in `LR`, the top in `TB`.
 - Edges are orthogonal (stepped) and have no arrowhead.
 
@@ -77,14 +78,14 @@ Another engine can be chosen with `layout:`. TALA maps ports onto its table-colu
 
 ## Rendering
 
-Everything goes through `SvgWriter`. One `<g>` per box. Each row is a `<g>` with a stable class (`json-row`, `json-key`, `json-value json-<type>`), and each summary row has a `data-path` attribute holding its path.
+Everything goes through `SvgWriter`. One `<g>` per box. Each row is a `<g>` with a stable class (`json-row`, `json-key`, `json-value json-<type>`). Every box and every row, a summary row included, carries the path of its value in `data-id`; there is no `data-path` attribute, because `data-id` is already on core's SVG allow-list and a new attribute would cost core bytes. The edges are drawn under the boxes, one `path.json-edge` each in `g.json-edges`, and a row with a child box holds its port dot, `circle.json-port`.
 
 - **Box.** The redux tokens: a 2 px border, the theme's radius, the drop shadow.
-- **Port dot.** A white circle of radius 4 with a 2 px ring in its box's border colour (the class stroke, if a class sets one).
+- **Port dot.** A circle of radius 4 filled as its box is (D845) with a 2 px ring in its box's border colour (the class stroke, if a class sets one).
 - **Collapsed row.** Three dots instead of the port dot (D796).
 - **Swatch.** A 12 px rounded square filled with the value, after `checkColor`. A value that fails the check is drawn as plain text with no swatch.
 
-Colours come from the `json*` theme variables (D795). The diagram never checks a theme name or `look` (D152).
+Colours come from the `json*` theme variables (D795). The diagram never checks a theme name or `look` (D152). Every shape is an outline (D302), so `look: handDrawn` sketches the boxes, header bands, separators, port dots and edges through `plugin-hand-drawn` (D842); text output drops highlights (D842).
 
 ## Collapse
 
@@ -102,7 +103,7 @@ Colours come from the `json*` theme variables (D795). The diagram never checks a
 
 ## Text output
 
-Text output (`ascii`) is its own ticket, the last in the epic. Boxes become frames with aligned rows, and ports become cells on the side of the frame. Until it lands, text output of a JSON diagram gives the diagnostic that types without text output already give.
+Text output (`ascii`, #1532) draws boxes as frames with aligned rows; ports become cells on the side of the frame. On the grid `layered` ignores ports, so in LR and RL the text entry routes each edge from its row itself, a column per row in the gap between two ranks (`ascii/route.ts`). TB and BT keep `layered`'s routes from the middle of the frame and warn `ASCII_DROPPED` (feature `ports`). Highlights have no effect (D842).
 
 ## Embedding
 

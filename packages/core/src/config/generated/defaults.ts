@@ -12,7 +12,7 @@ export const CORE_DEFAULTS: MermaidConfig = {
   "darkMode": false,
   "fontFamily": "\"trebuchet ms\", verdana, arial, sans-serif;",
   "logLevel": 5,
-  "securityLevel": "default",
+  "securityLevel": "strict",
   "startOnLoad": true,
   "arrowMarkerAbsolute": false,
   "secure": [

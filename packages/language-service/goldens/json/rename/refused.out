@@ -1,0 +1,6 @@
+@ 2:3  js|on
+  prepare: refused: There is no id or class name here to rename.
+@ 4:6  "na|me": "Apple"
+  prepare: refused: There is no id or class name here to rename.
+@ 4:15  "name": "App|le"
+  prepare: refused: There is no id or class name here to rename.

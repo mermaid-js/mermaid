@@ -74,8 +74,11 @@ export class FakeEl {
   get clicks(): number {
     return this.listeners.get('click')?.size ?? 0;
   }
+  dispatch(type: string): void {
+    for (const fn of this.listeners.get(type) ?? []) fn();
+  }
   click(): void {
-    for (const fn of this.listeners.get('click') ?? []) fn();
+    this.dispatch('click');
   }
   getBoundingClientRect(): Rect & { right: number; bottom: number } {
     const abs = this.style.position === 'absolute';

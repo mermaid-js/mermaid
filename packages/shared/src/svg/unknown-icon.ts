@@ -7,7 +7,7 @@
  * attributes and its `translate(21.16 64.67)` as the text's position; the caller scales it to
  * its icon size.
  */
-import { checkColor, checkStyle } from '@mermaid-js/core/svg';
+import { checkColor, checkStyle, scale, transforms } from '@mermaid-js/core/svg';
 import type { SvgFragment } from '@mermaid-js/core/text';
 
 /** The side of the square the glyph is drawn in (v12's `unknownIcon`: 80 × 80). */
@@ -35,5 +35,14 @@ export function unknownIcon(): SvgFragment {
       },
       { tag: 'text', attrs: { x: 21.16, y: 64.67, ...question }, children: ['?'] },
     ],
+  };
+}
+
+/** v12's unknown-icon glyph, scaled from its 80 px square to `size`. */
+export function scaledUnknownIcon(size: number): SvgFragment {
+  const glyph = unknownIcon();
+  return {
+    ...glyph,
+    attrs: { ...glyph.attrs, transform: transforms(scale(size / UNKNOWN_ICON_SIZE)) },
   };
 }

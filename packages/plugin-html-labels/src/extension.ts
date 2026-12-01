@@ -4,7 +4,13 @@
  */
 import type { ExtensionPlugin, HookContext } from '@mermaid-js/core';
 import type { InlineBox, LabelRequest } from '@mermaid-js/core/text';
-import { PLACEHOLDER_CLASS, type measure, type Measured, type mountLabels } from './dom.ts';
+import {
+  LABEL_CLASS,
+  PLACEHOLDER_CLASS,
+  type measure,
+  type Measured,
+  type mountLabels,
+} from './dom.ts';
 import { configFragment } from './generated/config-fragment.ts';
 import { labelHtml } from './html.ts';
 import type { LinkRules, Sanitize } from './sanitize.ts';
@@ -27,6 +33,7 @@ const RE_INLINE = /\$\$[^]*?\$\$|fa[bdklrs]?:fa-[\w-]+/;
 /** What one render keeps between its labels, and for `afterMount`. */
 interface State {
   sanitize?: Sanitize;
+  collecting?: boolean;
   measured?: Map<string, Measured>;
 }
 
@@ -36,22 +43,34 @@ function enabled(ctx: HookContext): boolean {
   return html?.labels !== false && ctx.deterministic !== true;
 }
 
-/** The label `raw` measured in `document`, once per render for each font and wrap width. */
+/** The wrapper's classes: v12 gave a node's and a group's label `nodeLabel`, an edge's `edgeLabel`. */
+const classOf = (role: LabelRequest['role']): string =>
+  role ? `${LABEL_CLASS} ${role === 'edge' ? 'edgeLabel' : 'nodeLabel'}` : LABEL_CLASS;
+
+/** The label `raw` measured in `document`, once per render for each font, wrap width and role. */
 function measured(
   env: Env,
   document: Document,
   raw: string,
-  { font, maxWidth, markup }: LabelRequest,
+  { font, maxWidth, markup, role }: LabelRequest,
   ctx: HookContext
 ): Measured {
   const state = ctx.state as State;
   // Layout and drawing may both ask for a label.
-  const key = [markup, maxWidth, font.family, font.size, font.weight, raw].join('\n');
+  const key = [markup, maxWidth, role, font.family, font.size, font.weight, raw].join('\n');
   const known = (state.measured ??= new Map<string, Measured>());
   let label = known.get(key);
   if (!label) {
-    state.sanitize ??= env.sanitizer(document, ctx);
-    label = env.measure(document, state.sanitize, labelHtml(raw, markup), font, maxWidth);
+    state.collecting = true;
+    state.sanitize ??= env.sanitizer(document, {
+      securityLevel: ctx.securityLevel,
+      linkSchemes: ctx.linkSchemes,
+      warn: (w) => {
+        if (state.collecting) ctx.warn(w);
+      },
+    });
+    const source = { html: labelHtml(raw, markup), font, maxWidth, className: classOf(role) };
+    label = env.measure(document, state.sanitize, source);
     known.set(key, label);
   }
   return label;
@@ -86,9 +105,11 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
       },
     },
     afterMount(el, _result, state) {
-      const { sanitize } = state as State;
+      const s = state as State;
+      // Mount re-sanitizes placeholders after `render()` returned; do not append late warnings.
+      s.collecting = false;
       // Without a sanitizer, this render boxed no label: there is nothing to swap.
-      if (sanitize) env.mount(el, sanitize);
+      if (s.sanitize) env.mount(el, s.sanitize);
     },
   };
 }

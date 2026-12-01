@@ -29,6 +29,7 @@ import {
   type PaletteTint,
   type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
+import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { plainLine } from '@mermaid-js/shared/svg/node-paint';
 import { marker, markerTrim, type MarkerPaint } from '@mermaid-js/shared/svg/arrowheads';
@@ -332,12 +333,14 @@ function drawNode(scene: Scene, view: AgentflowNodeView, tip?: string): void {
   }
   const outline = outlinePaint(scene, view, slot);
   const line = linePaint(scene, view, outline);
-  shapeDrawer(view.shape)(w, view.w, view.h, outline, line, prepared.geometry);
+  // A box the layout grew (TALA, D785) is drawn whole.
+  const drawn = grownBox({ width: view.w, height: view.h }, box);
+  shapeDrawer(view.shape)(w, drawn.width, drawn.height, outline, line, prepared.geometry);
   // A card's separator (`flowContainerStroke`) and dots (`nodeBorder`, with the shadow).
   if (isCard && paint.card) {
     const separator = { stroke: paint.card.separator };
     const dots = { fill: paint.card.dots, filter: paint.node.shadow };
-    drawCardTrim(w, view.w, view.h, separator, dots);
+    drawCardTrim(w, drawn.width, drawn.height, separator, dots);
   }
   const fill = view.style.shape.fill;
   w.label(view.label, 0, view.dy, {
