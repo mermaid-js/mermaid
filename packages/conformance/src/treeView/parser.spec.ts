@@ -11,13 +11,14 @@ import {
 } from '@mermaid-js/diagram-treeview';
 import type { TreeViewParseResult } from '@mermaid-js/diagram-treeview';
 import { REPO_ROOT } from '../corpus.ts';
-import { loadOracle } from '../oracle.ts';
+import { loadCapture } from '../capture/reader.ts';
 
 /**
  * What the treeView parser gives beyond the parity snapshot (#572): AST ids (D487), ranges in
  * the source (box drawing included, D486), symbols, warnings, the front-matter title (D218,
  * D484) and the text statements. The sources are the `parser-*` cases of
- * `corpus/treeView-cases.json`, which the gates also run (v12 accepts each: checked here too).
+ * `corpus/treeView-cases.json`, which the gates also run (v12 accepts each, as captured: checked
+ * here too, D863).
  */
 const CASES = new Map(
   (
@@ -36,11 +37,12 @@ function parsed(id: string): { src: string; result: TreeViewParseResult } {
 const at = (src: string, r: { start: number; end: number }) => src.slice(r.start, r.end);
 
 describe('treeView parser', () => {
-  it('accepts every parser case, as v12 does', async () => {
-    const oracle = await loadOracle();
+  it('accepts every parser case, as v12 does', () => {
+    const capture = loadCapture('treeView');
     for (const [id, src] of CASES) {
       if (!id.startsWith('parser-')) continue;
-      expect((await oracle.parse(src)).accepted, id).toBe(true);
+      const item = { id: `treeView-cases/${id}`, source: src };
+      expect(capture.get(item, 'parse').accepted, id).toBe(true);
       const errors = parseTreeView(src).diagnostics.filter((d) => d.severity === 'error');
       expect(errors, id).toEqual([]);
     }

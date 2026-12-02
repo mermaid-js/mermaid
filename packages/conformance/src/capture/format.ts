@@ -27,7 +27,7 @@
  *   | `tokens` | T2 #1608 | the lexer's token stream for the type |
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
- *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
+ *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`), by adapter id ({@link CapturedModel}) |
  *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
  *   | `detect` | T12 #1618 | v12's `detectType` of a detection case ({@link CapturedDetect}), lines `detection/<hash>` only (`detection-cases.ts`) |
  *   | `preprocess` | T12 #1618 | v12's `parse` of a directive or front-matter case ({@link CapturedPreprocess}), lines `preprocess/<hash>` only (`preprocess-cases.ts`) |
@@ -40,8 +40,8 @@
  *   The spec reads it with `capture.getAt(item, kind, setting)`, so a setting nobody captured
  *   fails as stale, naming the field and the command, instead of reading another setting's
  *   result. A setting's fields follow the kind's plain field, in name order.
- * - **Sparse kinds.** A kind its specs read on a few lines only (`SPARSE`, `capture.ts`) is held by
- *   exactly the lines it applies to (`appliesTo`) and left out of the others, so
+ * - **Sparse kinds.** A kind its specs read on a few lines only is held by exactly the lines it
+ *   applies to ({@link kindApplies}) and left out of the others, so
  *   the capture does not carry a `null` per line for it.
  * - Values are plain JSON. `undefined` is left out, so a kind holds `null` where v12's answer
  *   is "nothing".
@@ -49,11 +49,91 @@
  * A source that two corpora share under two ids has a line per id. Every id in a file has one
  * source: the command refuses a corpus that gives one id two sources.
  */
+import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib';
 
 /** v12's verdict on a source: the oracle's `parse` (`oracle.ts`), without the DB. */
 export type CapturedParse =
   | { accepted: true; diagramType: string }
   | { accepted: false; error: string };
+
+/**
+ * v12's model of a source, by the id of the parity adapter that reads it (`DiagramAdapter.id`,
+ * `<type>/v13.ts`): what the adapter's `normaliseV12` (`<type>/v12.ts`) made of v12's DB, parsed
+ * with the adapter's `v12ConfigFor` or `v12Config`, before any `bridgeV12`. It holds an entry
+ * for each adapter that claims the diagram type v12 detected, so `{}` where v12 rejected the
+ * source or no adapter claims its type; `{ error }` where the parse with the adapter's config
+ * failed. The model is stored with {@link packModel}, so values JSON cannot hold survive.
+ */
+export type CapturedModel = Readonly<Record<string, CapturedAdapterModel>>;
+export type CapturedAdapterModel = { model: unknown } | { error: string };
+
+/**
+ * A normalised model as JSON can hold it: `undefined` in an array, `NaN`, the infinities and
+ * `-0` become `{"$v12": "<name>"}`; an object's `undefined` fields are left out, which the
+ * runner's `diffPaths` reads alike. Anything but plain objects, arrays and primitives throws:
+ * the comparison could not see it.
+ */
+export function encodeModel(value: unknown, path = ''): unknown {
+  if (value === undefined) return { $v12: 'undefined' };
+  if (typeof value === 'number') {
+    if (Number.isNaN(value)) return { $v12: 'NaN' };
+    if (value === Infinity) return { $v12: 'Infinity' };
+    if (value === -Infinity) return { $v12: '-Infinity' };
+    if (Object.is(value, -0)) return { $v12: '-0' };
+    return value;
+  }
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (Array.isArray(value)) return value.map((v, i) => encodeModel(v, `${path}[${i}]`));
+  const proto: unknown = typeof value === 'object' ? Object.getPrototypeOf(value) : undefined;
+  if (proto !== Object.prototype && proto !== null)
+    throw new Error(`model value at "${path || '(root)'}" is not plain data`);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>))
+    if (v !== undefined) out[k] = encodeModel(v, path ? `${path}.${k}` : k);
+  return out;
+}
+
+const SPECIAL: Readonly<Record<string, unknown>> = {
+  undefined,
+  NaN,
+  Infinity,
+  '-Infinity': -Infinity,
+  '-0': -0,
+};
+
+/** A model whose JSON is longer than this is stored compressed ({@link packModel}). */
+export const PACK_ABOVE = 1_000_000;
+
+/**
+ * A model as a capture line stores it: {@link encodeModel}'s form, or, where that is longer
+ * than {@link PACK_ABOVE} characters of JSON, `{"$v12": "brotli", "data": "<base64>"}`: a
+ * few sources (block's `space:100001`, which v12 kept as 100,001 cells) have models of 15 MB,
+ * which compress to a hundredth.
+ */
+export function packModel(model: unknown): unknown {
+  const encoded = encodeModel(model);
+  const json = JSON.stringify(encoded);
+  if (json.length <= PACK_ABOVE) return encoded;
+  const data = brotliCompressSync(json, {
+    params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 24 },
+  }).toString('base64');
+  return { $v12: 'brotli', data };
+}
+
+/** The model {@link packModel} or {@link encodeModel} stored. */
+export function decodeModel(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(decodeModel);
+  if (value === null || typeof value !== 'object') return value;
+  const fields = value as Record<string, unknown>;
+  const keys = Object.keys(fields);
+  if (fields.$v12 === 'brotli' && typeof fields.data === 'string' && keys.length === 2)
+    return decodeModel(
+      JSON.parse(brotliDecompressSync(Buffer.from(fields.data, 'base64')).toString('utf8'))
+    );
+  if (keys.length === 1 && keys[0] === '$v12' && typeof fields.$v12 === 'string')
+    return SPECIAL[fields.$v12];
+  return Object.fromEntries(keys.map((k) => [k, decodeModel(fields[k])]));
+}
 
 /**
  * What the grammar specs (`<type>/grammar/differential.spec.ts`, `sentences.spec.ts`) ask v12
@@ -97,6 +177,7 @@ export interface CapturedLabel {
  */
 export interface CaptureKinds {
   parse: CapturedParse;
+  model: CapturedModel;
   grammar: CapturedGrammar;
   detect: CapturedDetect;
   preprocess: CapturedPreprocess;
@@ -106,10 +187,41 @@ export interface CaptureKinds {
 
 export type CaptureKind = keyof CaptureKinds;
 
+/** The id prefixes of lines that hold a spec's own cases, not corpus items (`cases.ts`). */
+const CASE_PREFIXES = ['sentence/', 'detection/', 'preprocess/'];
+
+/**
+ * Whether a line with id `id` of `type`'s capture holds `kind`:
+ * - `model` is left out of the lines of a spec's own cases: generated grammar sentences (ids
+ *   `sentence/<hash>`, T3 #1609) and the detection and preprocess cases (T12 #1618), which no
+ *   model spec reads, so the files do not grow by a model per case;
+ * - the sparse kinds of T12 #1618 are held by the lines their spec reads only: `detect` by
+ *   `detection/<hash>`, `preprocess` by `preprocess/<hash>`, `labels` by flowchart's lines of
+ *   `e2e/diagrams/flowchart` (`labels-capture.ts`).
+ *
+ * Every other line holds every kind.
+ */
+export function kindApplies(kind: CaptureKind, id: string, type?: string): boolean {
+  switch (kind) {
+    case 'model':
+      return !CASE_PREFIXES.some((prefix) => id.startsWith(prefix));
+    case 'detect':
+      return id.startsWith('detection/');
+    case 'preprocess':
+      return id.startsWith('preprocess/');
+    case 'labels':
+      return type === 'flowchart' && id.startsWith('e2e/diagrams/flowchart/');
+    case 'parse':
+    case 'grammar':
+      return true;
+  }
+}
+
 /** The order kinds are written in, after `id` and `hash`. */
 export const KIND_ORDER: readonly CaptureKind[] = [
   'parse',
   'grammar',
+  'model',
   'detect',
   'preprocess',
   'labels',

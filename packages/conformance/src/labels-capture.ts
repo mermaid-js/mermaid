@@ -9,12 +9,11 @@ import type { Oracle } from './oracle.ts';
 import type { CorpusItem } from './types.ts';
 import { v12DecodeEntities } from './v12-entities.ts';
 
-/** The fixtures the labels spec reads, with the ids flowchart's parity suite gives them. */
+/**
+ * The fixtures the labels spec reads, with the ids flowchart's parity suite gives them: the
+ * lines of flowchart's capture that hold `labels` (`kindApplies`, `capture/format.ts`).
+ */
 export const LABELS_DIR = 'e2e/diagrams/flowchart';
-
-/** The capture that holds the labels, and the lines of it that do. */
-export const labelsApply = (id: string, type: string | undefined): boolean =>
-  type === 'flowchart' && id.startsWith(`${LABELS_DIR}/`);
 
 interface V12FlowDb {
   getVertices(): Map<string, { text?: unknown; labelType?: unknown }>;

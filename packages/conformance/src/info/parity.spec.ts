@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
@@ -6,6 +7,9 @@ import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { infoGateCorpus, UNCLOSED_DIRECTIVE } from './corpus.ts';
 import { infoAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('info');
 
 /**
  * Oracle parity for info (R-COMPAT-2…4, #420) over the lexer gate's whole set: the e2e fixtures
@@ -25,6 +29,7 @@ describe('info oracle parity with mermaid@12', () => {
     const items = (await infoGateCorpus()).filter((i) => !i.id.startsWith(UNCLOSED_DIRECTIVE));
     const report = await runParity({
       adapters: [infoAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
     });
@@ -45,6 +50,7 @@ describe('info oracle parity with mermaid@12', () => {
     const items = (await infoGateCorpus()).filter((i) => i.id.startsWith(UNCLOSED_DIRECTIVE));
     const report = await runParity({
       adapters: [infoAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: [],
     });

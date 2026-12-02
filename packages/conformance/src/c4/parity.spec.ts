@@ -1,17 +1,19 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { capturedV12, loadCapture } from '../capture/reader.ts';
 import { loadDivergences } from '../divergences.ts';
 import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import { loadOracle } from '../oracle.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { diffPaths, runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { c4Cases, c4Corpus, c4ParityCorpus, VARIANTS } from './corpus.ts';
 import { lexingExclusion, usesDirection } from './d452.ts';
 import type { Exclusion } from './d452.ts';
-import { c4V12Snapshot } from './v12.ts';
 import type { C4Snapshot } from './v12.ts';
 import { c4Adapter, c4V13Snapshot, parseC4ForParity } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('c4');
 
 /**
  * Oracle parity for C4 (R-COMPAT-2…4, #539) over the lexer gate's generated variants: every e2e
@@ -33,6 +35,10 @@ import { c4Adapter, c4V13Snapshot, parseC4ForParity } from './v13.ts';
  *   adds blanks around every line's text, which v12 kept in the title.
  * - or v13 accepts it for its `direction` statement, which 12.2.0 refuses (#730, amending D452).
  * Any other difference fails, and so does a variant that stops differing.
+ *
+ * v12's verdicts and models are read from the capture (D863; the variants are captured with
+ * `model-capture.ts`). D452's lexing exclusions still read v12's jison lexer live until the
+ * capture holds v12's tokens (#1608).
  */
 const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => s).join('|')})\\)$`);
 
@@ -51,16 +57,16 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
  * left out, a title v12 kept blanks around, D453, too), for an accept v12's error, for a reject
  * v13's error code.
  */
-async function difference(text: string): Promise<string> {
-  const v12 = await (await loadOracle()).parse(text);
+function difference(item: CorpusItem): string {
+  const v12 = capturedV12(capture, item, c4Adapter.id);
   let v13: C4Snapshot;
   try {
-    v13 = c4V13Snapshot(parseC4ForParity(text));
+    v13 = c4V13Snapshot(parseC4ForParity(item.source));
   } catch (error) {
     return `reject ${(error instanceof Error ? error.message : String(error)).split(':')[0] ?? ''}`;
   }
   if (!v12.accepted) return `accept ${v12.error.split('\n')[0] ?? ''}`;
-  const old = c4V12Snapshot(v12.db);
+  const old = v12.model as C4Snapshot;
   // D453's trim is its own reason (below); the variants insert blanks and line breaks only, which
   // both sides read alike, also into names.
   const trimmed = old.title.trim() === v13.title;
@@ -72,11 +78,11 @@ async function difference(text: string): Promise<string> {
 }
 
 /** Whether `source`'s two models differ only in v12 keeping blanks around the title (D453). */
-async function titleTrimmedOnly(source: string): Promise<boolean> {
-  const v12 = await (await loadOracle()).parse(source);
+function titleTrimmedOnly(item: CorpusItem): boolean {
+  const v12 = capturedV12(capture, item, c4Adapter.id);
   if (!v12.accepted) return false;
-  const old = c4V12Snapshot(v12.db);
-  const now = c4V13Snapshot(parseC4ForParity(source));
+  const old = v12.model as C4Snapshot;
+  const now = c4V13Snapshot(parseC4ForParity(item.source));
   return (
     old.title !== now.title &&
     JSON.stringify({ ...old, title: old.title.trim() }) === JSON.stringify(now)
@@ -88,13 +94,18 @@ describe('c4 oracle parity with mermaid@12 over the generated variants', () => {
     const items = await c4ParityCorpus();
     const listed = loadDivergences(fileURLToPath(DIVERGENCES_DIR));
     const listedKind = new Map(listed.map((d) => [d.id, d.kind]));
-    const report = await runParity({ adapters: [c4Adapter], corpus: each(items), divergences: [] });
+    const report = await runParity({
+      adapters: [c4Adapter],
+      captures: capture,
+      corpus: each(items),
+      divergences: [],
+    });
     const lexer = await loadJisonLexerOracle('c4');
     const sources = new Map(items.map((i) => [i.id, i.source]));
+    const byId = new Map(items.map((i) => [i.id, i]));
     // The sources of the variants, by their main-suite ids.
-    const originals = new Map(
-      [...(await c4Corpus()), ...c4Cases()].map((i) => [baseId(i.id), i.source])
-    );
+    const originals = new Map([...(await c4Corpus()), ...c4Cases()].map((i) => [baseId(i.id), i]));
+    const nothing: CorpusItem = { id: '', source: '' };
     const by: Record<Exclusion | 'as-listed' | 'title trimmed' | 'v12 has no direction', number> = {
       unquoted: 0,
       comment: 0,
@@ -114,11 +125,10 @@ describe('c4 oracle parity with mermaid@12 over the generated variants', () => {
         by['v12 has no direction']++;
       } else if (
         listedKind.get(baseId(d.id)) === d.kind &&
-        (await difference(sources.get(d.id) ?? '')) ===
-          (await difference(originals.get(baseId(d.id)) ?? ''))
+        difference(byId.get(d.id) ?? nothing) === difference(originals.get(baseId(d.id)) ?? nothing)
       ) {
         by['as-listed']++;
-      } else if (d.kind === 'model' && (await titleTrimmedOnly(sources.get(d.id) ?? ''))) {
+      } else if (d.kind === 'model' && titleTrimmedOnly(byId.get(d.id) ?? nothing)) {
         by['title trimmed']++;
       } else unexplained.push(`${d.kind} ${d.id}: ${d.detail}`);
     }

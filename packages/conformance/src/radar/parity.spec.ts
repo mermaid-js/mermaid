@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
@@ -6,6 +7,9 @@ import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { radarGateCorpus } from './corpus.ts';
 import { radarAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('radar');
 
 /**
  * Oracle parity for radar (R-COMPAT-2…4, #446) over the lexer gate's whole set: the e2e
@@ -42,6 +46,7 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 const run = async () =>
   runParity({
     adapters: [radarAdapter],
+    captures: capture,
     corpus: each(await radarGateCorpus()),
     divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
   });

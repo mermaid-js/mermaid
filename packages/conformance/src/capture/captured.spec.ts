@@ -6,8 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
-import { appliesTo } from './capture.ts';
-import { KIND_ORDER, holdsKind } from './format.ts';
+import { KIND_ORDER, holdsKind, kindApplies } from './format.ts';
 import { captureCommand, loadCapture } from './reader.ts';
 import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
 
@@ -21,9 +20,9 @@ describe.each(CAPTURE_TYPES)('captured/v12/%s.jsonl', (type) => {
     const missing = [...now.keys()].filter((id) => !captured.has(id));
     const changed = [...now].filter(([id, hash]) => captured.has(id) && captured.get(id) !== hash);
     const gone = [...captured.keys()].filter((id) => !now.has(id));
-    // Every kind on every line, a sparse kind on exactly the lines it applies to.
+    // Each kind on exactly the lines it applies to (`kindApplies`).
     const incomplete = capture.lines.filter((line) =>
-      KIND_ORDER.some((k) => holdsKind(line, k) !== appliesTo(k, line.id, type))
+      KIND_ORDER.some((k) => holdsKind(line, k) !== kindApplies(k, line.id, type))
     );
     const stale = {
       missing,
