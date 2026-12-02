@@ -78,7 +78,12 @@ export class Diagram {
         source = code.withComments;
       }
     }
-    const textToParse = encodeEntities(source) + '\n';
+    const encodedSource = encodeEntities(source);
+    // An extra newline shifts class diagram EOF errors past the original source.
+    const textToParse =
+      type === 'classDiagram' && encodedSource.endsWith('\n')
+        ? encodedSource
+        : encodedSource + '\n';
     // Pass frontmatter line offset so positions can be adjusted to match the
     // original source (which includes frontmatter) shown in the editor.
     if (code.frontmatterLineOffset) {
