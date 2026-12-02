@@ -6,10 +6,6 @@
  * extension's entry. A diagram's own entry (and its `ascii` entry) loads on first detection,
  * with no limit: a slow entry delays that render, never fails it. Nothing here throws: a
  * package that fails gives a `PLUGIN_SKIPPED` warning naming it.
- *
- * This file is also copied into `mermaid` (`pnpm gen:registry` writes
- * `packages/mermaid/src/generated/autoload-load.gen.ts`), for its first-use Node discovery,
- * until spec #867's ticket 4 removes it. Edit it here only.
  */
 import { pathToFileURL } from 'node:url';
 import type { ExtensionPlugin } from '@mermaid-js/core';

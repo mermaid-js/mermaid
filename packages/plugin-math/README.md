@@ -6,7 +6,7 @@ TeX math in Mermaid v13 labels: text between `$$` delimiters is typeset by MathJ
 import mermaid from 'mermaid';
 import { math } from '@mermaid-js/plugin-math';
 
-await mermaid.registerExternalDiagrams([math]); // not needed when discovered on install
+await mermaid.registerExternalDiagrams([math]); // installing the package alone does not enable it
 
 const { svg } = await mermaid.render('id', 'flowchart LR\n  A["$$x^2$$"] --> B');
 ```

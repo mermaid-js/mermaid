@@ -21,6 +21,27 @@ export function unsupportedDiagram(type: string): MermaidError {
   );
 }
 
+/**
+ * Defined as `true` by builds that only ever run in a browser: the CDN build and the bench's
+ * size build, which measures it. Unbundled code (tsc output, tests) sees it as undefined.
+ */
+declare const __MERMAID_BROWSER__: boolean | undefined;
+
+/**
+ * What to do when no detector knows the text (D585, D590): installing a plugin does not enable
+ * it, so the text may be a plugin's that the app never registered. Node also gets
+ * `@mermaid-js/plugin-autoload`, which reads `node_modules` and so is Node-only (D589). The npm
+ * build serves Node and browsers alike, so it asks at run time; a browser build compiles the
+ * Node clause out, which keeps the CDN core within its budget (R-PERF-8).
+ */
+export function unregisteredPluginHint(): string {
+  const node =
+    !(typeof __MERMAID_BROWSER__ !== 'undefined' && __MERMAID_BROWSER__ === true) &&
+    (globalThis as { process?: { versions?: { node?: unknown } } }).process?.versions?.node;
+  return `
+To use a plugin's diagram, register it with registerExternalDiagrams${node ? ' or @mermaid-js/plugin-autoload' : ''}.`;
+}
+
 const WARNING_KEYS = ['path', 'source', 'feature', 'shapes', 'astIds'] as const;
 
 /**

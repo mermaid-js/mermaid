@@ -1,15 +1,15 @@
-// Node SSR app (spec #218, T4; R-PLUG-5, D165): an HTTP server that renders diagrams to SVG
-// on the server. It never registers a plugin: `mermaid`'s Node entry discovers the fixture
-// diagram and extension, @mermaid-js/layout-elk and @mermaid-js/plugin-hand-drawn in this app's
-// node_modules. DISCOVERY=off sets `discovery: false`.
+// Node SSR app (spec #218, T4; D585, D589, D590): an HTTP server that renders diagrams to SVG
+// on the server. Installing a plugin does not enable it: `await autoload(mermaid)` from
+// @mermaid-js/plugin-autoload registers the fixture diagram and extension,
+// @mermaid-js/layout-elk and @mermaid-js/plugin-hand-drawn, which this app's package.json
+// declares. AUTOLOAD=off skips that call, so the installed plugins stay unregistered.
 // Prints `listening <origin>` once it accepts requests (PORT, default a free port).
 import { createServer } from 'node:http';
 import mermaid from 'mermaid';
+import { autoload } from '@mermaid-js/plugin-autoload';
 
-mermaid.initialize({
-  deterministic: true,
-  ...(process.env.DISCOVERY === 'off' ? { discovery: false } : {}),
-});
+mermaid.initialize({ deterministic: true });
+const autoloaded = process.env.AUTOLOAD === 'off' ? [] : await autoload(mermaid);
 
 const DIAGRAMS = {
   fixture: 'fixturebox from the server',
@@ -21,7 +21,7 @@ const DIAGRAMS = {
   handdrawn: '---\nconfig:\n  look: handDrawn\n---\nflowchart LR\n  A --> B\n',
 };
 
-const escape = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const escape = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 async function section(name, text) {
   try {
@@ -39,8 +39,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(404).end();
     return;
   }
-  // One at a time, in a fixed order: the first render gets discovery's warnings.
-  const parts = [];
+  const parts = [`<pre id="autoload" data-warnings="${escape(autoloaded.map((w) => w.code).join(' '))}"></pre>`];
   for (const [name, text] of Object.entries(DIAGRAMS)) parts.push(await section(name, text));
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   res.end(`<!doctype html><meta charset="utf-8"><title>SSR</title><body>${parts.join('')}</body>`);

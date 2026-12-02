@@ -9,7 +9,7 @@ import elkLayouts from '@mermaid-js/layout-elk';
 mermaid.registerLayoutLoaders(elkLayouts);
 ```
 
-In Node (SSR), installing the package is enough: `mermaid`'s Node entry finds it in your app's `node_modules` (its `mermaid` manifest) and registers it, `lineHops` included. Bundler discovery is not built yet; there, register it as above.
+Installing the package does not enable it: register it as above. In Node (SSR), `await autoload(mermaid)` from `@mermaid-js/plugin-autoload` also registers it when your `package.json` lists it (its `mermaid` manifest), `lineHops` included.
 
 Then a diagram that names an ELK layout is laid out by ELK:
 
