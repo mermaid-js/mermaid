@@ -1,11 +1,11 @@
 /**
- * The copies of `@mermaid-js/plugin-autoload`'s scan and loader inside `mermaid` (spec #867,
- * D589). The package is the home of that code and `mermaid` must not depend on it (its bin
- * has no dependency, R-PERF-2), yet until ticket 4 removes `mermaid`'s first-use Node
- * discovery and `mermaid/node-scan` they still need it. Writing the copy here, instead of
- * keeping a second hand-written one, leaves one source: `pnpm gen:registry --check` fails when
- * a copy is stale. The import of the scan becomes its copy. Delete this file with
- * its two outputs in ticket 4.
+ * The copy of `@mermaid-js/plugin-autoload`'s scan inside `mermaid` (spec #867, D589). The
+ * package is the home of that code and `mermaid` must not depend on it (its bin has no
+ * dependency, R-PERF-2), yet `mermaid/node-scan` still needs it until the contract ticket
+ * (#1592) removes that export. The loader's copy went with `mermaid`'s Node entry (#1591).
+ * Writing the copy here, instead of keeping a second hand-written one, leaves one source:
+ * `pnpm gen:registry --check` fails when a copy is stale. Delete this file with its output
+ * in #1592.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -24,10 +24,6 @@ export const MIRRORS: readonly Mirror[] = [
   {
     from: 'packages/plugin-autoload/src/scan.ts',
     to: 'packages/mermaid/src/generated/autoload-scan.gen.ts',
-  },
-  {
-    from: 'packages/plugin-autoload/src/load.ts',
-    to: 'packages/mermaid/src/generated/autoload-load.gen.ts',
   },
 ];
 

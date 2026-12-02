@@ -11,7 +11,7 @@ the same.
 import mermaid from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]); // not needed when discovered on install
+await mermaid.registerExternalDiagrams([icons]); // installing the package alone does not enable it
 mermaid.registerIconPacks([
   { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
   { name: 'logos', loader: () => import('@iconify-json/logos').then((m) => m.icons) },
