@@ -204,4 +204,72 @@ describe('sanitizeText with the default DOMPurify config', () => {
       })
     ).toBe('<a href="https://mermaid.js.org/" target="_blank" rel="noopener">link</a>');
   });
+
+  it('keeps existing rel tokens when adding noopener', () => {
+    const loose = { securityLevel: 'loose', htmlLabels: true } as const;
+    expect(
+      sanitizeText(
+        '<a href="https://mermaid.js.org/" target="_blank" rel="noreferrer">l</a>',
+        loose
+      )
+    ).toBe('<a href="https://mermaid.js.org/" rel="noreferrer noopener" target="_blank">l</a>');
+    expect(
+      sanitizeText('<a href="https://mermaid.js.org/" target="_blank" rel="noopener">l</a>', loose)
+    ).toBe('<a href="https://mermaid.js.org/" rel="noopener" target="_blank">l</a>');
+  });
+});
+
+describe('sanitizeText under Trusted Types', () => {
+  const config = { securityLevel: 'strict', htmlLabels: true } as const;
+
+  /** Mimics `trusted-types dompurify` without `allow-duplicates`. */
+  const stubTrustedTypes = (claimed = new Set<string>()) => {
+    const createPolicy = vi.fn(
+      (
+        name: string,
+        rules: { createHTML: (s: string) => string; createScriptURL: (s: string) => string }
+      ) => {
+        if (claimed.has(name)) {
+          throw new TypeError(`Policy ${name} already exists`);
+        }
+        claimed.add(name);
+        return { name, ...rules };
+      }
+    );
+    vi.stubGlobal('trustedTypes', { createPolicy });
+    return createPolicy;
+  };
+
+  const loadFresh = async () => {
+    vi.resetModules();
+    const { default: purify } = await import('dompurify');
+    const common = await import('./common.js');
+    return { purify, ...common };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it('creates a single dompurify policy shared by every purifier', async () => {
+    const createPolicy = stubTrustedTypes();
+    const { purify, sanitizeText, removeScript } = await loadFresh();
+
+    expect(removeScript('<b>a</b><script>x</script>')).toBe('<b>a</b>');
+    expect(sanitizeText('<p>b</p><style>p{}</style>', config)).toBe('<p>b</p>');
+    expect(purify.sanitize('<i>c</i>')).toBe('<i>c</i>');
+    expect(createPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to the global instance when the policy name is already taken', async () => {
+    const createPolicy = stubTrustedTypes(new Set(['dompurify']));
+    const { purify, sanitizeText } = await loadFresh();
+    const shared = vi.spyOn(purify, 'sanitize');
+
+    expect(sanitizeText('<p>b</p><style>p{}</style>', config)).toBe('<p>b</p>');
+    expect(shared).toHaveBeenCalled();
+    expect(createPolicy).toHaveBeenCalledWith('dompurify', expect.anything());
+  });
 });
