@@ -3,7 +3,8 @@ import { CR, isSpace, LF, localOffset, SourceOffsets } from '@mermaid-js/core/pa
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { parseTreeView } from '@mermaid-js/diagram-treeview';
 import { treeViewLex, treeViewView } from '@mermaid-js/diagram-treeview/testing';
-import { loadOracle } from '../oracle.ts';
+import { inputHash } from '../divergences.ts';
+import { V12_BOX_RESULTS } from './box-errors-v12.ts';
 import { treeViewGateCorpus } from './corpus.ts';
 
 /**
@@ -24,6 +25,10 @@ import { treeViewGateCorpus } from './corpus.ts';
  *   columns). Taken back through v13's box pass (whose rewrite is gated against v12's) to the
  *   source character it came from, it is where one of those diagnostics starts. The corpus holds
  *   lines where the two columns differ: tabs, `#name;` entities and deep or narrow prefixes.
+ *
+ * v12's results are literals printed once from 12.2.0 (`box-errors-v12.ts`, D863, #1616). A box
+ * source they lack, or hold under another input hash, fails, as does one they hold that the corpus
+ * lacks.
  */
 interface V12Place {
   line: number;
@@ -56,19 +61,24 @@ const BOX_CODES: Readonly<Record<string, string>> = {
 
 describe('treeView box-mode diagnostics (D486)', () => {
   it("name v12's line and point at the source column", async () => {
-    const oracle = await loadOracle();
     const diffs: string[] = [];
     let lines = 0;
     let boxColumns = 0;
     let columns = 0;
     /** Langium columns where the source column is not v12's. */
     let moved = 0;
+    const unmet = new Set(Object.keys(V12_BOX_RESULTS));
     for (const item of await treeViewGateCorpus()) {
       const { box } = treeViewLex(item.source);
       if (box.kind === 'none') continue;
-      const v12 = await oracle.parse(item.source);
-      if (v12.accepted) continue;
-      const place = v12Place(v12.error);
+      unmet.delete(item.id);
+      const [hash, v12Error] = V12_BOX_RESULTS[item.id] ?? [];
+      if (hash !== inputHash(item.source)) {
+        diffs.push(`${item.id}: v12's result for this source is not in box-errors-v12.ts`);
+        continue;
+      }
+      if (v12Error === null || v12Error === undefined) continue;
+      const place = v12Place(v12Error);
       if (!place) continue;
       const src = item.source;
       const { bodyStart, view } = treeViewView(src);
@@ -92,13 +102,13 @@ describe('treeView box-mode diagnostics (D486)', () => {
       lines++;
       if (!ranges.some((r) => lineOf(r.start) === place.line)) {
         diffs.push(
-          `${item.id}: v12 line ${place.line} (${v12.error.slice(0, 80)}), v13 lines ${ranges.map((r) => lineOf(r.start)).join(', ')}: ${errors.map((e) => e.message).join(' | ')}`
+          `${item.id}: v12 line ${place.line} (${v12Error.slice(0, 80)}), v13 lines ${ranges.map((r) => lineOf(r.start)).join(', ')}: ${errors.map((e) => e.message).join(' | ')}`
         );
         continue;
       }
       if (box.kind === 'error') {
         // v12's box error: its line in the view, then the glyph or the line start in the source.
-        const kind = Object.keys(BOX_CODES).find((k) => v12.error.includes(k)) ?? '';
+        const kind = Object.keys(BOX_CODES).find((k) => v12Error.includes(k)) ?? '';
         const lineStart = starts[place.line - 1] ?? p;
         const lineEnd = starts[place.line] ?? view.text.length;
         const glyph = view.text.slice(lineStart, lineEnd).search(BRANCH);
@@ -143,5 +153,6 @@ describe('treeView box-mode diagnostics (D486)', () => {
     expect(columns).toBeGreaterThan(20);
     expect(moved).toBeGreaterThan(10);
     expect(diffs).toEqual([]);
+    expect([...unmet], 'box-errors-v12.ts holds sources the corpus lacks').toEqual([]);
   }, 120_000);
 });
