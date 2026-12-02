@@ -16,9 +16,12 @@ import type { SizeSummary, SizedFile } from './report.ts';
  */
 const ROOT = new URL('../../../', import.meta.url).pathname;
 
-/** The define that turns stage timing on (bench) or compiles it out (production). */
+/**
+ * The defines: stage timing on (bench) or compiled out (production), and a browser-only build,
+ * as the CDN build is, so the size this measures is the CDN's (R-PERF-8).
+ */
 export function benchDefine(bench: boolean): Record<string, string> {
-  return { __MERMAID_BENCH__: bench ? 'true' : 'false' };
+  return { __MERMAID_BENCH__: bench ? 'true' : 'false', __MERMAID_BROWSER__: 'true' };
 }
 
 export interface BundleOptions {
