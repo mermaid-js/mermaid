@@ -61,4 +61,18 @@ end`);
     expect(subgraph2.title).toBe('**Two**');
     expect(subgraph2.labelType).toBe('markdown');
   });
+  it('markdown strings as a shape data label', function () {
+    flow.parser.parse(`flowchart LR
+  A@{ shape: rect, label: "\`The **cat** in the hat\`" }
+  B@{ shape: rect, label: "The \`dog\` in the \`hog\`" }
+  C@{ shape: rect, label: "\`The rat\`", labelType: text }`);
+
+    const vert = flow.parser.yy.getVertices();
+    expect(vert.get('A').text).toBe('The **cat** in the hat');
+    expect(vert.get('A').labelType).toBe('markdown');
+    expect(vert.get('B').text).toBe('The `dog` in the `hog`');
+    expect(vert.get('B').labelType).toBe('markdown');
+    expect(vert.get('C').text).toBe('`The rat`');
+    expect(vert.get('C').labelType).toBe('text');
+  });
 });
