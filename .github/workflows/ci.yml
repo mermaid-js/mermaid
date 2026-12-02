@@ -454,8 +454,10 @@ jobs:
         env:
           # 'true' or 'false', never empty: the CLI reads anything but 'false' as true.
           ARGOS_SUBSET: ${{ steps.scope.outputs.mode == 'subset' }}
-          # Empty on forks; Argos falls back to tokenless upload for public repositories.
-          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+          # v13's own Argos project (mermaid/mermaid-v13). In mermaid-js/mermaid the secret
+          # ARGOS_TOKEN belongs to v12's project, so v13 must not read it. Empty on forks; Argos
+          # falls back to tokenless upload for public repositories.
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
           ARGOS_REFERENCE_BRANCH: mermaid-v13
           ARGOS_PARALLEL_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
         # In parts: one upload of this many screenshots is too large for Argos to accept. The
@@ -467,7 +469,7 @@ jobs:
       - name: Tell Argos there is nothing to compare
         if: ${{ steps.scope.outputs.mode == 'skip' && github.event_name == 'pull_request' }}
         env:
-          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
         run: pnpm exec argos skip
       - name: Build the theme gallery
         run: pnpm --filter @mermaid-js/dev gallery
