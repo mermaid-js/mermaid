@@ -149,11 +149,13 @@ function sidebarAll() {
       items: [
         { text: 'About Mermaid', link: '/intro/' },
         { text: 'Getting Started', link: '/intro/getting-started' },
+        { text: 'Try the v13 Alpha', link: '/intro/v13-alpha' },
         { text: 'Syntax and Configuration', link: '/intro/syntax-reference' },
         { text: 'Examples', link: '/syntax/all-examples' },
       ],
     },
     ...sidebarSyntax(),
+    ...sidebarAgentflow(),
     ...sidebarEcosystem(),
     ...sidebarConfig(),
     ...sidebarCommunity(),
@@ -168,6 +170,7 @@ function sidebarSyntax() {
       collapsed: false,
       items: [
         syntaxItem('Flowchart', 'flowchart'),
+        syntaxItem('Grid Layout', 'grid-layout'),
         syntaxItem('Swimlanes Diagram', 'swimlanes'),
         syntaxItem('Sequence Diagram', 'sequenceDiagram'),
         syntaxItem('Class Diagram', 'classDiagram'),
@@ -198,9 +201,51 @@ function sidebarSyntax() {
         syntaxItem('Wardley', 'wardley'),
         syntaxItem('Cynefin', 'cynefin'),
         syntaxItem('TreeView', 'treeView'),
-        // Agentflow is deliberately not listed while it is beta. The page at
-        // `/syntax/agentflow` still builds and is reachable by URL; it is just
-        // not announced in the nav until the syntax is declared stable.
+        syntaxItem('Agentflow', 'agentflow'),
+      ],
+    },
+  ];
+}
+
+function sidebarAgentflow() {
+  return [
+    {
+      text: '🤖 Agentflow Semantics',
+      collapsed: true,
+      items: [
+        { text: 'Overview', link: '/agentflow/' },
+        {
+          text: 'Learn',
+          collapsed: true,
+          items: [
+            { text: 'Your first agent', link: '/agentflow/learn/your-first-agent' },
+            { text: 'Steps in a flow', link: '/agentflow/learn/steps-in-a-flow' },
+            {
+              text: 'Branching with decisions',
+              link: '/agentflow/learn/branching-with-decisions',
+            },
+            { text: 'Loops', link: '/agentflow/learn/loops' },
+            { text: 'Using connectors', link: '/agentflow/learn/using-connectors' },
+            { text: 'Starting a flow', link: '/agentflow/learn/starting-a-flow' },
+            { text: 'Cheat sheet', link: '/agentflow/learn/cheat-sheet' },
+          ],
+        },
+        {
+          text: 'Shapes',
+          collapsed: true,
+          items: [
+            { text: 'Overview', link: '/agentflow/shapes/' },
+            { text: 'Flow', link: '/agentflow/shapes/flow' },
+            { text: 'Task', link: '/agentflow/shapes/task' },
+            { text: 'Decision', link: '/agentflow/shapes/decision' },
+            { text: 'Input', link: '/agentflow/shapes/input' },
+            { text: 'Connector', link: '/agentflow/shapes/connector' },
+            { text: 'Arrow', link: '/agentflow/shapes/arrow' },
+            { text: 'Dotted link', link: '/agentflow/shapes/dotted-link' },
+          ],
+        },
+        { text: 'Triggers', link: '/agentflow/triggers' },
+        { text: 'Diagnostics', link: '/agentflow/diagnostics' },
       ],
     },
   ];
@@ -231,6 +276,7 @@ function sidebarConfig() {
         { text: 'Mermaid CLI', link: '/config/mermaidCLI' },
         { text: 'FAQ', link: '/config/faq' },
         { text: 'Layouts', link: '/config/layouts' },
+        { text: 'Layered Layout (beta)', link: '/config/layered' },
       ],
     },
   ];
