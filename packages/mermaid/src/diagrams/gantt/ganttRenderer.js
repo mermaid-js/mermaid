@@ -806,8 +806,8 @@ export const draw = function (text, id, version, diagObj) {
     let prevGap = 0;
 
     // Iterate in declaration order (`categories` preserves it); plain-object
-  // key order would put integer-like section names first (see #5732).
-  const numOccurrences = categories.map((category) => [category, categoryHeights[category]]);
+    // key order would put integer-like section names first (see #5732).
+    const numOccurrences = categories.map((category) => [category, categoryHeights[category]]);
 
     svg
       .append('g') // without doing this, impossible to put grid lines behind text
