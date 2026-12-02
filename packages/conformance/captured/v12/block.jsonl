@@ -3211,6 +3211,82 @@
 {"id":"block-gate/v12-specs/parser/block.spec.ts#9 (commented)","hash":"sha256:cecc18998430d26c","parse":{"accepted":true,"diagramType":"block"},"grammar":null}
 {"id":"block-gate/v12-specs/parser/block.spec.ts#9 (mid-line directive)","hash":"sha256:7afb85dbeb436a48","parse":{"accepted":true,"diagramType":"block"},"grammar":null}
 {"id":"block-gate/v12-specs/parser/block.spec.ts#9 (tabs)","hash":"sha256:8b08a7dd0ba58afa","parse":{"accepted":true,"diagramType":"block"},"grammar":null}
+{"id":"detection/0168df959989d627","hash":"sha256:0168df959989d627","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: b\nlock-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/053a034d1bc283aa","hash":"sha256:053a034d1bc283aa","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/05ca46404875fdcd","hash":"sha256:05ca46404875fdcd","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bloc}}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/073caaa28575ae7b","hash":"sha256:073caaa28575ae7b","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/091862c8a2858c16","hash":"sha256:091862c8a2858c16","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bloc"},"grammar":null,"detect":null}
+{"id":"detection/0bd2d98e03b5c987","hash":"sha256:0bd2d98e03b5c987","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-be\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/0c1282e333028030","hash":"sha256:0c1282e333028030","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/126a5222cc131f9b","hash":"sha256:126a5222cc131f9b","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/12bd99bc650e8475","hash":"sha256:12bd99bc650e8475","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/15c485fdcc5351f9","hash":"sha256:15c485fdcc5351f9","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bloc\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/194e12be36a8c42c","hash":"sha256:194e12be36a8c42c","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/200cdb623b8ba92d","hash":"sha256:200cdb623b8ba92d","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-be ta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/23bd899f0a4be739","hash":"sha256:23bd899f0a4be739","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: b\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/2ae675b0df786a05","hash":"sha256:2ae675b0df786a05","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock- %% cbeta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/2dac33b47484d43c","hash":"sha256:2dac33b47484d43c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: y}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/31035a3265d5012a","hash":"sha256:31035a3265d5012a","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/384f0015023b54b0","hash":"sha256:384f0015023b54b0","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock- %% cbeta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/50a9a57b0e989bdd","hash":"sha256:50a9a57b0e989bdd","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/52a87c3352f9f561","hash":"sha256:52a87c3352f9f561","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/54e2d4f80f5c23e3","hash":"sha256:54e2d4f80f5c23e3","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/59026768030bc59a","hash":"sha256:59026768030bc59a","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/5a57ac8cd6bbbddb","hash":"sha256:5a57ac8cd6bbbddb","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/5d34ac02bc845f15","hash":"sha256:5d34ac02bc845f15","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-be%% cta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/613c868ef6ee7e16","hash":"sha256:613c868ef6ee7e16","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bl\nock-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/64ba8ea94e8d0838","hash":"sha256:64ba8ea94e8d0838","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-bet}}%%a  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/65077489becd6e4b","hash":"sha256:65077489becd6e4b","parse":{"accepted":false,"error":"Parse error on line 1:\nblock\n-----^\nExpecting 'BLOCK_DIAGRAM_KEY', 'SPACE_BLOCK', 'COLUMNS', 'id-block', 'NODE_ID', 'classDef', 'class', 'style', got 'EOF'"},"grammar":null,"detect":"block"}
+{"id":"detection/69127c64c79b826a","hash":"sha256:69127c64c79b826a","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-bet a  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/6bb51bf45476711c","hash":"sha256:6bb51bf45476711c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bl\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/6ecec43e0e053b1f","hash":"sha256:6ecec43e0e053b1f","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/70c9966d21403f29","hash":"sha256:70c9966d21403f29","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock%%-beta  x\n-------^"},"grammar":null,"detect":"block"}
+{"id":"detection/7323f535a6a1c638","hash":"sha256:7323f535a6a1c638","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-b %% ceta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/74651ed2a2ffd811","hash":"sha256:74651ed2a2ffd811","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: b\nlock-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/75cabbcf60f16c4c","hash":"sha256:75cabbcf60f16c4c","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/75f5983cb4ceb1fa","hash":"sha256:75f5983cb4ceb1fa","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/7748f1c1ee937ae9","hash":"sha256:7748f1c1ee937ae9","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/7a111297cc686422","hash":"sha256:7a111297cc686422","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/842463f498f502fd","hash":"sha256:842463f498f502fd","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bl\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/84e1d6d5af6ecb76","hash":"sha256:84e1d6d5af6ecb76","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/90110b0000e6349e","hash":"sha256:90110b0000e6349e","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/90daeeee915c7e05","hash":"sha256:90daeeee915c7e05","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: :block-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/921392c74e50ea0b","hash":"sha256:921392c74e50ea0b","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/92a101bee9407b09","hash":"sha256:92a101bee9407b09","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bloc:k-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/9400d1cce3a83a0b","hash":"sha256:9400d1cce3a83a0b","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/94b90aa6287c07d6","hash":"sha256:94b90aa6287c07d6","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/9a162db1c76f675f","hash":"sha256:9a162db1c76f675f","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-be%%{{}}%%ta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/a9caaf6b45e21f11","hash":"sha256:a9caaf6b45e21f11","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/abad8bab9b815a52","hash":"sha256:abad8bab9b815a52","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/ad36974b9e1952cd","hash":"sha256:ad36974b9e1952cd","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/adcac0fe9d5e9f19","hash":"sha256:adcac0fe9d5e9f19","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-be%% cta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/b1c835100024a3c8","hash":"sha256:b1c835100024a3c8","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-bet%%a  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/b1f3839ec13ffb1d","hash":"sha256:b1f3839ec13ffb1d","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-be%%ta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/b6d170632c72cedb","hash":"sha256:b6d170632c72cedb","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/b94384171c877035","hash":"sha256:b94384171c877035","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/bbf6686b05ca1971","hash":"sha256:bbf6686b05ca1971","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/bcd68bc443416d63","hash":"sha256:bcd68bc443416d63","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-bet %% ca  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/be14b45d42cc0afc","hash":"sha256:be14b45d42cc0afc","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/c05cf7f9c8c61a24","hash":"sha256:c05cf7f9c8c61a24","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-%%beta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/c1562eb655e420a8","hash":"sha256:c1562eb655e420a8","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/c1d4b4f9a288dde9","hash":"sha256:c1d4b4f9a288dde9","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/c674da16d89be5df","hash":"sha256:c674da16d89be5df","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/d20313614c7d494d","hash":"sha256:d20313614c7d494d","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock -beta  x\n------^"},"grammar":null,"detect":"block"}
+{"id":"detection/d60f062cab306f1e","hash":"sha256:d60f062cab306f1e","parse":{"accepted":false,"error":"Lexical error on line 2. Unrecognized text.\nblock-beta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/d667b6e07b4957bd","hash":"sha256:d667b6e07b4957bd","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/d6ce1718531c0502","hash":"sha256:d6ce1718531c0502","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-}}%%beta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/d7fbfb2590150d36","hash":"sha256:d7fbfb2590150d36","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/d876c281423f01a7","hash":"sha256:d876c281423f01a7","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-b}}%%eta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/da3e68729bc4d224","hash":"sha256:da3e68729bc4d224","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: blo\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/dfb2d4368025572b","hash":"sha256:dfb2d4368025572b","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bloc\nk-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/e6813933358723c8","hash":"sha256:e6813933358723c8","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: blocy}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/e8ada3497d25396b","hash":"sha256:e8ada3497d25396b","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/eaf3159c51cdb34b","hash":"sha256:eaf3159c51cdb34b","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nblock-b %% ceta  x\n-----^"},"grammar":null,"detect":"block"}
+{"id":"detection/f4431cfcdd5ed768","hash":"sha256:f4431cfcdd5ed768","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/f57b4ac96402640c","hash":"sha256:f57b4ac96402640c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: \n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/f716c020968b6c70","hash":"sha256:f716c020968b6c70","parse":{"accepted":true,"diagramType":"block"},"grammar":null,"detect":"block"}
+{"id":"detection/f8ded72f13a707ed","hash":"sha256:f8ded72f13a707ed","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bl\nock-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/ffd8441b4be0ecea","hash":"sha256:ffd8441b4be0ecea","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: blo\nck-beta\n  x\n"},"grammar":null,"detect":null}
 {"id":"e2e/baseline/config/padding-and-fixed-width.mmd","hash":"sha256:4f7bdbf3463e9d53","parse":{"accepted":true,"diagramType":"block"},"grammar":null}
 {"id":"e2e/baseline/config/padding-and-fixed-width.mmd (CR cut by a directive)","hash":"sha256:01bc7841b1883671","parse":{"accepted":true,"diagramType":"block"},"grammar":null}
 {"id":"e2e/baseline/config/padding-and-fixed-width.mmd (CR cut)","hash":"sha256:b79e4f776c65b71f","parse":{"accepted":true,"diagramType":"block"},"grammar":null}

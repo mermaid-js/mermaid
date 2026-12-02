@@ -1,3 +1,30 @@
+{"id":"detection/13ddcd937f03be7d","hash":"sha256:13ddcd937f03be7d","parse":{"accepted":false,"error":"Parse error on line 2:\nmindmap   x\n--------^\nExpecting 'SPACELINE', 'NL', 'EOF', got 'SPACELIST'"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/23930d3e029688e1","hash":"sha256:23930d3e029688e1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: y}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/31ea7e28de6c13ac","hash":"sha256:31ea7e28de6c13ac","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/32a113d6b1692669","hash":"sha256:32a113d6b1692669","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/3cda4d213a01b8c1","hash":"sha256:3cda4d213a01b8c1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: "},"grammar":null,"detect":null}
+{"id":"detection/4130f2942677e48a","hash":"sha256:4130f2942677e48a","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/4cdeb6cc80cbf687","hash":"sha256:4cdeb6cc80cbf687","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":null}
+{"id":"detection/5db09a592de958c5","hash":"sha256:5db09a592de958c5","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/5fd7df2af0e1b954","hash":"sha256:5fd7df2af0e1b954","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/63c06c931a7f0cf2","hash":"sha256:63c06c931a7f0cf2","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/6b55310be7796135","hash":"sha256:6b55310be7796135","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/6bd55bc487c86b5c","hash":"sha256:6bd55bc487c86b5c","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/7193c8e7ffd508d4","hash":"sha256:7193c8e7ffd508d4","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/75561d290ca45d61","hash":"sha256:75561d290ca45d61","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/81266fa59921ba8f","hash":"sha256:81266fa59921ba8f","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/97271a36cc3c8a56","hash":"sha256:97271a36cc3c8a56","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: }}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/97872ecd2082ae4d","hash":"sha256:97872ecd2082ae4d","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: x\n"},"grammar":null,"detect":null}
+{"id":"detection/a40ff108f631acce","hash":"sha256:a40ff108f631acce","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/b58b08e249d29dec","hash":"sha256:b58b08e249d29dec","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/b59e86411707157a","hash":"sha256:b59e86411707157a","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/bdadb37e0a69879b","hash":"sha256:bdadb37e0a69879b","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/bf71bbbdc2f0e0aa","hash":"sha256:bf71bbbdc2f0e0aa","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/d178873f14b8ea24","hash":"sha256:d178873f14b8ea24","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: x\n"},"grammar":null,"detect":null}
+{"id":"detection/d22d09679f48bd83","hash":"sha256:d22d09679f48bd83","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: :mindmap\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/ead61cf614892c6a","hash":"sha256:ead61cf614892c6a","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: \n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/f4e42e3f6a56c869","hash":"sha256:f4e42e3f6a56c869","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
+{"id":"detection/f8dc275237ab76e8","hash":"sha256:f8dc275237ab76e8","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null,"detect":"mindmap"}
 {"id":"e2e/baseline/config/color-by-depth.mmd","hash":"sha256:8358e70c6c32b699","parse":{"accepted":true,"diagramType":"mindmap"},"grammar":null}
 {"id":"e2e/baseline/config/color-by-depth.mmd (CR cut by a directive)","hash":"sha256:ffd3bdd147f34437","parse":{"accepted":false,"error":"Parse error on line 4:\nmindmap  root((Depth))  \n-------^\nExpecting 'SPACELINE', 'NL', 'EOF', got 'SPACELIST'"},"grammar":null}
 {"id":"e2e/baseline/config/color-by-depth.mmd (CR cut)","hash":"sha256:a489b2a69b85b042","parse":{"accepted":false,"error":"Parse error on line 3:\nmindmap  root((Depth))   \n-------^\nExpecting 'SPACELINE', 'NL', 'EOF', got 'SPACELIST'"},"grammar":null}

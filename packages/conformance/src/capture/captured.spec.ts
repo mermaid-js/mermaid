@@ -1,11 +1,12 @@
 /**
  * The staleness check over the checked-in capture (D863): every type's `captured/v12/<type>.jsonl`
  * holds exactly the items of its capture corpus (`sources.ts`), each under the hash of its
- * source now and with every kind of `format.ts`. A fixture added, changed or removed without
+ * source now and with every kind of `format.ts` that applies to it. A fixture added, changed or removed without
  * `pnpm capture:v12 <type>` fails here, before any spec reads a stale line. Loads no v12.
  */
 import { describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
+import { appliesTo } from './capture.ts';
 import { KIND_ORDER, holdsKind } from './format.ts';
 import { captureCommand, loadCapture } from './reader.ts';
 import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
@@ -20,7 +21,10 @@ describe.each(CAPTURE_TYPES)('captured/v12/%s.jsonl', (type) => {
     const missing = [...now.keys()].filter((id) => !captured.has(id));
     const changed = [...now].filter(([id, hash]) => captured.has(id) && captured.get(id) !== hash);
     const gone = [...captured.keys()].filter((id) => !now.has(id));
-    const incomplete = capture.lines.filter((line) => KIND_ORDER.some((k) => !holdsKind(line, k)));
+    // Every kind on every line, a sparse kind on exactly the lines it applies to.
+    const incomplete = capture.lines.filter((line) =>
+      KIND_ORDER.some((k) => holdsKind(line, k) !== appliesTo(k, line.id, type))
+    );
     const stale = {
       missing,
       changed: changed.map(([id]) => id),

@@ -10,6 +10,9 @@ import type { CorpusItem } from '../types.ts';
 import { compareIds } from './format.ts';
 import { grammarCaptureOf } from './sources.ts';
 import type { CaptureKind, CaptureKinds, CaptureLine } from './format.ts';
+import { DETECTION } from '../detection-cases.ts';
+import { captureLabels, labelsApply } from '../labels-capture.ts';
+import { PREPROCESS } from '../preprocess-cases.ts';
 
 /**
  * What one kind records for one item of `type`'s capture (`undefined` where a spec captures
@@ -36,7 +39,35 @@ export const CAPTURERS: Capturers = {
     const asks = type === undefined ? undefined : (await grammarCaptureOf(type))?.v12;
     return captureGrammar(item, oracle, asks ?? {});
   },
+  // v12's `detectType` of a detection case (`detection-cases.ts`).
+  detect(item, oracle) {
+    return Promise.resolve(oracle.detect(item.source) ?? null);
+  },
+  // v12's `parse` of a directive or front-matter case (`preprocess-cases.ts`): the theme it set.
+  async preprocess(item, oracle) {
+    if (!oracle.parseApi) throw new Error('preprocess: the oracle has no parseApi');
+    const result = await oracle.parseApi(item.source);
+    if (!result.accepted) return { accepted: false };
+    const { theme } = result.config;
+    return theme === undefined ? { accepted: true } : { accepted: true, theme };
+  },
+  // The labels of v12's flowchart DB (`labels-capture.ts`).
+  labels: (item, oracle) => captureLabels(item, oracle),
 };
+
+/**
+ * The sparse kinds (`format.ts`) and the lines each applies to, by id and the capture's type.
+ * Every other kind applies to every line.
+ */
+const SPARSE: Partial<Record<CaptureKind, (id: string, type: string | undefined) => boolean>> = {
+  detect: (id) => id.startsWith(`${DETECTION}/`),
+  preprocess: (id) => id.startsWith(`${PREPROCESS}/`),
+  labels: labelsApply,
+};
+
+/** Whether the line `id` of `type`'s capture holds `kind`. */
+export const appliesTo = (kind: CaptureKind, id: string, type: string | undefined): boolean =>
+  SPARSE[kind]?.(id, type) ?? true;
 
 /**
  * One line per id of `items` (of `type`'s capture), with every kind of {@link CAPTURERS}, sorted by id. An id met
@@ -58,7 +89,8 @@ export async function captureItems(
   for (const [id, source] of [...sources].sort(([a], [b]) => compareIds(a, b))) {
     const line: Record<string, unknown> = { id, hash: inputHash(source) };
     for (const [kind, capture] of Object.entries(CAPTURERS))
-      line[kind] = await capture({ id, source }, oracle, type);
+      if (appliesTo(kind as CaptureKind, id, type))
+        line[kind] = await capture({ id, source }, oracle, type);
     lines.push(line as CaptureLine);
   }
   return lines;

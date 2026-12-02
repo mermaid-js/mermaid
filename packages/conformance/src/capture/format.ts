@@ -29,7 +29,9 @@
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
  *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
- *   | `detect`, `preprocess`, `labels` | T12 #1618 | detection, front matter and directives, flowchart labels |
+ *   | `detect` | T12 #1618 | v12's `detectType` of a detection case ({@link CapturedDetect}), lines `detection/<hash>` only (`detection-cases.ts`) |
+ *   | `preprocess` | T12 #1618 | v12's `parse` of a directive or front-matter case ({@link CapturedPreprocess}), lines `preprocess/<hash>` only (`preprocess-cases.ts`) |
+ *   | `labels` | T12 #1618 | the labels of v12's flowchart DB ({@link CapturedLabel}), lines of `e2e/diagrams/flowchart` in flowchart's capture only (`labels-capture.ts`) |
  *
  * - **Settings.** A result that depends on more than the source (a clock, a time zone, a site
  *   config, replaced lexer rules such as `decidedOracle`) is captured once per setting, each in a
@@ -38,6 +40,9 @@
  *   The spec reads it with `capture.getAt(item, kind, setting)`, so a setting nobody captured
  *   fails as stale, naming the field and the command, instead of reading another setting's
  *   result. A setting's fields follow the kind's plain field, in name order.
+ * - **Sparse kinds.** A kind its specs read on a few lines only (`SPARSE`, `capture.ts`) is held by
+ *   exactly the lines it applies to (`appliesTo`) and left out of the others, so
+ *   the capture does not carry a `null` per line for it.
  * - Values are plain JSON. `undefined` is left out, so a kind holds `null` where v12's answer
  *   is "nothing".
  *
@@ -61,6 +66,31 @@ export type CapturedParse =
  */
 export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
 
+/** v12's `detectType` of a detection case: the type, or `null` where it detects none. */
+export type CapturedDetect = string | null;
+
+/**
+ * v12's `mermaid.parse` of a directive or front-matter case (`preprocess.spec.ts`): accepted with
+ * the theme its directives and front matter set (left out when they set none), or rejected.
+ */
+export type CapturedPreprocess = { accepted: true; theme?: string } | { accepted: false };
+
+/** A word of v12's `markdownToLines`: `[content, type]`. */
+export type CapturedWord = [content: string, type: 'normal' | 'strong' | 'em'];
+
+/**
+ * One label of v12's flowchart DB (`labels.spec.ts`): where it is (`node <id>`, `edge <i>`,
+ * `subgraph <i>`), its text as the DB holds it (entity placeholders included), and whether v12
+ * read it as markdown. A markdown label has `lines`: v12's `markdownToLines` of the text with its
+ * placeholders decoded and its first `<br>` made `<br/>`, as v12's `createText` split it.
+ */
+export interface CapturedLabel {
+  where: string;
+  text: string;
+  markdown: boolean;
+  lines?: CapturedWord[][];
+}
+
 /**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
  * (see the table above); until then a line has no such field.
@@ -68,12 +98,22 @@ export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
 export interface CaptureKinds {
   parse: CapturedParse;
   grammar: CapturedGrammar;
+  detect: CapturedDetect;
+  preprocess: CapturedPreprocess;
+  /** The labels of v12's flowchart DB; `[]` where v12 rejected the fixture or read no flowchart. */
+  labels: CapturedLabel[];
 }
 
 export type CaptureKind = keyof CaptureKinds;
 
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar'];
+export const KIND_ORDER: readonly CaptureKind[] = [
+  'parse',
+  'grammar',
+  'detect',
+  'preprocess',
+  'labels',
+];
 
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;
