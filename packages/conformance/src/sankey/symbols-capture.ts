@@ -140,51 +140,67 @@ export async function checkSankeySymbols(
     folds: 0,
   };
   for (const item of await sankeyGateCorpus()) {
-    const graph = (await v12.read(item))?.model;
-    if (!graph) continue;
-    const doc = service.update(`corpus:///${item.id}`, item.source);
-    if (doc.facet?.id !== 'sankey') continue;
-    if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
-    n.checked++;
-    const s: Source = {
-      item,
-      doc,
-      graph,
-      n,
-      fail: (what) => n.problems.push(`${item.id}: ${what}`),
-    };
-    const counts = fieldCounts(graph);
-    const symbols = parsedSymbols(doc);
-    const v12Names = graph.nodes.map((x) => x.id);
-    const ours = [...new Set(symbols.map((x) => x.name))];
-    if (JSON.stringify(ours) !== JSON.stringify(v12Names)) s.fail('names differ from v12 nodes');
-
-    const firsts = firstOccurrences(doc, v12Names);
-    for (const name of v12Names) {
-      n.names++;
-      const mine = symbols.filter((x) => x.name === name);
-      if (mine.length !== counts.get(name)) s.fail(`${name}: ${mine.length} occurrences`);
-      if (mine.length > 1) n.repeated++;
-      const at = firsts.get(name);
-      if (at === undefined) {
-        n.dropped++;
-        continue;
-      }
-      const refs = doc.references(at, true).map(rangeKey).join(' ');
-      const def = doc.definition(at);
-      for (const x of mine) {
-        const there = x.range.start + 1;
-        if (!('range' in doc.prepareRename(there))) continue;
-        if (def && rangeKey(doc.definition(there) ?? def) !== rangeKey(def))
-          s.fail(`${name}: definition`);
-        if (doc.references(there, true).map(rangeKey).join(' ') !== refs)
-          s.fail(`${name}: references`);
-      }
-      await checkRenames(s, v12, name, at, refs.split(' ').length, mine.length);
-    }
-    checkFold(s, symbols);
+    const s = await source(service, item, v12, n);
+    if (s) await checkSource(s, v12);
   }
   return n;
+}
+
+/** `item` as a checked source, or undefined where the checks leave it out. */
+async function source(
+  service: ReturnType<typeof createLanguageService>,
+  item: CorpusItem,
+  v12: SymbolsV12<SankeySnapshot>,
+  n: SankeySymbolsResult
+): Promise<Source | undefined> {
+  const graph = (await v12.read(item))?.model;
+  if (!graph) return undefined;
+  const doc = service.update(`corpus:///${item.id}`, item.source);
+  if (doc.facet?.id !== 'sankey') return undefined;
+  if (doc.diagnostics().some((d) => d.severity === 'error')) return undefined;
+  n.checked++;
+  return { item, doc, graph, n, fail: (what) => n.problems.push(`${item.id}: ${what}`) };
+}
+
+async function checkSource(s: Source, v12: SymbolsV12<SankeySnapshot>): Promise<void> {
+  const { doc, graph } = s;
+  const counts = fieldCounts(graph);
+  const symbols = parsedSymbols(doc);
+  const v12Names = graph.nodes.map((x) => x.id);
+  const ours = [...new Set(symbols.map((x) => x.name))];
+  if (JSON.stringify(ours) !== JSON.stringify(v12Names)) s.fail('names differ from v12 nodes');
+  const firsts = firstOccurrences(doc, v12Names);
+  for (const name of v12Names) {
+    s.n.names++;
+    const mine = symbols.filter((x) => x.name === name);
+    if (mine.length !== counts.get(name)) s.fail(`${name}: ${mine.length} occurrences`);
+    if (mine.length > 1) s.n.repeated++;
+    const at = firsts.get(name);
+    if (at === undefined) s.n.dropped++;
+    else await checkName(s, v12, name, at, mine);
+  }
+  checkFold(s, symbols);
+}
+
+/** Every kept occurrence of `name` resolves as its first, `at`; then its renames. */
+async function checkName(
+  s: Source,
+  v12: SymbolsV12<SankeySnapshot>,
+  name: string,
+  at: number,
+  mine: readonly SymbolOccurrence[]
+): Promise<void> {
+  const { doc } = s;
+  const refs = doc.references(at, true).map(rangeKey).join(' ');
+  const def = doc.definition(at);
+  for (const x of mine) {
+    const there = x.range.start + 1;
+    if (!('range' in doc.prepareRename(there))) continue;
+    if (def && rangeKey(doc.definition(there) ?? def) !== rangeKey(def))
+      s.fail(`${name}: definition`);
+    if (doc.references(there, true).map(rangeKey).join(' ') !== refs) s.fail(`${name}: references`);
+  }
+  await checkRenames(s, v12, name, at, refs.split(' ').length, mine.length);
 }
 
 export const symbolsCapture: SymbolsCapture<SankeySnapshot> = {

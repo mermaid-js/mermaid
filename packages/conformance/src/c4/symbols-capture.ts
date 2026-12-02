@@ -114,20 +114,30 @@ function endSlots(n: C4StatementNode): number[] {
 
 /** Relation ends and style targets naming `alias`, as v12 looks them up, are its references. */
 function checkEnds(s: Source, alias: string, kind: AliasKind, refs: Set<string>): void {
-  const named = (a: string) =>
-    a === alias && (kind === 'element' ? s.shapeAliases.has(a) : !s.shapeAliases.has(a));
   for (const n of s.all) {
     if (n.type !== 'Relation' && n.type !== 'Style') continue;
     for (const k of endSlots(n)) {
-      const a = n.args[k];
-      if (!a || a.name !== undefined || !named(a.value)) continue;
-      const r = aliasRange(s.item.source.slice(a.range.start, a.range.end), alias, a.range);
+      const r = endRange(s, n, k, alias, kind);
       if (!r) continue;
       s.n.ends++;
       if (!refs.has(rangeKey(r)))
         s.fail(`${kind} ${alias}: ${n.macro} argument ${k + 1} not a reference`);
     }
   }
+}
+
+/** Where argument `k` of `n` names `alias` of `kind`, as v12 looks it up: its alias range. */
+function endRange(
+  s: Source,
+  n: Extract<C4StatementNode, { type: 'Relation' | 'Style' }>,
+  k: number,
+  alias: string,
+  kind: AliasKind
+): Range | undefined {
+  const a = n.args[k];
+  if (!a || a.name !== undefined || a.value !== alias) return undefined;
+  if (s.shapeAliases.has(alias) !== (kind === 'element')) return undefined;
+  return aliasRange(s.item.source.slice(a.range.start, a.range.end), alias, a.range);
 }
 
 /**
@@ -228,39 +238,52 @@ export async function checkC4Symbols(v12: SymbolsV12<C4Snapshot>): Promise<C4Sym
     divergent: 0,
     folds: 0,
   };
-  const items = (x: C4Snapshot) => JSON.stringify([x.shapes, x.boundaries, x.rels]);
   for (const item of await c4GateCorpus()) {
-    if (item.source.includes(FRESH) || !detectC4(item.source)) continue;
-    const model = (await v12.read(item))?.model;
-    if (!model) continue;
-    const doc = service.update(`corpus:///${item.id}`, item.source);
-    if (doc.facet?.id !== 'c4') continue;
-    if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
-    const parsed = parseC4(item.source);
-    if (items(model) !== items(c4V13Snapshot(parsed.model))) {
-      n.divergent++;
-      continue;
-    }
-    n.checked++;
-    const s: Source = {
-      item,
-      doc,
-      parsed,
-      model,
-      all: statements(parsed.ast.children),
-      shapeAliases: new Set(model.shapes.map((x) => x.alias)),
-      n,
-      fail: (what) => n.problems.push(`${item.id}: ${what}`),
-    };
+    const s = await source(service, item, v12, n);
+    if (!s) continue;
     const kinds: [Set<string>, AliasKind][] = [
       [s.shapeAliases, 'element'],
-      [new Set(model.boundaries.map((b) => b.alias)), 'boundary'],
+      [new Set(s.model.boundaries.map((b) => b.alias)), 'boundary'],
     ];
     for (const [aliases, kind] of kinds)
       for (const alias of aliases) if (alias !== '') await checkAlias(s, v12, alias, kind);
     checkFolds(s);
   }
   return n;
+}
+
+/** What the checks compare of a snapshot: its shapes, boundaries and relations. */
+const items = (x: C4Snapshot) => JSON.stringify([x.shapes, x.boundaries, x.rels]);
+
+/** `item` as a checked source, or undefined where the checks leave it out. */
+async function source(
+  service: ReturnType<typeof createLanguageService>,
+  item: CorpusItem,
+  v12: SymbolsV12<C4Snapshot>,
+  n: C4SymbolsResult
+): Promise<Source | undefined> {
+  if (item.source.includes(FRESH) || !detectC4(item.source)) return undefined;
+  const model = (await v12.read(item))?.model;
+  if (!model) return undefined;
+  const doc = service.update(`corpus:///${item.id}`, item.source);
+  if (doc.facet?.id !== 'c4') return undefined;
+  if (doc.diagnostics().some((d) => d.severity === 'error')) return undefined;
+  const parsed = parseC4(item.source);
+  if (items(model) !== items(c4V13Snapshot(parsed.model))) {
+    n.divergent++;
+    return undefined;
+  }
+  n.checked++;
+  return {
+    item,
+    doc,
+    parsed,
+    model,
+    all: statements(parsed.ast.children),
+    shapeAliases: new Set(model.shapes.map((x) => x.alias)),
+    n,
+    fail: (what) => n.problems.push(`${item.id}: ${what}`),
+  };
 }
 
 export const symbolsCapture: SymbolsCapture<C4Snapshot> = {

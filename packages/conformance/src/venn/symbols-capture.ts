@@ -154,97 +154,123 @@ function firstDef(s: Source, type: 'Set' | 'Text', name: string): Range | undefi
 
 /** Sets, undeclared sets, text nodes and one-id style targets. */
 function checkNames(s: Source): void {
-  const { snap, setNames, textIds, out, fail } = s;
+  const { snap, setNames, textIds, out } = s;
   const { n } = out;
   for (const name of setNames) if (resolves(s, 'set', name, firstDef(s, 'Set', name))) n.sets++;
   const named = new Set([
     ...snap.textNodes.flatMap(([x]) => x),
     ...snap.styles.flatMap(([t]) => (t.length > 1 ? t : [])),
   ]);
-  for (const name of named) {
-    if (setNames.has(name)) continue;
-    if (resolves(s, 'set', name, undefined)) n.undeclared++;
-  }
+  for (const name of named)
+    if (!setNames.has(name) && resolves(s, 'set', name, undefined)) n.undeclared++;
   for (const name of textIds) if (resolves(s, 'text', name, firstDef(s, 'Text', name))) n.texts++;
-  // A one-id style target: a set first, then a text node.
-  for (const node of s.nodes) {
-    if (node.type !== 'Style' || node.targets.length !== 1) continue;
-    const t = node.targets[0]!;
-    const want = !setNames.has(t.name) && textIds.has(t.name) ? 'text' : 'set';
-    const x = s.parsed.symbols.find((y) => y.range.start === t.range.start);
-    if (x?.kind !== want) fail(`style ${t.name}: a ${x?.kind} reference, want ${want}`);
-    else n.styles++;
-  }
+  for (const node of s.nodes)
+    if (node.type === 'Style' && node.targets.length === 1) checkStyleTarget(s, node.targets[0]!);
+}
+
+/** A one-id style target: a set first, then a text node. */
+function checkStyleTarget(s: Source, t: { name: string; range: Range }): void {
+  const want = !s.setNames.has(t.name) && s.textIds.has(t.name) ? 'text' : 'set';
+  const x = s.parsed.symbols.find((y) => y.range.start === t.range.start);
+  if (x?.kind !== want) s.fail(`style ${t.name}: a ${x?.kind} reference, want ${want}`);
+  else s.out.n.styles++;
 }
 
 /** Folding: a `set` or `union` with its indented `text` lines; v12 gives them its sets. */
 function checkFolds(s: Source): void {
-  const { snap, nodes, fail } = s;
+  const { nodes } = s;
   const folds = s.doc.foldingRanges();
-  const lineOf = (o: number) => s.doc.text.slice(0, o).split(/\r\n?|\n/).length;
   let subset = -1;
   let textNode = -1;
   nodes.forEach((node, k) => {
-    if (node.type === 'Set' || node.type === 'Union') subset++;
     if (node.type === 'Text') textNode++;
     if (node.type !== 'Set' && node.type !== 'Union') return;
-    let last = k;
-    while (nodes[last + 1]?.type === 'Text' && (nodes[last + 1] as { indented: boolean }).indented)
-      last++;
-    for (let j = k + 1, t = textNode + 1; j <= last; j++, t++) {
-      const v = snap.textNodes[t]?.[0];
-      if (JSON.stringify(v) !== JSON.stringify(snap.subsets[subset]?.[0]))
-        fail(`text ${snap.textNodes[t]?.[1]}: v12 sets ${JSON.stringify(v)}`);
-    }
-    if (last === k || lineOf(nodes[last]!.range.end) === lineOf(node.range.start)) return;
-    s.out.n.folds++;
-    const f = folds.find((x) => x.range.start === node.range.start);
-    if (!f) return fail(`${node.id} has no fold`);
-    for (let j = k + 1; j <= last; j++)
-      if (!rangeInside(nodes[j]!.range, f.range))
-        fail(`${node.id}: ${nodes[j]!.id} outside its fold`);
-    const next = nodes[last + 1];
-    if (next && next.range.start < f.range.end) fail(`${node.id}: its fold holds ${next.id}`);
+    subset++;
+    const last = indentedTextsEnd(nodes, k);
+    checkTextSets(s, subset, textNode + 1, last - k);
+    checkFold(s, folds, k, last);
   });
 }
 
+/** The index of the last indented `text` statement right after statement `k` (`k` if none). */
+function indentedTextsEnd(nodes: readonly VennStatementNode[], k: number): number {
+  let last = k;
+  while (nodes[last + 1]?.type === 'Text' && (nodes[last + 1] as { indented: boolean }).indented)
+    last++;
+  return last;
+}
+
+/** v12 gives each of the `count` text nodes from `first` the sets of subset `subset`. */
+function checkTextSets(s: Source, subset: number, first: number, count: number): void {
+  const { snap } = s;
+  for (let t = first; t < first + count; t++) {
+    const v = snap.textNodes[t]?.[0];
+    if (JSON.stringify(v) !== JSON.stringify(snap.subsets[subset]?.[0]))
+      s.fail(`text ${snap.textNodes[t]?.[1]}: v12 sets ${JSON.stringify(v)}`);
+  }
+}
+
+/** Statement `k` folds over its texts through `last`, and nothing after them. */
+function checkFold(s: Source, folds: readonly { range: Range }[], k: number, last: number): void {
+  const { nodes, fail } = s;
+  const node = nodes[k]!;
+  const lineOf = (o: number) => s.doc.text.slice(0, o).split(/\r\n?|\n/).length;
+  if (last === k || lineOf(nodes[last]!.range.end) === lineOf(node.range.start)) return;
+  s.out.n.folds++;
+  const f = folds.find((x) => x.range.start === node.range.start);
+  if (!f) return fail(`${node.id} has no fold`);
+  for (let j = k + 1; j <= last; j++)
+    if (!rangeInside(nodes[j]!.range, f.range))
+      fail(`${node.id}: ${nodes[j]!.id} outside its fold`);
+  const next = nodes[last + 1];
+  if (next && next.range.start < f.range.end) fail(`${node.id}: its fold holds ${next.id}`);
+}
+
+/** v12's read-back digest of the text `edits` make of the source. */
+type ReadBack = (edits: readonly { range: Range; newText: string }[]) => Promise<unknown>;
+
 /** Rename, read back by v12: a set to a fresh id, a text node to one that must be quoted. */
 async function checkRenames(s: Source, v12: SymbolsV12<VennSnapshot, unknown>): Promise<void> {
+  const readBack: ReadBack = (edits) =>
+    v12.readBack(s.item, applyEdits(s.doc.text, edits), jsonDigest);
+  for (const name of s.setNames) await checkSetRename(s, name, readBack);
+  for (const name of s.textIds) await checkTextRename(s, name, readBack);
+}
+
+/** The occurrence a rename of `name` starts at, when the service keeps every occurrence. */
+function renameStart(s: Source, kind: 'set' | 'text', name: string): number | undefined {
+  const at = kept(s, kind, name);
+  return at.length === 0 || at.length !== all(s, kind, name) ? undefined : at[0]!.start;
+}
+
+/** A set renamed to a fresh id, read back by v12; renamed to another set's id, refused. */
+async function checkSetRename(s: Source, name: string, readBack: ReadBack): Promise<void> {
   const { doc, snap, setNames, out, fail } = s;
-  const readBack = (edits: readonly { range: Range; newText: string }[]) =>
-    v12.readBack(s.item, applyEdits(doc.text, edits), jsonDigest);
-  for (const name of setNames) {
-    const at = kept(s, 'set', name);
-    if (at.length === 0 || at.length !== all(s, 'set', name)) continue;
-    const renamed = doc.rename(at[0]!.start, FRESH);
-    if ('refused' in renamed) {
-      fail(`set ${name}: rename refused: ${renamed.refused}`);
-      continue;
-    }
-    const got = await readBack(renamed.edits);
-    if (got !== jsonDigest(ids(renameSet(snap, name, FRESH))))
-      fail(`set ${name}: the rename changes more than the id`);
-    else out.r.sets++;
-    const other = [...setNames].find((x) => x !== name);
-    if (other !== undefined) {
-      const clash = doc.rename(at[0]!.start, other);
-      if (!('refused' in clash)) fail(`set ${name}: renamed to the existing ${other}`);
-      else out.r.clashes++;
-    }
-  }
-  for (const name of s.textIds) {
-    const at = kept(s, 'text', name);
-    if (at.length === 0 || at.length !== all(s, 'text', name)) continue;
-    const renamed = doc.rename(at[0]!.start, FRESH_QUOTED);
-    if ('refused' in renamed) {
-      fail(`text ${name}: rename refused: ${renamed.refused}`);
-      continue;
-    }
-    const got = await readBack(renamed.edits);
-    if (got !== jsonDigest(ids(renameText(snap, setNames, name, FRESH_QUOTED))))
-      fail(`text ${name}: the rename changes more than the id`);
-    else out.r.texts++;
-  }
+  const start = renameStart(s, 'set', name);
+  if (start === undefined) return;
+  const renamed = doc.rename(start, FRESH);
+  if ('refused' in renamed) return fail(`set ${name}: rename refused: ${renamed.refused}`);
+  const got = await readBack(renamed.edits);
+  if (got !== jsonDigest(ids(renameSet(snap, name, FRESH))))
+    fail(`set ${name}: the rename changes more than the id`);
+  else out.r.sets++;
+  const other = [...setNames].find((x) => x !== name);
+  if (other === undefined) return;
+  const clash = doc.rename(start, other);
+  if (!('refused' in clash)) fail(`set ${name}: renamed to the existing ${other}`);
+  else out.r.clashes++;
+}
+
+/** A text node renamed to a fresh id that must be quoted, read back by v12. */
+async function checkTextRename(s: Source, name: string, readBack: ReadBack): Promise<void> {
+  const start = renameStart(s, 'text', name);
+  if (start === undefined) return;
+  const renamed = s.doc.rename(start, FRESH_QUOTED);
+  if ('refused' in renamed) return s.fail(`text ${name}: rename refused: ${renamed.refused}`);
+  const got = await readBack(renamed.edits);
+  if (got !== jsonDigest(ids(renameText(s.snap, s.setNames, name, FRESH_QUOTED))))
+    s.fail(`text ${name}: the rename changes more than the id`);
+  else s.out.r.texts++;
 }
 
 /** Whether v13 reads `source` as v12 read it into `snap`, as far as `ids` sees. */

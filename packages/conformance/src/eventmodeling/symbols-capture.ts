@@ -79,41 +79,49 @@ interface Source {
  * v12's relations into it and its lane, where the lanes equal v12's (`sameLanes`).
  */
 function checkFrames(s: Source, defs: Symbols, sameLanes: boolean): void {
-  const { doc, want, symbols, out, fail } = s;
-  const { n } = out;
-  for (const f of want.frames) {
-    n.frames++;
+  for (const f of s.want.frames) {
+    s.out.n.frames++;
     const def = defs.filter((x) => x.name === f.id);
     if (def.length !== 1) {
-      fail(`frame ${f.id}: ${def.length} definitions`);
+      s.fail(`frame ${f.id}: ${def.length} definitions`);
       continue;
     }
     const at = def[0]!.range;
-    const refs = symbols.filter((x) => x.kind === 'frame' && x.name === f.id);
-    const listed = doc.references(at.start, true).map((r) => rangeKey(r));
-    if (JSON.stringify(listed.sort()) !== JSON.stringify(refs.map((x) => rangeKey(x.range)).sort()))
-      fail(`frame ${f.id}: references ${listed.join(' ')}`);
-    for (const r of refs) {
-      n.refs++;
-      if (rangeKey(doc.definition(r.range.start)) !== rangeKey(at))
-        fail(`frame ${f.id} @${r.range.start}: definition`);
-    }
-    // Hover: v12's relations into the frame, and its lane label.
-    const hover = doc.hover(at.start);
-    n.hovers++;
-    const target = want.boxes.findIndex((b) => b.frame === f.id);
-    const sources = want.relations.filter((r) => r.target === f.id).map((r) => r.source);
-    const shown = hoverSources(hover?.contents ?? '');
-    // Where lanes differ (D522, listed divergences), so may the inferred source.
-    if (sameLanes && JSON.stringify([...shown].sort()) !== JSON.stringify([...sources].sort()))
-      fail(`frame ${f.id}: hover sources ${shown.join(',')}, v12 ${sources.join(',')}`);
-    const lane = want.lanes.find((l) => l.index === want.boxes[target]?.lane);
-    if (sameLanes && lane) {
-      n.lanes++;
-      if (!hover?.contents.includes(`In the **${lane.label}** lane.`))
-        fail(`frame ${f.id}: hover lane, v12 ${lane.label}`);
-    }
+    checkFrameRefs(s, f.id, at);
+    checkFrameHover(s, f.id, at, sameLanes);
   }
+}
+
+/** The references of frame `id`, defined at `at`, are its `frame` occurrences, each resolving to it. */
+function checkFrameRefs(s: Source, id: string, at: Range): void {
+  const { doc, fail } = s;
+  const refs = s.symbols.filter((x) => x.kind === 'frame' && x.name === id);
+  const listed = doc.references(at.start, true).map((r) => rangeKey(r));
+  if (JSON.stringify(listed.sort()) !== JSON.stringify(refs.map((x) => rangeKey(x.range)).sort()))
+    fail(`frame ${id}: references ${listed.join(' ')}`);
+  for (const r of refs) {
+    s.out.n.refs++;
+    if (rangeKey(doc.definition(r.range.start)) !== rangeKey(at))
+      fail(`frame ${id} @${r.range.start}: definition`);
+  }
+}
+
+/** Hover: v12's relations into the frame, and its lane label. */
+function checkFrameHover(s: Source, id: string, at: Range, sameLanes: boolean): void {
+  const { want, fail } = s;
+  const hover = s.doc.hover(at.start);
+  s.out.n.hovers++;
+  const target = want.boxes.findIndex((b) => b.frame === id);
+  const sources = want.relations.filter((r) => r.target === id).map((r) => r.source);
+  const shown = hoverSources(hover?.contents ?? '');
+  // Where lanes differ (D522, listed divergences), so may the inferred source.
+  if (sameLanes && JSON.stringify([...shown].sort()) !== JSON.stringify([...sources].sort()))
+    fail(`frame ${id}: hover sources ${shown.join(',')}, v12 ${sources.join(',')}`);
+  const lane = want.lanes.find((l) => l.index === want.boxes[target]?.lane);
+  if (!sameLanes || !lane) return;
+  s.out.n.lanes++;
+  if (!hover?.contents.includes(`In the **${lane.label}** lane.`))
+    fail(`frame ${id}: hover lane, v12 ${lane.label}`);
 }
 
 /** `[[name]]` with a data block: the first block of that name. */

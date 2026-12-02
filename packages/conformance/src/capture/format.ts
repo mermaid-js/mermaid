@@ -125,15 +125,23 @@ export type CapturedAdapterModel = { model: unknown } | { error: string };
  */
 export function encodeModel(value: unknown, path = ''): unknown {
   if (value === undefined) return { $v12: 'undefined' };
-  if (typeof value === 'number') {
-    if (Number.isNaN(value)) return { $v12: 'NaN' };
-    if (value === Infinity) return { $v12: 'Infinity' };
-    if (value === -Infinity) return { $v12: '-Infinity' };
-    if (Object.is(value, -0)) return { $v12: '-0' };
-    return value;
-  }
+  if (typeof value === 'number') return encodeNumber(value);
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
   if (Array.isArray(value)) return value.map((v, i) => encodeModel(v, `${path}[${i}]`));
+  return encodeObject(value, path);
+}
+
+/** A number as {@link encodeModel} stores it: the four JSON cannot hold are tagged. */
+function encodeNumber(value: number): unknown {
+  if (Number.isNaN(value)) return { $v12: 'NaN' };
+  if (value === Infinity) return { $v12: 'Infinity' };
+  if (value === -Infinity) return { $v12: '-Infinity' };
+  if (Object.is(value, -0)) return { $v12: '-0' };
+  return value;
+}
+
+/** A plain object as {@link encodeModel} stores it, without its `undefined` fields. */
+function encodeObject(value: unknown, path: string): Record<string, unknown> {
   const proto: unknown = typeof value === 'object' ? Object.getPrototypeOf(value) : undefined;
   if (proto !== Object.prototype && proto !== null)
     throw new Error(`model value at "${path || '(root)'}" is not plain data`);

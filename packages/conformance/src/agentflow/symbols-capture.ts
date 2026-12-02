@@ -22,6 +22,7 @@ import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { jsonDigest } from '../symbols-capture.ts';
 import type { SymbolsCapture, SymbolsV12 } from '../symbols-capture.ts';
+import type { CorpusItem } from '../types.ts';
 import { agentflowCases, agentflowCorpus } from './corpus.ts';
 import { AGENTFLOW_V12_TYPES, agentflowV12Snapshot, sortDiagnostics } from './v12.ts';
 import type { AgentflowSnapshot } from './v12.ts';
@@ -78,125 +79,168 @@ export interface AgentflowSymbolsResult {
   folds: number;
 }
 
+/** One checked source: what the checks read of it, and where they report. */
+interface Source {
+  item: CorpusItem;
+  doc: DocumentSnapshot;
+  model: AgentflowSnapshot;
+  parsed: ReturnType<typeof agentflowLanguage.parse>;
+  v12: SymbolsV12<AgentflowSnapshot>;
+  out: AgentflowSymbolsResult;
+  fail: (what: string) => undefined;
+}
+
+const NODE = ['node', 'subgraph'];
+
+/** The occurrences of `name` among the symbols of `kinds`. */
+const occurrences = (s: Source, name: string, kinds: readonly string[]): SymbolOccurrence[] =>
+  s.parsed.symbols.filter((x) => x.name === name && kinds.includes(x.kind));
+
+/** Where to put the cursor on an occurrence: inside the quotes of a quoted one. */
+const at = (s: Source, r: Range): number =>
+  r.start + (/^(?:"`|"|`)/.exec(s.doc.text.slice(r.start, r.end))?.[0].length ?? 0);
+
 /** The checks over the corpus and the cases, with v12's answers from `v12`. */
 export async function checkAgentflowSymbols(
   v12: SymbolsV12<AgentflowSnapshot>
 ): Promise<AgentflowSymbolsResult> {
   const service = createLanguageService();
   await service.preload({ types: ['agentflow'] });
-  const problems: string[] = [];
-  let checked = 0;
-  let names = 0;
-  let renames = 0;
-  let folds = 0;
+  const out: AgentflowSymbolsResult = { problems: [], checked: 0, names: 0, renames: 0, folds: 0 };
   for (const item of [...(await agentflowCorpus()), ...agentflowCases()]) {
-    if (item.source.includes(FRESH)) continue;
-    const model = (await v12.read(item))?.model;
-    if (!model) continue;
-    const doc = service.update(`corpus:///${item.id}`, item.source);
-    if (doc.facet?.id !== 'agentflow') continue;
-    if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
-    checked++;
-    const fail = (what: string): undefined => {
-      problems.push(`${item.id}: ${what}`);
-    };
-    const parsed = agentflowLanguage.parse(item.source, { keepTokens: true });
-    const occurrences = (name: string, kinds: readonly string[]): SymbolOccurrence[] =>
-      parsed.symbols.filter((s) => s.name === name && kinds.includes(s.kind));
-    // Where to put the cursor on an occurrence: inside the quotes of a quoted one.
-    const at = (r: Range) =>
-      r.start + (/^(?:"`|"|`)/.exec(doc.text.slice(r.start, r.end))?.[0].length ?? 0);
-
-    /** The single definition and the references of `name`, asked at each occurrence. */
-    const resolve = (name: string, kinds: readonly string[]): Range | undefined => {
-      const all = occurrences(name, kinds);
-      if (all.length === 0) {
-        if (!GENERATED.test(name)) fail(`${kinds[0]} ${name} has no occurrence`);
-        return undefined;
-      }
-      names++;
-      const defs = new Set<string>();
-      const refLists = new Set<string>();
-      let def: Range | undefined;
-      for (const o of all) {
-        const d = doc.definition(at(o.range));
-        if (!d || text(doc, d) !== name) return fail(`${name}: definition ${d && text(doc, d)}`);
-        defs.add(rangeKey(d));
-        def = d;
-        const refs = doc.references(at(o.range));
-        if (refs.some((r) => text(doc, r) !== name)) fail(`${name}: a reference is not ${name}`);
-        refLists.add(JSON.stringify(refs));
-      }
-      if (defs.size !== 1) fail(`${name}: ${defs.size} definitions`);
-      if (refLists.size !== 1) fail(`${name}: references differ by occurrence`);
-      const refs = doc.references(at(all[0]!.range));
-      if (!refs.some((r) => r.start === def!.start)) fail(`${name}: definition not referenced`);
-      return def;
-    };
-
-    /** `name` renamed to {@link FRESH} reads back in v12 as the same model but for the name. */
-    const roundTrip = async (name: string, kinds: readonly string[]) => {
-      const first = occurrences(name, kinds)[0];
-      if (!first) return;
-      const result = doc.rename(at(first.range), FRESH);
-      if ('refused' in result) return fail(`${name}: rename refused: ${result.refused}`);
-      renames++;
-      const after = await v12.readBack(item, applyEdits(item.source, result.edits), (back) =>
-        jsonDigest(renamedModel(back, FRESH, name))
-      );
-      if (!after) return fail(`${name}: v12 rejects the renamed text`);
-      if (after !== jsonDigest(renamedModel(model, FRESH, FRESH)))
-        fail(`${name}: v12 reads another model`);
-    };
-
-    const NODE = ['node', 'subgraph'];
-    const flows = ids(model.subGraphs);
-    const nodeIds = new Set([...ids(model.vertices), ...ids(model.connectors), ...flows]);
-    for (const id of nodeIds) resolve(id, NODE);
-    const classes = (model.styling as { classes: { id: string }[] }).classes.map((c) => c.id);
-    for (const c of classes) resolve(c, ['class']);
-    const defStarts = new Set(
-      parsed.symbols.filter((x) => x.role === 'def').map((x) => at(x.range))
-    );
-    for (const s of parsed.symbols.filter((x) => NODE.includes(x.kind))) {
-      if (nodeIds.has(s.name)) continue;
-      const d = doc.definition(at(s.range));
-      if (d && defStarts.has(d.start)) fail(`${s.name} is defined but is no v12 id`);
-    }
-    for (const id of nodeIds) await roundTrip(id, NODE);
-    for (const c of classes) await roundTrip(c, ['class']);
-
-    const bodies = flowBodies(parsed.ast.children);
-    const foldRanges = doc.foldingRanges().filter((f) => f.kind === 'flow');
-    for (const s of model.subGraphs as { id: string; nodes: string[] }[]) {
-      const mine = bodies.get(s.id) ?? [];
-      if (mine.length === 0) {
-        fail(`flow ${s.id} has no AST node`);
-        continue;
-      }
-      const regions = mine.map((b) => {
-        if (!/[\r\n]/.test(doc.text.slice(b.start, b.end).trimEnd())) return b;
-        folds++;
-        const f = foldRanges.find(
-          (x) =>
-            x.range.start === b.start &&
-            doc.text.startsWith('flow', b.start) &&
-            doc.text.slice(x.range.end, b.end).trim() === ''
-        );
-        if (!f) fail(`flow ${s.id} has no fold range`);
-        return f?.range ?? b;
-      });
-      for (const member of s.nodes) {
-        if (!nodeIds.has(member)) continue;
-        const first = occurrences(member, NODE)[0];
-        const refs = first ? doc.references(at(first.range)) : [];
-        if (!refs.some((r) => regions.some((g) => rangeInside(r, g))))
-          fail(`member ${member} of ${s.id} has no reference in its fold range`);
-      }
-    }
+    const s = await source(service, item, v12, out);
+    if (s) await checkSource(s);
   }
+  return out;
+}
 
-  return { problems, checked, names, renames, folds };
+/** `item` as a checked source, or undefined where the checks leave it out. */
+async function source(
+  service: ReturnType<typeof createLanguageService>,
+  item: CorpusItem,
+  v12: SymbolsV12<AgentflowSnapshot>,
+  out: AgentflowSymbolsResult
+): Promise<Source | undefined> {
+  if (item.source.includes(FRESH)) return undefined;
+  const model = (await v12.read(item))?.model;
+  if (!model) return undefined;
+  const doc = service.update(`corpus:///${item.id}`, item.source);
+  if (doc.facet?.id !== 'agentflow') return undefined;
+  if (doc.diagnostics().some((d) => d.severity === 'error')) return undefined;
+  out.checked++;
+  const fail = (what: string): undefined => {
+    out.problems.push(`${item.id}: ${what}`);
+  };
+  const parsed = agentflowLanguage.parse(item.source, { keepTokens: true });
+  return { item, doc, model, parsed, v12, out, fail };
+}
+
+async function checkSource(s: Source): Promise<void> {
+  const { model, parsed, doc, fail } = s;
+  const flows = ids(model.subGraphs);
+  const nodeIds = new Set([...ids(model.vertices), ...ids(model.connectors), ...flows]);
+  for (const id of nodeIds) resolve(s, id, NODE);
+  const classes = (model.styling as { classes: { id: string }[] }).classes.map((c) => c.id);
+  for (const c of classes) resolve(s, c, ['class']);
+  const defStarts = new Set(
+    parsed.symbols.filter((x) => x.role === 'def').map((x) => at(s, x.range))
+  );
+  for (const o of parsed.symbols.filter((x) => NODE.includes(x.kind))) {
+    if (nodeIds.has(o.name)) continue;
+    const d = doc.definition(at(s, o.range));
+    if (d && defStarts.has(d.start)) fail(`${o.name} is defined but is no v12 id`);
+  }
+  for (const id of nodeIds) await roundTrip(s, id, NODE);
+  for (const c of classes) await roundTrip(s, c, ['class']);
+  checkFlowFolds(s, nodeIds);
+}
+
+/** The single definition and the references of `name`, asked at each occurrence. */
+function resolve(s: Source, name: string, kinds: readonly string[]): Range | undefined {
+  const { doc, fail } = s;
+  const all = occurrences(s, name, kinds);
+  if (all.length === 0) {
+    if (!GENERATED.test(name)) fail(`${kinds[0]} ${name} has no occurrence`);
+    return undefined;
+  }
+  s.out.names++;
+  const defs = new Set<string>();
+  const refLists = new Set<string>();
+  let def: Range | undefined;
+  for (const o of all) {
+    const d = doc.definition(at(s, o.range));
+    if (!d || text(doc, d) !== name) return fail(`${name}: definition ${d && text(doc, d)}`);
+    defs.add(rangeKey(d));
+    def = d;
+    const refs = doc.references(at(s, o.range));
+    if (refs.some((r) => text(doc, r) !== name)) fail(`${name}: a reference is not ${name}`);
+    refLists.add(JSON.stringify(refs));
+  }
+  if (defs.size !== 1) fail(`${name}: ${defs.size} definitions`);
+  if (refLists.size !== 1) fail(`${name}: references differ by occurrence`);
+  const refs = doc.references(at(s, all[0]!.range));
+  if (!refs.some((r) => r.start === def!.start)) fail(`${name}: definition not referenced`);
+  return def;
+}
+
+/** `name` renamed to {@link FRESH} reads back in v12 as the same model but for the name. */
+async function roundTrip(s: Source, name: string, kinds: readonly string[]): Promise<void> {
+  const { item, doc, model, fail } = s;
+  const first = occurrences(s, name, kinds)[0];
+  if (!first) return;
+  const result = doc.rename(at(s, first.range), FRESH);
+  if ('refused' in result) return fail(`${name}: rename refused: ${result.refused}`);
+  s.out.renames++;
+  const after = await s.v12.readBack(item, applyEdits(item.source, result.edits), (back) =>
+    jsonDigest(renamedModel(back, FRESH, name))
+  );
+  if (!after) return fail(`${name}: v12 rejects the renamed text`);
+  if (after !== jsonDigest(renamedModel(model, FRESH, FRESH)))
+    fail(`${name}: v12 reads another model`);
+}
+
+/** Each v12 flow folds, and each of its members has a reference inside one of its folds. */
+function checkFlowFolds(s: Source, nodeIds: ReadonlySet<string>): void {
+  const bodies = flowBodies(s.parsed.ast.children);
+  const foldRanges = s.doc.foldingRanges().filter((f) => f.kind === 'flow');
+  for (const flow of s.model.subGraphs as { id: string; nodes: string[] }[]) {
+    const mine = bodies.get(flow.id) ?? [];
+    if (mine.length === 0) {
+      s.fail(`flow ${flow.id} has no AST node`);
+      continue;
+    }
+    const regions = mine.map((b) => flowRegion(s, flow.id, b, foldRanges));
+    for (const member of flow.nodes)
+      if (nodeIds.has(member)) checkMember(s, flow.id, member, regions);
+  }
+}
+
+/** A flow body's region: the body on one line, else its fold range, which must exist. */
+function flowRegion(
+  s: Source,
+  id: string,
+  b: Range,
+  foldRanges: readonly { range: Range }[]
+): Range {
+  const { doc } = s;
+  if (!/[\r\n]/.test(doc.text.slice(b.start, b.end).trimEnd())) return b;
+  s.out.folds++;
+  const f = foldRanges.find(
+    (x) =>
+      x.range.start === b.start &&
+      doc.text.startsWith('flow', b.start) &&
+      doc.text.slice(x.range.end, b.end).trim() === ''
+  );
+  if (!f) s.fail(`flow ${id} has no fold range`);
+  return f?.range ?? b;
+}
+
+/** A member of flow `id` has a reference inside one of the flow's regions. */
+function checkMember(s: Source, id: string, member: string, regions: readonly Range[]): void {
+  const first = occurrences(s, member, NODE)[0];
+  const refs = first ? s.doc.references(at(s, first.range)) : [];
+  if (!refs.some((r) => regions.some((g) => rangeInside(r, g))))
+    s.fail(`member ${member} of ${id} has no reference in its fold range`);
 }
 
 export const symbolsCapture: SymbolsCapture<AgentflowSnapshot> = {

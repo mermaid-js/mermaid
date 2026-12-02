@@ -231,24 +231,31 @@ export async function checkUsecaseSymbols(
     n.checked++;
     const fail = (what: string) => problems.push(`${item.id}: ${what}`);
     const symbols = language.parse(doc.text, { keepTokens: true }).symbols;
-    const elements: Element[] = [
-      ...snap.actors.map((e) => ({ id: e.id, label: e.label })),
-      ...snap.useCases.map((e) => ({ id: e.id, label: e.label })),
-      ...snap.boundaries.map((e) => ({ id: e.id, label: e.label })),
-      ...snap.jsonNodes.map((e) => ({ id: e.id, label: e.id })),
-      ...snap.relationships.filter((r) => r.explicitId).map((r) => ({ id: r.id, label: r.id })),
-    ];
-    const s: Source = { item, doc, snap, symbols, elements, n, fail };
-    for (const e of elements) await checkElement(s, v12, e);
-    // Every definition is a v12 id (or, for a quoted element, its label's id).
-    const ids = new Set(elements.map((e) => e.id));
-    for (const x of symbols) {
-      if (x.role !== 'def') continue;
-      if (!ids.has(x.name) && !ids.has(generatedId(x.name))) fail(`${x.name}: no v12 element`);
-    }
+    const s: Source = { item, doc, snap, symbols, elements: elementsOf(snap), n, fail };
+    for (const e of s.elements) await checkElement(s, v12, e);
+    checkDefinitions(s);
     checkFolds(s);
   }
   return { problems, n };
+}
+
+/** v12's elements that have an id: actors, use cases, boundaries, JSON nodes, named relations. */
+function elementsOf(snap: UsecaseSnapshot): Element[] {
+  return [
+    ...snap.actors.map((e) => ({ id: e.id, label: e.label })),
+    ...snap.useCases.map((e) => ({ id: e.id, label: e.label })),
+    ...snap.boundaries.map((e) => ({ id: e.id, label: e.label })),
+    ...snap.jsonNodes.map((e) => ({ id: e.id, label: e.id })),
+    ...snap.relationships.filter((r) => r.explicitId).map((r) => ({ id: r.id, label: r.id })),
+  ];
+}
+
+/** Every definition is a v12 id (or, for a quoted element, its label's id). */
+function checkDefinitions(s: Source): void {
+  const ids = new Set(s.elements.map((e) => e.id));
+  for (const x of s.symbols)
+    if (x.role === 'def' && !ids.has(x.name) && !ids.has(generatedId(x.name)))
+      s.fail(`${x.name}: no v12 element`);
 }
 
 export const symbolsCapture: SymbolsCapture<string, UsecaseSnapshot> = {

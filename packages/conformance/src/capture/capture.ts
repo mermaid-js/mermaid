@@ -32,7 +32,7 @@ export class BySetting<T> {
 }
 
 /** The kinds whose capturer writes its settings' fields itself ({@link BySetting}). */
-type BySettingKind = 'layout' | 'tokens';
+export type BySettingKind = 'layout' | 'tokens';
 
 /** Each type's layout runs (`layout-capture.ts`), read once per capture. */
 const layoutPlans = new Map<string, Promise<LayoutPlan | undefined>>();
@@ -83,7 +83,7 @@ export interface CaptureContext {
  * items of no type). A ticket that adds a kind (`format.ts`) adds its capturer here. It must
  * leave the oracle as it found it: items run one after another.
  */
-type Capturers = {
+export type Capturers = {
   [K in CaptureKind]: (
     item: CorpusItem,
     oracle: Oracle,
@@ -201,21 +201,38 @@ export async function captureItems(
     sources.set(id, source);
   }
   const lines: CaptureLine[] = [];
-  for (const [id, source] of [...sources].sort(([a], [b]) => compareIds(a, b))) {
-    const item = { id, source };
-    const line: Record<string, unknown> = { id, hash: inputHash(source) };
-    for (const kind of KIND_ORDER)
-      if (kindApplies(kind, id, context.type))
-        write(line, kind, await CAPTURERS[kind](item, oracle, context));
-    for (const rule of context.settings ?? []) {
-      const setting = rule.of(item);
-      if (!setting) continue;
-      const under = await rule.oracle(setting, oracle);
-      for (const kind of ['parse', 'model'] as const)
-        if (kindApplies(kind, id, context.type))
-          line[settingField(kind, setting)] = await CAPTURERS[kind](item, under, context);
-    }
-    lines.push(line as CaptureLine);
-  }
+  for (const [id, source] of [...sources].sort(([a], [b]) => compareIds(a, b)))
+    lines.push(await captureLine({ id, source }, oracle, context));
   return lines;
+}
+
+/** `item`'s line: every kind that applies, then the fields of each setting that applies. */
+async function captureLine(
+  item: CorpusItem,
+  oracle: Oracle,
+  context: CaptureContext
+): Promise<CaptureLine> {
+  const line: Record<string, unknown> = { id: item.id, hash: inputHash(item.source) };
+  for (const kind of KIND_ORDER)
+    if (kindApplies(kind, item.id, context.type))
+      write(line, kind, await CAPTURERS[kind](item, oracle, context));
+  for (const rule of context.settings ?? []) {
+    const setting = rule.of(item);
+    if (setting)
+      await captureSetting(line, item, await rule.oracle(setting, oracle), setting, context);
+  }
+  return line as CaptureLine;
+}
+
+/** Writes `parse` and `model` of `item` under `setting`, read with `under`, into `line`. */
+async function captureSetting(
+  line: Record<string, unknown>,
+  item: CorpusItem,
+  under: Oracle,
+  setting: Setting,
+  context: CaptureContext
+): Promise<void> {
+  for (const kind of ['parse', 'model'] as const)
+    if (kindApplies(kind, item.id, context.type))
+      line[settingField(kind, setting)] = await CAPTURERS[kind](item, under, context);
 }

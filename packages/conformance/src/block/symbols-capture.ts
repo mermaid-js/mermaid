@@ -68,6 +68,44 @@ export interface Cases {
   item(id: string): CorpusItem;
 }
 
+/**
+ * v13's snapshot of `item`, where v12 accepts it and v13 reads it as v12 does (so v12's snapshot
+ * is v13's); otherwise undefined.
+ */
+async function readsAsV12(
+  item: CorpusItem,
+  v12: SymbolsV12<string, BlockSnapshot>
+): Promise<BlockSnapshot | undefined> {
+  const digest = (await v12.read(item))?.model;
+  if (!digest) return undefined;
+  let snap: BlockSnapshot;
+  try {
+    snap = blockV13Snapshot(parseBlockForParity(item.source));
+  } catch {
+    return undefined;
+  }
+  return jsonDigest(snap) === digest ? snap : undefined;
+}
+
+/** The v12 block ids written in `item` as themselves, and their occurrences. */
+function writtenIds(
+  item: CorpusItem,
+  snap: BlockSnapshot,
+  parsed: BlockParseResult
+): Map<string, Range[]> {
+  const ids = new Map<string, Range[]>();
+  for (const b of flat(snap.blocks)) {
+    if (/^id-\d+/.test(b.id) || ids.has(b.id)) continue;
+    // An id v12 decodes from an entity (`#35;`) is not written as itself: no symbol to check.
+    const at = parsed.symbols
+      .filter((s) => s.kind === 'block' && s.name === b.id)
+      .filter((s) => item.source.slice(s.range.start, s.range.end) === b.id)
+      .map((s) => s.range);
+    if (at.length > 0) ids.set(b.id, at);
+  }
+  return ids;
+}
+
 /** The cases over the block corpus and cases, with v12's answers from `v12`. */
 export async function symbolCases(v12: SymbolsV12<string, BlockSnapshot>): Promise<Cases> {
   const service = createLanguageService();
@@ -76,30 +114,19 @@ export async function symbolCases(v12: SymbolsV12<string, BlockSnapshot>): Promi
   const items = new Map<string, CorpusItem>();
   for (const item of [...(await blockCorpus()), ...blockCases()]) {
     items.set(item.id, item);
-    const digest = (await v12.read(item))?.model;
-    if (!digest) continue;
-    let snap: BlockSnapshot;
-    try {
-      snap = blockV13Snapshot(parseBlockForParity(item.source));
-    } catch {
-      continue;
-    }
-    // Only where v13 reads the source as v12 does, so v12's snapshot is v13's.
-    if (jsonDigest(snap) !== digest) continue;
+    const snap = await readsAsV12(item, v12);
+    if (!snap) continue;
     const doc = service.update(`corpus:///${item.id}`, item.source);
     if (doc.facet?.id !== 'block') continue;
     const parsed = parseBlock(item.source);
-    const ids = new Map<string, Range[]>();
-    for (const b of flat(snap.blocks)) {
-      if (/^id-\d+/.test(b.id) || ids.has(b.id)) continue;
-      // An id v12 decodes from an entity (`#35;`) is not written as itself: no symbol to check.
-      const at = parsed.symbols
-        .filter((s) => s.kind === 'block' && s.name === b.id)
-        .filter((s) => item.source.slice(s.range.start, s.range.end) === b.id)
-        .map((s) => s.range);
-      if (at.length > 0) ids.set(b.id, at);
-    }
-    out.push({ id: item.id, source: item.source, snap, doc, parsed, ids });
+    out.push({
+      id: item.id,
+      source: item.source,
+      snap,
+      doc,
+      parsed,
+      ids: writtenIds(item, snap, parsed),
+    });
   }
   return {
     list: out,
@@ -121,36 +148,36 @@ export async function checkBlockRenames(
 ): Promise<{ problems: string[]; done: number }> {
   const problems: string[] = [];
   let done = 0;
-  for (const { id, source, doc, parsed, snap, ids } of cases.list) {
-    if (source.includes(FRESH)) continue;
-    const mentions = statements(parsed.ast.children);
-    for (const [name, occurrences] of ids) {
-      const result = doc.rename(occurrences[0]!.start, FRESH);
-      if ('refused' in result) {
-        problems.push(`${id}: ${name}: rename refused: ${result.refused}`);
-        continue;
-      }
-      const after = await v12.readBack(
-        cases.item(id),
-        applyEdits(source, result.edits),
-        jsonDigest
-      );
-      if (!after) {
-        problems.push(`${id}: ${name}: v12 rejects the renamed text`);
-        continue;
-      }
-      const labelled = mentions.some(
-        (m) =>
-          (m.type === 'Block' || m.type === 'Composite') && m.name === name && m.label !== undefined
-      );
-      const composite = flat(snap.blocks).some((b) => b.id === name && b.type === 'composite');
-      const want = renamed(snap, name, FRESH, !labelled && !composite);
-      if (after !== jsonDigest(want))
-        problems.push(`${id}: ${name}: rename changes more than the id`);
+  for (const c of cases.list) {
+    if (c.source.includes(FRESH)) continue;
+    for (const [name, occurrences] of c.ids) {
+      const problem = await renameProblem(c, cases.item(c.id), v12, name, occurrences[0]!);
+      if (problem) problems.push(`${c.id}: ${name}: ${problem}`);
       else done++;
     }
   }
   return { problems, done };
+}
+
+/** What is wrong with renaming block `name`, at `at`, to a fresh id; undefined when nothing. */
+async function renameProblem(
+  c: Case,
+  item: CorpusItem,
+  v12: SymbolsV12<string, BlockSnapshot>,
+  name: string,
+  at: Range
+): Promise<string | undefined> {
+  const result = c.doc.rename(at.start, FRESH);
+  if ('refused' in result) return `rename refused: ${result.refused}`;
+  const after = await v12.readBack(item, applyEdits(c.source, result.edits), jsonDigest);
+  if (!after) return 'v12 rejects the renamed text';
+  const labelled = statements(c.parsed.ast.children).some(
+    (m) =>
+      (m.type === 'Block' || m.type === 'Composite') && m.name === name && m.label !== undefined
+  );
+  const composite = flat(c.snap.blocks).some((b) => b.id === name && b.type === 'composite');
+  const want = renamed(c.snap, name, FRESH, !labelled && !composite);
+  return after === jsonDigest(want) ? undefined : 'rename changes more than the id';
 }
 
 export const symbolsCapture: SymbolsCapture<string, BlockSnapshot> = {

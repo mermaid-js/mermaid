@@ -189,17 +189,21 @@ export async function captureCorpus(type: string): Promise<CorpusItem[]> {
       if (kindApplies('tokens', id)) texts.add(text);
       items.push({ id, source: text });
     }
+  const ids = new Set(items.map((item) => item.id));
+  for (const text of hashSharers(texts)) {
+    const id = sourceId(text);
+    if (!ids.has(id)) items.push({ id, source: text });
+    ids.add(id);
+  }
+  return items;
+}
+
+/** The texts of `texts` whose `inputHash` another of them shares, in the order met. */
+function hashSharers(texts: Iterable<string>): string[] {
   const byHash = new Map<string, Set<string>>();
   for (const text of texts) {
     const hash = inputHash(text);
     byHash.set(hash, (byHash.get(hash) ?? new Set()).add(text));
   }
-  const ids = new Set(items.map((item) => item.id));
-  for (const shared of byHash.values())
-    for (const text of shared.size > 1 ? shared : []) {
-      const id = sourceId(text);
-      if (!ids.has(id)) items.push({ id, source: text });
-      ids.add(id);
-    }
-  return items;
+  return [...byHash.values()].filter((shared) => shared.size > 1).flatMap((shared) => [...shared]);
 }
