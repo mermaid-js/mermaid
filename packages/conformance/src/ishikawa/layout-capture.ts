@@ -3,8 +3,9 @@
  * (`layout-capture.ts`, D863, #1615): what v12's own renderer drew for each source of the gate
  * corpus (`v12Drawn`, `v12-render.ts`: v12 under jsdom with a fixed text measure).
  *
- * The capture command renders with the oracle's `mermaid@12` instance; the DOM is set up for
- * each render and torn down after it, so the other kinds of the capture parse without one.
+ * The capture command renders with the `mermaid@12` instance that `v12-render.ts` imports under
+ * jsdom, not the oracle's; the DOM is set up for each render and torn down after it, so the other
+ * kinds of the capture parse without one.
  */
 import type { LayoutCapture } from '../layout-capture.ts';
 import { ishikawaGateCorpus } from './corpus.ts';
