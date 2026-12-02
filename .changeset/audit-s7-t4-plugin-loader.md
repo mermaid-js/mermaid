@@ -1,6 +1,5 @@
 ---
 '@mermaid-js/plugin-autoload': patch
-'@mermaid-js/bundler-plugin': patch
 '@mermaid-js/language-server': patch
 ---
 

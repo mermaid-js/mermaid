@@ -114,6 +114,42 @@ describe('xyChartLayoutViolations', () => {
     expect(v.some((x) => x.endsWith('is outside the bounds'))).toBe(true);
   });
 
+  it('catches a data label overflowing the plot box (D860, #1439)', () => {
+    const labelled = layoutXyChart(
+      model(),
+      xyChartTestContext(theme, { showDataLabel: true, showDataLabelOutsideBar: true })
+    );
+    const vertical = xyChartLayoutViolations(
+      model(),
+      withBars(labelled, (p) => ({
+        ...p,
+        dataLabels: p.dataLabels.map((t, i) =>
+          i === 2 ? { ...t, box: { ...t.box, y: labelled.plot.y - 10 } } : t
+        ),
+      }))
+    );
+    expect(vertical).toContain('plot 0, data label 9 overflows the plot box');
+
+    const across = layoutXyChart(
+      model(),
+      xyChartTestContext(theme, {
+        chartOrientation: 'horizontal',
+        showDataLabel: true,
+        showDataLabelOutsideBar: true,
+      })
+    );
+    const horizontal = xyChartLayoutViolations(
+      model(),
+      withBars(across, (p) => ({
+        ...p,
+        dataLabels: p.dataLabels.map((t, i) =>
+          i === 2 ? { ...t, box: { ...t.box, x: across.plot.x + across.plot.width } } : t
+        ),
+      }))
+    );
+    expect(horizontal).toContain('plot 0, data label 9 overflows the plot box');
+  });
+
   it('checks bars against the zero baseline when the y range spans zero (#1374)', () => {
     const m = parseXyChart(
       'xychart\n  x-axis [a, b]\n  y-axis -20 --> 40\n  bar [10, -10]\n'

@@ -57,7 +57,7 @@ export function importWithin(path: string, ms: number): Promise<unknown> {
 
 /**
  * The function a detector module exports: `detector`, else the default export; undefined when
- * neither is a function. The language server and the bundler plugin pick it the same way.
+ * neither is a function. The language server picks it the same way.
  */
 export function detectorOf(module: unknown): ManifestPlugin['detector'] {
   const m = module as Record<string, unknown> | null;

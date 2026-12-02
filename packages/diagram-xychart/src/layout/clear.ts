@@ -357,6 +357,22 @@ function scanBarCandidates(
   return { clear: undefined, coveredClear, best: curBest, bestScore: curScore };
 }
 
+function outsideFitsPlot(box: Rect, input: BarLabelPlaceInput): boolean {
+  const { plot, horizontal, tipReversed } = input;
+  if (horizontal) return tipReversed ? box.x >= plot.x : box.x + box.width <= plot.x + plot.width;
+  return tipReversed ? box.y + box.height <= plot.y + plot.height : box.y >= plot.y;
+}
+
+function placeInsideFallback(input: BarLabelPlaceInput): XyText {
+  const { index, laterBars } = input;
+  const def = placeBarLabel(input, dataLabelMargin, false, false);
+  const defHits = scoreBox(index, def.box).primary;
+  if (defHits === 0) return def;
+  const alts = insideBarCandidates(input, dataLabelMargin + labelNudgeStep, false);
+  const found = scanBarCandidates(alts, index, laterBars, def, defHits);
+  return found.clear ?? found.coveredClear ?? found.best;
+}
+
 function placeForcedOutside(input: BarLabelPlaceInput): XyText {
   const { index, laterBars } = input;
   const def = placeBarLabel(input, dataLabelMargin, true, true);
@@ -368,15 +384,17 @@ function placeForcedOutside(input: BarLabelPlaceInput): XyText {
 }
 
 /**
- * Places one bar data label: keeps the default position when clear of lines and other labels;
- * otherwise prefers an uncovered clear spot on the preferred side, then an uncovered clear spot on
- * the opposite side (marking `outside` for D749 ink contrast), then a clear preferred-side spot
- * behind a later bar, and finally the fewest-collision candidate.
+ * Places one bar data label: moves an outside label inside its bar when it would cross outside
+ * the plot box (D860, #1439); otherwise keeps the default position when clear of lines and other
+ * labels, or prefers an uncovered clear spot on the preferred side, then an uncovered clear spot
+ * on the opposite side (marking `outside` for D749 ink contrast), then a clear preferred-side
+ * spot behind a later bar, and finally the fewest-collision candidate.
  */
 export function placeBarDataLabel(input: BarLabelPlaceInput): XyText {
   if (input.forceOutside) return placeForcedOutside(input);
   const { preferOutside, index, laterBars } = input;
   const def = placeBarLabel(input, dataLabelMargin, preferOutside);
+  if (preferOutside && !outsideFitsPlot(def.box, input)) return placeInsideFallback(input);
   const defHits = scoreBox(index, def.box).primary;
   if (defHits === 0) return def;
 

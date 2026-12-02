@@ -1,12 +1,10 @@
-// D589 app: the bundle-pages plugin page, built with esbuild and the Mermaid bundler plugin.
-// npm hoists mermaid-fixture-diagram (a dependency of mermaid-fixture-wrapper) to the top of
-// node_modules; the app does not declare it, so discovery must leave it out.
+// npm app (spec #867, D585): the bundle-pages explicit page, built with esbuild from npm's hoisted
+// node_modules. No Mermaid build plugin: the page registers its plugins in code.
 import { copyFileSync, mkdirSync } from 'node:fs';
-import mermaid from '@mermaid-js/bundler-plugin/esbuild';
 import { build } from 'esbuild';
 
 await build({
-  entryPoints: ['src/plugin.js'],
+  entryPoints: ['src/explicit.js'],
   outdir: 'dist/src',
   bundle: true,
   format: 'esm',
@@ -14,8 +12,9 @@ await build({
   platform: 'browser',
   target: 'es2022',
   minify: true,
+  // The test maps each chunk to the packages in it through its source map.
+  sourcemap: true,
   logLevel: 'warning',
-  plugins: [mermaid()],
 });
 mkdirSync('dist', { recursive: true });
-copyFileSync('plugin.html', 'dist/plugin.html');
+copyFileSync('explicit.html', 'dist/explicit.html');

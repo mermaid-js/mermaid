@@ -473,8 +473,8 @@ function secondRelease(
   });
   check('publishes only the bumped packages', () => {
     const names = (specs: string[]) => specs.map((s) => s.slice(0, s.lastIndexOf('@'))).sort();
-    // flowchart and everything pinned to it (RELEASING.md §2): mermaid, the language service and
-    // its adapters, the bundler plugin. Every other package keeps its version.
+    // flowchart and everything pinned to it (RELEASING.md §2): mermaid, the language server, the
+    // language service and its adapters. Every other package keeps its version.
     const want = withDependents(
       publishedPackages(repo).map((p) => p.manifest),
       '@mermaid-js/diagram-flowchart'

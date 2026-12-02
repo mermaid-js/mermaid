@@ -159,7 +159,7 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
     const height = labels.reduce((h, l) => Math.max(h, l.text.height), rowHeight);
     grown += height - rowHeight;
     const placed = pieces.map((p, i) => piece(p, y, height, labels[i]!));
-    return { y, height, pieces: dropCrowdedEnds(placed) };
+    return { y, height, pieces: dropCrowdedNumbers(placed) };
   });
 
   const width = bitWidth * bitsPerRow + 2 * m.margin;
@@ -215,11 +215,24 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
 }
 
 /**
- * D747 (#1268): an end number that comes within `bitNumberSpace` of another number in its row is
- * dropped, the left one of two end numbers; start numbers always stay. Rows where nothing is
+ * Of two bit numbers that meet, `left` before `right` on screen, the one not drawn. D747 (#1268):
+ * an end number, the left one of two. D861 (#1422), for two start numbers: a one-bit field's
+ * centred number before a wider field's start number, else the right one.
+ */
+function crowdedLoser(left: BitNumber, right: BitNumber): BitNumber {
+  if (left.role === 'end') return left;
+  if (right.role === 'end') return right;
+  const oneBit = (n: BitNumber): boolean => n.anchor === 'middle';
+  return oneBit(left) && !oneBit(right) ? left : right;
+}
+
+/**
+ * The bit numbers of a row, swept left to right, with every one that comes within
+ * `bitNumberSpace` of another drawn number left out by {@link crowdedLoser} (D747, D861). No two
+ * numbers drawn meet; a run of one-bit fields keeps every other number. Rows where nothing is
  * crowded come back as they were.
  */
-function dropCrowdedEnds(pieces: PacketPieceLayout[]): PacketPieceLayout[] {
+function dropCrowdedNumbers(pieces: PacketPieceLayout[]): PacketPieceLayout[] {
   const all = pieces.flatMap((p) => p.bitNumbers).sort((a, b) => a.box.x - b.box.x);
   const dropped = new Set<BitNumber>();
   all.forEach((a, i) => {
@@ -228,12 +241,19 @@ function dropCrowdedEnds(pieces: PacketPieceLayout[]): PacketPieceLayout[] {
       const b = all[j]!;
       if (dropped.has(a)) return;
       if (dropped.has(b)) continue;
-      if (a.role === 'end') dropped.add(a);
-      else if (b.role === 'end') dropped.add(b);
+      dropped.add(crowdedLoser(a, b));
     }
   });
   if (dropped.size === 0) return pieces;
-  return pieces.map((p) => ({ ...p, bitNumbers: p.bitNumbers.filter((n) => !dropped.has(n)) }));
+  return pieces.map((p) => {
+    const left = p.bitNumbers.filter((n) => dropped.has(n));
+    if (left.length === 0) return p;
+    return {
+      ...p,
+      bitNumbers: p.bitNumbers.filter((n) => !dropped.has(n)),
+      droppedBitNumbers: left,
+    };
+  });
 }
 
 /** A label measured in the font it fits its piece's width in. */

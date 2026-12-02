@@ -372,7 +372,62 @@ describe('layoutXyChart: data labels', () => {
       baseline: 'hanging',
     });
     const outside = bars(lay(src, { showDataLabel: true, showDataLabelOutsideBar: true }).layout);
-    expect(outside.dataLabels[0]).toMatchObject({ y: b.y - 10, baseline: 'alphabetic' });
+    expect(outside.dataLabelsOutside).toBe(true);
+    expect(outside.dataLabels[0]).toMatchObject({
+      y: b.y - 10,
+      baseline: 'alphabetic',
+    });
+    expect(outside.dataLabels[0]!.outside).toBeUndefined();
+  });
+
+  it('moves an outside label inside its bar when it would cross outside the plot box (D860, #1439)', () => {
+    const v =
+      'xychart\n  title "Outside labels"\n  x-axis [a, b, c]\n  y-axis 0 --> 30\n  bar [10, 20, 30]\n';
+    const { layout } = lay(v, { showDataLabel: true, showDataLabelOutsideBar: true });
+    const p = bars(layout);
+    expect(p.dataLabelsOutside).toBe(true);
+    // Bars 10 and 20 have room above them; bar 30 reaches the top of the y range and moves inside.
+    expect(p.dataLabels[0]).toMatchObject({
+      text: '10',
+      y: p.bars[0]!.y - 10,
+      baseline: 'alphabetic',
+    });
+    expect(p.dataLabels[0]!.outside).toBeUndefined();
+    expect(p.dataLabels[1]).toMatchObject({
+      text: '20',
+      y: p.bars[1]!.y - 10,
+      baseline: 'alphabetic',
+    });
+    expect(p.dataLabels[1]!.outside).toBeUndefined();
+    expect(p.dataLabels[2]).toMatchObject({
+      text: '30',
+      y: p.bars[2]!.y + 10,
+      baseline: 'hanging',
+      outside: false,
+    });
+    expect(p.dataLabels[2]!.box.y).toBeGreaterThanOrEqual(layout.plot.y);
+    expect(layout.bounds.y).toBeGreaterThanOrEqual(0);
+
+    // Same in horizontal orientation: a full-width bar moves its label inside so it stays in plot.
+    const h = v.replace('xychart', 'xychart horizontal');
+    const hl = lay(h, { showDataLabel: true, showDataLabelOutsideBar: true }).layout;
+    const hp = bars(hl);
+    expect(hp.dataLabelsOutside).toBe(true);
+    expect(hp.dataLabels[0]).toMatchObject({
+      text: '10',
+      x: hp.bars[0]!.x + hp.bars[0]!.width + 10,
+      anchor: 'start',
+    });
+    expect(hp.dataLabels[0]!.outside).toBeUndefined();
+    expect(hp.dataLabels[2]).toMatchObject({
+      text: '30',
+      x: hp.bars[2]!.x + hp.bars[2]!.width - 10,
+      anchor: 'end',
+      outside: false,
+    });
+    expect(hp.dataLabels[2]!.box.x + hp.dataLabels[2]!.box.width).toBeLessThanOrEqual(
+      hl.plot.x + hl.plot.width
+    );
   });
 
   it('gives a horizontal bar its label 10 px inside its end, or outside it', () => {

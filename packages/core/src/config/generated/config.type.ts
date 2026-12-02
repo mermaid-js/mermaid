@@ -183,10 +183,9 @@ securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
  */
 startOnLoad?: boolean
 /**
- * Plugin auto-discovery (D164, D165, D589): before the first render, `mermaid` registers
+ * Plugin auto-discovery (D165, D589): before the first render, `mermaid` registers
  * the plugins the app declares in its own `package.json` and has installed in its own
- * `node_modules`, by the Node/SSR scan or, in a bundled app, by
- * `@mermaid-js/bundler-plugin`'s build-time list. Set `false` to turn both off.
+ * `node_modules`, by the Node/SSR scan. Set `false` to turn it off.
  * It does not cover the CDN `globalThis.mermaidPlugins` queue (D167): a script that
  * pushes itself there always registers. Integrator-only: diagram text cannot set it.
  * 

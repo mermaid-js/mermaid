@@ -42,10 +42,9 @@ What most integrators have to change:
 8. Render errors are thrown as `MermaidError`; nothing is drawn into the page for you
    ([Errors](#errors-and-the-error-image)).
 9. `mermaid.min.js` is now a small loader that imports the ES module build: the browser needs
-   ES2022 module support, and the `chunks/` folder must be served next to it. In Node, plugins
-   are registered in code or with `@mermaid-js/plugin-autoload`; they are found through
-   `@mermaid-js/bundler-plugin` in bundlers and through `globalThis.mermaidPlugins` on a CDN
-   ([Loading and plugins](#loading-and-plugins)).
+   ES2022 module support, and the `chunks/` folder must be served next to it. Plugins are
+   registered in code (in Node, `@mermaid-js/plugin-autoload` can do it) and found through
+   `globalThis.mermaidPlugins` on a CDN ([Loading and plugins](#loading-and-plugins)).
 10. Font Awesome's CSS no longer draws `fa:fa-car` in labels: register an icon pack (for example
     `@iconify-json/fa6-solid` as `fa`) and `@mermaid-js/plugin-icons` ([Icons](#icons)).
 
@@ -99,18 +98,19 @@ loads from `chunks/` on first use. Both v12 tags keep working:
 ### Plugins (R-PLUG-5)
 
 As in v12, a plugin is registered with `registerExternalDiagrams` (R-PLUG-6). Installing a
-package does not enable it in Node (D585, D590): until it is registered, its diagrams give
+package does not enable it (D585, D590): until it is registered, its diagrams give
 `UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
 run. Each path below loads only the detector up front and the diagram itself on first use.
 
 | Where | What to do | D-id |
 | --- | --- | --- |
 | Node, SSR | Register each plugin, or add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns | D585, D589, D590 |
-| Bundlers | Add `@mermaid-js/bundler-plugin`: `plugins: [mermaid()]` with `mermaid` from `@mermaid-js/bundler-plugin/vite`, `/webpack`, `/rollup` or `/esbuild`. It scans at build time; skipped packages are build warnings. Without it a browser bundle has the first-party types and what you register | D164 |
+| Bundlers | Register each plugin in code: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`, extensions such as `@mermaid-js/plugin-interactions` too. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. `@mermaid-js/bundler-plugin` is retired: remove it from your build config | D585, D586 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), so it orders as in an npm install; without `package` mermaid warns. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
-- **Turning it off:** `initialize({ discovery: false })` ignores the bundler plugin's list.
-  Like `cdnBase`, `discovery` is integrator-only.
+- **Turning it off:** `initialize({ discovery: false })` ignores the `mermaid/discovered` list,
+  which nothing fills since the bundler plugin is retired. Like `cdnBase`, `discovery` is
+  integrator-only.
 - **Discovery runs on the first `render`, `prepare`, `parse` or `preload`.** `renderSync`,
   `detectType` and `supportsFormat` do not wait for it: `await mermaid.preload()` first. A
   render waits for a plugin that is still loading for a limited time (5 s), then goes on with a
@@ -120,9 +120,9 @@ run. Each path below loads only the detector up front and the diagram itself on 
   `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
   first-party ones, sorted by package name, then the explicitly registered ones in call order.
   An explicitly registered id wins over a discovered one, with no warning.
-- **Extensions too (D169, D590).** In Node, `@mermaid-js/plugin-interactions` turns click
-  callbacks on once it is registered or autoloaded; in a bundle, the bundler plugin registers
-  it. Diagram text still cannot enable it.
+- **Extensions too (D169, D590).** `@mermaid-js/plugin-interactions` turns click callbacks on
+  once it is registered (in Node, `@mermaid-js/plugin-autoload` can register it). Diagram text
+  still cannot enable it.
 - First-party diagram types need none of this: `mermaid` depends on every
   `@mermaid-js/diagram-*` package and bundlers split them per type (R-PLUG-4).
 - **The `mermaid` CLI** registers a plugin with `--plugin <package>`, and every plugin your
@@ -241,9 +241,7 @@ attributes. Without the plugin:
   script) and tooltips become SVG `<title>` elements.
 
 With the plugin and `securityLevel: 'loose'`, callbacks work as in v12. Register it once (in
-Node, `@mermaid-js/plugin-autoload` can do it); in a bundle built with
-`@mermaid-js/bundler-plugin`, installing the plugin registers it ([Plugins](#plugins-r-plug-5),
-D169, D590). Diagram
+Node, `@mermaid-js/plugin-autoload` can do it) ([Plugins](#plugins-r-plug-5), D169, D590). Diagram
 text alone can never turn callbacks on: it can neither register the plugin nor set
 `securityLevel`.
 
@@ -804,7 +802,7 @@ npm install @mermaid-js/plugin-hand-drawn
 - **Activation.** Register it once ([Plugins](#plugins-r-plug-5), D590):
   `import { handDrawn } from '@mermaid-js/plugin-hand-drawn'; await
   mermaid.registerExternalDiagrams([handDrawn]);`. In Node, `@mermaid-js/plugin-autoload` can
-  register it; `@mermaid-js/bundler-plugin` finds it in a bundle. Diagram text cannot install it.
+  register it. Diagram text cannot install it.
 - **Keys.** The plugin owns `handDrawn` (boolean, default `false`) and `handDrawnSeed` (number,
   default 0), which left core's schema; see the plugin's sections of
   [config-reference.md](./config-reference.md). `look: handDrawn` sets `handDrawn: true`, at the
@@ -1984,7 +1982,7 @@ v12's.
 | Labels and the title set with d3 `.text()` and `dominant-baseline="middle"`: `<br>` and tags printed as written, `&amp;` printed literally | Core's label layout ([Labels and text](#labels-and-text)): `<br>` breaks the line into `<tspan>`s, `<b>`/`<i>` render, entities decode; the text is placed by its baseline, centred where v12 centred it. A title of several lines keeps its first line where v12 drew its one line and grows down; a title taller than a row sits below the last row instead of over it. An empty label draws no `<text>` | D343 |
 | A label wider than its field ran over its neighbours | It shrinks to fit (its own `font-size`), down to the bit-number size (10 px), then any line that still exceeds the piece truncates with an ellipsis (`…`) so it never crosses the border, and the piece's `rect.packetBlock` carries a `<title>` with the full untruncated text; each piece of a split field fits its own label. Labels that fit keep no `<title>`. A label of more `<br>` lines than fit the row's height keeps its size and makes its row taller: every block of that row takes the new height, and the rows below, the title and the `viewBox` move down by what it grew. Rows of one-line labels keep v12's geometry | D343, D740, D810 |
 | Bit numbers with `dominant-baseline="auto"` | The same baseline, without the attribute (it is the default) | |
-| A field's end number and the next field's start number were drawn with no test, so narrow fields or `paddingX: 0` ran them together (`1516`) or on top of each other | An end number that would come within 2 px of another number in its row is not drawn; start numbers always are. At the default config no number is dropped | D747 |
+| Bit numbers were drawn with no test, so narrow fields or `paddingX: 0` ran a field's end number and the next field's start number together (`1516`), and adjacent one-bit fields' numbers on top of each other | A number that would come within 2 px of another number in its row is not drawn: an end number first, then a one-bit field's number before a wider field's start number, else the right one, so a run of one-bit fields keeps every other number. At the default config no number is dropped | D747, D861 |
 | `viewBox="0 0 <bitWidth × bitsPerRow + 2> <height>"`: a title or label running past it was clipped | The same unless something runs past it: the `viewBox` (and `max-width`, or `width`/`height` with `useMaxWidth: false`) grows to cover everything drawn, half the stroke included, and may start below 0 | D344 |
 | A `paddingX` wider than a piece drew a negative `width` | `width="0"` | D342 |
 | The 10,000-row cap dropped the fields past it silently and drew the rest | The same drawing, with one `PACKET_TRUNCATED` warning (D342). A diagram that reaches the cap draws about 430 characters a row, about 4.3 MB, past the default `maxOutputLength` (4,000,000), so at the default limits it fails with a `LIMIT` error; an integrator who raises `limits.maxOutputLength` gets it drawn | D342, R-SEC-5 |
@@ -2749,6 +2747,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | Each bar plot's data labels took that plot's own size, so two bar plots in one chart could show numbers of 20 px and 40 px | Every bar plot's labels are drawn at one size, the smallest that fits among the bars of all bar plots that have room, capped at `yAxis.labelFontSize` (14 px by default); a length-limited short stub bar under 8 px whose thickness fits larger text places its label outside the bar tip instead of shrinking the whole chart | D748, D857, #1308, #1374 |
 | Bar data labels sat under line plots that struck through them and collided with line point labels | Colliding bar data labels nudge along their bar (or flip outside with D749 outside ink when no inside spot clears), and colliding line point labels move to a clear side around their point; unobstructed labels keep v12's position | D857, #1374 |
 | Bars always grew from the axis minimum, so negative bars on a signed range (`y-axis -20 --> 40`) grew upward like positive bars | When the y-axis range spans zero (`min < 0` and `max >= 0`), bars run from zero toward their value, and negative bar data labels anchor near the value tip | D857, #1374 |
+| With `showDataLabelOutsideBar`, the label of a bar near the top (vertical) or right (horizontal) of the plot was drawn outside the plot and could leave the chart background or meet the title or legend | An outside label whose box would cross outside the plot box moves inside its bar, using the inside-bar label colour | D860, #1439 |
 | A plot written before its `x-axis` kept the x values of the axis it saw, silently; on a linear axis a category x had no position | The same, with one `XYCHART_PLOT_BEFORE_AXIS` warning naming the plots; a value with no x on the axis is drawn at the axis start, on a band and a linear axis alike | D386 |
 | An unclosed `accDescr {` ended in an empty description, silently | The same, with one `XYCHART_UNCLOSED_DESCRIPTION` warning | #508 |
 | `mermaid.parse()` accepted a chart with no plot (`xychart` alone); the render then failed with `No Plot to render, please provide a plot with some data` | Rejected at parse, with v12's message (`XYCHART_NO_PLOT`) | Choice, for the maintainer (#508) |
@@ -3385,6 +3384,12 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   `astIds` names both lanes) and `SWIMLANE_NESTED_LANE` for each subgraph nested in a lane
   (`astIds` names it). **Changed:** v12 removed a lane that a shared node left empty; v13 draws
   it as an empty lane, so every subgraph stays in the SVG with its `data-ast`.
+- **`layout: swimlane` on another graph type** (new; D535, D862, #690). Class, state, ER,
+  architecture, agentflow, usecase, requirement, mindmap and json may select the engine, which
+  places their top-level groups side by side as lanes. Only flowchart draws lanes: the other
+  types draw their groups as they always do, with one `SWIMLANE_LANES_NOT_DRAWN` warning. There
+  is no warning when a loader registered under `swimlane` lays the diagram out, or in text
+  output, which says `ASCII_DROPPED` instead.
 - **Edge labels are tags**, as in flowchart (D626–D630): a rounded box bordered 1 px solid in
   the edge's colour and filled opaque with `edgeLabelBackground` (the theme background unless
   set), the same inside a coloured lane. Edges reserve the matching room.
