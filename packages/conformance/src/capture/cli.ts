@@ -4,8 +4,11 @@
  *
  * This command is the only code that loads `mermaid-v12` and `mermaid-parser-v12`; the specs
  * read its files through `reader.ts` (and `lexers.ts`). Before it writes a line it runs the
- * lexer oracles' self-check (`tokens-self-check.ts`) and stops if one case fails. Run it when a spec reports a stale capture, and say in
- * the PR why the capture lines changed, as for a divergence entry.
+ * lexer oracles' self-check (`tokens-self-check.ts`) and stops if one case fails. It captures
+ * each type in two time zones (`zones.ts`) and stops, writing nothing for the type, when a
+ * result changes with the zone and is not captured under a `tz` setting. Run it when a spec
+ * reports a stale capture, and say in the PR why the capture lines changed, as for a divergence
+ * entry.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +21,7 @@ import { checkModelCapturer } from './self-check.ts';
 import { CAPTURE_TYPES, captureCorpus, modelCapture } from './sources.ts';
 import { captureTokens } from './tokens-capturer.ts';
 import { checkLexerOracles } from './tokens-self-check.ts';
+import { captureInZones, ZONE_CHECK } from './zones.ts';
 
 /** The `mermaid@12` the capture is taken from (D316). */
 const V12_VERSION = '12.2.0';
@@ -56,12 +60,26 @@ mkdirSync(CAPTURED_V12_DIR, { recursive: true });
 for (const type of types) {
   const started = performance.now();
   const { settings } = await modelCapture(type);
-  const lines = await captureItems(await captureCorpus(type), oracle, {
-    type,
-    adapters,
-    settings,
-    tokens: (item, of) => captureTokens(of, item.source),
-  });
+  const corpus = await captureCorpus(type);
+  const { lines, dependent } = await captureInZones(ZONE_CHECK, () =>
+    captureItems(corpus, oracle, {
+      type,
+      adapters,
+      settings,
+      tokens: (item, of) => captureTokens(of, item.source),
+    })
+  );
+  if (dependent.length > 0) {
+    process.stderr.write(
+      `${type}: ${dependent.length} results change with the time zone; capture them under a ` +
+        `\`tz\` setting (D863) or ask the maintainer. Nothing was written for ${type}.\n` +
+        dependent
+          .slice(0, 20)
+          .map((d) => `  ${d}\n`)
+          .join('')
+    );
+    process.exit(1);
+  }
   writeFileSync(join(CAPTURED_V12_DIR, `${type}.jsonl`), formatCapture(shareTokens(lines)));
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   process.stdout.write(`${type}: ${lines.length} lines (${seconds} s)\n`);
