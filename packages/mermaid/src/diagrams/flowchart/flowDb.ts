@@ -317,8 +317,11 @@ export class FlowDB implements DiagramDB {
       }
 
       if (doc?.label) {
-        vertex.text = doc?.label;
-        vertex.labelType = this.sanitizeNodeLabelType(doc?.labelType);
+        // A label wrapped in backticks is a markdown string, as in `A["`text`"]`
+        const markdownString =
+          doc.labelType === undefined ? /^`([^`]+)`$/.exec(doc.label)?.[1] : undefined;
+        vertex.text = markdownString ?? doc.label;
+        vertex.labelType = this.sanitizeNodeLabelType(doc.labelType);
       }
       if (doc?.icon) {
         vertex.icon = doc?.icon;
