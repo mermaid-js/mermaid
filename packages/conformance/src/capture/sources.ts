@@ -18,6 +18,9 @@ import { exportsOnly, typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
 import { kindApplies, sourceId } from './format.ts';
 import { tokensCaptureOf } from './tokens-sources.ts';
+import { DETECTION, detectionCases } from '../detection-cases.ts';
+import { PREPROCESS, preprocessCases } from '../preprocess-cases.ts';
+import { caseItems } from './cases.ts';
 import type { CaptureSettingRule } from './capture.ts';
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));
@@ -56,6 +59,23 @@ export async function modelCapture(type: string): Promise<ModelCapture> {
   const module = await importType(type, 'model-capture.ts');
   exportsOnly(module, `src/${type}/model-capture.ts`, ['modelCapture']);
   return module.modelCapture as ModelCapture;
+}
+
+/**
+ * What a type's accept/reject specs compare beyond the corpora below, in
+ * `src/<type>/verdict-capture.ts` as `verdictCapture` (#1612): sources whose verdict alone a spec
+ * reads, such as the mermaid-ascii goldens' inputs.
+ */
+export interface VerdictCapture {
+  items(): Promise<CorpusItem[]>;
+}
+
+/** `type`'s `verdict-capture.ts`, or undefined when it has none. */
+async function verdictCapture(type: string): Promise<VerdictCapture | undefined> {
+  if (!typeDirs('verdict-capture.ts').includes(type)) return undefined;
+  const module = await importType(type, 'verdict-capture.ts');
+  exportsOnly(module, `src/${type}/verdict-capture.ts`, ['verdictCapture']);
+  return module.verdictCapture as VerdictCapture;
 }
 
 /** The file a type describes its grammar specs' v12 side in (`grammar-capture.ts`). */
@@ -102,6 +122,13 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
     },
   },
   {
+    // What the type's accept/reject specs compare besides (`<type>/verdict-capture.ts`).
+    name: 'verdict',
+    async items(type: string): Promise<CorpusItem[]> {
+      return (await (await verdictCapture(type))?.items()) ?? [];
+    },
+  },
+  {
     // The grammar specs' items (`grammar-capture.ts`): the differential's corpus where the
     // others miss some, and the sentences the sentences spec generates, `sentence/<hash>`.
     name: 'grammar',
@@ -124,6 +151,16 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
       sources.push(...((await capture.sources?.()) ?? []), ...((await capture.raw?.()) ?? []));
       return sources.map((source) => ({ id: sourceId(source), source }));
     },
+  },
+  {
+    // `detection.spec.ts`'s cases, `detection/<hash>`, each with the type it is about.
+    name: 'detection',
+    items: (type: string) => Promise.resolve(caseItems(DETECTION, detectionCases(), type)),
+  },
+  {
+    // `preprocess.spec.ts`'s directive and front-matter cases, `preprocess/<hash>`.
+    name: 'preprocess',
+    items: (type: string) => Promise.resolve(caseItems(PREPROCESS, preprocessCases(), type)),
   },
 ];
 

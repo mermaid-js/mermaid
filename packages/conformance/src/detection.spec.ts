@@ -18,20 +18,34 @@
  *   tried first as the registry always did;
  * - {@link DIRECTIVE_CUT}: v12's directive regex removed another span than core's preprocess (it
  *   stopped at a lone CR, U+2028, U+2029, or after a one-line directive's first value word).
+ *
+ * v12's answers come from the checked-in capture (D863, #1618): the cases are in
+ * `detection-cases.ts`, and `pnpm capture:v12` captures each, so this spec loads no v12.
  */
 import { readFileSync } from 'node:fs';
 import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import { createLanguageService } from '@mermaid-js/language-service';
 import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
-import { loadOracle } from './oracle.ts';
+import { caseReader } from './capture/cases.ts';
+import {
+  BODY,
+  cases,
+  DETECTION,
+  detectionCase,
+  DIRECTIVE_SPLITS,
+  FRAGMENTS,
+  HEADERS,
+  NO_V12_ORACLE,
+  ORDER,
+  TAILS,
+  V12_MIXES,
+  v12Mixes,
+} from './detection-cases.ts';
 
-await loadOracle();
-const v12 = (
-  (await import('mermaid-v12')) as unknown as {
-    default: { detectType(text: string): string };
-  }
-).default;
+/** v12's `detectType` of a case, from the capture (D863, #1618): the type, or `rejected`. */
+const read = caseReader(DETECTION, 'detect');
+const v12 = (row: string, text: string): string => read(detectionCase(row, text)) ?? 'rejected';
 const v13 = createMermaid();
 const service = createLanguageService();
 /** The type the language service detects, as `outcome` writes mermaid's. */
@@ -45,135 +59,13 @@ const TABLE = readFileSync(
 /** The types of `V12_DETECTORS`, in order. */
 const ROWS = [...TABLE.matchAll(/^ {2}\['([\w-]+)', '/gm)].map((m) => m[1]!);
 
-/** A header each type's v12 detector takes on its own. */
-const HEADERS: Readonly<Record<string, string>> = {
-  'flowchart-elk': 'flowchart-elk',
-  mindmap: 'mindmap',
-  architecture: 'architecture-beta',
-  agentflow: 'agentflow-beta',
-  c4beta: 'c4-beta',
-  c4: 'C4Context',
-  kanban: 'kanban',
-  classDiagram: 'classDiagram',
-  er: 'erDiagram',
-  gantt: 'gantt',
-  info: 'info',
-  pie: 'pie',
-  requirement: 'requirementDiagram',
-  sequence: 'sequenceDiagram',
-  swimlane: 'swimlane-beta',
-  'flowchart-v2': 'flowchart',
-  timeline: 'timeline',
-  gitGraph: 'gitGraph',
-  stateDiagram: 'stateDiagram-v2',
-  journey: 'journey',
-  quadrantChart: 'quadrantChart',
-  sankey: 'sankey-beta',
-  packet: 'packet-beta',
-  xychart: 'xychart-beta',
-  block: 'block-beta',
-  eventmodeling: 'eventmodeling',
-  treeView: 'treeView-beta',
-  radar: 'radar-beta',
-  ishikawa: 'ishikawa-beta',
-  treemap: 'treemap',
-  railroad: 'railroad-beta',
-  railroadEbnf: 'railroad-ebnf-beta',
-  railroadAbnf: 'railroad-abnf-beta',
-  railroadPeg: 'railroad-peg-beta',
-  venn: 'venn-beta',
-  wardley: 'wardley-beta',
-  cynefin: 'cynefin-beta',
-  usecase: 'usecase-beta',
-  json: 'json',
-};
-
-const BODY = '\n  x\n';
-
-/**
- * Types with no v12 oracle: 12.2.0 does not know them (spec #730's `c4beta`, spec #1519's
- * `json`), so v12's
- * `detectType` rejects their header and there is nothing to compare v13 with. They are held to
- * the rule the cases show for every other type, that a comment or directive around the header does
- * not change the type, and to their own probes below. The comparison with v12 stays for every
- * other type, and for these it says only that v12 rejects them, so a v12 that gains the type
- * fails here and the exception is removed.
- */
-const NO_V12_ORACLE: ReadonlySet<string> = new Set(['c4beta', 'json']);
-
-/** The cases for one header. */
-function cases(h: string): [name: string, text: string][] {
-  const k = Math.ceil(h.length / 2);
-  return [
-    ['header alone', h + BODY],
-    ['comment, no line break', `${h}%% c`],
-    ['comment, then a body', `${h}%% c${BODY}`],
-    ['spaced comment, then a body', `${h} %% c${BODY}`],
-    ['directive after it', `${h} %%{init: {}}%%${BODY}`],
-    ['directive right after it', `${h}%%{init: {}}%%${BODY}`],
-    ['directive inside the keyword', `${h.slice(0, k)}%%{init: {}}%%${h.slice(k)}${BODY}`],
-  ];
-}
-
-/**
- * Order: a row that matches only v12's text comes before a later row that matches the raw
- * body. v13 tries both texts row by row, so the earlier row wins, as in v12.
- */
-const ORDER: [name: string, text: string][] = [
-  [
-    'flowchart-elk split by a directive (flowchart-v2 matches the raw body)',
-    'flowchart%%{init: {}}%%-elk TD\n  a\n',
-  ],
-  ['classDiagram split by a directive (none matches raw)', 'class%%{init: {}}%%Diagram\n  a\n'],
-  ['C4 name in a comment line after a flowchart header', 'flowchart LR\n  %% C4Container\n  a\n'],
-];
-
 const DIRECTIVE_CUT =
   'v12’s directive cut before detection is not reproduced in core (size, R-PERF-8): core removes the directive to its `}%%`';
-
-/**
- * A keyword split by a directive whose span v12's regex read otherwise: v12 left part of it in
- * the text, so the keyword was broken; core removes all of it and the keyword matches.
- */
-const DIRECTIVE_SPLITS: [name: string, text: string][] = [
-  [
-    'keyword split by a one-line directive with two value words',
-    'cyne%%{init: x y}%%fin-beta\n  a\n',
-  ],
-  ['keyword split by a directive holding a lone CR', 'cyne%%{init: {\r}}%%fin-beta\n  a\n'],
-  ['keyword split by a directive holding U+2028', 'pi%%{init: {\u2028}}%%e\n  a\n'],
-];
 
 /** Case name → why v13 detects otherwise than v12. */
 const DIVERGENCES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(DIRECTIVE_SPLITS.map(([n]) => [`directive: ${n}`, DIRECTIVE_CUT])),
 };
-
-/** Pieces the seeded mixes put inside or after a header, one or two at a time. */
-const FRAGMENTS = [
-  '%% c\n',
-  ' %% c\n',
-  '%% c',
-  '%%',
-  '%%{init: {}}%%',
-  '%%{ wrap }%%',
-  '%%{init: x}%%',
-  '%%{init: x y}%%',
-  '%%{wrap x}%%',
-  '%%{init : {"a": "}"}}%%',
-  '%%{init: {\r\n}}%%',
-  '%%{init: {\r}}%%',
-  '%%{init: {\u2028}}%%',
-  '%%{init:\n{}}%%',
-  '%%{init: {}} %%',
-  '%%{ \n init: {}}%%',
-  '%%{{}}%%',
-  '%%{init: {}}%% %% c\n',
-  ' ',
-  '\n',
-  ':',
-];
-const TAILS = [BODY, '', '\n', '\r\n  x\n'];
 
 /** Each row's pattern, as the table writes it (`[type, source, flags]`). */
 const PATTERNS: Readonly<Record<string, RegExp>> = Object.fromEntries(
@@ -265,26 +157,23 @@ describe('first-party detection against v12 detectType (#469)', () => {
     expect(Object.keys(HEADERS)).toEqual(ROWS);
     for (const [type, h] of Object.entries(HEADERS)) {
       if (NO_V12_ORACLE.has(type)) {
-        expect(
-          outcome((t) => v12.detectType(t), h + BODY),
-          h
-        ).toBe('rejected');
+        expect(v12(type, h + BODY), h).toBe('rejected');
         expect(v13.detectType(h + BODY), h).toBe(type);
-      } else expect(v12.detectType(h + BODY), h).toBe(type);
+      } else expect(v12(type, h + BODY), h).toBe(type);
     }
   });
 
   it('gives v12’s type, or rejects where v12 rejects, except the listed divergences', () => {
     const all = [
       ...ROWS.filter((type) => !NO_V12_ORACLE.has(type)).flatMap((type) =>
-        cases(HEADERS[type]!).map(([n, t]) => [`${type}: ${n}`, t] as const)
+        cases(HEADERS[type]!).map(([n, t]) => [`${type}: ${n}`, t, type] as const)
       ),
-      ...ORDER.map(([n, t]) => [`order: ${n}`, t] as const),
-      ...DIRECTIVE_SPLITS.map(([n, t]) => [`directive: ${n}`, t] as const),
+      ...ORDER.map(([n, t, row]) => [`order: ${n}`, t, row] as const),
+      ...DIRECTIVE_SPLITS.map(([n, t, row]) => [`directive: ${n}`, t, row] as const),
     ];
     const found: Record<string, string> = {};
-    for (const [name, text] of all) {
-      const old = outcome((t) => v12.detectType(t), text);
+    for (const [name, text, row] of all) {
+      const old = v12(row, text);
       const now = outcome((t) => v13.detectType(t), text);
       if (old !== now) found[name] = `v12 ${old}, v13 ${now}`;
     }
@@ -294,25 +183,16 @@ describe('first-party detection against v12 detectType (#469)', () => {
   });
 
   it('agrees over seeded mixes of headers, comments and directives', () => {
-    let seed = 469;
-    const next = (n: number): number => {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      return seed % n;
-    };
-    const headers = Object.entries(HEADERS)
-      .filter(([type]) => !NO_V12_ORACLE.has(type))
-      .map(([, h]) => h);
+    const mixes = v12Mixes();
+    expect(mixes).toHaveLength(V12_MIXES);
+    expect(V12_MIXES).toBe(3000);
     const found: string[] = [];
     let rejected = 0;
     let unclosed = 0;
     let raw = 0;
     let cutOtherwise = 0;
-    for (let i = 0; i < 3000; i++) {
-      const h = headers[next(headers.length)]!;
-      const cut = next(h.length + 1);
-      const pieces = Array.from({ length: 1 + next(2) }, () => FRAGMENTS[next(FRAGMENTS.length)]);
-      const text = h.slice(0, cut) + pieces.join('') + h.slice(cut) + TAILS[next(TAILS.length)]!;
-      const old = outcome((t) => v12.detectType(t), text);
+    for (const { row, text } of mixes) {
+      const old = v12(row, text);
       const now = outcome((t) => v13.detectType(t), text);
       if (old === 'rejected') rejected++;
       // Core's directive reading, every type (as the parity gates exclude it): an unclosed
@@ -392,7 +272,8 @@ describe('first-party detection against v12 detectType (#469)', () => {
   });
 
   it('agrees on the order cases v12’s text decides', () => {
-    expect(outcome((t) => v13.detectType(t), ORDER[0]![1])).toBe('flowchart-elk');
-    expect(outcome((t) => v12.detectType(t), ORDER[0]![1])).toBe('flowchart-elk');
+    const [, text, row] = ORDER[0]!;
+    expect(outcome((t) => v13.detectType(t), text)).toBe('flowchart-elk');
+    expect(v12(row, text)).toBe('flowchart-elk');
   });
 });

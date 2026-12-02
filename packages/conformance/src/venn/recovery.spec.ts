@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { parseVenn } from '@mermaid-js/diagram-venn';
-import { loadOracle } from '../oracle.ts';
+import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { INTERNAL_NAMES, vennCases, withoutQuotes } from './corpus.ts';
 
@@ -10,8 +10,9 @@ import { INTERNAL_NAMES, vennCases, withoutQuotes } from './corpus.ts';
  * `corpus/venn-cases.json` each plant N independent errors and list them as
  * `errors: [code, 1-based line][]`. The parser gives exactly those N error diagnostics, the
  * sets and overlaps in `keeps` (ids joined with `+`) still reach the model, mermaid\@12 rejects
- * every one of them (it stops at the first), no message names a token or a grammar rule
- * (R-ERR-5), and where a case lists `warnings` the parse gives exactly those.
+ * every one of them (it stops at the first; its verdicts as captured, D863), no message names a
+ * token or a grammar rule (R-ERR-5), and where a case lists `warnings` the parse gives exactly
+ * those.
  *
  * A syntax error resyncs at the next statement keyword or line break, so each bad statement
  * gives one diagnostic, also several on one line; v12's two DB checks on `union` do not stop the
@@ -27,6 +28,8 @@ interface RecoveryCase extends CorpusItem {
 const CASES = vennCases().filter((c): c is RecoveryCase => c.id.startsWith('venn-cases/recovery-'));
 
 describe('venn recovery (R-PARSE-4)', () => {
+  const capture = loadCapture('venn');
+
   it('has at least 20 cases, several with more than one error', () => {
     expect(CASES.length).toBeGreaterThanOrEqual(20);
     expect(CASES.filter((c) => c.errors.length >= 2).length).toBeGreaterThanOrEqual(10);
@@ -38,7 +41,7 @@ describe('venn recovery (R-PARSE-4)', () => {
   });
 
   for (const c of CASES) {
-    it(c.id, async () => {
+    it(c.id, () => {
       const { model, diagnostics } = parseVenn(c.source);
       const lines = new LineIndex(c.source);
       const errors = diagnostics
@@ -49,8 +52,7 @@ describe('venn recovery (R-PARSE-4)', () => {
       for (const k of c.keeps) expect(kept).toContain(k);
       for (const d of diagnostics) expect(withoutQuotes(d.message)).not.toMatch(INTERNAL_NAMES);
       if (c.warnings) expect(model.warnings.map((d) => d.code)).toEqual(c.warnings);
-      const v12 = await (await loadOracle()).parse(c.source);
-      expect(v12.accepted).toBe(false);
+      expect(capture.get(c, 'parse').accepted).toBe(false);
     });
   }
 });

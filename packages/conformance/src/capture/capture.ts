@@ -9,6 +9,7 @@ import type { Oracle } from '../oracle.ts';
 import type { CorpusItem, DiagramAdapter } from '../types.ts';
 import { Fields } from './fields.ts';
 import { grammarCaptureOf } from './sources.ts';
+import { captureLabels } from '../labels-capture.ts';
 import { compareIds, KIND_ORDER, kindApplies, packModel, settingField } from './format.ts';
 import type {
   CaptureKind,
@@ -118,6 +119,20 @@ export const CAPTURERS: Capturers = {
     const asks = type === undefined ? undefined : (await grammarCaptureOf(type))?.v12;
     return captureGrammar(item, oracle, asks ?? {});
   },
+  // v12's `detectType` of a detection case (`detection-cases.ts`).
+  detect(item, oracle) {
+    return Promise.resolve(oracle.detect(item.source) ?? null);
+  },
+  // v12's `parse` of a directive or front-matter case (`preprocess-cases.ts`): the theme it set.
+  async preprocess(item, oracle) {
+    if (!oracle.parseApi) throw new Error('preprocess: the oracle has no parseApi');
+    const result = await oracle.parseApi(item.source);
+    if (!result.accepted) return { accepted: false };
+    const { theme } = result.config;
+    return theme === undefined ? { accepted: true } : { accepted: true, theme };
+  },
+  // The labels of v12's flowchart DB (`labels-capture.ts`).
+  labels: (item, oracle) => captureLabels(item, oracle),
 };
 
 /**
@@ -142,7 +157,7 @@ export async function captureItems(
     const item = { id, source };
     const line: Record<string, unknown> = { id, hash: inputHash(source) };
     for (const kind of KIND_ORDER) {
-      if (!kindApplies(kind, id)) continue;
+      if (!kindApplies(kind, id, context.type)) continue;
       const result: unknown = await CAPTURERS[kind](item, oracle, context);
       if (!(result instanceof Fields)) {
         if (result !== undefined) line[kind] = result;
@@ -156,7 +171,8 @@ export async function captureItems(
       if (!setting) continue;
       const under = await rule.oracle(setting, oracle);
       for (const kind of ['parse', 'model'] as const)
-        line[settingField(kind, setting)] = await CAPTURERS[kind](item, under, context);
+        if (kindApplies(kind, id, context.type))
+          line[settingField(kind, setting)] = await CAPTURERS[kind](item, under, context);
     }
     lines.push(line as CaptureLine);
   }

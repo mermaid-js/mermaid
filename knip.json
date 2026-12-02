@@ -29,6 +29,7 @@
         "src/*/tables.ts",
         "src/*/lexer-capture.ts",
         "src/*/model-capture.ts",
+        "src/*/verdict-capture.ts",
         "src/*/outline.ts"
       ],
       "project": ["src/**/*.ts"]

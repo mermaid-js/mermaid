@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { AgentflowTokenKind, parseAgentflow } from '@mermaid-js/diagram-agentflow';
 import { JISON_NAMES } from '@mermaid-js/diagram-agentflow/testing';
-import { loadOracle } from '../oracle.ts';
+import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { agentflowCases } from './corpus.ts';
 
@@ -11,7 +11,8 @@ import { agentflowCases } from './corpus.ts';
  * `corpus/agentflow-cases.json` each plant N independent errors and list them as
  * `errors: [code, 1-based line][]`. The parser gives exactly those N error diagnostics, the
  * vertices in `keeps` still reach the model, mermaid\@12 rejects every one of them (it stops at
- * the first), and no message names a token or a grammar rule (R-ERR-5).
+ * the first; its verdicts as captured, D863), and no message names a token or a grammar rule
+ * (R-ERR-5).
  *
  * A syntax error resyncs at the next line break, `;` or comment; an unclosed label or string
  * restarts the lexer on the line after its opener; a block whose header fails still opens, so
@@ -52,6 +53,8 @@ const CASES = agentflowCases().filter((c): c is RecoveryCase =>
 );
 
 describe('agentflow recovery (R-PARSE-4)', () => {
+  const capture = loadCapture('agentflow');
+
   it('has at least 20 cases, several with more than one error', () => {
     expect(CASES.length).toBeGreaterThanOrEqual(20);
     expect(CASES.filter((c) => c.errors.length >= 2).length).toBeGreaterThanOrEqual(10);
@@ -63,7 +66,7 @@ describe('agentflow recovery (R-PARSE-4)', () => {
   });
 
   for (const c of CASES) {
-    it(c.id, async () => {
+    it(c.id, () => {
       const { model, diagnostics } = parseAgentflow(c.source);
       const lines = new LineIndex(c.source);
       const errors = diagnostics
@@ -73,8 +76,7 @@ describe('agentflow recovery (R-PARSE-4)', () => {
       const kept = model.vertices.map((v) => v.id);
       for (const k of c.keeps) expect(kept).toContain(k);
       for (const d of diagnostics) expect(withoutQuotes(d.message)).not.toMatch(INTERNAL_NAMES);
-      const v12 = await (await loadOracle()).parse(c.source);
-      expect(v12.accepted).toBe(false);
+      expect(capture.get(c, 'parse').accepted).toBe(false);
     });
   }
 });
