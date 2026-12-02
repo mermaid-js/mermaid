@@ -1,3 +1,70 @@
+{"id":"detection/04120cc58b757da7","hash":"sha256:04120cc58b757da7","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/05b2a18dde96dbce","hash":"sha256:05b2a18dde96dbce","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-b\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/0d08800ab06167e7","hash":"sha256:0d08800ab06167e7","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-bet"},"grammar":null,"detect":null}
+{"id":"detection/15923e8698345e8f","hash":"sha256:15923e8698345e8f","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/1eb77d66e69fb258","hash":"sha256:1eb77d66e69fb258","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tree\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/1ee9302107acf7a3","hash":"sha256:1ee9302107acf7a3","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tree\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/1f22aef27c612aa1","hash":"sha256:1f22aef27c612aa1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-b"},"grammar":null,"detect":null}
+{"id":"detection/29b580b42e2726df","hash":"sha256:29b580b42e2726df","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-b\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/2d37163819d4d92a","hash":"sha256:2d37163819d4d92a","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: "},"grammar":null,"detect":null}
+{"id":"detection/2d699a0bd410ff1a","hash":"sha256:2d699a0bd410ff1a","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/2e12a185b7fee76e","hash":"sha256:2e12a185b7fee76e","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/2e434a2d19387fa6","hash":"sha256:2e434a2d19387fa6","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tr\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/2e72fac046eb24be","hash":"sha256:2e72fac046eb24be","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/35d55fce5884a8a2","hash":"sha256:35d55fce5884a8a2","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":null}
+{"id":"detection/37f362b47c42ec72","hash":"sha256:37f362b47c42ec72","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/4cbf1f2792ef694e","hash":"sha256:4cbf1f2792ef694e","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/4ffe726834c6e03b","hash":"sha256:4ffe726834c6e03b","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeVi ew-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/5011cd843d7aad59","hash":"sha256:5011cd843d7aad59","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tr\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/50f8bca0d484e06d","hash":"sha256:50f8bca0d484e06d","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tree\nView-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/556d971b39a5ddda","hash":"sha256:556d971b39a5ddda","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 1, column 1: Expecting token of type 'treeView-beta' but found `treeView-beta `."},"grammar":null,"detect":"treeView"}
+{"id":"detection/59903946f939c5a6","hash":"sha256:59903946f939c5a6","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeViy}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/5fba1f0925eff405","hash":"sha256:5fba1f0925eff405","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-by}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/64ec9cd5c8d4d3ab","hash":"sha256:64ec9cd5c8d4d3ab","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/6b572d6f8155646d","hash":"sha256:6b572d6f8155646d","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/6b8bd50da04c6c92","hash":"sha256:6b8bd50da04c6c92","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-b}}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/6eba314458b2081a","hash":"sha256:6eba314458b2081a","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/7a74a1244431e4b2","hash":"sha256:7a74a1244431e4b2","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: x\n"},"grammar":null,"detect":null}
+{"id":"detection/7abe9824f843b1ed","hash":"sha256:7abe9824f843b1ed","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/7cdc0bf0a1182665","hash":"sha256:7cdc0bf0a1182665","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/86fc94368dc8b462","hash":"sha256:86fc94368dc8b462","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: y}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/96f4c32e41eecee5","hash":"sha256:96f4c32e41eecee5","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tree\nView-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/97a036cebf5d4ccd","hash":"sha256:97a036cebf5d4ccd","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/a1d3f17dc610ed0a","hash":"sha256:a1d3f17dc610ed0a","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/a1e9c896b3afbddf","hash":"sha256:a1e9c896b3afbddf","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/a4c4ad0ae59d720e","hash":"sha256:a4c4ad0ae59d720e","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/a59b90253dd3180f","hash":"sha256:a59b90253dd3180f","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":null}
+{"id":"detection/a5d0dbb1bab21b91","hash":"sha256:a5d0dbb1bab21b91","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/a8902533ff3610c2","hash":"sha256:a8902533ff3610c2","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/aaafb2dd3446892f","hash":"sha256:aaafb2dd3446892f","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 1, column 1: Expecting token of type 'treeView-beta' but found `treeView-beta%% c`."},"grammar":null,"detect":"treeView"}
+{"id":"detection/adaaa30dfe174b57","hash":"sha256:adaaa30dfe174b57","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/af16cf86f60d96a1","hash":"sha256:af16cf86f60d96a1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-bet\na\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/b3a06c49a90e9487","hash":"sha256:b3a06c49a90e9487","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tree}}\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/b60c521044021046","hash":"sha256:b60c521044021046","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/b88178f519d2e8a3","hash":"sha256:b88178f519d2e8a3","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-bet\na\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/b8c0655decb64f67","hash":"sha256:b8c0655decb64f67","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/ba62a01dcdee0b7e","hash":"sha256:ba62a01dcdee0b7e","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeVi\new-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/bb1540954629126a","hash":"sha256:bb1540954629126a","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-b\neta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/bcca78a98126fdba","hash":"sha256:bcca78a98126fdba","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 1, column 1: Expecting token of type 'treeView-beta' but found `treeView-beta %% c`."},"grammar":null,"detect":"treeView"}
+{"id":"detection/be21117ec30bd908","hash":"sha256:be21117ec30bd908","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/c271f8e1d577c9ca","hash":"sha256:c271f8e1d577c9ca","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":null}
+{"id":"detection/cd3444617accbecd","hash":"sha256:cd3444617accbecd","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-bet\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/cdf62421c681a7f9","hash":"sha256:cdf62421c681a7f9","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/d1ecddde789ad2b1","hash":"sha256:d1ecddde789ad2b1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView:-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/d63ff25e26586922","hash":"sha256:d63ff25e26586922","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/d649d813c6b725f1","hash":"sha256:d649d813c6b725f1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeVi:ew-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/d7ff390faa73cfb1","hash":"sha256:d7ff390faa73cfb1","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-bet:a\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/d8bd00d05a3e34d7","hash":"sha256:d8bd00d05a3e34d7","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: treeView-b eta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/dd7adde623b4cdb8","hash":"sha256:dd7adde623b4cdb8","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/e41f058cd03f5ca3","hash":"sha256:e41f058cd03f5ca3","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/e81900b3a31ef813","hash":"sha256:e81900b3a31ef813","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tr:eeView-beta\n  x\n"},"grammar":null,"detect":null}
+{"id":"detection/ea8880334eb04e31","hash":"sha256:ea8880334eb04e31","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":null}
+{"id":"detection/ec9b24199bdaad2b","hash":"sha256:ec9b24199bdaad2b","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 1, column 1: Expecting token of type 'treeView-beta' but found `treeView-beta%% c`."},"grammar":null,"detect":"treeView"}
+{"id":"detection/ef8e372224ce7f75","hash":"sha256:ef8e372224ce7f75","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/f01f08a4820786ce","hash":"sha256:f01f08a4820786ce","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/f314861619682d3d","hash":"sha256:f314861619682d3d","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/f97a4b8adfbd624b","hash":"sha256:f97a4b8adfbd624b","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"detect":"treeView"}
+{"id":"detection/fd87f244c37dea30","hash":"sha256:fd87f244c37dea30","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: tree\nView-beta\n  x\n"},"grammar":null,"detect":null}
 {"id":"e2e/baseline/accessibility/acc-title-and-descr.mmd","hash":"sha256:ff09a213d2db5b7d","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"model":{"treeView":{"model":{"rows":[[0,"web","directory",null,null,null],[1,"index.html","file",null,null,null],[1,"style.css","file",null,null,null]],"count":4,"title":"","accTitle":"Project files","accDescr":"The source tree of a small\nweb project"}}},"layout":null}
 {"id":"e2e/baseline/accessibility/acc-title-and-descr.mmd (CRLF)","hash":"sha256:8d826c30f0487c03","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"model":{"treeView":{"model":{"rows":[[0,"web","directory",null,null,null],[1,"index.html","file",null,null,null],[1,"style.css","file",null,null,null]],"count":4,"title":"","accTitle":"Project files","accDescr":"The source tree of a small\nweb project"}}},"layout":null}
 {"id":"e2e/baseline/accessibility/acc-title-and-descr.mmd (commented)","hash":"sha256:05b0f4da17f6ca93","parse":{"accepted":true,"diagramType":"treeView"},"grammar":null,"model":{"treeView":{"model":{"rows":[[0,"web","directory",null,null,null],[1,"index.html","file",null,null,null],[1,"style.css","file",null,null,null]],"count":4,"title":"","accTitle":"Project files","accDescr":"The source tree of a small\nweb project"}}},"layout":null}

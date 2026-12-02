@@ -28,8 +28,10 @@
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`), by adapter id ({@link CapturedModel}) |
- *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config, as each type's `layout-capture.ts` reads them (`layout-capture.ts`); `null` on a line no layout spec reads |
- *   | `detect`, `preprocess`, `labels` | T12 #1618 | detection, front matter and directives, flowchart labels |
+ *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config, as each type's `layout-capture.ts` reads them (`layout-capture.ts`); `null` on a corpus line no layout spec reads |
+ *   | `detect` | T12 #1618 | v12's `detectType` of a detection case ({@link CapturedDetect}), lines `detection/<hash>` only (`detection-cases.ts`) |
+ *   | `preprocess` | T12 #1618 | v12's `parse` of a directive or front-matter case ({@link CapturedPreprocess}), lines `preprocess/<hash>` only (`preprocess-cases.ts`) |
+ *   | `labels` | T12 #1618 | the labels of v12's flowchart DB ({@link CapturedLabel}), lines of `e2e/diagrams/flowchart` in flowchart's capture only (`labels-capture.ts`) |
  *
  * - **Settings.** A result that depends on more than the source (a clock, a time zone, a site
  *   config, replaced lexer rules such as `decidedOracle`) is captured once per setting, each in a
@@ -38,6 +40,9 @@
  *   The spec reads it with `capture.getAt(item, kind, setting)`, so a setting nobody captured
  *   fails as stale, naming the field and the command, instead of reading another setting's
  *   result. A setting's fields follow the kind's plain field, in name order.
+ * - **Sparse kinds.** A kind its specs read on a few lines only is held by exactly the lines it
+ *   applies to ({@link kindApplies}) and left out of the others, so
+ *   the capture does not carry a `null` per line for it.
  * - Values are plain JSON. `undefined` is left out, so a kind holds `null` where v12's answer
  *   is "nothing".
  *
@@ -141,6 +146,31 @@ export function decodeModel(value: unknown): unknown {
  */
 export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
 
+/** v12's `detectType` of a detection case: the type, or `null` where it detects none. */
+export type CapturedDetect = string | null;
+
+/**
+ * v12's `mermaid.parse` of a directive or front-matter case (`preprocess.spec.ts`): accepted with
+ * the theme its directives and front matter set (left out when they set none), or rejected.
+ */
+export type CapturedPreprocess = { accepted: true; theme?: string } | { accepted: false };
+
+/** A word of v12's `markdownToLines`: `[content, type]`. */
+export type CapturedWord = [content: string, type: 'normal' | 'strong' | 'em'];
+
+/**
+ * One label of v12's flowchart DB (`labels.spec.ts`): where it is (`node <id>`, `edge <i>`,
+ * `subgraph <i>`), its text as the DB holds it (entity placeholders included), and whether v12
+ * read it as markdown. A markdown label has `lines`: v12's `markdownToLines` of the text with its
+ * placeholders decoded and its first `<br>` made `<br/>`, as v12's `createText` split it.
+ */
+export interface CapturedLabel {
+  where: string;
+  text: string;
+  markdown: boolean;
+  lines?: CapturedWord[][];
+}
+
 /**
  * The layout values a type's layout specs compare (`<type>/layout-capture.ts`,
  * `layout-capture.ts`): plain JSON in the type's own shape, holding only the numbers the specs
@@ -156,21 +186,58 @@ export interface CaptureKinds {
   parse: CapturedParse;
   model: CapturedModel;
   grammar: CapturedGrammar;
+  detect: CapturedDetect;
+  preprocess: CapturedPreprocess;
+  /** The labels of v12's flowchart DB; `[]` where v12 rejected the fixture or read no flowchart. */
+  labels: CapturedLabel[];
   layout: CapturedLayout;
 }
 
 export type CaptureKind = keyof CaptureKinds;
 
+/** The id prefixes of lines that hold a spec's own cases, not corpus items (`cases.ts`). */
+const CASE_PREFIXES = ['sentence/', 'detection/', 'preprocess/'];
+
 /**
- * Whether a line with id `id` holds `kind`: `model` and `layout` are left out of generated
- * grammar sentences (ids `sentence/<hash>`, T3 #1609), which no model or layout spec reads, so
- * the files do not grow by a field per sentence. Every other line holds every kind.
+ * Whether a line with id `id` of `type`'s capture holds `kind`:
+ * - `model` is left out of the lines of a spec's own cases: generated grammar sentences (ids
+ *   `sentence/<hash>`, T3 #1609) and the detection and preprocess cases (T12 #1618), which no
+ *   model spec reads, so the files do not grow by a model per case;
+ * - the sparse kinds of T12 #1618 are held by the lines their spec reads only: `detect` by
+ *   `detection/<hash>`, `preprocess` by `preprocess/<hash>`, `labels` by flowchart's lines of
+ *   `e2e/diagrams/flowchart` (`labels-capture.ts`);
+ * - `layout` (T9 #1615) is left out of the lines of a spec's own cases, as `model` is: no
+ *   layout spec reads them.
+ *
+ * Every other line holds every kind.
  */
-export const kindApplies = (kind: CaptureKind, id: string): boolean =>
-  (kind !== 'model' && kind !== 'layout') || !id.startsWith('sentence/');
+export function kindApplies(kind: CaptureKind, id: string, type?: string): boolean {
+  switch (kind) {
+    case 'model':
+    case 'layout':
+      return !CASE_PREFIXES.some((prefix) => id.startsWith(prefix));
+    case 'detect':
+      return id.startsWith('detection/');
+    case 'preprocess':
+      return id.startsWith('preprocess/');
+    case 'labels':
+      return type === 'flowchart' && id.startsWith('e2e/diagrams/flowchart/');
+    case 'parse':
+    case 'grammar':
+      return true;
+  }
+}
 
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar', 'model', 'layout'];
+export const KIND_ORDER: readonly CaptureKind[] = [
+  'parse',
+  'grammar',
+  'model',
+  'detect',
+  'preprocess',
+  'labels',
+  'layout',
+];
 
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;

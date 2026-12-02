@@ -16,6 +16,9 @@ import type { LayoutCapture } from '../layout-capture.ts';
 import type { ParitySuite } from '../corpus.ts';
 import { exportsOnly, typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
+import { DETECTION, detectionCases } from '../detection-cases.ts';
+import { PREPROCESS, preprocessCases } from '../preprocess-cases.ts';
+import { caseItems } from './cases.ts';
 import type { CaptureSettingRule } from './capture.ts';
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));
@@ -146,6 +149,16 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
       const capture = await layoutCaptureOf(type);
       return capture ? layoutItems(capture) : [];
     },
+  },
+  {
+    // `detection.spec.ts`'s cases, `detection/<hash>`, each with the type it is about.
+    name: 'detection',
+    items: (type: string) => Promise.resolve(caseItems(DETECTION, detectionCases(), type)),
+  },
+  {
+    // `preprocess.spec.ts`'s directive and front-matter cases, `preprocess/<hash>`.
+    name: 'preprocess',
+    items: (type: string) => Promise.resolve(caseItems(PREPROCESS, preprocessCases(), type)),
   },
 ];
 
