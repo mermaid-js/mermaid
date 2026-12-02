@@ -6,6 +6,7 @@
  */
 import { capturedParse } from '../../grammar-capture.ts';
 import type { GrammarCapture } from '../../grammar-capture.ts';
+import { loadJisonLexerOracle } from '../../jison/oracle.ts';
 import type { Oracle } from '../../oracle.ts';
 import { d621Oracle } from '../d621.ts';
 import { flowchartV12Snapshot } from '../v12.ts';
@@ -44,9 +45,6 @@ export const REGRESSIONS: [id: string, text: string][] = [
 
 const REGRESSION_TEXTS = new Set(REGRESSIONS.map(([, text]) => text));
 
-/** mermaid\@12 with D621's lexer rule, loaded once, by the capture command only. */
-let d621: Promise<Oracle> | undefined;
-
 export const grammarCapture = {
   corpus: flowchartCorpus,
   texts: [...REGRESSION_TEXTS],
@@ -66,7 +64,10 @@ export const grammarCapture = {
   },
   v12: {
     d621: {
-      ask: async (text: string) => capturedParse(await (await (d621 ??= d621Oracle())).parse(text)),
+      ask: async (text: string, oracle: Oracle) =>
+        capturedParse(
+          await d621Oracle(oracle, await loadJisonLexerOracle('flowchart')).parse(text)
+        ),
     },
     model: {
       text: (source: string) => (REGRESSION_TEXTS.has(source) ? source : undefined),

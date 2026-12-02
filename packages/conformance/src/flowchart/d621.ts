@@ -1,6 +1,4 @@
-import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonRule } from '../jison/oracle.ts';
-import { loadOracle } from '../oracle.ts';
+import type { JisonLexerOracle, JisonRule } from '../jison/oracle.ts';
 import type { Oracle } from '../oracle.ts';
 
 /**
@@ -32,13 +30,11 @@ export const D621_ACCEPTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * mermaid\@12 with {@link D621_RULES} in its own lexer: 12.2.0's parser on the token stream
- * v13's lexer is gated on. It does not have 12.3.0's `node shapeData spaceList`, so it still
- * rejects {@link D621_ACCEPTS}.
+ * `oracle` (mermaid\@12) with {@link D621_RULES} in `lexer`, its own flowchart lexer: 12.2.0's
+ * parser on the token stream v13's lexer is gated on. It does not have 12.3.0's
+ * `node shapeData spaceList`, so it still rejects {@link D621_ACCEPTS}.
  */
-export async function d621Oracle(): Promise<Oracle> {
-  const oracle = await loadOracle();
-  const lexer = await loadJisonLexerOracle('flowchart');
+export function d621Oracle(oracle: Oracle, lexer: Pick<JisonLexerOracle, 'withRules'>): Oracle {
   return {
     version: oracle.version,
     detect: (text) => oracle.detect(text),
