@@ -4,10 +4,13 @@ import rough from 'roughjs';
 import { styles2String, userNodeOverrides } from './handDrawnShapeStyles.js';
 import { createPathFromPoints, getNodeClasses } from './util.js';
 import type { D3Selection } from '../../../types.js';
+import { question } from './question.js';
 
 export function choice<T extends SVGGraphicsElement>(parent: D3Selection<T>, node: Node) {
   const { nodeStyles } = styles2String(node);
-  node.label = '';
+  if (node.label) {
+    return question(parent, node);
+  }
   const shapeSvg = parent
     .insert('g')
     .attr('class', getNodeClasses(node))

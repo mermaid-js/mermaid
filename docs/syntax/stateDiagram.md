@@ -391,6 +391,24 @@ stateDiagram-v2
     if_state --> True : if n >= 0
 ```
 
+To label the choice diamond, put the label in quotes and give it an alias:
+
+```mermaid
+stateDiagram-v2
+    state "Ready?" as decision <<choice>>
+    [*] --> decision
+    decision --> Working: Yes
+    decision --> Waiting: No
+```
+
+```mermaid-example
+stateDiagram-v2
+    state "Ready?" as decision <<choice>>
+    [*] --> decision
+    decision --> Working: Yes
+    decision --> Waiting: No
+```
+
 ## Forks
 
 It is possible to specify a fork in the diagram using <\<fork>> <\<join>>.

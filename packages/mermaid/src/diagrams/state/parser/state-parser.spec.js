@@ -245,3 +245,54 @@ ${prop} --> [*]`);
     });
   });
 });
+
+describe('labeled special states', () => {
+  it.each(
+    ['choice', 'fork', 'join'].flatMap((type) =>
+      ['angle', 'square'].map((brackets) => [type, brackets])
+    )
+  )('keeps the alias and description for %s with %s brackets', (type, brackets) => {
+    const marker = brackets === 'angle' ? `<<${type}>>` : `[[${type}]]`;
+    const db = new StateDB(2);
+    stateDiagram.parser.yy = db;
+    stateDiagram.parser.parse(`stateDiagram-v2
+      state "Some::call()" as one ${marker}
+      state "Other::call()" as two
+      one --> two`);
+
+    expect([...db.getStates().keys()]).toEqual(['one', 'two']);
+    expect(db.getStates().get('one')).toMatchObject({
+      type,
+      descriptions: ['Some::call()'],
+    });
+    expect(db.getRelations()).toMatchObject([{ id1: 'one', id2: 'two' }]);
+  });
+
+  it('keeps the choice shape when it has a label', () => {
+    const db = new StateDB(2);
+    stateDiagram.parser.yy = db;
+    stateDiagram.parser.parse(`stateDiagram-v2
+      state "Ready?" as decision <<choice>>
+      decision --> Done`);
+
+    const data = db.getData();
+    expect(data.nodes).toHaveLength(2);
+    expect(data.nodes.find((node) => node.id === 'decision')).toMatchObject({
+      shape: 'choice',
+      label: 'Ready?',
+    });
+  });
+
+  it('leaves an unlabeled choice empty', () => {
+    const db = new StateDB(2);
+    stateDiagram.parser.yy = db;
+    stateDiagram.parser.parse(`stateDiagram-v2
+      state decision <<choice>>
+      decision --> Done`);
+
+    expect(db.getData().nodes.find((node) => node.id === 'decision')).toMatchObject({
+      shape: 'choice',
+      label: '',
+    });
+  });
+});

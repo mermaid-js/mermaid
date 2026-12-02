@@ -297,7 +297,9 @@ export const dataFetcher = (
     // one with description  @todo TODO What does this mean? If important, add a test for it
 
     // Build of the array of description strings
-    if (parsedItem.description) {
+    if (parsedItem.description && ['choice', 'fork', 'join'].includes(newNode.shape)) {
+      newNode.description = common.sanitizeTextOrArray(parsedItem.description, config);
+    } else if (parsedItem.description) {
       if (Array.isArray(newNode.description)) {
         // There already is an array of strings,add to it
         newNode.shape = SHAPE_STATE_WITH_DESC;
@@ -366,6 +368,9 @@ export const dataFetcher = (
 
     // Clear the label for dividers who have no description
     if (nodeData.shape === SHAPE_DIVIDER) {
+      nodeData.label = '';
+    }
+    if (nodeData.shape === 'choice' && !dbState?.descriptions?.length) {
       nodeData.label = '';
     }
 
