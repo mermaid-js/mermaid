@@ -26,7 +26,7 @@ export function unsupportedDiagram(type: string): MermaidError {
  * it, so the text may be a plugin's that the app never registered. Node also gets
  * `@mermaid-js/plugin-autoload`, which reads `node_modules` and so is Node-only (D589).
  */
-export function registerHint(): string {
+export function unregisteredPluginHint(): string {
   const node = (globalThis as { process?: { versions?: { node?: unknown } } }).process?.versions
     ?.node;
   return `\nIf it is a plugin's diagram, register the plugin with registerExternalDiagrams${node ? ' or load it with @mermaid-js/plugin-autoload' : ''}.`;
