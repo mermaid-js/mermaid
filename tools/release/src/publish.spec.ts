@@ -32,7 +32,6 @@ describe('packAll (this workspace)', () => {
       '@mermaid-chart/core',
       '@mermaid-chart/shared',
       ...diagrams,
-      '@mermaid-chart/mermaid',
       '@mermaid-chart/language-service',
       // A dependency of the language server: before it.
       '@mermaid-chart/plugin-autoload',
@@ -45,6 +44,9 @@ describe('packAll (this workspace)', () => {
       '@mermaid-chart/plugin-icons',
       '@mermaid-chart/plugin-interactions',
       '@mermaid-chart/plugin-math',
+      // No published package depends on mermaid, so it comes last: `mermaid` sorts after every
+      // `@mermaid-js/` name.
+      '@mermaid-chart/mermaid',
     ]);
     const mermaid = manifestOf(packed.find((p) => p.name === '@mermaid-chart/mermaid')!.tarball);
     expect(mermaid.name).toBe('@mermaid-chart/mermaid');
