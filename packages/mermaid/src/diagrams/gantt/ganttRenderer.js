@@ -138,7 +138,9 @@ export const draw = function (text, id, version, diagObj) {
     }
 
     let intersections = 0;
-    for (const category of Object.keys(categoryElements)) {
+    // Iterate in declaration order: plain-object key order would put
+    // integer-like section names first (see #5732).
+    for (const category of categories) {
       const categoryHeight = getMaxIntersections(categoryElements[category], intersections) + 1;
       intersections += categoryHeight;
       h += categoryHeight * (conf.barHeight + conf.barGap);
@@ -803,7 +805,9 @@ export const draw = function (text, id, version, diagObj) {
   function vertLabels(theGap, theTopPad) {
     let prevGap = 0;
 
-    const numOccurrences = Object.keys(categoryHeights).map((d) => [d, categoryHeights[d]]);
+    // Iterate in declaration order (`categories` preserves it); plain-object
+  // key order would put integer-like section names first (see #5732).
+  const numOccurrences = categories.map((category) => [category, categoryHeights[category]]);
 
     svg
       .append('g') // without doing this, impossible to put grid lines behind text
