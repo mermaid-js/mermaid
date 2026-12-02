@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { parseGantt } from '@mermaid-js/diagram-gantt';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { Range } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { GanttSymbols } from './symbols-capture.ts';
 import { ganttGateCorpus } from './corpus.ts';
-import { ganttV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for gantt (language.md step 8,
@@ -37,19 +37,19 @@ function readIds(raw: string | null, re: RegExp): string[] {
 
 describe('gantt symbols and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<GanttSymbols>('gantt');
     const problems: string[] = [];
     let checked = 0;
     let ids = 0;
     let refs = 0;
     let inSections = 0;
     for (const item of await ganttGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'gantt') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'gantt') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
-      const model = ganttV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseGantt(item.source);
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
       if (parsed.model.tasks.length !== model.tasks.length) {

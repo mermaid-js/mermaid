@@ -4,9 +4,9 @@ import { CynefinTokenKind as T, cynefinTokens } from '@mermaid-js/diagram-cynefi
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { CynefinSymbols } from './symbols-capture.ts';
 import { cynefinGateCorpus } from './corpus.ts';
-import { CYNEFIN_V12_TYPES, cynefinV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for cynefin (language.md step 8,
@@ -35,21 +35,21 @@ const LINE_BREAK = /[\r\n]/;
 
 describe('cynefin definition, references, rename and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<CynefinSymbols>('cynefin');
     const problems: string[] = [];
     let checked = 0;
     let domains = 0;
     let folds = 0;
     let undeclared = 0;
     for (const item of await cynefinGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !CYNEFIN_V12_TYPES.includes(v12.diagramType)) continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'cynefin') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = cynefinV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseCynefin(item.source);
       const declared = new Set(model.domains.map(([name]) => name));
       const blocks = parsed.ast.children.filter((n) => n.type === 'Domain');

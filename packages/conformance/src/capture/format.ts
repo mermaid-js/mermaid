@@ -26,7 +26,7 @@
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
  *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D621, D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}), and one over 1 MB of JSON a digest ({@link HashedTokens}) |
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
- *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
+ *   | `symbols` | T4 #1610 | what the language-service symbols specs read of v12's DB ({@link CapturedSymbols}), and of the texts their renames derive (`symbols-capture.ts`) |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`), by adapter id ({@link CapturedModel}) |
  *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
  *   | `detect` | T12 #1618 | v12's `detectType` of a detection case ({@link CapturedDetect}), lines `detection/<hash>` only (`detection-cases.ts`) |
@@ -196,6 +196,19 @@ export function decodeModel(value: unknown): unknown {
  */
 export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
 
+/**
+ * What a type's language-service symbols specs (`<type>/service-symbols.spec.ts`) read of v12's
+ * DB for the source (`model`, the type's `symbolsCapture.read`, `<type>/symbols-capture.ts`),
+ * and for each text their renames derive from it (`readBack`, keyed by the text's `inputHash`,
+ * null where v12 rejects it). Null where v12 rejects the source, reads it as a type the specs
+ * skip, or the type has no symbols spec.
+ */
+export type CapturedSymbols = {
+  diagramType: string;
+  model: unknown;
+  readBack?: Readonly<Record<string, unknown>>;
+} | null;
+
 /** v12's `detectType` of a detection case: the type, or `null` where it detects none. */
 export type CapturedDetect = string | null;
 
@@ -230,6 +243,7 @@ export interface CaptureKinds {
   tokens: CapturedTokens | HashedTokens | SameTokens;
   model: CapturedModel;
   grammar: CapturedGrammar;
+  symbols: CapturedSymbols;
   detect: CapturedDetect;
   preprocess: CapturedPreprocess;
   /** The labels of v12's flowchart DB; `[]` where v12 rejected the fixture or read no flowchart. */
@@ -285,9 +299,10 @@ export function shareTokens(lines: readonly CaptureLine[]): CaptureLine[] {
 
 /**
  * Whether a line with id `id` of `type`'s capture holds `kind`:
- * - `model` and `tokens` are left out of the lines of a spec's own cases: generated grammar sentences (ids
- *   `sentence/<hash>`, T3 #1609) and the detection and preprocess cases (T12 #1618), which no
- *   model or lexer spec reads, so the files do not grow by a model or a stream per case;
+ * - `symbols`, `model` and `tokens` are left out of the lines of a spec's own cases: generated
+ *   grammar sentences (ids `sentence/<hash>`, T3 #1609) and the detection and preprocess cases
+ *   (T12 #1618), which no symbols, model or lexer spec reads, so the files do not grow by a
+ *   field per case;
  * - the sparse kinds of T12 #1618 are held by the lines their spec reads only: `detect` by
  *   `detection/<hash>`, `preprocess` by `preprocess/<hash>`, `labels` by flowchart's lines of
  *   `e2e/diagrams/flowchart` (`labels-capture.ts`).
@@ -296,6 +311,7 @@ export function shareTokens(lines: readonly CaptureLine[]): CaptureLine[] {
  */
 export function kindApplies(kind: CaptureKind, id: string, type?: string): boolean {
   switch (kind) {
+    case 'symbols':
     case 'model':
       return !CASE_PREFIXES.some((prefix) => id.startsWith(prefix));
     case 'detect':
@@ -317,6 +333,7 @@ export function kindApplies(kind: CaptureKind, id: string, type?: string): boole
 export const KIND_ORDER: readonly CaptureKind[] = [
   'parse',
   'grammar',
+  'symbols',
   'model',
   'detect',
   'preprocess',

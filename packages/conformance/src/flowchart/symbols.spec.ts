@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
 import type { FlowSubgraph } from '@mermaid-js/diagram-flowchart';
 import type { AstNode, StatementSpan } from '@mermaid-js/core/parser-kit';
-import { loadOracle } from '../oracle.ts';
+import { readElsewhere, symbolsV12 } from '../symbols-capture.ts';
+import { symbolsCapture } from './symbols-capture.ts';
+import type { FlowchartSymbols } from './symbols-capture.ts';
 import { resolveCorpus } from '../corpus.ts';
-import { PARITY_SUITES } from '../registry.ts';
-import { flowchartV12Snapshot } from './v12.ts';
+import { parity } from './suite.ts';
 
 /**
  * R-PARSE-5: go-to-definition, references and fold ranges from the parse output, checked
@@ -16,16 +17,13 @@ import { flowchartV12Snapshot } from './v12.ts';
  */
 describe('flowchart symbols and fold ranges match the v12 model', () => {
   it('over the parity corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<FlowchartSymbols>('flowchart');
     const problems: string[] = [];
     let checked = 0;
-    for await (const item of resolveCorpus({}, PARITY_SUITES)) {
-      // #644: v12's detection first, so only its flowcharts pay for an oracle parse. It is the
-      // type an accepted parse reports, so the same sources reach the checks below.
-      if (!oracle.detect(item.source)?.startsWith('flowchart')) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !v12.diagramType.startsWith('flowchart')) continue;
-      const model = flowchartV12Snapshot(v12.db);
+    for await (const item of resolveCorpus({}, [...parity])) {
+      const read = await v12.read(item);
+      if (!read) continue;
+      const model = read.model;
       const r = parseFlowchart(item.source);
       if (r.diagnostics.some((d) => d.severity === 'error')) continue;
       checked++;
@@ -93,6 +91,8 @@ describe('flowchart symbols and fold ranges match the v12 model', () => {
       }
     }
     expect(checked).toBeGreaterThan(600);
+    // Its own parity suite holds every source v12 reads as flowchart: no other corpus does.
+    expect(readElsewhere('flowchart', symbolsCapture)).toEqual([]);
     expect(problems).toEqual([]);
   }, 120_000);
 });

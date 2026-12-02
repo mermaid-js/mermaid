@@ -8,7 +8,8 @@ import { captureGrammar } from '../grammar-capture.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem, DiagramAdapter } from '../types.ts';
 import { Fields } from './fields.ts';
-import { grammarCaptureOf } from './sources.ts';
+import { captureSymbols } from '../symbols-capture.ts';
+import { grammarCaptureOf, symbolsCaptureOf } from './sources.ts';
 import { captureLabels } from '../labels-capture.ts';
 import { compareIds, KIND_ORDER, kindApplies, packModel, settingField } from './format.ts';
 import type {
@@ -118,6 +119,11 @@ export const CAPTURERS: Capturers = {
   async grammar(item, oracle, { type }) {
     const asks = type === undefined ? undefined : (await grammarCaptureOf(type))?.v12;
     return captureGrammar(item, oracle, asks ?? {});
+  },
+  // What the type's symbols specs read of v12's DB (`<type>/symbols-capture.ts`).
+  async symbols(item, oracle, { type }) {
+    const capture = type === undefined ? undefined : await symbolsCaptureOf(type);
+    return capture ? captureSymbols(item, oracle, capture) : null;
   },
   // v12's `detectType` of a detection case (`detection-cases.ts`).
   detect(item, oracle) {

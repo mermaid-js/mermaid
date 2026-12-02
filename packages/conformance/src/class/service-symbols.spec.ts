@@ -5,10 +5,10 @@ import { classLanguage } from '@mermaid-js/diagram-class/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { ClassSymbols } from './symbols-capture.ts';
 import { resolveCorpus } from '../corpus.ts';
 import { PARITY_SUITES } from '../registry.ts';
-import { CLASS_V12_TYPES, classV12Snapshot } from './v12.ts';
 import { classAdapter } from './v13.ts';
 
 /**
@@ -43,7 +43,7 @@ function namespaceBodies(
 
 describe('class definition, references and folding through the service match v12', () => {
   it('over the parity corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<ClassSymbols>('class');
     const service = createLanguageService({
       facets: [
         {
@@ -61,8 +61,8 @@ describe('class definition, references and folding through the service match v12
     let checked = 0;
     let names = 0;
     for await (const item of resolveCorpus({}, suite)) {
-      const v12 = await oracle.parse(item.source, classAdapter.v12Config);
-      if (!v12.accepted || !CLASS_V12_TYPES.includes(v12.diagramType)) continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'class') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
@@ -70,7 +70,7 @@ describe('class definition, references and folding through the service match v12
       const fail = (what: string): undefined => {
         problems.push(`${item.id}: ${what}`);
       };
-      const model = classV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseClass(item.source);
       // Only occurrences written as the plain name: the service keeps no other (`` `A` ``).
       const occurrences = (name: string, kind: string): SymbolOccurrence[] =>

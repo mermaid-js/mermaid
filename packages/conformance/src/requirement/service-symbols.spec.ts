@@ -5,10 +5,11 @@ import { language } from '@mermaid-js/diagram-requirement/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { readElsewhere, symbolsV12 } from '../symbols-capture.ts';
+import { symbolsCapture } from './symbols-capture.ts';
+import type { RequirementSymbols } from './symbols-capture.ts';
 import { resolveCorpus } from '../corpus.ts';
-import { PARITY_SUITES } from '../registry.ts';
-import { requirementV12Snapshot } from './v12.ts';
+import { parity } from './suite.ts';
 
 /**
  * The oracle expectations re-run through the language service for requirement (language.md
@@ -48,7 +49,7 @@ const BOX = ['requirement', 'element'];
 
 describe('requirement definition, references and folding through the service match v12', () => {
   it('over the parity corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<RequirementSymbols>('requirement');
     const service = createLanguageService({
       facets: [
         {
@@ -64,10 +65,10 @@ describe('requirement definition, references and folding through the service mat
     let checked = 0;
     let quotedResolved = 0;
     const notAsWritten: string[] = [];
-    for await (const item of resolveCorpus({}, PARITY_SUITES)) {
+    for await (const item of resolveCorpus({}, [...parity])) {
       if (!detectRequirement(item.source)) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'requirement') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'requirement') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
@@ -77,7 +78,7 @@ describe('requirement definition, references and folding through the service mat
       const fail = (what: string): undefined => {
         problems.push(`${item.id}: ${what}`);
       };
-      const model = requirementV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseRequirement(item.source);
       const occurrences = (name: string, kinds: readonly string[]): SymbolOccurrence[] =>
         parsed.symbols.filter(
@@ -169,6 +170,8 @@ describe('requirement definition, references and folding through the service mat
     expect(checked).toBeGreaterThan(300);
     expect(quotedResolved).toBe(QUOTED_RESOLVED);
     expect(notAsWritten).toEqual(NOT_AS_WRITTEN);
+    // Its own parity suite holds every source v12 reads as requirement: no other corpus does.
+    expect(readElsewhere('requirement', symbolsCapture)).toEqual([]);
     expect(problems).toEqual([]);
   }, 180_000);
 });

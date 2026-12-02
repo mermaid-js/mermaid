@@ -6,11 +6,11 @@ import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-se
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { fileURLToPath } from 'node:url';
 import { modelDivergenceIds } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { treemapGateCorpus } from './corpus.ts';
-import { treemapV12Snapshot } from './v12.ts';
 import type { TreemapNodeSnapshot } from './v12.ts';
+import type { TreemapSymbols } from './symbols-capture.ts';
 
 /**
  * The oracle expectations re-run through the language service for treemap (language.md step 8,
@@ -47,7 +47,7 @@ const size = (n: TreemapNodeSnapshot): number =>
 
 describe('treemap definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<TreemapSymbols>('treemap');
     const problems: string[] = [];
     let checked = 0;
     let rows = 0;
@@ -56,14 +56,14 @@ describe('treemap definition, references and folding through the service match v
     let unnamed = 0;
     for (const item of await treemapGateCorpus()) {
       if (DIVERGENT.has(item.id)) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'treemap') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'treemap') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = treemapV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseTreemap(item.source);
       const order = depthFirst(model.roots);
       const defs = parsed.symbols.filter((s) => s.kind === 'node');
