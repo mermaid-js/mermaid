@@ -13,6 +13,7 @@ import { grammarItems } from '../grammar-capture.ts';
 import type { GrammarCapture } from '../grammar-capture.ts';
 import { layoutItems } from '../layout-capture.ts';
 import type { LayoutCapture } from '../layout-capture.ts';
+import type { SymbolsCapture } from '../symbols-capture.ts';
 import type { ParitySuite } from '../corpus.ts';
 import { exportsOnly, typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
@@ -93,6 +94,18 @@ export async function layoutCaptureOf(type: string): Promise<LayoutCapture | und
   if (typeof layoutCapture !== 'object' || layoutCapture === null)
     throw new Error(`src/${type}/${LAYOUT_CAPTURE} must export layoutCapture`);
   return layoutCapture as LayoutCapture;
+}
+
+/** The file a type describes what its symbols specs read of v12 in (`symbols-capture.ts`). */
+const SYMBOLS_CAPTURE = 'symbols-capture.ts';
+
+/** `type`'s `symbols-capture.ts` export, or undefined when it has none. */
+export async function symbolsCaptureOf(type: string): Promise<SymbolsCapture | undefined> {
+  if (!typeDirs(SYMBOLS_CAPTURE).includes(type)) return undefined;
+  const { symbolsCapture } = await importType(type, SYMBOLS_CAPTURE);
+  if (typeof symbolsCapture !== 'object' || symbolsCapture === null)
+    throw new Error(`src/${type}/${SYMBOLS_CAPTURE} must export symbolsCapture`);
+  return symbolsCapture as SymbolsCapture;
 }
 
 export const CAPTURE_SOURCES: readonly CaptureSource[] = [

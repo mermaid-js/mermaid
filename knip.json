@@ -30,7 +30,8 @@
         "src/*/model-capture.ts",
         "src/*/layout-capture.ts",
         "src/*/verdict-capture.ts",
-        "src/*/outline.ts"
+        "src/*/outline.ts",
+        "src/*/symbols-capture.ts"
       ],
       "project": ["src/**/*.ts"]
     },

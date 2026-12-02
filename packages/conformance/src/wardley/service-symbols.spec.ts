@@ -6,10 +6,10 @@ import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { modelDivergenceIds } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { WardleySymbols } from './symbols-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { wardleyGateCorpus } from './corpus.ts';
-import { wardleyV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for wardley (language.md step 8,
@@ -40,7 +40,7 @@ const DIVERGENT = modelDivergenceIds(fileURLToPath(DIVERGENCES_DIR));
 
 describe('wardley definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<WardleySymbols>('wardley');
     const problems: string[] = [];
     let checked = 0;
     let names = 0;
@@ -48,14 +48,14 @@ describe('wardley definition, references and folding through the service match v
     let folds = 0;
     for (const item of await wardleyGateCorpus()) {
       if (DIVERGENT.has(item.id)) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'wardley') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'wardley') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = wardleyV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseWardley(item.source);
       const labels = new Set(model.nodes.map((n) => n.label));
       const definitionOf = new Map<string, Range>();

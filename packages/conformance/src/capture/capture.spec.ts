@@ -6,6 +6,15 @@ import { CAPTURERS, captureItems } from './capture.ts';
 import { kindApplies } from './format.ts';
 import { literalOracle, pieV12Db } from './literal-oracle.ts';
 
+/** A pie DB holding one section, `a`. */
+const pieDb = {
+  getSections: () => new Map([['a', 1]]),
+  getShowData: () => false,
+  getDiagramTitle: () => '',
+  getAccTitle: () => '',
+  getAccDescription: () => '',
+};
+
 /** A stand-in for v12: accepts sources that start with `pie`, and parses them in order. */
 function stubOracle(): Oracle & { parsed: string[] } {
   const parsed: string[] = [];
@@ -17,7 +26,7 @@ function stubOracle(): Oracle & { parsed: string[] } {
       parsed.push(text);
       return Promise.resolve(
         text.startsWith('pie')
-          ? { accepted: true, diagramType: 'pie', db: {} }
+          ? { accepted: true, diagramType: 'pie', db: pieDb }
           : { accepted: false, error: `No diagram type detected for ${text}` }
       );
     },
@@ -43,6 +52,7 @@ describe('captureItems', () => {
         hash: inputHash('nope'),
         parse: { accepted: false, error: 'No diagram type detected for nope' },
         grammar: null,
+        symbols: null,
         model: {},
         layout: null,
       },
@@ -51,6 +61,7 @@ describe('captureItems', () => {
         hash: inputHash('pie\n"a" : 1'),
         parse: { accepted: true, diagramType: 'pie' },
         grammar: null,
+        symbols: null,
         model: {},
         layout: null,
       },
@@ -77,7 +88,32 @@ describe('captureItems', () => {
       },
       null,
     ]);
-    expect(oracle.parsed).toEqual(['architecture\n', 'architecture-beta\n', 'architecture-beta\n']);
+    // Per item: its parse, the grammar's ask (the `-beta` header) for `a`, its symbols' parse.
+    expect(oracle.parsed).toEqual([
+      'architecture\n',
+      'architecture-beta\n',
+      'architecture\n',
+      'architecture-beta\n',
+      'architecture-beta\n',
+    ]);
+  });
+
+  it("reads what the type's symbols specs read of v12's DB", async () => {
+    const lines = await captureItems(
+      [
+        { id: 'a', source: 'pie\n"a" : 1' },
+        { id: 'b', source: 'nope' },
+      ],
+      stubOracle(),
+      { type: 'pie', adapters: [] }
+    );
+    expect(lines.map((line) => line.symbols)).toEqual([
+      {
+        diagramType: 'pie',
+        model: { sections: [['a', 1]], accDescr: '' },
+      },
+      null,
+    ]);
   });
 
   it('captures the one-off kinds only on the lines their specs read (#1618)', async () => {

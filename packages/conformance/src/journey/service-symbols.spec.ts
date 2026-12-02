@@ -3,9 +3,9 @@ import { journeyLanguage } from '@mermaid-js/diagram-journey/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { JourneySymbols } from './symbols-capture.ts';
 import { journeyGateCorpus } from './corpus.ts';
-import { journeyV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for user journeys (language.md
@@ -35,7 +35,7 @@ const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= ou
 
 describe('journey definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<JourneySymbols>('journey');
     await service.preload({ types: ['journey'] });
     const problems: string[] = [];
     let checked = 0;
@@ -44,14 +44,14 @@ describe('journey definition, references and folding through the service match v
     let members = 0;
     for (const item of await journeyGateCorpus()) {
       if (item.source.length > MAX_LENGTH) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'journey') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'journey') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = journeyV12Snapshot(v12.db);
+      const model = read.model;
       const { symbols, ast } = journeyLanguage.parse(item.source, { keepTokens: true });
       const sectionLines = ast.children.filter((n) => n.type === 'Section');
       const expected: Record<string, Set<string>> = {

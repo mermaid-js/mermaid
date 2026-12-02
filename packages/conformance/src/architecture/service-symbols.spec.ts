@@ -7,9 +7,9 @@ import type {
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { ArchitectureSymbols } from './symbols-capture.ts';
 import { architectureGateCorpus } from './corpus.ts';
-import { ARCHITECTURE_V12_TYPES, architectureV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for architecture (language.md
@@ -35,7 +35,7 @@ const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end)
 
 describe('architecture definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<ArchitectureSymbols>('architecture');
     const problems: string[] = [];
     let checked = 0;
     let ids = 0;
@@ -43,14 +43,14 @@ describe('architecture definition, references and folding through the service ma
     let clashes = 0;
     let folds = 0;
     for (const item of await architectureGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !ARCHITECTURE_V12_TYPES.includes(v12.diagramType)) continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'architecture') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = architectureV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseArchitecture(item.source);
       const kinds = new Map<string, string>([
         ...model.groups.map((g) => [g.id, 'group'] as const),

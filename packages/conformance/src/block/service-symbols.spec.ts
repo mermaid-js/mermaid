@@ -1,15 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseBlock } from '@mermaid-js/diagram-block/language';
-import type { BlockParseResult, BlockStatementNode } from '@mermaid-js/diagram-block/language';
-import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
-import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
-import type { Oracle } from '../oracle.ts';
-import { blockCases, blockCorpus } from './corpus.ts';
-import { BLOCK_V12_TYPES, blockV12Snapshot } from './v12.ts';
-import type { BlockSnapshot, BlockSnapshotNode } from './v12.ts';
-import { blockV13Snapshot, parseBlockForParity } from './v13.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import { checkBlockRenames, inside, key, statements, symbolCases } from './symbols-capture.ts';
+import type { Cases } from './symbols-capture.ts';
+import type { BlockSnapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for block (language.md step 8,
@@ -26,94 +20,20 @@ import { blockV13Snapshot, parseBlockForParity } from './v13.ts';
  *   blocks, edges, edge ids, and the label of a block written without one) and nothing else;
  *   renaming it to another block's id is refused.
  *
+ * v12's DB is read as captured (`symbols-capture.ts`, D863).
+ *
  * The service loads the facet through the generated registry row (block's manifest `language`
  * entry, #558).
  */
-const FRESH = 'renamedZq7';
-const key = (r: Range | undefined) => (r ? `${r.start}:${r.end}` : 'none');
-const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= outer.end;
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
-
-function flat(blocks: readonly BlockSnapshotNode[]): BlockSnapshotNode[] {
-  return blocks.flatMap((b) => [b, ...flat(b.children)]);
-}
-
-/** `snap` with block `from` renamed `to`; `relabel`: its label was its id (none written). */
-function renamed(snap: BlockSnapshot, from: string, to: string, relabel: boolean): BlockSnapshot {
-  const id = (v: string | null) => (v === from ? to : v);
-  const node = (b: BlockSnapshotNode): BlockSnapshotNode => ({
-    ...b,
-    id: b.id === from ? to : b.id,
-    label: relabel && b.id === from ? to : b.label,
-    children: b.children.map(node),
-  });
-  return {
-    ...snap,
-    blocks: snap.blocks.map(node),
-    edges: snap.edges.map((e) => {
-      const [k] = e.id.split('-');
-      const start = id(e.start);
-      const end = id(e.end);
-      return { ...e, id: `${k}-${start}-${end}`, start, end };
-    }),
-  };
-}
-
-/** Every AST statement of `nodes`, bodies included. */
-function statements(nodes: readonly BlockStatementNode[]): BlockStatementNode[] {
-  return nodes.flatMap((n) => (n.type === 'Composite' ? [n, ...statements(n.children)] : [n]));
-}
-
-/** A corpus source v12 accepts and v13 reads as v12 does, with what the checks read of it. */
-interface Case {
-  id: string;
-  source: string;
-  snap: BlockSnapshot;
-  doc: DocumentSnapshot;
-  parsed: BlockParseResult;
-  /** The v12 block ids written in the source as themselves, and their occurrences. */
-  ids: Map<string, Range[]>;
-}
-
-let oracle: Oracle;
-let service: ReturnType<typeof createLanguageService>;
-const cases: Case[] = [];
+const v12 = symbolsV12<string, BlockSnapshot>('block');
+const service = createLanguageService();
+let captured: Cases;
+let cases: Cases['list'];
 
 beforeAll(async () => {
-  oracle = await loadOracle();
-  service = createLanguageService();
   await service.preload({ types: ['block'] });
-  for (const item of [...(await blockCorpus()), ...blockCases()]) {
-    const v12 = await oracle.parse(item.source);
-    if (!v12.accepted || !BLOCK_V12_TYPES.includes(v12.diagramType)) continue;
-    const snap = blockV12Snapshot(v12.db);
-    try {
-      const mine = blockV13Snapshot(parseBlockForParity(item.source));
-      if (JSON.stringify(mine) !== JSON.stringify(snap)) continue;
-    } catch {
-      continue;
-    }
-    const doc = service.update(`corpus:///${item.id}`, item.source);
-    if (doc.facet?.id !== 'block') continue;
-    const parsed = parseBlock(item.source);
-    const ids = new Map<string, Range[]>();
-    for (const b of flat(snap.blocks)) {
-      if (/^id-\d+/.test(b.id) || ids.has(b.id)) continue;
-      // An id v12 decodes from an entity (`#35;`) is not written as itself: no symbol to check.
-      const at = parsed.symbols
-        .filter((s) => s.kind === 'block' && s.name === b.id)
-        .filter((s) => item.source.slice(s.range.start, s.range.end) === b.id)
-        .map((s) => s.range);
-      if (at.length > 0) ids.set(b.id, at);
-    }
-    cases.push({ id: item.id, source: item.source, snap, doc, parsed, ids });
-  }
+  captured = await symbolCases(v12);
+  cases = captured.list;
 }, 300_000);
 
 describe('block symbols, folding and rename through the service match v12', () => {
@@ -200,35 +120,7 @@ describe('block symbols, folding and rename through the service match v12', () =
   });
 
   it('renames each block id so that v12 reads the new text with only that id changed', async () => {
-    const problems: string[] = [];
-    let done = 0;
-    for (const { id, source, doc, parsed, snap, ids } of cases) {
-      if (source.includes(FRESH)) continue;
-      const mentions = statements(parsed.ast.children);
-      for (const [name, occurrences] of ids) {
-        const result = doc.rename(occurrences[0]!.start, FRESH);
-        if ('refused' in result) {
-          problems.push(`${id}: ${name}: rename refused: ${result.refused}`);
-          continue;
-        }
-        const after = await oracle.parse(apply(source, result.edits));
-        if (!after.accepted) {
-          problems.push(`${id}: ${name}: v12 rejects the renamed text`);
-          continue;
-        }
-        const labelled = mentions.some(
-          (m) =>
-            (m.type === 'Block' || m.type === 'Composite') &&
-            m.name === name &&
-            m.label !== undefined
-        );
-        const composite = flat(snap.blocks).some((b) => b.id === name && b.type === 'composite');
-        const want = renamed(snap, name, FRESH, !labelled && !composite);
-        if (JSON.stringify(blockV12Snapshot(after.db)) !== JSON.stringify(want))
-          problems.push(`${id}: ${name}: rename changes more than the id`);
-        else done++;
-      }
-    }
+    const { problems, done } = await checkBlockRenames(captured, v12);
     expect(problems).toEqual([]);
     expect(done).toBeGreaterThan(600);
   }, 300_000);

@@ -4,10 +4,11 @@ import type { ErSubgraphNode } from '@mermaid-js/diagram-er';
 import type { AstNode, Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { readElsewhere, symbolsV12 } from '../symbols-capture.ts';
+import { symbolsCapture } from './symbols-capture.ts';
+import type { ErSymbols } from './symbols-capture.ts';
 import { resolveCorpus } from '../corpus.ts';
-import { PARITY_SUITES } from '../registry.ts';
-import { erV12Snapshot } from './v12.ts';
+import { parity } from './suite.ts';
 
 /**
  * The oracle expectations re-run through the language service for ER (language.md step 8,
@@ -42,15 +43,15 @@ function subgraphBodies(nodes: readonly AstNode[], into = new Map<string, Range[
 
 describe('ER definition, references and folding through the service match v12', () => {
   it('over the parity corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<ErSymbols>('er');
     const service = createLanguageService();
     await service.preload({ types: ['er'] });
     const problems: string[] = [];
     let checked = 0;
     let quotedResolved = 0;
-    for await (const item of resolveCorpus({}, PARITY_SUITES)) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'er') continue;
+    for await (const item of resolveCorpus({}, [...parity])) {
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'er') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
@@ -60,7 +61,7 @@ describe('ER definition, references and folding through the service match v12', 
       const fail = (what: string): undefined => {
         problems.push(`${item.id}: ${what}`);
       };
-      const model = erV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseEr(item.source);
       // Occurrences written bare or quoted: the parser gives a quoted one the quotes' range.
       const occurrences = (name: string, kinds: readonly string[]): SymbolOccurrence[] =>
@@ -143,6 +144,8 @@ describe('ER definition, references and folding through the service match v12', 
     expect(checked).toBeGreaterThan(600);
     // Names written quoted somewhere that resolved above (#199); a change means coverage moved.
     expect(quotedResolved).toBe(QUOTED_RESOLVED);
+    // Its own parity suite holds every source v12 reads as er: no other corpus does.
+    expect(readElsewhere('er', symbolsCapture)).toEqual([]);
     expect(problems).toEqual([]);
   }, 180_000);
 });
