@@ -136,13 +136,17 @@ export interface CapturedJisonLexer {
    * The digest the capture keeps in place of a stream too large to keep (`HashedTokens`), or
    * undefined when it keeps the stream itself ({@link tokens} reads it) or v12 never lexed it.
    */
-  hashedTokens(source: string): HashedTokens | undefined;
+  hashedTokens(source: string, options?: { rules?: string }): HashedTokens | undefined;
   /**
-   * Checks `stream`, as the gates compare streams (the appended `\n` taken off, entity
-   * placeholders decoded), against the digest kept for `source`: undefined when it is v12's,
+   * Checks `stream`, in the form the type's gate compares (its `compareForm`), against the
+   * digest kept for `source`: undefined when it is v12's,
    * else a message that names the command to capture again.
    */
-  hashMismatch(source: string, stream: readonly JisonToken[]): string | undefined;
+  hashMismatch(
+    source: string,
+    stream: readonly JisonToken[],
+    options?: { rules?: string }
+  ): string | undefined;
 }
 
 export function capturedJisonLexer(
@@ -161,12 +165,12 @@ export function capturedJisonLexer(
           : clipped(lexed.tokens, lexed.clip)
       );
     },
-    hashedTokens(source) {
-      const value = capture.stored(source);
+    hashedTokens(source, { rules } = {}) {
+      const value = capture.stored(source, rules === undefined ? undefined : { rules });
       return value !== null && isHashed(value) ? value : undefined;
     },
-    hashMismatch(source, stream) {
-      const value = capture.stored(source);
+    hashMismatch(source, stream, { rules } = {}) {
+      const value = capture.stored(source, rules === undefined ? undefined : { rules });
       if (value === null || !isHashed(value)) throw new Error(`${inputHash(source)}: no digest`);
       if (tokensDigest(stream) === value.digest) return undefined;
       return (

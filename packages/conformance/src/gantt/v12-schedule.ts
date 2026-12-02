@@ -1,5 +1,6 @@
 /**
- * v12's schedule, for the schedule parity (spec #293 T3): the v12 oracle parses the source, and
+ * v12's schedule, for the schedule parity (spec #293 T3), run by the capture command
+ * (`layout-capture.ts`, D863, #1615): the v12 oracle parses the source, and
  * its gantt wrapper (`oracle-env.ts`) runs `db.getTasks()` with the clock at `now` (dayjs and
  * v12's today fallback read it); a throw there rejects the source, as v12's render did.
  *
@@ -10,15 +11,12 @@
  *
  * Calls must be sequential (the oracle is one shared v12 instance).
  */
-import { loadOracle } from '../oracle.ts';
-import { atOracleNow, GANTT_PARITY_NOW, ganttOracleTasks } from './oracle-env.ts';
+import type { Oracle } from '../oracle.ts';
+import { atOracleNow, ganttOracleTasks } from './oracle-env.ts';
 
-export { GANTT_PARITY_NOW };
-
+/** A task as the schedule parity compares it (its text and section are the parser parity's). */
 export interface V12Task {
   readonly id: string;
-  readonly text: string;
-  readonly section: string;
   readonly start?: number;
   readonly end?: number;
   readonly renderEnd?: number;
@@ -79,8 +77,6 @@ function taskOf(t: V12RawTask): V12Task {
   const renderEnd = time(t.renderEndTime);
   return {
     id: t.id ?? '',
-    text: t.task,
-    section: t.section,
     ...(start !== undefined ? { start } : {}),
     ...(end !== undefined ? { end } : {}),
     ...(renderEnd !== undefined ? { renderEnd } : {}),
@@ -90,10 +86,9 @@ function taskOf(t: V12RawTask): V12Task {
   };
 }
 
-/** v12's scheduled tasks for `source` at `now` (default `GANTT_PARITY_NOW`), or why v12 rejected it. */
-export function v12Schedule(source: string, now = GANTT_PARITY_NOW): Promise<V12Schedule> {
+/** v12's scheduled tasks for `source` at `now`, or why v12 rejected it. */
+export function v12Schedule(source: string, now: number, oracle: Oracle): Promise<V12Schedule> {
   return atOracleNow(now, async (): Promise<V12Schedule> => {
-    const oracle = await loadOracle();
     await oracle.parse(flushSource(source));
     const parsed = await oracle.parse(source);
     if (!parsed.accepted) return { ok: false, error: parsed.error };

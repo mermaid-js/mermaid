@@ -5,11 +5,11 @@
  */
 import { inputHash } from '../divergences.ts';
 import { captureGrammar } from '../grammar-capture.ts';
+import { captureLayout, planLayout, type LayoutPlan } from '../layout-capture.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem, DiagramAdapter } from '../types.ts';
-import { Fields } from './fields.ts';
 import { captureSymbols } from '../symbols-capture.ts';
-import { grammarCaptureOf, symbolsCaptureOf } from './sources.ts';
+import { grammarCaptureOf, layoutCaptureOf, symbolsCaptureOf } from './sources.ts';
 import { captureLabels } from '../labels-capture.ts';
 import { compareIds, KIND_ORDER, kindApplies, packModel, settingField } from './format.ts';
 import type {
@@ -19,6 +19,31 @@ import type {
   CapturedAdapterModel,
   Setting,
 } from './format.ts';
+
+/**
+ * A kind's result where it depends on a setting (`format.ts`): the plain field (`undefined`:
+ * none) and a field per setting.
+ */
+export class BySetting<T> {
+  constructor(
+    readonly plain: T | undefined,
+    readonly at: readonly (readonly [Setting, T])[]
+  ) {}
+}
+
+/** The kinds whose capturer writes its settings' fields itself ({@link BySetting}). */
+type BySettingKind = 'layout' | 'tokens';
+
+/** Each type's layout runs (`layout-capture.ts`), read once per capture. */
+const layoutPlans = new Map<string, Promise<LayoutPlan | undefined>>();
+const layoutPlan = (type: string): Promise<LayoutPlan | undefined> => {
+  let plan = layoutPlans.get(type);
+  if (!plan) {
+    plan = layoutCaptureOf(type).then((c) => (c ? planLayout(c) : undefined));
+    layoutPlans.set(type, plan);
+  }
+  return plan;
+};
 
 /**
  * A result some spec needs under a setting as well as plainly (`format.ts`, "Settings"): for
@@ -50,7 +75,7 @@ export interface CaptureContext {
   tokens?: (
     item: CorpusItem,
     type: string
-  ) => Promise<CaptureKinds['tokens'] | Fields<CaptureKinds['tokens']>>;
+  ) => Promise<CaptureKinds['tokens'] | BySetting<CaptureKinds['tokens']>>;
 }
 
 /**
@@ -59,18 +84,15 @@ export interface CaptureContext {
  * leave the oracle as it found it: items run one after another.
  */
 type Capturers = {
-  [K in Exclude<CaptureKind, 'tokens'>]: (
+  [K in CaptureKind]: (
     item: CorpusItem,
     oracle: Oracle,
     context: CaptureContext
-  ) => Promise<CaptureKinds[K]>;
-} & {
-  /** Fields per setting (`Fields`), or nothing where the context brings no lexer capturer. */
-  tokens(
-    item: CorpusItem,
-    oracle: Oracle,
-    context: CaptureContext
-  ): Promise<CaptureKinds['tokens'] | Fields<CaptureKinds['tokens']> | undefined>;
+  ) => Promise<
+    K extends BySettingKind
+      ? CaptureKinds[K] | BySetting<CaptureKinds[K]> | undefined
+      : CaptureKinds[K]
+  >;
 };
 
 /**
@@ -139,7 +161,27 @@ export const CAPTURERS: Capturers = {
   },
   // The labels of v12's flowchart DB (`labels-capture.ts`).
   labels: (item, oracle) => captureLabels(item, oracle),
+  // What the type's layout specs compare (`<type>/layout-capture.ts`), per setting.
+  async layout(item, oracle, { type }) {
+    const capture = type === undefined ? undefined : await layoutCaptureOf(type);
+    const plan = type === undefined ? undefined : await layoutPlan(type);
+    if (!capture || !plan) return null;
+    const { plain, at } = await captureLayout(item, oracle, capture, plan);
+    return new BySetting(plain, at);
+  },
 };
+
+/** Writes `kind`'s `result` into `line`: its plain field, and a field per setting. */
+function write(line: Record<string, unknown>, kind: CaptureKind, result: unknown): void {
+  if (!(result instanceof BySetting)) {
+    // `undefined`: the kind was not captured (no `tokens` capturer in the context).
+    if (result !== undefined) line[kind] = result;
+    return;
+  }
+  if (result.plain !== undefined) line[kind] = result.plain;
+  for (const [setting, value] of result.at as readonly (readonly [Setting, unknown])[])
+    line[settingField(kind, setting)] = value;
+}
 
 /**
  * One line per id of `items`, with every kind of {@link CAPTURERS}, sorted by id, and the
@@ -162,16 +204,9 @@ export async function captureItems(
   for (const [id, source] of [...sources].sort(([a], [b]) => compareIds(a, b))) {
     const item = { id, source };
     const line: Record<string, unknown> = { id, hash: inputHash(source) };
-    for (const kind of KIND_ORDER) {
-      if (!kindApplies(kind, id, context.type)) continue;
-      const result: unknown = await CAPTURERS[kind](item, oracle, context);
-      if (!(result instanceof Fields)) {
-        if (result !== undefined) line[kind] = result;
-        continue;
-      }
-      if (result.plain !== undefined) line[kind] = result.plain;
-      for (const [setting, value] of result.settings) line[settingField(kind, setting)] = value;
-    }
+    for (const kind of KIND_ORDER)
+      if (kindApplies(kind, id, context.type))
+        write(line, kind, await CAPTURERS[kind](item, oracle, context));
     for (const rule of context.settings ?? []) {
       const setting = rule.of(item);
       if (!setting) continue;

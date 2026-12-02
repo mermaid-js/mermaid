@@ -6,6 +6,7 @@
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import type { JisonRule } from '../jison/oracle.ts';
+import type { CapturedToken } from './format.ts';
 import { typeDirs } from '../type-files.ts';
 
 export interface TokensCapture {
@@ -26,6 +27,13 @@ export interface TokensCapture {
    * `tokens@lexer=<row>`, in place of one lexer named as the type (railroad's notations).
    */
   lexers?: readonly string[];
+  /**
+   * jison: the stream as the type's gate compares it with v13's, from v12's stream with the
+   * appended `\n` kept (`kept`) and taken off (`clipped`). A stream too large to keep is
+   * captured as the digest of this form (`HashedTokens`, `format.ts`), which the gate checks its
+   * own stream against. Default: `clipped`, its images decoded (`v12TokenText`).
+   */
+  compareForm?(kept: readonly CapturedToken[], clipped: readonly CapturedToken[]): CapturedToken[];
 }
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));

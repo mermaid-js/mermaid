@@ -3,8 +3,7 @@ import { inputHash } from '../divergences.ts';
 import { pieFixtureAdapter } from '../fixtures/pie-plugin.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem } from '../types.ts';
-import { CAPTURERS, captureItems } from './capture.ts';
-import { Fields } from './fields.ts';
+import { BySetting, CAPTURERS, captureItems } from './capture.ts';
 import { kindApplies } from './format.ts';
 import { literalOracle, pieV12Db } from './literal-oracle.ts';
 
@@ -56,6 +55,7 @@ describe('captureItems', () => {
         grammar: null,
         symbols: null,
         model: {},
+        layout: null,
       },
       {
         id: 'b',
@@ -64,6 +64,7 @@ describe('captureItems', () => {
         grammar: null,
         symbols: null,
         model: {},
+        layout: null,
       },
     ]);
   });
@@ -300,7 +301,7 @@ describe('the model kind', () => {
 describe('the tokens kind', () => {
   const lexed = { text: 'pie\n', tokens: [['pie', 'pie']] as [string, string][] };
   const tokens = (_item: CorpusItem, type: string) =>
-    Promise.resolve(new Fields(null, [[{ lexer: type }, lexed]]));
+    Promise.resolve(new BySetting(null, [[{ lexer: type }, lexed]]));
 
   it('writes a field per setting, and hands the capturer the type', async () => {
     const [line] = await captureItems([{ id: 'a', source: 'pie' }], stubOracle(), {

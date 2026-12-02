@@ -3,7 +3,10 @@
  * (D431, D432, both; `./corpus.ts`), each captured as `tokens@rules=<name>`, and the generated
  * code-unit sources `lexer-parity.spec.ts` lexes.
  */
+import type { CapturedToken } from '../capture/format.ts';
 import type { TokensCapture } from '../capture/tokens-sources.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { v12TokenText } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
 import { D431_RULES, D432_RULES, DECIDED_RULES } from './corpus.ts';
 
@@ -36,7 +39,19 @@ export function codeUnits(): CorpusItem[] {
   ];
 }
 
+/**
+ * v12's stream as the lexer-parity gate compares it with v13's: the appended `\n` taken off,
+ * entity placeholders decoded, and the stream ended at its first lexical error.
+ */
+export function requirementV12Form(clipped: readonly CapturedToken[]): CapturedToken[] {
+  const expected = clipped.map(([n, i]): CapturedToken => [n, v12TokenText(i)]);
+  const cut = expected.findIndex(([n]) => n === LEXICAL_ERROR);
+  if (cut >= 0) expected.length = cut + 1;
+  return expected;
+}
+
 export const tokens: TokensCapture = {
+  compareForm: (_kept, clipped) => requirementV12Form(clipped),
   sources: () => Promise.resolve(codeUnits().map((item) => item.source)),
   rules: { D431: D431_RULES, D432: D432_RULES, 'D431+D432': DECIDED_RULES },
 };

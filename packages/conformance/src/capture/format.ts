@@ -28,7 +28,7 @@
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | what the language-service symbols specs read of v12's DB ({@link CapturedSymbols}), and of the texts their renames derive (`symbols-capture.ts`) |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`), by adapter id ({@link CapturedModel}) |
- *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
+ *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config, as each type's `layout-capture.ts` reads them (`layout-capture.ts`); `null` on a corpus line no layout spec reads |
  *   | `detect` | T12 #1618 | v12's `detectType` of a detection case ({@link CapturedDetect}), lines `detection/<hash>` only (`detection-cases.ts`) |
  *   | `preprocess` | T12 #1618 | v12's `parse` of a directive or front-matter case ({@link CapturedPreprocess}), lines `preprocess/<hash>` only (`preprocess-cases.ts`) |
  *   | `labels` | T12 #1618 | the labels of v12's flowchart DB ({@link CapturedLabel}), lines of `e2e/diagrams/flowchart` in flowchart's capture only (`labels-capture.ts`) |
@@ -88,10 +88,10 @@ export type CapturedTokens = {
 
 /**
  * A jison stream too large to keep (its `tokens` value over {@link HASHED_OVER} characters of
- * JSON: journey's "code units" sources): its digest and length instead. The digest is
- * {@link tokensDigest} of the stream as the gates compare it, the appended `\n` taken off and
- * entity placeholders decoded (`v12TokenText`); `last` is its last token, which journey's gate
- * reads. A gate checks its own stream against it (`lexers.ts`), so a changed token still fails.
+ * JSON: the "code units" sources of journey, er and requirement): its digest and length
+ * instead. The digest is {@link tokensDigest} of the stream as the type's gate compares it
+ * (`compareForm` of its `lexer-capture.ts`; by default the appended `\n` taken off and entity
+ * placeholders decoded); `last` is its last token, which journey's gate reads. A gate checks its own stream against it (`lexers.ts`), so a changed token still fails.
  */
 export interface HashedTokens {
   digest: string;
@@ -235,6 +235,13 @@ export interface CapturedLabel {
 }
 
 /**
+ * The layout values a type's layout specs compare (`<type>/layout-capture.ts`,
+ * `layout-capture.ts`): plain JSON in the type's own shape, holding only the numbers the specs
+ * compare. `null` on a line the layout specs do not read.
+ */
+export type CapturedLayout = Readonly<Record<string, unknown>> | null;
+
+/**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
  * (see the table above); until then a line has no such field.
  */
@@ -248,6 +255,7 @@ export interface CaptureKinds {
   preprocess: CapturedPreprocess;
   /** The labels of v12's flowchart DB; `[]` where v12 rejected the fixture or read no flowchart. */
   labels: CapturedLabel[];
+  layout: CapturedLayout;
 }
 
 export type CaptureKind = keyof CaptureKinds;
@@ -305,7 +313,9 @@ export function shareTokens(lines: readonly CaptureLine[]): CaptureLine[] {
  *   field per case;
  * - the sparse kinds of T12 #1618 are held by the lines their spec reads only: `detect` by
  *   `detection/<hash>`, `preprocess` by `preprocess/<hash>`, `labels` by flowchart's lines of
- *   `e2e/diagrams/flowchart` (`labels-capture.ts`).
+ *   `e2e/diagrams/flowchart` (`labels-capture.ts`);
+ * - `layout` (T9 #1615) is left out of the lines of a spec's own cases, as `model` is: no
+ *   layout spec reads them.
  *
  * Every other line holds every kind.
  */
@@ -313,6 +323,7 @@ export function kindApplies(kind: CaptureKind, id: string, type?: string): boole
   switch (kind) {
     case 'symbols':
     case 'model':
+    case 'layout':
       return !CASE_PREFIXES.some((prefix) => id.startsWith(prefix));
     case 'detect':
       return id.startsWith('detection/');
@@ -338,6 +349,7 @@ export const KIND_ORDER: readonly CaptureKind[] = [
   'detect',
   'preprocess',
   'labels',
+  'layout',
   'tokens',
 ];
 

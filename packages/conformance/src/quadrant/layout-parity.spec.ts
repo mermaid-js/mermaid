@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
@@ -10,16 +9,11 @@ import {
   type QuadrantTextAnchor,
 } from '@mermaid-js/diagram-quadrant';
 import { quadrantLayoutViolations } from '@mermaid-js/diagram-quadrant/testing';
-import { REPO_ROOT, corpusFromDir } from '../corpus.ts';
 import { modelDivergenceIds } from '../divergences.ts';
+import { layoutV12 } from '../layout-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
-import type { CorpusItem } from '../types.ts';
-import {
-  v12Quadrant,
-  v13QuadrantConfig,
-  type V12QuadrantData,
-  type V12QuadrantText,
-} from './v12.ts';
+import { quadrantLayoutCorpus, type QuadrantV12, type QuadrantV12Data } from './layout-capture.ts';
+import { v13QuadrantConfig, type V12QuadrantData, type V12QuadrantText } from './v12.ts';
 
 /**
  * Builder parity (spec #289 T3): `layoutQuadrant` equals v12's `getQuadrantData()` to 0.01 px on
@@ -32,8 +26,8 @@ import {
  * them. v12's default (its `quadrantPointFill`, `hsl(240, 100%, NaN%)`) reads as `null`, the
  * layout's "use the theme".
  *
- * D226's one source compares with v12's values as literals (D863, #1615). The corpus half still
- * reads v12 live: it runs over every e2e fixture, so it moves to the v12 capture (#1607).
+ * D226's one source compares with v12's values as literals (D863, #1615). The corpus half runs
+ * over every e2e fixture, so it reads v12's values from the capture (`layout-capture.ts`).
  */
 
 /** The v13 parser's model of `source`; it must parse without errors. */
@@ -42,13 +36,6 @@ function model(source: string): QuadrantModel {
   const errors = result.diagnostics.filter((d) => d.severity === 'error');
   if (errors.length > 0) throw new Error(errors.map((d) => d.message).join('\n'));
   return result.model;
-}
-
-async function corpus(): Promise<CorpusItem[]> {
-  const items: CorpusItem[] = [];
-  const dir = 'e2e/diagrams/quadrant-chart';
-  for await (const item of corpusFromDir(join(REPO_ROOT, dir), dir)) items.push(item);
-  return items;
 }
 
 type Flat = Record<string, number | string>;
@@ -63,7 +50,7 @@ const anchor = (t: QuadrantTextAnchor) => ({
   rotation: t.rotation,
 });
 
-const v12Anchor = (t: V12QuadrantText) => ({
+const v12Anchor = (t: V12Text) => ({
   text: t.text,
   x: t.x,
   y: t.y,
@@ -100,8 +87,13 @@ const v13Shape = (l: QuadrantLayout) => ({
 const paint = (colour: string): string | null =>
   colour.includes('NaN') ? null : colour.startsWith('#') ? colour : `#${colour}`;
 
+/** A v12 text as compared: its theme fill left out. */
+type V12Text = Omit<V12QuadrantText, 'fill'>;
+
 /** A v12 quadrant as compared: its theme fill left out. */
-type V12Quadrant = Omit<V12QuadrantData['quadrants'][number], 'fill'>;
+type V12Quadrant = Omit<V12QuadrantData['quadrants'][number], 'fill' | 'text'> & {
+  text: V12Text;
+};
 
 /** v12's quadrants, without theme colours. */
 const v12Quadrants = (quadrants: readonly V12Quadrant[]) =>
@@ -114,7 +106,7 @@ const v12Quadrants = (quadrants: readonly V12Quadrant[]) =>
   }));
 
 /** v12's builder output, without theme colours; points in source order (v12 prepends). */
-const v12Shape = (d: V12QuadrantData) => ({
+const v12Shape = (d: QuadrantV12Data) => ({
   quadrants: v12Quadrants(d.quadrants),
   borders: d.borderLines.map(({ x1, y1, x2, y2, strokeWidth }) => ({
     x1,
@@ -199,7 +191,8 @@ function differences(a: unknown, b: unknown): string[] {
 
 describe('quadrant layout parity with v12 getQuadrantData()', () => {
   it('equals v12 on the corpus, to 0.01 px', async () => {
-    const items = await corpus();
+    const items = await quadrantLayoutCorpus();
+    const captured = layoutV12('quadrant');
     // v12's 14 e2e fixtures, the 18 baselines (#317 and later), the override fixtures of #1039
     // and #1265, and #1397's two label-syntax fixtures.
     expect(items.length).toBe(14 + 18 + 4);
@@ -214,7 +207,7 @@ describe('quadrant layout parity with v12 getQuadrantData()', () => {
         ? item.source.slice(4, item.source.indexOf('\n---', 3))
         : '';
       if (/^title:/m.test(front)) continue;
-      const v12 = await v12Quadrant(item.source);
+      const v12 = captured.get(item) as QuadrantV12;
       if (!v12.accepted) {
         problems.push(`${item.id}: v12 rejected it: ${v12.error}`);
         continue;

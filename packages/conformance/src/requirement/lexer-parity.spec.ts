@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { JISON_NAMES, requirementTokens } from '@mermaid-js/diagram-requirement';
-import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
 import { D431_RULES, D432_RULES, requirementGateCorpus, VARIANTS } from './corpus.ts';
-import { codeUnits } from './lexer-capture.ts';
+import { codeUnits, requirementV12Form } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D212, spec #520 T1, #560): the v13 requirement lexer
@@ -120,6 +119,20 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
         excluded.push(item.id);
         continue;
       }
+      // The code-unit sources: the capture keeps their v12 streams as digests (HashedTokens),
+      // so a decision changes one where its digest does (no image-only exemption there).
+      const decided = oracle.hashedTokens(item.source, { rules: 'D431+D432' });
+      if (decided) {
+        compared++;
+        const plain = oracle.hashedTokens(item.source)?.digest;
+        for (const rules of ['D431', 'D432'] as const)
+          if (oracle.hashedTokens(item.source, { rules })?.digest !== plain)
+            changed[rules].push(item.id);
+        const actual = v13Tokens(item.source);
+        const mismatch = oracle.hashMismatch(item.source, actual, { rules: 'D431+D432' });
+        if (mismatch) diffs.push(`${item.id}: ${mismatch}`);
+        continue;
+      }
       const v12 = await oracle.tokens(item.source, { rules: 'D431+D432' });
       if (!v12) {
         skipped.push(item.id);
@@ -140,9 +153,7 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
           else changed.D432.push(item.id);
         }
       }
-      const expected = v12.map(([n, i]): JisonToken => [n, v12TokenText(i)]);
-      const cut = expected.findIndex(([n]) => n === LEXICAL_ERROR);
-      if (cut >= 0) expected.length = cut + 1;
+      const expected = requirementV12Form(v12);
       const actual = v13Tokens(item.source);
       if (same(expected, actual)) continue;
       let at = 0;

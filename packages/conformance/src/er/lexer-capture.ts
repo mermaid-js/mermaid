@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
 import type { TokensCapture } from '../capture/tokens-sources.ts';
+import type { CapturedToken } from '../capture/format.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { v12TokenText } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
 import { erCorpus } from './grammar/corpus.ts';
 
@@ -75,7 +78,21 @@ function commented(src: string): string {
   return head + (lines.length > 2 ? lines.join('\n' + '  %% c\n'.repeat(9)) : split);
 }
 
+/** A stream up to its first `INVALID`, which ends it with an empty image. */
+export function cut(tokens: CapturedToken[]): CapturedToken[] {
+  const i = tokens.findIndex(([n]) => n === 'INVALID');
+  return i < 0 ? tokens : [...tokens.slice(0, i), ['INVALID', '']];
+}
+
+/**
+ * v12's stream as the lexer-parity gate compares it with v13's: the appended `\n` kept, a
+ * lexical error named `INVALID` and the stream cut there, entity placeholders decoded.
+ */
+export const erV12Form = (kept: readonly CapturedToken[]): CapturedToken[] =>
+  cut(kept.map(([n, i]): CapturedToken => [n === LEXICAL_ERROR ? 'INVALID' : n, v12TokenText(i)]));
+
 export const tokens: TokensCapture = {
+  compareForm: (kept) => erV12Form(kept),
   async sources() {
     return [...(await erLexerCorpus()), ...(await erCorpus())].map((i) => i.source);
   },

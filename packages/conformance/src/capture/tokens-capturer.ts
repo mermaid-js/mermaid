@@ -17,7 +17,7 @@ import { loadLangiumLexerOracle } from '../langium-lexer.ts';
 import type { LangiumLex } from '../langium-lexer.ts';
 import { JISON_TYPES, LANGIUM_LEXERS } from '../tables.ts';
 import { loadUsecaseLexerOracle } from '../usecase/lexer-oracle.ts';
-import { Fields } from './fields.ts';
+import { BySetting } from './capture.ts';
 import { HASHED_OVER, tokensDigest } from './format.ts';
 import type { CapturedToken, CapturedTokens, HashedTokens, Setting } from './format.ts';
 import { v12TokenText } from '../v12-entities.ts';
@@ -48,34 +48,31 @@ function clipIndex(kept: readonly CapturedToken[], clipped: readonly CapturedTok
 function jisonLexed(
   oracle: JisonLexerOracle,
   text: string,
+  extra: TokensCapture,
   rules?: Readonly<Record<number, JisonRule>>
 ): Lexed | HashedTokens {
   const kept = oracle.tokensOf(text, { keepAppendedNewline: true, ...(rules && { rules }) });
-  const clip = clipIndex(kept, oracle.tokensOf(text, rules && { rules }));
-  return sized({ text, tokens: kept, ...(clip !== undefined && { clip }) });
+  const clipped = oracle.tokensOf(text, rules && { rules });
+  const clip = clipIndex(kept, clipped);
+  const lexed: Lexed = { text, tokens: kept, ...(clip !== undefined && { clip }) };
+  if (JSON.stringify(lexed).length <= HASHED_OVER) return lexed;
+  // Too large to keep: the digest of the stream as the gate compares it (`format.ts`).
+  const form = extra.compareForm?.(kept, clipped) ?? decoded(clipped);
+  return { digest: tokensDigest(form), count: form.length, last: form.at(-1) ?? null };
 }
 
-/**
- * `lexed`, or its digest when its JSON is over `HASHED_OVER` (`format.ts`): the stream as the
- * gates compare it, clipped and its images decoded.
- */
-function sized(lexed: Lexed): Lexed | HashedTokens {
-  if (JSON.stringify(lexed).length <= HASHED_OVER) return lexed;
-  const tokens = (lexed.tokens ?? []).map(
-    ([name, image], i): CapturedToken => [
-      name,
-      v12TokenText(i === lexed.clip ? image.slice(0, -1) : image),
-    ]
-  );
-  return { digest: tokensDigest(tokens), count: tokens.length, last: tokens.at(-1) ?? null };
-}
+const decoded = (tokens: readonly CapturedToken[]): CapturedToken[] =>
+  tokens.map(([name, image]): CapturedToken => [name, v12TokenText(image)]);
 
 async function captureJison(type: string, source: string, extra: TokensCapture) {
   const oracle = await loadJisonLexerOracle(type);
   const text = await oracle.lexedText(source);
   const settings: [Setting, CapturedTokens | HashedTokens][] = [];
   for (const [name, rules] of Object.entries(extra.rules ?? {}))
-    settings.push([{ rules: name }, text === undefined ? null : jisonLexed(oracle, text, rules)]);
+    settings.push([
+      { rules: name },
+      text === undefined ? null : jisonLexed(oracle, text, extra, rules),
+    ]);
   if (extra.pulled) {
     const pulled: JisonToken[] | undefined = await oracle.pulledTokens(source);
     // The parser's stream as `pulledTokens` gives it: already clipped.
@@ -84,8 +81,8 @@ async function captureJison(type: string, source: string, extra: TokensCapture) 
       text === undefined || !pulled ? null : { text, tokens: pulled },
     ]);
   }
-  return new Fields<CapturedTokens | HashedTokens>(
-    text === undefined ? null : jisonLexed(oracle, text),
+  return new BySetting<CapturedTokens | HashedTokens>(
+    text === undefined ? null : jisonLexed(oracle, text, extra),
     settings
   );
 }
@@ -157,7 +154,7 @@ function extraOf(type: string) {
 export async function captureTokens(
   type: string,
   source: string
-): Promise<Fields<CapturedTokens | HashedTokens>> {
+): Promise<BySetting<CapturedTokens | HashedTokens>> {
   const { extra, raw } = await extraOf(type);
   if (Object.hasOwn(JISON_TYPES, type)) return captureJison(type, source, extra);
   const settings: [Setting, CapturedTokens][] = [];
@@ -165,10 +162,10 @@ export async function captureTokens(
   if (extra.lexers) {
     for (const lexer of extra.lexers)
       settings.push([{ lexer }, await captureLangium(lexer, source)]);
-    return new Fields<CapturedTokens>(undefined, settings);
+    return new BySetting<CapturedTokens>(undefined, settings);
   }
   const row = langiumRow(type);
-  if (row !== undefined) return new Fields(await captureLangium(row, source), settings);
-  if (type === 'usecase') return new Fields(await captureUsecase(source), settings);
+  if (row !== undefined) return new BySetting(await captureLangium(row, source), settings);
+  if (type === 'usecase') return new BySetting(await captureUsecase(source), settings);
   throw new Error(`${type}: no v12 lexer (no row of JISON_TYPES or LANGIUM_LEXERS)`);
 }
