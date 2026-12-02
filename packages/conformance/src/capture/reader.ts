@@ -123,8 +123,9 @@ export type CapturedV12 =
 
 /**
  * v12's verdict on `item` and, where v12 accepted it, adapter `adapterId`'s model of it
- * (decoded, before any bridge), `undefined` when that adapter does not claim v12's diagram
- * type. With `setting`, both as captured under it (`getAt`).
+ * (decoded, before any bridge). With `setting`, both as captured under it (`getAt`). Throws
+ * {@link StaleCaptureError}, naming the command, when the line has no model by that adapter,
+ * as the runner does.
  */
 export function capturedV12(
   capture: Capture,
@@ -136,7 +137,11 @@ export function capturedV12(
   if (!parse.accepted) return parse;
   const models = setting ? capture.getAt(item, 'model', setting) : capture.get(item, 'model');
   const entry = models[adapterId];
-  if (entry && 'error' in entry)
+  if (!entry)
+    throw new StaleCaptureError(
+      `"${item.id}" has no model by adapter "${adapterId}" in ${capture.type}.jsonl: ${recaptureHint(capture.type)}`
+    );
+  if ('error' in entry)
     throw new Error(`"${item.id}": v12 rejected it with ${adapterId}'s config: ${entry.error}`);
-  return { ...parse, model: entry && decodeModel(entry.model) };
+  return { ...parse, model: decodeModel(entry.model) };
 }

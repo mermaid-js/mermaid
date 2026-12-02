@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
 import { settingField } from './format.ts';
-import { loadCapture } from './reader.ts';
+import { capturedV12, loadCapture, StaleCaptureError } from './reader.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'captured-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -74,5 +74,34 @@ describe('the capture reader', () => {
 
   it('fails on a type with no capture file, and names the command', () => {
     expect(() => loadCapture('venn', { dir })).toThrow(/pnpm capture:v12 venn/);
+  });
+});
+
+describe('capturedV12', () => {
+  const item = { id: 'e2e/modelled.mmd', source: 'bar\n"a" : 1' };
+  writeFileSync(
+    join(dir, 'bar.jsonl'),
+    JSON.stringify({
+      id: item.id,
+      hash: inputHash(item.source),
+      parse: { accepted: true, diagramType: 'bar' },
+      model: { bar: { model: { slices: 1 } } },
+    }) + '\n'
+  );
+  const capture = loadCapture('bar', { dir });
+
+  it("gives v12's verdict and the adapter's model", () => {
+    expect(capturedV12(capture, item, 'bar')).toEqual({
+      accepted: true,
+      diagramType: 'bar',
+      model: { slices: 1 },
+    });
+  });
+
+  it('fails as stale, naming the command, for an adapter the line has no model by', () => {
+    expect(() => capturedV12(capture, item, 'other')).toThrow(StaleCaptureError);
+    expect(() => capturedV12(capture, item, 'other')).toThrow(
+      /"e2e\/modelled\.mmd" has no model by adapter "other".*pnpm capture:v12 bar/
+    );
   });
 });
