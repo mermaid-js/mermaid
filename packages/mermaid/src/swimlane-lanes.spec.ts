@@ -1,5 +1,5 @@
 /**
- * `layout: swimlane` on every first-party graph type (D535, D861, #690). Any graph type may
+ * `layout: swimlane` on every first-party graph type (D535, D862, #690). Any graph type may
  * select the engine, but only a plugin that declares a `swimlane` lane part (`layoutParts`)
  * draws lanes. Every other one keeps the engine's placement and warns
  * `SWIMLANE_LANES_NOT_DRAWN` once. The types come from the registry, not from a list here, and
@@ -59,7 +59,7 @@ function fixtures(byType: ReadonlyMap<string, AnyPlugin>): Map<string, string> {
   return found;
 }
 
-describe('layout: swimlane on each graph type (D861, #690)', async () => {
+describe('layout: swimlane on each graph type (D862, #690)', async () => {
   const byType = await graphPlugins();
   const plugins = new Map([...byType.values()].map((p) => [p.id, p]));
   const files = fixtures(byType);

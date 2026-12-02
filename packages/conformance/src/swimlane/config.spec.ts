@@ -3,7 +3,7 @@
  * `e2e/diagrams/swimlanes` fixtures: each draws differently from the same source with the key
  * flipped, in the way its description says. And `layout: swimlane` on another graph type (D535),
  * a class diagram in `e2e/diagrams/class-diagram`: its namespaces are laid out as lanes, drawn as
- * plain namespaces, with `SWIMLANE_LANES_NOT_DRAWN` (D861).
+ * plain namespaces, with `SWIMLANE_LANES_NOT_DRAWN` (D862).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -240,12 +240,12 @@ describe('swimlane.curve is swimlane-beta’s own key, from any source (D761, #1
   });
 });
 
-describe('layout: swimlane on another graph type (D535, D861)', () => {
+describe('layout: swimlane on another graph type (D535, D862)', () => {
   it('lays a class diagram out with its namespaces as lanes, and says it draws none', async () => {
     const text = read('class-diagram/pr-check/layout-swimlane-namespaces.mmd');
     const r = await draw(text);
     expect(r.diagramType).toBe('classDiagram');
-    // D861 (#690): only a plugin with a lane part draws lanes; class has none, so it warns.
+    // D862 (#690): only a plugin with a lane part draws lanes; class has none, so it warns.
     expect(r.warnings.map((w) => w.code)).toEqual(['SWIMLANE_LANES_NOT_DRAWN']);
     const lanes = boxes(r.tree, 'namespace');
     expect(lanes.map((l) => l.id)).toEqual(['Domain', 'Infra']);

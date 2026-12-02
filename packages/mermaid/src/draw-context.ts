@@ -279,7 +279,7 @@ function chooseLayout(
   // The layout's part of the drawing (`layoutParts`), only when that layout lays it out: ready
   // (a stand-in engine never is). Only mermaid's own part counts (#651).
   const [lanes, part] = ready ? registry.layoutPart(plugin, name) : [];
-  // D861 (#690): any graph type may select `swimlane` (D535), but only a plugin whose lane part
+  // D862 (#690): any graph type may select `swimlane` (D535), but only a plugin whose lane part
   // reaches the drawing draws lanes. Only with mermaid's own engine: a loader registered under
   // the name has no lanes to promise, and text output never lays out with it.
   const entry = registry.layoutEntry(name);

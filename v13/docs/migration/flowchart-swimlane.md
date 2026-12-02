@@ -73,7 +73,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   `astIds` names both lanes) and `SWIMLANE_NESTED_LANE` for each subgraph nested in a lane
   (`astIds` names it). **Changed:** v12 removed a lane that a shared node left empty; v13 draws
   it as an empty lane, so every subgraph stays in the SVG with its `data-ast`.
-- **`layout: swimlane` on another graph type** (new; D535, D861, #690). Class, state, ER,
+- **`layout: swimlane` on another graph type** (new; D535, D862, #690). Class, state, ER,
   architecture, agentflow, usecase, requirement, mindmap and json may select the engine, which
   places their top-level groups side by side as lanes. Only flowchart draws lanes: the other
   types draw their groups as they always do, with one `SWIMLANE_LANES_NOT_DRAWN` warning. There
