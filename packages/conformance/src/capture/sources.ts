@@ -11,10 +11,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { corpusFromDir, REPO_ROOT, resolveCorpus } from '../corpus.ts';
 import { inputHash } from '../divergences.ts';
 import { JISON_TYPES } from '../tables.ts';
+import { grammarItems } from '../grammar-capture.ts';
+import type { GrammarCapture } from '../grammar-capture.ts';
 import type { ParitySuite } from '../corpus.ts';
 import { typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
-import { sourceId } from './format.ts';
+import { kindCovers, sourceId } from './format.ts';
 import { tokensCaptureOf } from './tokens-sources.ts';
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));
@@ -35,6 +37,18 @@ export interface CaptureSource {
 
 const importType = async (type: string, file: string): Promise<Record<string, unknown>> =>
   (await import(pathToFileURL(join(SRC, type, file)).href)) as Record<string, unknown>;
+
+/** The file a type describes its grammar specs' v12 side in (`grammar-capture.ts`). */
+const GRAMMAR_CAPTURE = 'grammar/capture.ts';
+
+/** `type`'s `grammar/capture.ts` export, or undefined when it has none. */
+export async function grammarCaptureOf(type: string): Promise<GrammarCapture | undefined> {
+  if (!typeDirs(GRAMMAR_CAPTURE).includes(type)) return undefined;
+  const { grammarCapture } = await importType(type, GRAMMAR_CAPTURE);
+  if (typeof grammarCapture !== 'object' || grammarCapture === null)
+    throw new Error(`src/${type}/${GRAMMAR_CAPTURE} must export grammarCapture`);
+  return grammarCapture as GrammarCapture;
+}
 
 export const CAPTURE_SOURCES: readonly CaptureSource[] = [
   {
@@ -61,6 +75,15 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
     },
   },
   {
+    // The grammar specs' items (`grammar-capture.ts`): the differential's corpus where the
+    // others miss some, and the sentences the sentences spec generates, `sentence/<hash>`.
+    name: 'grammar',
+    async items(type: string): Promise<CorpusItem[]> {
+      const capture = await grammarCaptureOf(type);
+      return capture ? grammarItems(capture) : [];
+    },
+  },
+  {
     // The sources the lexer gates lex beyond the gate corpus (T2 #1608): each jison type's e2e
     // folders (`jison/smoke.spec.ts`), and what the type's `lexer-capture.ts` lists.
     name: 'tokens',
@@ -79,18 +102,19 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
 
 /**
  * Every item of `type`'s capture, from every source, in source order. A spec that asks by text
- * finds its line by `inputHash`; where two texts share one (lone surrogates hash as U+FFFD),
- * each also gets a line under its `sourceId`.
+ * finds its line by `inputHash` among the lines that hold `tokens`; where two texts share one
+ * (lone surrogates hash as U+FFFD), each also gets a line under its `sourceId`.
  */
 export async function captureCorpus(type: string): Promise<CorpusItem[]> {
   if (!CAPTURE_TYPES.includes(type))
     throw new Error(`no capture for "${type}"; the types are ${CAPTURE_TYPES.join(', ')}`);
   const items: CorpusItem[] = [];
+  /** The texts of the lines that hold `tokens`, which a spec may ask about by text. */
   const texts = new Set<string>();
   for (const source of CAPTURE_SOURCES)
     for (const { id, source: text } of await source.items(type)) {
       if (source.byText && texts.has(text)) continue;
-      texts.add(text);
+      if (kindCovers('tokens', id)) texts.add(text);
       items.push({ id, source: text });
     }
   const byHash = new Map<string, Set<string>>();

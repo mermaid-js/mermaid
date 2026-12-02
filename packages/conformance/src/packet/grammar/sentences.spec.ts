@@ -1,14 +1,8 @@
 import { describe, it } from 'vitest';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
-import { loadOracle } from '../../oracle.ts';
-import { packetGateCorpus } from '../corpus.ts';
-import {
-  handWrittenVerdict,
-  learnSentenceModel,
-  referenceParser,
-  referenceVerdict,
-  v12Syntax,
-} from './reference.ts';
+import { grammarCapture } from './capture.ts';
+import { v12Syntax } from './reference.ts';
 
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
@@ -18,18 +12,8 @@ import {
  */
 describe('packet grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {
-    // Unclosed directives are core's (see `differential.spec.ts`): no token text from them.
-    const corpus = (await packetGateCorpus()).filter(
-      (c) => !c.id.startsWith('packet-cases/unclosed-directive')
-    );
-    const model = learnSentenceModel(corpus.map((c) => c.source));
-    await checkSentences({
-      name: 'packet',
-      parser: referenceParser(),
-      model,
-      reference: referenceVerdict,
-      handWritten: handWrittenVerdict,
-      v12: v12Differs(await loadOracle(), v12Syntax),
-    });
+    const v12 = grammarV12('packet');
+    for (const run of await grammarCapture.sentences())
+      await checkSentences({ ...run, v12: v12Differs(v12.sentence, v12Syntax) });
   }, 600_000);
 });

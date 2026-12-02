@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectSankey } from '@mermaid-js/diagram-sankey';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { sankeyGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
@@ -12,7 +12,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  */
 describe('sankey grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('sankey');
     const diffs: string[] = [];
     let compared = 0;
     let accepted = 0;
@@ -22,7 +22,7 @@ describe('sankey grammar differential', () => {
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
       if (ref.accepted) accepted++;
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`

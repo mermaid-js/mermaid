@@ -4,22 +4,25 @@
  * specs a stand-in, so no spec loads v12 (D863).
  */
 import { inputHash } from '../divergences.ts';
+import { captureGrammar } from '../grammar-capture.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem } from '../types.ts';
 import { compareIds, kindCovers, settingField } from './format.ts';
+import { grammarCaptureOf } from './sources.ts';
 import type { CaptureKind, CaptureKinds, CaptureLine } from './format.ts';
 import { Fields } from './fields.ts';
 import { captureTokens } from './tokens-capturer.ts';
 
 /**
- * What one kind records for one item. A ticket that adds a kind (`format.ts`) adds its
- * capturer here. It must leave the oracle as it found it: items run one after another.
+ * What one kind records for one item of `type`'s capture (`undefined` where a spec captures
+ * items of no type). A ticket that adds a kind (`format.ts`) adds its capturer here. It must
+ * leave the oracle as it found it: items run one after another.
  */
 export type Capturers = {
   [K in CaptureKind]: (
     item: CorpusItem,
     oracle: Oracle,
-    type: string
+    type: string | undefined
   ) => Promise<CaptureKinds[K] | Fields<CaptureKinds[K]>>;
 };
 
@@ -30,11 +33,19 @@ export const CAPTURERS: Capturers = {
       ? { accepted: true, diagramType: result.diagramType }
       : { accepted: false, error: result.error };
   },
-  tokens: (item, _oracle, type) => captureTokens(type, item.source),
+  // What the type's grammar specs ask beyond the parse (`<type>/grammar/capture.ts`).
+  async grammar(item, oracle, type) {
+    const asks = type === undefined ? undefined : (await grammarCaptureOf(type))?.v12;
+    return captureGrammar(item, oracle, asks ?? {});
+  },
+  tokens(item, _oracle, type) {
+    if (type === undefined) throw new Error('tokens: a capture of no type has no lexer');
+    return captureTokens(type, item.source);
+  },
 };
 
 /**
- * One line per id of `items`, with every kind of {@link CAPTURERS}, sorted by id. An id met
+ * One line per id of `items` (of `type`'s capture), with every kind of {@link CAPTURERS}, sorted by id. An id met
  * twice with one source is captured once; an id met with two sources is an error, since the
  * capture could not tell a spec which one it holds.
  */
@@ -42,7 +53,7 @@ export async function captureItems(
   items: Iterable<CorpusItem>,
   oracle: Oracle,
   {
-    type = '',
+    type,
     capturers = CAPTURERS,
   }: {
     /** The capture's type, which a capturer may need (the lexer to run). */

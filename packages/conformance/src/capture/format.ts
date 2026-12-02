@@ -25,7 +25,7 @@
  *   | --- | --- | --- |
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
  *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D621, D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}) |
- *   | `grammar` | T3 #1609 | grammar results; each generated sentence is a line of its own, `id` `sentence/<hash>` |
+ *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
  *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
@@ -81,12 +81,24 @@ export type CapturedTokens = {
 } | null;
 
 /**
+ * What the grammar specs (`<type>/grammar/differential.spec.ts`, `sentences.spec.ts`) ask v12
+ * beyond `parse`, by the name of the type's ask (`<type>/grammar/capture.ts`,
+ * `grammar-capture.ts`): v12's parse under replaced lexer rules, of a text derived from the
+ * source, or its jison tokens. An answer on the line's own source is stored as it is; one on a
+ * derived text is `{of, result}`, `of` the derived text's `inputHash`, so a spec that derives
+ * another text fails as stale. A plain parse of the source itself is `parse`, not repeated here.
+ * `null` where the type asks nothing more of this source.
+ */
+export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
+
+/**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
  * (see the table above); until then a line has no such field.
  */
 export interface CaptureKinds {
   parse: CapturedParse;
   tokens: CapturedTokens | SameTokens;
+  grammar: CapturedGrammar;
 }
 
 export type CaptureKind = keyof CaptureKinds;
@@ -134,7 +146,7 @@ export function shareTokens(lines: readonly CaptureLine[]): CaptureLine[] {
 }
 
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'tokens'];
+export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar', 'tokens'];
 
 /**
  * Whether a line of `id` holds `kind`. Every kind but `tokens` is on every line; `tokens` is

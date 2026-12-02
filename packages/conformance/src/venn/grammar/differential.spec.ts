@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectVenn } from '@mermaid-js/diagram-venn';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { vennSyntaxCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
@@ -13,7 +13,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  */
 describe('venn grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('venn');
     const diffs: string[] = [];
     let compared = 0;
     let rejected = 0;
@@ -22,7 +22,7 @@ describe('venn grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (!ref.accepted) rejected++;
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(

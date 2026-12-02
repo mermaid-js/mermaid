@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectFlowchart } from '@mermaid-js/diagram-flowchart';
-import { D621_ACCEPTS, d621Oracle } from '../d621.ts';
-import { flowchartCorpus } from './corpus.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
+import { D621_ACCEPTS } from '../d621.ts';
+import { grammarCapture } from './capture.ts';
 import { handWrittenVerdict, v12Syntax, referenceVerdict } from './reference.ts';
 
 /**
@@ -13,16 +14,16 @@ import { handWrittenVerdict, v12Syntax, referenceVerdict } from './reference.ts'
  */
 describe('flowchart grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await d621Oracle();
+    const captured = grammarV12('flowchart', grammarCapture.v12);
     const diffs: string[] = [];
     const d621: string[] = [];
     let compared = 0;
-    for (const item of await flowchartCorpus()) {
+    for (const item of await grammarCapture.corpus()) {
       if (!detectFlowchart(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.verdict(item, 'd621');
       if (D621_ACCEPTS.has(item.id) && v12Syntax(v12) === false && ref.accepted) {
         d621.push(item.id);
       } else if (v12Syntax(v12) === !ref.accepted) {

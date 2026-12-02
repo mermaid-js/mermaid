@@ -11,7 +11,7 @@
  * the command. Loads no v12.
  */
 import { inputHash } from '../divergences.ts';
-import { settingField, sourceId } from './format.ts';
+import { holdsKind, settingField, sourceId } from './format.ts';
 import type { CapturedToken, CapturedTokens, CaptureLine, SameTokens, Setting } from './format.ts';
 import { CAPTURED_V12_DIR, captureCommand, loadCapture, StaleCaptureError } from './reader.ts';
 
@@ -41,7 +41,10 @@ function lookup(type: string, dir: string): Lookup {
   const capture = loadCapture(type, { dir });
   const run = `run \`${captureCommand(type)}\` in packages/conformance`;
   const byId = new Map(capture.lines.map((l) => [l.id, l]));
-  const byHash = new Map(capture.lines.map((l) => [l.hash, l]));
+  // Only lines with tokens: a generated grammar sentence (`kindCovers`) may share a text.
+  const byHash = new Map(
+    capture.lines.filter((l) => holdsKind(l, 'tokens')).map((l) => [l.hash, l])
+  );
   const line = (source: string): CaptureLine => {
     const hash = inputHash(source);
     // A text whose hash another text shares has a line under its own `sourceId`.

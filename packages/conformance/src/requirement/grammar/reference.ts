@@ -14,7 +14,6 @@ import {
 import type { AstShape, ParseNode, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
 import { parseRequirement } from '@mermaid-js/diagram-requirement';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import type { Oracle } from '../../oracle.ts';
 import { grammarTokens, requirementGrammar } from './requirement-grammar.ts';
 
 /** A comparable AST: type and source range (blanks trimmed off both ends). */
@@ -135,6 +134,11 @@ export function v12Syntax(result: { accepted: boolean; error?: string }): boolea
   return /Parse error|Lexical error|Expecting /.test(result.error ?? '') ? false : undefined;
 }
 
+/** What {@link v12Disagrees} asks of mermaid\@12: its verdict on a text. */
+export interface V12Parser {
+  parse(text: string): Promise<{ accepted: boolean; error?: string }>;
+}
+
 /**
  * Where the grammar and mermaid\@12 with D431's and D432's lexer rules (`decided`) may
  * disagree, by design:
@@ -148,13 +152,14 @@ export function v12Syntax(result: { accepted: boolean; error?: string }): boolea
  *   reads as a blank joined into a space ({@link joinSwallowed});
  * - a direction statement ends its line (D432, GAPS #564), so the grammar rejects text after
  *   it that the decided oracle reads as more statements (`direction LR a - traces -> b`).
- * Returns why they disagree when they do, else undefined.
+ * Returns why they disagree when they do, else undefined. The specs read both oracles' verdicts
+ * from the capture (`capture.ts`).
  */
 export async function v12Disagrees(
   source: string,
   grammarAccepts: boolean,
-  decided: Oracle,
-  plain: Oracle,
+  decided: V12Parser,
+  plain: V12Parser,
   from?: string
 ): Promise<string | undefined> {
   const d = v12Syntax(await decided.parse(source));

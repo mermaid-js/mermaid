@@ -1,14 +1,8 @@
 import { describe, it } from 'vitest';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
-import { loadOracle } from '../../oracle.ts';
-import { treeViewGateCorpus } from '../corpus.ts';
-import {
-  handWrittenVerdict,
-  learnSentenceModel,
-  referenceParser,
-  referenceVerdict,
-  v12Syntax,
-} from './reference.ts';
+import { grammarCapture } from './capture.ts';
+import { v12Syntax } from './reference.ts';
 
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
@@ -19,18 +13,8 @@ import {
  */
 describe('treeView grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {
-    // The parity exclusions are core's (see `differential.spec.ts`): no token text from them.
-    const corpus = (await treeViewGateCorpus()).filter(
-      (c) => !c.id.startsWith('treeView-cases/unclosed-directive')
-    );
-    const model = learnSentenceModel(corpus.map((c) => c.source));
-    await checkSentences({
-      name: 'treeView',
-      parser: referenceParser(),
-      model,
-      reference: referenceVerdict,
-      handWritten: handWrittenVerdict,
-      v12: v12Differs(await loadOracle(), v12Syntax),
-    });
+    const v12 = grammarV12('treeView');
+    for (const run of await grammarCapture.sentences())
+      await checkSentences({ ...run, v12: v12Differs(v12.sentence, v12Syntax) });
   }, 600_000);
 });

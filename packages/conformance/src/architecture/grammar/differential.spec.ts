@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { detectArchitecture } from '@mermaid-js/diagram-architecture';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { architectureGateCorpus } from '../corpus.ts';
-import {
-  asV12Header,
-  EXCLUDED,
-  handWrittenVerdict,
-  referenceVerdict,
-  v12Syntax,
-} from './reference.ts';
+import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
+import { grammarCapture } from './capture.ts';
 
 /**
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
@@ -19,7 +14,7 @@ import {
  */
 describe('architecture grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('architecture', grammarCapture.v12);
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await architectureGateCorpus()) {
@@ -27,7 +22,7 @@ describe('architecture grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(asV12Header(item.source));
+      const v12 = captured.verdict(item, 'v12Header');
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`

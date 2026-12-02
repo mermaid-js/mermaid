@@ -4,8 +4,9 @@ import type { Oracle } from '../oracle.ts';
 import { CAPTURERS, captureItems } from './capture.ts';
 import { Fields } from './fields.ts';
 
-/** The verdict alone: the `tokens` capturer runs v12's lexers, which only the command loads. */
-const parseOnly = { capturers: { parse: CAPTURERS.parse } };
+/** Every kind but `tokens`, whose capturer runs v12's lexers, which only the command loads. */
+const noTokens = { parse: CAPTURERS.parse, grammar: CAPTURERS.grammar };
+const parseOnly = { capturers: noTokens };
 
 /** A stand-in for v12: accepts sources that start with `pie`, and parses them in order. */
 function stubOracle(): Oracle & { parsed: string[] } {
@@ -40,9 +41,38 @@ describe('captureItems', () => {
         id: 'a',
         hash: inputHash('nope'),
         parse: { accepted: false, error: 'No diagram type detected for nope' },
+        grammar: null,
       },
-      { id: 'b', hash: inputHash('pie\n"a" : 1'), parse: { accepted: true, diagramType: 'pie' } },
+      {
+        id: 'b',
+        hash: inputHash('pie\n"a" : 1'),
+        parse: { accepted: true, diagramType: 'pie' },
+        grammar: null,
+      },
     ]);
+  });
+
+  it("asks v12 what the type's grammar specs ask beyond the parse", async () => {
+    // The architecture grammar specs give v12 the header it knows, `architecture-beta`.
+    const oracle = stubOracle();
+    const lines = await captureItems(
+      [
+        { id: 'a', source: 'architecture\n' },
+        { id: 'b', source: 'architecture-beta\n' },
+      ],
+      oracle,
+      { type: 'architecture', capturers: noTokens }
+    );
+    expect(lines.map((line) => line.grammar)).toEqual([
+      {
+        v12Header: {
+          of: inputHash('architecture-beta\n'),
+          result: { accepted: false, error: 'No diagram type detected for architecture-beta\n' },
+        },
+      },
+      null,
+    ]);
+    expect(oracle.parsed).toEqual(['architecture\n', 'architecture-beta\n', 'architecture-beta\n']);
   });
 
   it('captures an id two corpora share once', async () => {
@@ -69,7 +99,7 @@ describe('captureItems', () => {
     const lines = await captureItems([{ id: 'a', source: 'pie' }], stubOracle(), {
       type: 'pie',
       capturers: {
-        tokens: (_item, _oracle, type) =>
+        tokens: (_item, _oracle, type = '') =>
           Promise.resolve(
             new Fields(null, [[{ lexer: type }, { text: 'pie\n', tokens: [['pie', 'pie']] }]])
           ),
