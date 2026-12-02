@@ -204,7 +204,6 @@
     "packages/conformance/src/jison/oracle.ts": 1,
     "packages/conformance/src/preprocess.spec.ts": 1,
     "packages/conformance/src/railroad/ascii-corpus.spec.ts": 1,
-    "packages/conformance/src/railroad/fuzz.spec.ts": 1,
     "packages/conformance/src/runner.ts": 2,
     "packages/conformance/src/state/v12.ts": 1,
     "packages/core/src/svg/inert.ts": 1,

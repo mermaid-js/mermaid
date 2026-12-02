@@ -29,8 +29,9 @@ export interface RunParityOptions {
   captures?: Capture | readonly Capture[];
   /**
    * A live or literal v12 instead of the capture: for the harness's own specs (a literal
-   * oracle), and for runs over sources no capture can hold, which only a person starts (QA's
-   * `PARSE_FIXTURE_PATH`, a fuzz seed of one's own). No spec in the normal run passes a live one.
+   * oracle), and for the commands over sources no capture can hold, which only a person starts
+   * (QA's `PARSE_FIXTURE_PATH`, `cli/oracle-parity.ts`; a fuzz seed of one's own,
+   * `cli/railroad-fuzz.ts`). No spec passes a live one.
    */
   oracle?: Oracle;
 }

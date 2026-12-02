@@ -7,10 +7,11 @@
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "oracle": "vitest run --root ../.. packages/conformance/src/parity.spec.ts",
+    "oracle": "tsx --conditions=mermaid-source src/cli/oracle-parity.ts",
     "oracle:report": "tsx --conditions=mermaid-source src/cli/oracle-report.ts",
     "harvest": "tsx --conditions=mermaid-source src/cli/harvest.ts",
     "fuzz": "tsx --conditions=mermaid-source src/cli/fuzz.ts",
+    "fuzz:railroad": "tsx --conditions=mermaid-source src/cli/railroad-fuzz.ts",
     "smoke": "tsx --conditions=mermaid-source src/cli/smoke.ts",
     "allowlist:issues": "tsx --conditions=mermaid-source src/cli/allowlist-issues.ts",
     "harvest:v12": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts",
