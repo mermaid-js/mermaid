@@ -211,6 +211,69 @@ describe('when using the ganttDb', function () {
     expect(tasks[0].task).toEqual('task1');
   });
 
+  it('should start after every "after" id when one of them is defined later (issue #4424)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('node1', 'node1,2000-01-01,1d');
+    ganttDb.addTask('node2', 'node2,after node1 node3,1d');
+    ganttDb.addTask('node3', 'node3,after node1,1d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[2].id).toEqual('node3');
+    expect(tasks[2].startTime).toEqual(new Date(2000, 0, 2));
+    expect(tasks[2].endTime).toEqual(new Date(2000, 0, 3));
+
+    expect(tasks[1].id).toEqual('node2');
+    expect(tasks[1].startTime).toEqual(new Date(2000, 0, 3));
+    expect(tasks[1].endTime).toEqual(new Date(2000, 0, 4));
+  });
+
+  it('should resolve a long chain of "after" ids that are all defined later', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('seed', 'seed,2000-01-01,1d');
+    for (let i = 1; i < 12; i++) {
+      ganttDb.addTask(`t${i}`, `t${i},after seed t${i + 1},0d`);
+    }
+    ganttDb.addTask('t12', 't12,after seed,0d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks).toHaveLength(13);
+    for (const task of tasks.slice(1)) {
+      expect(task.startTime).toEqual(new Date(2000, 0, 2));
+      expect(task.endTime).toEqual(new Date(2000, 0, 2));
+    }
+  });
+
+  it('should warn about tasks that wait for each other and leave them without dates', function () {
+    const warnSpy = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('seed', 'seed,2000-01-01,1d');
+    ganttDb.addTask('a', 'a,after seed b,1d');
+    ganttDb.addTask('b', 'b,after a,1d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].endTime).toEqual(new Date(2000, 0, 2));
+    expect(tasks[1].startTime).toBeUndefined();
+    expect(tasks[2].startTime).toBeUndefined();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('task(s): a, b.'));
+    warnSpy.mockRestore();
+  });
+
+  it('should end before every "until" id when one of them is defined later (issue #4424)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('task1', 'id1,2013-02-10,1d');
+    ganttDb.addTask('task2', 'id2,2013-01-01,until id1 id3');
+    ganttDb.addTask('task3', 'id3,2013-01-20,1d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[1].id).toEqual('id2');
+    expect(tasks[1].startTime).toEqual(new Date(2013, 0, 1));
+    expect(tasks[1].endTime).toEqual(new Date(2013, 0, 20));
+  });
+
   it('should ignore weekends', function () {
     ganttDb.setDateFormat('YYYY-MM-DD');
     ganttDb.setExcludes('weekends 2019-02-06,friday');

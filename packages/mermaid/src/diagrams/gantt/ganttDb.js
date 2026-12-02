@@ -166,13 +166,33 @@ export const getSections = function () {
   return sections;
 };
 
+const countResolvedDates = function () {
+  return rawTasks.reduce(
+    (count, task) => count + (task.startTime ? 1 : 0) + (task.processed ? 1 : 0),
+    0
+  );
+};
+
 export const getTasks = function () {
   let allItemsProcessed = compileTasks();
-  const maxDepth = 10;
-  let iterationCount = 0;
-  while (!allItemsProcessed && iterationCount < maxDepth) {
-    allItemsProcessed = compileTasks();
-    iterationCount++;
+  // A task that waits for one defined further down gets its dates on a later pass.
+  // Stop when a pass sets no more dates: the tasks left wait for each other or for an unknown id.
+  // A processed task only depends on dates that are already set, so later passes skip it.
+  let resolvedDates = countResolvedDates();
+  while (!allItemsProcessed) {
+    allItemsProcessed = compileTasks(true);
+    const resolvedDatesNow = countResolvedDates();
+    if (resolvedDatesNow === resolvedDates) {
+      break;
+    }
+    resolvedDates = resolvedDatesNow;
+  }
+
+  if (!allItemsProcessed) {
+    const unresolvedIds = rawTasks.filter((task) => !task.processed).map((task) => task.id);
+    log.warn(
+      `Gantt: no dates could be worked out for task(s): ${unresolvedIds.join(', ')}. Check their "after" and "until" ids for tasks that wait for each other.`
+    );
   }
 
   tasks = rawTasks;
@@ -322,12 +342,18 @@ const getStartDate = function (prevTime, dateFormat, str) {
   if (afterStatement !== null) {
     // check all after ids and take the latest
     let latestTask = null;
+    let hasPendingTask = false;
     const unknownIds = [];
     const referencedIds = afterStatement.groups.ids.split(' ').filter((id) => id !== '');
     for (const id of referencedIds) {
       const task = findTaskById(id);
       if (task === undefined) {
         unknownIds.push(id);
+        continue;
+      }
+      if (!task.endTime) {
+        // the task is defined further down and has no end date yet
+        hasPendingTask = true;
         continue;
       }
       if (!latestTask || task.endTime > latestTask.endTime) {
@@ -337,6 +363,11 @@ const getStartDate = function (prevTime, dateFormat, str) {
 
     if (unknownIds.length > 0) {
       warnAboutUnknownTaskIds('after', unknownIds);
+    }
+
+    if (hasPendingTask) {
+      // leave the start date unset: the task is compiled again once every referenced task has an end date
+      return undefined;
     }
 
     if (latestTask) {
@@ -416,12 +447,18 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
   if (untilStatement !== null) {
     // check all until ids and take the earliest
     let earliestTask = null;
+    let hasPendingTask = false;
     const unknownIds = [];
     const referencedIds = untilStatement.groups.ids.split(' ').filter((id) => id !== '');
     for (const id of referencedIds) {
       const task = findTaskById(id);
       if (task === undefined) {
         unknownIds.push(id);
+        continue;
+      }
+      if (!task.startTime) {
+        // the task is defined further down and has no start date yet
+        hasPendingTask = true;
         continue;
       }
       if (!earliestTask || task.startTime < earliestTask.startTime) {
@@ -431,6 +468,11 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
 
     if (unknownIds.length > 0) {
       warnAboutUnknownTaskIds('until', unknownIds);
+    }
+
+    if (hasPendingTask) {
+      // leave the end date unset: the task is compiled again once every referenced task has a start date
+      return undefined;
     }
 
     if (earliestTask) {
@@ -655,7 +697,7 @@ export const addTaskOrg = function (descr, data) {
   tasks.push(newTask);
 };
 
-const compileTasks = function () {
+const compileTasks = function (unprocessedOnly = false) {
   const compileTask = function (pos) {
     const task = rawTasks[pos];
     let startTime = '';
@@ -696,7 +738,9 @@ const compileTasks = function () {
 
   let allProcessed = true;
   for (const [i, rawTask] of rawTasks.entries()) {
-    compileTask(i);
+    if (!unprocessedOnly || !rawTask.processed) {
+      compileTask(i);
+    }
 
     allProcessed = allProcessed && rawTask.processed;
   }
