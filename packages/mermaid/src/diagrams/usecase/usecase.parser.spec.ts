@@ -1188,4 +1188,147 @@ style A stroke-width:1.5px,opacity:0.5,margin:2`);
       'margin:2',
     ]);
   });
+
+  it('publishes click links on actors and use cases regardless of declaration order', async () => {
+    await parser.parse(`usecase-beta
+click Login href "./login.md"
+click User href 'https://example.com/users' _blank
+actor User
+Login("Sign in")
+Logout("Sign out")
+User --> Login`);
+
+    expect(db.getUseCase('Login')).toMatchObject({ link: './login.md' });
+    expect(db.getUseCase('Login')).not.toHaveProperty('linkTarget');
+    expect(db.getActor('User')).toMatchObject({
+      link: 'https://example.com/users',
+      linkTarget: '_blank',
+    });
+    expect(db.getUseCase('Logout')).not.toHaveProperty('link');
+
+    expect(db.getAST()?.nodes).toMatchObject({
+      Login: { attrs: { link: './login.md' } },
+      User: { attrs: { link: 'https://example.com/users', linkTarget: '_blank' } },
+    });
+    expect(db.getAST()?.nodes.Login.attrs).not.toHaveProperty('linkTarget');
+    expect(db.getAST()?.nodes.Logout.attrs).not.toHaveProperty('link');
+  });
+
+  it.each(['_self', '_blank', '_parent', '_top'])('accepts the %s link target', async (target) => {
+    await parser.parse(`usecase-beta
+Login
+click Login href "https://example.com" ${target}`);
+
+    expect(db.getUseCase('Login')?.linkTarget).toBe(target);
+  });
+
+  it('lets a later click replace an earlier one, link target included', async () => {
+    await parser.parse(`usecase-beta
+Login
+click Login href "https://example.com/first" _blank
+click Login href "  https://example.com/second  "`);
+
+    expect(db.getUseCase('Login')?.link).toBe('https://example.com/second');
+    expect(db.getUseCase('Login')).not.toHaveProperty('linkTarget');
+  });
+
+  it('keeps click and href as ordinary IDs, including as click targets', async () => {
+    await parser.parse(`usecase-beta
+actor click
+href("Open link")
+click link@--> href
+click href href "https://example.com/open"
+click click href "https://example.com/click"`);
+
+    expect([...db.getActors().keys()]).toEqual(['click']);
+    expect([...db.getUseCases().keys()]).toEqual(['href']);
+    expect(db.getRelationships()).toMatchObject([{ id: 'link', source: 'click', target: 'href' }]);
+    expect(db.getUseCase('href')?.link).toBe('https://example.com/open');
+    expect(db.getActor('click')?.link).toBe('https://example.com/click');
+  });
+
+  it('records a click statement in the AST with exact target and URL spans', async () => {
+    const source = `usecase-beta
+Login
+click Login href "./login.md" _self`;
+    await parser.parse(source);
+
+    const statement = db.getAST()?.statements.at(-1);
+    const start = source.indexOf('click');
+    const target = source.indexOf('Login', start);
+    const url = source.indexOf('./login.md');
+    expect(statement).toMatchObject({
+      kind: 'click',
+      span: [start, source.length],
+      ref: './login.md',
+      refSpan: [url, url + './login.md'.length],
+      nodes: [{ id: 'Login', idSpan: [target, target + 'Login'.length] }],
+    });
+  });
+
+  it('rejects an unresolved click target at its exact location', async () => {
+    const source = `usecase-beta
+Login
+click Missing href "https://example.com"`;
+    await expectExactSemanticError(
+      source,
+      `Click target 'Missing' is unresolved at ${occurrenceLocation(source, 'Missing')}`
+    );
+  });
+
+  it('rejects clicks targeting JSON, boundary, and explicit edge IDs with both locations', async () => {
+    const json = `usecase-beta
+json Payload@{}
+click Payload href "https://example.com"`;
+    await expectExactSemanticError(
+      json,
+      `Click target 'Payload' must be an actor or use case, not json at ${occurrenceLocation(json, 'Payload', 2)}; previous declaration at ${occurrenceLocation(json, 'Payload')}`
+    );
+
+    const boundary = `usecase-beta
+systemBoundary Auth
+Login
+end
+click Auth href "https://example.com"`;
+    await expectExactSemanticError(
+      boundary,
+      `Click target 'Auth' must be an actor or use case, not boundary at ${occurrenceLocation(boundary, 'Auth', 2)}; previous declaration at ${occurrenceLocation(boundary, 'Auth')}`
+    );
+
+    const edge = `usecase-beta
+A link@--> B
+click link href "https://example.com"`;
+    await expectExactSemanticError(
+      edge,
+      `Click target 'link' must be an actor or use case, not edge at ${occurrenceLocation(edge, 'link', 2)}; previous declaration at ${occurrenceLocation(edge, 'link')}`
+    );
+  });
+
+  it('rejects an empty or blank click URL at the URL location', async () => {
+    const empty = `usecase-beta
+Login
+click Login href ""`;
+    await expectExactSemanticError(
+      empty,
+      `Click href for 'Login' is empty at ${occurrenceLocation(empty, '""', 1, 1, 1)}`
+    );
+
+    const blank = `usecase-beta
+Login
+click Login href "   "`;
+    await expectExactSemanticError(
+      blank,
+      `Click href for 'Login' is empty at ${occurrenceLocation(blank, '"   "', 1, 1, 1)}`
+    );
+  });
+
+  it('rejects an unknown click link target at its exact location', async () => {
+    const source = `usecase-beta
+Login
+click Login href "https://example.com" _new`;
+    await expectExactSemanticError(
+      source,
+      `Click link target '_new' for 'Login' must be one of _self, _blank, _parent, _top at ${occurrenceLocation(source, '_new')}`
+    );
+  });
 });

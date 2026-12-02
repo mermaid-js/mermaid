@@ -110,6 +110,7 @@ class UsecaseVisitor extends BaseVisitor {
         'classDefStatement',
         'classStatement',
         'styleStatement',
+        'clickStatement',
         'metadataAssignmentStatement',
         'entityStatement'
       )
@@ -661,6 +662,28 @@ class UsecaseVisitor extends BaseVisitor {
     return {
       kind: 'style',
       span: [0, 0],
+      nodes: [{ id: target.image, span: this.tokenSpan(target), idSpan: this.tokenSpan(target) }],
+    };
+  }
+  clickStatement(ctx: Ctx): GraphStatement {
+    // In source order: `click`, the target ID, `href`, and the optional link target.
+    const [, target, , linkTarget] = this.tokens(ctx, 'IDENTIFIER');
+    const href = this.tokens(ctx, 'PLAIN_STRING')[0];
+    const url = this.decodePlain(href);
+    this.builder.addClick({
+      target: target.image,
+      targetLocation: this.tokenLocation(target),
+      href: url,
+      hrefLocation: this.tokenLocation(href),
+      ...(linkTarget
+        ? { linkTarget: linkTarget.image, linkTargetLocation: this.tokenLocation(linkTarget) }
+        : {}),
+    });
+    return {
+      kind: 'click',
+      span: [0, 0],
+      ref: url,
+      refSpan: this.contentSpan(href),
       nodes: [{ id: target.image, span: this.tokenSpan(target), idSpan: this.tokenSpan(target) }],
     };
   }

@@ -77,6 +77,7 @@ describe('usecase canonical line-oriented grammar', () => {
         'classDefStatement',
         'classStatement',
         'styleStatement',
+        'clickStatement',
         'styles',
         'styleValue',
       ])
@@ -171,6 +172,25 @@ class Login,Payload external,critical
 style Login fill:#fee,stroke-dasharray:5\\,5`);
   });
 
+  it('accepts click links with either quote style and an optional link target', () => {
+    expectAccepted(`usecase-beta
+actor User
+Login("Sign in")
+click User href "https://example.com/users"
+click Login href './login.md' _blank`);
+  });
+
+  it('keeps click and href usable as identifiers outside a click statement', () => {
+    expectAccepted(`usecase-beta
+actor click
+href("Open link")
+click --> href
+click link@--> href
+click@{ type: hollow }
+click href href "https://example.com/open"
+click click href "https://example.com/click"`);
+  });
+
   it('accepts single-line and multiline accessibility statements', () => {
     expectAccepted(`usecase-beta
 accTitle: Authentication use cases
@@ -220,6 +240,18 @@ accDescr {
     ['unclosed JSON', 'usecase-beta\njson Payload@{"nested": {'],
     ['unclosed Markdown', 'usecase-beta\nA("`unfinished")'],
     ['semicolon CSS', 'usecase-beta\nstyle A fill:red;stroke:blue'],
+    ['click without href', 'usecase-beta\nA\nclick A "https://example.com"'],
+    ['click href without a URL', 'usecase-beta\nA\nclick A href'],
+    ['click with an unquoted URL', 'usecase-beta\nA\nclick A href https://example.com'],
+    ['click with a Markdown URL', 'usecase-beta\nA\nclick A href "`https://example.com`"'],
+    ['click with a tooltip', 'usecase-beta\nA\nclick A href "https://example.com" "Tip"'],
+    ['click callback', 'usecase-beta\nA\nclick A call callback()'],
+    ['multi-target click', 'usecase-beta\nA\nB\nclick A,B href "https://example.com"'],
+    ['click on a quoted target', 'usecase-beta\n"A"\nclick "A" href "https://example.com"'],
+    [
+      'click in boundary',
+      'usecase-beta\nsystemBoundary S\nA\nclick A href "https://example.com"\nend',
+    ],
     [
       'boundary class suffix before inline metadata',
       'usecase-beta\nsystemBoundary A:::system@{ type: package }\nend',

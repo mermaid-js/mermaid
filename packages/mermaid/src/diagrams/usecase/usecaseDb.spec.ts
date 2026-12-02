@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getConfig, setSiteConfig } from '../../config.js';
 import { db } from './usecaseDb.js';
 import { ARROW_TYPE } from './usecaseTypes.js';
 import type { GraphAST, UsecaseFields } from './usecaseTypes.js';
@@ -184,5 +185,61 @@ describe('usecase database', () => {
     const nodes = new Map(db.getData().nodes.map((node) => [node.id, node]));
     expect(nodes.get('Browse')?.padding).toBe(20);
     expect(nodes.get('Manage')?.padding).toBe(10);
+  });
+
+  const commitLinkedModel = (): void => {
+    const model = db.createModel();
+    model.actors.set('User', {
+      id: 'User',
+      label: 'User',
+      labelType: 'text',
+      type: 'normal',
+      business: false,
+      link: 'javascript:alert(1)',
+      classes: [],
+      styles: [],
+    });
+    model.useCases.set('Login', {
+      id: 'Login',
+      label: 'Sign in',
+      labelType: 'text',
+      shape: 'ellipse',
+      business: false,
+      link: './login.md',
+      linkTarget: '_blank',
+      classes: [],
+      styles: [],
+    });
+    model.useCases.set('Logout', {
+      id: 'Logout',
+      label: 'Sign out',
+      labelType: 'text',
+      shape: 'ellipse',
+      business: false,
+      classes: [],
+      styles: [],
+    });
+    db.commit(model);
+  };
+
+  it('hands click links to the layout nodes, sanitizing the URL unless security is loose', () => {
+    commitLinkedModel();
+    try {
+      expect(getConfig().securityLevel).toBe('strict');
+      const strict = new Map(db.getData().nodes.map((node) => [node.id, node]));
+      expect(strict.get('User')?.link).toBe('about:blank');
+      expect(strict.get('User')).not.toHaveProperty('linkTarget');
+      expect(strict.get('Login')).toMatchObject({ link: './login.md', linkTarget: '_blank' });
+      expect(strict.get('Logout')).not.toHaveProperty('link');
+      expect(strict.get('Logout')).not.toHaveProperty('linkTarget');
+
+      // `securityLevel` is a secure key, so only the site configuration may change it.
+      setSiteConfig({ securityLevel: 'loose' });
+      const loose = new Map(db.getData().nodes.map((node) => [node.id, node]));
+      expect(loose.get('User')?.link).toBe('javascript:alert(1)');
+      expect(loose.get('Login')).toMatchObject({ link: './login.md', linkTarget: '_blank' });
+    } finally {
+      setSiteConfig({});
+    }
   });
 });

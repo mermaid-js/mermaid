@@ -327,6 +327,40 @@ test.describe('Usecase diagram', () => {
     await expect(element(page, 'Normal')).toHaveAttribute('id', /-usecase-Normal$/);
   });
 
+  test('wraps clicked actors and use cases in links and leaves the rest alone', async ({
+    page,
+  }, testInfo) => {
+    await renderForDom(
+      page,
+      testInfo,
+      `usecase-beta
+  click Login href "./login.md"
+  click User href "https://example.com/users" _blank
+  actor User
+  Login("Sign in") &lt;&lt;Core&gt;&gt;
+  Logout("Sign out")
+  User --> Login
+  User --> Logout`,
+      'usecase-click-links',
+      { securityLevel: 'loose' }
+    );
+
+    const link = (id: string) => page.locator(`a:has(> [data-usecase-id="${id}"])`);
+    await expect(link('Login')).toHaveAttribute('xlink:href', './login.md');
+    await expect(link('Login')).not.toHaveAttribute('target');
+    await expect(link('User')).toHaveAttribute('xlink:href', 'https://example.com/users');
+    await expect(link('User')).toHaveAttribute('target', '_blank');
+    await expect(link('Logout')).toHaveCount(0);
+
+    // The link wraps the element, so its identity and accessible name are unchanged.
+    await expect(element(page, 'Login')).toHaveAttribute('data-usecase-kind', 'usecase');
+    await expect(element(page, 'Login')).toHaveAttribute(
+      'aria-label',
+      'use case Sign in, stereotype Core'
+    );
+    await expect(element(page, 'User')).toHaveAttribute('aria-label', 'actor User');
+  });
+
   test('honors max-width independently of padding and font configuration', async ({
     page,
   }, testInfo) => {

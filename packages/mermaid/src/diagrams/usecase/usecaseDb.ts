@@ -29,6 +29,7 @@ import type { UsecaseDiagramConfig } from '../../config.type.js';
 import DEFAULT_CONFIG from '../../defaultConfig.js';
 import { getConfig as getGlobalConfig } from '../../diagram-api/diagramAPI.js';
 import { sanitizeText } from '../common/common.js';
+import utils from '../../utils.js';
 
 export const DEFAULT_USECASE_CONFIG: Required<UsecaseDiagramConfig> = DEFAULT_CONFIG.usecase;
 
@@ -307,6 +308,15 @@ const getData = (): UsecaseLayoutData => {
         state.notes.get(id)?.label ??
         id
     );
+  // The shared node renderer wraps a node in an anchor when it carries `link`. The URL is
+  // sanitized here, against the configuration in force at render time, like every label.
+  const linkFields = ({
+    link,
+    linkTarget,
+  }: Pick<Actor, 'link' | 'linkTarget'>): Pick<UsecaseLayoutNode, 'link' | 'linkTarget'> => {
+    const url = link === undefined ? undefined : utils.formatUrl(link, globalConfig);
+    return url ? { link: url, ...(linkTarget ? { linkTarget } : {}) } : {};
+  };
   const nodes: UsecaseLayoutData['nodes'] = [];
   const edges: UsecaseLayoutEdge[] = [];
 
@@ -358,6 +368,7 @@ const getData = (): UsecaseLayoutData => {
       ...(actor.icon ? { icon: actor.icon } : {}),
       ...(actor.stereotype ? { stereotype: sanitize(actor.stereotype) } : {}),
       ...(actor.parentId ? { parentId: actor.parentId } : {}),
+      ...linkFields(actor),
     });
   }
 
@@ -383,6 +394,7 @@ const getData = (): UsecaseLayoutData => {
       business: useCase.business,
       ...(useCase.stereotype ? { stereotype: sanitize(useCase.stereotype) } : {}),
       ...(useCase.parentId ? { parentId: useCase.parentId } : {}),
+      ...linkFields(useCase),
     });
   }
 
