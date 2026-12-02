@@ -39,12 +39,15 @@ async function graphPlugins(): Promise<Map<string, AnyPlugin>> {
 
 /**
  * One fixture per graph plugin id: the first that `detectType` gives one of its types and that
- * sets no layout of its own, in front matter or a directive.
+ * sets no layout of its own, in front matter or a directive. Stops once every id has one, so
+ * the walk stays bounded as the corpus grows.
  */
 function fixtures(byType: ReadonlyMap<string, AnyPlugin>): Map<string, string> {
   const m = createMermaid();
+  const ids = new Set([...byType.values()].map((p) => p.id));
   const found = new Map<string, string>();
   for (const file of mmdFiles(CORPUS)) {
+    if (found.size === ids.size) break;
     const text = readFileSync(file, 'utf8');
     if (/\blayout\b|%%\{/.test(text)) continue;
     let type: string;
