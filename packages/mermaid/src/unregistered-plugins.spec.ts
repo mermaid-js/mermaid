@@ -4,7 +4,7 @@
  * not registered gives `UNSUPPORTED_DIAGRAM`, whose message says how to register it, and an
  * installed extension does not run. The app is a temp folder and the process works in it.
  */
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -54,9 +54,13 @@ const MARK = pkg(
   }
 );
 
+/** Temp apps made by `app`, removed after each test. */
+const apps: string[] = [];
+
 /** A temp app that declares and installs `packages`, as `npm install` leaves it. */
 function app(packages: Record<string, Files>): string {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'mmd-unregistered-')));
+  apps.push(root);
   const dependencies = Object.fromEntries(Object.keys(packages).map((n) => [n, '1.0.0']));
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', dependencies }));
   for (const [name, files] of Object.entries(packages))
@@ -77,9 +81,15 @@ async function rejection(p: Promise<unknown>): Promise<MermaidError> {
   return e as MermaidError;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const dir of apps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 describe('an installed plugin that is not registered (D590)', () => {
+  // This case passes on the base branch too: `./index.ts` never ran Node discovery, `node.ts`
+  // did. The regression guards are the `exports['.']` case below and the SSR e2e's AUTOLOAD=off
+  // run. This one pins the behaviour of the entry Node now loads.
   it('gives UNSUPPORTED_DIAGRAM, and an installed extension does not run', async () => {
     vi.spyOn(process, 'cwd').mockReturnValue(app({ 'mermaid-box': BOX, 'mermaid-mark': MARK }));
     const mermaid = createMermaid();

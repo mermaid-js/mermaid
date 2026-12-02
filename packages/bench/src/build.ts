@@ -17,8 +17,12 @@ import type { SizeSummary, SizedFile } from './report.ts';
 const ROOT = new URL('../../../', import.meta.url).pathname;
 
 /**
- * The defines: stage timing on (bench) or compiled out (production), and a browser-only build,
- * as the CDN build is, so the size this measures is the CDN's (R-PERF-8).
+ * Every define a bench bundle gets, not only the bench flag (the name predates the second):
+ * - `__MERMAID_BENCH__`: stage timing on (bench) or compiled out (production).
+ * - `__MERMAID_BROWSER__`: always on, as in the CDN build, so the core size measured here is
+ *   the CDN's (R-PERF-8). Every bench bundle targets the browser platform; when one runs in Node
+ *   (the instruction counts), the flag only drops the Node clause of the unsupported-diagram
+ *   hint, which no bench render reaches.
  */
 export function benchDefine(bench: boolean): Record<string, string> {
   return { __MERMAID_BENCH__: bench ? 'true' : 'false', __MERMAID_BROWSER__: 'true' };

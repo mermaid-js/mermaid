@@ -21,7 +21,7 @@ const DIAGRAMS = {
   handdrawn: '---\nconfig:\n  look: handDrawn\n---\nflowchart LR\n  A --> B\n',
 };
 
-const escape = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const escape = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 async function section(name, text) {
   try {
