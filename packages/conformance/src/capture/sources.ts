@@ -8,10 +8,14 @@
  */
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolveCorpus } from '../corpus.ts';
+import { corpusFromDir, REPO_ROOT, resolveCorpus } from '../corpus.ts';
+import { inputHash } from '../divergences.ts';
+import { JISON_TYPES } from '../tables.ts';
 import type { ParitySuite } from '../corpus.ts';
 import { typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
+import { sourceId } from './format.ts';
+import { tokensCaptureOf } from './tokens-sources.ts';
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));
 
@@ -22,6 +26,11 @@ export const CAPTURE_TYPES: readonly string[] = typeDirs('suite.ts');
 export interface CaptureSource {
   name: string;
   items(type: string): Promise<CorpusItem[]>;
+  /**
+   * The items are sources a spec asks about by text, not by id (`capture/lexers.ts`): each is
+   * captured under its `sourceId` (`format.ts`), unless an earlier source holds the same text.
+   */
+  byText?: true;
 }
 
 const importType = async (type: string, file: string): Promise<Record<string, unknown>> =>
@@ -51,14 +60,50 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
       return typeof gate === 'function' ? await (gate as () => Promise<CorpusItem[]>)() : [];
     },
   },
+  {
+    // The sources the lexer gates lex beyond the gate corpus (T2 #1608): each jison type's e2e
+    // folders (`jison/smoke.spec.ts`), and what the type's `lexer-capture.ts` lists.
+    name: 'tokens',
+    byText: true,
+    async items(type: string): Promise<CorpusItem[]> {
+      const sources: string[] = [];
+      for (const dir of Object.hasOwn(JISON_TYPES, type) ? JISON_TYPES[type]!.e2e : [])
+        for await (const item of corpusFromDir(join(REPO_ROOT, 'e2e/diagrams', dir), dir))
+          sources.push(item.source);
+      const capture = await tokensCaptureOf(type);
+      sources.push(...((await capture.sources?.()) ?? []), ...((await capture.raw?.()) ?? []));
+      return sources.map((source) => ({ id: sourceId(source), source }));
+    },
+  },
 ];
 
-/** Every item of `type`'s capture, from every source, in source order. */
+/**
+ * Every item of `type`'s capture, from every source, in source order. A spec that asks by text
+ * finds its line by `inputHash`; where two texts share one (lone surrogates hash as U+FFFD),
+ * each also gets a line under its `sourceId`.
+ */
 export async function captureCorpus(type: string): Promise<CorpusItem[]> {
   if (!CAPTURE_TYPES.includes(type))
     throw new Error(`no capture for "${type}"; the types are ${CAPTURE_TYPES.join(', ')}`);
   const items: CorpusItem[] = [];
+  const texts = new Set<string>();
   for (const source of CAPTURE_SOURCES)
-    for (const { id, source: text } of await source.items(type)) items.push({ id, source: text });
+    for (const { id, source: text } of await source.items(type)) {
+      if (source.byText && texts.has(text)) continue;
+      texts.add(text);
+      items.push({ id, source: text });
+    }
+  const byHash = new Map<string, Set<string>>();
+  for (const text of texts) {
+    const hash = inputHash(text);
+    byHash.set(hash, (byHash.get(hash) ?? new Set()).add(text));
+  }
+  const ids = new Set(items.map((item) => item.id));
+  for (const shared of byHash.values())
+    for (const text of shared.size > 1 ? shared : []) {
+      const id = sourceId(text);
+      if (!ids.has(id)) items.push({ id, source: text });
+      ids.add(id);
+    }
   return items;
 }

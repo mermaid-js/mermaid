@@ -1,15 +1,16 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
-import { JISON_TYPES, LEXICAL_ERROR, loadJisonLexerOracle } from './oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import { JISON_TYPES, LEXICAL_ERROR } from './oracle.ts';
 import type { JisonType } from './oracle.ts';
 
 /**
- * After #1044 (D863, decided in #1607): T2 (#1608) rewrites this spec against the capture. Each
- * fixture's captured tokens show whether v12 lexed it to the end, and `notLexed` and `lexErrors`
- * keep their entries and meaning. It then loads no v12.
+ * v12's tokens come from the capture (D863, T2 #1608): each fixture's captured stream shows
+ * whether v12's lexer ran on it and lexed it to the end (`capture/lexers.ts`). The e2e folders
+ * of every jison type are a source of its capture; `pnpm capture:v12 <type>` runs the lexer.
+ * This spec loads no v12.
  */
-
 /**
  * The jison types after M3 load into the shared oracle before their v13 lexers exist (D212):
  * v12 lexes every e2e fixture of the type to the end, and every token decodes to a terminal
@@ -24,9 +25,9 @@ it('smoke-tests the jison types after M3', () => {
   expect(SMOKED.length).toBeGreaterThan(0);
 });
 
-describe.each(SMOKED)('%s through the shared jison oracle', (type) => {
+describe.each(SMOKED)("%s through v12's captured jison lexer", (type) => {
   it('lexes the e2e fixtures', async () => {
-    const oracle = await loadJisonLexerOracle(type);
+    const oracle = capturedJisonLexer(type);
     const problems: string[] = [];
     let fixtures = 0;
     const { e2e, notLexed = [], lexErrors = {} } = JISON_TYPES[type]!;

@@ -3,8 +3,11 @@ import { cook, Kind, sourceView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { infoTokens, LANGIUM_NAMES } from '@mermaid-js/diagram-info/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadLangiumLexerOracle } from '../langium-lexer.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
 import { infoGateCorpus, UNCLOSED_DIRECTIVE } from './corpus.ts';
 
 /**
@@ -81,7 +84,7 @@ function firstDiff(a: LangiumToken[], b: LangiumToken[]): string | undefined {
 
 describe('info lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {
-    const oracle = await loadLangiumLexerOracle('info');
+    const oracle = capturedLangiumLexer('info');
     const items = await infoGateCorpus();
     const diffs: string[] = [];
     let unclosed = 0;

@@ -4,14 +4,15 @@ import { Kind } from '@mermaid-js/core/parser-kit';
 import { JISON_NAMES, lexXyChart } from '@mermaid-js/diagram-xychart';
 import { tokenValue } from '@mermaid-js/diagram-xychart/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { XYCHART_VARIANTS, xyChartGateCorpus } from './corpus.ts';
 
 /**
  * Lexer-parity gate (#507, parser-method §1, D212): the v13 XY chart lexer emits the same
  * terminals, with the same images, as mermaid 12.2.0's `xychart.jison` lexer on the text v12
- * lexed (`loadJisonLexerOracle('xychart')`).
+ * lexed (`capturedJisonLexer('xychart')`, from the capture).
  *
  * Corpus (`corpus.ts`, {@link xyChartGateCorpus}): the 62 e2e fixtures (the 11 baselines included), the 70 harvested v12
  * spec and syntax-page strings and the 141 cases of `corpus/xychart-cases.json` (the spec's
@@ -64,7 +65,7 @@ const VARIANT = new RegExp(` \\((?:${XYCHART_VARIANTS.map(([s]) => s).join('|')}
 
 describe('xychart lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('xychart');
+    const oracle = capturedJisonLexer('xychart');
     const items = await xyChartGateCorpus();
     const diffs: string[] = [];
     const undetected: string[] = [];

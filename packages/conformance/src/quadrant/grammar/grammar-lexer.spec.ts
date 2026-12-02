@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../../jison/oracle.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { quadrantGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './quadrant-grammar.ts';
 
@@ -10,7 +11,7 @@ import { asJison, grammarTokens } from './quadrant-grammar.ts';
  */
 describe('quadrant grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('quadrant');
+    const oracle = capturedJisonLexer('quadrant');
     const diffs: string[] = [];
     for (const item of await quadrantGateCorpus()) {
       const v12 = await oracle.lexedText(item.source);
@@ -23,7 +24,7 @@ describe('quadrant grammar lexer', () => {
   }, 120_000);
 
   it('emits the jison token stream', async () => {
-    const oracle = await loadJisonLexerOracle('quadrant');
+    const oracle = capturedJisonLexer('quadrant');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await quadrantGateCorpus()) {

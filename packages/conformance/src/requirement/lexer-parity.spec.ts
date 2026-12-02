@@ -1,22 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { JISON_NAMES, requirementTokens } from '@mermaid-js/diagram-requirement';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonRule, JisonToken } from '../jison/oracle.ts';
-import type { CorpusItem } from '../types.ts';
-import {
-  D431_RULES,
-  D432_RULES,
-  DECIDED_RULES,
-  DIRECTIONS,
-  requirementGateCorpus,
-  VARIANTS,
-} from './corpus.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
+import { D431_RULES, D432_RULES, requirementGateCorpus, VARIANTS } from './corpus.ts';
+import { codeUnits } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D212, spec #520 T1, #560): the v13 requirement lexer
  * emits the same terminals, with the same images, as mermaid 12.2.0's
- * `requirementDiagram.jison` lexer on the text v12 lexed (`loadJisonLexerOracle('requirement')`),
+ * `requirementDiagram.jison` lexer on the text v12 lexed (`capturedJisonLexer('requirement')`, from the capture),
  * with the two decided changes below applied to v12's lexer itself.
  *
  * Normalisation, both sides:
@@ -99,61 +93,16 @@ const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`)
 const same = (a: JisonToken[] | undefined, b: JisonToken[] | undefined) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-const H = 'requirementDiagram\n';
-/** Non-ASCII code units each rule class treats apart: blanks, line ends, case folds, halves. */
-const NON_ASCII = [
-  0x85, 0xa0, 0xb5, 0xc0, 0xc4, 0x17f, 0x1680, 0x2000, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f,
-  0x212a, 0x3000, 0xd83d, 0xdc00, 0xfb02, 0xfeff, 0xfffe, 0xb6,
-].map((c) => String.fromCharCode(c));
-const ASCII = Array.from({ length: 128 }, (_, c) => String.fromCharCode(c));
-
-/**
- * Code units in each character-class position, generated: every unit inside an unquoted and a
- * quoted string (one source each; `<`, `>`, `=` and CR, which end an unquoted string with an
- * error or a line break, and `"` left out), and each ASCII unit and the non-ASCII ones above
- * at a token start and in a style statement (one source each, as jison stops at an error).
- */
-function codeUnits(): CorpusItem[] {
-  const all = Array.from({ length: 0x10000 }, (_, c) => String.fromCharCode(c));
-  const unquoted = all.filter((ch) => !'<>=\r\n"'.includes(ch));
-  const one = [...ASCII, ...NON_ASCII];
-  return [
-    { id: 'code units: unquoted', source: H + unquoted.map((ch) => `a${ch}b`).join('\n') },
-    {
-      id: 'code units: quoted',
-      source: H + 'requirement "' + all.filter((ch) => ch !== '"').join('') + '" {\n}',
-    },
-    ...one.map((ch, k) => ({ id: `code units: token start ${k}`, source: `${H}${ch}x\n` })),
-    ...one.map((ch, k) => ({ id: `code units: style ${k}`, source: `${H}style a ${ch}x:#f00\n` })),
-  ];
-}
-
-interface V12Lexer {
-  rules: RegExp[];
-}
-interface MermaidV12 {
-  mermaidAPI: {
-    getDiagramFromText(text: string): Promise<{ parser: { parser: { lexer: V12Lexer } } }>;
-  };
-}
-
 describe('requirement lexer parity with mermaid@12 (jison)', () => {
-  it('replaces the rules the two decisions name', async () => {
-    await loadJisonLexerOracle('requirement');
-    const mermaid = ((await import('mermaid-v12')) as unknown as { default: MermaidV12 }).default;
-    const { rules } = (await mermaid.mermaidAPI.getDiagramFromText('requirementDiagram\n')).parser
-      .parser.lexer;
-    expect(rules.length).toBe(71);
-    expect(rules[13]?.source).toBe(String.raw`^(?:\s+)`);
-    expect([8, 9, 10, 11].map((k) => rules[k]?.source)).toEqual(
-      DIRECTIONS.map((d) => String.raw`^(?:.*direction\s+${d}[^\n]*)`)
-    );
+  it('replaces the rules the two decisions name', () => {
+    // v12's own rule numbers and sources are checked by the capture command's self-check
+    // (`capture/tokens-self-check.ts`), the only code that runs v12's lexer with them.
     expect(Object.keys(D431_RULES)).toEqual(['13']);
     expect(Object.keys(D432_RULES)).toEqual(['8', '9', '10', '11']);
   });
 
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('requirement');
+    const oracle = capturedJisonLexer('requirement');
     const items = [...(await requirementGateCorpus()), ...codeUnits()];
     const diffs: string[] = [];
     const skipped: string[] = [];
@@ -171,7 +120,7 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
         excluded.push(item.id);
         continue;
       }
-      const v12 = await oracle.tokens(item.source, { rules: DECIDED_RULES });
+      const v12 = await oracle.tokens(item.source, { rules: 'D431+D432' });
       if (!v12) {
         skipped.push(item.id);
         continue;
@@ -182,10 +131,9 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
         if (item.id.startsWith('v12-')) specs++;
         if (item.id.startsWith('requirement-cases/')) cases++;
         const plain = await oracle.tokens(item.source);
-        const only = async (rules: Readonly<Record<number, JisonRule>>) =>
-          await oracle.tokens(item.source, { rules });
-        if (!same(plain, await only(D431_RULES))) changed.D431.push(item.id);
-        const d432 = await only(D432_RULES);
+        const only = async (rules: 'D431' | 'D432') => await oracle.tokens(item.source, { rules });
+        if (!same(plain, await only('D431'))) changed.D431.push(item.id);
+        const d432 = await only('D432');
         // A direction line's leading blanks leave its token: an image-only change.
         if (!same(plain, d432)) {
           if (same(trimDirections(plain), trimDirections(d432))) indented++;

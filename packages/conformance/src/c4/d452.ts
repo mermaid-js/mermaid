@@ -21,7 +21,7 @@
 import { c4Tokens, JISON_NAMES } from '@mermaid-js/diagram-c4';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import type { JisonLexerOracle, JisonToken } from '../jison/oracle.ts';
+import type { JisonToken } from '../jison/oracle.ts';
 
 /** The v13 tokens with a jison name, as `[name, image]`, and where each starts and ends. */
 export function v13Tokens(source: string): { tokens: JisonToken[]; ranges: [number, number][] } {
@@ -136,7 +136,7 @@ function stopsUnquoted(
  * the lexer-parity gate fails on that source.
  */
 export async function lexingExclusion(
-  oracle: JisonLexerOracle,
+  oracle: { tokens(source: string): Promise<JisonToken[] | undefined> },
   source: string
 ): Promise<Exclusion | undefined> {
   const v12 = await oracle.tokens(source);

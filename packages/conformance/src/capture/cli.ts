@@ -3,16 +3,18 @@
  * capture corpus (`sources.ts`) and writes `captured/v12/<type>.jsonl` (`format.ts`, D863).
  *
  * This command is the only code that loads `mermaid-v12` and `mermaid-parser-v12`; the specs
- * read its files through `reader.ts`. Run it when a spec reports a stale capture, and say in
+ * read its files through `reader.ts` (and `lexers.ts`). Before it writes a line it runs the
+ * lexer oracles' self-check (`tokens-self-check.ts`) and stops if one case fails. Run it when a spec reports a stale capture, and say in
  * the PR why the capture lines changed, as for a divergence entry.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadOracle } from '../oracle.ts';
 import { captureItems } from './capture.ts';
-import { formatCapture } from './format.ts';
+import { formatCapture, shareTokens } from './format.ts';
 import { CAPTURED_V12_DIR } from './reader.ts';
 import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
+import { checkLexerOracles } from './tokens-self-check.ts';
 
 /** The `mermaid@12` the capture is taken from (D316). */
 const V12_VERSION = '12.2.0';
@@ -33,11 +35,18 @@ if (oracle.version !== V12_VERSION) {
   process.stderr.write(`mermaid-v12 is ${oracle.version}; the capture is of ${V12_VERSION}\n`);
   process.exit(1);
 }
+// The lexer oracles the `tokens` kind runs must still read v12 as they did (T2 #1608).
+try {
+  await checkLexerOracles();
+} catch (error) {
+  process.stderr.write(`the lexer oracles' self-check failed: ${String(error)}\n`);
+  process.exit(1);
+}
 mkdirSync(CAPTURED_V12_DIR, { recursive: true });
 for (const type of types) {
   const started = performance.now();
-  const lines = await captureItems(await captureCorpus(type), oracle);
-  writeFileSync(join(CAPTURED_V12_DIR, `${type}.jsonl`), formatCapture(lines));
+  const lines = await captureItems(await captureCorpus(type), oracle, { type });
+  writeFileSync(join(CAPTURED_V12_DIR, `${type}.jsonl`), formatCapture(shareTokens(lines)));
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   process.stdout.write(`${type}: ${lines.length} lines (${seconds} s)\n`);
 }

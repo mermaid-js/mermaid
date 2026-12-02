@@ -24,7 +24,7 @@
  *   | Field | Ticket | What it holds |
  *   | --- | --- | --- |
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
- *   | `tokens` | T2 #1608 | the lexer's token stream for the type |
+ *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D621, D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}) |
  *   | `grammar` | T3 #1609 | grammar results; each generated sentence is a line of its own, `id` `sentence/<hash>` |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
@@ -45,10 +45,40 @@
  * source: the command refuses a corpus that gives one id two sources.
  */
 
+import { inputHash } from '../divergences.ts';
+
 /** v12's verdict on a source: the oracle's `parse` (`oracle.ts`), without the DB. */
 export type CapturedParse =
   | { accepted: true; diagramType: string }
   | { accepted: false; error: string };
+
+/** A token as the lexer gates compare it: its terminal or token type name, and its image. */
+export type CapturedToken = [name: string, image: string];
+
+/**
+ * What v12's lexer for the type did with a source (`tokens`, T2 #1608): `null` when v12 never ran
+ * that lexer on it (another type was detected, or preprocessing threw).
+ *
+ * - `text`: the exact text the lexer read, v12's rewrites applied (CRLF, front matter,
+ *   directives, comment lines, `encodeEntities`, the appended `\n`). `null` only when the
+ *   diagram parser was reached but its lexer was not (treeView's box pass threw).
+ * - `parsed`: what v12's diagram parser received, when it is not `text` (treeView's box pass).
+ * - `tokens`: the stream on `text`, as written: a jison stream ends with `LEXICAL_ERROR` at a
+ *   lexical error, a Chevrotain stream stops before its first error (`errorAt`).
+ * - `clip`, `clipHidden`: the index of the token (or hidden token) whose image ends in the `\n`
+ *   v12 appended; the gates that compare with the source take that `\n` off.
+ * - `hidden`, `errorAt`: Chevrotain only: the hidden-group tokens (left out when there are
+ *   none), and the offset in `text` of the first lexer error.
+ */
+export type CapturedTokens = {
+  text: string | null;
+  parsed?: string;
+  tokens?: CapturedToken[];
+  clip?: number;
+  hidden?: CapturedToken[];
+  clipHidden?: number;
+  errorAt?: number;
+} | null;
 
 /**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
@@ -56,12 +86,63 @@ export type CapturedParse =
  */
 export interface CaptureKinds {
   parse: CapturedParse;
+  tokens: CapturedTokens | SameTokens;
 }
 
 export type CaptureKind = keyof CaptureKinds;
 
+/**
+ * The id of a source a spec asks about by its text, not by an id (`lexers.ts`): `source/` and a
+ * hash of its UTF-16 code units. Unlike `inputHash`, which hashes UTF-8 and so reads every lone
+ * surrogate as U+FFFD, it tells apart the sources the code-unit gates build.
+ */
+export const sourceId = (source: string): string =>
+  `source/${inputHash(JSON.stringify(source)).slice('sha256:'.length)}`;
+
+/**
+ * A `tokens` field whose value is the one an earlier line (in file order) holds in `field`
+ * (its own field name when left out): the CRLF and commented copies of a gate source lex to
+ * the same stream, so the stream is written once ({@link shareTokens}).
+ */
+export interface SameTokens {
+  same: string;
+  field?: string;
+}
+
+/** `lines` with each `tokens` field that repeats one written earlier replaced by a reference. */
+export function shareTokens(lines: readonly CaptureLine[]): CaptureLine[] {
+  const sorted = [...lines].sort((a, b) => compareIds(a.id, b.id));
+  const first = new Map<string, SameTokens>();
+  return sorted.map((line) => {
+    const out: Record<string, unknown> = { ...line };
+    for (const [field, value] of Object.entries(line)) {
+      if (field !== 'tokens' && !field.startsWith('tokens@')) continue;
+      if (value === null) continue;
+      const key = JSON.stringify(value);
+      const earlier = first.get(key);
+      if (!earlier) {
+        first.set(key, { same: line.id, ...(field !== 'tokens' && { field }) });
+        continue;
+      }
+      const ref: SameTokens = { same: earlier.same };
+      const at = earlier.field ?? 'tokens';
+      if (at !== field) ref.field = at;
+      out[field] = ref;
+    }
+    return out as CaptureLine;
+  });
+}
+
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse'];
+export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'tokens'];
+
+/**
+ * Whether a line of `id` holds `kind`. Every kind but `tokens` is on every line; `tokens` is
+ * not on the generated grammar sentences (`sentence/<hash>`, T3 #1609), which no lexer gate
+ * lexes.
+ */
+export const kindCovers = (kind: CaptureKind, id: string): boolean =>
+  kind !== 'tokens' || !id.startsWith('sentence/');
 
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;

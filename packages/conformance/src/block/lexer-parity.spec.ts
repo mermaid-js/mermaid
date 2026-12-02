@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { blockTokens, JISON_NAMES } from '@mermaid-js/diagram-block';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { blockGateCorpus, VARIANTS } from './corpus.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D212, #553): the v13 block lexer emits the same
  * terminals, with the same images, as mermaid 12.2.0's `block.jison` lexer on the text v12
- * lexed (`loadJisonLexerOracle('block')`).
+ * lexed (as captured, `capturedJisonLexer('block')`).
  *
  * Normalisation, both sides:
  * - images are compared as v12's parser read them: entity placeholders decoded, CRLF as LF;
@@ -70,7 +71,7 @@ const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`)
 
 describe('block lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('block');
+    const oracle = capturedJisonLexer('block');
     const items = await blockGateCorpus();
     const diffs: string[] = [];
     const skipped: string[] = [];

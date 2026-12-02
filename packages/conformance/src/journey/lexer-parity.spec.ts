@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { journeyGateCorpus } from './corpus.ts';
 import { excludeAccEof, v12Tokens, v13Tokens } from './gate.ts';
 
@@ -29,7 +29,7 @@ import { excludeAccEof, v12Tokens, v13Tokens } from './gate.ts';
  */
 describe('journey lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and variants', async () => {
-    const oracle = await loadJisonLexerOracle('journey');
+    const oracle = capturedJisonLexer('journey');
     const items = await journeyGateCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     const skipped: string[] = [];

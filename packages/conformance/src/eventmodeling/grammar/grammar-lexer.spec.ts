@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadLangiumLexerOracle } from '../../langium-lexer.ts';
-import type { LangiumToken } from '../../langium-lexer.ts';
+import { capturedLangiumLexer } from '../../capture/lexers.ts';
+import type { CapturedToken as LangiumToken } from '../../capture/lexers.ts';
 import { eventModelingGateCorpus } from '../corpus.ts';
 import { grammarTokens, HIDDEN, LANGIUM_NAME } from './eventmodeling-grammar.ts';
 
@@ -12,7 +12,7 @@ import { grammarTokens, HIDDEN, LANGIUM_NAME } from './eventmodeling-grammar.ts'
  */
 describe('eventmodeling grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadLangiumLexerOracle('eventmodeling');
+    const oracle = capturedLangiumLexer('eventmodeling');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await eventModelingGateCorpus()) {
@@ -28,7 +28,7 @@ describe('eventmodeling grammar lexer', () => {
   }, 120_000);
 
   it('emits the Chevrotain token stream', async () => {
-    const oracle = await loadLangiumLexerOracle('eventmodeling');
+    const oracle = capturedLangiumLexer('eventmodeling');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await eventModelingGateCorpus()) {

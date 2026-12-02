@@ -6,15 +6,21 @@
 import { inputHash } from '../divergences.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem } from '../types.ts';
-import { compareIds } from './format.ts';
+import { compareIds, kindCovers, settingField } from './format.ts';
 import type { CaptureKind, CaptureKinds, CaptureLine } from './format.ts';
+import { Fields } from './fields.ts';
+import { captureTokens } from './tokens-capturer.ts';
 
 /**
  * What one kind records for one item. A ticket that adds a kind (`format.ts`) adds its
  * capturer here. It must leave the oracle as it found it: items run one after another.
  */
-type Capturers = {
-  [K in CaptureKind]: (item: CorpusItem, oracle: Oracle) => Promise<CaptureKinds[K]>;
+export type Capturers = {
+  [K in CaptureKind]: (
+    item: CorpusItem,
+    oracle: Oracle,
+    type: string
+  ) => Promise<CaptureKinds[K] | Fields<CaptureKinds[K]>>;
 };
 
 export const CAPTURERS: Capturers = {
@@ -24,6 +30,7 @@ export const CAPTURERS: Capturers = {
       ? { accepted: true, diagramType: result.diagramType }
       : { accepted: false, error: result.error };
   },
+  tokens: (item, _oracle, type) => captureTokens(type, item.source),
 };
 
 /**
@@ -33,7 +40,16 @@ export const CAPTURERS: Capturers = {
  */
 export async function captureItems(
   items: Iterable<CorpusItem>,
-  oracle: Oracle
+  oracle: Oracle,
+  {
+    type = '',
+    capturers = CAPTURERS,
+  }: {
+    /** The capture's type, which a capturer may need (the lexer to run). */
+    type?: string;
+    /** The kinds to capture: every kind by default; the specs pass stand-ins. */
+    capturers?: Partial<Capturers>;
+  } = {}
 ): Promise<CaptureLine[]> {
   const sources = new Map<string, string>();
   for (const { id, source } of items) {
@@ -44,8 +60,17 @@ export async function captureItems(
   const lines: CaptureLine[] = [];
   for (const [id, source] of [...sources].sort(([a], [b]) => compareIds(a, b))) {
     const line: Record<string, unknown> = { id, hash: inputHash(source) };
-    for (const [kind, capture] of Object.entries(CAPTURERS))
-      line[kind] = await capture({ id, source }, oracle);
+    for (const [kind, capture] of Object.entries(capturers)) {
+      if (!kindCovers(kind as CaptureKind, id)) continue;
+      const result: unknown = await capture({ id, source }, oracle, type);
+      if (!(result instanceof Fields)) {
+        line[kind] = result;
+        continue;
+      }
+      if (result.plain !== undefined) line[kind] = result.plain;
+      for (const [setting, value] of result.settings)
+        line[settingField(kind as CaptureKind, setting)] = value;
+    }
     lines.push(line as CaptureLine);
   }
   return lines;

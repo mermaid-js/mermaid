@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { sankeyGateCorpus } from '../corpus.ts';
 import { asJison, cutStall, grammarTokens } from './sankey-grammar.ts';
 
@@ -10,7 +10,7 @@ import { asJison, cutStall, grammarTokens } from './sankey-grammar.ts';
  */
 describe('sankey grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('sankey');
+    const oracle = capturedJisonLexer('sankey');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await sankeyGateCorpus()) {
@@ -26,7 +26,7 @@ describe('sankey grammar lexer', () => {
   }, 120_000);
 
   it('emits the jison token stream', async () => {
-    const oracle = await loadJisonLexerOracle('sankey');
+    const oracle = capturedJisonLexer('sankey');
     const diffs: string[] = [];
     let compared = 0;
     let stalls = 0;

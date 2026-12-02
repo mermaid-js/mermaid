@@ -65,6 +65,12 @@ export interface JisonLexerOracle {
    * clipped to the source as v13's are.
    */
   tokens(source: string, options?: TokensOptions): Promise<JisonToken[] | undefined>;
+  /**
+   * {@link tokens} of a text as given, which v12's lexer read for some source
+   * ({@link lexedText}): no v12 parse, a fresh `yy`. For the capture command, which lexes one
+   * text with and without the appended `\n` and under replaced rules.
+   */
+  tokensOf(text: string, options?: TokensOptions): JisonToken[];
   /** The exact text v12's lexer for this type received for `source`, or undefined. */
   lexedText(source: string): Promise<string | undefined>;
   /**
@@ -187,42 +193,46 @@ async function load(type: JisonType, descriptor: JisonTypeDescriptor): Promise<J
     },
     async tokens(source, options = {}) {
       const input = await lexedText(source);
-      if (input === undefined) return undefined;
-      const listeners: ((name: string, image: string) => void)[] = [];
-      setInput(input, yy({ db, lexer, onToken: (listener) => listeners.push(listener) }));
-      const restore = options.rules ? replaceRules(lexer, options.rules) : undefined;
-      const out: JisonToken[] = [];
-      let clipped = options.keepAppendedNewline === true;
-      let left = input.length;
-      try {
-        for (let stalled = 0; stalled < MAX_STALLED; ) {
-          let t: number | string;
-          try {
-            t = lexer.lex();
-          } catch {
-            out.push([LEXICAL_ERROR, '']);
-            break;
-          }
-          if (t === 1) break; // $end
-          stalled = lexer._input.length < left ? 0 : stalled + 1;
-          left = lexer._input.length;
-          let image = lexer.yytext;
-          // The first token returned once the text is used up: its match took the appended
-          // `\n`, unless a skipped rule did (then it does not end in `\n`, or it is empty).
-          if (!clipped && lexer._input === '') {
-            clipped = true;
-            if (image.endsWith('\n')) image = image.slice(0, -1);
-          }
-          out.push([typeof t === 'number' ? (parser.terminals_[t] ?? String(t)) : t, image]);
-          for (const listener of listeners) listener(...(out.at(-1) as JisonToken));
-        }
-      } finally {
-        // A listener may throw: v12's own rules go back on the cached lexer either way.
-        restore?.();
-      }
-      return out;
+      return input === undefined ? undefined : tokensOf(input, options);
     },
+    tokensOf,
   };
+
+  function tokensOf(input: string, options: TokensOptions = {}): JisonToken[] {
+    const listeners: ((name: string, image: string) => void)[] = [];
+    setInput(input, yy({ db, lexer, onToken: (listener) => listeners.push(listener) }));
+    const restore = options.rules ? replaceRules(lexer, options.rules) : undefined;
+    const out: JisonToken[] = [];
+    let clipped = options.keepAppendedNewline === true;
+    let left = input.length;
+    try {
+      for (let stalled = 0; stalled < MAX_STALLED; ) {
+        let t: number | string;
+        try {
+          t = lexer.lex();
+        } catch {
+          out.push([LEXICAL_ERROR, '']);
+          break;
+        }
+        if (t === 1) break; // $end
+        stalled = lexer._input.length < left ? 0 : stalled + 1;
+        left = lexer._input.length;
+        let image = lexer.yytext;
+        // The first token returned once the text is used up: its match took the appended
+        // `\n`, unless a skipped rule did (then it does not end in `\n`, or it is empty).
+        if (!clipped && lexer._input === '') {
+          clipped = true;
+          if (image.endsWith('\n')) image = image.slice(0, -1);
+        }
+        out.push([typeof t === 'number' ? (parser.terminals_[t] ?? String(t)) : t, image]);
+        for (const listener of listeners) listener(...(out.at(-1) as JisonToken));
+      }
+    } finally {
+      // A listener may throw: v12's own rules go back on the cached lexer either way.
+      restore?.();
+    }
+    return out;
+  }
 }
 
 /**

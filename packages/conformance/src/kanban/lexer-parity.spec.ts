@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { JISON_NAMES, kanbanTokens } from '@mermaid-js/diagram-kanban';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { kanbanGateCorpus, VARIANTS } from './corpus.ts';
 import { accProblem, accRanges, asPlaceholders, withPlaceholders } from './acc-divergence.ts';
 
@@ -67,7 +68,7 @@ function v13Tokens(source: string): JisonToken[] {
 
 describe('kanban lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('kanban');
+    const oracle = capturedJisonLexer('kanban');
     const items = await kanbanGateCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     const skipped: string[] = [];

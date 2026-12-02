@@ -7,9 +7,11 @@ import {
   LANGIUM_NAMES,
 } from '@mermaid-js/diagram-gitgraph/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { LANGIUM_LEXERS, loadLangiumLexerOracle } from '../langium-lexer.ts';
-import { rowOf } from '../tables.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
 import { gitGraphGateCorpus } from './corpus.ts';
 
 /**
@@ -94,21 +96,49 @@ function firstDiff(a: LangiumToken[], b: LangiumToken[]): string | undefined {
   return `@${at}\n    v12 ${show(a.slice(from, at + 3))}\n    v13 ${show(b.slice(from, at + 3))}`;
 }
 
-/** v12's token types for gitGraph, in Chevrotain's match order. */
-async function v12Vocabulary(): Promise<string[]> {
-  const { factory, key } = rowOf(LANGIUM_LEXERS, 'gitGraph', 'LANGIUM_LEXERS');
-  const parser = (await import('mermaid-parser-v12')) as unknown as Record<
-    string,
-    () => Record<string, { parser: { Lexer: { definition: Record<string, { name: string }> } } }>
-  >;
-  // Langium keeps the token types by name, in the order Chevrotain tries them.
-  const definition = parser[factory]?.()[key]?.parser.Lexer.definition ?? {};
-  return Object.values(definition).map((t) => t.name);
-}
+/**
+ * v12's token types for gitGraph, in Chevrotain's match order: the names
+ * `@mermaid-js/parser@2.0.1`'s `createGitGraphServices().GitGraph.parser.Lexer.definition` keeps
+ * (D863: a bounded value of v12, written as a literal).
+ */
+const V12_VOCABULARY: readonly string[] = [
+  'cherry-pick',
+  'gitGraph:',
+  'HIGHLIGHT',
+  'gitGraph',
+  'checkout',
+  'REVERSE',
+  'parent:',
+  'commit',
+  'NORMAL',
+  'branch',
+  'order:',
+  'switch',
+  'type:',
+  'merge',
+  'msg:',
+  'tag:',
+  'id:',
+  'LR',
+  'TB',
+  'BT',
+  ':',
+  'ACC_DESCR',
+  'ACC_TITLE',
+  'TITLE',
+  'INT',
+  'STRING',
+  'NEWLINE',
+  'WHITESPACE',
+  'YAML',
+  'DIRECTIVE',
+  'SINGLE_LINE_COMMENT',
+  'REFERENCE',
+];
 
 describe('gitGraph lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
-  it('has 2.0.1’s token vocabulary, in its match order', async () => {
-    const v12 = await v12Vocabulary();
+  it('has 2.0.1’s token vocabulary, in its match order', () => {
+    const v12 = V12_VOCABULARY;
     const v13 = Object.values(LANGIUM_NAMES).filter((n) => n !== ERROR);
     // WHITESPACE is skipped: v13 writes no token for it.
     expect([...v13, 'WHITESPACE'].sort()).toEqual([...v12].sort());
@@ -118,7 +148,7 @@ describe('gitGraph lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () 
   });
 
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the quirks', async () => {
-    const oracle = await loadLangiumLexerOracle('gitGraph');
+    const oracle = capturedLangiumLexer('gitgraph');
     const items = await gitGraphGateCorpus();
     const diffs: string[] = [];
     // Exclusions that still differ somewhere, so each one is still needed.

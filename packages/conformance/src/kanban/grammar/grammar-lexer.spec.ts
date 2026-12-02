@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { kanbanGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './kanban-grammar.ts';
 import { accProblem, accRanges, asPlaceholders, withPlaceholders } from '../acc-divergence.ts';
@@ -13,7 +13,7 @@ import { accProblem, accRanges, asPlaceholders, withPlaceholders } from '../acc-
  */
 describe('kanban grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('kanban');
+    const oracle = capturedJisonLexer('kanban');
     const diffs: string[] = [];
     for (const item of await kanbanGateCorpus()) {
       const v12 = await oracle.lexedText(item.source);
@@ -26,7 +26,7 @@ describe('kanban grammar lexer', () => {
   }, 120_000);
 
   it('emits the jison token stream', async () => {
-    const oracle = await loadJisonLexerOracle('kanban');
+    const oracle = capturedJisonLexer('kanban');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await kanbanGateCorpus()) {

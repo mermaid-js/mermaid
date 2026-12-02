@@ -14,7 +14,7 @@ Implementing a whole spec with one agent per ticket? Also read [orchestration.md
 | v12 at runtime (the **oracle**) | the `mermaid-v12` dev dependency in `packages/conformance`, loaded only by the capture command. `src/oracle.ts` stubs DOMPurify so it parses in Node. Until #1044's tickets land, some spec families still call it live; a new spec reads the capture instead, and a kind the capture lacks is added to the command, not called from the spec. |
 | Plugin contract | `DiagramPlugin<M, L>` in `@mermaid-js/core` (DESIGN §12.1) |
 | Worked example | `packages/diagram-flowchart` (`parser/`, `render/`, `grammar/`, `v12-specs/`) |
-| Parity runner | `packages/conformance`: export the type's `DiagramAdapter` suite from `src/<type>/suite.ts` (`parity`); `src/registry.ts` finds it. The jison lexer oracle for every jison type is `loadJisonLexerOracle(type)` in `src/jison/oracle.ts` (D212). |
+| Parity runner | `packages/conformance`: export the type's `DiagramAdapter` suite from `src/<type>/suite.ts` (`parity`); `src/registry.ts` finds it. The jison lexer oracle for every jison type is `loadJisonLexerOracle(type)` in `src/jison/oracle.ts` (D212), run by the capture command; specs read its tokens with `capturedJisonLexer(type)` (`src/capture/lexers.ts`). |
 | Corpus | `e2e/diagrams/<type>/**/*.mmd` plus strings harvested from the v12 specs (`harvest <type>`, `corpus/<type>-v12-specs.json`) |
 | Generators and gates | the `gen:*` / `check:*` scripts in the root `package.json`; `pnpm regen` runs every generator. `pnpm check` is the full gate. |
 | Shared lists | none to edit: every shared table finds the type from its own files. Where each entry goes: [shared-files.md](shared-files.md). |

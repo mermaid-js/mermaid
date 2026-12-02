@@ -90,8 +90,11 @@ export interface LangiumLexerOracle {
    * {@link input} is.
    */
   lex(source: string): Promise<LangiumLex | undefined>;
-  /** Lex `text` as given: no v12 preprocessing, nothing clipped. */
-  lexText(text: string): LangiumLex;
+  /**
+   * Lex `text` as given: no v12 preprocessing, nothing clipped, or with `clip` the `\n` v12
+   * appended taken off the token that ends the text, as {@link lex} does.
+   */
+  lexText(text: string, clip?: boolean): LangiumLex;
 }
 
 export interface ChevrotainToken {
@@ -257,7 +260,7 @@ async function load(descriptor: LangiumLexerDescriptor): Promise<LangiumLexerOra
   return {
     trace,
     input,
-    lexText: (text) => chevrotainLex(lexer, text, false),
+    lexText: (text, clip = false) => chevrotainLex(lexer, text, clip),
     async lex(source) {
       const text = await input(source);
       return text === undefined ? undefined : chevrotainLex(lexer, text, true);

@@ -1,14 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { flowchartTokens, FlowTokenKind } from '@mermaid-js/diagram-flowchart';
 import { JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
-import { corpusFromDir, isEmbeddedFixture, REPO_ROOT } from '../corpus.ts';
-import type { CorpusItem } from '../types.ts';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { D621_RULES, LINK_ID_12_3, LINK_ID_RULE } from './d621.ts';
+import { flowchartLexerCorpus } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (notes/07): the v13 flowchart lexer emits the same terminals, with the same
@@ -80,66 +78,22 @@ function cutEntityError(tokens: JisonToken[]): JisonToken[] {
   return i < 0 ? tokens : [...tokens.slice(0, i), ['INVALID', '']];
 }
 
-async function corpus(): Promise<CorpusItem[]> {
-  const items: CorpusItem[] = [];
-  for await (const item of corpusFromDir(join(REPO_ROOT, 'e2e/diagrams/flowchart'), 'e2e')) {
-    if (!isEmbeddedFixture(item)) items.push(item);
-  }
-  const specs = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'packages/conformance/corpus/flowchart-v12-specs.json'), 'utf8')
-  ) as CorpusItem[];
-  const cases = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'packages/conformance/corpus/flowchart-cases.json'), 'utf8')
-  ) as CorpusItem[];
-  const all = [...items, ...specs, ...cases];
-  return [
-    ...all,
-    ...all.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
-  ];
-}
-
-/**
- * `src` with nine comment lines after every line of the body, or one through the middle of a
- * one-line body. v12 removed them before lexing, so tokens must match across them.
- */
-function commented(src: string): string {
-  const head = /^---[\s\S]*?\n---[^\S\n]*\n/.exec(src)?.[0] ?? '';
-  const body = src.slice(head.length);
-  const lines = body.split('\n');
-  const cut = Math.floor(body.length / 2);
-  const split = body.slice(0, cut) + '\n%% cut\n' + body.slice(cut);
-  return head + (lines.length > 2 ? lines.join('\n' + '  %% c\n'.repeat(9)) : split);
-}
-
-interface V12Lexer {
-  rules: RegExp[];
-}
-interface MermaidV12 {
-  mermaidAPI: {
-    getDiagramFromText(text: string): Promise<{ parser: { parser: { lexer: V12Lexer } } }>;
-  };
-}
-
 describe('flowchart lexer parity with mermaid@12 (jison)', () => {
-  it('replaces the rule D621 names, and only it', async () => {
-    await loadJisonLexerOracle('flowchart');
-    const mermaid = ((await import('mermaid-v12')) as unknown as { default: MermaidV12 }).default;
-    const { rules } = (await mermaid.mermaidAPI.getDiagramFromText('flowchart TD\n')).parser.parser
-      .lexer;
-    expect(rules.length).toBe(122);
-    expect(rules[LINK_ID_RULE]?.source).toBe(String.raw`^(?:[^\s\"]+@(?=[^\{\"]))`);
+  it('replaces the rule D621 names, and only it', () => {
+    // v12's own rule table (122 rules, LINK_ID's number and source) is checked by the capture
+    // command before it captures `tokens@rules=D621` (`capture/tokens-self-check.ts`).
     expect(Object.keys(D621_RULES)).toEqual([String(LINK_ID_RULE)]);
     // flow.jison at 12.3.0 (a5060b1d8): `[^\s\"\[\]\(\)\{\}\|]+\@(?=[^\{\"])`.
     expect(LINK_ID_12_3.source).toBe(String.raw`^(?:[^\s"[\](){}|]+@(?=[^{"]))`);
   });
 
   it('emits the same tokens over the e2e fixtures and the v12 spec strings', async () => {
-    const oracle = await loadJisonLexerOracle('flowchart');
-    const items = await corpus();
+    const oracle = capturedJisonLexer('flowchart');
+    const items = await flowchartLexerCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     let compared = 0;
     for (const item of items) {
-      const v12 = (await oracle.tokens(item.source, { rules: D621_RULES }))?.map(
+      const v12 = (await oracle.tokens(item.source, { rules: 'D621' }))?.map(
         ([n, i]): JisonToken => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
       );
       if (!v12) continue;
