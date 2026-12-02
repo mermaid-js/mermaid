@@ -276,7 +276,17 @@ function chooseLayout(
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(asked, name, found, textOutput, warn);
   const ready = found.state === 'ready';
-  const offers: unknown = registry.layoutEntry(name)?.supports;
+  // D861 (#690): any graph type may select `swimlane` (D535), but only a plugin with a lane part
+  // draws lanes. Only with mermaid's own engine: a loader registered under the name has no lanes
+  // to promise, and text output never lays out with it.
+  const entry = registry.layoutEntry(name);
+  if (name === 'swimlane' && ready && !entry && !plugin.layoutParts?.has(name)) {
+    warn({
+      code: 'SWIMLANE_LANES_NOT_DRAWN',
+      message: `Layout "swimlane" draws lanes only for flowchart; this ${plugin.id} diagram's groups are placed side by side as plain groups.`,
+    });
+  }
+  const offers: unknown = entry?.supports;
   return {
     // D784: text output lays out with core's `layered`, whatever loader has the name.
     // `supports` is an offer: a value this Mermaid does not know is not asked for, and one that

@@ -200,7 +200,8 @@ describe('the swimlane engine, a peer of layered (D535)', () => {
     const e = thrown(() => m.renderSync(withLayout('swimlane')));
     expect((e as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'swimlane' }]);
     const r = await m.render('p', withLayout('swimlane'));
-    expect(r.warnings).toEqual([]);
+    // D861: the probe declares no lane part, so the engine places it and lanes are not drawn.
+    expect(r.warnings.map((w) => w.code)).toEqual(['SWIMLANE_LANES_NOT_DRAWN']);
     expect(desc(r.svg)).toBe(BY_SWIMLANE);
     expect(desc(m.renderSync(withLayout('swimlane')).svg)).toBe(BY_SWIMLANE);
   });
