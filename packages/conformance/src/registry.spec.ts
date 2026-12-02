@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { CAPTURE_TYPES } from './capture/sources.ts';
 import { resolveCorpus } from './corpus.ts';
-import { PARITY_SUITES } from './registry.ts';
+import { CAPTURE_OF, HEADERS } from './detection-cases.ts';
+import { PARITY_SUITES, PARITY_SUITES_BY_TYPE } from './registry.ts';
 import { typeDirs } from './type-files.ts';
 
 /**
@@ -22,6 +24,24 @@ describe('the parity registry', () => {
     const owners = new Map<string, string[]>();
     for (const [t, id] of claims) owners.set(t, [...(owners.get(t) ?? []), id]);
     expect([...owners].filter(([, ids]) => ids.length > 1)).toEqual([]);
+  });
+
+  // The detection cases as capture lines (#1618, `capture/cases.ts`): here, where the suites are
+  // already loaded, so that the check needs no time of its own (decision 2 of the #1044 review).
+  it("captures a detector row's cases with the type whose adapter reports it, else with flowchart", () => {
+    const reporter = new Map(
+      [...PARITY_SUITES_BY_TYPE].flatMap(([dir, suites]) =>
+        suites.flatMap(({ adapter }) => adapter.v12Types.map((t) => [t, dir] as const))
+      )
+    );
+    expect(Object.keys(CAPTURE_OF)).toEqual(Object.keys(HEADERS));
+    const unreported: string[] = [];
+    for (const [row, type] of Object.entries(CAPTURE_OF)) {
+      expect(CAPTURE_TYPES, row).toContain(type);
+      if (!reporter.has(row)) unreported.push(row);
+      expect(type, row).toBe(reporter.get(row) ?? 'flowchart');
+    }
+    expect(unreported).toEqual(['c4beta', 'swimlane', 'json']);
   });
 
   it('has each corpus item detected by one adapter at most', async () => {
