@@ -165,11 +165,6 @@
       "count": 1
     }
   },
-  "packages/conformance/src/runner.ts": {
-    "tsdoc/syntax": {
-      "count": 2
-    }
-  },
   "packages/core/src/ascii/glyphs.spec.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 8

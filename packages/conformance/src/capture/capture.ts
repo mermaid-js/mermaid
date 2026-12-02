@@ -5,17 +5,64 @@
  */
 import { inputHash } from '../divergences.ts';
 import type { Oracle } from '../oracle.ts';
-import type { CorpusItem } from '../types.ts';
-import { compareIds } from './format.ts';
-import type { CaptureKind, CaptureKinds, CaptureLine } from './format.ts';
+import type { CorpusItem, DiagramAdapter } from '../types.ts';
+import { compareIds, KIND_ORDER, kindApplies, packModel, settingField } from './format.ts';
+import type {
+  CaptureKind,
+  CaptureKinds,
+  CaptureLine,
+  CapturedAdapterModel,
+  Setting,
+} from './format.ts';
+
+/**
+ * A result some spec needs under a setting as well as plainly (`format.ts`, "Settings"): for
+ * each item `of` gives a setting for, `parse` and `model` are captured again with the oracle
+ * `oracle` makes for that setting, in the fields `parse@…` and `model@…`.
+ */
+export interface CaptureSettingRule {
+  of(item: CorpusItem): Setting | undefined;
+  oracle(setting: Setting, oracle: Oracle): Promise<Oracle>;
+}
+
+/** What the capturers are given besides the item and the oracle. */
+export interface CaptureContext {
+  /**
+   * The parity adapters whose v12 model the `model` kind records: every suite's
+   * (`PARITY_SUITES`). The command passes them; the registry guarantees one per v12 type.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type
+  adapters: readonly DiagramAdapter<any>[];
+  /** The settings to capture besides the plain fields (`<type>/model-capture.ts`). */
+  settings?: readonly CaptureSettingRule[];
+}
 
 /**
  * What one kind records for one item. A ticket that adds a kind (`format.ts`) adds its
  * capturer here. It must leave the oracle as it found it: items run one after another.
  */
 type Capturers = {
-  [K in CaptureKind]: (item: CorpusItem, oracle: Oracle) => Promise<CaptureKinds[K]>;
+  [K in CaptureKind]: (
+    item: CorpusItem,
+    oracle: Oracle,
+    context: CaptureContext
+  ) => Promise<CaptureKinds[K]>;
 };
+
+/**
+ * v12's model of `source` as `adapter` reads it: parsed with the adapter's config for the
+ * source (`v12ConfigFor`, else `v12Config`), normalised with `normaliseV12` at once (v12's DB
+ * may be a singleton), before any bridge. The runner's live path and the capturer share it.
+ */
+export async function v12AdapterModel(
+  adapter: DiagramAdapter<unknown>,
+  source: string,
+  oracle: Oracle
+): Promise<CapturedAdapterModel> {
+  const config = adapter.v12ConfigFor?.(source) ?? adapter.v12Config;
+  const result = await oracle.parse(source, config);
+  return result.accepted ? { model: adapter.normaliseV12(result.db) } : { error: result.error };
+}
 
 export const CAPTURERS: Capturers = {
   async parse(item, oracle) {
@@ -24,16 +71,32 @@ export const CAPTURERS: Capturers = {
       ? { accepted: true, diagramType: result.diagramType }
       : { accepted: false, error: result.error };
   },
+  async model(item, oracle, { adapters }) {
+    const verdict = await oracle.parse(item.source);
+    if (!verdict.accepted) return {};
+    const models: Record<string, CapturedAdapterModel> = {};
+    for (const adapter of adapters.filter((a) => a.v12Types.includes(verdict.diagramType))) {
+      const result = await v12AdapterModel(adapter, item.source, oracle);
+      try {
+        models[adapter.id] = 'model' in result ? { model: packModel(result.model) } : result;
+      } catch (error) {
+        throw new Error(`"${item.id}", ${adapter.id}: ${(error as Error).message}`);
+      }
+    }
+    return models;
+  },
 };
 
 /**
- * One line per id of `items`, with every kind of {@link CAPTURERS}, sorted by id. An id met
- * twice with one source is captured once; an id met with two sources is an error, since the
- * capture could not tell a spec which one it holds.
+ * One line per id of `items`, with every kind of {@link CAPTURERS}, sorted by id, and the
+ * fields of each setting of `context.settings` that applies. An id met twice with one source is
+ * captured once; an id met with two sources is an error, since the capture could not tell a spec
+ * which one it holds.
  */
 export async function captureItems(
   items: Iterable<CorpusItem>,
-  oracle: Oracle
+  oracle: Oracle,
+  context: CaptureContext
 ): Promise<CaptureLine[]> {
   const sources = new Map<string, string>();
   for (const { id, source } of items) {
@@ -43,9 +106,17 @@ export async function captureItems(
   }
   const lines: CaptureLine[] = [];
   for (const [id, source] of [...sources].sort(([a], [b]) => compareIds(a, b))) {
+    const item = { id, source };
     const line: Record<string, unknown> = { id, hash: inputHash(source) };
-    for (const [kind, capture] of Object.entries(CAPTURERS))
-      line[kind] = await capture({ id, source }, oracle);
+    for (const kind of KIND_ORDER)
+      if (kindApplies(kind, id)) line[kind] = await CAPTURERS[kind](item, oracle, context);
+    for (const rule of context.settings ?? []) {
+      const setting = rule.of(item);
+      if (!setting) continue;
+      const under = await rule.oracle(setting, oracle);
+      for (const kind of ['parse', 'model'] as const)
+        line[settingField(kind, setting)] = await CAPTURERS[kind](item, under, context);
+    }
     lines.push(line as CaptureLine);
   }
   return lines;

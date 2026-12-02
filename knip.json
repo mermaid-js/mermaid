@@ -27,6 +27,7 @@
         "src/theme/vocabulary.ts",
         "src/*/suite.ts",
         "src/*/tables.ts",
+        "src/*/model-capture.ts",
         "src/*/outline.ts"
       ],
       "project": ["src/**/*.ts"]
