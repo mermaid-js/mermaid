@@ -288,4 +288,4 @@ Communication tools and platforms
 - [Visimer: WYSIWYG visual editor and viewer for Mermaid diagrams, for React, vanilla JS and markdown editors](https://github.com/inkeep/visimer)
 - [Vitepress Plugin](https://github.com/sametcn99/vitepress-mermaid-renderer)
 
-<!--- cspell:ignore Blazorade HueHive --->
+<!--- cspell:ignore Blazorade HueHive Visimer --->
