@@ -120,7 +120,11 @@ function labelViolations(p: PacketPieceLayout, out: string[]): void {
     out.push(`piece ${p.start}-${p.end}'s label box is not its measured size`);
 }
 
-/** v12's bit numbers: none without `showBits`, one centred for one bit, else both ends. */
+/**
+ * v12's bit numbers: none without `showBits`, one centred for one bit, else both ends. A number
+ * that would meet another may be left out (D747, D861), so a piece draws them in order or a part
+ * of them, each in its place; `bitNumbersApart` checks that the ones drawn do not meet.
+ */
 function bitNumberViolations(
   p: PacketPieceLayout,
   rowY: number,
@@ -140,11 +144,18 @@ function bitNumberViolations(
   ];
   let want = p.bits === 1 ? one : ends;
   if (!showBits) want = [];
-  const got = p.bitNumbers.map((n) => `${n.text}@${n.x}/${n.anchor}`).join();
-  const wanted = want.map(([bit, x, a]) => `${bit}@${x}/${a}`).join();
-  // A crowded end number may be dropped (D747).
-  const crowded = want.length === 2 ? `${leading}@${box.x}/start` : wanted;
-  if (got !== wanted && got !== crowded) out.push(`${name} has bit numbers ${got}, not ${wanted}`);
+  const got = p.bitNumbers.map((n) => `${n.text}@${n.x}/${n.anchor}`);
+  const wanted = want.map(([bit, x, a]) => `${bit}@${x}/${a}`);
+  // Each one drawn is the next of the wanted ones, in order: a crowded one may be missing.
+  let next = 0;
+  for (const g of got) {
+    const at = wanted.indexOf(g, next);
+    if (at < 0) {
+      out.push(`${name} has bit numbers ${got.join()}, not ${wanted.join()} or a part of them`);
+      break;
+    }
+    next = at + 1;
+  }
   for (const n of p.bitNumbers) {
     if (n.text !== String(n.bit)) out.push(`${name}'s bit number ${n.text} reads ${n.bit}`);
     if (Math.abs(n.y - (rowY - m.bitNumberGap)) > EPS)
@@ -152,16 +163,11 @@ function bitNumberViolations(
   }
 }
 
-/**
- * The bit numbers of a row are `bitNumberSpace` apart (D747): every pair that holds an end
- * number. Two start numbers always stay, so a pair of them may still meet (one-bit fields
- * narrower than their numbers).
- */
+/** Every pair of bit numbers drawn in a row is `bitNumberSpace` apart (D747, D861). */
 function bitNumbersApart(pieces: readonly PacketPieceLayout[], r: number, out: string[]): void {
   const all = pieces.flatMap((p) => p.bitNumbers);
   all.forEach((a, i) => {
     for (const b of all.slice(i + 1)) {
-      if (a.role === 'start' && b.role === 'start') continue;
       const [left, right] = a.box.x <= b.box.x ? [a, b] : [b, a];
       if (right.box.x - (left.box.x + left.box.width) < m.bitNumberSpace - EPS)
         out.push(`row ${r}: bit numbers ${left.text} and ${right.text} are not apart`);

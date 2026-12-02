@@ -75,9 +75,18 @@ describe('packet layout invariants (R-LAYOUT-3)', () => {
       /bit numbers .* are not apart/,
     ],
     [
-      'a dropped start number',
-      (l: PacketLayout) => w(l).rows[0]!.pieces[1]!.bitNumbers.shift(),
+      // A crowded one may be left out (D861), but one drawn is in its place.
+      'a start number out of its place',
+      (l: PacketLayout) => (w(l).rows[0]!.pieces[1]!.bitNumbers[0]!.x += 5),
       /bit numbers/,
+    ],
+    [
+      'two start numbers that meet',
+      (l: PacketLayout) => {
+        const [a, b] = w(l).rows[0]!.pieces.map((p) => p.bitNumbers[0]!);
+        b!.box.x = a!.box.x + a!.box.width;
+      },
+      /are not apart/,
     ],
     [
       'a label line outside its box',
