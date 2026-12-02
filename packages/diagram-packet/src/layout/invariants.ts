@@ -5,7 +5,7 @@
  */
 import type { PacketModel } from '../model.ts';
 import { PACKET_METRICS as m } from './metrics.ts';
-import type { PacketLayout, PacketPieceLayout, Rect } from './types.ts';
+import type { BitNumber, PacketLayout, PacketPieceLayout, Rect } from './types.ts';
 import { EPS, nonFinite as finite } from '@mermaid-js/shared/testing/layout-invariants';
 
 export function packetLayoutViolations(model: PacketModel, layout: PacketLayout): string[] {
@@ -120,7 +120,12 @@ function labelViolations(p: PacketPieceLayout, out: string[]): void {
     out.push(`piece ${p.start}-${p.end}'s label box is not its measured size`);
 }
 
-/** v12's bit numbers: none without `showBits`, one centred for one bit, else both ends. */
+/**
+ * v12's bit numbers: none without `showBits`, one centred for one bit, else both ends, each in
+ * its place. A number that would meet another is left out (D747, D861) and kept in
+ * `droppedBitNumbers`, so the ones drawn and the ones dropped are those numbers, in order;
+ * `bitNumbersApart` checks that the ones drawn do not meet and that each dropped one is crowded.
+ */
 function bitNumberViolations(
   p: PacketPieceLayout,
   rowY: number,
@@ -140,33 +145,39 @@ function bitNumberViolations(
   ];
   let want = p.bits === 1 ? one : ends;
   if (!showBits) want = [];
-  const got = p.bitNumbers.map((n) => `${n.text}@${n.x}/${n.anchor}`).join();
+  const both = [...p.bitNumbers, ...(p.droppedBitNumbers ?? [])].sort((a, b) => a.x - b.x);
+  const got = both.map((n) => `${n.text}@${n.x}/${n.anchor}`).join();
   const wanted = want.map(([bit, x, a]) => `${bit}@${x}/${a}`).join();
-  // A crowded end number may be dropped (D747).
-  const crowded = want.length === 2 ? `${leading}@${box.x}/start` : wanted;
-  if (got !== wanted && got !== crowded) out.push(`${name} has bit numbers ${got}, not ${wanted}`);
-  for (const n of p.bitNumbers) {
+  if (got !== wanted) out.push(`${name} has bit numbers ${got}, drawn or dropped, not ${wanted}`);
+  for (const n of both) {
     if (n.text !== String(n.bit)) out.push(`${name}'s bit number ${n.text} reads ${n.bit}`);
     if (Math.abs(n.y - (rowY - m.bitNumberGap)) > EPS)
       out.push(`${name}'s bit number ${n.text} is at y ${n.y}`);
   }
 }
 
+/** Whether `a` and `b` come within `bitNumberSpace` of each other. */
+function meet(a: BitNumber, b: BitNumber): boolean {
+  const [left, right] = a.box.x <= b.box.x ? [a, b] : [b, a];
+  return right.box.x - (left.box.x + left.box.width) < m.bitNumberSpace - EPS;
+}
+
 /**
- * The bit numbers of a row are `bitNumberSpace` apart (D747): every pair that holds an end
- * number. Two start numbers always stay, so a pair of them may still meet (one-bit fields
- * narrower than their numbers).
+ * Every pair of bit numbers drawn in a row is `bitNumberSpace` apart, and every one dropped
+ * would meet another number of the row, drawn or dropped itself (D747, D861): a number is left
+ * out only where it is crowded.
  */
 function bitNumbersApart(pieces: readonly PacketPieceLayout[], r: number, out: string[]): void {
-  const all = pieces.flatMap((p) => p.bitNumbers);
-  all.forEach((a, i) => {
-    for (const b of all.slice(i + 1)) {
-      if (a.role === 'start' && b.role === 'start') continue;
-      const [left, right] = a.box.x <= b.box.x ? [a, b] : [b, a];
-      if (right.box.x - (left.box.x + left.box.width) < m.bitNumberSpace - EPS)
-        out.push(`row ${r}: bit numbers ${left.text} and ${right.text} are not apart`);
-    }
+  const drawn = pieces.flatMap((p) => p.bitNumbers);
+  const dropped = pieces.flatMap((p) => p.droppedBitNumbers ?? []);
+  drawn.forEach((a, i) => {
+    for (const b of drawn.slice(i + 1))
+      if (meet(a, b)) out.push(`row ${r}: bit numbers ${a.text} and ${b.text} are not apart`);
   });
+  const all = [...drawn, ...dropped];
+  for (const d of dropped)
+    if (!all.some((n) => n !== d && meet(d, n)))
+      out.push(`row ${r}: bit number ${d.text} is dropped, but meets no other number`);
 }
 
 /**

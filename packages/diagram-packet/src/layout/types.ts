@@ -56,8 +56,17 @@ export interface PacketPieceLayout {
    * keeps the untruncated text (D810). A taller label grows the row (D740).
    */
   readonly label: PlacedLabel;
-  /** None without `showBits`; one, centred, for a one-bit piece; else leading and trailing. */
+  /**
+   * None without `showBits`; one, centred, for a one-bit piece; else leading and trailing. A
+   * number that would meet another is left out (D747, D861).
+   */
   readonly bitNumbers: readonly BitNumber[];
+  /**
+   * The bit numbers left out because they would meet another number in the row (D747, D861),
+   * each where it would have been drawn; absent when none is. Not drawn: the layout invariants
+   * read it, to check that a number is missing only where it is crowded.
+   */
+  readonly droppedBitNumbers?: readonly BitNumber[];
 }
 
 export interface PacketRowLayout {

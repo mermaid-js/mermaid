@@ -354,7 +354,7 @@ describe('packet layout: a row grows to fit its tallest label (D740, #1267)', ()
   });
 });
 
-describe('packet layout: crowded bit numbers (D747, #1268)', () => {
+describe('packet layout: crowded bit numbers (D747, #1268; D861, #1422)', () => {
   /** Each piece's bit numbers in a row, as text. */
   const numbers = (l: PacketLayout, r = 0) =>
     l.rows[r]!.pieces.map((p) => p.bitNumbers.map((b) => b.text));
@@ -365,20 +365,71 @@ describe('packet layout: crowded bit numbers (D747, #1268)', () => {
   ]);
 
   it('drops an end number that meets a start number, its own or the next field’s', () => {
-    // halfEm: a 3-digit number is 15 px wide, a 2-bit piece 19 px at bitWidth 12.
+    // halfEm: a 3-digit number is 15 px wide, a 2-bit piece 19 px at bitWidth 12. The one-bit
+    // fields' 104 and 105 meet: the right one goes (D861).
     const { model: m, config } = FIXTURES.crowded!;
     const l = lay(m, config);
-    expect(numbers(l, 6)).toEqual([
-      ['96'],
-      ['98'],
-      ['100'],
-      ['102'],
-      ['104'],
-      ['105'],
-      ['106', '111'],
-    ]);
+    expect(numbers(l, 6)).toEqual([['96'], ['98'], ['100'], ['102'], ['104'], [], ['106', '111']]);
     // The rows of one wide field keep both numbers.
     expect(numbers(l, 0)).toEqual([['0', '15']]);
+    expect(packetLayoutViolations(m, l)).toEqual([]);
+  });
+
+  it('drops the right one of two one-bit numbers on screen, in both orders (D861)', () => {
+    const { model: m, config } = FIXTURES.crowded!;
+    // Descending, e (104) is right of f (105) and goes; g's end 106 meets 105 and goes (D747).
+    const l = lay(m, { ...config, bitOrder: 'descending' });
+    expect(numbers(l, 6)).toEqual([['97'], ['99'], ['101'], ['103'], [], ['105'], ['111']]);
+    expect(packetLayoutViolations(m, l)).toEqual([]);
+  });
+
+  it('keeps every other number in a run of one-bit fields (D861)', () => {
+    // Row 7 (bits 112-127): 3-digit numbers, 15 px wide, centred 12 px apart.
+    const run = model(
+      [
+        [0, 111, 'filler'],
+        ...Array.from({ length: 6 }, (_, k) => [112 + k, 112 + k, `b${k}`] as const),
+        [118, 127, 'rest'],
+      ],
+      { bitsPerRow: 16 }
+    );
+    const l = lay(run, { bitWidth: 12 });
+    expect(numbers(l, 7)).toEqual([['112'], [], ['114'], [], ['116'], [], ['118', '127']]);
+    expect(packetLayoutViolations(run, l)).toEqual([]);
+  });
+
+  it('drops a one-bit number for a wider field’s start number, in both orders (D861)', () => {
+    // halfEm at bitWidth 12: 114's centred number reaches 1 px short of 115's.
+    const oneThenWide = model(
+      [
+        [0, 111, 'filler'],
+        [112, 113, 'a'],
+        [114, 114, 'b'],
+        [115, 127, 'c'],
+      ],
+      { bitsPerRow: 16 }
+    );
+    const config = { bitWidth: 12 } as const;
+    expect(numbers(lay(oneThenWide, config), 7)).toEqual([['112'], [], ['115', '127']]);
+    // Descending: c's end 115 goes (D747), then b's 114 meets a's start 113, and b's goes.
+    const l = lay(oneThenWide, { ...config, bitOrder: 'descending' });
+    expect(numbers(l, 7)).toEqual([['113'], [], ['127']]);
+    expect(packetLayoutViolations(oneThenWide, l)).toEqual([]);
+  });
+
+  it('drops the right one of two wider fields’ start numbers (D861)', () => {
+    // At bitWidth 6 two 2-bit fields' start numbers are 12 px apart, and 15 px wide.
+    const narrow = model(
+      [
+        [0, 99, 'filler'],
+        [100, 101, 'a'],
+        [102, 103, 'b'],
+      ],
+      { bitsPerRow: 4 }
+    );
+    const l = lay(narrow, { bitWidth: 6 });
+    expect(numbers(l, 25)).toEqual([['100'], []]);
+    expect(packetLayoutViolations(narrow, l)).toEqual([]);
   });
 
   it('keeps start numbers, so 15 and 16 no longer run together with paddingX 0', () => {
@@ -469,10 +520,10 @@ describe('packet layout: config and theme', () => {
 
 describe('packet layout: positions do not depend on measurements', () => {
   // Measurements shrink labels (D343), grow the bounds (D344), grow a row to a label taller
-  // than it (D740) and drop an end number that would meet the next (D747): while every label
+  // than it (D740) and drop a bit number that would meet another (D747, D861): while every label
   // fits its row, two measurers that disagree on every width and line height give the same boxes
-  // and anchor points, and every end number `wide` keeps
-  // is where the table measurer puts it.
+  // and label anchors. Which bit numbers are drawn depends on their widths (D861); each one drawn
+  // sits in its place on its piece, which the invariants check.
   const wide: Measurer = {
     id: 'wide',
     width: (text, font) => text.length * font.size * 1.7,
@@ -488,7 +539,6 @@ describe('packet layout: positions do not depend on measurements', () => {
       r.pieces.map((p) => ({
         box: p.box,
         label: [p.label.x + p.label.width / 2, p.label.y + p.label.height / 2],
-        bits: p.bitNumbers.filter((b) => b.role === 'start').map((b) => [b.x, b.y, b.anchor]),
       }))
     ),
     title: l.title && [l.title.x + l.title.width / 2, titlePoint(l)],
@@ -512,14 +562,7 @@ describe('packet layout: positions do not depend on measurements', () => {
     const a = lay(m, config, undefined, tableMeasurer);
     const b = lay(m, config, undefined, wide);
     expect(points(b)).toEqual(points(a));
-    const ends = (l: PacketLayout) =>
-      l.rows.flatMap((r) =>
-        r.pieces.flatMap((p) =>
-          p.bitNumbers.filter((n) => n.role === 'end').map((n) => [n.bit, n.x, n.y] as const)
-        )
-      );
-    const all = new Set(ends(a).map((e) => e.join()));
-    for (const e of ends(b)) expect(all).toContain(e.join());
+    expect(packetLayoutViolations(m, a)).toEqual([]);
     expect(packetLayoutViolations(m, b)).toEqual([]);
   });
 
