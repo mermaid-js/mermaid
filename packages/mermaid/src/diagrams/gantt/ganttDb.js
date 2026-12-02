@@ -518,7 +518,10 @@ const compileData = function (prevTask, dataStr) {
       break;
     case 3:
       task.id = parseId(data[0]);
-      task.startTime = getStartDate(undefined, dateFormat, data[1]);
+      task.startTime =
+        data[1] === '' && prevTask
+          ? prevTask.endTime
+          : getStartDate(undefined, dateFormat, data[1]);
       endTimeData = data[2];
       break;
     default:
@@ -575,10 +578,10 @@ const parseData = function (prevTaskId, dataStr) {
       break;
     case 3:
       task.id = parseId(data[0]);
-      task.startTime = {
-        type: 'getStartDate',
-        startData: data[1],
-      };
+      task.startTime =
+        data[1] === '' && prevTaskId !== undefined
+          ? { type: 'prevTaskEnd', id: prevTaskId }
+          : { type: 'getStartDate', startData: data[1] };
       task.endTime = {
         data: data[2],
       };
