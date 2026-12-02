@@ -86,23 +86,28 @@ const LABEL_BOXES: [string, number, number][] = [
 
 describe('paper tape with explicit dimensions', () => {
   it.each([
-    [120, 360],
-    [240, 60],
-  ])('fits its waves inside a %i by %i box', async (width, height) => {
-    const { parent, shapeSvg } = setup(40, 24, 'classic', 15);
-    await waveRectangle(parent, {
-      id: 'paper',
-      look: 'classic',
-      padding: 15,
-      width,
-      height,
-    } as Node);
-    const points = pointsFromPath(shapeSvg.select<SVGPathElement>('path').node()!);
-    const xs = points.map(({ x }) => x);
-    const ys = points.map(({ y }) => y);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(width);
-    expect(Math.abs(Math.max(...ys) - Math.min(...ys) - height)).toBeLessThan(1);
-  });
+    { look: 'classic', width: 120, height: 360 },
+    { look: 'classic', width: 240, height: 60 },
+    { look: 'neo', width: 120, height: 30 },
+    { look: 'neo', width: 32, height: 90 },
+  ])(
+    'fits its waves inside a $width by $height box in the $look look',
+    async ({ look, width, height }) => {
+      const { parent, shapeSvg } = setup(40, 24, look, 15);
+      await waveRectangle(parent, {
+        id: 'paper',
+        look,
+        padding: 15,
+        width,
+        height,
+      } as Node);
+      const points = pointsFromPath(shapeSvg.select<SVGPathElement>('path').node()!);
+      const xs = points.map(({ x }) => x);
+      const ys = points.map(({ y }) => y);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(width);
+      expect(Math.abs(Math.max(...ys) - Math.min(...ys) - height)).toBeLessThan(1);
+    }
+  );
 });
 
 describe('label containment', () => {

@@ -22,28 +22,23 @@ export async function waveRectangle<T extends SVGGraphicsElement>(
   const labelPaddingX = node.look === 'neo' ? 16 : nodePadding;
   const labelPaddingY = node.look === 'neo' ? 20 : nodePadding;
 
-  if (node.width || node.height) {
-    node.width = node?.width ?? 0;
-    if (node.width < 20) {
-      node.width = 20;
-    }
-
-    node.height = node?.height ?? 0;
-    if (node.height < 10) {
-      node.height = 10;
-    }
+  const hasExplicitSize = Boolean(node.width || node.height);
+  if (hasExplicitSize) {
+    const width = Math.max(20, node.width ?? 0);
+    const height = Math.max(10, node.height ?? 0);
 
     // The outline adds two amplitudes above and two below the label area.
     // With an uncapped amplitude of h / 8, the requested height is h * 3 / 2.
-    const waveAmplitude = documentWaveAmplitude(node.width, node.height / 12);
-    node.height = Math.ceil(node.height - labelPaddingY - 4 * waveAmplitude);
-    node.width = node.width - labelPaddingX * 2;
+    const waveAmplitude = documentWaveAmplitude(width, height / 12);
+    node.height = Math.ceil(height - labelPaddingY - 4 * waveAmplitude);
+    node.width = width - labelPaddingX * 2;
   }
 
   const { shapeSvg, bbox } = await labelHelper(parent, node, getNodeClasses(node));
 
-  const w = (node?.width ? node?.width : bbox.width) + labelPaddingX * 2;
-  const h = (node?.height ? node?.height : bbox.height) + labelPaddingY;
+  const contentSize = hasExplicitSize ? node : bbox;
+  const w = (contentSize.width ?? 0) + labelPaddingX * 2;
+  const h = (contentSize.height ?? 0) + labelPaddingY;
 
   const waveAmplitude = documentWaveAmplitude(w, h / 8);
   const finalH = h + waveAmplitude * 2;
