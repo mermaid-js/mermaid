@@ -18,6 +18,7 @@
 %x FORK_STATE
 %x STATE_STRING
 %x STATE_ID
+%x STATE_DESCRIPTION
 %x ALIAS
 %x SCALE
 %x acc_title
@@ -130,6 +131,8 @@ accDescr\s*"{"\s*                                { this.begin("acc_descr_multili
 <STATE_ID>[^\n\{]*         { if (!processId()) return; this.popState(); /* console.log('STATE_ID', yytext); */ return "ID"; }
 <STATE_STRING>["]          { this.popState(); }
 <STATE_STRING>[^"]*        { /* console.log('Long description:', yytext); */ return "STATE_DESCR"; }
+<STATE>[^\n\s\{:]+(?=((?!\n)\s)*":"[^:\n;\{])              { /* an id followed by ": description" */ this.pushState('STATE_DESCRIPTION'); return 'COMPOSIT_STATE'; }
+<STATE_DESCRIPTION>((?!\n)\s)*":"(?:[^:\n;\{]|":"[^:\n;\{])+  { this.popState(); yytext = yytext.trim(); return 'DESCR'; }
 <STATE>\w+\s+\w+.*?\{      { throw new Error('Error: State name must be a single word. Found: "' + yytext.trim() + '"'); }
 <STATE>[^\n\s\{]+          { /* console.log('COMPOSIT_STATE', yytext); */ return 'COMPOSIT_STATE'; }
 <STATE>\n                  { this.popState(); }
@@ -229,6 +232,14 @@ statement
     {
         // console.log('Adding document for state without id ', $1);
         $$={ stmt: 'state', id: $1, type: 'default', description: '', doc: $3 }
+    }
+    | COMPOSIT_STATE DESCR
+    {
+        $$={ stmt: 'state', id: $1, type: 'default', description: yy.trimColon($2) }
+    }
+    | COMPOSIT_STATE DESCR STRUCT_START document STRUCT_STOP
+    {
+        $$={ stmt: 'state', id: $1, type: 'default', description: yy.trimColon($2), doc: $4 }
     }
     | STATE_DESCR AS ID {
         var id=$3;
