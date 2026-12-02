@@ -147,12 +147,12 @@ export function symbolsV12<M, B = M>(
   const capture = loadCapture(type, { dir });
   const run = `run \`${captureCommand(type)}\` in packages/conformance`;
   return {
-    // eslint-disable-next-line @typescript-eslint/require-await -- a stale read rejects
+    // eslint-disable-next-line @typescript-eslint/require-await -- a stale read rejects (D863)
     async read(item) {
       const symbols = capture.get(item, 'symbols');
       return symbols ? { diagramType: symbols.diagramType, model: symbols.model as M } : undefined;
     },
-    // eslint-disable-next-line @typescript-eslint/require-await -- a stale read rejects
+    // eslint-disable-next-line @typescript-eslint/require-await -- a stale read rejects (D863)
     async readBack<T>(item: CorpusItem, text: string) {
       const hash = inputHash(text);
       const value = capture.get(item, 'symbols')?.readBack?.[hash];

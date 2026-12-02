@@ -38,7 +38,7 @@ export interface RunParityOptions {
 /** v12's answers to the runner: a verdict per item, and an adapter's model where it accepted. */
 interface V12Answers {
   parse(item: CorpusItem): Promise<CapturedParse>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type (D863)
   model(item: CorpusItem, adapter: DiagramAdapter<any>): Promise<CapturedAdapterModel>;
 }
 

@@ -14,7 +14,7 @@ import { v12AdapterModel } from './capture.ts';
 
 /** One case: a source, the adapter that reads it, and what its v12 model must be. */
 export interface SelfCheckCase extends CorpusItem {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type (D863)
   adapter: DiagramAdapter<any>;
   /** Where `model` is not right, as paths or sentences; empty when it is. */
   check(model: unknown): string[];

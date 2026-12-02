@@ -63,7 +63,7 @@ export interface CaptureContext {
    * The parity adapters whose v12 model the `model` kind records: every suite's
    * (`PARITY_SUITES`). The command passes them; the registry guarantees one per v12 type.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type (D863)
   adapters: readonly DiagramAdapter<any>[];
   /** The settings to capture besides the plain fields (`<type>/model-capture.ts`). */
   settings?: readonly CaptureSettingRule[];
