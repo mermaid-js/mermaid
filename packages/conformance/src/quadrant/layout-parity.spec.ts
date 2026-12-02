@@ -31,6 +31,9 @@ import {
  * Paints: a point's fill and stroke are compared with v12's, `#` added (D235), where a style sets
  * them. v12's default (its `quadrantPointFill`, `hsl(240, 100%, NaN%)`) reads as `null`, the
  * layout's "use the theme".
+ *
+ * D226's one source compares with v12's values as literals (D863, #1615). The corpus half still
+ * reads v12 live: it runs over every e2e fixture, so it moves to the v12 capture (#1607).
  */
 
 /** The v13 parser's model of `source`; it must parse without errors. */
@@ -97,15 +100,22 @@ const v13Shape = (l: QuadrantLayout) => ({
 const paint = (colour: string): string | null =>
   colour.includes('NaN') ? null : colour.startsWith('#') ? colour : `#${colour}`;
 
-/** v12's builder output, without theme colours; points in source order (v12 prepends). */
-const v12Shape = (d: V12QuadrantData) => ({
-  quadrants: d.quadrants.map((q) => ({
+/** A v12 quadrant as compared: its theme fill left out. */
+type V12Quadrant = Omit<V12QuadrantData['quadrants'][number], 'fill'>;
+
+/** v12's quadrants, without theme colours. */
+const v12Quadrants = (quadrants: readonly V12Quadrant[]) =>
+  quadrants.map((q) => ({
     x: q.x,
     y: q.y,
     width: q.width,
     height: q.height,
     text: v12Anchor(q.text),
-  })),
+  }));
+
+/** v12's builder output, without theme colours; points in source order (v12 prepends). */
+const v12Shape = (d: V12QuadrantData) => ({
+  quadrants: v12Quadrants(d.quadrants),
   borders: d.borderLines.map(({ x1, y1, x2, y2, strokeWidth }) => ({
     x1,
     y1,
@@ -125,6 +135,43 @@ const v12Shape = (d: V12QuadrantData) => ({
   })),
   title: d.title ? v12Anchor(d.title) : null,
 });
+
+/** D226's source: a point v12 read as `0x5` (2455 px), and one it drew in the chart. */
+const D226_SOURCE = 'quadrantChart\n  Bad: [0x5, 0.5]\n  Good: [0.5, 0.5]\n';
+
+/**
+ * v12 12.2.0's `getQuadrantData()` for {@link D226_SOURCE}, printed once from v12 (D863, #1615):
+ * its points' centres in source order, and its quadrants.
+ */
+const V12_D226: {
+  points: readonly { x: number; y: number }[];
+  quadrants: readonly V12Quadrant[];
+} = {
+  points: [
+    { x: 2455, y: 250 },
+    { x: 250, y: 250 },
+  ],
+  quadrants: [
+    { x: 250, y: 5, width: 245, height: 245, text: v12Label(372.5, 10, '#131300') },
+    { x: 5, y: 5, width: 245, height: 245, text: v12Label(127.5, 10, '#0e0e00') },
+    { x: 5, y: 250, width: 245, height: 245, text: v12Label(127.5, 255, '#090900') },
+    { x: 250, y: 250, width: 245, height: 245, text: v12Label(372.5, 255, '#040400') },
+  ],
+};
+
+/** v12's empty quadrant label at `x`, `y`: 16 px, centred, hanging, not rotated. */
+function v12Label(x: number, y: number, fill: string): V12QuadrantText {
+  return {
+    text: '',
+    fill,
+    x,
+    y,
+    fontSize: 16,
+    verticalPos: 'center',
+    horizontalPos: 'top',
+    rotation: 0,
+  };
+}
 
 /** `value` flattened to `path → leaf`. */
 function flatten(value: unknown, path = '', out: Flat = {}): Flat {
@@ -184,15 +231,13 @@ describe('quadrant layout parity with v12 getQuadrantData()', () => {
     expect(problems).toEqual([]);
   });
 
-  it('leaves out the point v12 drew at x = 2455 (0x5), and keeps v12 for the rest (D226)', async () => {
-    const source = 'quadrantChart\n  Bad: [0x5, 0.5]\n  Good: [0.5, 0.5]\n';
-    const v12 = await v12Quadrant(source);
-    if (!v12.accepted) throw new Error(v12.error);
+  it('leaves out the point v12 drew at x = 2455 (0x5), and keeps v12 for the rest (D226)', () => {
+    const source = D226_SOURCE;
     const warnings: Warning[] = [];
     const layout = layoutQuadrant(model(source), v13QuadrantConfig(source), (w) =>
       warnings.push(w)
     );
-    const v12Points = [...v12.data.points].reverse();
+    const v12Points = V12_D226.points;
     expect(v12Points[0]!.x).toBeCloseTo(2455, 2);
     expect(warnings.map((w) => [w.code, w.astIds])).toEqual([
       ['QUADRANT_POINT_INVALID', ['pt:Bad']],
@@ -200,6 +245,6 @@ describe('quadrant layout parity with v12 getQuadrantData()', () => {
     expect(layout.points.map((p) => [p.ast, p.cx, p.cy])).toEqual([
       ['pt:Good', v12Points[1]!.x, v12Points[1]!.y],
     ]);
-    expect(differences(v13Shape(layout).quadrants, v12Shape(v12.data).quadrants)).toEqual([]);
+    expect(differences(v13Shape(layout).quadrants, v12Quadrants(V12_D226.quadrants))).toEqual([]);
   });
 });
