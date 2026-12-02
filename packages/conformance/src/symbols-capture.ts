@@ -131,11 +131,11 @@ export async function captureSymbols<M, B>(
   oracle: Oracle,
   capture: SymbolsCapture<M, B>
 ): Promise<CapturedSymbols> {
-  const any = capture as SymbolsCapture<unknown, unknown>;
-  const read = await liveV12(any, oracle).read(item);
+  const untyped = capture as SymbolsCapture<unknown, unknown>;
+  const read = await liveV12(untyped, oracle).read(item);
   if (!read) return null;
   const model = JSON.parse(JSON.stringify(read.model ?? null)) as unknown;
-  const readBack = any.check && (await recordedReadBacks(any, oracle)).get(item.id);
+  const readBack = untyped.check && (await recordedReadBacks(untyped, oracle)).get(item.id);
   return readBack ? { diagramType: read.diagramType, model, readBack } : { ...read, model };
 }
 

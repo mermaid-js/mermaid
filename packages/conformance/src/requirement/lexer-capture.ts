@@ -10,7 +10,8 @@ import { v12TokenText } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
 import { D431_RULES, D432_RULES, DECIDED_RULES } from './corpus.ts';
 
-const H = 'requirementDiagram\n';
+/** The header every code-unit source starts with. */
+const HEADER = 'requirementDiagram\n';
 /** Non-ASCII code units each rule class treats apart: blanks, line ends, case folds, halves. */
 const NON_ASCII = [
   0x85, 0xa0, 0xb5, 0xc0, 0xc4, 0x17f, 0x1680, 0x2000, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f,
@@ -29,13 +30,16 @@ export function codeUnits(): CorpusItem[] {
   const unquoted = all.filter((ch) => !'<>=\r\n"'.includes(ch));
   const one = [...ASCII, ...NON_ASCII];
   return [
-    { id: 'code units: unquoted', source: H + unquoted.map((ch) => `a${ch}b`).join('\n') },
+    { id: 'code units: unquoted', source: HEADER + unquoted.map((ch) => `a${ch}b`).join('\n') },
     {
       id: 'code units: quoted',
-      source: H + 'requirement "' + all.filter((ch) => ch !== '"').join('') + '" {\n}',
+      source: HEADER + 'requirement "' + all.filter((ch) => ch !== '"').join('') + '" {\n}',
     },
-    ...one.map((ch, k) => ({ id: `code units: token start ${k}`, source: `${H}${ch}x\n` })),
-    ...one.map((ch, k) => ({ id: `code units: style ${k}`, source: `${H}style a ${ch}x:#f00\n` })),
+    ...one.map((ch, k) => ({ id: `code units: token start ${k}`, source: `${HEADER}${ch}x\n` })),
+    ...one.map((ch, k) => ({
+      id: `code units: style ${k}`,
+      source: `${HEADER}style a ${ch}x:#f00\n`,
+    })),
   ];
 }
 
