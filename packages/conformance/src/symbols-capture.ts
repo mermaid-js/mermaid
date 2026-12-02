@@ -17,7 +17,7 @@
 import {
   CAPTURED_V12_DIR,
   StaleCaptureError,
-  captureCommand,
+  recaptureHint,
   loadCapture,
 } from './capture/reader.ts';
 import type { CapturedSymbols } from './capture/format.ts';
@@ -145,7 +145,7 @@ export function symbolsV12<M, B = M>(
   { dir = CAPTURED_V12_DIR } = {}
 ): SymbolsV12<M, B> {
   const capture = loadCapture(type, { dir });
-  const run = `run \`${captureCommand(type)}\` in packages/conformance`;
+  const hint = recaptureHint(type);
   return {
     // eslint-disable-next-line @typescript-eslint/require-await -- a stale read rejects (D863)
     async read(item) {
@@ -158,7 +158,7 @@ export function symbolsV12<M, B = M>(
       const value = capture.get(item, 'symbols')?.readBack?.[hash];
       if (value === undefined)
         throw new StaleCaptureError(
-          `"${item.id}" has no read-back of ${hash} in ${type}.jsonl: ${run}`
+          `"${item.id}" has no read-back of ${hash} in ${type}.jsonl: ${hint}`
         );
       return value === null ? undefined : (value as T);
     },

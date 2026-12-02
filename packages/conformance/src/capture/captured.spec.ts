@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
 import { KIND_ORDER, holdsKind, kindApplies } from './format.ts';
-import { captureCommand, loadCapture } from './reader.ts';
+import { loadCapture, recaptureHint } from './reader.ts';
 import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
 
 describe.each(CAPTURE_TYPES)('captured/v12/%s.jsonl', (type) => {
@@ -30,7 +30,7 @@ describe.each(CAPTURE_TYPES)('captured/v12/%s.jsonl', (type) => {
       gone,
       incomplete: incomplete.map((l) => l.id),
     };
-    expect(stale, `run \`${captureCommand(type)}\` in packages/conformance`).toEqual({
+    expect(stale, recaptureHint(type)).toEqual({
       missing: [],
       changed: [],
       gone: [],

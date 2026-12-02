@@ -20,7 +20,7 @@ import type { ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
 import {
   loadCapture,
   StaleCaptureError,
-  captureCommand,
+  recaptureHint,
   CAPTURED_V12_DIR,
 } from './capture/reader.ts';
 import type { CapturedGrammar, CapturedParse } from './capture/format.ts';
@@ -163,7 +163,7 @@ export function grammarV12(
   { dir = CAPTURED_V12_DIR } = {}
 ): GrammarV12 {
   const capture = loadCapture(type, { dir });
-  const run = `run \`${captureCommand(type)}\` in packages/conformance`;
+  const hint = recaptureHint(type);
   const parse = (item: CorpusItem): CapturedParse => capture.get(item, 'parse');
   const v12: GrammarV12 = {
     parse,
@@ -177,12 +177,14 @@ export function grammarV12(
       if (text === item.source && !question.ask) return parse(item);
       const entry = capture.get(item, 'grammar')?.[name];
       if (entry === undefined)
-        throw new StaleCaptureError(`"${item.id}" has no "${name}" in its grammar capture: ${run}`);
+        throw new StaleCaptureError(
+          `"${item.id}" has no "${name}" in its grammar capture: ${hint}`
+        );
       if (text === item.source) return entry;
       const { of, result } = entry as { of?: string; result?: unknown };
       if (of !== inputHash(text))
         throw new StaleCaptureError(
-          `"${item.id}": "${name}" was captured of another text (${of}, now ${inputHash(text)}): ${run}`
+          `"${item.id}": "${name}" was captured of another text (${of}, now ${inputHash(text)}): ${hint}`
         );
       return result;
     },

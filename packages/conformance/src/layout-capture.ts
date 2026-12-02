@@ -18,7 +18,7 @@
 import {
   loadCapture,
   StaleCaptureError,
-  captureCommand,
+  recaptureHint,
   CAPTURED_V12_DIR,
 } from './capture/reader.ts';
 import { decodeModel, encodeModel } from './capture/format.ts';
@@ -114,10 +114,10 @@ export interface LayoutV12 {
 /** `type`'s layout values, from `captured/v12/` unless `dir` says. */
 export function layoutV12(type: string, { dir = CAPTURED_V12_DIR } = {}): LayoutV12 {
   const capture = loadCapture(type, { dir });
-  const run = `run \`${captureCommand(type)}\` in packages/conformance`;
+  const hint = recaptureHint(type);
   const held = (item: CorpusItem, value: CapturedLayout): Readonly<Record<string, unknown>> => {
     if (value === null)
-      throw new StaleCaptureError(`"${item.id}" has no layout in ${type}.jsonl: ${run}`);
+      throw new StaleCaptureError(`"${item.id}" has no layout in ${type}.jsonl: ${hint}`);
     return decodeModel(value) as Readonly<Record<string, unknown>>;
   };
   return {

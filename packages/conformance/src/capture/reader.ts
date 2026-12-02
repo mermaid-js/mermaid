@@ -20,6 +20,10 @@ export const CAPTURED_V12_DIR = fileURLToPath(new URL('../../captured/v12/', imp
 /** The command that writes `type`'s capture file. */
 export const captureCommand = (type: string): string => `pnpm capture:v12 ${type}`;
 
+/** What a stale read's message ends with: the command for `type`, or for every type. */
+export const recaptureHint = (type = '--all'): string =>
+  `run \`${captureCommand(type)}\` in packages/conformance`;
+
 /** A capture that does not hold what a spec asked for. Its message names the command. */
 export class StaleCaptureError extends Error {
   override name = 'StaleCaptureError';
@@ -47,21 +51,21 @@ export interface Capture {
 /** `type`'s capture file, from `captured/v12/` unless `dir` names another folder. */
 export function loadCapture(type: string, { dir = CAPTURED_V12_DIR } = {}): Capture {
   const path = join(dir, `${type}.jsonl`);
-  const run = `run \`${captureCommand(type)}\` in packages/conformance`;
-  if (!existsSync(path)) throw new StaleCaptureError(`${path} does not exist: ${run}`);
+  const hint = recaptureHint(type);
+  if (!existsSync(path)) throw new StaleCaptureError(`${path} does not exist: ${hint}`);
   const lines = parseCapture(readFileSync(path, 'utf8'), path);
   const byId = new Map(lines.map((line) => [line.id, line]));
   const field = (item: CorpusItem, name: string): unknown => {
     const line = byId.get(item.id);
-    if (!line) throw new StaleCaptureError(`${type}.jsonl has no line for "${item.id}": ${run}`);
+    if (!line) throw new StaleCaptureError(`${type}.jsonl has no line for "${item.id}": ${hint}`);
     const hash = inputHash(item.source);
     if (line.hash !== hash)
       throw new StaleCaptureError(
-        `"${item.id}" was captured from another source (${line.hash}, now ${hash}): ${run}`
+        `"${item.id}" was captured from another source (${line.hash}, now ${hash}): ${hint}`
       );
     const result = (line as Record<string, unknown>)[name];
     if (result === undefined)
-      throw new StaleCaptureError(`"${item.id}" has no "${name}" in ${type}.jsonl: ${run}`);
+      throw new StaleCaptureError(`"${item.id}" has no "${name}" in ${type}.jsonl: ${hint}`);
     return result;
   };
   return {
@@ -89,9 +93,7 @@ export function joinCaptures(captures: readonly Capture[]): Capture {
   const holder = (item: CorpusItem): Capture => {
     const holders = byId.get(item.id);
     if (!holders)
-      throw new StaleCaptureError(
-        `no capture has a line for "${item.id}": run \`pnpm capture:v12 --all\` in packages/conformance`
-      );
+      throw new StaleCaptureError(`no capture has a line for "${item.id}": ${recaptureHint()}`);
     const hash = inputHash(item.source);
     const exact = holders.find((c) => c.lines.some((l) => l.id === item.id && l.hash === hash));
     return exact ?? holders[0]!;

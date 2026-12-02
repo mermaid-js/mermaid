@@ -1,7 +1,7 @@
 import { CAPTURERS, v12AdapterModel } from './capture/capture.ts';
 import { decodeModel } from './capture/format.ts';
 import type { CapturedAdapterModel, CapturedParse } from './capture/format.ts';
-import { joinCaptures, loadCapture, StaleCaptureError } from './capture/reader.ts';
+import { joinCaptures, loadCapture, recaptureHint, StaleCaptureError } from './capture/reader.ts';
 import type { Capture } from './capture/reader.ts';
 import { CAPTURE_TYPES } from './capture/sources.ts';
 import { inputHash } from './divergences.ts';
@@ -56,7 +56,7 @@ function capturedAnswers(captures: Capture | readonly Capture[] | undefined): V1
       const entry = capture.get(item, 'model')[adapter.id];
       if (!entry)
         throw new StaleCaptureError(
-          `"${item.id}" has no model by adapter "${adapter.id}" in the capture: run \`pnpm capture:v12 --all\` in packages/conformance`
+          `"${item.id}" has no model by adapter "${adapter.id}" in the capture: ${recaptureHint()}`
         );
       return Promise.resolve('model' in entry ? { model: decodeModel(entry.model) } : entry);
     },

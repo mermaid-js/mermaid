@@ -20,7 +20,7 @@ import type {
   SameTokens,
   Setting,
 } from './format.ts';
-import { CAPTURED_V12_DIR, captureCommand, loadCapture, StaleCaptureError } from './reader.ts';
+import { CAPTURED_V12_DIR, loadCapture, recaptureHint, StaleCaptureError } from './reader.ts';
 
 /** A jison token: its terminal name and its image (`jison/oracle.ts`). */
 export type JisonToken = CapturedToken;
@@ -46,12 +46,12 @@ interface Lookup {
   lines: readonly CaptureLine[];
   /** A line's `tokens` field `name`, a shared stream resolved; undefined when it has none. */
   field(line: CaptureLine, name: string): CapturedTokens | HashedTokens | undefined;
-  run: string;
+  hint: string;
 }
 
 function lookup(type: string, dir: string): Lookup {
   const capture = loadCapture(type, { dir });
-  const run = `run \`${captureCommand(type)}\` in packages/conformance`;
+  const hint = recaptureHint(type);
   const byId = new Map(capture.lines.map((l) => [l.id, l]));
   // Only lines with tokens: a generated grammar sentence (`kindApplies`) may share a text.
   const byHash = new Map(
@@ -62,7 +62,7 @@ function lookup(type: string, dir: string): Lookup {
     // A text whose hash another text shares has a line under its own `sourceId`.
     const found = byId.get(sourceId(source)) ?? byHash.get(hash);
     if (!found)
-      throw new StaleCaptureError(`${type}.jsonl has no line for the source ${hash}: ${run}`);
+      throw new StaleCaptureError(`${type}.jsonl has no line for the source ${hash}: ${hint}`);
     return found;
   };
   /** `line`'s field `name`, read through a reference to an earlier line (`shareTokens`). */
@@ -73,7 +73,7 @@ function lookup(type: string, dir: string): Lookup {
     const { same, field: at = name } = value as SameTokens;
     const shared = (byId.get(same) as Record<string, unknown> | undefined)?.[at];
     if (shared === undefined)
-      throw new StaleCaptureError(`"${found.id}" refers to a missing "${same}" ${at}: ${run}`);
+      throw new StaleCaptureError(`"${found.id}" refers to a missing "${same}" ${at}: ${hint}`);
     return shared as CapturedTokens | HashedTokens;
   };
   const stored = (source: string, setting?: Setting): CapturedTokens | HashedTokens => {
@@ -81,11 +81,11 @@ function lookup(type: string, dir: string): Lookup {
     const name = setting ? settingField('tokens', setting) : 'tokens';
     const value = field(found, name);
     if (value === undefined)
-      throw new StaleCaptureError(`"${found.id}" has no "${name}" in ${type}.jsonl: ${run}`);
+      throw new StaleCaptureError(`"${found.id}" has no "${name}" in ${type}.jsonl: ${hint}`);
     return value;
   };
   return {
-    run,
+    hint,
     lines: capture.lines,
     line,
     field,
@@ -175,7 +175,7 @@ export function capturedJisonLexer(
       if (tokensDigest(stream) === value.digest) return undefined;
       return (
         `the stream (${stream.length} tokens) differs from the captured digest ${value.digest} ` +
-        `(${value.count} tokens): ${capture.run}`
+        `(${value.count} tokens): ${capture.hint}`
       );
     },
     pulledTokens(source) {
@@ -279,7 +279,7 @@ export function capturedLangiumLexer(
       const lexed = texts().get(text);
       if (!lexed)
         throw new StaleCaptureError(
-          `${type}.jsonl has no captured lex of the text ${JSON.stringify(text.slice(0, 40))}: ${capture.run}`
+          `${type}.jsonl has no captured lex of the text ${JSON.stringify(text.slice(0, 40))}: ${capture.hint}`
         );
       return asLex(lexed, text, false);
     },
