@@ -192,33 +192,24 @@ class Reader {
     }
   }
 
-  indent(): number {
+  /**
+   * The indent of line `i`. A tab in it is an error, but for the `root` line of a document that
+   * is one scalar: js-yaml reads no block collection or block scalar after a tab, and still
+   * reads the scalar (#1604). The indent is then all the blanks before it.
+   */
+  indent(root = false): number {
     const line = this.lines[this.i] ?? '';
     let k = 0;
     while (k < line.length && line[k] === ' ') k++;
     if (line[k] === '\t') {
+      const text = line.trimStart();
+      if (root && !isSeqItem(text) && splitKey(text) === null && !RE_BLOCK_HEADER.test(text)) {
+        return line.length - text.length;
+      }
       const at = (this.at[this.i] ?? 0) + k;
       this.fail('tabs are not allowed for indentation', at);
     }
     return k;
-  }
-
-  /**
-   * The root scalar of a document whose first line has a tab in its indentation, as js-yaml
-   * reads it (#1604): the tabs are white space. Undefined when the line has no such tab, or
-   * holds a block collection or a block scalar header, which js-yaml rejects after a tab too
-   * ({@link indent} then reports the tab).
-   */
-  tabScalar(): YamlValue | undefined {
-    const line = this.lines[this.i] ?? '';
-    const tab = line.indexOf('\t');
-    if (tab < 0 || tab >= leading(line)) return undefined;
-    const text = line.trimStart();
-    if (isSeqItem(text) || splitKey(text) !== null || RE_BLOCK_HEADER.test(text)) return undefined;
-    const at = (this.at[this.i++] ?? 0) + line.length - text.length;
-    // js-yaml takes the spaces before the first tab as the line's indent: a later line
-    // continues the value only when it has at least as many.
-    return this.inlineValue(text.trim(), at, tab - 1, 0, 'alone');
   }
 
   /** Tree mode: report `err` unless its line already has an error. Returns its line. */
@@ -736,13 +727,12 @@ class Reader {
     this.node = undefined;
     this.skipBlank();
     if (this.i >= this.lines.length) return null;
-    const scalar = depth === 0 ? this.tabScalar() : undefined;
-    if (scalar !== undefined) return scalar;
-    const indent = this.indent();
+    const indent = this.indent(depth === 0);
     if (indent < minIndent) return null;
     const lineAt = (this.at[this.i] ?? 0) + indent;
     this.depth(depth + 1, lineAt);
-    const line = (this.lines[this.i] ?? '').slice(indent);
+    const raw = this.lines[this.i] ?? '';
+    const line = raw.slice(indent);
 
     if (isSeqItem(line)) {
       const out: YamlValue[] = [];
@@ -791,8 +781,12 @@ class Reader {
 
     if (splitKey(line) === null) {
       this.i++;
-      // A plain scalar continues on any line indented more than its parent node.
-      return this.inlineValue(line.trim(), lineAt, minIndent - 1, depth, 'alone');
+      // A plain scalar continues on any line indented more than its parent node. After a tab
+      // in the indent, js-yaml takes the spaces before the tab as the indent: a later line
+      // continues the value only when it has at least as many.
+      const tab = raw.indexOf('\t');
+      const min = tab >= 0 && tab < indent ? tab : minIndent;
+      return this.inlineValue(line.trim(), lineAt, min - 1, depth, 'alone');
     }
 
     const out: YamlMap = {};
