@@ -11,9 +11,7 @@
   },
   "sideEffects": [
     "./src/index.ts",
-    "./src/node.ts",
     "./dist/index.js",
-    "./dist/node.js",
     "./dist/mermaid.esm.min.mjs",
     "./dist/mermaid.min.js"
   ],
@@ -21,7 +19,6 @@
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
-      "node": "./dist/node.js",
       "default": "./dist/index.js"
     },
     "./slim": {

@@ -22,6 +22,7 @@ import {
   type PreprocessResult,
 } from '@mermaid-js/core/preprocess';
 import { THEME_VARIABLE_TABLE, type ThemeRuleTable } from '@mermaid-js/core/theme';
+import { unregisteredPluginHint } from './errors.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds plugins of every model and layout type
 export type AnyPlugin = DiagramPlugin<any, any>;
@@ -561,7 +562,7 @@ export class Registry {
     if (ZENUML.test(body)) return { type: 'zenuml', id: undefined };
     throw new MermaidError(
       'UNSUPPORTED_DIAGRAM',
-      `No diagram type detected matching given configuration for text: ${body.slice(0, 200)}`,
+      `No diagram type detected matching given configuration for text: ${body.slice(0, 200)}${unregisteredPluginHint()}`,
       { source: src, offset: start }
     );
   }

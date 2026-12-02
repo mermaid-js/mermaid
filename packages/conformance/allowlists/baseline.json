@@ -39,7 +39,6 @@
     "journey-cases/parser case entity actors (CRLF) (model)",
     "kanban-gate/kanban-cases/priority-kinds (multi-line shape data) (accept)",
     "kanban-gate/kanban-cases/shape-data-list-values (multi-line shape data) (accept)",
-    "kanban-gate/kanban-cases/shape-data-scalar-multi-line (tabs) (reject)",
     "quadrant-cases/unclosed-directive (reject)",
     "quadrant-cases/unclosed-directive-end (reject)",
     "dev-diagrams/knsv/knsv2-03-radar.mmd (reject)",

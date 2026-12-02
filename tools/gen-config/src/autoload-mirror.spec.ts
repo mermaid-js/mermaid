@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { generateMirrors, mirrorOf } from './autoload-mirror.ts';
 import { FIRST_PARTY_IDS_PATH, generateFirstPartyIds, readManifests } from './registry.ts';
 
-describe('the copies of plugin-autoload inside mermaid (#867)', () => {
-  it('are up to date with the package sources', () => {
+describe('the copy of plugin-autoload’s scan inside mermaid (#867)', () => {
+  it('is up to date with the package source', () => {
     const copies = generateMirrors();
-    expect(copies.size).toBe(2);
+    expect(copies.size).toBe(1);
     for (const [path, text] of copies) expect(readFileSync(path, 'utf8'), path).toBe(text);
   });
 

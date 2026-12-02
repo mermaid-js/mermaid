@@ -119,7 +119,8 @@ const COMMON: BuildOptions = {
   absWorkingDir: PACKAGES_DIR,
   // Workspace packages bundle from their TypeScript sources, as the bench and tests do.
   conditions: ['mermaid-source'],
-  define: { __MERMAID_BENCH__: 'false' },
+  // A browser-only build: the error hint drops what only Node can use (errors.ts).
+  define: { __MERMAID_BENCH__: 'false', __MERMAID_BROWSER__: 'true' },
   legalComments: 'none',
 };
 

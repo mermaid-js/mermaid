@@ -45,7 +45,7 @@ import talaLayouts from '@mermaid-js/layout-tala';
 mermaid.registerLayoutLoaders(talaLayouts);
 ```
 
-Discovery finds the package through its `mermaid` manifest in `package.json`, as it finds `@mermaid-js/layout-elk`. The engine loads when a diagram first names `layout: tala`. Core is unchanged without the package.
+Installing the package does not enable it: register it as above. In Node, `@mermaid-js/plugin-autoload` also finds it through its `mermaid` manifest in `package.json`, as it finds `@mermaid-js/layout-elk`. The engine loads when a diagram first names `layout: tala`. Core is unchanged without the package.
 
 | Config | Meaning |
 | --- | --- |

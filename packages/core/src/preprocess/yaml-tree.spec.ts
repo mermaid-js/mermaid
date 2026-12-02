@@ -240,6 +240,16 @@ describe('parseYaml tree mode: sequence and root recovery', () => {
     });
   });
 
+  it('reads a tab-indented root scalar as the default mode does (#1604)', () => {
+    const src = '\n\t\thello\n\t\tworld\n\t';
+    const r = parseYaml(src, { tree: true });
+    expect(r.diagnostics).toEqual([]);
+    expect(r.value).toBe('hello world');
+    expect(r.value).toEqual(parseYaml(src).value);
+    // The leaf starts after the tabs.
+    expect(r.root).toMatchObject({ kind: 'scalar', style: 'plain', range: { start: 3, end: 16 } });
+  });
+
   it('reads on after a root sequence that ends early', () => {
     const src = '- a\nb: 1\nc: *x\nd: 2\n';
     const r = parseYaml(src, { tree: true });

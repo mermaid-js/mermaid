@@ -1,11 +1,12 @@
 /**
- * The Node SSR app (spec #218, T4; R-PLUG-5, D165): `mermaid` and the fixture plugins are
- * packed, installed into a copy of `e2e/platform/ssr/` (npm and pnpm) and served by the app's
- * own Node server, which renders on the server and never registers a plugin. Node discovery
- * finds the fixture diagram and extension, `@mermaid-js/layout-elk` (#243) and
- * `@mermaid-js/plugin-hand-drawn` (#343, its "activates on install"); `DISCOVERY=off` (`discovery: false`) turns it off.
+ * The Node SSR app (spec #218, T4; D585, D589, D590): `mermaid`, `@mermaid-js/plugin-autoload`
+ * and the fixture plugins are packed, installed into a copy of `e2e/platform/ssr/` (npm and
+ * pnpm) and served by the app's own Node server, which renders on the server. Its one
+ * registration line, `await autoload(mermaid)`, registers the fixture diagram and extension,
+ * `@mermaid-js/layout-elk` (#243) and `@mermaid-js/plugin-hand-drawn` (#343). With
+ * `AUTOLOAD=off` it skips that line: installed is not enabled (D590).
  * The bundled variant (esbuild, `--platform=node`) runs from `dist/server/`, below type-marker
- * package.json files: discovery still finds the app root, imports the plugins at runtime and
+ * package.json files: autoload still finds the app root, imports the plugins at runtime and
  * leaves npm's hoisted first-party packages out.
  */
 import { spawn } from 'node:child_process';
@@ -61,19 +62,20 @@ const variants: [string, PackageManager, boolean][] = [
 ];
 
 for (const [name, manager, bundled] of variants) {
-  test(`the SSR app renders discovered plugins with no registration code (${name})`, async ({
+  test(`the SSR app renders the fixture plugins after await autoload(mermaid) (${name})`, async ({
     page,
   }) => {
     const app = installApp('ssr', { manager, ...(bundled ? { build: 'build:bundle' } : {}) });
     const server = await start(bundled ? join(app.dir, 'dist', 'server') : app.dir);
     try {
       await page.goto(`${server.origin}/`);
+      // Nothing skipped: mermaid's own packages (hoisted by npm) are not autoloaded.
+      await expect(page.locator('#autoload')).toHaveAttribute('data-warnings', '');
       // The fixture diagram: detector from its manifest, entry loaded on first detection.
       await expect(page.locator('#fixture svg.fixturebox text')).toHaveText('from the server');
       // The fixture extension's postRender hook ran on every render, the flowchart's too.
       await expect(page.locator('#fixture svg.fixture-mark')).toHaveCount(1);
       await expect(page.locator('#flowchart svg.fixture-mark [data-id="A"]')).toHaveCount(1);
-      // Nothing skipped: mermaid's own packages (hoisted by npm) are not discovered.
       await expect(page.locator('#fixture')).toHaveAttribute('data-warnings', '');
       // @mermaid-js/layout-elk by its `layout` manifest (D171): ELK lays it out (no
       // ELK_NOT_INSTALLED), and the extension from its config module draws a lineHops arc.
@@ -109,15 +111,18 @@ test('Node without module-syntax detection sketches with the installed plugin', 
   }
 });
 
-test('with discovery: false the fixture type is UNSUPPORTED_DIAGRAM', async ({ page }) => {
-  const app = installApp('ssr', { manager: 'pnpm' });
-  const server = await start(app.dir, { DISCOVERY: 'off' });
+test('installed but not registered: the fixture type is UNSUPPORTED_DIAGRAM and the extension does not run (D590)', async ({
+  page,
+}) => {
+  const app = installApp('ssr', { manager: 'npm' });
+  const server = await start(app.dir, { AUTOLOAD: 'off' });
   try {
     await page.goto(`${server.origin}/`);
-    await expect(page.locator('#fixture .error')).toHaveAttribute(
-      'data-code',
-      'UNSUPPORTED_DIAGRAM'
-    );
+    const error = page.locator('#fixture .error');
+    await expect(error).toHaveAttribute('data-code', 'UNSUPPORTED_DIAGRAM');
+    // In Node the message names both ways to register it.
+    await expect(error).toContainText('registerExternalDiagrams');
+    await expect(error).toContainText('@mermaid-js/plugin-autoload');
     await expect(page.locator('#flowchart svg [data-id="A"]')).toHaveCount(1);
     await expect(page.locator('svg.fixture-mark')).toHaveCount(0);
     await expect(page.locator('#elk')).toHaveAttribute('data-warnings', 'ELK_NOT_INSTALLED');
