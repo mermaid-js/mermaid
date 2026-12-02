@@ -35,9 +35,38 @@ describe('captureItems', () => {
         id: 'a',
         hash: inputHash('nope'),
         parse: { accepted: false, error: 'No diagram type detected for nope' },
+        grammar: null,
       },
-      { id: 'b', hash: inputHash('pie\n"a" : 1'), parse: { accepted: true, diagramType: 'pie' } },
+      {
+        id: 'b',
+        hash: inputHash('pie\n"a" : 1'),
+        parse: { accepted: true, diagramType: 'pie' },
+        grammar: null,
+      },
     ]);
+  });
+
+  it("asks v12 what the type's grammar specs ask beyond the parse", async () => {
+    // The architecture grammar specs give v12 the header it knows, `architecture-beta`.
+    const oracle = stubOracle();
+    const lines = await captureItems(
+      [
+        { id: 'a', source: 'architecture\n' },
+        { id: 'b', source: 'architecture-beta\n' },
+      ],
+      oracle,
+      'architecture'
+    );
+    expect(lines.map((line) => line.grammar)).toEqual([
+      {
+        v12Header: {
+          of: inputHash('architecture-beta\n'),
+          result: { accepted: false, error: 'No diagram type detected for architecture-beta\n' },
+        },
+      },
+      null,
+    ]);
+    expect(oracle.parsed).toEqual(['architecture\n', 'architecture-beta\n', 'architecture-beta\n']);
   });
 
   it('captures an id two corpora share once', async () => {

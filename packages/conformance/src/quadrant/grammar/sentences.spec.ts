@@ -1,15 +1,8 @@
 import { describe, it } from 'vitest';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
-import { loadOracle } from '../../oracle.ts';
-import { quadrantGateCorpus } from '../corpus.ts';
-import {
-  handWrittenVerdict,
-  preprocessDiffers,
-  v12Syntax,
-  learnSentenceModel,
-  referenceParser,
-  referenceVerdict,
-} from './reference.ts';
+import { grammarCapture } from './capture.ts';
+import { v12Syntax } from './reference.ts';
 
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
@@ -19,19 +12,8 @@ import {
  */
 describe('quadrant grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {
-    const corpus = await quadrantGateCorpus();
-    const model = learnSentenceModel(corpus.map((c) => c.source));
-    await checkSentences({
-      name: 'quadrant',
-      parser: referenceParser(),
-      model,
-      reference: referenceVerdict,
-      handWritten: handWrittenVerdict,
-      // An unclosed `%%{` cuts the rest of v12's text only (`divergences/`).
-      skip: preprocessDiffers,
-      // A refused style rejects the text anyway (v12's DB, not its grammar).
-      syntaxOnly: true,
-      v12: v12Differs(await loadOracle(), v12Syntax),
-    });
+    const v12 = grammarV12('quadrant');
+    for (const run of await grammarCapture.sentences())
+      await checkSentences({ ...run, v12: v12Differs(v12.sentence, v12Syntax) });
   }, 600_000);
 });

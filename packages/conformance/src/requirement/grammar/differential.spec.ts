@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectRequirement } from '@mermaid-js/diagram-requirement';
-import { loadOracle } from '../../oracle.ts';
-import { decidedOracle, requirementGateCorpus } from '../corpus.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
+import { requirementGateCorpus } from '../corpus.ts';
+import { capturedOracles, grammarCapture } from './capture.ts';
 import { handWrittenVerdict, referenceVerdict, v12Disagrees } from './reference.ts';
 
 /**
@@ -18,8 +19,7 @@ const CORE =
 
 describe('requirement grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const decided = await decidedOracle();
-    const plain = await loadOracle();
+    const v12Capture = grammarV12('requirement', grammarCapture.v12);
     const diffs: string[] = [];
     let compared = 0;
     let rejected = 0;
@@ -30,7 +30,10 @@ describe('requirement grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       if (!ref.accepted) rejected++;
-      const from = byId.get(item.id.replace(/ \([^()]*\)$/, ''));
+      const fromId = item.id.replace(/ \([^()]*\)$/, '');
+      const from = byId.get(fromId);
+      const base = from === undefined ? undefined : { id: fromId, source: from };
+      const { decided, plain } = capturedOracles(v12Capture, item, base);
       const v12 = await v12Disagrees(item.source, ref.accepted, decided, plain, from);
       if (v12) diffs.push(`${item.id}: ${v12}`);
       if (CORE.test(item.id)) continue;

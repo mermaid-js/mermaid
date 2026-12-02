@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectWardley } from '@mermaid-js/diagram-wardley';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { wardleyGateCorpus } from '../corpus.ts';
 import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
@@ -13,7 +13,7 @@ import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './ref
  */
 describe('wardley grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('wardley');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await wardleyGateCorpus()) {
@@ -21,7 +21,7 @@ describe('wardley grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`

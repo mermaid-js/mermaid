@@ -25,7 +25,7 @@
  *   | --- | --- | --- |
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
  *   | `tokens` | T2 #1608 | the lexer's token stream for the type |
- *   | `grammar` | T3 #1609 | grammar results; each generated sentence is a line of its own, `id` `sentence/<hash>` |
+ *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
  *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
@@ -51,17 +51,29 @@ export type CapturedParse =
   | { accepted: false; error: string };
 
 /**
+ * What the grammar specs (`<type>/grammar/differential.spec.ts`, `sentences.spec.ts`) ask v12
+ * beyond `parse`, by the name of the type's ask (`<type>/grammar/capture.ts`,
+ * `grammar-capture.ts`): v12's parse under replaced lexer rules, of a text derived from the
+ * source, or its jison tokens. An answer on the line's own source is stored as it is; one on a
+ * derived text is `{of, result}`, `of` the derived text's `inputHash`, so a spec that derives
+ * another text fails as stale. A plain parse of the source itself is `parse`, not repeated here.
+ * `null` where the type asks nothing more of this source.
+ */
+export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
+
+/**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
  * (see the table above); until then a line has no such field.
  */
 export interface CaptureKinds {
   parse: CapturedParse;
+  grammar: CapturedGrammar;
 }
 
 export type CaptureKind = keyof CaptureKinds;
 
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse'];
+export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar'];
 
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;

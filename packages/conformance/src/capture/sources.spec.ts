@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flowchartCorpus } from '../flowchart/grammar/corpus.ts';
 import { pieGateCorpus } from '../pie/corpus.ts';
 import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
 
@@ -15,8 +16,20 @@ describe('the items a capture holds', () => {
     for (const item of await pieGateCorpus()) expect(ids).toContain(item.id);
   });
 
-  it('holds the parity corpus alone for a type with no gate corpus', async () => {
-    const ids = (await captureCorpus('flowchart')).map((item) => item.id);
+  it("holds the sentences a type's grammar spec generates, each by its own hash", async () => {
+    const ids = (await captureCorpus('pie')).map((item) => item.id);
+    expect(ids.filter((id) => /^sentence\/[0-9a-f]{16}$/.test(id)).length).toBeGreaterThan(1000);
+  });
+
+  it('holds the grammar differential corpus where the parity corpus does not', async () => {
+    const ids = new Set((await captureCorpus('flowchart')).map((item) => item.id));
+    for (const item of await flowchartCorpus()) expect(ids).toContain(item.id);
+  });
+
+  it('holds no gate corpus for a type with none', async () => {
+    const ids = (await captureCorpus('flowchart'))
+      .map((item) => item.id)
+      .filter((id) => !id.startsWith('sentence/'));
     expect(ids.length).toBeGreaterThan(500);
     expect(ids.every((id) => !id.endsWith('(CRLF)'))).toBe(true);
   });

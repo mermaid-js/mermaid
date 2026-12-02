@@ -36,7 +36,7 @@ if (oracle.version !== V12_VERSION) {
 mkdirSync(CAPTURED_V12_DIR, { recursive: true });
 for (const type of types) {
   const started = performance.now();
-  const lines = await captureItems(await captureCorpus(type), oracle);
+  const lines = await captureItems(await captureCorpus(type), oracle, type);
   writeFileSync(join(CAPTURED_V12_DIR, `${type}.jsonl`), formatCapture(lines));
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   process.stdout.write(`${type}: ${lines.length} lines (${seconds} s)\n`);

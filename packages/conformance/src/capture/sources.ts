@@ -9,6 +9,8 @@
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveCorpus } from '../corpus.ts';
+import { grammarItems } from '../grammar-capture.ts';
+import type { GrammarCapture } from '../grammar-capture.ts';
 import type { ParitySuite } from '../corpus.ts';
 import { typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
@@ -26,6 +28,18 @@ export interface CaptureSource {
 
 const importType = async (type: string, file: string): Promise<Record<string, unknown>> =>
   (await import(pathToFileURL(join(SRC, type, file)).href)) as Record<string, unknown>;
+
+/** The file a type describes its grammar specs' v12 side in (`grammar-capture.ts`). */
+const GRAMMAR_CAPTURE = 'grammar/capture.ts';
+
+/** `type`'s `grammar/capture.ts` export, or undefined when it has none. */
+export async function grammarCaptureOf(type: string): Promise<GrammarCapture | undefined> {
+  if (!typeDirs(GRAMMAR_CAPTURE).includes(type)) return undefined;
+  const { grammarCapture } = await importType(type, GRAMMAR_CAPTURE);
+  if (typeof grammarCapture !== 'object' || grammarCapture === null)
+    throw new Error(`src/${type}/${GRAMMAR_CAPTURE} must export grammarCapture`);
+  return grammarCapture as GrammarCapture;
+}
 
 export const CAPTURE_SOURCES: readonly CaptureSource[] = [
   {
@@ -49,6 +63,15 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
       if (gates.length > 1) throw new Error(`src/${type}/corpus.ts: ${gates.join(', ')}: one gate`);
       const gate = gates[0] === undefined ? undefined : module[gates[0]];
       return typeof gate === 'function' ? await (gate as () => Promise<CorpusItem[]>)() : [];
+    },
+  },
+  {
+    // The grammar specs' items (`grammar-capture.ts`): the differential's corpus where the
+    // others miss some, and the sentences the sentences spec generates, `sentence/<hash>`.
+    name: 'grammar',
+    async items(type: string): Promise<CorpusItem[]> {
+      const capture = await grammarCaptureOf(type);
+      return capture ? grammarItems(capture) : [];
     },
   },
 ];

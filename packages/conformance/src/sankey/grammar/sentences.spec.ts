@@ -1,17 +1,8 @@
 import { describe, it } from 'vitest';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
-import { loadOracle } from '../../oracle.ts';
-import { sankeyCases, sankeyCorpus } from '../corpus.ts';
-import {
-  handWrittenVerdict,
-  learnSentenceModel,
-  referenceParser,
-  referenceVerdict,
-  v12Syntax,
-} from './reference.ts';
-
-/** A leading front-matter block. */
-const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
+import { grammarCapture } from './capture.ts';
+import { v12Syntax } from './reference.ts';
 
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
@@ -21,16 +12,8 @@ const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
  */
 describe('sankey grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {
-    const corpus = [...(await sankeyCorpus()), ...sankeyCases()];
-    const bodies = new Set(corpus.map((c) => c.source.replace(FRONT_MATTER, '')));
-    const model = learnSentenceModel([...bodies]);
-    await checkSentences({
-      name: 'sankey',
-      parser: referenceParser(),
-      model,
-      reference: referenceVerdict,
-      handWritten: handWrittenVerdict,
-      v12: v12Differs(await loadOracle(), v12Syntax),
-    });
+    const v12 = grammarV12('sankey');
+    for (const run of await grammarCapture.sentences())
+      await checkSentences({ ...run, v12: v12Differs(v12.sentence, v12Syntax) });
   }, 600_000);
 });

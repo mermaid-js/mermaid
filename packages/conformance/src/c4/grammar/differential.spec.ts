@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { detectC4 } from '@mermaid-js/diagram-c4';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { c4GateCorpus } from '../corpus.ts';
 import { lexingExclusion, usesDirection } from '../d452.ts';
+import { capturedLexer, grammarCapture } from './capture.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
 /**
@@ -22,8 +22,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  */
 describe('c4 grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
-    const lexer = await loadJisonLexerOracle('c4');
+    const captured = grammarV12('c4', grammarCapture.v12);
     const diffs: string[] = [];
     let compared = 0;
     let lexing = 0;
@@ -36,9 +35,10 @@ describe('c4 grammar differential', () => {
       const hand = handWrittenVerdict(item.source);
       if (ref.accepted) accepted++;
       nodes += JSON.stringify(ref.ast ?? []).split('"type"').length - 1;
-      const excluded = (await lexingExclusion(lexer, item.source)) !== undefined;
+      const excluded =
+        (await lexingExclusion(capturedLexer(captured, item), item.source)) !== undefined;
       if (excluded) lexing++;
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (!excluded && !usesDirection(item.source) && v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`
