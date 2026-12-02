@@ -8,19 +8,27 @@ import {
   type GanttTask,
   type ScheduleErrorKind,
 } from '@mermaid-js/diagram-gantt';
-import { ganttGateCorpus } from './corpus.ts';
-import { scheduleFuzz } from './fuzz.ts';
-import { GANTT_PARITY_NOW, v12Schedule, type V12Schedule, type V12Task } from './v12-schedule.ts';
+import { layoutV12 } from '../layout-capture.ts';
+import {
+  ganttScheduleCorpus,
+  ganttV12,
+  GANTT_NOWS,
+  localInstant,
+  scheduleSetting,
+  type GanttV12,
+} from './layout-capture.ts';
+import type { V12Task } from './v12-schedule.ts';
 
 /**
  * Schedule parity (spec #293 T3, D270, D271): the tasks `schedule()` gives a parser-produced
- * model equal v12's `getTasks()` at the same instant (two: {@link GANTT_PARITY_NOW} and one in
- * many charts' domains), field by field
+ * model equal v12's `getTasks()` at the same instant (two, {@link GANTT_NOWS}: the oracle's and
+ * one in many charts' domains), field by field
  * (id, start, end, renderEnd, manualEnd, order, tags; texts and sections are the parser
  * parity's, where v12's entity placeholders are normalised), and a source v12 rejects
  * (at parse or at `getTasks()`) is one v13 rejects the same way: at parse, or at `schedule()`
  * with the same error kind at the same task (D274's position). It runs in
- * both gantt zones (UTC, America/Los_Angeles: root `vitest.config.ts`).
+ * both gantt zones (UTC, America/Los_Angeles: root `vitest.config.ts`). v12's tasks are read from
+ * the capture, per instant and zone (`layout-capture.ts`, D863, #1615).
  *
  * Corpus: the lexer gate's (e2e files, harvested v12 spec strings, parser cases and
  * line-separator cases, each also commented and CR-cut) and generated charts.
@@ -30,7 +38,7 @@ import { GANTT_PARITY_NOW, v12Schedule, type V12Schedule, type V12Task } from '.
  * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws.
  */
 /** What is compared of a task. */
-type Times = Omit<V12Task, 'text' | 'section'>;
+type Times = V12Task;
 /** Why a side rejected a source: the parse, or the schedule error's kind at a task (D274). */
 interface Failure {
   readonly kind: 'parse' | ScheduleErrorKind;
@@ -41,11 +49,7 @@ type V13Schedule =
   | { ok: true; tasks: Times[]; model: GanttModel }
   | ({ ok: false; model?: GanttModel } & Failure);
 
-const times = ({ text: _text, section: _section, ...rest }: V12Task): Times => rest;
-
 const TAGS = ['active', 'done', 'crit', 'milestone', 'vert'] as const;
-/** A second instant: inside many corpus charts' domains (today lines, today fallbacks). */
-const NOWS = [GANTT_PARITY_NOW, new Date(2019, 1, 3, 8, 15).getTime()];
 
 function v13Schedule(source: string, now: number): V13Schedule {
   const pre = preprocess(source);
@@ -105,7 +109,7 @@ function v12Failure(error: string, model: GanttModel | undefined): Omit<Failure,
 }
 
 /** Why a disagreement is expected, or undefined. */
-function listed(v12: V12Schedule, v13: V13Schedule): string | undefined {
+function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
   return undefined;
@@ -113,14 +117,16 @@ function listed(v12: V12Schedule, v13: V13Schedule): string | undefined {
 
 describe('schedule parity with v12 getTasks()', () => {
   it('schedules every source as v12 did, at two instants, in this zone', async () => {
-    const items = [...(await ganttGateCorpus()), ...scheduleFuzz(1500)];
+    const items = await ganttScheduleCorpus();
+    const captured = layoutV12('gantt');
     const diffs: string[] = [];
     let compared = 0;
     let scheduled = 0;
     let failedAtTask = 0;
-    for (const now of NOWS)
+    for (const wall of GANTT_NOWS)
       for (const item of items) {
-        const v12 = await v12Schedule(item.source, now);
+        const now = localInstant(wall);
+        const v12 = ganttV12(captured, item, scheduleSetting(wall));
         if (!v12.ok && v12.error.startsWith('not gantt')) continue;
         const v13 = v13Schedule(item.source, now);
         if (listed(v12, v13)) continue;
@@ -142,12 +148,12 @@ describe('schedule parity with v12 getTasks()', () => {
         }
         if (!v12.ok || !v13.ok) continue;
         scheduled++;
-        const want = JSON.stringify(v12.tasks.map(times));
+        const want = JSON.stringify(v12.tasks);
         const got = JSON.stringify(v13.tasks);
         if (want !== got) diffs.push(`${at}:\n  v12 ${want}\n  v13 ${got}`);
       }
     process.stdout.write(
-      `schedule parity: ${items.length} sources x ${NOWS.length} instants, ${compared} compared, ` +
+      `schedule parity: ${items.length} sources x ${GANTT_NOWS.length} instants, ${compared} compared, ` +
         `${scheduled} scheduled, ${failedAtTask} rejected at the same task\n`
     );
     expect(diffs.slice(0, 20)).toEqual([]);

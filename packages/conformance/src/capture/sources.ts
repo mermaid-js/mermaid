@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveCorpus } from '../corpus.ts';
 import { grammarItems } from '../grammar-capture.ts';
 import type { GrammarCapture } from '../grammar-capture.ts';
+import { layoutItems } from '../layout-capture.ts';
+import type { LayoutCapture } from '../layout-capture.ts';
 import type { ParitySuite } from '../corpus.ts';
 import { typeDirs } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
@@ -39,6 +41,18 @@ export async function grammarCaptureOf(type: string): Promise<GrammarCapture | u
   if (typeof grammarCapture !== 'object' || grammarCapture === null)
     throw new Error(`src/${type}/${GRAMMAR_CAPTURE} must export grammarCapture`);
   return grammarCapture as GrammarCapture;
+}
+
+/** The file a type describes its layout specs' v12 side in (`layout-capture.ts`). */
+const LAYOUT_CAPTURE = 'layout-capture.ts';
+
+/** `type`'s `layout-capture.ts` export, or undefined when it has none. */
+export async function layoutCaptureOf(type: string): Promise<LayoutCapture | undefined> {
+  if (!typeDirs(LAYOUT_CAPTURE).includes(type)) return undefined;
+  const { layoutCapture } = await importType(type, LAYOUT_CAPTURE);
+  if (typeof layoutCapture !== 'object' || layoutCapture === null)
+    throw new Error(`src/${type}/${LAYOUT_CAPTURE} must export layoutCapture`);
+  return layoutCapture as LayoutCapture;
 }
 
 export const CAPTURE_SOURCES: readonly CaptureSource[] = [
@@ -72,6 +86,14 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
     async items(type: string): Promise<CorpusItem[]> {
       const capture = await grammarCaptureOf(type);
       return capture ? grammarItems(capture) : [];
+    },
+  },
+  {
+    // The items of the layout specs that run over a corpus (`layout-capture.ts`).
+    name: 'layout',
+    async items(type: string): Promise<CorpusItem[]> {
+      const capture = await layoutCaptureOf(type);
+      return capture ? layoutItems(capture) : [];
     },
   },
 ];

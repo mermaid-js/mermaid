@@ -8,7 +8,8 @@
  *   decoded, styles as `parseStyles` kept them (the oracle accepted the source, so all are
  *   valid), the last `quadrant-N`, `title`, `accTitle`, `accDescr` and `classDef` of a name,
  *   axis labels merged as `setData` merges them, points in source order (`addPoints` prepends).
- * - Builder parity (#332): {@link v12Quadrant} returns `getQuadrantData()` for a source.
+ * - Builder parity (#332): {@link v12Quadrant} returns `getQuadrantData()` for a source, for the
+ *   capture (`layout-capture.ts`, D863, #1615).
  *
  * Config: `getQuadrantData()` reads v12's global config when called. `oracle.parse(text, config)`
  * resets that config before returning, and `getDiagramFromText` does not apply `%%{init}`
@@ -25,7 +26,7 @@ import {
   type QuadrantText,
 } from '@mermaid-js/diagram-quadrant';
 import { v12DecodeEntities } from '../v12-entities.ts';
-import { loadOracle } from '../oracle.ts';
+import type { Oracle } from '../oracle.ts';
 import { quadrantCalls } from './oracle-env.ts';
 
 /** `diagram.type` values mermaid\@12 reports for quadrant sources. */
@@ -88,8 +89,7 @@ export type V12QuadrantParse =
   | { accepted: true; data: V12QuadrantData }
   | { accepted: false; error: string };
 
-export async function v12Quadrant(source: string): Promise<V12QuadrantParse> {
-  const oracle = await loadOracle();
+export async function v12Quadrant(source: string, oracle: Oracle): Promise<V12QuadrantParse> {
   // The oracle has loaded (and patched) this instance already.
   const mermaid = ((await import('mermaid-v12')) as unknown as { default: MermaidV12 }).default;
   mermaid.initialize({ quadrantChart: directiveOptions(source) });

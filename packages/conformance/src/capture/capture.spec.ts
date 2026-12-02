@@ -36,12 +36,14 @@ describe('captureItems', () => {
         hash: inputHash('nope'),
         parse: { accepted: false, error: 'No diagram type detected for nope' },
         grammar: null,
+        layout: null,
       },
       {
         id: 'b',
         hash: inputHash('pie\n"a" : 1'),
         parse: { accepted: true, diagramType: 'pie' },
         grammar: null,
+        layout: null,
       },
     ]);
   });

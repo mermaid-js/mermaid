@@ -6,14 +6,15 @@ import {
   eventModelTestContext,
   eventModelTestTheme,
 } from '@mermaid-js/diagram-eventmodeling/testing';
-import { loadOracle, type Oracle } from '../oracle.ts';
+import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import type { CorpusItem } from '../types.ts';
-import { eventModelingGateCorpus } from './corpus.ts';
-import { eventModelingV12Geometry, type EventModelV12Geometry } from './v12.ts';
+import { eventModelingLayoutCorpus, type EventModelingV12 } from './layout-capture.ts';
+import type { EventModelV12Geometry } from './v12.ts';
 import { parseEventModelForParity } from './v13.ts';
 
 /**
- * The layout against v12's `getState()` and `renderer.ts` (#604) over the gate corpus, where
+ * The layout against v12's `getState()` and `renderer.ts` (#604) over the gate corpus (v12's
+ * geometry read from the capture, `layout-capture.ts`, D863, #1615), where
  * both accept and the lanes agree (model parity lists where they do not: D522). v12 measured
  * with the oracle's stub document (every text 0 × 1 px; a data block, which v12 joined with
  * `\n` and not `<br/>`, as one line), and v13 with a measurer of 0 × 0, so every box is
@@ -84,15 +85,12 @@ function d743(v13: EventModelLayout, k: number, v12: number[]): 'detour' | 'spre
 }
 
 let theme: Theme;
-let oracle: Oracle;
+let captured: LayoutV12;
 let corpus: CorpusItem[];
 beforeAll(async () => {
   theme = await eventModelTestTheme();
-  oracle = await loadOracle();
-  // The `layout-swimlane/` fixtures (#1426 prototype) are other fixtures with `layout: swimlane`,
-  // which v12 has no counterpart for; this spec lays out with the type's own layout, so they
-  // would only count their originals twice.
-  corpus = (await eventModelingGateCorpus()).filter((i) => !i.id.includes('/layout-swimlane/'));
+  captured = layoutV12('eventmodeling');
+  corpus = await eventModelingLayoutCorpus();
 });
 
 /** The first box v12 put less than `PAD` after the previous box of its lane, if any. */
@@ -208,9 +206,9 @@ describe('event modeling layout against mermaid@12', () => {
       } catch {
         continue;
       }
-      const result = await oracle.parse(item.source);
+      const result = captured.get(item) as EventModelingV12;
       if (!result.accepted) continue;
-      const v12 = eventModelingV12Geometry(result.db);
+      const v12 = result.geometry;
       const v13 = layoutEventModel(model, eventModelTestContext(theme, {}, stub));
       if (v12.lanes.map((l) => l.index).join() !== v13.lanes.map((l) => l.index).join()) {
         lanesDiffer++;

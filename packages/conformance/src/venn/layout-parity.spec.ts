@@ -15,9 +15,10 @@ import {
   vennTestContext,
   vennTestTheme,
 } from '@mermaid-js/diagram-venn/testing';
-import { loadOracle } from '../oracle.ts';
+import { layoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
-import { UNCLOSED, vennCases, vennCorpus } from './corpus.ts';
+import { UNCLOSED } from './corpus.ts';
+import { vennLayoutCorpus, type VennV12 } from './layout-capture.ts';
 import { v12Drawn, type V12Drawn, type V12Subset } from './v12-layout.ts';
 
 /**
@@ -26,7 +27,8 @@ import { v12Drawn, type V12Drawn, type V12Subset } from './v12-layout.ts';
  * input of a generated table of two and three sets (sizes, overlaps given, missing, zero and
  * whole, a zero-size set, disjoint sets) and for the corpus sources of up to three sets. v12's
  * side is `v12-layout.ts`: v12's own pre-steps and venn.js's `VennDiagram` path (D412's one
- * solve), with venn.js imported. Text centres and region outlines are compared too.
+ * solve), with venn.js imported. Text centres and region outlines are compared too. A corpus
+ * source's subsets are v12's DB's, read from the capture (`layout-capture.ts`, D863, #1615).
  *
  * v12's side solves at venn.js's padding 15, as v12's visible circles did, or at the source's
  * own `venn.padding` where it sets one (D412 reads it for the one solve; v12 used it only for
@@ -315,15 +317,14 @@ describe('venn layout parity with venn.js 2.0.0 (D411, D412)', () => {
   }, 120_000);
 
   it('equals v12 on the corpus sources of up to three sets', async () => {
-    const oracle = await loadOracle();
+    const captured = layoutV12('venn');
     const failures: string[] = [];
     let compared = 0;
-    for (const item of [...(await vennCorpus()), ...vennCases()]) {
+    for (const item of await vennLayoutCorpus()) {
       if (item.id.startsWith(UNCLOSED) || item.id.includes('union-entity-sort')) continue;
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.get(item) as VennV12;
       if (!v12.accepted) continue;
-      const db = v12.db as { getSubsetData(): V12Subset[] };
-      const data = db.getSubsetData().map((s) => ({ ...s, sets: s.sets.map(v12DecodeEntities) }));
+      const data = v12.subsets.map((s) => ({ ...s, sets: s.sets.map(v12DecodeEntities) }));
       const ids = new Set(data.flatMap((s) => s.sets));
       // Four sets or more: D413; negative sizes: D417 lays them out as 0, v12 drew NaN.
       const invalid = (n: number): boolean => n < 0 || !Number.isFinite(n * n);

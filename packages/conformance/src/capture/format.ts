@@ -28,7 +28,7 @@
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
- *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
+ *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config, as each type's `layout-capture.ts` reads them (`layout-capture.ts`); `null` on a line no layout spec reads |
  *   | `detect`, `preprocess`, `labels` | T12 #1618 | detection, front matter and directives, flowchart labels |
  *
  * - **Settings.** A result that depends on more than the source (a clock, a time zone, a site
@@ -62,18 +62,26 @@ export type CapturedParse =
 export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
 
 /**
+ * The layout values a type's layout specs compare (`<type>/layout-capture.ts`,
+ * `layout-capture.ts`): plain JSON in the type's own shape, holding only the numbers the specs
+ * compare. `null` on a line the layout specs do not read.
+ */
+export type CapturedLayout = Readonly<Record<string, unknown>> | null;
+
+/**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
  * (see the table above); until then a line has no such field.
  */
 export interface CaptureKinds {
   parse: CapturedParse;
   grammar: CapturedGrammar;
+  layout: CapturedLayout;
 }
 
 export type CaptureKind = keyof CaptureKinds;
 
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar'];
+export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar', 'layout'];
 
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;
