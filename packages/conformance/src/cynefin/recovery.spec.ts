@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { parseCynefin } from '@mermaid-js/diagram-cynefin';
 import { LANGIUM_NAMES } from '@mermaid-js/diagram-cynefin/testing';
-import { loadOracle } from '../oracle.ts';
+import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { cynefinCases } from './corpus.ts';
 
@@ -10,8 +10,8 @@ import { cynefinCases } from './corpus.ts';
  * Recovery set (R-PARSE-4, #465): the `cynefin-cases/recovery-…` sources of
  * `corpus/cynefin-cases.json` each plant N independent errors and list them as
  * `errors: [code, 1-based line][]`. The parser gives exactly those N error diagnostics, the
- * items in `keeps` still reach the model, mermaid\@12 rejects every one of them, and no message
- * names a token or a grammar rule (R-ERR-5).
+ * items in `keeps` still reach the model, mermaid\@12 rejects every one of them (its verdicts
+ * and messages as captured, D863), and no message names a token or a grammar rule (R-ERR-5).
  *
  * Every lexer error is reported, also one inside the rest of a line that recovery skips (US2
  * "with every error reported"): the diagnostics made from text no token matches
@@ -48,6 +48,8 @@ const INTERNAL = [
 ];
 
 describe('cynefin recovery (R-PARSE-4)', () => {
+  const capture = loadCapture('cynefin');
+
   it('has at least 20 cases, several with more than one error', () => {
     expect(CASES.length).toBeGreaterThanOrEqual(20);
     expect(CASES.filter((c) => c.errors.length >= 2).length).toBeGreaterThanOrEqual(4);
@@ -59,7 +61,7 @@ describe('cynefin recovery (R-PARSE-4)', () => {
   });
 
   for (const c of CASES) {
-    it(c.id, async () => {
+    it(c.id, () => {
       const { model, diagnostics } = parseCynefin(c.source);
       const lines = new LineIndex(c.source);
       const errors = diagnostics
@@ -71,7 +73,7 @@ describe('cynefin recovery (R-PARSE-4)', () => {
       for (const d of diagnostics) {
         for (const name of INTERNAL) expect(d.message, d.message).not.toContain(name);
       }
-      const v12 = await (await loadOracle()).parse(c.source);
+      const v12 = capture.get(c, 'parse');
       expect(v12.accepted).toBe(false);
       const v12LexerErrors = v12.accepted ? 0 : v12.error.split('Lexer error').length - 1;
       expect(errors.filter(([code]) => LEXER_CODES.has(code as string)).length).toBe(

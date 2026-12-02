@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
@@ -6,6 +7,9 @@ import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { railroadGateCorpus } from './corpus.ts';
 import { RAILROAD_ADAPTERS } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('railroad');
 
 /**
  * Oracle parity for railroad (R-COMPAT-2…4, #610) over the lexer gates' whole set: the e2e
@@ -33,6 +37,7 @@ describe('railroad oracle parity with mermaid@12', () => {
     const items = (await railroadGateCorpus()).filter((i) => !isExcluded(i.id));
     const report = await runParity({
       adapters: RAILROAD_ADAPTERS,
+      captures: capture,
       corpus: each(items),
       divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
     });
@@ -59,7 +64,11 @@ describe('railroad oracle parity with mermaid@12', () => {
 
   it('still differs on unclosed directives, in core (the exclusion above)', async () => {
     const items = (await railroadGateCorpus()).filter((i) => isExcluded(i.id));
-    const report = await runParity({ adapters: RAILROAD_ADAPTERS, corpus: each(items) });
+    const report = await runParity({
+      adapters: RAILROAD_ADAPTERS,
+      captures: capture,
+      corpus: each(items),
+    });
     expect(items.length).toBeGreaterThan(0);
     for (const r of report.results) {
       expect(r.divergence?.kind, r.id).toBe('reject');

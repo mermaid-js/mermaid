@@ -61,8 +61,6 @@ export interface SymbolsCapture<M = unknown, B = M> {
   check?(v12: SymbolsV12<M, B>): Promise<unknown>;
 }
 
-const SENTENCE = 'sentence/';
-
 /** A short digest of `value`'s JSON, for a read-back the specs only compare for equality. */
 export const jsonDigest = (value: unknown): string => inputHash(String(JSON.stringify(value)));
 
@@ -133,7 +131,6 @@ export async function captureSymbols<M, B>(
   oracle: Oracle,
   capture: SymbolsCapture<M, B>
 ): Promise<CapturedSymbols> {
-  if (item.id.startsWith(SENTENCE)) return null;
   const any = capture as SymbolsCapture<unknown, unknown>;
   const read = await liveV12(any, oracle).read(item);
   if (!read) return null;

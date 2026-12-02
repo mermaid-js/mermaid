@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
+import { pieFixtureAdapter } from '../fixtures/pie-plugin.ts';
 import type { Oracle } from '../oracle.ts';
 import { captureItems } from './capture.ts';
+import { literalOracle, pieV12Db } from './literal-oracle.ts';
 
 /** A pie DB holding one section, `a`. */
 const pieDb = {
@@ -30,6 +32,9 @@ function stubOracle(): Oracle & { parsed: string[] } {
   };
 }
 
+/** No adapter, so the `model` kind records `{}` for every item. */
+const NONE = { adapters: [] };
+
 describe('captureItems', () => {
   it("keys each item by id and input hash, with v12's verdict, sorted by id", async () => {
     const lines = await captureItems(
@@ -37,7 +42,8 @@ describe('captureItems', () => {
         { id: 'b', source: 'pie\n"a" : 1' },
         { id: 'a', source: 'nope' },
       ],
-      stubOracle()
+      stubOracle(),
+      NONE
     );
     expect(lines).toEqual([
       {
@@ -46,6 +52,7 @@ describe('captureItems', () => {
         parse: { accepted: false, error: 'No diagram type detected for nope' },
         grammar: null,
         symbols: null,
+        model: {},
       },
       {
         id: 'b',
@@ -53,6 +60,7 @@ describe('captureItems', () => {
         parse: { accepted: true, diagramType: 'pie' },
         grammar: null,
         symbols: null,
+        model: {},
       },
     ]);
   });
@@ -66,7 +74,7 @@ describe('captureItems', () => {
         { id: 'b', source: 'architecture-beta\n' },
       ],
       oracle,
-      'architecture'
+      { type: 'architecture', adapters: [] }
     );
     expect(lines.map((line) => line.grammar)).toEqual([
       {
@@ -94,7 +102,7 @@ describe('captureItems', () => {
         { id: 'b', source: 'nope' },
       ],
       stubOracle(),
-      'pie'
+      { type: 'pie', adapters: [] }
     );
     expect(lines.map((line) => line.symbols)).toEqual([
       {
@@ -108,7 +116,7 @@ describe('captureItems', () => {
   it('captures an id two corpora share once', async () => {
     const oracle = stubOracle();
     const item = { id: 'a', source: 'pie' };
-    expect(await captureItems([item, { ...item }], oracle)).toHaveLength(1);
+    expect(await captureItems([item, { ...item }], oracle, NONE)).toHaveLength(1);
     expect(oracle.parsed).toEqual(['pie']);
   });
 
@@ -119,8 +127,58 @@ describe('captureItems', () => {
           { id: 'a', source: 'pie' },
           { id: 'a', source: 'pie showData' },
         ],
-        stubOracle()
+        stubOracle(),
+        NONE
       )
     ).rejects.toThrow('"a" has two sources');
+  });
+});
+
+describe('the model kind', () => {
+  const basic = { id: 'basic', source: 'pie\n"a" : 1' };
+  const nan = { id: 'nan', source: 'pie\n"a" : 0' };
+  const oracle = literalOracle({
+    [basic.source]: { diagramType: 'pie', db: pieV12Db('T', true, [['a', 1]]) },
+    [nan.source]: { diagramType: 'pie', db: pieV12Db('', false, [['a', NaN]]) },
+  });
+
+  it("records the model of each adapter that claims v12's type, by adapter id", async () => {
+    const [line] = await captureItems([basic], oracle, { adapters: [pieFixtureAdapter] });
+    expect(line?.model).toEqual({
+      'pie-fixture': { model: { title: 'T', showData: true, sections: [['a', 1]] } },
+    });
+  });
+
+  it('leaves the model out of a generated grammar sentence', async () => {
+    const sentence = { id: 'sentence/0123', source: basic.source };
+    const [line] = await captureItems([sentence], oracle, { adapters: [pieFixtureAdapter] });
+    expect(line).toEqual({
+      id: 'sentence/0123',
+      hash: inputHash(basic.source),
+      parse: { accepted: true, diagramType: 'pie' },
+      grammar: null,
+    });
+  });
+
+  it('keeps a value JSON cannot hold', async () => {
+    const [line] = await captureItems([nan], oracle, { adapters: [pieFixtureAdapter] });
+    expect(JSON.parse(JSON.stringify(line?.model))).toEqual({
+      'pie-fixture': { model: { title: '', showData: false, sections: [['a', { $v12: 'NaN' }]] } },
+    });
+  });
+
+  it('captures parse and model again under a setting, with the oracle the setting makes', async () => {
+    const [line] = await captureItems([basic], oracle, {
+      adapters: [pieFixtureAdapter],
+      settings: [
+        {
+          of: (item) => (item.id === 'basic' ? { title: 'none' } : undefined),
+          oracle: () =>
+            Promise.resolve(literalOracle({ [basic.source]: { error: 'Parse error' } })),
+        },
+      ],
+    });
+    expect(line?.['parse@title=none']).toEqual({ accepted: false, error: 'Parse error' });
+    expect(line?.['model@title=none']).toEqual({});
   });
 });

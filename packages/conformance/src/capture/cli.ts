@@ -9,10 +9,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadOracle } from '../oracle.ts';
+import { PARITY_SUITES } from '../registry.ts';
 import { captureItems } from './capture.ts';
 import { formatCapture } from './format.ts';
 import { CAPTURED_V12_DIR } from './reader.ts';
-import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
+import { checkModelCapturer } from './self-check.ts';
+import { CAPTURE_TYPES, captureCorpus, modelCapture } from './sources.ts';
 
 /** The `mermaid@12` the capture is taken from (D316). */
 const V12_VERSION = '12.2.0';
@@ -33,10 +35,18 @@ if (oracle.version !== V12_VERSION) {
   process.stderr.write(`mermaid-v12 is ${oracle.version}; the capture is of ${V12_VERSION}\n`);
   process.exit(1);
 }
+// The model capturer's adapters read v12's DBs right (`self-check.ts`), or nothing is written.
+const failed = await checkModelCapturer(oracle);
+if (failed.length > 0) {
+  process.stderr.write(`the model capturer's self-check failed:\n${failed.join('\n')}\n`);
+  process.exit(1);
+}
+const adapters = [...new Set(PARITY_SUITES.map((suite) => suite.adapter))];
 mkdirSync(CAPTURED_V12_DIR, { recursive: true });
 for (const type of types) {
   const started = performance.now();
-  const lines = await captureItems(await captureCorpus(type), oracle, type);
+  const { settings } = await modelCapture(type);
+  const lines = await captureItems(await captureCorpus(type), oracle, { type, adapters, settings });
   writeFileSync(join(CAPTURED_V12_DIR, `${type}.jsonl`), formatCapture(lines));
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   process.stdout.write(`${type}: ${lines.length} lines (${seconds} s)\n`);

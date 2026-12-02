@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
@@ -6,6 +7,9 @@ import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { gitGraphGateCorpus } from './corpus.ts';
 import { gitGraphAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('gitgraph');
 
 /**
  * Oracle parity for gitGraph (R-COMPAT-2…4, #370) over the lexer gate's whole set: the e2e
@@ -31,6 +35,7 @@ describe('gitGraph oracle parity with mermaid@12', () => {
     const items = (await gitGraphGateCorpus()).filter((i) => !i.id.startsWith(EXCLUDED));
     const report = await runParity({
       adapters: [gitGraphAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
     });
@@ -55,6 +60,7 @@ describe('gitGraph oracle parity with mermaid@12', () => {
     const items = (await gitGraphGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
     const report = await runParity({
       adapters: [gitGraphAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: [],
     });

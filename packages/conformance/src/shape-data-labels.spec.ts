@@ -4,36 +4,34 @@
  * with no `labelType` agrees; a wrong label type anywhere else, or any other wrong field, is
  * still a difference.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import { agentflowV12Snapshot } from './agentflow/v12.ts';
 import type { AgentflowSnapshot } from './agentflow/v12.ts';
 import {
   agentflowV13Snapshot,
   bridgeAgentflowV12,
   parseAgentflowForParity,
 } from './agentflow/v13.ts';
-import { flowchartV12Snapshot } from './flowchart/v12.ts';
 import type { FlowSnapshot, FlowVertexSnapshot } from './flowchart/v12.ts';
 import {
   bridgeFlowchartV12,
   flowchartV13Snapshot,
   parseFlowchartForParity,
 } from './flowchart/v13.ts';
-import { loadOracle } from './oracle.ts';
-import type { Oracle } from './oracle.ts';
+import { capturedV12, loadCapture } from './capture/reader.ts';
 import { diffPaths } from './runner.ts';
 import { untypedDataLabels } from './shape-data-labels.ts';
+import { SHAPE_DATA_LABEL_SOURCES as S, shapeDataLabelItem } from './shape-data-labels-cases.ts';
 
-let oracle: Oracle;
-beforeAll(async () => {
-  oracle = await loadOracle();
-});
+/** The sources are captured with flowchart's (`flowchart/model-capture.ts`). */
+const capture = loadCapture('flowchart');
 
-async function v12Of(source: string): Promise<unknown> {
-  const r = await oracle.parse(source);
+/** v12's model of `source` by adapter `adapter`, as captured (D863). */
+function v12Of(source: string, adapter: string): unknown {
+  const r = capturedV12(capture, shapeDataLabelItem(source), adapter);
   if (!r.accepted) throw new Error(`v12 rejects ${source}: ${r.error}`);
-  return r.db;
+  if (r.model === undefined) throw new Error(`no ${adapter} model of ${source}`);
+  return r.model;
 }
 
 /**
@@ -45,7 +43,7 @@ async function flowDiff(
   tamper: (v13: FlowSnapshot) => void = () => undefined,
   bridge = true
 ): Promise<string[]> {
-  const v12 = flowchartV12Snapshot(await v12Of(source));
+  const v12 = v12Of(source, 'flowchart') as FlowSnapshot;
   const v13 = flowchartV13Snapshot(parseFlowchartForParity(source));
   tamper(v13);
   return diffPaths(bridge ? bridgeFlowchartV12(v12, source) : v12, v13, '', 50);
@@ -59,20 +57,16 @@ const vertex = (s: FlowSnapshot, id: string): FlowVertexSnapshot => {
 
 describe('the shape-data label bridge (#1548)', () => {
   it('forgives a shape-data label with no labelType, and only with the bridge', async () => {
-    const plain = 'flowchart LR\n  A@{ label: "data **b**" } --> B';
+    const plain = S.plain;
     expect(await flowDiff(plain, undefined, false)).toEqual(['vertices[0].labelType']);
     expect(await flowDiff(plain)).toEqual([]);
-    const md = 'flowchart LR\n  A@{ label: "`data **b**`" } --> B';
+    const md = S.markdown;
     expect(await flowDiff(md, undefined, false)).toEqual(['vertices[0].text']);
     expect(await flowDiff(md)).toEqual([]);
   });
 
   it('reads blocks back to back, a string over two lines and a directive as v12 did', async () => {
-    const sources = [
-      'flowchart TB\nF@{ shape: rect, }@{ label: x } --> b',
-      'flowchart TB\n  A@{\n    label: "one\n      two"\n  }\n',
-      'flowchart TB\n  A@{ label: "`sha%%{init: {}}%%pe`" }',
-    ];
+    const sources = [S.backToBack, S.twoLines, S.directive];
     for (const src of sources) {
       expect(await flowDiff(src, undefined, false)).not.toEqual([]);
       expect(await flowDiff(src)).toEqual([]);
@@ -80,7 +74,7 @@ describe('the shape-data label bridge (#1548)', () => {
   });
 
   it('does not forgive a wrong labelType on a bracket label', async () => {
-    const src = 'flowchart LR\n  A["`md`"] --> B["plain"]\n  C@{ label: "data" }';
+    const src = S.bracket;
     expect(await flowDiff(src)).toEqual([]);
     expect(
       await flowDiff(src, (s) => {
@@ -92,7 +86,7 @@ describe('the shape-data label bridge (#1548)', () => {
 
   it('does not forgive a bracket label that came after the shape-data one', async () => {
     // Z keeps the bridge at work on the source.
-    const src = 'flowchart LR\n  A@{ label: "data" }\n  A["`md`"]\n  Z@{ label: "z" }';
+    const src = S.bracketAfter;
     expect(await flowDiff(src)).toEqual([]);
     expect(await flowDiff(src, (s) => void (vertex(s, 'A').labelType = 'text'))).toEqual([
       'vertices[0].labelType',
@@ -100,8 +94,11 @@ describe('the shape-data label bridge (#1548)', () => {
   });
 
   it('does not forgive a shape-data label with a labelType', async () => {
-    for (const type of ['markdown', 'string', 'text']) {
-      const src = `flowchart LR\n  A@{ label: "data", labelType: "${type}" }\n  Z@{ label: "z" }`;
+    for (const [type, src] of [
+      ['markdown', S.typedMarkdown],
+      ['string', S.typedString],
+      ['text', S.typedText],
+    ] as const) {
       expect(await flowDiff(src)).toEqual([]);
       const other = type === 'text' ? 'markdown' : 'text';
       expect(await flowDiff(src, (s) => void (vertex(s, 'A').labelType = other))).toEqual([
@@ -111,7 +108,7 @@ describe('the shape-data label bridge (#1548)', () => {
   });
 
   it('does not forgive any other field of a bridged vertex, nor of the model', async () => {
-    const src = 'flowchart LR\n  A@{ label: "data", shape: rounded } -- "e" --> B';
+    const src = S.otherFields;
     expect(await flowDiff(src)).toEqual([]);
     const cases: [(s: FlowSnapshot) => void, string][] = [
       [(s) => void (vertex(s, 'A').text = 'other'), 'vertices[0].text'],
@@ -146,7 +143,7 @@ describe('the shape-data label bridge in agentflow (#1548)', () => {
     source: string,
     tamper: (v13: AgentflowSnapshot) => void = () => undefined
   ): Promise<string[]> {
-    const v12 = agentflowV12Snapshot(await v12Of(source));
+    const v12 = v12Of(source, 'agentflow') as AgentflowSnapshot;
     const v13 = agentflowV13Snapshot(parseAgentflowForParity(source));
     tamper(v13);
     return diffPaths(bridgeAgentflowV12(v12, source), v13, '', 50);
@@ -155,7 +152,7 @@ describe('the shape-data label bridge in agentflow (#1548)', () => {
     s.vertices.find((v) => (v as { id: string }).id === id) as { label: string };
 
   it('forgives the backticks of a markdown string and nothing else', async () => {
-    const src = 'agentflow-beta TB\n  A["`md`"] --> C\n  C@{ label: "`data`" }';
+    const src = S.agentflow;
     expect(await afDiff(src)).toEqual([]);
     const diff = await afDiff(src, (s) => {
       label(s, 'A').label = '`md`';

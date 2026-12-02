@@ -68,11 +68,6 @@ describe('captureSymbols', () => {
     expect(await captureSymbols(bar, oracle, pie)).toBeNull();
   });
 
-  it('is null for a generated sentence, which no symbols spec reads', async () => {
-    const sentence = { id: `sentence/${'0'.repeat(16)}`, source: 'pie a' };
-    expect(await captureSymbols(sentence, stubOracle(), pie)).toBeNull();
-  });
-
   it("reads back the texts the spec's check derives, keyed by their hash", async () => {
     const got = await captureSymbols(ab, stubOracle(), pie);
     expect(got).toEqual({
