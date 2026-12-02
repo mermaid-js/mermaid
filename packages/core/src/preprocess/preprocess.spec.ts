@@ -270,14 +270,8 @@ describe('preprocess: an indented opening fence closed at column 0 (D864)', () =
         severity: 'warning',
         code: 'FRONT_MATTER_IGNORED',
         message:
-          'The front matter was not read: its closing `---` does not have the indent of the opening one. Give both the same indent.',
+          'The front matter was not read: its closing `---` needs the indent of the opening one.',
         range: { start: 6, end: 9 },
-        related: [
-          {
-            message: 'The block ends at this `---`.',
-            range: { start: src.indexOf('\n---') + 1, end: src.indexOf('\n---') + 4 },
-          },
-        ],
       },
     ]);
   });

@@ -133,7 +133,15 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
     at = nextLine(src, end);
   }
 
-  if (unindented !== -1) return skipBlock(src, lineStart, opener, unindented, diagnostics);
+  if (unindented !== -1) {
+    // The block is skipped whole: no YAML and no directive in it is read (D864).
+    diagnostics.warning(
+      'FRONT_MATTER_IGNORED',
+      'The front matter was not read: its closing `---` needs the indent of the opening one.',
+      opener
+    );
+    return { bodyStart: nextLine(src, lineEnd(src, unindented)), fenceStart: lineStart };
+  }
 
   diagnostics.error(
     'UNCLOSED_FRONT_MATTER',
@@ -143,30 +151,6 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
   );
   // The unclosed block runs to the end, like an unclosed string; nothing is left for the diagram.
   return { bodyStart: src.length, fenceStart: lineStart };
-}
-
-/**
- * The block from an indented opener to the `---` at column 0 at `closer` is skipped whole: no
- * YAML and no directive in it is read, and a warning says so (D864).
- */
-function skipBlock(
-  src: string,
-  fenceStart: number,
-  opener: Range,
-  closer: number,
-  diagnostics: Diagnostics
-): FrontMatterScan {
-  diagnostics.warning(
-    'FRONT_MATTER_IGNORED',
-    'The front matter was not read: its closing `---` does not have the indent of the opening one. Give both the same indent.',
-    opener,
-    {
-      related: [
-        { message: 'The block ends at this `---`.', range: { start: closer, end: closer + 3 } },
-      ],
-    }
-  );
-  return { bodyStart: nextLine(src, lineEnd(src, closer)), fenceStart };
 }
 
 function interpret(
