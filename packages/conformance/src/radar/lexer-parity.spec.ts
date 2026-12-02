@@ -33,10 +33,11 @@ import { radarGateCorpus } from './corpus.ts';
  *   difference is in core's directive reading, shared by every type (pie's gate lists it too),
  *   not in a radar lexer rule.
  * - `dev-diagrams/knsv/knsv2-03-radar.mmd`: its front matter is indented (6 blanks before the
- *   opening `---`, none before the closing one). Core reads indented front matter (#7613, a
- *   listed preprocess divergence) and reports it unclosed, so v13 rejects the source; v12 did
- *   not see front matter there and lexed the block as a body YAML token. Core's reading, not a
- *   radar rule; `radar-cases/dev-diagram-dedented` gates the same diagram without the indent.
+ *   opening `---`, none before the closing one). Core skips that block unread (D864), so the
+ *   radar lexer never sees it; v12 lexed it as a hidden YAML token, and kept a blank line after
+ *   it that v13's body does not start with. Both accept the source and parity agrees on the
+ *   model. Core's reading, not a radar rule; `radar-cases/dev-diagram-dedented` gates the same
+ *   diagram without the indent.
  */
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
@@ -45,7 +46,7 @@ const EXCLUDED: ReadonlyMap<string, string> = new Map([
   ],
   [
     'dev-diagrams/knsv/knsv2-03-radar.mmd',
-    'core reads indented front matter (UNCLOSED_FRONT_MATTER)',
+    'core skips the block that v12 lexed as a hidden YAML token (D864)',
   ],
 ]);
 const ERROR = 'LEXICAL_ERROR';

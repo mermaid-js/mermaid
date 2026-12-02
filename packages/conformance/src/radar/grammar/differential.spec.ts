@@ -9,10 +9,9 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/radar.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, and the entries of each curve), and the grammar agrees
  * with mermaid\@12 on accept/reject, over the lexer gate's corpus. The parity exclusions are
- * left out: core rejects them (`UNCLOSED_DIRECTIVE`, `UNCLOSED_FRONT_MATTER`) before the
- * grammar applies.
+ * left out: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar applies.
  */
-const EXCLUDED = ['radar-cases/unclosed-directive', 'dev-diagrams/knsv/knsv2-03-radar.mmd'];
+const EXCLUDED = ['radar-cases/unclosed-directive'];
 
 describe('radar grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

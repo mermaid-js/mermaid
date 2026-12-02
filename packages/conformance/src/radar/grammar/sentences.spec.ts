@@ -20,9 +20,7 @@ describe('radar grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {
     // The parity exclusions are core's (see `differential.spec.ts`): no token text from them.
     const corpus = (await radarGateCorpus()).filter(
-      (c) =>
-        !c.id.startsWith('radar-cases/unclosed-directive') &&
-        !c.id.startsWith('dev-diagrams/knsv/knsv2-03-radar.mmd')
+      (c) => !c.id.startsWith('radar-cases/unclosed-directive')
     );
     const model = learnSentenceModel(corpus.map((c) => c.source));
     await checkSentences({
