@@ -203,6 +203,24 @@ class Reader {
     return k;
   }
 
+  /**
+   * The root scalar of a document whose first line has a tab in its indentation, as js-yaml
+   * reads it (#1604): the tabs are white space. Undefined when the line has no such tab, or
+   * holds a block collection or a block scalar header, which js-yaml rejects after a tab too
+   * ({@link indent} then reports the tab).
+   */
+  tabScalar(): YamlValue | undefined {
+    const line = this.lines[this.i] ?? '';
+    const tab = line.indexOf('\t');
+    if (tab < 0 || tab >= leading(line)) return undefined;
+    const text = line.trimStart();
+    if (isSeqItem(text) || splitKey(text) !== null || RE_BLOCK_HEADER.test(text)) return undefined;
+    const at = (this.at[this.i++] ?? 0) + line.length - text.length;
+    // js-yaml takes the spaces before the first tab as the line's indent: a later line
+    // continues the value only when it has at least as many.
+    return this.inlineValue(text.trim(), at, tab - 1, 0, 'alone');
+  }
+
   /** Tree mode: report `err` unless its line already has an error. Returns its line. */
   report(err: YamlError): number {
     // Binary search: errors can come in any order, and there may be one per line.
@@ -666,6 +684,9 @@ class Reader {
     // Whether `text` ends in a kept line break; asking `text.endsWith` would flatten the
     // growing string on every line and make a long value quadratic (R-PARSE-7).
     let broken = false;
+    // js-yaml: a root scalar that starts in column 0 or after a tab continues on a line that
+    // starts with a tab; below a key or an item, or a space-indented root, it does not.
+    const tabs = indent < 0 && !(this.lines[this.i - 1] ?? '').startsWith(' ');
     while (this.i < this.lines.length) {
       const line = this.lines[this.i] ?? '';
       if (line.trim() === '') {
@@ -679,13 +700,13 @@ class Reader {
       }
       if (leading(line) <= indent) break;
       const from = this.lineRange(this.i)[0];
-      if (line.startsWith('\t'))
-        this.fail('tab characters must not be used in indentation', from - 1);
       if (line.trimStart().startsWith('#')) {
         commented = true;
         this.i++;
         continue;
       }
+      if (!tabs && line.startsWith('\t'))
+        this.fail('tab characters must not be used in indentation', from - 1);
       if (commented) this.fail('bad indentation of a mapping entry', from);
       const lineBody = stripComment(line);
       const more = lineBody.trim();
@@ -715,6 +736,8 @@ class Reader {
     this.node = undefined;
     this.skipBlank();
     if (this.i >= this.lines.length) return null;
+    const scalar = depth === 0 ? this.tabScalar() : undefined;
+    if (scalar !== undefined) return scalar;
     const indent = this.indent();
     if (indent < minIndent) return null;
     const lineAt = (this.at[this.i] ?? 0) + indent;

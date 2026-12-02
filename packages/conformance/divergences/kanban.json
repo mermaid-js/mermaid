@@ -184,14 +184,6 @@
     "since": "2026-11-06"
   },
   {
-    "id": "kanban-gate/kanban-cases/shape-data-scalar-multi-line (tabs)",
-    "inputHash": "sha256:2dae249410387433",
-    "kind": "reject",
-    "reason": "core's parseYaml rejects a tab-indented plain scalar document (`tabs are not allowed for indentation`), where js-yaml 4, which v12 used, read it as text; v12 then ignored the non-mapping data. Only the generated tabs variant writes it (core YAML, not kanban; #453).",
-    "owner": "#453",
-    "since": "2026-11-06"
-  },
-  {
     "id": "kanban-theme/dark-with-darkMode",
     "inputHash": "sha256:ede6c86614a50297",
     "kind": "model",
