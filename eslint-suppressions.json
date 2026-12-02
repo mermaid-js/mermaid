@@ -274,7 +274,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 3
     }
   },
   "packages/core/src/svg/inert.ts": {

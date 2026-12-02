@@ -220,6 +220,19 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['k: a\n  - b\n', { k: 'a - b' }],
     ['k: a\n ---\n', { k: 'a ---' }],
     ['k: a\n  \tb\n', { k: 'a b' }],
+    // A root scalar may be indented with tabs, and continue on a tab-indented line (#1604).
+    ['\thello\n', 'hello'],
+    ['\n\t\t\thello\n\t\t', 'hello'],
+    ['\thello\n\tworld\n', 'hello world'],
+    ['hello\n\tworld\n', 'hello world'],
+    ['\thello\nworld\n', 'hello world'],
+    ['  \thello\n  world\n', 'hello world'],
+    ['\t"quoted"\n', 'quoted'],
+    ["\t'quoted'\n", 'quoted'],
+    ['\thello # c\n', 'hello'],
+    ['\t12\n', 12],
+    // A tab-indented comment line inside a multi-line plain value is a comment.
+    ['k: a\n\t# c\n', { k: 'a' }],
     // `-` and `?` start a plain value in a flow collection unless a blank or indicator follows.
     ['k: a\n  -\n', { k: 'a -' }],
     ['{-: 1}', { '-': 1 }],
@@ -278,6 +291,17 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['k: |x\n', 'a line break is expected', '1:4'],
     ['k: >x\n', 'a line break is expected', '1:4'],
     ['k: a\n\tb\n', 'tab characters must not be used in indentation', '2:1'],
+    // Tabs stay an error where js-yaml rejects them too: before a block collection or a block
+    // scalar, below a key or an item, and under a root scalar indented with spaces (#1604).
+    ['\tk: v\n', 'tabs are not allowed for indentation', '1:1'],
+    ['\t- x\n', 'tabs are not allowed for indentation', '1:1'],
+    ['\thello:\n', 'tabs are not allowed for indentation', '1:1'],
+    ['\t|\n\t  x\n', 'tabs are not allowed for indentation', '1:1'],
+    ['k:\n\tj: w\n', 'tabs are not allowed for indentation', '2:1'],
+    ['- a\n\t- b\n', 'tab characters must not be used in indentation', '2:1'],
+    ['  hello\n\tworld\n', 'tab characters must not be used in indentation', '2:1'],
+    [' \thello\nworld\n', 'end of the stream or a document separator is expected', '2:1'],
+    ['\thello\n\tk: v\n', 'bad indentation of a mapping entry', '2:2'],
     // An indented `---` is text, not a document marker.
     ['config:\n  a:\n    b: 1\n ---\n', 'bad indentation of a mapping entry', '4:2'],
     // An anchor over a nested block mapping gets the same message as an inline one (#774).
