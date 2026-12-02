@@ -219,7 +219,6 @@ describe('architecture lint rules allow the intended directions', () => {
     const lint = async (file: string) =>
       (await eslint.lintText(code, { filePath: join(root, file) }))[0]?.messages ?? [];
     expect(await lint('packages/mermaid/src/cli.ts')).toEqual([]);
-    expect(await lint('packages/mermaid/src/node.ts')).toEqual([]);
     expect(await lint('packages/mermaid/src/node-scan.ts')).toEqual([]);
     expect((await lint(MERMAID)).map((m) => m.ruleId)).toEqual(['mermaid/import-boundaries']);
     expect((await lint('packages/core/src/cli.ts')).map((m) => m.ruleId)).toEqual([

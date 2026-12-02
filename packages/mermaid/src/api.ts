@@ -176,7 +176,7 @@ export function createMermaid(
 
   /**
    * Draws synchronously what `prepare`/`preload` loaded. It neither runs nor waits for plugin
-   * discovery (the first-use Node scan): `await preload()` or `prepare()` first.
+   * discovery (a bundled build's list): `await preload()` or `prepare()` first.
    */
   function renderSync(text: string, options: TextRenderOptions): TextRenderResult;
   function renderSync(text: string, options?: SvgRenderOptions): RenderResult;

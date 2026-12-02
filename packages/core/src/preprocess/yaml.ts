@@ -50,9 +50,6 @@ import {
 
 export type { YamlMap, YamlValue };
 
-/** Where an inline value sits: after `key:`, after `- `, or as a node on its own line. */
-type ValueSlot = 'after-key' | 'after-dash' | 'alone';
-
 export interface YamlOptions {
   /** Offset where the YAML text starts (default 0). */
   start?: number;
@@ -192,13 +189,21 @@ class Reader {
     }
   }
 
-  indent(): number {
+  /**
+   * The indent of line `i`. A tab in it is an error, but for the `root` line of a document that
+   * is one scalar: js-yaml reads no block collection or block scalar after a tab, and still
+   * reads the scalar (#1604). The indent is then all the blanks before it.
+   */
+  indent(root = false): number {
     const line = this.lines[this.i] ?? '';
     let k = 0;
-    while (k < line.length && line[k] === ' ') k++;
+    while (line[k] === ' ') k++;
     if (line[k] === '\t') {
-      const at = (this.at[this.i] ?? 0) + k;
-      this.fail('tabs are not allowed for indentation', at);
+      const text = line.trimStart();
+      if (root && !isSeqItem(text) && splitKey(text) === null && !RE_BLOCK_HEADER.test(text)) {
+        return leading(line);
+      }
+      this.fail('tabs are not allowed for indentation', (this.at[this.i] ?? 0) + k);
     }
     return k;
   }
@@ -232,9 +237,8 @@ class Reader {
     this.i = from;
     while (this.i < this.lines.length) {
       const line = this.lines[this.i] ?? '';
-      const t = line.trim();
-      const c = t[0];
-      if (t !== '' && c !== '#' && c !== '}' && c !== ']' && leading(line) <= indent) break;
+      const c = line.trim()[0];
+      if (c && c !== '#' && c !== '}' && c !== ']' && leading(line) <= indent) break;
       this.i++;
     }
   }
@@ -295,9 +299,9 @@ class Reader {
    * `-` or `?` after `key:` is an indicator too; after `- ` or at the root a lone `?` is an
    * explicit key in js-yaml, which this subset leaves alone.
    */
-  plainStart(text: string, at: number, slot: ValueSlot): void {
+  plainStart(text: string, at: number, afterKey: boolean): void {
     const c = text[0];
-    if ((c === '-' || (c === '?' && slot === 'after-key')) && text.length === 1) {
+    if ((c === '-' || (c === '?' && afterKey)) && text.length === 1) {
       this.fail('bad indentation of a mapping entry', at);
     }
     if (c === ']' || c === '}' || c === ',' || c === '%') {
@@ -329,7 +333,7 @@ class Reader {
     const s = this.src;
     while (pos < limit) {
       const c = s[pos];
-      if (c === ' ' || c === '\n' || c === '\t' || c === '\r') {
+      if (isSpaceOrBreak(c)) {
         pos++;
       } else if (c === '#' && (pos === this.start || RE_SPACE.test(s[pos - 1] ?? ''))) {
         pos = Math.min(lineEnd(s, pos), limit);
@@ -581,7 +585,7 @@ class Reader {
       this.i++;
     }
     let trailing = 0;
-    while (out.length > 0 && out[out.length - 1] === '') {
+    while (out.at(-1) === '') {
       out.pop();
       trailing++;
     }
@@ -616,13 +620,19 @@ class Reader {
   anchorsMapping(text: string, indent: number): boolean {
     if (!RE_ANCHOR_ONLY.test(text)) return false;
     let j = this.i;
-    while (j < this.lines.length && (this.lines[j] ?? '').trim() === '') j++;
+    while (this.lines[j]?.trim() === '') j++;
     const line = this.lines[j] ?? '';
     return leading(line) > indent && splitKey(line.trim()) !== null;
   }
 
-  /** The value in `slot`, starting at offset `at`; line `this.i - 1` holds it. */
-  inlineValue(rest: string, at: number, indent: number, depth: number, slot: ValueSlot): YamlValue {
+  /** The value starting at offset `at` (`afterKey`: it follows `key:`); line `this.i - 1` holds it. */
+  inlineValue(
+    rest: string,
+    at: number,
+    indent: number,
+    depth: number,
+    afterKey = false
+  ): YamlValue {
     const first = rest[0];
     if ((first === '|' || first === '>') && RE_BLOCK_HEADER.test(rest)) {
       const header = this.i - 1;
@@ -657,7 +667,7 @@ class Reader {
     let textEnd = at + text.length;
     this.printable(at, textEnd);
     if (this.anchorsMapping(text, indent)) this.fail(NO_ANCHORS, at);
-    this.plainStart(text, at, slot);
+    this.plainStart(text, at, afterKey);
     const indicator = mappingIndicator(text, true);
     // `k: a: b` or `k: a:` at a line end: js-yaml reads a second mapping entry and fails.
     if (indicator >= 0) this.fail('bad indentation of a mapping entry', at + indicator);
@@ -666,11 +676,14 @@ class Reader {
     // Whether `text` ends in a kept line break; asking `text.endsWith` would flatten the
     // growing string on every line and make a long value quadratic (R-PARSE-7).
     let broken = false;
+    // js-yaml: a root scalar that starts in column 0 or after a tab continues on a line that
+    // starts with a tab; below a key or an item, or a space-indented root, it does not.
+    const tabs = indent < 0 && !(this.lines[this.i - 1] ?? '').startsWith(' ');
     while (this.i < this.lines.length) {
       const line = this.lines[this.i] ?? '';
       if (line.trim() === '') {
         let j = this.i;
-        while (j < this.lines.length && (this.lines[j] ?? '').trim() === '') j++;
+        while (this.lines[j]?.trim() === '') j++;
         if (j >= this.lines.length || leading(this.lines[j] ?? '') <= indent) break;
         text += '\n'.repeat(j - this.i);
         broken = true;
@@ -679,13 +692,13 @@ class Reader {
       }
       if (leading(line) <= indent) break;
       const from = this.lineRange(this.i)[0];
-      if (line.startsWith('\t'))
-        this.fail('tab characters must not be used in indentation', from - 1);
       if (line.trimStart().startsWith('#')) {
         commented = true;
         this.i++;
         continue;
       }
+      if (!tabs && line.startsWith('\t'))
+        this.fail('tab characters must not be used in indentation', from - 1);
       if (commented) this.fail('bad indentation of a mapping entry', from);
       const lineBody = stripComment(line);
       const more = lineBody.trim();
@@ -715,11 +728,12 @@ class Reader {
     this.node = undefined;
     this.skipBlank();
     if (this.i >= this.lines.length) return null;
-    const indent = this.indent();
+    const indent = this.indent(depth === 0);
     if (indent < minIndent) return null;
     const lineAt = (this.at[this.i] ?? 0) + indent;
     this.depth(depth + 1, lineAt);
-    const line = (this.lines[this.i] ?? '').slice(indent);
+    const raw = this.lines[this.i] ?? '';
+    const line = raw.slice(indent);
 
     if (isSeqItem(line)) {
       const out: YamlValue[] = [];
@@ -747,7 +761,7 @@ class Reader {
             out.push(this.block(indent + pad, depth + 1));
           } else {
             this.i++;
-            out.push(this.inlineValue(rest.trim(), restAt, indent, depth + 1, 'after-dash'));
+            out.push(this.inlineValue(rest.trim(), restAt, indent, depth + 1));
           }
           if (items) {
             const node = this.take(restAt - pad + 1);
@@ -768,8 +782,11 @@ class Reader {
 
     if (splitKey(line) === null) {
       this.i++;
-      // A plain scalar continues on any line indented more than its parent node.
-      return this.inlineValue(line.trim(), lineAt, minIndent - 1, depth, 'alone');
+      // A plain scalar continues on any line indented more than its parent node. After a tab
+      // in the indent, js-yaml takes the spaces before the tab as the indent: a later line
+      // continues the value only when it has at least as many.
+      const min = Math.max(minIndent, raw.slice(0, indent).indexOf('\t'));
+      return this.inlineValue(line.trim(), lineAt, min - 1, depth);
     }
 
     const out: YamlMap = {};
@@ -807,7 +824,7 @@ class Reader {
             }
           }
         } else {
-          value = this.inlineValue(rest.trim(), restAt, indent, depth + 1, 'after-key');
+          value = this.inlineValue(rest.trim(), restAt, indent, depth + 1, true);
         }
         const node = pairs ? this.take(restAt) : undefined;
         if (this.assign(out, key, value, keyAt, keyEnd) && pairs && node) {

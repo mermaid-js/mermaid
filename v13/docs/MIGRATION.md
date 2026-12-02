@@ -42,8 +42,8 @@ What most integrators have to change:
 8. Render errors are thrown as `MermaidError`; nothing is drawn into the page for you
    ([Errors](#errors-and-the-error-image)).
 9. `mermaid.min.js` is now a small loader that imports the ES module build: the browser needs
-   ES2022 module support, and the `chunks/` folder must be served next to it. Plugins are found
-   on install in Node, through `@mermaid-js/bundler-plugin` in bundlers and through
+   ES2022 module support, and the `chunks/` folder must be served next to it. Plugins are
+   registered in code (in Node, `@mermaid-js/plugin-autoload` can do it) and found through
    `globalThis.mermaidPlugins` on a CDN ([Loading and plugins](#loading-and-plugins)).
 10. Font Awesome's CSS no longer draws `fa:fa-car` in labels: register an icon pack (for example
     `@iconify-json/fa6-solid` as `fa`) and `@mermaid-js/plugin-icons` ([Icons](#icons)).
@@ -57,7 +57,7 @@ What most integrators have to change:
 | `mermaid@latest`, released from `develop` | Alphas are released from `mermaid-v13`, with dist-tag `v13-alpha` only, so `mermaid@latest` stays v12: install `mermaid@v13-alpha`. Public `mermaid@13.0.0-alpha.N` starts at `13.0.0-alpha.0` (D159) | R-REL-2, R-REL-3, D28, D159 |
 | No language-service or editor packages | Editor support is published as packages: `@mermaid-js/language-service` (editor-agnostic), `@mermaid-js/language-server` (LSP over stdio), and the adapters `@mermaid-js/language-service-codemirror` (CodeMirror 6) and `@mermaid-js/language-service-monaco` (Monaco). The adapters ship the generated first-paint grammars, one lazily loaded file per diagram type; the diagram packages ship none | R-LANG-2, D135, D158 |
 | `@mermaid-js/layout-elk` | Same name, a 13.x line. Register it as in v12 (`mermaid.registerLayoutLoaders(elkLayouts)`); without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171 |
-| `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Installed is enabled; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
+| `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Register it to enable it; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
 | HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency. Without it labels are SVG text ([HTML labels](#html-labels)) | D694 |
 | ZenUML, tidy-tree and the example diagram package | Not ported in M1 | |
 
@@ -95,21 +95,22 @@ loads from `chunks/` on first use. Both v12 tags keep working:
   `supportsFormat` and `mount` throw until it has loaded: call them after `await
   mermaid.preload()`.
 
-### Plugins: installed is enabled (R-PLUG-5)
+### Plugins (R-PLUG-5)
 
-v12 needed a `registerExternalDiagrams` call for every third-party diagram. In v13 a package
-with a `mermaid` manifest in its `package.json` is found on install, and each path loads only
-the detector up front and the diagram itself on first use. `registerExternalDiagrams` still
-works everywhere (R-PLUG-6).
+As in v12, a plugin is registered with `registerExternalDiagrams` (R-PLUG-6). Installing a
+package does not enable it (D585, D590): until it is registered, its diagrams give
+`UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
+run. Each path below loads only the detector up front and the diagram itself on first use.
 
 | Where | What to do | D-id |
 | --- | --- | --- |
-| Node, SSR | Nothing. On first render `mermaid` looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning in `RenderResult.warnings`. A server deployed without `node_modules` gets no warning | D165, D589 |
-| Bundlers | Add `@mermaid-js/bundler-plugin`: `plugins: [mermaid()]` with `mermaid` from `@mermaid-js/bundler-plugin/vite`, `/webpack`, `/rollup` or `/esbuild`. It scans at build time; skipped packages are build warnings. Without it a browser bundle has the first-party types and what you register | D164 |
+| Node, SSR | Register each plugin, or add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns | D585, D589, D590 |
+| Bundlers | Register each plugin in code: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`, extensions such as `@mermaid-js/plugin-interactions` too. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. `@mermaid-js/bundler-plugin` is retired: remove it from your build config | D585, D586 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), so it orders as in an npm install; without `package` mermaid warns. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
-- **Turning it off:** `initialize({ discovery: false })` stops Node discovery and ignores the
-  bundler plugin's list. Like `cdnBase`, `discovery` is integrator-only.
+- **Turning it off:** `initialize({ discovery: false })` ignores the `mermaid/discovered` list,
+  which nothing fills since the bundler plugin is retired. Like `cdnBase`, `discovery` is
+  integrator-only.
 - **Discovery runs on the first `render`, `prepare`, `parse` or `preload`.** `renderSync`,
   `detectType` and `supportsFormat` do not wait for it: `await mermaid.preload()` first. A
   render waits for a plugin that is still loading for a limited time (5 s), then goes on with a
@@ -119,12 +120,13 @@ works everywhere (R-PLUG-6).
   `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
   first-party ones, sorted by package name, then the explicitly registered ones in call order.
   An explicitly registered id wins over a discovered one, with no warning.
-- **Extensions activate on install too (D169).** With `@mermaid-js/plugin-interactions`
-  installed, Node discovery and the bundler plugin turn click callbacks on with no
-  `registerExternalDiagrams` call. Diagram text still cannot enable it.
+- **Extensions too (D169, D590).** `@mermaid-js/plugin-interactions` turns click callbacks on
+  once it is registered (in Node, `@mermaid-js/plugin-autoload` can register it). Diagram text
+  still cannot enable it.
 - First-party diagram types need none of this: `mermaid` depends on every
   `@mermaid-js/diagram-*` package and bundlers split them per type (R-PLUG-4).
-- The `mermaid` CLI does not discover plugins yet.
+- **The `mermaid` CLI** registers a plugin with `--plugin <package>`, and every plugin your
+  `package.json` lists with `--autoload` when `@mermaid-js/plugin-autoload` is installed.
 - **Writer wrappers.** `SvgWriter` (`@mermaid-js/core/svg`) gains a required `linearGradient`
   member, for the user-space gradients sankey draws (D391): a third-party plugin that wraps the
   writer must forward it.
@@ -159,7 +161,7 @@ test checks them against the mermaid@12 declarations.
 | `initialize()` replaces the site config | Same: it swaps in a new frozen defaults object; renders already started keep the old one | R-ARCH-4, D72 |
 | Integrator options beyond the schema | `initialize()` also takes `measurer`, `deterministic`, `fontTables`, `linkSchemes`, `output.cssVariables` and `limits`; diagram text can never set them. `fontTables` adds font tables to the table measurer (Node, workers and `deterministic: true`), so a brand font is measured as itself rather than as Arial. They load and are checked with the first `prepare()`, `render()` or `preload()`, so a malformed table rejects that call, not `initialize()` | R-SEC-5, R-SEC-6, D645 |
 | Text over `maxTextSize` renders a "Maximum text size in diagram exceeded" placeholder diagram; over `maxEdges` throws an `Error` | Both reject with `MermaidError { code: 'LIMIT' }`, as do the new caps (see Limits) | R-SEC-5, D31 |
-| `RenderResult.bindFunctions` is set when the diagram has click callbacks | Set only when `@mermaid-js/plugin-interactions` is installed | R-PLUG-9 |
+| `RenderResult.bindFunctions` is set when the diagram has click callbacks | Set only when `@mermaid-js/plugin-interactions` is registered | R-PLUG-9 |
 
 ### securityLevel
 
@@ -238,9 +240,8 @@ attributes. Without the plugin:
 - `click A "url"` and `click A href "url"` still draw links (they are SVG `<a>` elements, not
   script) and tooltips become SVG `<title>` elements.
 
-With the plugin and `securityLevel: 'loose'`, callbacks work as in v12. In Node, or in a bundle
-built with `@mermaid-js/bundler-plugin`, installing the plugin registers it
-([Plugins](#plugins-installed-is-enabled-r-plug-5), D169). Otherwise register it once. Diagram
+With the plugin and `securityLevel: 'loose'`, callbacks work as in v12. Register it once (in
+Node, `@mermaid-js/plugin-autoload` can do it) ([Plugins](#plugins-r-plug-5), D169, D590). Diagram
 text alone can never turn callbacks on: it can neither register the plugin nor set
 `securityLevel`.
 
@@ -798,10 +799,10 @@ DOM-free generator. `renderSync` works with it in Node and the browser, with no 
 npm install @mermaid-js/plugin-hand-drawn
 ```
 
-- **Activation.** Installed is enabled ([Plugins](#plugins-installed-is-enabled-r-plug-5)): Node
-  discovery finds it, as does `@mermaid-js/bundler-plugin`. Elsewhere, register it once:
+- **Activation.** Register it once ([Plugins](#plugins-r-plug-5), D590):
   `import { handDrawn } from '@mermaid-js/plugin-hand-drawn'; await
-  mermaid.registerExternalDiagrams([handDrawn]);`. Diagram text cannot install it.
+  mermaid.registerExternalDiagrams([handDrawn]);`. In Node, `@mermaid-js/plugin-autoload` can
+  register it. Diagram text cannot install it.
 - **Keys.** The plugin owns `handDrawn` (boolean, default `false`) and `handDrawnSeed` (number,
   default 0), which left core's schema; see the plugin's sections of
   [config-reference.md](./config-reference.md). `look: handDrawn` sets `handDrawn: true`, at the
@@ -914,7 +915,7 @@ the passes (D174). Parity is with v12's ELK options, not its pixels.
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| `import elkLayouts from '@mermaid-js/layout-elk'; mermaid.registerLayoutLoaders(elkLayouts)` | Unchanged, and in Node (SSR) installing the package is enough: `mermaid`'s Node entry discovers it, `lineHops` included (R-PLUG-5). The package registers v12's seven names (`elk`, `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box`, `elk.rectpacking`) plus `elk.layered` and `elk.radial`, which were only per-container ids in v12. `elk` and `elk.layered` are both ELK's layered algorithm | D171 |
+| `import elkLayouts from '@mermaid-js/layout-elk'; mermaid.registerLayoutLoaders(elkLayouts)` | Unchanged. In Node (SSR), `@mermaid-js/plugin-autoload` can register it instead, `lineHops` included (R-PLUG-5, D590). The package registers v12's seven names (`elk`, `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box`, `elk.rectpacking`) plus `elk.layered` and `elk.radial`, which were only per-container ids in v12. `elk` and `elk.layered` are both ELK's layered algorithm | D171 |
 | Installing the package made ELK the default (`layout` defaulted to `elk`) | Installing it changes no default: ELK lays out only a diagram that names it (`layout:`, a per-type `layout` key, or the `flowchart-elk` header) | D127, R-LAYOUT-7 |
 | An ELK name without the package drew with dagre | Drawn with `layered`, plus one `ELK_NOT_INSTALLED` warning per render that names `@mermaid-js/layout-elk` | D173 |
 | `elk` config keys (`mergeEdges`, `preset`, `lineHops`, …) were core config | The same keys and v12 develop's defaults, but they belong to the package's config fragment: known only while it is registered ([config reference](./config-reference.md)). Without it, an `elk` section gets one `CONFIG_UNKNOWN_KEY` warning and is ignored | D153, D174 |
@@ -1021,7 +1022,7 @@ and a Font Awesome pack, and register the pack under the prefix your diagrams us
 import mermaid from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]); // not needed when it is discovered on install
+await mermaid.registerExternalDiagrams([icons]); // installing the package alone does not enable it
 mermaid.registerIconPacks([
   { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
   { name: 'fab', loader: () => import('@iconify-json/fa6-brands').then((m) => m.icons) },
@@ -3388,6 +3389,12 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   `astIds` names both lanes) and `SWIMLANE_NESTED_LANE` for each subgraph nested in a lane
   (`astIds` names it). **Changed:** v12 removed a lane that a shared node left empty; v13 draws
   it as an empty lane, so every subgraph stays in the SVG with its `data-ast`.
+- **`layout: swimlane` on another graph type** (new; D535, D862, #690). Class, state, ER,
+  architecture, agentflow, usecase, requirement, mindmap and json may select the engine, which
+  places their top-level groups side by side as lanes. Only flowchart draws lanes: the other
+  types draw their groups as they always do, with one `SWIMLANE_LANES_NOT_DRAWN` warning. There
+  is no warning when a loader registered under `swimlane` lays the diagram out, or in text
+  output, which says `ASCII_DROPPED` instead.
 - **Edge labels are tags**, as in flowchart (D626–D630): a rounded box bordered 1 px solid in
   the edge's colour and filled opaque with `edgeLabelBackground` (the theme background unless
   set), the same inside a coloured lane. Edges reserve the matching room.

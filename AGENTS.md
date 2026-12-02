@@ -33,7 +33,7 @@ packages/shared            @mermaid-js/shared: code that several diagram types u
 packages/mermaid           the public API, the Registry, the DOM adapter, plugin discovery, bundles
 packages/conformance       (private) parity against v12, corpus runners, per-type suites in src/<type>/
 packages/bench             (private) size and speed gates
-packages/plugin-*, layout-elk, language-*, bundler-plugin   optional plugins and editor tooling
+packages/plugin-*, layout-elk, language-*   optional plugins and editor tooling
 tools/                     generators (gen-config, gen-grammar, gen-metrics), check-deps, release, eslint rules
 e2e/                       Playwright specs; e2e/diagrams/<type>/**/*.mmd is the corpus
 v13/docs/                  requirements, design, decisions, migration notes, references

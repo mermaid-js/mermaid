@@ -1,8 +1,7 @@
 /**
  * `autoload(mermaid)` (D589): the declared plugins registered on an instance, in package-name
  * order, with D157's confinement and a time limit per import. Apps are temp folders; the
- * instance is a real `createMermaid()` (no first-use discovery: that is `mermaid`'s Node
- * entry, which these specs do not load).
+ * instance is a real `createMermaid()`, which registers nothing by itself (D590).
  */
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -53,6 +52,16 @@ describe('autoload', () => {
     await autoload(m, { root });
     expect((await m.render('b', 'declared x')).svg).toContain('declared: x');
     await unsupported(m.render('c', 'hoisted x'));
+  });
+
+  it('registers a package declared under an npm alias (#854)', async () => {
+    const root = app({ box: diagram('@acme/box', 'box') }, undefined, {
+      name: 'app',
+      dependencies: { box: 'npm:@acme/box@1.0.0' },
+    });
+    const { m, warnings } = await loaded(root);
+    expect(warnings).toEqual([]);
+    expect((await m.render('a', 'box x')).svg).toContain('box: x');
   });
 
   it('starts from a folder below the app root and from the working directory by default', async () => {
@@ -316,6 +325,8 @@ describe('autoload never throws for a package’s sake', () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatchObject({ code: 'PLUGIN_DISCOVERY_NO_PACKAGE_JSON' });
     await unsupported(m.render('a', 'box x'));
+    // The warning is the caller's to log: renders do not carry it.
+    expect((await m.render('b', 'flowchart LR\n  A --> B\n')).warnings).toEqual([]);
   });
 
   it('returns a log-only warning when there is no package.json at or above the folder', async () => {
@@ -344,23 +355,5 @@ describe('autoload never throws for a package’s sake', () => {
     const { m, warnings } = await loaded(root);
     expect(warnings).toEqual([]);
     expect((await m.render('a', 'linked x')).svg).toContain('linked: x');
-  });
-});
-
-describe('autoload and mermaid’s first-use discovery', () => {
-  it('marks the instance, so first-use discovery stands down (no package twice, no skip twice)', async () => {
-    const marker = Symbol.for('mermaid.autoloaded');
-    const m = createMermaid();
-    expect(marker in m).toBe(false);
-    await autoload(m, { root: app({}) });
-    expect(marker in m).toBe(true);
-  });
-
-  it('marks the instance before it awaits anything, so a render started at once cannot discover first', async () => {
-    const marker = Symbol.for('mermaid.autoloaded');
-    const m = createMermaid();
-    const pending = autoload(m, { root: app({}) });
-    expect(marker in m).toBe(true);
-    await pending;
   });
 });

@@ -34,7 +34,7 @@ const NEVER_RENDERED: readonly RegExp[] = [
   /\.md$/,
   /^(docs|v13\/docs|\.changeset|dev-diagrams|tools)\//,
   /\.spec\.ts$/,
-  /^packages\/(bench|conformance|bundler-plugin|language-[^/]+)\//,
+  /^packages\/(bench|conformance|language-[^/]+)\//,
 ];
 
 const matches = (patterns: readonly RegExp[], file: string): boolean =>

@@ -35,7 +35,6 @@ describe('published packages in this workspace', () => {
         '@mermaid-js/diagram-flowchart'
       )
     ).toEqual([
-      '@mermaid-js/bundler-plugin',
       '@mermaid-js/diagram-flowchart',
       '@mermaid-js/language-server',
       '@mermaid-js/language-service',

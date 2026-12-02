@@ -30,8 +30,8 @@ export interface PluginHost {
 export interface AutoloadOptions {
   /**
    * Where to start looking for the app's package.json (default `process.cwd()`): the app root
-   * is the nearest folder at or above it with a package.json, as `mermaid`'s Node discovery
-   * found it (type-marker package.json files such as `dist/package.json` are walked past).
+   * is the nearest folder at or above it with a package.json (type-marker package.json files
+   * such as `dist/package.json` are walked past).
    */
   readonly root?: string;
   /** Time limit on each discovery-time import (a detector, a layout config, an extension entry), in ms (default 5000). */
@@ -40,13 +40,6 @@ export interface AutoloadOptions {
 
 /** What `autoload` reports: a package skipped, or a root with nothing to read (log-only). */
 export type AutoloadWarning = ScanWarning;
-
-/**
- * Marks an instance that `autoload` serves. `mermaid`'s own first-use Node discovery (until
- * it is removed, #867) looks for it and stands down, so one instance never registers a package
- * twice or reports a skip twice.
- */
-const AUTOLOADED = Symbol.for('mermaid.autoloaded');
 
 /** The registry keys a manifest claims: a package that repeats one an earlier package holds is skipped. */
 function claims(raw: unknown): string[] {
@@ -76,7 +69,6 @@ export async function autoload(
   mermaid: PluginHost,
   options: AutoloadOptions = {}
 ): Promise<readonly AutoloadWarning[]> {
-  (mermaid as unknown as Record<symbol, unknown>)[AUTOLOADED] = true;
   const at = options.root ?? process.cwd();
   const root = await findAppRoot(at);
   if (root === undefined) {

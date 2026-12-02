@@ -100,10 +100,6 @@
         ]
       },
       {
-        "name": "bundler",
-        "patterns": ["packages/bundler-plugin/**"]
-      },
-      {
         "name": "language-server",
         "patterns": ["packages/language-server/**"]
       },
@@ -140,10 +136,6 @@
       {
         "from": "extension-spec",
         "allow": ["core", "package", "mermaid", "shared"]
-      },
-      {
-        "from": "bundler",
-        "allow": ["core", "mermaid"]
       },
       {
         "from": "language",

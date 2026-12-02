@@ -34,7 +34,6 @@
   "packages/bench/src/runner/sampler.spec.ts": 20,
   "packages/bench/src/shape-chunks.spec.ts": 3,
   "packages/bench/src/support.spec.ts": 19,
-  "packages/bundler-plugin/src/plugin.spec.ts": 15292,
   "packages/conformance/src/agentflow-layout-literals.spec.ts": 5,
   "packages/conformance/src/agentflow/ascii-corpus.spec.ts": 93,
   "packages/conformance/src/agentflow/ascii-frames.spec.ts": 657,
