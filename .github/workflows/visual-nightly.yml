@@ -22,7 +22,7 @@ jobs:
   visual:
     name: Visual baseline (nightly tiers)
     # The schedule also fires on forks; only this repository has the Argos project.
-    if: github.repository == 'mermaid-js/mermaid-v13'
+    if: github.repository == 'mermaid-js/mermaid'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 60
     # Keep this tag in sync with @playwright/test in package.json.

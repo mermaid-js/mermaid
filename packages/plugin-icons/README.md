@@ -19,8 +19,8 @@ mermaid.registerIconPacks([
 ```
 
 A pack's loader runs only for a diagram that names it. Setup, loading for `renderSync`, warnings
-and what an icon may contain: [docs/icons.md](https://github.com/mermaid-js/mermaid-v13/blob/mermaid-v13/v13/docs/icons.md).
-Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid-v13/blob/mermaid-v13/v13/docs/MIGRATION.md#icons).
+and what an icon may contain: [docs/icons.md](https://github.com/mermaid-js/mermaid/blob/mermaid-v13/v13/docs/icons.md).
+Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blob/mermaid-v13/v13/docs/MIGRATION.md#icons).
 
 Install `@mermaid-js/plugin-icons@v13-alpha` together with the newest `mermaid@v13-alpha`.
 

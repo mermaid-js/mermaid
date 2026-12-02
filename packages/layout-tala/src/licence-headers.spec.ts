@@ -166,7 +166,7 @@ describe('licence headers (D818)', () => {
     expect(banner).toContain('MPL-2.0 AND BSD-3-Clause AND MIT');
     expect(banner).toContain('Terrastruct Inc.');
     expect(banner).toContain('The Go Authors');
-    expect(banner).toContain('https://github.com/mermaid-js/mermaid-v13/tree/');
+    expect(banner).toContain('https://github.com/mermaid-js/mermaid/tree/');
   });
 
   it('tells each header apart, and fails a file without one', () => {

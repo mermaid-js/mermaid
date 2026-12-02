@@ -19,7 +19,7 @@
 #   variable  RELEASE_ALPHA = 'true'        turns releases on (off by default)
 #   variable  PUBLIC_ALPHA = 'true'         turns the public job on (off by default)
 #   environment npm-alpha                   restrict to branch mermaid-v13; reviewers optional
-name: Release
+name: Release v13
 
 on:
   push:
@@ -36,7 +36,7 @@ permissions:
 jobs:
   version:
     name: Version packages
-    if: vars.RELEASE_ALPHA == 'true' && github.repository == 'mermaid-js/mermaid-v13' && !startsWith(github.event.head_commit.message, 'chore(release):')
+    if: vars.RELEASE_ALPHA == 'true' && github.repository == 'mermaid-js/mermaid' && !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: write

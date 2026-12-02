@@ -4,7 +4,7 @@ Read this before your first edit. It holds the rules that are easy to break with
 
 ## What this branch is
 
-Mermaid v13 is a rewrite of Mermaid, developed on the branch `mermaid-v13` of `mermaid-js/mermaid-v13`. The v12 code is not in the tree: v12 is a test oracle, installed from npm in `packages/conformance` (R-ARCH-9). To read v12 source, use `git show fa796a943:packages/mermaid/src/diagrams/<type>/…`.
+Mermaid v13 is a rewrite of Mermaid, developed on the branch `mermaid-v13` of `mermaid-js/mermaid` (until December 2026 in `mermaid-js/mermaid-v13`, now archived). The v12 code is not in the tree: v12 is a test oracle, installed from npm in `packages/conformance` (R-ARCH-9). To read v12 source, use `git show fa796a943:packages/mermaid/src/diagrams/<type>/…`.
 
 The pipeline is `text → preprocess → detect → parse → layout → render → SVG string`. Every stage is a pure function of its inputs, and the resolved config is passed into each stage (DESIGN §1).
 
@@ -146,7 +146,7 @@ Every fixture costs time on every later run. Each push to `mermaid-v13` photogra
 
 ## Issues, branches and pull requests
 
-- Issues are in `mermaid-js/mermaid-v13`. Pass `-R mermaid-js/mermaid-v13` to every `gh` call, because a checkout can have several GitHub remotes.
+- Issues are in `mermaid-js/mermaid`, labelled `v13`. Pass `-R mermaid-js/mermaid` to every `gh` call, because a checkout can have several GitHub remotes. An issue number in older commits and decisions refers to the archived `mermaid-js/mermaid-v13`.
 - Claim a ticket by assigning it to yourself before any other write.
 - Base your branch on `mermaid-v13`. A PR targets `mermaid-v13` and its body says `Resolves #<issue>`.
 - Open the PR as a draft while the work is in progress. Mark it ready when it is finished and CI is green. Do not merge it; the maintainer merges.

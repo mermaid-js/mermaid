@@ -273,7 +273,7 @@ jobs:
     #   instruction counts in Node, steady to ~1% on a shared runner. Reported only.
     # - A small browser run of v13 and mermaid@12 on 5 diagrams: Ready at (R-PERF-9), indicative speed.
     # Speed over the corpus (R-PERF-3) and stage timings run in the nightly and release bench
-    # (bench-nightly.yml, release.yml). On a PR from this repository the result is posted as a
+    # (bench-nightly.yml, release-v13.yml). On a PR from this repository the result is posted as a
     # PR comment, updated in place on every run; fork PRs get a read-only token and only the artifact.
     name: Bench gates
     needs: changes

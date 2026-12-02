@@ -4,6 +4,11 @@
   "description": "Mermaid language server (LSP over stdio) for .mmd and .mermaid files.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/language-server"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

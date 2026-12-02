@@ -4,6 +4,11 @@
   "description": "Editor-agnostic Mermaid language service: diagnostics, navigation, rename, folding, semantic tokens.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/language-service"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

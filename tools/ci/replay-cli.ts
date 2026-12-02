@@ -21,7 +21,7 @@ interface PrFile {
   readonly changeType: string;
 }
 
-const repo = process.env.GITHUB_REPOSITORY ?? 'mermaid-js/mermaid-v13';
+const repo = process.env.GITHUB_REPOSITORY ?? 'mermaid-js/mermaid';
 // `--jq` reduces each PR to its files' paths and change types.
 const prs = JSON.parse(
   execFileSync(
