@@ -11,8 +11,15 @@
  * the command. Loads no v12.
  */
 import { inputHash } from '../divergences.ts';
-import { holdsKind, settingField, sourceId } from './format.ts';
-import type { CapturedToken, CapturedTokens, CaptureLine, SameTokens, Setting } from './format.ts';
+import { holdsKind, settingField, sourceId, tokensDigest } from './format.ts';
+import type {
+  CapturedToken,
+  CapturedTokens,
+  CaptureLine,
+  HashedTokens,
+  SameTokens,
+  Setting,
+} from './format.ts';
 import { CAPTURED_V12_DIR, captureCommand, loadCapture, StaleCaptureError } from './reader.ts';
 
 /** A jison token: its terminal name and its image (`jison/oracle.ts`). */
@@ -26,14 +33,19 @@ export interface CapturedLexerOptions {
 
 /** A type's capture, looked up by source. */
 interface Lookup {
-  /** The `tokens` field (under `setting`, if given) of the line for `source`. */
+  /**
+   * The `tokens` field (under `setting`, if given) of the line for `source`. Throws on a stream
+   * kept as a digest ({@link stored} reads it).
+   */
   tokens(source: string, setting?: Setting): CapturedTokens;
+  /** The `tokens` field as stored: a stream, or a digest ({@link HashedTokens}). */
+  stored(source: string, setting?: Setting): CapturedTokens | HashedTokens;
   /** The line for `source`. */
   line(source: string): CaptureLine;
   /** Every line, for a lookup by the text v12 lexed. */
   lines: readonly CaptureLine[];
   /** A line's `tokens` field `name`, a shared stream resolved; undefined when it has none. */
-  field(line: CaptureLine, name: string): CapturedTokens | undefined;
+  field(line: CaptureLine, name: string): CapturedTokens | HashedTokens | undefined;
   run: string;
 }
 
@@ -54,31 +66,43 @@ function lookup(type: string, dir: string): Lookup {
     return found;
   };
   /** `line`'s field `name`, read through a reference to an earlier line (`shareTokens`). */
-  const field = (found: CaptureLine, name: string): CapturedTokens | undefined => {
+  const field = (found: CaptureLine, name: string): CapturedTokens | HashedTokens | undefined => {
     const value = (found as Record<string, unknown>)[name];
     if (value === null || typeof value !== 'object' || !('same' in value))
-      return value as CapturedTokens | undefined;
+      return value as CapturedTokens | HashedTokens | undefined;
     const { same, field: at = name } = value as SameTokens;
     const shared = (byId.get(same) as Record<string, unknown> | undefined)?.[at];
     if (shared === undefined)
       throw new StaleCaptureError(`"${found.id}" refers to a missing "${same}" ${at}: ${run}`);
-    return shared as CapturedTokens;
+    return shared as CapturedTokens | HashedTokens;
+  };
+  const stored = (source: string, setting?: Setting): CapturedTokens | HashedTokens => {
+    const found = line(source);
+    const name = setting ? settingField('tokens', setting) : 'tokens';
+    const value = field(found, name);
+    if (value === undefined)
+      throw new StaleCaptureError(`"${found.id}" has no "${name}" in ${type}.jsonl: ${run}`);
+    return value;
   };
   return {
     run,
     lines: capture.lines,
     line,
     field,
+    stored,
     tokens(source, setting) {
-      const found = line(source);
-      const name = setting ? settingField('tokens', setting) : 'tokens';
-      const value = field(found, name);
-      if (value === undefined)
-        throw new StaleCaptureError(`"${found.id}" has no "${name}" in ${type}.jsonl: ${run}`);
+      const value = stored(source, setting);
+      if (value !== null && isHashed(value))
+        throw new Error(
+          `${type}.jsonl keeps the stream of ${inputHash(source)} as a digest: read it with hashedTokens`
+        );
       return value;
     },
   };
 }
+
+const isHashed = (value: NonNullable<CapturedTokens> | HashedTokens): value is HashedTokens =>
+  'digest' in value;
 
 /** `tokens` with the `\n` v12 appended taken off the image at `at`. */
 function clipped(tokens: readonly CapturedToken[], at: number | undefined): CapturedToken[] {
@@ -108,6 +132,17 @@ export interface CapturedJisonLexer {
   tokens(source: string, options?: CapturedJisonOptions): Promise<JisonToken[] | undefined>;
   /** The tokens v12's parser itself pulled while it parsed `source` (`tokens@yy=parser`). */
   pulledTokens(source: string): Promise<JisonToken[] | undefined>;
+  /**
+   * The digest the capture keeps in place of a stream too large to keep (`HashedTokens`), or
+   * undefined when it keeps the stream itself ({@link tokens} reads it) or v12 never lexed it.
+   */
+  hashedTokens(source: string): HashedTokens | undefined;
+  /**
+   * Checks `stream`, as the gates compare streams (the appended `\n` taken off, entity
+   * placeholders decoded), against the digest kept for `source`: undefined when it is v12's,
+   * else a message that names the command to capture again.
+   */
+  hashMismatch(source: string, stream: readonly JisonToken[]): string | undefined;
 }
 
 export function capturedJisonLexer(
@@ -124,6 +159,19 @@ export function capturedJisonLexer(
         keepAppendedNewline
           ? lexed.tokens.map((t): JisonToken => [...t])
           : clipped(lexed.tokens, lexed.clip)
+      );
+    },
+    hashedTokens(source) {
+      const value = capture.stored(source);
+      return value !== null && isHashed(value) ? value : undefined;
+    },
+    hashMismatch(source, stream) {
+      const value = capture.stored(source);
+      if (value === null || !isHashed(value)) throw new Error(`${inputHash(source)}: no digest`);
+      if (tokensDigest(stream) === value.digest) return undefined;
+      return (
+        `the stream (${stream.length} tokens) differs from the captured digest ${value.digest} ` +
+        `(${value.count} tokens): ${capture.run}`
       );
     },
     pulledTokens(source) {
@@ -197,7 +245,8 @@ export function capturedLangiumLexer(
     byText = new Map();
     for (const l of capture.lines) {
       for (const name of [field, raw]) {
-        const lexed = capture.field(l, name);
+        const value = capture.field(l, name);
+        const lexed = value && !isHashed(value) ? value : undefined;
         if (typeof lexed?.text === 'string' && lexed.tokens) byText.set(lexed.text, lexed);
       }
     }

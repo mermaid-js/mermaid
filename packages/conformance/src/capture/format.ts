@@ -24,7 +24,7 @@
  *   | Field | Ticket | What it holds |
  *   | --- | --- | --- |
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
- *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D621, D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}) |
+ *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D621, D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}), and one over 1 MB of JSON a digest ({@link HashedTokens}) |
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
@@ -45,6 +45,7 @@
  * source: the command refuses a corpus that gives one id two sources.
  */
 
+import { createHash } from 'node:crypto';
 import { inputHash } from '../divergences.ts';
 
 /** v12's verdict on a source: the oracle's `parse` (`oracle.ts`), without the DB. */
@@ -81,6 +82,26 @@ export type CapturedTokens = {
 } | null;
 
 /**
+ * A jison stream too large to keep (its `tokens` value over {@link HASHED_OVER} characters of
+ * JSON: journey's "code units" sources): its digest and length instead. The digest is
+ * {@link tokensDigest} of the stream as the gates compare it, the appended `\n` taken off and
+ * entity placeholders decoded (`v12TokenText`); `last` is its last token, which journey's gate
+ * reads. A gate checks its own stream against it (`lexers.ts`), so a changed token still fails.
+ */
+export interface HashedTokens {
+  digest: string;
+  count: number;
+  last: CapturedToken | null;
+}
+
+/** Above this many characters of JSON a `tokens` value is kept as {@link HashedTokens}. */
+export const HASHED_OVER = 1_000_000;
+
+/** The digest of a token stream: sha256 of its JSON. */
+export const tokensDigest = (tokens: readonly CapturedToken[]): string =>
+  'sha256:' + createHash('sha256').update(JSON.stringify(tokens)).digest('hex');
+
+/**
  * What the grammar specs (`<type>/grammar/differential.spec.ts`, `sentences.spec.ts`) ask v12
  * beyond `parse`, by the name of the type's ask (`<type>/grammar/capture.ts`,
  * `grammar-capture.ts`): v12's parse under replaced lexer rules, of a text derived from the
@@ -97,7 +118,7 @@ export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
  */
 export interface CaptureKinds {
   parse: CapturedParse;
-  tokens: CapturedTokens | SameTokens;
+  tokens: CapturedTokens | HashedTokens | SameTokens;
   grammar: CapturedGrammar;
 }
 

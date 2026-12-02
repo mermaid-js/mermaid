@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
-import { formatCapture, settingField, shareTokens, sourceId } from './format.ts';
+import { formatCapture, settingField, shareTokens, sourceId, tokensDigest } from './format.ts';
 import type { CaptureLine } from './format.ts';
 import { capturedJisonLexer, capturedLangiumLexer } from './lexers.ts';
 import { loadCapture } from './reader.ts';
@@ -184,5 +184,41 @@ describe('streams written once, and sources told apart by their code units', () 
     expect(sourceId(lone[0])).not.toBe(sourceId(lone[1]));
     expect(await lexer.tokens(lone[0])).toEqual([['A', 'a']]);
     expect(await lexer.tokens(lone[1])).toEqual([['B', 'b']]);
+  });
+});
+
+describe('a stream too large to keep, kept as its digest', () => {
+  const big = 'journey\ntitle a\u0000b';
+  const stream: [string, string][] = [
+    ['journey', 'journey'],
+    ['NEWLINE', '\n'],
+    ['title', 'title a\u0000b'],
+    ['EOF', ''],
+  ];
+  writeFileSync(
+    join(dir, 'journey.jsonl'),
+    formatCapture([
+      line('code units: after keyword', big, {
+        tokens: { digest: tokensDigest(stream), count: 4, last: ['EOF', ''] },
+      }),
+    ])
+  );
+  const lexer = capturedJisonLexer('journey', { dir });
+
+  it('gives the digest, its length and last token, and no stream', () => {
+    expect(lexer.hashedTokens(big)).toEqual({
+      digest: tokensDigest(stream),
+      count: 4,
+      last: ['EOF', ''],
+    });
+    expect(() => lexer.tokens(big)).toThrow(/as a digest: read it with hashedTokens/);
+  });
+
+  it("accepts v12's stream, and fails on a changed token, naming the digest and the command", () => {
+    expect(lexer.hashMismatch(big, stream)).toBeUndefined();
+    const changed = stream.map(([n, i]): [string, string] => [n, n === 'title' ? 'title ab' : i]);
+    expect(lexer.hashMismatch(big, changed)).toMatch(
+      /differs from the captured digest sha256:[0-9a-f]{64} \(4 tokens\).*pnpm capture:v12 journey/
+    );
   });
 });

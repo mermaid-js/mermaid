@@ -18,7 +18,9 @@ import type { LangiumLex } from '../langium-lexer.ts';
 import { JISON_TYPES, LANGIUM_LEXERS } from '../tables.ts';
 import { loadUsecaseLexerOracle } from '../usecase/lexer-oracle.ts';
 import { Fields } from './fields.ts';
-import type { CapturedToken, CapturedTokens, Setting } from './format.ts';
+import { HASHED_OVER, tokensDigest } from './format.ts';
+import type { CapturedToken, CapturedTokens, HashedTokens, Setting } from './format.ts';
+import { v12TokenText } from '../v12-entities.ts';
 import { tokensCaptureOf } from './tokens-sources.ts';
 import type { TokensCapture } from './tokens-sources.ts';
 
@@ -47,16 +49,31 @@ function jisonLexed(
   oracle: JisonLexerOracle,
   text: string,
   rules?: Readonly<Record<number, JisonRule>>
-): Lexed {
+): Lexed | HashedTokens {
   const kept = oracle.tokensOf(text, { keepAppendedNewline: true, ...(rules && { rules }) });
   const clip = clipIndex(kept, oracle.tokensOf(text, rules && { rules }));
-  return { text, tokens: kept, ...(clip !== undefined && { clip }) };
+  return sized({ text, tokens: kept, ...(clip !== undefined && { clip }) });
+}
+
+/**
+ * `lexed`, or its digest when its JSON is over `HASHED_OVER` (`format.ts`): the stream as the
+ * gates compare it, clipped and its images decoded.
+ */
+function sized(lexed: Lexed): Lexed | HashedTokens {
+  if (JSON.stringify(lexed).length <= HASHED_OVER) return lexed;
+  const tokens = (lexed.tokens ?? []).map(
+    ([name, image], i): CapturedToken => [
+      name,
+      v12TokenText(i === lexed.clip ? image.slice(0, -1) : image),
+    ]
+  );
+  return { digest: tokensDigest(tokens), count: tokens.length, last: tokens.at(-1) ?? null };
 }
 
 async function captureJison(type: string, source: string, extra: TokensCapture) {
   const oracle = await loadJisonLexerOracle(type);
   const text = await oracle.lexedText(source);
-  const settings: [Setting, CapturedTokens][] = [];
+  const settings: [Setting, CapturedTokens | HashedTokens][] = [];
   for (const [name, rules] of Object.entries(extra.rules ?? {}))
     settings.push([{ rules: name }, text === undefined ? null : jisonLexed(oracle, text, rules)]);
   if (extra.pulled) {
@@ -67,7 +84,10 @@ async function captureJison(type: string, source: string, extra: TokensCapture) 
       text === undefined || !pulled ? null : { text, tokens: pulled },
     ]);
   }
-  return new Fields<CapturedTokens>(text === undefined ? null : jisonLexed(oracle, text), settings);
+  return new Fields<CapturedTokens | HashedTokens>(
+    text === undefined ? null : jisonLexed(oracle, text),
+    settings
+  );
 }
 
 /** A Chevrotain lex: unclipped, with where the clipped one took the appended `\n` off. */
@@ -134,7 +154,10 @@ function extraOf(type: string) {
 }
 
 /** v12's `tokens` for `source`, a source of `type`'s capture. */
-export async function captureTokens(type: string, source: string): Promise<Fields<CapturedTokens>> {
+export async function captureTokens(
+  type: string,
+  source: string
+): Promise<Fields<CapturedTokens | HashedTokens>> {
   const { extra, raw } = await extraOf(type);
   if (Object.hasOwn(JISON_TYPES, type)) return captureJison(type, source, extra);
   const settings: [Setting, CapturedTokens][] = [];
