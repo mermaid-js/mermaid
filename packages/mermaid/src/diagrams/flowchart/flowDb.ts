@@ -1161,9 +1161,11 @@ You have to call mermaid.initialize.`
 
     const node = this.findNode(nodes, vertex.id);
     if (node) {
+      const subGraphClasses = this.subGraphLookup.get(vertex.id)?.classes ?? [];
+      const classes = [...new Set([...subGraphClasses, ...vertex.classes])];
       node.cssStyles = vertex.styles;
-      node.cssCompiledStyles = this.getCompiledStyles(vertex.classes);
-      node.cssClasses = vertex.classes.join(' ');
+      node.cssCompiledStyles = this.getCompiledStyles(classes);
+      node.cssClasses = classes.join(' ');
     } else {
       const baseNode = {
         id: vertex.id,
