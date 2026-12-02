@@ -4,8 +4,10 @@
  * specs a stand-in, so no spec loads v12 (D863).
  */
 import { inputHash } from '../divergences.ts';
+import { captureGrammar } from '../grammar-capture.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem, DiagramAdapter } from '../types.ts';
+import { grammarCaptureOf } from './sources.ts';
 import { compareIds, KIND_ORDER, kindApplies, packModel, settingField } from './format.ts';
 import type {
   CaptureKind,
@@ -27,6 +29,8 @@ export interface CaptureSettingRule {
 
 /** What the capturers are given besides the item and the oracle. */
 export interface CaptureContext {
+  /** The type whose capture the items are of (`undefined` where a spec captures items of none). */
+  type?: string;
   /**
    * The parity adapters whose v12 model the `model` kind records: every suite's
    * (`PARITY_SUITES`). The command passes them; the registry guarantees one per v12 type.
@@ -38,8 +42,9 @@ export interface CaptureContext {
 }
 
 /**
- * What one kind records for one item. A ticket that adds a kind (`format.ts`) adds its
- * capturer here. It must leave the oracle as it found it: items run one after another.
+ * What one kind records for one item of `type`'s capture (`undefined` where a spec captures
+ * items of no type). A ticket that adds a kind (`format.ts`) adds its capturer here. It must
+ * leave the oracle as it found it: items run one after another.
  */
 type Capturers = {
   [K in CaptureKind]: (
@@ -72,6 +77,7 @@ export const CAPTURERS: Capturers = {
       : { accepted: false, error: result.error };
   },
   async model(item, oracle, { adapters }) {
+    if (adapters.length === 0) return {};
     const verdict = await oracle.parse(item.source);
     if (!verdict.accepted) return {};
     const models: Record<string, CapturedAdapterModel> = {};
@@ -84,6 +90,11 @@ export const CAPTURERS: Capturers = {
       }
     }
     return models;
+  },
+  // What the type's grammar specs ask beyond the parse (`<type>/grammar/capture.ts`).
+  async grammar(item, oracle, { type }) {
+    const asks = type === undefined ? undefined : (await grammarCaptureOf(type))?.v12;
+    return captureGrammar(item, oracle, asks ?? {});
   },
 };
 

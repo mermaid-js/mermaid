@@ -136,7 +136,7 @@ function stopsUnquoted(
  * the lexer-parity gate fails on that source.
  */
 export async function lexingExclusion(
-  oracle: JisonLexerOracle,
+  oracle: Pick<JisonLexerOracle, 'tokens'>,
   source: string
 ): Promise<Exclusion | undefined> {
   const v12 = await oracle.tokens(source);

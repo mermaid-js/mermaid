@@ -46,7 +46,7 @@ mkdirSync(CAPTURED_V12_DIR, { recursive: true });
 for (const type of types) {
   const started = performance.now();
   const { settings } = await modelCapture(type);
-  const lines = await captureItems(await captureCorpus(type), oracle, { adapters, settings });
+  const lines = await captureItems(await captureCorpus(type), oracle, { type, adapters, settings });
   writeFileSync(join(CAPTURED_V12_DIR, `${type}.jsonl`), formatCapture(lines));
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   process.stdout.write(`${type}: ${lines.length} lines (${seconds} s)\n`);

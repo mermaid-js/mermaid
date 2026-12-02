@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectRadar } from '@mermaid-js/diagram-radar';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { radarGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
@@ -16,7 +16,7 @@ const EXCLUDED = ['radar-cases/unclosed-directive', 'dev-diagrams/knsv/knsv2-03-
 
 describe('radar grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('radar');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await radarGateCorpus()) {
@@ -24,7 +24,7 @@ describe('radar grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`
