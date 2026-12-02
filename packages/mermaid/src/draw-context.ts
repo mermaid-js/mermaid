@@ -276,11 +276,14 @@ function chooseLayout(
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(asked, name, found, textOutput, warn);
   const ready = found.state === 'ready';
-  // D861 (#690): any graph type may select `swimlane` (D535), but only a plugin with a lane part
-  // draws lanes. Only with mermaid's own engine: a loader registered under the name has no lanes
-  // to promise, and text output never lays out with it.
+  // The layout's part of the drawing (`layoutParts`), only when that layout lays it out: ready
+  // (a stand-in engine never is). Only mermaid's own part counts (#651).
+  const [lanes, part] = ready ? registry.layoutPart(plugin, name) : [];
+  // D861 (#690): any graph type may select `swimlane` (D535), but only a plugin whose lane part
+  // reaches the drawing draws lanes. Only with mermaid's own engine: a loader registered under
+  // the name has no lanes to promise, and text output never lays out with it.
   const entry = registry.layoutEntry(name);
-  if (name === 'swimlane' && ready && !entry && !plugin.layoutParts?.has(name)) {
+  if (name === 'swimlane' && ready && !entry && !lanes) {
     warn({
       code: 'SWIMLANE_LANES_NOT_DRAWN',
       message: `Layout "swimlane" draws lanes only for flowchart; this ${plugin.id} diagram's groups are placed side by side as plain groups.`,
@@ -299,9 +302,7 @@ function chooseLayout(
     // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
     // draws every group, as that warning says.
     elkName: isElkName(name) && (ready || found.state === 'missing') ? name : undefined,
-    // The layout's part of the drawing (`layoutParts`), only when that layout lays it out:
-    // ready (a stand-in engine never is).
-    part: ready ? registry.layoutPart(plugin, name)[1] : undefined,
+    part,
   };
 }
 

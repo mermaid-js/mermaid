@@ -80,7 +80,8 @@ describe('layout: swimlane on each graph type (D861, #690)', async () => {
   );
 
   const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
-  const CLASS = 'classDiagram\n  namespace A {\n    class B\n  }';
+  // The table's own fixtures, which set no layout: class draws no lanes, agentflow has text output.
+  const CLASS = readFileSync(files.get('class')!, 'utf8');
 
   it('says nothing with another layout', async () => {
     const m = createMermaid();
@@ -91,7 +92,7 @@ describe('layout: swimlane on each graph type (D861, #690)', async () => {
   it('says nothing in text output, which lays out with layered (ASCII_DROPPED says so)', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true, layout: 'swimlane' });
-    const text = 'agentflow-beta TB\n  flow f["F"]\n    a["A"]\n  end';
+    const text = readFileSync(files.get('agentflow')!, 'utf8');
     const r = await m.render('s', text, { format: 'ascii' });
     expect(codes(r)).toContain('ASCII_DROPPED');
     expect(codes(r)).not.toContain(CODE);
