@@ -1,3 +1,4 @@
+// cspell:ignore cyne
 /**
  * The cases of `detection.spec.ts` (#469), which the spec compares with v12's `detectType` and
  * the capture command captures, lines `detection/<hash>` (D863, #1618, `capture/cases.ts`).

@@ -1,3 +1,4 @@
+// cspell:ignore drawables
 /**
  * What the xychart layout parity (`layout-parity.spec.ts`) compares with v12, for the capture
  * (`layout-capture.ts`, D863, #1615): what v12 drew for a source under a config, its chart

@@ -1,3 +1,4 @@
+// cspell:ignore accdescr acctitle
 /**
  * v12 12.2.0's result for every source of the treeView gate corpus that its box pass reached
  * (`box-errors.spec.ts`), printed once from 12.2.0 (D863, #1616): by corpus id, the source's

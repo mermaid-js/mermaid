@@ -1,3 +1,4 @@
+// cspell:ignore titlex
 /**
  * The hand-written cases of `language-hints.spec.ts` (D513, #616), here so the capture command
  * captures v12's verdict and model of each (`model-capture.ts`, #1611).
