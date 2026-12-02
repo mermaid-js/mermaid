@@ -1,54 +1,35 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { loadOracle } from '../oracle.ts';
+import { decidedOracle } from '../requirement/corpus.ts';
 
-const SRC = fileURLToPath(new URL('../', import.meta.url));
-/** This spec, which names what it looks for. */
-const THIS = join('capture', 'no-live-v12.spec.ts');
-
-/**
- * What starts a live mermaid\@12: the oracle loaders, the lexer oracles' own check, and an import
- * of v12's packages that is not a type import.
- */
-const STARTS_V12 = [
-  /\bloadOracle\s*\(/,
-  /\bload(?:Jison|Langium)LexerOracle\s*\(/,
-  /\bcheckLexerOracles\s*\(/,
-  /\bimport\s*\(\s*['"]mermaid-(?:parser-)?v12['"]/,
-  /^import\s+(?!type\b)[^;]*from\s+['"]mermaid-(?:parser-)?v12['"]/m,
-];
-
-/** The spec files under `dir`, relative to `src`. */
-function specFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name);
-    if (e.isDirectory()) return specFiles(path);
-    return e.name.endsWith('.spec.ts') ? [relative(SRC, path)] : [];
-  });
-}
+/** What a live v12 fails with under vitest (`tools/vitest/no-live-v12.ts`). */
+const BLOCKED = /mermaid@12 is not loaded under vitest \(D863\).*pnpm capture:v12/s;
 
 /**
  * D863, decision 1 of the #1044 review: the specs read v12's results from the capture in every
- * mode. A run that needs a live v12 (an outside folder, another fuzz seed) is a command in
- * `src/cli/`, which #1619 removes with v12.
+ * mode. Under vitest, `mermaid-v12` and `mermaid-parser-v12` resolve, for any importer in
+ * `packages/conformance`, to a module that throws on import, so no spec can start v12 however it
+ * reaches it: a loader, a helper that calls one, a renamed import, a dynamic import. A run that
+ * needs a live v12 is the capture command or a command in `src/cli/`, run by tsx outside vitest.
  */
-describe('the conformance specs', () => {
-  it('start no live mermaid@12, in any mode', () => {
-    const live = specFiles(SRC).filter((file) => {
-      if (file === THIS) return false;
-      const text = readFileSync(join(SRC, file), 'utf8');
-      return STARTS_V12.some((pattern) => pattern.test(text));
-    });
-    expect(live).toEqual([]);
+describe('a live mermaid@12 under vitest', () => {
+  it('fails to load through the oracle', async () => {
+    await expect(loadOracle()).rejects.toThrow(BLOCKED);
   });
 
-  it('finds what starts one', () => {
-    const starts = (text: string) => STARTS_V12.some((pattern) => pattern.test(text));
-    expect(starts('const oracle = await loadOracle();')).toBe(true);
-    expect(starts("const m = await import('mermaid-v12');")).toBe(true);
-    expect(starts("import mermaid from 'mermaid-v12';")).toBe(true);
-    expect(starts("import type * as v12 from 'mermaid-v12';")).toBe(false);
-    expect(starts("import { loadCapture } from '../capture/reader.ts';")).toBe(false);
+  it('fails to load through a helper that loads it', async () => {
+    await expect(decidedOracle()).rejects.toThrow(BLOCKED);
+  });
+
+  it('fails to load by a dynamic import, written in any quotes, and by a subpath', async () => {
+    await expect(import('mermaid-v12')).rejects.toThrow(BLOCKED);
+    await expect(import(`mermaid-v12`)).rejects.toThrow(BLOCKED);
+    await expect(import('mermaid-parser-v12')).rejects.toThrow(BLOCKED);
+    await expect(import('mermaid-v12/package.json')).rejects.toThrow(BLOCKED);
+  });
+
+  it('fails to load by a specifier only known at run time', async () => {
+    const name = ['mermaid', 'v12'].join('-');
+    await expect(import(/* @vite-ignore */ name)).rejects.toThrow(BLOCKED);
   });
 });
