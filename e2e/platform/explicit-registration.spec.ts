@@ -20,12 +20,13 @@ import {
 } from './harness/index.ts';
 import type { InstalledApp, PackageManager, StaticServer } from './harness/index.ts';
 
-const APPS: readonly { readonly app: string; readonly manager: PackageManager }[] = [
-  { app: 'bundle-vite', manager: 'pnpm' },
-  { app: 'bundle-webpack', manager: 'pnpm' },
-  { app: 'bundle-rollup', manager: 'pnpm' },
-  { app: 'bundle-esbuild', manager: 'pnpm' },
-  { app: 'bundle-hoisted', manager: 'npm' },
+/** Each example app's folder under `e2e/platform/`, and the package manager it installs with. */
+const APPS: readonly { readonly dir: string; readonly manager: PackageManager }[] = [
+  { dir: 'bundle-vite', manager: 'pnpm' },
+  { dir: 'bundle-webpack', manager: 'pnpm' },
+  { dir: 'bundle-rollup', manager: 'pnpm' },
+  { dir: 'bundle-esbuild', manager: 'pnpm' },
+  { dir: 'bundle-hoisted', manager: 'npm' },
 ];
 
 const FLOWCHART = 'flowchart LR\n  A[Start] --> B[End]\n  click A callback "tip"\n';
@@ -54,15 +55,15 @@ const holds = (dist: string, paths: readonly string[], suffix: string): boolean 
 const FIXTURE_ENTRY = 'mermaid-fixture-diagram/entry.js';
 const FIXTURE_DETECTOR = 'mermaid-fixture-diagram/detector.js';
 
-for (const { app: name, manager } of APPS) {
-  test.describe(`explicit registration in the ${name} app (${manager})`, () => {
+for (const { dir, manager } of APPS) {
+  test.describe(`explicit registration in the ${dir} app (${manager})`, () => {
     test.describe.configure({ mode: 'serial', timeout: 240_000 });
     let app: InstalledApp | undefined;
     let server: StaticServer | undefined;
     let dist = '';
 
     test.beforeAll(async () => {
-      app = installApp(name, { manager });
+      app = installApp(dir, { manager });
       cpSync(join(PLATFORM_DIR, 'bundle-pages'), app.dir, { recursive: true });
       app.run(manager, ['run', 'build']);
       dist = join(app.dir, 'dist');

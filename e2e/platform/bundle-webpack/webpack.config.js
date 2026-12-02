@@ -19,5 +19,4 @@ export default {
   },
   // The test maps each chunk to the packages in it through its source map.
   devtool: 'source-map',
-  cache: false,
 };
