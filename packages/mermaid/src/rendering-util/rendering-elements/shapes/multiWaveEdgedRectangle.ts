@@ -3,6 +3,7 @@ import {
   updateNodeBounds,
   getNodeClasses,
   createPathFromPoints,
+  documentWaveAmplitude,
   generateFullSineWavePoints,
 } from './util.js';
 import intersect from '../intersect/index.js';
@@ -32,7 +33,7 @@ export async function multiWaveEdgedRectangle<T extends SVGGraphicsElement>(
 
   const w = Math.max(bbox.width, node?.width ?? 0) + labelPaddingX * 2;
   const h = Math.max(bbox.height, node?.height ?? 0) + labelPaddingY * 3;
-  const waveAmplitude = node.look === 'neo' ? h / 4 : h / 8;
+  const waveAmplitude = documentWaveAmplitude(w, node.look === 'neo' ? h / 4 : h / 8);
   const finalH = h + (adjustFinalHeight ? waveAmplitude / 2 : -waveAmplitude / 2);
   const x = -w / 2;
   const y = -finalH / 2;

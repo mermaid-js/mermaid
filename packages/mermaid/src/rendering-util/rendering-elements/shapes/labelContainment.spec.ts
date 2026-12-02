@@ -13,6 +13,7 @@ import { circle } from './circle.js';
 import { doublecircle } from './doubleCircle.js';
 import { halfRoundedRectangle } from './halfRoundedRectangle.js';
 import { curvedTrapezoid } from './curvedTrapezoid.js';
+import { waveRectangle } from './waveRectangle.js';
 import type * as ShapeUtils from './util.js';
 import { labelHelper, updateNodeBounds } from './util.js';
 
@@ -82,6 +83,27 @@ const LABEL_BOXES: [string, number, number][] = [
   ['square-ish', 120, 110],
   ['tall column', 120, 240],
 ];
+
+describe('paper tape with explicit dimensions', () => {
+  it.each([
+    [120, 360],
+    [240, 60],
+  ])('fits its waves inside a %i by %i box', async (width, height) => {
+    const { parent, shapeSvg } = setup(40, 24, 'classic', 15);
+    await waveRectangle(parent, {
+      id: 'paper',
+      look: 'classic',
+      padding: 15,
+      width,
+      height,
+    } as Node);
+    const points = pointsFromPath(shapeSvg.select<SVGPathElement>('path').node()!);
+    const xs = points.map(({ x }) => x);
+    const ys = points.map(({ y }) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(width);
+    expect(Math.abs(Math.max(...ys) - Math.min(...ys) - height)).toBeLessThan(1);
+  });
+});
 
 describe('label containment', () => {
   describe.each(['neo', 'classic'])('%s look', (look) => {

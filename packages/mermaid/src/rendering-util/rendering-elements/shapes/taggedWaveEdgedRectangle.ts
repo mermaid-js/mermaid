@@ -2,6 +2,7 @@ import {
   labelHelper,
   updateNodeBounds,
   getNodeClasses,
+  documentWaveAmplitude,
   generateFullSineWavePoints,
   createPathFromPoints,
 } from './util.js';
@@ -20,9 +21,7 @@ export async function taggedWaveEdgedRectangle<T extends SVGGraphicsElement>(
   const { shapeSvg, bbox, label } = await labelHelper(parent, node, getNodeClasses(node));
   const w = Math.max(bbox.width + (node.padding ?? 0) * 2, node?.width ?? 0);
   const h = Math.max(bbox.height + (node.padding ?? 0) * 2, node?.height ?? 0);
-  const waveAmplitude = h / 8;
-  const tagWidth = 0.2 * w;
-  const tagHeight = 0.2 * h;
+  const waveAmplitude = documentWaveAmplitude(w, h / 8);
   const finalH = h + waveAmplitude;
   const { cssStyles } = node;
 
@@ -35,37 +34,24 @@ export async function taggedWaveEdgedRectangle<T extends SVGGraphicsElement>(
     options.fillStyle = 'solid';
   }
 
+  const wave = generateFullSineWavePoints(
+    -0.55 * w,
+    finalH / 2,
+    0.55 * w,
+    finalH / 2,
+    waveAmplitude,
+    0.8
+  );
   const points = [
-    { x: -w / 2 - (w / 2) * 0.1, y: finalH / 2 },
-    ...generateFullSineWavePoints(
-      -w / 2 - (w / 2) * 0.1,
-      finalH / 2,
-      w / 2 + (w / 2) * 0.1,
-      finalH / 2,
-      waveAmplitude,
-      0.8
-    ),
-
+    ...wave,
     { x: w / 2 + (w / 2) * 0.1, y: -finalH / 2 },
     { x: -w / 2 - (w / 2) * 0.1, y: -finalH / 2 },
   ];
 
-  const x = -w / 2 + (w / 2) * 0.1;
-  const y = -finalH / 2 - tagHeight * 0.4;
-
-  const tagPoints = [
-    { x: x + w - tagWidth, y: (y + h) * 1.3 },
-    { x: x + w, y: y + h - tagHeight },
-    { x: x + w, y: (y + h) * 0.9 },
-    ...generateFullSineWavePoints(
-      x + w,
-      (y + h) * 1.25,
-      x + w - tagWidth,
-      (y + h) * 1.3,
-      -h * 0.02,
-      0.5
-    ),
-  ];
+  // The tag shares the bottom-right section of the document outline.
+  const right = wave[wave.length - 1];
+  const tagEdge = wave.filter((point) => point.x >= right.x - 0.2 * w);
+  const tagPoints = [...tagEdge, { x: right.x, y: right.y - 0.2 * Math.min(h, w) }];
 
   const waveEdgeRectPath = createPathFromPoints(points);
   const waveEdgeRectNode = rc.path(waveEdgeRectPath, options);
