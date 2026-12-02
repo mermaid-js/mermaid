@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
-import { KIND_ORDER, holdsKind, kindCovers } from './format.ts';
+import { KIND_ORDER, holdsKind, kindApplies } from './format.ts';
 import { captureCommand, loadCapture } from './reader.ts';
 import { CAPTURE_TYPES, captureCorpus } from './sources.ts';
 
@@ -21,7 +21,7 @@ describe.each(CAPTURE_TYPES)('captured/v12/%s.jsonl', (type) => {
     const changed = [...now].filter(([id, hash]) => captured.has(id) && captured.get(id) !== hash);
     const gone = [...captured.keys()].filter((id) => !now.has(id));
     const incomplete = capture.lines.filter((line) =>
-      KIND_ORDER.some((k) => kindCovers(k, line.id) && !holdsKind(line, k))
+      KIND_ORDER.some((k) => kindApplies(k, line.id) && !holdsKind(line, k))
     );
     const stale = {
       missing,

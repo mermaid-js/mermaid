@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inputHash } from '../divergences.ts';
 import type { CorpusItem } from '../types.ts';
-import { parseCapture, settingField } from './format.ts';
+import { decodeModel, parseCapture, settingField } from './format.ts';
 import type { CaptureKind, CaptureKinds, CaptureLine, Setting } from './format.ts';
 
 /** The folder of the checked-in capture files. */
@@ -71,4 +71,70 @@ export function loadCapture(type: string, { dir = CAPTURED_V12_DIR } = {}): Capt
     getAt: (item, kind, setting) =>
       field(item, settingField(kind, setting)) as CaptureKinds[typeof kind],
   };
+}
+
+/**
+ * Several types' captures read as one, for a run whose items come from every type (the main
+ * parity run, `fuzz/decided.spec.ts`): an item is read from the capture whose line has its id
+ * and its source's hash. Ids are per type, so two types may hold one id with two sources.
+ */
+export function joinCaptures(captures: readonly Capture[]): Capture {
+  const byId = new Map<string, Capture[]>();
+  for (const capture of captures)
+    for (const line of capture.lines) {
+      const holders = byId.get(line.id) ?? [];
+      holders.push(capture);
+      byId.set(line.id, holders);
+    }
+  const holder = (item: CorpusItem): Capture => {
+    const holders = byId.get(item.id);
+    if (!holders)
+      throw new StaleCaptureError(
+        `no capture has a line for "${item.id}": run \`pnpm capture:v12 --all\` in packages/conformance`
+      );
+    const hash = inputHash(item.source);
+    const exact = holders.find((c) => c.lines.some((l) => l.id === item.id && l.hash === hash));
+    return exact ?? holders[0]!;
+  };
+  return {
+    type: captures.map((c) => c.type).join(','),
+    lines: captures.flatMap((c) => c.lines),
+    get: (item, kind) => holder(item).get(item, kind),
+    getAt: (item, kind, setting) => holder(item).getAt(item, kind, setting),
+  };
+}
+
+/**
+ * A hand-written source as a capture item, id `<list>/<hash>`: a spec that compares sources
+ * written in its code finds each one's line from the source alone, and a changed source is a
+ * new id the capture lacks.
+ */
+export const listedSource = (list: string, source: string): CorpusItem => ({
+  id: `${list}/${inputHash(source).replace(/^sha256:/, '')}`,
+  source,
+});
+
+/** v12's answer for one item as a spec reads it: the verdict and, where it accepted, a model. */
+export type CapturedV12 =
+  | { accepted: true; diagramType: string; model: unknown }
+  | { accepted: false; error: string };
+
+/**
+ * v12's verdict on `item` and, where v12 accepted it, adapter `adapterId`'s model of it
+ * (decoded, before any bridge), `undefined` when that adapter does not claim v12's diagram
+ * type. With `setting`, both as captured under it (`getAt`).
+ */
+export function capturedV12(
+  capture: Capture,
+  item: CorpusItem,
+  adapterId: string,
+  setting?: Setting
+): CapturedV12 {
+  const parse = setting ? capture.getAt(item, 'parse', setting) : capture.get(item, 'parse');
+  if (!parse.accepted) return parse;
+  const models = setting ? capture.getAt(item, 'model', setting) : capture.get(item, 'model');
+  const entry = models[adapterId];
+  if (entry && 'error' in entry)
+    throw new Error(`"${item.id}": v12 rejected it with ${adapterId}'s config: ${entry.error}`);
+  return { ...parse, model: entry && decodeModel(entry.model) };
 }

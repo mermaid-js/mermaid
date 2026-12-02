@@ -1,15 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { preprocess } from '@mermaid-js/core/preprocess';
+import { loadOracle } from '../oracle.ts';
 import { runParity } from '../runner.ts';
 import { hasUnknownEntityName } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
 import { railroadCorpus } from './corpus.ts';
-import { FUZZ_NOTATIONS, fuzzCorpus, fuzzInputs } from './fuzz.ts';
+import { FUZZ_DEFAULTS, FUZZ_NOTATIONS, fuzzItems } from './fuzz.ts';
 import { RAILROAD_ADAPTERS } from './v13.ts';
 
 /** Inputs per notation; `RAILROAD_FUZZ` sets another count, `RAILROAD_FUZZ_SEED` the seed. */
-const COUNT = Number(process.env.RAILROAD_FUZZ ?? 1500);
-const SEED = Number(process.env.RAILROAD_FUZZ_SEED ?? 7);
+const COUNT = Number(process.env.RAILROAD_FUZZ ?? FUZZ_DEFAULTS.count);
+const SEED = Number(process.env.RAILROAD_FUZZ_SEED ?? FUZZ_DEFAULTS.seed);
+
+/**
+ * v12's answers: the capture holds the default run (`model-capture.ts`, D863). A run with
+ * another count or seed, which only a person starts, reads mermaid\@12 live.
+ */
+const V12 =
+  COUNT === FUZZ_DEFAULTS.count && SEED === FUZZ_DEFAULTS.seed
+    ? { captures: loadCapture('railroad') }
+    : { oracle: await loadOracle() };
 
 /** v12's `directiveRegex` (`mermaid@12.2.0` `diagram-api/regexes.ts`), which `removeDirectives` cut. */
 // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released directiveRegex is the oracle; small inputs only
@@ -52,14 +63,13 @@ function coreDifference(source: string): boolean {
 describe.each(FUZZ_NOTATIONS)('railroad fuzz parity ($notation)', (n) => {
   it('agrees with mermaid@12 on mutated and generated inputs', async () => {
     const all = (await railroadCorpus()).map((c) => c.source);
-    const inputs = fuzzInputs(n, fuzzCorpus(n, all), COUNT, SEED);
     const items: CorpusItem[] = [];
     let core = 0;
-    for (const [i, input] of inputs.entries()) {
-      if (coreDifference(input.source)) core++;
-      else items.push({ id: `fuzz/${n.notation}/${SEED}/${i}`, source: input.source });
+    for (const item of fuzzItems(n, all, COUNT, SEED)) {
+      if (coreDifference(item.source)) core++;
+      else items.push(item);
     }
-    const report = await runParity({ adapters: RAILROAD_ADAPTERS, corpus: items });
+    const report = await runParity({ adapters: RAILROAD_ADAPTERS, ...V12, corpus: items });
     const accepted = report.results.filter((r) => r.oracleAccepted).length;
     const show = (id: string) => JSON.stringify(items.find((i) => i.id === id)?.source);
     const diverging = report.unlisted.map((d) => `${d.id} ${d.kind}: ${show(d.id)} (${d.detail})`);

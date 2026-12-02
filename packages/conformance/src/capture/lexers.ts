@@ -53,7 +53,7 @@ function lookup(type: string, dir: string): Lookup {
   const capture = loadCapture(type, { dir });
   const run = `run \`${captureCommand(type)}\` in packages/conformance`;
   const byId = new Map(capture.lines.map((l) => [l.id, l]));
-  // Only lines with tokens: a generated grammar sentence (`kindCovers`) may share a text.
+  // Only lines with tokens: a generated grammar sentence (`kindApplies`) may share a text.
   const byHash = new Map(
     capture.lines.filter((l) => holdsKind(l, 'tokens')).map((l) => [l.hash, l])
   );

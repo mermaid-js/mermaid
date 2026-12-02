@@ -14,6 +14,7 @@ import { flowchartTokens, parseFlowchart } from '@mermaid-js/diagram-flowchart';
 import { createMermaid, MermaidError } from 'mermaid';
 import { clusterDivergences, type DivergenceCluster } from '../cluster.ts';
 import { flowchartCorpus } from '../flowchart/grammar/corpus.ts';
+import { loadOracle } from '../oracle.ts';
 import { PARITY_SUITES } from '../registry.ts';
 import { runParity } from '../runner.ts';
 import { learnSentenceModel, referenceParser } from '../flowchart/grammar/reference.ts';
@@ -186,7 +187,12 @@ export async function fuzzOracle(seed: number, count: number): Promise<OracleFuz
     source: next(),
   }));
   const sources = new Map(items.map((i) => [i.id, i.source]));
-  const report = await runParity({ adapters: PARITY_SUITES.map((s) => s.adapter), corpus: items });
+  // Random mutants no capture holds: this command reads mermaid@12 live (D863).
+  const report = await runParity({
+    adapters: PARITY_SUITES.map((s) => s.adapter),
+    corpus: items,
+    oracle: await loadOracle(),
+  });
   return {
     seed,
     count,

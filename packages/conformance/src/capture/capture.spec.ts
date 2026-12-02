@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
+import { pieFixtureAdapter } from '../fixtures/pie-plugin.ts';
 import type { Oracle } from '../oracle.ts';
-import { CAPTURERS, captureItems } from './capture.ts';
+import type { CorpusItem } from '../types.ts';
+import { captureItems } from './capture.ts';
 import { Fields } from './fields.ts';
-
-/** Every kind but `tokens`, whose capturer runs v12's lexers, which only the command loads. */
-const noTokens = { parse: CAPTURERS.parse, grammar: CAPTURERS.grammar };
-const parseOnly = { capturers: noTokens };
+import { literalOracle, pieV12Db } from './literal-oracle.ts';
 
 /** A stand-in for v12: accepts sources that start with `pie`, and parses them in order. */
 function stubOracle(): Oracle & { parsed: string[] } {
@@ -26,6 +25,9 @@ function stubOracle(): Oracle & { parsed: string[] } {
   };
 }
 
+/** No adapter, so the `model` kind records `{}` for every item. */
+const NONE = { adapters: [] };
+
 describe('captureItems', () => {
   it("keys each item by id and input hash, with v12's verdict, sorted by id", async () => {
     const lines = await captureItems(
@@ -34,7 +36,7 @@ describe('captureItems', () => {
         { id: 'a', source: 'nope' },
       ],
       stubOracle(),
-      parseOnly
+      NONE
     );
     expect(lines).toEqual([
       {
@@ -42,12 +44,14 @@ describe('captureItems', () => {
         hash: inputHash('nope'),
         parse: { accepted: false, error: 'No diagram type detected for nope' },
         grammar: null,
+        model: {},
       },
       {
         id: 'b',
         hash: inputHash('pie\n"a" : 1'),
         parse: { accepted: true, diagramType: 'pie' },
         grammar: null,
+        model: {},
       },
     ]);
   });
@@ -61,7 +65,7 @@ describe('captureItems', () => {
         { id: 'b', source: 'architecture-beta\n' },
       ],
       oracle,
-      { type: 'architecture', capturers: noTokens }
+      { type: 'architecture', adapters: [] }
     );
     expect(lines.map((line) => line.grammar)).toEqual([
       {
@@ -78,7 +82,7 @@ describe('captureItems', () => {
   it('captures an id two corpora share once', async () => {
     const oracle = stubOracle();
     const item = { id: 'a', source: 'pie' };
-    expect(await captureItems([item, { ...item }], oracle, parseOnly)).toHaveLength(1);
+    expect(await captureItems([item, { ...item }], oracle, NONE)).toHaveLength(1);
     expect(oracle.parsed).toEqual(['pie']);
   });
 
@@ -90,36 +94,84 @@ describe('captureItems', () => {
           { id: 'a', source: 'pie showData' },
         ],
         stubOracle(),
-        parseOnly
+        NONE
       )
     ).rejects.toThrow('"a" has two sources');
   });
+});
 
-  it('writes a kind captured under settings as a field per setting, and passes the type', async () => {
-    const lines = await captureItems([{ id: 'a', source: 'pie' }], stubOracle(), {
-      type: 'pie',
-      capturers: {
-        tokens: (_item, _oracle, type = '') =>
-          Promise.resolve(
-            new Fields(null, [[{ lexer: type }, { text: 'pie\n', tokens: [['pie', 'pie']] }]])
-          ),
-      },
-    });
-    expect(lines).toEqual([
-      {
-        id: 'a',
-        hash: inputHash('pie'),
-        tokens: null,
-        'tokens@lexer=pie': { text: 'pie\n', tokens: [['pie', 'pie']] },
-      },
-    ]);
+describe('the model kind', () => {
+  const basic = { id: 'basic', source: 'pie\n"a" : 1' };
+  const nan = { id: 'nan', source: 'pie\n"a" : 0' };
+  const oracle = literalOracle({
+    [basic.source]: { diagramType: 'pie', db: pieV12Db('T', true, [['a', 1]]) },
+    [nan.source]: { diagramType: 'pie', db: pieV12Db('', false, [['a', NaN]]) },
   });
 
-  it('captures no tokens for a generated grammar sentence', async () => {
-    const tokens = () => Promise.resolve(null);
-    const lines = await captureItems([{ id: 'sentence/0', source: 'pie' }], stubOracle(), {
-      capturers: { parse: CAPTURERS.parse, tokens },
+  it("records the model of each adapter that claims v12's type, by adapter id", async () => {
+    const [line] = await captureItems([basic], oracle, { adapters: [pieFixtureAdapter] });
+    expect(line?.model).toEqual({
+      'pie-fixture': { model: { title: 'T', showData: true, sections: [['a', 1]] } },
     });
-    expect(lines[0]).not.toHaveProperty('tokens');
+  });
+
+  it('leaves the model out of a generated grammar sentence', async () => {
+    const sentence = { id: 'sentence/0123', source: basic.source };
+    const [line] = await captureItems([sentence], oracle, { adapters: [pieFixtureAdapter] });
+    expect(line).toEqual({
+      id: 'sentence/0123',
+      hash: inputHash(basic.source),
+      parse: { accepted: true, diagramType: 'pie' },
+      grammar: null,
+    });
+  });
+
+  it('keeps a value JSON cannot hold', async () => {
+    const [line] = await captureItems([nan], oracle, { adapters: [pieFixtureAdapter] });
+    expect(JSON.parse(JSON.stringify(line?.model))).toEqual({
+      'pie-fixture': { model: { title: '', showData: false, sections: [['a', { $v12: 'NaN' }]] } },
+    });
+  });
+
+  it('captures parse and model again under a setting, with the oracle the setting makes', async () => {
+    const [line] = await captureItems([basic], oracle, {
+      adapters: [pieFixtureAdapter],
+      settings: [
+        {
+          of: (item) => (item.id === 'basic' ? { title: 'none' } : undefined),
+          oracle: () =>
+            Promise.resolve(literalOracle({ [basic.source]: { error: 'Parse error' } })),
+        },
+      ],
+    });
+    expect(line?.['parse@title=none']).toEqual({ accepted: false, error: 'Parse error' });
+    expect(line?.['model@title=none']).toEqual({});
+  });
+});
+
+describe('the tokens kind', () => {
+  const lexed = { text: 'pie\n', tokens: [['pie', 'pie']] as [string, string][] };
+  const tokens = (_item: CorpusItem, type: string) =>
+    Promise.resolve(new Fields(null, [[{ lexer: type }, lexed]]));
+
+  it('writes a field per setting, and hands the capturer the type', async () => {
+    const [line] = await captureItems([{ id: 'a', source: 'pie' }], stubOracle(), {
+      type: 'pie',
+      adapters: [],
+      tokens,
+    });
+    expect(line?.tokens).toBeNull();
+    expect(line?.['tokens@lexer=pie']).toEqual(lexed);
+  });
+
+  it('captures no tokens for a generated grammar sentence, nor without a lexer capturer', async () => {
+    const [sentence] = await captureItems([{ id: 'sentence/0', source: 'pie' }], stubOracle(), {
+      type: 'pie',
+      adapters: [],
+      tokens,
+    });
+    expect(Object.keys(sentence ?? {}).some((k) => k.startsWith('tokens'))).toBe(false);
+    const [plain] = await captureItems([{ id: 'a', source: 'pie' }], stubOracle(), NONE);
+    expect(plain).not.toHaveProperty('tokens');
   });
 });

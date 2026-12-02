@@ -1,12 +1,13 @@
 // cspell:words compl complexity acctitle accdescr
 import { describe, expect, it } from 'vitest';
-import { preprocess } from '@mermaid-js/core/preprocess';
-import { loadOracle } from '../oracle.ts';
+import { loadCapture } from '../capture/reader.ts';
 import { runParity } from '../runner.ts';
 import { hasUnknownEntityName } from '../v12-entities.ts';
-import type { CorpusItem } from '../types.ts';
-import { cynefinCases, cynefinCorpus } from './corpus.ts';
+import { cynefinMutants, MUTANTS } from './fuzz.ts';
 import { cynefinAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('cynefin');
 
 /**
  * Fuzzing (spec #423 "Testing", #465): the corpus and the quirk cases, mutated with fragments of
@@ -53,118 +54,15 @@ function coreDirective(source: string): boolean {
   return false;
 }
 
-const FRAGMENTS = [
-  'compl',
-  'complex',
-  'complexity',
-  'complicated',
-  'clear',
-  'clearly',
-  'chaotic',
-  'confusion',
-  'Clear',
-  'COMPLEX',
-  'cynefin-beta',
-  'cynefin-beta:',
-  '-->',
-  '--->',
-  '->',
-  '--',
-  ':',
-  ': "x"',
-  '"',
-  "'",
-  '""',
-  '"a"',
-  "'b'",
-  '"a\nb"',
-  '\\',
-  '\\"',
-  '%%',
-  '%% c',
-  '%%{',
-  '%%{init: {}}%%',
-  '}%%',
-  'title',
-  'title ',
-  'title x',
-  'accTitle',
-  'accTitle:',
-  'accTitle: t',
-  'accDescr',
-  'accDescr {',
-  'accDescr { d }',
-  'accDescr: d',
-  '{',
-  '}',
-  '---',
-  '---\n',
-  '\n',
-  '\n\n',
-  '\r',
-  '\r\n',
-  '\t',
-  ' ',
-  ';',
-  '@',
-  '#',
-  'é',
-  '😀',
-  '#35;',
-  '#quot;',
-  '&amp;',
-  '<br>',
-  ' ',
-  ' ',
-  ' ',
-];
-
-/** mulberry32: small, seeded and the same everywhere. */
-function rng(seed: number): () => number {
-  let a = seed | 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const MUTANTS = 3000;
-
-function mutants(sources: readonly CorpusItem[]): CorpusItem[] {
-  const out: CorpusItem[] = [];
-  const r = rng(465);
-  const pick = <V>(xs: readonly V[]): V => xs[Math.floor(r() * xs.length)] as V;
-  for (let n = 1; n <= MUTANTS; n++) {
-    const { id, source } = pick(sources);
-    // In the body: front matter is core's, and broken YAML is rejected before cynefin.
-    const from = preprocess(source).bodyStart;
-    const at = from + Math.floor(r() * (source.length - from + 1));
-    const fragment = pick(FRAGMENTS);
-    const op = r();
-    let to = at;
-    let put = fragment;
-    let how = `insert ${JSON.stringify(fragment)} at ${at}`;
-    if (op >= 0.85) {
-      to = at + 1 + Math.floor(r() * 8);
-      put = '';
-      how = `cut ${at}…${to}`;
-    } else if (op >= 0.6) {
-      to = at + 1;
-      how = `replace ${at} with ${JSON.stringify(fragment)}`;
-    }
-    const text = source.slice(0, at) + put + source.slice(to);
-    out.push({ id: `mutant ${n}: ${id}, ${how}`, source: text });
-  }
-  return out;
-}
-
 describe('cynefin fuzzing against mermaid@12', () => {
   it('agrees on accept/reject and the model for every mutant', async () => {
-    const sources = [...(await cynefinCorpus()), ...cynefinCases()];
-    const items = mutants(sources);
-    const report = await runParity({ adapters: [cynefinAdapter], corpus: items, divergences: [] });
+    const items = await cynefinMutants();
+    const report = await runParity({
+      adapters: [cynefinAdapter],
+      captures: capture,
+      corpus: items,
+      divergences: [],
+    });
     const byId = new Map(items.map((i) => [i.id, i]));
     const core = (id: string) => {
       const source = byId.get(id)?.source ?? '';
@@ -178,11 +76,11 @@ describe('cynefin fuzzing against mermaid@12', () => {
     );
     // A source no adapter claims is skipped: v12 and v13 must agree it is not cynefin. A body
     // that starts with `---` is a front-matter error in v12 before any detector runs.
-    const oracle = await loadOracle();
     const detection: string[] = [];
     for (const r of report.results.filter((x) => x.status === 'skipped')) {
-      const source = byId.get(r.id)?.source ?? '';
-      const v12 = await oracle.parse(source);
+      const item = byId.get(r.id) ?? { id: r.id, source: '' };
+      const source = item.source;
+      const v12 = capture.get(item, 'parse');
       const v12Detected =
         v12.accepted || !/No diagram type detected|Diagrams beginning with ---/.test(v12.error);
       if (v12Detected !== cynefinAdapter.detect(source)) detection.push(r.id);
