@@ -5,7 +5,7 @@ import { v12TokenText } from '../v12-entities.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import { D621_RULES, LINK_ID_12_3, LINK_ID_RULE } from './d621.ts';
+import { D621, D621_RULES, LINK_ID_12_3, LINK_ID_RULE } from './d621.ts';
 import { flowchartLexerCorpus } from './lexer-capture.ts';
 
 /**
@@ -93,7 +93,7 @@ describe('flowchart lexer parity with mermaid@12 (jison)', () => {
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     let compared = 0;
     for (const item of items) {
-      const v12 = (await oracle.tokens(item.source, { rules: 'D621' }))?.map(
+      const v12 = (await oracle.tokens(item.source, { rules: D621 }))?.map(
         ([n, i]): JisonToken => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
       );
       if (!v12) continue;

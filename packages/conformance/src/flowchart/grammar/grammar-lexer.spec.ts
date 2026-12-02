@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { LEXICAL_ERROR } from '../../jison/oracle.ts';
+import { D621 } from '../d621.ts';
 import { flowchartCorpus } from './corpus.ts';
 import { asJison, grammarTokens } from './flowchart-grammar.ts';
 
@@ -30,7 +31,7 @@ describe('flowchart grammar lexer', () => {
     let compared = 0;
     for (const item of await flowchartCorpus()) {
       const v12 = (
-        await oracle.tokens(item.source, { keepAppendedNewline: true, rules: 'D621' })
+        await oracle.tokens(item.source, { keepAppendedNewline: true, rules: D621 })
       )?.map(([n, i]): [string, string] => [n === LEXICAL_ERROR ? 'INVALID' : n, i]);
       if (!v12) continue;
       compared++;

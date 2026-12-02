@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   decodeModel,
+  definedSetting,
   formatCapture,
   packModel,
   PACK_ABOVE,
@@ -82,5 +83,41 @@ describe('the capture file format', () => {
     expect(stored.$v12).toBe('brotli');
     expect(stored.data.length).toBeLessThan(JSON.stringify(model).length / 5);
     expect(decodeModel(JSON.parse(JSON.stringify(stored)))).toEqual(model);
+  });
+});
+
+/**
+ * Item 2 of the #1621 review (D863): a setting named by a label for something defined in code (a
+ * config variant, replaced lexer rules) carries a short hash of that definition, so changing the
+ * definition makes the capture stale.
+ */
+describe('definedSetting', () => {
+  const rules = { 13: (input: string) => /^(?:\s+)/.exec(input) };
+
+  it('adds a short hash of the definition to the setting, and keeps the label', () => {
+    const setting = definedSetting({ config: 'horizontal' }, { chartOrientation: 'horizontal' });
+    expect(setting.config).toBe('horizontal');
+    expect(setting.def).toMatch(/^[0-9a-f]{8}$/);
+    expect(settingField('layout', setting)).toBe(`layout@config=horizontal;def=${setting.def}`);
+  });
+
+  it('gives the same hash for the same definition', () => {
+    expect(definedSetting({ rules: 'D431' }, [rules])).toEqual(
+      definedSetting({ rules: 'D431' }, [{ 13: (input: string) => /^(?:\s+)/.exec(input) }])
+    );
+  });
+
+  it('changes the hash when the definition changes: a value, a key, a regex', () => {
+    const def = (d: unknown) => definedSetting({ rules: 'D431' }, d).def;
+    const base = def([rules, /a/]);
+    expect(def([{ 14: rules[13] }, /a/])).not.toBe(base);
+    expect(def([rules, /b/])).not.toBe(base);
+    expect(def([rules, /a/i])).not.toBe(base);
+    expect(def({ chartOrientation: 'horizontal' })).not.toBe(def({ chartOrientation: 'vertical' }));
+  });
+
+  it('reads a function only as being there: tsx and vitest transform its source apart', () => {
+    const def = (d: unknown) => definedSetting({ rules: 'D431' }, d).def;
+    expect(def([{ 13: (input: string) => /^(?:\s*)/.exec(input) }])).toBe(def([rules]));
   });
 });

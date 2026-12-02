@@ -1,3 +1,5 @@
+import { definedSetting } from '../capture/format.ts';
+import type { RuleSet } from '../capture/tokens-sources.ts';
 import type { JisonLexerOracle, JisonRule } from '../jison/oracle.ts';
 import type { Oracle } from '../oracle.ts';
 
@@ -16,6 +18,12 @@ export const LINK_ID_12_3 = /^(?:[^\s"[\](){}|]+@(?=[^{"]))/;
 /** 12.2.0's lexer rules that D621 replaces, for `oracle.tokens(source, { rules })`. */
 export const D621_RULES: Readonly<Record<number, JisonRule>> = {
   [LINK_ID_RULE]: (input) => LINK_ID_12_3.exec(input),
+};
+
+/** {@link D621_RULES} as the capture's setting `tokens@def=…;rules=D621`. */
+export const D621: RuleSet = {
+  setting: definedSetting({ rules: 'D621' }, [D621_RULES, LINK_ID_RULE, LINK_ID_12_3]),
+  rules: D621_RULES,
 };
 
 /**

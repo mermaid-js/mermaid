@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { TokensCapture } from '../capture/tokens-sources.ts';
 import { corpusFromDir, isEmbeddedFixture, REPO_ROOT } from '../corpus.ts';
 import type { CorpusItem } from '../types.ts';
-import { D621_RULES } from './d621.ts';
+import { D621 } from './d621.ts';
 import { flowchartCorpus } from './grammar/corpus.ts';
 
 /** The lexer gate's corpus: the e2e fixtures, the v12 spec strings, the cases, and a commented copy of each. */
@@ -47,5 +47,5 @@ export const tokensCapture: TokensCapture = {
   async sources() {
     return [...(await flowchartLexerCorpus()), ...(await flowchartCorpus())].map((i) => i.source);
   },
-  rules: { D621: D621_RULES },
+  rules: [D621],
 };

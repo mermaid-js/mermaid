@@ -364,6 +364,25 @@ export const KIND_ORDER: readonly CaptureKind[] = [
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;
 
+/**
+ * `setting`, named by a label for something defined in code (a config variant, replaced lexer
+ * rules, a decided oracle), with `def`: a short hash of that definition. A changed definition is
+ * then a setting the capture lacks, which fails as stale and names the command (#1621 review,
+ * D863). The hash reads values as JSON and a regex by its pattern and flags. A function counts
+ * only as being there: its source is not the same under tsx (the capture command) and vitest
+ * (the specs), which transform it apart, so a definition lists the regexes and values its
+ * functions use.
+ */
+export function definedSetting(setting: Setting, definition: unknown): Setting {
+  const json = JSON.stringify(definition, (_, value: unknown) => {
+    if (typeof value === 'function') return 'function';
+    if (value instanceof RegExp) return `regexp ${String(value)}`;
+    return value;
+  });
+  const def = createHash('sha256').update(String(json)).digest('hex').slice(0, 8);
+  return { ...setting, def };
+}
+
 /** The field of `kind` captured under `setting`: `<kind>@<name>=<value>;…`, names sorted. */
 export function settingField<K extends CaptureKind>(kind: K, setting: Setting): `${K}@${string}` {
   const entries = Object.entries(setting).sort(([a], [b]) => (a < b ? -1 : 1));

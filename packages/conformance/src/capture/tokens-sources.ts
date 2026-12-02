@@ -4,8 +4,18 @@
  * {@link TokensCapture}). A port adds that file; no shared list names its type.
  */
 import type { JisonRule } from '../jison/oracle.ts';
-import type { CapturedToken } from './format.ts';
+import type { CapturedToken, Setting } from './format.ts';
 import { typeExport } from '../type-files.ts';
+
+/**
+ * v12's lexer rules replaced as a decision says, and the setting their streams are captured
+ * under: `{ rules: <decision>, def: <hash> }`, the hash of what defines the rules
+ * (`definedSetting`), so a changed rule makes the capture stale.
+ */
+export interface RuleSet {
+  readonly setting: Setting;
+  readonly rules: Readonly<Record<number, JisonRule>>;
+}
 
 export interface TokensCapture {
   /**
@@ -14,8 +24,8 @@ export interface TokensCapture {
    * `source/<hash>` unless another source already holds it (`sources.ts`).
    */
   sources?(): Promise<readonly string[]>;
-  /** jison: v12's rules replaced as a decision says, each captured as `tokens@rules=<name>`. */
-  rules?: Readonly<Record<string, Readonly<Record<number, JisonRule>>>>;
+  /** jison: v12's rules replaced as decisions say, each captured as `tokens@def=…;rules=<name>`. */
+  rules?: readonly RuleSet[];
   /** jison: the tokens v12's parser itself pulled, captured as `tokens@yy=parser`. */
   pulled?: true;
   /** Chevrotain: sources also lexed as given, with no v12 preprocessing (`tokens@input=raw`). */

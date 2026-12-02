@@ -3,7 +3,13 @@ import { JISON_NAMES, requirementTokens } from '@mermaid-js/diagram-requirement'
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
-import { D431_RULES, D432_RULES, requirementGateCorpus, VARIANTS } from './corpus.ts';
+import {
+  D431_RULES,
+  D432_RULES,
+  DECIDED_RULE_SETS,
+  requirementGateCorpus,
+  VARIANTS,
+} from './corpus.ts';
 import { codeUnits, requirementV12Form } from './lexer-capture.ts';
 
 /**
@@ -121,19 +127,23 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
       }
       // The code-unit sources: the capture keeps their v12 streams as digests (HashedTokens),
       // so a decision changes one where its digest does (no image-only exemption there).
-      const decided = oracle.hashedTokens(item.source, { rules: 'D431+D432' });
+      const decided = oracle.hashedTokens(item.source, { rules: DECIDED_RULE_SETS['D431+D432'] });
       if (decided) {
         compared++;
         const plain = oracle.hashedTokens(item.source)?.digest;
         for (const rules of ['D431', 'D432'] as const)
-          if (oracle.hashedTokens(item.source, { rules })?.digest !== plain)
+          if (
+            oracle.hashedTokens(item.source, { rules: DECIDED_RULE_SETS[rules] })?.digest !== plain
+          )
             changed[rules].push(item.id);
         const actual = v13Tokens(item.source);
-        const mismatch = oracle.hashMismatch(item.source, actual, { rules: 'D431+D432' });
+        const mismatch = oracle.hashMismatch(item.source, actual, {
+          rules: DECIDED_RULE_SETS['D431+D432'],
+        });
         if (mismatch) diffs.push(`${item.id}: ${mismatch}`);
         continue;
       }
-      const v12 = await oracle.tokens(item.source, { rules: 'D431+D432' });
+      const v12 = await oracle.tokens(item.source, { rules: DECIDED_RULE_SETS['D431+D432'] });
       if (!v12) {
         skipped.push(item.id);
         continue;
@@ -144,7 +154,8 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
         if (item.id.startsWith('v12-')) specs++;
         if (item.id.startsWith('requirement-cases/')) cases++;
         const plain = await oracle.tokens(item.source);
-        const only = async (rules: 'D431' | 'D432') => await oracle.tokens(item.source, { rules });
+        const only = async (rules: 'D431' | 'D432') =>
+          await oracle.tokens(item.source, { rules: DECIDED_RULE_SETS[rules] });
         if (!same(plain, await only('D431'))) changed.D431.push(item.id);
         const d432 = await only('D432');
         // A direction line's leading blanks leave its token: an image-only change.

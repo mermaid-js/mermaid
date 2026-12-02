@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
 import type { JisonToken } from '../../capture/lexers.ts';
-import { requirementGateCorpus } from '../corpus.ts';
+import { DECIDED_RULE_SETS, requirementGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './requirement-grammar.ts';
 
 /**
@@ -38,7 +38,7 @@ describe('requirement grammar lexer', () => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await requirementGateCorpus()) {
-      const tokens = await oracle.tokens(item.source, { rules: 'D431+D432' });
+      const tokens = await oracle.tokens(item.source, { rules: DECIDED_RULE_SETS['D431+D432'] });
       if (!tokens) continue;
       compared++;
       const v12 = cut(tokens);

@@ -8,7 +8,7 @@ import type { TokensCapture } from '../capture/tokens-sources.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { v12TokenText } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
-import { D431_RULES, D432_RULES, DECIDED_RULES } from './corpus.ts';
+import { DECIDED_RULE_SETS } from './corpus.ts';
 
 /** The header every code-unit source starts with. */
 const HEADER = 'requirementDiagram\n';
@@ -57,5 +57,5 @@ export function requirementV12Form(clipped: readonly CapturedToken[]): CapturedT
 export const tokensCapture: TokensCapture = {
   compareForm: (_kept, clipped) => requirementV12Form(clipped),
   sources: () => Promise.resolve(codeUnits().map((item) => item.source)),
-  rules: { D431: D431_RULES, D432: D432_RULES, 'D431+D432': DECIDED_RULES },
+  rules: Object.values(DECIDED_RULE_SETS),
 };

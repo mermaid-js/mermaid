@@ -21,6 +21,7 @@ import type {
   Setting,
 } from './format.ts';
 import { CAPTURED_V12_DIR, loadCapture, recaptureHint, StaleCaptureError } from './reader.ts';
+import type { RuleSet } from './tokens-sources.ts';
 
 /** A jison token: its terminal name and the text it matched (`yytext` after the rule's action). */
 export type JisonToken = CapturedToken;
@@ -115,10 +116,11 @@ export interface CapturedJisonOptions {
   /** Keep the `\n` v12 appended on the image of the token that matched it. Default false. */
   keepAppendedNewline?: boolean;
   /**
-   * The stream with v12's rules replaced as a decision says (`tokens@rules=<name>`, e.g.
-   * flowchart's `D621`, requirement's `D431`, `D432` and `D431+D432`).
+   * The stream with v12's rules replaced as a decision says, read under the rule set's setting
+   * (`tokens@def=…;rules=<name>`, e.g. flowchart's `D621`, requirement's `D431`, `D432` and
+   * `D431+D432`).
    */
-  rules?: string;
+  rules?: RuleSet;
 }
 
 /** v12's jison lexer for `type`, as captured (`jison/oracle.ts` is the live one). */
@@ -136,7 +138,7 @@ export interface CapturedJisonLexer {
    * The digest the capture keeps in place of a stream too large to keep (`HashedTokens`), or
    * undefined when it keeps the stream itself ({@link tokens} reads it) or v12 never lexed it.
    */
-  hashedTokens(source: string, options?: { rules?: string }): HashedTokens | undefined;
+  hashedTokens(source: string, options?: { rules?: RuleSet }): HashedTokens | undefined;
   /**
    * Checks `stream`, in the form the type's gate compares (its `compareForm`), against the
    * digest kept for `source`: undefined when it is v12's,
@@ -145,7 +147,7 @@ export interface CapturedJisonLexer {
   hashMismatch(
     source: string,
     stream: readonly JisonToken[],
-    options?: { rules?: string }
+    options?: { rules?: RuleSet }
   ): string | undefined;
 }
 
@@ -157,7 +159,7 @@ export function capturedJisonLexer(
   return {
     lexedText: (source) => Promise.resolve(capture.tokens(source)?.text ?? undefined),
     tokens(source, { keepAppendedNewline = false, rules } = {}) {
-      const lexed = capture.tokens(source, rules === undefined ? undefined : { rules });
+      const lexed = capture.tokens(source, rules?.setting);
       if (!lexed?.tokens) return Promise.resolve(undefined);
       return Promise.resolve(
         keepAppendedNewline
@@ -166,11 +168,11 @@ export function capturedJisonLexer(
       );
     },
     hashedTokens(source, { rules } = {}) {
-      const value = capture.stored(source, rules === undefined ? undefined : { rules });
+      const value = capture.stored(source, rules?.setting);
       return value !== null && isHashed(value) ? value : undefined;
     },
     hashMismatch(source, stream, { rules } = {}) {
-      const value = capture.stored(source, rules === undefined ? undefined : { rules });
+      const value = capture.stored(source, rules?.setting);
       if (value === null || !isHashed(value)) throw new Error(`${inputHash(source)}: no digest`);
       if (tokensDigest(stream) === value.digest) return undefined;
       return (

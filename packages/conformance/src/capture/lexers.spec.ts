@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { inputHash } from '../divergences.ts';
-import { formatCapture, settingField, shareTokens, sourceId, tokensDigest } from './format.ts';
+import {
+  definedSetting,
+  formatCapture,
+  settingField,
+  shareTokens,
+  sourceId,
+  tokensDigest,
+} from './format.ts';
 import type { CaptureLine } from './format.ts';
 import { capturedJisonLexer, capturedLangiumLexer } from './lexers.ts';
 import { loadCapture } from './reader.ts';
@@ -15,6 +22,8 @@ const line = (id: string, source: string, fields: Record<string, unknown>): Capt
   ({ id, hash: inputHash(source), ...fields }) as CaptureLine;
 
 const flow = 'flowchart LR\nA';
+/** A rule set as the capture keys it: its name and a hash of its definition. */
+const D621 = { setting: definedSetting({ rules: 'D621' }, 'D621'), rules: {} };
 const other = 'pie';
 writeFileSync(
   join(dir, 'flowchart.jsonl'),
@@ -32,7 +41,7 @@ writeFileSync(
         ],
         clip: 3,
       },
-      [settingField('tokens', { rules: 'D621' })]: {
+      [settingField('tokens', D621.setting)]: {
         text: 'flowchart LR\nA\n',
         tokens: [['LINK_ID', 'A\n']],
         clip: 0,
@@ -92,9 +101,17 @@ describe("the captured jison lexer: v12's tokens read from the capture", () => {
   });
 
   it('reads the stream of replaced rules from their own field', async () => {
-    expect(await lexer.tokens(flow, { rules: 'D621' })).toEqual([['LINK_ID', 'A']]);
-    expect(() => lexer.tokens(flow, { rules: 'D432' })).toThrow(
-      /has no "tokens@rules=D432".*pnpm capture:v12 flowchart/
+    expect(await lexer.tokens(flow, { rules: D621 })).toEqual([['LINK_ID', 'A']]);
+    const d432 = { setting: definedSetting({ rules: 'D432' }, 'D432'), rules: {} };
+    expect(() => lexer.tokens(flow, { rules: d432 })).toThrow(
+      /has no "tokens@def=[0-9a-f]{8};rules=D432".*pnpm capture:v12 flowchart/
+    );
+  });
+
+  it('fails as stale, naming the command, when the rules were captured with another definition', () => {
+    const changed = { setting: definedSetting({ rules: 'D621' }, 'changed'), rules: {} };
+    expect(() => lexer.tokens(flow, { rules: changed })).toThrow(
+      /has no "tokens@def=[0-9a-f]{8};rules=D621".*pnpm capture:v12 flowchart/
     );
   });
 

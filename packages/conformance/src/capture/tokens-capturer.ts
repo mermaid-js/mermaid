@@ -69,11 +69,8 @@ async function captureJison(type: string, source: string, extra: TokensCapture) 
   const oracle = await loadJisonLexerOracle(type);
   const text = await oracle.lexedText(source);
   const settings: [Setting, CapturedTokens | HashedTokens][] = [];
-  for (const [name, rules] of Object.entries(extra.rules ?? {}))
-    settings.push([
-      { rules: name },
-      text === undefined ? null : jisonLexed(oracle, text, extra, rules),
-    ]);
+  for (const { setting, rules } of extra.rules ?? [])
+    settings.push([setting, text === undefined ? null : jisonLexed(oracle, text, extra, rules)]);
   if (extra.pulled) {
     const pulled: JisonToken[] | undefined = await oracle.pulledTokens(source);
     // The parser's stream as `pulledTokens` gives it: already clipped.

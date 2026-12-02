@@ -14,7 +14,9 @@ import { loadOracle } from '../oracle.ts';
 import type { Oracle } from '../oracle.ts';
 import { commented } from '../sequence/corpus.ts';
 import { crCut } from '../timeline/corpus.ts';
+import { definedSetting } from '../capture/format.ts';
 import type { Setting } from '../capture/format.ts';
+import type { RuleSet } from '../capture/tokens-sources.ts';
 import type { CorpusItem } from '../types.ts';
 
 /** The header line: v12's detector `/^\s*requirement(Diagram)?/` (case-sensitive). */
@@ -66,6 +68,9 @@ function atLineStart(matched: string): boolean {
 
 /** Rule 13 of the compiled lexer: `\s+`, skipped. */
 const BLANKS_RULE = 13;
+/** v12's blank run, at a line start; D431's, after other text on its line. */
+const BLANKS = /^(?:\s+)/;
+const LINE_BLANKS = /^(?:[^\S\n]+)/;
 /** Rules 8–11: `.*direction\s+(TB|BT|RL|LR)[^\n]*`. */
 const DIRECTION_RULES = [8, 9, 10, 11] as const;
 
@@ -75,8 +80,7 @@ const DIRECTION_RULES = [8, 9, 10, 11] as const;
  * whole run is skipped as before.
  */
 export const D431_RULES: Readonly<Record<number, JisonRule>> = {
-  [BLANKS_RULE]: (input, matched) =>
-    input.match(atLineStart(matched) ? /^(?:\s+)/ : /^(?:[^\S\n]+)/),
+  [BLANKS_RULE]: (input, matched) => input.match(atLineStart(matched) ? BLANKS : LINE_BLANKS),
 };
 
 /** The four directions, in the order of v12's rules 8–11. */
@@ -90,15 +94,17 @@ export const DIRECTIONS = ['TB', 'BT', 'RL', 'LR'] as const;
  */
 export const D432_RULES: Readonly<Record<number, JisonRule>> = Object.fromEntries(
   DIRECTION_RULES.map((rule, d) => {
-    const statement = new RegExp(
-      String.raw`^(?:direction[^\S\n\r\u2028\u2029]+${DIRECTIONS[d]}\b)`,
-      'i'
-    );
+    const statement = directionStatement(DIRECTIONS[d]!);
     const amended: JisonRule = (input, matched) =>
       atLineStart(matched) ? input.match(statement) : null;
     return [rule, amended];
   })
 );
+
+/** D432's statement for `direction`: the keyword, blanks (no line break), it, then `\b`. */
+function directionStatement(direction: string): RegExp {
+  return new RegExp(String.raw`^(?:direction[^\S\n\r\u2028\u2029]+${direction}\b)`, 'i');
+}
 
 /** Both decisions: the lexer v13's is gated on. */
 export const DECIDED_RULES: Readonly<Record<number, JisonRule>> = {
@@ -106,8 +112,36 @@ export const DECIDED_RULES: Readonly<Record<number, JisonRule>> = {
   ...D432_RULES,
 };
 
+/**
+ * What defines the decided rules for `definedSetting`: the rule numbers, and the regexes and
+ * values the rules use (a function's own source does not count; `atLineStart`'s logic is not
+ * hashed).
+ */
+const DECIDED_DEFINITION = [
+  DECIDED_RULES,
+  BLANKS_RULE,
+  BLANKS,
+  LINE_BLANKS,
+  DIRECTION_RULES,
+  DIRECTIONS.map(directionStatement),
+];
+
+/**
+ * Each decided rule set as the capture's setting `tokens@def=…;rules=<name>` (`lexer-capture.ts`):
+ * D431's, D432's and both.
+ */
+export const DECIDED_RULE_SETS = {
+  D431: ruleSet('D431', D431_RULES),
+  D432: ruleSet('D432', D432_RULES),
+  'D431+D432': ruleSet('D431+D432', DECIDED_RULES),
+} as const satisfies Record<string, RuleSet>;
+
+function ruleSet(name: string, rules: Readonly<Record<number, JisonRule>>): RuleSet {
+  return { setting: definedSetting({ rules: name }, [rules, ...DECIDED_DEFINITION]), rules };
+}
+
 /** The capture setting of {@link decidedOracle}'s results (`model-capture.ts`, #1611). */
-export const DECIDED: Setting = { oracle: 'decided' };
+export const DECIDED: Setting = definedSetting({ oracle: 'decided' }, DECIDED_DEFINITION);
 
 /**
  * mermaid\@12 with {@link DECIDED_RULES} in its own lexer: v12's parser and DB on the token

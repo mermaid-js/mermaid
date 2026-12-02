@@ -13,6 +13,7 @@
 import { join } from 'node:path';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { configNumber } from '@mermaid-js/diagram-xychart/testing';
+import { definedSetting } from '../capture/format.ts';
 import type { Setting } from '../capture/format.ts';
 import { REPO_ROOT, corpusFromDir } from '../corpus.ts';
 import type { LayoutCapture } from '../layout-capture.ts';
@@ -208,7 +209,8 @@ export function variantConfig(name: string | undefined): Record<string, unknown>
 }
 
 /** The setting of variant `name`. */
-export const variantSetting = (name: string): Setting => ({ config: name });
+export const variantSetting = (name: string): Setting =>
+  definedSetting({ config: name }, variantConfig(name));
 
 /** The source's `xyChart` options: front matter, then each `%%{init}` directive. */
 function section(source: string): Record<string, unknown> {
