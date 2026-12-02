@@ -11,7 +11,9 @@
 #
 # Maintainer setup (nothing here works until it is done):
 #   secrets   RELEASE_BOT_TOKEN             bot/App token with contents:write that may push to
-#                                           the protected mermaid-v13 branch (bypass rule)
+#                                           the protected mermaid-v13 branch (bypass rule); a
+#                                           secret of the npm-alpha environment, never a repo
+#                                           secret, which any writer's branch workflow can read
 #             MERMAID_CHART_PACKAGES_TOKEN  token with write:packages for the Mermaid-Chart org
 #                                           (GitHub Packages, scope @mermaid-chart)
 #             NPM_TOKEN                     npm automation token allowed to publish `mermaid` and
@@ -38,6 +40,8 @@ jobs:
     name: Version packages
     if: vars.RELEASE_ALPHA == 'true' && github.repository == 'mermaid-js/mermaid' && !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    # RELEASE_BOT_TOKEN lives in this environment, which only mermaid-v13 can use.
+    environment: npm-alpha
     permissions:
       contents: write
     outputs:
