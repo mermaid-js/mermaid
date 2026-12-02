@@ -99,7 +99,7 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Plugins, ELK adapter, DOM',
     short: 'Plugins',
     match: [
-      /^packages\/(plugin-[^/]+|layout-elk|layout-tala|bundler-plugin)\/src\//,
+      /^packages\/(plugin-[^/]+|layout-elk|layout-tala)\/src\//,
       /^packages\/mermaid\/src\/dom\.ts$/,
     ],
   },

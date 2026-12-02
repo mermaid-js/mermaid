@@ -134,11 +134,6 @@
         "count": 1
       }
     },
-    "packages/bundler-plugin/src/index.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/conformance/src/agentflow/ascii/fuzz.ts": {
       "complexity_critical": {
         "count": 1

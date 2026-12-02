@@ -33,8 +33,6 @@ describe('packAll (this workspace)', () => {
       '@mermaid-chart/shared',
       ...diagrams,
       '@mermaid-chart/mermaid',
-      // Peer of mermaid (D164): after it.
-      '@mermaid-chart/bundler-plugin',
       '@mermaid-chart/language-service',
       // A dependency of the language server: before it.
       '@mermaid-chart/plugin-autoload',

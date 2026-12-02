@@ -2,7 +2,7 @@
   "name": "platform-bundle-vite",
   "version": "0.0.0",
   "private": true,
-  "description": "R-PLUG-4 bundle test app (spec #218, T3, T5): the bundle-pages built with Vite.",
+  "description": "R-PLUG-4 bundle test app (spec #218, T3; spec #867): the bundle-pages built with Vite.",
   "type": "module",
   "scripts": {
     "build": "vite build --logLevel warn"
@@ -15,7 +15,6 @@
     "mermaid-fixture-extension": "1.0.0"
   },
   "devDependencies": {
-    "@mermaid-js/bundler-plugin": "13.0.0-alpha.0",
     "vite": "8.3.4"
   }
 }

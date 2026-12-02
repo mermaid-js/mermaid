@@ -43,8 +43,8 @@ What most integrators have to change:
    ([Errors](#errors-and-the-error-image)).
 9. `mermaid.min.js` is now a small loader that imports the ES module build: the browser needs
    ES2022 module support, and the `chunks/` folder must be served next to it. Plugins are found
-   on install in Node, through `@mermaid-js/bundler-plugin` in bundlers and through
-   `globalThis.mermaidPlugins` on a CDN ([Loading and plugins](#loading-and-plugins)).
+   on install in Node and through `globalThis.mermaidPlugins` on a CDN; a bundled app registers
+   them in code ([Loading and plugins](#loading-and-plugins)).
 10. Font Awesome's CSS no longer draws `fa:fa-car` in labels: register an icon pack (for example
     `@iconify-json/fa6-solid` as `fa`) and `@mermaid-js/plugin-icons` ([Icons](#icons)).
 
@@ -105,11 +105,11 @@ works everywhere (R-PLUG-6).
 | Where | What to do | D-id |
 | --- | --- | --- |
 | Node, SSR | Nothing. On first render `mermaid` looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning in `RenderResult.warnings`. A server deployed without `node_modules` gets no warning | D165, D589 |
-| Bundlers | Add `@mermaid-js/bundler-plugin`: `plugins: [mermaid()]` with `mermaid` from `@mermaid-js/bundler-plugin/vite`, `/webpack`, `/rollup` or `/esbuild`. It scans at build time; skipped packages are build warnings. Without it a browser bundle has the first-party types and what you register | D164 |
+| Bundlers | Register each plugin in code: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`, extensions such as `@mermaid-js/plugin-interactions` too. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. `@mermaid-js/bundler-plugin` is retired: remove it from your build config | D585, D586 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), so it orders as in an npm install; without `package` mermaid warns. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
-- **Turning it off:** `initialize({ discovery: false })` stops Node discovery and ignores the
-  bundler plugin's list. Like `cdnBase`, `discovery` is integrator-only.
+- **Turning it off:** `initialize({ discovery: false })` stops Node discovery. Like `cdnBase`,
+  `discovery` is integrator-only.
 - **Discovery runs on the first `render`, `prepare`, `parse` or `preload`.** `renderSync`,
   `detectType` and `supportsFormat` do not wait for it: `await mermaid.preload()` first. A
   render waits for a plugin that is still loading for a limited time (5 s), then goes on with a
@@ -120,8 +120,8 @@ works everywhere (R-PLUG-6).
   first-party ones, sorted by package name, then the explicitly registered ones in call order.
   An explicitly registered id wins over a discovered one, with no warning.
 - **Extensions activate on install too (D169).** With `@mermaid-js/plugin-interactions`
-  installed, Node discovery and the bundler plugin turn click callbacks on with no
-  `registerExternalDiagrams` call. Diagram text still cannot enable it.
+  installed, Node discovery turns click callbacks on with no `registerExternalDiagrams` call; a
+  bundled app registers it. Diagram text still cannot enable it.
 - First-party diagram types need none of this: `mermaid` depends on every
   `@mermaid-js/diagram-*` package and bundlers split them per type (R-PLUG-4).
 - The `mermaid` CLI does not discover plugins yet.
@@ -238,8 +238,8 @@ attributes. Without the plugin:
 - `click A "url"` and `click A href "url"` still draw links (they are SVG `<a>` elements, not
   script) and tooltips become SVG `<title>` elements.
 
-With the plugin and `securityLevel: 'loose'`, callbacks work as in v12. In Node, or in a bundle
-built with `@mermaid-js/bundler-plugin`, installing the plugin registers it
+With the plugin and `securityLevel: 'loose'`, callbacks work as in v12. In Node, installing the
+plugin registers it
 ([Plugins](#plugins-installed-is-enabled-r-plug-5), D169). Otherwise register it once. Diagram
 text alone can never turn callbacks on: it can neither register the plugin nor set
 `securityLevel`.
@@ -799,7 +799,7 @@ npm install @mermaid-js/plugin-hand-drawn
 ```
 
 - **Activation.** Installed is enabled ([Plugins](#plugins-installed-is-enabled-r-plug-5)): Node
-  discovery finds it, as does `@mermaid-js/bundler-plugin`. Elsewhere, register it once:
+  discovery finds it. Elsewhere, register it once:
   `import { handDrawn } from '@mermaid-js/plugin-hand-drawn'; await
   mermaid.registerExternalDiagrams([handDrawn]);`. Diagram text cannot install it.
 - **Keys.** The plugin owns `handDrawn` (boolean, default `false`) and `handDrawnSeed` (number,
