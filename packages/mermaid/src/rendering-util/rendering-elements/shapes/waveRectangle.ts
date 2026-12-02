@@ -4,6 +4,7 @@ import {
   getNodeClasses,
   createPathFromPoints,
   generateFullSineWavePoints,
+  documentWaveAmplitude,
 } from './util.js';
 import intersect from '../intersect/index.js';
 import type { Node } from '../../types.js';
@@ -32,9 +33,9 @@ export async function waveRectangle<T extends SVGGraphicsElement>(
       node.height = 10;
     }
 
-    // Adjust for wave amplitude
-    const waveAmplitude = Math.min(node.height * 0.2, node.height / 4);
-    node.height = Math.ceil(node.height - labelPaddingY - waveAmplitude * (20 / 9));
+    // Both waves add four amplitudes in total to the label box.
+    const waveAmplitude = Math.min(node.height, node.width) / 12;
+    node.height = Math.ceil(node.height - labelPaddingY - 4 * waveAmplitude);
     node.width = node.width - labelPaddingX * 2;
   }
 
@@ -43,7 +44,7 @@ export async function waveRectangle<T extends SVGGraphicsElement>(
   const w = (node?.width ? node?.width : bbox.width) + labelPaddingX * 2;
   const h = (node?.height ? node?.height : bbox.height) + labelPaddingY;
 
-  const waveAmplitude = h / 8;
+  const waveAmplitude = documentWaveAmplitude(w, h);
   const finalH = h + waveAmplitude * 2;
   const { cssStyles } = node;
 
