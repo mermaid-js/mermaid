@@ -2,13 +2,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { goldenItem } from './ascii/goldens.ts';
+import { loadCapture } from './capture/reader.ts';
 import { parseFlowchartForParity } from './flowchart/v13.ts';
-import { loadOracle } from './oracle.ts';
 
 /**
  * The mermaid-ascii flowchart goldens (D83, R-ASCII-2): every folder is complete, every
  * divergence names a fixture, and the `rejected-input` entries are exactly the inputs that
  * mermaid@12 and v13 reject. Rendering against them is in `ascii/goldens.spec.ts` (#48).
+ * v12's verdicts are read from the flowchart capture (`flowchart/verdict-capture.ts`, D863).
  */
 const ROOT = fileURLToPath(new URL('../ascii/', import.meta.url));
 const GROUPS = { ascii: 92, 'extended-chars': 47, multibyte: 3 } as const;
@@ -76,12 +78,12 @@ describe('ascii goldens', () => {
     }
   });
 
-  it('lists exactly the inputs mermaid@12 and v13 reject as rejected-input', async () => {
-    const oracle = await loadOracle();
+  it('lists exactly the inputs mermaid@12 and v13 reject as rejected-input', () => {
+    const capture = loadCapture('flowchart');
     const rejected: string[] = [];
     for (const fixture of fixtures) {
       const input = readFileSync(join(ROOT, fixture, 'input.mmd'), 'utf8');
-      const v12 = (await oracle.parse(input)).accepted;
+      const v12 = capture.get(goldenItem(fixture, input), 'parse').accepted;
       let v13 = true;
       try {
         parseFlowchartForParity(input);

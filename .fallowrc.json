@@ -12,6 +12,7 @@
     "packages/*/src/*/suite.ts",
     "packages/*/src/*/tables.ts",
     "packages/conformance/src/*/model-capture.ts",
+    "packages/conformance/src/*/verdict-capture.ts",
     "packages/*/src/*/outline.ts",
     "packages/mermaid/src/cdn.ts",
     "packages/mermaid/src/cdn-loader.ts",

@@ -49,6 +49,23 @@ export async function modelCapture(type: string): Promise<ModelCapture> {
   return module.modelCapture as ModelCapture;
 }
 
+/**
+ * What a type's accept/reject specs compare beyond the corpora below, in
+ * `src/<type>/verdict-capture.ts` as `verdictCapture` (#1612): sources whose verdict alone a spec
+ * reads, such as the mermaid-ascii goldens' inputs.
+ */
+export interface VerdictCapture {
+  items(): Promise<CorpusItem[]>;
+}
+
+/** `type`'s `verdict-capture.ts`, or undefined when it has none. */
+async function verdictCapture(type: string): Promise<VerdictCapture | undefined> {
+  if (!typeDirs('verdict-capture.ts').includes(type)) return undefined;
+  const module = await importType(type, 'verdict-capture.ts');
+  exportsOnly(module, `src/${type}/verdict-capture.ts`, ['verdictCapture']);
+  return module.verdictCapture as VerdictCapture;
+}
+
 /** The file a type describes its grammar specs' v12 side in (`grammar-capture.ts`). */
 const GRAMMAR_CAPTURE = 'grammar/capture.ts';
 
@@ -90,6 +107,13 @@ export const CAPTURE_SOURCES: readonly CaptureSource[] = [
     name: 'model',
     async items(type: string): Promise<CorpusItem[]> {
       return (await (await modelCapture(type)).items?.()) ?? [];
+    },
+  },
+  {
+    // What the type's accept/reject specs compare besides (`<type>/verdict-capture.ts`).
+    name: 'verdict',
+    async items(type: string): Promise<CorpusItem[]> {
+      return (await (await verdictCapture(type))?.items()) ?? [];
     },
   },
   {

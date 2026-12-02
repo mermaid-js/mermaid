@@ -28,6 +28,7 @@
         "src/*/suite.ts",
         "src/*/tables.ts",
         "src/*/model-capture.ts",
+        "src/*/verdict-capture.ts",
         "src/*/outline.ts"
       ],
       "project": ["src/**/*.ts"]
