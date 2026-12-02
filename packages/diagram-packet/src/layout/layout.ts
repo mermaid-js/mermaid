@@ -245,7 +245,15 @@ function dropCrowdedNumbers(pieces: PacketPieceLayout[]): PacketPieceLayout[] {
     }
   });
   if (dropped.size === 0) return pieces;
-  return pieces.map((p) => ({ ...p, bitNumbers: p.bitNumbers.filter((n) => !dropped.has(n)) }));
+  return pieces.map((p) => {
+    const left = p.bitNumbers.filter((n) => dropped.has(n));
+    if (left.length === 0) return p;
+    return {
+      ...p,
+      bitNumbers: p.bitNumbers.filter((n) => !dropped.has(n)),
+      droppedBitNumbers: left,
+    };
+  });
 }
 
 /** A label measured in the font it fits its piece's width in. */
