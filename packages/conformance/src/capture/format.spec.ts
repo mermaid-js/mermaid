@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatCapture, parseCapture, settingField } from './format.ts';
+import {
+  decodeModel,
+  formatCapture,
+  packModel,
+  PACK_ABOVE,
+  parseCapture,
+  settingField,
+} from './format.ts';
 
 describe('the capture file format', () => {
   it('writes one line per item, sorted by id, id and hash first', () => {
@@ -54,5 +61,26 @@ describe('the capture file format', () => {
     expect(() => parseCapture('{"id":"a"}\n', 'f')).toThrow('f:1: "id" and "hash" must be strings');
     expect(() => parseCapture('[1]\n', 'f')).toThrow('f:1: not an object');
     expect(() => parseCapture('{"id":\n', 'f')).toThrow('f:1: not JSON');
+  });
+
+  it('stores a model so that it reads back as the runner compares it', () => {
+    const model = { a: [1, undefined, NaN, -0, Infinity, -Infinity], b: undefined, c: { d: 'x' } };
+    const stored = JSON.parse(JSON.stringify(packModel(model))) as unknown;
+    const back = decodeModel(stored) as typeof model;
+    expect(back).toEqual({ a: [1, undefined, NaN, -0, Infinity, -Infinity], c: { d: 'x' } });
+    expect(Object.is(back.a[3], -0)).toBe(true);
+    expect('b' in back).toBe(false);
+  });
+
+  it('refuses a model value that is not plain data', () => {
+    expect(() => packModel({ m: new Map() })).toThrow('model value at "m" is not plain data');
+  });
+
+  it('compresses a model longer than the limit, and reads it back', () => {
+    const model = { cells: Array.from({ length: PACK_ABOVE / 10 }, (_, i) => ({ id: `c${i}` })) };
+    const stored = packModel(model) as { $v12: string; data: string };
+    expect(stored.$v12).toBe('brotli');
+    expect(stored.data.length).toBeLessThan(JSON.stringify(model).length / 5);
+    expect(decodeModel(JSON.parse(JSON.stringify(stored)))).toEqual(model);
   });
 });

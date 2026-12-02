@@ -512,3 +512,19 @@ export function fuzzInputs(
   }
   return out;
 }
+
+/** The run `fuzz.spec.ts` makes by default, which the capture holds (`model-capture.ts`). */
+export const FUZZ_DEFAULTS = { count: 1500, seed: 7 } as const;
+
+/** `fuzzInputs` as corpus items, ids `fuzz/<notation>/<seed>/<index>`, from the type's corpus. */
+export function fuzzItems(
+  n: FuzzNotation,
+  all: readonly string[],
+  count: number,
+  seed: number
+): { id: string; source: string }[] {
+  return fuzzInputs(n, fuzzCorpus(n, all), count, seed).map((input, i) => ({
+    id: `fuzz/${n.notation}/${seed}/${i}`,
+    source: input.source,
+  }));
+}

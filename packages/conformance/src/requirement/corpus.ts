@@ -14,6 +14,7 @@ import { loadOracle } from '../oracle.ts';
 import type { Oracle } from '../oracle.ts';
 import { commented } from '../sequence/corpus.ts';
 import { crCut } from '../timeline/corpus.ts';
+import type { Setting } from '../capture/format.ts';
 import type { CorpusItem } from '../types.ts';
 
 /** The header line: v12's detector `/^\s*requirement(Diagram)?/` (case-sensitive). */
@@ -104,6 +105,9 @@ export const DECIDED_RULES: Readonly<Record<number, JisonRule>> = {
   ...D431_RULES,
   ...D432_RULES,
 };
+
+/** The capture setting of {@link decidedOracle}'s results (`model-capture.ts`, #1611). */
+export const DECIDED: Setting = { oracle: 'decided' };
 
 /**
  * mermaid\@12 with {@link DECIDED_RULES} in its own lexer: v12's parser and DB on the token

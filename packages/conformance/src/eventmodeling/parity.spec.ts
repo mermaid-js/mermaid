@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { parseEventModel } from '@mermaid-js/diagram-eventmodeling';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { loadDivergences } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { beforeFenceResults, BEFORE_FENCE_COMMENTED } from '../before-fence.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { eventModelingGateCorpus } from './corpus.ts';
 import { eventModelingAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('eventmodeling');
 
 /**
  * Oracle parity for event modeling (R-COMPAT-2…4, #602) over the lexer gate's whole set: the
@@ -57,6 +60,7 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 const run = async () =>
   runParity({
     adapters: [eventModelingAdapter],
+    captures: capture,
     corpus: each((await eventModelingGateCorpus()).filter((i) => i.id !== BEFORE_FENCE_COMMENTED)),
     divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
   });
@@ -100,7 +104,7 @@ describe('event modeling oracle parity with mermaid@12', () => {
 
   it('still rejects the YAML of the commented copy below a `%%` line (D704)', async () => {
     const corpus = await eventModelingGateCorpus();
-    const { items, results } = await beforeFenceResults(eventModelingAdapter, corpus);
+    const { items, results } = await beforeFenceResults(capture, eventModelingAdapter, corpus);
     expect(items.length).toBe(1);
     expect(results.map((r) => [r.divergence?.kind, r.divergence?.detail])).toEqual([
       ['reject', expect.stringMatching(/^YAML_SYNTAX/)],
@@ -108,11 +112,10 @@ describe('event modeling oracle parity with mermaid@12', () => {
   }, 60_000);
 
   it("reports the duplicate frame id v12's DB threw, word for word, as an error", async () => {
-    const oracle = await loadOracle();
     const missing: string[] = [];
     let thrown = 0;
     for (const item of await eventModelingGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
+      const v12 = capture.get(item, 'parse');
       if (v12.accepted || NOT_THROWN.test(v12.error)) continue;
       thrown++;
       // v12 counted lines after the front matter, v13 from the source's first line (#527).

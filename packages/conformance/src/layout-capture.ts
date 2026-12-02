@@ -10,8 +10,8 @@
  *
  * A line no run holds has `layout: null`; reading it ({@link layoutV12}) fails as stale. A run
  * with settings writes a field per setting, `layout@<name>=<value>;…`, and no plain field.
- * A number JSON cannot hold (`NaN`, `±Infinity`, which v12 drew in places) is written as
- * `{"$number": "NaN"}` and read back as the number.
+ * A value JSON cannot hold (`NaN`, `±Infinity`, which v12 drew in places) is written in the
+ * model kind's form (`encodeModel`, `capture/format.ts`) and read back.
  *
  * Loads no v12: the command passes the oracle in.
  */
@@ -21,6 +21,7 @@ import {
   captureCommand,
   CAPTURED_V12_DIR,
 } from './capture/reader.ts';
+import { decodeModel, encodeModel } from './capture/format.ts';
 import type { CapturedLayout, Setting } from './capture/format.ts';
 import type { Oracle } from './oracle.ts';
 import type { CorpusItem } from './types.ts';
@@ -65,30 +66,6 @@ export async function planLayout(capture: LayoutCapture): Promise<LayoutPlan> {
   );
 }
 
-/** The tag a number JSON cannot hold is written under. */
-const NUMBER = '$number';
-
-/** `value` with each non-finite number tagged, so that JSON keeps it. */
-function encode(value: unknown): unknown {
-  if (typeof value === 'number')
-    return Number.isFinite(value) ? value : { [NUMBER]: String(value) };
-  if (Array.isArray(value)) return value.map(encode);
-  if (value !== null && typeof value === 'object')
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, encode(v)]));
-  return value;
-}
-
-/** `value` with each tagged number read back. */
-function decode(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(decode);
-  if (value !== null && typeof value === 'object') {
-    const entries = Object.entries(value);
-    if (entries.length === 1 && entries[0]![0] === NUMBER) return Number(entries[0]![1]);
-    return Object.fromEntries(entries.map(([k, v]) => [k, decode(v)]));
-  }
-  return value;
-}
-
 /** A line's layout fields: the plain one (`undefined`: none), and one per setting. */
 export interface LayoutFields {
   plain: CapturedLayout | undefined;
@@ -107,7 +84,7 @@ export async function captureLayout(
   const read = async (setting?: Setting): Promise<CapturedLayout> => {
     const value = await capture.v12(item, oracle, setting);
     if (value === null) throw new Error(`"${item.id}": v12 gave no layout`);
-    return encode(value) as CapturedLayout;
+    return encodeModel(value) as CapturedLayout;
   };
   const fields: LayoutFields = { plain: undefined, at: [] };
   const seen = new Set<string>();
@@ -141,7 +118,7 @@ export function layoutV12(type: string, { dir = CAPTURED_V12_DIR } = {}): Layout
   const held = (item: CorpusItem, value: CapturedLayout): Readonly<Record<string, unknown>> => {
     if (value === null)
       throw new StaleCaptureError(`"${item.id}" has no layout in ${type}.jsonl: ${run}`);
-    return decode(value) as Readonly<Record<string, unknown>>;
+    return decodeModel(value) as Readonly<Record<string, unknown>>;
   };
   return {
     get: (item) => held(item, capture.get(item, 'layout')),

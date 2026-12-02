@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { beforeFenceResults, BEFORE_FENCE_COMMENTED } from '../before-fence.ts';
 import { runParity } from '../runner.ts';
 import { loadDivergences } from '../divergences.ts';
@@ -7,6 +8,9 @@ import { DIVERGENCES_DIR } from '../registry.ts';
 import type { CorpusItem } from '../types.ts';
 import { pieGateCorpus } from './corpus.ts';
 import { pieAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('pie');
 
 /**
  * Oracle parity for pie (R-COMPAT-2…4, #305) over the lexer gate's whole set: the e2e fixtures
@@ -36,6 +40,7 @@ describe('pie oracle parity with mermaid@12', () => {
     );
     const report = await runParity({
       adapters: [pieAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
     });
@@ -56,6 +61,7 @@ describe('pie oracle parity with mermaid@12', () => {
     const items = (await pieGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
     const report = await runParity({
       adapters: [pieAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: [],
     });
@@ -67,7 +73,7 @@ describe('pie oracle parity with mermaid@12', () => {
   }, 60_000);
 
   it('still rejects the YAML of the commented copy below a `%%` line (D704)', async () => {
-    const { items, results } = await beforeFenceResults(pieAdapter, await pieGateCorpus());
+    const { items, results } = await beforeFenceResults(capture, pieAdapter, await pieGateCorpus());
     expect(items.length).toBe(1);
     expect(results.map((r) => [r.divergence?.kind, r.divergence?.detail])).toEqual([
       ['reject', expect.stringMatching(/^YAML_SYNTAX/)],

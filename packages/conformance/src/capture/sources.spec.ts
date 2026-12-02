@@ -34,6 +34,17 @@ describe('the items a capture holds', () => {
     expect(ids.every((id) => !id.endsWith('(CRLF)'))).toBe(true);
   });
 
+  it('holds the inputs of the mermaid-ascii goldens, by their folder', async () => {
+    // `ascii-fixtures.spec.ts` (flowchart) and `ascii/er-goldens.spec.ts` (ER) compare v12's
+    // verdict on each golden's `input.mmd` (#1612).
+    const flowchart = (await captureCorpus('flowchart')).filter((i) => i.id.startsWith('ascii/'));
+    expect(flowchart).toHaveLength(142);
+    expect(flowchart.map((i) => i.id)).toContain('ascii/multibyte/greek_node_and_edge_labels');
+    const er = (await captureCorpus('er')).filter((i) => i.id.startsWith('ascii/'));
+    expect(er).toHaveLength(83);
+    expect(er.map((i) => i.id)).toContain('ascii/er-ascii/self_relationship');
+  }, 60_000);
+
   it('refuses a type it does not know', async () => {
     await expect(captureCorpus('pi')).rejects.toThrow(/no capture for "pi".*pie/);
   });

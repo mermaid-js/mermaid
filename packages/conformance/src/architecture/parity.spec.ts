@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { capturedV12, loadCapture } from '../capture/reader.ts';
+import type { CapturedV12 } from '../capture/reader.ts';
 import {
   ARCHITECTURE_GROUP_EDGE_END,
   ARCHITECTURE_GROUP_EDGE_UNGROUPED,
@@ -9,14 +11,16 @@ import {
 } from '@mermaid-js/diagram-architecture';
 import { REPO_ROOT } from '../corpus.ts';
 import { loadDivergences } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { beforeFenceResults, BEFORE_FENCE_COMMENTED } from '../before-fence.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { architectureGateCorpus } from './corpus.ts';
 import { architectureAdapter, architectureV13Snapshot } from './v13.ts';
-import { architectureV12Snapshot } from './v12.ts';
+import type { ArchitectureSnapshot } from './v12.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('architecture');
 
 /**
  * Oracle parity for architecture (R-COMPAT-2…4, #599) over the lexer gate's whole set: the e2e
@@ -99,11 +103,13 @@ interface Difference {
   readonly source: string;
   readonly v12: string;
   readonly v13: string;
-  /** Checks both sides against the oracle's and the parser's results. */
-  check(v12: Awaited<ReturnType<Oracle['parse']>>, source: string): void;
+  /** Checks both sides against v12's captured results and the parser's. */
+  check(v12: CapturedV12, source: string): void;
 }
 
-type Oracle = Awaited<ReturnType<typeof loadOracle>>;
+/** v12's captured model of an accepted source. */
+const v12Model = (v12: CapturedV12): ArchitectureSnapshot =>
+  (v12.accepted ? v12.model : undefined) as ArchitectureSnapshot;
 
 /** D504: architecture edges v12 accepts and then breaks on, case by case. */
 const DIFFERENCES: Readonly<Record<string, Difference>> = {
@@ -133,7 +139,7 @@ const DIFFERENCES: Readonly<Record<string, Difference>> = {
       expect(diagnostics).toEqual([]);
       expect(model.edges.map((e) => e.astId)).toEqual(['edge:a->b', 'edge:a->b@2']);
       if (v12.accepted) {
-        expect(architectureV13Snapshot(model)).toEqual(architectureV12Snapshot(v12.db));
+        expect(architectureV13Snapshot(model)).toEqual(v12Model(v12));
       }
     },
   },
@@ -150,7 +156,7 @@ const DIFFERENCES: Readonly<Record<string, Difference>> = {
       expect(model.edges[0]?.lhsGroup).toBe(false);
       if (v12.accepted) {
         const ours = architectureV13Snapshot(model);
-        const theirs = architectureV12Snapshot(v12.db);
+        const theirs = v12Model(v12);
         expect(theirs.edges[0]?.lhsGroup).toBe(true);
         expect({ ...ours, edges: [] }).toEqual({ ...theirs, edges: [] });
       }
@@ -169,7 +175,7 @@ const DIFFERENCES: Readonly<Record<string, Difference>> = {
       expect(self.length).toBeGreaterThan(0);
       expect(like.length).toBeGreaterThan(0);
       if (v12.accepted) {
-        expect(architectureV13Snapshot(model)).toEqual(architectureV12Snapshot(v12.db));
+        expect(architectureV13Snapshot(model)).toEqual(v12Model(v12));
       }
     },
   },
@@ -183,18 +189,21 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 const run = async () =>
   runParity({
     adapters: [architectureAdapter],
+    captures: capture,
     corpus: each((await architectureGateCorpus()).filter((i) => i.id !== BEFORE_FENCE_COMMENTED)),
     divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
   });
 
-/** A {@link Difference}'s source text. */
-async function sourceOf(ref: string): Promise<string> {
-  if (ref.endsWith('.mmd')) {
-    return readFileSync(join(REPO_ROOT, 'e2e/diagrams/architecture', ref), 'utf8');
-  }
-  const found = (await architectureGateCorpus()).find((c) => c.id === ref);
+/** A {@link Difference}'s gate corpus item: a case by id, or a fixture as `e2e/<path>`. */
+async function itemOf(ref: string): Promise<CorpusItem> {
+  const id = ref.endsWith('.mmd') ? `e2e/${ref}` : ref;
+  const found = (await architectureGateCorpus()).find((c) => c.id === id);
   if (!found) throw new Error(`no corpus case ${ref}`);
-  return found.source;
+  if (ref.endsWith('.mmd'))
+    expect(found.source).toBe(
+      readFileSync(join(REPO_ROOT, 'e2e/diagrams/architecture', ref), 'utf8')
+    );
+  return found;
 }
 
 describe('architecture oracle parity with mermaid@12', () => {
@@ -233,7 +242,7 @@ describe('architecture oracle parity with mermaid@12', () => {
 
   it('still rejects the YAML of the commented copy below a `%%` line (D704)', async () => {
     const corpus = await architectureGateCorpus();
-    const { items, results } = await beforeFenceResults(architectureAdapter, corpus);
+    const { items, results } = await beforeFenceResults(capture, architectureAdapter, corpus);
     expect(items.length).toBe(1);
     expect(results.map((r) => [r.divergence?.kind, r.divergence?.detail])).toEqual([
       ['reject', expect.stringMatching(/^YAML_SYNTAX/)],
@@ -241,12 +250,11 @@ describe('architecture oracle parity with mermaid@12', () => {
   }, 60_000);
 
   it("reports every message v12's DB threw, word for word, as an error", async () => {
-    const oracle = await loadOracle();
     const missing: string[] = [];
     const seen = new Set<string>();
     let thrown = 0;
     for (const item of await architectureGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
+      const v12 = capture.get(item, 'parse');
       if (v12.accepted || NOT_THROWN.test(v12.error)) continue;
       // D504: v12's TypeError has its own entry in DIFFERENCES.
       if (v12.error === TYPE_ERROR) continue;
@@ -265,9 +273,8 @@ describe('architecture oracle parity with mermaid@12', () => {
   describe("D504's differences", () => {
     for (const [name, d] of Object.entries(DIFFERENCES)) {
       it(`${name}: v12 ${d.v12}; v13 ${d.v13}`, async () => {
-        const source = await sourceOf(d.source);
-        const oracle = await loadOracle();
-        d.check(await oracle.parse(source), source);
+        const item = await itemOf(d.source);
+        d.check(capturedV12(capture, item, architectureAdapter.id), item.source);
       });
     }
   });

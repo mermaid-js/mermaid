@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { parseWardley } from '@mermaid-js/diagram-wardley';
 import { loadDivergences } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { wardleyGateCorpus } from './corpus.ts';
 import { wardleyAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('wardley');
 
 /**
  * Oracle parity for wardley (R-COMPAT-2…4, #489) over the lexer gate's whole set: the e2e
@@ -44,6 +47,7 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 const run = async () =>
   runParity({
     adapters: [wardleyAdapter],
+    captures: capture,
     corpus: each(await wardleyGateCorpus()),
     divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
   });
@@ -111,12 +115,11 @@ describe('wardley oracle parity with mermaid@12', () => {
   }, 300_000);
 
   it("reports every message v12's DB threw, word for word, as an error", async () => {
-    const oracle = await loadOracle();
     const missing: string[] = [];
     const seen = new Set<string>();
     let thrown = 0;
     for (const item of await wardleyGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
+      const v12 = capture.get(item, 'parse');
       if (v12.accepted || NOT_THROWN.test(v12.error)) continue;
       thrown++;
       seen.add(v12.error);
