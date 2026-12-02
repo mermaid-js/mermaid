@@ -8,7 +8,7 @@ import type { TokensCapture } from '../capture/tokens-sources.ts';
 /** A parse that ends with indent mode on, and one that would read INDENT_TEXT if it leaked. */
 export const DB_LEAK_SOURCES = ['venn-beta\n  set A', 'venn-beta\n  text A x'] as const;
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   pulled: true,
   sources: () => Promise.resolve(DB_LEAK_SOURCES),
 };

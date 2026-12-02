@@ -5,6 +5,6 @@
  */
 import type { TokensCapture } from '../capture/tokens-sources.ts';
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   lexers: ['railroad', 'railroadEbnf', 'railroadAbnf', 'railroadPeg'],
 };

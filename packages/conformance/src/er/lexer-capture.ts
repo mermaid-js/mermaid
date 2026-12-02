@@ -91,7 +91,7 @@ export function cut(tokens: CapturedToken[]): CapturedToken[] {
 export const erV12Form = (kept: readonly CapturedToken[]): CapturedToken[] =>
   cut(kept.map(([n, i]): CapturedToken => [n === LEXICAL_ERROR ? 'INVALID' : n, v12TokenText(i)]));
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   compareForm: (kept) => erV12Form(kept),
   async sources() {
     return [...(await erLexerCorpus()), ...(await erCorpus())].map((i) => i.source);

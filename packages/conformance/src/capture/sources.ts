@@ -17,7 +17,7 @@ import { layoutItems } from '../layout-capture.ts';
 import type { LayoutCapture } from '../layout-capture.ts';
 import type { SymbolsCapture } from '../symbols-capture.ts';
 import type { ParitySuite } from '../corpus.ts';
-import { exportsOnly, typeDirs } from '../type-files.ts';
+import { typeDirs, typeExport } from '../type-files.ts';
 import type { CorpusItem } from '../types.ts';
 import { kindApplies, sourceId } from './format.ts';
 import { tokensCaptureOf } from './tokens-sources.ts';
@@ -58,10 +58,7 @@ export interface ModelCapture {
 
 /** `type`'s `model-capture.ts`, or nothing when it has none. */
 export async function modelCapture(type: string): Promise<ModelCapture> {
-  if (!typeDirs('model-capture.ts').includes(type)) return {};
-  const module = await importType(type, 'model-capture.ts');
-  exportsOnly(module, `src/${type}/model-capture.ts`, ['modelCapture']);
-  return module.modelCapture as ModelCapture;
+  return (await typeExport<ModelCapture>(type, 'model-capture.ts', 'modelCapture')) ?? {};
 }
 
 /**
@@ -74,47 +71,23 @@ export interface VerdictCapture {
 }
 
 /** `type`'s `verdict-capture.ts`, or undefined when it has none. */
-async function verdictCapture(type: string): Promise<VerdictCapture | undefined> {
-  if (!typeDirs('verdict-capture.ts').includes(type)) return undefined;
-  const module = await importType(type, 'verdict-capture.ts');
-  exportsOnly(module, `src/${type}/verdict-capture.ts`, ['verdictCapture']);
-  return module.verdictCapture as VerdictCapture;
+function verdictCapture(type: string): Promise<VerdictCapture | undefined> {
+  return typeExport<VerdictCapture>(type, 'verdict-capture.ts', 'verdictCapture');
 }
 
-/** The file a type describes its grammar specs' v12 side in (`grammar-capture.ts`). */
-const GRAMMAR_CAPTURE = 'grammar/capture.ts';
-
-/** `type`'s `grammar/capture.ts` export, or undefined when it has none. */
-export async function grammarCaptureOf(type: string): Promise<GrammarCapture | undefined> {
-  if (!typeDirs(GRAMMAR_CAPTURE).includes(type)) return undefined;
-  const { grammarCapture } = await importType(type, GRAMMAR_CAPTURE);
-  if (typeof grammarCapture !== 'object' || grammarCapture === null)
-    throw new Error(`src/${type}/${GRAMMAR_CAPTURE} must export grammarCapture`);
-  return grammarCapture as GrammarCapture;
+/** `type`'s grammar specs' v12 side (`grammar-capture.ts`), or undefined when it has none. */
+export function grammarCaptureOf(type: string): Promise<GrammarCapture | undefined> {
+  return typeExport<GrammarCapture>(type, 'grammar/capture.ts', 'grammarCapture');
 }
 
-/** The file a type describes its layout specs' v12 side in (`layout-capture.ts`). */
-const LAYOUT_CAPTURE = 'layout-capture.ts';
-
-/** `type`'s `layout-capture.ts` export, or undefined when it has none. */
-export async function layoutCaptureOf(type: string): Promise<LayoutCapture | undefined> {
-  if (!typeDirs(LAYOUT_CAPTURE).includes(type)) return undefined;
-  const { layoutCapture } = await importType(type, LAYOUT_CAPTURE);
-  if (typeof layoutCapture !== 'object' || layoutCapture === null)
-    throw new Error(`src/${type}/${LAYOUT_CAPTURE} must export layoutCapture`);
-  return layoutCapture as LayoutCapture;
+/** `type`'s layout specs' v12 side (`layout-capture.ts`), or undefined when it has none. */
+export function layoutCaptureOf(type: string): Promise<LayoutCapture | undefined> {
+  return typeExport<LayoutCapture>(type, 'layout-capture.ts', 'layoutCapture');
 }
 
-/** The file a type describes what its symbols specs read of v12 in (`symbols-capture.ts`). */
-const SYMBOLS_CAPTURE = 'symbols-capture.ts';
-
-/** `type`'s `symbols-capture.ts` export, or undefined when it has none. */
-export async function symbolsCaptureOf(type: string): Promise<SymbolsCapture | undefined> {
-  if (!typeDirs(SYMBOLS_CAPTURE).includes(type)) return undefined;
-  const { symbolsCapture } = await importType(type, SYMBOLS_CAPTURE);
-  if (typeof symbolsCapture !== 'object' || symbolsCapture === null)
-    throw new Error(`src/${type}/${SYMBOLS_CAPTURE} must export symbolsCapture`);
-  return symbolsCapture as SymbolsCapture;
+/** What `type`'s symbols specs read of v12 (`symbols-capture.ts`), or undefined when it has none. */
+export function symbolsCaptureOf(type: string): Promise<SymbolsCapture | undefined> {
+  return typeExport<SymbolsCapture>(type, 'symbols-capture.ts', 'symbolsCapture');
 }
 
 export const CAPTURE_SOURCES: readonly CaptureSource[] = [

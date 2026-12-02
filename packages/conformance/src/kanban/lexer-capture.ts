@@ -7,7 +7,7 @@ import type { TokensCapture } from '../capture/tokens-sources.ts';
 import { accRanges, withPlaceholders } from './acc-divergence.ts';
 import { kanbanGateCorpus } from './corpus.ts';
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   async sources() {
     const copies: string[] = [];
     for (const { source } of await kanbanGateCorpus()) {

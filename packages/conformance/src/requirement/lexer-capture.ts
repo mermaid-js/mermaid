@@ -50,7 +50,7 @@ export function requirementV12Form(clipped: readonly CapturedToken[]): CapturedT
   return expected;
 }
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   compareForm: (_kept, clipped) => requirementV12Form(clipped),
   sources: () => Promise.resolve(codeUnits().map((item) => item.source)),
   rules: { D431: D431_RULES, D432: D432_RULES, 'D431+D432': DECIDED_RULES },

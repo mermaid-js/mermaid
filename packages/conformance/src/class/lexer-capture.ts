@@ -52,7 +52,7 @@ function commented(src: string): string {
   );
 }
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   async sources() {
     return [...(await classLexerCorpus()), ...(await classCorpus())].map((i) => i.source);
   },

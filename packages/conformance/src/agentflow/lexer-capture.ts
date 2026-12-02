@@ -24,7 +24,7 @@ export function cutHeaderComments(source: string): string {
   return head.replace(/%%(?!\{)[^\r\n]*/g, '%%') + rest;
 }
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   async sources() {
     const gate = await agentflowGateCorpus();
     return [

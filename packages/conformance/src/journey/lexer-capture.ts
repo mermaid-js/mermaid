@@ -2,6 +2,6 @@
 import type { TokensCapture } from '../capture/tokens-sources.ts';
 import { QUIRKS } from './quirks.ts';
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   sources: () => Promise.resolve(QUIRKS.map((quirk) => quirk.source)),
 };

@@ -28,6 +28,6 @@ export async function cynefinRawItems(): Promise<CorpusItem[]> {
   ];
 }
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   raw: async () => (await cynefinRawItems()).map((item) => item.source),
 };

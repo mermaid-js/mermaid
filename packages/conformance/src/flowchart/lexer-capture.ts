@@ -43,7 +43,7 @@ function commented(src: string): string {
   return head + (lines.length > 2 ? lines.join('\n' + '  %% c\n'.repeat(9)) : split);
 }
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   async sources() {
     return [...(await flowchartLexerCorpus()), ...(await flowchartCorpus())].map((i) => i.source);
   },

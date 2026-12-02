@@ -1,13 +1,11 @@
 /**
  * What the `tokens` kind (T2 #1608) captures for a type beyond its lexer's plain stream: a
- * type's `src/<type>/lexer-capture.ts`, when it has one, exports `tokens` (a
+ * type's `src/<type>/lexer-capture.ts`, when it has one, exports `tokensCapture` (a
  * {@link TokensCapture}). A port adds that file; no shared list names its type.
  */
-import { join } from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
 import type { JisonRule } from '../jison/oracle.ts';
 import type { CapturedToken } from './format.ts';
-import { typeDirs } from '../type-files.ts';
+import { typeExport } from '../type-files.ts';
 
 export interface TokensCapture {
   /**
@@ -36,16 +34,7 @@ export interface TokensCapture {
   compareForm?(kept: readonly CapturedToken[], clipped: readonly CapturedToken[]): CapturedToken[];
 }
 
-const SRC = fileURLToPath(new URL('../', import.meta.url));
-const FILE = 'lexer-capture.ts';
-
 /** `type`'s {@link TokensCapture}, or an empty one when it has no `lexer-capture.ts`. */
 export async function tokensCaptureOf(type: string): Promise<TokensCapture> {
-  if (!typeDirs(FILE).includes(type)) return {};
-  const module = (await import(pathToFileURL(join(SRC, type, FILE)).href)) as {
-    tokens?: TokensCapture;
-  };
-  if (typeof module.tokens !== 'object')
-    throw new Error(`src/${type}/${FILE} must export \`tokens\``);
-  return module.tokens;
+  return (await typeExport<TokensCapture>(type, 'lexer-capture.ts', 'tokensCapture')) ?? {};
 }

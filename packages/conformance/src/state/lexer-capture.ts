@@ -44,7 +44,7 @@ function commented(src: string): string {
   return head + (lines.length > 2 ? lines.join('\n' + '  %% c\n'.repeat(3)) : split);
 }
 
-export const tokens: TokensCapture = {
+export const tokensCapture: TokensCapture = {
   async sources() {
     return [...(await stateLexerCorpus()), ...(await stateCorpus())].map((i) => i.source);
   },
