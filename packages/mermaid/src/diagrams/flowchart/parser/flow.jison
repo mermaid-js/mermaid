@@ -146,6 +146,14 @@ that id.
 [^\s\"\[\]\(\)\{\}\|]+\@(?=[^\{\"])   { return 'LINK_ID'; }
 [0-9]+                       return 'NUM';
 \#                           return 'BRKT';
+// Spaces or tabs (not a newline) may sit on either side of the `:::`
+// class shorthand, e.g. `A([Start]) :::auto` or `A[test]::: auto` (#8753).
+// A grammar rule cannot take them: after `vertex`, a SPACE is ambiguous
+// with the `spaceList` in `vertexStatement` (`A & B` chains), so the
+// spaces are folded into the STYLE_SEPARATOR token here instead. The
+// longest match wins over the SPACE rule below, and the bare `:::` rule
+// above still handles the no-space case.
+[^\S\n\r]*":::"[^\S\n\r]*    return 'STYLE_SEPARATOR';
 ":::"                        return 'STYLE_SEPARATOR';
 ":"                          return 'COLON';
 "&"                          return 'AMP';
@@ -438,6 +446,14 @@ vertexStatement: vertexStatement link withShape
 
 node: styledVertex
         { /*console.warn('nod', $styledVertex);*/ $$ = [$styledVertex];}
+    // A `:::` class shorthand may follow `@{...}` shape data, with or
+    // without surrounding spaces (the lexer folds those spaces into the
+    // STYLE_SEPARATOR token, #8753); plain `vertex` nodes take the same
+    // shorthand in `styledVertex` below. It lives in `node`, not in
+    // `vertexStatement`, so it composes with a trailing `spaceList`
+    // (`A@{...} :::c ;`) and with `&` chains (`A@{...} :::c & B --> C`).
+    | withShape STYLE_SEPARATOR idString
+        { yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); yy.setClass($withShape.nodes[$withShape.nodes.length-1],$idString); $$ = $withShape.nodes; }
     | withShape spaceList AMP spaceList styledVertex
         {  yy.addVertex($withShape.nodes[$withShape.nodes.length-1],undefined,undefined,undefined, undefined,undefined, undefined,$withShape.shapeData); $$ = $withShape.nodes.concat($styledVertex); /*console.warn('pip2', $withShape.nodes[0], $styledVertex, $$);*/  }
     | node spaceList AMP spaceList styledVertex
