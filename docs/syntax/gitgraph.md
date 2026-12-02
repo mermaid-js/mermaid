@@ -841,7 +841,7 @@ Mermaid sorts the branches by an order value, from the lowest value to the highe
 
 - A branch defined with the `order` keyword uses that value.
 - The main branch uses `0` by default. This value can be changed using the `mainBranchOrder` keyword in the config.
-- A branch without an `order` gets an implicit value that is lower than `1`, based on where it appears in the diagram code. Branches without an `order` are therefore shown in the order of their appearance, before any branch with an `order` of `1` or higher.
+- A branch without an `order` gets an implicit value that is lower than `1`, based on where it appears in the diagram code. Branches without an `order` are therefore shown in the order of their appearance, before any branch with an `order` of `1` or higher, as long as there are at most nine of them after `main`. The implicit value is derived from the branch's position in the code (`0.1`, `0.2`, and so on), so it stops increasing from the tenth position, where it becomes `0.1` again, and the order of further branches without an `order` is not guaranteed.
 
 With the default settings, the main branch is shown first, then all branches without an `order`, and then the branches with an `order`, sorted by their `order` value. The main branch is only shown first as long as its value is lower than the values of the other branches, so setting `mainBranchOrder` to a higher value moves it, as the second example below shows.
 
