@@ -34,20 +34,13 @@ import type { SymbolsCapture, SymbolsV12 } from '../symbols-capture.ts';
 import { kanbanGateCorpus } from './corpus.ts';
 import { kanbanV12Snapshot } from './v12.ts';
 import type { KanbanSnapshot } from './v12.ts';
+import { applyEdits, rangeInside, rangeKey } from '../text-edits.ts';
 
 /** What the checks read of v12's snapshot of a source. */
 export type KanbanSymbols = Pick<KanbanSnapshot, 'nodes'>;
 
-const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= outer.end;
-const key = (r: Range) => `${r.start}:${r.end}`;
 const FRESH = 'renamedZq7';
 
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 const classWords = (text: string) => text.split(/[\t\n\f\r ]+/).filter((w) => w !== '');
 
 /** What the checks found, and how much they checked. */
@@ -100,7 +93,9 @@ export async function checkKanbanSymbols(
       if (ast.nodeId === undefined || ast.nodeId.trim() === '') return;
       const name = v.id.trim();
       const expectedKind = board[k]!.isColumn ? 'column' : 'node';
-      const mine = idSymbols.filter((s) => s.kind === expectedKind && inside(s.range, ast.range));
+      const mine = idSymbols.filter(
+        (s) => s.kind === expectedKind && rangeInside(s.range, ast.range)
+      );
       if (mine.length !== 1 || mine[0]!.name !== name) {
         return fail(`item ${name}: ${mine.length} occurrences`);
       }
@@ -109,9 +104,9 @@ export async function checkKanbanSymbols(
       if ((seen.get(name) ?? 0) > 0) repeats++;
       seen.set(name, (seen.get(name) ?? 0) + 1);
       const d = doc.definition(at.start);
-      if (!d || key(d) !== key(at)) fail(`item ${name}: definition ${d && key(d)}`);
-      const refs = doc.references(at.start).map(key);
-      if (refs.length !== 1 || refs[0] !== key(at))
+      if (!d || rangeKey(d) !== rangeKey(at)) fail(`item ${name}: definition ${d && rangeKey(d)}`);
+      const refs = doc.references(at.start).map(rangeKey);
+      if (refs.length !== 1 || refs[0] !== rangeKey(at))
         fail(`item ${name}: references ${refs.join(' ')}`);
       if (doc.references(at.start, false).length > 0) fail(`item ${name}: has references`);
     });
@@ -127,7 +122,9 @@ export async function checkKanbanSymbols(
       const at = all.filter((s) => doc.text.slice(s.range.start, s.range.end) === name);
       if (at.length === 0) continue;
       classes++;
-      const defs = new Set(at.map((s) => doc.definition(s.range.start)).map((d) => d && key(d)));
+      const defs = new Set(
+        at.map((s) => doc.definition(s.range.start)).map((d) => d && rangeKey(d))
+      );
       if (defs.size !== 1 || defs.has(undefined)) fail(`class ${name}: ${defs.size} definitions`);
       const lists = new Set(at.map((s) => JSON.stringify(doc.references(s.range.start))));
       if (lists.size !== 1) fail(`class ${name}: references differ by occurrence`);
@@ -147,7 +144,7 @@ export async function checkKanbanSymbols(
     const names = new Map<string, { items: number; kept: Range[] }>();
     model.nodes.forEach((v, k) => {
       const data = asts[k]!.data;
-      const mine = data ? assigneeSymbols.filter((s) => inside(s.range, data.range)) : [];
+      const mine = data ? assigneeSymbols.filter((s) => rangeInside(s.range, data.range)) : [];
       if (v.assigned === null) {
         if (mine.length > 0) fail(`item ${v.id}: an assignee v12 does not have`);
         return;
@@ -162,7 +159,7 @@ export async function checkKanbanSymbols(
       // Past an opening quote; an occurrence the service dropped (a value it cannot place in
       // the source) has no references.
       const refs = doc.references(mine[0]!.range.start + 1);
-      const own = refs.find((r) => inside(r, mine[0]!.range));
+      const own = refs.find((r) => rangeInside(r, mine[0]!.range));
       if (!own) return;
       if (doc.text.slice(own.start, own.end) !== v.assigned)
         fail(`item ${v.id}: assignee range reads ${doc.text.slice(own.start, own.end)}`);
@@ -185,7 +182,7 @@ export async function checkKanbanSymbols(
         fail(`assignee ${name}: renamed with ${items - kept.length} occurrences left out`);
         continue;
       }
-      const got = await v12.readBack(item, apply(item.source, renamed.edits), jsonDigest);
+      const got = await v12.readBack(item, applyEdits(item.source, renamed.edits), jsonDigest);
       const want = model.nodes.map((v) => ({
         ...v,
         assigned: v.assigned === name ? FRESH : v.assigned,
@@ -206,7 +203,8 @@ export async function checkKanbanSymbols(
       const f = ranges.find((x) => x.range.start === start.start);
       if (!f) return fail(`column ${v.id} has no fold`);
       for (let d = k + 1; d <= last; d++) {
-        if (!inside(asts[d]!.range, f.range)) fail(`column ${v.id}: ${model.nodes[d]!.id} outside`);
+        if (!rangeInside(asts[d]!.range, f.range))
+          fail(`column ${v.id}: ${model.nodes[d]!.id} outside`);
       }
       const next = asts[last + 1];
       if (next && next.range.start < f.range.end) fail(`column ${v.id}: fold holds a later column`);

@@ -28,16 +28,9 @@ import { eventModelingCorpus } from './corpus.ts';
 import { eventModelingV12Snapshot } from './v12.ts';
 import type { EventModelSnapshot } from './v12.ts';
 import { eventModelingV13Snapshot, parseEventModelForParity } from './v13.ts';
+import { applyEdits, rangeKey } from '../text-edits.ts';
 
 const FRESH = '987';
-const key = (r: Range | undefined) => (r ? `${r.start}:${r.end}` : 'none');
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /** `value` with every string equal to `from` written as `to`. */
 function swap(value: unknown, from: string, to: string): unknown {
@@ -97,12 +90,12 @@ function checkFrames(s: Source, defs: Symbols, sameLanes: boolean): void {
     }
     const at = def[0]!.range;
     const refs = symbols.filter((x) => x.kind === 'frame' && x.name === f.id);
-    const listed = doc.references(at.start, true).map((r) => key(r));
-    if (JSON.stringify(listed.sort()) !== JSON.stringify(refs.map((x) => key(x.range)).sort()))
+    const listed = doc.references(at.start, true).map((r) => rangeKey(r));
+    if (JSON.stringify(listed.sort()) !== JSON.stringify(refs.map((x) => rangeKey(x.range)).sort()))
       fail(`frame ${f.id}: references ${listed.join(' ')}`);
     for (const r of refs) {
       n.refs++;
-      if (key(doc.definition(r.range.start)) !== key(at))
+      if (rangeKey(doc.definition(r.range.start)) !== rangeKey(at))
         fail(`frame ${f.id} @${r.range.start}: definition`);
     }
     // Hover: v12's relations into the frame, and its lane label.
@@ -132,7 +125,7 @@ function checkData(s: Source): void {
   for (const x of symbols) {
     if (x.kind !== 'data' || x.role !== 'ref') continue;
     out.n.data++;
-    if (key(doc.definition(x.range.start)) !== key(firstBlock.get(x.name)))
+    if (rangeKey(doc.definition(x.range.start)) !== rangeKey(firstBlock.get(x.name)))
       fail(`data ${x.name} @${x.range.start}: definition`);
   }
   for (const name of new Set(want.frames.map((f) => f.dataRef))) {
@@ -167,7 +160,7 @@ async function checkRenames(
       s.fail(`rename ${def.name}: refused: ${result.refused}`);
       continue;
     }
-    const got = await v12.readBack(s.item, apply(text, result.edits), (next) =>
+    const got = await v12.readBack(s.item, applyEdits(text, result.edits), (next) =>
       jsonDigest(swap(next, FRESH, def.name))
     );
     s.out.renamed++;

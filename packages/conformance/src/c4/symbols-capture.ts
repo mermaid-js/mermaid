@@ -32,16 +32,9 @@ import { c4GateCorpus } from './corpus.ts';
 import { c4V12Snapshot } from './v12.ts';
 import type { C4Snapshot } from './v12.ts';
 import { c4V13Snapshot } from './v13.ts';
+import { applyEdits, rangeKey } from '../text-edits.ts';
 
-const key = (r: Range) => `${r.start}:${r.end}`;
 const FRESH = 'renamedZq7';
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /** Every element and boundary statement, in source order, at any depth. */
 function statements(list: readonly C4StatementNode[], out: C4StatementNode[] = []) {
@@ -131,7 +124,7 @@ function checkEnds(s: Source, alias: string, kind: AliasKind, refs: Set<string>)
       const r = aliasRange(s.item.source.slice(a.range.start, a.range.end), alias, a.range);
       if (!r) continue;
       s.n.ends++;
-      if (!refs.has(key(r)))
+      if (!refs.has(rangeKey(r)))
         s.fail(`${kind} ${alias}: ${n.macro} argument ${k + 1} not a reference`);
     }
   }
@@ -161,7 +154,7 @@ async function checkRename(
     return;
   }
   if (!readable) s.fail(`${kind} ${alias}: renamed with an occurrence it cannot rename`);
-  const got = await v12.readBack(s.item, apply(s.item.source, result.edits), jsonDigest);
+  const got = await v12.readBack(s.item, applyEdits(s.item.source, result.edits), jsonDigest);
   const want = renamed(s.model, alias, FRESH, kind === 'element');
   if (got !== jsonDigest(want)) s.fail(`${kind} ${alias}: rename changes more`);
   else s.n.renames++;
@@ -186,13 +179,14 @@ async function checkAlias(
   if (!inner) return;
   s.n.aliases++;
   const d = s.doc.definition(inner.start);
-  if (!d || key(d) !== key(inner)) s.fail(`${kind} ${alias}: definition ${d && key(d)}`);
-  const refs = new Set(s.doc.references(inner.start).map(key));
+  if (!d || rangeKey(d) !== rangeKey(inner))
+    s.fail(`${kind} ${alias}: definition ${d && rangeKey(d)}`);
+  const refs = new Set(s.doc.references(inner.start).map(rangeKey));
   for (const later of nodes.slice(1)) {
     const a = later.args[0];
     if (!a || s.item.source.slice(a.range.start, a.range.end) !== alias) continue;
     s.n.merged++;
-    if (!refs.has(key(a.range))) s.fail(`${kind} ${alias}: merged statement not a reference`);
+    if (!refs.has(rangeKey(a.range))) s.fail(`${kind} ${alias}: merged statement not a reference`);
   }
   checkEnds(s, alias, kind, refs);
   await checkRename(s, v12, alias, kind, inner);

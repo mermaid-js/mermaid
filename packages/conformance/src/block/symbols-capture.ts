@@ -17,18 +17,9 @@ import { blockCases, blockCorpus } from './corpus.ts';
 import { BLOCK_V12_TYPES, blockV12Snapshot } from './v12.ts';
 import type { BlockSnapshot, BlockSnapshotNode } from './v12.ts';
 import { blockV13Snapshot, parseBlockForParity } from './v13.ts';
+import { applyEdits } from '../text-edits.ts';
 
 const FRESH = 'renamedZq7';
-export const key = (r: Range | undefined): string => (r ? `${r.start}:${r.end}` : 'none');
-export const inside = (r: Range, outer: Range): boolean =>
-  outer.start <= r.start && r.end <= outer.end;
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 export function flat(blocks: readonly BlockSnapshotNode[]): BlockSnapshotNode[] {
   return blocks.flatMap((b) => [b, ...flat(b.children)]);
@@ -139,7 +130,11 @@ export async function checkBlockRenames(
         problems.push(`${id}: ${name}: rename refused: ${result.refused}`);
         continue;
       }
-      const after = await v12.readBack(cases.item(id), apply(source, result.edits), jsonDigest);
+      const after = await v12.readBack(
+        cases.item(id),
+        applyEdits(source, result.edits),
+        jsonDigest
+      );
       if (!after) {
         problems.push(`${id}: ${name}: v12 rejects the renamed text`);
         continue;

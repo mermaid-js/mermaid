@@ -17,7 +17,7 @@
  * - folding: the body folds from `sankey` over every row v12 read.
  */
 import { sankeyLanguage, SankeyTokenKind, sankeyTokens } from '@mermaid-js/diagram-sankey/language';
-import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
+import type { SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { jsonDigest } from '../symbols-capture.ts';
@@ -27,18 +27,10 @@ import type { CorpusItem } from '../types.ts';
 import { sankeyGateCorpus } from './corpus.ts';
 import { sankeyV12Snapshot } from './v12.ts';
 import type { SankeySnapshot } from './v12.ts';
-
-const key = (r: Range) => `${r.start}:${r.end}`;
+import { applyEdits, rangeKey } from '../text-edits.ts';
 
 const PLAIN = 'renamedZq7';
 const QUOTED = 'renamed, "Zq7"';
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /** v12's graph with `from` named `to`. */
 function renamed(graph: SankeySnapshot, from: string, to: string): string {
@@ -113,7 +105,7 @@ async function checkRenames(
     }
     if (kept !== written) s.fail(`${name} -> ${to}: renamed with a dropped occurrence`);
     s.n.renames++;
-    const back = await v12.readBack(s.item, apply(s.item.source, result.edits), jsonDigest);
+    const back = await v12.readBack(s.item, applyEdits(s.item.source, result.edits), jsonDigest);
     if (!back) s.fail(`${name} -> ${to}: v12 rejects the renamed text`);
     else if (back !== inputHash(renamed(s.graph, name, to)))
       s.fail(`${name} -> ${to}: v12 reads another graph`);
@@ -178,13 +170,15 @@ export async function checkSankeySymbols(
         n.dropped++;
         continue;
       }
-      const refs = doc.references(at, true).map(key).join(' ');
+      const refs = doc.references(at, true).map(rangeKey).join(' ');
       const def = doc.definition(at);
       for (const x of mine) {
         const there = x.range.start + 1;
         if (!('range' in doc.prepareRename(there))) continue;
-        if (def && key(doc.definition(there) ?? def) !== key(def)) s.fail(`${name}: definition`);
-        if (doc.references(there, true).map(key).join(' ') !== refs) s.fail(`${name}: references`);
+        if (def && rangeKey(doc.definition(there) ?? def) !== rangeKey(def))
+          s.fail(`${name}: definition`);
+        if (doc.references(there, true).map(rangeKey).join(' ') !== refs)
+          s.fail(`${name}: references`);
       }
       await checkRenames(s, v12, name, at, refs.split(' ').length, mine.length);
     }

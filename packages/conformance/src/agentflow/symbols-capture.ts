@@ -19,24 +19,16 @@ import { agentflowLanguage } from '@mermaid-js/diagram-agentflow/language';
 import type { AgentflowFlow } from '@mermaid-js/diagram-agentflow/language';
 import type { AstNode, Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
-import type { DocumentSnapshot, TextEdit } from '@mermaid-js/language-service';
+import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { jsonDigest } from '../symbols-capture.ts';
 import type { SymbolsCapture, SymbolsV12 } from '../symbols-capture.ts';
 import { agentflowCases, agentflowCorpus } from './corpus.ts';
 import { AGENTFLOW_V12_TYPES, agentflowV12Snapshot, sortDiagnostics } from './v12.ts';
 import type { AgentflowSnapshot } from './v12.ts';
+import { applyEdits, rangeInside, rangeKey } from '../text-edits.ts';
 
 const FRESH = 'renamedZq7';
 const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end);
-const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= outer.end;
-const key = (r: Range) => `${r.start}:${r.end}`;
-
-function apply(source: string, edits: readonly TextEdit[]): string {
-  let out = source;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /** `value` with `from` written as `to` in every string. */
 function modulo(value: unknown, from: string, to: string): unknown {
@@ -129,7 +121,7 @@ export async function checkAgentflowSymbols(
       for (const o of all) {
         const d = doc.definition(at(o.range));
         if (!d || text(doc, d) !== name) return fail(`${name}: definition ${d && text(doc, d)}`);
-        defs.add(key(d));
+        defs.add(rangeKey(d));
         def = d;
         const refs = doc.references(at(o.range));
         if (refs.some((r) => text(doc, r) !== name)) fail(`${name}: a reference is not ${name}`);
@@ -149,7 +141,7 @@ export async function checkAgentflowSymbols(
       const result = doc.rename(at(first.range), FRESH);
       if ('refused' in result) return fail(`${name}: rename refused: ${result.refused}`);
       renames++;
-      const after = await v12.readBack(item, apply(item.source, result.edits), (back) =>
+      const after = await v12.readBack(item, applyEdits(item.source, result.edits), (back) =>
         jsonDigest(renamedModel(back, FRESH, name))
       );
       if (!after) return fail(`${name}: v12 rejects the renamed text`);
@@ -198,7 +190,7 @@ export async function checkAgentflowSymbols(
         if (!nodeIds.has(member)) continue;
         const first = occurrences(member, NODE)[0];
         const refs = first ? doc.references(at(first.range)) : [];
-        if (!refs.some((r) => regions.some((g) => inside(r, g))))
+        if (!refs.some((r) => regions.some((g) => rangeInside(r, g))))
           fail(`member ${member} of ${s.id} has no reference in its fold range`);
       }
     }

@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import { symbolsV12 } from '../symbols-capture.ts';
-import { checkBlockRenames, inside, key, statements, symbolCases } from './symbols-capture.ts';
+import { checkBlockRenames, statements, symbolCases } from './symbols-capture.ts';
+import { rangeInside, rangeKey } from '../text-edits.ts';
 import type { Cases } from './symbols-capture.ts';
 import type { BlockSnapshot } from './v12.ts';
 
@@ -51,10 +52,10 @@ describe('block symbols, folding and rename through the service match v12', () =
         const lists = new Set<string>();
         for (const o of occurrences) {
           const d = doc.definition(o.start);
-          if (key(d) !== key(first))
-            problems.push(`${id}: ${name} @${o.start}: definition ${key(d)}`);
+          if (rangeKey(d) !== rangeKey(first))
+            problems.push(`${id}: ${name} @${o.start}: definition ${rangeKey(d)}`);
           const refs = doc.references(o.start);
-          lists.add(refs.map(key).join(' '));
+          lists.add(refs.map(rangeKey).join(' '));
           if (refs.length !== occurrences.length)
             problems.push(`${id}: ${name} @${o.start}: ${refs.length} of ${occurrences.length}`);
         }
@@ -80,8 +81,8 @@ describe('block symbols, folding and rename through the service match v12', () =
         classes++;
         for (const s of all) {
           const d = doc.definition(s.range.start);
-          if (key(d) !== key(def.range))
-            problems.push(`${id}: class ${c.id} @${s.range.start}: definition ${key(d)}`);
+          if (rangeKey(d) !== rangeKey(def.range))
+            problems.push(`${id}: class ${c.id} @${s.range.start}: definition ${rangeKey(d)}`);
         }
       }
     }
@@ -112,7 +113,7 @@ describe('block symbols, folding and rename through the service match v12', () =
         if (!f) problems.push(`${id}: composite ${s.name} has no fold`);
         else
           for (const b of later)
-            if (!inside(b.range, f.range)) problems.push(`${id}: ${s.name}: ${b.id} outside`);
+            if (!rangeInside(b.range, f.range)) problems.push(`${id}: ${s.name}: ${b.id} outside`);
       }
     }
     expect(problems).toEqual([]);

@@ -34,18 +34,10 @@ import { vennGateCorpus } from './corpus.ts';
 import { VENN_V12_TYPES, vennV12Snapshot } from './v12.ts';
 import type { VennSnapshot } from './v12.ts';
 import { parseVennForParity, vennV13Snapshot } from './v13.ts';
+import { applyEdits, rangeInside, rangeKey } from '../text-edits.ts';
 
 const FRESH = 'renamedZq7';
 const FRESH_QUOTED = 'renamed Zq7';
-const key = (r: Range | undefined) => (r ? `${r.start}:${r.end}` : 'none');
-const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= outer.end;
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /**
  * The text a symbol occurrence names: its range, or inside its quotes. None for the empty id
@@ -139,9 +131,10 @@ function resolves(s: Source, kind: string, name: string, def: Range | undefined)
   if (at.length === 0) return false;
   for (const o of at) {
     const d = doc.definition(o.start);
-    if (key(d) !== key(def)) fail(`${kind} ${name}: definition ${key(d)}, want ${key(def)}`);
+    if (rangeKey(d) !== rangeKey(def))
+      fail(`${kind} ${name}: definition ${rangeKey(d)}, want ${rangeKey(def)}`);
   }
-  const lists = new Set(at.map((o) => doc.references(o.start).map(key).join(' ')));
+  const lists = new Set(at.map((o) => doc.references(o.start).map(rangeKey).join(' ')));
   if (lists.size !== 1) fail(`${kind} ${name}: references differ by occurrence`);
   const refs = doc.references(at[0]!.start);
   if (refs.length !== at.length) fail(`${kind} ${name}: ${refs.length} of ${at.length}`);
@@ -208,7 +201,8 @@ function checkFolds(s: Source): void {
     const f = folds.find((x) => x.range.start === node.range.start);
     if (!f) return fail(`${node.id} has no fold`);
     for (let j = k + 1; j <= last; j++)
-      if (!inside(nodes[j]!.range, f.range)) fail(`${node.id}: ${nodes[j]!.id} outside its fold`);
+      if (!rangeInside(nodes[j]!.range, f.range))
+        fail(`${node.id}: ${nodes[j]!.id} outside its fold`);
     const next = nodes[last + 1];
     if (next && next.range.start < f.range.end) fail(`${node.id}: its fold holds ${next.id}`);
   });
@@ -218,7 +212,7 @@ function checkFolds(s: Source): void {
 async function checkRenames(s: Source, v12: SymbolsV12<VennSnapshot, unknown>): Promise<void> {
   const { doc, snap, setNames, out, fail } = s;
   const readBack = (edits: readonly { range: Range; newText: string }[]) =>
-    v12.readBack(s.item, apply(doc.text, edits), jsonDigest);
+    v12.readBack(s.item, applyEdits(doc.text, edits), jsonDigest);
   for (const name of setNames) {
     const at = kept(s, 'set', name);
     if (at.length === 0 || at.length !== all(s, 'set', name)) continue;

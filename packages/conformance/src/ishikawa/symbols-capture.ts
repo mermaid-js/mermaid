@@ -17,7 +17,6 @@
  *   and nothing else; a rename to a label with a line break or a leading keyword is refused.
  */
 import { parseIshikawa } from '@mermaid-js/diagram-ishikawa/language';
-import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import { jsonDigest } from '../symbols-capture.ts';
 import type { SymbolsCapture, SymbolsV12 } from '../symbols-capture.ts';
@@ -25,17 +24,9 @@ import { ishikawaGateCorpus } from './corpus.ts';
 import { ishikawaV12Snapshot } from './v12.ts';
 import type { IshikawaSnapshot } from './v12.ts';
 import { ishikawaV13Snapshot } from './v13.ts';
+import { applyEdits, rangeInside, rangeKey } from '../text-edits.ts';
 
 const FRESH = 'Renamed cause Zq7';
-const key = (r: Range | undefined) => (r ? `${r.start}:${r.end}` : 'none');
-const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= outer.end;
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /** What the checks found, and how much they checked. */
 export interface IshikawaSymbolsResult {
@@ -84,7 +75,7 @@ export async function checkIshikawaSymbols(
     if (parsed.symbols.length !== symbols.length) fail('a symbol that is not a cause');
     const seen = new Map<string, number>();
     lines.forEach((line, k) => {
-      const mine = symbols.filter((s) => inside(s.range, line.range));
+      const mine = symbols.filter((s) => rangeInside(s.range, line.range));
       if (mine.length !== 1) return fail(`cause ${k + 1}: ${mine.length} occurrences`);
       const at = mine[0]!.range;
       n.causes++;
@@ -93,9 +84,9 @@ export async function checkIshikawaSymbols(
       if ((seen.get(label) ?? 0) > 0) n.repeats++;
       seen.set(label, (seen.get(label) ?? 0) + 1);
       const d = doc.definition(at.start);
-      if (!d || key(d) !== key(at)) fail(`cause ${label}: definition ${key(d)}`);
-      const refs = doc.references(at.start).map(key);
-      if (refs.length !== 1 || refs[0] !== key(at))
+      if (!d || rangeKey(d) !== rangeKey(at)) fail(`cause ${label}: definition ${rangeKey(d)}`);
+      const refs = doc.references(at.start).map(rangeKey);
+      if (refs.length !== 1 || refs[0] !== rangeKey(at))
         fail(`cause ${label}: references ${refs.join(' ')}`);
       if (doc.references(at.start, false).length > 0) fail(`cause ${label}: has references`);
     });
@@ -114,21 +105,21 @@ export async function checkIshikawaSymbols(
       const f = ranges.find((x) => x.range.start === start.start);
       if (!f) return fail(`cause ${k + 1} has no fold`);
       for (let j = k + 1; j <= last; j++)
-        if (!inside(lines[j]!.range, f.range)) fail(`cause ${k + 1}: cause ${j + 1} outside`);
+        if (!rangeInside(lines[j]!.range, f.range)) fail(`cause ${k + 1}: cause ${j + 1} outside`);
       const next = lines[last + 1];
       if (next && next.range.start < f.range.end) fail(`cause ${k + 1}: fold holds a later cause`);
     });
 
     // Renames, read back by v12.
     for (const [k, line] of lines.entries()) {
-      const s = symbols.find((x) => inside(x.range, line.range));
+      const s = symbols.find((x) => rangeInside(x.range, line.range));
       if (!s || doc.text.slice(s.range.start, s.range.end) !== s.name) continue;
       const renamed = doc.rename(s.range.start, FRESH);
       if ('refused' in renamed) {
         fail(`cause ${k + 1}: rename refused: ${renamed.refused}`);
         continue;
       }
-      const after = await v12.readBack(item, apply(text, renamed.edits), jsonDigest);
+      const after = await v12.readBack(item, applyEdits(text, renamed.edits), jsonDigest);
       const expected = want.nodes.map(([d, t], j) => [d, j === k + 1 ? FRESH : t]);
       if (!after) fail(`cause ${k + 1}: v12 rejects the renamed text`);
       else if (after !== jsonDigest(expected))

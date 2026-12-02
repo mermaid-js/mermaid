@@ -27,18 +27,10 @@ import { usecaseCases, usecaseCorpus } from './corpus.ts';
 import { USECASE_V12_TYPES, usecaseV12Snapshot } from './v12.ts';
 import type { UsecaseSnapshot } from './v12.ts';
 import { parseUsecaseForParity, usecaseV13Snapshot } from './v13.ts';
+import { applyEdits, rangeInside, rangeKey } from '../text-edits.ts';
 
 const FRESH = 'renamedZq7';
-const key = (r: Range | undefined) => (r ? `${r.start}:${r.end}` : 'none');
-const inside = (r: Range, outer: Range) => outer.start <= r.start && r.end <= outer.end;
 const generatedId = (label: string) => label.replace(/\W/g, '_');
-
-function apply(text: string, edits: readonly { range: Range; newText: string }[]): string {
-  let out = text;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 /** `snap` with element `from` renamed `to`: its id everywhere, and a quoted one's label. */
 function renamed(snap: UsecaseSnapshot, from: string, to: string, quoted: boolean) {
@@ -137,7 +129,7 @@ async function checkRenames(
     // A bare id renamed reads back; a refusal here is a missed occurrence.
     fail(`${e.id}: rename refused: ${result.refused}`);
   } else {
-    const got = await v12.readBack(s.item, apply(doc.text, result.edits), (read) => {
+    const got = await v12.readBack(s.item, applyEdits(doc.text, result.edits), (read) => {
       // A bare id that is its own label (no label written) takes the new name as label.
       for (const x of [...read.actors, ...read.useCases, ...read.boundaries]) {
         if (!quoted && x.id === FRESH && x.label === FRESH && e.label === e.id) x.label = e.id;
@@ -169,9 +161,10 @@ async function checkElement(s: Source, v12: SymbolsV12<string, UsecaseSnapshot>,
   const def = at[0];
   for (const o of at) {
     const d = doc.definition(o.start);
-    if (key(d) !== key(def)) fail(`${e.id}: definition ${key(d)}, want ${key(def)}`);
+    if (rangeKey(d) !== rangeKey(def))
+      fail(`${e.id}: definition ${rangeKey(d)}, want ${rangeKey(def)}`);
   }
-  const lists = new Set(at.map((o) => doc.references(o.start).map(key).join(' ')));
+  const lists = new Set(at.map((o) => doc.references(o.start).map(rangeKey).join(' ')));
   if (lists.size !== 1) fail(`${e.id}: references differ by occurrence`);
   const refs = doc.references(at[0]!.start);
   if (refs.length !== at.length) fail(`${e.id}: ${refs.length} references of ${at.length}`);
@@ -201,7 +194,7 @@ function checkFolds(s: Source): void {
     s.n.folds++;
     for (const m of b.members) {
       const mentioned = symbols.some(
-        (x) => (x.name === m || generatedId(x.name) === m) && inside(x.range, fold.range)
+        (x) => (x.name === m || generatedId(x.name) === m) && rangeInside(x.range, fold.range)
       );
       if (!mentioned) fail(`boundary ${b.id}: member ${m} outside its fold`);
     }

@@ -24,12 +24,13 @@ import { parseXyChart } from '@mermaid-js/diagram-xychart';
 import type { XyChartAxisNode } from '@mermaid-js/diagram-xychart';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
-import type { DocumentSnapshot, TextEdit } from '@mermaid-js/language-service';
+import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import type { SymbolsCapture, SymbolsV12 } from '../symbols-capture.ts';
 import type { CorpusItem } from '../types.ts';
 import { spacedWords, xyChartGateCorpus } from './corpus.ts';
 import { xyChartV12Snapshot } from './v12.ts';
 import type { XyChartSnapshot } from './v12.ts';
+import { applyEdits } from '../text-edits.ts';
 
 /** What the checks read of v12's snapshot of a text. */
 export type XyChartSymbols = Pick<XyChartSnapshot, 'xAxis' | 'accDescr'> & {
@@ -39,13 +40,6 @@ export type XyChartSymbols = Pick<XyChartSnapshot, 'xAxis' | 'accDescr'> & {
 
 const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end);
 const NEW_NAME = 'Renamed Zq7';
-
-function apply(source: string, edits: readonly TextEdit[]): string {
-  let out = source;
-  for (const e of [...edits].sort((a, b) => b.range.start - a.range.start))
-    out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-  return out;
-}
 
 export interface XyChartSymbolsResult {
   problems: string[];
@@ -117,7 +111,7 @@ async function renameCategory(s: Source, v12: SymbolsV12<XyChartSymbols>): Promi
   const r = doc.rename(category.range.start + 1, NEW_NAME);
   if ('refused' in r) return s.fail(`category ${category.name}: ${r.refused}`);
   s.out.renames++;
-  const after = await v12.readBack(s.item, apply(s.item.source, r.edits), (a) => a.xAxis);
+  const after = await v12.readBack(s.item, applyEdits(s.item.source, r.edits), (a) => a.xAxis);
   const want = model.xAxis.categories.map((c, i) => (i === at ? NEW_NAME : c));
   if (after?.type !== 'band' || JSON.stringify(after.categories) !== JSON.stringify(want))
     s.fail(`category ${category.name}: v12 reads ${JSON.stringify(after)}`);
@@ -131,7 +125,7 @@ async function renamePlot(s: Source, v12: SymbolsV12<XyChartSymbols>): Promise<v
   const r = doc.rename(plot.range.start + 1, NEW_NAME);
   if ('refused' in r) return s.fail(`plot ${plot.name}: ${r.refused}`);
   s.out.renames++;
-  const titles = await v12.readBack(s.item, apply(s.item.source, r.edits), (a) =>
+  const titles = await v12.readBack(s.item, applyEdits(s.item.source, r.edits), (a) =>
     a.plots.map((p) => p.title)
   );
   const at = plotSymbols.indexOf(plot);
