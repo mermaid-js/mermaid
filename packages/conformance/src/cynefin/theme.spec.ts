@@ -24,8 +24,338 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}',
+    '{"lineColor":"#1d3557"}',
+  ],
+  themes: {
+    default: {
+      cynefin: varies({
+        none: {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#333333',
+          boundaryWidth: 2,
+          cliffColor: '#8B0000',
+          cliffWidth: 4,
+          arrowColor: '#333333',
+          arrowWidth: 2,
+          complexBg: '#E8F5E9',
+          complicatedBg: '#E3F2FD',
+          chaoticBg: '#FBE9E7',
+          clearBg: '#FFF8E1',
+          confusionBg: '#F3E5F5',
+          textColor: '#333',
+          labelColor: '#131300',
+        },
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            domainFontSize: 16,
+            itemFontSize: 20,
+            boundaryColor: '#ff0000',
+            boundaryWidth: 0,
+            cliffColor: '#8B0000',
+            cliffWidth: 4,
+            arrowColor: '#333333',
+            arrowWidth: 2,
+            complexBg: '#123456',
+            complicatedBg: '#E3F2FD',
+            chaoticBg: '#FBE9E7',
+            clearBg: '#FFF8E1',
+            confusionBg: '#abcdef',
+            textColor: '#333',
+            labelColor: '#00ff00',
+          },
+      }),
+    },
+    'redux-color': {
+      cynefin: varies({
+        none: undefined,
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            complexBg: '#123456',
+            confusionBg: '#abcdef',
+            boundaryColor: '#ff0000',
+            labelColor: '#00ff00',
+            itemFontSize: 20,
+            boundaryWidth: 0,
+          },
+      }),
+      lineColor: '#000000',
+      textColor: '#28253D',
+      primaryTextColor: '#28253D',
+    },
+    redux: {
+      cynefin: varies({
+        none: undefined,
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            complexBg: '#123456',
+            confusionBg: '#abcdef',
+            boundaryColor: '#ff0000',
+            labelColor: '#00ff00',
+            itemFontSize: 20,
+            boundaryWidth: 0,
+          },
+      }),
+      lineColor: '#000000',
+      textColor: '#28253D',
+      primaryTextColor: '#28253D',
+    },
+    'redux-dark': {
+      cynefin: varies({
+        none: undefined,
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            complexBg: '#123456',
+            confusionBg: '#abcdef',
+            boundaryColor: '#ff0000',
+            labelColor: '#00ff00',
+            itemFontSize: 20,
+            boundaryWidth: 0,
+          },
+      }),
+      lineColor: '#cccccc',
+      textColor: '#ccc',
+      primaryTextColor: '#e0dfdf',
+    },
+    'redux-dark-color': {
+      cynefin: varies({
+        none: undefined,
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            complexBg: '#123456',
+            confusionBg: '#abcdef',
+            boundaryColor: '#ff0000',
+            labelColor: '#00ff00',
+            itemFontSize: 20,
+            boundaryWidth: 0,
+          },
+      }),
+      lineColor: '#cccccc',
+      textColor: '#ccc',
+      primaryTextColor: '#e0dfdf',
+    },
+    dark: {
+      cynefin: varies({
+        none: {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: 'lightgrey',
+          boundaryWidth: 2,
+          cliffColor: '#FF6B6B',
+          cliffWidth: 4,
+          arrowColor: 'lightgrey',
+          arrowWidth: 2,
+          complexBg: '#1B5E20',
+          complicatedBg: '#0D47A1',
+          chaoticBg: '#BF360C',
+          clearBg: '#F57F17',
+          confusionBg: '#4A148C',
+          textColor: '#ccc',
+          labelColor: '#e0dfdf',
+        },
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            domainFontSize: 16,
+            itemFontSize: 20,
+            boundaryColor: '#ff0000',
+            boundaryWidth: 0,
+            cliffColor: '#FF6B6B',
+            cliffWidth: 4,
+            arrowColor: 'lightgrey',
+            arrowWidth: 2,
+            complexBg: '#123456',
+            complicatedBg: '#0D47A1',
+            chaoticBg: '#BF360C',
+            clearBg: '#F57F17',
+            confusionBg: '#abcdef',
+            textColor: '#ccc',
+            labelColor: '#00ff00',
+          },
+      }),
+    },
+    forest: {
+      cynefin: varies({
+        none: {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#000000',
+          boundaryWidth: 2,
+          cliffColor: '#8B4513',
+          cliffWidth: 4,
+          arrowColor: '#000000',
+          arrowWidth: 2,
+          complexBg: '#C8E6C9',
+          complicatedBg: '#DCEDC8',
+          chaoticBg: '#FFE0B2',
+          clearBg: '#FFF9C4',
+          confusionBg: '#D7CCC8',
+          textColor: '#000000',
+          labelColor: '#321b67',
+        },
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            domainFontSize: 16,
+            itemFontSize: 20,
+            boundaryColor: '#ff0000',
+            boundaryWidth: 0,
+            cliffColor: '#8B4513',
+            cliffWidth: 4,
+            arrowColor: '#000000',
+            arrowWidth: 2,
+            complexBg: '#123456',
+            complicatedBg: '#DCEDC8',
+            chaoticBg: '#FFE0B2',
+            clearBg: '#FFF9C4',
+            confusionBg: '#abcdef',
+            textColor: '#000000',
+            labelColor: '#00ff00',
+          },
+      }),
+    },
+    neutral: {
+      cynefin: varies({
+        none: {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#666',
+          boundaryWidth: 2,
+          cliffColor: '#8B0000',
+          cliffWidth: 4,
+          arrowColor: '#666',
+          arrowWidth: 2,
+          complexBg: '#E8F5E9',
+          complicatedBg: '#E3F2FD',
+          chaoticBg: '#FBE9E7',
+          clearBg: '#FFF8E1',
+          confusionBg: '#F3E5F5',
+          textColor: '#000000',
+          labelColor: '#111111',
+        },
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            domainFontSize: 16,
+            itemFontSize: 20,
+            boundaryColor: '#ff0000',
+            boundaryWidth: 0,
+            cliffColor: '#8B0000',
+            cliffWidth: 4,
+            arrowColor: '#666',
+            arrowWidth: 2,
+            complexBg: '#123456',
+            complicatedBg: '#E3F2FD',
+            chaoticBg: '#FBE9E7',
+            clearBg: '#FFF8E1',
+            confusionBg: '#abcdef',
+            textColor: '#000000',
+            labelColor: '#00ff00',
+          },
+      }),
+    },
+    base: {
+      cynefin: varies({
+        none: {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#0b0b0b',
+          boundaryWidth: 2,
+          cliffColor: '#8B0000',
+          cliffWidth: 4,
+          arrowColor: '#0b0b0b',
+          arrowWidth: 2,
+          complexBg: '#E8F5E9',
+          complicatedBg: '#E3F2FD',
+          chaoticBg: '#FBE9E7',
+          clearBg: '#FFF8E1',
+          confusionBg: '#F3E5F5',
+          textColor: '#333',
+          labelColor: '#333',
+        },
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            domainFontSize: 16,
+            itemFontSize: 20,
+            boundaryColor: '#ff0000',
+            boundaryWidth: 0,
+            cliffColor: '#8B0000',
+            cliffWidth: 4,
+            arrowColor: '#0b0b0b',
+            arrowWidth: 2,
+            complexBg: '#123456',
+            complicatedBg: '#E3F2FD',
+            chaoticBg: '#FBE9E7',
+            clearBg: '#FFF8E1',
+            confusionBg: '#abcdef',
+            textColor: '#333',
+            labelColor: '#00ff00',
+          },
+        '{"lineColor":"#1d3557"}': {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#1d3557',
+          boundaryWidth: 2,
+          cliffColor: '#8B0000',
+          cliffWidth: 4,
+          arrowColor: '#1d3557',
+          arrowWidth: 2,
+          complexBg: '#E8F5E9',
+          complicatedBg: '#E3F2FD',
+          chaoticBg: '#FBE9E7',
+          clearBg: '#FFF8E1',
+          confusionBg: '#F3E5F5',
+          textColor: '#333',
+          labelColor: '#333',
+        },
+      }),
+    },
+    neo: {
+      cynefin: varies({
+        none: undefined,
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            complexBg: '#123456',
+            confusionBg: '#abcdef',
+            boundaryColor: '#ff0000',
+            labelColor: '#00ff00',
+            itemFontSize: 20,
+            boundaryWidth: 0,
+          },
+      }),
+      lineColor: '#000000',
+      textColor: '#333',
+      primaryTextColor: '#333',
+    },
+    'neo-dark': {
+      cynefin: varies({
+        none: undefined,
+        '{"cynefin":{"complexBg":"#123456","confusionBg":"#abcdef","boundaryColor":"#ff0000","labelColor":"#00ff00","itemFontSize":20,"boundaryWidth":0}}':
+          {
+            complexBg: '#123456',
+            confusionBg: '#abcdef',
+            boundaryColor: '#ff0000',
+            labelColor: '#00ff00',
+            itemFontSize: 20,
+            boundaryWidth: 0,
+          },
+      }),
+      lineColor: '#cccccc',
+      textColor: '#ccc',
+      primaryTextColor: '#e0dfdf',
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 type Block = Record<string, unknown>;
 

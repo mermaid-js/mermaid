@@ -14,9 +14,6 @@
  * the terminal fill, v12's `secondBkg` over theme-default's variables (`#ffffde` in base, neo,
  * redux and redux-color), is 12.2.0's in all eleven themes.
  */
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { railroad } from '@mermaid-js/diagram-railroad';
 import {
   THEME_NAMES,
@@ -26,32 +23,216 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, type V12Table } from '../v12-calls.ts';
 
-/** v12's railroad styles (`styles.ts` `getStyles`), from the chunk the oracle's mermaid loads. */
-const chunks = join(
-  dirname(createRequire(import.meta.url).resolve('mermaid-v12/package.json')),
-  'dist/chunks/mermaid.core'
-);
-const { getStyles } = (await import(pathToFileURL(join(chunks, 'chunk-2E7WHVMD.mjs')).href)) as {
-  getStyles: (options: object) => string;
+/**
+ * What v12 12.2.0 draws, as the `v12Drawn` of the spec read it from v12's diagram styles, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_DRAWN: V12Table<Record<string, string | undefined>> = {
+  overrides: [],
+  themes: {
+    'redux-color': {
+      railroadLineColor: '#000000',
+      railroadMarkerFill: '#000000',
+      railroadNonTerminalFill: '#ffffff',
+      railroadNonTerminalStroke: '#171717',
+      railroadNonTerminalTextColor: '#28253d',
+      railroadRuleNameColor: '#000000',
+      railroadSpecialFill: '#ffffff',
+      railroadSpecialStroke: '#e6e6e6',
+      railroadTerminalFill: '#ffffde',
+      railroadTerminalStroke: '#b3b3b3',
+      railroadTerminalTextColor: '#333333',
+    },
+    redux: {
+      railroadLineColor: '#000000',
+      railroadMarkerFill: '#000000',
+      railroadNonTerminalFill: '#ffffff',
+      railroadNonTerminalStroke: '#171717',
+      railroadNonTerminalTextColor: '#28253d',
+      railroadRuleNameColor: '#000000',
+      railroadSpecialFill: '#ffffff',
+      railroadSpecialStroke: '#e6e6e6',
+      railroadTerminalFill: '#ffffde',
+      railroadTerminalStroke: '#b3b3b3',
+      railroadTerminalTextColor: '#333333',
+    },
+    'redux-dark': {
+      railroadLineColor: '#cccccc',
+      railroadMarkerFill: '#cccccc',
+      railroadNonTerminalFill: '#111113',
+      railroadNonTerminalStroke: '#cccccc',
+      railroadNonTerminalTextColor: '#e0dfdf',
+      railroadRuleNameColor: '#dfe0e0',
+      railroadSpecialFill: '#201f1f',
+      railroadSpecialStroke: '#060606',
+      railroadTerminalFill: '#38383e',
+      railroadTerminalStroke: '#2f2f2f',
+      railroadTerminalTextColor: '#b8b6b6',
+    },
+    'redux-dark-color': {
+      railroadLineColor: '#cccccc',
+      railroadMarkerFill: '#cccccc',
+      railroadNonTerminalFill: '#111113',
+      railroadNonTerminalStroke: '#cccccc',
+      railroadNonTerminalTextColor: '#e0dfdf',
+      railroadRuleNameColor: '#dfe0e0',
+      railroadSpecialFill: '#201f1f',
+      railroadSpecialStroke: '#060606',
+      railroadTerminalFill: '#38383e',
+      railroadTerminalStroke: '#2f2f2f',
+      railroadTerminalTextColor: '#b8b6b6',
+    },
+    default: {
+      railroadLineColor: '#333333',
+      railroadMarkerFill: '#333333',
+      railroadNonTerminalFill: '#ececff',
+      railroadNonTerminalStroke: '#c7c7f1',
+      railroadNonTerminalTextColor: '#131300',
+      railroadRuleNameColor: '#333333',
+      railroadSpecialFill: '#f9ffec',
+      railroadSpecialStroke: '#e3f1c7',
+      railroadTerminalFill: '#ffffde',
+      railroadTerminalStroke: '#eeeebc',
+      railroadTerminalTextColor: '#000021',
+    },
+    dark: {
+      railroadLineColor: '#d3d3d3',
+      railroadMarkerFill: '#d3d3d3',
+      railroadNonTerminalFill: '#1f2020',
+      railroadNonTerminalStroke: '#cccccc',
+      railroadNonTerminalTextColor: '#e0dfdf',
+      railroadRuleNameColor: '#f9fffe',
+      railroadSpecialFill: '#201f1f',
+      railroadSpecialStroke: '#060606',
+      railroadTerminalFill: '#474949',
+      railroadTerminalStroke: '#2f2f2f',
+      railroadTerminalTextColor: '#b8b6b6',
+    },
+    forest: {
+      railroadLineColor: '#000000',
+      railroadMarkerFill: '#000000',
+      railroadNonTerminalFill: '#cde498',
+      railroadNonTerminalStroke: '#abb594',
+      railroadNonTerminalTextColor: '#321b67',
+      railroadRuleNameColor: '#333333',
+      railroadSpecialFill: '#e1efc0',
+      railroadSpecialStroke: '#c3cab2',
+      railroadTerminalFill: '#cdffb2',
+      railroadTerminalStroke: '#b4e599',
+      railroadTerminalTextColor: '#32004d',
+    },
+    neutral: {
+      railroadLineColor: '#666666',
+      railroadMarkerFill: '#666666',
+      railroadNonTerminalFill: '#eeeeee',
+      railroadNonTerminalStroke: '#d4d4d4',
+      railroadNonTerminalTextColor: '#111111',
+      railroadRuleNameColor: '#333333',
+      railroadSpecialFill: '#eeeeee',
+      railroadSpecialStroke: '#d4d4d4',
+      railroadTerminalFill: '#fcfcfc',
+      railroadTerminalStroke: '#e3e3e3',
+      railroadTerminalTextColor: '#030303',
+    },
+    base: {
+      railroadLineColor: '#0b0b0b',
+      railroadMarkerFill: '#0b0b0b',
+      railroadNonTerminalFill: '#fff4dd',
+      railroadNonTerminalStroke: '#eeddbb',
+      railroadNonTerminalTextColor: '#333333',
+      railroadRuleNameColor: '#090600',
+      railroadSpecialFill: '#f6f9ff',
+      railroadSpecialStroke: '#cfdbf3',
+      railroadTerminalFill: '#ffffde',
+      railroadTerminalStroke: '#ddbbee',
+      railroadTerminalTextColor: '#0b2200',
+    },
+    neo: {
+      railroadLineColor: '#000000',
+      railroadMarkerFill: '#000000',
+      railroadNonTerminalFill: '#ffffff',
+      railroadNonTerminalStroke: '#b3b3b3',
+      railroadNonTerminalTextColor: '#333333',
+      railroadRuleNameColor: '#000000',
+      railroadSpecialFill: '#ffffff',
+      railroadSpecialStroke: '#e6e6e6',
+      railroadTerminalFill: '#ffffde',
+      railroadTerminalStroke: '#b3b3b3',
+      railroadTerminalTextColor: '#333333',
+    },
+    'neo-dark': {
+      railroadLineColor: '#cccccc',
+      railroadMarkerFill: '#cccccc',
+      railroadNonTerminalFill: '#2a2020',
+      railroadNonTerminalStroke: '#cccccc',
+      railroadNonTerminalTextColor: '#e0dfdf',
+      railroadRuleNameColor: '#dfe0e0',
+      railroadSpecialFill: '#201f1f',
+      railroadSpecialStroke: '#060606',
+      railroadTerminalFill: '#584343',
+      railroadTerminalStroke: '#2f2f2f',
+      railroadTerminalTextColor: '#b8b6b6',
+    },
+  },
 };
 
-/** The CSS rule (selector, property) each variable is drawn by in v12. */
-const DRAWN_BY: Readonly<Record<string, readonly [string, string]>> = {
-  railroadTerminalFill: ['.railroad-terminal rect', 'fill'],
-  railroadTerminalStroke: ['.railroad-terminal rect', 'stroke'],
-  railroadTerminalTextColor: ['.railroad-terminal text', 'fill'],
-  railroadNonTerminalFill: ['.railroad-nonterminal rect', 'fill'],
-  railroadNonTerminalStroke: ['.railroad-nonterminal rect', 'stroke'],
-  railroadNonTerminalTextColor: ['.railroad-nonterminal text', 'fill'],
-  railroadLineColor: ['.railroad-line', 'stroke'],
-  railroadMarkerFill: ['.railroad-start circle,\n  .railroad-end circle', 'fill'],
-  railroadSpecialFill: ['.railroad-special rect', 'fill'],
-  railroadSpecialStroke: ['.railroad-special rect', 'stroke'],
-  railroadRuleNameColor: ['.railroad-rule-name', 'fill'],
+const v12Drawn = v12Table('v12Drawn', V12_DRAWN);
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [],
+  themes: {
+    'redux-color': {
+      primaryBorderColor: 'hsl(247.5, 0%, 9.2156862745%)',
+      titleColor: '#000000',
+      tertiaryBorderColor: 'hsl(0, 0%, 90%)',
+      secondaryBorderColor: 'hsl(-120, 0%, 70%)',
+      secondaryTextColor: '#333333',
+    },
+    redux: {
+      primaryBorderColor: 'hsl(247.5, 0%, 9.2156862745%)',
+      titleColor: '#000000',
+      tertiaryBorderColor: 'hsl(0, 0%, 90%)',
+      secondaryBorderColor: 'hsl(-120, 0%, 70%)',
+      secondaryTextColor: '#333333',
+    },
+    'redux-dark': {
+      secondaryTextColor: 'rgb(183.8476190475, 181.5523809523, 181.5523809523)',
+    },
+    'redux-dark-color': {
+      secondaryTextColor: 'rgb(183.8476190475, 181.5523809523, 181.5523809523)',
+    },
+    default: {},
+    dark: {
+      secondaryTextColor: 'rgb(183.8476190475, 181.5523809523, 181.5523809523)',
+    },
+    forest: {},
+    neutral: {},
+    base: {
+      primaryBorderColor: 'hsl(40.5882352941, 60%, 83.3333333333%)',
+      titleColor: 'rgb(8.5000000002, 5.7500000001, 0)',
+      tertiaryBorderColor: 'hsl(220.5882352941, 60%, 88.3333333333%)',
+      secondaryBorderColor: 'hsl(-79.4117647059, 60%, 83.3333333333%)',
+      secondaryTextColor: 'rgb(11.0000000001, 34.0000000002, 0)',
+    },
+    neo: {},
+    'neo-dark': {
+      tertiaryBorderColor: 'hsl(20, 0%, 2.3529411765%)',
+      secondaryBorderColor: 'hsl(180, 0%, 18.3529411765%)',
+      secondaryTextColor: 'rgb(183.8476190475, 181.5523809523, 181.5523809523)',
+    },
+  },
 };
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 /**
  * The shared variable each railroad variable follows in v12 (`buildThemeDefaults`'s `a ?? b`,
@@ -71,19 +252,6 @@ const SHARED: Readonly<Record<string, string>> = {
   railroadRuleNameColor: 'titleColor',
 };
 
-/** What v12 12.2.0 draws for each variable in `theme`. */
-function v12Drawn(theme: string): Record<string, string | undefined> {
-  const css = getStyles(v12Vars(theme));
-  const out: Record<string, string | undefined> = {};
-  for (const [name, [selector, prop]] of Object.entries(DRAWN_BY)) {
-    const at = css.indexOf(`${selector} {`);
-    if (at < 0) throw new Error(`v12 styles: no rule ${selector}`);
-    const body = css.slice(at, css.indexOf('}', at));
-    out[name] = hex(new RegExp(`\\s${prop}: ([^;]+);`).exec(body)?.[1]);
-  }
-  return out;
-}
-
 async function v13Theme(name: string): Promise<Theme> {
   return createTheme(await loadTheme(name as ThemeName), {
     diagram: railroad.theme,
@@ -98,7 +266,7 @@ const NAMES = Object.keys(railroad.theme.vars);
 
 describe('railroad theme variables against v12 12.2.0 (#613, D516, D541)', () => {
   it('covers every colour v12’s railroad styles draw', () => {
-    expect(NAMES.sort()).toEqual(Object.keys(DRAWN_BY).sort());
+    expect(NAMES.sort()).toEqual(Object.keys(v12Drawn('default')).sort());
   });
 
   it('differs from what v12 draws only where a decision says so', async () => {
