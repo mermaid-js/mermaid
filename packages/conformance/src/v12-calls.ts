@@ -43,7 +43,7 @@ export function v12Calls<T>(name: string, calls: V12Calls<T>): (...args: unknown
 }
 
 /** A value that some overrides change: its value with no override, and under each that does. */
-class Varies {
+export class Varies {
   constructor(readonly values: Readonly<Record<string, unknown>>) {}
 }
 

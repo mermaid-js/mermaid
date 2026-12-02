@@ -36,8 +36,6 @@ export interface LangiumLexerDescriptor {
   capture?: 'langium';
 }
 
-export { LANGIUM_LEXERS } from './tables.ts';
-
 /**
  * A Langium type's name: its key in `LANGIUM_LEXERS` (`src/tables.ts`), the union of each
  * type's `src/<type>/tables.ts` `langium` rows.

@@ -21,7 +21,7 @@
 import { c4Tokens, JISON_NAMES } from '@mermaid-js/diagram-c4';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 
 /** The v13 tokens with a jison name, as `[name, image]`, and where each starts and ends. */
 export function v13Tokens(source: string): { tokens: JisonToken[]; ranges: [number, number][] } {

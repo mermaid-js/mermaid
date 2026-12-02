@@ -22,7 +22,7 @@ import type {
 } from './format.ts';
 import { CAPTURED_V12_DIR, loadCapture, recaptureHint, StaleCaptureError } from './reader.ts';
 
-/** A jison token: its terminal name and its image (`jison/oracle.ts`). */
+/** A jison token: its terminal name and the text it matched (`yytext` after the rule's action). */
 export type JisonToken = CapturedToken;
 export type { CapturedToken } from './format.ts';
 

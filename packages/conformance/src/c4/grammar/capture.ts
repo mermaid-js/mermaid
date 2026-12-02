@@ -6,7 +6,8 @@
 import type { CorpusItem } from '../../types.ts';
 import type { GrammarCapture, GrammarV12 } from '../../grammar-capture.ts';
 import { loadJisonLexerOracle } from '../../jison/oracle.ts';
-import type { JisonLexerOracle, JisonToken } from '../../jison/oracle.ts';
+import type { JisonToken } from '../../capture/lexers.ts';
+import type { JisonLexerOracle } from '../../jison/oracle.ts';
 import { c4Cases, c4Corpus } from '../corpus.ts';
 import {
   handWrittenVerdict,

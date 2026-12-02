@@ -9,8 +9,6 @@ import { expect } from 'vitest';
 import { generatedSentences } from './grammar-capture.ts';
 import type { SentenceRun, SentenceVerdict } from './grammar-capture.ts';
 
-export type { SentenceVerdict } from './grammar-capture.ts';
-
 export interface SentenceDifferential extends SentenceRun {
   /**
    * mermaid\@12's disagreement with the grammar's verdict on `text`, or undefined when it agrees
@@ -22,7 +20,7 @@ export interface SentenceDifferential extends SentenceRun {
 const verb = (accepted: boolean) => (accepted ? 'accepts' : 'rejects');
 
 /** v12's verdict on a text, as the capture holds it (`grammar-capture.ts`). */
-interface V12Verdict {
+export interface V12Verdict {
   accepted: boolean;
   error?: string;
 }

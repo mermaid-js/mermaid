@@ -11,7 +11,7 @@
 import { corpusJson, fixturesAndSpecs } from '../corpus.ts';
 import type { CorpusItem } from '../types.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 
 const H = 'quadrantChart\n';
 

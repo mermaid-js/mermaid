@@ -53,7 +53,8 @@ export interface V12Drawn {
 /** v12's answer for a source under a config: its drawing, or a rejection. */
 export type XyChartV12 = { accepted: false } | { accepted: true; drawn: V12Drawn };
 
-type Row = readonly (string | number)[];
+/** One packed row of a drawable or a data label. */
+export type PackedRow = readonly (string | number)[];
 /**
  * {@link XyChartV12} as the capture holds it: each drawable `[group path, type, rows]`, a text's
  * row `[text, x, y, fontSize, rotation, verticalPos, horizontalPos]`, a rect's
@@ -64,14 +65,14 @@ export type PackedXyChart =
   | { accepted: false }
   | {
       accepted: true;
-      elems: [group: string, type: V12Elem['type'], rows: Row[]][];
-      dataLabels: [index: number, labels: Row[]][];
+      elems: [group: string, type: V12Elem['type'], rows: PackedRow[]][];
+      dataLabels: [index: number, labels: PackedRow[]][];
       yLabelFontSize: number;
     };
 
 /** The capture's form of `drawn`. */
 function pack(drawn: V12Drawn): PackedXyChart {
-  const rows = (e: V12Elem): Row[] => {
+  const rows = (e: V12Elem): PackedRow[] => {
     if (e.type === 'text')
       return e.data.map((t) => [
         t.text,

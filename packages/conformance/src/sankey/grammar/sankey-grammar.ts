@@ -7,7 +7,7 @@ import type { LoadedGrammar, GrammarTokens } from '../../grammar-file.ts';
 import { classLexerInput } from '../../class/grammar/lexer-input.ts';
 import { REPO_ROOT } from '../../corpus.ts';
 import { LEXICAL_ERROR } from '../../jison/oracle.ts';
-import type { JisonToken } from '../../jison/oracle.ts';
+import type { JisonToken } from '../../capture/lexers.ts';
 
 export const SANKEY_GRAMMAR_PATH = join(REPO_ROOT, 'packages/diagram-sankey/grammar/sankey.ebnf');
 

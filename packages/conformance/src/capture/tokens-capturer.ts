@@ -12,7 +12,8 @@
  */
 import { inputHash } from '../divergences.ts';
 import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonLexerOracle, JisonRule, JisonToken } from '../jison/oracle.ts';
+import type { JisonLexerOracle, JisonRule } from '../jison/oracle.ts';
+import type { JisonToken } from './lexers.ts';
 import { loadLangiumLexerOracle } from '../langium-lexer.ts';
 import type { LangiumLex } from '../langium-lexer.ts';
 import { JISON_TYPES, LANGIUM_LEXERS } from '../tables.ts';
