@@ -22,7 +22,8 @@
     "harvest:radar": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts radar",
     "harvest:treemap": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts treemap",
     "harvest:wardley": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts wardley",
-    "capture:swimlane": "tsx --conditions=mermaid-source src/cli/capture-swimlane.ts"
+    "capture:swimlane": "tsx --conditions=mermaid-source src/cli/capture-swimlane.ts",
+    "capture:v12": "tsx --conditions=mermaid-source src/capture/cli.ts"
   },
   "devDependencies": {
     "@asamuzakjp/css-color": "3.2.0",

@@ -5,6 +5,12 @@ import { JISON_TYPES, LEXICAL_ERROR, loadJisonLexerOracle } from './oracle.ts';
 import type { JisonType } from './oracle.ts';
 
 /**
+ * After #1044 (D863, decided in #1607): T2 (#1608) rewrites this spec against the capture. Each
+ * fixture's captured tokens show whether v12 lexed it to the end, and `notLexed` and `lexErrors`
+ * keep their entries and meaning. It then loads no v12.
+ */
+
+/**
  * The jison types after M3 load into the shared oracle before their v13 lexers exist (D212):
  * v12 lexes every e2e fixture of the type to the end, and every token decodes to a terminal
  * name. Every row of `JISON_TYPES` is smoke-tested unless it says `smoke: false` (the M3 types).

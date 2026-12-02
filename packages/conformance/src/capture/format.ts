@@ -1,0 +1,144 @@
+/**
+ * The capture of v12's results (D863, #1044): `packages/conformance/captured/v12/<type>.jsonl`,
+ * written by `pnpm capture:v12 <type>` and read by the specs instead of a live `mermaid@12`.
+ *
+ * ## The line format
+ *
+ * One JSON object per line, one line per corpus item, sorted by `id` (code-unit order), each
+ * line ending in `\n`:
+ *
+ * ```
+ * {"id":"e2e/basic.mmd","hash":"sha256:0123456789abcdef","parse":{"accepted":true,"diagramType":"pie"}}
+ * {"id":"pie-cases/x","hash":"sha256:…","parse":{"accepted":false,"error":"Parse error on line 2: …"}}
+ * ```
+ *
+ * - `id` and `hash` are the key. `id` is the corpus item's id, `hash` is `inputHash(source)`,
+ *   the hash the divergence lists use (`divergences.ts`). A spec that meets an id the file lacks,
+ *   or an id whose source hashes otherwise, fails and names the command (`reader.ts`).
+ * - Every other field is one **kind** of result: the answer v12 gave for one kind of comparison,
+ *   named in {@link CaptureKinds} and filled by one capturer (`CAPTURERS`, `capture.ts`). Fields
+ *   are written in {@link KIND_ORDER} after `id` and `hash`, so a recapture changes a line only
+ *   where a result changed. A kind's ticket adds its field to {@link CaptureKinds} and
+ *   {@link KIND_ORDER}, and its capturer. The kinds planned under #1044:
+ *
+ *   | Field | Ticket | What it holds |
+ *   | --- | --- | --- |
+ *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
+ *   | `tokens` | T2 #1608 | the lexer's token stream for the type |
+ *   | `grammar` | T3 #1609 | grammar results; each generated sentence is a line of its own, `id` `sentence/<hash>` |
+ *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
+ *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
+ *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
+ *   | `detect`, `preprocess`, `labels` | T12 #1618 | detection, front matter and directives, flowchart labels |
+ *
+ * - **Settings.** A result that depends on more than the source (a clock, a time zone, a site
+ *   config, replaced lexer rules such as `decidedOracle`) is captured once per setting, each in a
+ *   field of its own named `<kind>@<name>=<value>;…` with the names sorted ({@link settingField}),
+ *   e.g. `layout@now=2026-11-05T12:00;tz=America/Los_Angeles` or `layout@config=horizontal`.
+ *   The spec reads it with `capture.getAt(item, kind, setting)`, so a setting nobody captured
+ *   fails as stale, naming the field and the command, instead of reading another setting's
+ *   result. A setting's fields follow the kind's plain field, in name order.
+ * - Values are plain JSON. `undefined` is left out, so a kind holds `null` where v12's answer
+ *   is "nothing".
+ *
+ * A source that two corpora share under two ids has a line per id. Every id in a file has one
+ * source: the command refuses a corpus that gives one id two sources.
+ */
+
+/** v12's verdict on a source: the oracle's `parse` (`oracle.ts`), without the DB. */
+export type CapturedParse =
+  | { accepted: true; diagramType: string }
+  | { accepted: false; error: string };
+
+/**
+ * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
+ * (see the table above); until then a line has no such field.
+ */
+export interface CaptureKinds {
+  parse: CapturedParse;
+}
+
+export type CaptureKind = keyof CaptureKinds;
+
+/** The order kinds are written in, after `id` and `hash`. */
+export const KIND_ORDER: readonly CaptureKind[] = ['parse'];
+
+/** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
+export type Setting = Readonly<Record<string, string>>;
+
+/** The field of `kind` captured under `setting`: `<kind>@<name>=<value>;…`, names sorted. */
+export function settingField<K extends CaptureKind>(kind: K, setting: Setting): `${K}@${string}` {
+  const entries = Object.entries(setting).sort(([a], [b]) => (a < b ? -1 : 1));
+  if (entries.length === 0) throw new Error(`${kind}: an empty setting is the plain field`);
+  for (const [name, value] of entries)
+    if (!/^[\w.-]+$/.test(name) || /[;=]/.test(value))
+      throw new Error(`${kind}: setting ${name}=${value} needs a word name and no ";" or "="`);
+  return `${kind}@${entries.map(([name, value]) => `${name}=${value}`).join(';')}`;
+}
+
+/** One line of a capture file. */
+export type CaptureLine = { id: string; hash: string } & Partial<CaptureKinds> &
+  Record<`${CaptureKind}@${string}`, unknown>;
+
+/** Code-unit order of ids, the order of a capture file's lines. */
+export const compareIds = (a: string, b: string): number => {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
+
+/** The lines as file text: sorted by id, keys in format order, a `\n` after each line. */
+export function formatCapture(lines: readonly CaptureLine[]): string {
+  const sorted = [...lines].sort((a, b) => compareIds(a.id, b.id));
+  for (let i = 1; i < sorted.length; i++)
+    if (sorted[i]!.id === sorted[i - 1]!.id) throw new Error(`two lines for "${sorted[i]!.id}"`);
+  return sorted.map((line) => JSON.stringify(ordered(line)) + '\n').join('');
+}
+
+function ordered(line: CaptureLine): Record<string, unknown> {
+  const fields = line as Record<string, unknown>;
+  const out: Record<string, unknown> = { id: line.id, hash: line.hash };
+  for (const kind of KIND_ORDER) {
+    if (fields[kind] !== undefined) out[kind] = fields[kind];
+    const settings = Object.keys(fields).filter((f) => f.startsWith(`${kind}@`));
+    for (const field of settings.sort())
+      if (fields[field] !== undefined) out[field] = fields[field];
+  }
+  const unknown = Object.keys(fields).filter((f) => !(f in out));
+  if (unknown.length > 0) throw new Error(`"${line.id}": no kind ${unknown.join(', ')}`);
+  return out;
+}
+
+/** Whether `line` holds `kind`, plain or under some setting. */
+export const holdsKind = (line: CaptureLine, kind: CaptureKind): boolean =>
+  Object.keys(line).some((f) => f === kind || f.startsWith(`${kind}@`));
+
+/**
+ * The lines of a capture file. Throws, naming `origin` and the line number, on a line that is
+ * not an object with a string `id` and `hash`, on an id listed twice, and on lines out of order.
+ */
+export function parseCapture(text: string, origin: string): CaptureLine[] {
+  const lines: CaptureLine[] = [];
+  const rows = text.split('\n');
+  if (rows.at(-1) === '') rows.pop();
+  rows.forEach((row, i) => {
+    const where = `${origin}:${i + 1}`;
+    let value: unknown;
+    try {
+      value = JSON.parse(row);
+    } catch {
+      throw new Error(`${where}: not JSON`);
+    }
+    const line = value as Partial<CaptureLine> | null;
+    if (typeof line !== 'object' || line === null || Array.isArray(line))
+      throw new Error(`${where}: not an object`);
+    if (typeof line.id !== 'string' || typeof line.hash !== 'string')
+      throw new Error(`${where}: "id" and "hash" must be strings`);
+    const previous = lines.at(-1)?.id;
+    if (previous !== undefined && !(previous < line.id))
+      throw new Error(
+        `${where}: "${line.id}" is ${previous === line.id ? 'listed twice' : 'out of order'}`
+      );
+    lines.push(line as CaptureLine);
+  });
+  return lines;
+}

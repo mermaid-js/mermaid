@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { GANTT_PARITY_NOW, v12Schedule } from './v12-schedule.ts';
 
+/**
+ * After #1044 (D863, decided in #1607): this spec follows `v12-schedule.ts`, which T9 (#1615)
+ * owns. If T9 writes the schedule values as literals, the helper and this spec are removed with
+ * its last user. If T9 moves the schedule parity onto the capture instead (a layout spec over the
+ * whole corpus), the helper moves into the capture command and these cases become its
+ * self-check (`capture/`), removed with the command at 13.0 (#1619).
+ */
+
 // The schedule oracle itself (spec #293 T3): v12's getTasks() at GANTT_PARITY_NOW, local time.
 const TODAY = new Date(new Date(GANTT_PARITY_NOW).setHours(0, 0, 0, 0)).getTime();
 const ISO = 'gantt\ndateFormat YYYY-MM-DD\n';

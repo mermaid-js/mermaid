@@ -1,0 +1,64 @@
+/**
+ * The items a type's capture holds: the union of {@link CAPTURE_SOURCES}, each found from the
+ * type's own files, so a port adds no row here.
+ *
+ * A ticket whose specs compare items no source below yields (generated sentences, before-fence
+ * copies, recovery sets) adds a source for them. Every id must keep one source across all of
+ * them: `captureItems` refuses an id with two.
+ */
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolveCorpus } from '../corpus.ts';
+import type { ParitySuite } from '../corpus.ts';
+import { typeDirs } from '../type-files.ts';
+import type { CorpusItem } from '../types.ts';
+
+const SRC = fileURLToPath(new URL('../', import.meta.url));
+
+/** The types with a capture: every folder with a parity suite (`<type>/suite.ts`), by name. */
+export const CAPTURE_TYPES: readonly string[] = typeDirs('suite.ts');
+
+/** One source of items, for one type. */
+export interface CaptureSource {
+  name: string;
+  items(type: string): Promise<CorpusItem[]>;
+}
+
+const importType = async (type: string, file: string): Promise<Record<string, unknown>> =>
+  (await import(pathToFileURL(join(SRC, type, file)).href)) as Record<string, unknown>;
+
+export const CAPTURE_SOURCES: readonly CaptureSource[] = [
+  {
+    // The main parity run's items (`parity.spec.ts`): the suite's dirs, files and `corpus()`.
+    name: 'parity',
+    async items(type: string): Promise<CorpusItem[]> {
+      const suites = (await importType(type, 'suite.ts')).parity as ParitySuite[];
+      const items: CorpusItem[] = [];
+      for await (const item of resolveCorpus({}, suites)) items.push(item);
+      return items;
+    },
+  },
+  {
+    // The lexer gate corpus, `<type>/corpus.ts`'s `…GateCorpus()`, which the lexer, grammar,
+    // symbols and recovery specs run over.
+    name: 'gate',
+    async items(type: string): Promise<CorpusItem[]> {
+      if (!typeDirs('corpus.ts').includes(type)) return [];
+      const module = await importType(type, 'corpus.ts');
+      const gates = Object.keys(module).filter((name) => name.endsWith('GateCorpus'));
+      if (gates.length > 1) throw new Error(`src/${type}/corpus.ts: ${gates.join(', ')}: one gate`);
+      const gate = gates[0] === undefined ? undefined : module[gates[0]];
+      return typeof gate === 'function' ? await (gate as () => Promise<CorpusItem[]>)() : [];
+    },
+  },
+];
+
+/** Every item of `type`'s capture, from every source, in source order. */
+export async function captureCorpus(type: string): Promise<CorpusItem[]> {
+  if (!CAPTURE_TYPES.includes(type))
+    throw new Error(`no capture for "${type}"; the types are ${CAPTURE_TYPES.join(', ')}`);
+  const items: CorpusItem[] = [];
+  for (const source of CAPTURE_SOURCES)
+    for (const { id, source: text } of await source.items(type)) items.push({ id, source: text });
+  return items;
+}

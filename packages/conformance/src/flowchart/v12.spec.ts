@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { loadOracle } from '../index.ts';
 import { FLOWCHART_V12_TYPES, flowchartV12Snapshot } from './v12.ts';
 
+/**
+ * After #1044 (D863, decided in #1607): this spec tests the flowchart DB snapshot
+ * (`flowchart/v12.ts`), which T5 (#1611) moves into the capture command as part of the model
+ * capturer. Until then parity reads v12's DBs live, so this spec stays as it is. T5 turns its
+ * cases into the model capturer's self-check (`capture/`): the command runs them before it writes
+ * a line and stops if one fails. It goes with the command at 13.0 (#1619).
+ */
+
 async function snapshotOf(source: string) {
   const result = await (await loadOracle()).parse(source);
   if (!result.accepted) throw new Error(result.error);

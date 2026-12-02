@@ -10,7 +10,8 @@ Implementing a whole spec with one agent per ticket? Also read [orchestration.md
 | --- | --- |
 | Requirements, design, decisions | `v13/docs/{REQUIREMENTS,DESIGN,DECISIONS}.md`. Cite R-ids and D-ids. |
 | v12 source (deleted from the branch) | `git show fa796a943:packages/mermaid/src/diagrams/<type>/…`: the jison grammar, the DB, the renderer and the specs |
-| v12 at runtime (the **oracle**) | the `mermaid-v12` dev dependency in `packages/conformance`. `src/oracle.ts` stubs DOMPurify so it parses in Node. |
+| v12's results (the **capture**, D863) | `packages/conformance/captured/v12/<type>.jsonl`: v12's answer for every item of the type's corpus, one line per item (format in `src/capture/format.ts`). Specs read it with `loadCapture(type)` and never load v12. After adding or changing a fixture or corpus string, run `pnpm capture:v12 <type>` in `packages/conformance` and commit the file; `src/capture/captured.spec.ts` fails until you do. Say in the PR why capture lines changed. |
+| v12 at runtime (the **oracle**) | the `mermaid-v12` dev dependency in `packages/conformance`, loaded only by the capture command. `src/oracle.ts` stubs DOMPurify so it parses in Node. Until #1044's tickets land, some spec families still call it live; a new spec reads the capture instead, and a kind the capture lacks is added to the command, not called from the spec. |
 | Plugin contract | `DiagramPlugin<M, L>` in `@mermaid-js/core` (DESIGN §12.1) |
 | Worked example | `packages/diagram-flowchart` (`parser/`, `render/`, `grammar/`, `v12-specs/`) |
 | Parity runner | `packages/conformance`: export the type's `DiagramAdapter` suite from `src/<type>/suite.ts` (`parity`); `src/registry.ts` finds it. The jison lexer oracle for every jison type is `loadJisonLexerOracle(type)` in `src/jison/oracle.ts` (D212). |
@@ -51,7 +52,7 @@ Each step is one ticket. Every ticket tests through the public seam, `createMerm
 Also read [pitfalls.md](pitfalls.md): what went wrong in the flowchart port, as rules per ticket.
 
 - **Escalate decisions.** Anything that contradicts DESIGN, REQUIREMENTS or a D-id, or changes a v12 default or v12 semantics, stops and goes to the maintainer as a question. Implement the documented behaviour meanwhile. Record each answer as a D-id row in DECISIONS.md.
-- **The oracle decides syntax.** When a v12 spec and the oracle disagree, the oracle wins and the spec gets a skip with a reason. Fix the parser, not the spec.
+- **The oracle decides syntax.** Its answers reach the specs through the capture. When a v12 spec and the oracle disagree, the oracle wins and the spec gets a skip with a reason. Fix the parser, not the spec.
 - **No theme names, no look.** A diagram package never checks a theme name or `look`; every family difference is a theme variable (D152, [theming.md](theming.md)).
 - **Isolation.** A diagram package imports only from `@mermaid-js/core` subpaths. It never imports another diagram package.
 - **Measure and report, don't optimise.** Every handoff states its gz size. Size work happens once, at milestone close.

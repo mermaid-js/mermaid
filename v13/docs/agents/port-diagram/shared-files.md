@@ -24,6 +24,7 @@ Until wave 3, every port edited the same ~60 shared files: package lists, table 
 | MIGRATION.md section(s) | `v13/docs/migration/<type>.md`, starting with `## ` | `gen:config` |
 | Parity suite | `packages/conformance/src/<type>/suite.ts`, `export const parity = [...]` | `src/registry.ts` (was `PARITY_SUITES`) |
 | jison / Langium lexer / v12 harvest rows | `packages/conformance/src/<type>/tables.ts`, `export const jison \| langium \| harvest = { <name>: … }` | `src/tables.ts` (was `JISON_TYPES`, `LANGIUM_LEXERS`, `HARVESTS`, and the smoke spec's list) |
+| v12's results for your corpus (D863) | run `pnpm capture:v12 <type>` in `packages/conformance`; commit `captured/v12/<type>.jsonl`. The types are the folders with a `suite.ts`; the items are your parity suite and your `corpus.ts`'s `…GateCorpus()` (`src/capture/sources.ts`) | `src/capture/captured.spec.ts` |
 | Divergences | `packages/conformance/divergences/<type>.json` | `loadDivergences(DIVERGENCES_DIR)` (was `divergences.json`) |
 | Outline (hand-drawn hook) cases | `packages/conformance/src/<type>/outline.ts`, `export const outline` | outline specs |
 | YAML front-matter digests | one line per fixture, written by `pnpm vitest run packages/conformance/src/yaml-tree.spec.ts -u` to `src/__snapshots__/yaml-tree/<folder>.txt`; a new fixture passes unpinned until then | yaml-tree spec |

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { langiumParserVersions, loadLangiumLexerOracle } from './langium-lexer.ts';
 
+/**
+ * After #1044 (D863, decided in #1607): this spec tests the Langium lexer oracle, which only the
+ * capture command will load once T2 (#1608) moves the lexer oracles into it. Until then the
+ * lexer specs still run the oracle live, so this spec stays as it is. T2 turns its cases into the
+ * tokens capturer's self-check (`capture/`): the command runs them before it writes a line and
+ * stops if one fails, and the version pin becomes part of the command's version check. It goes
+ * with the command at 13.0 (#1619).
+ */
+
 describe('the Langium lexer oracle (D213, D220)', () => {
   it('pins the @mermaid-js/parser that mermaid@12.2.0 resolves, exactly', () => {
     const { alias, v12 } = langiumParserVersions();

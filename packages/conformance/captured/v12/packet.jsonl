@@ -1,0 +1,691 @@
+{"id":"e2e/baseline/accessibility/acc-title-and-descr.mmd","hash":"sha256:ab5d361f8d379c4b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/accessibility/acc-title-and-descr.mmd (CRLF)","hash":"sha256:59a3aad9895231e2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/accessibility/acc-title-and-descr.mmd (commented)","hash":"sha256:dbf89211ffa738a2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/config/sixteen-bits-per-row.mmd","hash":"sha256:af80762ea1ec1933","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/config/sixteen-bits-per-row.mmd (CRLF)","hash":"sha256:a061873230bf58ce","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/config/sixteen-bits-per-row.mmd (commented)","hash":"sha256:b9c129f80418adfa","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/fields/split-and-plus.mmd","hash":"sha256:50d84c1747ca28a8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/fields/split-and-plus.mmd (CRLF)","hash":"sha256:744f13b2d7d63713","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/fields/split-and-plus.mmd (commented)","hash":"sha256:7bab1413dd5e1873","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/front-matter-title.mmd","hash":"sha256:9c7c3a39afd5a7ae","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/front-matter-title.mmd (CRLF)","hash":"sha256:528d88bd5a623807","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/front-matter-title.mmd (commented)","hash":"sha256:384985d26a7c3628","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/line-breaks-and-entities.mmd","hash":"sha256:4eeddb110bc18a19","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/line-breaks-and-entities.mmd (CRLF)","hash":"sha256:54dd68c2401e9e81","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/line-breaks-and-entities.mmd (commented)","hash":"sha256:9769c2dc10819017","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/long-label-one-bit.mmd","hash":"sha256:e408c671a882c685","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/long-label-one-bit.mmd (CRLF)","hash":"sha256:b2f52cd387ce86f9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/text/long-label-one-bit.mmd (commented)","hash":"sha256:2333182fe68ac3f6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/theme-variables/flat-over-nested-redux.mmd","hash":"sha256:50e6639ff29df657","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/theme-variables/flat-over-nested-redux.mmd (CRLF)","hash":"sha256:2984455e2f182c93","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/theme-variables/flat-over-nested-redux.mmd (commented)","hash":"sha256:eca7d6d4828368de","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/theme-variables/nested-dark.mmd","hash":"sha256:a6f181ad1bbd86d4","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/theme-variables/nested-dark.mmd (CRLF)","hash":"sha256:e286eaf7c9430e8b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/theme-variables/nested-dark.mmd (commented)","hash":"sha256:67a4fe8a84aa8019","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/base.mmd","hash":"sha256:c6c18e598aae92cf","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/base.mmd (CRLF)","hash":"sha256:a07a3b6384316729","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/base.mmd (commented)","hash":"sha256:417f58ed1297caf9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/dark.mmd","hash":"sha256:8ba37727af44ad31","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/dark.mmd (CRLF)","hash":"sha256:1be57cbebd9871ac","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/dark.mmd (commented)","hash":"sha256:b49102e96f9a95ef","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/default.mmd","hash":"sha256:8d273576326f96f9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/default.mmd (CRLF)","hash":"sha256:eb20fc3ebc505fa5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/default.mmd (commented)","hash":"sha256:848cdd64cfec1110","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/forest.mmd","hash":"sha256:fc66b65985a47aa5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/forest.mmd (CRLF)","hash":"sha256:a27f55fa4a4e892e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/forest.mmd (commented)","hash":"sha256:288da29109966963","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neo-dark.mmd","hash":"sha256:785b5e42f0e54608","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neo-dark.mmd (CRLF)","hash":"sha256:f7c8fb53a4ae5a23","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neo-dark.mmd (commented)","hash":"sha256:a4b7b87ea6f5010f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neo.mmd","hash":"sha256:071974df63cdba11","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neo.mmd (CRLF)","hash":"sha256:9b18d83fa96967bb","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neo.mmd (commented)","hash":"sha256:7b2f345f8188808e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neutral.mmd","hash":"sha256:eca6a732c98444ab","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neutral.mmd (CRLF)","hash":"sha256:33296cb46364d6b2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/neutral.mmd (commented)","hash":"sha256:7c84059b3554c984","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-color.mmd","hash":"sha256:2e21e98e15af980f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-color.mmd (CRLF)","hash":"sha256:534a7bf4f49d7f40","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-color.mmd (commented)","hash":"sha256:178370287982648f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-dark-color.mmd","hash":"sha256:169c3eec838c722c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-dark-color.mmd (CRLF)","hash":"sha256:e2efa41871e803d8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-dark-color.mmd (commented)","hash":"sha256:8737c0f1435a49d1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-dark.mmd","hash":"sha256:51ea8be44ec12379","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-dark.mmd (CRLF)","hash":"sha256:efe5519e3a627829","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux-dark.mmd (commented)","hash":"sha256:951f264874db7a08","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux.mmd","hash":"sha256:c0ad996711627de1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux.mmd (CRLF)","hash":"sha256:c816b99fca06f04e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/baseline/themes/redux.mmd (commented)","hash":"sha256:5d846d1ae82ecdec","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/accessibility/acc-title-and-descr.mmd","hash":"sha256:ab5d361f8d379c4b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/config/sixteen-bits-per-row.mmd","hash":"sha256:af80762ea1ec1933","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/fields/split-and-plus.mmd","hash":"sha256:50d84c1747ca28a8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/text/front-matter-title.mmd","hash":"sha256:9c7c3a39afd5a7ae","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/text/line-breaks-and-entities.mmd","hash":"sha256:4eeddb110bc18a19","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/text/long-label-one-bit.mmd","hash":"sha256:e408c671a882c685","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/theme-variables/flat-over-nested-redux.mmd","hash":"sha256:50e6639ff29df657","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/theme-variables/nested-dark.mmd","hash":"sha256:a6f181ad1bbd86d4","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/base.mmd","hash":"sha256:c6c18e598aae92cf","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/dark.mmd","hash":"sha256:8ba37727af44ad31","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/default.mmd","hash":"sha256:8d273576326f96f9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/forest.mmd","hash":"sha256:fc66b65985a47aa5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/neo-dark.mmd","hash":"sha256:785b5e42f0e54608","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/neo.mmd","hash":"sha256:071974df63cdba11","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/neutral.mmd","hash":"sha256:eca6a732c98444ab","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/redux-color.mmd","hash":"sha256:2e21e98e15af980f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/redux-dark-color.mmd","hash":"sha256:169c3eec838c722c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/redux-dark.mmd","hash":"sha256:51ea8be44ec12379","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/baseline/themes/redux.mmd","hash":"sha256:c0ad996711627de1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/nightly-check/bit-numbers-crowded.mmd","hash":"sha256:e70d64fe1f0147e1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/nightly-check/label-four-lines-grows-row.mmd","hash":"sha256:fff93df51e270db0","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/nightly-check/label-syntax-compat.mmd","hash":"sha256:3942550964af6ce8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/nightly-check/label-syntax.mmd","hash":"sha256:5191401df0c169a1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/nightly-check/label-three-lines-grows-row.mmd","hash":"sha256:b9b1505176804d3c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/nightly-check/label-two-lines-fits.mmd","hash":"sha256:82a4ac071179bfa5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/pr-check/should-render-a-complex-packet-diagram-with-showbits-false.mmd","hash":"sha256:4be300e4b8ce652b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/pr-check/should-render-a-complex-packet-diagram.mmd","hash":"sha256:aa03403288283924","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/pr-check/should-render-a-packet-diagram-with-descending-bit-order.mmd","hash":"sha256:dbf77ed5cf7c6e4a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/pr-check/should-render-a-simple-packet-beta-diagram.mmd","hash":"sha256:d6f17eac35f51786","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/pr-check/should-render-a-simple-packet-diagram-without-ranges.mmd","hash":"sha256:dc78bf67942904ef","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/diagrams/packet/pr-check/should-render-a-simple-packet-diagram.mmd","hash":"sha256:1a3a01f3b4638293","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/bit-numbers-crowded.mmd","hash":"sha256:e70d64fe1f0147e1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/bit-numbers-crowded.mmd (CRLF)","hash":"sha256:a2a42f5130fc1d30","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/bit-numbers-crowded.mmd (commented)","hash":"sha256:c8310126e953005a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-four-lines-grows-row.mmd","hash":"sha256:fff93df51e270db0","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-four-lines-grows-row.mmd (CRLF)","hash":"sha256:443676314ded7c78","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-four-lines-grows-row.mmd (commented)","hash":"sha256:46ae6a34ecbc9333","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-syntax-compat.mmd","hash":"sha256:3942550964af6ce8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-syntax-compat.mmd (CRLF)","hash":"sha256:196a3de500e773eb","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-syntax-compat.mmd (commented)","hash":"sha256:51f773ab47c68959","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-syntax.mmd","hash":"sha256:5191401df0c169a1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-syntax.mmd (CRLF)","hash":"sha256:bd657d4d2c3658e2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-syntax.mmd (commented)","hash":"sha256:429ed6dd01ed1d4f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-three-lines-grows-row.mmd","hash":"sha256:b9b1505176804d3c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-three-lines-grows-row.mmd (CRLF)","hash":"sha256:b9aea849191b9195","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-three-lines-grows-row.mmd (commented)","hash":"sha256:b53c3b782b5d3f0c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-two-lines-fits.mmd","hash":"sha256:82a4ac071179bfa5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-two-lines-fits.mmd (CRLF)","hash":"sha256:c5a84adafe2e7bf3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/nightly-check/label-two-lines-fits.mmd (commented)","hash":"sha256:a1ff20c278c5392c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-complex-packet-diagram-with-showbits-false.mmd","hash":"sha256:4be300e4b8ce652b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-complex-packet-diagram-with-showbits-false.mmd (CRLF)","hash":"sha256:dbfb6da6b5422989","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-complex-packet-diagram-with-showbits-false.mmd (commented)","hash":"sha256:8657cc84576e9774","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-complex-packet-diagram.mmd","hash":"sha256:aa03403288283924","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-complex-packet-diagram.mmd (CRLF)","hash":"sha256:f7196484c9a77f4c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-complex-packet-diagram.mmd (commented)","hash":"sha256:39695a6f5ee9c1b5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-packet-diagram-with-descending-bit-order.mmd","hash":"sha256:dbf77ed5cf7c6e4a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-packet-diagram-with-descending-bit-order.mmd (CRLF)","hash":"sha256:2c9d4cbab79c5946","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-packet-diagram-with-descending-bit-order.mmd (commented)","hash":"sha256:b6744102bac09c02","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-beta-diagram.mmd","hash":"sha256:d6f17eac35f51786","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-beta-diagram.mmd (CRLF)","hash":"sha256:6eb93777e44cbd2f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-beta-diagram.mmd (commented)","hash":"sha256:eee09e8ac6e69094","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-diagram-without-ranges.mmd","hash":"sha256:dc78bf67942904ef","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-diagram-without-ranges.mmd (CRLF)","hash":"sha256:32ded23a398a7381","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-diagram-without-ranges.mmd (commented)","hash":"sha256:3ce8cbb24ac2b01c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-diagram.mmd","hash":"sha256:1a3a01f3b4638293","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-diagram.mmd (CRLF)","hash":"sha256:f64103e395141728","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"e2e/pr-check/should-render-a-simple-packet-diagram.mmd (commented)","hash":"sha256:8e324693ae652e53","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-block","hash":"sha256:fe724a65a4ff4f76","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-block (CRLF)","hash":"sha256:225a5331ccdb2699","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-block (commented)","hash":"sha256:19363e7a62ee940e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-brace-later","hash":"sha256:8e40e6d0f12b5d08","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-brace-later (CRLF)","hash":"sha256:e2f4f904c37dc190","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-brace-later (commented)","hash":"sha256:edd95d916c3ac4ce","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-glued","hash":"sha256:a65655cf2de9f29c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-glued (CRLF)","hash":"sha256:087efa50f3712664","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-glued (commented)","hash":"sha256:1cdc1b037f1eb589","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 8: unexpected character: ->a<- at offset: 7, skipped 5 characters.\nLexer error on line 2, column 1: unexpected character: ->s<- at offset: 13, skipped 6 characters. "}}
+{"id":"packet-cases/acc-descr-line","hash":"sha256:09320c5edacdb547","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-line (CRLF)","hash":"sha256:f57eb6f81bdc4f8d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-line (commented)","hash":"sha256:58271be43fc1e82a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-descr-then-field","hash":"sha256:6798513d3e4f8701","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[ACC_DESCR] ,[ACC_TITLE] ,[TITLE]>\nbut found: 'accDescr {a}'\nParse error on line 2, column 1: Expecting end of file but found `accDescr {a}`."}}
+{"id":"packet-cases/acc-descr-then-field (CRLF)","hash":"sha256:93858ff1136adbe5","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[ACC_DESCR] ,[ACC_TITLE] ,[TITLE]>\nbut found: 'accDescr {a}'\nParse error on line 2, column 1: Expecting end of file but found `accDescr {a}`."}}
+{"id":"packet-cases/acc-descr-then-field (commented)","hash":"sha256:458ad55d892e2bc0","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 6 characters.\nLexer error on line 3, column 1: unexpected character: ->c<- at offset: 14, skipped 2 characters.\nLexer error on line 3, column 4: unexpected character: ->{<- at offset: 17, skipped 3 characters. "}}
+{"id":"packet-cases/acc-descr-unclosed","hash":"sha256:74a1c2e5153e8491","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 1 characters.\nLexer error on line 2, column 12: unexpected character: ->n<- at offset: 18, skipped 5 characters.\nLexer error on line 2, column 18: unexpected character: ->c<- at offset: 24, skipped 6 characters. "}}
+{"id":"packet-cases/acc-descr-unclosed (CRLF)","hash":"sha256:fea7630ec67fd98e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 1 characters.\nLexer error on line 2, column 12: unexpected character: ->n<- at offset: 18, skipped 5 characters.\nLexer error on line 2, column 18: unexpected character: ->c<- at offset: 24, skipped 6 characters. "}}
+{"id":"packet-cases/acc-descr-unclosed (commented)","hash":"sha256:a80cfe93e8418063","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 1 characters.\nLexer error on line 2, column 12: unexpected character: ->n<- at offset: 18, skipped 5 characters.\nLexer error on line 2, column 18: unexpected character: ->c<- at offset: 24, skipped 6 characters. "}}
+{"id":"packet-cases/acc-descr-unclosed-run","hash":"sha256:320651bfa1dc9b5e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 9 characters.\nLexer error on line 2, column 20: unexpected character: ->{<- at offset: 26, skipped 9 characters.\nLexer error on line 2, column 30: unexpected character: ->{<- at offset: 36, skipped 1 characters. "}}
+{"id":"packet-cases/acc-descr-unclosed-run (CRLF)","hash":"sha256:05fb809410352097","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 9 characters.\nLexer error on line 2, column 20: unexpected character: ->{<- at offset: 26, skipped 9 characters.\nLexer error on line 2, column 30: unexpected character: ->{<- at offset: 36, skipped 1 characters. "}}
+{"id":"packet-cases/acc-descr-unclosed-run (commented)","hash":"sha256:6484fb74e60a03cc","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 9 characters.\nLexer error on line 2, column 20: unexpected character: ->{<- at offset: 26, skipped 9 characters.\nLexer error on line 2, column 30: unexpected character: ->{<- at offset: 36, skipped 1 characters. "}}
+{"id":"packet-cases/acc-descr-word","hash":"sha256:2708b3339816356a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 14 characters.\nLexer error on line 2, column 17: unexpected character: ->x<- at offset: 23, skipped 1 characters. Parse error on line 2, column 15: Expecting token of type 'EOF' but found `:`."}}
+{"id":"packet-cases/acc-descr-word (CRLF)","hash":"sha256:0906b08fa0ac1f2a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 14 characters.\nLexer error on line 2, column 17: unexpected character: ->x<- at offset: 23, skipped 1 characters. Parse error on line 2, column 15: Expecting token of type 'EOF' but found `:`."}}
+{"id":"packet-cases/acc-descr-word (commented)","hash":"sha256:ea0b292ee6b80847","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 5 characters.\nLexer error on line 3, column 1: unexpected character: ->s<- at offset: 13, skipped 9 characters.\nLexer error on line 3, column 12: unexpected character: ->x<- at offset: 24, skipped 1 characters. Parse error on line 3, column 10: Expecting token of type 'EOF' but found `:`."}}
+{"id":"packet-cases/acc-empty","hash":"sha256:c1fd809765e6a722","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-empty (CRLF)","hash":"sha256:6047fe46c7b65cd8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-empty (commented)","hash":"sha256:dab1eb29353a35f3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-title-comment","hash":"sha256:7b7c03b97c8c1e0e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-title-comment (CRLF)","hash":"sha256:d3bd493be8d510c3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-title-comment (commented)","hash":"sha256:638b218991ef0bce","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/acc-title-no-colon","hash":"sha256:07b7a2c2ede0544b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->x<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/acc-title-no-colon (CRLF)","hash":"sha256:55dc60ce14f8bd7b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->x<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/acc-title-no-colon (commented)","hash":"sha256:dab6cb389104d6d7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->x<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/blanks-before-dash","hash":"sha256:e8484e100630a50d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-before-dash (CRLF)","hash":"sha256:681884fee86f9aca","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-before-dash (commented)","hash":"sha256:f219b1f71e42b2f3","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `\n`.\nParse error on line 3, column 2: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/blanks-indented","hash":"sha256:c1dc0e5c5fc66dea","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-indented (CRLF)","hash":"sha256:7961f826aff02edb","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-indented (commented)","hash":"sha256:1f9988fe8f3c7fc2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-none","hash":"sha256:0881e76097c467ac","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-none (CRLF)","hash":"sha256:d20534c6dcf7f647","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-none (commented)","hash":"sha256:b6ccf64c4f87573d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-plus","hash":"sha256:e63dec9aaa89b72c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-plus (CRLF)","hash":"sha256:6ec2825450eff894","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-plus (commented)","hash":"sha256:d4fa6f11cb3d9a61","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type 'INT' but found `\n`."}}
+{"id":"packet-cases/blanks-spaces","hash":"sha256:6346e307326dd74e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-spaces (CRLF)","hash":"sha256:c85e72d2c9438032","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-spaces (commented)","hash":"sha256:d431d32901e272dd","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type ':' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/blanks-tabs","hash":"sha256:aa155d00e8a15fca","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-tabs (CRLF)","hash":"sha256:71c2eb7b4f640795","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/blanks-tabs (commented)","hash":"sha256:4f165b7d1af47a2c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type ':' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/comment-line","hash":"sha256:a2ab0578e17a39b8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/comment-line (CRLF)","hash":"sha256:bf19eebd70e6bc95","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/comment-line (commented)","hash":"sha256:be36e8ce58ca02d5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/comment-trailing","hash":"sha256:bc17eab544eb42e3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/comment-trailing (CRLF)","hash":"sha256:0e79a1bbf51136e0","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/comment-trailing (commented)","hash":"sha256:0cd1a20d0c42654b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-fraction","hash":"sha256:16fed0931aeaaf12","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-fraction (CRLF)","hash":"sha256:65ff0b0b72d66d6c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-fraction (commented)","hash":"sha256:0e1fec67e12b4eb3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-negative","hash":"sha256:c067bb582d02c4fe","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-negative (CRLF)","hash":"sha256:a6dcd1aeaf174b09","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-negative (commented)","hash":"sha256:fcbaee556b8fa360","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-string","hash":"sha256:480249c0eb34c201","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-string (CRLF)","hash":"sha256:d3e1a3bbad581994","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-string (commented)","hash":"sha256:3439cb40722e3251","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-zero","hash":"sha256:f3612c8bd83bd160","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-zero (CRLF)","hash":"sha256:eb92883aadcb749d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-bits-per-row-zero (commented)","hash":"sha256:0a0c37a1130471e9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-front-matter","hash":"sha256:32e351d60e06aefc","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-front-matter (CRLF)","hash":"sha256:635207b074b176fc","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-front-matter (commented)","hash":"sha256:90a904eeabffb04c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/config-padding-negative","hash":"sha256:c868a3e86dbe85dd","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-padding-negative (CRLF)","hash":"sha256:7e46960fa7e75265","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-padding-negative (commented)","hash":"sha256:7b6a82c86d66b0fc","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-row-height-zero","hash":"sha256:4fc43a23da9339f6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-row-height-zero (CRLF)","hash":"sha256:3362521bb903b1f3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/config-row-height-zero (commented)","hash":"sha256:f069804a9c9e3cf8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/cr-only","hash":"sha256:1a5ac803f1e1a074","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/cr-only (CRLF)","hash":"sha256:1a5ac803f1e1a074","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/cr-only (commented)","hash":"sha256:28fc195f39e38b3d","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 4: Expecting token of type 'STRING' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `\"a\"`."}}
+{"id":"packet-cases/crlf","hash":"sha256:57eb568ee618aa23","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/crlf (CRLF)","hash":"sha256:99c6c11780c0a068","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/crlf (commented)","hash":"sha256:7e6bb8d7cb7b7ac2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/dash-run","hash":"sha256:5cd5da37e2495470","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/dash-run (CRLF)","hash":"sha256:912ca0e1eed5bff0","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/dash-run (commented)","hash":"sha256:e0b63413f7945fed","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/dash-triple-glued","hash":"sha256:19224ab3eb784ceb","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->x<- at offset: 10, skipped 1 characters. Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/dash-triple-glued (CRLF)","hash":"sha256:ce0c8fd05bdbc704","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->x<- at offset: 10, skipped 1 characters. Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/dash-triple-glued (commented)","hash":"sha256:b3b85140c50fbe7a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->x<- at offset: 10, skipped 1 characters. Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/directive-before","hash":"sha256:4b288df58f1de0c6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/directive-before (CRLF)","hash":"sha256:a38fb241296272fe","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/directive-before (commented)","hash":"sha256:0d7d6cb16126d568","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/directive-glued","hash":"sha256:162b19e1279d0b2d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 8: unexpected character: ->y<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/directive-glued (CRLF)","hash":"sha256:27f4dcf789f65137","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 8: unexpected character: ->y<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/directive-glued (commented)","hash":"sha256:5f80d87857e53e3e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 8: unexpected character: ->y<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/directive-in-line","hash":"sha256:0fc844a4753ebdeb","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/directive-in-line (CRLF)","hash":"sha256:37eb83c556d9b31a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/directive-in-line (commented)","hash":"sha256:0dcb076fe5c68501","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/field-after-title","hash":"sha256:3c47e3598f134974","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/field-after-title (CRLF)","hash":"sha256:e466cbdeb4ed32d7","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/field-after-title (commented)","hash":"sha256:8b3b2ace54889d8e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->t<- at offset: 7, skipped 3 characters.\nLexer error on line 3, column 1: unexpected character: ->l<- at offset: 11, skipped 2 characters.\nLexer error on line 3, column 4: unexpected character: ->t<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/header-beta-comment","hash":"sha256:160aebc2598bc67c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-beta-comment (CRLF)","hash":"sha256:e495a17fff224ec6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-beta-comment (commented)","hash":"sha256:5ab36be11191f4a7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters.\nLexer error on line 1, column 8: unexpected character: ->b<- at offset: 7, skipped 3 characters.\nLexer error on line 2, column 1: unexpected character: ->a<- at offset: 11, skipped 1 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/header-beta-glued-int","hash":"sha256:6c8f3ea1f6ca06a3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-beta-glued-int (CRLF)","hash":"sha256:6c8f3ea1f6ca06a3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-beta-glued-int (commented)","hash":"sha256:03053311787dcc9a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters.\nLexer error on line 1, column 8: unexpected character: ->b<- at offset: 7, skipped 1 characters.\nLexer error on line 2, column 1: unexpected character: ->e<- at offset: 9, skipped 3 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/header-beta-glued-word","hash":"sha256:1adb7e5ab97e9e92","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 12: unexpected character: ->x<- at offset: 11, skipped 1 characters. "}}
+{"id":"packet-cases/header-beta-glued-word (CRLF)","hash":"sha256:e7c5dfe3a431283d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 12: unexpected character: ->x<- at offset: 11, skipped 1 characters. "}}
+{"id":"packet-cases/header-beta-glued-word (commented)","hash":"sha256:5a657701a3ff09a0","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters.\nLexer error on line 1, column 8: unexpected character: ->b<- at offset: 7, skipped 2 characters.\nLexer error on line 2, column 1: unexpected character: ->t<- at offset: 10, skipped 3 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/header-blank-body","hash":"sha256:9c5ad1531479c6b6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-blank-body (CRLF)","hash":"sha256:eee4b2956fe2c1b0","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-blank-body (commented)","hash":"sha256:a00191b16897ea99","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-blanks","hash":"sha256:764c62f9fce84abc","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-blanks (CRLF)","hash":"sha256:d55a638e2118bdf7","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-blanks (commented)","hash":"sha256:a85b26bb8b550a65","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-comment","hash":"sha256:04b15597d6180e63","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-comment (CRLF)","hash":"sha256:752229a1d6392a75","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-comment (commented)","hash":"sha256:8967803da8aca69e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->c<- at offset: 9, skipped 1 characters. "}}
+{"id":"packet-cases/header-field-same-line","hash":"sha256:cdb742d941e3d91b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-field-same-line (CRLF)","hash":"sha256:cdb742d941e3d91b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-field-same-line (commented)","hash":"sha256:c4ddf141c2547187","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-glued-dash","hash":"sha256:29667c44743478bc","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/header-glued-dash (CRLF)","hash":"sha256:bba0e55dbab5af63","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/header-glued-dash (commented)","hash":"sha256:987e5ce6d05e4ecd","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/header-glued-word","hash":"sha256:d73fc7b72517ac0e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/header-glued-word (CRLF)","hash":"sha256:0940f6ba2aaa25b2","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/header-glued-word (commented)","hash":"sha256:71dd2dc808135c1a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters. Parse error on line 3, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/header-later-line","hash":"sha256:25a445208726a97e","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `packet-beta`."}}
+{"id":"packet-cases/header-later-line (CRLF)","hash":"sha256:5854d8ecf9b78337","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `packet-beta`."}}
+{"id":"packet-cases/header-later-line (commented)","hash":"sha256:020479d69cea26f1","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `packet-beta`."}}
+{"id":"packet-cases/header-mixed-case","hash":"sha256:935122ad6f359aa6","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: Packet-Beta\n0: \"a\""}}
+{"id":"packet-cases/header-mixed-case (CRLF)","hash":"sha256:dd76c10d826bceaf","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: Packet-Beta\n0: \"a\""}}
+{"id":"packet-cases/header-mixed-case (commented)","hash":"sha256:2f27d7c71a717f2c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: Packet-Be\nta\n0: \"a\""}}
+{"id":"packet-cases/header-only","hash":"sha256:7426afc489d0eef9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-only (CRLF)","hash":"sha256:7426afc489d0eef9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-only (commented)","hash":"sha256:daee84c47eeb886c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: pac\nket"}}
+{"id":"packet-cases/header-percent","hash":"sha256:f5987248a37bca07","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 8 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/header-percent (CRLF)","hash":"sha256:ea87668d04f35701","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 8 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/header-percent (commented)","hash":"sha256:f57700097fe922b7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters.\nLexer error on line 2, column 1: unexpected character: ->c<- at offset: 8, skipped 1 characters. Parse error on line 3, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/header-title-same-line","hash":"sha256:dfc61bf1180be7e5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-title-same-line (CRLF)","hash":"sha256:f68204f3d390b421","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/header-title-same-line (commented)","hash":"sha256:02978d6860afdf22","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 8: unexpected character: ->t<- at offset: 7, skipped 3 characters.\nLexer error on line 2, column 1: unexpected character: ->l<- at offset: 11, skipped 2 characters.\nLexer error on line 2, column 4: unexpected character: ->x<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/header-twice","hash":"sha256:cdf1b6f6db6f0bb3","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 1, column 8: Expecting token of type 'EOF' but found `packet`."}}
+{"id":"packet-cases/header-twice (CRLF)","hash":"sha256:d391ee5b1a0f3ec9","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 1, column 8: Expecting token of type 'EOF' but found `packet`."}}
+{"id":"packet-cases/header-twice (commented)","hash":"sha256:871151d9f0346f6e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 8: unexpected character: ->p<- at offset: 7, skipped 3 characters.\nLexer error on line 2, column 1: unexpected character: ->k<- at offset: 11, skipped 3 characters. "}}
+{"id":"packet-cases/header-upper","hash":"sha256:8302c45951884d8c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: PACKET\n0: \"a\""}}
+{"id":"packet-cases/header-upper (CRLF)","hash":"sha256:bb9f856cf64f8539","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: PACKET\n0: \"a\""}}
+{"id":"packet-cases/header-upper (commented)","hash":"sha256:7071f7e8118162fe","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: PACKET\n\n0: \"a\""}}
+{"id":"packet-cases/int-dot-after-long-run","hash":"sha256:9771bc331a3e76cb","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 5: unexpected character: ->5<- at offset: 11, skipped 2 characters. "}}
+{"id":"packet-cases/int-dot-after-long-run (CRLF)","hash":"sha256:fb79b4e9afb7b409","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 5: unexpected character: ->5<- at offset: 11, skipped 2 characters. "}}
+{"id":"packet-cases/int-dot-after-long-run (commented)","hash":"sha256:adccd4e0d6622a07","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 3: unexpected character: ->5<- at offset: 12, skipped 2 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `\n`."}}
+{"id":"packet-cases/int-dot-after-run","hash":"sha256:089dc719d411585a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 3: unexpected character: ->.<- at offset: 9, skipped 1 characters. Parse error on line 2, column 2: Expecting token of type ':' but found `0`."}}
+{"id":"packet-cases/int-dot-after-run (CRLF)","hash":"sha256:009292c567f4ca1f","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 3: unexpected character: ->.<- at offset: 9, skipped 1 characters. Parse error on line 2, column 2: Expecting token of type ':' but found `0`."}}
+{"id":"packet-cases/int-dot-after-run (commented)","hash":"sha256:0a43f619d0c8d2ce","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 3: unexpected character: ->.<- at offset: 9, skipped 1 characters. Parse error on line 2, column 2: Expecting token of type ':' but found `0`."}}
+{"id":"packet-cases/int-dot-start","hash":"sha256:e48d99e6d5f8d5fb","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->.<- at offset: 7, skipped 1 characters. "}}
+{"id":"packet-cases/int-dot-start (CRLF)","hash":"sha256:e4f95479c1695d07","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->.<- at offset: 7, skipped 1 characters. "}}
+{"id":"packet-cases/int-dot-start (commented)","hash":"sha256:8adfdd7c9894019d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->.<- at offset: 7, skipped 1 characters. "}}
+{"id":"packet-cases/int-double-dash","hash":"sha256:f3998b5bd380ad49","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'INT' but found `-`."}}
+{"id":"packet-cases/int-double-dash (CRLF)","hash":"sha256:73cd3503220a11c4","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'INT' but found `-`."}}
+{"id":"packet-cases/int-double-dash (commented)","hash":"sha256:02e5c26913e97376","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/int-double-plus","hash":"sha256:a374f0fd2c903b0c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type 'INT' but found `+`."}}
+{"id":"packet-cases/int-double-plus (CRLF)","hash":"sha256:0cb5d16ce24dd647","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type 'INT' but found `+`."}}
+{"id":"packet-cases/int-double-plus (commented)","hash":"sha256:6d7cbfaeeb56bbc2","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type 'INT' but found `+`."}}
+{"id":"packet-cases/int-exponent","hash":"sha256:16b04fa2a5f7f3a3","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->e<- at offset: 8, skipped 1 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `3`."}}
+{"id":"packet-cases/int-exponent (CRLF)","hash":"sha256:aa66069f56b385c3","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->e<- at offset: 8, skipped 1 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `3`."}}
+{"id":"packet-cases/int-exponent (commented)","hash":"sha256:7c7cefeb9f3a782a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->e<- at offset: 8, skipped 1 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `3`."}}
+{"id":"packet-cases/int-fraction","hash":"sha256:b4a6593567191f3b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->1<- at offset: 7, skipped 2 characters. "}}
+{"id":"packet-cases/int-fraction (CRLF)","hash":"sha256:a58a2738a49b6a38","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->1<- at offset: 7, skipped 2 characters. "}}
+{"id":"packet-cases/int-fraction (commented)","hash":"sha256:17e03a5a3cedf4c4","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->1<- at offset: 7, skipped 2 characters. "}}
+{"id":"packet-cases/int-huge","hash":"sha256:95027653d60ea4d5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/int-huge (CRLF)","hash":"sha256:6ae809c0d9259860","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/int-huge (commented)","hash":"sha256:07658198a0796954","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 11: Expecting token of type ':' but found `\n`."}}
+{"id":"packet-cases/int-leading-zero","hash":"sha256:d24a9e1fe26f2fee","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `1`."}}
+{"id":"packet-cases/int-leading-zero (CRLF)","hash":"sha256:98e5a6de3bb20b6f","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `1`."}}
+{"id":"packet-cases/int-leading-zero (commented)","hash":"sha256:ca6e7367f41a7fef","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `1`."}}
+{"id":"packet-cases/int-negative","hash":"sha256:a853798f0d478798","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/int-negative (CRLF)","hash":"sha256:0b3ce1ac2606c358","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/int-negative (commented)","hash":"sha256:c57322cd72e01317","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/int-plus-range","hash":"sha256:80f5ef752b8c3e04","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type ':' but found `-`."}}
+{"id":"packet-cases/int-plus-range (CRLF)","hash":"sha256:887a0d0e7a5f287f","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type ':' but found `-`."}}
+{"id":"packet-cases/int-plus-range (commented)","hash":"sha256:501d9b8241460603","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type 'INT' but found `\n`.\nParse error on line 3, column 2: Expecting token of type ':' but found `-`."}}
+{"id":"packet-cases/int-plus-zero","hash":"sha256:04db91d510ddeee1","parse":{"accepted":false,"error":"Packet block 0 is invalid. Cannot have a zero bit field."}}
+{"id":"packet-cases/int-plus-zero (CRLF)","hash":"sha256:f2e6834e015753f8","parse":{"accepted":false,"error":"Packet block 0 is invalid. Cannot have a zero bit field."}}
+{"id":"packet-cases/int-plus-zero (commented)","hash":"sha256:b2f87c6f14fe78c4","parse":{"accepted":false,"error":"Packet block 0 is invalid. Cannot have a zero bit field."}}
+{"id":"packet-cases/int-zero-dot","hash":"sha256:ae4d845f357f4a91","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->.<- at offset: 8, skipped 1 characters. "}}
+{"id":"packet-cases/int-zero-dot (CRLF)","hash":"sha256:2599ec6918aeb89c","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->.<- at offset: 8, skipped 1 characters. "}}
+{"id":"packet-cases/int-zero-dot (commented)","hash":"sha256:4ac87fb40f1d5aa0","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->.<- at offset: 8, skipped 1 characters. "}}
+{"id":"packet-cases/int-zero-fraction","hash":"sha256:557dc8210dca7d76","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->.<- at offset: 8, skipped 1 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `5`."}}
+{"id":"packet-cases/int-zero-fraction (CRLF)","hash":"sha256:474d0f580c2d9a2e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->.<- at offset: 8, skipped 1 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `5`."}}
+{"id":"packet-cases/int-zero-fraction (commented)","hash":"sha256:4b7d02622726ff44","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 2: unexpected character: ->.<- at offset: 8, skipped 1 characters. Parse error on line 2, column 3: Expecting token of type ':' but found `5`."}}
+{"id":"packet-cases/int-zero-range","hash":"sha256:39da10afa054d328","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/int-zero-range (CRLF)","hash":"sha256:1a39d4035dd0328e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/int-zero-range (commented)","hash":"sha256:9e2a25ac8bca3410","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/int-zeros","hash":"sha256:01bcba5ab1e6c152","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `0`.\nParse error on line 2, column 3: Expecting token of type ':' but found `0`."}}
+{"id":"packet-cases/int-zeros (CRLF)","hash":"sha256:d03ed0e2dff58dac","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `0`.\nParse error on line 2, column 3: Expecting token of type ':' but found `0`."}}
+{"id":"packet-cases/int-zeros (commented)","hash":"sha256:c9d7d24fd9e87da5","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 2: Expecting token of type ':' but found `0`.\nParse error on line 2, column 3: Expecting token of type ':' but found `0`."}}
+{"id":"packet-cases/line-separator-acc","hash":"sha256:0e6c24a2c8046e48","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-acc (CRLF)","hash":"sha256:48eef45c9eb9ffb9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-acc (commented)","hash":"sha256:cdbc976d252b0324","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-acc-block","hash":"sha256:f12e2870c8e46821","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-acc-block (CRLF)","hash":"sha256:2636fa264a6e3415","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-acc-block (commented)","hash":"sha256:6680fcce0e91e8d5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-before-header","hash":"sha256:9199907f91f7918c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-before-header (CRLF)","hash":"sha256:a17556b2a7110fa7","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-before-header (commented)","hash":"sha256:c8120d5ae3c6c321","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-beta","hash":"sha256:c6034913c69531bc","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 12: unexpected character: -> <- at offset: 11, skipped 1 characters. "}}
+{"id":"packet-cases/line-separator-beta (CRLF)","hash":"sha256:c6034913c69531bc","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 12: unexpected character: -> <- at offset: 11, skipped 1 characters. "}}
+{"id":"packet-cases/line-separator-beta (commented)","hash":"sha256:5bbbe7a66394dfe4","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 6 characters.\nLexer error on line 1, column 8: unexpected character: ->b<- at offset: 7, skipped 2 characters.\nLexer error on line 2, column 1: unexpected character: ->t<- at offset: 10, skipped 3 characters. Parse error on line 1, column 7: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '-'"}}
+{"id":"packet-cases/line-separator-comment","hash":"sha256:9371bbc35ba0c29c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-comment (CRLF)","hash":"sha256:359b2df927cdfb27","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-comment (commented)","hash":"sha256:118a78c7ee8978b9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-fields","hash":"sha256:6ef3241889483def","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: -> <- at offset: 13, skipped 1 characters. Parse error on line 2, column 8: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '1'"}}
+{"id":"packet-cases/line-separator-fields (CRLF)","hash":"sha256:c9014d3f17406c29","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: -> <- at offset: 13, skipped 1 characters. Parse error on line 2, column 8: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '1'"}}
+{"id":"packet-cases/line-separator-fields (commented)","hash":"sha256:2809667632dfdd48","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 4: unexpected character: -> <- at offset: 14, skipped 1 characters. Parse error on line 2, column 4: Expecting token of type 'STRING' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `\"a\"`."}}
+{"id":"packet-cases/line-separator-header","hash":"sha256:2fed95da17861b9d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 7: unexpected character: -> <- at offset: 6, skipped 1 characters. "}}
+{"id":"packet-cases/line-separator-header (CRLF)","hash":"sha256:2fed95da17861b9d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 7: unexpected character: -> <- at offset: 6, skipped 1 characters. "}}
+{"id":"packet-cases/line-separator-header (commented)","hash":"sha256:10457a4a33f63e3d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: -> <- at offset: 7, skipped 1 characters. "}}
+{"id":"packet-cases/line-separator-string","hash":"sha256:d765fea45686d45b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-string (CRLF)","hash":"sha256:d80bdab6bbcc9e57","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-string (commented)","hash":"sha256:37544aa1a3d4014a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-title","hash":"sha256:b6ee27400f7f0d2c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-title (CRLF)","hash":"sha256:984304337074f7f6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-title (commented)","hash":"sha256:1bd05d6dba5c71f3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-trailing-comment","hash":"sha256:b449982063810b26","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-trailing-comment (CRLF)","hash":"sha256:9532d70d28e27028","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/line-separator-trailing-comment (commented)","hash":"sha256:1efa91005ece0410","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-header-beta-plus","hash":"sha256:370dce5936cf8370","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-header-beta-plus (CRLF)","hash":"sha256:af5183efb8b81845","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-header-beta-plus (commented)","hash":"sha256:a98fe8e278999d42","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-huge-bits","hash":"sha256:1b5f23bbf4141ab9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-huge-bits (CRLF)","hash":"sha256:323cfdfca2b436e5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-huge-bits (commented)","hash":"sha256:a91c6dd29c351989","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-labels-repeat","hash":"sha256:de0c88ee6d1c2fe2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-labels-repeat (CRLF)","hash":"sha256:06d18c4e2a0042ae","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-labels-repeat (commented)","hash":"sha256:63c4c0fb7e6ba737","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-plus-after-range","hash":"sha256:f24762e0e0276a72","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-plus-after-range (CRLF)","hash":"sha256:1b112171b58b40fc","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-plus-after-range (commented)","hash":"sha256:27537a4adb334612","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-plus-chain","hash":"sha256:36a9f06e4fa392ea","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-plus-chain (CRLF)","hash":"sha256:a66ff8fb07077ba3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-plus-chain (commented)","hash":"sha256:5a70b3717119c268","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-row-cap","hash":"sha256:ba52bf4deffed1b1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-row-cap (CRLF)","hash":"sha256:051df4c540e75835","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-row-cap (commented)","hash":"sha256:1f464cc5194fc04f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-row-cap-exact","hash":"sha256:3107fe731e92e9f1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-row-cap-exact (CRLF)","hash":"sha256:eed13af6ec9f095a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-row-cap-exact (commented)","hash":"sha256:39df91585a8e8b0c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 4: Expecting token of type ':' but found `\n`."}}
+{"id":"packet-cases/parser-row-cap-then-error","hash":"sha256:0082e029542df9ab","parse":{"accepted":false,"error":"Packet block 5 - 5 is not contiguous. It should start from 320040."}}
+{"id":"packet-cases/parser-row-cap-then-error (CRLF)","hash":"sha256:d16753311d01b613","parse":{"accepted":false,"error":"Packet block 5 - 5 is not contiguous. It should start from 320040."}}
+{"id":"packet-cases/parser-row-cap-then-error (commented)","hash":"sha256:2aa2d344fcc10353","parse":{"accepted":false,"error":"Packet block 5 - 5 is not contiguous. It should start from 320040."}}
+{"id":"packet-cases/parser-split-default","hash":"sha256:882d186312259557","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-default (CRLF)","hash":"sha256:db4f92923b996af2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-default (commented)","hash":"sha256:ef53cae6ad9d51f1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-directive","hash":"sha256:f70f09b6326ae3f8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-directive (CRLF)","hash":"sha256:25d63578546f0439","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-directive (commented)","hash":"sha256:fc0d146f0fe21b9d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-front-matter","hash":"sha256:868302f255d3acad","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-front-matter (CRLF)","hash":"sha256:d2e48a14d26264b2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-front-matter (commented)","hash":"sha256:4e5d102babe6390c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-one-bit-rows","hash":"sha256:6701fc5d910558b6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-one-bit-rows (CRLF)","hash":"sha256:23e097fd1f5f3ee0","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-one-bit-rows (commented)","hash":"sha256:77399fd96436636b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-string-bits-per-row","hash":"sha256:dfa8c90116fa68d6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-string-bits-per-row (CRLF)","hash":"sha256:319dd44821e9eda8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-split-string-bits-per-row (commented)","hash":"sha256:7d8a13015d64965a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-title-and-fields","hash":"sha256:eeef6153f3941ec6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-title-and-fields (CRLF)","hash":"sha256:5bf07761ef6dd57b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/parser-title-and-fields (commented)","hash":"sha256:723e97566a92d388","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/recovery-acc-descr-unclosed","hash":"sha256:3ddd8bfdec375ad7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 1 characters.\nLexer error on line 2, column 12: unexpected character: ->x<- at offset: 18, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-acc-descr-unclosed (CRLF)","hash":"sha256:dd4e3114150f03b5","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 1 characters.\nLexer error on line 2, column 12: unexpected character: ->x<- at offset: 18, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-acc-descr-unclosed (commented)","hash":"sha256:8ecb5d0be4b3680a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->{<- at offset: 16, skipped 1 characters.\nLexer error on line 2, column 12: unexpected character: ->x<- at offset: 18, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-acc-title-no-colon","hash":"sha256:07b7a2c2ede0544b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->x<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-acc-title-no-colon (CRLF)","hash":"sha256:55dc60ce14f8bd7b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->x<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-acc-title-no-colon (commented)","hash":"sha256:dab6cb389104d6d7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->a<- at offset: 7, skipped 8 characters.\nLexer error on line 2, column 10: unexpected character: ->x<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-colon-alone","hash":"sha256:6fddd013afc7f953","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `:`."}}
+{"id":"packet-cases/recovery-colon-alone (CRLF)","hash":"sha256:d25717ffd5a7965e","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `:`."}}
+{"id":"packet-cases/recovery-colon-alone (commented)","hash":"sha256:68c333e780124457","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `:`."}}
+{"id":"packet-cases/recovery-dash-without-end","hash":"sha256:9ce451cf12232693","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'INT' but found `:`."}}
+{"id":"packet-cases/recovery-dash-without-end (CRLF)","hash":"sha256:374aeba50805cac3","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'INT' but found `:`."}}
+{"id":"packet-cases/recovery-dash-without-end (commented)","hash":"sha256:afafcd37ca406b71","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'INT' but found `:`."}}
+{"id":"packet-cases/recovery-exponent","hash":"sha256:6497f15e5d34f8c7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 2: unexpected character: ->e<- at offset: 17, skipped 1 characters. Parse error on line 3, column 3: Expecting token of type ':' but found `3`."}}
+{"id":"packet-cases/recovery-exponent (CRLF)","hash":"sha256:7728472365ba8444","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 2: unexpected character: ->e<- at offset: 17, skipped 1 characters. Parse error on line 3, column 3: Expecting token of type ':' but found `3`."}}
+{"id":"packet-cases/recovery-exponent (commented)","hash":"sha256:ed70a63406378b91","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 2: unexpected character: ->e<- at offset: 17, skipped 1 characters. Parse error on line 3, column 3: Expecting token of type ':' but found `3`."}}
+{"id":"packet-cases/recovery-field-after-acc-descr","hash":"sha256:966a0ce22bcb39ce","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[ACC_DESCR] ,[ACC_TITLE] ,[TITLE]>\nbut found: 'accDescr {x}'\nParse error on line 2, column 1: Expecting end of file but found `accDescr {x}`."}}
+{"id":"packet-cases/recovery-field-after-acc-descr (CRLF)","hash":"sha256:5e86f9c9234afb4d","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[ACC_DESCR] ,[ACC_TITLE] ,[TITLE]>\nbut found: 'accDescr {x}'\nParse error on line 2, column 1: Expecting end of file but found `accDescr {x}`."}}
+{"id":"packet-cases/recovery-field-after-acc-descr (commented)","hash":"sha256:fd68900c70413a53","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[ACC_DESCR] ,[ACC_TITLE] ,[TITLE]>\nbut found: 'accDescr {x}'\nParse error on line 2, column 1: Expecting end of file but found `accDescr {x}`."}}
+{"id":"packet-cases/recovery-fraction","hash":"sha256:faeaf38f96d1412d","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->8<- at offset: 16, skipped 2 characters. "}}
+{"id":"packet-cases/recovery-fraction (CRLF)","hash":"sha256:36a5aaa413c2e6dc","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->8<- at offset: 16, skipped 2 characters. "}}
+{"id":"packet-cases/recovery-fraction (commented)","hash":"sha256:b43f592eb2a274d1","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->8<- at offset: 16, skipped 2 characters. "}}
+{"id":"packet-cases/recovery-gap","hash":"sha256:b0c874b0cc2d6831","parse":{"accepted":false,"error":"Packet block 10 - 15 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-gap (CRLF)","hash":"sha256:c81ed9872541f452","parse":{"accepted":false,"error":"Packet block 10 - 15 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-gap (commented)","hash":"sha256:8f34dd0984c575b0","parse":{"accepted":false,"error":"Packet block 10 - 15 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-gap-then-syntax","hash":"sha256:c5b075f361d92d76","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 6: Expecting token of type ':' but found `\"b\"`."}}
+{"id":"packet-cases/recovery-gap-then-syntax (CRLF)","hash":"sha256:b0ac7824e8fd62c7","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 6: Expecting token of type ':' but found `\"b\"`."}}
+{"id":"packet-cases/recovery-gap-then-syntax (commented)","hash":"sha256:5c432f1d577bbeb9","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 6: Expecting token of type ':' but found `\"b\"`."}}
+{"id":"packet-cases/recovery-glued-header","hash":"sha256:f28e4b7d9a7dab17","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/recovery-glued-header (CRLF)","hash":"sha256:fedc1dfe7850db38","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/recovery-glued-header (commented)","hash":"sha256:7bbe8da744be3b5f","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 1, column 1: unexpected character: ->p<- at offset: 0, skipped 7 characters. Parse error on line 2, column 1: Expecting: one of these possible Token sequences:\n  1. [packet]\n  2. [packet-beta]\nbut found: '0'"}}
+{"id":"packet-cases/recovery-glued-title","hash":"sha256:d3481ce9b0524463","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->x<- at offset: 12, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-glued-title (CRLF)","hash":"sha256:a723c45a75e8a1d9","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->x<- at offset: 12, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-glued-title (commented)","hash":"sha256:7c4b64d1fba97c02","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->x<- at offset: 12, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-label-alone","hash":"sha256:cec15cc4331b92b9","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `\"a\"`."}}
+{"id":"packet-cases/recovery-label-alone (CRLF)","hash":"sha256:a77b79539d4321f9","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `\"a\"`."}}
+{"id":"packet-cases/recovery-label-alone (commented)","hash":"sha256:740f3adc653847b5","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `\"a\"`."}}
+{"id":"packet-cases/recovery-leading-zero","hash":"sha256:9bf32e2fdaf8b94e","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 2: Expecting token of type ':' but found `8`."}}
+{"id":"packet-cases/recovery-leading-zero (CRLF)","hash":"sha256:5fdd001e4f804582","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 2: Expecting token of type ':' but found `8`."}}
+{"id":"packet-cases/recovery-leading-zero (commented)","hash":"sha256:04c087a201f7b7a1","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 2: Expecting token of type ':' but found `8`."}}
+{"id":"packet-cases/recovery-mixed-errors","hash":"sha256:d6c152bc8d437226","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 6, column 5: unexpected character: ->x<- at offset: 44, skipped 1 characters. Parse error on line 3, column 3: Expecting token of type ':' but found `\"b\"`.\nParse error on line 6, column 6: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-mixed-errors (CRLF)","hash":"sha256:6230b19c0ecbf546","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 6, column 5: unexpected character: ->x<- at offset: 44, skipped 1 characters. Parse error on line 3, column 3: Expecting token of type ':' but found `\"b\"`.\nParse error on line 6, column 6: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-mixed-errors (commented)","hash":"sha256:838da436fb6fd9c3","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 6, column 5: unexpected character: ->x<- at offset: 44, skipped 1 characters. Parse error on line 3, column 3: Expecting token of type ':' but found `\"b\"`.\nParse error on line 6, column 6: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-no-colon","hash":"sha256:94cf772d4fe4c50c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 5: Expecting token of type ':' but found `\"a\"`."}}
+{"id":"packet-cases/recovery-no-colon (CRLF)","hash":"sha256:b5c64c185fb53941","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 5: Expecting token of type ':' but found `\"a\"`."}}
+{"id":"packet-cases/recovery-no-colon (commented)","hash":"sha256:a4f9c1c4619ef821","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 5: Expecting token of type ':' but found `\"a\"`."}}
+{"id":"packet-cases/recovery-no-label","hash":"sha256:11cc876817c7a81d","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 5: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-no-label (CRLF)","hash":"sha256:c8642ebb877c7261","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 5: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-no-label (commented)","hash":"sha256:7a2ac7d8cbf5bab5","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 5: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-overlap","hash":"sha256:d83b79311aa10429","parse":{"accepted":false,"error":"Packet block 4 - 15 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-overlap (CRLF)","hash":"sha256:431b2ecf1ccc5a88","parse":{"accepted":false,"error":"Packet block 4 - 15 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-overlap (commented)","hash":"sha256:21a2ab555d878258","parse":{"accepted":false,"error":"Packet block 4 - 15 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-plus-without-count","hash":"sha256:9d4dbee1d75f88a9","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 2: Expecting token of type 'INT' but found `:`."}}
+{"id":"packet-cases/recovery-plus-without-count (CRLF)","hash":"sha256:139e3b8059874e2f","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 2: Expecting token of type 'INT' but found `:`."}}
+{"id":"packet-cases/recovery-plus-without-count (commented)","hash":"sha256:c7389fd3a01a327b","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 3, column 2: Expecting token of type 'INT' but found `:`."}}
+{"id":"packet-cases/recovery-plus-zero","hash":"sha256:789723299f911aa5","parse":{"accepted":false,"error":"Packet block 8 is invalid. Cannot have a zero bit field."}}
+{"id":"packet-cases/recovery-plus-zero (CRLF)","hash":"sha256:8937a01b6475af95","parse":{"accepted":false,"error":"Packet block 8 is invalid. Cannot have a zero bit field."}}
+{"id":"packet-cases/recovery-plus-zero (commented)","hash":"sha256:4d8d2c0328e0122d","parse":{"accepted":false,"error":"Packet block 8 is invalid. Cannot have a zero bit field."}}
+{"id":"packet-cases/recovery-repeated-range","hash":"sha256:1653d02bbcea1ff9","parse":{"accepted":false,"error":"Packet block 0 - 7 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-repeated-range (CRLF)","hash":"sha256:def1600512781182","parse":{"accepted":false,"error":"Packet block 0 - 7 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-repeated-range (commented)","hash":"sha256:fe27c98564eb8d83","parse":{"accepted":false,"error":"Packet block 0 - 7 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-reversed","hash":"sha256:ec18069bc1b15126","parse":{"accepted":false,"error":"Packet block 15 - 8 is invalid. End must be greater than start."}}
+{"id":"packet-cases/recovery-reversed (CRLF)","hash":"sha256:28821d173cdfe015","parse":{"accepted":false,"error":"Packet block 15 - 8 is invalid. End must be greater than start."}}
+{"id":"packet-cases/recovery-reversed (commented)","hash":"sha256:7e28b50a527060e4","parse":{"accepted":false,"error":"Packet block 15 - 8 is invalid. End must be greater than start."}}
+{"id":"packet-cases/recovery-second-header","hash":"sha256:ed59f5e60596c132","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `packet`."}}
+{"id":"packet-cases/recovery-second-header (CRLF)","hash":"sha256:6ad7b4382406eaab","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `packet`."}}
+{"id":"packet-cases/recovery-second-header (commented)","hash":"sha256:dc8a5b6b934f0b4c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `packet`."}}
+{"id":"packet-cases/recovery-semicolon","hash":"sha256:26de42c9f7a1cdac","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 9: unexpected character: ->;<- at offset: 15, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-semicolon (CRLF)","hash":"sha256:50d3f02d82f54015","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 9: unexpected character: ->;<- at offset: 15, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-semicolon (commented)","hash":"sha256:6eee4e6c0ea6b245","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 9: unexpected character: ->;<- at offset: 15, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-stray-character","hash":"sha256:a3bb6dc4b53d8943","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-stray-character (CRLF)","hash":"sha256:841b54b3252d9e99","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-stray-character (commented)","hash":"sha256:c3263a50942b03ab","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-stray-line-keeps-count","hash":"sha256:a868251aced78101","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-stray-line-keeps-count (CRLF)","hash":"sha256:5c5cdb78230e7e66","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-stray-line-keeps-count (commented)","hash":"sha256:3fd4192c2e75d35a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 16, skipped 1 characters. "}}
+{"id":"packet-cases/recovery-three-semantic","hash":"sha256:34484ed1480ca645","parse":{"accepted":false,"error":"Packet block 9 - 9 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-three-semantic (CRLF)","hash":"sha256:3e7e221cacdb1c50","parse":{"accepted":false,"error":"Packet block 9 - 9 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-three-semantic (commented)","hash":"sha256:9c1639a358ab0507","parse":{"accepted":false,"error":"Packet block 9 - 9 is not contiguous. It should start from 8."}}
+{"id":"packet-cases/recovery-two-fields-one-line","hash":"sha256:625104851d830331","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 10: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '8'"}}
+{"id":"packet-cases/recovery-two-fields-one-line (CRLF)","hash":"sha256:9a216b25e4a3f190","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 10: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '8'"}}
+{"id":"packet-cases/recovery-two-fields-one-line (commented)","hash":"sha256:2663b68a8da732cf","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 10: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '8'"}}
+{"id":"packet-cases/recovery-unclosed-label","hash":"sha256:ed0ba4bb06ecc813","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 4: unexpected character: ->\"<- at offset: 19, skipped 2 characters. Parse error on line 3, column 6: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-unclosed-label (CRLF)","hash":"sha256:ae32cb9dbc93d960","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 4: unexpected character: ->\"<- at offset: 19, skipped 2 characters. Parse error on line 3, column 6: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-unclosed-label (commented)","hash":"sha256:86a161deac5937d7","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 4: unexpected character: ->\"<- at offset: 19, skipped 2 characters. Parse error on line 3, column 6: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-unquoted-label","hash":"sha256:3fa1005d78b931b6","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->a<- at offset: 12, skipped 1 characters. Parse error on line 2, column 7: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-unquoted-label (CRLF)","hash":"sha256:cb99cf660b406938","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->a<- at offset: 12, skipped 1 characters. Parse error on line 2, column 7: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/recovery-unquoted-label (commented)","hash":"sha256:0ad8417e2d223431","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->a<- at offset: 12, skipped 1 characters. Parse error on line 2, column 7: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/semicolon-between","hash":"sha256:d62fc9865723356b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: ->;<- at offset: 13, skipped 1 characters. "}}
+{"id":"packet-cases/semicolon-between (CRLF)","hash":"sha256:a741a7ce9bf871b5","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: ->;<- at offset: 13, skipped 1 characters. "}}
+{"id":"packet-cases/semicolon-between (commented)","hash":"sha256:e445f0e60ed5672f","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: ->;<- at offset: 13, skipped 1 characters. "}}
+{"id":"packet-cases/semicolon-end","hash":"sha256:af047c3ed442f6c9","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: ->;<- at offset: 13, skipped 1 characters. "}}
+{"id":"packet-cases/semicolon-end (CRLF)","hash":"sha256:275a2cc4c167ca24","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: ->;<- at offset: 13, skipped 1 characters. "}}
+{"id":"packet-cases/semicolon-end (commented)","hash":"sha256:14ee2d315c004dff","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 7: unexpected character: ->;<- at offset: 13, skipped 1 characters. "}}
+{"id":"packet-cases/semicolon-entity","hash":"sha256:e2d07451bd2cdba1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/semicolon-entity (CRLF)","hash":"sha256:dcc9191948c27830","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/semicolon-entity (commented)","hash":"sha256:c2eba4a563b6b3bf","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'STRING' but found `\n`.\nParse error on line 3, column 2: Expecting token of type 'EOF' but found `\"aﬂ°°59¶ßb\"`."}}
+{"id":"packet-cases/semicolon-style","hash":"sha256:414a7a04c890629a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/semicolon-style (CRLF)","hash":"sha256:619f3b7ce35bed3d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/semicolon-style (commented)","hash":"sha256:987ce4d5040c2546","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/stray-at","hash":"sha256:c4ad81cb60e8359b","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/stray-at (CRLF)","hash":"sha256:d587e11381b966dd","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/stray-at (commented)","hash":"sha256:c869165b275d2a35","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->@<- at offset: 14, skipped 1 characters. "}}
+{"id":"packet-cases/stray-blank-lines","hash":"sha256:489fc05e2d608356","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/stray-blank-lines (CRLF)","hash":"sha256:50798426aa47fed2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/stray-blank-lines (commented)","hash":"sha256:e365385a85640a91","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-backslash-newline","hash":"sha256:6e9837fe6e5c509e","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->\"<- at offset: 10, skipped 3 characters.\nLexer error on line 3, column 1: unexpected character: ->b<- at offset: 14, skipped 2 characters. Parse error on line 2, column 7: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-backslash-newline (CRLF)","hash":"sha256:9a61c55f051aee4a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->\"<- at offset: 10, skipped 3 characters.\nLexer error on line 3, column 1: unexpected character: ->b<- at offset: 14, skipped 2 characters. Parse error on line 2, column 7: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-backslash-newline (commented)","hash":"sha256:3c45a4e8b68c0466","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->\"<- at offset: 10, skipped 3 characters.\nLexer error on line 3, column 1: unexpected character: ->b<- at offset: 14, skipped 2 characters. Parse error on line 2, column 7: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-control-escapes","hash":"sha256:d94d41e335f8c972","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-control-escapes (CRLF)","hash":"sha256:113a6fb0fdbfcc5c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-control-escapes (commented)","hash":"sha256:d9118a62256796f9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-emoji","hash":"sha256:ee5e12c77ea94cdd","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-emoji (CRLF)","hash":"sha256:d617b1e4d2d1f812","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-emoji (commented)","hash":"sha256:15437a6e3d708fcc","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-empty","hash":"sha256:46315f202d3d5ba3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-empty (CRLF)","hash":"sha256:3e1aeb9a99b7b3f4","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-empty (commented)","hash":"sha256:f3bad8a29f19bd30","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-entities","hash":"sha256:8d89d21d9fba2125","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-entities (CRLF)","hash":"sha256:9e9b23e7a1ec604d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-entities (commented)","hash":"sha256:616d1b23e86b0876","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-escapes","hash":"sha256:f011ec9b538b0013","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-escapes (CRLF)","hash":"sha256:63d87c048db186c4","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-escapes (commented)","hash":"sha256:b8211c0015f3e39a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-multiline","hash":"sha256:8141bf02acd3e628","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-multiline (CRLF)","hash":"sha256:8ebd4c7d90dc1561","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-multiline (commented)","hash":"sha256:b4fd0d36511b76a1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-number-label","hash":"sha256:f249f70fbb688ad4","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 4: Expecting token of type 'STRING' but found `1`.\nParse error on line 2, column 5: Expecting token of type ':' but found `\n`."}}
+{"id":"packet-cases/string-number-label (CRLF)","hash":"sha256:9f3db08668d3bd7b","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 4: Expecting token of type 'STRING' but found `1`.\nParse error on line 2, column 5: Expecting token of type ':' but found `\n`."}}
+{"id":"packet-cases/string-number-label (commented)","hash":"sha256:b268ed6a532dffff","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: packe\nt\n0: 1"}}
+{"id":"packet-cases/string-padded","hash":"sha256:b1562713386c3a78","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-padded (CRLF)","hash":"sha256:71342e5b9f59e16e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-padded (commented)","hash":"sha256:db73a76d2702fb47","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 3: Expecting token of type 'STRING' but found `\n`.\nParse error on line 3, column 2: Expecting token of type 'EOF' but found `\"  pad  \"`."}}
+{"id":"packet-cases/string-single","hash":"sha256:f2492f8e1e35a760","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-single (CRLF)","hash":"sha256:a9199c559fff4bed","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-single (commented)","hash":"sha256:532fbd76172a9af5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-tag-quotes","hash":"sha256:2daf0ef48e76d4e2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-tag-quotes (CRLF)","hash":"sha256:3fc9d9af27adb59e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-tag-quotes (commented)","hash":"sha256:549969732a1ad549","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/string-unquoted-label","hash":"sha256:6a9aafd4f28eb05f","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->a<- at offset: 10, skipped 1 characters. Parse error on line 2, column 5: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-unquoted-label (CRLF)","hash":"sha256:cb39ea59c77cb458","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->a<- at offset: 10, skipped 1 characters. Parse error on line 2, column 5: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-unquoted-label (commented)","hash":"sha256:3c2c73ded086ab7a","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: packe\nt\n0: a"}}
+{"id":"packet-cases/string-unterminated-double","hash":"sha256:d93e886da20a5131","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 5: unexpected character: ->b<- at offset: 28, skipped 2 characters. "}}
+{"id":"packet-cases/string-unterminated-double (CRLF)","hash":"sha256:eab4db20a2743018","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 5: unexpected character: ->b<- at offset: 28, skipped 2 characters. "}}
+{"id":"packet-cases/string-unterminated-double (commented)","hash":"sha256:49d58332d0aa0ed2","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 5: unexpected character: ->b<- at offset: 28, skipped 2 characters. "}}
+{"id":"packet-cases/string-unterminated-single","hash":"sha256:8e04f4f10bcf3274","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->'<- at offset: 10, skipped 6 characters.\nLexer error on line 2, column 11: unexpected character: ->c<- at offset: 17, skipped 6 characters. Parse error on line 2, column 17: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-unterminated-single (CRLF)","hash":"sha256:33169df99925e325","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->'<- at offset: 10, skipped 6 characters.\nLexer error on line 2, column 11: unexpected character: ->c<- at offset: 17, skipped 6 characters. Parse error on line 2, column 17: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/string-unterminated-single (commented)","hash":"sha256:5757c3621e605b8a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 4: unexpected character: ->'<- at offset: 10, skipped 1 characters.\nLexer error on line 3, column 1: unexpected character: ->n<- at offset: 12, skipped 5 characters.\nLexer error on line 3, column 7: unexpected character: ->c<- at offset: 18, skipped 6 characters. Parse error on line 2, column 5: Expecting token of type 'STRING' but found `\n`."}}
+{"id":"packet-cases/title-blank","hash":"sha256:d17e631904939dda","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-blank (CRLF)","hash":"sha256:21f40e9a74bc57bf","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-blank (commented)","hash":"sha256:ad181e9add7fbd31","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-comment","hash":"sha256:a7c4cf65f813b6f1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-comment (CRLF)","hash":"sha256:e207ed937020f3c0","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-comment (commented)","hash":"sha256:b3bcb9bfba964656","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-empty","hash":"sha256:0353a59b703b380b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-empty (CRLF)","hash":"sha256:0cd02041b39b67a6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-empty (commented)","hash":"sha256:555a19d1f144697e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter","hash":"sha256:dcfb02dda1e687c1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter (CRLF)","hash":"sha256:79f76fddee3e8442","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter (commented)","hash":"sha256:b8ee5d08fa48418c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter-and-empty","hash":"sha256:3e752bd0e33e6577","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter-and-empty (CRLF)","hash":"sha256:9103df6ea176b867","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter-and-empty (commented)","hash":"sha256:0c7d7241772e8ed1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter-and-text","hash":"sha256:d1e0ae890a089cf2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter-and-text (CRLF)","hash":"sha256:0c2c922f1968e5fd","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-front-matter-and-text (commented)","hash":"sha256:2e10e21169c05cc9","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 1: unexpected character: ->I<- at offset: 14, skipped 2 characters.\nLexer error on line 2, column 4: unexpected character: ->t<- at offset: 17, skipped 4 characters. "}}
+{"id":"packet-cases/title-glued","hash":"sha256:d3481ce9b0524463","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->x<- at offset: 12, skipped 1 characters. "}}
+{"id":"packet-cases/title-glued (CRLF)","hash":"sha256:a723c45a75e8a1d9","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->x<- at offset: 12, skipped 1 characters. "}}
+{"id":"packet-cases/title-glued (commented)","hash":"sha256:7c4b64d1fba97c02","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 2, column 6: unexpected character: ->x<- at offset: 12, skipped 1 characters. "}}
+{"id":"packet-cases/title-glued-comment","hash":"sha256:e8fe67e216c5aeca","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-glued-comment (CRLF)","hash":"sha256:da7251c88fe2570d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-glued-comment (commented)","hash":"sha256:7428b34a40df613e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-tab","hash":"sha256:09e235f5ca6563e2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-tab (CRLF)","hash":"sha256:08685d12e09f9442","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-tab (commented)","hash":"sha256:6b81e5a2852210ee","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-twice","hash":"sha256:acb45082079c5e3f","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-twice (CRLF)","hash":"sha256:0e35880e4b5b7a0a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/title-twice (commented)","hash":"sha256:0dda341cce269355","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/two-fields-one-line","hash":"sha256:0cc83528b1d28a72","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 8: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '1'"}}
+{"id":"packet-cases/two-fields-one-line (CRLF)","hash":"sha256:cada30a3b564e3ac","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 8: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '1'"}}
+{"id":"packet-cases/two-fields-one-line (commented)","hash":"sha256:46a48752f3d2386c","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 2, column 4: Expecting token of type 'STRING' but found `\n`.\nParse error on line 3, column 1: Expecting token of type 'EOF' but found `\"a\"`."}}
+{"id":"packet-cases/unclosed-directive","hash":"sha256:cef4274d4027e074","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/unclosed-directive (CRLF)","hash":"sha256:5d9c23c3e8e1f833","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/unclosed-directive (commented)","hash":"sha256:cf51f745434bfe2b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/unclosed-directive-brace","hash":"sha256:02f31f3269a90567","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/unclosed-directive-brace (CRLF)","hash":"sha256:7d6dd5416b1b1738","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/unclosed-directive-brace (commented)","hash":"sha256:33362bdeac439e77","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-blanks-after-opener","hash":"sha256:38683cc2b53507c7","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-blanks-after-opener (CRLF)","hash":"sha256:bb921c0057aa1bf3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-blanks-after-opener (commented)","hash":"sha256:070c80237b877607","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-close-at-end","hash":"sha256:a11454b708b8d47c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-close-at-end (CRLF)","hash":"sha256:ba7b947728eabc81","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-close-at-end (commented)","hash":"sha256:4b012463d76e437b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-empty","hash":"sha256:48237733b906db04","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-empty (CRLF)","hash":"sha256:d6b57a7879d92603","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-empty (commented)","hash":"sha256:846323c2311f024c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-in-body","hash":"sha256:0dc98f2b1468c8ed","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-in-body (CRLF)","hash":"sha256:0911a95d300b0429","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-in-body (commented)","hash":"sha256:b2e702e5c5fc1b0d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-later-close","hash":"sha256:fb321f3b110ae759","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 7, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/yaml-later-close (CRLF)","hash":"sha256:d963224978c3b782","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 7, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/yaml-later-close (commented)","hash":"sha256:21dbd7a036c07956","parse":{"accepted":false,"error":"Parsing failed:  Parse error on line 7, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/yaml-mid-line","hash":"sha256:232241504f3b4aed","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-mid-line (CRLF)","hash":"sha256:8cc0b94ec9777d91","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-mid-line (commented)","hash":"sha256:aa8b7b15d9e62991","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"packet-cases/yaml-unclosed","hash":"sha256:2f3d3251144b4f4a","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->n<- at offset: 11, skipped 5 characters.\nLexer error on line 3, column 7: unexpected character: ->c<- at offset: 17, skipped 6 characters. Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/yaml-unclosed (CRLF)","hash":"sha256:9d5e45e8fcb15518","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->n<- at offset: 11, skipped 5 characters.\nLexer error on line 3, column 7: unexpected character: ->c<- at offset: 17, skipped 6 characters. Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"packet-cases/yaml-unclosed (commented)","hash":"sha256:8c3e19f06fcc54fd","parse":{"accepted":false,"error":"Parsing failed: Lexer error on line 3, column 1: unexpected character: ->n<- at offset: 11, skipped 5 characters.\nLexer error on line 3, column 7: unexpected character: ->c<- at offset: 17, skipped 6 characters. Parse error on line 2, column 1: Expecting token of type 'EOF' but found `-`."}}
+{"id":"v12-docs/packet.md#1","hash":"sha256:48358a7c12b012d9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#1 (CRLF)","hash":"sha256:d57ee6eba3180b7e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#1 (commented)","hash":"sha256:83f5a4fb46faaa93","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#2","hash":"sha256:fb4fdb7915186d14","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#2 (CRLF)","hash":"sha256:9c5560ecd2721928","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#2 (commented)","hash":"sha256:62c428f3cb9c019d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#3","hash":"sha256:16d2b45d5aab2633","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#3 (CRLF)","hash":"sha256:30e238e141b5ce36","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#3 (commented)","hash":"sha256:df8b390ffb35749c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#4 (in an HTML comment)","hash":"sha256:3567105d88bb41a5","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#4 (in an HTML comment) (CRLF)","hash":"sha256:d6dc60ec79732fed","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-docs/packet.md#4 (in an HTML comment) (commented)","hash":"sha256:a1991bf4b7ebd807","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/multi-diagram-id-uniqueness.spec.ts#1","hash":"sha256:46df3beb847a1a60","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/multi-diagram-id-uniqueness.spec.ts#1 (CRLF)","hash":"sha256:bc2588c6096dec45","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/multi-diagram-id-uniqueness.spec.ts#1 (commented)","hash":"sha256:291e7a43f85c765a","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#1","hash":"sha256:c4580507c7ce0c1c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#1 (CRLF)","hash":"sha256:c4580507c7ce0c1c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#1 (commented)","hash":"sha256:2487c75aacb002fc","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: packe\nt-beta"}}
+{"id":"v12-specs/packet.spec.ts#10","hash":"sha256:5f33ed8c4e8e7b0a","parse":{"accepted":false,"error":"Packet block 18 - 20 is not contiguous. It should start from 16."}}
+{"id":"v12-specs/packet.spec.ts#10 (CRLF)","hash":"sha256:313ee34527b7959f","parse":{"accepted":false,"error":"Packet block 18 - 20 is not contiguous. It should start from 16."}}
+{"id":"v12-specs/packet.spec.ts#10 (commented)","hash":"sha256:c3916b2550f41e04","parse":{"accepted":false,"error":"Packet block 18 - 20 is not contiguous. It should start from 16."}}
+{"id":"v12-specs/packet.spec.ts#11","hash":"sha256:19df4d9d1768ddd3","parse":{"accepted":false,"error":"Packet block 18 - 18 is not contiguous. It should start from 17."}}
+{"id":"v12-specs/packet.spec.ts#11 (CRLF)","hash":"sha256:d7ab4d1e3c20460b","parse":{"accepted":false,"error":"Packet block 18 - 18 is not contiguous. It should start from 17."}}
+{"id":"v12-specs/packet.spec.ts#11 (commented)","hash":"sha256:f7653379b20369f5","parse":{"accepted":false,"error":"Packet block 18 - 18 is not contiguous. It should start from 17."}}
+{"id":"v12-specs/packet.spec.ts#12","hash":"sha256:a9178953af221ea7","parse":{"accepted":false,"error":"Packet block 18 - 18 is not contiguous. It should start from 16."}}
+{"id":"v12-specs/packet.spec.ts#12 (CRLF)","hash":"sha256:161f0e5c52944277","parse":{"accepted":false,"error":"Packet block 18 - 18 is not contiguous. It should start from 16."}}
+{"id":"v12-specs/packet.spec.ts#12 (commented)","hash":"sha256:3d5aeb893091f44a","parse":{"accepted":false,"error":"Packet block 18 - 18 is not contiguous. It should start from 16."}}
+{"id":"v12-specs/packet.spec.ts#13","hash":"sha256:9f3ab14306e4f78b","parse":{"accepted":false,"error":"Packet block 19 - 19 is not contiguous. It should start from 18."}}
+{"id":"v12-specs/packet.spec.ts#13 (CRLF)","hash":"sha256:4bd30aa64d250b5a","parse":{"accepted":false,"error":"Packet block 19 - 19 is not contiguous. It should start from 18."}}
+{"id":"v12-specs/packet.spec.ts#13 (commented)","hash":"sha256:b5c9cf3c65ed687f","parse":{"accepted":false,"error":"Packet block 19 - 19 is not contiguous. It should start from 18."}}
+{"id":"v12-specs/packet.spec.ts#14","hash":"sha256:be4cb4c2d78558d5","parse":{"accepted":false,"error":"Packet block 25 - 20 is invalid. End must be greater than start."}}
+{"id":"v12-specs/packet.spec.ts#14 (CRLF)","hash":"sha256:f8c8a8dbad3db441","parse":{"accepted":false,"error":"Packet block 25 - 20 is invalid. End must be greater than start."}}
+{"id":"v12-specs/packet.spec.ts#14 (commented)","hash":"sha256:38fcf1f7ba687fb8","parse":{"accepted":false,"error":"Packet block 25 - 20 is invalid. End must be greater than start."}}
+{"id":"v12-specs/packet.spec.ts#15","hash":"sha256:a0e6e5caf8ae4c22","parse":{"accepted":false,"error":"Packet block 0 is invalid. Cannot have a zero bit field."}}
+{"id":"v12-specs/packet.spec.ts#15 (CRLF)","hash":"sha256:1d46d9a6239c4622","parse":{"accepted":false,"error":"Packet block 0 is invalid. Cannot have a zero bit field."}}
+{"id":"v12-specs/packet.spec.ts#15 (commented)","hash":"sha256:45e76806b4a36584","parse":{"accepted":false,"error":"Packet block 0 is invalid. Cannot have a zero bit field."}}
+{"id":"v12-specs/packet.spec.ts#2","hash":"sha256:7426afc489d0eef9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#2 (CRLF)","hash":"sha256:7426afc489d0eef9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#2 (commented)","hash":"sha256:daee84c47eeb886c","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: pac\nket"}}
+{"id":"v12-specs/packet.spec.ts#3","hash":"sha256:28c0c7aecc3dc3f6","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#3 (CRLF)","hash":"sha256:cfcf60af96221446","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#3 (commented)","hash":"sha256:8eaccaf130ae61eb","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#4","hash":"sha256:1f35ab663296d27c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#4 (CRLF)","hash":"sha256:a60cba1a8aa1b3ee","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#4 (commented)","hash":"sha256:1396cb9e02a6dc72","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#5","hash":"sha256:3e45f42093d0678e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#5 (CRLF)","hash":"sha256:ad1b794b2facc7ba","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#5 (commented)","hash":"sha256:b79ea49e107d1faf","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#7","hash":"sha256:d8e37bc818361582","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#7 (CRLF)","hash":"sha256:d3ff94b7c97e8098","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#7 (commented)","hash":"sha256:9f7f8af6bc23840c","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#8","hash":"sha256:4cf3f79231649af3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#8 (CRLF)","hash":"sha256:ed9a805b56b0a3ca","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#8 (commented)","hash":"sha256:01cce8257eeb5156","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.spec.ts#9","hash":"sha256:262b8c47e77e63ce","parse":{"accepted":false,"error":"Packet block 18 - 20 is not contiguous. It should start from 17."}}
+{"id":"v12-specs/packet.spec.ts#9 (CRLF)","hash":"sha256:9c7f2c5213e8cfff","parse":{"accepted":false,"error":"Packet block 18 - 20 is not contiguous. It should start from 17."}}
+{"id":"v12-specs/packet.spec.ts#9 (commented)","hash":"sha256:d8d4f790388d6bef","parse":{"accepted":false,"error":"Packet block 18 - 20 is not contiguous. It should start from 17."}}
+{"id":"v12-specs/packet.test.ts#3","hash":"sha256:361203d1d691be61","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#3 (CRLF)","hash":"sha256:361203d1d691be61","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#3 (commented)","hash":"sha256:c2c23268909baf9a","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: packe\nt-beta  "}}
+{"id":"v12-specs/packet.test.ts#4","hash":"sha256:5ae628b0f6306a4b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#4 (CRLF)","hash":"sha256:5ae628b0f6306a4b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#4 (commented)","hash":"sha256:83867f67762681e2","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: packe\nt-beta\t"}}
+{"id":"v12-specs/packet.test.ts#5","hash":"sha256:0f3a22134fe90b61","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#5 (CRLF)","hash":"sha256:d26c6144bab667f3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#5 (commented)","hash":"sha256:047d2309413e03b3","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#7","hash":"sha256:4fa58bdab87c94f1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#7 (CRLF)","hash":"sha256:4fa58bdab87c94f1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#7 (commented)","hash":"sha256:7a26615d3c6cc7ac","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: pac\nket  "}}
+{"id":"v12-specs/packet.test.ts#8","hash":"sha256:9e6d6fd6f41f9cac","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#8 (CRLF)","hash":"sha256:9e6d6fd6f41f9cac","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#8 (commented)","hash":"sha256:f438c9d8fe19b973","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: pac\nket\t"}}
+{"id":"v12-specs/packet.test.ts#9","hash":"sha256:019496791588feb1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#9 (CRLF)","hash":"sha256:e53479eaf0211be2","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.test.ts#9 (commented)","hash":"sha256:df312c7637c8b05d","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.ts#2","hash":"sha256:b83d5cd9e5e81593","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.ts#2 (CRLF)","hash":"sha256:28b2005c8781e5f1","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.ts#2 (commented)","hash":"sha256:f5b541999ff1cc26","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.ts#3","hash":"sha256:3d1ef3e6580a8271","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.ts#3 (CRLF)","hash":"sha256:340436adad9373d9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/packet.ts#3 (commented)","hash":"sha256:caaef965e808c72b","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#1","hash":"sha256:9ef77f05cc47d1e9","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#1 (CRLF)","hash":"sha256:dde200f368272a75","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#1 (commented)","hash":"sha256:aa93c282806bcd55","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#2","hash":"sha256:3b3139631d87dd4e","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#2 (CRLF)","hash":"sha256:5c885c035c2aea70","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#2 (commented)","hash":"sha256:e4fc7456f804c9c8","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#3","hash":"sha256:f4af0e45c2915356","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#3 (CRLF)","hash":"sha256:668aa1afc2ae0eca","parse":{"accepted":true,"diagramType":"packet"}}
+{"id":"v12-specs/renderer.spec.ts#3 (commented)","hash":"sha256:d383533761b91cd8","parse":{"accepted":true,"diagramType":"packet"}}
