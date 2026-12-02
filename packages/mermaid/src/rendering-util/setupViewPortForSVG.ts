@@ -1,6 +1,7 @@
 import { configureSvgSize } from '../setupGraphViewbox.js';
 import type { SVG } from '../diagram-api/types.js';
 import { log } from '../logger.js';
+import { refreshSvgBBox } from './refreshSvgBBox.js';
 
 export const setupViewPortForSVG = (
   svg: SVG,
@@ -26,6 +27,9 @@ export const setupViewPortForSVG = (
 };
 
 const calculateDimensionsWithPadding = (svg: SVG, padding: number) => {
+  // The root <svg> can still hold a stale aggregate box after html labels were
+  // resized, so re-attach it before reading the box the viewBox is built from.
+  refreshSvgBBox(svg);
   const bounds = svg.node()?.getBBox() || { width: 0, height: 0, x: 0, y: 0 };
   return {
     width: bounds.width + padding * 2,
