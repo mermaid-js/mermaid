@@ -4,7 +4,7 @@
  * 120, 128-129 and 163-164): each drawn set `i` takes the `i % n`th of the `venn1`–`venn8` it
  * finds, else
  * `primaryColor`; its label lightens that colour by 30 when `background` is dark and darkens it
- * otherwise (khroma); the title is `vennTitleTextColor`, overlap labels and text nodes
+ * otherwise (khroma 2.1.0, the version v12 uses, a direct dev dependency: D863); the title is `vennTitleTextColor`, overlap labels and text nodes
  * `vennSetTextColor`. v13 resolves the same through the plugin's table (`theme/table.ts`) and
  * its paints (`vennPaints`). Colours compare as hex.
  *
@@ -326,8 +326,9 @@ const V12_THEME: V12Calls<string | undefined> = {
 
 const v12Theme = v12Calls('v12Theme', V12_THEME);
 
-/** khroma, as v12 resolves it (a dependency of `mermaid@12.2.0`, not of conformance). */
-const khroma = createRequire(createRequire(import.meta.url).resolve('mermaid-v12'))('khroma') as {
+/** khroma, loaded with `require`: its type declarations re-export without file extensions. */
+const require = createRequire(import.meta.url);
+const khroma = require('khroma') as {
   isDark(c: string): boolean;
   lighten(c: string, n: number): string;
   darken(c: string, n: number): string;

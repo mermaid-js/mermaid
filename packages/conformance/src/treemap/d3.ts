@@ -1,6 +1,7 @@
 /**
- * The d3 side of treemap's layout oracle (#485): d3-hierarchy and d3-format as `mermaid@12.2.0`
- * resolves them (3.1.2 each, through its `d3@7.9.0`), and v12's two uses of them, copied from
+ * The d3 side of treemap's layout oracle (#485): d3-hierarchy and d3-format 3.1.2, the versions
+ * `mermaid@12.2.0` resolves through its `d3@7.9.0`, as direct dev dependencies (D863), and v12's
+ * two uses of them, copied from
  * `renderer.ts` at the harvest commit: the value formatter (`:50-77`) and the treemap layout
  * (`:144-161`). The treemap package re-implements both with no dependency (R-PERF-2); the specs
  * compare its output with what these give.
@@ -49,23 +50,21 @@ export interface D3 {
 
 let loading: Promise<D3> | undefined;
 
-/** Loads (once) d3-hierarchy and d3-format from mermaid\@12's own `d3`. */
+/** Loads (once) d3-hierarchy and d3-format. */
 export function loadD3(): Promise<D3> {
   loading ??= load();
   return loading;
 }
 
 async function load(): Promise<D3> {
-  const here = createRequire(import.meta.url);
-  const mermaid = createRequire(realpathSync(here.resolve('mermaid-v12/package.json')));
-  const d3 = createRequire(realpathSync(mermaid.resolve('d3')));
-  const entry = async (name: string): Promise<[Record<string, unknown>, string]> => {
-    const main = realpathSync(d3.resolve(name));
+  const require = createRequire(import.meta.url);
+  const entry = async (resolved: string): Promise<[Record<string, unknown>, string]> => {
+    const main = realpathSync(resolved);
     const version = /@(\d+\.\d+\.\d+)\//.exec(main)?.[1] ?? 'unknown';
     return [(await import(pathToFileURL(main).href)) as Record<string, unknown>, version];
   };
-  const [hierarchy, hierarchyVersion] = await entry('d3-hierarchy');
-  const [format, formatVersion] = await entry('d3-format');
+  const [hierarchy, hierarchyVersion] = await entry(require.resolve('d3-hierarchy'));
+  const [format, formatVersion] = await entry(require.resolve('d3-format'));
   return {
     hierarchy: hierarchy.hierarchy as D3['hierarchy'],
     treemap: hierarchy.treemap as D3['treemap'],
