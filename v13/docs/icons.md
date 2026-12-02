@@ -26,8 +26,8 @@ flowchart LR
 npm install mermaid@v13-alpha @mermaid-js/plugin-icons@v13-alpha @iconify-json/logos
 ```
 
-With the plugin installed, Node and bundlers using `@mermaid-js/bundler-plugin` turn it on by
-themselves. Otherwise register it before the first render:
+With the plugin installed, Node turns it on by itself. Otherwise, in a bundled app for example,
+register it before the first render:
 
 ```js
 import mermaid from 'mermaid';

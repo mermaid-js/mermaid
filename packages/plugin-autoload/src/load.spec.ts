@@ -1,5 +1,5 @@
 /**
- * The manifest loader's two helpers that the language server and the bundler plugin share
+ * The manifest loader's two helpers, which the language server uses too
  * (C-129): picking a detector module's function, and an import under a time limit.
  */
 import { mkdtempSync, writeFileSync } from 'node:fs';
