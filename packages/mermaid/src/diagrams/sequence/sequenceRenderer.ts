@@ -8,6 +8,7 @@ import * as svgDrawCommon from '../common/svgDrawCommon.js';
 import { getConfig } from '../../diagram-api/diagramAPI.js';
 import { actorStackHeight } from './actorBands.js';
 import assignWithDepth from '../../assignWithDepth.js';
+import { getUserDefinedConfig } from '../../config.js';
 import utils from '../../utils.js';
 import { configureSvgSize } from '../../setupGraphViewbox.js';
 import type { Diagram } from '../../Diagram.js';
@@ -880,7 +881,12 @@ export const setConf = function (cnf) {
     conf.actorFontFamily = conf.noteFontFamily = conf.messageFontFamily = cnf.fontFamily;
   }
   if (cnf.fontSize) {
-    conf.actorFontSize = conf.noteFontSize = conf.messageFontSize = cnf.fontSize;
+    const userConfig = getUserDefinedConfig();
+    // Keep an explicit global size as an override, but let individual sizes beat the default.
+    const sequenceConfig = userConfig.fontSize === undefined ? userConfig.sequence : undefined;
+    conf.actorFontSize = sequenceConfig?.actorFontSize ?? cnf.fontSize;
+    conf.noteFontSize = sequenceConfig?.noteFontSize ?? cnf.fontSize;
+    conf.messageFontSize = sequenceConfig?.messageFontSize ?? cnf.fontSize;
   }
   if (cnf.fontWeight) {
     conf.actorFontWeight = conf.noteFontWeight = conf.messageFontWeight = cnf.fontWeight;

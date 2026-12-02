@@ -905,6 +905,8 @@ mermaid.sequenceConfig = {
 };
 ```
 
+Set `sequence.actorFontSize`, `sequence.messageFontSize`, and `sequence.noteFontSize` to choose individual font sizes. Labels without an individual size use the global default. An explicitly set top-level `fontSize` overrides all three sizes.
+
 ### Possible configuration parameters:
 
 | Parameter         | Description                                                                                                                                | Default value                  |
