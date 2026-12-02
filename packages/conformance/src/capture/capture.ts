@@ -8,7 +8,7 @@ import { captureGrammar } from '../grammar-capture.ts';
 import { captureLayout, planLayout, type LayoutPlan } from '../layout-capture.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem, DiagramAdapter } from '../types.ts';
-import { captureSymbols } from '../symbols-capture.ts';
+import { captureSymbols, forgetReadBacks } from '../symbols-capture.ts';
 import { grammarCaptureOf, layoutCaptureOf, symbolsCaptureOf } from './sources.ts';
 import { captureLabels } from '../labels-capture.ts';
 import { compareIds, KIND_ORDER, kindApplies, packModel, settingField } from './format.ts';
@@ -194,6 +194,8 @@ export async function captureItems(
   oracle: Oracle,
   context: CaptureContext
 ): Promise<CaptureLine[]> {
+  // Each call computes its read-backs again: the time-zone and clock guard compares two calls.
+  forgetReadBacks();
   const sources = new Map<string, string>();
   for (const { id, source } of items) {
     const other = sources.get(id);

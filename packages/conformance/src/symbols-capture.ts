@@ -104,11 +104,22 @@ function liveV12(
   };
 }
 
-/** The read-backs of a check run against the live v12, by item id; one run per oracle. */
-const checks = new WeakMap<
+/**
+ * The read-backs of a check run against the live v12, by item id; one run per oracle, until
+ * {@link forgetReadBacks}.
+ */
+const checks = new Map<
   Oracle,
   WeakMap<SymbolsCapture<unknown, unknown>, Promise<Map<string, Record<string, unknown>>>>
 >();
+
+/**
+ * Forgets the recorded read-backs, so the next capture runs the checks again: each run of the
+ * time-zone and clock guard (`capture/zones.ts`) computes its own (`captureItems` calls it).
+ */
+export function forgetReadBacks(): void {
+  checks.clear();
+}
 
 function recordedReadBacks(
   capture: SymbolsCapture<unknown, unknown>,

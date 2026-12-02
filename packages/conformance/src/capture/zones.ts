@@ -1,9 +1,10 @@
 /**
- * The time-zone guard of the capture command (D863, decision 4 of the #1044 review): a result
- * that depends on the time zone is captured under a `tz` setting (`format.ts`, "Settings"), as
- * gantt's schedules are, or the command stops. It captures each type once in each of
- * {@link ZONE_CHECK} and compares: a field that differs, other than one captured under a `tz`
- * setting, is named, and the type's file is not written.
+ * The time-zone and clock guard of the capture command (D863, decision 4 of the #1044 review,
+ * item 3 of the #1621 review): a result that depends on the time zone or the clock is captured
+ * under a `tz` or `now` setting (`format.ts`, "Settings"), as gantt's schedules are, or the
+ * command stops. It captures each type twice, once in each of {@link ZONE_CHECK}, the second
+ * time with the clock moved on by {@link CLOCK_SHIFT}, and compares: a field that differs, other
+ * than one captured under a `tz` or `now` setting, is named, and the type's file is not written.
  */
 import type { CaptureLine } from './format.ts';
 
@@ -14,8 +15,37 @@ import type { CaptureLine } from './format.ts';
  */
 export const ZONE_CHECK = ['America/Los_Angeles', 'Asia/Tokyo'] as const;
 
-/** A field captured under a setting that names the zone, which may differ by zone. */
-const UNDER_TZ = /^[a-z]+@(?:.*;)?tz=/;
+/**
+ * How far the second run's clock is moved on: days, hours and minutes, so that a result that
+ * reads the date, the hour or the minute changes.
+ */
+export const CLOCK_SHIFT = ((3 * 24 + 5) * 60 + 7) * 60_000;
+
+/** A field captured under a setting that names the zone or the clock, which may differ. */
+const UNDER_SETTING = /^[a-z]+@(?:.*;)?(?:tz|now)=/;
+
+/**
+ * Runs `run` with the clock moved on by `shift` ms: `new Date()` and `Date.now()` read it, as
+ * v12's code and dayjs do. A pinned clock (`atFixedTime`, gantt's oracle) still pins it.
+ */
+async function withClockShifted<T>(shift: number, run: () => Promise<T>): Promise<T> {
+  const Real = globalThis.Date;
+  class Shifted extends Real {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(Real.now() + shift);
+      else super(...(args as [string]));
+    }
+    static override now(): number {
+      return Real.now() + shift;
+    }
+  }
+  globalThis.Date = Shifted as DateConstructor;
+  try {
+    return await run();
+  } finally {
+    globalThis.Date = Real;
+  }
+}
 
 /** Runs `run` with `TZ` set to `tz` (Node reads the zone again when `TZ` is assigned). */
 export async function inZone<T>(tz: string, run: () => Promise<T>): Promise<T> {
@@ -55,7 +85,7 @@ function differences(
     const fieldsA = lineA as Record<string, unknown>;
     const fieldsB = lineB as Record<string, unknown>;
     for (const field of new Set([...Object.keys(fieldsA), ...Object.keys(fieldsB)])) {
-      if (UNDER_TZ.test(field)) continue;
+      if (UNDER_SETTING.test(field)) continue;
       const [valueA, valueB] = [fieldsA[field], fieldsB[field]];
       if (JSON.stringify(valueA) !== JSON.stringify(valueB))
         out.push(`${lineA.id}: ${field} (${zoneA}: ${shown(valueA)}, ${zoneB}: ${shown(valueB)})`);
@@ -67,14 +97,16 @@ function differences(
 }
 
 /**
- * `capture` run once in each of `zones`: the lines of the first run, and `dependent`, each
- * line and field whose result changed with the zone and is not captured under a `tz` setting.
+ * `capture` run once in each of `zones`, the second time with the clock moved on by
+ * {@link CLOCK_SHIFT}: the lines of the first run, and `dependent`, each line and field whose
+ * result changed and is not captured under a `tz` or `now` setting. `capture` must compute
+ * every result again: a cache kept from the first run would hide a difference.
  */
 export async function captureInZones(
   zones: readonly [string, string],
   capture: () => Promise<CaptureLine[]>
 ): Promise<{ lines: CaptureLine[]; dependent: string[] }> {
   const lines = await inZone(zones[0], capture);
-  const again = await inZone(zones[1], capture);
+  const again = await inZone(zones[1], () => withClockShifted(CLOCK_SHIFT, capture));
   return { lines, dependent: differences(zones, lines, again) };
 }

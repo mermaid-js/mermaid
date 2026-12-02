@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Oracle } from '../oracle.ts';
+import { captureSymbols, forgetReadBacks } from '../symbols-capture.ts';
+import type { SymbolsCapture } from '../symbols-capture.ts';
 import type { CaptureLine } from './format.ts';
-import { captureInZones, ZONE_CHECK } from './zones.ts';
+import { CLOCK_SHIFT, captureInZones, ZONE_CHECK } from './zones.ts';
 
 const TZ = process.env.TZ;
 afterEach(() => {
@@ -10,6 +13,9 @@ afterEach(() => {
 
 /** The local hour of the epoch: 0 in UTC, 16 in Los Angeles (UTC−8 in January). */
 const localHour = () => new Date(0).getHours();
+
+/** Today, as a day number: it moves when the clock moves by {@link CLOCK_SHIFT}. */
+const today = () => Math.floor(Date.now() / 86_400_000);
 
 const line = (fields: Record<string, unknown>): CaptureLine =>
   ({ id: 'e2e/a.mmd', hash: 'sha256:0123456789abcdef', ...fields }) as CaptureLine;
@@ -77,5 +83,54 @@ describe('captureInZones', () => {
     });
     expect(ZONE_CHECK).toHaveLength(2);
     expect(new Set([0, ...offsets]).size).toBe(3);
+  });
+
+  it('names a result that changes with the clock: the second run reads it shifted', async () => {
+    const result = await captureInZones(['UTC', 'America/Los_Angeles'], () =>
+      Promise.resolve([line({ model: today() })])
+    );
+    expect(result.dependent).toHaveLength(1);
+    expect(result.dependent[0]).toMatch(
+      /^e2e\/a\.mmd: model \(UTC: \d+, America\/Los_Angeles: \d+\)$/
+    );
+    expect(CLOCK_SHIFT).toBeGreaterThan(86_400_000);
+  });
+
+  it('accepts a result that changes with the clock in a field captured under a now setting', async () => {
+    const result = await captureInZones(['UTC', 'America/Los_Angeles'], () =>
+      Promise.resolve([line({ 'layout@now=2026-11-05T12:00': today() })])
+    );
+    expect(result.dependent).toEqual([]);
+  });
+
+  it('puts the clock back after the run', async () => {
+    const before = globalThis.Date;
+    await captureInZones(['UTC', 'America/Los_Angeles'], () => Promise.resolve([]));
+    expect(globalThis.Date).toBe(before);
+    expect(Math.abs(Date.now() - new Date().getTime())).toBeLessThan(1000);
+  });
+
+  it("computes each run's symbols read-backs itself, so a zone-dependent read-back shows", async () => {
+    const item = { id: 'e2e/a.mmd', source: 'pie' };
+    // v12's read of the source is the same in every zone; its read-back of a rename is not.
+    const oracle = {
+      version: '12.2.0',
+      detect: () => 'pie',
+      parse: (text: string) =>
+        Promise.resolve({ accepted: true as const, diagramType: 'pie', db: { text } }),
+    } satisfies Oracle;
+    const capture: SymbolsCapture<string, number> = {
+      types: ['pie'],
+      read: (db) => (db as { text: string }).text,
+      readBack: () => localHour(),
+      check: async (v12) => v12.readBack(item, 'pie renamed'),
+    };
+    const result = await captureInZones(['UTC', 'America/Los_Angeles'], async () => {
+      forgetReadBacks();
+      const symbols = await captureSymbols(item, oracle, capture);
+      return [line({ symbols })];
+    });
+    expect(result.dependent).toHaveLength(1);
+    expect(result.dependent[0]).toMatch(/^e2e\/a\.mmd: symbols /);
   });
 });
