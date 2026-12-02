@@ -26,7 +26,7 @@
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
  *   | `tokens` | T2 #1608 | the lexer's token stream for the type |
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
- *   | `symbols` | T4 #1610 | the language-service symbols read from v12's DB |
+ *   | `symbols` | T4 #1610 | what the language-service symbols specs read of v12's DB ({@link CapturedSymbols}), and of the texts their renames derive (`symbols-capture.ts`) |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`) |
  *   | `layout` | T9 #1615 | the layout values of the specs that run over a corpus: agentflow edges, eventmodeling geometry, gantt schedule, ishikawa drawing, quadrant and venn data, xychart per config |
  *   | `detect`, `preprocess`, `labels` | T12 #1618 | detection, front matter and directives, flowchart labels |
@@ -62,18 +62,32 @@ export type CapturedParse =
 export type CapturedGrammar = Readonly<Record<string, unknown>> | null;
 
 /**
+ * What a type's language-service symbols specs (`<type>/service-symbols.spec.ts`) read of v12's
+ * DB for the source (`model`, the type's `symbolsCapture.read`, `<type>/symbols-capture.ts`),
+ * and for each text their renames derive from it (`readBack`, keyed by the text's `inputHash`,
+ * null where v12 rejects it). Null where v12 rejects the source, reads it as a type the specs
+ * skip, the type has no symbols spec, or the line is a generated sentence.
+ */
+export type CapturedSymbols = {
+  diagramType: string;
+  model: unknown;
+  readBack?: Readonly<Record<string, unknown>>;
+} | null;
+
+/**
  * The kinds of result a line can hold, one field each. A ticket under #1044 adds its kind here
  * (see the table above); until then a line has no such field.
  */
 export interface CaptureKinds {
   parse: CapturedParse;
   grammar: CapturedGrammar;
+  symbols: CapturedSymbols;
 }
 
 export type CaptureKind = keyof CaptureKinds;
 
 /** The order kinds are written in, after `id` and `hash`. */
-export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar'];
+export const KIND_ORDER: readonly CaptureKind[] = ['parse', 'grammar', 'symbols'];
 
 /** What a result was captured under, e.g. `{ now: '2026-11-05T12:00', tz: 'UTC' }`. */
 export type Setting = Readonly<Record<string, string>>;

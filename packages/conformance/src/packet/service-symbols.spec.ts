@@ -5,12 +5,10 @@ import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { inputHash, loadDivergences } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { packetGateCorpus } from './corpus.ts';
-import type { PacketPieceSnapshot } from './v12.ts';
-import { packetV12Snapshot } from './v12.ts';
-import { packetAdapter } from './v13.ts';
+import type { PacketSymbols } from './symbols-capture.ts';
 
 /**
  * The oracle expectations re-run through the language service for packet (language.md step 8,
@@ -50,44 +48,25 @@ const DIVERGENT = new Set(
 );
 const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end);
 
-/**
- * v12's field labels in order. A piece v12 kept whole (it has `bits`) is a field; the pieces of
- * a split field run from row to row, each the last of its row but the final one.
- */
-function v12Fields(rows: PacketPieceSnapshot[][]): string[] {
-  const out: string[] = [];
-  let open: string | undefined;
-  for (const row of rows) {
-    row.forEach((piece, i) => {
-      const label = piece[2];
-      const whole = piece.length === 4;
-      const continues = !whole && i === 0 && open === label;
-      if (!continues) out.push(label);
-      open = !whole && i === row.length - 1 ? label : undefined;
-    });
-  }
-  return out;
-}
-
 describe('packet definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<PacketSymbols>('packet');
     const problems: string[] = [];
     let checked = 0;
     let fields = 0;
     let escaped = 0;
     for (const item of await packetGateCorpus()) {
       if (DIVERGENT.has(`${item.id} ${inputHash(item.source)}`)) continue;
-      const v12 = await oracle.parse(item.source, packetAdapter.v12ConfigFor?.(item.source));
-      if (!v12.accepted || v12.diagramType !== 'packet') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'packet') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = packetV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parsePacket(item.source);
-      const labels = v12Fields(model.rows);
+      const labels = model.fields;
       const truncated = parsed.diagnostics.some((d) => d.code === 'PACKET_TRUNCATED');
       // The row cap leaves later fields out of v12's rows; their symbols are still written.
       if (

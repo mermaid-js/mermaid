@@ -4,9 +4,9 @@ import type { RadarCurveNode } from '@mermaid-js/diagram-radar';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { RadarSymbols } from './symbols-capture.ts';
 import { radarGateCorpus } from './corpus.ts';
-import { radarV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for radar (language.md step 8,
@@ -32,20 +32,20 @@ const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end)
 
 describe('radar definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<RadarSymbols>('radar');
     const problems: string[] = [];
     let checked = 0;
     let names = 0;
     let folds = 0;
     for (const item of await radarGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'radar') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'radar') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = radarV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseRadar(item.source);
       const groups: [kind: string, names: string[]][] = [
         ['axis', model.axes.map((a) => a.name)],

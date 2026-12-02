@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseTimeline } from '@mermaid-js/diagram-timeline';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { TimelineSymbols } from './symbols-capture.ts';
 import { timelineGateCorpus } from './corpus.ts';
-import { timelineV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for timeline (language.md
@@ -23,19 +23,19 @@ await service.preload({ types: ['timeline'] });
 
 describe('timeline symbols and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<TimelineSymbols>('timeline');
     const problems: string[] = [];
     let checked = 0;
     let inSections = 0;
     for (const item of await timelineGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'timeline') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'timeline') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = timelineV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseTimeline(item.source);
       if (parsed.symbols.length > 0) fail(`${parsed.symbols.length} symbols`);
       for (const node of parsed.ast.children) {
