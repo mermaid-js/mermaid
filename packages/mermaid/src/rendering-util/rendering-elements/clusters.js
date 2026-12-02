@@ -10,6 +10,7 @@ import createLabel from './createLabel.js';
 import { createRoundedRectPathD } from './shapes/roundedRectPath.ts';
 import { compileStyles, styles2String, userNodeOverrides } from './shapes/handDrawnShapeStyles.js';
 import { swimlane } from './clusters/swimlane.js';
+import { setForeignObjectSize } from '../foreignObject.js';
 import { stampColorSlot } from '../../diagrams/common/colorThemeGate.js';
 
 const rect = async (parent, node) => {
@@ -58,6 +59,7 @@ const rect = async (parent, node) => {
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   const width = node.width <= bbox.width + node.padding ? bbox.width + node.padding : node.width;
@@ -214,6 +216,7 @@ const roundedWithTitle = async (parent, node) => {
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   // Rounded With Title
@@ -341,6 +344,7 @@ const kanbanSection = async (parent, node) => {
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   const width = node.width <= bbox.width + node.padding ? bbox.width + node.padding : node.width;
@@ -569,6 +573,7 @@ const createContainerGroup = async (parent, node, opts) => {
       bbox = div.getBoundingClientRect();
       dv.attr('width', bbox.width);
       dv.attr('height', bbox.height);
+      setForeignObjectSize(dv.node(), bbox.width, bbox.height);
     }
   }
 
@@ -723,6 +728,7 @@ const usecaseSystemBoundary = async (parent, node) => {
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   const geometry = getUsecaseSystemBoundaryGeometry(node, bbox);

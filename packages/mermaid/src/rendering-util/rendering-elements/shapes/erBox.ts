@@ -12,6 +12,7 @@ import { select } from 'd3';
 import { calculateTextWidth } from '../../../utils.js';
 import type { MermaidConfig } from '../../../config.type.js';
 import type { D3Selection } from '../../../types.js';
+import { setForeignObjectSize } from '../../foreignObject.js';
 
 const COLOR_THEMES = new Set(['redux-color', 'redux-dark-color']);
 const REDUX_THEMES = new Set(['redux', 'redux-dark', 'redux-color', 'redux-dark-color']);
@@ -393,6 +394,7 @@ async function addText<T extends SVGGraphicsElement>(
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   return bbox;

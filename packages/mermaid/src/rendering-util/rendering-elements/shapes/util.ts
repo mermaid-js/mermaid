@@ -10,6 +10,7 @@ import type { D3Selection, Point } from '../../../types.js';
 import { configureLabelImages } from './labelImageUtils.js';
 import { profiler } from '../../../profiler.js';
 import { c4LabelHelper } from './c4LabelHelper.js';
+import { setForeignObjectSize } from '../../foreignObject.js';
 
 /**
  * Widens a measured label box to `minWidth`. `createText` already sizes HTML labels
@@ -131,6 +132,10 @@ export const labelHelper = async <T extends SVGGraphicsElement>(
     bbox = withMinWidth(bbox, minLabelWidth);
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    // WebView2 156 (Blink): getBBox() of a foreignObject whose width/height were
+    // just changed keeps returning the pre-change box until the element is
+    // re-attached, so re-attach it in place after the size write.
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   } else {
     bbox = await fastdom.measure(() =>
       injected.profiling && profiler.tickSync
@@ -197,6 +202,10 @@ export const insertLabel = async <T extends SVGGraphicsElement>(
     );
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    // WebView2 156 (Blink): getBBox() of a foreignObject whose width/height were
+    // just changed keeps returning the pre-change box until the element is
+    // re-attached, so re-attach it in place after the size write.
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   } else {
     bbox = await fastdom.measure(() =>
       injected.profiling && profiler.tickSync
