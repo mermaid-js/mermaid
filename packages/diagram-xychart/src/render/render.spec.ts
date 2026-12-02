@@ -207,6 +207,24 @@ describe('colours (D381, D382, D384)', () => {
     ]);
   });
 
+  it('draws a fallback-inside label in the bar-interior colour while outside labels keep the outside colour (#1439, D749)', async () => {
+    const fullHeight =
+      'xychart\n  title "Outside labels"\n  x-axis [a, b, c]\n  y-axis 0 --> 30\n  bar [10, 20, 30]\n';
+    const { svg } = await renderXyChartForTest(fullHeight, {
+      ...LITERAL,
+      config: {
+        theme: 'redux-dark',
+        xyChart: { showDataLabel: true, showDataLabelOutsideBar: true },
+      },
+    });
+    const labels = elements(group(svg, 'bar-plot-0'), 'text');
+    expect(labels.map((l) => [l.fill, l['dominant-baseline']])).toEqual([
+      ['#e0dfdf', 'auto'],
+      ['#e0dfdf', 'auto'],
+      ['#131300', 'hanging'],
+    ]);
+  });
+
   it('places data labels outside bars and in horizontal charts as v12 did', async () => {
     const outside = await renderXyChartForTest(CHART, {
       config: { xyChart: { showDataLabel: true, showDataLabelOutsideBar: true } },

@@ -7,6 +7,7 @@
  * - no NaN or Infinity anywhere, in numbers, paths and number texts (D383);
  * - bars inside the plot box, each from the axis (the plot's bottom or left edge) to its value
  *   held inside the box, one per data point with a value;
+ * - bar data labels inside the plot box at the value end (D860, #1439);
  * - band centres strictly ordered along the axis, except that a duplicate category shares the
  *   place of its first one;
  * - ticks inside the axis's range;
@@ -25,6 +26,7 @@ export function xyChartLayoutViolations(model: XyChartModel, layout: XyChartLayo
   const out: string[] = [];
   finite(layout, 'layout', out);
   plots(model, layout, out);
+  dataLabels(layout, out);
   band(layout.xAxis, out);
   ticks(layout, out);
   frame(layout, out);
@@ -87,6 +89,21 @@ function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void 
     const drawn = p.kind === 'bar' ? p.bars.length : p.points.length;
     if (drawn !== want) out.push(`plot ${p.index} draws ${drawn} of ${want} values`);
     if (p.kind === 'bar') checkBars(p, ctx, out);
+  }
+}
+
+/** Data labels stay inside the plot's value end (#1439). */
+function dataLabels(layout: XyChartLayout, out: string[]): void {
+  const { plot } = layout;
+  const horizontal = layout.orientation === 'horizontal';
+  for (const p of layout.plots) {
+    if (p.kind !== 'bar') continue;
+    for (const label of p.dataLabels) {
+      const off = horizontal
+        ? label.box.x + label.box.width > plot.x + plot.width + EPS
+        : label.box.y < plot.y - EPS;
+      if (off) out.push(`plot ${p.index}, data label ${label.text} overflows the plot box`);
+    }
   }
 }
 
