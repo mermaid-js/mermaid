@@ -16,10 +16,6 @@
  * Nested `themeVariables.treeView.*` set the flat variables key by key, as v12's styles read them
  * (D335, D540), in every theme; the flat name wins over the nested key.
  */
-import { readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { treeView } from '@mermaid-js/diagram-treeview';
 import {
   THEME_NAMES,
@@ -31,24 +27,429 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
 
-/** v12's treeView diagram module (the chunk holding `src/diagrams/treeView/styles.ts`). */
-async function v12TreeViewStyles(): Promise<(options: object) => string> {
-  const pkg = realpathSync(
-    dirname(createRequire(import.meta.url).resolve('mermaid-v12/package.json'))
-  );
-  const dir = join(pkg, 'dist', 'chunks', 'mermaid.core');
-  const file = readdirSync(dir)
-    .filter((f) => f.endsWith('.mjs'))
-    .find((f) => readFileSync(join(dir, f), 'utf8').includes('// src/diagrams/treeView/styles.ts'));
-  if (!file) throw new Error('v12 treeView chunk not found');
-  const mod = (await import(pathToFileURL(join(dir, file)).href)) as {
-    diagram: { styles: (options: object) => string };
-  };
-  return mod.diagram.styles;
-}
-const styles = await v12TreeViewStyles();
+/**
+ * What v12 12.2.0's treeView `styles()` writes for each variable, per theme, each value with no
+ * override and the overrides that change it (D654’s form); printed once from v12 (#1613, D863).
+ */
+const V12_STYLES: V12Table<Record<string, string>> = {
+  overrides: [
+    '{"darkMode":true}',
+    '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}',
+  ],
+  themes: {
+    'redux-color': {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    redux: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    'redux-dark': {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    'redux-dark-color': {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    default: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    dark: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    forest: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    neutral: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    base: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    neo: {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+    'neo-dark': {
+      treeViewLabelFontSize: varies({
+        none: '16px',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '20px',
+      }),
+      treeViewLabelColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#102030',
+      }),
+      treeViewLineColor: varies({
+        none: 'black',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#203040',
+      }),
+      treeViewIconColor: varies({
+        none: '#546e7a',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#304050',
+      }),
+      treeViewDescriptionColor: varies({
+        none: '#6a9955',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#405060',
+      }),
+      treeViewHighlightBg: varies({
+        none: 'rgba(255, 193, 7, 0.15)',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          'rgba(16, 32, 48, 0.5)',
+      }),
+      treeViewHighlightStroke: varies({
+        none: '#ffc107',
+        '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
+          '#506070',
+      }),
+    },
+  },
+};
+
+const v12Styles = v12Table('v12Styles', V12_STYLES);
 
 /** A theme to compare: one of the eleven, or base with the author's `darkMode`. */
 interface Case {
@@ -73,18 +474,6 @@ const WHERE: Readonly<Record<string, readonly [string, string]>> = {
 };
 const NAMES = Object.keys(WHERE);
 const COLOURS = NAMES.filter((n) => n !== 'treeViewLabelFontSize');
-
-/** v12's value of each variable, read back from the CSS its `styles()` writes for the theme. */
-function v12Styles(theme: string, themeVariables?: object): Record<string, string> {
-  const css = styles(v12Vars(theme, themeVariables));
-  const out: Record<string, string> = {};
-  for (const [name, [rule, prop]] of Object.entries(WHERE)) {
-    const at = css.indexOf(`${rule} {`);
-    const body = at < 0 ? '' : css.slice(at, css.indexOf('}', at));
-    out[name] = new RegExp(`[\\s{;]${prop}:\\s*([^;]*);`).exec(body)?.[1]?.trim() ?? '';
-  }
-  return out;
-}
 
 async function v13Theme(
   name: ThemeName,

@@ -14,8 +14,63 @@ import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import type { ThemeName } from '@mermaid-js/core/theme';
 import { state } from '@mermaid-js/diagram-state';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"primaryTextColor":"#ffd966"}',
+    '{"primaryTextColor":"#2a4d69"}',
+    '{"stateLabelColor":"#7f3fbf"}',
+  ],
+  themes: {
+    default: {
+      stateLabelColor: varies({
+        none: '#131300',
+        '{"stateLabelColor":"#7f3fbf"}': '#7f3fbf',
+      }),
+    },
+    dark: {
+      stateLabelColor: varies({
+        none: '#e0dfdf',
+        '{"primaryTextColor":"#ffd966"}': '#ffd966',
+        '{"primaryTextColor":"#2a4d69"}': '#2a4d69',
+        '{"stateLabelColor":"#7f3fbf"}': '#7f3fbf',
+      }),
+    },
+    forest: {
+      stateLabelColor: varies({
+        none: '#321b67',
+        '{"primaryTextColor":"#ffd966"}': '#ffd966',
+        '{"primaryTextColor":"#2a4d69"}': '#2a4d69',
+        '{"stateLabelColor":"#7f3fbf"}': '#7f3fbf',
+      }),
+    },
+    neutral: {
+      stateLabelColor: varies({
+        none: '#111111',
+        '{"primaryTextColor":"#ffd966"}': '#ffd966',
+        '{"primaryTextColor":"#2a4d69"}': '#2a4d69',
+        '{"stateLabelColor":"#7f3fbf"}': '#7f3fbf',
+      }),
+    },
+    base: {
+      stateLabelColor: varies({
+        none: '#333',
+        '{"primaryTextColor":"#ffd966"}': '#ffd966',
+        '{"primaryTextColor":"#2a4d69"}': '#2a4d69',
+        '{"stateLabelColor":"#7f3fbf"}': '#7f3fbf',
+      }),
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 const THEMES = ['default', 'dark', 'forest', 'neutral', 'base'] as const satisfies ThemeName[];
 

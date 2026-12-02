@@ -14,8 +14,553 @@ import {
 } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}',
+    '{"pieOpacity":"50%"}',
+    '{"cScale1":"#ff0000"}',
+    '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}',
+  ],
+  themes: {
+    'redux-color': {
+      pie1: varies({
+        none: '#f4a8ff',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: varies({
+        none: '#46ecd5',
+        '{"cScale1":"#ff0000"}': '#ff0000',
+      }),
+      pie3: '#ffb86a',
+      pie4: '#dab2ff',
+      pie5: '#7bf1a8',
+      pie6: '#c4b4ff',
+      pie7: '#ffa2a2',
+      pie8: '#ffdf20',
+      pie9: '#a3b3ff',
+      pie10: '#bbf451',
+      pie11: '#74d4ff',
+      pie12: varies({
+        none: '#ffa1ad',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#28253D',
+      pieSectionTextColor: '#28253D',
+      pieLegendTextColor: '#28253D',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+    },
+    redux: {
+      pie1: varies({
+        none: '#ECECFE',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: '#E9E9F1',
+      pie3: 'hsl(60, 90%, 100%)',
+      pie4: 'hsl(240, 90%, 86.0784313725%)',
+      pie5: 'hsl(240, 22.2222222222%, 82.9411764706%)',
+      pie6: 'hsl(60, 90%, 90%)',
+      pie7: 'hsl(300, 90%, 86.0784313725%)',
+      pie8: 'hsl(180, 90%, 86.0784313725%)',
+      pie9: 'hsl(0, 90%, 96.0784313725%)',
+      pie10: 'hsl(300, 90%, 76.0784313725%)',
+      pie11: 'hsl(180, 90%, 76.0784313725%)',
+      pie12: varies({
+        none: 'hsl(0, 90%, 86.0784313725%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#28253D',
+      pieSectionTextColor: '#28253D',
+      pieLegendTextColor: '#28253D',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+    },
+    'redux-dark': {
+      pie1: varies({
+        none: '#1f2020',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: 'hsl(180, 1.5873015873%, 28.3529411765%)',
+      pie3: 'hsl(20, 1.5873015873%, 12.3529411765%)',
+      pie4: 'hsl(180, 1.5873015873%, 2.3529411765%)',
+      pie6: 'hsl(20, 1.5873015873%, 2.3529411765%)',
+      pie7: 'hsl(240, 1.5873015873%, 2.3529411765%)',
+      pie8: 'hsl(120, 1.5873015873%, 2.3529411765%)',
+      pie9: 'hsl(300, 1.5873015873%, 12.3529411765%)',
+      pie10: 'hsl(240, 1.5873015873%, 0%)',
+      pie11: 'hsl(120, 1.5873015873%, 0%)',
+      pie12: varies({
+        none: 'hsl(300, 1.5873015873%, 2.3529411765%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#ccc',
+      pieSectionTextColor: '#ccc',
+      pieLegendTextColor: '#ccc',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+      pie5: 'hsl(180, 1.5873015873%, 18.3529411765%)',
+    },
+    'redux-dark-color': {
+      pie1: varies({
+        none: '#f4a8ff',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: varies({
+        none: '#46ecd5',
+        '{"cScale1":"#ff0000"}': '#ff0000',
+      }),
+      pie3: '#ffb86a',
+      pie4: '#dab2ff',
+      pie5: '#7bf1a8',
+      pie6: '#c4b4ff',
+      pie7: '#ffa2a2',
+      pie8: '#ffdf20',
+      pie9: '#a3b3ff',
+      pie10: '#bbf451',
+      pie11: '#74d4ff',
+      pie12: varies({
+        none: '#ffa1ad',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#ccc',
+      pieSectionTextColor: '#28253D',
+      pieLegendTextColor: '#ccc',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+    },
+    default: {
+      pie1: varies({
+        none: '#ECECFF',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: '#ffffde',
+      pie4: 'hsl(240, 100%, 86.2745098039%)',
+      pie5: 'hsl(60, 100%, 63.5294117647%)',
+      pie7: 'hsl(300, 100%, 76.2745098039%)',
+      pie8: 'hsl(180, 100%, 56.2745098039%)',
+      pie9: 'hsl(0, 100%, 56.2745098039%)',
+      pie10: 'hsl(300, 100%, 56.2745098039%)',
+      pie11: 'hsl(150, 100%, 56.2745098039%)',
+      pie12: varies({
+        none: 'hsl(0, 100%, 66.2745098039%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: 'black',
+      pieSectionTextColor: '#333',
+      pieLegendTextColor: 'black',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+      pie3: 'hsl(80, 100%, 56.2745098039%)',
+      pie6: 'hsl(80, 100%, 76.2745098039%)',
+    },
+    dark: {
+      pie1: varies({
+        none: '#0b0000',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+        '{"cScale1":"#ff0000"}': '#ff0000',
+      }),
+      pie2: '#4d1037',
+      pie3: '#3f5258',
+      pie4: '#4f2f1b',
+      pie5: '#6e0a0a',
+      pie6: '#3b0048',
+      pie7: '#995a01',
+      pie8: '#154706',
+      pie9: '#161722',
+      pie10: '#00296f',
+      pie11: '#01629c',
+      pieTitleTextColor: 'lightgrey',
+      pieSectionTextColor: '#ccc',
+      pieLegendTextColor: 'lightgrey',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+      pie12: varies({
+        none: undefined,
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      cScale0: '#1f2020',
+    },
+    forest: {
+      pie1: varies({
+        none: '#cde498',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: '#cdffb2',
+      pie3: 'hsl(78.1578947368, 58.4615384615%, 84.5098039216%)',
+      pie4: 'hsl(78.1578947368, 58.4615384615%, 44.5098039216%)',
+      pie5: 'hsl(98.961038961, 100%, 54.9019607843%)',
+      pie7: 'hsl(138.1578947368, 58.4615384615%, 64.5098039216%)',
+      pie8: 'hsl(18.1578947368, 58.4615384615%, 64.5098039216%)',
+      pie9: 'hsl(198.1578947368, 58.4615384615%, 74.5098039216%)',
+      pie10: 'hsl(138.1578947368, 58.4615384615%, 24.5098039216%)',
+      pie11: 'hsl(18.1578947368, 58.4615384615%, 24.5098039216%)',
+      pie12: varies({
+        none: 'hsl(198.1578947368, 58.4615384615%, 24.5098039216%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: 'black',
+      pieSectionTextColor: '#000000',
+      pieLegendTextColor: 'black',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+      pie6: 'hsl(118.1578947368, 58.4615384615%, 44.5098039216%)',
+    },
+    neutral: {
+      pie1: varies({
+        none: '#F4F4F4',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+        '{"cScale1":"#ff0000"}': '#ff0000',
+      }),
+      pie2: '#555',
+      pie3: '#BBB',
+      pie4: '#777',
+      pie5: '#999',
+      pie6: '#DDD',
+      pie7: '#FFF',
+      pie8: '#DDD',
+      pie9: '#BBB',
+      pie10: '#999',
+      pie11: '#777',
+      pie12: varies({
+        none: '#555',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#333',
+      pieSectionTextColor: '#000000',
+      pieLegendTextColor: '#333',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+      cScale0: '#555',
+    },
+    base: {
+      pie1: varies({
+        none: '#fff4dd',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+        '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}':
+          '#1d3557',
+      }),
+      pie2: varies({
+        none: 'hsl(-79.4117647059, 100%, 93.3333333333%)',
+        '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}':
+          '#a8dadc',
+      }),
+      pie3: varies({
+        none: 'hsl(220.5882352941, 100%, 98.3333333333%)',
+        '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}':
+          '#f1faee',
+      }),
+      pie4: varies({
+        none: 'hsl(40.5882352941, 100%, 83.3333333333%)',
+        '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}':
+          'hsl(215.1724137931, 50%, 12.7450980392%)',
+      }),
+      pie5: varies({
+        none: 'hsl(-79.4117647059, 100%, 83.3333333333%)',
+        '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}':
+          'hsl(182.3076923077, 42.6229508197%, 66.0784313725%)',
+      }),
+      pie6: varies({
+        none: 'hsl(220.5882352941, 100%, 88.3333333333%)',
+        '{"primaryColor":"#1d3557","secondaryColor":"#a8dadc","tertiaryColor":"#f1faee"}':
+          'hsl(105, 54.5454545455%, 85.6862745098%)',
+      }),
+      pie7: 'hsl(100.5882352941, 100%, 83.3333333333%)',
+      pie8: 'hsl(-19.4117647059, 100%, 83.3333333333%)',
+      pie9: 'hsl(160.5882352941, 100%, 93.3333333333%)',
+      pie10: 'hsl(100.5882352941, 100%, 73.3333333333%)',
+      pie11: 'hsl(-19.4117647059, 100%, 73.3333333333%)',
+      pie12: varies({
+        none: 'hsl(160.5882352941, 100%, 83.3333333333%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#333',
+      pieSectionTextColor: '#333',
+      pieLegendTextColor: '#333',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+    },
+    neo: {
+      pie1: varies({
+        none: '#ECECFE',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: '#E9E9F1',
+      pie3: 'hsl(60, 90%, 100%)',
+      pie4: 'hsl(240, 90%, 86.0784313725%)',
+      pie5: 'hsl(240, 22.2222222222%, 82.9411764706%)',
+      pie6: 'hsl(60, 90%, 90%)',
+      pie7: 'hsl(300, 90%, 86.0784313725%)',
+      pie8: 'hsl(180, 90%, 86.0784313725%)',
+      pie9: 'hsl(0, 90%, 96.0784313725%)',
+      pie10: 'hsl(300, 90%, 76.0784313725%)',
+      pie11: 'hsl(180, 90%, 76.0784313725%)',
+      pie12: varies({
+        none: 'hsl(0, 90%, 86.0784313725%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#333',
+      pieSectionTextColor: '#333',
+      pieLegendTextColor: '#333',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+    },
+    'neo-dark': {
+      pie1: varies({
+        none: '#1f2020',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#123456',
+      }),
+      pie2: 'hsl(180, 1.5873015873%, 28.3529411765%)',
+      pie3: 'hsl(20, 1.5873015873%, 12.3529411765%)',
+      pie4: 'hsl(180, 1.5873015873%, 2.3529411765%)',
+      pie6: 'hsl(20, 1.5873015873%, 2.3529411765%)',
+      pie7: 'hsl(240, 1.5873015873%, 2.3529411765%)',
+      pie8: 'hsl(120, 1.5873015873%, 2.3529411765%)',
+      pie9: 'hsl(300, 1.5873015873%, 12.3529411765%)',
+      pie10: 'hsl(240, 1.5873015873%, 0%)',
+      pie11: 'hsl(120, 1.5873015873%, 0%)',
+      pie12: varies({
+        none: 'hsl(300, 1.5873015873%, 2.3529411765%)',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#abcdef',
+      }),
+      pieTitleTextColor: '#ccc',
+      pieSectionTextColor: '#ccc',
+      pieLegendTextColor: '#ccc',
+      pieStrokeColor: varies({
+        none: 'black',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '#ff0000',
+      }),
+      pieOuterStrokeColor: 'black',
+      pieTitleTextSize: varies({
+        none: '25px',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
+          '30px',
+      }),
+      pieSectionTextSize: '17px',
+      pieLegendTextSize: '17px',
+      pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '2px',
+      pieOpacity: varies({
+        none: '0.7',
+        '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
+        '{"pieOpacity":"50%"}': '50%',
+      }),
+      pie5: 'hsl(180, 1.5873015873%, 18.3529411765%)',
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 const SLOTS = Array.from({ length: 12 }, (_, i) => `pie${i + 1}`);
 const COLOURS = [
