@@ -3,7 +3,7 @@
  * character classes, the keyword table and the options a diagram hands the family's lexer
  * (`flow-lexer.ts`).
  */
-import { ASCII_MAX, charTable, CR, LF } from '@mermaid-js/core/parser-kit';
+import { ASCII_MAX, charTable, CR, isSpace, LF, SEMI } from '@mermaid-js/core/parser-kit';
 import type { FlowKinds } from './flow-kinds.ts';
 
 /** Start conditions of flow.jison (the ones the lexer needs). */
@@ -85,12 +85,14 @@ export function flowChars(
 /**
  * A keyword that is one token of its own (jison adds `\b`): its text, its kind, and what it
  * takes besides: `graph` for a header keyword (the first one opens the direction state),
- * `blanks` for the `[ \t]*` after it, `spaces` for the `\s*` after it.
+ * `blanks` for the `[ \t]*` after it, `spaces` for the `\s*` after it. `header` is a header
+ * keyword that counts as one only when a blank, a `;` or the end of the text follows it, and
+ * only the first opens the direction state; a later one is no keyword and reads as node text.
  */
 export type FlowKeyword = readonly [
   word: string,
   kind: number,
-  tail?: 'graph' | 'blanks' | 'spaces',
+  tail?: 'graph' | 'header' | 'blanks' | 'spaces',
 ];
 
 /** A dialect's keywords by first character code, each list in jison's rule order. */
@@ -123,3 +125,7 @@ export interface FlowLexerDialect {
 
 /** A line break character (v12 turned a lone CR into LF). */
 export const isNl = (c: number): boolean => c === LF || c === CR;
+
+/** Whether a `header` keyword ends at `at`: a blank, a `;` or the end of the text follows it. */
+export const headerEnds = (text: string, at: number): boolean =>
+  at >= text.length || isSpace(text.charCodeAt(at)) || text.charCodeAt(at) === SEMI;

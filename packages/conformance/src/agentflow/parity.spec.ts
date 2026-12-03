@@ -5,12 +5,7 @@ import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem, ObservedDivergence } from '../types.ts';
-import {
-  agentflowGateCorpus,
-  AGENTFLOW_VARIANTS,
-  BARE_KEYWORD_CASE,
-  HEADER_COMMENT_CASE,
-} from './corpus.ts';
+import { agentflowGateCorpus, AGENTFLOW_VARIANTS, HEADER_COMMENT_CASE } from './corpus.ts';
 import { agentflowAdapter } from './v13.ts';
 
 /** v12's answers, as captured (D863). */
@@ -27,8 +22,6 @@ const capture = loadCapture('agentflow');
  * - D463: a lone `%` in a label, which mermaid\@12.2.0 failed to lex (the cases below);
  * - D691: a comment before the header that mermaid\@12.2.0 read as a `direction` or a link id and
  *   rejected;
- * - #1640 (mermaid-js/mermaid-v13): the bare `agentflow` header of mermaid 12.4.0, which v13
- *   rejects until that ticket ports the keyword (`BARE_KEYWORD_CASE`);
  * - core's YAML reader (shared with flowchart's `@{ … }` and front matter) reads U+2028 and
  *   U+2029 as line breaks inside a block over several lines; js-yaml reads them as text, which
  *   makes the block fail or a scalar of it hold them. GAPS #546 gives it to core;
@@ -65,7 +58,7 @@ const SEPARATED_YAML = new Set([
 
 const ANCHORS = 'agentflow-cases/model-yaml-anchors';
 
-type Kind = 'D463' | 'D691' | '#1640' | 'separated YAML' | 'YAML anchors';
+type Kind = 'D463' | 'D691' | 'separated YAML' | 'YAML anchors';
 
 /** Why a gate variant diverges, or undefined when it is not one of the kinds above. */
 function classify(d: ObservedDivergence, source: string): Kind | undefined {
@@ -76,8 +69,6 @@ function classify(d: ObservedDivergence, source: string): Kind | undefined {
   if (d.kind === 'accept' && HEADER_COMMENT_CASE.test(base)) return 'D691';
   if (d.kind === 'reject' && base === ANCHORS && d.detail.startsWith('SHAPE_DATA'))
     return 'YAML anchors';
-  if (d.kind === 'reject' && BARE_KEYWORD_CASE.test(d.id) && d.detail.includes('got `agentflow`'))
-    return '#1640';
   if (
     (variant === 'line separators' || variant === 'paragraph separators') &&
     SEPARATED_YAML.has(base) &&
@@ -119,7 +110,6 @@ describe('agentflow oracle parity with mermaid@12 over the gate corpus', () => {
     expect(counts).toEqual({
       D463: 50,
       D691: 24,
-      '#1640': 66,
       'separated YAML': 26,
       'YAML anchors': 6,
     });

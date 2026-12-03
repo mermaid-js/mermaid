@@ -69,6 +69,7 @@ import type { Probe, SourceView, TokenStream } from '@mermaid-js/core/parser-kit
 import {
   FLOW_STATE as S,
   FLOW_STATE_NAMES,
+  headerEnds,
   LINK_ID_STOP,
   isNl,
   KEYWORD_START,
@@ -559,8 +560,9 @@ export abstract class FlowLexer extends StateLexer {
       const word = row[0];
       if (!this.kw(word)) continue;
       const tail = row[2];
-      if (tail === 'graph') return this.graph(word.length);
       let e = this.p + word.length;
+      if (tail === 'header' && !(this.firstGraph && headerEnds(this.text, e))) continue;
+      if (tail === 'graph' || tail === 'header') return this.graph(word.length);
       if (tail === 'blanks') while (isBlank(this.text.charCodeAt(e))) e++;
       else if (tail === 'spaces') e = this.reAt(RE_SPACES, e);
       this.emit(row[1], this.p, e);

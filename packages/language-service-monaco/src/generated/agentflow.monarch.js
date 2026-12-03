@@ -135,6 +135,13 @@ export default {
         }
       ],
       [
+        "agentflow(?=[\\s;]|$)",
+        {
+          "token": "keyword",
+          "next": "@dir"
+        }
+      ],
+      [
         "flow\\b",
         {
           "token": "keyword"
@@ -165,7 +172,7 @@ export default {
         }
       ],
       [
-        "(?<![^\\n])[ \\t]*%%(?!\\{)[^\\n]*(?=\\n(?:[^\\S\\n]*(?:%%[^\\n]*)?\\n)*[^\\S\\n]*agentflow-beta\\b)",
+        "(?<![^\\n])[ \\t]*%%(?!\\{)[^\\n]*(?=\\n(?:[^\\S\\n]*(?:%%[^\\n]*)?\\n)*[^\\S\\n]*agentflow(?:-beta\\b|(?=[\\s;]|$)))",
         {
           "token": "comment"
         }

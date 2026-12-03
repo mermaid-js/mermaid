@@ -131,7 +131,9 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
 
   parse(): AgentflowParseResult {
     const { st, db } = this;
-    this.header('an agentflow starts with `agentflow-beta` and an optional direction');
+    this.header(
+      'an agentflow starts with `agentflow` (or its alias `agentflow-beta`) and an optional direction'
+    );
     this.document();
     db.finish((at) => this.lineOf(at));
     this.dropUnclaimedReserved();
@@ -514,12 +516,12 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     throw STOP;
   }
 
-  /** v12's direction state has no comment rule: `agentflow-beta %% …` is a lexical error. */
+  /** v12's direction state has no comment rule: `agentflow %% …` is a lexical error. */
   protected override notDirection(w: number): void {
     if (!this.src.startsWith('%%', w)) return;
     this.st.diagnostics.error(
       'HEADER_COMMENT',
-      'A comment cannot follow `agentflow-beta` on its line unless a direction comes first: put the comment on its own line, or write `agentflow-beta TB %% …`.',
+      'A comment cannot follow `agentflow` on its line unless a direction comes first: put the comment on its own line, or write `agentflow TB %% …`.',
       { start: w, end: this.lineBreakAfter(w) },
       { expected: TABLES.EXPECTED.names([T.Dir, T.NoDir]) }
     );

@@ -504,3 +504,72 @@ describe('semanticModel (D465)', () => {
     expect(later.model.vertices[0]?.pin).toEqual({ x: 10, y: 20 });
   });
 });
+
+// The header is `agentflow`, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834 by
+// knsv-bot, 12.4.0). Elsewhere `agentflow` is an ordinary word.
+describe.each(['agentflow', 'agentflow-beta'])('agentflow header keyword %s', (keyword) => {
+  const ids = (m: ReturnType<typeof parse>['model']) => m.vertices.map((v) => v.id);
+  const ends = (m: ReturnType<typeof parse>['model']) => m.edges.map((e) => [e.start, e.end]);
+
+  it('parses with a direction', () => {
+    const r = parse(`${keyword} LR\n  a --> b`);
+    expect(errors(`${keyword} LR\n  a --> b`)).toEqual([]);
+    expect(ids(r.model)).toEqual(['a', 'b']);
+    expect(ends(r.model)).toEqual([['a', 'b']]);
+    expect(r.model.direction).toBe('LR');
+  });
+
+  it('parses without a direction', () => {
+    const src = `${keyword}\n  a --> b`;
+    const r = parse(src);
+    expect(errors(src)).toEqual([]);
+    expect(ids(r.model)).toEqual(['a', 'b']);
+    expect(r.model.direction).toBe(parse('agentflow-beta\n  a --> b').model.direction);
+  });
+
+  it('parses after a leading comment', () => {
+    const src = `%% leading comment\n${keyword} TB\n  a --> b`;
+    const r = parse(src);
+    expect(errors(src)).toEqual([]);
+    expect(ids(r.model)).toEqual(['a', 'b']);
+    expect(r.model.direction).toBe('TB');
+  });
+
+  it('parses flows, connectors and metadata', () => {
+    const src = [
+      `${keyword} TB`,
+      '  connector github["GitHub"]',
+      '  flow triage["Issue triage"]',
+      '    read["Read new issues"]@{ instruction: "List the issues." }',
+      '    read -.- github',
+      '  end',
+    ].join('\n');
+    const r = parse(src);
+    expect(errors(src)).toEqual([]);
+    expect(ids(r.model)).toEqual(['github', 'read']);
+    expect(r.model.connectors).toEqual(['github']);
+    expect(r.model.flows.map((f) => f.id)).toEqual(['triage']);
+    expect(ends(r.model)).toEqual([['read', 'github']]);
+  });
+
+  it.each(['agentflow', 'agentflow_runner', 'agentflows', 'my_agentflow'])(
+    'keeps %s usable as a node id',
+    (id) => {
+      const src = `${keyword} TB\n  ${id} --> b\n  b --> ${id}`;
+      const r = parse(src);
+      expect(errors(src)).toEqual([]);
+      expect(ids(r.model)).toEqual([id, 'b']);
+      expect(ends(r.model)).toEqual([
+        [id, 'b'],
+        ['b', id],
+      ]);
+    }
+  );
+
+  it('keeps agentflow usable as a labelled node id', () => {
+    const src = `${keyword} TB\n  agentflow["An agentflow"] --> b`;
+    const r = parse(src);
+    expect(errors(src)).toEqual([]);
+    expect(r.model.vertices.find((v) => v.id === 'agentflow')?.text).toBe('An agentflow');
+  });
+});

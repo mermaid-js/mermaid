@@ -6,7 +6,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'flowchart-elk', pattern: /^\s*flowchart-elk/, id: 'flowchart', formats: ['svg', 'ascii'], layout: 'elk' },
   { type: 'mindmap', pattern: /^\s*mindmap/, id: 'mindmap', formats: ['svg'] },
   { type: 'architecture', pattern: /^\s*architecture/, id: 'architecture', formats: ['svg'] },
-  { type: 'agentflow', pattern: /^\s*agentflow-beta\b/, id: 'agentflow', formats: ['svg', 'ascii'] },
+  { type: 'agentflow', pattern: /^\s*agentflow(?:-beta)?(?=\s|;|$)/, id: 'agentflow', formats: ['svg', 'ascii'] },
   { type: 'c4beta', pattern: /^\s*c4-beta(?![\w-])/, id: 'c4', formats: ['svg', 'ascii'], section: 'c4beta' },
   { type: 'c4', pattern: /^\s*C4(Context|Container|Component|Dynamic|Deployment)\b/, id: 'c4', formats: ['svg', 'ascii'] },
   { type: 'kanban', pattern: /^\s*kanban/, id: 'kanban', formats: ['svg', 'ascii'] },

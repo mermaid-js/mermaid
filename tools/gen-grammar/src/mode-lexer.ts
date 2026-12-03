@@ -47,7 +47,7 @@ function firstMatch(
 }
 
 /** Run a rule's actions on the mode stack; the token's image (`empty` and `fold` change it). */
-function runActions(rule: LexRule, match: string, stack: string[], fired: Set<LexRule>): string {
+function runActions(rule: LexRule, match: string, stack: string[], onceDone: boolean): string {
   let image = match;
   for (const a of rule.actions) {
     switch (a.op) {
@@ -55,7 +55,9 @@ function runActions(rule: LexRule, match: string, stack: string[], fired: Set<Le
         stack.push(a.mode as string);
         break;
       case 'push-once':
-        if (!fired.has(rule)) stack.push(a.mode as string);
+        if (!onceDone) stack.push(a.mode as string);
+        break;
+      case 'later-as':
         break;
       case 'pop':
         if (stack.length > 1) stack.pop();
@@ -92,7 +94,8 @@ export function buildLexer(g: Grammar): ModeLexer {
     lex(text) {
       const tokens: LexToken[] = [];
       const stack = ['INITIAL'];
-      const fired = new Set<LexRule>();
+      /** Whether a `push-once` rule has fired (jison's `firstGraph`, shared by every such rule). */
+      let headerSeen = false;
       let p = 0;
       let done = false;
       let pendingStart: number | undefined;
@@ -109,11 +112,15 @@ export function buildLexer(g: Grammar): ModeLexer {
         const start = p;
         const end = p + match.length;
         const before = stack.length + stack.join();
-        const image = runActions(rule, match, stack, fired);
-        fired.add(rule);
-        if (rule.name !== undefined) {
+        // `later-as`: after the header, the keyword is an ordinary word and does nothing else.
+        const later = rule.actions.find((a) => a.op === 'later-as');
+        const demoted = later !== undefined && headerSeen;
+        const image = demoted ? match : runActions(rule, match, stack, headerSeen);
+        if (!demoted && rule.actions.some((a) => a.op === 'push-once')) headerSeen = true;
+        const name = demoted ? later.token : rule.name;
+        if (name !== undefined) {
           tokens.push({
-            name: rule.name,
+            name,
             text: image,
             start,
             end,
