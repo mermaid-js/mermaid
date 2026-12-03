@@ -19,6 +19,11 @@ export interface JsonString extends JsonValueBase {
   readonly type: 'string';
   /** The string's text, escapes decoded. */
   readonly value: string;
+  /**
+   * Whether line breaks in `value` are drawn as separate lines (YAML literal blocks `|`, `|-`,
+   * `|+`; D869). JSON strings leave this unset and escape line breaks as `\n`.
+   */
+  readonly multiline?: true;
 }
 
 export interface JsonNumber extends JsonValueBase {
