@@ -75,4 +75,40 @@ gantt
     const { svg } = await mermaidAPI.render('gantt-section-order-compact', compact);
     expect(sectionTitles(svg)).toEqual(['ZZ', '501']);
   });
+
+  jsdomIt('renders a section named __proto__ without NaN label positions', async () => {
+    const proto = `gantt
+    dateFormat YYYY-MM
+
+    section __proto__
+    A :2024-06-01, 5d
+
+    section ZZ
+    B :2024-06-01, 5d`;
+    const { svg } = await mermaidAPI.render('gantt-section-order-proto', proto);
+    expect(sectionTitles(svg)).toEqual(['__proto__', 'ZZ']);
+    // A plain-object categoryHeights stores no numeric height for
+    // `__proto__` (the assignment sets the prototype instead), so the
+    // label math reads Object.prototype and produces NaN y positions.
+    const holder = document.createElement('div');
+    holder.innerHTML = svg;
+    for (const el of holder.querySelectorAll('.sectionTitle')) {
+      expect(Number(el.getAttribute('y'))).not.toBeNaN();
+    }
+  });
+
+  jsdomIt('renders a section named __proto__ in compact display mode', async () => {
+    const compact = `%%{init: {"gantt": {"displayMode": "compact"}}}%%
+gantt
+    dateFormat YYYY-MM
+
+    section __proto__
+    A :2024-06-01, 10d
+    B :2024-06-11, 5d
+
+    section ZZ
+    C :2024-06-15, 10d`;
+    const { svg } = await mermaidAPI.render('gantt-section-order-proto-compact', compact);
+    expect(sectionTitles(svg)).toEqual(['__proto__', 'ZZ']);
+  });
 });
