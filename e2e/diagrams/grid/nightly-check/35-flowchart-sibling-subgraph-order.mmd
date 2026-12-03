@@ -1,0 +1,16 @@
+---
+description:
+  Two sibling subgraphs with no placements. v12 lays them out in reverse
+  source order (S2 at row 1 column 1, S1 at row 1 column 2), because its
+  flowchart data lists subgraphs last first; v13 lays them out in source
+  order. D871 lists the difference.
+config:
+  layout: grid
+---
+flowchart TB
+  subgraph S1
+    a
+  end
+  subgraph S2
+    b
+  end

@@ -1,0 +1,17 @@
+---
+description:
+  Composite states among plain states, with no placements. v12 keeps them in
+  document order (row 1 A, B; row 2 E, F); v13 places every composite first
+  (row 1 B, F; row 2 A, E). D871 lists the difference.
+config:
+  layout: grid
+---
+stateDiagram-v2
+  A --> B
+  state B {
+    C --> D
+  }
+  B --> E
+  state F {
+    G
+  }

@@ -52,9 +52,7 @@ function nesting(graph: LayoutGraph): {
 } {
   const groups = new Map(graph.groups.map((g) => [g.id, g]));
   const container = (item: Placed): string | undefined =>
-    item.parent !== undefined && item.parent !== item.id && groups.has(item.parent)
-      ? item.parent
-      : undefined;
+    item.parent !== undefined && groups.has(item.parent) ? item.parent : undefined;
   const depth = new Map<string, number>();
   for (const g of graph.groups) {
     const path: string[] = [];
@@ -119,7 +117,9 @@ function layoutContainers(graph: LayoutGraph, s: GridSettings): Laid {
     if (list) list.push(item);
     else children.set(c, [item]);
   };
-  // Groups before nodes, each in graph order, as v12's data put subgraphs before vertices.
+  // Groups before nodes, each in graph order. This is not always v12's order: v12's flowchart
+  // takes sibling subgraphs last first, and its state diagram keeps composites in document order
+  // among the states (D871, "Differences from v12", items 6 and 7).
   graph.groups.forEach(add);
   graph.nodes.forEach(add);
   const labelled = new Map<string | undefined, LabelledEdge[]>();

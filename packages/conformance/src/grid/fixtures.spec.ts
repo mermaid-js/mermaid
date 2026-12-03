@@ -60,7 +60,7 @@ const plain = (m: LayoutModel) =>
 describe('grid over the grid fixtures, through the public render (seam 1)', () => {
   it('draws every fixture with the grid engine, without NaN, giving only the listed warnings', async () => {
     const items = await fixtures();
-    expect(items).toHaveLength(34);
+    expect(items).toHaveLength(36);
     const m = createMermaid();
     m.initialize({ deterministic: true });
     for (const item of items) {
@@ -118,6 +118,6 @@ describe('grid over the captured grid fixture graphs (seam 2)', () => {
         checked++;
       }
     }
-    expect(checked).toBeGreaterThanOrEqual(34);
+    expect(checked).toBeGreaterThanOrEqual(36);
   }, 300_000);
 });

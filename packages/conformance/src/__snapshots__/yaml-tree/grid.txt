@@ -22,6 +22,8 @@ e2e/diagrams/grid/nightly-check/31-nested-groups.mmd 1 d2a14fdcea53585e
 e2e/diagrams/grid/nightly-check/32-nested-groups-2.mmd 1 eeacd371c090a961
 e2e/diagrams/grid/nightly-check/33-off-centre-shape-ports-basis-curve.mmd 13 867ef8f8cdf5e376
 e2e/diagrams/grid/nightly-check/34-labelled-self-loop-near-neighbours.mmd 6 ff5823a7e5b5eb92
+e2e/diagrams/grid/nightly-check/35-flowchart-sibling-subgraph-order.mmd 1 ee9e572c6c7d0226
+e2e/diagrams/grid/nightly-check/36-state-composite-sibling-order.mmd 1 27c8fd30b1f9e77a
 e2e/diagrams/grid/pr-check/03-class-placement-map.mmd 1 765af92f5a23e30d
 e2e/diagrams/grid/pr-check/05-er-authored-placement-ids.mmd 1 9b43b64a636ef1ff
 e2e/diagrams/grid/pr-check/06-flowchart-edges-to-and-from-subgraphs.mmd 4 d2315c98662be3ee
