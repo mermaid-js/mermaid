@@ -299,7 +299,7 @@ xychart
 Breaks must be in ascending order, must not overlap and must lie strictly inside the axis range. Otherwise the diagram fails to render with a message that names the invalid break.
 
 ```note
-Breaks work on both axes and in both orientations. Bars and lines that cross a break are drawn continuously across the gap, so readers should rely on the break marker to see that the scale is not continuous there. A value that falls inside a skipped range is drawn inside the gap, so keep values within the visible ranges.
+Breaks work on both axes and in both orientations. Bars and lines that cross a break are drawn continuously across the gap, so readers should rely on the break marker to see that the scale is not continuous there. A value on a `y-axis` that falls inside a skipped range is drawn inside the gap, so keep values within the visible ranges. When a numeric `x-axis` has breaks, the data points are spread evenly over the visible ranges only.
 ```
 
 ## Example on config and theme
