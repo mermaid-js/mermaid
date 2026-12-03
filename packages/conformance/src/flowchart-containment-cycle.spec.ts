@@ -1,5 +1,5 @@
 // Flowchart subgraphs that list each other (mermaid-js/mermaid#8947, mermaid-js/mermaid-v13#1646,
-// D871): both the default layout and ELK must render without error or warning and receive the same
+// D872): both the default layout and ELK must render without error or warning and receive the same
 // acyclic subgraph parents.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,7 +72,7 @@ function groupParents(graph: LayoutGraph): Record<string, string | undefined> {
   );
 }
 
-describe('flowchart subgraph containment cycles at the public render seam (#1646, D871)', () => {
+describe('flowchart subgraph containment cycles at the public render seam (#1646, D872)', () => {
   const cases: readonly (readonly [string, string, Record<string, string | undefined>])[] = [
     [
       'subgraph nested inside its own descendant',

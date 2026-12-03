@@ -81,7 +81,7 @@ describe('nesting depth and flow direction', () => {
   });
 });
 
-describe('subgraph containment cycles (D871, mermaid-js/mermaid#8947)', () => {
+describe('subgraph containment cycles (D872, mermaid-js/mermaid#8947)', () => {
   it('does not nest a subgraph inside its own descendant', async () => {
     const src = 'flowchart TD\nsubgraph A\n  subgraph B\n    A\n  end\nend';
     const n = of(src);

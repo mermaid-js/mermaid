@@ -1,6 +1,6 @@
 // Subgraph nesting as v12's FlowDB.getData reads it: which subgraph holds what, which ones are
 // collapsed, how deep each cluster sits, which direction a node flows in, and the palette
-// order. Memberships that would make a subgraph its own ancestor are dropped (D871), so both
+// order. Memberships that would make a subgraph its own ancestor are dropped (D872), so both
 // `sgParent` and `parentOf` always form a forest.
 import type { Dir } from '@mermaid-js/core/layout';
 import type { FlowModel, FlowModelSubgraph } from '../parser/index.ts';
@@ -48,7 +48,7 @@ export function nesting(model: FlowModel, rootDir: Dir): Nesting {
   };
 }
 
-/** Subgraph-to-parent map, walked last-closed to first and skipping memberships that close a loop (D871). */
+/** Subgraph-to-parent map, walked last-closed to first and skipping memberships that close a loop (D872). */
 function buildSgParent(
   model: FlowModel,
   subgraphs: ReadonlyMap<string, FlowModelSubgraph>
