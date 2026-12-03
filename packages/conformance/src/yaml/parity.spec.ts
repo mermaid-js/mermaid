@@ -46,6 +46,31 @@ const PAIRS: readonly ParityPair[] = [
     yamlPath: `${CONFORMANCE_FIXTURES}/dark-theme.yaml.mmd`,
     jsonPath: 'e2e/diagrams/json/baseline/dark-theme.mmd',
   },
+  {
+    name: 'pr-check/person-tb',
+    yamlPath: 'e2e/diagrams/yaml/pr-check/person-tb.mmd',
+    jsonPath: 'e2e/diagrams/json/pr-check/person-tb.mmd',
+  },
+  {
+    name: 'direction-tb',
+    yamlPath: `${CONFORMANCE_FIXTURES}/direction-tb.yaml.mmd`,
+    jsonPath: 'e2e/diagrams/json/baseline/direction-tb.mmd',
+  },
+  {
+    name: 'direction-rl',
+    yamlPath: `${CONFORMANCE_FIXTURES}/direction-rl.yaml.mmd`,
+    jsonPath: 'e2e/diagrams/json/baseline/direction-rl.mmd',
+  },
+  {
+    name: 'direction-bt',
+    yamlPath: `${CONFORMANCE_FIXTURES}/direction-bt.yaml.mmd`,
+    jsonPath: 'e2e/diagrams/json/baseline/direction-bt.mmd',
+  },
+  {
+    name: 'statements',
+    yamlPath: `${CONFORMANCE_FIXTURES}/statements.yaml.mmd`,
+    jsonPath: `${CONFORMANCE_FIXTURES}/statements.json.mmd`,
+  },
 ];
 
 function loadPair(pair: ParityPair): { yaml: string; json: string } {
@@ -66,8 +91,8 @@ async function renderPairSvg(pair: ParityPair, config?: InitConfig) {
   return { yamlOut, jsonOut };
 }
 
-describe('YAML diagram parity against JSON (#1627, D868)', () => {
-  it.each(PAIRS)('$name produces identical LR SVG as JSON', async (pair) => {
+describe('YAML diagram parity against JSON (#1627, #1628, D868)', () => {
+  it.each(PAIRS)('$name produces identical SVG as JSON', async (pair) => {
     const { yamlOut, jsonOut } = await renderPairSvg(pair);
     expect(yamlOut.diagramType).toBe('yaml');
     expect(jsonOut.diagramType).toBe('json');
@@ -91,7 +116,8 @@ describe('YAML diagram parity against JSON (#1627, D868)', () => {
     expect(yamlOut.svg).toBe(jsonOut.svg);
   });
 
-  const asciiCases = PAIRS.slice(0, 4).flatMap((pair) =>
+  const asciiPairs = [PAIRS[0]!, PAIRS[1]!, PAIRS[2]!, PAIRS[3]!, ...PAIRS.slice(6)];
+  const asciiCases = asciiPairs.flatMap((pair) =>
     (['unicode', 'ascii'] as const).map((charset) => ({ pair, charset }))
   );
 
