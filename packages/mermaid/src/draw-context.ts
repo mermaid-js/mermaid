@@ -324,14 +324,14 @@ function layoutCall(
       warn({ code: 'LAYOUT_PORT_IGNORED', message: 'This layout ignores edge ports.' });
       ports = false;
     }
-    // D784: an engine has no warning channel, so `mermaid` says once per diagram that the
+    // D784: `mermaid`, which knows the engine, says once per diagram that the
     // layout that draws places pinned nodes itself.
     if (pins && graph.nodes.some((n) => n.pin)) {
       warn({ code: 'LAYOUT_PIN_IGNORED', message: 'The layout that draws ignores pins.' });
       pins = false;
     }
     // D174: `@{ algorithm }` is parsed but not applied yet. `mermaid` says so, not the engine
-    // (which has no warning channel), once per render.
+    // (which cannot tell it is ELK's stand-in), once per render.
     if (elk !== undefined) {
       const asked = [...new Set(graph.groups.flatMap((g) => g.algorithm ?? []))];
       if (asked.length > 0) {
@@ -346,7 +346,7 @@ function layoutCall(
       width !== undefined && graph.availableWidth === undefined
         ? { ...graph, availableWidth: width }
         : graph,
-      { config }
+      { config, warn }
     );
   };
 }

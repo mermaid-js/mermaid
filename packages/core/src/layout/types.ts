@@ -63,22 +63,28 @@ export interface LayoutNode {
    * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
    */
   pin?: { x: number; y: number };
-  /** Where the author placed the node in the `grid` engine's cells (D871). See {@link GridPlacement}. */
-  placement?: GridPlacement;
+  /** Where the author placed the node for the `grid` engine (D871), unchecked. */
+  placement?: LayoutPlacement;
 }
 
 /**
- * Where an author placed a node or group for the `grid` engine (D871): a row and column track of
- * its direct parent group's grid (safe integers, any sign; ordered tracks, not offsets) and its
- * alignment in the cell. Each part is optional. Diagrams fill it with `withPlacements` of the
- * shared package's `layout/placement`, the only code that reads the syntax, and only when `grid`
- * lays the diagram out. Every other engine ignores it, without a warning, as v12 did.
+ * Where an author placed a node or group for the `grid` engine (D871), as written: a diagram
+ * copies a flowchart or agentflow `@{ row, column, horizontalAlign, verticalAlign }` here without
+ * checking it, and where `grid.placements` cannot name the item by its id, sets `key`. Only the
+ * grid engine reads it (`resolvePlacements` of `@mermaid-js/core/layout/grid`), with the map,
+ * and it rejects a bad coordinate there. Every other engine ignores it, silently, as v12 did.
  */
-export interface GridPlacement {
-  row?: number;
-  column?: number;
-  horizontalAlign?: 'left' | 'center' | 'right';
-  verticalAlign?: 'top' | 'center' | 'bottom';
+export interface LayoutPlacement {
+  row?: unknown;
+  column?: unknown;
+  horizontalAlign?: unknown;
+  verticalAlign?: unknown;
+  /**
+   * The id an author writes for the item, which keys `grid.placements` (a class `Foo` for the
+   * layout node `c:Foo`). Defaults to the item's id. Items with the same key take the map's
+   * array entries in graph order.
+   */
+  key?: string;
 }
 
 export interface LayoutEdge {
@@ -190,8 +196,8 @@ export interface LayoutGroup {
    * written. An engine that cannot lay a group out with another algorithm ignores it.
    */
   algorithm?: string;
-  /** Where the author placed the group in its parent's grid (D871); as `LayoutNode.placement`. */
-  placement?: GridPlacement;
+  /** Where the author placed the group in its parent's grid (D871); see `LayoutPlacement`. */
+  placement?: LayoutPlacement;
 }
 
 export interface LayoutSpacing {
@@ -300,6 +306,11 @@ export interface LayoutContext {
    * fragment's keys here (D153): `ctx.config.<its section>`, defaults already merged in.
    */
   readonly config?: ResolvedConfig;
+  /**
+   * Where an engine reports what it could not do or ignored (D871); `mermaid` adds each warning
+   * to `RenderResult.warnings`. Absent when the engine is called on its own.
+   */
+  readonly warn?: (warning: { code: string; message: string }) => void;
 }
 
 export type LayoutEngine = (graph: LayoutGraph, ctx?: LayoutContext) => LayoutModel;

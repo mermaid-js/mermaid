@@ -35,20 +35,6 @@ export const CORE_DEFAULTS: MermaidConfig = {
     "optimizeRanksByCrossings": true,
     "automaticLaneOrdering": false
   },
-  "grid": {
-    "placements": {},
-    "columns": 0,
-    "rowGap": 50,
-    "columnGap": 50,
-    "cellGap": 20,
-    "containerPadding": 20,
-    "titleGap": 8,
-    "horizontalAlign": "center",
-    "verticalAlign": "center",
-    "curve": "rounded",
-    "edgeCornerRadius": 5,
-    "lineHops": "arc"
-  },
   "markdownAutoWrap": true,
   "markdownAlwaysOn": false,
   "suppressErrorRendering": false

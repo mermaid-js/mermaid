@@ -6,8 +6,13 @@
 import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
-import { withPlacements } from '@mermaid-js/shared/layout/placement';
-import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
+import {
+  copyPlacement,
+  graphSpacing,
+  groupPadding,
+  labelledEdge,
+  sideways,
+} from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { pointTrim } from '@mermaid-js/shared/svg/arrowheads';
 import { styleCache } from '@mermaid-js/shared/svg/document';
@@ -192,31 +197,13 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const nest = nesting(model, rootDir);
   const { views, groups, nodes } = nodeViews(model, nest, m);
   const edges = edgeViews(model, nest.collapsedInto, views, m);
-  const warn = (w: { code: string; message: string }) => ctx.warn(w);
-  const graph = withPlacements(
-    withConfigPins(
-      layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
-      ctx.config,
-      warn
-    ),
+  const graph = withConfigPins(
+    layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
     ctx.config,
-    warn,
-    {
-      dataOf: (id, group) => (group ? nest.subgraphs.get(id) : views.get(id)?.vertex)?.metadata,
-      known: (key, group) => SHAPE_DATA_KEYS.has(key) || (group && GROUP_DATA_KEYS.has(key)),
-    }
+    (w) => ctx.warn(w)
   );
   return { graph, groups, nodes, edges, views, pads: m.pads };
 }
-
-/** The `@{ … }` keys a flowchart node knows; with `layout: grid` any other warns (v12). */
-const SHAPE_DATA_KEYS: ReadonlySet<string> = new Set(
-  'shape label labelType icon form pos img w h x y constraint priority assigned ticket view row column horizontalAlign verticalAlign'.split(
-    ' '
-  )
-);
-/** The keys only a subgraph knows. */
-const GROUP_DATA_KEYS: ReadonlySet<string> = new Set(['algorithm', 'titlePosition']);
 
 /** The classes every vertex's style starts from. */
 const NODE_CLASSES = ['default', 'node'] as const;
@@ -470,6 +457,7 @@ function layoutGraph(
       const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
       if (n.parent !== undefined) node.parent = n.parent;
       if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
+      copyPlacement(node, n.vertex?.metadata);
       // A text-form box leaves the span to the engine's `corner` metric.
       if (!m.cells && n.shape !== 'img' && n.shape !== 'icon') {
         node.span = shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)));
@@ -493,6 +481,7 @@ function layoutGraph(
       if (at) group.titlePosition = at;
       if (titled) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
+      copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);
       const d = dirOf(nest.subgraphs.get(g.id)?.dir);
       if (d) group.direction = d;
       // `@{ algorithm }` is for the layout engine to read (an ELK plugin); layered ignores it.
