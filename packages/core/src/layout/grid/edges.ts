@@ -1,10 +1,10 @@
 /**
- * The `grid` engine's routes before its router (D871, ticket G2): a direct route at right angles
- * between the two boxes. Boxes in one row or column are joined straight across the gap; others
- * by a route that turns in the middle of the wider gap between them; an edge between a group and
- * a box inside it runs down to the group's bottom; a self-loop goes out of the right side and
- * back. Routes may still cross other boxes: routing around them is G3's
- * (mermaid-js/mermaid-v13#1651).
+ * The `grid` engine's direct route (D871, ticket G2): at right angles between two boxes, around
+ * nothing. Boxes in one row or column are joined straight across the gap; others by a route
+ * that turns in the middle of the wider gap between them; an edge between a group and a box
+ * inside it runs down to the group's bottom. It may cross other boxes. Since the router
+ * (`router.ts`, D877, mermaid-js/mermaid-v13#1651) it is what an edge gets when the routing
+ * budget is spent.
  */
 import type { RoutePoint, Side } from '../types.ts';
 
@@ -16,25 +16,12 @@ export interface Rect {
   y1: number;
 }
 
-/** How far a self-loop reaches out of its box. */
-const LOOP = 20;
-
 export interface Route {
   points: number[];
   ports: { source: Side; target: Side };
 }
 
 const mid = (a: number, b: number): number => (a + b) / 2;
-
-/** Out of `s`'s right side and back in below. */
-function selfLoop(s: Rect): Route {
-  const h = (s.y1 - s.y0) / 4;
-  const y = mid(s.y0, s.y1);
-  return {
-    points: [s.x1, y - h, s.x1 + LOOP, y - h, s.x1 + LOOP, y + h, s.x1, y + h],
-    ports: { source: 'right', target: 'right' },
-  };
-}
 
 /** Boxes apart on both axes: out, across the middle of the wider gap, and in. */
 function turning(s: Rect, t: Rect): Route {
@@ -62,9 +49,8 @@ function turning(s: Rect, t: Rect): Route {
   };
 }
 
-/** A route at right angles from box `s` to box `t` (the same box for a self-loop). */
-export function route(s: Rect, t: Rect, loop: boolean): Route {
-  if (loop) return selfLoop(s);
+/** A route at right angles from box `s` to another box `t`. */
+export function route(s: Rect, t: Rect): Route {
   const x0 = Math.max(s.x0, t.x0);
   const x1 = Math.min(s.x1, t.x1);
   const y0 = Math.max(s.y0, t.y0);

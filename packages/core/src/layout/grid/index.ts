@@ -12,7 +12,9 @@ import { layoutGrid } from './grid.ts';
  * coordinate or conflicting alignments in one cell throw a `MermaidError`. `direction` does not
  * turn the grid, and `spacing`, `routing`, `availableWidth`, `grid` (the cell grid), `align`,
  * edge `sides`, `ports` and `border`, node `pin` and group `algorithm` are not read. Routes are
- * direct, at right angles; routing around boxes is ticket G3's. Deterministic.
+ * at right angles and run around every node, every group that holds neither end and every group
+ * title (D877); where no route exists the engine throws `GRID_ROUTE_NOT_FOUND`, and when the
+ * routing budget is spent it warns `GRID_ROUTE_BUDGET_EXHAUSTED`. Deterministic.
  */
 export const grid: LayoutEngine = (graph, ctx) => layoutGrid(graph, ctx);
 

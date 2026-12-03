@@ -330,6 +330,51 @@ export function titleCrossings(graph: LayoutGraph, model: LayoutModel): string[]
   return out;
 }
 
+/** The groups that hold `id`, innermost first. */
+function groupsAround(graph: LayoutGraph, id: string): Set<string> {
+  const parent = new Map<string, string | undefined>();
+  for (const x of [...graph.nodes, ...graph.groups]) parent.set(x.id, x.parent);
+  const groups = new Set(graph.groups.map((g) => g.id));
+  const out = new Set<string>();
+  for (let p = parent.get(id); p !== undefined && groups.has(p) && !out.has(p); p = parent.get(p))
+    out.add(p);
+  return out;
+}
+
+/**
+ * The boxes a route runs through that are not its to enter, as `'<edge> x <box>'` (a title is
+ * `'<edge> x title of <group>'`), in edge order: a node, one of the edge's own ends included,
+ * which a route may touch but not enter; a group that holds neither end; and the title of any
+ * group. Not part of `validateLayout`, since only an engine that routes around boxes holds it:
+ * `grid` does (D877, mermaid-js/mermaid-v13#1651). A box thinner than the slack is skipped.
+ */
+export function boxCrossings(graph: LayoutGraph, model: LayoutModel): string[] {
+  const out: string[] = [];
+  const walls: { name: string; id?: string; r: Rect }[] = [];
+  const add = (name: string, id: string | undefined, b: Box | undefined): void => {
+    if (!b || b.width <= 2 * SLACK || b.height <= 2 * SLACK) return;
+    const t = rect(b);
+    const r = { x0: t.x0 + SLACK, y0: t.y0 + SLACK, x1: t.x1 - SLACK, y1: t.y1 - SLACK };
+    walls.push(id === undefined ? { name, r } : { name, id, r });
+  };
+  for (const n of graph.nodes) add(n.id, n.id, model.nodes.get(n.id));
+  for (const g of graph.groups) {
+    const placed = model.groups.get(g.id);
+    add(g.id, g.id, placed);
+    if (g.title && placed) add(`title of ${g.id}`, undefined, { ...placed.title, ...g.title });
+  }
+  for (const e of graph.edges) {
+    const points = model.edges.get(e.id)?.points ?? [];
+    const open = new Set([...groupsAround(graph, e.source), ...groupsAround(graph, e.target)]);
+    for (const w of walls) {
+      if (w.id !== undefined && open.has(w.id)) continue;
+      if (points.some((p, i) => i > 0 && enters(w.r, points[i - 1]!, p)))
+        out.push(`${e.id} x ${w.name}`);
+    }
+  }
+  return out;
+}
+
 /**
  * Counts pairs of edges whose routes, taken as polylines, properly cross. Edges that share an
  * end point are not compared, since they fan out of one place. Each pair counts once.
