@@ -441,4 +441,105 @@ xychart-beta
     await expect(page.locator('g.chart-title text')).toHaveCount(0);
     await expect(page.locator('g.plot g.line-plot-0 path')).toHaveCount(1);
   });
+
+  test('should mark a break on a category axis and keep every category labelled', async ({
+    page,
+  }, testInfo) => {
+    await imgSnapshotTest(
+      page,
+      testInfo,
+      `
+      xychart
+        title "Weekly visits"
+        x-axis [W1, W2, W3, W4, //, W40, W41, W42]
+        y-axis "Visits" 0 --> 200
+        line [12 "launch", 18, 25, 31, 140, 152, 160 "latest"]
+      `,
+      {}
+    );
+
+    await expect(page.locator('g.bottom-axis g.axis-break path')).toHaveCount(2);
+    await expect(page.locator('g.bottom-axis g.axis-line path')).toHaveCount(2);
+    await expect(page.locator('g.bottom-axis g.label text')).toHaveText([
+      'W1',
+      'W2',
+      'W3',
+      'W4',
+      'W40',
+      'W41',
+      'W42',
+    ]);
+    await expect(page.locator('g.left-axis g.axis-break')).toHaveCount(0);
+
+    const xs = await page
+      .locator('g.bottom-axis g.label text')
+      .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().x));
+    const steps = xs.slice(1).map((x, i) => x - xs[i]);
+    const regular = steps[0];
+    expect(steps[3]).toBeGreaterThan(regular * 1.9);
+    expect(steps[3]).toBeLessThan(regular * 2.1);
+  });
+
+  test('should mark a break on a numeric axis and split the axis line', async ({
+    page,
+  }, testInfo) => {
+    await imgSnapshotTest(
+      page,
+      testInfo,
+      `
+      xychart
+        title "Request latency"
+        x-axis [p50, p90, p99, p999]
+        y-axis "ms" 0 --> 50 // 900 --> 1000
+        bar [12, 30, 45, 950]
+      `,
+      {}
+    );
+
+    await expect(page.locator('g.left-axis g.axis-break path')).toHaveCount(2);
+    await expect(page.locator('g.bottom-axis g.axis-break')).toHaveCount(0);
+    await expect(page.locator('g.left-axis g.axisl-line path')).toHaveCount(2);
+    await expect(page.locator('g.left-axis g.label text').filter({ hasText: /^50$/ })).toHaveCount(
+      1
+    );
+    await expect(page.locator('g.left-axis g.label text').filter({ hasText: /^900$/ })).toHaveCount(
+      1
+    );
+  });
+
+  test('should mark breaks on both axes of a horizontal chart', async ({ page }, testInfo) => {
+    await imgSnapshotTest(
+      page,
+      testInfo,
+      `
+      xychart horizontal
+        title "Parameters over time"
+        x-axis [Q1, Q2, //, Q9, Q10]
+        y-axis "Parameters (B)" 0 --> 10 // 500 --> 600
+        line [540, 575, 3.8, 1.7]
+      `,
+      {}
+    );
+
+    await expect(page.locator('g.left-axis g.axis-break path')).toHaveCount(2);
+    await expect(page.locator('g.top-axis g.axis-break path')).toHaveCount(2);
+    await expect(page.locator('g.bottom-axis g.axis-break')).toHaveCount(0);
+  });
+
+  test('should render a chart without breaks exactly as before', async ({ page }, testInfo) => {
+    await imgSnapshotTest(
+      page,
+      testInfo,
+      `
+      xychart
+        x-axis [a, b, c]
+        y-axis 0 --> 10
+        line [1, 2, 3]
+      `,
+      {}
+    );
+
+    await expect(page.locator('g.axis-break')).toHaveCount(0);
+    await expect(page.locator('g.bottom-axis g.axis-line path')).toHaveCount(1);
+  });
 });

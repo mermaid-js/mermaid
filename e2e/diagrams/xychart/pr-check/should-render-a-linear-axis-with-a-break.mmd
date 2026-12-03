@@ -1,0 +1,12 @@
+---
+description: >-
+  Bar chart whose numeric y-axis skips the empty range between 50 and 900,
+  verifying that the two visible ranges are scaled in proportion to their
+  span, that the break marker is drawn on the y-axis and that the axis line is
+  split.
+---
+xychart
+  title "Request latency"
+  x-axis [p50, p90, p99, p999]
+  y-axis "ms" 0 --> 50 // 900 --> 1000
+  bar [12, 30, 45, 950]
