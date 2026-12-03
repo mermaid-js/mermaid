@@ -22,7 +22,6 @@ import {
   firstHole,
   Kind,
   kindSet,
-  LineIndex,
   nodeId,
   ParseState,
   Probe,
@@ -31,7 +30,7 @@ import {
   syncTo,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { OffsetTokenParser, quoteFound, STOP } from '@mermaid-js/shared/parser/support';
 import { span, trimmed } from '@mermaid-js/shared/parser/facet';
 import type {
   AstId,
@@ -94,10 +93,10 @@ export function parseJourney(src: string, options: JourneyParseOptions = {}): Jo
  * One parse. Each grammar rule is a method that returns what it read; a rule that fails
  * records a diagnostic and throws {@link STOP}, and the statement loop recovers.
  */
-class JourneyParser {
+class JourneyParser extends OffsetTokenParser {
   private readonly pre: PreprocessResult;
   private readonly view: SourceView;
-  private readonly tokens: TokenStream;
+  protected readonly tokens: TokenStream;
   private readonly st = new ParseState();
   private readonly c: TokenCursor;
   /** Only in a probe parse (R-LANG-7, D95). */
@@ -105,14 +104,14 @@ class JourneyParser {
   private readonly children: JourneyStatementNode[] = [];
   /** Mentions per actor name, for `a:<name>@<n>`. */
   private readonly mentions = new Map<string, number>();
-  private lines: LineIndex | undefined;
   /** The sections and tasks read so far (the node cap counts them). */
   private items = 0;
 
   constructor(
-    private readonly src: string,
+    src: string,
     private readonly options: JourneyParseOptions
   ) {
+    super(src);
     const pre = (this.pre = options.preprocessed ?? preprocess(src));
     if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
     this.view = sourceView(
@@ -149,14 +148,6 @@ class JourneyParser {
 
   // ---- tokens -------------------------------------------------------------------------
 
-  private start(j: number): number {
-    return this.tokens.start[j] ?? 0;
-  }
-
-  private end(j: number): number {
-    return this.tokens.end[j] ?? 0;
-  }
-
   /** A token's text as v12's parser read it (removed spans dropped, entities decoded). */
   private raw(j: number): string {
     return cook(this.src, this.start(j), this.end(j), this.view);
@@ -178,19 +169,13 @@ class JourneyParser {
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** How an error message names the current token. */
   private found(): string {
     const { c } = this;
     const k = c.kind;
     if (k === Kind.EOF || k === T.Eof) return 'the end of the text';
     if (k === Kind.Newline) return 'a line break';
-    const t = this.raw(c.pos).trim();
-    if (t === '') return 'nothing';
-    return t.length > 24 ? `\`${t.slice(0, 24)}…\`` : `\`${t}\``;
+    return quoteFound(this.raw(c.pos), 'nothing');
   }
 
   /** Report what was found where `names` were expected, then stop the statement. */

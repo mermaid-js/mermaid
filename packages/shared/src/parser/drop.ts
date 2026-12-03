@@ -1,5 +1,18 @@
 // Hole-drop helpers shared by every lexer family.
-import { type Hole, QUOTE, SourceOffsets, type SourceView } from '@mermaid-js/core/parser-kit';
+import {
+  CR,
+  DASH,
+  type Hole,
+  isBlank,
+  Kind,
+  LF,
+  newlineAt,
+  PERCENT,
+  QUOTE,
+  scanWhile,
+  SourceOffsets,
+  type SourceView,
+} from '@mermaid-js/core/parser-kit';
 
 /**
  * The end of the character v12 dropped at `b` (a `drop` hole at or after `holes[from]`), which
@@ -25,4 +38,23 @@ export function tagQuotes(view: SourceView): string {
     from = i + 1;
   }
   return out + text.slice(from);
+}
+
+/**
+ * Scanner for the `common.langium` rules (`NEWLINE`, `WHITESPACE`, optional `YAML`, and
+ * `DIRECTIVE` / `SINGLE_LINE_COMMENT`) shared by `RuleLexer` subclasses.
+ */
+export function commonTrivia(
+  text: string,
+  match: (kind: number, end: number) => number,
+  directiveOrComment: (p: number) => number,
+  yaml?: (p: number) => number
+): (p: number, c: number) => number {
+  return (p, c) => {
+    if (c === LF || c === CR) return match(Kind.Newline, p + newlineAt(text, p));
+    if (isBlank(c)) return match(-1, scanWhile(text, p, isBlank));
+    if (yaml && c === DASH) return yaml(p);
+    if (c === PERCENT && text.charCodeAt(p + 1) === PERCENT) return directiveOrComment(p);
+    return -1;
+  };
 }

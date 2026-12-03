@@ -24,7 +24,12 @@ import { containerRdfsOrder } from './graph.ts';
 import type { Graph } from './graph.ts';
 import { doesOverlapWithDimensions } from './graph-validation.ts';
 import { appendDescendantNodesGuarded } from './graph-walk.ts';
-import { containerPadding, fixedBounds, positionContainerChildren } from './node-fit.ts';
+import {
+  containerPadding,
+  fixedBounds,
+  includeBounds,
+  positionContainerChildren,
+} from './node-fit.ts';
 import type { Bounds } from './node-fit.ts';
 import { unroundedFixedBounds } from './node-fit-placement.ts';
 import { moveNodeWithChildren } from './node-overlap.ts';
@@ -160,20 +165,15 @@ export function copyEntitiesFrom(g: Graph, other: Graph): void {
 function graphBoundingBox(g: Graph, roundNodeDimensions: boolean): Bounds | undefined {
   const nodes = roundNodeDimensions ? fixedBounds(g.nodes) : unroundedFixedBounds(g.nodes);
   if (nodes === undefined) return undefined;
-  let minX = nodes.tl.x;
-  let minY = nodes.tl.y;
-  let maxX = nodes.br.x;
-  let maxY = nodes.br.y;
+  const acc: Bounds = {
+    tl: { x: nodes.tl.x, y: nodes.tl.y },
+    br: { x: nodes.br.x, y: nodes.br.y },
+  };
   for (const edge of g.edges) {
     const { tl, br } = edgeBoundingBoxValues(edge);
-    if (Math.abs(tl.x) !== Infinity) {
-      minX = Math.min(minX, tl.x);
-      minY = Math.min(minY, tl.y);
-      maxX = Math.max(maxX, br.x);
-      maxY = Math.max(maxY, br.y);
-    }
+    if (Math.abs(tl.x) !== Infinity) includeBounds(acc, tl, br);
   }
-  return { tl: { x: minX, y: minY }, br: { x: maxX, y: maxY } };
+  return acc;
 }
 
 /** Go's `(*Graph).unroundedBounds`: the nodes' and edges' box, nothing rounded. */

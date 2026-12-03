@@ -16,6 +16,7 @@ import type { Edge } from '../layoutgraph/edge.ts';
 import { isSequenceVessel } from '../layoutgraph/graph-costs.ts';
 import { allDescendantNodesWithWorkGuard, isTreeSentinel } from '../layoutgraph/graph-placement.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
+import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 import { adjacent, isContainerNode, isTable } from '../layoutgraph/node-geometry.ts';
 import { isBidirectional, isUndirected } from '../layoutgraph/node-placement-access.ts';
 import type { Node } from '../layoutgraph/node.ts';
@@ -193,10 +194,9 @@ export function clusterIsDescendantOfGuarded(
     if (seen.size >= MAX_ENGINE_NODES)
       throw new Error('TALA AddClusters ancestry exceeds node limit');
     seen.add(current);
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else return ancestor === undefined;
+    const next = ancestryParent(current);
+    if (next === undefined) return ancestor === undefined;
+    current = next;
   }
 }
 

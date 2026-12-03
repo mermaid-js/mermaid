@@ -27,19 +27,23 @@
  * the next line and carries on (R-PARSE-4). A row with an error adds nothing to the model.
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import { Kind, kindSet, LineIndex, ParseState } from '@mermaid-js/core/parser-kit';
+import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import {
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
+  finishDocument,
+  foundText,
+  parseWarnings,
+  STOP,
+  tokenRange,
+} from '@mermaid-js/shared/parser/support';
+import type {
+  ParseOptions,
+  ParseResult,
   Probe,
-  ProbeCursor,
-  sourceView,
+  Range,
+  StatementSpan,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import { foundText, STOP } from '@mermaid-js/shared/parser/support';
-import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { SANKEY_CYCLE, SANKEY_INVALID_VALUE, SANKEY_VALUE_TRAILING_TEXT } from '../codes.ts';
 import type { SankeyLink, SankeyModel, SankeyNode, SankeyWarning } from '../model.ts';
@@ -172,23 +176,12 @@ class SankeyParser {
     private readonly src: string,
     private readonly options: SankeyParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const view = sourceView(
-      src,
-      pre.bodyStart,
-      pre.directives.map((d) => d.range)
-    );
-    if (options.probe === undefined) {
-      this.lexed = lex(src, pre.bodyStart, view);
-      this.c = new TokenCursor(this.lexed.tokens);
-      return;
-    }
-    const probe = (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
-    if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-    this.lexed = lex(src, pre.bodyStart, view, probe);
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
+    this.lexed = lex(src, pre.bodyStart, bodySourceView(src, pre), probe);
     // The cursor marks an offset inside a comment or directive as outside code.
-    this.c = new ProbeCursor(this.lexed.tokens, probe);
+    this.c = tokenCursor(this.lexed.tokens, probe);
   }
 
   parse(): SankeyParseResult {
@@ -214,15 +207,16 @@ class SankeyParser {
         })
       ),
       ...(title !== undefined ? { title } : {}),
-      warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
+      warnings: parseWarnings(st),
     };
-    const ast: SankeyDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.c.tokens, this.options, this.probe);
+    return finishDocument(
+      st,
+      model,
+      { start: pre.bodyStart, end: src.length, children: this.children },
+      this.c.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -233,8 +227,7 @@ class SankeyParser {
   }
 
   private range(j: number): Range {
-    const t = this.c.tokens;
-    return { start: t.start[j] ?? 0, end: t.end[j] ?? 0 };
+    return tokenRange(this.c.tokens, j);
   }
 
   /**

@@ -182,26 +182,39 @@ function columnPorts(
   return ports;
 }
 
+const LEFT_TO_RIGHT: readonly [readonly Orientation[], readonly Orientation[]] = [
+  [Orientation.Right],
+  [Orientation.Left],
+];
+const RIGHT_TO_LEFT: readonly [readonly Orientation[], readonly Orientation[]] = [
+  [Orientation.Left],
+  [Orientation.Right],
+];
+const BOTH_SIDES: readonly [readonly Orientation[], readonly Orientation[]] = [
+  [Orientation.Right, Orientation.Left],
+  [Orientation.Right, Orientation.Left],
+];
+const NO_SIDES: readonly [readonly Orientation[], readonly Orientation[]] = [[], []];
+
+const FACING_TABLE_SIDES: Partial<
+  Record<Orientation, readonly [readonly Orientation[], readonly Orientation[]]>
+> = {
+  [Orientation.Left]: LEFT_TO_RIGHT,
+  [Orientation.TopLeft]: LEFT_TO_RIGHT,
+  [Orientation.BottomLeft]: LEFT_TO_RIGHT,
+  [Orientation.Right]: RIGHT_TO_LEFT,
+  [Orientation.TopRight]: RIGHT_TO_LEFT,
+  [Orientation.BottomRight]: RIGHT_TO_LEFT,
+};
+
 /** The sides of source and target an edge between table columns leaves and enters by. */
 function tableSides(
   source: Node,
   target: Node,
   facingPorts: boolean
-): [Orientation[], Orientation[]] {
-  if (!facingPorts) {
-    return [
-      [Orientation.Right, Orientation.Left],
-      [Orientation.Right, Orientation.Left],
-    ];
-  }
-  const o = orientation(source, target);
-  if (o === Orientation.Left || o === Orientation.TopLeft || o === Orientation.BottomLeft) {
-    return [[Orientation.Right], [Orientation.Left]];
-  }
-  if (o === Orientation.Right || o === Orientation.TopRight || o === Orientation.BottomRight) {
-    return [[Orientation.Left], [Orientation.Right]];
-  }
-  return [[], []];
+): readonly [readonly Orientation[], readonly Orientation[]] {
+  if (!facingPorts) return BOTH_SIDES;
+  return FACING_TABLE_SIDES[orientation(source, target)] ?? NO_SIDES;
 }
 
 /**

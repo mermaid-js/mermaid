@@ -42,6 +42,7 @@
   ],
   "ignoreFindings": [
     "tools/**/fixtures/**",
+    "packages/language-service-codemirror/src/generated/**",
     "e2e/global-teardown.ts",
     "e2e/helpers/coverage.ts",
     "e2e/rendering/common-tests/**"

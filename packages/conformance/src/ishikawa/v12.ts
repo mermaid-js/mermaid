@@ -30,6 +30,17 @@ interface IshikawaDbV12 {
   getDiagramTitle(): string;
 }
 
+function pushChildren(
+  todo: [IshikawaNodeV12, number][],
+  children: readonly IshikawaNodeV12[],
+  depth: number
+): void {
+  for (let k = children.length - 1; k >= 0; k--) {
+    const child = children[k];
+    if (child) todo.push([child, depth]);
+  }
+}
+
 export function ishikawaV12Snapshot(dbValue: unknown): IshikawaSnapshot {
   const db = dbValue as IshikawaDbV12;
   const nodes: [number, string][] = [];
@@ -40,10 +51,7 @@ export function ishikawaV12Snapshot(dbValue: unknown): IshikawaSnapshot {
   for (let next = todo.pop(); next; next = todo.pop()) {
     const [node, depth] = next;
     nodes.push([depth, d(node.text)]);
-    for (let k = node.children.length - 1; k >= 0; k--) {
-      const child = node.children[k];
-      if (child) todo.push([child, depth + 1]);
-    }
+    pushChildren(todo, node.children, depth + 1);
   }
   return { nodes, title: d(db.getDiagramTitle()) };
 }

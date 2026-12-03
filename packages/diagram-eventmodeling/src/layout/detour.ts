@@ -18,9 +18,9 @@
  * Relations that clear every box keep their segment, and so does one no detour fits. Every
  * lookup reads only the boxes, columns and runs near the relation, so the layout stays linear.
  */
+import { pointsBox as loopBox } from '@mermaid-js/shared/layout';
 import { clipSegment } from '@mermaid-js/shared/layout/segment-clip';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
-import { loopBox } from './self-loop.ts';
 import type {
   EventModelBoxLayout,
   EventModelLaneLayout,

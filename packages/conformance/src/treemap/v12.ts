@@ -46,13 +46,18 @@ interface TreemapDbV12 {
   getAccDescription(): string;
 }
 
+function nodeExtras(n: TreemapNodeV12): Partial<TreemapNodeSnapshot> {
+  const extras: Partial<TreemapNodeSnapshot> = {};
+  if (n.cssCompiledStyles) extras.styles = n.cssCompiledStyles.map(d);
+  if (n.children) extras.children = n.children.map(node);
+  return extras;
+}
+
 function node(n: TreemapNodeV12): TreemapNodeSnapshot {
   const out: TreemapNodeSnapshot = { name: d(n.name) };
   if (n.value !== undefined) out.value = n.value;
   if (n.classSelector !== undefined) out.classSelector = n.classSelector;
-  if (n.cssCompiledStyles) out.styles = n.cssCompiledStyles.map(d);
-  if (n.children) out.children = n.children.map(node);
-  return out;
+  return { ...out, ...nodeExtras(n) };
 }
 
 export function treemapV12Snapshot(dbValue: unknown): TreemapSnapshot {

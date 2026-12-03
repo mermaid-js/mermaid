@@ -212,22 +212,38 @@ export function variantConfig(name: string | undefined): Record<string, unknown>
 export const variantSetting = (name: string): Setting =>
   definedSetting({ config: name }, variantConfig(name));
 
+function mergeAxisOption(
+  out: Record<string, unknown>,
+  add: Record<string, unknown>,
+  key: 'xAxis' | 'yAxis'
+): Record<string, unknown> {
+  const val = add[key];
+  if (!val || typeof val !== 'object') return {};
+  return { [key]: { ...(out[key] as object | undefined), ...val } };
+}
+
+function mergeXySection(out: Record<string, unknown>, s: unknown): Record<string, unknown> {
+  if (!s || typeof s !== 'object') return out;
+  const add = s as Record<string, unknown>;
+  return {
+    ...out,
+    ...add,
+    ...mergeAxisOption(out, add, 'xAxis'),
+    ...mergeAxisOption(out, add, 'yAxis'),
+  };
+}
+
+const directiveXy = (d: { args?: unknown }): unknown =>
+  (d.args as { xyChart?: unknown } | undefined)?.xyChart;
+
 /** The source's `xyChart` options: front matter, then each `%%{init}` directive. */
 function section(source: string): Record<string, unknown> {
   const pre = preprocess(source);
-  let out: Record<string, unknown> = {};
-  const merge = (s: unknown): void => {
-    if (!s || typeof s !== 'object') return;
-    const add = s as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...out, ...add };
-    for (const k of ['xAxis', 'yAxis'])
-      if (add[k] && typeof add[k] === 'object')
-        next[k] = { ...(out[k] as object | undefined), ...add[k] };
-    out = next;
-  };
-  merge((pre.frontMatter?.config as { xyChart?: unknown } | undefined)?.xyChart);
-  for (const d of pre.directives)
-    if (d.kind === 'init') merge((d.args as { xyChart?: unknown } | undefined)?.xyChart);
+  const front = (pre.frontMatter?.config as { xyChart?: unknown } | undefined)?.xyChart;
+  let out = mergeXySection({}, front);
+  for (const d of pre.directives.filter((dir) => dir.kind === 'init')) {
+    out = mergeXySection(out, directiveXy(d));
+  }
   return out;
 }
 
@@ -245,19 +261,19 @@ export function xyChartConfig(
   };
 }
 
+const numericObject = (v: unknown): unknown =>
+  v && typeof v === 'object' ? numeric(v as Record<string, unknown>) : v;
+
+const numericValue = (v: unknown): unknown =>
+  typeof v === 'string' ? (configNumber(v) ?? v) : numericObject(v);
+
 /**
  * `options` with numeric strings read as the package reads them (`configNumber`): v12 measured
  * text in the DOM, where a font size of `"20"` is 20 px; its headless measure would add the
  * string (`"20" + 10` is `"2010"`).
  */
 function numeric(options: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(options)) {
-    if (typeof v === 'string') out[k] = configNumber(v) ?? v;
-    else if (v && typeof v === 'object') out[k] = numeric(v as Record<string, unknown>);
-    else out[k] = v;
-  }
-  return out;
+  return Object.fromEntries(Object.entries(options).map(([k, v]) => [k, numericValue(v)]));
 }
 
 interface XyChartDb {
@@ -303,6 +319,38 @@ function plain(e: V12Elem): V12Elem {
   };
 }
 
+function applyFrontMatterTitle(db: XyChartDb, source: string): void {
+  const front = preprocess(source).frontMatter?.title;
+  if (front !== undefined && db.getDiagramTitle() === '') db.setDiagramTitle(front);
+}
+
+const parseBarIndex = (group: string | undefined): number | undefined => {
+  const bar = group ? /^bar-plot-(\d+)$/.exec(group) : null;
+  return bar ? Number(bar[1]) : undefined;
+};
+
+function barPlotRect(e: V12Elem): { index: number; data: readonly V12Rect[] } | undefined {
+  if (e.type !== 'rect' || e.groupTexts[0] !== 'plot') return undefined;
+  const index = parseBarIndex(e.groupTexts[1]);
+  return index === undefined ? undefined : { index, data: e.data };
+}
+
+function collectDataLabels(
+  elems: readonly V12Elem[],
+  plots: readonly { data: [string, number | undefined][] }[],
+  config: ReturnType<XyChartDb['getChartConfig']>
+): V12Drawn['dataLabels'] {
+  // v12 threw on a missing value here (`.toString()` of undefined); such a source is not compared.
+  const complete = plots.every((p) => p.data.every((d) => d[1] !== undefined));
+  if (!config.showDataLabel || !complete) return [];
+  return elems.flatMap((e): V12Drawn['dataLabels'] => {
+    const bar = barPlotRect(e);
+    if (!bar) return [];
+    const own = plots[bar.index]!.data.map((d) => d[1]);
+    return [[bar.index, v12DataLabels(bar.data, own, config)]];
+  });
+}
+
 /**
  * What v12 drew for `source` under `xyChart`, or undefined when it rejects it. The oracle's
  * `getDiagramFromText` skips front matter, where v12's render set its title before the parse;
@@ -316,22 +364,10 @@ async function v12Drawn(
   const result = await oracle.parse(source, { xyChart: numeric(xyChart) });
   if (!result.accepted) return undefined;
   const db = result.db as XyChartDb;
-  const front = preprocess(source).frontMatter?.title;
-  if (front !== undefined && db.getDiagramTitle() === '') db.setDiagramTitle(front);
+  applyFrontMatterTitle(db, source);
   const elems = structuredClone(db.getDrawableElem());
   const config = db.getChartConfig();
-  const plots = db.getXYChartData().plots;
-  const dataLabels: V12Drawn['dataLabels'] = [];
-  // v12 threw on a missing value here (`.toString()` of undefined); such a source is not compared.
-  const complete = plots.every((p) => p.data.every((d) => d[1] !== undefined));
-  if (config.showDataLabel && complete)
-    for (const e of elems) {
-      const bar = e.type === 'rect' ? /^bar-plot-(\d+)$/.exec(e.groupTexts[1] ?? '') : null;
-      if (!bar || e.type !== 'rect' || e.groupTexts[0] !== 'plot') continue;
-      const index = Number(bar[1]);
-      const own = plots[index]!.data.map((d) => d[1]);
-      dataLabels.push([index, v12DataLabels(e.data, own, config)]);
-    }
+  const dataLabels = collectDataLabels(elems, db.getXYChartData().plots, config);
   return { elems: elems.map(plain), dataLabels, yLabelFontSize: config.yAxis.labelFontSize };
 }
 

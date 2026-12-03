@@ -113,16 +113,20 @@ export function shardTalaGraphs(
   };
 }
 
-/** Measures each graph's native TALA time (~3 s total) so DynamoRIO shards balance evenly. */
-function profileTalaWeights(all: string): number[] | undefined {
-  const r = spawnSync(process.execPath, [BUNDLE, 'profile', all], { encoding: 'utf8' });
-  if (r.error || r.status !== 0) return undefined;
+function parseNumberArray(text: string): number[] | undefined {
   try {
-    const parsed = JSON.parse(r.stdout.trim()) as unknown;
+    const parsed = JSON.parse(text.trim()) as unknown;
     return Array.isArray(parsed) && parsed.every((x) => typeof x === 'number') ? parsed : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** Measures each graph's native TALA time (~3 s total) so DynamoRIO shards balance evenly. */
+function profileTalaWeights(all: string): number[] | undefined {
+  const r = spawnSync(process.execPath, [BUNDLE, 'profile', all], { encoding: 'utf8' });
+  if (r.error || r.status !== 0) return undefined;
+  return parseNumberArray(r.stdout);
 }
 
 async function runPool<T>(tasks: readonly (() => Promise<T>)[], concurrency: number): Promise<T[]> {
@@ -138,6 +142,10 @@ async function runPool<T>(tasks: readonly (() => Promise<T>)[], concurrency: num
   return out;
 }
 
+function logFlatProbe(perf: string, log: (line: string) => void): void {
+  for (const line of probePerf(perf)) log(`    perf probe: ${line}`);
+}
+
 /** Instructions of one warm pass of `mode` over the graphs in `file`, `measured` passes counted. */
 function perPass(
   perf: string,
@@ -150,9 +158,11 @@ function perPass(
   const run = (passes: number): number =>
     nodeInstructions(perf, [BUNDLE, mode, file, String(passes)]);
   const [long, short] = [run(warm + measured), run(warm)];
-  log?.(`  ${mode}: ${short} instructions for ${warm} pass, ${long} for ${warm + measured}`);
-  // Flat counts: the counters do not see the child's work. Say what perf does count here.
-  if (log && long === short) for (const line of probePerf(perf)) log(`    perf probe: ${line}`);
+  if (log) {
+    log(`  ${mode}: ${short} instructions for ${warm} pass, ${long} for ${warm + measured}`);
+    // Flat counts: the counters do not see the child's work. Say what perf does count here.
+    if (long === short) logFlatProbe(perf, log);
+  }
   return (long - short) / measured;
 }
 

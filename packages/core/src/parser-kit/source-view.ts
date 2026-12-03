@@ -363,6 +363,46 @@ function withDirectives(comments: Hole[], directives: readonly Range[], from: nu
   return all;
 }
 
+function skipLineSpace(
+  src: string,
+  q: number,
+  dirAt: ((i: number) => Range | undefined) | undefined
+): number {
+  if (!dirAt) {
+    while (q < src.length && isSpace(src.charCodeAt(q))) q++;
+    return q;
+  }
+  while (q < src.length) {
+    const r = dirAt(q);
+    if (r) q = r.end;
+    else if (isSpace(src.charCodeAt(q))) q++;
+    else break;
+  }
+  return q;
+}
+
+/** First char after `%%` at `q` (skipping directives between `%`s), or -1 if not a comment. */
+function commentBody(src: string, q: number, past: (i: number) => number): number {
+  if (src.charCodeAt(q) !== PERCENT) return -1;
+  const second = past(q + 1);
+  if (src.charCodeAt(second) !== PERCENT) return -1;
+  const third = past(second + 1);
+  if (third >= src.length || src.charCodeAt(third) === LBRACE || isNl(src.charCodeAt(third))) {
+    return -1;
+  }
+  return third;
+}
+
+function skipCrLf(src: string, e: number): number {
+  if (src.charCodeAt(e) === CR) e++;
+  if (src.charCodeAt(e) === LF) e++;
+  return e;
+}
+
+function nextLineStart(src: string, e: number): number {
+  return e + (src.charCodeAt(e) === CR && src.charCodeAt(e + 1) === LF ? 2 : 1);
+}
+
 /** Directive spans plus the line comments v12 removed after them. */
 function holes(src: string, from: number, directives: readonly Range[]): Hole[] {
   if (directives.length === 0 && !src.includes('%%', from)) return [];
@@ -382,32 +422,14 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
     for (let r = dirAt(i); r; r = dirAt(i)) i = r.end;
     return i;
   };
+  const dir = directives.length > 0 ? dirAt : undefined;
   let ls = from;
   while (ls < src.length) {
     // Skip whitespace (and removed directives) from this line start.
-    let q = ls;
-    if (directives.length === 0) {
-      while (q < src.length && isSpace(src.charCodeAt(q))) q++;
-    } else {
-      while (q < src.length) {
-        const r = dirAt(q);
-        if (r) q = r.end;
-        else if (isSpace(src.charCodeAt(q))) q++;
-        else break;
-      }
-    }
-    const second = src.charCodeAt(q) === PERCENT ? past(q + 1) : q + 1;
-    const third = src.charCodeAt(second) === PERCENT ? past(second + 1) : second + 1;
-    if (
-      src.charCodeAt(q) === PERCENT &&
-      src.charCodeAt(second) === PERCENT &&
-      src.charCodeAt(third) !== LBRACE &&
-      third < src.length &&
-      !isNl(src.charCodeAt(third))
-    ) {
-      let e = lineEnd(third);
-      if (src.charCodeAt(e) === CR) e++;
-      if (src.charCodeAt(e) === LF) e++;
+    const q = skipLineSpace(src, ls, dir);
+    const third = commentBody(src, q, past);
+    if (third >= 0) {
+      const e = skipCrLf(src, lineEnd(third));
       out.push({ start: ls, end: e, kind: 'comment' });
       ls = e;
       continue;
@@ -415,9 +437,9 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
     // No comment from any line start up to q; continue at the first line start after q.
     const e = nextLine(q);
     if (e >= src.length) break;
-    ls = e + (src.charCodeAt(e) === CR && src.charCodeAt(e + 1) === LF ? 2 : 1);
+    ls = nextLineStart(src, e);
   }
-  return directives.length === 0 ? out : withDirectives(out, directives, from);
+  return dir ? withDirectives(out, directives, from) : out;
 }
 
 // A removed span inside the range, or right before it (then the text before is not src's).
@@ -462,39 +484,41 @@ export function isPlainRange(src: string, start: number, end: number, view: Sour
  */
 export function cook(src: string, start: number, end: number, view: SourceView): string {
   if (isPlainRange(src, start, end, view)) return src.slice(start, end);
-  const { text, mask, braceNewline } = view;
   const from = localOffset(view, start);
   const to = localOffset(view, end);
   const offsets = view.runs ? new SourceOffsets(view.runs, from) : undefined;
+  return cookSlow(view, from, to, offsets);
+}
+
+function cookSlow(
+  view: SourceView,
+  from: number,
+  to: number,
+  offsets: SourceOffsets | undefined
+): string {
+  const { text, mask, braceNewline } = view;
   let out = '';
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
     if (isQuoted(mask, offsets, i)) {
       out += "'";
       continue;
-    }
-    if (c === CR) {
+    } else if (c === CR) {
       out += '\n';
       i = crEnd(text, offsets, i);
       continue;
-    }
-    if (c === HASH) {
+    } else if (c === HASH) {
       const j = entityEnd(text, i, to);
       if (j > 0) {
         out += entityRef(text.slice(i + 1, j));
         i = j;
         continue;
       }
-    }
-    if (
-      braceNewline &&
-      (c === RBRACE || (i === from && text.charCodeAt(i - 1) === RBRACE && isSpace(c)))
-    ) {
-      if (c === RBRACE) out += '}';
-      const r = braceBlanks(text, i, to, c === RBRACE);
+    } else if (braceNewline) {
+      const r = braceMatch(text, i, from, to, c);
       if (r !== NO_BRACE_CASE) {
-        if (r < NO_BRACE_CASE) out += '\n';
-        i = r < NO_BRACE_CASE ? NO_BRACE_CASE - 1 - r : r;
+        out += braceText(c, r);
+        i = braceIndex(r);
         continue;
       }
     }
@@ -552,6 +576,23 @@ function lastNewline(text: string, from: number, to: number): number {
   return -1;
 }
 
+function braceMatch(text: string, i: number, from: number, to: number, c: number): number {
+  const brace = c === RBRACE;
+  if (!brace && (i !== from || text.charCodeAt(i - 1) !== RBRACE || !isSpace(c))) {
+    return NO_BRACE_CASE;
+  }
+  return braceBlanks(text, i, to, brace);
+}
+
+function braceText(c: number, r: number): string {
+  const head = c === RBRACE ? '}' : '';
+  return r < NO_BRACE_CASE ? `${head}\n` : head;
+}
+
+function braceIndex(r: number): number {
+  return r < NO_BRACE_CASE ? NO_BRACE_CASE - 1 - r : r;
+}
+
 /**
  * The blanks after a `}` (`brace`, at `i`) or at the start of a range that follows one. Returns
  * the index to continue from (`i` itself when the blanks are kept), `NO_BRACE_CASE` when the
@@ -569,7 +610,7 @@ function braceBlanks(text: string, i: number, to: number, brace: boolean): numbe
     const k = text.charCodeAt(nl) === CR && text.charCodeAt(nl + 1) === LF ? nl + 1 : nl;
     return NO_BRACE_CASE - 1 - k;
   }
-  return brace ? i : NO_BRACE_CASE;
+  return NO_BRACE_CASE;
 }
 
 /** The first offset into `view.text` whose source offset is at or after `at`. */

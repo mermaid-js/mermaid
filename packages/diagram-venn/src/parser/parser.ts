@@ -53,22 +53,26 @@ import {
   LBRACKET,
   LineIndex,
   ParseState,
-  Probe,
   significantTokens,
   skipTo,
-  sourceView,
 } from '@mermaid-js/core/parser-kit';
 import { isMarkdownString } from '@mermaid-js/shared/parser/common-values';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { bodySourceView, parsePreamble } from '@mermaid-js/shared/parser/preamble';
+import {
+  finishDocument,
+  parseWarnings,
+  probeTested,
+  STOP,
+} from '@mermaid-js/shared/parser/support';
 import type {
   ParseOptions,
   ParseResult,
+  Probe,
   Range,
   StatementSpan,
   TokenStream,
   TokenView,
 } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { VENN_UNION_ONE_SET, VENN_UNKNOWN_SET } from '../codes.ts';
 import type { VennModel, VennStyle, VennSubset, VennTextNode } from '../model.ts';
@@ -262,19 +266,13 @@ class VennParser {
     private readonly src: string,
     private readonly options: VennParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const view = sourceView(
-      src,
-      pre.bodyStart,
-      pre.directives.map((d) => d.range)
-    );
-    this.lexed = lex(src, pre.bodyStart, view, options.probe);
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
+    this.lexed = lex(src, pre.bodyStart, bodySourceView(src, pre), options.probe);
     this.t = significantTokens(this.lexed.tokens, TRIVIA);
-    if (options.probe !== undefined) {
-      const probe = (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
-      if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-      else probe.trivia(this.lexed.tokens);
+    if (probe) {
+      if (probe.mode !== 'frontMatter') probe.trivia(this.lexed.tokens);
       // Ignored when the offset is outside code.
       const o = probe.offset;
       probe.lexed(o, o, valueMode(src, this.lexed.tokens, o) ?? this.lexed.mode ?? 'INITIAL');
@@ -301,15 +299,16 @@ class VennParser {
       textNodes: this.textNodes.map((p) => p.value),
       styles: this.styles.map((p) => p.value),
       ...titleOf(this.title, pre.frontMatter?.title),
-      warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
+      warnings: parseWarnings(st),
     };
-    const ast: VennDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.lexed.tokens, this.options, this.probe);
+    return finishDocument(
+      st,
+      model,
+      { start: pre.bodyStart, end: src.length, children: this.children },
+      this.lexed.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -334,8 +333,7 @@ class VennParser {
    * there. Records them when it is the probed token.
    */
   private tested(kinds: readonly number[], j = this.i): void {
-    const p = this.probe;
-    if (p?.isAt(this.t, j, this.pre.bodyStart)) p.tested(kinds, this.t.start[j] ?? 0);
+    probeTested(this.probe, this.t, j, kinds, this.pre.bodyStart);
   }
 
   private is(set: Uint8Array, i = this.i): boolean {

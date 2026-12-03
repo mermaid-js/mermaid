@@ -50,14 +50,13 @@ import {
   LF,
   PERCENT,
   PLUS,
-  QUOTE,
   RBRACE,
   RBRACKET,
   RPAREN,
   SEMI,
   UNDERSCORE,
 } from '@mermaid-js/core/parser-kit';
-import { entityPlaceholders, lowerCode, StateLexer } from '@mermaid-js/shared/parser/state';
+import { lowerCode, quotedEntities, StateLexer } from '@mermaid-js/shared/parser/state';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import type { StateLexerOptions } from '@mermaid-js/shared/parser/state';
 import { T } from './tokens.ts';
@@ -67,8 +66,6 @@ const S = { INITIAL: 0, BOL: 1 } as const;
 
 /** Start condition names by number, as jison names them, for the probe's mode (R-LANG-7). */
 const S_NAMES = ['INITIAL', 'bol'];
-
-const APOS = "'";
 
 /** Not in `[^#\n;]` (a title). */
 const isTitleStop = (c: number) => c === HASH || c === LF || c === SEMI;
@@ -156,19 +153,7 @@ class VennLexer extends StateLexer {
    * `#name;` entity reads `ﬂ`, the name and `¶`, so no rule takes its `#` or `;` (v12's placeholders).
    */
   protected override prepare(text: string, { mask }: SourceView): string {
-    let out = text;
-    if (mask && out.includes('"')) {
-      const parts: string[] = [];
-      let run = 0;
-      for (let q = out.indexOf('"'); q !== -1; q = out.indexOf('"', q + 1)) {
-        if (((mask[this.source(q)] ?? 0) & QUOTE) === 0) continue;
-        parts.push(out.slice(run, q), APOS);
-        run = q + 1;
-      }
-      parts.push(out.slice(run));
-      out = parts.join('');
-    }
-    return entityPlaceholders(out);
+    return quotedEntities(text, mask, (q) => this.source(q));
   }
 
   run(modeAt?: number): TokenStream {

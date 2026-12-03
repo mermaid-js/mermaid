@@ -31,13 +31,10 @@ import {
   DIGIT_0,
   DOT,
   DQUOTE,
-  isBlank,
   isDigit,
-  Kind,
-  newlineAt,
-  PERCENT,
 } from '@mermaid-js/core/parser-kit';
-import { isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia } from '@mermaid-js/shared/parser/drop';
+import { RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { T } from './tokens.ts';
@@ -71,13 +68,7 @@ class PieLexer extends RuleLexer {
     if (e < 0 && (c === DASH || isDigit(c))) e = this.number(p);
     if (e < 0) e = this.accessibility(p);
     if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.string(p, c);
-    if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + newlineAt(this.text, p));
-    if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
-    if (e < 0 && c === DASH) e = this.yaml(p);
-    if (e < 0 && c === PERCENT && this.text.charCodeAt(p + 1) === PERCENT) {
-      e = this.directiveOrComment(p);
-    }
-    return e;
+    return e < 0 ? this.tail(p, c) : e;
   }
 
   // --- Rules --------------------------------------------------------------------------------
@@ -103,4 +94,11 @@ class PieLexer extends RuleLexer {
     if (text.charCodeAt(d) !== DOT) return this.match(T.Number, d);
     return d - s >= 2 ? this.match(T.Number, d - 1) : -1;
   }
+
+  private readonly tail = commonTrivia(
+    this.text,
+    this.match.bind(this),
+    this.directiveOrComment.bind(this),
+    this.yaml.bind(this)
+  );
 }

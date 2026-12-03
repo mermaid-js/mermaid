@@ -31,7 +31,7 @@ const STAGES = [
   'completions',
   'hover',
 ] as const;
-type Stage = (typeof STAGES)[number];
+export type Stage = (typeof STAGES)[number];
 
 /** The cursor: on the node id `n7` where it is first written. */
 const cursorOf = (text: string) => text.indexOf('\n    n7') + 5;
@@ -47,39 +47,50 @@ export interface CycleAnswers {
   hover: boolean;
 }
 
+const noop = (): void => undefined;
+
+/** Options for one language-service editing cycle (`runLanguageCycle`). */
+export interface LanguageCycleSpec {
+  uri: string;
+  at: number;
+  completionAt: number;
+  renameTo: string;
+}
+
 /**
- * One cycle on `text`; `time` is called after each stage. Returns the snapshot and a summary
- * of the answers, so a bench run can show that every query did its work.
+ * One editing cycle on `text` for a diagram; `time` is called after each stage. Returns the
+ * snapshot and a summary of the answers, so a bench run can show that every query did its work.
  */
-export function cycle(
+export function runLanguageCycle(
   service: LanguageService,
   text: string,
+  spec: LanguageCycleSpec,
   time?: (stage: Stage) => void
 ): { doc: DocumentSnapshot; answers: CycleAnswers } {
-  const at = cursorOf(text);
-  const doc = service.update('bench:///flowchart-50k.mmd', text);
-  time?.('update');
+  const mark = time ?? noop;
+  const doc = service.update(spec.uri, text);
+  mark('update');
   doc.diagnostics();
-  time?.('diagnostics');
+  mark('diagnostics');
   const folds = doc.foldingRanges().length;
-  time?.('foldingRanges');
+  mark('foldingRanges');
   const tokens = doc.semanticTokens().length;
-  time?.('semanticTokens');
-  const definition = doc.definition(at);
-  time?.('definition');
-  const references = doc.references(at).length;
-  time?.('references');
-  doc.prepareRename(at);
-  time?.('prepareRename');
-  const renamed = doc.rename(at, 'renamedNode');
-  time?.('rename');
-  const ids = doc.astAt(at);
+  mark('semanticTokens');
+  const definition = doc.definition(spec.at);
+  mark('definition');
+  const references = doc.references(spec.at).length;
+  mark('references');
+  doc.prepareRename(spec.at);
+  mark('prepareRename');
+  const renamed = doc.rename(spec.at, spec.renameTo);
+  mark('rename');
+  const ids = doc.astAt(spec.at);
   for (const id of ids) doc.rangeOf(id);
-  time?.('astAt');
-  const completions = doc.completions(at + 2).length;
-  time?.('completions');
-  const hover = doc.hover(at) !== undefined;
-  time?.('hover');
+  mark('astAt');
+  const completions = doc.completions(spec.completionAt).length;
+  mark('completions');
+  const hover = doc.hover(spec.at) !== undefined;
+  mark('hover');
   const renameEdits = 'edits' in renamed ? renamed.edits.length : -1;
   return {
     doc,
@@ -94,6 +105,24 @@ export function cycle(
       hover,
     },
   };
+}
+
+/**
+ * One cycle on `text`; `time` is called after each stage. Returns the snapshot and a summary
+ * of the answers, so a bench run can show that every query did its work.
+ */
+export function cycle(
+  service: LanguageService,
+  text: string,
+  time?: (stage: Stage) => void
+): { doc: DocumentSnapshot; answers: CycleAnswers } {
+  const at = cursorOf(text);
+  return runLanguageCycle(
+    service,
+    text,
+    { uri: 'bench:///flowchart-50k.mmd', at, completionAt: at + 2, renameTo: 'renamedNode' },
+    time
+  );
 }
 
 /**

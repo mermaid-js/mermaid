@@ -582,3 +582,22 @@ export const DIRECTION_DOCS: readonly (readonly [
   ['LR', 'left to right'],
   ['RL', 'right to left'],
 ] as const;
+
+/** `accTitle`, `accDescr`, and the four `direction` keyword items (`TB`, `BT`, `LR`, `RL`). */
+export function accDirectionKeywords(kinds: {
+  readonly AccTitle: number;
+  readonly AccDescr: number;
+  readonly DirectionTB: number;
+  readonly DirectionBT: number;
+  readonly DirectionLR: number;
+  readonly DirectionRL: number;
+}): KeywordItem[] {
+  return [
+    { kind: kinds.AccTitle, label: 'accTitle', insert: 'accTitle: ' },
+    { kind: kinds.AccDescr, label: 'accDescr', insert: 'accDescr: ' },
+    { kind: kinds.DirectionTB, label: 'direction TB' },
+    { kind: kinds.DirectionBT, label: 'direction BT' },
+    { kind: kinds.DirectionLR, label: 'direction LR' },
+    { kind: kinds.DirectionRL, label: 'direction RL' },
+  ];
+}

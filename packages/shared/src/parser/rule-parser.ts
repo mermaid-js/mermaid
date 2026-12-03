@@ -15,7 +15,6 @@ import {
   Kind,
   type KindSet,
   kindSet,
-  LineIndex,
   type ParseOptions,
   type ParseResult,
   ParseState,
@@ -28,9 +27,21 @@ import {
   type TokenStream,
   type TokenView,
 } from '@mermaid-js/core/parser-kit';
-import { withoutIndent, textValue } from './rule-text.ts';
+import { unclosedLabel, withoutIndent, textValue } from './rule-text.ts';
 import type { TextStatement, TextValues } from './rule-text.ts';
-import { foundText, STOP } from './support.ts';
+import {
+  type DocumentNode,
+  finishDocument,
+  foundText,
+  mentionId,
+  parseWarnings,
+  probeTested,
+  STOP,
+  TokenParser,
+  tokenRange,
+} from './support.ts';
+
+export type { DocumentNode } from './support.ts';
 
 /** What {@link RuleParser} reads of a preprocess result (core's `PreprocessResult` fits). */
 export interface RuleParserPre {
@@ -94,24 +105,18 @@ export interface TextModelFields {
   readonly warnings: readonly Diagnostic[];
 }
 
-/** The `Document` node `finish` makes. */
-export interface DocumentNode<C extends AstNode> extends AstNode<'Document'> {
-  children: C[];
-}
-
 const LINE_BOUNDARY = /* @__PURE__ */ kindSet(Kind.Newline, Kind.EOF);
 const LINE_END: readonly number[] = /* @__PURE__ */ Object.freeze([Kind.Newline, Kind.EOF]);
 
-export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
+export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> extends TokenParser {
   protected readonly view: SourceView;
   /** Every token, trivia included. */
   protected readonly full: TokenStream;
   /** The tokens the rules see. */
+  protected readonly tokens: TokenView;
   protected readonly t: TokenView;
-  protected i = 0;
   protected readonly st = new ParseState();
   protected readonly probe: Probe | undefined;
-  protected lines: LineIndex | undefined;
   /** How many times each AST id base was handed out. */
   protected readonly mentions = new Map<string, number>();
   private readonly boundary: KindSet;
@@ -122,12 +127,13 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
    * @param probeAt - The probe's offset, when the parse is probed.
    */
   constructor(
-    protected readonly src: string,
+    src: string,
     protected readonly pre: Pre,
     own: boolean,
     grammar: RuleGrammar<Pre>,
     probeAt: number | undefined
   ) {
+    super(src);
     if (own) this.st.diagnostics.list.push(...pre.diagnostics);
     this.view = grammar.view
       ? grammar.view(src, pre)
@@ -137,7 +143,7 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
           pre.directives.map((d) => d.range)
         );
     this.full = grammar.lex(src, pre.bodyStart, this.view);
-    this.t = (grammar.tokens ?? significantTokens)(this.full, grammar.trivia);
+    this.tokens = this.t = (grammar.tokens ?? significantTokens)(this.full, grammar.trivia);
     this.boundary = grammar.boundary ?? LINE_BOUNDARY;
     this.grammar = grammar;
     if (probeAt !== undefined) {
@@ -150,24 +156,27 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
 
   // --- Cursor -------------------------------------------------------------------------------
 
-  protected kind(j = this.i): number {
-    return this.t.kind[j] ?? Kind.EOF;
+  protected range(j = this.i): Range {
+    return tokenRange(this.t, j);
   }
 
-  protected range(j = this.i): Range {
-    return { start: this.t.start[j] ?? 0, end: this.t.end[j] ?? 0 };
+  /** Convert token `j` through `convert(src, start, end, view)`. */
+  protected readToken(
+    j: number,
+    convert: (src: string, start: number, end: number, view: SourceView) => string
+  ): string {
+    const { start, end } = this.range(j);
+    return convert(this.src, start, end, this.view);
   }
 
   /** Token `j`'s text as v12's lexer read it. */
   protected raw(j = this.i): string {
-    const { start, end } = this.range(j);
-    return cook(this.src, start, end, this.view);
+    return this.readToken(j, cook);
   }
 
   /** Record that the rules test for `kinds` at token `j`, when the probe is there. */
   protected tested(kinds: readonly number[], j = this.i): void {
-    const p = this.probe;
-    if (p?.isAt(this.t, j, this.pre.bodyStart)) p.tested(kinds, this.t.start[j] ?? 0);
+    probeTested(this.probe, this.t, j, kinds, this.pre.bodyStart);
   }
 
   /** Consume a token of `kind` (its index), or fail. */
@@ -180,17 +189,10 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
 
   /** `base`, then `base@2`, `base@3`, … for later mentions. */
   protected id(base: string): AstId {
-    const n = (this.mentions.get(base) ?? 0) + 1;
-    this.mentions.set(base, n);
-    return n === 1 ? base : `${base}@${n}`;
+    return mentionId(this.mentions, base);
   }
 
   // --- Errors and recovery ------------------------------------------------------------------
-
-  /** The 1-based line of source offset `at`. */
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
 
   /** What the current token is, for "got …". */
   protected found(): string {
@@ -216,9 +218,9 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
   protected unexpected(
     want: readonly number[],
     hint?: string,
-    names = this.grammar.expected?.names(want) ?? []
+    names = this.grammar.expected?.names(want) ?? [],
+    where = this.range()
   ): never {
-    const where = this.range();
     if (this.kind() === Kind.Error) this.unmatched(where, want);
     this.st.diagnostics.unexpected(
       'UNEXPECTED',
@@ -226,7 +228,7 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
       names,
       this.found(),
       undefined,
-      hint ?? this.failHint()
+      hint ?? this.failHint(want)
     );
     throw STOP;
   }
@@ -240,9 +242,50 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
     // By default it is reported as an unexpected token.
   }
 
+  /** Report `this.raw()` as an unclosed string at `where` if it starts with a quote, then stop. */
+  protected unclosedString(where: Range, noun?: string): void {
+    if (unclosedLabel(this.st.diagnostics, this.raw(), this.lineOf(where.start), where, noun)) {
+      throw STOP;
+    }
+  }
+
+  /** Report `text` as `UNEXPECTED_CHARACTER` at `where` with optional `why`, then stop. */
+  protected unexpectedChar(where: Range, text: string, why = ''): never {
+    const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
+    this.st.diagnostics.error(
+      'UNEXPECTED_CHARACTER',
+      `Unexpected character \`${shown}\`${why}.`,
+      where
+    );
+    throw STOP;
+  }
+
   /** {@link unexpected}'s hint about the current token, when the caller gives none. */
-  protected failHint(): string | undefined {
+  protected failHint(_want?: readonly number[]): string | undefined {
     return undefined;
+  }
+
+  /** Consume leading or trailing newlines, recording `expected` at each. */
+  protected skipNewlines(expected: readonly number[]): void {
+    for (;;) {
+      this.tested(expected);
+      if (this.kind() !== Kind.Newline) return;
+      this.i++;
+    }
+  }
+
+  /** Read statements until `EOF`, skipping blank lines and recording `expected` at each line start. */
+  protected eachLine(expected: readonly number[], body: (kind: number) => void): void {
+    for (;;) {
+      this.tested(expected);
+      const k = this.kind();
+      if (k === Kind.EOF) return;
+      if (k === Kind.Newline) {
+        this.i++;
+        continue;
+      }
+      this.statement(() => body(k));
+    }
   }
 
   /**
@@ -297,6 +340,24 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
   // --- Result -------------------------------------------------------------------------------
 
   /**
+   * Wrap `model` and `children` in a `Document` AST node over the body and build the parse result.
+   */
+  protected finishModel<M, C extends AstNode>(
+    model: M,
+    children: C[],
+    options: Pick<ParseOptions, 'keepTokens'>
+  ): ParseResult<M, DocumentNode<C>> {
+    return finishDocument(
+      this.st,
+      model,
+      { start: this.pre.bodyStart, end: this.src.length, children },
+      this.full,
+      options,
+      this.probe
+    );
+  }
+
+  /**
    * The end of a parse: the model is `fields`, then the text statements' `values` and the
    * warnings so far, frozen. Its `title` is the in-text one if non-empty, else the front-matter
    * one, and absent when neither (D218). The AST is a `Document` node over the body that holds
@@ -309,7 +370,7 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
     options: Pick<ParseOptions, 'keepTokens'>
   ): ParseResult<Readonly<F & TextModelFields>, DocumentNode<C>> {
     const { st, pre } = this;
-    const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
+    const warnings = parseWarnings(st);
     const title = values.title || pre.frontMatter?.title;
     const model = Object.freeze({
       ...fields,
@@ -318,12 +379,6 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> {
       accDescr: values.accDescr,
       warnings: Object.freeze(warnings),
     });
-    const ast: DocumentNode<C> = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: pre.bodyStart, end: this.src.length },
-      children,
-    };
-    return st.result(model, ast, this.full, options, this.probe);
+    return this.finishModel(model, children, options);
   }
 }

@@ -1,6 +1,5 @@
 import {
   Kind,
-  LineIndex,
   ParseState,
   Probe,
   inKindSet,
@@ -10,6 +9,7 @@ import {
   significantTokens,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
+import { quoteFound, TokenParser } from '@mermaid-js/shared/parser/support';
 import type { AstId, Range, TokenView } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS, checkLimit } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -74,7 +74,7 @@ interface Mention {
 /** A name that reads the same without backticks: letters, digits, `_` and `-`. */
 const PLAIN_NAME = /^[\p{L}\p{N}_-]+$/u;
 
-export abstract class ParserBase {
+export abstract class ParserBase extends TokenParser {
   /** Class mentions in source order; their ids are set at the end ({@link mentionIds}). */
   protected readonly mentions: Mention[] = [];
   private readonly interfaces = new Map<string, number>();
@@ -89,10 +89,8 @@ export abstract class ParserBase {
   protected tokens: TokenView;
   /** Index into {@link lexed} of each significant token. */
   protected at: Int32Array;
-  protected i = 0;
   /** Source offset {@link tokens} was lexed from (after a restart, mid-document). */
   protected viewFrom: number;
-  protected lines: LineIndex | undefined;
   protected hint: string | undefined;
   protected restartFrom = -1;
   protected lastRestart = -1;
@@ -107,9 +105,10 @@ export abstract class ParserBase {
   protected readonly maxDepth: number;
 
   constructor(
-    protected readonly src: string,
+    src: string,
     protected readonly options: ClassParseOptions
   ) {
+    super(src);
     const pre = (this.pre = options.preprocessed ?? preprocess(src));
     if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
     this.ids = this.st.ids;
@@ -144,10 +143,6 @@ export abstract class ParserBase {
   }
 
   // ---- tokens -------------------------------------------------------------------------
-
-  protected kind(j = this.i): number {
-    return this.tokens.kind[j] ?? Kind.EOF;
-  }
 
   protected start(j: number): number {
     return this.tokens.start[j] ?? this.src.length;
@@ -236,10 +231,6 @@ export abstract class ParserBase {
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** How an error message names the token at `j`. */
   protected found(j = this.i): string {
     const k = this.kind(j);
@@ -247,8 +238,7 @@ export abstract class ParserBase {
     if (k === Kind.Newline) return 'a line break';
     if (k === Kind.Error) return `the character \`${this.val(j)}\``;
     const r = this.range(j);
-    const t = this.src.slice(r.start, r.end).trim();
-    return t.length > 24 ? `\`${t.slice(0, 24)}…\`` : `\`${t}\``;
+    return quoteFound(this.src.slice(r.start, r.end));
   }
 
   /** Offset of the line break ending the line that holds `at`. */

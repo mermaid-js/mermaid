@@ -178,7 +178,6 @@ class CynefinParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): CynefinParseResult {
-    const { src } = this;
     const state = this.st;
     this.statement(() => this.header());
     this.document();
@@ -186,7 +185,6 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     this.warnSelfLoops();
     // In source order (the facet contract, R-LANG-3): the warnings are made after the parse.
     state.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
-    const warnings = state.diagnostics.list.filter((d) => d.severity === 'warning');
     const domains: CynefinDomain[] = [];
     for (const [name, nodes] of this.blocks) {
       const last = nodes[nodes.length - 1];
@@ -200,23 +198,12 @@ class CynefinParser extends RuleParser<PreprocessResult> {
       );
       domains.push(Object.freeze({ name, ast: last.id, items: Object.freeze(items) }));
     }
-    // D218: the in-text title if non-empty, else the front-matter one.
-    const title = this.texts.title || this.pre.frontMatter?.title;
-    const model: CynefinModel = Object.freeze({
-      domains: Object.freeze(domains),
-      transitions: Object.freeze(this.transitions),
-      ...(title ? { title } : {}),
-      accTitle: this.texts.accTitle,
-      accDescr: this.texts.accDescr,
-      warnings: Object.freeze(warnings),
-    });
-    const ast: CynefinDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return state.result(model, ast, this.full, this.options, this.probe);
+    return this.finish(
+      { domains: Object.freeze(domains), transitions: Object.freeze(this.transitions) },
+      this.texts,
+      this.children,
+      this.options
+    );
   }
 
   // ---- tokens -------------------------------------------------------------------------

@@ -29,7 +29,6 @@ import {
   isSpace,
   Kind,
   kindSet,
-  LineIndex,
   ParseState,
   PERCENT,
   Probe,
@@ -37,7 +36,13 @@ import {
 } from '@mermaid-js/core/parser-kit';
 import { excerpt, lineTokens } from '@mermaid-js/shared/parser/line-tokens';
 import type { LineTokenView } from '@mermaid-js/shared/parser/line-tokens';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import {
+  foundText,
+  mentionId,
+  STOP,
+  TokenParser,
+  tokenRange,
+} from '@mermaid-js/shared/parser/support';
 import { textProbeMode } from '@mermaid-js/shared/parser/rule';
 import type { TextStatement } from '@mermaid-js/shared/parser/rule';
 import type {
@@ -178,17 +183,16 @@ export function parseTreeView(
  * One parse. Each grammar rule is a method that returns what it read; a rule that fails
  * records a diagnostic and throws {@link STOP}, and the statement loop recovers.
  */
-class TreeViewParser {
+class TreeViewParser extends TokenParser<LineTokenView> {
   private readonly pre: PreprocessResult;
   private readonly lexed: TreeViewLex;
+  protected readonly tokens: LineTokenView;
   private readonly t: LineTokenView;
-  private i = 0;
   /** Where the statement that failed stopped. */
   private failedAt = 0;
   private readonly st = new ParseState();
   private readonly probe: Probe | undefined;
   private readonly children: TreeViewStatementNode[] = [];
-  private lines: LineIndex | undefined;
   /** Mentions per id base (`title`, …), for the `@n` suffixes. */
   private readonly mentions = new Map<string, number>();
   private readonly nodes: TreeViewNodeNode[] = [];
@@ -209,9 +213,10 @@ class TreeViewParser {
   private titleAstId: AstId | undefined;
 
   constructor(
-    private readonly src: string,
+    src: string,
     private readonly opts: TreeViewParseOptions
   ) {
+    super(src);
     const pre = (this.pre = opts.preprocessed ?? preprocess(src));
     if (!opts.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
     const view = sourceView(
@@ -220,7 +225,7 @@ class TreeViewParser {
       pre.directives.map((d) => d.range)
     );
     this.lexed = lex(src, pre.bodyStart, view);
-    this.t = lineTokens(this.lexed.tokens);
+    this.tokens = this.t = lineTokens(this.lexed.tokens);
     if (opts.probe !== undefined) {
       const tokens = this.lexed.tokens;
       const probe = (this.probe = new Probe(src, opts.probe, PROBE_FOLLOWS));
@@ -251,12 +256,8 @@ class TreeViewParser {
 
   // ---- tokens -------------------------------------------------------------------------
 
-  private kind(j = this.i): number {
-    return this.t.kind[j] ?? Kind.EOF;
-  }
-
   private range(j = this.i): Range {
-    return { start: this.t.start[j] ?? 0, end: this.t.end[j] ?? 0 };
+    return tokenRange(this.t, j);
   }
 
   /** The range of the token at `j` without the blanks it starts or ends with. */
@@ -294,23 +295,16 @@ class TreeViewParser {
 
   /** `id`, then `id@2`, `id@3`, … */
   private id(base: string): AstId {
-    const n = (this.mentions.get(base) ?? 0) + 1;
-    this.mentions.set(base, n);
-    return n === 1 ? base : `${base}@${n}`;
+    return mentionId(this.mentions, base);
   }
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** How an error message names the token at `j`. */
   private found(j = this.i): string {
     const k = this.kind(j);
-    if (k === Kind.EOF) return 'the end of the text';
     if (k === T.Indentation) return 'a blank';
-    return `\`${excerpt(this.text(j).trim())}\``;
+    return foundText(k, this.text(j));
   }
 
   /** Record an error at `where` and stop the statement. */

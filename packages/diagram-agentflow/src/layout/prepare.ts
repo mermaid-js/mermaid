@@ -11,16 +11,16 @@
  * Changed from flowchart's builder: flows and collapsed cards instead of subgraphs, agentflow's
  * config section and shapes, as above.
  */
-import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
-import type {
-  Dir,
-  LayoutGraph,
-  LayoutGroup,
-  LayoutNode,
-  UnitProfile,
-} from '@mermaid-js/core/layout';
+import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import type { Dir, LayoutGraph, LayoutGroup, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
+import {
+  graphSpacing,
+  groupPadding,
+  labelledEdge,
+  layoutNode,
+  sideways,
+} from '@mermaid-js/shared/layout';
 import type { AgentflowDiagramConfig } from '@mermaid-js/core/config';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
@@ -428,14 +428,14 @@ function layoutGraph(
   const titleRoom = m.cells ? 0 : fromPx(units, titleMargin.top + titleMargin.bottom, 'y');
   const graph: LayoutGraph = {
     direction: rootDir,
-    nodes: nodes.map((n): LayoutNode => {
-      const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
-      if (n.parent !== undefined) node.parent = n.parent;
-      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
-      // A text-form box leaves the span to the engine's `corner` metric.
-      if (!m.cells) node.span = shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent)));
-      return node;
-    }),
+    nodes: nodes.map((n) =>
+      layoutNode(n.id, n.w, n.h, n.shape, {
+        parent: n.parent,
+        // A text-form box leaves the span to the engine's `corner` metric.
+        span: m.cells ? undefined : shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent))),
+        pin: m.cells ? undefined : n.vertex?.pin,
+      })
+    ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;
       const group: LayoutGroup = {

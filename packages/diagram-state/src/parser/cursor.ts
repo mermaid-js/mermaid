@@ -4,8 +4,8 @@
  * recovering at the next statement boundary (R-PARSE-4). The grammar rules are in
  * `parser.ts`.
  */
-import { Kind, LineIndex, ParseState } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { Kind, ParseState } from '@mermaid-js/core/parser-kit';
+import { quoteFound, STOP, TokenParser } from '@mermaid-js/shared/parser/support';
 import type { Probe, Range } from '@mermaid-js/core/parser-kit';
 import type { lex } from './lexer.ts';
 import { BOUNDARY, BOUNDARY_IN_COMPOSITE, EXPECTED } from './tables.ts';
@@ -21,7 +21,7 @@ export { STOP };
  * fails records a diagnostic and throws {@link STOP}; the statement loop catches it and
  * recovers.
  */
-export abstract class StateCursor {
+export abstract class StateCursor extends TokenParser<Tokens> {
   protected readonly st = new ParseState();
   protected readonly tokens: Tokens;
   protected readonly all: ReturnType<typeof lex>['tokens'];
@@ -32,27 +32,22 @@ export abstract class StateCursor {
    */
   protected readonly pending: [name: string, kind: string, range: Range, role?: 'def' | 'ref'][] =
     [];
-  protected lines: LineIndex | undefined;
   protected hint: string | undefined;
   /** The hint of the statement before the current one, and where the current one starts. */
   protected prevHint: string | undefined;
   protected stmtFrom = 0;
-  protected i = 0;
 
   constructor(
-    protected readonly src: string,
+    src: string,
     lexed: { tokens: Tokens; all: ReturnType<typeof lex>['tokens'] },
     protected readonly probe: Probe | undefined
   ) {
+    super(src);
     this.tokens = lexed.tokens;
     this.all = lexed.all;
   }
 
   // ---- tokens -------------------------------------------------------------------------
-
-  protected kind(j = this.i): number {
-    return this.tokens.kind[j] ?? Kind.EOF;
-  }
 
   protected text(j = this.i): string {
     return this.tokens.text[j] ?? '';
@@ -102,19 +97,13 @@ export abstract class StateCursor {
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** How an error message names the token at `j`. */
   protected found(j = this.i): string {
     const k = this.kind(j);
     if (k === Kind.EOF || (k === T.EndOfInput && this.text(j) === '')) return 'the end of the text';
     if (k === Kind.Newline || k === T.EndOfInput) return 'a line break';
     const r = this.own(j);
-    const t = this.src.slice(r.start, r.end).trim();
-    if (t === '') return 'nothing';
-    return t.length > 24 ? `\`${t.slice(0, 24)}…\`` : `\`${t}\``;
+    return quoteFound(this.src.slice(r.start, r.end), 'nothing');
   }
 
   /** Report what was found where one of `want` was expected, then stop the statement. */

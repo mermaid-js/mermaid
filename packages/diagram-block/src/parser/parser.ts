@@ -35,27 +35,19 @@
  */
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import {
-  firstHole,
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
-  Probe,
-  ProbeCursor,
-  sourceView,
-  TokenCursor,
-} from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { firstHole, Kind, kindSet, LineIndex, ParseState } from '@mermaid-js/core/parser-kit';
+import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
+import { finishDocument, parseWarnings, STOP, tokenRange } from '@mermaid-js/shared/parser/support';
 import type {
   Hole,
   ParseOptions,
   ParseResult,
+  Probe,
   Range,
   SourceView,
   StatementSpan,
+  TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { BlockModel } from '../model.ts';
 import type {
@@ -279,23 +271,13 @@ class BlockParser {
     private readonly src: string,
     private readonly options: BlockParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const view = (this.view = sourceView(
-      src,
-      pre.bodyStart,
-      pre.directives.map((d) => d.range)
-    ));
-    if (options.probe === undefined) {
-      this.lexed = lex(src, pre.bodyStart, view);
-      this.c = new TokenCursor(this.lexed.tokens, SKIPPED);
-    } else {
-      const probe = (this.probe = new Probe(src, options.probe, EXPECTED.PROBE_FOLLOWS));
-      if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-      this.lexed = lex(src, pre.bodyStart, view, probe);
-      // The cursor marks an offset inside a comment or directive as outside code.
-      this.c = new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
-    }
+    const { pre, probe } = parsePreamble(src, options, this.st, EXPECTED.PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
+    const view = (this.view = bodySourceView(src, pre));
+    this.lexed = lex(src, pre.bodyStart, view, probe);
+    // The cursor marks an offset inside a comment or directive as outside code.
+    this.c = tokenCursor(this.lexed.tokens, probe, SKIPPED);
     this.maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
     this.builder = new ModelBuilder(this.st, {
       maxNodes: options.maxNodes ?? DEFAULT_LIMITS.maxNodes,
@@ -310,14 +292,15 @@ class BlockParser {
     this.builder.finish();
     const { st, pre, src } = this;
     st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
-    const model = this.builder.model(st.diagnostics.list.filter((d) => d.severity === 'warning'));
-    const ast: BlockDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: pre.bodyStart, end: src.length },
-      children: this.doc,
-    };
-    return st.result(model, ast, this.c.tokens, this.options, this.probe);
+    const model = this.builder.model(parseWarnings(st));
+    return finishDocument(
+      st,
+      model,
+      { start: pre.bodyStart, end: src.length, children: this.doc },
+      this.c.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -328,8 +311,7 @@ class BlockParser {
   }
 
   private range(j: number): Range {
-    const t = this.c.tokens;
-    return { start: t.start[j] ?? 0, end: t.end[j] ?? 0 };
+    return tokenRange(this.c.tokens, j);
   }
 
   /** Token `j`'s range, and whether the source there is `text` (so offsets into it map 1:1). */

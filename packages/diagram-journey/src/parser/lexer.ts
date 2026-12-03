@@ -29,12 +29,7 @@ import {
   type SourceView,
   type TokenStream,
 } from '@mermaid-js/core/parser-kit';
-import {
-  lexerText,
-  lowerCode,
-  StateLexer,
-  type StateLexerOptions,
-} from '@mermaid-js/shared/parser/state';
+import { KeepTextLexer, lowerCode, type StateLexerOptions } from '@mermaid-js/shared/parser/state';
 import { T } from './tokens.ts';
 
 // Start conditions of journey.jison (all exclusive).
@@ -71,40 +66,16 @@ const OPTIONS: StateLexerOptions = { charsPerToken: 8, crlf: 'keep', dropSpace: 
  * start condition at the probe's offset is recorded as its mode.
  */
 export function lex(src: string, from: number, view: SourceView, probe?: Probe): TokenStream {
-  return new JourneyLexer(src, from, view, OPTIONS).run(probe);
+  return new JourneyLexer(src, from, view, OPTIONS).run(probe, S_NAMES, T.Eof);
 }
 
 /**
  * One lex. Offsets are into {@link text}, v12's text; {@link emit} maps them to the source.
  * Each start condition is a method named after it.
  */
-class JourneyLexer extends StateLexer {
-  /**
-   * The text the lexer reads, of the same length as the view's text: v12 turned every CRLF and
-   * CR into LF before lexing, so every CR reads as LF (a CRLF as two, which every rule treats as
-   * one run except a single `\s` and the character before `%%`, where the lexer steps over the
-   * pair); each `#name;` entity is `ﬂ`, the name and `¶`, so no rule takes its `#` or `;` (v12's
-   * placeholders).
-   */
-  protected override prepare(text: string): string {
-    return lexerText(text);
-  }
-
-  run(probe?: Probe): TokenStream {
-    this.trim();
-    this.loop(probe, S_NAMES);
-    // At the end jison tries the rules once more on the empty input: an accessibility state's
-    // value rule matches it (empty), INITIAL's `<<EOF>>` does. jison then returns `$end`
-    // without trying `<<EOF>>`, but v13 always ends in `EOF` (a gate exclusion).
-    const kind = this.endKind();
-    if (kind !== T.Eof) this.emit(kind, this.len, this.len);
-    this.emit(T.Eof, this.len, this.len);
-    this.trivia(this.src.length + 1);
-    return this.w.finish(this.src);
-  }
-
+class JourneyLexer extends KeepTextLexer {
   /** The token the current state's rules give on the empty input at the end. */
-  private endKind(): number {
+  protected endKind(): number {
     switch (this.state) {
       case S.acc_title:
         return T.AccTitleValue;

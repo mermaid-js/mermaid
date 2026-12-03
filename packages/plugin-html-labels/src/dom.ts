@@ -128,44 +128,71 @@ function scaleMissingAttr(
   missing: 'width' | 'height',
   ratio: number
 ): void {
-  const n = Number.parseFloat(img.getAttribute(given) ?? '');
+  const n = Number.parseFloat(String(img.getAttribute(given)));
   if (Number.isFinite(n) && n > 0) img.setAttribute(missing, String(Math.round(n * ratio)));
   if (!img.style[missing]) img.style[missing] = 'auto';
+}
+
+function stampIntrinsicSize(img: HTMLImageElement, nw: number, nh: number): void {
+  img.setAttribute('width', String(nw));
+  img.setAttribute('height', String(nh));
+  if (!img.style.height) img.style.height = 'auto';
+}
+
+function stampMissingSide(img: HTMLImageElement, nw: number, nh: number): void {
+  const hadWidth = img.hasAttribute('width');
+  if (hadWidth === img.hasAttribute('height')) return;
+  const [given, missing, ratio] = hadWidth
+    ? (['width', 'height', nh / nw] as const)
+    : (['height', 'width', nw / nh] as const);
+  scaleMissingAttr(img, given, missing, ratio);
 }
 
 /** Stamps cached intrinsic dimensions onto one unloaded `<img>` while measuring. */
 function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
   const { naturalWidth: nw, naturalHeight: nh } = info;
   if (!img.style.aspectRatio) img.style.aspectRatio = `${nw} / ${nh}`;
-  const hadWidth = img.hasAttribute('width');
-  const hadHeight = img.hasAttribute('height');
-  if (!hadWidth && !hadHeight) {
-    img.setAttribute('width', String(nw));
-    img.setAttribute('height', String(nh));
-    if (!img.style.height) img.style.height = 'auto';
-  } else if (hadWidth && !hadHeight) {
-    scaleMissingAttr(img, 'width', 'height', nh / nw);
-  } else if (!hadWidth && hadHeight) {
-    scaleMissingAttr(img, 'height', 'width', nw / nh);
+  if (!img.hasAttribute('width') && !img.hasAttribute('height')) {
+    stampIntrinsicSize(img, nw, nh);
+    return;
   }
+  stampMissingSide(img, nw, nh);
+}
+
+function isUsableLoadedImage(info: LoadedImage | undefined): info is LoadedImage {
+  if (!info) return false;
+  return info.loaded && info.naturalWidth > 0 && info.naturalHeight > 0;
+}
+
+function lookupLoadedImage(
+  img: HTMLImageElement,
+  loadedImages: ReadonlyMap<string, LoadedImage>
+): LoadedImage | undefined {
+  const src = img.getAttribute('src');
+  if (src === null) return undefined;
+  const info = loadedImages.get(src);
+  return isUsableLoadedImage(info) ? info : undefined;
+}
+
+function applyImageFromCache(
+  img: HTMLImageElement,
+  loadedImages: ReadonlyMap<string, LoadedImage>
+): void {
+  if (img.complete && img.naturalWidth > 0) return;
+  const info = lookupLoadedImage(img, loadedImages);
+  if (info) applyIntrinsicSize(img, info);
 }
 
 /**
  * Supplies cached intrinsic dimensions to an `<img>` whose fresh element has not decoded
  * synchronously (e.g. `Cache-Control: no-store`), only while measuring its bounding box.
  */
-function applyCachedIntrinsicSize(
+export function applyCachedIntrinsicSize(
   images: readonly HTMLImageElement[],
   loadedImages: ReadonlyMap<string, LoadedImage> | undefined
 ): void {
-  if (!loadedImages || loadedImages.size === 0) return;
-  for (const img of images) {
-    if (img.complete && img.naturalWidth > 0) continue;
-    const src = img.getAttribute('src');
-    const info = src === null ? undefined : loadedImages.get(src);
-    if (info?.loaded && info.naturalWidth > 0 && info.naturalHeight > 0)
-      applyIntrinsicSize(img, info);
-  }
+  if (!loadedImages?.size) return;
+  for (const img of images) applyImageFromCache(img, loadedImages);
 }
 
 /**

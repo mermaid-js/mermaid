@@ -33,23 +33,20 @@ import {
   APOSTROPHE,
   COLON,
   COMMA,
-  DASH,
   DIGIT_0,
   DOT,
   DQUOTE,
-  isBlank,
   isDigit,
   isSpace,
   isWord,
-  Kind,
   LBRACE,
   LBRACKET,
-  newlineAt,
   PERCENT,
   RBRACE,
   RBRACKET,
 } from '@mermaid-js/core/parser-kit';
-import { idEnd, isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia } from '@mermaid-js/shared/parser/drop';
+import { idEnd, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { PREFIX_KEYWORDS, T } from './tokens.ts';
@@ -115,13 +112,7 @@ class RadarLexer extends RuleLexer {
     if (e < 0 && isDigit(c)) e = this.number(p);
     if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.string(p, c);
     if (e < 0 && isWord(c)) e = this.match(T.Id, idEnd(this.text, this.n, p));
-    if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + newlineAt(this.text, p));
-    if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
-    if (e < 0 && c === DASH) e = this.yaml(p);
-    if (e < 0 && c === PERCENT && this.text.charCodeAt(p + 1) === PERCENT) {
-      e = this.directive(p);
-      if (e < 0) e = this.match(Kind.Comment, this.lineEnd(p + 2));
-    }
+    if (e < 0) e = this.tail(p, c);
     return e;
   }
 
@@ -143,6 +134,13 @@ class RadarLexer extends RuleLexer {
     }
     return this.keywordOrId(p, WORDS, T.Id);
   }
+
+  private readonly tail = commonTrivia(
+    this.text,
+    this.match.bind(this),
+    this.directiveOrComment.bind(this),
+    this.yaml.bind(this)
+  );
 
   /** GRATICULE (`circle|polygon`) and BOOLEAN (`true|false`): no boundary, no longer name. */
   private terminal(p: number): number {

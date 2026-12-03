@@ -19,14 +19,13 @@ import {
   isSpace,
   Kind,
   LBRACE,
-  LineIndex,
   ParseState,
   Probe,
   RBRACE,
   significantTokens,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from './support.ts';
+import { OffsetTokenParser, STOP } from './support.ts';
 import type {
   AstId,
   Diagnostic,
@@ -202,7 +201,7 @@ export abstract class FlowParserBase<
   O extends FlowParseOptionsBase,
   X,
   F,
-> {
+> extends OffsetTokenParser {
   protected readonly T: FlowKinds;
   protected readonly tb: FlowTables;
   protected readonly pre: PreprocessResult;
@@ -212,13 +211,10 @@ export abstract class FlowParserBase<
   protected readonly db: B;
   protected readonly fullTokens: TokenStream;
   protected tokens: TokenView;
-  protected i = 0;
   /** Probe mode only (R-LANG-7). */
   protected readonly probe: Probe | undefined;
   /** Source offset {@link tokens} was lexed from (after a restart, mid-document). */
   protected viewFrom: number;
-  /** Line numbers, built for messages only. */
-  private lines: LineIndex | undefined;
   /** Brackets and labels open around the current token, innermost last. */
   protected readonly opens: FlowOpener[] = [];
   /** How the current statement is written, for errors inside it. */
@@ -238,10 +234,11 @@ export abstract class FlowParserBase<
   protected body: FlowStatement<X>[];
 
   constructor(
-    protected readonly src: string,
+    src: string,
     protected readonly options: O,
     protected readonly dialect: FlowParserDialect<B, O>
   ) {
+    super(src);
     this.T = dialect.kinds;
     const tb = (this.tb = dialect.tables);
     const pre = (this.pre = options.preprocessed ?? preprocess(src));
@@ -264,18 +261,6 @@ export abstract class FlowParserBase<
   }
 
   // ---- tokens -------------------------------------------------------------------------
-
-  protected kind(j = this.i): number {
-    return this.tokens.kind[j] ?? Kind.EOF;
-  }
-
-  protected start(j: number): number {
-    return this.tokens.start[j] ?? 0;
-  }
-
-  protected end(j: number): number {
-    return this.tokens.end[j] ?? 0;
-  }
 
   /**
    * Without removed spans or a mask, `src[lo, hi)` holds none of {@link COOKED}, so a token
@@ -370,10 +355,6 @@ export abstract class FlowParserBase<
   }
 
   // ---- errors and recovery ------------------------------------------------------------
-
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
 
   /** How an error message names the token at `j`. */
   protected found(j = this.i): string {

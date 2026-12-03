@@ -35,9 +35,9 @@ import type { EdgeLengthOptions } from '../placementcost/index.ts';
 import {
   captureOptimizerMutationStateInto,
   chargeOptimizerScoring,
+  hasEdgeOrUsableNear,
   MAX_OPTIMIZER_PLACEMENT_CANDIDATES,
   optimizerFixedOrigin,
-  optimizerIsDescendantOf,
   optimizerMedianToNeighborsInto,
   OptimizerMutationSnapshot,
   optimizerSwapPositions,
@@ -613,17 +613,7 @@ export function canOptimizeNodeGuarded(
   if (node === undefined || g === undefined) {
     throw new Error(`TALA ${guard.location} found a nil optimizer node`);
   }
-  if (node.edges.length === 0) {
-    let hasUsableNear = false;
-    for (const near of node.nears) {
-      guard.step();
-      if (optimizerIsDescendantOf(near, node.container, guard)) {
-        hasUsableNear = true;
-        break;
-      }
-    }
-    if (!hasUsableNear) return false;
-  }
+  if (!hasEdgeOrUsableNear(node, guard)) return false;
   if (node.fixedTopLeft !== undefined) return false;
   return !g.nodeToTree.has(node);
 }

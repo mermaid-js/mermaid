@@ -22,7 +22,7 @@ import {
   TokenCursor,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   ParseOptions,
   ParseResult,
@@ -265,18 +265,18 @@ class ErParser {
     const { st, src } = this;
     this.statement(() => this.header());
     this.document();
-    const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
-    const model = this.db.model(warnings);
+    const model = this.db.model(parseWarnings(st));
     const title = this.pre.frontMatter?.title;
     if (title) model.title = title;
-    const ast: ErDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
     // Edges counted across embedded diagrams (ADR-15).
-    const result = st.result(model, ast, this.lexed.tokens, this.options, this.probe);
+    const result = finishDocument(
+      st,
+      model,
+      { start: this.pre.bodyStart, end: src.length, children: this.children },
+      this.lexed.tokens,
+      this.options,
+      this.probe
+    );
     return { ...result, edgeCount: model.relationships.length };
   }
 

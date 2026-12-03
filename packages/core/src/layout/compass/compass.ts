@@ -30,7 +30,7 @@ import {
   clearSpot,
   cleared,
   foldJog,
-  hits,
+  rectHits,
   isClear,
   route,
   simplify,
@@ -680,7 +680,7 @@ class Pixels {
     const upright = Math.abs(points[at]! - points[at + 2]!) < 0.01;
     // On a short run next to a node the label would land on the node, so it moves off to the side.
     for (const p of ends) {
-      if (!hits(p, { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 })) continue;
+      if (!rectHits(p, { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 })) continue;
       if (upright) {
         x = x >= (p.x0 + p.x1) / 2 ? p.x1 + w / 2 + M.labelClear : p.x0 - w / 2 - M.labelClear;
       } else {

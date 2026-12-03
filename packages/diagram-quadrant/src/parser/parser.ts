@@ -15,29 +15,21 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import {
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
-  Probe,
-  ProbeCursor,
-  syncTo,
-  TokenCursor,
-} from '@mermaid-js/core/parser-kit';
-import { foundText, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
-import { span, trimmed } from '@mermaid-js/shared/parser/facet';
+import { Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import type {
   ParseOptions,
   ParseResult,
+  ParseState,
   Range,
   SymbolOccurrence,
 } from '@mermaid-js/core/parser-kit';
+import { finishDocument, idEscaper, parseWarnings, STOP } from '@mermaid-js/shared/parser/support';
+import { span, trimmed } from '@mermaid-js/shared/parser/facet';
 import { decodePlaceholders } from '@mermaid-js/core/parser-kit/support';
-import { preprocess } from '@mermaid-js/core/preprocess';
+import { TableParser } from '@mermaid-js/shared/parser/preamble';
+import type { TableParserConfig } from '@mermaid-js/shared/parser/preamble';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenText, tokenValue, v12Text } from '@mermaid-js/shared/parser/v12-text';
-import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type {
   QuadrantAxis,
   QuadrantClass,
@@ -165,12 +157,33 @@ const TEXT_STATEMENTS: Partial<Record<number, TextStatement>> = {
   [T.AccDescr]: ['AccDescr', 'accDescr'],
 };
 
-/** A line break the line index counts that is not `\n`, the one {@link foundText} cuts at. */
-const OTHER_BREAK = /\r\n?|[\u2028\u2029]/g;
-
 /** Where recovery resumes (R-PARSE-4), and the strings it checks on the way. */
 const RESUME = kindSet(Kind.EOF, ...EOL, T.Str, T.MdStr);
 const END = kindSet(Kind.EOF);
+
+const TABLE_CONFIG: TableParserConfig<QuadrantLex> = {
+  skipped: SKIPPED,
+  comments: COMMENTS,
+  probeFollows: PROBE_FOLLOWS,
+  resume: RESUME,
+  end: END,
+  eofKind: T.Eof,
+  spaceKind: T.Space,
+  strKinds: [T.Str, T.MdStr],
+  lex: (src, pre, probe) =>
+    lex(
+      src,
+      v12Text(
+        src,
+        pre.bodyStart,
+        pre.directives.map((d) => d.range)
+      ),
+      undefined,
+      probe
+    ),
+  ranges: (lexed) => outerRanges(lexed, OPENS, CLOSES, SKIPPED),
+  value: tokenValue,
+};
 
 const LINE_END = ['a line break or `;`'];
 const LABEL = ['a label'];
@@ -204,58 +217,30 @@ export function parseQuadrant(
  * One parse. Each grammar rule is a method that returns what it read; a rule that fails
  * records a diagnostic and throws {@link STOP}, and the statement loop recovers.
  */
-class QuadrantParser {
-  private readonly pre: PreprocessResult;
-  private readonly lexed: QuadrantLex;
-  private readonly st = new ParseState();
-  private readonly c: TokenCursor;
-  private readonly probe: Probe | undefined;
-  private readonly children: QuadrantStatementNode[] = [];
-  /** Source range of each token with the quotes and `]` next to it (jison's text). */
-  private readonly outerStart: Uint32Array;
-  private readonly outerEnd: Uint32Array;
-  /** Index of the last token consumed. */
-  private last = 0;
-  private hint: string | undefined;
-  /** The unclosed string reported last, so recovery does not report it again. */
-  private reported = -1;
-  private lines: LineIndex | undefined;
-
-  constructor(
-    private readonly src: string,
-    private readonly options: QuadrantParseOptions
-  ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const directives = pre.directives.map((d) => d.range);
-    const probe =
-      options.probe === undefined
-        ? undefined
-        : (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
-    this.lexed = lex(src, v12Text(src, pre.bodyStart, directives), undefined, probe);
-    if (probe === undefined) this.c = new TokenCursor(this.lexed.tokens, SKIPPED);
-    else {
-      if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
-      this.c = new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
-    }
-    [this.outerStart, this.outerEnd] = outerRanges(this.lexed, OPENS, CLOSES, SKIPPED);
-  }
-
+class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
   /** The points so far, for the integrator's cap. */
   private points = 0;
+
+  constructor(
+    src: string,
+    private readonly options: QuadrantParseOptions
+  ) {
+    super(src, options, TABLE_CONFIG);
+  }
 
   parse(): QuadrantParseResult {
     this.header();
     this.document();
     this.classSymbols();
     const model = buildModel(this.children, this.st, this.pre.frontMatter?.title);
-    const ast: QuadrantDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: this.src.length },
-      children: this.children,
-    };
-    return this.st.result(model, ast, this.lexed.tokens, this.options, this.probe);
+    return finishDocument(
+      this.st,
+      model,
+      { start: this.pre.bodyStart, end: this.src.length, children: this.children },
+      this.lexed.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   /**
@@ -277,89 +262,9 @@ class QuadrantParser {
     for (const s of symbols) if (s.role === 'def' && last.get(s.name) !== s) s.role = 'ref';
   }
 
-  // ---- tokens -------------------------------------------------------------------------
-
-  private in(kinds: readonly number[]): boolean {
-    this.c.tested(kinds);
-    return kinds.includes(this.c.kind);
-  }
-
-  /** Consume the current token; its text as v12 read it. */
-  private take(): string {
-    const text = tokenValue(this.lexed, this.c.pos);
-    this.last = this.c.next();
-    return text;
-  }
-
-  /** Consume a token of one of `kinds` and return its text, or fail. */
-  private expect(kinds: readonly number[], names: string[]): string {
-    if (!this.in(kinds)) this.fail(names);
-    return this.take();
-  }
-
-  /** The range from token `first` to the last token consumed, quotes and `]` included. */
-  private span(first: number): Range {
-    const r = span(this.outerStart[first] ?? 0, this.outerEnd[this.last] ?? 0);
-    return trimmed(this.src, r, true);
-  }
-
-  /** The kind of the next token after `i` that is not a comment. */
-  private kindAfter(i: number): number {
-    const { kind, length } = this.lexed.tokens;
-    let j = i + 1;
-    while (j < length - 1 && COMMENTS[kind[j] ?? 0] === 1) j++;
-    return kind[j] ?? Kind.EOF;
-  }
-
   // ---- errors and recovery ------------------------------------------------------------
 
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
-  /** The current token's range, without the blanks a padded keyword takes. */
-  private here(): Range {
-    return trimmed(this.src, span(this.c.start, this.c.end), true);
-  }
-
-  /** How an error message names the current token: at most 24 characters of one line. */
-  private found(): string {
-    const k = this.c.kind;
-    if (k === T.Eof) return 'the end of the text';
-    if (k === T.Space) return 'a blank';
-    const r = this.here();
-    const t = this.src.slice(r.start, r.end).trim() || tokenValue(this.lexed, this.c.pos).trim();
-    // A quoted label may span lines: quote its first, whatever line break ends it.
-    return foundText(k, t.replace(OTHER_BREAK, '\n'));
-  }
-
-  /** Report what was found where `names` were expected, then stop the statement. */
-  private fail(names: string[]): never {
-    const { st, c } = this;
-    // An unclosed quote anywhere swallows the rest of the text: that is the error to report.
-    if (c.kind === T.Str || c.kind === T.MdStr) this.closed(c.kind);
-    const where = this.here();
-    if (c.kind === Kind.Error) {
-      const ch = this.src.slice(c.start, c.end);
-      const what = ch === '' ? 'Unexpected end of the line' : `Unexpected character \`${ch}\``;
-      const why = (ch === '' ? undefined : this.explainCharacter(ch)) ?? this.hint;
-      st.diagnostics.error('UNEXPECTED_CHARACTER', `${what}${why ? `; ${why}` : ''}.`, where, {
-        expected: names,
-      });
-      throw STOP;
-    }
-    st.diagnostics.unexpected(
-      'UNEXPECTED',
-      where,
-      names,
-      this.found(),
-      undefined,
-      this.explain() ?? this.hint
-    );
-    throw STOP;
-  }
-
-  private explain(): string | undefined {
+  protected override explain(): string | undefined {
     const k = this.c.kind;
     if (k === T.Colon) {
       return '`:` can only be in a quoted label, e.g. `"Q: x"`';
@@ -368,39 +273,9 @@ class QuadrantParser {
     return undefined;
   }
 
-  private explainCharacter(ch: string): string | undefined {
+  protected override explainCharacter(ch: string): string | undefined {
     if ('()<>[]{}@^~|'.includes(ch)) return 'quote the label to use it, e.g. `"a (b)"`';
     return undefined;
-  }
-
-  /** Run one statement rule; on failure, skip to the end of the statement. */
-  private statement(rule: () => void): void {
-    this.hint = undefined;
-    try {
-      rule();
-    } catch (error) {
-      if (error !== STOP) throw error;
-      this.recover();
-    }
-    this.hint = undefined;
-  }
-
-  /** Skip to the end of the statement, reporting an unclosed string on the way. */
-  private recover(): void {
-    const { c } = this;
-    for (;;) {
-      syncTo(c, RESUME);
-      if (c.kind !== T.Str && c.kind !== T.MdStr) return;
-      // An unclosed one takes the rest of the text.
-      if (this.unclosed(c.kind)) return void syncTo(c, END);
-      c.next();
-    }
-  }
-
-  /** Add a node, and its span, to the document. */
-  private add(node: QuadrantStatementNode, kind: string): void {
-    this.st.statement(kind, node.range);
-    this.children.push(node);
   }
 
   // ---- document -----------------------------------------------------------------------
@@ -667,13 +542,8 @@ class QuadrantParser {
     return text;
   }
 
-  /** A string or markdown string at the cursor must be closed. */
-  private closed(k: number): void {
-    if (this.unclosed(k)) throw STOP;
-  }
-
   /** Whether the string at the cursor is unclosed; reported once if so. */
-  private unclosed(k: number): boolean {
+  protected override unclosed(k: number): boolean {
     const p = this.c.pos;
     const close = k === T.Str ? T.StringEnd : T.MdStringEnd;
     if (this.kindAfter(p) === close) return false;
@@ -787,7 +657,7 @@ function buildModel(
       classes.set(n.name, { ast: `c:${esc(n.name)}`, styles: stylesOf(n.styles) });
     }
   }
-  const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
+  const warnings = parseWarnings(st);
   const model: Mutable<QuadrantModel> = {
     accTitle,
     accDescr,

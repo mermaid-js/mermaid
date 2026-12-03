@@ -201,34 +201,50 @@ async function load(type: JisonType, descriptor: JisonTypeDescriptor): Promise<J
     setInput(input, yy({ db, lexer, onToken: (listener) => listeners.push(listener) }));
     const restore = options.rules ? replaceRules(lexer, options.rules) : undefined;
     const out: JisonToken[] = [];
-    let clipped = options.keepAppendedNewline === true;
-    let left = input.length;
     try {
-      for (let stalled = 0; stalled < MAX_STALLED; ) {
-        const t = lexOne();
-        if (t === undefined) {
-          out.push([LEXICAL_ERROR, '']);
-          break;
-        }
-        if (t === 1) break; // $end
-        stalled = lexer._input.length < left ? 0 : stalled + 1;
-        left = lexer._input.length;
-        // The first token returned once the text is used up: its match took the appended
-        // `\n`, unless a skipped rule did (then it does not end in `\n`, or it is empty).
-        const clip = !clipped && lexer._input === '';
-        clipped ||= clip;
-        const token: JisonToken = [
-          terminalName(t),
-          clip ? clipNewline(lexer.yytext) : lexer.yytext,
-        ];
-        out.push(token);
-        for (const listener of listeners) listener(...token);
-      }
+      collectTokens(out, listeners, input.length, options.keepAppendedNewline === true);
     } finally {
       // A listener may throw: v12's own rules go back on the cached lexer either way.
-      restore?.();
+      if (restore) restore();
     }
     return out;
+  }
+
+  function collectTokens(
+    out: JisonToken[],
+    listeners: readonly ((name: string, image: string) => void)[],
+    initialLeft: number,
+    keepNewline: boolean
+  ): void {
+    const state = { clipped: keepNewline, left: initialLeft, stalled: 0 };
+    while (state.stalled < MAX_STALLED) {
+      const t = lexOne();
+      if (t === undefined) {
+        out.push([LEXICAL_ERROR, '']);
+        return;
+      }
+      if (t === 1) return; // $end
+      emitToken(t, state, out, listeners);
+    }
+  }
+
+  function emitToken(
+    t: number | string,
+    state: { clipped: boolean; left: number; stalled: number },
+    out: JisonToken[],
+    listeners: readonly ((name: string, image: string) => void)[]
+  ): void {
+    const nextLeft = lexer._input.length;
+    state.stalled = nextLeft < state.left ? 0 : state.stalled + 1;
+    state.left = nextLeft;
+    // The first token returned once the text is used up: its match took the appended
+    // `\n`, unless a skipped rule did (then it does not end in `\n`, or it is empty).
+    const token: JisonToken = [
+      terminalName(parser.terminals_, t),
+      clipOnce(state, lexer._input, lexer.yytext),
+    ];
+    out.push(token);
+    for (const listener of listeners) listener(...token);
   }
 
   /** The next token's symbol, or undefined where the lexer threw. */
@@ -239,11 +255,18 @@ async function load(type: JisonType, descriptor: JisonTypeDescriptor): Promise<J
       return undefined;
     }
   }
+}
 
-  /** The terminal name of a symbol `lex()` returned. */
-  function terminalName(t: number | string): string {
-    return typeof t === 'number' ? (parser.terminals_[t] ?? String(t)) : t;
-  }
+/** The terminal name of a symbol `lex()` returned. */
+function terminalName(terminals: Record<number, string>, t: number | string): string {
+  return typeof t === 'number' ? (terminals[t] ?? String(t)) : t;
+}
+
+/** `image` without the `\n` v12 appended once `remaining` reaches `''`. */
+function clipOnce(state: { clipped: boolean }, remaining: string, image: string): string {
+  if (state.clipped || remaining !== '') return image;
+  state.clipped = true;
+  return clipNewline(image);
 }
 
 /** `image` without the `\n` v12 appended, where it ends in one. */
@@ -279,6 +302,19 @@ interface Recording {
   lex(original: () => number | string, self: JisonLexer): number | string;
 }
 
+function callLex(
+  original: () => number | string,
+  self: JisonLexer,
+  out: JisonToken[]
+): number | string {
+  try {
+    return original.call(self);
+  } catch (error) {
+    out.push([LEXICAL_ERROR, '']);
+    throw error;
+  }
+}
+
 /**
  * A fresh record of the tokens one parse pulls, decoded and clipped as `tokens()` does. jison's
  * `parse` lexes with `Object.create(parser.lexer)`, and its `lex` calls itself again after a
@@ -286,29 +322,21 @@ interface Recording {
  */
 function recording(terminals: Record<number, string>): Recording {
   const out: JisonToken[] = [];
-  let clipped = false;
+  const clipState = { clipped: false };
   let depth = 0;
   return {
     out,
     lex(original, self) {
       if (depth > 0) return original.call(self);
-      let t: number | string;
       depth++;
+      let t: number | string;
       try {
-        t = original.call(self);
-      } catch (error) {
-        out.push([LEXICAL_ERROR, '']);
-        throw error;
+        t = callLex(original, self, out);
       } finally {
         depth--;
       }
       if (t === 1) return t; // $end
-      let image = self.yytext;
-      if (!clipped && self._input === '') {
-        clipped = true;
-        if (image.endsWith('\n')) image = image.slice(0, -1);
-      }
-      out.push([typeof t === 'number' ? (terminals[t] ?? String(t)) : t, image]);
+      out.push([terminalName(terminals, t), clipOnce(clipState, self._input, self.yytext)]);
       return t;
     },
   };
