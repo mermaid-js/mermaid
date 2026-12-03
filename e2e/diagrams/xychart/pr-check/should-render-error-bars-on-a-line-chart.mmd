@@ -1,0 +1,12 @@
+---
+description: >-
+  Line series with error bars over a linear x-axis, combined with a bar series
+  without error bars, to check that only the series directly preceding the
+  errorbar line receives whiskers.
+---
+xychart
+  title "Latency"
+  x-axis 1 --> 5
+  bar [10, 12, 9, 14, 11]
+  line [10, 12, 9, 14, 11]
+  errorbar [1, 2, 1.5, 3, 1]

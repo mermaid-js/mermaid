@@ -1,0 +1,11 @@
+---
+description: >-
+  Horizontal bar chart with error bars, checking that whiskers run along the
+  value axis and caps are perpendicular to it.
+---
+xychart horizontal
+  title "Score by release"
+  x-axis [r1, r2, r3]
+  y-axis "Resolved (%)" 0 --> 60
+  bar [20, 34, 41]
+  errorbar [[16, 24], [30, 39], [36, 47]]
