@@ -4,6 +4,8 @@ import {
   lineEnd,
   newlineAt,
   ParseState,
+  STOP,
+  TokenCursor,
   TokenWriter,
 } from '@mermaid-js/core/parser-kit';
 import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
@@ -25,7 +27,10 @@ import type {
   JsonObjectNode,
   JsonValueNode,
 } from './ast.ts';
+import { lexYamlStatements } from './lexer.ts';
 import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { StatementParser } from './statements.ts';
+import { JSON_TRIVIA, T } from './tokens.ts';
 
 export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
 
@@ -223,16 +228,36 @@ function checkDocEndLine(
   return { kind: 'stop', end: line.start, ...(after ? { error: after } : {}) };
 }
 
-function checkBodyLine(
+function checkMarker(
   lines: readonly BodyLine[],
   i: number,
   contentIdx: number,
   indent: string
 ): LineMarkerOutcome | undefined {
   const line = lines[i]!;
+  const text = unindent(line.text, indent);
+  const at = line.start + indent.length;
+  if (RE_DOC_START.test(text)) {
+    return { kind: 'error', error: makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 }) };
+  }
+  return RE_DOC_END.test(text) ? checkDocEndLine(lines, i, contentIdx, indent, text) : undefined;
+}
+
+function checkBodyLine(
+  lines: readonly BodyLine[],
+  i: number,
+  contentIdx: number,
+  indent: string,
+  markerIndent: string
+): LineMarkerOutcome | undefined {
+  const line = lines[i]!;
   const trimmed = line.text.trim();
   if (trimmed === '' || trimmed.startsWith('#')) return undefined;
   if (indent !== '' && !line.text.startsWith(indent)) {
+    if (markerIndent.length < indent.length && line.text.startsWith(markerIndent)) {
+      const marker = checkMarker(lines, i, contentIdx, markerIndent);
+      if (marker) return marker;
+    }
     const at = line.start + firstNonSpace(line.text);
     return {
       kind: 'error',
@@ -242,23 +267,19 @@ function checkBodyLine(
       }),
     };
   }
-  const text = unindent(line.text, indent);
-  const at = line.start + indent.length;
-  if (RE_DOC_START.test(text)) {
-    return { kind: 'error', error: makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 }) };
-  }
-  return RE_DOC_END.test(text) ? checkDocEndLine(lines, i, contentIdx, indent, text) : undefined;
+  return checkMarker(lines, i, contentIdx, indent);
 }
 
 function scanBodyMarkers(
   lines: readonly BodyLine[],
   contentIdx: number,
   indent: string,
+  markerIndent: string,
   srcLength: number
 ): { end: number; error?: Diagnostic } | undefined {
   let error: Diagnostic | undefined;
   for (let i = contentIdx; i < lines.length; i++) {
-    const step = checkBodyLine(lines, i, contentIdx, indent);
+    const step = checkBodyLine(lines, i, contentIdx, indent, markerIndent);
     if (!step) continue;
     if (step.kind === 'empty') return undefined;
     if (step.kind === 'stop') {
@@ -312,8 +333,8 @@ function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
   const lines = collectLines(src, bodyStart);
   const firstIdx = nextContentLine(lines, 0);
   if (firstIdx < 0) return undefined;
-  const indent = leadingSpaces(lines[firstIdx]!.text);
-  const first = inspectFirstLine(lines, firstIdx, indent);
+  const markerIndent = leadingSpaces(lines[firstIdx]!.text);
+  const first = inspectFirstLine(lines, firstIdx, markerIndent);
   if (first.kind === 'empty') return undefined;
   if (first.kind === 'error') {
     const start = lines[firstIdx]!.start;
@@ -323,11 +344,12 @@ function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
       contentIdx: first.contentIdx,
       start,
       end: start,
-      indent,
+      indent: markerIndent,
       error: first.error,
     };
   }
-  const scanned = scanBodyMarkers(lines, first.contentIdx, indent, src.length);
+  const indent = leadingSpaces(lines[first.contentIdx]!.text);
+  const scanned = scanBodyMarkers(lines, first.contentIdx, indent, markerIndent, src.length);
   if (!scanned) return undefined;
   return {
     lines,
@@ -671,6 +693,46 @@ function parseYamlBody(
   return built.value;
 }
 
+/** Parse statements before the body and then the YAML body itself. */
+function parseStatementsAndBody(
+  src: string,
+  header: HeaderScan,
+  pre: PreprocessResult,
+  st: ParseState,
+  children: JsonDocument['children']
+): { model: JsonModel; tokens: ReturnType<TokenWriter['finish']> } {
+  if (header.error) {
+    st.diagnostics.list.push(header.error);
+    const tokens = new TokenWriter().finish(src);
+    const stmt = new StatementParser(
+      new TokenCursor(tokens, JSON_TRIVIA),
+      st,
+      children,
+      'Invalid YAML',
+      'YAML'
+    );
+    return { model: stmt.model(undefined, pre.frontMatter?.title), tokens };
+  }
+  const { tokens, bodyStart } = lexYamlStatements(
+    src,
+    header.bodyStart,
+    pre.directives.map((d) => d.range),
+    header.range
+  );
+  const c = new TokenCursor(tokens, JSON_TRIVIA);
+  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
+  let root: JsonValue | undefined;
+  try {
+    if (c.at(T.Header)) c.next();
+    stmt.parseBeforeBody();
+    root = parseYamlBody(src, bodyStart, st, children);
+  } catch (error) {
+    if (error !== STOP) throw error;
+    c.recovering();
+  }
+  return { model: stmt.model(root, pre.frontMatter?.title), tokens };
+}
+
 /** Parse a YAML diagram into the JSON diagram's model and AST. */
 export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlParseResult {
   const st = new ParseState();
@@ -680,25 +742,7 @@ export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlP
     { id: 'header', type: 'Header', range: header.range },
   ];
   st.statement('header', header.range);
-
-  let root: JsonValue | undefined;
-  if (header.error) st.diagnostics.list.push(header.error);
-  else root = parseYamlBody(src, header.bodyStart, st, children);
-
-  const title = pre.frontMatter?.title;
-  const model: JsonModel = {
-    ...(root === undefined ? {} : { root }),
-    ...(title === undefined ? {} : { title }),
-    direction: 'LR',
-    classDefs: [],
-    styled: [],
-    folded: [],
-    expanded: [],
-    accTitle: '',
-    accDescr: '',
-    warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
-  };
-  const tokens = new TokenWriter().finish(src);
+  const { model, tokens } = parseStatementsAndBody(src, header, pre, st, children);
   return st.result(
     model,
     { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },
