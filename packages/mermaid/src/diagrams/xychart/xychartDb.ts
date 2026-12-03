@@ -17,6 +17,8 @@ import { XYChartBuilder } from './chartBuilder/index.js';
 import type {
   DrawableElem,
   SimplePlotDataType,
+  ErrorBarBounds,
+  PlotData,
   XYChartConfig,
   XYChartData,
   XYChartThemeConfig,
@@ -200,6 +202,52 @@ function setBarData(title: NormalTextType, data: ParsedDataPoint[]) {
   plotIndex++;
 }
 
+export type ParsedErrorBar = { margin: number } | { lower: number; upper: number };
+
+function describeSeries(plot: PlotData, position: number): string {
+  return plot.title ? `${plot.type} series '${plot.title}'` : `${plot.type} series #${position}`;
+}
+
+function setErrorBars(items: ParsedErrorBar[]) {
+  const position = xyChartData.plots.length;
+  const plot = xyChartData.plots[position - 1];
+  if (!plot) {
+    throw new Error('errorbar must directly follow a bar or line series');
+  }
+  const series = describeSeries(plot, position);
+  if (plot.errorBars) {
+    throw new Error(`${series} already has an errorbar`);
+  }
+  if (items.length !== plot.data.length) {
+    throw new Error(`errorbar has ${items.length} values but ${series} has ${plot.data.length}`);
+  }
+  const bounds = items.map((item, i): ErrorBarBounds => {
+    const n = i + 1;
+    const value = plot.data[i][1];
+    if ('margin' in item) {
+      if (item.margin < 0) {
+        throw new Error(`errorbar value ${n} for ${series} has a negative margin (${item.margin})`);
+      }
+      return { lower: value - item.margin, upper: value + item.margin };
+    }
+    if (item.lower > item.upper) {
+      throw new Error(
+        `errorbar value ${n} for ${series} has lower bound ${item.lower} above upper bound ${item.upper}`
+      );
+    }
+    if (value < item.lower || value > item.upper) {
+      throw new Error(
+        `errorbar value ${n} for ${series} [${item.lower}, ${item.upper}] does not contain the value ${value}`
+      );
+    }
+    return { lower: item.lower, upper: item.upper };
+  });
+  plot.errorBars = bounds;
+  if (!hasSetYAxis) {
+    setYAxisRangeFromPlotData(bounds.flatMap((b) => [b.lower, b.upper]));
+  }
+}
+
 function getDrawableElem(): DrawableElem[] {
   if (xyChartData.plots.length === 0) {
     throw Error('No Plot to render, please provide a plot with some data');
@@ -248,6 +296,7 @@ export default {
   setYAxisRangeData,
   setLineData,
   setBarData,
+  setErrorBars,
   setTmpSVGG,
   getChartThemeConfig,
   getChartConfig,
