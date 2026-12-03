@@ -10,7 +10,7 @@
 
 # Interface: MermaidConfig
 
-Defined in: packages/mermaid/src/config.type.ts:80
+Defined in: [packages/mermaid/src/config.type.ts:80](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L80)
 
 ## Properties
 
@@ -18,7 +18,7 @@ Defined in: packages/mermaid/src/config.type.ts:80
 
 > `optional` **agentflow**: `AgentflowDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:378
+Defined in: [packages/mermaid/src/config.type.ts:378](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L378)
 
 ---
 
@@ -26,7 +26,7 @@ Defined in: packages/mermaid/src/config.type.ts:378
 
 > `optional` **altFontFamily**: `string`
 
-Defined in: packages/mermaid/src/config.type.ts:316
+Defined in: [packages/mermaid/src/config.type.ts:316](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L316)
 
 ---
 
@@ -34,7 +34,7 @@ Defined in: packages/mermaid/src/config.type.ts:316
 
 > `optional` **architecture**: `ArchitectureDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:390
+Defined in: [packages/mermaid/src/config.type.ts:390](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L390)
 
 ---
 
@@ -42,7 +42,7 @@ Defined in: packages/mermaid/src/config.type.ts:390
 
 > `optional` **arrowMarkerAbsolute**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:335
+Defined in: [packages/mermaid/src/config.type.ts:335](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L335)
 
 Controls whether or arrow markers in html code are absolute paths or anchors.
 This matters if you are using base tag settings.
@@ -53,7 +53,7 @@ This matters if you are using base tag settings.
 
 > `optional` **block**: `BlockDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:398
+Defined in: [packages/mermaid/src/config.type.ts:398](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L398)
 
 ---
 
@@ -61,7 +61,7 @@ Defined in: packages/mermaid/src/config.type.ts:398
 
 > `optional` **c4**: `C4DiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:395
+Defined in: [packages/mermaid/src/config.type.ts:395](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L395)
 
 ---
 
@@ -69,7 +69,7 @@ Defined in: packages/mermaid/src/config.type.ts:395
 
 > `optional` **class**: `ClassDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:383
+Defined in: [packages/mermaid/src/config.type.ts:383](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L383)
 
 ---
 
@@ -77,7 +77,7 @@ Defined in: packages/mermaid/src/config.type.ts:383
 
 > `optional` **cynefin**: `CynefinDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:405
+Defined in: [packages/mermaid/src/config.type.ts:405](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L405)
 
 ---
 
@@ -85,7 +85,7 @@ Defined in: packages/mermaid/src/config.type.ts:405
 
 > `optional` **darkMode**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:300
+Defined in: [packages/mermaid/src/config.type.ts:300](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L300)
 
 ---
 
@@ -93,7 +93,7 @@ Defined in: packages/mermaid/src/config.type.ts:300
 
 > `optional` **deterministicIds**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:368
+Defined in: [packages/mermaid/src/config.type.ts:368](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L368)
 
 This option controls if the generated ids of nodes in the SVG are
 generated randomly or based on a seed.
@@ -109,7 +109,7 @@ should not change unless content is changed.
 
 > `optional` **deterministicIDSeed**: `string`
 
-Defined in: packages/mermaid/src/config.type.ts:375
+Defined in: [packages/mermaid/src/config.type.ts:375](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L375)
 
 This option is the optional seed for deterministic ids.
 If set to `undefined` but deterministicIds is `true`, a simple number iterator is used.
@@ -121,7 +121,7 @@ You can set this attribute to base the seed on a static string.
 
 > `optional` **dompurifyConfig**: `Config`
 
-Defined in: packages/mermaid/src/config.type.ts:407
+Defined in: [packages/mermaid/src/config.type.ts:407](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L407)
 
 ---
 
@@ -129,7 +129,7 @@ Defined in: packages/mermaid/src/config.type.ts:407
 
 > `optional` **elk**: `object`
 
-Defined in: packages/mermaid/src/config.type.ts:128
+Defined in: [packages/mermaid/src/config.type.ts:128](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L128)
 
 #### considerModelOrder?
 
@@ -279,7 +279,7 @@ port, or would introduce a crossing.
 
 > `optional` **er**: `ErDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:385
+Defined in: [packages/mermaid/src/config.type.ts:385](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L385)
 
 ---
 
@@ -287,7 +287,7 @@ Defined in: packages/mermaid/src/config.type.ts:385
 
 > `optional` **eventmodeling**: `EventModelingDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:399
+Defined in: [packages/mermaid/src/config.type.ts:399](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L399)
 
 ---
 
@@ -295,7 +295,7 @@ Defined in: packages/mermaid/src/config.type.ts:399
 
 > `optional` **flowchart**: `FlowchartDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:376
+Defined in: [packages/mermaid/src/config.type.ts:376](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L376)
 
 ---
 
@@ -303,7 +303,7 @@ Defined in: packages/mermaid/src/config.type.ts:376
 
 > `optional` **fontFamily**: `string`
 
-Defined in: packages/mermaid/src/config.type.ts:315
+Defined in: [packages/mermaid/src/config.type.ts:315](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L315)
 
 Specifies the font to be used in the rendered diagrams.
 Can be any possible CSS `font-family`.
@@ -315,7 +315,7 @@ See <https://developer.mozilla.org/en-US/docs/Web/CSS/font-family>
 
 > `optional` **fontSize**: `number`
 
-Defined in: packages/mermaid/src/config.type.ts:409
+Defined in: [packages/mermaid/src/config.type.ts:409](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L409)
 
 ---
 
@@ -323,7 +323,7 @@ Defined in: packages/mermaid/src/config.type.ts:409
 
 > `optional` **forceLegacyMathML**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:357
+Defined in: [packages/mermaid/src/config.type.ts:357](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L357)
 
 This option forces Mermaid to rely on KaTeX's own stylesheet for rendering MathML. Due to differences between OS
 fonts and browser's MathML implementation, this option is recommended if consistent rendering is important.
@@ -335,7 +335,7 @@ If set to true, ignores legacyMathML.
 
 > `optional` **gantt**: `GanttDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:380
+Defined in: [packages/mermaid/src/config.type.ts:380](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L380)
 
 ---
 
@@ -343,7 +343,7 @@ Defined in: packages/mermaid/src/config.type.ts:380
 
 > `optional` **gitGraph**: `GitGraphDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:394
+Defined in: [packages/mermaid/src/config.type.ts:394](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L394)
 
 ---
 
@@ -351,7 +351,7 @@ Defined in: packages/mermaid/src/config.type.ts:394
 
 > `optional` **grid**: `GridLayoutConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:271
+Defined in: [packages/mermaid/src/config.type.ts:271](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L271)
 
 ---
 
@@ -359,7 +359,7 @@ Defined in: packages/mermaid/src/config.type.ts:271
 
 > `optional` **handDrawnSeed**: `number`
 
-Defined in: packages/mermaid/src/config.type.ts:110
+Defined in: [packages/mermaid/src/config.type.ts:110](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L110)
 
 Defines the seed to be used when using handDrawn look. This is important for the automated tests as they will always find differences without the seed. The default value is 0 which gives a random seed.
 
@@ -369,7 +369,7 @@ Defines the seed to be used when using handDrawn look. This is important for the
 
 > `optional` **htmlLabels**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:308
+Defined in: [packages/mermaid/src/config.type.ts:308](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L308)
 
 Flag for setting whether or not a html tag should be used for rendering labels on nodes and edges.
 **Note:** Diagram-specific `htmlLabels` settings (e.g., `flowchart.htmlLabels`) are deprecated.
@@ -382,7 +382,7 @@ over any diagram-specific settings.
 
 > `optional` **ishikawa**: `IshikawaDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:392
+Defined in: [packages/mermaid/src/config.type.ts:392](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L392)
 
 ---
 
@@ -390,7 +390,7 @@ Defined in: packages/mermaid/src/config.type.ts:392
 
 > `optional` **journey**: `JourneyDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:381
+Defined in: [packages/mermaid/src/config.type.ts:381](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L381)
 
 ---
 
@@ -398,7 +398,7 @@ Defined in: packages/mermaid/src/config.type.ts:381
 
 > `optional` **kanban**: `KanbanDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:393
+Defined in: [packages/mermaid/src/config.type.ts:393](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L393)
 
 ---
 
@@ -406,7 +406,7 @@ Defined in: packages/mermaid/src/config.type.ts:393
 
 > `optional` **layered**: `object`
 
-Defined in: packages/mermaid/src/config.type.ts:276
+Defined in: [packages/mermaid/src/config.type.ts:276](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L276)
 
 Options for the `layered` layout (beta), used with `layout: layered`.
 
@@ -440,7 +440,7 @@ avoid corrupting their geometry. Set to `false` to draw plain crossings.
 
 > `optional` **layout**: `string`
 
-Defined in: packages/mermaid/src/config.type.ts:118
+Defined in: [packages/mermaid/src/config.type.ts:118](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L118)
 
 Defines which layout algorithm to use for rendering the diagram.
 
@@ -453,7 +453,7 @@ ELK to stay small and falls back to `dagre`.
 
 > `optional` **legacyMathML**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:350
+Defined in: [packages/mermaid/src/config.type.ts:350](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L350)
 
 This option specifies if Mermaid can expect the dependent to include KaTeX stylesheets for browsers
 without their own MathML implementation. If this option is disabled and MathML is not supported, the math
@@ -466,7 +466,7 @@ fall back to legacy rendering for KaTeX.
 
 > `optional` **logLevel**: `0` | `2` | `1` | `"trace"` | `"debug"` | `"info"` | `"warn"` | `"error"` | `"fatal"` | `3` | `4` | `5`
 
-Defined in: packages/mermaid/src/config.type.ts:321
+Defined in: [packages/mermaid/src/config.type.ts:321](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L321)
 
 This option decides the amount of logging to be used by mermaid.
 
@@ -476,7 +476,7 @@ This option decides the amount of logging to be used by mermaid.
 
 > `optional` **look**: `"neo"` | `"classic"` | `"handDrawn"`
 
-Defined in: packages/mermaid/src/config.type.ts:105
+Defined in: [packages/mermaid/src/config.type.ts:105](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L105)
 
 Defines which main look to use for the diagram.
 
@@ -486,7 +486,7 @@ Defines which main look to use for the diagram.
 
 > `optional` **markdownAutoWrap**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:410
+Defined in: [packages/mermaid/src/config.type.ts:410](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L410)
 
 ---
 
@@ -494,7 +494,7 @@ Defined in: packages/mermaid/src/config.type.ts:410
 
 > `optional` **maxEdges**: `number`
 
-Defined in: packages/mermaid/src/config.type.ts:127
+Defined in: [packages/mermaid/src/config.type.ts:127](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L127)
 
 Defines the maximum number of edges that can be drawn in a graph.
 
@@ -504,7 +504,7 @@ Defines the maximum number of edges that can be drawn in a graph.
 
 > `optional` **maxTextSize**: `number`
 
-Defined in: packages/mermaid/src/config.type.ts:122
+Defined in: [packages/mermaid/src/config.type.ts:122](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L122)
 
 The maximum allowed size of the users text diagram
 
@@ -514,7 +514,7 @@ The maximum allowed size of the users text diagram
 
 > `optional` **mindmap**: `MindmapDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:391
+Defined in: [packages/mermaid/src/config.type.ts:391](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L391)
 
 ---
 
@@ -522,7 +522,7 @@ Defined in: packages/mermaid/src/config.type.ts:391
 
 > `optional` **packet**: `PacketDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:397
+Defined in: [packages/mermaid/src/config.type.ts:397](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L397)
 
 ---
 
@@ -530,7 +530,7 @@ Defined in: packages/mermaid/src/config.type.ts:397
 
 > `optional` **pie**: `PieDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:386
+Defined in: [packages/mermaid/src/config.type.ts:386](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L386)
 
 ---
 
@@ -538,7 +538,7 @@ Defined in: packages/mermaid/src/config.type.ts:386
 
 > `optional` **quadrantChart**: `QuadrantChartConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:387
+Defined in: [packages/mermaid/src/config.type.ts:387](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L387)
 
 ---
 
@@ -546,7 +546,7 @@ Defined in: packages/mermaid/src/config.type.ts:387
 
 > `optional` **radar**: `RadarDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:401
+Defined in: [packages/mermaid/src/config.type.ts:401](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L401)
 
 ---
 
@@ -554,7 +554,7 @@ Defined in: packages/mermaid/src/config.type.ts:401
 
 > `optional` **railroad**: `RailroadDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:406
+Defined in: [packages/mermaid/src/config.type.ts:406](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L406)
 
 ---
 
@@ -562,7 +562,7 @@ Defined in: packages/mermaid/src/config.type.ts:406
 
 > `optional` **requirement**: `RequirementDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:389
+Defined in: [packages/mermaid/src/config.type.ts:389](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L389)
 
 ---
 
@@ -570,7 +570,7 @@ Defined in: packages/mermaid/src/config.type.ts:389
 
 > `optional` **sankey**: `SankeyDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:396
+Defined in: [packages/mermaid/src/config.type.ts:396](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L396)
 
 ---
 
@@ -578,7 +578,7 @@ Defined in: packages/mermaid/src/config.type.ts:396
 
 > `optional` **secure**: `string`\[]
 
-Defined in: packages/mermaid/src/config.type.ts:342
+Defined in: [packages/mermaid/src/config.type.ts:342](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L342)
 
 This option controls which `currentConfig` keys are considered secure and
 can only be changed via call to `mermaid.initialize`.
@@ -590,7 +590,7 @@ This prevents malicious graph directives from overriding a site's default securi
 
 > `optional` **securityLevel**: `"strict"` | `"loose"` | `"antiscript"` | `"sandbox"`
 
-Defined in: packages/mermaid/src/config.type.ts:325
+Defined in: [packages/mermaid/src/config.type.ts:325](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L325)
 
 Level of trust for parsed diagram
 
@@ -600,7 +600,7 @@ Level of trust for parsed diagram
 
 > `optional` **sequence**: `SequenceDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:379
+Defined in: [packages/mermaid/src/config.type.ts:379](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L379)
 
 ---
 
@@ -608,7 +608,7 @@ Defined in: packages/mermaid/src/config.type.ts:379
 
 > `optional` **startOnLoad**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:329
+Defined in: [packages/mermaid/src/config.type.ts:329](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L329)
 
 Dictates whether mermaid starts on Page load
 
@@ -618,7 +618,7 @@ Dictates whether mermaid starts on Page load
 
 > `optional` **state**: `StateDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:384
+Defined in: [packages/mermaid/src/config.type.ts:384](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L384)
 
 ---
 
@@ -626,7 +626,7 @@ Defined in: packages/mermaid/src/config.type.ts:384
 
 > `optional` **suppressErrorRendering**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:416
+Defined in: [packages/mermaid/src/config.type.ts:416](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L416)
 
 Suppresses inserting 'Syntax error' diagram in the DOM.
 This is useful when you want to control how to handle syntax errors in your application.
@@ -637,7 +637,7 @@ This is useful when you want to control how to handle syntax errors in your appl
 
 > `optional` **swimlane**: `SwimlaneDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:377
+Defined in: [packages/mermaid/src/config.type.ts:377](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L377)
 
 ---
 
@@ -645,7 +645,7 @@ Defined in: packages/mermaid/src/config.type.ts:377
 
 > `optional` **theme**: `"default"` | `"base"` | `"dark"` | `"forest"` | `"neutral"` | `"neo"` | `"neo-dark"` | `"redux"` | `"redux-dark"` | `"redux-color"` | `"redux-dark-color"` | `"null"`
 
-Defined in: packages/mermaid/src/config.type.ts:86
+Defined in: [packages/mermaid/src/config.type.ts:86](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L86)
 
 Theme, the CSS style sheet.
 You may also use `themeCSS` to override this value.
@@ -656,7 +656,7 @@ You may also use `themeCSS` to override this value.
 
 > `optional` **themeCSS**: `string`
 
-Defined in: packages/mermaid/src/config.type.ts:100
+Defined in: [packages/mermaid/src/config.type.ts:100](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L100)
 
 ---
 
@@ -664,7 +664,7 @@ Defined in: packages/mermaid/src/config.type.ts:100
 
 > `optional` **themeVariables**: `any`
 
-Defined in: packages/mermaid/src/config.type.ts:99
+Defined in: [packages/mermaid/src/config.type.ts:99](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L99)
 
 ---
 
@@ -672,7 +672,7 @@ Defined in: packages/mermaid/src/config.type.ts:99
 
 > `optional` **timeline**: `TimelineDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:382
+Defined in: [packages/mermaid/src/config.type.ts:382](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L382)
 
 ---
 
@@ -680,7 +680,7 @@ Defined in: packages/mermaid/src/config.type.ts:382
 
 > `optional` **treeView**: `TreeViewDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:400
+Defined in: [packages/mermaid/src/config.type.ts:400](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L400)
 
 ---
 
@@ -688,7 +688,7 @@ Defined in: packages/mermaid/src/config.type.ts:400
 
 > `optional` **usecase**: `UsecaseDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:402
+Defined in: [packages/mermaid/src/config.type.ts:402](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L402)
 
 ---
 
@@ -696,7 +696,7 @@ Defined in: packages/mermaid/src/config.type.ts:402
 
 > `optional` **venn**: `VennDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:403
+Defined in: [packages/mermaid/src/config.type.ts:403](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L403)
 
 ---
 
@@ -704,7 +704,7 @@ Defined in: packages/mermaid/src/config.type.ts:403
 
 > `optional` **wardley-beta**: `WardleyDiagramConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:404
+Defined in: [packages/mermaid/src/config.type.ts:404](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L404)
 
 ---
 
@@ -712,7 +712,7 @@ Defined in: packages/mermaid/src/config.type.ts:404
 
 > `optional` **wrap**: `boolean`
 
-Defined in: packages/mermaid/src/config.type.ts:408
+Defined in: [packages/mermaid/src/config.type.ts:408](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L408)
 
 ---
 
@@ -720,4 +720,4 @@ Defined in: packages/mermaid/src/config.type.ts:408
 
 > `optional` **xyChart**: `XYChartConfig`
 
-Defined in: packages/mermaid/src/config.type.ts:388
+Defined in: [packages/mermaid/src/config.type.ts:388](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L388)
