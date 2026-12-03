@@ -33,12 +33,16 @@ const NO_FOLLOW = /* @__PURE__ */ kindSet();
 
 const YAML_SYNTAX = 'YAML_SYNTAX';
 const EMPTY_BODY = 'Invalid YAML: expected a YAML value, got the end of the text.';
-const RE_DOC_START = /^---(?:\s*(?:#.*)?)?$/;
-const RE_DOC_END = /^\.\.\.(?:\s*(?:#.*)?)?$/;
+const RE_DOC_START = /^---(?:\s|$)/;
+const RE_DOC_END = /^\.\.\.(?:\s|$)/;
+const RE_STANDALONE_START = /^---(?:\s+(?:#.*)?)?$/;
+const RE_STANDALONE_END = /^\.\.\.(?:\s+(?:#.*)?)?$/;
 const RE_HEADER = /^yaml(?:-beta)?$/;
 const NO_ANCHORS = 'Invalid YAML: tags, anchors and aliases (`!`, `&`, `*`) are not supported.';
 const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
 const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
+const INLINE_DOC_START = 'Invalid YAML: start the YAML document on the next line after `---`.';
+const INLINE_DOC_END = 'Invalid YAML: unexpected content after `...`.';
 
 interface HeaderScan {
   readonly range: Range;
@@ -151,31 +155,33 @@ interface BodySlice {
   readonly error?: Diagnostic;
 }
 
-function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
-  const lines = collectLines(src, bodyStart);
-  const firstIdx = nextContentLine(lines, 0);
-  if (firstIdx < 0) return undefined;
-  const indent = leadingSpaces(lines[firstIdx]!.text);
-  const firstText = unindent(lines[firstIdx]!.text, indent);
-  let contentIdx = firstIdx;
-  let docError: Diagnostic | undefined;
-  if (RE_DOC_START.test(firstText)) {
-    contentIdx = nextContentLine(lines, firstIdx + 1);
-    if (contentIdx < 0) return undefined;
-  } else if (RE_DOC_END.test(firstText)) {
-    const after = nextContentLine(lines, firstIdx + 1);
-    if (after < 0) return undefined;
-    const at = lines[after]!.start + firstNonSpace(lines[after]!.text);
-    docError = makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: lines[after]!.end });
-  }
-  let end = src.length;
+function inlineMarkerError(line: BodyLine, at: number, message: string): Diagnostic {
+  const after = at + 3 + firstNonSpace(line.text.slice(at + 3 - line.start));
+  return makeError(YAML_SYNTAX, message, { start: after, end: line.end });
+}
+
+function afterDocEndError(lines: readonly BodyLine[], from: number): Diagnostic | undefined {
+  const after = nextContentLine(lines, from);
+  if (after < 0) return undefined;
+  const nextAt = lines[after]!.start + firstNonSpace(lines[after]!.text);
+  return makeError(YAML_SYNTAX, SECOND_DOC, { start: nextAt, end: lines[after]!.end });
+}
+
+function scanBodyMarkers(
+  lines: readonly BodyLine[],
+  firstIdx: number,
+  contentIdx: number,
+  indent: string,
+  srcLength: number
+): { end: number; error?: Diagnostic } | undefined {
+  let error: Diagnostic | undefined;
   for (let i = contentIdx; i < lines.length; i++) {
     const line = lines[i]!;
     const trimmed = line.text.trim();
     if (trimmed === '' || trimmed.startsWith('#')) continue;
     if (i > firstIdx && indent !== '' && !line.text.startsWith(indent)) {
       const at = line.start + firstNonSpace(line.text);
-      docError ??= makeError(YAML_SYNTAX, 'Invalid YAML: bad indentation of a mapping entry.', {
+      error ??= makeError(YAML_SYNTAX, 'Invalid YAML: bad indentation of a mapping entry.', {
         start: at,
         end: at + 1,
       });
@@ -184,25 +190,63 @@ function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
     const text = unindent(line.text, indent);
     const at = line.start + indent.length;
     if (RE_DOC_START.test(text)) {
-      docError ??= makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 });
+      error ??= makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 });
     } else if (RE_DOC_END.test(text)) {
-      end = line.start;
-      const after = nextContentLine(lines, i + 1);
-      if (after >= 0) {
-        const nextAt = lines[after]!.start + firstNonSpace(lines[after]!.text);
-        docError ??= makeError(YAML_SYNTAX, SECOND_DOC, { start: nextAt, end: lines[after]!.end });
+      if (!RE_STANDALONE_END.test(text)) {
+        error ??= inlineMarkerError(line, at, INLINE_DOC_END);
+        return { end: line.start, error };
       }
-      break;
+      const after = afterDocEndError(lines, i + 1);
+      if (i === contentIdx && !after) return undefined;
+      error ??= after;
+      return { end: line.start, ...(error ? { error } : {}) };
     }
   }
+  return { end: srcLength, ...(error ? { error } : {}) };
+}
+
+function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
+  const lines = collectLines(src, bodyStart);
+  const firstIdx = nextContentLine(lines, 0);
+  if (firstIdx < 0) return undefined;
+  const indent = leadingSpaces(lines[firstIdx]!.text);
+  const firstLine = lines[firstIdx]!;
+  const firstText = unindent(firstLine.text, indent);
+  const firstAt = firstLine.start + indent.length;
+  let contentIdx = firstIdx;
+  let docError: Diagnostic | undefined;
+  if (RE_STANDALONE_START.test(firstText)) {
+    contentIdx = nextContentLine(lines, firstIdx + 1);
+    if (contentIdx < 0) return undefined;
+  } else if (RE_DOC_START.test(firstText)) {
+    docError = inlineMarkerError(firstLine, firstAt, INLINE_DOC_START);
+  } else if (RE_STANDALONE_END.test(firstText)) {
+    docError = afterDocEndError(lines, firstIdx + 1);
+    if (!docError) return undefined;
+  } else if (RE_DOC_END.test(firstText)) {
+    docError = inlineMarkerError(firstLine, firstAt, INLINE_DOC_END);
+  }
+  if (docError) {
+    return {
+      lines,
+      firstIdx,
+      contentIdx,
+      start: firstLine.start,
+      end: firstLine.start,
+      indent,
+      error: docError,
+    };
+  }
+  const scanned = scanBodyMarkers(lines, firstIdx, contentIdx, indent, src.length);
+  if (!scanned) return undefined;
   return {
     lines,
     firstIdx,
     contentIdx,
     start: lines[contentIdx]!.start,
-    end,
+    end: scanned.end,
     indent,
-    ...(docError ? { error: docError } : {}),
+    ...(scanned.error ? { error: scanned.error } : {}),
   };
 }
 
@@ -244,30 +288,39 @@ function findAstComplexKey(node: YamlNode, src: string): Diagnostic | undefined 
   return undefined;
 }
 
-function valueStartAfterColon(text: string, from: number): number | undefined {
-  let i = from;
-  if (text[i] === '"' || text[i] === "'") {
-    const q = text[i]!;
-    i++;
-    while (i < text.length) {
-      if (q === '"' && text[i] === '\\') i += 2;
-      else if (text[i] === q && (q === '"' || text[i + 1] !== "'")) {
-        i++;
-        break;
-      } else i++;
-    }
-    while (i < text.length && isBlank(text.charCodeAt(i))) i++;
-    if (text[i] !== ':') return undefined;
-  } else {
-    while (i < text.length) {
-      const c = text[i]!;
-      if (c === ':' && (i + 1 >= text.length || isBlank(text.charCodeAt(i + 1)))) break;
-      if (c === '#' && (i === from || isBlank(text.charCodeAt(i - 1)))) return undefined;
+function colonAfterQuotedKey(text: string, from: number): number | undefined {
+  const q = text[from]!;
+  let i = from + 1;
+  while (i < text.length) {
+    if (q === '"' && text[i] === '\\') i += 2;
+    else if (q === "'" && text[i] === "'" && text[i + 1] === "'") i += 2;
+    else if (text[i] === q) {
       i++;
-    }
-    if (text[i] !== ':') return undefined;
+      break;
+    } else i++;
   }
-  i++;
+  while (i < text.length && isBlank(text.charCodeAt(i))) i++;
+  return text[i] === ':' ? i : undefined;
+}
+
+function colonAfterPlainKey(text: string, from: number): number | undefined {
+  let i = from;
+  while (i < text.length) {
+    const c = text[i]!;
+    if (c === ':' && (i + 1 >= text.length || isBlank(text.charCodeAt(i + 1)))) return i;
+    if (c === '#' && (i === from || isBlank(text.charCodeAt(i - 1)))) return undefined;
+    i++;
+  }
+  return undefined;
+}
+
+function valueStartAfterColon(text: string, from: number): number | undefined {
+  const colon =
+    text[from] === '"' || text[from] === "'"
+      ? colonAfterQuotedKey(text, from)
+      : colonAfterPlainKey(text, from);
+  if (colon === undefined) return undefined;
+  let i = colon + 1;
   if (i < text.length && !isBlank(text.charCodeAt(i))) return undefined;
   while (i < text.length && isBlank(text.charCodeAt(i))) i++;
   return i < text.length ? i : undefined;
@@ -317,7 +370,9 @@ function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | u
     const lineIndent = leadingSpaces(text).length;
     if (i < errIdx && lineIndent > errIndent) continue;
     const hit = indicatorOnLine(line, slice.indent);
-    if (hit) return hit;
+    if (hit && (i === errIdx || lineIndent < errIndent || hit.message === NO_COMPLEX_KEY)) {
+      return hit;
+    }
     if (i < errIdx && (lineIndent < errIndent || /^-\s/.test(trimmed))) break;
   }
   return undefined;
@@ -458,7 +513,10 @@ function parseYamlBody(
     return undefined;
   }
   for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
-  if (!yaml.root) return undefined;
+  if (!yaml.root) {
+    st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
+    return undefined;
+  }
   const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st);
   children.push(built.node);
   if (built.value.type !== 'object' && built.value.type !== 'array') {

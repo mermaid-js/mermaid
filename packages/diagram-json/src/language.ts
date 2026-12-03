@@ -11,6 +11,7 @@
  * be renamed, so definition and references are empty and rename is refused.
  */
 import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
+import { preprocess } from '@mermaid-js/core/preprocess';
 import { jsonCompletions } from './facet/completions.ts';
 import { jsonHover } from './facet/hover.ts';
 import { jsonCategories } from './generated/categories.ts';
@@ -34,8 +35,13 @@ const NO_IDS = 'A JSON diagram has nothing to rename: it has no ids.';
 /** The JSON diagram facet. */
 export const jsonLanguage: LanguageFacet<JsonDocument> = {
   id: 'json',
-  parse: (text, options) =>
-    detectYaml(text) ? parseYamlDiagram(text, options) : parseJson(text, options),
+  parse: (text, options) => {
+    const preprocessed = preprocess(text);
+    const parseOptions = { ...options, preprocessed };
+    return detectYaml(text, preprocessed)
+      ? parseYamlDiagram(text, parseOptions)
+      : parseJson(text, parseOptions);
+  },
   categories: jsonCategories,
   namespaces: [],
   isValidId: () => NO_IDS,

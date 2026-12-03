@@ -251,7 +251,7 @@ describe('parseYamlDiagram flat tracer (#1627)', () => {
     expect(crlf.model.root).toMatchObject({ type: 'object' });
 
     const safePunct = parseYamlDiagram(
-      'yaml\na: ?x\nb: { ?: 1 }\nc: "hello ? world"\nd: x ? y\ne: foo!bar\nf: hello\n  ? world\ng: |\n  ? in block\n  ---\n  !tag\n'
+      'yaml\na: ?x\nb: { ?: 1 }\nc: "hello ? world"\nd: x ? y\ne: foo!bar\nf: hello\n  ? world\ng: |\n  ? in block\n  ---\n  !tag\n---foo: 1\n...bar: 2\n---#baz: 3\n'
     );
     expect(safePunct.diagnostics).toEqual([]);
     expect(safePunct.model.root).toMatchObject({
@@ -264,7 +264,17 @@ describe('parseYamlDiagram flat tracer (#1627)', () => {
         { key: 'e', value: { value: 'foo!bar' } },
         { key: 'f', value: { value: 'hello ? world' } },
         { key: 'g', value: { value: '? in block\n---\n!tag\n' } },
+        { key: '---foo', value: { text: '1' } },
+        { key: '...bar', value: { text: '2' } },
+        { key: '---#baz', value: { text: '3' } },
       ],
+    });
+
+    const withMarkerComments = parseYamlDiagram('yaml\n--- # start\na: 1\n... # end\n');
+    expect(withMarkerComments.diagnostics).toEqual([]);
+    expect(withMarkerComments.model.root).toMatchObject({
+      type: 'object',
+      members: [{ key: 'a', value: { type: 'number', text: '1' } }],
     });
   });
 });
@@ -278,6 +288,9 @@ describe('YAML error diagnostics (#1627)', () => {
       'yaml\n# comment only\n',
       'yaml\n---\n',
       'yaml\n...\n',
+      'yaml\n---\n...\n',
+      'yaml\n---\n# comment\n...\n',
+      '  yaml\n  ---\n  ...\n',
     ]) {
       const r = parseYamlDiagram(src);
       expect(
@@ -301,16 +314,27 @@ describe('YAML error diagnostics (#1627)', () => {
     ['front matter line numbering', '---\ntitle: T\n---\nyaml\na: [1', 5, 4],
     ['tag on scalar', 'yaml\na: !str 1', 2, 4],
     ['tag before mapping', 'yaml\na: !tag\n  x: 1', 2, 4],
+    ['tag after escaped single-quoted key', "yaml\n'a''b': !tag\n  x: 1", 2, 9],
+    [
+      'bad indent after multiline quoted scalar containing !',
+      'yaml\na: "hello\n  !not-a-tag"\n  bad: 1',
+      4,
+      3,
+    ],
     ['tag on key', 'yaml\n!str a: 1', 2, 1],
     ['tag in flow', 'yaml\n[ !tag 1 ]', 2, 3],
     ['anchor before mapping', 'yaml\nservices:\n  db: &db\n    image: postgres', 3, 7],
     ['alias', 'yaml\nreplica: *db', 2, 10],
     ['alias before mapping line', 'yaml\nreplica: *db\n  x: 1', 2, 10],
     ['second doc with ---', 'yaml\na: 1\n---\nb: 2', 3, 1],
+    ['second doc with inline ---', 'yaml\na: 1\n--- b: 2', 3, 1],
+    ['inline content after leading ---', 'yaml\n--- a: 1', 2, 5],
     ['second doc after leading ---', 'yaml\n---\na: 1\n---\nb: 2', 4, 1],
     ['two leading --- lines', 'yaml\n---\n---\na: 1', 3, 1],
     ['trailing ---', 'yaml\na: 1\n---', 3, 1],
     ['second doc after ... in mapping', 'yaml\na: 1\n...\nb: 2', 4, 1],
+    ['inline content after ...', 'yaml\na: 1\n... b: 2', 3, 5],
+    ['inline content after leading ...', 'yaml\n... a: 1', 2, 5],
     ['second doc after ... in sequence', 'yaml\n- 1\n...\n- 2', 4, 1],
     ['second doc after ... in flow', 'yaml\n[1]\n...\n[2]', 4, 1],
     ['content after leading ...', 'yaml\n...\na: 1', 3, 1],
