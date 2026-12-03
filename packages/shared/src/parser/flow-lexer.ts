@@ -362,7 +362,7 @@ export abstract class FlowLexer extends StateLexer {
   }
 
   /** A header keyword of `length` characters at p; the first opens the direction state. */
-  private graph(length: number): true {
+  protected graph(length: number): true {
     if (this.firstGraph) {
       this.firstGraph = false;
       this.pushState(S.dir);

@@ -117,7 +117,7 @@ export interface CapturedJisonOptions {
   keepAppendedNewline?: boolean;
   /**
    * The stream with v12's rules replaced as a decision says, read under the rule set's setting
-   * (`tokens@def=…;rules=<name>`, e.g. flowchart's `D621`, requirement's `D431`, `D432` and
+   * (`tokens@def=…;rules=<name>`, e.g. requirement's `D431`, `D432` and
    * `D431+D432`).
    */
   rules?: RuleSet;

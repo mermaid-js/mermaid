@@ -18,7 +18,7 @@ export const agentflowDocs: Readonly<Partial<Record<number, string>>> = {
   [T.Class]: "`class A,B name`: gives nodes a class (as `A:::name` does).",
   [T.Href]: "`click id callback`, `click id call fn(args)`, `click id \"url\"`, `click id href \"url\"`, each with an optional tooltip; urls take an optional target.",
   [T.Click]: "`click id callback`, `click id call fn(args)`, `click id \"url\"`, `click id href \"url\"`, each with an optional tooltip; urls take an optional target.",
-  [T.Graph]: "`agentflow-beta LR`. The direction is optional (default `TB`).",
+  [T.Graph]: "`agentflow LR`, or `agentflow-beta LR`, its alias. The direction is optional (default `TB`).",
   [T.Flow]: "`flow id`, `flow id[title]`, either with metadata `@{ … }`, or an anonymous `flow`; then statements, then `end`.",
   [T.Connector]: "`connector id`, `connector id[title]`, either with metadata `@{ … }`.",
   [T.Global]: "`global` … `end`: the nodes written in it belong to no flow.",

@@ -1,53 +1,5 @@
 [
   {
-    "id": "e2e/diagrams/agentflow/pr-check/13-should-render-the-short-input-form.mmd",
-    "inputHash": "sha256:7589d5166509dba6",
-    "kind": "model",
-    "reason": "v12 fixed `[/…/]` after mermaid@12.2.0 (`2ff8286f9`): a parallelogram of kind input, shape `lean-right`, where 12.2.0 drew a rounded box and reported SHAPE_UNSUPPORTED for `lean_right` (D462, D316).",
-    "owner": "#546",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "v12-specs/agentflow-shape-catalogue.spec.ts#7",
-    "inputHash": "sha256:2cdb19ce313a7f91",
-    "kind": "model",
-    "reason": "v12 fixed `[/…/]` after mermaid@12.2.0 (`2ff8286f9`): a parallelogram of kind input, shape `lean-right`, where 12.2.0 drew a rounded box and reported SHAPE_UNSUPPORTED for `lean_right` (D462, D316).",
-    "owner": "#546",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "v12-specs/parser/agentflow-comments.spec.ts#11",
-    "inputHash": "sha256:67a334d9c21ba627",
-    "kind": "model",
-    "reason": "v12 fixed `[/…/]` after mermaid@12.2.0 (`2ff8286f9`): a parallelogram of kind input, shape `lean-right`, where 12.2.0 drew a rounded box and reported SHAPE_UNSUPPORTED for `lean_right` (D462, D316).",
-    "owner": "#546",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "v12-specs/parser/agentflow-mappings.spec.ts#2",
-    "inputHash": "sha256:e6d73932a7d8f392",
-    "kind": "model",
-    "reason": "v12 fixed `[/…/]` after mermaid@12.2.0 (`2ff8286f9`): a parallelogram of kind input, shape `lean-right`, where 12.2.0 drew a rounded box and reported SHAPE_UNSUPPORTED for `lean_right` (D462, D316).",
-    "owner": "#546",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "agentflow-cases/shape-09",
-    "inputHash": "sha256:75c380ed499a8f95",
-    "kind": "model",
-    "reason": "v12 fixed `[/…/]` after mermaid@12.2.0 (`2ff8286f9`): a parallelogram of kind input, shape `lean-right`, where 12.2.0 drew a rounded box and reported SHAPE_UNSUPPORTED for `lean_right` (D462, D316).",
-    "owner": "#546",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "agentflow-cases/short-input",
-    "inputHash": "sha256:2debfd4200dcac48",
-    "kind": "model",
-    "reason": "v12 fixed `[/…/]` after mermaid@12.2.0 (`2ff8286f9`): a parallelogram of kind input, shape `lean-right`, where 12.2.0 drew a rounded box and reported SHAPE_UNSUPPORTED for `lean_right` (D462, D316).",
-    "owner": "#546",
-    "since": "2026-11-09"
-  },
-  {
     "id": "agentflow-cases/percent-text",
     "inputHash": "sha256:f3672b24748b6e30",
     "kind": "accept",

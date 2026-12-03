@@ -1,4 +1,4 @@
-// cspell:ignore cyne
+// cspell:ignore cyne agentflows
 /**
  * The cases of `detection.spec.ts` (#469), which the spec compares with v12's `detectType` and
  * the capture command captures, lines `detection/<hash>` (D863, #1618, `capture/cases.ts`).
@@ -54,9 +54,8 @@ export const HEADERS: Readonly<Record<string, string>> = {
 
 /**
  * The capture each row's cases are lines of (`capture/cases.ts`): the type whose parity adapter
- * reports the row's v12 type. A row no adapter reports (`swimlane`, drawn by diagram-flowchart,
- * and `c4beta` and `json`, which v12 12.2.0 lacks) is captured with flowchart, v12's default
- * diagram. `capture/cases.spec.ts` checks this against the adapters.
+ * reports the row's v12 type (flowchart's reports `swimlane` too). A row no adapter reports
+ * (`c4beta` and `json`, which v12 lacks) is captured with flowchart, v12's default diagram. `capture/cases.spec.ts` checks this against the adapters.
  */
 export const CAPTURE_OF: Readonly<Record<string, string>> = {
   'flowchart-elk': 'flowchart',
@@ -111,7 +110,7 @@ export const detectionCase = (row: string, text: string): Case => {
 export const BODY = '\n  x\n';
 
 /**
- * Types with no v12 oracle: 12.2.0 does not know them (spec #730's `c4beta`, spec #1519's
+ * Types with no v12 oracle: v12 does not know them (spec #730's `c4beta`, spec #1519's
  * `json`), so v12's
  * `detectType` rejects their header and there is nothing to compare v13 with. They are held to
  * the rule the cases show for every other type, that a comment or directive around the header does
@@ -176,6 +175,28 @@ export const DIRECTIVE_SPLITS: [name: string, text: string, row: string][] = [
   ['keyword split by a directive holding U+2028', 'pi%%{init: { }}%%e\n  a\n', 'pie'],
 ];
 
+/**
+ * The bare `agentflow` header (mermaid-js/mermaid#8834, in 12.4.0), whose detector is
+ * `/^\s*agentflow(?:-beta)?(?=\s|;|$)/`: the ten cases of v12's `afDetector.spec.ts`, each with
+ * the type v12's `detectType` gives it (`undefined`: no diagram). A case v12 reads as a flowchart
+ * is a line of flowchart's capture, the others of agentflow's ({@link keywordCase}).
+ */
+export const AGENTFLOW_KEYWORD: [name: string, text: string, v12: string | undefined][] = [
+  ['the bare keyword', 'agentflow TB\n  a --> b', 'agentflow'],
+  ['the bare keyword with no direction', 'agentflow\n  a --> b', 'agentflow'],
+  ['the bare keyword after leading whitespace', '\n  agentflow LR\n  a --> b', 'agentflow'],
+  ['the beta keyword', 'agentflow-beta TB\n  a --> b', 'agentflow'],
+  ['the beta keyword with no direction', 'agentflow-beta\n  a --> b', 'agentflow'],
+  ['a flowchart', 'flowchart TB\n  a --> b', 'flowchart-v2'],
+  ['a longer word starting with the keyword', 'agentflows TB\n  a --> b', undefined],
+  ['an unknown suffix', 'agentflow-alpha TB\n  a --> b', undefined],
+  ['an underscore suffix', 'agentflow_beta TB\n  a --> b', undefined],
+  ['a flowchart with a node called agentflow', 'flowchart TB\n  agentflow --> b', 'flowchart-v2'],
+];
+
+/** An {@link AGENTFLOW_KEYWORD} case, about the row of the type v12 gives it, else agentflow's. */
+export const keywordCase = (text: string, v12 = 'agentflow'): Case => detectionCase(v12, text);
+
 /** Pieces the seeded mixes put inside or after a header, one or two at a time. */
 export const FRAGMENTS = [
   '%% c\n',
@@ -224,7 +245,10 @@ export function v12Mixes(): (Case & { row: string })[] {
   return mixes;
 }
 
-/** Every case the spec asks v12 about: each header alone, the cases, order, splits and mixes. */
+/**
+ * Every case the spec asks v12 about: each header alone, the cases, order, splits, the agentflow
+ * keyword cases and mixes.
+ */
 export function detectionCases(): Case[] {
   return [
     ...Object.entries(HEADERS).map(([row, h]) => detectionCase(row, h + BODY)),
@@ -232,6 +256,7 @@ export function detectionCases(): Case[] {
       .filter(([row]) => !NO_V12_ORACLE.has(row))
       .flatMap(([row, h]) => cases(h).map(([, text]) => detectionCase(row, text))),
     ...[...ORDER, ...DIRECTIVE_SPLITS].map(([, text, row]) => detectionCase(row, text)),
+    ...AGENTFLOW_KEYWORD.map(([, text, v12]) => keywordCase(text, v12)),
     ...v12Mixes(),
   ];
 }

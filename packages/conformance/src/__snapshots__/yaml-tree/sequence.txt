@@ -68,6 +68,7 @@ e2e/diagrams/sequence/nightly-check/redux-neo-with-notes-and-loops-redux-theme.m
 e2e/diagrams/sequence/nightly-check/right-angles-self-message-labels.mmd 1 8686de018de5cf94
 e2e/diagrams/sequence/nightly-check/should-align-multiline-actor-labels-on-the-datum-neo.mmd 4 812a60dac8165549
 e2e/diagrams/sequence/nightly-check/should-be-possible-to-use-actor-symbols-instead-of-boxes.mmd 1 7057db3da04008f8
+e2e/diagrams/sequence/nightly-check/should-deactivate-before-an-actor-starting-with-x.mmd 1 692faeb6f3c93180
 e2e/diagrams/sequence/nightly-check/should-handle-bidirectional-arrows-with-autonumber.mmd 1 2ef7de3f661c3293
 e2e/diagrams/sequence/nightly-check/should-handle-different-line-breaks.mmd 1 bd76f2d4ccb61bc5
 e2e/diagrams/sequence/nightly-check/should-handle-empty-lines.mmd 1 37d36f1b244f72ec

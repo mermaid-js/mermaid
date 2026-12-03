@@ -28,7 +28,7 @@ export const FIRST_PARTY: readonly FirstPartyEntry[] = [
   },
   {
     type: 'agentflow',
-    pattern: /^\s*agentflow-beta\b/,
+    pattern: /^\s*agentflow(?:-beta)?(?=\s|;|$)/,
     id: 'agentflow',
     formats: ['svg', 'ascii'],
     load: () => import('@mermaid-js/diagram-agentflow').then((m) => m.agentflow),

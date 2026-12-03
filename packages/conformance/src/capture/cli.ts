@@ -12,7 +12,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadOracle } from '../oracle.ts';
+import { loadOracle, V12_VERSION } from '../oracle.ts';
 import { PARITY_SUITES } from '../registry.ts';
 import { captureItems } from './capture.ts';
 import { formatCapture, shareTokens } from './format.ts';
@@ -22,9 +22,6 @@ import { CAPTURE_TYPES, captureCorpus, modelCapture } from './sources.ts';
 import { captureTokens } from './tokens-capturer.ts';
 import { checkLexerOracles } from './tokens-self-check.ts';
 import { captureInZones, ZONE_CHECK } from './zones.ts';
-
-/** The `mermaid@12` the capture is taken from (D316). */
-const V12_VERSION = '12.2.0';
 
 const args = process.argv.slice(2);
 const types = args.includes('--all') ? CAPTURE_TYPES : args;

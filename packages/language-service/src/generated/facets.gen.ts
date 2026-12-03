@@ -31,8 +31,8 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     type: 'agentflow',
     id: 'agentflow',
     section: 'agentflow',
-    pattern: /^\s*agentflow-beta\b/,
-    detector: (text) => /^\s*agentflow-beta\b/.test(text),
+    pattern: /^\s*agentflow(?:-beta)?(?=\s|;|$)/,
+    detector: (text) => /^\s*agentflow(?:-beta)?(?=\s|;|$)/.test(text),
     load: () => import('@mermaid-js/diagram-agentflow/language').then((m) => m.language),
   },
   {

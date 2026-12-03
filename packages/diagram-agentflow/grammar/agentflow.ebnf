@@ -1,4 +1,5 @@
-(** Agentflow syntax (R-PARSE-9, D54): the normative grammar of `agentflow-beta` diagrams.
+(** Agentflow syntax (R-PARSE-9, D54): the normative grammar of `agentflow` diagrams, whose header
+is `agentflow` or its alias `agentflow-beta`.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -75,8 +76,12 @@ HREF                      /href\s/                         :keyword ;
 <click> -                 /\s/                             pop ;
 <click> CLICK             /\S*/                            :variable ;
 
-(** The header keyword; only the first one opens the direction mode. *)
+(** The header keyword; only the first one opens the direction mode. `agentflow-beta` is the
+alias kept from the beta, tried first. *)
 GRAPH                     /agentflow-beta\b/               push-once(dir) :keyword ;
+(** The header keyword `agentflow`, when a blank, `;` or the end of the text follows it. Only
+the first one is the header; a later one is an ordinary word, a node id for instance. *)
+GRAPH                     /agentflow(?=[\s;]|$)/           push-once(dir) later-as(NODE_STRING) :keyword ;
 (** `flow id[title]` … `end`: a container of agent steps; `@{ view: collapsed }` draws it as a
 card. *)
 flow                      /flow\b/                         :keyword ;
@@ -95,7 +100,7 @@ LINK_TARGET               /(?:_self|_blank|_parent|_top)\b/ :constant ;
 lines, then the header, follow it. mermaid@12.2.0 tried the next six rules first there. The
 lookbehind keeps TextMate, which searches every offset of a line, linear. *)
 COMMENT
-  /(?<![^\n])[ \t]*%%(?!\{)[^\n]*(?=\n(?:[^\S\n]*(?:%%[^\n]*)?\n)*[^\S\n]*agentflow-beta\b)/ :comment ;
+  /(?<![^\n])[ \t]*%%(?!\{)[^\n]*(?=\n(?:[^\S\n]*(?:%%[^\n]*)?\n)*[^\S\n]*agentflow(?:-beta\b|(?=[\s;]|$)))/ :comment ;
 
 (** `direction TB` inside a flow: the whole line is one token, a `%%` before it included. *)
 direction_tb              /.*direction\s+TB[^\n]*/         :keyword ;
@@ -240,7 +245,7 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 (** A diagram is a header line, then statements separated by line breaks, `;` or comments. *)
 agentflow = { SPACE | NEWLINE | COMMENT } header document ;
 
-(** `agentflow-beta LR`. The direction is optional (default `TB`). *)
+(** `agentflow LR`, or `agentflow-beta LR`, its alias. The direction is optional (default `TB`). *)
 header = headerNoDir | headerDir firstSeparator ;
 headerNoDir @Header = GRAPH NODIR ;
 headerDir @Header = GRAPH DIR ;

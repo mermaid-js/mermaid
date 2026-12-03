@@ -10,8 +10,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
  * `grammar/flowchart.ebnf`, weighted by how often the corpus uses each rule, with token texts
  * drawn from the corpus (`capture.ts`). The hand-written parser must agree with the reference
- * parser on accept/reject and AST shape, and mermaid@12, as captured, on accept/reject, with
- * 12.3.0's LINK_ID rule in its lexer (D621).
+ * parser on accept/reject and AST shape, and mermaid@12, as captured, on accept/reject.
  */
 describe('flowchart grammar differential (generated sentences)', () => {
   const v12 = grammarV12('flowchart', grammarCapture.v12);
@@ -34,7 +33,7 @@ describe('flowchart grammar differential (generated sentences)', () => {
   });
 
   it('agrees on generated sentences', async () => {
-    const verdict = (text: string) => v12.verdict(sentenceItem(text), 'd621');
+    const verdict = (text: string) => v12.sentence(text);
     for (const run of await grammarCapture.sentences())
       await checkSentences({ ...run, v12: v12Differs(verdict, v12Syntax) });
   }, 600_000);

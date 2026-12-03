@@ -5,8 +5,8 @@ import { FLOWCHART_ERRORS } from './error-corpus.ts';
 
 const SNAPSHOT = './__snapshots__/flowchart-errors.md';
 
-/** The digest of v12's messages in the snapshot, as 12.2.0 gave them. */
-const V12_DIGEST = 'sha256:1ae062fbb81fc122';
+/** The digest of v12's messages in the snapshot, as the oracle's version (D873) gave them. */
+const V12_DIGEST = 'sha256:7c9d0294704c5218';
 
 /**
  * The error corpus snapshotted with v12's message next to v13's (DESIGN §11, R-ERR-2): every
@@ -17,7 +17,7 @@ const V12_DIGEST = 'sha256:1ae062fbb81fc122';
 describe('flowchart error corpus', () => {
   const v12 = readV12Messages(new URL(SNAPSHOT, import.meta.url).pathname);
 
-  it("holds v12's messages as 12.2.0 gave them", () => {
+  it("holds v12's messages as the oracle's version gave them", () => {
     expect(v12Digest(v12)).toBe(V12_DIGEST);
   });
 

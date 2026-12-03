@@ -47,7 +47,7 @@ function firstMatch(
 }
 
 /** Run a rule's actions on the mode stack; the token's image (`empty` and `fold` change it). */
-function runActions(rule: LexRule, match: string, stack: string[], fired: Set<LexRule>): string {
+function runActions(rule: LexRule, match: string, stack: string[], onceDone: boolean): string {
   let image = match;
   for (const a of rule.actions) {
     switch (a.op) {
@@ -55,7 +55,7 @@ function runActions(rule: LexRule, match: string, stack: string[], fired: Set<Le
         stack.push(a.mode as string);
         break;
       case 'push-once':
-        if (!fired.has(rule)) stack.push(a.mode as string);
+        if (!onceDone) stack.push(a.mode as string);
         break;
       case 'pop':
         if (stack.length > 1) stack.pop();
@@ -68,10 +68,23 @@ function runActions(rule: LexRule, match: string, stack: string[], fired: Set<Le
         break;
       case 'attach-next':
       case 'attach-prev':
+      case 'later-as':
         break;
     }
   }
   return image;
+}
+
+/**
+ * One rule's step: its actions run and the token it emits. After a `push-once` rule has fired
+ * (`seen`), a `later-as(NAME)` rule is an ordinary word: it emits NAME and does nothing else.
+ * `seen` is whether a `push-once` rule has fired by the end of the step.
+ */
+function runRule(rule: LexRule, match: string, stack: string[], seen: boolean) {
+  const later = rule.actions.find((a) => a.op === 'later-as');
+  if (later && seen) return { image: match, name: later.mode, seen };
+  const image = runActions(rule, match, stack, seen);
+  return { image, name: rule.name, seen: seen || rule.actions.some((a) => a.op === 'push-once') };
 }
 
 export function buildLexer(g: Grammar): ModeLexer {
@@ -92,7 +105,8 @@ export function buildLexer(g: Grammar): ModeLexer {
     lex(text) {
       const tokens: LexToken[] = [];
       const stack = ['INITIAL'];
-      const fired = new Set<LexRule>();
+      /** Whether a `push-once` rule has fired (jison's `firstGraph`, shared by every such rule). */
+      let headerSeen = false;
       let p = 0;
       let done = false;
       let pendingStart: number | undefined;
@@ -109,11 +123,12 @@ export function buildLexer(g: Grammar): ModeLexer {
         const start = p;
         const end = p + match.length;
         const before = stack.length + stack.join();
-        const image = runActions(rule, match, stack, fired);
-        fired.add(rule);
-        if (rule.name !== undefined) {
+        const step = runRule(rule, match, stack, headerSeen);
+        const { image, name } = step;
+        headerSeen = step.seen;
+        if (name !== undefined) {
           tokens.push({
-            name: rule.name,
+            name,
             text: image,
             start,
             end,

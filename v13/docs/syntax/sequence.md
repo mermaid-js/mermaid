@@ -297,7 +297,7 @@ Rect @Rect = rect restOfLine document end ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `ID`, `ALIAS`, `LINE`, `CONFIG`, `acc_title`, `acc_descr`, `acc_descr_multiline`.
+Modes: `INITIAL`, `ID`, `ALIAS`, `LINE`, `CONFIG`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `ARROW_END`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
@@ -362,36 +362,40 @@ Modes: `INITIAL`, `ID`, `ALIAS`, `LINE`, `CONFIG`, `acc_title`, `acc_descr`, `ac
 | INITIAL | COMMA | `,` |  |  |
 | INITIAL | SEMI | `;` |  |  |
 | INITIAL | ACTOR | `(?:#\w+;\|[^/\\+()<\->:\n,;])+(?:(?!-(?i:x)\|--(?i:x)\|-\)\|--\)\|-\\|\\\|-\\\|-\/\|-\…` |  | A participant id in a message or note: anything up to an arrow, `+`, `-`, `:`, `,` or `;`; a `-` joins an id unless an arrow starts there (`A-B->>C` is from `A-B`). |
-| INITIAL | SOLID_ARROW | `->>` |  | `->>` solid line, arrowhead. |
-| INITIAL | BIDIRECTIONAL_SOLID_ARROW | `<<->>` |  | `<<->>` solid line, arrowheads at both ends. |
-| INITIAL | DOTTED_ARROW | `-->>` |  | `-->>` dotted line, arrowhead. |
-| INITIAL | BIDIRECTIONAL_DOTTED_ARROW | `<<-->>` |  | `<<-->>` dotted line, arrowheads at both ends. |
-| INITIAL | SOLID_OPEN_ARROW | `->` |  | `->` solid line, no arrowhead. |
-| INITIAL | DOTTED_OPEN_ARROW | `-->` |  | `-->` dotted line, no arrowhead. |
-| INITIAL | SOLID_CROSS | `-(?i:x)` |  | `-x` solid line, a cross at the end. |
-| INITIAL | DOTTED_CROSS | `--(?i:x)` |  | `--x` dotted line, a cross at the end. |
-| INITIAL | SOLID_POINT | `-\)` |  | `-)` solid line, an open arrow (async). |
-| INITIAL | DOTTED_POINT | `--\)` |  | `--)` dotted line, an open arrow (async). |
-| INITIAL | SOLID_ARROW_TOP_DOTTED | `--\\|\\` |  | Half arrows: `--\|\`, `--\|/`, `--\\`, `--//` and their reverses, dotted. |
-| INITIAL | SOLID_ARROW_BOTTOM_DOTTED | `--\\|\/` |  |  |
-| INITIAL | STICK_ARROW_TOP_DOTTED | `--\\\\` |  |  |
-| INITIAL | STICK_ARROW_BOTTOM_DOTTED | `--\/\/` |  |  |
-| INITIAL | SOLID_ARROW_TOP_REVERSE_DOTTED | `\/\\|--` |  |  |
-| INITIAL | SOLID_ARROW_BOTTOM_REVERSE_DOTTED | `\\\\|--` |  |  |
-| INITIAL | STICK_ARROW_TOP_REVERSE_DOTTED | `\/\/--` |  |  |
-| INITIAL | STICK_ARROW_BOTTOM_REVERSE_DOTTED | `\\\\--` |  |  |
-| INITIAL | SOLID_ARROW_TOP | `-\\|\\` |  | Half arrows: `-\|\`, `-\|/`, `-\\`, `-//` and their reverses. |
-| INITIAL | SOLID_ARROW_BOTTOM | `-\\|\/` |  |  |
-| INITIAL | STICK_ARROW_TOP | `-\\\\` |  |  |
-| INITIAL | STICK_ARROW_BOTTOM | `-\/\/` |  |  |
-| INITIAL | SOLID_ARROW_TOP_REVERSE | `\/\\|-` |  |  |
-| INITIAL | SOLID_ARROW_BOTTOM_REVERSE | `\\\\|-` |  |  |
-| INITIAL | STICK_ARROW_TOP_REVERSE | `\/\/-` |  |  |
-| INITIAL | STICK_ARROW_BOTTOM_REVERSE | `\\\\-` |  |  |
+| INITIAL | SOLID_ARROW | `->>` | push(ARROW_END) | `->>` solid line, arrowhead. |
+| INITIAL | BIDIRECTIONAL_SOLID_ARROW | `<<->>` | push(ARROW_END) | `<<->>` solid line, arrowheads at both ends. |
+| INITIAL | DOTTED_ARROW | `-->>` | push(ARROW_END) | `-->>` dotted line, arrowhead. |
+| INITIAL | BIDIRECTIONAL_DOTTED_ARROW | `<<-->>` | push(ARROW_END) | `<<-->>` dotted line, arrowheads at both ends. |
+| INITIAL | SOLID_OPEN_ARROW | `->` | push(ARROW_END) | `->` solid line, no arrowhead. |
+| INITIAL | DOTTED_OPEN_ARROW | `-->` | push(ARROW_END) | `-->` dotted line, no arrowhead. |
+| INITIAL | SOLID_CROSS | `-(?i:x)` | push(ARROW_END) | `-x` solid line, a cross at the end. |
+| INITIAL | DOTTED_CROSS | `--(?i:x)` | push(ARROW_END) | `--x` dotted line, a cross at the end. |
+| INITIAL | SOLID_POINT | `-\)` | push(ARROW_END) | `-)` solid line, an open arrow (async). |
+| INITIAL | DOTTED_POINT | `--\)` | push(ARROW_END) | `--)` dotted line, an open arrow (async). |
+| INITIAL | SOLID_ARROW_TOP_DOTTED | `--\\|\\` | push(ARROW_END) | Half arrows: `--\|\`, `--\|/`, `--\\`, `--//` and their reverses, dotted. |
+| INITIAL | SOLID_ARROW_BOTTOM_DOTTED | `--\\|\/` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_TOP_DOTTED | `--\\\\` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_BOTTOM_DOTTED | `--\/\/` | push(ARROW_END) |  |
+| INITIAL | SOLID_ARROW_TOP_REVERSE_DOTTED | `\/\\|--` | push(ARROW_END) |  |
+| INITIAL | SOLID_ARROW_BOTTOM_REVERSE_DOTTED | `\\\\|--` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_TOP_REVERSE_DOTTED | `\/\/--` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_BOTTOM_REVERSE_DOTTED | `\\\\--` | push(ARROW_END) |  |
+| INITIAL | SOLID_ARROW_TOP | `-\\|\\` | push(ARROW_END) | Half arrows: `-\|\`, `-\|/`, `-\\`, `-//` and their reverses. |
+| INITIAL | SOLID_ARROW_BOTTOM | `-\\|\/` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_TOP | `-\\\\` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_BOTTOM | `-\/\/` | push(ARROW_END) |  |
+| INITIAL | SOLID_ARROW_TOP_REVERSE | `\/\\|-` | push(ARROW_END) |  |
+| INITIAL | SOLID_ARROW_BOTTOM_REVERSE | `\\\\|-` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_TOP_REVERSE | `\/\/-` | push(ARROW_END) |  |
+| INITIAL | STICK_ARROW_BOTTOM_REVERSE | `\\\\-` | push(ARROW_END) |  |
 | INITIAL | TXT | `:(?i:(?:(?:no)?wrap:)?)(?:[^#\n;]\|#\w+;)*` |  | `: text` after a message or note; `wrap:` / `nowrap:` first sets wrapping. |
 | INITIAL | PLUS | `\+` |  | `A->>+B`: activates `B`. |
 | INITIAL | MINUS | `-` |  | `A->>-B`: deactivates `A`. |
 | INITIAL | PARENS | `\(\)` |  | `A->>()B`: a central connection on that end. |
+| ARROW_END | — | `(?!\n)\s+` |  | Right after an arrow, `-` and `+` are the activation shortcuts, never the start of another arrow: `B-->>-xA` deactivates `B` and sends to `xA` (D875). A run of blanks is skipped first, and anything else, a line break directly after the arrow included, leaves the mode unread. |
+| ARROW_END | MINUS | `-` | pop |  |
+| ARROW_END | PLUS | `\+` | pop |  |
+| ARROW_END | — | `(?:)` | pop |  |
 | INITIAL | EOF | `$` |  |  |
 | INITIAL | INVALID | `.` |  |  |
 
