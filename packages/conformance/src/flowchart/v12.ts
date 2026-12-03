@@ -9,8 +9,11 @@
  */
 import { v12DecodeEntities } from '../v12-entities.ts';
 
-/** `diagram.type` values mermaid@12 reports for flowchart sources. */
-export const FLOWCHART_V12_TYPES = ['flowchart-v2', 'flowchart', 'flowchart-elk'];
+/**
+ * `diagram.type` values mermaid@12 reports for flowchart sources. `swimlane` is flowchart's syntax
+ * and DB under the `swimlane-beta` header (D534), so its sources are compared as flowcharts.
+ */
+export const FLOWCHART_V12_TYPES = ['flowchart-v2', 'flowchart', 'flowchart-elk', 'swimlane'];
 
 export interface FlowVertexSnapshot {
   id: string;

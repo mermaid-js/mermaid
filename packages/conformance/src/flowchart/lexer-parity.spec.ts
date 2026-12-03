@@ -5,7 +5,6 @@ import { v12TokenText } from '../v12-entities.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import { D621, D621_RULES, LINK_ID_12_3, LINK_ID_RULE } from './d621.ts';
 import { flowchartLexerCorpus } from './lexer-capture.ts';
 
 /**
@@ -28,10 +27,6 @@ import { flowchartLexerCorpus } from './lexer-capture.ts';
  * comments and directives as trivia; both are left out. After a lexical error jison stops, so
  * both streams are cut at the first `INVALID` (the oracle's `LEXICAL_ERROR`; flowchart's jison
  * has no `INVALID` terminal).
- *
- * The decided change (D621, ahead of the oracle bump, D316): 12.2.0's LINK_ID rule is replaced
- * in v12's lexer by 12.3.0's (`D621_RULES`), whose run also stops at `[ ] ( ) { } |`; every
- * other rule is still compared.
  */
 const MERGED = new Set(['TEXT', 'EDGE_TEXT', 'STR', 'MD_STR']);
 
@@ -79,21 +74,13 @@ function cutEntityError(tokens: JisonToken[]): JisonToken[] {
 }
 
 describe('flowchart lexer parity with mermaid@12 (jison)', () => {
-  it('replaces the rule D621 names, and only it', () => {
-    // v12's own rule table (122 rules, LINK_ID's number and source) is checked by the capture
-    // command before it captures `tokens@rules=D621` (`capture/tokens-self-check.ts`).
-    expect(Object.keys(D621_RULES)).toEqual([String(LINK_ID_RULE)]);
-    // flow.jison at 12.3.0 (a5060b1d8): `[^\s\"\[\]\(\)\{\}\|]+\@(?=[^\{\"])`.
-    expect(LINK_ID_12_3.source).toBe(String.raw`^(?:[^\s"[\](){}|]+@(?=[^{"]))`);
-  });
-
   it('emits the same tokens over the e2e fixtures and the v12 spec strings', async () => {
     const oracle = capturedJisonLexer('flowchart');
     const items = await flowchartLexerCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     let compared = 0;
     for (const item of items) {
-      const v12 = (await oracle.tokens(item.source, { rules: D621 }))?.map(
+      const v12 = (await oracle.tokens(item.source))?.map(
         ([n, i]): JisonToken => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
       );
       if (!v12) continue;

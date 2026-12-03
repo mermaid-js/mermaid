@@ -6,6 +6,9 @@ export const parity: readonly ParitySuite[] = [
   {
     adapter: flowchartAdapter,
     corpusDirs: ['e2e/diagrams/flowchart'],
-    corpusFiles: ['packages/conformance/corpus/flowchart-v12-specs.json'],
+    corpusFiles: [
+      'packages/conformance/corpus/flowchart-v12-specs.json',
+      'packages/conformance/corpus/flowchart-cases.json',
+    ],
   },
 ];
