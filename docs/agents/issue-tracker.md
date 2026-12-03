@@ -1,12 +1,17 @@
 # Issue tracker: GitHub
 
-Issues and specs for v13 live as GitHub issues in **`mermaid-js/mermaid`**, labelled `v13` (the v12 issues share the repository). Use the `gh` CLI for all operations. Before v13 moved there, it was developed in `mermaid-js/mermaid-v13`, now archived: a bare `#<n>` in an older commit, decision or changelog means an issue there.
+v13 uses two GitHub issue trackers. Use the `gh` CLI for all operations.
 
-**Always pass `-R mermaid-js/mermaid`** (or use `repos/mermaid-js/mermaid/...` with `gh api`). A checkout can have several GitHub remotes (`mermaid-js`, `upstream`, `origin` = `Mermaid-Chart/mermaid-v13`), so `gh`'s automatic repo detection is not safe.
+- **`mermaid-js/mermaid`** holds bug reports from users and feature issues, including the team's own. Start v13 titles with `[v13]` (the v12 issues share the repository). This is the default: the commands below use it.
+- **`mermaid-js/mermaid-v13`** holds execution work only: the spec of a feature that is being implemented and its implementation tickets, as sub-issues with native blocking links and `model:` labels. The code and the PRs are not there; they are on the `mermaid-v13` branch of `mermaid-js/mermaid`. The repo is kept unarchived for this. A spec starts with `Implements mermaid-js/mermaid#<feature>`. For these issues, run the same commands with `-R mermaid-js/mermaid-v13`.
+
+v13 was developed in `mermaid-js/mermaid-v13` before it moved, so a bare `#<n>` in an older commit, decision or changelog means an issue there. In new commits and PRs, cite an execution ticket in full: `mermaid-js/mermaid-v13#<n>`. Closing keywords do not reach it, and PRs target `mermaid-v13`, which is not the default branch, so close an execution ticket by hand after its merge, with a comment.
+
+**Always pass `-R`** (`-R mermaid-js/mermaid`, or `-R mermaid-js/mermaid-v13` for execution tickets; with `gh api`, use `repos/<owner>/<repo>/...`). A checkout can have several GitHub remotes (`mermaid-js`, `upstream`, `origin` = `Mermaid-Chart/mermaid-v13`), so `gh`'s automatic repo detection is not safe.
 
 ## Conventions
 
-- **Create an issue**: `gh issue create -R mermaid-js/mermaid --label v13 --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create -R mermaid-js/mermaid --title "[v13] ..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view -R mermaid-js/mermaid <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list -R mermaid-js/mermaid --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Make an issue a sub-issue of a parent**: `gh issue create -R mermaid-js/mermaid --parent <parent> ...`, or `gh issue edit -R mermaid-js/mermaid <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/mermaid-js/mermaid/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
