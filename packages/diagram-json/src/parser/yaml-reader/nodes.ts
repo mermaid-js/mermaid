@@ -13,11 +13,13 @@ import type {
   YamlValue,
 } from '@mermaid-js/core/preprocess';
 
-/** Options of YAML-diagram tree mode: accepts optional `&anchor` and `*alias` nodes. */
+/** Options of YAML-diagram tree mode: optional `&anchor`/`*alias` and duplicate-key support. */
 export interface YamlTreeOptions extends YamlOptions {
   tree: true;
   /** Accept `&anchor` and `*alias` nodes in the tree (default `false`). */
   anchors?: boolean;
+  /** Keep duplicate mapping keys in source order and warn instead of failing (default `false`). */
+  duplicateKeys?: boolean;
 }
 
 /** A scalar node in tree mode, with an optional anchor name without `&`. */
