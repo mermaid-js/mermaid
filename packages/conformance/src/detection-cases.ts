@@ -49,6 +49,7 @@ export const HEADERS: Readonly<Record<string, string>> = {
   cynefin: 'cynefin-beta',
   usecase: 'usecase-beta',
   json: 'json',
+  yaml: 'yaml',
 };
 
 /**
@@ -97,6 +98,7 @@ export const CAPTURE_OF: Readonly<Record<string, string>> = {
   cynefin: 'cynefin',
   usecase: 'usecase',
   json: 'flowchart',
+  yaml: 'flowchart',
 };
 
 /** A case about detector row `row`. */
@@ -117,7 +119,7 @@ export const BODY = '\n  x\n';
  * other type, and for these it says only that v12 rejects them, so a v12 that gains the type
  * fails here and the exception is removed.
  */
-export const NO_V12_ORACLE: ReadonlySet<string> = new Set(['c4beta', 'json']);
+export const NO_V12_ORACLE: ReadonlySet<string> = new Set(['c4beta', 'json', 'yaml']);
 
 /** The cases for one header. */
 export function cases(h: string): [name: string, text: string][] {

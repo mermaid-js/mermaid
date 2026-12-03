@@ -73,3 +73,29 @@ describe('JSON hand-drawn (D842)', () => {
     }
   });
 });
+
+describe('YAML hand-drawn parity (D868, #1627)', () => {
+  const ROOT = new URL('../../../', import.meta.url);
+  const read = (rel: string) => readFileSync(new URL(rel, ROOT), 'utf8');
+  const PAIRS = [
+    [
+      'pr-check/flat-object',
+      'e2e/diagrams/yaml/pr-check/flat-object.mmd',
+      'e2e/diagrams/json/pr-check/flat-object.mmd',
+    ],
+    [
+      'nested',
+      'packages/conformance/src/yaml/fixtures/nested.yaml.mmd',
+      'packages/conformance/src/yaml/fixtures/nested.json.mmd',
+    ],
+  ] as const;
+
+  describe.each(FAMILIES)('%s', (theme) => {
+    it.each(PAIRS)('%s renders identical hand-drawn SVG as JSON', async (_, yamlPath, jsonPath) => {
+      const yamlOut = await render(read(yamlPath), theme, 'handDrawn');
+      const jsonOut = await render(read(jsonPath), theme, 'handDrawn');
+      expect(warned(yamlOut.warnings)).toEqual([]);
+      expect(yamlOut.svg).toBe(jsonOut.svg);
+    });
+  });
+});

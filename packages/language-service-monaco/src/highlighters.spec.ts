@@ -190,9 +190,9 @@ describe('the per-type Monarch highlighters (D134)', () => {
       const start = diagramStart(text, pre);
       const body = text.slice(start);
       const entry = firstPartyFacets.find((e) => e.detector(body));
-      // c4-beta shares the `c4` facet but has no first-paint grammar until its language ticket
-      // (spec #730 T6): the `c4` Monarch file colours the C4 headers only.
-      if (entry?.type === 'c4beta') continue;
+      // c4-beta shares `c4`, and yaml shares `json` until its language ticket (#1633): the
+      // existing Monarch files colour only the primary syntax's headers.
+      if (entry?.type === 'c4beta' || entry?.type === 'yaml') continue;
       const id = entry?.id;
       // The one thing a line-based tokenizer cannot follow: a detector that matches past the
       // first line. None does since D451 anchored c4's headers (v12 found `C4Container|…`

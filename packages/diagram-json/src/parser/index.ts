@@ -6,7 +6,9 @@ import { lex } from './lexer.ts';
 export { JSON_TRIVIA, T as JsonTokenKind } from './tokens.ts';
 export { MAX_JSON_DEPTH, parseJson } from './parser.ts';
 export type { JsonParseOptions, JsonParseResult } from './parser.ts';
-export { detectJson } from './detect.ts';
+export { detectJson, detectYaml } from './detect.ts';
+export { parseYamlDiagram } from './yaml.ts';
+export type { YamlParseResult } from './yaml.ts';
 export { indexPath, keyPath, ROOT_PATH } from './path.ts';
 export type * from './ast.ts';
 
