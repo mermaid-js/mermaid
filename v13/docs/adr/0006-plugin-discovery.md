@@ -52,15 +52,15 @@ install is the opt-in, and diagram text can never enable a plugin (D169, R-PLUG-
 **Detector order (D166).**
 
 1. First-party detectors, in v12's registration order.
-2. Discovered third-party detectors, sorted by package name, then id, by code unit.
+2. The CDN queue's third-party detectors, in the order the page queued them.
 3. Explicit `registerExternalDiagrams` detectors, in call order.
 
 A discovered plugin with a first-party id or type is skipped with a warning. Replacing a
 first-party type needs `registerExternalDiagrams(…, { replace: true })`, whose detector then
-takes that type's first-party slot. Two packages with one id or layout name: the earlier package
-wins. Explicit registration beats discovery, silently, for every kind (a discovered extension
-with an explicit id is not loaded). Extension hooks run in the same order. A draw waits for
-discovery still in flight for a bounded time, then renders without it (`PLUGIN_DISCOVERY_FAILED`).
+takes that type's first-party slot. Two packages with one id or layout name: the one queued
+first wins. Explicit registration beats discovery, silently, for every kind (a discovered
+extension with an explicit id is not loaded). Extension hooks run in the same order. A draw waits
+for a registration still in flight for a bounded time, then renders without it (`PLUGIN_SKIPPED`).
 
 ## Consequences
 

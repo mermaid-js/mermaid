@@ -34,16 +34,14 @@ interface Connection {
 }
 
 const connections = new WeakMap<object, Connection>();
-/** Ids already warned about for a missing `package` (once each per build copy). */
-const warnedPackage = new Set<string>();
 let warnedCopies = false;
 
 /**
  * One queue entry as a discovered package. An entry is anything `registerExternalDiagrams`
  * takes (a diagram, a lazy diagram, an extension, or either by manifest) with its npm
  * `package` name, or a discovered-list entry (`{ kind: 'plugin' | 'layout', package, … }`).
- * The package name sets the detection and hook order (D166), the same as for an npm install;
- * without one, the plugin id (or the manifest's) stands in, with a console warning. An entry
+ * The package name is the name in warnings; without one, the plugin id (or the manifest's)
+ * stands in. Detection and hook order are the order the page queued the entries in. An entry
  * that cannot even be read (a throwing getter) becomes an unnamed one, which the registry
  * skips with a warning.
  */
@@ -53,15 +51,7 @@ function toDiscovered(entry: unknown): DiscoveredPlugin {
     if ((e.kind === 'plugin' || e.kind === 'layout') && 'package' in e)
       return entry as DiscoveredPlugin;
     const manifest = e.manifest as Record<string, unknown> | undefined;
-    const fallback = manifest?.id ?? e.id;
-    const name = e.package ?? fallback;
-    if (e.package === undefined && typeof fallback === 'string' && !warnedPackage.has(fallback)) {
-      warnedPackage.add(fallback);
-      console.warn(
-        `mermaid: the mermaidPlugins entry "${fallback}" has no "package"; give each entry its ` +
-          'npm package name ({ package: "<name>", … }) so plugins order as in an npm install (D166).'
-      );
-    }
+    const name = e.package ?? manifest?.id ?? e.id;
     return {
       kind: 'plugin',
       package: typeof name === 'string' ? name : '',

@@ -9,10 +9,6 @@
  * a manifest must resolve, symlinks followed, inside the package directory. Nothing here
  * throws: an unreadable `package.json`, a manifest `readManifest` rejects, a missing or
  * escaping path skips that package with one `PLUGIN_SKIPPED` warning.
- *
- * This file is also copied into `mermaid` (`pnpm gen:registry` writes
- * `packages/mermaid/src/generated/autoload-scan.gen.ts`), for `mermaid/node-scan`, until the
- * contract ticket (#1592) removes it. Edit it here only.
  */
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';

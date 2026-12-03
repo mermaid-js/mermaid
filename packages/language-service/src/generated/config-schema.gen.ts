@@ -1063,15 +1063,6 @@ export const configSchema: ConfigSchema = {
         "reason": "As in v12, the browser build runs `run()` on `window` load unless `initialize()` turns this off."
       }
     },
-    "discovery": {
-      "description": "Plugin auto-discovery (D165, D589): before the first render, `mermaid` registers\nthe plugins the app declares in its own `package.json` and has installed in its own\n`node_modules`, by the Node/SSR scan. Set `false` to turn it off.\nIt does not cover the CDN `globalThis.mermaidPlugins` queue (D167): a script that\npushes itself there always registers. Integrator-only: diagram text cannot set it.\n",
-      "type": "boolean",
-      "x-mermaid": {
-        "status": "honoured",
-        "since": "13.0.0",
-        "reason": "New in v13. Integrator-only (`initialize()`); no default, so discovery is on unless this is `false`. Read once, at the first `prepare`, `render`, `parse` or `preload`."
-      }
-    },
     "cdnBase": {
       "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
       "type": "string",

@@ -27,7 +27,7 @@ const FLOW = 'flowchart LR\n  A["ring fa:fa-bell"] --> B@{ icon: "fa:bell", form
 
 async function draw(register: (m: ReturnType<typeof createMermaid>) => Promise<unknown>) {
   const m = createMermaid();
-  m.initialize({ deterministic: true, discovery: false });
+  m.initialize({ deterministic: true });
   m.registerIconPacks([{ name: 'fa', icons: BELL }]);
   await register(m);
   return m.render('i', FLOW);
