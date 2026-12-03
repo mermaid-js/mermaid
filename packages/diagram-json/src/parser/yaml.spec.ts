@@ -1,0 +1,342 @@
+import { LineIndex } from '@mermaid-js/core/parser-kit';
+import { describe, expect, it } from 'vitest';
+import { detectYaml } from './detect.ts';
+import { parseYamlDiagram } from './yaml.ts';
+
+function problem(source: string) {
+  const r = parseYamlDiagram(source);
+  const errors = r.diagnostics.filter((d) => d.severity === 'error');
+  const first = errors[0];
+  const at = new LineIndex(source).position(first?.range.start ?? 0);
+  return {
+    count: errors.length,
+    codes: r.diagnostics.map((d) => `${d.code}/${d.severity}`),
+    line: at.line + 1,
+    column: at.column + 1,
+    message: first?.message ?? '',
+    root: r.model.root,
+    astTypes: r.ast.children.map((n) => n.type),
+  };
+}
+
+describe('detectYaml (#1627)', () => {
+  it('detects `yaml` and `yaml-beta` after front matter, directives and comments', () => {
+    for (const src of [
+      'yaml\na: 1',
+      'yaml-beta\na: 1',
+      '  yaml  \na: 1',
+      'yaml',
+      '---\ntitle: T\n---\nyaml\na: 1',
+      '%%{init: {"theme": "dark"}}%%\nyaml\na: 1',
+      '%% comment\nyaml-beta\na: 1',
+      'yaml %% comment\na: 1',
+      'ya%%{init: {}}%%ml\na: 1',
+    ]) {
+      expect(detectYaml(src), src).toBe(true);
+    }
+  });
+
+  it('does not detect YAML without a header or with another word', () => {
+    for (const src of [
+      'a: 1',
+      '- 1',
+      '{ a: 1 }',
+      '---\ntitle: T\n---\na: 1',
+      'yamlx\na: 1',
+      'yaml-betas\na: 1',
+      'YAML\na: 1',
+      'yaml_x\na: 1',
+      'json\n{}',
+    ]) {
+      expect(detectYaml(src), src).toBe(false);
+    }
+  });
+});
+
+describe('parseYamlDiagram flat tracer (#1627)', () => {
+  it('parses a flat YAML mapping into the JSON model with YAML source ranges', () => {
+    const src = 'yaml\nname: Apple\ncalories: 52\nripe: true\norigin: null\n';
+    const { model, ast, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.direction).toBe('LR');
+    expect(model.root).toMatchObject({
+      type: 'object',
+      path: '$',
+      ast: '$',
+      members: [
+        { key: 'name', value: { type: 'string', value: 'Apple', path: 'name', ast: 'name' } },
+        {
+          key: 'calories',
+          value: { type: 'number', text: '52', path: 'calories', ast: 'calories' },
+        },
+        { key: 'ripe', value: { type: 'boolean', value: true, path: 'ripe', ast: 'ripe' } },
+        { key: 'origin', value: { type: 'null', path: 'origin', ast: 'origin' } },
+      ],
+    });
+    expect(ast.children.map((n) => [n.id, n.type])).toEqual([
+      ['header', 'Header'],
+      ['$', 'Object'],
+    ]);
+    const header = ast.children[0]!;
+    expect(src.slice(header.range.start, header.range.end)).toBe('yaml');
+  });
+
+  it('parses nested mappings, sequences, flow collections, scalars, # comments, and builds YAML source ranges', () => {
+    const src = [
+      'yaml',
+      '# top comment',
+      'services:',
+      '  web:',
+      '    image: "nginx" # inline comment',
+      '    ports: [80, 443]',
+      "  \"first name\": 'it''s ok'",
+      '  1: { nested: [true, false, ~, 1.0] }',
+      '  emptyObj: {}',
+      '  emptyArr: []',
+      '  emptyVal:',
+    ].join('\n');
+    const { model, ast, statements, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      path: '$',
+      members: [
+        {
+          key: 'services',
+          value: {
+            type: 'object',
+            path: 'services',
+            members: [
+              {
+                key: 'web',
+                value: {
+                  type: 'object',
+                  path: 'services.web',
+                  members: [
+                    {
+                      key: 'image',
+                      value: { type: 'string', value: 'nginx', path: 'services.web.image' },
+                    },
+                    {
+                      key: 'ports',
+                      value: {
+                        type: 'array',
+                        path: 'services.web.ports',
+                        items: [
+                          { type: 'number', text: '80', path: 'services.web.ports[0]' },
+                          { type: 'number', text: '443', path: 'services.web.ports[1]' },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                key: 'first name',
+                value: { type: 'string', value: "it's ok", path: 'services["first name"]' },
+              },
+              {
+                key: '1',
+                value: {
+                  type: 'object',
+                  path: 'services["1"]',
+                  members: [
+                    {
+                      key: 'nested',
+                      value: {
+                        type: 'array',
+                        path: 'services["1"].nested',
+                        items: [
+                          { type: 'boolean', value: true, path: 'services["1"].nested[0]' },
+                          { type: 'boolean', value: false, path: 'services["1"].nested[1]' },
+                          { type: 'null', path: 'services["1"].nested[2]' },
+                          { type: 'number', text: '1.0', path: 'services["1"].nested[3]' },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                key: 'emptyObj',
+                value: { type: 'object', members: [], path: 'services.emptyObj' },
+              },
+              { key: 'emptyArr', value: { type: 'array', items: [], path: 'services.emptyArr' } },
+              { key: 'emptyVal', value: { type: 'null', path: 'services.emptyVal' } },
+            ],
+          },
+        },
+      ],
+    });
+    const rootNode = ast.children[1]!;
+    if (rootNode.type !== 'Object') throw new Error('expected Object');
+    const servicesMember = rootNode.children[0]!;
+    expect(src.slice(servicesMember.keyRange.start, servicesMember.keyRange.end)).toBe('services');
+    const servicesObj = servicesMember.children[0];
+    if (servicesObj.type !== 'Object') throw new Error('expected services Object');
+    const webMember = servicesObj.children[0]!;
+    const firstNameMember = servicesObj.children[1]!;
+    expect(src.slice(firstNameMember.keyRange.start, firstNameMember.keyRange.end)).toBe(
+      '"first name"'
+    );
+    const webObj = webMember.children[0];
+    if (webObj.type !== 'Object') throw new Error('expected web Object');
+    const portsNode = webObj.children[1]!.children[0];
+    expect(src.slice(portsNode.range.start, portsNode.range.end)).toBe('[80, 443]');
+    const hasKind = (
+      spans: readonly { kind: string; children?: readonly { kind: string }[] }[],
+      kind: string
+    ): boolean =>
+      spans.some((s) => s.kind === kind || (s.children ? hasKind(s.children, kind) : false));
+    expect(hasKind(statements, 'object')).toBe(true);
+    expect(hasKind(statements, 'array')).toBe(true);
+  });
+
+  it('parses top-level sequences and top-level scalars', () => {
+    const seq = parseYamlDiagram('yaml\n- a\n- 2\n- { x: true }\n');
+    expect(seq.diagnostics).toEqual([]);
+    expect(seq.model.root).toMatchObject({
+      type: 'array',
+      path: '$',
+      items: [
+        { type: 'string', value: 'a', path: '$[0]' },
+        { type: 'number', text: '2', path: '$[1]' },
+        {
+          type: 'object',
+          path: '$[2]',
+          members: [{ key: 'x', value: { type: 'boolean', value: true } }],
+        },
+      ],
+    });
+
+    for (const [body, expected] of [
+      ['"alone"', { type: 'string', value: 'alone', path: '$' }],
+      ['plain text', { type: 'string', value: 'plain text', path: '$' }],
+      ['42', { type: 'number', text: '42', path: '$' }],
+      ['true', { type: 'boolean', value: true, path: '$' }],
+      ['~', { type: 'null', path: '$' }],
+    ] as const) {
+      const r = parseYamlDiagram(`yaml\n${body}`);
+      expect(r.diagnostics, body).toEqual([]);
+      expect(r.model.root, body).toMatchObject(expected);
+      expect(r.statements.map((s) => s.kind)).toEqual(['header', 'value']);
+    }
+  });
+
+  it('accepts a leading --- line, trailing ..., indented bodies, CRLF, and non-indicator ?, !, &, *', () => {
+    const withMarkers = parseYamlDiagram('yaml\n---\na: 1\n...\n# done\n');
+    expect(withMarkers.diagnostics).toEqual([]);
+    expect(withMarkers.model.root).toMatchObject({
+      type: 'object',
+      members: [{ key: 'a', value: { type: 'number', text: '1' } }],
+    });
+
+    const indented = parseYamlDiagram('  yaml\n  ---\n  services:\n    web: nginx\n');
+    expect(indented.diagnostics).toEqual([]);
+    expect(indented.model.root).toMatchObject({
+      type: 'object',
+      members: [
+        {
+          key: 'services',
+          value: {
+            type: 'object',
+            members: [{ key: 'web', value: { type: 'string', value: 'nginx' } }],
+          },
+        },
+      ],
+    });
+
+    const crlf = parseYamlDiagram('yaml\r\na: 1\r\nb: [2, 3]\r\n');
+    expect(crlf.diagnostics).toEqual([]);
+    expect(crlf.model.root).toMatchObject({ type: 'object' });
+
+    const safePunct = parseYamlDiagram(
+      'yaml\na: ?x\nb: { ?: 1 }\nc: "hello ? world"\nd: x ? y\ne: foo!bar\nf: hello\n  ? world\ng: |\n  ? in block\n  ---\n  !tag\n'
+    );
+    expect(safePunct.diagnostics).toEqual([]);
+    expect(safePunct.model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'a', value: { value: '?x' } },
+        { key: 'b', value: { members: [{ key: '?', value: { text: '1' } }] } },
+        { key: 'c', value: { value: 'hello ? world' } },
+        { key: 'd', value: { value: 'x ? y' } },
+        { key: 'e', value: { value: 'foo!bar' } },
+        { key: 'f', value: { value: 'hello ? world' } },
+        { key: 'g', value: { value: '? in block\n---\n!tag\n' } },
+      ],
+    });
+  });
+});
+
+describe('YAML error diagnostics (#1627)', () => {
+  it('gives the empty-value diagnostic (JSON_PARSE at EOF) when the body is empty (D838)', () => {
+    for (const src of [
+      'yaml',
+      'yaml-beta\n',
+      '\n\n  yaml  \n\n',
+      'yaml\n# comment only\n',
+      'yaml\n---\n',
+      'yaml\n...\n',
+    ]) {
+      const r = parseYamlDiagram(src);
+      expect(
+        r.diagnostics.map((d) => [d.code, d.severity, d.range]),
+        src
+      ).toEqual([['JSON_PARSE', 'error', { start: src.length, end: src.length }]]);
+      expect(r.model.root, src).toBeUndefined();
+      expect(
+        r.ast.children.map((n) => n.type),
+        src
+      ).toEqual(['Header']);
+    }
+  });
+
+  it.each([
+    ['unclosed flow array', 'yaml\na: [1, 2', 2, 4],
+    ['bad mapping indent', 'yaml\na:\n  b: 1\n c: 2', 4, 2],
+    ['tab indentation', 'yaml\n\ta: 1', 2, 1],
+    ['under-indented body line', '  yaml\n  a: 1\nb: 2', 3, 1],
+    ['text on header line', 'yaml a: 1', 1, 6],
+    ['front matter line numbering', '---\ntitle: T\n---\nyaml\na: [1', 5, 4],
+    ['tag on scalar', 'yaml\na: !str 1', 2, 4],
+    ['tag before mapping', 'yaml\na: !tag\n  x: 1', 2, 4],
+    ['tag on key', 'yaml\n!str a: 1', 2, 1],
+    ['tag in flow', 'yaml\n[ !tag 1 ]', 2, 3],
+    ['anchor before mapping', 'yaml\nservices:\n  db: &db\n    image: postgres', 3, 7],
+    ['alias', 'yaml\nreplica: *db', 2, 10],
+    ['alias before mapping line', 'yaml\nreplica: *db\n  x: 1', 2, 10],
+    ['second doc with ---', 'yaml\na: 1\n---\nb: 2', 3, 1],
+    ['second doc after leading ---', 'yaml\n---\na: 1\n---\nb: 2', 4, 1],
+    ['two leading --- lines', 'yaml\n---\n---\na: 1', 3, 1],
+    ['trailing ---', 'yaml\na: 1\n---', 3, 1],
+    ['second doc after ... in mapping', 'yaml\na: 1\n...\nb: 2', 4, 1],
+    ['second doc after ... in sequence', 'yaml\n- 1\n...\n- 2', 4, 1],
+    ['second doc after ... in flow', 'yaml\n[1]\n...\n[2]', 4, 1],
+    ['content after leading ...', 'yaml\n...\na: 1', 3, 1],
+    ['? key with inline key', 'yaml\n? a\n: b', 2, 1],
+    ['? key with next-line key', 'yaml\n?\n  a\n: b', 2, 1],
+    ['lone ? key without :', 'yaml\n?\n  a', 2, 1],
+    ['? key in block sequence', 'yaml\n- ?\n  a', 2, 3],
+    ['? key in block sequence with :', 'yaml\n- ?\n  a\n  : b', 2, 3],
+    ['? key after mapping entry', 'yaml\na: 1\n? b\n: 2', 3, 1],
+    ['lone ? key after mapping entry', 'yaml\na: 1\n?\n  b\n: 2', 3, 1],
+    ['? key after colon', 'yaml\nk: ? a', 2, 4],
+    ['bare ? after colon', 'yaml\nk: ?', 2, 4],
+    ['? key in flow mapping', 'yaml\n{ ? a: 1 }', 2, 3],
+    ['spaced ? in flow mapping', 'yaml\n{ ? : 1 }', 2, 3],
+    ['? key in flow sequence', 'yaml\n[? a]', 2, 2],
+    ['nested lone ? key', 'yaml\na:\n  ?', 3, 3],
+  ])('reports one YAML_SYNTAX error at line/col for %s', (_name, source, line, column) => {
+    const p = problem(source);
+    expect(p.codes).toEqual(['YAML_SYNTAX/error']);
+    expect([p.line, p.column]).toEqual([line, column]);
+    expect(p.root).toBeUndefined();
+    expect(p.astTypes).toEqual(['Header']);
+  });
+
+  it('reports only the earliest error when multiple problems appear', () => {
+    expect(problem('yaml\na: [1\nb: &x 2')).toMatchObject({ count: 1, line: 2, column: 4 });
+    expect(problem('yaml\na: 1\n? b\n---\nc: 3')).toMatchObject({ count: 1, line: 3, column: 1 });
+  });
+});

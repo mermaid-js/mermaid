@@ -41,7 +41,7 @@ describe('the parity registry', () => {
       if (!reporter.has(row)) unreported.push(row);
       expect(type, row).toBe(reporter.get(row) ?? 'flowchart');
     }
-    expect(unreported).toEqual(['c4beta', 'swimlane', 'json']);
+    expect(unreported).toEqual(['c4beta', 'swimlane', 'json', 'yaml']);
   });
 
   it('has each corpus item detected by one adapter at most', async () => {

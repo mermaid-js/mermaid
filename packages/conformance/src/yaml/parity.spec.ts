@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createMermaid } from 'mermaid';
+import { describe, expect, it } from 'vitest';
+import { REPO_ROOT } from '../index.ts';
+
+// YAML-as-JSON parity (#1627, D868): identical data authored as YAML and JSON renders to identical
+// SVG and ASCII text, and honours themes and the shared `json` config section identically.
+
+interface ParityPair {
+  readonly name: string;
+  readonly yamlPath: string;
+  readonly jsonPath: string;
+}
+
+const CONFORMANCE_FIXTURES = 'packages/conformance/src/yaml/fixtures';
+
+const PAIRS: readonly ParityPair[] = [
+  {
+    name: 'pr-check/flat-object',
+    yamlPath: 'e2e/diagrams/yaml/pr-check/flat-object.mmd',
+    jsonPath: 'e2e/diagrams/json/pr-check/flat-object.mmd',
+  },
+  {
+    name: 'pr-check/services',
+    yamlPath: 'e2e/diagrams/yaml/pr-check/services.mmd',
+    jsonPath: `${CONFORMANCE_FIXTURES}/services.json.mmd`,
+  },
+  {
+    name: 'nested',
+    yamlPath: `${CONFORMANCE_FIXTURES}/nested.yaml.mmd`,
+    jsonPath: `${CONFORMANCE_FIXTURES}/nested.json.mmd`,
+  },
+  {
+    name: 'top-sequence',
+    yamlPath: `${CONFORMANCE_FIXTURES}/top-sequence.yaml.mmd`,
+    jsonPath: `${CONFORMANCE_FIXTURES}/top-sequence.json.mmd`,
+  },
+  {
+    name: 'top-scalar (yaml-beta)',
+    yamlPath: `${CONFORMANCE_FIXTURES}/top-scalar.yaml.mmd`,
+    jsonPath: `${CONFORMANCE_FIXTURES}/top-scalar.json.mmd`,
+  },
+  {
+    name: 'dark-theme',
+    yamlPath: `${CONFORMANCE_FIXTURES}/dark-theme.yaml.mmd`,
+    jsonPath: 'e2e/diagrams/json/baseline/dark-theme.mmd',
+  },
+];
+
+function loadPair(pair: ParityPair): { yaml: string; json: string } {
+  return {
+    yaml: readFileSync(join(REPO_ROOT, pair.yamlPath), 'utf8'),
+    json: readFileSync(join(REPO_ROOT, pair.jsonPath), 'utf8'),
+  };
+}
+
+type InitConfig = Parameters<ReturnType<typeof createMermaid>['initialize']>[0];
+
+async function renderPairSvg(pair: ParityPair, config?: InitConfig) {
+  const { yaml, json } = loadPair(pair);
+  const m = createMermaid();
+  m.initialize({ deterministic: true, ...config });
+  const yamlOut = await m.render('diagram', yaml);
+  const jsonOut = await m.render('diagram', json);
+  return { yamlOut, jsonOut };
+}
+
+describe('YAML diagram parity against JSON (#1627, D868)', () => {
+  it.each(PAIRS)('$name produces identical LR SVG as JSON', async (pair) => {
+    const { yamlOut, jsonOut } = await renderPairSvg(pair);
+    expect(yamlOut.diagramType).toBe('yaml');
+    expect(jsonOut.diagramType).toBe('json');
+    expect(yamlOut.warnings).toEqual([]);
+    expect(jsonOut.warnings).toEqual([]);
+    expect(yamlOut.svg).toBe(jsonOut.svg);
+  });
+
+  const themes = ['default', 'dark', 'neo', 'redux-dark-color'] as const;
+  it.each(themes)('matches JSON under theme %s', async (theme) => {
+    const { yamlOut, jsonOut } = await renderPairSvg(PAIRS[2]!, { theme });
+    expect(yamlOut.warnings).toEqual([]);
+    expect(yamlOut.svg).toBe(jsonOut.svg);
+  });
+
+  it('honours shared json config section identically (collapseDepth, maxValueWidth, useMaxWidth)', async () => {
+    const { yamlOut, jsonOut } = await renderPairSvg(PAIRS[2]!, {
+      json: { collapseDepth: 1, maxValueWidth: 80, useMaxWidth: false },
+    });
+    expect(yamlOut.warnings).toEqual([]);
+    expect(yamlOut.svg).toBe(jsonOut.svg);
+  });
+
+  const asciiCases = PAIRS.slice(0, 4).flatMap((pair) =>
+    (['unicode', 'ascii'] as const).map((charset) => ({ pair, charset }))
+  );
+
+  it.each(asciiCases)(
+    '$pair.name produces identical ASCII output in $charset charset',
+    async ({ pair, charset }) => {
+      const { yaml, json } = loadPair(pair);
+      const m = createMermaid();
+      m.initialize({ deterministic: true });
+      const opts = { format: 'ascii' as const, config: { ascii: { charset } } };
+      const yamlOut = await m.render('diagram', yaml, opts);
+      const jsonOut = await m.render('diagram', json, opts);
+      expect(yamlOut.warnings).toEqual(jsonOut.warnings);
+      expect(yamlOut.text).toBe(jsonOut.text);
+    }
+  );
+});

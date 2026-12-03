@@ -70,8 +70,10 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['cynefin', '^\\s*cynefin-beta(?:[\\s:]|$)', ''],
   ['usecase', '^\\s*usecase-beta(?:\\s|$)', ''],
   // json (spec #1519, D793): a type v12 12.2.0 lacks, so `detection.spec.ts` has no oracle for
-  // it. It is the last row: no earlier header starts with `json`.
+  // it. It comes after v12's types: no earlier header starts with `json`.
   ['json', '^\\s*json(?:-beta)?(?![\\w-])', ''],
+  // yaml (spec #1626, D868): a second syntax of the JSON diagram; v12 12.2.0 lacks it too.
+  ['yaml', '^\\s*yaml(?:-beta)?(?![\\w-])', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */

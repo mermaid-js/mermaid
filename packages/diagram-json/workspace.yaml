@@ -60,5 +60,5 @@ theme:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The JSON diagram plugin (SVG; `json`, `json-beta`).'
+  summary: 'The JSON diagram plugin (SVG; `json`, `json-beta`, `yaml`, `yaml-beta`).'
   install: 'with `mermaid/slim`'

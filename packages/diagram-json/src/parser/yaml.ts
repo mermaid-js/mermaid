@@ -1,0 +1,504 @@
+import {
+  isBlank,
+  kindSet,
+  lineEnd,
+  newlineAt,
+  ParseState,
+  TokenWriter,
+} from '@mermaid-js/core/parser-kit';
+import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
+import { diagramStart, parseYaml } from '@mermaid-js/core/preprocess';
+import type {
+  PreprocessResult,
+  YamlMapNode,
+  YamlNode,
+  YamlScalarNode,
+  YamlSeqNode,
+} from '@mermaid-js/core/preprocess';
+import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
+import { JSON_PARSE } from '../codes.ts';
+import type { JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
+import type {
+  JsonArrayNode,
+  JsonDocument,
+  JsonMemberNode,
+  JsonObjectNode,
+  JsonValueNode,
+} from './ast.ts';
+import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+
+export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
+
+const NO_FOLLOW = /* @__PURE__ */ kindSet();
+
+const YAML_SYNTAX = 'YAML_SYNTAX';
+const EMPTY_BODY = 'Invalid YAML: expected a YAML value, got the end of the text.';
+const RE_DOC_START = /^---(?:\s*(?:#.*)?)?$/;
+const RE_DOC_END = /^\.\.\.(?:\s*(?:#.*)?)?$/;
+const RE_HEADER = /^yaml(?:-beta)?$/;
+const NO_ANCHORS = 'Invalid YAML: tags, anchors and aliases (`!`, `&`, `*`) are not supported.';
+const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
+const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
+
+interface HeaderScan {
+  readonly range: Range;
+  readonly bodyStart: number;
+  readonly error?: Diagnostic;
+}
+
+function makeError(code: string, message: string, range: Range): Diagnostic {
+  return { severity: 'error', code, message, range };
+}
+
+function scanHeader(src: string, pre: PreprocessResult): HeaderScan {
+  const start = diagramStart(src, pre);
+  const directiveEnd = new Map(pre.directives.map((d) => [d.range.start, d.range.end]));
+  let pos = start;
+  let end = start;
+  let word = '';
+  while (pos < src.length) {
+    const dir = directiveEnd.get(pos);
+    if (dir !== undefined) {
+      pos = dir;
+      continue;
+    }
+    const c = src.charCodeAt(pos);
+    if (isBlank(c) || newlineAt(src, pos) > 0 || src.startsWith('%%', pos)) break;
+    word += src[pos]!;
+    pos++;
+    end = pos;
+  }
+  let tail = pos;
+  while (tail < src.length) {
+    const dir = directiveEnd.get(tail);
+    if (dir !== undefined) {
+      tail = dir;
+      continue;
+    }
+    if (!isBlank(src.charCodeAt(tail))) break;
+    tail++;
+  }
+  const hasTrailing =
+    tail < src.length && newlineAt(src, tail) === 0 && !src.startsWith('%%', tail);
+  const eol = src.startsWith('%%', tail) || hasTrailing ? lineEnd(src, tail) : tail;
+  const nl = newlineAt(src, eol);
+  const bodyStart = nl > 0 ? eol + nl : src.length;
+  let error: Diagnostic | undefined;
+  if (!RE_HEADER.test(word)) {
+    error = makeError(YAML_SYNTAX, 'Invalid YAML: expected `yaml` or `yaml-beta`.', {
+      start,
+      end,
+    });
+  } else if (hasTrailing) {
+    error = makeError(
+      YAML_SYNTAX,
+      'Invalid YAML: the header stands alone on its line; start the YAML document on the next line.',
+      { start: tail, end: eol }
+    );
+  }
+  return { range: { start, end }, bodyStart, ...(error ? { error } : {}) };
+}
+
+interface BodyLine {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+function collectLines(src: string, from: number): BodyLine[] {
+  const out: BodyLine[] = [];
+  let pos = from;
+  while (pos < src.length) {
+    const end = lineEnd(src, pos);
+    out.push({ start: pos, end, text: src.slice(pos, end) });
+    const nl = newlineAt(src, end);
+    if (nl === 0) break;
+    pos = end + nl;
+  }
+  return out;
+}
+
+function nextContentLine(lines: readonly BodyLine[], from: number): number {
+  for (let i = from; i < lines.length; i++) {
+    const t = lines[i]!.text.trim();
+    if (t !== '' && !t.startsWith('#')) return i;
+  }
+  return -1;
+}
+
+function leadingSpaces(text: string): string {
+  let n = 0;
+  while (text[n] === ' ') n++;
+  return text.slice(0, n);
+}
+
+function firstNonSpace(text: string): number {
+  let n = 0;
+  while (n < text.length && (text[n] === ' ' || text[n] === '\t')) n++;
+  return n;
+}
+
+const unindent = (text: string, indent: string): string =>
+  indent !== '' && text.startsWith(indent) ? text.slice(indent.length) : text;
+
+interface BodySlice {
+  readonly lines: readonly BodyLine[];
+  readonly firstIdx: number;
+  readonly contentIdx: number;
+  readonly start: number;
+  readonly end: number;
+  readonly indent: string;
+  readonly error?: Diagnostic;
+}
+
+function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
+  const lines = collectLines(src, bodyStart);
+  const firstIdx = nextContentLine(lines, 0);
+  if (firstIdx < 0) return undefined;
+  const indent = leadingSpaces(lines[firstIdx]!.text);
+  const firstText = unindent(lines[firstIdx]!.text, indent);
+  let contentIdx = firstIdx;
+  let docError: Diagnostic | undefined;
+  if (RE_DOC_START.test(firstText)) {
+    contentIdx = nextContentLine(lines, firstIdx + 1);
+    if (contentIdx < 0) return undefined;
+  } else if (RE_DOC_END.test(firstText)) {
+    const after = nextContentLine(lines, firstIdx + 1);
+    if (after < 0) return undefined;
+    const at = lines[after]!.start + firstNonSpace(lines[after]!.text);
+    docError = makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: lines[after]!.end });
+  }
+  let end = src.length;
+  for (let i = contentIdx; i < lines.length; i++) {
+    const line = lines[i]!;
+    const trimmed = line.text.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    if (i > firstIdx && indent !== '' && !line.text.startsWith(indent)) {
+      const at = line.start + firstNonSpace(line.text);
+      docError ??= makeError(YAML_SYNTAX, 'Invalid YAML: bad indentation of a mapping entry.', {
+        start: at,
+        end: at + 1,
+      });
+      continue;
+    }
+    const text = unindent(line.text, indent);
+    const at = line.start + indent.length;
+    if (RE_DOC_START.test(text)) {
+      docError ??= makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 });
+    } else if (RE_DOC_END.test(text)) {
+      end = line.start;
+      const after = nextContentLine(lines, i + 1);
+      if (after >= 0) {
+        const nextAt = lines[after]!.start + firstNonSpace(lines[after]!.text);
+        docError ??= makeError(YAML_SYNTAX, SECOND_DOC, { start: nextAt, end: lines[after]!.end });
+      }
+      break;
+    }
+  }
+  return {
+    lines,
+    firstIdx,
+    contentIdx,
+    start: lines[contentIdx]!.start,
+    end,
+    indent,
+    ...(docError ? { error: docError } : {}),
+  };
+}
+
+function isComplexQuestion(src: string, range: Range): boolean {
+  const raw = src.slice(range.start, range.end);
+  if (!raw.startsWith('?')) return false;
+  return raw.length === 1 ? src[range.end] !== ':' : /\s/.test(raw[1]!);
+}
+
+function findAstComplexKey(node: YamlNode, src: string): Diagnostic | undefined {
+  if (node.kind === 'scalar') {
+    if (node.style === 'plain' && isComplexQuestion(src, node.range)) {
+      return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, {
+        start: node.range.start,
+        end: node.range.start + 1,
+      });
+    }
+    return undefined;
+  }
+  if (node.kind === 'seq') {
+    for (const item of node.items) {
+      const hit = findAstComplexKey(item, src);
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+  for (const pair of node.pairs) {
+    if (isComplexQuestion(src, pair.keyRange)) {
+      return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, {
+        start: pair.keyRange.start,
+        end: pair.keyRange.start + 1,
+      });
+    }
+    if (pair.value) {
+      const hit = findAstComplexKey(pair.value, src);
+      if (hit) return hit;
+    }
+  }
+  return undefined;
+}
+
+function valueStartAfterColon(text: string, from: number): number | undefined {
+  let i = from;
+  if (text[i] === '"' || text[i] === "'") {
+    const q = text[i]!;
+    i++;
+    while (i < text.length) {
+      if (q === '"' && text[i] === '\\') i += 2;
+      else if (text[i] === q && (q === '"' || text[i + 1] !== "'")) {
+        i++;
+        break;
+      } else i++;
+    }
+    while (i < text.length && isBlank(text.charCodeAt(i))) i++;
+    if (text[i] !== ':') return undefined;
+  } else {
+    while (i < text.length) {
+      const c = text[i]!;
+      if (c === ':' && (i + 1 >= text.length || isBlank(text.charCodeAt(i + 1)))) break;
+      if (c === '#' && (i === from || isBlank(text.charCodeAt(i - 1)))) return undefined;
+      i++;
+    }
+    if (text[i] !== ':') return undefined;
+  }
+  i++;
+  if (i < text.length && !isBlank(text.charCodeAt(i))) return undefined;
+  while (i < text.length && isBlank(text.charCodeAt(i))) i++;
+  return i < text.length ? i : undefined;
+}
+
+function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined {
+  const text = unindent(line.text, indent);
+  const base = line.start + (line.text.length - text.length);
+  let k = firstNonSpace(text);
+  while (text[k] === '-' && (k + 1 === text.length || isBlank(text.charCodeAt(k + 1)))) {
+    k++;
+    while (k < text.length && isBlank(text.charCodeAt(k))) k++;
+  }
+  const check = (at: number): Diagnostic | undefined => {
+    const c = text[at];
+    if (
+      c === '?' &&
+      (at + 1 === text.length || isBlank(text.charCodeAt(at + 1)) || text[at + 1] === '#')
+    ) {
+      return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, { start: base + at, end: base + at + 1 });
+    }
+    if (c === '!' || c === '&' || c === '*') {
+      return makeError(YAML_SYNTAX, NO_ANCHORS, { start: base + at, end: base + at + 1 });
+    }
+    return undefined;
+  };
+  const direct = check(k);
+  if (direct) return direct;
+  const val = valueStartAfterColon(text, k);
+  return val === undefined ? undefined : check(val);
+}
+
+function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | undefined {
+  if (!err.message.includes('bad indentation of a mapping entry')) return undefined;
+  let errIdx = -1;
+  for (let i = slice.contentIdx; i < slice.lines.length; i++) {
+    if (slice.lines[i]!.start <= err.range.start) errIdx = i;
+    else break;
+  }
+  if (errIdx < 0) return undefined;
+  const errIndent = leadingSpaces(unindent(slice.lines[errIdx]!.text, slice.indent)).length;
+  for (let i = errIdx; i >= slice.contentIdx; i--) {
+    const line = slice.lines[i]!;
+    const text = unindent(line.text, slice.indent);
+    const trimmed = text.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    const lineIndent = leadingSpaces(text).length;
+    if (i < errIdx && lineIndent > errIndent) continue;
+    const hit = indicatorOnLine(line, slice.indent);
+    if (hit) return hit;
+    if (i < errIdx && (lineIndent < errIndent || /^-\s/.test(trimmed))) break;
+  }
+  return undefined;
+}
+
+function earliest(candidates: (Diagnostic | undefined)[]): Diagnostic | undefined {
+  let best: Diagnostic | undefined;
+  for (const d of candidates) {
+    if (!d) continue;
+    if (!best || d.range.start < best.range.start) best = d;
+  }
+  return best;
+}
+
+interface Place {
+  readonly path: string;
+  readonly ast: string;
+}
+
+interface Built<M extends JsonValue = JsonValue, A extends JsonValueNode = JsonValueNode> {
+  readonly value: M;
+  readonly node: A;
+}
+
+function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): Built {
+  const { range, value } = node;
+  if (value === null) {
+    return { value: { type: 'null', path, ast, range }, node: { id: ast, type: 'Null', range } };
+  }
+  if (typeof value === 'boolean') {
+    return {
+      value: { type: 'boolean', value, path, ast, range },
+      node: { id: ast, type: 'Boolean', range },
+    };
+  }
+  if (typeof value === 'number') {
+    const text = src.slice(range.start, range.end) || String(value);
+    return {
+      value: { type: 'number', text, path, ast, range },
+      node: { id: ast, type: 'Number', range },
+    };
+  }
+  return {
+    value: { type: 'string', value, path, ast, range },
+    node: { id: ast, type: 'String', range },
+  };
+}
+
+function buildSeq(
+  node: YamlSeqNode,
+  src: string,
+  place: Place,
+  st: ParseState
+): Built<JsonValue & { type: 'array' }, JsonArrayNode> {
+  const span = st.beginStatement('array', node.range.start);
+  const items: JsonValue[] = [];
+  const children: JsonValueNode[] = [];
+  for (const [i, item] of node.items.entries()) {
+    const built = buildNode(
+      item,
+      src,
+      { path: indexPath(place.path, i), ast: indexPath(place.ast, i) },
+      st
+    );
+    items.push(built.value);
+    children.push(built.node);
+  }
+  st.endStatement(span, node.range.end);
+  return {
+    value: { type: 'array', items, path: place.path, ast: place.ast, range: node.range },
+    node: { id: place.ast, type: 'Array', range: node.range, children },
+  };
+}
+
+function buildMap(
+  node: YamlMapNode,
+  src: string,
+  place: Place,
+  st: ParseState
+): Built<JsonObject, JsonObjectNode> {
+  const span = st.beginStatement('object', node.range.start);
+  const members: JsonMember[] = [];
+  const children: JsonMemberNode[] = [];
+  const seen = new Map<string, number>();
+  for (const pair of node.pairs) {
+    if (!pair.value) continue;
+    const n = (seen.get(pair.key) ?? 0) + 1;
+    seen.set(pair.key, n);
+    const path = keyPath(place.path, pair.key);
+    const id = keyPath(place.ast, pair.key);
+    const ast = n === 1 ? id : `${id}@${n}`;
+    const child = buildNode(pair.value, src, { path, ast }, st);
+    members.push({ key: pair.key, keyRange: pair.keyRange, value: child.value });
+    children.push({
+      id: `key:${ast}`,
+      type: 'Member',
+      range: { start: pair.keyRange.start, end: child.node.range.end },
+      keyRange: pair.keyRange,
+      children: [child.node],
+    });
+  }
+  st.endStatement(span, node.range.end);
+  return {
+    value: { type: 'object', members, path: place.path, ast: place.ast, range: node.range },
+    node: { id: place.ast, type: 'Object', range: node.range, children },
+  };
+}
+
+function buildNode(node: YamlNode, src: string, place: Place, st: ParseState): Built {
+  if (node.kind === 'scalar') return buildScalar(node, src, place);
+  if (node.kind === 'seq') return buildSeq(node, src, place, st);
+  return buildMap(node, src, place, st);
+}
+
+function parseYamlBody(
+  src: string,
+  bodyStart: number,
+  st: ParseState,
+  children: JsonDocument['children']
+): JsonValue | undefined {
+  const slice = prepareBody(src, bodyStart);
+  if (!slice) {
+    st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
+    return undefined;
+  }
+  const yaml = parseYaml(src, {
+    start: slice.start,
+    end: slice.end,
+    indent: slice.indent,
+    tree: true,
+  });
+  const yamlErr = yaml.diagnostics.find((d) => d.severity === 'error');
+  const snapped = yamlErr ? indicatorBeforeError(slice, yamlErr) : undefined;
+  const astQuestion = yaml.root ? findAstComplexKey(yaml.root, src) : undefined;
+  const error = earliest([slice.error, snapped ?? yamlErr, astQuestion]);
+  if (error) {
+    st.diagnostics.list.push(error);
+    return undefined;
+  }
+  for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
+  if (!yaml.root) return undefined;
+  const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st);
+  children.push(built.node);
+  if (built.value.type !== 'object' && built.value.type !== 'array') {
+    st.statement('value', built.node.range);
+  }
+  return built.value;
+}
+
+/** Parse a YAML diagram into the JSON diagram's model and AST. */
+export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlParseResult {
+  const st = new ParseState();
+  const { pre } = parsePreamble(src, options, st, NO_FOLLOW);
+  const header = scanHeader(src, pre);
+  const children: JsonDocument['children'] = [
+    { id: 'header', type: 'Header', range: header.range },
+  ];
+  st.statement('header', header.range);
+
+  let root: JsonValue | undefined;
+  if (header.error) st.diagnostics.list.push(header.error);
+  else root = parseYamlBody(src, header.bodyStart, st, children);
+
+  const title = pre.frontMatter?.title;
+  const model: JsonModel = {
+    ...(root === undefined ? {} : { root }),
+    ...(title === undefined ? {} : { title }),
+    direction: 'LR',
+    classDefs: [],
+    styled: [],
+    folded: [],
+    expanded: [],
+    accTitle: '',
+    accDescr: '',
+    warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
+  };
+  const tokens = new TokenWriter().finish(src);
+  return st.result(
+    model,
+    { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },
+    tokens,
+    options
+  );
+}

@@ -14,12 +14,19 @@ import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { jsonCompletions } from './facet/completions.ts';
 import { jsonHover } from './facet/hover.ts';
 import { jsonCategories } from './generated/categories.ts';
-import { parseJson } from './parser/index.ts';
+import { detectYaml, parseJson, parseYamlDiagram } from './parser/index.ts';
 import type { JsonDocument } from './parser/index.ts';
 
 export { jsonCategories } from './generated/categories.ts';
 export { jsonDocs } from './generated/docs.ts';
-export { detectJson, JsonTokenKind, jsonTokens, parseJson } from './parser/index.ts';
+export {
+  detectJson,
+  detectYaml,
+  JsonTokenKind,
+  jsonTokens,
+  parseJson,
+  parseYamlDiagram,
+} from './parser/index.ts';
 export type * from './parser/index.ts';
 
 const NO_IDS = 'A JSON diagram has nothing to rename: it has no ids.';
@@ -27,7 +34,8 @@ const NO_IDS = 'A JSON diagram has nothing to rename: it has no ids.';
 /** The JSON diagram facet. */
 export const jsonLanguage: LanguageFacet<JsonDocument> = {
   id: 'json',
-  parse: (text, options) => parseJson(text, options),
+  parse: (text, options) =>
+    detectYaml(text) ? parseYamlDiagram(text, options) : parseJson(text, options),
   categories: jsonCategories,
   namespaces: [],
   isValidId: () => NO_IDS,
