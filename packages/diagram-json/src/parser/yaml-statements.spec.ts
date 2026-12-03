@@ -417,4 +417,24 @@ describe('YAML accTitle, accDescr, comments, body boundary and indentation (#162
       expect(lastNonEofEnd).toBeLessThanOrEqual(source.indexOf('a: 1'));
     }
   );
+
+  it('recognizes `---` and `...` at markerIndent when body after `---` is indented deeper', () => {
+    for (const name of [
+      'boundary/sep-deeper-body-doc-end',
+      'boundary/indented-sep-deeper-body-doc-end',
+    ]) {
+      const r = parseYamlDiagram(fixture(name));
+      expect(r.diagnostics, name).toEqual([]);
+      expect(r.model.root, name).toMatchObject({
+        type: 'object',
+        members: [{ key: 'a', value: { type: 'number', text: '1' } }],
+      });
+    }
+
+    const secondDoc = problem('boundary/error-sep-deeper-body-second-doc');
+    expect(secondDoc.codes).toEqual(['YAML_SYNTAX/error']);
+    expect([secondDoc.line, secondDoc.column]).toEqual([4, 1]);
+    expect(secondDoc.message).toContain('holds a single document');
+    expect(secondDoc.root).toBeUndefined();
+  });
 });

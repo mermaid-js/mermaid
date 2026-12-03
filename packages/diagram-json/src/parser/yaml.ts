@@ -228,16 +228,36 @@ function checkDocEndLine(
   return { kind: 'stop', end: line.start, ...(after ? { error: after } : {}) };
 }
 
-function checkBodyLine(
+function checkMarker(
   lines: readonly BodyLine[],
   i: number,
   contentIdx: number,
   indent: string
 ): LineMarkerOutcome | undefined {
   const line = lines[i]!;
+  const text = unindent(line.text, indent);
+  const at = line.start + indent.length;
+  if (RE_DOC_START.test(text)) {
+    return { kind: 'error', error: makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 }) };
+  }
+  return RE_DOC_END.test(text) ? checkDocEndLine(lines, i, contentIdx, indent, text) : undefined;
+}
+
+function checkBodyLine(
+  lines: readonly BodyLine[],
+  i: number,
+  contentIdx: number,
+  indent: string,
+  markerIndent: string
+): LineMarkerOutcome | undefined {
+  const line = lines[i]!;
   const trimmed = line.text.trim();
   if (trimmed === '' || trimmed.startsWith('#')) return undefined;
   if (indent !== '' && !line.text.startsWith(indent)) {
+    if (markerIndent.length < indent.length && line.text.startsWith(markerIndent)) {
+      const marker = checkMarker(lines, i, contentIdx, markerIndent);
+      if (marker) return marker;
+    }
     const at = line.start + firstNonSpace(line.text);
     return {
       kind: 'error',
@@ -247,23 +267,19 @@ function checkBodyLine(
       }),
     };
   }
-  const text = unindent(line.text, indent);
-  const at = line.start + indent.length;
-  if (RE_DOC_START.test(text)) {
-    return { kind: 'error', error: makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 }) };
-  }
-  return RE_DOC_END.test(text) ? checkDocEndLine(lines, i, contentIdx, indent, text) : undefined;
+  return checkMarker(lines, i, contentIdx, indent);
 }
 
 function scanBodyMarkers(
   lines: readonly BodyLine[],
   contentIdx: number,
   indent: string,
+  markerIndent: string,
   srcLength: number
 ): { end: number; error?: Diagnostic } | undefined {
   let error: Diagnostic | undefined;
   for (let i = contentIdx; i < lines.length; i++) {
-    const step = checkBodyLine(lines, i, contentIdx, indent);
+    const step = checkBodyLine(lines, i, contentIdx, indent, markerIndent);
     if (!step) continue;
     if (step.kind === 'empty') return undefined;
     if (step.kind === 'stop') {
@@ -333,7 +349,7 @@ function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
     };
   }
   const indent = leadingSpaces(lines[first.contentIdx]!.text);
-  const scanned = scanBodyMarkers(lines, first.contentIdx, indent, src.length);
+  const scanned = scanBodyMarkers(lines, first.contentIdx, indent, markerIndent, src.length);
   if (!scanned) return undefined;
   return {
     lines,
