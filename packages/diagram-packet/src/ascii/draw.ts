@@ -20,7 +20,7 @@ import {
 import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { packetLabelSource } from '../label-source.ts';
 import type { PacketField, PacketModel, PacketPiece } from '../model.ts';
-import { cut, emphasised, wrapTitle } from '@mermaid-js/shared/ascii';
+import { centredTitleLines, cut, emphasised } from '@mermaid-js/shared/ascii';
 
 /** Columns a bit takes; a piece of `n` bits is `COLUMNS * n + 1` wide, borders included. */
 const COLUMNS = 2;
@@ -155,13 +155,10 @@ function finish(canvas: Canvas, title: MeasuredLabel | undefined, maxWidth?: num
   const lines = body === '' ? [] : body.split('\n');
   if (!title) return lines.join('\n');
   const width = Math.max(0, ...lines.map(cellWidth));
-  const wrapped = plainLines(title).flatMap((line) => {
-    const t = line.trim();
-    return maxWidth === undefined ? [t] : wrapTitle(t, Math.max(width, maxWidth));
-  });
-  const out = new Canvas();
-  wrapped.forEach((line, i) =>
-    drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)
+  const titleLines = centredTitleLines(
+    plainLines(title).map((line) => line.trim()),
+    width,
+    maxWidth
   );
-  return [...lines, ...out.toString().split('\n')].join('\n');
+  return [...lines, ...titleLines].join('\n');
 }

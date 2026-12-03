@@ -5,9 +5,9 @@
  * (over a VPN) then downloads a few MB once, not tens of MB on every load.
  */
 import { createHash } from 'node:crypto';
-import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { promisify } from 'node:util';
-import { createGzip, gzip } from 'node:zlib';
+import { gzip } from 'node:zlib';
 
 /** For a file whose name changes with its content. */
 export const IMMUTABLE = 'public, max-age=31536000, immutable';
@@ -66,33 +66,4 @@ export async function sendServed(
   }
   res.writeHead(200, headers);
   res.end(file.body);
-}
-
-/**
- * Relays an upstream (esbuild's serve) answer to `res`: gzip-compressed when the request takes
- * it and the body is text, with `cacheControl` when given.
- */
-export function relay(
-  req: IncomingMessage,
-  upstream: NodeJS.ReadableStream & { statusCode?: number; headers: IncomingHttpHeaders },
-  res: ServerResponse,
-  cacheControl?: string
-): void {
-  const status = upstream.statusCode ?? 502;
-  const headers: IncomingHttpHeaders = { ...upstream.headers };
-  if (cacheControl && status === 200) headers['cache-control'] = cacheControl;
-  const type = headers['content-type'];
-  if (
-    status === 200 &&
-    acceptsGzip(req) &&
-    compressible(type) &&
-    headers['content-encoding'] === undefined
-  ) {
-    delete headers['content-length'];
-    res.writeHead(status, { ...headers, 'content-encoding': 'gzip', vary: 'accept-encoding' });
-    upstream.pipe(createGzip()).pipe(res);
-    return;
-  }
-  res.writeHead(status, headers);
-  upstream.pipe(res);
 }

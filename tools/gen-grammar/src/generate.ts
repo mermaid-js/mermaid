@@ -5,7 +5,7 @@
  */
 import { workspaceDiagrams, type WorkspaceDiagram } from '../../workspace/diagrams.ts';
 import { categoriesModule, kindKeys } from './categories.ts';
-import type { KindSource } from './categories.ts';
+import type { KindSource, SpreadResolver } from './categories.ts';
 import { docsModule } from './docs.ts';
 import { parseGrammar } from './ebnf.ts';
 import { lezerGrammar, lezerTokens, monarch, textMate } from './highlight.ts';
@@ -167,11 +167,45 @@ export function targetPaths(target: GrammarTarget): TargetPaths {
   };
 }
 
+function sharedImportSpec(moduleText: string, name: string): string | undefined {
+  const re = new RegExp(
+    `(?:import|export)\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]([^'"]+)['"]`
+  );
+  return re.exec(moduleText)?.[1];
+}
+
+function resolveImportPath(fromPath: string, spec: string): string | undefined {
+  if (spec.startsWith('@mermaid-js/shared/')) {
+    return `packages/shared/src/${spec.slice('@mermaid-js/shared/'.length)}.ts`;
+  }
+  if (!spec.startsWith('./')) return undefined;
+  const dir = fromPath.slice(0, fromPath.lastIndexOf('/') + 1);
+  return `${dir}${spec.slice(2)}`;
+}
+
+function spreadResolver(
+  fromPath: string,
+  moduleText: string,
+  read: (path: string) => string | undefined
+): SpreadResolver {
+  return (name) => {
+    const spec = sharedImportSpec(moduleText, name);
+    const nextPath = spec ? resolveImportPath(fromPath, spec) : undefined;
+    const nextText = nextPath ? read(nextPath) : undefined;
+    if (!nextPath || nextText === undefined) return undefined;
+    if (new RegExp(`export const ${name} = \\{`).test(nextText)) {
+      return kindKeys(nextText, name, spreadResolver(nextPath, nextText, read));
+    }
+    return spreadResolver(nextPath, nextText, read)(name);
+  };
+}
+
 /** Repo-relative path → content, for one grammar file's text and its token-kind module's. */
 export function generateFor(
   target: GrammarTarget,
   text: string,
-  kindsText: string
+  kindsText: string,
+  resolveSpread?: SpreadResolver
 ): Map<string, string> {
   const { type } = target;
   const paths = targetPaths(target);
@@ -186,10 +220,19 @@ export function generateFor(
     [`${dir}/${grammar}.grammar`, lezerGrammar(g, names, `./${grammar}.tokens.js`)],
     [`${dir}/${grammar}.tokens.js`, lezerTokens(g, names, `./${grammar}.parser.terms.js`)],
     [paths.syntaxDoc, syntaxDoc(g, target.title, paths.file)],
-    [paths.categories, categoriesModule(g, type, paths.file, kindsText, target.kinds)],
+    [
+      paths.categories,
+      categoriesModule(g, type, paths.file, kindsText, target.kinds, resolveSpread),
+    ],
     [
       paths.docs,
-      docsModule(g, type, paths.file, kindKeys(kindsText, target.kinds.object), target.kinds),
+      docsModule(
+        g,
+        type,
+        paths.file,
+        kindKeys(kindsText, target.kinds.object, resolveSpread),
+        target.kinds
+      ),
     ],
   ]);
 }
@@ -205,7 +248,8 @@ export function generate(
     if (text === undefined) throw new Error(`missing ${paths.file}`);
     const kindsText = read(paths.kinds);
     if (kindsText === undefined) throw new Error(`missing ${paths.kinds}`);
-    for (const [k, v] of generateFor(target, text, kindsText)) {
+    const resolveSpread = spreadResolver(paths.kinds, kindsText, read);
+    for (const [k, v] of generateFor(target, text, kindsText, resolveSpread)) {
       if (files.has(k)) throw new Error(`two grammars generate ${k}`);
       files.set(k, v);
     }

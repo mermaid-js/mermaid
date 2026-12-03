@@ -44,14 +44,18 @@ interface AgentflowDbV12 {
   };
 }
 
-/** `value` with every string in it (keys included) decoded. */
-export function decoded(value: unknown): unknown {
-  if (typeof value === 'string') return v12DecodeEntities(value);
+function decodedPlain(value: object): unknown {
   if (Array.isArray(value)) return value.map(decoded);
-  if (value === null || typeof value !== 'object') return value;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) out[v12DecodeEntities(k)] = decoded(v);
   return out;
+}
+
+/** `value` with every string in it (keys included) decoded. */
+export function decoded(value: unknown): unknown {
+  if (typeof value === 'string') return v12DecodeEntities(value);
+  if (value !== null && typeof value === 'object') return decodedPlain(value);
+  return value;
 }
 
 /** Diagnostics in one order on both sides (v12 emits them in its `getData` walk). */

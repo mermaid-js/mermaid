@@ -28,6 +28,7 @@ import {
   optimizerCanMove,
   optimizerDoesOverlap,
   optimizerIsOccupied,
+  overlapsWithDelta,
 } from './optimization-guard.ts';
 import type { SizedOptimizer } from './sized-optimizer.ts';
 import { sortStableFunc } from '../xsort/index.ts';
@@ -59,6 +60,10 @@ export class OptimizerSpatialIndex {
   candidates: number[] = [];
   /** Each finite top-left point to the first graph node (in graph order) placed there. */
   occupied = new Map<number, Map<number, number>>();
+  private qLeft = 0;
+  private qTop = 0;
+  private qRight = 0;
+  private qBottom = 0;
 
   /** Go's `occupancyLookup`: the graph index stored for the point, if any. */
   occupancyLookup(x: number, y: number): [number, boolean] {
@@ -159,48 +164,51 @@ export class OptimizerSpatialIndex {
   ): number[] {
     this.candidates = [];
     if (!this.spatialUsable || this.entries.length === 0) return this.candidates;
-    this.queryTree(
-      { treeIndex: 1, low: 0, high: this.entries.length },
-      [left, top, right, bottom],
-      guard
-    );
+    this.qLeft = left;
+    this.qTop = top;
+    this.qRight = right;
+    this.qBottom = bottom;
+    this.queryTree(1, 0, this.entries.length, guard);
     guard.addSort(this.candidates.length);
     // Go's sort.Ints: equal integers cannot be told apart, so any sort gives Go's order.
     this.candidates.sort((a, b) => a - b);
     return this.candidates;
   }
 
-  /** Go's `queryTree`. `rect` is (left, top, right, bottom). */
-  queryTree(
-    span: { treeIndex: number; low: number; high: number },
-    rect: readonly [number, number, number, number],
+  private hitsQueryRect(entry: OptimizerSpatialEntry): boolean {
+    return (
+      entry.left <= this.qRight &&
+      entry.right >= this.qLeft &&
+      entry.top <= this.qBottom &&
+      entry.bottom >= this.qTop
+    );
+  }
+
+  private subtreeOverlapsQueryX(treeIndex: number, low: number, high: number): boolean {
+    return (
+      low < high &&
+      (this.maxRight[treeIndex] as number) >= this.qLeft &&
+      (this.entries[low] as OptimizerSpatialEntry).left <= this.qRight
+    );
+  }
+
+  /** Go's `queryTree`. */
+  private queryTree(
+    treeIndex: number,
+    low: number,
+    high: number,
     guard: OptimizationWorkGuard
   ): void {
     guard.step();
-    const { treeIndex, low, high } = span;
-    const [left, top, right, bottom] = rect;
-    if (
-      low >= high ||
-      (this.maxRight[treeIndex] as number) < left ||
-      (this.entries[low] as OptimizerSpatialEntry).left > right
-    ) {
-      return;
-    }
+    if (!this.subtreeOverlapsQueryX(treeIndex, low, high)) return;
     if (high - low === 1) {
       const entry = this.entries[low] as OptimizerSpatialEntry;
-      if (
-        entry.left <= right &&
-        entry.right >= left &&
-        entry.top <= bottom &&
-        entry.bottom >= top
-      ) {
-        this.candidates.push(entry.graphIndex);
-      }
+      if (this.hitsQueryRect(entry)) this.candidates.push(entry.graphIndex);
       return;
     }
     const middle = low + Math.trunc((high - low) / 2);
-    this.queryTree({ treeIndex: treeIndex * 2, low, high: middle }, rect, guard);
-    this.queryTree({ treeIndex: treeIndex * 2 + 1, low: middle, high }, rect, guard);
+    this.queryTree(treeIndex * 2, low, middle, guard);
+    this.queryTree(treeIndex * 2 + 1, middle, high, guard);
   }
 
   /**
@@ -226,6 +234,41 @@ export class OptimizerSpatialIndex {
     return graph.nodes[graphIndex];
   }
 
+  private candidateOverlaps(
+    node: Node,
+    point: Point,
+    otherNode: Node,
+    exceptions: readonly Node[] | undefined,
+    guard: OptimizationWorkGuard
+  ): boolean {
+    if (otherNode === node) return false;
+    if (isException(otherNode, exceptions, guard)) return false;
+    const other = otherNode.topLeft;
+    if (other === undefined) return false;
+    // The interval query is only a broad phase: keep the directional spacing and the strict
+    // comparisons.
+    guard.add(node.edges.length);
+    const delta = deltaTo(node, otherNode, point);
+    return overlapsWithDelta(node, point, otherNode, other, delta);
+  }
+
+  private anyCandidateOverlaps(
+    graph: Graph,
+    node: Node,
+    point: Point,
+    exceptions: readonly Node[] | undefined,
+    candidates: readonly number[],
+    guard: OptimizationWorkGuard
+  ): boolean {
+    for (const graphIndex of candidates) {
+      guard.step();
+      if (this.candidateOverlaps(node, point, graph.nodes[graphIndex] as Node, exceptions, guard)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Go's `(*optimizerSpatialIndex).doesOverlap`. */
   doesOverlap(
     node: Node,
@@ -233,41 +276,23 @@ export class OptimizerSpatialIndex {
     exceptions: readonly Node[] | undefined,
     guard: OptimizationWorkGuard
   ): boolean {
-    const { graph, point } = checkOverlapInputs(node, at, exceptions, guard);
-    if (!this.indexAnswers(node, point)) {
-      return optimizerDoesOverlap(node, point, exceptions, guard);
+    const graph = node.graph;
+    if (graph === undefined || at === undefined) {
+      throw new Error(`TALA ${guard.location} overlap check requires a node, graph, and point`);
+    }
+    assertOverlapLimits(graph, exceptions, guard);
+    if (!this.indexAnswers(node, at)) {
+      return optimizerDoesOverlap(node, at, exceptions, guard);
     }
     const maxSafeDelta = 500.0;
     const candidates = this.query(
-      point.x - maxSafeDelta,
-      point.y - maxSafeDelta,
-      point.x + node.width + maxSafeDelta,
-      point.y + node.height + maxSafeDelta,
+      at.x - maxSafeDelta,
+      at.y - maxSafeDelta,
+      at.x + node.width + maxSafeDelta,
+      at.y + node.height + maxSafeDelta,
       guard
     );
-    const right = point.x + node.width;
-    const bottom = point.y + node.height;
-    for (const graphIndex of candidates) {
-      guard.step();
-      const otherNode = graph.nodes[graphIndex] as Node;
-      if (otherNode === node) continue;
-      if (isException(otherNode, exceptions, guard)) continue;
-      const other = otherNode.topLeft;
-      if (other === undefined) continue;
-      // The interval query is only a broad phase: keep the directional spacing and the strict
-      // comparisons.
-      guard.add(node.edges.length);
-      const delta = deltaTo(node, otherNode, point);
-      if (
-        point.x < other.x + otherNode.width + delta &&
-        right + delta > other.x &&
-        point.y < other.y + otherNode.height + delta &&
-        bottom + delta > other.y
-      ) {
-        return true;
-      }
-    }
-    return false;
+    return this.anyCandidateOverlaps(graph, node, at, exceptions, candidates, guard);
   }
 
   /** The interval tree answers `doesOverlap` for `node` at `point` (Go's inline condition). */
@@ -312,19 +337,21 @@ export function optimizerIndexFinite(value: number): boolean {
   return Number.isFinite(value);
 }
 
+function finiteNonNegativeSpan(origin: number, span: number): boolean {
+  return (
+    span >= 0 &&
+    optimizerIndexFinite(origin) &&
+    optimizerIndexFinite(span) &&
+    optimizerIndexFinite(origin + span)
+  );
+}
+
 /** Go's `optimizerIndexFiniteBox`. */
 export function optimizerIndexFiniteBox(node: Node | undefined): boolean {
-  const topLeft = node?.topLeft;
-  if (node === undefined || topLeft === undefined || node.width < 0 || node.height < 0) {
-    return false;
-  }
+  if (node?.topLeft === undefined) return false;
   return (
-    optimizerIndexFinite(topLeft.x) &&
-    optimizerIndexFinite(topLeft.y) &&
-    optimizerIndexFinite(node.width) &&
-    optimizerIndexFinite(node.height) &&
-    optimizerIndexFinite(topLeft.x + node.width) &&
-    optimizerIndexFinite(topLeft.y + node.height)
+    finiteNonNegativeSpan(node.topLeft.x, node.width) &&
+    finiteNonNegativeSpan(node.topLeft.y, node.height)
   );
 }
 
@@ -353,24 +380,15 @@ export function indexedDoesOverlap(
   return optim.spatialIndex.doesOverlap(node, point, exceptions, guard);
 }
 
-/**
- * Part of Go's `(*optimizerSpatialIndex).doesOverlap`: the checks of its inputs, which return
- * Go's errors for a node without a graph, a missing point, or too many nodes.
- */
-function checkOverlapInputs(
-  node: Node,
-  point: Point | undefined,
+function assertOverlapLimits(
+  graph: Graph,
   exceptions: readonly Node[] | undefined,
   guard: OptimizationWorkGuard
-): { graph: Graph; point: Point } {
-  const graph = node.graph;
-  if (graph === undefined || point === undefined) {
-    throw new Error(`TALA ${guard.location} overlap check requires a node, graph, and point`);
-  }
-  if (graph.nodes.length > MAX_ENGINE_NODES || (exceptions?.length ?? 0) > MAX_ENGINE_NODES) {
+): void {
+  const exceptionCount = exceptions === undefined ? 0 : exceptions.length;
+  if (graph.nodes.length > MAX_ENGINE_NODES || exceptionCount > MAX_ENGINE_NODES) {
     throw new Error(`TALA ${guard.location} overlap inputs exceed node limit ${MAX_ENGINE_NODES}`);
   }
-  return { graph, point };
 }
 
 /** Go's `(*sizedOptimizer).nodeMayMoveDescendants`: a container, cluster or sequence vessel. */

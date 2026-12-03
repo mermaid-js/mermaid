@@ -22,23 +22,17 @@
  * parser does not stop at the first error: it reports it, skips to the next line break and
  * carries on (R-PARSE-4). A statement with a syntax error changes nothing.
  */
-import { APOSTROPHE, DQUOTE, ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
-import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
+import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 import {
   RuleParser,
+  textProbeMode,
   textStatements,
   textValue,
   TITLE_STATEMENT,
-  unclosedLabel,
   withoutIndent,
 } from '@mermaid-js/shared/parser/rule';
-import type {
-  AstId,
-  ParseOptions,
-  ParseResult,
-  Range,
-  TokenStream,
-} from '@mermaid-js/core/parser-kit';
+import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import type { RuleGrammar, TextValues } from '@mermaid-js/shared/parser/rule';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -103,38 +97,6 @@ const PROBE_FOLLOWS = kindSet(
 /** `title`, `accTitle` and `accDescr` by token kind; a keyword is also its probe mode. */
 export const TEXTS = /* @__PURE__ */ textStatements(T.Title, T.AccTitle, T.AccDescr);
 
-/**
- * The probe's mode at `o` (R-LANG-7). The lexer has no modes (Langium's has none), so the
- * mode names what the offset is in: `title`, `accTitle` or `accDescr` past the keyword of
- * that statement, `string` inside a string (closed or not), else `INITIAL` (code).
- */
-function probeMode(src: string, tokens: TokenStream, o: number): string {
-  for (let j = 0; j < tokens.length; j++) {
-    const start = tokens.start[j] ?? 0;
-    const end = tokens.end[j] ?? 0;
-    if (start >= o) break;
-    const kind = tokens.kind[j] ?? Kind.EOF;
-    const c = src.charCodeAt(start);
-    // An unclosed string: its quote alone is an error token and the lexer reads the rest of
-    // the line as code, but the author is still writing the string, to the end of the line.
-    if (kind === Kind.Error && (c === DQUOTE || c === APOSTROPHE)) {
-      if (!/[\n\r]/.test(src.slice(start, o))) return 'string';
-      continue;
-    }
-    if (end < o) continue;
-    if (kind === T.String && o < end) return 'string';
-    const word = TEXTS[kind]?.word;
-    if (!word) continue;
-    let k = start;
-    while (/[\t ]/.test(src.charAt(k))) k++;
-    k += word.length;
-    // A block `accDescr { … }` ends at its `}`; the other values run to the line end.
-    const block = kind === T.AccDescr && /^\s*\{/.test(src.slice(k, end));
-    if (o > k && (o < end || !block)) return word;
-  }
-  return 'INITIAL';
-}
-
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 const EXPECTED = new ExpectedTable([
   ['`gitGraph`', [T.GitGraph, T.GitGraphColon]],
@@ -184,7 +146,13 @@ const GRAMMAR: RuleGrammar = {
   lex,
   trivia: GITGRAPH_TRIVIA,
   probeFollows: PROBE_FOLLOWS,
-  probeMode,
+  probeMode: /* @__PURE__ */ textProbeMode({
+    texts: TEXTS,
+    accDescr: T.AccDescr,
+    string: T.String,
+    unclosedOnLine: true,
+  }),
+  expected: EXPECTED,
 };
 
 /**
@@ -216,31 +184,18 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): GitGraphParseResult {
-    const { st, src, git } = this;
+    const { git } = this;
     this.statement(() => this.header());
     this.document();
-    const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
-    // D265 (as D218): the in-text title if non-empty, else the front-matter one.
-    const title = this.texts.title || this.pre.frontMatter?.title;
-    const model: GitModel = Object.freeze({
+    const fields = {
       direction: this.direction,
       commits: Object.freeze(git.commitList()),
       branches: Object.freeze(git.branchList()),
       mainBranch: git.mainBranch,
       currentBranch: git.currentBranch,
       head: git.headId,
-      ...(title ? { title } : {}),
-      accTitle: this.texts.accTitle,
-      accDescr: this.texts.accDescr,
-      warnings: Object.freeze(warnings),
-    });
-    const ast: GitGraphDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
     };
-    return st.result(model, ast, this.full, this.options, this.probe);
+    return this.finish(fields, this.texts, this.children, this.options);
   }
 
   /**
@@ -287,31 +242,17 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
 
   /** Report what was found where one of `want` was expected, then stop the statement. */
   protected override fail(want: readonly number[], hint?: string): never {
-    const { st } = this;
     // `title` and the accessibility tokens take the blanks before them.
-    const where = withoutIndent(this.src, this.range());
-    if (this.kind() === Kind.Error) this.badCharacters(where);
-    st.diagnostics.unexpected(
-      'UNEXPECTED',
-      where,
-      EXPECTED.names(want),
-      this.found(),
-      undefined,
-      hint ?? this.explain()
-    );
-    throw STOP;
+    return this.unexpected(want, hint, undefined, withoutIndent(this.src, this.range()));
   }
 
   /**
    * Text no token rule matched: an unclosed string, or stray characters. (An unclosed
-   * `accDescr {` or an `accTitle` without `:` lexes as a name, which {@link explain} covers.)
+   * `accDescr {` or an `accTitle` without `:` lexes as a name, which {@link failHint} covers.)
    */
-  private badCharacters(where: Range): never {
-    const { st } = this;
+  protected override unmatched(where: Range): never {
+    this.unclosedString(where, 'text');
     const text = this.raw();
-    const line = this.lineOf(where.start);
-    if (unclosedLabel(st.diagnostics, text, line, where, 'text')) throw STOP;
-    const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     let why = '';
     if (text.startsWith(';'))
       why = `; \`;\` does not end a statement in a git graph: ${ONE_PER_LINE}`;
@@ -319,11 +260,10 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       why =
         '; a branch name is letters, digits, `_`, `-`, `.` and `/`: quote any other name, e.g. `"my branch"`';
     }
-    st.diagnostics.error('UNEXPECTED_CHARACTER', `Unexpected character \`${shown}\`${why}.`, where);
-    throw STOP;
+    this.unexpectedChar(where, text, why);
   }
 
-  private explain(): string | undefined {
+  protected override failHint(): string | undefined {
     const k = this.kind();
     if (k === T.GitGraph || k === T.GitGraphColon)
       return 'a git graph has one `gitGraph`, at its start';
@@ -347,11 +287,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
 
   /** `NEWLINE* ("gitGraph" | "gitGraph" ":" | "gitGraph:" | "gitGraph" Direction ":")` */
   private header(): void {
-    for (;;) {
-      this.tested(HEAD);
-      if (this.kind() !== Kind.Newline) break;
-      this.i++;
-    }
+    this.skipNewlines(HEAD);
     this.tested(HEAD);
     const k = this.kind();
     if (k !== T.GitGraph && k !== T.GitGraphColon) {
@@ -388,24 +324,15 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
 
   /** `(NEWLINE | TitleAndAccessibilities | Statement)* EOF` */
   private document(): void {
-    for (;;) {
-      this.tested(DOC);
-      const k = this.kind();
-      if (k === Kind.EOF) return;
-      if (k === Kind.Newline) {
-        this.i++;
-        continue;
-      }
-      this.statement(() => {
-        if (k === T.Commit) this.commit();
-        else if (k === T.Branch) this.branch();
-        else if (k === T.Merge) this.merge();
-        else if (k === T.Checkout || k === T.Switch) this.checkout(k);
-        else if (k === T.CherryPick) this.cherryPick();
-        else if (TEXT.includes(k)) this.text(k);
-        else this.fail([...STATEMENT, ...TEXT]);
-      });
-    }
+    this.eachLine(DOC, (k) => {
+      if (k === T.Commit) this.commit();
+      else if (k === T.Branch) this.branch();
+      else if (k === T.Merge) this.merge();
+      else if (k === T.Checkout || k === T.Switch) this.checkout(k);
+      else if (k === T.CherryPick) this.cherryPick();
+      else if (TEXT.includes(k)) this.text(k);
+      else this.fail([...STATEMENT, ...TEXT]);
+    });
   }
 
   /** `EOL: NEWLINE+ | EOF` (the loop takes the line breaks after the first). */

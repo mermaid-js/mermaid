@@ -27,7 +27,7 @@ import type { Graph } from './graph.ts';
 import { FixedOriginCache, structurallyBad } from './graph-validation.ts';
 import { compareEntityIds } from './id.ts';
 import { wrapChildren } from './node-fit.ts';
-import { area as nodeArea } from './node-geometry.ts';
+import { area as nodeArea, compareNodeIdentity } from './node-geometry.ts';
 import { owningContainer } from './node.ts';
 import type { Node } from './node.ts';
 import {
@@ -332,21 +332,28 @@ export function compareFloats(a: number, b: number): number {
   return 0;
 }
 
+function comparePlacedPositions(a: Point, b: Point): number {
+  return compareFloats(a.x, b.x) || compareFloats(a.y, b.y);
+}
+
+function compareNodePosition(a: Node, b: Node): number {
+  if (a.topLeft === undefined) return b.topLeft === undefined ? 0 : -1;
+  if (b.topLeft === undefined) return 1;
+  return comparePlacedPositions(a.topLeft, b.topLeft);
+}
+
+function compareNodeGeometry(a: Node, b: Node): number {
+  return (
+    compareNodePosition(a, b) ||
+    compareFloats(a.width, b.width) ||
+    compareFloats(a.height, b.height)
+  );
+}
+
 /** Go's `compareNodeKeys`: the root first, then by id, then by geometry. */
 export function compareNodeKeys(a: Node | undefined, b: Node | undefined): number {
   if (a === b) return 0;
-  if (a === undefined) return -1;
-  if (b === undefined) return 1;
-  const byId = compareEntityIds(a.id, b.id);
-  if (byId !== 0) return byId;
-  if ((a.topLeft === undefined) !== (b.topLeft === undefined))
-    return a.topLeft === undefined ? -1 : 1;
-  if (a.topLeft !== undefined && b.topLeft !== undefined) {
-    const byPosition =
-      compareFloats(a.topLeft.x, b.topLeft.x) || compareFloats(a.topLeft.y, b.topLeft.y);
-    if (byPosition !== 0) return byPosition;
-  }
-  return compareFloats(a.width, b.width) || compareFloats(a.height, b.height);
+  return compareNodeIdentity(a, b) || compareNodeGeometry(a as Node, b as Node);
 }
 
 /**

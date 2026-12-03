@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { hasTextBesidesImages, mountLabels, styleLabelImages } from './dom.ts';
+import {
+  applyCachedIntrinsicSize,
+  hasTextBesidesImages,
+  mountLabels,
+  styleLabelImages,
+} from './dom.ts';
 import type { Sanitize } from './sanitize.ts';
 
 // The unit suite has no DOM (R-ARCH-1), so these stand-ins carry only what `mountLabels` reads.
@@ -199,5 +204,73 @@ describe('hasTextBesidesImages and styleLabelImages (#1577)', () => {
     });
     expect(withStyle.style).toMatchObject({ width: '50px', minWidth: '', maxWidth: '' });
     expect(withMax.style).toMatchObject({ width: '80px', minWidth: '', maxWidth: '120px' });
+  });
+});
+
+function cacheImg(opts: {
+  attrs?: Record<string, string>;
+  style?: Record<string, string>;
+  complete?: boolean;
+  naturalWidth?: number;
+}) {
+  const attrs: Record<string, string> = { ...(opts.attrs ?? {}) };
+  const style: Record<string, string> = {
+    aspectRatio: '',
+    width: '',
+    height: '',
+    ...(opts.style ?? {}),
+  };
+  return {
+    attrs,
+    style,
+    complete: opts.complete ?? false,
+    naturalWidth: opts.naturalWidth ?? 0,
+    hasAttribute: (name: string) => name in attrs,
+    getAttribute: (name: string) => attrs[name] ?? null,
+    setAttribute: (name: string, value: string) => void (attrs[name] = value),
+  };
+}
+
+describe('applyCachedIntrinsicSize', () => {
+  it('stamps width, height, and aspect-ratio when neither dimension is authored', () => {
+    const img = cacheImg({ attrs: { src: 'a.png' } });
+    const cache = new Map([['a.png', { loaded: true, naturalWidth: 200, naturalHeight: 100 }]]);
+    applyCachedIntrinsicSize([img as unknown as HTMLImageElement], cache);
+    expect(img.attrs).toEqual({ src: 'a.png', width: '200', height: '100' });
+    expect(img.style).toMatchObject({ aspectRatio: '200 / 100', height: 'auto' });
+  });
+
+  it('scales the missing dimension proportionally when only width or height is authored', () => {
+    const withWidth = cacheImg({ attrs: { src: 'a.png', width: '100' } });
+    const withHeight = cacheImg({ attrs: { src: 'a.png', height: '50' } });
+    const cache = new Map([['a.png', { loaded: true, naturalWidth: 200, naturalHeight: 100 }]]);
+    applyCachedIntrinsicSize(
+      [withWidth as unknown as HTMLImageElement, withHeight as unknown as HTMLImageElement],
+      cache
+    );
+    expect(withWidth.attrs).toEqual({ src: 'a.png', width: '100', height: '50' });
+    expect(withWidth.style).toMatchObject({ aspectRatio: '200 / 100', height: 'auto' });
+    expect(withHeight.attrs).toEqual({ src: 'a.png', height: '50', width: '100' });
+    expect(withHeight.style).toMatchObject({ aspectRatio: '200 / 100', width: 'auto' });
+  });
+
+  it('skips decoded, uncached, failed, or non-positive images, and leaves both-authored sizes', () => {
+    const decoded = cacheImg({ attrs: { src: 'a.png' }, complete: true, naturalWidth: 200 });
+    const failed = cacheImg({ attrs: { src: 'bad.png' } });
+    const noSrc = cacheImg({});
+    const both = cacheImg({ attrs: { src: 'a.png', width: '40', height: '30' } });
+    const cache = new Map([
+      ['a.png', { loaded: true, naturalWidth: 200, naturalHeight: 100 }],
+      ['bad.png', { loaded: false, naturalWidth: 0, naturalHeight: 0 }],
+    ]);
+    applyCachedIntrinsicSize(
+      [decoded, failed, noSrc, both].map((x) => x as unknown as HTMLImageElement),
+      cache
+    );
+    expect(decoded.attrs).toEqual({ src: 'a.png' });
+    expect(failed.attrs).toEqual({ src: 'bad.png' });
+    expect(noSrc.attrs).toEqual({});
+    expect(both.attrs).toEqual({ src: 'a.png', width: '40', height: '30' });
+    expect(both.style.aspectRatio).toBe('200 / 100');
   });
 });

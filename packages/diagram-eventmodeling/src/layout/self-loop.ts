@@ -59,15 +59,6 @@ export function segmentMeets(p: Point, q: Point, r: Rect): boolean {
   );
 }
 
-/** Closed bounding box of a self loop's polyline points. */
-export function loopBox(points: readonly Point[]): Rect {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
 /** Whether a relation between lanes runs up; `undefined` for one within a lane. */
 export function upward(
   r: EventModelRelation,

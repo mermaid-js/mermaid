@@ -3,8 +3,10 @@
  * human names (R-ERR-2, R-ERR-5) and statement recovery (R-PARSE-4). The grammar rules are in
  * `parser.ts`, which extends this class.
  */
-import { cook, inKindSet, Kind, LineIndex, skipTo } from '@mermaid-js/core/parser-kit';
+import { cook, inKindSet, Kind, skipTo } from '@mermaid-js/core/parser-kit';
 import type { ParseState, Probe, Range, SourceView, TokenView } from '@mermaid-js/core/parser-kit';
+
+import { OffsetTokenParser, quoteFound } from '@mermaid-js/shared/parser/document';
 import { BOUNDARY, EXPECTED, LINE_END, NEWLINE, STOP } from './tables.ts';
 import { T } from './tokens.ts';
 
@@ -12,36 +14,22 @@ import { T } from './tokens.ts';
  * One parse's token position and error handling. A rule that fails records a diagnostic and
  * throws {@link STOP}; the statement loop catches it and calls {@link recover}.
  */
-export abstract class TokenRules {
-  /** Index into {@link tokens}. */
-  protected i = 0;
-  /** Line numbers, built for error messages only. */
-  private lines: LineIndex | undefined;
+export abstract class TokenRules extends OffsetTokenParser {
   /** How the current statement is written, for errors inside it. */
   protected hint: string | undefined;
 
   constructor(
-    protected readonly src: string,
+    src: string,
     protected readonly view: SourceView,
     protected readonly st: ParseState,
     protected readonly tokens: TokenView,
     /** Probe mode only (R-LANG-7). */
     protected readonly probe: Probe | undefined
-  ) {}
+  ) {
+    super(src);
+  }
 
   // ---- tokens -------------------------------------------------------------------------
-
-  protected kind(j = this.i): number {
-    return this.tokens.kind[j] ?? Kind.EOF;
-  }
-
-  protected start(j: number): number {
-    return this.tokens.start[j] ?? 0;
-  }
-
-  protected end(j: number): number {
-    return this.tokens.end[j] ?? 0;
-  }
 
   /** A token's text as v12 saw it (removed spans dropped, entities decoded). */
   protected raw(j = this.i): string {
@@ -69,10 +57,6 @@ export abstract class TokenRules {
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** How an error message names the token at `j`. */
   protected found(j = this.i): string {
     const k = this.kind(j);
@@ -81,9 +65,9 @@ export abstract class TokenRules {
     if (k === Kind.Error && this.start(j) === this.end(j)) {
       return this.start(j) >= this.src.length ? 'the end of the text' : 'a line break';
     }
-    const t = this.raw(j).trim();
-    if (t === '') return k === T.Semi ? '`;`' : 'nothing';
-    return t.length > 24 ? `\`${t.slice(0, 24)}…\`` : `\`${t}\``;
+    const raw = this.raw(j);
+    if (raw.trim() === '' && k === T.Semi) return '`;`';
+    return quoteFound(raw, 'nothing');
   }
 
   /** Report what was found where one of `want` was expected, then stop the statement. */

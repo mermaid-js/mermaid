@@ -164,6 +164,18 @@ export const flatAcross =
   (cut: (H: number) => number): Span =>
   (W, H, s) =>
     (s ? H : W - 2 * cut(H)) - 2 * CORNER;
+/** Min and max coordinate along axis `u` (`0` = x, `1` = y) across `polygons`. */
+function axisExtent(polygons: readonly (readonly number[])[], u: number): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const c of polygons)
+    for (let i = u; i < c.length; i += 2) {
+      lo = Math.min(lo, c[i]!);
+      hi = Math.max(hi, c[i]!);
+    }
+  return [lo, hi];
+}
+
 /**
  * How far a polygon's outline (`points`, as {@link Shape.points}) is inside its box on `side` at
  * `t`: where a line in from the side at `t` first meets it, `t` held within the polygon. It
@@ -173,42 +185,31 @@ export const polygonInset =
   (points: (W: number, H: number, p: FramedPads) => number[]): Inset =>
   (W, H, side, t, p) => {
     const c = points(W, H, p);
-    // `u` indexes the coordinate along the side, `u ^ 1` the one across it.
-    const u = side & 1;
-    const far = side === 1 || side === 2 ? 1 : -1;
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (let i = u; i < c.length; i += 2) {
-      lo = Math.min(lo, c[i]!);
-      hi = Math.max(hi, c[i]!);
-    }
-    const at = Math.min(hi, Math.max(lo, t));
-    let best = Infinity;
-    for (let i = 0; i < c.length; i += 2) {
-      const j = (i + 2) % c.length;
-      const [a, b] = [c[i + u]!, c[j + u]!];
-      if ((a - at) * (b - at) > 0) continue;
-      const [av, bv] = [c[i + (u ^ 1)]!, c[j + (u ^ 1)]!];
-      const v =
-        a === b ? far * Math.max(far * av, far * bv) : av + ((at - a) / (b - a)) * (bv - av);
-      best = Math.min(best, (u ? W : H) / 2 - far * v);
-    }
-    return best;
+    const [lo, hi] = axisExtent([c], side & 1);
+    return polygonHit(c, W, H, side, Math.min(hi, Math.max(lo, t)), true);
   };
 /**
  * Where a line in from `side` at `t` first meets one closed polygon `c`, as a distance from the
  * box's side; `Infinity` when the line misses it (`t` beyond its extent along the side).
+ * `flatSide` includes edges running along `t` (`a === b`).
  */
-function polygonHit(c: readonly number[], W: number, H: number, side: number, t: number): number {
+function polygonHit(
+  c: readonly number[],
+  W: number,
+  H: number,
+  side: number,
+  t: number,
+  flatSide = false
+): number {
   const u = side & 1;
   const far = side === 1 || side === 2 ? 1 : -1;
   let best = Infinity;
   for (let i = 0; i < c.length; i += 2) {
     const j = (i + 2) % c.length;
     const [a, b] = [c[i + u]!, c[j + u]!];
-    if (a === b || (a - t) * (b - t) > 0) continue;
+    if ((a - t) * (b - t) > 0 || (a === b && !flatSide)) continue;
     const [av, bv] = [c[i + (u ^ 1)]!, c[j + (u ^ 1)]!];
-    const v = av + ((t - a) / (b - a)) * (bv - av);
+    const v = a === b ? far * Math.max(far * av, far * bv) : av + ((t - a) / (b - a)) * (bv - av);
     best = Math.min(best, (u ? W : H) / 2 - far * v);
   }
   return best;
@@ -227,14 +228,7 @@ export function outlineInset(
   side: number,
   t: number
 ): number {
-  const u = side & 1;
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (const c of polygons)
-    for (let i = u; i < c.length; i += 2) {
-      lo = Math.min(lo, c[i]!);
-      hi = Math.max(hi, c[i]!);
-    }
+  const [lo, hi] = axisExtent(polygons, side & 1);
   // Just inside the extent, so a line along a flat end of the outline still meets its corner.
   const at = Math.min(hi - 1e-9, Math.max(lo + 1e-9, t));
   let best = Infinity;

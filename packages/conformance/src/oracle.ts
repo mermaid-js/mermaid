@@ -86,6 +86,9 @@ const identityPurify = {
   isSupported: true,
 };
 
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 let loading: Promise<Oracle> | undefined;
 
 /** Load (once) and return the oracle. */
@@ -156,7 +159,7 @@ async function load(): Promise<Oracle> {
         const diagram = await mermaid.mermaidAPI.getDiagramFromText(text);
         return { accepted: true, diagramType: diagram.type, db: diagram.db };
       } catch (error) {
-        return { accepted: false, error: error instanceof Error ? error.message : String(error) };
+        return { accepted: false, error: errorMessage(error) };
       } finally {
         if (config) mermaid.initialize({});
       }

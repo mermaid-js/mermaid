@@ -16,23 +16,13 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import {
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
-  PERCENT,
-  ProbeCursor,
-  syncTo,
-  TokenCursor,
-} from '@mermaid-js/core/parser-kit';
-import { foundText, STOP } from '@mermaid-js/shared/parser/support';
-import { span, trimmed } from '@mermaid-js/shared/parser/facet';
-import type { ParseOptions, ParseResult, Probe, Range } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, PERCENT } from '@mermaid-js/core/parser-kit';
+import { finishDocument } from '@mermaid-js/shared/parser/document';
+import type { ParseOptions, ParseResult, ParseState } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenValue } from '@mermaid-js/shared/parser/v12-text';
-import type { PreprocessResult } from '@mermaid-js/core/preprocess';
-import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
+import { TableParser } from '@mermaid-js/shared/parser/preamble';
+import type { TableParserConfig } from '@mermaid-js/shared/parser/preamble';
 import type { XyChartModel, XyChartOrientation } from '../model.ts';
 import type {
   XyChartAxisNode,
@@ -128,12 +118,23 @@ const PROBE_FOLLOWS = kindSet(
   T.AccDescrMultilineEnd
 );
 
-/** A line break the line index counts that is not `\n`, the one {@link foundText} cuts at. */
-const OTHER_BREAK = /\r\n?|[\u2028\u2029]/g;
-
 /** Where recovery resumes (R-PARSE-4), and the strings it checks on the way. */
 const RESUME = kindSet(Kind.EOF, ...EOL, T.Str);
 const END = kindSet(Kind.EOF);
+
+const TABLE_CONFIG: TableParserConfig<XyChartLex> = {
+  skipped: SKIPPED,
+  comments: COMMENTS,
+  probeFollows: PROBE_FOLLOWS,
+  resume: RESUME,
+  end: END,
+  eofKind: T.Eof,
+  strKinds: [T.Str],
+  quoteBacktick: true,
+  lex: (src, pre, probe) => lex(src, v12Text(src, pre.bodyStart), undefined, probe),
+  ranges: (lexed) => outerRanges(lexed, OPENS, CLOSES, SKIPPED),
+  value: tokenValue,
+};
 
 const LINE_END = 'a line break or `;`';
 const STATEMENT = [
@@ -175,38 +176,15 @@ export function parseXyChart(src: string, options: XyChartParseOptions = {}): Xy
  * One parse. Each grammar rule is a method that returns what it read; a rule that fails records
  * a diagnostic and throws {@link STOP}, and the statement loop recovers.
  */
-class XyChartParser {
-  private readonly pre: PreprocessResult;
-  private readonly lexed: XyChartLex;
-  private readonly st = new ParseState();
-  private readonly c: TokenCursor;
-  private readonly probe: Probe | undefined;
-  private readonly children: XyChartStatementNode[] = [];
-  /** Source range of each token with the quotes and `accDescr {`/`}` next to it. */
-  private readonly outerStart: Uint32Array;
-  private readonly outerEnd: Uint32Array;
-  /** Index of the last token consumed. */
-  private last = 0;
-  private hint: string | undefined;
-  /** The unclosed string reported last, so recovery does not report it again. */
-  private reported = -1;
+class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
   /** Whether an unclosed `accDescr {` was reported (once). */
   private unclosedDescription = false;
-  private lines: LineIndex | undefined;
 
   constructor(
-    private readonly src: string,
+    src: string,
     private readonly options: XyChartParseOptions
   ) {
-    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
-    this.pre = pre;
-    this.probe = probe;
-    this.lexed = lex(src, v12Text(src, pre.bodyStart), undefined, probe);
-    this.c =
-      probe === undefined
-        ? new TokenCursor(this.lexed.tokens, SKIPPED)
-        : new ProbeCursor(this.lexed.tokens, probe, SKIPPED);
-    [this.outerStart, this.outerEnd] = outerRanges(this.lexed, OPENS, CLOSES, SKIPPED);
+    super(src, options, TABLE_CONFIG);
   }
 
   /** The data points so far, every plot's together, for the integrator's cap. */
@@ -229,97 +207,19 @@ class XyChartParser {
     }
     // In source order (the facet contract): the warnings about the model come last otherwise.
     this.st.diagnostics.list.sort((p, q) => p.range.start - q.range.start);
-    const ast: XyChartDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: this.src.length },
-      children: this.children,
-    };
-    return this.st.result(model, ast, this.lexed.tokens, this.options, this.probe);
-  }
-
-  // ---- tokens -------------------------------------------------------------------------
-
-  private in(kinds: readonly number[]): boolean {
-    this.c.tested(kinds);
-    return kinds.includes(this.c.kind);
-  }
-
-  /** Consume the current token; its text as v12 read it. */
-  private take(): string {
-    const text = tokenValue(this.lexed, this.c.pos);
-    this.last = this.c.next();
-    return text;
-  }
-
-  /** Consume a token of one of `kinds` and return its text, or fail. */
-  private expect(kinds: readonly number[], names: string[]): string {
-    if (!this.in(kinds)) this.fail(names);
-    return this.take();
-  }
-
-  /** The range from token `first` to the last token consumed, quotes and `}` included. */
-  private span(first: number): Range {
-    const r = span(this.outerStart[first] ?? 0, this.outerEnd[this.last] ?? 0);
-    return trimmed(this.src, r, true);
-  }
-
-  /** The kind of the next token after `i` that is not a comment. */
-  private kindAfter(i: number): number {
-    const { kind, length } = this.lexed.tokens;
-    let j = i + 1;
-    while (j < length - 1 && COMMENTS[kind[j] ?? 0] === 1) j++;
-    return kind[j] ?? Kind.EOF;
+    return finishDocument(
+      this.st,
+      model,
+      { start: this.pre.bodyStart, end: this.src.length, children: this.children },
+      this.lexed.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
-  private here(): Range {
-    return trimmed(this.src, span(this.c.start, this.c.end), true);
-  }
-
-  /** How an error message names the current token: at most 24 characters of one line. */
-  private found(): string {
-    const k = this.c.kind;
-    if (k === T.Eof) return 'the end of the text';
-    const r = this.here();
-    const t = this.src.slice(r.start, r.end).trim() || tokenValue(this.lexed, this.c.pos).trim();
-    // A text may span lines: quote its first, whatever line break ends it.
-    return foundText(k, t.replace(OTHER_BREAK, '\n'));
-  }
-
-  /** Report what was found where `names` were expected, then stop the statement. */
-  private fail(names: string[]): never {
-    const { st, c } = this;
-    // An unclosed quote swallows the rest of the text: that is the error to report.
-    if (c.kind === T.Str) this.closed();
-    const where = this.here();
-    if (c.kind === Kind.Error) {
-      const ch = this.src.slice(c.start, c.end);
-      const shown = ch === '`' ? '`` ` ``' : `\`${ch}\``;
-      const what = ch === '' ? 'Unexpected end of the line' : `Unexpected character ${shown}`;
-      const why = (ch === '' ? undefined : explainCharacter(ch)) ?? this.hint;
-      st.diagnostics.error('UNEXPECTED_CHARACTER', `${what}${why ? `; ${why}` : ''}.`, where, {
-        expected: names,
-      });
-      throw STOP;
-    }
-    st.diagnostics.unexpected(
-      'UNEXPECTED',
-      where,
-      names,
-      this.found(),
-      undefined,
-      this.explain() ?? this.hint
-    );
-    throw STOP;
-  }
-
-  private explain(): string | undefined {
+  protected override explain(): string | undefined {
     const k = this.c.kind;
     if (this.gluedComment()) {
       return 'a `%%` comment right after a character takes that character with it: put a blank before `%%`';
@@ -330,6 +230,10 @@ class XyChartParser {
     return undefined;
   }
 
+  protected override explainCharacter(ch: string): string | undefined {
+    return explainCharacter(ch);
+  }
+
   /** Whether a `%%` comment glued to the character before it (which it took) ends right here. */
   private gluedComment(): boolean {
     const { kind, start } = this.lexed.tokens;
@@ -338,36 +242,6 @@ class XyChartParser {
     if (j < 0 || kind[j] !== Kind.Comment) return false;
     const at = start[j] ?? 0;
     return this.src.charCodeAt(at) !== PERCENT && this.src.startsWith('%%', at + 1);
-  }
-
-  /** Run one statement rule; on failure, skip to the end of the statement. */
-  private statement(rule: () => void): void {
-    this.hint = undefined;
-    try {
-      rule();
-    } catch (error) {
-      if (error !== STOP) throw error;
-      this.recover();
-    }
-    this.hint = undefined;
-  }
-
-  /** Skip to the end of the statement, reporting an unclosed string on the way. */
-  private recover(): void {
-    const { c } = this;
-    for (;;) {
-      syncTo(c, RESUME);
-      if (c.kind !== T.Str) return;
-      // An unclosed one takes the rest of the text.
-      if (this.unclosed()) return void syncTo(c, END);
-      c.next();
-    }
-  }
-
-  /** Add a node, and its span, to the document. */
-  private add(node: XyChartStatementNode, kind: string): void {
-    this.st.statement(kind, node.range);
-    this.children.push(node);
   }
 
   // ---- document -----------------------------------------------------------------------
@@ -570,7 +444,7 @@ class XyChartParser {
     const value = this.expect([T.NumberWithDecimal], NUMBER);
     const point: XyChartPointNode = { value, range: this.span(first) };
     if (this.in([T.Str])) {
-      this.closed();
+      this.closed(T.Str);
       point.label = this.take();
       point.range = this.span(first);
     }
@@ -588,7 +462,7 @@ class XyChartParser {
     const first = this.c.pos;
     if (!this.in(TEXT_START)) this.fail(names);
     if (this.c.kind === T.Str) {
-      this.closed();
+      this.closed(T.Str);
       const text = this.take();
       return { text, quoted: true, range: this.span(first) };
     }
@@ -607,13 +481,8 @@ class XyChartParser {
     return false;
   }
 
-  /** The string at the cursor must be closed. */
-  private closed(): void {
-    if (this.unclosed()) throw STOP;
-  }
-
   /** Whether the string at the cursor is unclosed; reported once if so. */
-  private unclosed(): boolean {
+  protected override unclosed(): boolean {
     const p = this.c.pos;
     if (this.kindAfter(p) === T.StringEnd) return false;
     if (p === this.reported) return true;

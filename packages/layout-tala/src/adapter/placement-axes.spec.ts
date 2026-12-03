@@ -16,7 +16,7 @@ import { newEdge } from '../layoutgraph/edge.ts';
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { WorkGuard, WorkLimitError } from '../limits/work.ts';
-import { preservesPortClearance } from './placement-axes.ts';
+import { parallelPortGap, preservesPortClearance } from './placement-axes.ts';
 
 /**
  * Two incoming routes that already coincide, a third arriving at `thirdX`, and one outgoing
@@ -54,5 +54,50 @@ describe('preservesPortClearance (TestPortClearanceChecksEachPairAtMixedPeer)', 
     expect(() => preservesPortClearance(new WorkGuard('test', 1), before, before)).toThrow(
       WorkLimitError
     );
+  });
+});
+
+describe('parallelPortGap', () => {
+  it('measures the smallest port gap on enabled faces for parallel edges to one peer', () => {
+    const n = newNode(1, 100, 80);
+    n.topLeft = newPoint(0, 0);
+    n.desiredWidth = 100;
+    const peerNode = newNode(2, 100, 80);
+    peerNode.topLeft = newPoint(200, 0);
+
+    expect(parallelPortGap(n, true)).toBeUndefined();
+
+    const e1 = newEdge(n, peerNode);
+    e1.id = 1;
+    e1.points = [newPoint(0, 10), newPoint(200, 10)];
+    const e2 = newEdge(peerNode, n);
+    e2.id = 2;
+    e2.points = [newPoint(200, 18), newPoint(0, 18)];
+    const e3 = newEdge(n, peerNode);
+    e3.id = 3;
+    e3.points = [newPoint(100, 5), newPoint(200, 5)];
+    n.edges.push(e1, e2, e3);
+    expect(parallelPortGap(n, true)).toBe(8);
+
+    // Top/bottom faces are only scanned when freeFacesOnly is false or desiredHeight is set.
+    const e4 = newEdge(n, peerNode);
+    e4.id = 4;
+    e4.points = [newPoint(40, 0), newPoint(200, 0)];
+    const e5 = newEdge(n, peerNode);
+    e5.id = 5;
+    e5.points = [newPoint(42, 80), newPoint(200, 80)];
+    const e6 = newEdge(n, peerNode);
+    e6.id = 6;
+    e6.points = [newPoint(44, 0), newPoint(200, 0)];
+    n.edges.push(e4, e5, e6);
+    expect(parallelPortGap(n, true)).toBe(8);
+    expect(parallelPortGap(n, false)).toBe(4);
+
+    // Non-parallel or invalid edge terminates the bundle check.
+    const loop = newEdge(n, n);
+    loop.id = 7;
+    loop.points = [newPoint(0, 0), newPoint(0, 10)];
+    n.edges.push(loop);
+    expect(parallelPortGap(n, false)).toBeUndefined();
   });
 });

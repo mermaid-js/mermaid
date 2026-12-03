@@ -11,7 +11,7 @@
  */
 import { performance } from 'node:perf_hooks';
 import type { DocumentSnapshot, LanguageService } from '@mermaid-js/language-service';
-import type { CycleAnswers } from './language.ts';
+import { runLanguageCycle, type CycleAnswers } from './language.ts';
 import { median } from './stats.ts';
 
 /** The generated diagram: groups until it holds at least `chars` characters. */
@@ -71,44 +71,17 @@ export function blockCycle(
   text: string,
   time?: (stage: Stage) => void
 ): { doc: DocumentSnapshot; answers: CycleAnswers } {
-  const at = cursorOf(text);
-  const doc = service.update('bench:///block-50k.mmd', text);
-  time?.('update');
-  doc.diagnostics();
-  time?.('diagnostics');
-  const folds = doc.foldingRanges().length;
-  time?.('foldingRanges');
-  const tokens = doc.semanticTokens().length;
-  time?.('semanticTokens');
-  const definition = doc.definition(at);
-  time?.('definition');
-  const references = doc.references(at).length;
-  time?.('references');
-  doc.prepareRename(at);
-  time?.('prepareRename');
-  const renamed = doc.rename(at, 'renamedBlock');
-  time?.('rename');
-  const ids = doc.astAt(at);
-  for (const id of ids) doc.rangeOf(id);
-  time?.('astAt');
-  const completions = doc.completions(completionAt(text)).length;
-  time?.('completions');
-  const hover = doc.hover(at) !== undefined;
-  time?.('hover');
-  const renameEdits = 'edits' in renamed ? renamed.edits.length : -1;
-  return {
-    doc,
-    answers: {
-      definition,
-      references,
-      renameEdits,
-      astAt: ids.length,
-      folds,
-      tokens,
-      completions,
-      hover,
+  return runLanguageCycle(
+    service,
+    text,
+    {
+      uri: 'bench:///block-50k.mmd',
+      at: cursorOf(text),
+      completionAt: completionAt(text),
+      renameTo: 'renamedBlock',
     },
-  };
+    time
+  );
 }
 
 export interface BlockMeasurement {

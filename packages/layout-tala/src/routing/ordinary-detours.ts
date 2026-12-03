@@ -402,6 +402,20 @@ interface DoglegBest {
   length: number;
 }
 
+function considerExteriorDetour(
+  env: FanObstacles,
+  e: Edge,
+  points: Point[],
+  best: DoglegBest
+): void {
+  const length = shortcutLength(points);
+  if (!shortcutOrthogonal(points) || length >= best.length) return;
+  if (detourClear(env, e, points, false)) {
+    best.points = points;
+    best.length = length;
+  }
+}
+
 /** Every pair of `face` ports joined round the outside lane on that side. */
 function tryExteriorFace(env: FanObstacles, e: Edge, face: Orientation, best: DoglegBest): void {
   const xAxis = isHorizontal(face);
@@ -410,18 +424,12 @@ function tryExteriorFace(env: FanObstacles, e: Edge, face: Orientation, best: Do
   const to = portsByOrientation(e.to, face);
   for (const p of from) {
     for (const q of to) {
-      const points = [
-        p,
-        atCorridorCoordinate(p, xAxis, lane),
-        atCorridorCoordinate(q, xAxis, lane),
-        q,
-      ];
-      const length = shortcutLength(points);
-      if (!shortcutOrthogonal(points) || length >= best.length) continue;
-      if (detourClear(env, e, points, false)) {
-        best.points = points;
-        best.length = length;
-      }
+      considerExteriorDetour(
+        env,
+        e,
+        [p, atCorridorCoordinate(p, xAxis, lane), atCorridorCoordinate(q, xAxis, lane), q],
+        best
+      );
     }
   }
 }

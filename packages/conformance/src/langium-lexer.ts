@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadOracle } from './oracle.ts';
+import type { Oracle } from './oracle.ts';
 import { LANGIUM_LEXERS, rowOf } from './tables.ts';
 
 /** How to reach one type's Langium lexer. */
@@ -168,85 +169,102 @@ export function loadLangiumLexerOracle(type: LangiumLexerType): Promise<LangiumL
   return oracle;
 }
 
-async function load(descriptor: LangiumLexerDescriptor): Promise<LangiumLexerOracle> {
+interface LangiumServicesV12 {
+  parser: { Lexer: LangiumLexer; LangiumParser: LangiumParserV12 };
+}
+
+interface CaptureState {
+  parsed: string | undefined;
+  lexed: string | undefined;
+}
+
+async function loadServices(descriptor: LangiumLexerDescriptor): Promise<LangiumServicesV12> {
   const parserModule = (await import('mermaid-parser-v12')) as Record<string, unknown>;
   const factory = parserModule[descriptor.factory];
   if (typeof factory !== 'function') throw new Error(`${PARSER} has no ${descriptor.factory}`);
-  const services = (
-    factory as () => Record<
-      string,
-      { parser: { Lexer: LangiumLexer; LangiumParser: LangiumParserV12 } }
-    >
-  )()[descriptor.key];
+  const services = (factory as () => Record<string, LangiumServicesV12>)()[descriptor.key];
   if (!services) throw new Error(`${descriptor.factory}() has no ${descriptor.key} services`);
-  const lexer = services.parser.Lexer;
+  return services;
+}
 
-  const oracle = await loadOracle();
-  const mermaid = ((await import('mermaid-v12')) as unknown as { default: MermaidV12 }).default;
-  // getDiagram(type).parser: the object v12 calls `parse(text)` on for every source of the type.
-  const parser = (await mermaid.mermaidAPI.getDiagramFromText(descriptor.probe)).parser;
-  const parse = parser.parse.bind(parser);
-  let parsed: string | undefined;
-  let lexed: string | undefined;
-  /** Undoes the patches below, when `load` fails after making them. */
-  const undo: (() => void)[] = [];
-  const diagramParse = parser.parse;
-  undo.push(() => {
-    parser.parse = diagramParse;
-  });
-  if (descriptor.capture === 'langium') {
-    // v12 builds the type's Langium parser privately; its class is the one our services use
-    // (one `@mermaid-js/parser` realpath, `langiumParserVersions`). Wrap that class's `parse`,
-    // armed only while v12's diagram parser for this type runs.
-    let owner: object | null = services.parser.LangiumParser;
-    while (owner && !Object.prototype.hasOwnProperty.call(owner, 'parse')) {
-      owner = Object.getPrototypeOf(owner) as object | null;
-    }
-    if (!owner) throw new Error(`${descriptor.key}: no LangiumParser parse to wrap`);
-    const target = owner as LangiumParserV12;
-    const langiumParse = target.parse;
-    undo.push(() => {
-      target.parse = langiumParse;
-    });
-    // The oracle is sequential only (await each call before the next, as for every type): the
-    // wrapper cannot tell v12's treeView parser instance from another type's, so `armed` is
-    // what scopes it to the treeView diagram parser's own call, and only that call's first
-    // Langium parse is taken.
-    let armed = false;
-    target.parse = function (this: unknown, text: string, ...rest: unknown[]) {
-      if (armed && lexed === undefined) lexed = text;
-      return langiumParse.call(this, text, ...rest);
-    };
-    parser.parse = async (text) => {
-      parsed = text;
-      armed = true;
-      try {
-        await parse(text);
-      } finally {
-        armed = false;
-      }
-    };
-  } else {
-    parser.parse = (text) => {
-      parsed = text;
-      lexed = text;
-      return parse(text);
-    };
+function findParseOwner(parser: LangiumParserV12, key: string): LangiumParserV12 {
+  let owner: object | null = parser;
+  while (owner && !Object.prototype.hasOwnProperty.call(owner, 'parse')) {
+    owner = Object.getPrototypeOf(owner) as object | null;
   }
-  const trace = async (source: string): Promise<LangiumTrace> => {
-    parsed = undefined;
-    lexed = undefined;
+  if (!owner) throw new Error(`${key}: no LangiumParser parse to wrap`);
+  return owner as LangiumParserV12;
+}
+
+function wrapLangiumCapture(
+  parser: ParserDefinitionV12,
+  langiumParser: LangiumParserV12,
+  key: string,
+  state: CaptureState,
+  undo: (() => void)[]
+): void {
+  const parse = parser.parse.bind(parser);
+  // v12 builds the type's Langium parser privately; its class is the one our services use
+  // (one `@mermaid-js/parser` realpath, `langiumParserVersions`). Wrap that class's `parse`,
+  // armed only while v12's diagram parser for this type runs.
+  const target = findParseOwner(langiumParser, key);
+  const langiumParse = target.parse;
+  undo.push(() => {
+    target.parse = langiumParse;
+  });
+  // The oracle is sequential only (await each call before the next, as for every type): the
+  // wrapper cannot tell v12's treeView parser instance from another type's, so `armed` is
+  // what scopes it to the treeView diagram parser's own call, and only that call's first
+  // Langium parse is taken.
+  let armed = false;
+  target.parse = function (this: unknown, text: string, ...rest: unknown[]) {
+    if (armed && state.lexed === undefined) state.lexed = text;
+    return langiumParse.call(this, text, ...rest);
+  };
+  parser.parse = async (text) => {
+    state.parsed = text;
+    armed = true;
+    try {
+      await parse(text);
+    } finally {
+      armed = false;
+    }
+  };
+}
+
+function wrapDirectCapture(parser: ParserDefinitionV12, state: CaptureState): void {
+  const parse = parser.parse.bind(parser);
+  parser.parse = (text) => {
+    state.parsed = text;
+    state.lexed = text;
+    return parse(text);
+  };
+}
+
+function createTrace(
+  oracle: Oracle,
+  state: CaptureState
+): (source: string) => Promise<LangiumTrace> {
+  return async (source) => {
+    state.parsed = undefined;
+    state.lexed = undefined;
     const result = await oracle.parse(source);
     // Set by the wrapped `parse` during the await (TS cannot see that).
     const out: LangiumTrace = {};
-    const p = parsed as string | undefined;
-    const l = lexed as string | undefined;
+    const p = state.parsed as string | undefined;
+    const l = state.lexed as string | undefined;
     if (p !== undefined) out.parsed = p;
     if (l !== undefined) out.lexed = l;
     if (!result.accepted) out.error = result.error;
     return out;
   };
-  const input = async (source: string) => (await trace(source)).lexed;
+}
+
+async function verifyProbe(
+  input: (source: string) => Promise<string | undefined>,
+  descriptor: LangiumLexerDescriptor,
+  undo: readonly (() => void)[]
+): Promise<void> {
   try {
     if ((await input(descriptor.probe)) === undefined) {
       throw new Error(`${descriptor.key}: the probe did not reach v12's lexer`);
@@ -255,6 +273,31 @@ async function load(descriptor: LangiumLexerDescriptor): Promise<LangiumLexerOra
     for (const u of undo) u();
     throw error;
   }
+}
+
+async function load(descriptor: LangiumLexerDescriptor): Promise<LangiumLexerOracle> {
+  const services = await loadServices(descriptor);
+  const lexer = services.parser.Lexer;
+  const oracle = await loadOracle();
+  const mermaid = ((await import('mermaid-v12')) as unknown as { default: MermaidV12 }).default;
+  // getDiagram(type).parser: the object v12 calls `parse(text)` on for every source of the type.
+  const parser = (await mermaid.mermaidAPI.getDiagramFromText(descriptor.probe)).parser;
+  const state: CaptureState = { parsed: undefined, lexed: undefined };
+  const diagramParse = parser.parse;
+  /** Undoes the patches below, when `load` fails after making them. */
+  const undo: (() => void)[] = [
+    () => {
+      parser.parse = diagramParse;
+    },
+  ];
+  if (descriptor.capture === 'langium') {
+    wrapLangiumCapture(parser, services.parser.LangiumParser, descriptor.key, state, undo);
+  } else {
+    wrapDirectCapture(parser, state);
+  }
+  const trace = createTrace(oracle, state);
+  const input = async (source: string) => (await trace(source)).lexed;
+  await verifyProbe(input, descriptor, undo);
   return {
     trace,
     input,
@@ -266,6 +309,12 @@ async function load(descriptor: LangiumLexerDescriptor): Promise<LangiumLexerOra
   };
 }
 
+function firstErrorOffset(errors: readonly { offset: number }[]): number | undefined {
+  let min: number | undefined;
+  for (const e of errors) if (min === undefined || e.offset < min) min = e.offset;
+  return min;
+}
+
 /**
  * Lex `input` with a Chevrotain lexer: the tokens and hidden tokens before the first error, and
  * with `clip` the `\n` v12 appended taken off the image of the token that ends the input. The
@@ -273,9 +322,7 @@ async function load(descriptor: LangiumLexerDescriptor): Promise<LangiumLexerOra
  */
 export function chevrotainLex(lexer: LangiumLexer, input: string, clip: boolean): LangiumLex {
   const result = lexer.tokenize(input);
-  let errorAt: number | undefined;
-  for (const e of result.errors)
-    if (errorAt === undefined || e.offset < errorAt) errorAt = e.offset;
+  const errorAt = firstErrorOffset(result.errors);
   const keep = (t: ChevrotainToken) => errorAt === undefined || t.startOffset < errorAt;
   const pair = (t: ChevrotainToken): LangiumToken => {
     const end = t.startOffset + t.image.length;
