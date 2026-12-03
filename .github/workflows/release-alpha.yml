@@ -7,14 +7,15 @@
 #
 # Built for this private repository: npm provenance needs a public one, so it is off, and the
 # public-alpha bench gate (R-REL-3) is skipped with the reason given on dispatch (the nightly
-# bench watches performance). release.yml, the publish-on-every-merge flow, stays off.
+# bench watches performance). release-v13.yml, the publish-on-every-merge flow, stays off.
 #
 # Maintainer setup:
 #   environment npm-alpha     restrict to branch mermaid-v13; add required reviewers to approve
 #                             each release before it starts
 #   secret NPM_TOKEN          (in npm-alpha) granular npm token that may publish `mermaid` and
 #                             `@mermaid-js/*`, without 2FA prompts
-#   secret RELEASE_BOT_TOKEN  token allowed to push to the protected mermaid-v13 branch
+#   secret RELEASE_BOT_TOKEN  (in npm-alpha, not a repo secret) token allowed to push to the
+#                             protected mermaid-v13 branch
 name: Release alpha (manual)
 
 on:

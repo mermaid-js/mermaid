@@ -12,7 +12,7 @@ import { replayPaths } from '../visual-scope.ts';
 const FILE_LIST_LIMIT = 100;
 
 const count = process.argv[2] ?? '200';
-const repo = process.env.GITHUB_REPOSITORY ?? 'mermaid-js/mermaid-v13';
+const repo = process.env.GITHUB_REPOSITORY ?? 'mermaid-js/mermaid';
 const listed = execFileSync(
   'gh',
   [

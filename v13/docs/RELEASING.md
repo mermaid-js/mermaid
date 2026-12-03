@@ -190,7 +190,7 @@ The CI workflow, and optionally your laptop, publish with a granular npm token t
 npm shows the token once. Then:
 
 - **Allow tokens on `mermaid`.** Go to npmjs.com/package/mermaid/access → *Publishing access* and pick the option that allows a granular token with 2FA bypass. *Disallow tokens* rejects every token. Changing it needs an owner of the package.
-- **CI:** `gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid-v13`. It prompts for the value, so the token stays out of your shell history.
+- **CI:** `gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid`. It prompts for the value, so the token stays out of your shell history.
 
 **Laptop (optional).** The token goes into the macOS Keychain, not into a file, and your own `npm login` stays as it is. One-time setup:
 
@@ -224,7 +224,7 @@ Prefix only the commands that talk to npm: `mermaid-release pnpm release:preflig
 
 ```bash
 security add-generic-password -U -a "$USER" -s mermaid-npm-release -w   # -U replaces the stored value
-gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid-v13
+gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid
 mermaid-release npm whoami                                               # check the new one
 ```
 
@@ -240,13 +240,13 @@ gh workflow run release-alpha.yml -f dry_run=false -f gate_reason="hotfix, bench
 
 You can also start it from the Actions tab: *Release alpha (manual)* → *Run workflow*. It runs preflight, `pnpm check`, then `changeset version` if changesets are pending (it commits `chore(release): version packages` itself), then build and rehearsal. Unless it's a dry run, it then pushes the version commit, publishes the versions not yet on npm and pushes the tags. The run summary lists what was published. A failed run is safe to re-run: versioning is a no-op once done, and published versions are skipped.
 
-Because this repository is private, the workflow publishes without provenance and skips the bench gate, with the reason given on dispatch. `release.yml` (publish on every merge) stays off.
+Because this repository is private, the workflow publishes without provenance and skips the bench gate, with the reason given on dispatch. `release-v13.yml` (publish on every merge) stays off.
 
 One-time setup:
 
 - **Environment `npm-alpha`:** restrict it to branch `mermaid-v13`. Add required reviewers if each release should be approved before it starts.
 - **Secret `NPM_TOKEN`, in that environment:** the [npm release token](#npm-release-token).
-- **Secret `RELEASE_BOT_TOKEN`:** a token allowed to push to the protected `mermaid-v13` branch. Without it, the run uses the workflow's own token, which only works while the branch accepts its pushes.
+- **Secret `RELEASE_BOT_TOKEN`, in that environment too:** a token allowed to push to the protected `mermaid-v13` branch. Keep it out of the repository secrets: in `mermaid-js/mermaid` every writer's branch workflow can read those. A ruleset cannot exempt a single user, so the token's account goes in a team (or the token is a GitHub App's) on the ruleset's bypass list. Without the token, the run uses the workflow's own token, which only works while the branch accepts its pushes.
 
 ### Example: a flowchart fix
 
@@ -290,7 +290,7 @@ Once v13 moves to `mermaid-js/mermaid`, the steps of §5 run in GitHub Actions. 
 - **Changesets pending:** it opens or updates a PR titled *Version Packages (alpha)*. The PR holds the result of step 3: bumped versions, dependents, CHANGELOGs and `version.ts` (the action's `version` script runs `changeset version && release:sync-version`). Each merged PR updates it. Nothing is published yet.
 - **Version Packages PR merged** (no changesets pending, versions not on npm): the action's `publish` script runs `release:publish --target public --gate …` (or `--skip-gate`), then `changeset tag`. Provenance works through npm trusted publishing (OIDC), with no token. The action pushes the tags and creates GitHub releases.
 
-So **an alpha goes out when the release master merges the Version Packages PR.** They can do this as often as they like, many times a day, without a bot pushing to a protected branch. To publish on every merge instead, the workflow runs `release:ensure-changeset` (which adds a `mermaid` patch when a merge brought no changeset) and publishes directly. That is today's `.github/workflows/release.yml`, which is turned off (`RELEASE_ALPHA` unset).
+So **an alpha goes out when the release master merges the Version Packages PR.** They can do this as often as they like, many times a day, without a bot pushing to a protected branch. To publish on every merge instead, the workflow runs `release:ensure-changeset` (which adds a `mermaid` patch when a merge brought no changeset) and publishes directly. That is today's `.github/workflows/release-v13.yml`, which is turned off (`RELEASE_ALPHA` unset).
 
 **Before the switch:**
 
@@ -312,7 +312,7 @@ So **an alpha goes out when the release master merges the Version Packages PR.**
   - `rehearse-cli.ts`: local rehearsal (consumer fixtures in `tools/release/fixtures/rehearsal/`).
   - `adapters-check.ts`, `adapters-pack-cli.ts`: the editor adapters' pack-and-install checks (fixtures in `tools/release/fixtures/adapters/`); `pnpm exec tsx tools/release/src/adapters-pack-cli.ts` runs them without a registry, in `.tmp/adapters-pack-check/`.
 - `.github/workflows/release-alpha.yml`: the manual release workflow (§5).
-- `.github/workflows/release.yml`: the CI publish-on-merge flow (off).
+- `.github/workflows/release-v13.yml`: the CI publish-on-merge flow (off).
 
 ## 9. At the 13.0 release: v13 becomes the reference (D658)
 

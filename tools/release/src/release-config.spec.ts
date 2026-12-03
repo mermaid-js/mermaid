@@ -25,14 +25,14 @@ interface Job {
   container?: { image: string };
   steps: Step[];
 }
-const workflow = parse(readFileSync(join(root, '.github/workflows/release.yml'), 'utf8')) as {
+const workflow = parse(readFileSync(join(root, '.github/workflows/release-v13.yml'), 'utf8')) as {
   on: { push: { branches: string[] } };
   concurrency: { group: string; 'cancel-in-progress': boolean };
   jobs: Record<string, Job>;
 };
 const job = (id: string) => {
   const j = workflow.jobs[id];
-  if (j === undefined) throw new Error(`release.yml has no job "${id}"`);
+  if (j === undefined) throw new Error(`release-v13.yml has no job "${id}"`);
   return j;
 };
 const stepIndex = (j: Job, pattern: RegExp) => j.steps.findIndex((s) => pattern.test(s.run ?? ''));

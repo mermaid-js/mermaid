@@ -3,7 +3,7 @@
   "changelog": [
     "@changesets/changelog-github",
     {
-      "repo": "mermaid-js/mermaid-v13"
+      "repo": "mermaid-js/mermaid"
     }
   ],
   "commit": false,

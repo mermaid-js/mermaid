@@ -23,7 +23,7 @@ import { pool, runProcess } from '../workspace/parallel.ts';
 import type { CheckResult, TscStep, WorkspacePackage } from './plan.ts';
 import {
   codeReferencePattern,
-  findRemote,
+  findRemotes,
   isDocsPath,
   lintTargets,
   reportLines,
@@ -92,12 +92,21 @@ function overrideBase(rev: string): Base {
   return base ? { base } : { reason: `PRE_PUSH_BASE=${rev} is not a commit` };
 }
 
+/**
+ * The merge base with {@link TARGET_BRANCH} on the first remote that has it. Until a checkout has
+ * fetched the branch from `mermaid-js/mermaid`, its remote for `mermaid-js/mermaid-v13` stands in.
+ */
 function remoteBase(): Base {
-  const remote = findRemote(git('remote', '-v') ?? '');
-  if (remote === undefined) return { reason: 'no remote points at mermaid-js/mermaid-v13' };
-  const base = git('merge-base', 'HEAD', `refs/remotes/${remote}/${TARGET_BRANCH}`)?.trim();
-  if (base) return { base };
-  return { reason: `no merge base with ${remote}/${TARGET_BRANCH} (run \`git fetch ${remote}\`)` };
+  const remotes = findRemotes(git('remote', '-v') ?? '');
+  if (remotes.length === 0) {
+    return { reason: 'no remote points at mermaid-js/mermaid or mermaid-js/mermaid-v13' };
+  }
+  for (const remote of remotes) {
+    const base = git('merge-base', 'HEAD', `refs/remotes/${remote}/${TARGET_BRANCH}`)?.trim();
+    if (base) return { base };
+  }
+  const first = remotes[0];
+  return { reason: `no merge base with ${first}/${TARGET_BRANCH} (run \`git fetch ${first}\`)` };
 }
 
 /** The commit the push is compared with, or the reason there is none. */
