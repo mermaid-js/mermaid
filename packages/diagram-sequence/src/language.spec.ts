@@ -74,6 +74,21 @@ describe('sequence language facet: parse, categories, namespaces', () => {
   });
 });
 
+describe('sequence completions right after an arrow', () => {
+  const labelsAt = (text: string) => {
+    const result = sequenceLanguage.parse(text, { keepTokens: true, probe: text.length });
+    return sequenceLanguage.completions(result.probe!, { text, result }).map((i) => i.label);
+  };
+
+  it.each(['->>', '-->> ', '->>-', '-x '])('offers the participants after `Bob%s`', (arrow) => {
+    expect(labelsAt(`sequenceDiagram\nAlice->>Bob: x\nBob${arrow}`)).toContain('Alice');
+  });
+
+  it('offers the rest of a half-typed arrow', () => {
+    expect(labelsAt('sequenceDiagram\nAlice->>Bob: x\nBob->')).toContain('->>');
+  });
+});
+
 describe('sequence facet tables', () => {
   it('lists every arrow once, each lexed as its own token kind and parsed as its kind', () => {
     expect(new Set(ARROWS.map((a) => a.token)).size).toBe(26);

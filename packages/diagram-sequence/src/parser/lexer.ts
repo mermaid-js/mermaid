@@ -56,7 +56,9 @@ import {
 } from '@mermaid-js/shared/parser/state';
 import { T } from './tokens.ts';
 
-// Start conditions of sequenceDiagram.jison (`CONFIG_DATA` is declared there, never entered).
+// Start conditions of sequenceDiagram.jison (`CONFIG_DATA` is declared there, never entered),
+// and `ARROW_END`, entered after an arrow: v12 added it after 12.4.1 (mermaid-js/mermaid#8830,
+// taken ahead of the oracle bump, D875).
 const S = {
   INITIAL: 0,
   ID: 1,
@@ -66,6 +68,7 @@ const S = {
   acc_title: 5,
   acc_descr: 6,
   acc_descr_multiline: 7,
+  ARROW_END: 8,
 } as const;
 
 /** Start condition names by number, for the probe's lexer mode. */
@@ -78,6 +81,7 @@ const S_NAMES: readonly string[] = [
   'acc_title',
   'acc_descr',
   'acc_descr_multiline',
+  'ARROW_END',
 ];
 
 /** What a keyword rule does after its literal. */
@@ -331,6 +335,8 @@ class SequenceLexer extends StateLexer {
       case S.acc_title:
       case S.acc_descr:
         return this.accValue();
+      case S.ARROW_END:
+        return this.arrowEnd(c);
       default:
         return this.accDescrMultiline(c);
     }
@@ -483,9 +489,30 @@ class SequenceLexer extends StateLexer {
 
   private arrow(): boolean {
     for (const [word, kind] of ARROWS) {
-      if (this.literal(word, this.p)) return this.emit(kind, this.p, this.p + word.length);
+      if (!this.literal(word, this.p)) continue;
+      this.emit(kind, this.p, this.p + word.length);
+      this.pushState(S.ARROW_END);
+      return true;
     }
     return false;
+  }
+
+  /**
+   * Right after an arrow (D875): a `-` or `+` is the activation shortcut, never the start of
+   * another arrow (`B-->>-xA` deactivates `B` and sends to `xA`). `(?!\n)\s+` first: a run of
+   * `\s` that does not start with a line break is skipped whole, as the initial state's `\s+`
+   * skips it. Anything else, a line break directly after the arrow included, leaves the state
+   * without reading a character (jison's empty rule), and the initial state reads it.
+   */
+  private arrowEnd(c: number): boolean {
+    if (isLineBlank(c)) {
+      this.p = this.spaces(this.p);
+      return true;
+    }
+    this.popState();
+    if (c === DASH) return this.emit(T.Minus, this.p, this.p + 1);
+    if (c === PLUS) return this.emit(T.Plus, this.p, this.p + 1);
+    return true;
   }
 
   private id(c: number): boolean {
