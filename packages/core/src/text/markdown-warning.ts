@@ -20,7 +20,10 @@ export const MARKDOWN_NOT_READ = {
 // `my_file_name.ts`, `__init__.py`, `2*3*4`, `a * b * c`, `[*]` and a lone `*` are text.
 const RE_PAIR = /\$\$[\s\S]*?\$\$|`[^`]*`|(?<!\w)(\*\*?|__?)[^\s*_][^\n]*?(?<![\s*_])\1(?!\.?\w)/g;
 
-const hasPair = (text: string): boolean => [...text.matchAll(RE_PAIR)].some((m) => m[1]);
+// A pair's match starts with its mark, `*` or `_`, which sort between math's `$` and a code
+// span's backtick.
+const hasPair = (text: string): boolean | undefined =>
+  text.match(RE_PAIR)?.some((m) => m > '%' && m < '`');
 
 /**
  * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds a
@@ -34,7 +37,7 @@ export const markdownOutside = (
   config?: LabelConfig
 ): boolean => {
   const source = labelSource(label, options, config);
-  return source.markup === 'plain' && hasPair(source.text);
+  return source.markup === 'plain' && hasPair(source.text) === true;
 };
 
 /** The part of a render's context {@link readLabel} reads. */
