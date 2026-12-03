@@ -161,4 +161,38 @@ describe('YAML diagrams through the public API (#1627)', () => {
       expect([e.line, e.column], text).toEqual([line, column]);
     }
   });
+
+  it('renders literal blocks as multi-line rows, folded blocks as folded strings, numbers as written, and swatches (#1629)', async () => {
+    const m = createMermaid();
+    const src = [
+      'yaml',
+      'literal: |',
+      '  first',
+      '  second',
+      'folded: >-',
+      '  joined',
+      '  line',
+      'float: 1.0',
+      'hex: 0x1F',
+      'inf: .inf',
+      'swatch: "#3b82f6"',
+      '',
+    ].join('\n');
+    const out = await m.render('y-scalars', src);
+    expect(out.diagramType).toBe('yaml');
+    expect(out.warnings).toEqual([]);
+    expect(out.svg).toMatch(/<tspan[^>]*>first<\/tspan><tspan[^>]*>second<\/tspan>/);
+    expect(out.svg).toContain('>joined line</text>');
+    expect(out.svg).toContain('>1.0</text>');
+    expect(out.svg).toContain('>0x1F</text>');
+    expect(out.svg).toContain('>.inf</text>');
+    expect(out.svg).toMatch(/<rect class="json-swatch"[^>]*fill="#3b82f6"/);
+    assertInert(out.svg);
+
+    const ascii = await m.render('y-scalars-ascii', src, { format: 'ascii' });
+    expect(ascii.text).toContain('first');
+    expect(ascii.text).toContain('second');
+    expect(ascii.text).toContain('joined line');
+    expect(ascii.text).toContain('0x1F');
+  });
 });

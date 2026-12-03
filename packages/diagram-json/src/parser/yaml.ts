@@ -540,14 +540,21 @@ function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): B
     };
   }
   if (typeof value === 'number') {
-    const text = src.slice(range.start, range.end) || String(value);
+    const text = src.slice(range.start, range.end).trim() || String(value);
     return {
       value: { type: 'number', text, path, ast, range },
       node: { id: ast, type: 'Number', range },
     };
   }
   return {
-    value: { type: 'string', value, path, ast, range },
+    value: {
+      type: 'string',
+      value,
+      ...(node.style === 'literal' ? { multiline: true as const } : {}),
+      path,
+      ast,
+      range,
+    },
     node: { id: ast, type: 'String', range },
   };
 }

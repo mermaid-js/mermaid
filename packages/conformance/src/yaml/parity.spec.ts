@@ -108,4 +108,41 @@ describe('YAML diagram parity against JSON (#1627, D868)', () => {
       expect(yamlOut.text).toBe(jsonOut.text);
     }
   );
+
+  it('matches JSON for folded block scalars, decimal numbers as written, swatches and maxValueWidth (#1629)', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true, json: { maxValueWidth: 140 } });
+    const yamlSrc = [
+      'yaml',
+      'folded: >-',
+      '  the quick brown fox',
+      '  jumps over the lazy dog',
+      'clipped: >',
+      '  line one',
+      '  line two',
+      'num: 1.0',
+      'sci: 1e3',
+      'swatch: "#3b82f6"',
+      'nil: ~',
+      'empty:',
+      '',
+    ].join('\n');
+    const jsonSrc = [
+      'json',
+      '{',
+      '  "folded": "the quick brown fox jumps over the lazy dog",',
+      '  "clipped": "line one line two\\n",',
+      '  "num": 1.0,',
+      '  "sci": 1e3,',
+      '  "swatch": "#3b82f6",',
+      '  "nil": null,',
+      '  "empty": null',
+      '}',
+      '',
+    ].join('\n');
+    const yamlOut = await m.render('parity-scalars', yamlSrc);
+    const jsonOut = await m.render('parity-scalars', jsonSrc);
+    expect(yamlOut.warnings).toEqual([]);
+    expect(yamlOut.svg).toBe(jsonOut.svg);
+  });
 });

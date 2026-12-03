@@ -94,6 +94,14 @@ const line = (
   style: StyleBits = 0
 ): MeasuredLabel => wrapped(text, Infinity, font, measurer, style);
 
+const valueLabel = (
+  row: JsonRow,
+  max: number,
+  font: FontKey,
+  measurer: Measurer,
+  style: StyleBits
+): MeasuredLabel => wrapped(row.lines ?? row.text, max, font, measurer, style);
+
 /** The colour of a hex colour value that passes core's colour check; none for any other. */
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 function swatchOf(row: JsonRow): SafeColor | undefined {
@@ -138,7 +146,7 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure, M: JsonBoxMetrics):
     const [rowFont, rowBits] = own ? textStyle(own, base) : [font, bits];
     const key = row.key === undefined ? undefined : line(row.key, rowFont, measurer, rowBits);
     const italic = row.kind === 'null' ? Style.Italic : 0;
-    const value = wrapped(row.text, maxValueWidth, rowFont, measurer, rowBits | italic);
+    const value = valueLabel(row, maxValueWidth, rowFont, measurer, rowBits | italic);
     const swatch = swatchOf(row);
     // A folded row's marker (#1527) takes room before or after the summary, by the table.
     const fold = row.folded ? M.fold : { before: 0, after: 0 };

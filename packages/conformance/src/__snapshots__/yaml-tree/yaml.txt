@@ -1,1 +1,2 @@
+e2e/diagrams/yaml/baseline/scalars.mmd 1 c692744b45837ad4
 e2e/diagrams/yaml/pr-check/flat-object.mmd 1 8f8cb850588b6544
