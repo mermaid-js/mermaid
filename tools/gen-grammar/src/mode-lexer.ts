@@ -57,8 +57,6 @@ function runActions(rule: LexRule, match: string, stack: string[], onceDone: boo
       case 'push-once':
         if (!onceDone) stack.push(a.mode as string);
         break;
-      case 'later-as':
-        break;
       case 'pop':
         if (stack.length > 1) stack.pop();
         break;
@@ -70,10 +68,23 @@ function runActions(rule: LexRule, match: string, stack: string[], onceDone: boo
         break;
       case 'attach-next':
       case 'attach-prev':
+      case 'later-as':
         break;
     }
   }
   return image;
+}
+
+/**
+ * One rule's step: its actions run and the token it emits. After a `push-once` rule has fired
+ * (`seen`), a `later-as(NAME)` rule is an ordinary word: it emits NAME and does nothing else.
+ * `seen` is whether a `push-once` rule has fired by the end of the step.
+ */
+function runRule(rule: LexRule, match: string, stack: string[], seen: boolean) {
+  const later = rule.actions.find((a) => a.op === 'later-as');
+  if (later && seen) return { image: match, name: later.token, seen };
+  const image = runActions(rule, match, stack, seen);
+  return { image, name: rule.name, seen: seen || rule.actions.some((a) => a.op === 'push-once') };
 }
 
 export function buildLexer(g: Grammar): ModeLexer {
@@ -112,12 +123,9 @@ export function buildLexer(g: Grammar): ModeLexer {
         const start = p;
         const end = p + match.length;
         const before = stack.length + stack.join();
-        // `later-as`: after the header, the keyword is an ordinary word and does nothing else.
-        const later = rule.actions.find((a) => a.op === 'later-as');
-        const demoted = later !== undefined && headerSeen;
-        const image = demoted ? match : runActions(rule, match, stack, headerSeen);
-        if (!demoted && rule.actions.some((a) => a.op === 'push-once')) headerSeen = true;
-        const name = demoted ? later.token : rule.name;
+        const step = runRule(rule, match, stack, headerSeen);
+        const { image, name } = step;
+        headerSeen = step.seen;
         if (name !== undefined) {
           tokens.push({
             name,
