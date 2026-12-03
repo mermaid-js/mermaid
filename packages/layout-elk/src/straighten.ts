@@ -237,7 +237,7 @@ export function straightenEdgeTerminals<E extends StraightenEdge>(
     let coveredBefore = 0;
     let coveredAfter = 0;
     // A new label-on-label crowding is never worth it, whatever it clears.
-    let collides = false;
+    let addsCrowding = false;
     for (const [other, route] of routes.entries()) {
       if (other === index || route.length < 2) continue;
       before += crossingCount(original, route);
@@ -245,9 +245,9 @@ export function straightenEdgeTerminals<E extends StraightenEdge>(
       coveredBefore += Number(covers(route, label)) + Number(covers(original, labels[other]));
       coveredAfter +=
         Number(covers(route, candidateLabel)) + Number(covers(candidate, labels[other]));
-      collides ||= crowds(candidateLabel, labels[other]) && !crowds(label, labels[other]);
+      addsCrowding ||= crowds(candidateLabel, labels[other]) && !crowds(label, labels[other]);
     }
-    if (after > before || coveredAfter > coveredBefore || collides) continue;
+    if (after > before || coveredAfter > coveredBefore || addsCrowding) continue;
     edge.points = candidate;
     routes[index] = candidate;
     labels[index] = candidateLabel;

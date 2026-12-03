@@ -4,6 +4,7 @@ import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { parseFlowchart } from '../index.ts';
+import type { FlowModel } from '../parser/index.ts';
 import { flowchart } from '../plugin.ts';
 import type { FlowRenderContext } from './context.ts';
 import { nesting } from './nesting.ts';
@@ -13,7 +14,7 @@ const of = (src: string) => nesting(parseFlowchart(src).model, 'TB');
 
 let cachedTheme: Theme | undefined;
 
-async function prepared(src: string): Promise<Prepared> {
+async function prepareModel(model: FlowModel): Promise<Prepared> {
   const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
     flowchart: flowchartConfigDefaults,
   } as never);
@@ -24,8 +25,10 @@ async function prepared(src: string): Promise<Prepared> {
     theme: cachedTheme,
     warn: () => undefined,
   };
-  return prepare(parseFlowchart(src).model, ctx);
+  return prepare(model, ctx);
 }
+
+const prepared = (src: string): Promise<Prepared> => prepareModel(parseFlowchart(src).model);
 
 function hasParentCycle(parents: ReadonlyMap<string, string | undefined>): boolean {
   for (const id of parents.keys()) {
@@ -306,16 +309,7 @@ describe('subgraph containment cycles (D872, mermaid-js/mermaid#8947)', () => {
     expect(n.parentOf.get('K')).toBe('W');
     expect(n.parentOf.get('Z')).toBeUndefined();
 
-    const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
-      flowchart: flowchartConfigDefaults,
-    } as never);
-    cachedTheme ??= createTheme(await loadTheme('default'), { diagram: flowchart.theme });
-    const p = prepare(model, {
-      config,
-      measurer: tableMeasurer,
-      theme: cachedTheme,
-      warn: () => undefined,
-    });
+    const p = await prepareModel(model);
     const groupIds = new Set(p.graph.groups.map((g) => g.id));
     for (const item of [...p.graph.groups, ...p.graph.nodes]) {
       if (item.parent !== undefined) expect(groupIds.has(item.parent), item.id).toBe(true);

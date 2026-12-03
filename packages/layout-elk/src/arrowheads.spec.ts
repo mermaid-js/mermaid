@@ -76,13 +76,14 @@ function sideAt(model: LayoutModel, id: string, p: Point): Side | undefined {
 function endsOnSide(
   { graph, model }: { graph: LayoutGraph; model: LayoutModel },
   node: string,
-  side: Side
+  side: Side,
+  ends: readonly ('source' | 'target')[] = ['source', 'target']
 ): { count: number; heads: number; gap: number; edges: string[] } {
   const hits: { edge: string; along: number; hasHead: boolean }[] = [];
   for (const e of graph.edges) {
     if (e.source === e.target) continue;
     const pts = model.edges.get(e.id)!.points;
-    for (const end of ['source', 'target'] as const) {
+    for (const end of ends) {
       if (e[end] !== node) continue;
       const p = end === 'source' ? pts[0]! : pts.at(-1)!;
       if (sideAt(model, node, p) !== side) continue;
@@ -103,19 +104,17 @@ function endsOnSide(
 
 /** The tips of the edges into `target`, all on `side` of it, and the smallest gap between two. */
 function tips(
-  { graph, model }: { graph: LayoutGraph; model: LayoutModel },
+  laid: { graph: LayoutGraph; model: LayoutModel },
   target: string,
   side: Side
 ): { count: number; gap: number } {
-  const ends = graph.edges
-    .filter((e) => e.target === target && e.source !== target)
-    .map((e) => model.edges.get(e.id)!.points.at(-1)!);
-  for (const p of ends) expect(sideAt(model, target, p), JSON.stringify(p)).toBe(side);
-  const along = ends
-    .map((p) => (side === 'left' || side === 'right' ? p.y : p.x))
-    .sort((a, b) => a - b);
-  const gaps = along.slice(1).map((v, i) => v - along[i]!);
-  return { count: ends.length, gap: Math.min(...gaps) };
+  for (const e of laid.graph.edges) {
+    if (e.target !== target || e.source === target) continue;
+    const p = laid.model.edges.get(e.id)!.points.at(-1)!;
+    expect(sideAt(laid.model, target, p), JSON.stringify(p)).toBe(side);
+  }
+  const { count, gap } = endsOnSide(laid, target, side, ['target']);
+  return { count, gap };
 }
 
 describe('arrowheads into one side of a node under ELK (#683 row 5)', () => {
@@ -137,7 +136,7 @@ describe('arrowheads into one side of a node under ELK (#683 row 5)', () => {
     expect(validateLayout(laid.graph, laid.model)).toEqual([]);
   });
 
-  it('leaves another node alone when the reversed edge ends on Ledger instead', async () => {
+  it('leaves a connected neighbor alone when the reversed edge ends on Ledger instead', async () => {
     const laid = await laidOut(
       elk(
         [
@@ -148,15 +147,24 @@ describe('arrowheads into one side of a node under ELK (#683 row 5)', () => {
           '  end',
           '  B --> X["Audit"]',
           '  X --> L',
-          '  D1["Billing"] <--> T1["T1"]',
+          '  L <--> D1["Billing"]',
+          '  L <--> D2["Reports"]',
+          '  D1 <--> T1["T1"]',
           '  D1 <--> T2["T2"]',
         ].join('\n')
       )
     );
-    const right = endsOnSide(laid, 'D1', 'right');
-    expect(right.count).toBe(2);
-    expect(right.heads).toBe(2);
-    expect(right.gap).toBeLessThan(ARROWHEAD_WIDTH - 1);
+    const ledgerRight = endsOnSide(laid, 'L', 'right');
+    expect(ledgerRight.count).toBe(3);
+    expect(ledgerRight.heads).toBe(3);
+    expect(ledgerRight.gap).toBeGreaterThanOrEqual(ARROWHEAD_WIDTH - EPS);
+    const billingLeft = endsOnSide(laid, 'D1', 'left');
+    expect(billingLeft.count).toBe(1);
+    expect(billingLeft.heads).toBe(1);
+    const billingRight = endsOnSide(laid, 'D1', 'right');
+    expect(billingRight.count).toBe(2);
+    expect(billingRight.heads).toBe(2);
+    expect(billingRight.gap).toBeLessThan(ARROWHEAD_WIDTH - 1);
     expect(validateLayout(laid.graph, laid.model)).toEqual([]);
   });
 
