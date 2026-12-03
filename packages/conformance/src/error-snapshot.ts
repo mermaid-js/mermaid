@@ -1,7 +1,7 @@
 /**
  * The error-corpus snapshots (`<type>/__snapshots__/<type>-errors.md`, DESIGN §11, R-ERR-2): each
  * case's source with v12's message next to v13's. v12's message is read from the checked-in
- * snapshot, which holds the text the oracle's version gave (D863, D871, #1616); no v12 runs. v13's message is the
+ * snapshot, which holds the text the oracle's version gave (D863, D873, #1616); no v12 runs. v13's message is the
  * side the file snapshot compares.
  */
 import { createHash } from 'node:crypto';

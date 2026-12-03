@@ -5,7 +5,7 @@ import { FLOWCHART_ERRORS } from './error-corpus.ts';
 
 const SNAPSHOT = './__snapshots__/flowchart-errors.md';
 
-/** The digest of v12's messages in the snapshot, as the oracle's version (D871) gave them. */
+/** The digest of v12's messages in the snapshot, as the oracle's version (D873) gave them. */
 const V12_DIGEST = 'sha256:7c9d0294704c5218';
 
 /**

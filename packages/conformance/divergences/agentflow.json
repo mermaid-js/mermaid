@@ -99,7 +99,7 @@
     "id": "agentflow-cases/keyword-bare: direction",
     "inputHash": "sha256:533afe6eb64997ec",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -107,7 +107,7 @@
     "id": "agentflow-cases/keyword-bare: no direction",
     "inputHash": "sha256:3776360a63f27689",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -115,7 +115,7 @@
     "id": "agentflow-cases/keyword-bare: leading comment",
     "inputHash": "sha256:abcef8bf591baf41",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -123,7 +123,7 @@
     "id": "agentflow-cases/keyword-bare: flows, connectors and metadata",
     "inputHash": "sha256:723204c4c9dac7b0",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -131,7 +131,7 @@
     "id": "agentflow-cases/keyword-bare: node id agentflow",
     "inputHash": "sha256:93636ffe4f326684",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -139,7 +139,7 @@
     "id": "agentflow-cases/keyword-bare: node id agentflow_runner",
     "inputHash": "sha256:dd4777bb9e96e31c",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -147,7 +147,7 @@
     "id": "agentflow-cases/keyword-bare: node id agentflows",
     "inputHash": "sha256:8e3e9b42f5657537",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -155,7 +155,7 @@
     "id": "agentflow-cases/keyword-bare: node id my_agentflow",
     "inputHash": "sha256:64125ca2bea28899",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   },
@@ -163,7 +163,7 @@
     "id": "agentflow-cases/keyword-bare: labelled node id",
     "inputHash": "sha256:921267d43a5b9626",
     "kind": "reject",
-    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed by the oracle bump (D871) until #1640 ports the keyword and removes this entry.",
+    "reason": "mermaid 12.4.0 takes `agentflow` as the header, with `agentflow-beta` as its alias (mermaid-js/mermaid#8834); v13 knows only `agentflow-beta` and rejects the header. Listed until #1640 ports the keyword and removes this entry.",
     "owner": "#1640",
     "since": "2026-12-03"
   }
