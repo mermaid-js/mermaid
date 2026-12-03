@@ -5,7 +5,7 @@
  */
 import type { ErCardinality } from '../parser/model.ts';
 import { T } from '../parser/tokens.ts';
-import type { KeywordItem } from '@mermaid-js/shared/parser/facet';
+import { accDirectionKeywords, type KeywordItem } from '@mermaid-js/shared/parser/facet';
 export type { KeywordItem } from '@mermaid-js/shared/parser/facet';
 export { plural } from '@mermaid-js/shared/parser/facet';
 export { span } from '@mermaid-js/shared/parser/facet';
@@ -26,12 +26,7 @@ export const KEYWORDS: readonly KeywordItem[] = [
   { kind: T.Style, label: 'style' },
   { kind: T.ClassDef, label: 'classDef' },
   { kind: T.Class, label: 'class' },
-  { kind: T.AccTitle, label: 'accTitle', insert: 'accTitle: ' },
-  { kind: T.AccDescr, label: 'accDescr', insert: 'accDescr: ' },
-  { kind: T.DirectionTB, label: 'direction TB' },
-  { kind: T.DirectionBT, label: 'direction BT' },
-  { kind: T.DirectionLR, label: 'direction LR' },
-  { kind: T.DirectionRL, label: 'direction RL' },
+  ...accDirectionKeywords(T),
 ];
 
 /** What each cardinality allows, as hover and completion details say it. */

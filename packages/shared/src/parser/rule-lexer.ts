@@ -413,3 +413,22 @@ export abstract class RuleLexer {
     this.w.push(kind, a, b);
   }
 }
+
+/**
+ * Scanner for the `common.langium` rules (`NEWLINE`, `WHITESPACE`, optional `YAML`, and
+ * `DIRECTIVE` / `SINGLE_LINE_COMMENT`) shared by `RuleLexer` subclasses.
+ */
+export function commonTrivia(
+  text: string,
+  match: (kind: number, end: number) => number,
+  directiveOrComment: (p: number) => number,
+  yaml?: (p: number) => number
+): (p: number, c: number) => number {
+  return (p, c) => {
+    if (c === LF || c === CR) return match(Kind.Newline, p + newlineAt(text, p));
+    if (isBlank(c)) return match(-1, scanWhile(text, p, isBlank));
+    if (yaml && c === DASH) return yaml(p);
+    if (c === PERCENT && text.charCodeAt(p + 1) === PERCENT) return directiveOrComment(p);
+    return -1;
+  };
+}

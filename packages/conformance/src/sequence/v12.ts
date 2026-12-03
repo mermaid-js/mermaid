@@ -161,6 +161,9 @@ interface SequenceDbV12 {
 const str = (v: unknown): string | null => (typeof v === 'string' ? v12DecodeEntities(v) : null);
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
+const rowTargets = (r: SequenceRowSnapshot, id: string, either: boolean): boolean =>
+  r.to === id || (either && r.from === id);
+
 /**
  * The row v12 draws a create or destroy at: the row it stored (the message count when the
  * statement came), and only when that row is a message to `id` (or, for a destroy, from it),
@@ -174,51 +177,61 @@ export function drawnAt(
 ): number | null {
   const r = rows[at];
   if (!r || !MESSAGE_TYPES.has(r.type)) return null;
-  return r.to === id || (either && r.from === id) ? at : null;
+  return rowTargets(r, id, either) ? at : null;
+}
+
+const decodeObject = (x: object): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(x).map(([k, y]) => [v12DecodeEntities(k), decodeValue(y)]));
+
+const decodeOther = (x: unknown): unknown => (x && typeof x === 'object' ? decodeObject(x) : x);
+
+function decodeValue(x: unknown): unknown {
+  if (typeof x === 'string') return v12DecodeEntities(x);
+  if (Array.isArray(x)) return x.map(decodeValue);
+  return decodeOther(x);
 }
 
 /** A menu record as plain data, with v12's entity placeholders decoded in keys and strings. */
-const plain = (v: unknown): Record<string, unknown> => {
-  const walk = (x: unknown): unknown => {
-    if (typeof x === 'string') return v12DecodeEntities(x);
-    if (Array.isArray(x)) return x.map(walk);
-    if (x && typeof x === 'object')
-      return Object.fromEntries(Object.entries(x).map(([k, y]) => [v12DecodeEntities(k), walk(y)]));
-    return x;
+const plain = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' ? (decodeValue(v) as Record<string, unknown>) : {};
+
+function autonumberRow(m: MessageV12, type: number): SequenceRowSnapshot {
+  const a = (m.message ?? {}) as { start?: unknown; step?: unknown; visible?: unknown };
+  return {
+    type,
+    from: null,
+    to: null,
+    text: '',
+    wrap: m.wrap,
+    activate: m.activate ?? false,
+    central: m.centralConnection ?? 0,
+    placement: null,
+    autonumber: { start: num(a.start), step: num(a.step), visible: a.visible === true },
   };
-  return v && typeof v === 'object' ? (walk(v) as Record<string, unknown>) : {};
-};
+}
+
+function regularRow(m: MessageV12, type: number): SequenceRowSnapshot {
+  return {
+    type,
+    from: str(m.from),
+    to: str(m.to),
+    text: str(m.message) ?? '',
+    wrap: m.wrap,
+    activate: m.activate ?? false,
+    central: m.centralConnection ?? 0,
+    placement: num(m.placement),
+  };
+}
+
+function messageRow(m: MessageV12): SequenceRowSnapshot {
+  const type = m.type ?? -1;
+  return type === LINETYPE.AUTONUMBER ? autonumberRow(m, type) : regularRow(m, type);
+}
 
 export function sequenceV12Snapshot(dbValue: unknown): SequenceSnapshot {
   const db = dbValue as SequenceDbV12;
   const boxes = db.getBoxes();
-  const rows = db.getMessages().map((m): SequenceRowSnapshot => {
-    const type = m.type ?? -1;
-    if (type === LINETYPE.AUTONUMBER) {
-      const a = (m.message ?? {}) as { start?: unknown; step?: unknown; visible?: unknown };
-      return {
-        type,
-        from: null,
-        to: null,
-        text: '',
-        wrap: m.wrap,
-        activate: m.activate ?? false,
-        central: m.centralConnection ?? 0,
-        placement: null,
-        autonumber: { start: num(a.start), step: num(a.step), visible: a.visible === true },
-      };
-    }
-    return {
-      type,
-      from: str(m.from),
-      to: str(m.to),
-      text: str(m.message) ?? '',
-      wrap: m.wrap,
-      activate: m.activate ?? false,
-      central: m.centralConnection ?? 0,
-      placement: num(m.placement),
-    };
-  });
+  const rows = db.getMessages().map(messageRow);
   const actors = [...db.getActors()];
   const ids = (m: Map<string, number>, either: boolean): [string, number | null][] =>
     actors

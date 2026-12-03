@@ -236,6 +236,20 @@ export class Overlays {
 /** A diagram's config section, or its chain of sections, highest first (D534). */
 export type Sections = string | readonly string[] | undefined;
 
+function applyInitConfig(args: Plain, first: string, last: string | undefined, own: Plain): void {
+  const value = args.config;
+  if (value === undefined) return;
+  delete args.config;
+  const set = (s: string, v: unknown) => {
+    args[s] = isPlain(args[s]) && isPlain(v) ? mergeInto({ ...args[s] }, v) : v;
+  };
+  if (last && isPlain(value)) {
+    for (const [k, v] of Object.entries(value)) set(k in own ? first : last, { [k]: v });
+  } else {
+    set(first, value);
+  }
+}
+
 /**
  * Init directive config in source order (v12's `config` key moved into the section). With a
  * chain of sections (`['swimlane', 'flowchart']`, D534), each `config` key goes to the first
@@ -252,17 +266,8 @@ export function directiveConfig(pre: PreprocessResult, section: Sections): Confi
     if (d.kind === 'wrap') out.push({ wrap: true });
     else if (d.kind === 'init' && isPlain(d.args)) {
       const args: Plain = { ...d.args };
-      const value = args.config;
       // v12 detectInit: an init `config` key belongs to the detected diagram's section.
-      if (value !== undefined && first) {
-        delete args.config;
-        const parts: [string, unknown][] =
-          last && isPlain(value)
-            ? Object.entries(value).map(([k, v]) => [k in own ? first : last, { [k]: v }])
-            : [[first, value]];
-        for (const [s, v] of parts)
-          args[s] = isPlain(args[s]) && isPlain(v) ? mergeInto({ ...args[s] }, v) : v;
-      }
+      if (first) applyInitConfig(args, first, last, own);
       out.push(args);
     }
   }

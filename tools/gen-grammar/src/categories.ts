@@ -33,13 +33,32 @@ export interface KindSource {
   documented?: string[];
 }
 
+/** Resolves a spread entry (`...NAME`) inside a token-kind object to its keys, when known. */
+export type SpreadResolver = (name: string) => string[] | undefined;
+
+function entryKeys(entry: string, object: string, resolveSpread?: SpreadResolver): string[] {
+  const spread = /^\s*\.\.\.([A-Za-z_$][\w$]*)\s*$/.exec(entry);
+  if (spread && resolveSpread) {
+    const resolved = resolveSpread(spread[1]!);
+    if (resolved) return resolved;
+  }
+  const m = /^\s*(?:(['"])([^'"]+)\1|([A-Za-z_$][\w$]*))\s*:/.exec(entry);
+  const key = m?.[2] ?? m?.[3];
+  if (key === undefined) throw new Error(`cannot read the \`${object}\` entry \`${entry.trim()}\``);
+  return [key];
+}
+
 /**
  * Keys of `export const <object> = { … }` in a token-kind module, in declaration order. Every
- * top-level entry must be `key: value` (identifier or quoted key), or reading fails. The
- * generated table is also type-checked against the object, so a key missed here fails
- * `pnpm typecheck`.
+ * top-level entry must be `key: value` (identifier or quoted key), or a spread resolved by
+ * `resolveSpread`, or reading fails. The generated table is also type-checked against the
+ * object, so a key missed here fails `pnpm typecheck`.
  */
-export function kindKeys(moduleText: string, object: string): string[] {
+export function kindKeys(
+  moduleText: string,
+  object: string,
+  resolveSpread?: SpreadResolver
+): string[] {
   const head = new RegExp(`export const ${object} = \\{`).exec(moduleText);
   if (!head) throw new Error(`no \`export const ${object} = {\` found`);
   const text = moduleText
@@ -62,12 +81,7 @@ export function kindKeys(moduleText: string, object: string): string[] {
   if (depth >= 0) throw new Error(`\`${object}\` is not closed`);
   const keys = entries
     .filter((e) => e.trim() !== '')
-    .map((e) => {
-      const m = /^\s*(?:(['"])([^'"]+)\1|([A-Za-z_$][\w$]*))\s*:/.exec(e);
-      const key = m?.[2] ?? m?.[3];
-      if (key === undefined) throw new Error(`cannot read the \`${object}\` entry \`${e.trim()}\``);
-      return key;
-    });
+    .flatMap((e) => entryKeys(e, object, resolveSpread));
   if (keys.length === 0) throw new Error(`\`${object}\` declares no kinds`);
   return keys;
 }
@@ -128,9 +142,14 @@ export function categoriesModule(
   type: string,
   grammarFile: string,
   kindsText: string,
-  source: KindSource
+  source: KindSource,
+  resolveSpread?: SpreadResolver
 ): string {
-  const { entries, mixed } = categoryTable(g, kindKeys(kindsText, source.object), source);
+  const { entries, mixed } = categoryTable(
+    g,
+    kindKeys(kindsText, source.object, resolveSpread),
+    source
+  );
   const name = `${type}Categories`;
   const mixedDoc =
     mixed.length === 0

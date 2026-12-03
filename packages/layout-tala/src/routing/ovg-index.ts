@@ -9,7 +9,7 @@
 
 import { boxesOverlap } from '../geo/box.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
-import { compareEntityIds } from '../layoutgraph/id.ts';
+import { compareNodeIdentity } from '../layoutgraph/node-geometry.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { MIN_ROUTE_NODE_CLEARANCE } from '../layoutgraph/geometry-policy.ts';
 import { compareNumbers, sortFloat64s } from '../go-sort/sort.ts';
@@ -189,23 +189,22 @@ export function sortedPortOwners(ports: ReadonlyMap<Node, unknown>): Node[] {
   return owners;
 }
 
-/** Go's `comparePortOwners`. */
-export function comparePortOwners(a: Node | undefined, b: Node | undefined): number {
-  if (a === b) return 0;
-  if (a === undefined) return -1;
-  if (b === undefined) return 1;
-  const byId = compareEntityIds(a.id, b.id);
-  if (byId !== 0) return byId;
-  const ax = a.topLeft?.x ?? 0;
-  const ay = a.topLeft?.y ?? 0;
-  const bx = b.topLeft?.x ?? 0;
-  const by = b.topLeft?.y ?? 0;
+const ownerX = (n: Node): number => (n.topLeft === undefined ? 0 : n.topLeft.x);
+const ownerY = (n: Node): number => (n.topLeft === undefined ? 0 : n.topLeft.y);
+
+function comparePortOwnerGeometry(a: Node, b: Node): number {
   return (
-    compareNumbers(ax, bx) ||
-    compareNumbers(ay, by) ||
+    compareNumbers(ownerX(a), ownerX(b)) ||
+    compareNumbers(ownerY(a), ownerY(b)) ||
     compareNumbers(a.width, b.width) ||
     compareNumbers(a.height, b.height)
   );
+}
+
+/** Go's `comparePortOwners`. */
+export function comparePortOwners(a: Node | undefined, b: Node | undefined): number {
+  if (a === b) return 0;
+  return compareNodeIdentity(a, b) || comparePortOwnerGeometry(a as Node, b as Node);
 }
 
 /**

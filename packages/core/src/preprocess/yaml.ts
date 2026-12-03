@@ -21,17 +21,20 @@
  */
 import { CR, LF, NUL, SPACE, TAB } from '../parser-kit/char-codes.ts';
 import { Diagnostics } from '../parser-kit/diagnostics.ts';
-import type { Diagnostic } from '../parser-kit/diagnostics.ts';
-import { flowCollection } from './yaml-nodes.ts';
+import { YamlError, flowCollection, isYamlMap } from './yaml-nodes.ts';
 import { plainNumber, unescapeDouble } from './yaml-scalar.ts';
 import type {
   FlowCollection,
   YamlMap,
   YamlMapNode,
   YamlNode,
+  YamlOptions,
   YamlPair,
+  YamlResult,
   YamlScalarNode,
   YamlScalarStyle,
+  YamlTreeOptions,
+  YamlTreeResult,
   YamlValue,
 } from './yaml-nodes.ts';
 import { lineEnd, newlineAt } from '../parser-kit/scanner.ts';
@@ -44,55 +47,19 @@ import {
   mappingIndicator,
   nonPrintable,
   leading,
+  quotedEnd,
   flowResync,
   trimBack,
 } from './yaml-text.ts';
 
-export type { YamlMap, YamlValue };
-
-export interface YamlOptions {
-  /** Offset where the YAML text starts (default 0). */
-  start?: number;
-  /** Offset where the YAML text ends (default `src.length`). */
-  end?: number;
-  /** Indent stripped from the start of every line that has it (front matter inside an indented fence). */
-  indent?: string;
-}
-
-export interface YamlResult {
-  /** The document, or `null` when it is empty or has an error. */
-  value: YamlValue;
-  /** At most one error (the read stops there), plus warnings. Ranges are offsets into `src`. */
-  diagnostics: Diagnostic[];
-}
-
-/** Options of the editor mode: the result also has the node tree. */
-export interface YamlTreeOptions extends YamlOptions {
-  tree: true;
-}
-
-export interface YamlTreeResult extends YamlResult {
-  /** The document as read: in tree mode, what could be read around the errors. */
-  value: YamlValue;
-  /** The node tree, or `null` when the document is empty or nothing could be read. */
-  root: YamlNode | null;
-}
+export { isYamlMap };
+export type { YamlMap, YamlOptions, YamlResult, YamlTreeOptions, YamlTreeResult, YamlValue };
 
 /** Maximum nesting of collections. Deeper input is an error instead of a stack overflow. */
 export const MAX_YAML_DEPTH = 64;
 
 /** Keys that could reach an object prototype through a later merge. They are dropped. */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
-// Thrown inside the reader and turned into a diagnostic. Not an Error: no stack trace.
-class YamlError {
-  constructor(
-    readonly code: string,
-    readonly message: string,
-    readonly start: number,
-    readonly end: number
-  ) {}
-}
 
 const RE_FLOW_KEY_END = /[\s,[\]{}]/;
 const RE_FLOW_INDICATOR = /[,[\]{}]/;
@@ -106,7 +73,7 @@ const RE_ANCHOR_ONLY = /^&\S+$/;
 const NO_ANCHORS = 'tags, anchors and aliases (`!`, `&`, `*`) are not supported';
 
 /** One read of one YAML range. Lines keep their offsets into the original source. */
-class Reader {
+export class YamlReader {
   /** Line text, with the fence indent removed. */
   readonly lines: string[] = [];
   /** Offset of `lines[i][0]` in the source. */
@@ -263,9 +230,32 @@ class Reader {
       );
       return false;
     }
-    if (Object.hasOwn(target, key)) this.fail(`duplicated mapping key \`${key}\``, start, end);
+    if (Object.hasOwn(target, key)) return this.onDup(key, start, end, true);
     target[key] = value;
     return true;
+  }
+
+  protected onDup(key: string, start: number, end: number, fatal: boolean): boolean {
+    const msg = `duplicated mapping key \`${key}\``;
+    if (fatal) this.fail(msg, start, end);
+    this.report(new YamlError('YAML_SYNTAX', msg, start, end));
+    return false;
+  }
+
+  protected onTag(at: number): never {
+    this.fail(NO_ANCHORS, at);
+  }
+
+  protected keyName(key: YamlValue): string {
+    return String(key);
+  }
+
+  protected flowAt(from: number): number {
+    return from;
+  }
+
+  protected bind<T extends YamlNode>(_value: YamlValue, node: T): T {
+    return node;
   }
 
   depth(depth: number, at: number): void {
@@ -281,13 +271,11 @@ class Reader {
     if (s === 'true' || s === 'True' || s === 'TRUE') return true;
     if (s === 'false' || s === 'False' || s === 'FALSE') return false;
     const c = s[0] ?? '';
-    if (c === '!' || c === '&' || c === '*') this.fail(NO_ANCHORS, at);
+    if (c === '!' || c === '&' || c === '*') this.onTag(at);
     if (c === '@' || c === '`')
       this.fail(`\`${c}\` is reserved and cannot start a plain value`, at);
     if (c !== '-' && c !== '+' && c !== '.' && (c < '0' || c > '9')) return s;
-    const n = plainNumber(s);
-    if (n !== undefined) return n;
-    return s;
+    return plainNumber(s) ?? s;
   }
 
   unquoteDouble(body: string, at: number): string {
@@ -301,16 +289,14 @@ class Reader {
    */
   plainStart(text: string, at: number, afterKey: boolean): void {
     const c = text[0];
-    if ((c === '-' || (c === '?' && afterKey)) && text.length === 1) {
-      this.fail('bad indentation of a mapping entry', at);
-    }
-    if (c === ']' || c === '}' || c === ',' || c === '%') {
-      this.fail('bad indentation of a mapping entry', at);
-    }
-    if ((c === '?' || c === '-') && isSpaceOrBreak(text[1])) {
-      this.fail('bad indentation of a mapping entry', at);
-    }
     if (c === '|' || c === '>') this.fail('a line break is expected', at);
+    if (c && ']{},%'.includes(c)) this.fail('bad indentation of a mapping entry', at);
+    if (
+      (c === '-' || c === '?') &&
+      (isSpaceOrBreak(text[1]) || ((c === '-' || afterKey) && text.length === 1))
+    ) {
+      this.fail('bad indentation of a mapping entry', at);
+    }
   }
 
   /** js-yaml: plain and block scalar text must be printable (comments are not checked). */
@@ -355,7 +341,7 @@ class Reader {
    * stored in `out`; `separated` when a `,` (or the opening bracket) comes before it. Returns
    * the offset after it. `out.key` holds the key once it is read.
    */
-  flowEntry(
+  private flowEntry(
     isMap: boolean,
     out: FlowCollection,
     pos: number,
@@ -379,7 +365,7 @@ class Reader {
     const keyEnd = pos;
     const keyRange = this.node?.range;
     this.node = undefined;
-    const name = String(key);
+    const name = this.keyName(key);
     if (keyRange) out.key = { key: name, keyRange };
     pos = this.skip(pos, limit);
     let value: YamlValue = null;
@@ -390,12 +376,26 @@ class Reader {
     return pos;
   }
 
-  /** Tree mode: the node of a flow collection opening at `open`, ending at `end`. */
-  flowNode(out: FlowCollection, open: number, end: number): void {
-    const range = { start: open, end };
-    this.node = out.pairs
-      ? { kind: 'map', flow: true, pairs: out.pairs, range }
-      : { kind: 'seq', flow: true, items: out.items ?? [], range };
+  /** Tree mode: open a collection node at `start` before its entries are read. */
+  private openCol(
+    value: YamlValue,
+    pairs: YamlPair[] | undefined,
+    items: YamlNode[] | undefined,
+    start: number,
+    flow: boolean
+  ): YamlNode | undefined {
+    if (!pairs && !items) return undefined;
+    const range = { start, end: start };
+    return (this.node = this.bind(
+      value,
+      pairs ? { kind: 'map', flow, pairs, range } : { kind: 'seq', flow, items: items ?? [], range }
+    ));
+  }
+
+  private endNode(node: YamlNode | undefined, end: number): void {
+    if (!node) return;
+    node.range.end = end;
+    this.node = node;
   }
 
   /**
@@ -406,12 +406,13 @@ class Reader {
    * the text, or at a closing bracket of an outer collection, with one error at its opener.
    * Every error position moves forward, so the read stays linear (R-PARSE-7).
    */
-  flowRecovering(open: number, limit: number, depth: number): [YamlValue, number] {
+  private flowRecovering(open: number, limit: number, depth: number): [YamlValue, number] {
     const s = this.src;
     const ch = s[open];
     const close = ch === '{' ? '}' : ']';
     const out = flowCollection(ch === '{', true);
     const value = ch === '{' ? out.map : out.list;
+    const node = this.openCol(value, out.pairs, out.items, open, true);
     const unclosed = () => {
       const message = `this \`${ch}\` is never closed with \`${close}\``;
       this.report(new YamlError('YAML_SYNTAX', message, open, open + 1));
@@ -424,11 +425,11 @@ class Reader {
       pos = this.skip(pos, limit);
       if (pos >= limit) {
         unclosed();
-        this.flowNode(out, open, last);
+        this.endNode(node, last);
         return [value, limit];
       }
       if (s[pos] === close) {
-        this.flowNode(out, open, pos + 1);
+        this.endNode(node, pos + 1);
         return [value, pos + 1];
       }
       const entryAt = pos;
@@ -448,7 +449,7 @@ class Reader {
         if (pos < limit && s[pos] !== ',' && s[pos] !== close) {
           // A closing bracket of an outer collection: this one ends here, unclosed.
           unclosed();
-          this.flowNode(out, open, last);
+          this.endNode(node, last);
           return [value, pos];
         }
       }
@@ -468,6 +469,8 @@ class Reader {
       if (this.rootFlow) return this.flowRecovering(pos, limit, depth);
       const close = ch === '{' ? '}' : ']';
       const out = flowCollection(ch === '{', this.tree);
+      const value = ch === '{' ? out.map : out.list;
+      const node = this.openCol(value, out.pairs, out.items, open, true);
       pos++;
       let separated = true;
       for (;;) {
@@ -476,8 +479,8 @@ class Reader {
           this.fail(`this \`${ch}\` is never closed with \`${close}\``, open);
         }
         if (s[pos] === close) {
-          if (this.tree) this.flowNode(out, open, pos + 1);
-          return [ch === '{' ? out.map : out.list, pos + 1];
+          this.endNode(node, pos + 1);
+          return [value, pos + 1];
         }
         pos = this.flowEntry(ch === '{', out, pos, limit, depth, separated);
         pos = this.skip(pos, limit);
@@ -485,29 +488,16 @@ class Reader {
         if (separated) pos++;
       }
     }
-    if (ch === '"') {
-      let end = pos + 1;
-      while (end < limit && s[end] !== '"') end += s[end] === '\\' ? 2 : 1;
-      if (end >= limit) this.fail('this double quoted value is never closed', open);
-      this.printableQuoted(pos + 1, end);
-      const value = this.unquoteDouble(s.slice(pos + 1, end), open);
-      if (this.tree) this.leaf(value, open, end + 1, 'double');
-      return [value, end + 1];
-    }
-    if (ch === "'") {
-      let end = pos + 1;
-      while (end < limit) {
-        if (s[end] === "'") {
-          if (s[end + 1] !== "'") break;
-          end++;
-        }
-        end++;
-      }
-      if (end >= limit) this.fail('this single quoted value is never closed', open);
-      this.printableQuoted(pos + 1, end);
-      const value = fold(s.slice(pos + 1, end)).replace(/''/g, "'");
-      if (this.tree) this.leaf(value, open, end + 1, 'single');
-      return [value, end + 1];
+    if (ch === '"' || ch === "'") {
+      const next = quotedEnd(s, pos, limit);
+      const dbl = ch === '"';
+      const kind = dbl ? 'double' : 'single';
+      if (next < 0) this.fail(`this ${kind} quoted value is never closed`, open);
+      const raw = s.slice(pos + 1, next - 1);
+      this.printableQuoted(pos + 1, next - 1);
+      const value = dbl ? this.unquoteDouble(raw, open) : fold(raw).replace(/''/g, "'");
+      if (this.tree) this.leaf(value, open, next, kind);
+      return [value, next];
     }
     let end = pos;
     // Inside a flow collection a plain value ends at any flow indicator (and in a mapping at
@@ -652,15 +642,7 @@ class Reader {
     if (first === '{' || first === '[' || first === '"' || first === "'") {
       // The value may continue on later lines: read it straight from the source.
       const [value, end] = this.flow(at, this.end, '', depth);
-      const line = this.lineOf(end, this.i - 1);
-      const tailEnd = Math.min(lineEnd(this.src, end), this.end);
-      const tail = stripComment(this.src.slice(end, tailEnd));
-      if (tail.trim() !== '') {
-        const from = end + leading(tail);
-        this.fail('unexpected content after a value', from, end + tail.trimEnd().length);
-      }
-      this.i = line + 1;
-      return value;
+      return this.endFlow(value, end);
     }
     const body = stripComment(rest);
     let text = body.trim();
@@ -724,6 +706,18 @@ class Reader {
     return value;
   }
 
+  protected endFlow(value: YamlValue, end: number): YamlValue {
+    const line = this.lineOf(end, this.i - 1);
+    const tailEnd = Math.min(lineEnd(this.src, end), this.end);
+    const tail = stripComment(this.src.slice(end, tailEnd));
+    if (tail.trim() !== '') {
+      const from = end + leading(tail);
+      this.fail('unexpected content after a value', from, end + tail.trimEnd().length);
+    }
+    this.i = line + 1;
+    return value;
+  }
+
   block(minIndent: number, depth: number): YamlValue {
     this.node = undefined;
     this.skipBlank();
@@ -739,6 +733,7 @@ class Reader {
       const out: YamlValue[] = [];
       const items: YamlNode[] | undefined = this.tree ? [] : undefined;
       let seqEnd = lineAt + 1;
+      const seqNode = this.openCol(out, undefined, items, lineAt, false);
       while (this.i < this.lines.length) {
         this.skipBlank();
         if (this.i >= this.lines.length) break;
@@ -774,9 +769,7 @@ class Reader {
           this.resync(Math.max(this.i, bad + 1, itemLine + 1), indent);
         }
       }
-      if (items) {
-        this.node = { kind: 'seq', flow: false, items, range: { start: lineAt, end: seqEnd } };
-      }
+      this.endNode(seqNode, seqEnd);
       return out;
     }
 
@@ -792,6 +785,7 @@ class Reader {
     const out: YamlMap = {};
     const pairs: YamlPair[] | undefined = this.tree ? [] : undefined;
     let mapEnd = lineAt;
+    const mapNode = this.openCol(out, pairs, undefined, lineAt, false);
     while (this.i < this.lines.length) {
       this.skipBlank();
       if (this.i >= this.lines.length) break;
@@ -808,7 +802,7 @@ class Reader {
         if (!km) this.fail('can not read a block mapping entry', ...this.lineRange(this.i));
         keyAt = (this.at[this.i] ?? 0) + indent;
         keyEnd = keyAt + km.key.length;
-        key = String(this.flow(keyAt, keyEnd, '', depth)[0]);
+        key = this.keyName(this.flow(keyAt, keyEnd, '', depth)[0]);
         const rest = cur.slice(km.length);
         const restAt = keyAt + km.length;
         this.i++;
@@ -843,16 +837,15 @@ class Reader {
         this.resync(Math.max(this.i, bad + 1, entryLine + 1), indent);
       }
     }
-    if (pairs) {
-      this.node = { kind: 'map', flow: false, pairs, range: { start: lineAt, end: mapEnd } };
-    }
+    this.endNode(mapNode, mapEnd);
     return out;
   }
 
   read(): YamlValue {
     const from = this.skip(this.start, this.end);
-    const ch = this.src[from];
-    if (from < this.end && (ch === '{' || ch === '[')) {
+    const flowAt = this.flowAt(from);
+    const ch = this.src[flowAt];
+    if (flowAt < this.end && (ch === '{' || ch === '[')) {
       const errors = this.diagnostics.list.length;
       this.rootFlow = this.tree;
       const [value, end] = this.flow(from, this.end, '', 0);
@@ -917,18 +910,42 @@ class Reader {
   }
 
   /** Tree mode: add `pair` of a later root mapping (values in `from`) to the root. */
-  merge(map: YamlMap, root: YamlMapNode, pair: YamlPair, from: YamlMap): void {
+  private merge(map: YamlMap, root: YamlMapNode, pair: YamlPair, from: YamlMap): void {
     root.range.end = Math.max(root.range.end, pair.value?.range.end ?? pair.keyRange.end);
     if (Object.hasOwn(map, pair.key)) {
       const { start, end } = pair.keyRange;
-      this.report(
-        new YamlError('YAML_SYNTAX', `duplicated mapping key \`${pair.key}\``, start, end)
+      root.pairs.push(
+        this.onDup(pair.key, start, end, false) ? pair : { key: pair.key, keyRange: pair.keyRange }
       );
-      root.pairs.push({ key: pair.key, keyRange: pair.keyRange });
       return;
     }
     if (pair.value && Object.hasOwn(from, pair.key)) map[pair.key] = from[pair.key] ?? null;
     root.pairs.push(pair);
+  }
+
+  /** Run the read, converting thrown parse errors into diagnostics. */
+  run(): YamlResult | YamlTreeResult {
+    try {
+      for (let i = this.start; i < this.end; i++) {
+        if (this.src.charCodeAt(i) !== NUL) continue;
+        const message = 'null byte is not allowed in input';
+        if (this.tree) this.report(new YamlError('YAML_SYNTAX', message, i, i + 1));
+        else this.fail(message, i);
+      }
+      const value = this.read();
+      if (!this.tree) return { value, diagnostics: this.diagnostics.list };
+      // Errors of a flow collection can be reported after later ones (its own `never closed`).
+      const list = [...this.diagnostics.list].sort((a, b) => a.range.start - b.range.start);
+      return { value, root: this.node ?? null, diagnostics: list };
+    } catch (err) {
+      if (!(err instanceof YamlError)) throw err;
+      this.diagnostics.error(err.code, `Invalid YAML: ${err.message}.`, {
+        start: err.start,
+        end: err.end,
+      });
+      if (!this.tree) return { value: null, diagnostics: this.diagnostics.list };
+      return { value: null, root: null, diagnostics: this.diagnostics.list };
+    }
   }
 }
 
@@ -945,35 +962,12 @@ export function parseYaml(
   src: string,
   options: YamlOptions & { tree?: boolean } = {}
 ): YamlResult | YamlTreeResult {
-  const start = options.start ?? 0;
-  const end = options.end ?? src.length;
-  const diagnostics = new Diagnostics();
-  const tree = options.tree === true;
-  const reader = new Reader(src, start, end, options.indent ?? '', diagnostics, tree);
-  try {
-    for (let i = start; i < end; i++) {
-      if (src.charCodeAt(i) !== NUL) continue;
-      const message = 'null byte is not allowed in input';
-      if (tree) reader.report(new YamlError('YAML_SYNTAX', message, i, i + 1));
-      else reader.fail(message, i);
-    }
-    const value = reader.read();
-    if (!tree) return { value, diagnostics: diagnostics.list };
-    // Errors of a flow collection can be reported after later ones (its own `never closed`).
-    const list = [...diagnostics.list].sort((a, b) => a.range.start - b.range.start);
-    return { value, root: reader.node ?? null, diagnostics: list };
-  } catch (err) {
-    if (!(err instanceof YamlError)) throw err;
-    diagnostics.error(err.code, `Invalid YAML: ${err.message}.`, {
-      start: err.start,
-      end: err.end,
-    });
-    if (!tree) return { value: null, diagnostics: diagnostics.list };
-    return { value: null, root: null, diagnostics: diagnostics.list };
-  }
-}
-
-/** A YAML mapping (not null, an array or a scalar). */
-export function isYamlMap(value: YamlValue | undefined): value is YamlMap {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return new YamlReader(
+    src,
+    options.start ?? 0,
+    options.end ?? src.length,
+    options.indent ?? '',
+    new Diagnostics(),
+    options.tree === true
+  ).run();
 }

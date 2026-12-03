@@ -21,6 +21,11 @@
       "types": "./dist/parser/state.d.ts",
       "default": "./dist/parser/state.js"
     },
+    "./parser/state-helpers": {
+      "mermaid-source": "./src/parser/state-helpers.ts",
+      "types": "./dist/parser/state-helpers.d.ts",
+      "default": "./dist/parser/state-helpers.js"
+    },
     "./parser/tree": {
       "mermaid-source": "./src/parser/tree.ts",
       "types": "./dist/parser/tree.d.ts",
@@ -166,6 +171,11 @@
       "types": "./dist/layout/pin.d.ts",
       "default": "./dist/layout/pin.js"
     },
+    "./layout/points-box": {
+      "mermaid-source": "./src/layout/points-box.ts",
+      "types": "./dist/layout/points-box.d.ts",
+      "default": "./dist/layout/points-box.js"
+    },
     "./layout/symbol-end": {
       "mermaid-source": "./src/layout/symbol-end.ts",
       "types": "./dist/layout/symbol-end.d.ts",
@@ -205,6 +215,11 @@
       "mermaid-source": "./src/parser/support.ts",
       "types": "./dist/parser/support.d.ts",
       "default": "./dist/parser/support.js"
+    },
+    "./parser/document": {
+      "mermaid-source": "./src/parser/document.ts",
+      "types": "./dist/parser/document.d.ts",
+      "default": "./dist/parser/document.js"
     },
     "./testing/layout-invariants": {
       "mermaid-source": "./src/testing/layout-invariants.ts"

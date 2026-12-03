@@ -16,10 +16,11 @@
  * text after it, it starts a comment (D513).
  */
 import { ExpectedTable, Kind } from '@mermaid-js/core/parser-kit';
-import { RailroadParser, RULE_START } from '../parser.ts';
+import { NotationParser } from '../notation.ts';
+import { RULE_START } from '../parser.ts';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { RailroadParseOptions } from '../parser.ts';
-import { repeatBounds, stringValue } from '../convert.ts';
+import { repeatBounds } from '../convert.ts';
 import { T } from '../tokens.ts';
 import { choice, leaf, optional, repetition, sequence } from '../tree.ts';
 import type { Draft } from '../tree.ts';
@@ -46,7 +47,7 @@ const EXPECTED = new ExpectedTable([
   ['the end of the text', [Kind.EOF]],
 ]);
 
-export class AbnfParser extends RailroadParser {
+export class AbnfParser extends NotationParser {
   protected readonly defines = [T.Equals];
   protected readonly expected = EXPECTED;
 
@@ -93,28 +94,15 @@ export class AbnfParser extends RailroadParser {
 
   /** `STRING | NUMVAL | NAME | '(' Alternation ')' | '[' Alternation ']'` */
   private primary(): Draft {
-    this.startElement(PRIMARY);
-    const k = this.kind();
-    const j = this.i;
-    const range = this.range();
-    if (k === T.String || k === T.NumVal) {
-      this.i++;
-      const text =
-        k === T.String ? this.written(j, (s) => stringValue('railroadAbnf', s)) : this.written(j);
-      return leaf('terminal', text, range);
-    }
-    if (k === T.Id) {
-      this.i++;
-      const name = this.written(j);
-      this.reference(name, range);
-      return leaf('nonterminal', name, range);
-    }
-    if (k !== T.LParen && k !== T.LBracket) this.fail(PRIMARY);
-    this.i++;
-    const inner = this.nested(range, () => this.alternation());
-    const close = this.expect(k === T.LParen ? T.RParen : T.RBracket);
-    if (k === T.LParen) return inner;
-    return this.deep(optional(inner, this.span(j, close)));
+    return this.primaryAtom(
+      PRIMARY,
+      () => this.alternation(),
+      (k, j, range) => {
+        if (k !== T.NumVal) return undefined;
+        this.i++;
+        return leaf('terminal', this.written(j), range);
+      }
+    );
   }
 
   protected override explain(want: readonly number[]): string | undefined {

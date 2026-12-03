@@ -69,24 +69,34 @@ interface C4DbV12 {
   getRels(): Record<string, unknown>[];
 }
 
-/** A value v12 stored, as a string: `{ text }` unwrapped, entities decoded. */
-function asText(v: unknown): string {
-  if (typeof v === 'object' && v !== null && 'text' in v) {
-    const text = (v as { text: unknown }).text;
-    return typeof text === 'string' ? v12DecodeEntities(text) : JSON.stringify(text);
-  }
+function primitiveText(v: unknown): string {
   if (typeof v === 'string') return v12DecodeEntities(v);
   if (typeof v === 'number') return String(v);
   return JSON.stringify(v);
 }
 
+function objectText(v: object): string {
+  if (!('text' in v)) return JSON.stringify(v);
+  const text = (v as { text: unknown }).text;
+  return typeof text === 'string' ? v12DecodeEntities(text) : JSON.stringify(text);
+}
+
+/** A value v12 stored, as a string: `{ text }` unwrapped, entities decoded. */
+function asText(v: unknown): string {
+  return typeof v === 'object' && v !== null ? objectText(v) : primitiveText(v);
+}
+
+const isIncludedField = (
+  item: Record<string, unknown>,
+  structural: ReadonlySet<string>,
+  key: string
+): boolean => !structural.has(key) && item[key] !== undefined && item[key] !== null;
+
 /** Every field of `item` but the structural ones, by name. */
 function fields(item: Record<string, unknown>, structural: ReadonlySet<string>): C4Fields {
   const out: C4Fields = {};
   for (const key of Object.keys(item).sort()) {
-    const v = item[key];
-    if (structural.has(key) || v === undefined || v === null) continue;
-    out[key] = asText(v);
+    if (isIncludedField(item, structural, key)) out[key] = asText(item[key]);
   }
   return out;
 }

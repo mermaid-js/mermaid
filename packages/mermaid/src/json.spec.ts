@@ -95,8 +95,8 @@ describe('JSON diagrams through the public API (#1521)', () => {
     ]) {
       expect(m.detectType(text), text).toBe('json');
     }
-    expect(DETECTORS.at(-1)?.type).toBe('json');
-    expect(DETECTORS.at(-1)?.pattern.source).toBe('^\\s*json(?:-beta)?(?![\\w-])');
+    expect(DETECTORS.slice(-2).map((d) => d.type)).toEqual(['json', 'yaml']);
+    expect(DETECTORS.at(-2)?.pattern.source).toBe('^\\s*json(?:-beta)?(?![\\w-])');
   });
 
   it('does not detect a JSON document with no header (D793)', () => {

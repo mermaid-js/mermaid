@@ -66,29 +66,32 @@ interface XyChartDb {
   getAccDescription(): string;
 }
 
+const linearAxis = (a: V12Axis): { title: string; min: number; max: number } => ({
+  title: v12DecodeEntities(a.title),
+  min: a.min ?? 0,
+  max: a.max ?? 0,
+});
+
+const xAxisSnapshot = (x: V12Axis): XyChartSnapshot['xAxis'] =>
+  x.type === 'band'
+    ? {
+        type: 'band',
+        title: v12DecodeEntities(x.title),
+        categories: (x.categories ?? []).map(v12DecodeEntities),
+      }
+    : { type: 'linear', ...linearAxis(x) };
+
 /** The snapshot of v12's DB right after the oracle's parse (the parity normaliser). */
 export function xyChartV12Snapshot(raw: unknown): XyChartSnapshot {
   const db = raw as XyChartDb;
   const data = db.getXYChartData();
-  const x = data.xAxis;
   return {
     orientation: db.getChartConfig().chartOrientation,
     title: v12DecodeEntities(db.getDiagramTitle()),
     accTitle: v12DecodeEntities(db.getAccTitle()),
     accDescr: v12DecodeEntities(db.getAccDescription()),
-    xAxis:
-      x.type === 'band'
-        ? {
-            type: 'band',
-            title: v12DecodeEntities(x.title),
-            categories: (x.categories ?? []).map(v12DecodeEntities),
-          }
-        : { type: 'linear', title: v12DecodeEntities(x.title), min: x.min ?? 0, max: x.max ?? 0 },
-    yAxis: {
-      title: v12DecodeEntities(data.yAxis.title),
-      min: data.yAxis.min ?? 0,
-      max: data.yAxis.max ?? 0,
-    },
+    xAxis: xAxisSnapshot(data.xAxis),
+    yAxis: linearAxis(data.yAxis),
     plots: data.plots.map((p) => ({
       type: p.type,
       title: v12DecodeEntities(p.title),

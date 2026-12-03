@@ -14,12 +14,12 @@
  * `.` is the special `.`. At most one prefix and one suffix (`!!x` and `x?*` are errors).
  */
 import { ExpectedTable, Kind } from '@mermaid-js/core/parser-kit';
-import { RailroadParser, RULE_START } from '../parser.ts';
+import { NotationParser } from '../notation.ts';
+import { RULE_START } from '../parser.ts';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { RailroadParseOptions } from '../parser.ts';
-import { stringValue } from '../convert.ts';
 import { T } from '../tokens.ts';
-import { choice, leaf, literalSpecial, optional, repetition, sequence } from '../tree.ts';
+import { choice, literalSpecial, sequence } from '../tree.ts';
 import type { Draft } from '../tree.ts';
 
 const PRIMARY = [T.String, T.Id, T.LParen, T.Dot];
@@ -49,7 +49,7 @@ function label(d: Draft): string {
   return '(...)';
 }
 
-export class PegParser extends RailroadParser {
+export class PegParser extends NotationParser {
   protected readonly defines = [T.Arrow];
   protected readonly expected = EXPECTED;
 
@@ -100,40 +100,20 @@ export class PegParser extends RailroadParser {
     this.tested(SUFFIX);
     const k = this.kind();
     if (!SUFFIX.includes(k)) return inner;
-    const range = { start, end: this.range(this.i++).end };
-    if (k === T.Question) return this.deep(optional(inner, range));
-    return this.deep(repetition(inner, k === T.Plus ? 1 : 0, Infinity, range));
+    return this.quantified(inner, k, { start, end: this.range(this.i++).end });
   }
 
   /** `STRING | ID | '(' OrderedChoice ')' | '.'` */
   private primary(): Draft {
-    this.startElement(PRIMARY);
-    const k = this.kind();
-    const j = this.i;
-    const range = this.range();
-    if (k === T.String) {
-      this.i++;
-      return leaf(
-        'terminal',
-        this.written(j, (s) => stringValue('railroadPeg', s)),
-        range
-      );
-    }
-    if (k === T.Id) {
-      this.i++;
-      const name = this.written(j);
-      this.reference(name, range);
-      return leaf('nonterminal', name, range);
-    }
-    if (k === T.Dot) {
-      this.i++;
-      return literalSpecial('.', range);
-    }
-    if (k !== T.LParen) this.fail(PRIMARY);
-    this.i++;
-    const inner = this.nested(range, () => this.orderedChoice());
-    this.expect(T.RParen);
-    return inner;
+    return this.primaryAtom(
+      PRIMARY,
+      () => this.orderedChoice(),
+      (k, _j, range) => {
+        if (k !== T.Dot) return undefined;
+        this.i++;
+        return literalSpecial('.', range);
+      }
+    );
   }
 
   protected override explain(want: readonly number[]): string | undefined {

@@ -10,6 +10,7 @@
 // `abductClusterEdgesForOptimizationFixture`. Go's `grouping.AddCluster` is `addCluster` here:
 // the port has no grouping stage yet. Go validates each fixture with `layoutgraph.Validate`,
 // which #1479 ports.
+import { addCluster } from '../grouping/clusters.ts';
 import type { Box } from '../geo/box.ts';
 import { Orientation } from '../geo/orientation.ts';
 import { copyPoint, newPoint } from '../geo/point.ts';
@@ -82,24 +83,8 @@ export function newContainerOrientationFixture(
   return { graph: g, root, nodes };
 }
 
-/** Go's `grouping.AddCluster`. */
-export function addCluster(graph: Graph, cluster: Cluster): void {
-  addNewNodeToContainer(graph, cluster.container, cluster.vessel);
-  for (const node of cluster.nodes) node.cluster = cluster;
-  const children = graph.containers.get(cluster.container) ?? [];
-  graph.containers.set(
-    cluster.container,
-    children.filter((child) => child.cluster !== cluster)
-  );
-  for (const node of cluster.nodes) {
-    graph.nodes = graph.nodes.filter((n) => n !== node);
-    node.container = undefined;
-  }
-  graph.clusters.set(cluster.vessel, cluster);
-}
-
 /** Go's `abductClusterEdgesForOptimizationFixture` (cluster_optimization_test.go). */
-export function abductClusterEdges(cluster: Cluster): void {
+export function abductClusterEdgesForFixture(cluster: Cluster): void {
   const abductions: EdgeAbduction[] = [];
   for (const edge of (cluster.graph as Graph).edges) {
     if (edge.from.cluster === cluster) {
@@ -168,7 +153,7 @@ export function newClusterContainerOrientationFixture(width: number): {
   addCluster(graph, cluster);
   resizeCluster(cluster, vessel, UNMETERED_GROUP_GEOMETRY);
   syncClusterGeometry(cluster);
-  abductClusterEdges(cluster);
+  abductClusterEdgesForFixture(cluster);
   nodes.push(vessel);
   return { fixture, cluster };
 }

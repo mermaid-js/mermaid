@@ -363,6 +363,25 @@ function withDirectives(comments: Hole[], directives: readonly Range[], from: nu
   return all;
 }
 
+/** First char after `%%` on the line starting at `q` (skipping blanks and directives), or -1. */
+function commentAt(src: string, q: number, past: (i: number) => number): number {
+  for (q = past(q); q < src.length && isSpace(src.charCodeAt(q)); q = past(q + 1));
+  if (src.charCodeAt(q) !== PERCENT) return -1;
+  const second = past(q + 1);
+  if (src.charCodeAt(second) !== PERCENT) return -1;
+  const third = past(second + 1);
+  return third < src.length && src.charCodeAt(third) !== LBRACE && !isNl(src.charCodeAt(third))
+    ? third
+    : -1;
+}
+
+function skipCrLf(src: string, e: number, min = 0): number {
+  let n = e;
+  if (src.charCodeAt(n) === CR) n++;
+  if (src.charCodeAt(n) === LF) n++;
+  return n === e ? e + min : n;
+}
+
 /** Directive spans plus the line comments v12 removed after them. */
 function holes(src: string, from: number, directives: readonly Range[]): Hole[] {
   if (directives.length === 0 && !src.includes('%%', from)) return [];
@@ -384,40 +403,18 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
   };
   let ls = from;
   while (ls < src.length) {
-    // Skip whitespace (and removed directives) from this line start.
-    let q = ls;
-    if (directives.length === 0) {
-      while (q < src.length && isSpace(src.charCodeAt(q))) q++;
-    } else {
-      while (q < src.length) {
-        const r = dirAt(q);
-        if (r) q = r.end;
-        else if (isSpace(src.charCodeAt(q))) q++;
-        else break;
-      }
-    }
-    const second = src.charCodeAt(q) === PERCENT ? past(q + 1) : q + 1;
-    const third = src.charCodeAt(second) === PERCENT ? past(second + 1) : second + 1;
-    if (
-      src.charCodeAt(q) === PERCENT &&
-      src.charCodeAt(second) === PERCENT &&
-      src.charCodeAt(third) !== LBRACE &&
-      third < src.length &&
-      !isNl(src.charCodeAt(third))
-    ) {
-      let e = lineEnd(third);
-      if (src.charCodeAt(e) === CR) e++;
-      if (src.charCodeAt(e) === LF) e++;
+    const third = commentAt(src, ls, past);
+    if (third >= 0) {
+      const e = skipCrLf(src, lineEnd(third));
       out.push({ start: ls, end: e, kind: 'comment' });
       ls = e;
       continue;
     }
-    // No comment from any line start up to q; continue at the first line start after q.
-    const e = nextLine(q);
+    const e = nextLine(ls);
     if (e >= src.length) break;
-    ls = e + (src.charCodeAt(e) === CR && src.charCodeAt(e + 1) === LF ? 2 : 1);
+    ls = skipCrLf(src, e, 1);
   }
-  return directives.length === 0 ? out : withDirectives(out, directives, from);
+  return directives.length > 0 ? withDirectives(out, directives, from) : out;
 }
 
 // A removed span inside the range, or right before it (then the text before is not src's).
@@ -469,36 +466,21 @@ export function cook(src: string, start: number, end: number, view: SourceView):
   let out = '';
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
+    let r: number;
     if (isQuoted(mask, offsets, i)) {
       out += "'";
-      continue;
-    }
-    if (c === CR) {
+    } else if (c === CR) {
       out += '\n';
       i = crEnd(text, offsets, i);
-      continue;
+    } else if (c === HASH && (r = entityEnd(text, i, to)) > 0) {
+      out += entityRef(text.slice(i + 1, r));
+      i = r;
+    } else if (braceNewline && (r = braceBlanks(text, i, from, to, c)) !== NO_BRACE_CASE) {
+      out += braceText(c, r);
+      i = r < NO_BRACE_CASE ? NO_BRACE_CASE - 1 - r : r;
+    } else {
+      out += text[i];
     }
-    if (c === HASH) {
-      const j = entityEnd(text, i, to);
-      if (j > 0) {
-        out += entityRef(text.slice(i + 1, j));
-        i = j;
-        continue;
-      }
-    }
-    if (
-      braceNewline &&
-      (c === RBRACE || (i === from && text.charCodeAt(i - 1) === RBRACE && isSpace(c)))
-    ) {
-      if (c === RBRACE) out += '}';
-      const r = braceBlanks(text, i, to, c === RBRACE);
-      if (r !== NO_BRACE_CASE) {
-        if (r < NO_BRACE_CASE) out += '\n';
-        i = r < NO_BRACE_CASE ? NO_BRACE_CASE - 1 - r : r;
-        continue;
-      }
-    }
-    out += text[i];
   }
   return out;
 }
@@ -552,13 +534,20 @@ function lastNewline(text: string, from: number, to: number): number {
   return -1;
 }
 
+const braceText = (c: number, r: number): string =>
+  (c === RBRACE ? '}' : '') + (r < NO_BRACE_CASE ? '\n' : '');
+
 /**
- * The blanks after a `}` (`brace`, at `i`) or at the start of a range that follows one. Returns
+ * The blanks after a `}` (at `i`) or at the start of a range that follows one. Returns
  * the index to continue from (`i` itself when the blanks are kept), `NO_BRACE_CASE` when the
  * character is to be copied, or, for a collapsed line break to emit, `NO_BRACE_CASE - 1 - k`
  * for the index `k` to continue from.
  */
-function braceBlanks(text: string, i: number, to: number, brace: boolean): number {
+function braceBlanks(text: string, i: number, from: number, to: number, c: number): number {
+  const brace = c === RBRACE;
+  if (!brace && (i !== from || text.charCodeAt(i - 1) !== RBRACE || !isSpace(c))) {
+    return NO_BRACE_CASE;
+  }
   const at = brace ? i + 1 : i;
   const j = blanksEnd(text, at, to);
   const nl = lastNewline(text, at, j);
@@ -569,7 +558,7 @@ function braceBlanks(text: string, i: number, to: number, brace: boolean): numbe
     const k = text.charCodeAt(nl) === CR && text.charCodeAt(nl + 1) === LF ? nl + 1 : nl;
     return NO_BRACE_CASE - 1 - k;
   }
-  return brace ? i : NO_BRACE_CASE;
+  return NO_BRACE_CASE;
 }
 
 /** The first offset into `view.text` whose source offset is at or after `at`. */

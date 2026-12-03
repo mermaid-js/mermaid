@@ -79,32 +79,84 @@ interface GanttDbV12 {
 }
 
 const text = (v: unknown): unknown => (typeof v === 'string' ? v12DecodeEntities(v) : v);
+const optText = (v: string | undefined): string | null =>
+  v === undefined ? null : v12DecodeEntities(v);
+
+interface CallAcc {
+  weekend: string;
+  weekday: string | null;
+  clicks: unknown[][];
+  sectionOf: (number | null)[];
+  section: number;
+}
+
+function pushClicks(clicks: unknown[][], method: string, args: readonly unknown[]): void {
+  const [ids, ...rest] = args;
+  for (const id of String(ids).split(',')) clicks.push([method, text(id), ...rest.map(text)]);
+}
+
+function recordStructureCall(acc: CallAcc, method: string, args: readonly unknown[]): void {
+  if (method === 'addSection') acc.section++;
+  else if (method === 'addTask') acc.sectionOf.push(acc.section < 0 ? null : acc.section);
+  else pushClicks(acc.clicks, method, args);
+}
+
+function recordCall(acc: CallAcc, method: string, args: readonly unknown[]): void {
+  if (method === 'setWeekend') {
+    acc.weekend = String(args[0]);
+    return;
+  }
+  if (method === 'setWeekday') {
+    acc.weekday = String(args[0]);
+    return;
+  }
+  recordStructureCall(acc, method, args);
+}
+
+function readOracleCalls(): CallAcc {
+  const acc: CallAcc = {
+    weekend: 'saturday',
+    weekday: null,
+    clicks: [],
+    sectionOf: [],
+    section: -1,
+  };
+  for (const [method, args] of ganttOracleCalls()) recordCall(acc, method, args);
+  return acc;
+}
+
+function taskSnapshot(t: RawTaskV12, section: number | null): GanttTaskSnapshot {
+  return {
+    id: v12DecodeEntities(t.id),
+    text: v12DecodeEntities(t.task),
+    section,
+    tags: {
+      active: !!t.active,
+      done: !!t.done,
+      crit: !!t.crit,
+      milestone: !!t.milestone,
+      vert: !!t.vert,
+    },
+    start:
+      t.raw.startTime.type === 'prevTaskEnd'
+        ? null
+        : v12DecodeEntities(t.raw.startTime.startData ?? ''),
+    end: v12DecodeEntities(t.raw.endTime.data),
+    prevId: optText(t.prevTaskId),
+    order: t.order,
+  };
+}
 
 export function ganttV12Snapshot(dbValue: unknown): GanttSnapshot {
   const db = dbValue as GanttDbV12;
-  let weekend = 'saturday';
-  let weekday: string | null = null;
-  const clicks: unknown[][] = [];
-  const sectionOf: (number | null)[] = [];
-  let section = -1;
-  for (const [method, args] of ganttOracleCalls()) {
-    if (method === 'setWeekend') weekend = String(args[0]);
-    else if (method === 'setWeekday') weekday = String(args[0]);
-    else if (method === 'addSection') section++;
-    else if (method === 'addTask') sectionOf.push(section < 0 ? null : section);
-    else {
-      const [ids, ...rest] = args;
-      for (const id of String(ids).split(',')) clicks.push([method, text(id), ...rest.map(text)]);
-    }
-  }
+  const { weekend, weekday, clicks, sectionOf } = readOracleCalls();
   return {
     title: v12DecodeEntities(db.getDiagramTitle()),
     accTitle: v12DecodeEntities(db.getAccTitle()),
     accDescr: v12DecodeEntities(db.getAccDescription()),
     dateFormat: v12DecodeEntities(db.getDateFormat()),
     axisFormat: v12DecodeEntities(db.getAxisFormat()),
-    tickInterval:
-      db.getTickInterval() === undefined ? null : v12DecodeEntities(db.getTickInterval() ?? ''),
+    tickInterval: optText(db.getTickInterval()),
     todayMarker: v12DecodeEntities(db.getTodayMarker()),
     includes: db.getIncludes().map(v12DecodeEntities),
     excludes: db.getExcludes().map(v12DecodeEntities),
@@ -113,25 +165,9 @@ export function ganttV12Snapshot(dbValue: unknown): GanttSnapshot {
     weekday,
     weekend,
     sections: db.getSections().map(v12DecodeEntities),
-    tasks: (ganttOracleTasks() as RawTaskV12[]).map((t, i) => ({
-      id: v12DecodeEntities(t.id),
-      text: v12DecodeEntities(t.task),
-      section: sectionOf[i] ?? null,
-      tags: {
-        active: !!t.active,
-        done: !!t.done,
-        crit: !!t.crit,
-        milestone: !!t.milestone,
-        vert: !!t.vert,
-      },
-      start:
-        t.raw.startTime.type === 'prevTaskEnd'
-          ? null
-          : v12DecodeEntities(t.raw.startTime.startData ?? ''),
-      end: v12DecodeEntities(t.raw.endTime.data),
-      prevId: t.prevTaskId === undefined ? null : v12DecodeEntities(t.prevTaskId),
-      order: t.order,
-    })),
+    tasks: (ganttOracleTasks() as RawTaskV12[]).map((t, i) =>
+      taskSnapshot(t, sectionOf[i] ?? null)
+    ),
     clicks,
   };
 }

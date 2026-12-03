@@ -19,6 +19,11 @@ export interface JsonString extends JsonValueBase {
   readonly type: 'string';
   /** The string's text, escapes decoded. */
   readonly value: string;
+  /**
+   * Whether line breaks in `value` are drawn as separate lines (YAML literal blocks `|`, `|-`,
+   * `|+`; D869). JSON strings leave this unset and escape line breaks as `\n`.
+   */
+  readonly multiline?: true;
 }
 
 export interface JsonNumber extends JsonValueBase {
@@ -54,8 +59,19 @@ export interface JsonArray extends JsonValueBase {
   readonly items: readonly JsonValue[];
 }
 
+/** A YAML alias `*name` referencing an earlier anchored node (D870). */
+export interface JsonAlias extends JsonValueBase {
+  readonly type: 'alias';
+  /** The anchor name without `*`. */
+  readonly name: string;
+  /** The AST id of the anchored node. */
+  readonly target: string;
+  /** The anchored scalar when the anchor sits on a scalar (which has no box). */
+  readonly scalar?: JsonScalar;
+}
+
 export type JsonScalar = JsonString | JsonNumber | JsonBoolean | JsonNull;
-export type JsonValue = JsonScalar | JsonObject | JsonArray;
+export type JsonValue = JsonScalar | JsonObject | JsonArray | JsonAlias;
 
 /** `classDef name styles` (#1525): a repeat of the name adds its styles. */
 export interface JsonClassDef {
