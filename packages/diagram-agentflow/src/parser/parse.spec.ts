@@ -256,6 +256,7 @@ describe('agentflow diagnostics (D461)', () => {
     expect(errors(af(' D @{ shape: task }'))).toEqual(['UNEXPECTED']);
     expect(errors(af(' D\t@{ shape: task }'))).toEqual(['UNEXPECTED']);
     expect(errors(af(' A --> B @{ shape: task }'))).toEqual(['UNEXPECTED']);
+    expect(errors(af(' D@{ shape: task } & E @{ shape: tool }'))).toEqual(['UNEXPECTED']);
   });
 
   it("keeps 12.2.0's rule after metadata: only `&` may follow its blanks (D621)", () => {

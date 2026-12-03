@@ -108,10 +108,9 @@ const DIALECT: FlowParserDialect<FlowBuilder, FlowParseOptions> = {
       },
     }),
   destructLink,
-  // v12 12.3.0's `node shapeData spaceList` (D621); swimlane-beta shares it.
-  blanksAfterData: true,
-  // 12.4.0's `node SPACE shapeData` (mermaid-js/mermaid#8591); swimlane-beta shares it.
-  blanksBeforeData: true,
+  // v12 12.3.0's `node shapeData spaceList` (D621) and 12.4.0's `node SPACE shapeData`
+  // (mermaid-js/mermaid#8591); swimlane-beta shares them.
+  dataBlanks: true,
 };
 
 interface Frame {

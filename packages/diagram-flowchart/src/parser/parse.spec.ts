@@ -328,8 +328,21 @@ describe('flowchart parse', () => {
         });
       });
 
-      it('rejects a line break before `@{`', () => {
-        expect(errors(`${header}\n      D\n@{ shape: rounded }`)).not.toEqual([]);
+      // Checked against mermaid 12.4.0, the oracle (D873).
+      it('takes the blank after a bracket shape or a class', () => {
+        expect(model('D[text] @{ shape: circle }').nodes).toEqual([['D', 'circle', 'text']]);
+        const r = parse(`${header}\n      D:::cls @{ shape: circle }`);
+        expect(r.diagnostics).toEqual([]);
+        expect(r.model.vertices.map((v) => [v.id, v.type, v.classes])).toEqual([
+          ['D', 'circle', ['cls']],
+        ]);
+      });
+
+      it('rejects a line break before `@{`, and a blank between two `@{ … }`', () => {
+        expect(errors(`${header}\n      D\n@{ shape: rounded }`)).toEqual(['UNEXPECTED']);
+        expect(errors(`${header}\n      D @{ shape: circle } @{ label: Hi }`)).toEqual([
+          'UNEXPECTED',
+        ]);
       });
     }
   );

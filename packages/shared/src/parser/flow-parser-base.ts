@@ -146,17 +146,14 @@ export interface FlowParserDialect<B extends FlowParserBuilder, O extends FlowPa
   /** v12's `destructLink`: an arrow's text, and the text that opened its label if any. */
   destructLink(end: string, start?: string): FlowLinkInfo;
   /**
-   * v12 12.3.0's `node shapeData spaceList` (D621): blanks after `@{ … }` may end the node, so
-   * an edge id, a link or the end of the statement may follow them. Off, as in 12.2.0, only
-   * `&` and another node may.
+   * The blanks v12's flowchart allows around `@{ … }`. Before it, as in 12.4.0's
+   * `node SPACE shapeData` (mermaid-js/mermaid#8591): spaces and tabs, not a line break, may
+   * come between a node and its `@{`. After it, as in 12.3.0's `node shapeData spaceList`
+   * (D621): the blanks may end the node, so an edge id, a link or the end of the statement may
+   * follow them. Off, as in 12.2.0, `@{` follows the node directly and only `&` and another node
+   * may follow its blanks.
    */
-  readonly blanksAfterData: boolean;
-  /**
-   * v12 12.4.0's `node SPACE shapeData` (mermaid-js/mermaid#8591): spaces and tabs, not a line
-   * break, may come between a node and its `@{ … }`, in a lone node, an edge's target and each
-   * node of an `&` chain. Off, as before, `@{` must follow the node directly.
-   */
-  readonly blanksBeforeData: boolean;
+  readonly dataBlanks: boolean;
 }
 
 /** The `maxNodes`, `maxEdges` and `inheritDir` a builder is made with, from the parse options. */

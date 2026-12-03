@@ -285,44 +285,41 @@ export abstract class FlowParser<
     node.range = { start: node.range.start, end: data.range.end };
   }
 
-  /** `A`, `A@{…}`, `A & B & …`: the nodes, each also pushed to `chain`. */
+  /**
+   * `A`, `A@{…}`, `A & B & …`: the nodes, each also pushed to `chain`. With the dialect's
+   * `dataBlanks`, blanks (no line break) may come before `@{`: 12.4.0's flowchart
+   * `node SPACE shapeData` (mermaid-js/mermaid#8591). The lexer makes one `Space` of a run of
+   * blanks, as v12's `SPACE` was.
+   */
   private node(chain: (FlowNodeStmt | FlowEdge)[]): FlowNodeStmt[] {
     const { T, tb } = this;
-    const nodes = [this.styledVertex()];
-    chain.push(nodes[0] as FlowNodeStmt);
+    let last = this.styledVertex();
+    const nodes = [last];
+    chain.push(last);
     for (;;) {
-      const last = nodes[nodes.length - 1] as FlowNodeStmt;
-      const data = this.shapeDataOpt();
+      this.tested(tb.SHAPE_DATA);
+      if (
+        this.dialect.dataBlanks &&
+        this.kind() === T.Space &&
+        this.kind(this.i + 1) === T.ShapeData
+      )
+        this.i++;
+      const data = this.kind() === T.ShapeData ? this.shapeData() : undefined;
       this.tested(tb.SPACE);
-      const more = this.kind() === T.Space && this.ampersand(data !== undefined);
-      const next = more ? this.styledVertex() : undefined;
-      if (data !== undefined) this.applyData(last, data);
-      if (next === undefined) return nodes;
+      const next =
+        this.kind() === T.Space && this.ampersand(!!data) ? this.styledVertex() : undefined;
+      if (data) this.applyData(last, data);
+      if (!next) return nodes;
       nodes.push(next);
       chain.push(next);
+      last = next;
     }
-  }
-
-  /**
-   * `@{ … }` at the cursor, or after the blanks there when the dialect's `blanksBeforeData` is
-   * on. A line break before `@{` is no blank: the node ends there.
-   */
-  private shapeDataOpt(): FlowShapeData | undefined {
-    const { T, tb } = this;
-    this.tested(tb.SHAPE_DATA);
-    if (this.kind() === T.ShapeData) return this.shapeData();
-    // 12.4.0's flowchart `node SPACE shapeData` (mermaid-js/mermaid#8591); the lexer makes one
-    // `Space` token of a run of blanks, as v12's `SPACE` was.
-    if (!this.dialect.blanksBeforeData || this.kind() !== T.Space) return undefined;
-    if (this.kind(this.i + 1) !== T.ShapeData) return undefined;
-    this.i++;
-    return this.shapeData();
   }
 
   /**
    * The blanks at the cursor and a ` & ` after them: whether another node follows. `afterData`
    * is whether the node before had `@{ … }`, which only `&` may follow on its line unless the
-   * dialect's `blanksAfterData` is on.
+   * dialect's `dataBlanks` is on.
    */
   private ampersand(afterData: boolean): boolean {
     const { T, tb } = this;
@@ -334,7 +331,7 @@ export abstract class FlowParser<
     if (this.kind() !== T.Amp) {
       // In 12.2.0's grammar blanks after `@{ … }` must lead to `&` (v12 drops them before a line
       // break); 12.3.0's flowchart lets them end the node (D621).
-      if (afterData && !this.dialect.blanksAfterData)
+      if (afterData && !this.dialect.dataBlanks)
         this.fail(
           [T.Amp],
           `after ${tb.dataName} \`@{ … }\` only \`&\` and another node may follow on the line`
