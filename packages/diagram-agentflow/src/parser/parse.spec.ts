@@ -250,6 +250,15 @@ describe('agentflow AST and symbols (D468)', () => {
 });
 
 describe('agentflow diagnostics (D461)', () => {
+  // mermaid-js/mermaid#8591 changed v12's flowchart grammar only (mermaid-js/mermaid-v13#1638).
+  it('rejects a blank before metadata, as v12 does', () => {
+    expect(errors(af(' D@{ shape: task }'))).toEqual([]);
+    expect(errors(af(' D @{ shape: task }'))).toEqual(['UNEXPECTED']);
+    expect(errors(af(' D\t@{ shape: task }'))).toEqual(['UNEXPECTED']);
+    expect(errors(af(' A --> B @{ shape: task }'))).toEqual(['UNEXPECTED']);
+    expect(errors(af(' D@{ shape: task } & E @{ shape: tool }'))).toEqual(['UNEXPECTED']);
+  });
+
   it("keeps 12.2.0's rule after metadata: only `&` may follow its blanks (D621)", () => {
     expect(errors(af(' a@{ shape: rect } e1@--> b'))).toEqual(['UNEXPECTED']);
     expect(errors(af(' a@{ shape: rect } ;'))).toEqual(['UNEXPECTED']);
