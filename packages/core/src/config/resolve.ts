@@ -403,15 +403,18 @@ function check(
   const walkObject = (value: Plain, node: KeyTree, path: string): Plain => {
     const out: Plain = {};
     for (const [key, child] of Object.entries(value)) {
-      const at = path === '' ? key : `${path}.${key}`;
-      // A `null` grid coordinate reaches the grid engine, which rejects it as v12 did (D871).
+      // A `null` in a `grid.placements` entry is kept, to become `NaN` below: `merge` keeps that,
+      // and the grid engine rejects it as v12 rejected the `null` (D871). Every other `null` is
+      // dropped, here and by `merge`. The test is on the entry's path, so a key whose name holds
+      // a dot (`grid: { 'placements.x': ~ }`) is no entry.
       if (
         POLLUTION_KEYS.has(key) ||
         child === undefined ||
-        (child === null && !at.startsWith('grid.placements.'))
+        (child === null && !path.startsWith('grid.placements.'))
       ) {
         continue;
       }
+      const at = path === '' ? key : `${path}.${key}`;
       const childNode = typeof node === 'object' ? node[key] : 'open';
       if (childNode === undefined) {
         warn({
@@ -451,7 +454,7 @@ function check(
       }
       const kept = walkValue(child, childNode, at, key);
       if (kept !== undefined) {
-        out[key] = kept;
+        out[key] = kept ?? NaN;
       }
     }
     return out;
@@ -558,8 +561,7 @@ function balancedCss(value: string): string {
  */
 function merge(dst: Plain, src: Plain): void {
   for (const [key, value] of Object.entries(src)) {
-    // A `null` that `check` kept (a grid coordinate, D871) fills a gap; it never clears a value.
-    if (value === undefined || (value === null && key in dst) || POLLUTION_KEYS.has(key)) {
+    if (value === undefined || value === null || POLLUTION_KEYS.has(key)) {
       continue;
     }
     const current = dst[key];

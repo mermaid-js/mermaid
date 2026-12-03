@@ -38,7 +38,10 @@ export const GRID_CONFIG_KEYS: ReadonlySet<string> = new Set([
 const HORIZONTAL: readonly unknown[] = ['left', 'center', 'right'];
 const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
 
-/** How v12 shows a coordinate it rejects: `"2"` (string), `1.5` (number), `null` (null). */
+/**
+ * How v12 shows a coordinate it rejects: `"2"` (string), `1.5` (number), `null` (null). Core's
+ * config check turns a `null` in `grid.placements` into `NaN` (D871), so `NaN` shows as `null`.
+ */
 function shown(value: unknown): string {
   if (typeof value === 'string') return JSON.stringify(value);
   if (typeof value !== 'object' || value === null) return String(value);
@@ -46,7 +49,8 @@ function shown(value: unknown): string {
 }
 
 /** `GRID_INVALID_COORDINATE`, v12's message: the placement, the field, the value and its type. */
-function invalid(id: string, field: string, value: unknown): MermaidError {
+function invalid(id: string, field: string, given: unknown): MermaidError {
+  const value = Number.isNaN(given) ? null : given;
   const kind = value === null ? 'null' : typeof value;
   const message = `Invalid ${field} for placement "${id}": expected a safe integer; received ${shown(value)} (${kind}).`;
   return new MermaidError('SEMANTIC', message, {

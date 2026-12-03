@@ -198,6 +198,18 @@ describe('grid placements through render (D871)', () => {
     expect((e as MermaidError).diagnostics.map((d) => d.code)).toEqual(['GRID_INVALID_COORDINATE']);
   });
 
+  it('rejects a null in front matter over an initialize() value, and shows it as null', async () => {
+    const { m } = gridMermaid();
+    m.initialize({ grid: { placements: { A: { row: 1 } } } } as never);
+    const e = await m.render('c', grid('flowchart TB\n  A --> B', { A: '{ row: ~ }' })).then(
+      () => undefined,
+      (err: unknown) => err
+    );
+    expect((e as MermaidError).diagnostics.map((d) => d.message)).toEqual([
+      'Invalid row for placement "A": expected a safe integer; received null (null).',
+    ]);
+  });
+
   it('reads no placement and rejects nothing under another layout', async () => {
     const { m } = gridMermaid();
     const text =
