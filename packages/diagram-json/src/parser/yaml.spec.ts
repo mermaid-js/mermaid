@@ -277,6 +277,143 @@ describe('parseYamlDiagram flat tracer (#1627)', () => {
       members: [{ key: 'a', value: { type: 'number', text: '1' } }],
     });
   });
+
+  it('marks literal block scalars (|, |-, |+) as multiline and leaves folded (>) and other strings plain (#1629)', () => {
+    const src = [
+      'yaml',
+      'clip: |',
+      '  line 1',
+      '  line 2',
+      'strip: |-',
+      '  line 1',
+      '  line 2',
+      'keep: |+',
+      '  line 1',
+      '',
+      'indented: |2',
+      '    two spaces',
+      'folded: >',
+      '  joined',
+      '  line',
+      'foldedStrip: >-',
+      '  single',
+      '  line',
+      'quoted: "a\\nb"',
+      '',
+    ].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'clip', value: { type: 'string', value: 'line 1\nline 2\n', multiline: true } },
+        { key: 'strip', value: { type: 'string', value: 'line 1\nline 2', multiline: true } },
+        { key: 'keep', value: { type: 'string', value: 'line 1\n\n', multiline: true } },
+        { key: 'indented', value: { type: 'string', value: '  two spaces\n', multiline: true } },
+        { key: 'folded', value: { type: 'string', value: 'joined line\n' } },
+        { key: 'foldedStrip', value: { type: 'string', value: 'single line' } },
+        { key: 'quoted', value: { type: 'string', value: 'a\nb' } },
+      ],
+    });
+    if (model.root?.type !== 'object') throw new Error('expected object');
+    expect('multiline' in model.root.members[4]!.value).toBe(false);
+    expect('multiline' in model.root.members[5]!.value).toBe(false);
+    expect('multiline' in model.root.members[6]!.value).toBe(false);
+  });
+
+  it('preserves numbers as written and classifies JSON-schema scalars (#1629)', () => {
+    const src = [
+      'yaml',
+      'float: 1.0 # trailing comment',
+      'sci: 1e3',
+      'negSci: -2.5E-4',
+      'hex: 0x1F',
+      'oct: 0o755',
+      'bin: 0b1010',
+      'negZero: -0',
+      'inf: .inf',
+      'negInf: -.Inf',
+      'posInf: +.INF',
+      'nan: .nan',
+      'capNan: .NaN',
+      'flow: [1.0, 0x1F, .inf]',
+      'bools: [true, True, TRUE, false, False, FALSE]',
+      'nulls: [null, Null, NULL, ~]',
+      'leadingZero: 0123',
+      'empty:',
+      'strings: ["1.0", \'true\', "null", 1.2.3, 1_000, Infinity, NaN, yes]',
+      '',
+    ].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'float', value: { type: 'number', text: '1.0' } },
+        { key: 'sci', value: { type: 'number', text: '1e3' } },
+        { key: 'negSci', value: { type: 'number', text: '-2.5E-4' } },
+        { key: 'hex', value: { type: 'number', text: '0x1F' } },
+        { key: 'oct', value: { type: 'number', text: '0o755' } },
+        { key: 'bin', value: { type: 'number', text: '0b1010' } },
+        { key: 'negZero', value: { type: 'number', text: '-0' } },
+        { key: 'inf', value: { type: 'number', text: '.inf' } },
+        { key: 'negInf', value: { type: 'number', text: '-.Inf' } },
+        { key: 'posInf', value: { type: 'number', text: '+.INF' } },
+        { key: 'nan', value: { type: 'number', text: '.nan' } },
+        { key: 'capNan', value: { type: 'number', text: '.NaN' } },
+        {
+          key: 'flow',
+          value: {
+            type: 'array',
+            items: [
+              { type: 'number', text: '1.0' },
+              { type: 'number', text: '0x1F' },
+              { type: 'number', text: '.inf' },
+            ],
+          },
+        },
+        {
+          key: 'bools',
+          value: {
+            type: 'array',
+            items: [
+              { type: 'boolean', value: true },
+              { type: 'boolean', value: true },
+              { type: 'boolean', value: true },
+              { type: 'boolean', value: false },
+              { type: 'boolean', value: false },
+              { type: 'boolean', value: false },
+            ],
+          },
+        },
+        {
+          key: 'nulls',
+          value: {
+            type: 'array',
+            items: [{ type: 'null' }, { type: 'null' }, { type: 'null' }, { type: 'null' }],
+          },
+        },
+        { key: 'leadingZero', value: { type: 'number', text: '0123' } },
+        { key: 'empty', value: { type: 'null' } },
+        {
+          key: 'strings',
+          value: {
+            type: 'array',
+            items: [
+              { type: 'string', value: '1.0' },
+              { type: 'string', value: 'true' },
+              { type: 'string', value: 'null' },
+              { type: 'string', value: '1.2.3' },
+              { type: 'string', value: '1_000' },
+              { type: 'string', value: 'Infinity' },
+              { type: 'string', value: 'NaN' },
+              { type: 'string', value: 'yes' },
+            ],
+          },
+        },
+      ],
+    });
+  });
 });
 
 describe('YAML error diagnostics (#1627)', () => {

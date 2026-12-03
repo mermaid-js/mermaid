@@ -382,6 +382,7 @@ describe('YAML accTitle, accDescr, comments, body boundary and indentation (#162
       'boundary/indented-markdown',
       'boundary/indented-markdown-sep',
       'boundary/indented-statements-unindented-body',
+      'boundary/indented-sep-unindented-body',
     ]) {
       const r = parseYamlDiagram(fixture(name));
       expect(r.diagnostics, name).toEqual([]);
@@ -392,6 +393,8 @@ describe('YAML accTitle, accDescr, comments, body boundary and indentation (#162
   it.each([
     ['boundary/error-under-indented-after-stmt', 'YAML_SYNTAX/error', 4, 1],
     ['boundary/error-under-indented-after-sep', 'YAML_SYNTAX/error', 5, 1],
+    ['boundary/error-under-indented-after-leading-sep-scalar', 'YAML_SYNTAX/error', 4, 2],
+    ['boundary/error-under-indented-after-leading-sep-flow', 'YAML_SYNTAX/error', 4, 2],
     ['boundary/error-tab-body-after-stmt', 'YAML_SYNTAX/error', 3, 1],
     ['boundary/error-body-failure-suppresses-path-warnings', 'YAML_SYNTAX/error', 3, 4],
     ['boundary/front-matter-line-numbers', 'JSON_PARSE/error', 6, 11],
@@ -401,4 +404,17 @@ describe('YAML accTitle, accDescr, comments, body boundary and indentation (#162
     expect([p.line, p.column]).toEqual([line, column]);
     expect(p.root).toBeUndefined();
   });
+
+  it.each(['boundary/error-brace-in-statement', 'boundary/error-bracket-in-statement'])(
+    'does not enter JSON body mode on `{` or `[` in a malformed statement (%s)',
+    (name) => {
+      const source = fixture(name);
+      const r = parseYamlDiagram(source, { keepTokens: true });
+      expect(codes(r)).toEqual(['JSON_PARSE/error']);
+      expect(r.model.root).toBeUndefined();
+      const tokens = r.tokens!;
+      const lastNonEofEnd = tokens.end[tokens.length - 2]!;
+      expect(lastNonEofEnd).toBeLessThanOrEqual(source.indexOf('a: 1'));
+    }
+  );
 });

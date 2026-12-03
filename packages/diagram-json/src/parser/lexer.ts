@@ -201,7 +201,7 @@ class JsonLexer {
   constructor(
     private readonly src: string,
     directives: readonly Range[],
-    private readonly allowHeader = true
+    private readonly statementOnly = false
   ) {
     this.directiveEnd = new Map(directives.map((d) => [d.start, d.end]));
   }
@@ -314,8 +314,10 @@ class JsonLexer {
   }
 
   private punctuation(kind: number, i: number): void {
-    if (kind === T.LBrace || kind === T.LBracket) this.depth++;
-    else if ((kind === T.RBrace || kind === T.RBracket) && this.depth > 0) this.depth--;
+    if (!this.statementOnly) {
+      if (kind === T.LBrace || kind === T.LBracket) this.depth++;
+      else if ((kind === T.RBrace || kind === T.RBracket) && this.depth > 0) this.depth--;
+    }
     this.take(kind, i + 1);
   }
 
@@ -326,7 +328,7 @@ class JsonLexer {
     const fits =
       kind !== undefined &&
       (this.depth === 0 || VALUE_WORDS.has(kind)) &&
-      (this.allowHeader || kind !== T.Header);
+      (!this.statementOnly || kind !== T.Header);
     if (fits && (kind === T.AccTitle || kind === T.AccDescr)) return this.accessibility(kind, end);
     this.take(fits ? kind : Kind.Error, end);
     if (fits) this.statement = STATEMENT_MODE[kind];
@@ -474,7 +476,7 @@ export function lexYamlStatements(
 ): YamlLexResult {
   const w = new TokenWriter();
   if (header && header.end > header.start) w.push(T.Header, header.start, header.end);
-  const lexer = new JsonLexer(src, directives, false);
+  const lexer = new JsonLexer(src, directives, true);
   const bodyStart = scanYamlStatementLines(src, from, lexer, w);
   return { tokens: w.finish(src), bodyStart };
 }

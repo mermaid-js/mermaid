@@ -317,8 +317,8 @@ function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
   const lines = collectLines(src, bodyStart);
   const firstIdx = nextContentLine(lines, 0);
   if (firstIdx < 0) return undefined;
-  const indent = leadingSpaces(lines[firstIdx]!.text);
-  const first = inspectFirstLine(lines, firstIdx, indent);
+  const markerIndent = leadingSpaces(lines[firstIdx]!.text);
+  const first = inspectFirstLine(lines, firstIdx, markerIndent);
   if (first.kind === 'empty') return undefined;
   if (first.kind === 'error') {
     const start = lines[firstIdx]!.start;
@@ -328,10 +328,11 @@ function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
       contentIdx: first.contentIdx,
       start,
       end: start,
-      indent,
+      indent: markerIndent,
       error: first.error,
     };
   }
+  const indent = leadingSpaces(lines[first.contentIdx]!.text);
   const scanned = scanBodyMarkers(lines, first.contentIdx, indent, src.length);
   if (!scanned) return undefined;
   return {
@@ -545,14 +546,21 @@ function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): B
     };
   }
   if (typeof value === 'number') {
-    const text = src.slice(range.start, range.end) || String(value);
+    const text = src.slice(range.start, range.end).trim() || String(value);
     return {
       value: { type: 'number', text, path, ast, range },
       node: { id: ast, type: 'Number', range },
     };
   }
   return {
-    value: { type: 'string', value, path, ast, range },
+    value: {
+      type: 'string',
+      value,
+      ...(node.style === 'literal' ? { multiline: true as const } : {}),
+      path,
+      ast,
+      range,
+    },
     node: { id: ast, type: 'String', range },
   };
 }
