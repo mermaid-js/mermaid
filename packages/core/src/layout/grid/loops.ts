@@ -8,7 +8,10 @@
  *   run `APPROACH + TRACK` out; each further loop on the side is wider and further out;
  * - with a label, the far run is long enough to carry the label and far enough out for the label
  *   to clear the box. Where the side is too short for ports that far apart, the loop keeps its
- *   ports and widens past the corners beyond `SHOULDER` (v12's "shoulder" route).
+ *   ports and widens past the corners beyond `SHOULDER` (v12's "shoulder" route);
+ * - with a label that has no room beside the box, a mast (`mastOn`): out of a left or right
+ *   side, up or down past the box, to a run of its own that carries the label. v12 gets such a
+ *   loop from its search and its label pass; here it is a shape, which is v13's own.
  */
 import type { Point, Side, Size } from '../types.ts';
 import type { Rect } from './edges.ts';
@@ -34,9 +37,21 @@ export interface Loop {
   points: number[];
   /** Where the label goes: the middle of the far run. */
   label: Point;
-  /** What the loop and its label cover. */
-  bounds: Rect;
+  /** What the loop and its label cover, as one or more boxes. */
+  bounds: Rect[];
 }
+
+/** The box around `points`. */
+function around(points: readonly Point[]): Rect {
+  return {
+    x0: Math.min(...points.map((p) => p.x)),
+    y0: Math.min(...points.map((p) => p.y)),
+    x1: Math.max(...points.map((p) => p.x)),
+    y1: Math.max(...points.map((p) => p.y)),
+  };
+}
+
+const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
 
 /**
  * The `index`-th loop on `side` of box `b`, made to carry a label of size `label` when it is
@@ -87,21 +102,63 @@ export function loopOn(
   const edge = { left: b.x0, right: b.x1, top: b.y0, bottom: b.y1 }[side];
   const world = (u: number, out: number): Point =>
     upright ? { x: edge + sign * out, y: u } : { x: u, y: edge + sign * out };
-  const points = local.flatMap(([u, out]) => {
-    const p = world(u, out);
-    return [p.x, p.y];
-  });
-  const far = world(mid, depth + across / 2);
   const reach = Math.max(wide, along / 2);
-  const corners = [world(mid - reach, 0), world(mid + reach, 0), far];
   return {
-    points,
+    points: flat(local.map(([u, out]) => world(u, out))),
     label: world(mid, depth),
-    bounds: {
-      x0: Math.min(...corners.map((p) => p.x)),
-      y0: Math.min(...corners.map((p) => p.y)),
-      x1: Math.max(...corners.map((p) => p.x)),
-      y1: Math.max(...corners.map((p) => p.y)),
-    },
+    bounds: [
+      around([world(mid - reach, 0), world(mid + reach, 0), world(mid, depth + across / 2)]),
+    ],
+  };
+}
+
+/** Where a mast goes. */
+export interface Mast {
+  /** The middle of its two ports on the side, and the room they have about it. */
+  at: number;
+  room: number;
+  /** The y of its run that is nearer to the box. */
+  level: number;
+  /** It runs up from its ports; else down. */
+  up: boolean;
+  /** Its label's run leads away from the box; else back over it. */
+  away: boolean;
+}
+
+/**
+ * A loop on the left or right `side` of box `b` that carries a label of size `label` on a run
+ * of its own, above or below the box: two runs out of the side, along it to `m.level`, and
+ * there a level run as long as the label, with the label on it, and back.
+ */
+export function mastOn(b: Rect, side: Side, label: Size, m: Mast): Loop {
+  const d = m.up ? -1 : 1;
+  const half = Math.min(PORT_GAP / 2, m.room / 4);
+  // The port the mast leads away from first has the run nearer to the box.
+  const [inner, outer] = [m.at + d * half, m.at - d * half];
+  const [o1, o2] = [APPROACH, APPROACH + 2 * half];
+  const far = m.level + d * (label.height / 2 + CLEAR);
+  const length = label.width + 2 * CLEAR + MARGIN;
+  // The label's run starts at the run it does not have to cross.
+  const [from, end] = m.away ? [o1, o2 + length] : [o2, o1 - length];
+  const local: [number, number][] = [
+    [m.away ? inner : outer, 0],
+    [m.away ? inner : outer, from],
+    [far, from],
+    [far, end],
+    [m.level, end],
+    [m.level, o1 + o2 - from],
+    [m.away ? outer : inner, o1 + o2 - from],
+    [m.away ? outer : inner, 0],
+  ];
+  const sign = side === 'left' ? -1 : 1;
+  const edge = side === 'left' ? b.x0 : b.x1;
+  const world = (u: number, out: number): Point => ({ x: edge + sign * out, y: u });
+  return {
+    points: flat(local.map(([u, out]) => world(u, out))),
+    label: world(far, (from + end) / 2),
+    bounds: [
+      around([world(outer, 0), world(m.level, o2)]),
+      around([world(m.level, from), world(far + (d * label.height) / 2, end)]),
+    ],
   };
 }

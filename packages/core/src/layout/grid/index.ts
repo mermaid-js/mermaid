@@ -13,8 +13,9 @@ import { layoutGrid } from './grid.ts';
  * turn the grid, and `spacing`, `routing`, `availableWidth`, `grid` (the cell grid), `align`,
  * edge `sides`, `ports` and `border`, node `pin` and group `algorithm` are not read. Routes are
  * at right angles and run around every node, every group that holds neither end and every group
- * title (D877); where no route exists the engine throws `GRID_ROUTE_NOT_FOUND`, and when the
- * routing budget is spent it warns `GRID_ROUTE_BUDGET_EXHAUSTED`. Deterministic.
+ * title (D877); where no route exists the engine throws `GRID_ROUTE_NOT_FOUND`, when the
+ * routing budget is spent it warns `GRID_ROUTE_BUDGET_EXHAUSTED`, and when a route is left on
+ * another edge's label it warns `GRID_ROUTE_THROUGH_LABEL`. Deterministic.
  */
 export const grid: LayoutEngine = (graph, ctx) => layoutGrid(graph, ctx);
 

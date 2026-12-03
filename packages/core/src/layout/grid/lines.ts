@@ -10,10 +10,10 @@
  *   of each gap and `LANE` px to either side, so that edges that must share a gap do not have
  *   to share a line. A lane is open along its container;
  * - lanes between boxes that share a row or a column of their container, as the items stacked in
- *   one cell do, open along that row or column and outwards from it like a box's lines.
+ *   one cell do, open along that row or column and outwards from it like a box's lines;
+ * - a lane on each side of a group's title, through the group and outwards from it.
  *
- * The sides of every box are lines too, so that a port is a crossing of two lines, but routes do
- * not run along them.
+ * A port is where such a line meets a side of a box. Routes do not run along the sides.
  *
  * v12's router (develop a9d92c6abe, `layout-algorithms/grid/routerTopology.ts`, by timmy-wright)
  * builds a sparse visibility graph per container; the lines that are open here are the ones such
@@ -59,7 +59,7 @@ const span = (r: Rect, axis: Axis): Span => (axis === 'x' ? [r.x0, r.x1] : [r.y0
 const ALL: Span = [-Infinity, Infinity];
 
 /** `spans` in order, with those that touch or overlap joined. */
-function merged(spans: readonly Span[]): [number, number][] {
+export function merged(spans: readonly (readonly [number, number])[]): [number, number][] {
   const out: [number, number][] = [];
   for (const [lo, hi] of [...spans].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
     const last = out[out.length - 1];
@@ -69,30 +69,35 @@ function merged(spans: readonly Span[]): [number, number][] {
   return out;
 }
 
-/** The lanes of the gap from `lo` to `hi`: its middle, and one to either side where it is wide. */
-function lanes(lo: number, hi: number): number[] {
+/**
+ * The lanes of the gap from `lo` to `hi`: its middle, and one to either side where it is wide
+ * and the lines are not `coarse`.
+ */
+function lanes(lo: number, hi: number, coarse: boolean): number[] {
   const half = (hi - lo) / 2;
   if (half <= 0) return [];
-  return half - LANE >= LANE_ROOM ? [lo + half - LANE, lo + half, lo + half + LANE] : [lo + half];
+  return !coarse && half - LANE >= LANE_ROOM
+    ? [lo + half - LANE, lo + half, lo + half + LANE]
+    : [lo + half];
 }
 
 /**
  * Lanes along `axis` for the boxes of one container, open along `along` (the container's extent
- * the other way): in each gap between the boxes, and `OUTER` lanes on each side of them all,
- * inside `limit` (the container's extent on `axis`) where there is one.
+ * the other way): in each gap between the boxes, and `OUTER` lanes on each side of them all
+ * (one when `coarse`), inside `limit` (the container's extent on `axis`) where there is one.
  */
 function gapLanes(
   rects: readonly Rect[],
   axis: Axis,
-  limit: Span | undefined,
-  along: Span,
+  [limit, along]: readonly [Span | undefined, Span],
+  coarse: boolean,
   out: Track[]
 ): void {
   const m = merged(rects.map((r) => span(r, axis)));
   if (m.length === 0) return;
   const at: number[] = [];
-  for (let i = 1; i < m.length; i++) at.push(...lanes(m[i - 1]![1], m[i]![0]));
-  for (let k = 1; k <= OUTER; k++) {
+  for (let i = 1; i < m.length; i++) at.push(...lanes(m[i - 1]![1], m[i]![0], coarse));
+  for (let k = 1; k <= (coarse ? 1 : OUTER); k++) {
     const lo = m[0]![0] - k * LANE;
     const hi = m[m.length - 1]![1] + k * LANE;
     if (!limit || lo >= limit[0] + CORNER) at.push(lo);
@@ -114,7 +119,7 @@ function gapLanes(
  * items stacked in one cell, and through a cell that is empty, where the container's own gaps
  * (`gapLanes`) have none.
  */
-function bandLanes(rects: readonly Rect[], axis: Axis, out: Track[]): void {
+function bandLanes(rects: readonly Rect[], axis: Axis, coarse: boolean, out: Track[]): void {
   const other: Axis = axis === 'x' ? 'y' : 'x';
   const sorted = [...rects].sort((a, b) => span(a, other)[0] - span(b, other)[0]);
   let band: Rect[] = [];
@@ -123,7 +128,7 @@ function bandLanes(rects: readonly Rect[], axis: Axis, out: Track[]): void {
   const flush = (): void => {
     const m = merged(band.map((r) => span(r, axis)));
     for (let i = 1; i < m.length; i++) {
-      for (const at of lanes(m[i - 1]![1], m[i]![0]))
+      for (const at of lanes(m[i - 1]![1], m[i]![0], coarse))
         out.push({ upright: axis === 'x', at, lo: start, hi: end, solid: true, rays: true });
     }
   };
@@ -151,14 +156,17 @@ export interface Demand {
   ys: number[];
 }
 
-/** Where the lines through a box with `demand` cross its side from `lo` to `hi`, besides `more`. */
-function slots(lo: number, hi: number, demand: Demand, more: readonly number[]): number[] {
+/**
+ * Where the lines through a box with `demand` cross its side from `lo` to `hi`, besides `more`.
+ * `coarse` lines leave the slots for further edges out.
+ */
+function slots([lo, hi]: Span, demand: Demand, more: readonly number[], coarse: boolean): number[] {
   const mid = (lo + hi) / 2;
   const room = (hi - lo) / 2 - CORNER;
   const out = [mid, ...more];
   // A second edge on the side keeps `APART` from the first where the side has the room, and a
   // slot where it does not; a box with many edges gets a further pair of slots.
-  if (demand.degree > 1 && room >= SLOT) {
+  if (!coarse && demand.degree > 1 && room >= SLOT) {
     const o = room >= APART ? APART : SLOT;
     out.push(mid - o, mid + o);
     if (demand.degree > 3 && room >= 2 * o) out.push(mid - 2 * o, mid + 2 * o);
@@ -191,6 +199,21 @@ function ordered(must: number[], may: number[]): Float64Array {
   return Float64Array.from(out);
 }
 
+/** The index of the line of sorted `a` that stands for `v`: the nearest, a dropped line's neighbour. */
+export function lineOf(a: Float64Array, v: number): number {
+  let i = 0;
+  for (let hi = a.length; i < hi; ) {
+    const mid = (i + hi) >> 1;
+    if (a[mid]! < v) i = mid + 1;
+    else hi = mid;
+  }
+  if (i < a.length && a[i] === v) return i;
+  const before = i > 0 && v - a[i - 1]! < NEAR ? i - 1 : -1;
+  const after = i < a.length && a[i]! - v < NEAR ? i : -1;
+  if (before >= 0 && after >= 0) return v - a[before]! <= a[after]! - v ? before : after;
+  return Math.max(before, after);
+}
+
 export interface Lines {
   /** The upright lines, in order. */
   xs: Float64Array;
@@ -200,46 +223,65 @@ export interface Lines {
 }
 
 /** The tracks through the boxes that edges end at (`demands`, by box index). */
-function boxTracks(scene: Scene, demands: ReadonlyMap<number, Demand>): Track[] {
+function boxTracks(scene: Scene, demands: ReadonlyMap<number, Demand>, coarse: boolean): Track[] {
   const out: Track[] = [];
   for (const [i, demand] of demands) {
     const b = scene.boxes[i]!;
     // An edge between a group and a box in it runs inside the group.
     const solid = b.kind === 'group';
-    for (const at of slots(b.x0, b.x1, demand, demand.xs))
+    for (const at of slots([b.x0, b.x1], demand, demand.xs, coarse))
       out.push({ upright: true, at, lo: b.y0, hi: b.y1, solid, rays: true });
-    for (const at of slots(b.y0, b.y1, demand, demand.ys))
+    for (const at of slots([b.y0, b.y1], demand, demand.ys, coarse))
       out.push({ upright: false, at, lo: b.x0, hi: b.x1, solid, rays: true });
   }
   return out;
 }
 
+/**
+ * A lane on each side of every group's title, through the group and on from it, so that a route
+ * into the group on its title's side has a line that is clear of the title.
+ */
+function titleLanes(scene: Scene, out: Track[]): void {
+  for (const [group, title] of scene.titles) {
+    const g = scene.boxes[group]!;
+    const t = scene.boxes[title]!;
+    for (const at of [t.x0 - NEAR, t.x1 + NEAR]) {
+      if (at < g.x0 + CORNER || at > g.x1 - CORNER) continue;
+      out.push({ upright: true, at, lo: g.y0, hi: g.y1, solid: true, rays: true });
+    }
+  }
+}
+
 /** The lanes of every container of `scene`. */
-function laneTracks(scene: Scene): Track[] {
+function laneTracks(scene: Scene, coarse: boolean): Track[] {
   const out: Track[] = [];
+  titleLanes(scene, out);
   for (const [container, items] of scene.children) {
     const rects = items.map((i) => scene.boxes[i]!);
     const own = container < 0 ? undefined : scene.boxes[container]!;
     for (const axis of ['x', 'y'] as const) {
       const along = own ? span(own, axis === 'x' ? 'y' : 'x') : ALL;
-      gapLanes(rects, axis, own && span(own, axis), along, out);
-      bandLanes(rects, axis, out);
+      gapLanes(rects, axis, [own && span(own, axis), along], coarse, out);
+      bandLanes(rects, axis, coarse, out);
     }
   }
   return out;
 }
 
-/** The lattice lines of `scene` and where they are open; `demands` is by box index. */
-export function latticeLines(scene: Scene, demands: ReadonlyMap<number, Demand>): Lines {
+/**
+ * The lattice lines of `scene` and where they are open; `demands` is by box index. `coarse`
+ * lines are fewer, for a large diagram: one lane in each gap, and through each box only its
+ * centre lines and the lines its edges ask for.
+ */
+export function latticeLines(
+  scene: Scene,
+  demands: ReadonlyMap<number, Demand>,
+  coarse: boolean
+): Lines {
   const must = { x: [] as number[], y: [] as number[] };
   const may = { x: [] as number[], y: [] as number[] };
-  for (const b of scene.boxes) {
-    if (b.kind === 'title') continue;
-    must.x.push(b.x0, b.x1);
-    must.y.push(b.y0, b.y1);
-  }
-  const fixed = boxTracks(scene, demands);
-  const free = laneTracks(scene);
+  const fixed = boxTracks(scene, demands, coarse);
+  const free = laneTracks(scene, coarse);
   for (const t of fixed) must[t.upright ? 'x' : 'y'].push(t.at);
   for (const t of free) may[t.upright ? 'x' : 'y'].push(t.at);
   return { xs: ordered(must.x, may.x), ys: ordered(must.y, may.y), tracks: [...fixed, ...free] };

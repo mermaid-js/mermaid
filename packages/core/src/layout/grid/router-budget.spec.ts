@@ -8,7 +8,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel } from '../types.ts';
-import { edge, graph, group, issues, lay, leaf, rightAngled, points } from './router.fixtures.ts';
+import {
+  clustered,
+  edge,
+  graph,
+  group,
+  issues,
+  lay,
+  leaf,
+  rightAngled,
+  points,
+} from './router.fixtures.ts';
 import { LIMITS } from './router.ts';
 
 const EXHAUSTED = 'GRID_ROUTE_BUDGET_EXHAUSTED';
@@ -94,6 +104,31 @@ describe('grid router: large diagrams', () => {
       expect(issues(g, model)).toEqual([]);
     }
   );
+
+  // What the uniform boxes above hide: boxes of mixed sizes share no lines, so the lattice has
+  // a line or more for each of them.
+  it(
+    'routes 300 boxes of mixed sizes in 15 groups and 413 edges within its budget, through no box',
+    { timeout: 60_000 },
+    () => {
+      const g = clustered(15, 20, 413, 11);
+      const { model, warnings } = lay(g);
+      expect(warnings).not.toContain(EXHAUSTED);
+      expect(issues(g, model)).toEqual([]);
+      for (const e of g.edges) expect(rightAngled(points(model, e.id))).toBe(true);
+    }
+  );
+
+  it('searches for the edges its budget reaches when it does not reach them all', () => {
+    const g = clustered(6, 12, 120, 5);
+    const all = lay(g);
+    expect(all.warnings).not.toContain(EXHAUSTED);
+    // A fifth of the budget: some edges are drawn straight, the others keep a route with turns.
+    const few = lay(g, {}, { ...LIMITS, total: 4_000 });
+    expect(few.warnings).toContain(EXHAUSTED);
+    const turned = g.edges.filter((e) => points(few.model, e.id).length > 2);
+    expect(turned.length).toBeGreaterThan(0);
+  });
 
   it('routes 200 edges that each go around a box within its budget', { timeout: 60_000 }, () => {
     const g = blocked(200);

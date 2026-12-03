@@ -7,17 +7,21 @@
  * diagram on the grid that brings the same situation about.
  */
 import { describe, expect, it } from 'vitest';
+import type { LayoutGraph, LayoutModel, Size } from '../types.ts';
 import {
   edge,
   graph,
+  group,
   issues,
   labelRect,
   lay,
   leaf,
   points,
   rect,
+  runs,
   through,
 } from './router.fixtures.ts';
+import { LIMITS } from './router.ts';
 
 const small = { width: 20, height: 20 };
 
@@ -98,26 +102,76 @@ describe('grid labels: on their own edge', () => {
     expect(Math.min(...loop.map(([x]) => x))).toBe(model.edges.get('loop')!.label!.x);
   });
 
-  it('places a loop label like any other where no side has room for a loop that carries it', () => {
-    const g = graph(
+  /** A box with an edge on each of its four sides and a labelled loop; `parent` puts all in a group. */
+  const hub = (label: Size, parent?: string): LayoutGraph =>
+    graph(
       [
-        leaf('above', { row: 1, column: 2 }),
-        leaf('left', { row: 2, column: 1 }),
-        leaf('hub', { row: 2, column: 2 }),
-        leaf('right', { row: 2, column: 3 }),
-        leaf('below', { row: 3, column: 2 }),
+        leaf('above', { row: 1, column: 2 }, parent),
+        leaf('left', { row: 2, column: 1 }, parent),
+        leaf('hub', { row: 2, column: 2 }, parent),
+        leaf('right', { row: 2, column: 3 }, parent),
+        leaf('below', { row: 3, column: 2 }, parent),
       ],
       [
         edge('in-top', 'above', 'hub'),
         edge('in-left', 'left', 'hub'),
         edge('out-right', 'hub', 'right'),
         edge('out-bottom', 'hub', 'below'),
-        edge('loop', 'hub', 'hub', { label: { width: 190, height: 56 } }),
-      ]
+        edge('loop', 'hub', 'hub', { label }),
+      ],
+      parent ? [group(parent)] : []
     );
+
+  /** Whether the label of `id` has its centre on a run of its edge. */
+  const onRoute = (model: LayoutModel, id: string): boolean => {
+    const at = model.edges.get(id)!.label!;
+    return runs(points(model, id)).some(
+      ([a, b]) =>
+        at.x >= Math.min(a[0], b[0]) - 0.5 &&
+        at.x <= Math.max(a[0], b[0]) + 0.5 &&
+        at.y >= Math.min(a[1], b[1]) - 0.5 &&
+        at.y <= Math.max(a[1], b[1]) + 0.5
+    );
+  };
+
+  it('lets a loop that carries its label share a side with another edge', () => {
+    const g = hub({ width: 90, height: 20 });
+    const { model } = lay(g, { rowGap: 120, columnGap: 240 });
+    expect(issues(g, model)).toEqual([]);
+    expect(onRoute(model, 'loop')).toBe(true);
+    const box = rect(model, 'hub');
+    const label = labelRect(g, model, 'loop');
+    // On the left side, as v12 has it, clear of the box and of the port of the edge that is there.
+    expect(model.edges.get('loop')!.ports).toEqual({ source: 'left', target: 'left' });
+    expect(label.x1).toBeLessThanOrEqual(box.x0 - 6);
+    const taken = points(model, 'in-left').at(-1)![1];
+    for (const end of [points(model, 'loop')[0]!, points(model, 'loop').at(-1)!])
+      expect(Math.abs(end[1] - taken)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('carries a label that has no room beside its box on a run of its own, past the box', () => {
+    // Fixture 34: neighbours on all four sides, and a label wider than any gap.
+    const g = hub({ width: 190, height: 56 });
+    const { model } = lay(g, { rowGap: 32, columnGap: 48 });
+    expect(issues(g, model)).toEqual([]);
+    expect(onRoute(model, 'loop')).toBe(true);
+    expect(model.edges.get('loop')!.ports).toEqual({ source: 'left', target: 'left' });
+    const label = labelRect(g, model, 'loop');
+    for (const id of ['above', 'left', 'hub', 'right', 'below']) {
+      const box = rect(model, id);
+      const apart =
+        label.x1 <= box.x0 || box.x1 <= label.x0 || label.y1 <= box.y0 || box.y1 <= label.y0;
+      expect(apart).toBe(true);
+    }
+  });
+
+  it('places a loop label like any other where nothing that carries it has room', () => {
+    // The same boxes in a group: a run long enough for the label would leave the group.
+    const g = hub({ width: 190, height: 56 }, 'g');
     const { model } = lay(g, { rowGap: 32, columnGap: 48 });
     expect(issues(g, model)).toEqual([]);
     expect(model.edges.get('loop')!.label).toBeDefined();
+    expect(points(model, 'loop')).toHaveLength(4);
   });
 
   it('keeps end labels clear of every box and of the other labels', () => {
@@ -153,6 +207,27 @@ describe('grid labels: other edges', () => {
     const crossing = Array.from({ length: 5 }, (_, i) => points(model, `v-${i}`));
     for (const route of crossing) expect(through(route, label)).toBe(false);
     expect(crossing.some((route) => route.length > 2)).toBe(true);
+  });
+
+  it('warns once when a route is left on a label', () => {
+    const g = graph(
+      [
+        leaf('top', { row: 1, column: 2 }),
+        leaf('left', { row: 2, column: 1 }),
+        leaf('right', { row: 2, column: 3 }),
+        leaf('bottom', { row: 3, column: 2 }),
+      ],
+      [
+        edge('across', 'left', 'right', { label: { width: 60, height: 20 } }),
+        edge('down', 'top', 'bottom'),
+      ]
+    );
+    expect(lay(g).warnings).toEqual([]);
+    // Each search may do enough to find the straight routes, and too little to find a way round.
+    const { model, warnings } = lay(g, {}, { ...LIMITS, search: 30 });
+    expect(warnings).toEqual(['GRID_ROUTE_THROUGH_LABEL']);
+    expect(issues(g, model)).toEqual([]);
+    expect(through(points(model, 'down'), labelRect(g, model, 'across'))).toBe(true);
   });
 
   it('routes around a label 400 px wide, every route still at its own two boxes', () => {

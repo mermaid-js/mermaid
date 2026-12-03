@@ -10,7 +10,7 @@
  */
 import type { Side } from '../types.ts';
 import type { Rect } from './edges.ts';
-import { lowerBound, type Lattice } from './lattice.ts';
+import { crossingOn, lowerBound, type Lattice } from './lattice.ts';
 import { APART, CORNER, SLOT } from './lines.ts';
 import type { Port } from './search.ts';
 
@@ -67,7 +67,7 @@ function atTitle(end: End, side: Side, at: number): boolean {
   const t = end.title;
   if (!t || side === 'left' || side === 'right') return false;
   const low = t.y0 - end.box.y0 > end.box.y1 - t.y1;
-  return (side === 'bottom') === low && at >= t.x0 - CORNER && at <= t.x1 + CORNER;
+  return (side === 'bottom') === low && at >= t.x0 && at <= t.x1;
 }
 
 /**
@@ -78,42 +78,34 @@ export function portsOf(l: Lattice, end: End, leaving: boolean): Port[] {
   // The route runs out of the box at its source and into it at its target, or the other way
   // round where it runs inside the box.
   return SIDES.flatMap((side, outward) =>
-    sidePorts(l, end, side, leaving !== end.inside ? outward : outward ^ 2)
+    sidePorts(l, end, side, leaving !== end.inside ? outward : outward ^ 2, leaving)
   );
 }
 
-/** One side of a box on the lattice. */
-interface SideLine {
-  /** The lattice lines that cross the side, and the stretch of them the side spans. */
-  lines: Float64Array;
-  lo: number;
-  hi: number;
-  /** A crossing on the side is `base + k * stride` for the crossing line `k`. */
-  base: number;
-  stride: number;
-}
-
-function sideLine(l: Lattice, b: Rect, side: Side): SideLine {
-  if (side === 'left' || side === 'right') {
-    const base = lowerBound(l.xs, side === 'left' ? b.x0 : b.x1);
-    return { lines: l.ys, lo: b.y0, hi: b.y1, base, stride: l.nx };
-  }
-  const base = lowerBound(l.ys, side === 'top' ? b.y0 : b.y1) * l.nx;
-  return { lines: l.xs, lo: b.x0, hi: b.x1, base, stride: 1 };
-}
-
-/** The ports on one `side` of `end`, for a route that runs in direction `dir` there. */
-function sidePorts(l: Lattice, end: End, side: Side, dir: number): Port[] {
+/**
+ * The ports on one `side` of `end`, for a route that runs in direction `dir` there: where a line
+ * meets the side clear of its corners and runs on from it, away from the box when `leaving`.
+ */
+function sidePorts(l: Lattice, end: End, side: Side, dir: number, leaving: boolean): Port[] {
   const out: Port[] = [];
-  const { lines, lo, hi, base, stride } = sideLine(l, end.box, side);
+  const b = end.box;
+  const level = side === 'top' || side === 'bottom';
+  // The lines that cross the side, the stretch of them the side spans, and where the side is.
+  const [index, lo, hi] = level ? [l.columns, b.x0, b.x1] : [l.rows, b.y0, b.y1];
+  const where = { left: b.x0, right: b.x1, top: b.y0, bottom: b.y1 }[side];
   const clear = Math.min(CORNER, (hi - lo) / 2);
-  const want = stride === 1 ? end.want.x : end.want.y;
-  for (let k = lowerBound(lines, lo + clear - 1e-9); k < lines.length; k++) {
-    const at = lines[k]!;
+  const want = level ? end.want.x : end.want.y;
+  for (let k = lowerBound(index.at, lo + clear - 1e-9); k < index.at.length; k++) {
+    const at = index.at[k]!;
     if (at > hi - clear + 1e-9) break;
+    const v = crossingOn(l, index, level ? 1 : 0, k, where);
+    if (v < 0 || l.next[v * 4 + (leaving ? dir : dir ^ 2)]! < 0) continue;
     const title = atTitle(end, side, at) ? PRICE.title : 0;
-    const cost = PRICE.off * Math.abs(at - want) + crowding(end, side, at) + title;
-    out.push({ at: base + k * stride, dir, cost });
+    out.push({
+      at: v,
+      dir,
+      cost: PRICE.off * Math.abs(at - want) + crowding(end, side, at) + title,
+    });
   }
   return out;
 }

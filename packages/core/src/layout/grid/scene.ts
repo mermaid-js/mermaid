@@ -1,6 +1,7 @@
 /**
  * What the `grid` router routes around (D877, mermaid-js/mermaid-v13#1651): the placed boxes of
- * every node and group and every group's title, as one list with the group each sits in. Written
+ * every node and group and every group's title, as one list with the group each sits in. A
+ * title's box is its text with `TITLE_ROOM` about it, not the whole band it stands in (D877). Written
  * for v13's layout contract after the obstacle model of v12's grid router by timmy-wright
  * (develop a9d92c6abe, `layout-algorithms/grid/routerTopology.ts`).
  */
@@ -23,6 +24,19 @@ export interface Scene {
   children: Map<number, number[]>;
   /** The index of each titled group's title, by the group's index. */
   titles: Map<number, number>;
+}
+
+/** The room a route keeps from a group's title (v12's label clearance). */
+const TITLE_ROOM = 6;
+
+/** A group's title with `TITLE_ROOM` about it, as far as it is inside the group `g`. */
+function titleWall(t: Rect, g: Rect): Rect {
+  return {
+    x0: Math.max(g.x0, t.x0 - TITLE_ROOM),
+    y0: Math.max(g.y0, t.y0 - TITLE_ROOM),
+    x1: Math.min(g.x1, t.x1 + TITLE_ROOM),
+    y1: Math.min(g.y1, t.y1 + TITLE_ROOM),
+  };
 }
 
 export const rectAt = (p: Point, s: Size): Rect => ({
@@ -59,7 +73,9 @@ export function buildScene(
     add(g.id, 'group', rectAt(b, b), g.parent);
   }
   for (const g of groups) {
-    if (g.title) add(g.id, 'title', rectAt(placed.groups.get(g.id)!.title, g.title), g.id);
+    if (!g.title) continue;
+    const text = rectAt(placed.groups.get(g.id)!.title, g.title);
+    add(g.id, 'title', titleWall(text, boxes[at.get(g.id)!]!), g.id);
   }
   for (const n of graph.nodes) {
     const b = placed.nodes.get(n.id)!;

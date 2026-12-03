@@ -10,7 +10,7 @@
  * way on every machine.
  */
 import type { Rect } from './edges.ts';
-import { SHUT, type Lattice } from './lattice.ts';
+import type { Lattice } from './lattice.ts';
 
 /** What a route pays for, in px of length. */
 export const COST = {
@@ -76,7 +76,7 @@ export interface Workspace {
 }
 
 export function workspace(l: Lattice, boxes: number): Workspace {
-  const states = l.nx * l.ny * 4;
+  const states = l.count * 4;
   return {
     cost: new Float64Array(states),
     parent: new Int32Array(states),
@@ -172,8 +172,8 @@ interface Run {
 function left(l: Lattice, q: Query, v: number, dir: number): number {
   if (q.inside) return 0;
   const g = q.goal;
-  const x = l.xs[v % l.nx]!;
-  const y = l.ys[(v / l.nx) | 0]!;
+  const x = l.x[v]!;
+  const y = l.y[v]!;
   const dx = Math.max(g.x0 - x, 0, x - g.x1);
   const dy = Math.max(g.y0 - y, 0, y - g.y1);
   // Along the run and across it: how far the box is, and whether the run points away from it.
@@ -187,20 +187,9 @@ function left(l: Lattice, q: Query, v: number, dir: number): number {
   return dx + dy + turns * COST.turn;
 }
 
-/** How far the crossing next to `v` in direction `dir` is in the lattice arrays; 0 off the lattice. */
-function step(l: Lattice, v: number, dir: number): number {
-  const i = v % l.nx;
-  if (dir === 0) return i + 1 < l.nx ? 1 : 0;
-  if (dir === 2) return i > 0 ? -1 : 0;
-  if (dir === 1) return v + l.nx < l.nx * l.ny ? l.nx : 0;
-  return v >= l.nx ? -l.nx : 0;
-}
-
-/** Whether a route may turn at crossing `v` out of a run in direction `dir`: a track crosses the run there. */
+/** Whether a route may turn at crossing `v` out of a run in direction `dir`: a line crosses the run there. */
 function crossed(l: Lattice, v: number, dir: number): boolean {
-  const box = (dir & 1) === 0 ? l.boxV : l.boxH;
-  const d = (dir & 1) === 0 ? l.nx : 1;
-  return box[v] !== SHUT || (v >= d && box[v - d] !== SHUT);
+  return l.next[v * 4 + ((dir + 1) & 3)]! >= 0 || l.next[v * 4 + ((dir + 3) & 3)]! >= 0;
 }
 
 /** What the move along `arc` to crossing `to` costs beyond its length and its turn. */
@@ -218,8 +207,8 @@ function traffic(r: Run, level: boolean, arc: number, to: number, length: number
 function mayTurn(r: Run, v: number): boolean {
   const turns = r.q.turns;
   if (!turns) return true;
-  const x = r.l.xs[v % r.l.nx]!;
-  const y = r.l.ys[(v / r.l.nx) | 0]!;
+  const x = r.l.x[v]!;
+  const y = r.l.y[v]!;
   return turns.some((t) => x >= t.x0 && x <= t.x1 && y >= t.y0 && y <= t.y1);
 }
 
@@ -256,17 +245,10 @@ function turnCost(r: Run, state: number): number {
   return cost;
 }
 
-/** Whether the route may run along `arc`: no wall is on it, and no box that is shut to this edge. */
+/** Whether the route may run along `arc`: it is in no group that is shut to this edge. */
 function passable(r: Run, level: boolean, arc: number): boolean {
   const owner = (level ? r.l.boxH : r.l.boxV)[arc]!;
-  return owner === 0 || (owner > 0 && r.ws.open[owner] === r.ws.now);
-}
-
-/** The length of the arc from crossing `at` by the step `d`. */
-function arcLength(l: Lattice, level: boolean, at: number, d: number): number {
-  const lines = level ? l.xs : l.ys;
-  const k = level ? at % l.nx : (at / l.nx) | 0;
-  return Math.abs(lines[d > 0 ? k + 1 : k - 1]! - lines[k]!);
+  return owner === 0 || r.ws.open[owner] === r.ws.now;
 }
 
 /**
@@ -304,11 +286,11 @@ function follow(r: Run, state: number, dir: number): void {
   let cost = ws.cost[state]! + (turn ? turnCost(r, state) : 0);
   let run = turn ? 0 : ws.run[state]!;
   for (;;) {
-    const d = step(l, at, dir);
-    const arc = d > 0 ? at : at + d;
-    if (d === 0 || !passable(r, level, arc)) return;
-    const length = arcLength(l, level, at, d);
-    at += d;
+    const to = l.next[at * 4 + dir]!;
+    const arc = dir < 2 ? at : to;
+    if (to < 0 || !passable(r, level, arc)) return;
+    const length = level ? Math.abs(l.x[to]! - l.x[at]!) : Math.abs(l.y[to]! - l.y[at]!);
+    at = to;
     cost += length + traffic(r, level, arc, at, length);
     run += length;
     if (arrive(r, state, at * 4 + dir, cost, run, flags)) return;
@@ -330,9 +312,8 @@ function trace(l: Lattice, ws: Workspace, state: number): number[] {
   const out: number[] = [state >> 2];
   for (let s = state; ws.parent[s]! >= 0; s = ws.parent[s]!) {
     const to = ws.parent[s]! >> 2;
-    const d = step(l, to, s & 3);
-    for (let v = (s >> 2) - d; v !== to; v -= d) out.push(v);
-    out.push(to);
+    const back = (s & 3) ^ 2;
+    for (let v = s >> 2; v !== to; ) out.push((v = l.next[v * 4 + back]!));
   }
   return out.reverse();
 }

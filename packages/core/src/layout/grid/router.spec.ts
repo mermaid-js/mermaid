@@ -20,6 +20,7 @@ import {
   points,
   rect,
   rightAngled,
+  through,
   together,
 } from './router.fixtures.ts';
 
@@ -319,6 +320,35 @@ describe('grid router: groups', () => {
     expect(issues(g, model)).toEqual([]);
     expect(together(points(model, 'C-D'), points(model, 'C-E'))).toBe(0);
     expect(points(model, 'C-D')[0]).not.toEqual(points(model, 'C-E')[0]);
+  });
+
+  it('keeps routes into a group 6 px or more from its title, on a line beside it', () => {
+    // Fixture 12: both boxes of the group are right below its title.
+    const g = graph(
+      [
+        leaf('C', { row: 1, column: 1 }),
+        leaf('D', { row: 1, column: 1 }, 'Nested'),
+        leaf('E', { row: 2, column: 1 }, 'Nested'),
+      ],
+      [edge('C-D', 'C', 'D'), edge('C-E', 'C', 'E')],
+      [group('Nested', { row: 2, column: 1 })]
+    );
+    const { model } = lay(g);
+    expect(issues(g, model)).toEqual([]);
+    const at = model.groups.get('Nested')!.title;
+    const size = g.groups[0]!.title!;
+    // A hair less than the room, so that a route on its edge passes.
+    const room = 6 - 1e-6;
+    const wall = {
+      x0: at.x - size.width / 2 - room,
+      y0: at.y - size.height / 2 - room,
+      x1: at.x + size.width / 2 + room,
+      y1: at.y + size.height / 2 + room,
+    };
+    for (const e of g.edges) expect(through(points(model, e.id), wall)).toBe(false);
+    // The edge to the box under the title still comes in from above, beside the title.
+    expect(model.edges.get('C-D')!.ports).toEqual({ source: 'bottom', target: 'top' });
+    expect(bends(points(model, 'C-D'))).toBe(0);
   });
 
   it.each([{}, { rowGap: 45, columnGap: 70 }])(

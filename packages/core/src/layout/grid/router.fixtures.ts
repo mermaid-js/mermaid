@@ -57,6 +57,38 @@ export function graph(
   return { direction: 'TB', nodes, edges, groups, spacing: { node: 10, rank: 10, edge: 10 } };
 }
 
+/**
+ * A diagram as flowcharts have them: `groups` titled groups of `each` boxes, every box of its
+ * own size, and `edges` edges, three in four inside one group, one in five labelled. The numbers
+ * come from `seed` by a fixed rule, so the graph is the same on every run.
+ */
+export function clustered(groups: number, each: number, edges: number, seed: number): LayoutGraph {
+  let state = seed;
+  // A linear congruential generator (Numerical Recipes), for this graph only.
+  const next = (below: number): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return Math.floor((state / 4294967296) * below);
+  };
+  const nodes: LayoutNode[] = [];
+  for (let g = 0; g < groups; g++) {
+    for (let k = 0; k < each; k++)
+      nodes.push(
+        leaf(`n${g}-${k}`, undefined, `g${g}`, { width: 60 + next(100), height: 30 + next(40) })
+      );
+  }
+  const list = Array.from({ length: edges }, (_, e) => {
+    const from = next(groups);
+    const to = next(4) < 3 ? from : next(groups);
+    const label = next(5) === 0 ? { label: { width: 30 + next(50), height: 16 } } : {};
+    return edge(`e${e}`, `n${from}-${next(each)}`, `n${to}-${next(each)}`, label);
+  });
+  return graph(
+    nodes,
+    list,
+    Array.from({ length: groups }, (_, g) => group(`g${g}`))
+  );
+}
+
 export interface Run {
   model: LayoutModel;
   /** The codes of the warnings the engine gave. */

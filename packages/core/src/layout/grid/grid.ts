@@ -292,6 +292,6 @@ export function layoutGrid(
   };
   const label = (): void => placeLabels(graph, model, routing.loopLabels);
   label();
-  avoidLabels(routing, graph, model, label);
+  avoidLabels(routing, graph, model, label, ctx?.warn);
   return frameDrawing(graph, model);
 }

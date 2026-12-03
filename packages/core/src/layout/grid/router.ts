@@ -4,7 +4,8 @@
  * through no group title. It is written for v13's layout contract after v12's grid router by
  * timmy-wright (develop a9d92c6abe, `layout-algorithms/grid/routerSession.ts`,
  * `routerSparse.ts` and `routerPlanning.ts`), of whose two routers it follows the sparse one
- * (D877): a search over lines through the free space, here one lattice for the whole diagram.
+ * (D877): a search over lines through the free space, here one sparse lattice for the whole
+ * diagram, with fewer lines when the diagram has more than `MANY` edges.
  *
  * Edges are routed one after another, in an order that does not depend on the order they are
  * given in: edges whose ends face each other first, then by length. Each route takes its ports
@@ -13,9 +14,9 @@
  * between them; an edge may end on a group, from outside it or from a box inside it.
  *
  * All state is in the `Routing` of one call. The search budget counts expanded states (D877):
- * when it runs out, or the lattice would be larger than `Limits.vertices`, the edges that are
- * left get a direct route, which may cross a box, and the engine warns once
- * (`GRID_ROUTE_BUDGET_EXHAUSTED`). Where there is no route at all, the layout rejects with
+ * an edge whose search runs out of it gets a direct route, which may cross a box, and so does
+ * every edge when the lattice would have more crossings than `Limits.vertices`; the engine then
+ * warns once (`GRID_ROUTE_BUDGET_EXHAUSTED`). Where there is no route at all, the layout rejects with
  * `GRID_ROUTE_NOT_FOUND`.
  */
 import { MermaidError } from '../../pipeline/errors.ts';
@@ -28,9 +29,9 @@ import type {
   Side,
 } from '../types.ts';
 import { route, toRoute, type Rect } from './edges.ts';
-import { buildLattice, mark, type Lattice } from './lattice.ts';
+import { buildLattice, isLevel, mark, type Lattice } from './lattice.ts';
 import { CORNER, latticeLines, SLOT, type Demand } from './lines.ts';
-import { loopOn, type Loop } from './loops.ts';
+import { loopOn, mastOn, type Loop } from './loops.ts';
 import { portsOf, sideOf, type End, type Taken } from './ports.ts';
 import { around, buildScene, type Scene } from './scene.ts';
 import { search, workspace, type Budget, type Query, type Workspace } from './search.ts';
@@ -54,7 +55,10 @@ export const LIMITS: Limits = {
   total: 2_000_000,
 };
 
-/** The most edges for which every search may turn anywhere (v12 has the same count of 64 plans). */
+/**
+ * The most edges for which the lattice has every line and every search may turn anywhere (v12
+ * has the same count of 64 plans).
+ */
 const MANY = 64;
 /** How far beside a box's row or column a route of a large diagram may turn. */
 const BAND = 64;
@@ -220,11 +224,9 @@ export function startRouting(
     edges: new Map(),
   };
   if (r.order.length === 0) return r;
-  const lines = latticeLines(scene, demandsOf(scene, plans));
-  if (lines.xs.length * lines.ys.length <= limits.vertices) {
-    r.l = buildLattice(scene, lines);
-    r.ws = workspace(r.l, scene.boxes.length);
-  }
+  const lines = latticeLines(scene, demandsOf(scene, plans), r.order.length > MANY);
+  r.l = buildLattice(scene, lines, limits.vertices);
+  if (r.l) r.ws = workspace(r.l, scene.boxes.length);
   return r;
 }
 
@@ -259,17 +261,19 @@ function notFound(e: LayoutEdge, why: string): MermaidError {
 function turnsOf(l: Lattice, path: readonly number[]): number[] {
   const out: number[] = [];
   path.forEach((v, k) => {
-    const turn = k === 0 || k === path.length - 1 || path[k + 1]! - v !== v - path[k - 1]!;
-    if (turn) out.push(l.xs[v % l.nx]!, l.ys[(v / l.nx) | 0]!);
+    const turn =
+      k === 0 ||
+      k === path.length - 1 ||
+      isLevel(l, path[k - 1]!, v) !== isLevel(l, v, path[k + 1]!);
+    if (turn) out.push(l.x[v]!, l.y[v]!);
   });
   return out;
 }
 
 /** The direction of the arc from crossing `a` to its neighbour `b`. */
 function heading(l: Lattice, a: number, b: number): number {
-  if (b === a + 1) return 0;
-  if (b === a - 1) return 2;
-  return b === a + l.nx ? 1 : 3;
+  if (isLevel(l, a, b)) return l.x[b]! > l.x[a]! ? 0 : 2;
+  return l.y[b]! > l.y[a]! ? 1 : 3;
 }
 
 function take(r: Routing, box: number, t: Taken): void {
@@ -293,7 +297,7 @@ function commit(r: Routing, p: Plan, path: number[], ends: readonly [End, End]):
     sideOf(ends[1], heading(l, path[last - 1]!, path[last]!), false),
   ];
   const along = (side: Side, v: number): number =>
-    side === 'left' || side === 'right' ? l.ys[(v / l.nx) | 0]! : l.xs[v % l.nx]!;
+    side === 'left' || side === 'right' ? l.y[v]! : l.x[v]!;
   p.path = path;
   p.taken = [
     { side: sides[0], at: along(sides[0], path[0]!), pair: p.pair },
@@ -427,25 +431,63 @@ function freeStretch(r: Routing, i: number, side: Side): [at: number, length: nu
   return best;
 }
 
+/** A loop to try: its side, its shape, and whether it carries its label. */
+type Try = [side: Side, loop: Loop, labelled: boolean];
+
+/** Whether `a` is inside `b`. */
+const within = (a: Rect, b: Rect): boolean =>
+  a.x0 >= b.x0 && a.x1 <= b.x1 && a.y0 >= b.y0 && a.y1 <= b.y1;
+
+/** The most levels a mast is tried at, each way. */
+const LEVELS = 6;
+
 /**
- * Routes the self-loop `p`. With a label it goes on the first side that has no port and where
- * it, with its label, is clear of every other box (v12's label-aware loop). Otherwise it is a
- * plain loop on the side with the most room between the ports, tighter when a box is close, and
- * its label is placed like any other (v12's fallback).
+ * The masts to try for the labelled self-loop `p` (`mastOn`): on its left and right sides, up
+ * and down, at the levels just clear of its box and of each of `walls` beyond it, the nearest
+ * first, inside the group around the box.
  */
-function routeLoop(r: Routing, p: Plan): void {
-  const { scene } = r;
-  const box = scene.boxes[p.s]!;
-  const open = new Set([p.s, ...around(scene, p.s)]);
-  const walls = scene.boxes.filter((b, i) => !open.has(i) && i !== scene.titles.get(p.s));
+function masts(r: Routing, p: Plan, walls: readonly Rect[], sides: readonly Side[]): Try[] {
+  const box = r.scene.boxes[p.s]!;
+  const parent = r.scene.boxes[box.parent];
+  const out: Try[] = [];
+  const levels = (up: boolean): number[] => {
+    const edges = [box, ...walls].map((w) => (up ? w.y0 : w.y1));
+    const beyond = edges.filter((v) => (up ? v <= box.y0 : v >= box.y1));
+    const sorted = [...new Set(beyond)].sort((a, b) => (up ? b - a : a - b));
+    return sorted.slice(0, LEVELS).map((v) => v + (up ? -1 : 1) * (CORNER + 1));
+  };
+  // Up before down, and at each level away from the box before back over it.
+  const places = [true, false].flatMap((up) =>
+    levels(up).flatMap((level) => [true, false].map((away) => ({ level, up, away })))
+  );
+  for (const side of sides.filter((s) => s === 'left' || s === 'right')) {
+    const [at, room] = freeStretch(r, p.s, side);
+    for (const place of places) {
+      const loop = mastOn(box, side, p.edge.label!, { at, room, ...place });
+      if (!parent || loop.bounds.every((b) => within(b, parent))) out.push([side, loop, true]);
+    }
+  }
+  return out;
+}
+
+/**
+ * The loops to try for the self-loop `p`, the best first. With a label: a loop that carries it,
+ * on each side, about the widest stretch between the ports where the side has ports (v12's
+ * label-aware loop), then a mast. Then, with or without one, a plain loop on the side with the
+ * most room between the ports, tighter when a box is close; its label is placed like any other
+ * (v12's fallback).
+ */
+function loopTries(r: Routing, p: Plan, walls: readonly Rect[]): Try[] {
+  const box = r.scene.boxes[p.s]!;
   const sides = loopSides(r, p);
   const count = (side: Side): number => r.loops.get(`${p.s}:${side}`) ?? 0;
-  const tries: [Side, Loop, boolean][] = [];
   const ports = r.taken.get(p.s) ?? [];
+  const tries: Try[] = [];
   for (const side of p.edge.label ? sides : []) {
-    if (ports.some((t) => t.side === side)) continue;
-    tries.push([side, loopOn(box, side, count(side), p.edge.label), true]);
+    const at = ports.some((t) => t.side === side) ? freeStretch(r, p.s, side)[0] : undefined;
+    tries.push([side, loopOn(box, side, count(side), p.edge.label, at), true]);
   }
+  if (p.edge.label) tries.push(...masts(r, p, walls, sides));
   // The sides whose widest stretch holds the loop's two ports first; the sort is stable.
   const cramped = (side: Side): number =>
     Number(freeStretch(r, p.s, side)[1] < LOOP_ROOM + 2 * SLOT * count(side));
@@ -456,10 +498,21 @@ function routeLoop(r: Routing, p: Plan): void {
       tries.push([side, loopOn(box, side, count(side), undefined, at, tight), false]);
     }
   }
-  const hit = tries.find(([, loop]) => !walls.some((w) => overlap(w, loop.bounds)));
+  return tries;
+}
+
+/** Routes the self-loop `p`: the first of its loops (`loopTries`) that is clear of every other box. */
+function routeLoop(r: Routing, p: Plan): void {
+  const { scene } = r;
+  const open = new Set([p.s, ...around(scene, p.s)]);
+  const walls = scene.boxes.filter((b, i) => !open.has(i) && i !== scene.titles.get(p.s));
+  const hit = loopTries(r, p, walls).find(
+    ([, loop]) => !walls.some((w) => loop.bounds.some((b) => overlap(w, b)))
+  );
   if (!hit) throw notFound(p.edge, 'no side of the box has room for the loop');
   const [side, loop, labelled] = hit;
-  r.loops.set(`${p.s}:${side}`, count(side) + 1);
+  const key = `${p.s}:${side}`;
+  r.loops.set(key, (r.loops.get(key) ?? 0) + 1);
   if (labelled) r.loopLabels.set(p.edge.id, loop.label);
   r.edges.set(p.edge.id, { points: toRoute(loop.points), ports: { source: side, target: side } });
 }

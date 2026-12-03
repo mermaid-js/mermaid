@@ -1,11 +1,12 @@
 // DDLT checks for the `grid` engine (D871): the layout invariants (`validateLayout`) on generated
-// graphs, and grid's own properties: siblings placed in one row share its track, and in one
+// graphs, routes through no box (`boxCrossings`, D877), and grid's own properties: siblings placed in one row share its track, and in one
 // column share that track; tracks follow coordinate order; direction changes nothing; the same
 // graph lays out the same twice. The parser-produced graphs of the grid fixtures are in
 // `packages/conformance/src/grid/`.
 import { describe, expect, it } from 'vitest';
 import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode } from '../types.ts';
-import { validateLayout } from '../validate.ts';
+import type { ResolvedConfig } from '../../config/resolve.ts';
+import { boxCrossings, validateLayout } from '../validate.ts';
 import { grid } from './index.ts';
 
 /** A small deterministic generator (mulberry32), for the fixtures only. */
@@ -128,10 +129,29 @@ describe('grid: DDLT checks on generated graphs', () => {
     60_000
   );
 
-  it.each(FIXTURES)('%s lays out the same twice', (_, graph) => {
-    const copy = JSON.parse(JSON.stringify(graph)) as LayoutGraph;
-    expect(plain(grid(copy))).toBe(plain(grid(graph)));
-  });
+  // D877: a route runs through no box. Only a graph whose lattice would be too large is not
+  // searched: its edges are drawn straight, and the engine says so.
+  it.each(FIXTURES)(
+    '%s routes through no box, or warns that it could not search',
+    (name, graph) => {
+      const codes: string[] = [];
+      const config = {} as ResolvedConfig;
+      const model = grid(graph, { config, warn: (w) => codes.push(w.code) });
+      const spent = codes.includes('GRID_ROUTE_BUDGET_EXHAUSTED');
+      expect(spent).toBe(name.startsWith('random 2,000 nodes'));
+      if (!spent) expect(boxCrossings(graph, model)).toEqual([]);
+    },
+    60_000
+  );
+
+  it.each(FIXTURES)(
+    '%s lays out the same twice',
+    (_, graph) => {
+      const copy = JSON.parse(JSON.stringify(graph)) as LayoutGraph;
+      expect(plain(grid(copy))).toBe(plain(grid(graph)));
+    },
+    60_000
+  );
 
   it.each(FIXTURES.slice(0, 10))('%s is not turned by direction', (_, graph) => {
     const base = plain({ ...grid({ ...graph, direction: 'TB' }), direction: 'TB' });
