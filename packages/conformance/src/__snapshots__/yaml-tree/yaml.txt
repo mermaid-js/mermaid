@@ -1,1 +1,2 @@
 e2e/diagrams/yaml/pr-check/flat-object.mmd 1 8f8cb850588b6544
+e2e/diagrams/yaml/pr-check/person-tb.mmd 1 d2ef0a16e27a6218

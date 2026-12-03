@@ -18,6 +18,7 @@ import {
   DASH,
   DOT,
   DQUOTE,
+  HASH,
   isBlank,
   isDigit,
   isLetter,
@@ -199,9 +200,14 @@ class JsonLexer {
 
   constructor(
     private readonly src: string,
-    directives: readonly Range[]
+    directives: readonly Range[],
+    private readonly allowHeader = true
   ) {
     this.directiveEnd = new Map(directives.map((d) => [d.start, d.end]));
+  }
+
+  directiveAt(i: number): number | undefined {
+    return this.directiveEnd.get(i);
   }
 
   private take(kind: number | undefined, end: number): void {
@@ -317,7 +323,10 @@ class JsonLexer {
     const end = scanWhile(this.src, i, isWordChar);
     const kind = WORDS[this.src.slice(i, end)];
     // The header and the statement words are words only outside the JSON value.
-    const fits = kind !== undefined && (this.depth === 0 || VALUE_WORDS.has(kind));
+    const fits =
+      kind !== undefined &&
+      (this.depth === 0 || VALUE_WORDS.has(kind)) &&
+      (this.allowHeader || kind !== T.Header);
     if (fits && (kind === T.AccTitle || kind === T.AccDescr)) return this.accessibility(kind, end);
     this.take(fits ? kind : Kind.Error, end);
     if (fits) this.statement = STATEMENT_MODE[kind];
@@ -366,4 +375,106 @@ export function lex(
   }
   probe?.lexed(i, i, mode());
   return w.finish(src);
+}
+
+const STATEMENT_WORDS: ReadonlySet<string> = new Set(['direction', 'classDef', 'class', 'style']);
+
+/** Whether the remainder after a statement keyword begins an operand (not a YAML key/comment). */
+function hasKeywordOperand(src: string, end: number): boolean {
+  if (end === src.length || newlineAt(src, end) > 0 || src.startsWith('%%', end)) return true;
+  if (!isBlank(src.charCodeAt(end))) return false;
+  const ch = src.charCodeAt(scanWhile(src, end, isBlank));
+  return ch !== COLON && ch !== HASH;
+}
+
+/** Whether the non-blank text at `i` begins a JSON-style statement line before a YAML body. */
+function isYamlStatementStart(src: string, i: number): boolean {
+  if (foldPathEnd(src, i) >= 0) return true;
+  const end = scanWhile(src, i, isWordChar);
+  const word = src.slice(i, end);
+  if (word === 'accTitle' || word === 'accDescr') {
+    const ch = src.charCodeAt(scanWhile(src, end, isBlank));
+    return ch === COLON || (word === 'accDescr' && ch === LBRACE);
+  }
+  return STATEMENT_WORDS.has(word) && hasKeywordOperand(src, end);
+}
+
+function skipLinePrefix(
+  src: string,
+  from: number,
+  lexer: JsonLexer,
+  w: TokenWriter
+): { pos: number; hasDirective: boolean } {
+  let i = from;
+  let hasDirective = false;
+  while (i < src.length) {
+    if (isBlank(src.charCodeAt(i))) {
+      i = scanWhile(src, i, isBlank);
+      continue;
+    }
+    const dir = src.startsWith('%%', i) ? lexer.directiveAt(i) : undefined;
+    if (dir === undefined) break;
+    w.push(Kind.Directive, i, dir);
+    i = dir;
+    hasDirective = true;
+  }
+  return { pos: i, hasDirective };
+}
+
+function scanToLineEnd(src: string, from: number, lexer: JsonLexer, w: TokenWriter): number {
+  let i = from;
+  while (i < src.length) {
+    lexer.scan(i);
+    if (lexer.kind !== undefined) w.push(lexer.kind, i, lexer.end);
+    i = lexer.end;
+    if (lexer.kind === Kind.Newline) break;
+  }
+  return i;
+}
+
+function scanYamlStatementLines(
+  src: string,
+  from: number,
+  lexer: JsonLexer,
+  w: TokenWriter
+): number {
+  let lineStart = from;
+  while (lineStart < src.length) {
+    const { pos, hasDirective } = skipLinePrefix(src, lineStart, lexer, w);
+    if (pos >= src.length) return src.length;
+    const nl = newlineAt(src, pos);
+    if (nl > 0) {
+      w.push(Kind.Newline, pos, pos + nl);
+      lineStart = pos + nl;
+      continue;
+    }
+    if (!src.startsWith('%%', pos) && !isYamlStatementStart(src, pos)) {
+      return hasDirective ? pos : lineStart;
+    }
+    lineStart = scanToLineEnd(src, pos, lexer, w);
+  }
+  return src.length;
+}
+
+/** The pre-body statements of a YAML diagram and the offset where the YAML body starts. */
+export interface YamlLexResult {
+  readonly tokens: TokenStream;
+  readonly bodyStart: number;
+}
+
+/**
+ * Lex the statements before a YAML diagram's body from `from`, stopping at the first
+ * non-statement line (or EOF).
+ */
+export function lexYamlStatements(
+  src: string,
+  from: number,
+  directives: readonly Range[],
+  header?: Range
+): YamlLexResult {
+  const w = new TokenWriter();
+  if (header && header.end > header.start) w.push(T.Header, header.start, header.end);
+  const lexer = new JsonLexer(src, directives, false);
+  const bodyStart = scanYamlStatementLines(src, from, lexer, w);
+  return { tokens: w.finish(src), bodyStart };
 }

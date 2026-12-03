@@ -4,6 +4,8 @@ import {
   lineEnd,
   newlineAt,
   ParseState,
+  STOP,
+  TokenCursor,
   TokenWriter,
 } from '@mermaid-js/core/parser-kit';
 import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
@@ -25,7 +27,10 @@ import type {
   JsonObjectNode,
   JsonValueNode,
 } from './ast.ts';
+import { lexYamlStatements } from './lexer.ts';
 import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { StatementParser } from './statements.ts';
+import { JSON_TRIVIA, T } from './tokens.ts';
 
 export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
 
@@ -664,6 +669,46 @@ function parseYamlBody(
   return built.value;
 }
 
+/** Parse statements before the body and then the YAML body itself. */
+function parseStatementsAndBody(
+  src: string,
+  header: HeaderScan,
+  pre: PreprocessResult,
+  st: ParseState,
+  children: JsonDocument['children']
+): { model: JsonModel; tokens: ReturnType<TokenWriter['finish']> } {
+  if (header.error) {
+    st.diagnostics.list.push(header.error);
+    const tokens = new TokenWriter().finish(src);
+    const stmt = new StatementParser(
+      new TokenCursor(tokens, JSON_TRIVIA),
+      st,
+      children,
+      'Invalid YAML',
+      'YAML'
+    );
+    return { model: stmt.model(undefined, pre.frontMatter?.title), tokens };
+  }
+  const { tokens, bodyStart } = lexYamlStatements(
+    src,
+    header.bodyStart,
+    pre.directives.map((d) => d.range),
+    header.range
+  );
+  const c = new TokenCursor(tokens, JSON_TRIVIA);
+  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
+  let root: JsonValue | undefined;
+  try {
+    if (c.at(T.Header)) c.next();
+    stmt.parseBeforeBody();
+    root = parseYamlBody(src, bodyStart, st, children);
+  } catch (error) {
+    if (error !== STOP) throw error;
+    c.recovering();
+  }
+  return { model: stmt.model(root, pre.frontMatter?.title), tokens };
+}
+
 /** Parse a YAML diagram into the JSON diagram's model and AST. */
 export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlParseResult {
   const st = new ParseState();
@@ -673,25 +718,7 @@ export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlP
     { id: 'header', type: 'Header', range: header.range },
   ];
   st.statement('header', header.range);
-
-  let root: JsonValue | undefined;
-  if (header.error) st.diagnostics.list.push(header.error);
-  else root = parseYamlBody(src, header.bodyStart, st, children);
-
-  const title = pre.frontMatter?.title;
-  const model: JsonModel = {
-    ...(root === undefined ? {} : { root }),
-    ...(title === undefined ? {} : { title }),
-    direction: 'LR',
-    classDefs: [],
-    styled: [],
-    folded: [],
-    expanded: [],
-    accTitle: '',
-    accDescr: '',
-    warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
-  };
-  const tokens = new TokenWriter().finish(src);
+  const { model, tokens } = parseStatementsAndBody(src, header, pre, st, children);
   return st.result(
     model,
     { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },
