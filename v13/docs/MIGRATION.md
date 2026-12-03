@@ -97,20 +97,36 @@ loads from `chunks/` on first use. Both v12 tags keep working:
 
 ### Plugins (R-PLUG-5)
 
-As in v12, a plugin is registered with `registerExternalDiagrams` (R-PLUG-6). Installing a
-package does not enable it (D585, D590): until it is registered, its diagrams give
+As in v12, a plugin is registered in code with `registerExternalDiagrams` (R-PLUG-6, D585).
+That covers third-party diagrams, extensions and the optional first-party packages
+(`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`);
+layout packages such as `@mermaid-js/layout-elk` use `registerLayoutLoaders`.
+
+```js
+import mermaid from 'mermaid';
+import box from 'mermaid-box';
+import interactions from '@mermaid-js/plugin-interactions';
+
+await mermaid.registerExternalDiagrams([box, interactions]);
+```
+
+Installing a package does not enable it (D590): until it is registered, its diagrams give
 `UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
-run. Each path below loads only the detector up front and the diagram itself on first use.
+run. `mermaid` never looks for plugins by itself. There are three ways to register one; each
+loads only the detector up front and the diagram itself on first use.
 
 | Where | What to do | D-id |
 | --- | --- | --- |
-| Node, SSR | Register each plugin, or add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns | D585, D589, D590 |
-| Bundlers | Register each plugin in code: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`, extensions such as `@mermaid-js/plugin-interactions` too. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. `@mermaid-js/bundler-plugin` is retired: remove it from your build config | D585, D586 |
+| In code, everywhere | `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. No build plugin is needed | D585, D586 |
+| Node, on request | Add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns. It registers in package-name order | D589 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), which names it in warnings; without `package` its id does. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
-- **No `discovery` key, no `mermaid/discovered`, no `mermaid/node-scan`.** The alphas had them;
-  they are removed. `discovery` in a config is an unknown key like any other. The scan is in
-  `@mermaid-js/plugin-autoload`.
+- **Coming from a v13 alpha.** The alphas up to `13.0.0-alpha.4` found plugins by themselves:
+  in Node by scanning `node_modules`, in bundled apps through `@mermaid-js/bundler-plugin`.
+  Both are gone. Add the register line for each plugin, or call `autoload` in Node, and remove
+  `@mermaid-js/bundler-plugin` from your build config. The `discovery` config key and the
+  `mermaid/discovered` and `mermaid/node-scan` exports are removed with them: `discovery` in a
+  config is an unknown key like any other, and the scan is in `@mermaid-js/plugin-autoload`.
 - **A CDN plugin still loading.** `renderSync`, `detectType` and `supportsFormat` do not wait
   for a queued plugin that is still loading: `await mermaid.preload()` first. A render waits
   for it for a limited time (5 s), then goes on with a `PLUGIN_SKIPPED` warning that names the
@@ -118,9 +134,9 @@ run. Each path below loads only the detector up front and the diagram itself on 
 - **Order (D166, D588).** First-party types always win: a CDN-queue package that claims a
   first-party id or type (`flowchart`, `pie`, …) is skipped with a warning. Replacing one takes
   `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
-  first-party ones: the CDN queue's in the order the page queued them, then the explicitly
-  registered ones in call order. An explicitly registered id wins over a queued one, with no
-  warning.
+  first-party ones: the CDN queue's in the order the page queued them, then the registered
+  ones in the order you registered them (autoload's in package-name order). A registered id
+  wins over a queued one, with no warning.
 - **Extensions too (D169, D590).** `@mermaid-js/plugin-interactions` turns click callbacks on
   once it is registered (in Node, `@mermaid-js/plugin-autoload` can register it). Diagram text
   still cannot enable it.

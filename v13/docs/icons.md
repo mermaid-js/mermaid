@@ -26,8 +26,7 @@ flowchart LR
 npm install mermaid@v13-alpha @mermaid-js/plugin-icons@v13-alpha @iconify-json/logos
 ```
 
-With the plugin installed, Node turns it on by itself. Otherwise, in a bundled app for example,
-register it before the first render:
+Installing the plugin does not turn it on. Register it before the first render:
 
 ```js
 import mermaid from 'mermaid';
@@ -35,6 +34,9 @@ import { icons } from '@mermaid-js/plugin-icons';
 
 await mermaid.registerExternalDiagrams([icons]);
 ```
+
+A Node app that uses `@mermaid-js/plugin-autoload` can leave the line out: `await autoload(mermaid)`
+registers every plugin its `package.json` lists, this one included.
 
 The plugin is an ES module that imports `@mermaid-js/core`: use it from npm, with a bundler or
 in Node.

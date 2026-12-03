@@ -32,7 +32,9 @@ export const shout: ExtensionPlugin = {
 await mermaid.registerExternalDiagrams([shout]);
 ```
 
-An extension is a plain object with an `id` and any of the parts below. It is registered in code, on one API object (`mermaid` or the result of `createMermaid()`). Registering an id again replaces the earlier extension and keeps its place in the order. A package can also declare the extension in its `package.json`, so that `@mermaid-js/plugin-autoload` finds it (DESIGN §12.4):
+An extension is a plain object with an `id` and any of the parts below. It is registered in code, on one API object (`mermaid` or the result of `createMermaid()`). Installing a package that holds one does not turn it on. Registering an id again replaces the earlier extension and keeps its place in the order.
+
+There are two other ways to register one, both asked for by the app or the page (DESIGN §12.4). On a page that loads `mermaid` from a CDN, the extension's script pushes it onto `globalThis.mermaidPlugins`. In Node, `await autoload(mermaid)` from `@mermaid-js/plugin-autoload` registers every plugin the app's `package.json` lists. For autoload and the language server to find the extension, its package declares it in `package.json`:
 
 ```json
 "mermaid": { "plugin": "extension", "id": "shout", "entry": "./dist/index.js", "export": "shout" }

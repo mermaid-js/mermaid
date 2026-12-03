@@ -30,7 +30,7 @@ Use the names these documents use (parser kit, `SvgWriter`, `LayoutModel`, exten
 packages/core              @mermaid-js/core: pipeline, parser kit, measurer, layout, SvgWriter, theme, config
 packages/diagram-<type>    one package per diagram type: parser, model, layout, renderer, ./language facet
 packages/shared            @mermaid-js/shared: code that several diagram types use and core does not need
-packages/mermaid           the public API, the Registry, the DOM adapter, plugin discovery, bundles
+packages/mermaid           the public API, the Registry, the DOM adapter, the CDN plugin queue, bundles
 packages/conformance       (private) parity against v12, corpus runners, per-type suites in src/<type>/
 packages/bench             (private) size and speed gates
 packages/plugin-*, layout-elk, language-*   optional plugins and editor tooling
