@@ -13,6 +13,18 @@ const FILES = {
   // Two rows folded by statement (D796); the fold toggle (D833) opens one through the explorer.
   'a/fold.mmd':
     'json\nfruits[0]@{ view: collapsed }\nfruits[1]@{ view: collapsed }\n{"fruits":[{"name":"Apple","size":1},{"name":"Banana","size":2}]}\n',
+  'a/fold-yaml.mmd': [
+    'yaml',
+    'fruits[0]@{ view: collapsed }',
+    'fruits[1]@{ view: collapsed }',
+    '---',
+    'fruits:',
+    '  - name: Apple',
+    '    size: 1',
+    '  - name: Banana',
+    '    size: 2',
+    '',
+  ].join('\n'),
   'a/ok.mmd': 'flowchart LR\n  A[Alpha] --> B[Beta]\n',
   // The e2e page's plugins (#391): `fa:fa-bell` is in the static packs, `look: handDrawn` sketches.
   'a/icon.mmd': 'flowchart LR\n  A["fa:fa-bell Alert"] --> B[Beta]\n',
@@ -159,4 +171,26 @@ test('the JSON fold toggle opens a row: the editor loses the fold statement and 
   await page.getByRole('tab', { name: 'Code' }).click();
   await expect(page.locator('dev-tab-code .cm-content')).not.toContainText('fruits[0]@{');
   await expect(page.locator('dev-tab-code .cm-content')).toContainText('fruits[1]@{ view: collapsed }');
+});
+
+test('the YAML fold toggle opens and folds a row before `---` and re-renders (D833, #1634)', async ({
+  page,
+}) => {
+  await page.goto(explorer.url('a/fold-yaml.mmd'));
+  const collapsed = diagramSvg(page).locator('.json-collapsed');
+  await expect(collapsed).toHaveCount(2);
+  await expect(diagramSvg(page)).not.toContainText('Apple');
+  await collapsed.first().click();
+  await expect(collapsed).toHaveCount(1);
+  await expect(diagramSvg(page)).toContainText('Apple');
+  await diagramSvg(page).locator('g.json-row[data-id="fruits"]').click();
+  await expect(collapsed).toHaveCount(1);
+  await expect(diagramSvg(page)).not.toContainText('Apple');
+  await page.getByRole('tab', { name: 'Code' }).click();
+  const cm = page.locator('dev-tab-code .cm-content');
+  await expect(cm).not.toContainText('fruits[0]@{');
+  await expect(cm).toContainText('fruits[1]@{ view: collapsed }');
+  await expect(cm).toContainText('fruits@{ view: collapsed }');
+  const code = await cm.innerText();
+  expect(code.indexOf('fruits@{ view: collapsed }')).toBeLessThan(code.indexOf('---'));
 });
