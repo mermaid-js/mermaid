@@ -303,9 +303,20 @@ export abstract class FlowParser<
     }
   }
 
+  /**
+   * `@{ … }` at the cursor, or after the blanks there when the dialect's `blanksBeforeData` is
+   * on. A line break before `@{` is no blank: the node ends there.
+   */
   private shapeDataOpt(): FlowShapeData | undefined {
-    this.tested(this.tb.SHAPE_DATA);
-    return this.kind() === this.T.ShapeData ? this.shapeData() : undefined;
+    const { T, tb } = this;
+    this.tested(tb.SHAPE_DATA);
+    if (this.kind() === T.ShapeData) return this.shapeData();
+    // 12.4.0's flowchart `node SPACE shapeData` (mermaid-js/mermaid#8591); the lexer makes one
+    // `Space` token of a run of blanks, as v12's `SPACE` was.
+    if (!this.dialect.blanksBeforeData || this.kind() !== T.Space) return undefined;
+    if (this.kind(this.i + 1) !== T.ShapeData) return undefined;
+    this.i++;
+    return this.shapeData();
   }
 
   /**

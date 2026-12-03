@@ -105,6 +105,8 @@ const DIALECT: FlowParserDialect<AgentflowBuilder, AgentflowParseOptions> = {
   destructLink,
   // v12's agentflow.jison kept 12.2.0's rule (D621).
   blanksAfterData: false,
+  // mermaid-js/mermaid#8591 left v12's agentflow.jison alone: `@{` follows the node directly.
+  blanksBeforeData: false,
 };
 
 /** The nodes agentflow adds to the family's statements. */

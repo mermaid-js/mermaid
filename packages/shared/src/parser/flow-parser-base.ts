@@ -151,6 +151,12 @@ export interface FlowParserDialect<B extends FlowParserBuilder, O extends FlowPa
    * `&` and another node may.
    */
   readonly blanksAfterData: boolean;
+  /**
+   * v12 12.4.0's `node SPACE shapeData` (mermaid-js/mermaid#8591): spaces and tabs, not a line
+   * break, may come between a node and its `@{ … }`, in a lone node, an edge's target and each
+   * node of an `&` chain. Off, as before, `@{` must follow the node directly.
+   */
+  readonly blanksBeforeData: boolean;
 }
 
 /** The `maxNodes`, `maxEdges` and `inheritDir` a builder is made with, from the parse options. */

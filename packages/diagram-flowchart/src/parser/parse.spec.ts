@@ -274,6 +274,66 @@ describe('flowchart parse', () => {
     expect(errors('flowchart TD\n  A@{ shape: cyl }@{ label: Disk\n')).toEqual(['UNCLOSED']);
   });
 
+  // mermaid-js/mermaid#8591 (dipak5501), in 12.4.0: spaces and tabs may come before `@{`
+  // (mermaid-js/mermaid-v13#1638). Swimlane shares flowchart's grammar.
+  describe.each(['flowchart TB', 'swimlane-beta TB'])(
+    'a blank before shape data (%s)',
+    (header) => {
+      const model = (body: string) => {
+        const r = parse(`${header}\n      ${body}`);
+        expect(r.diagnostics).toEqual([]);
+        return {
+          nodes: r.model.vertices.map((v) => [v.id, v.type, v.text]),
+          edges: r.model.edges.map((e) => [e.id, e.start, e.end]),
+        };
+      };
+
+      it('reads `D@{ … }` without a blank as before', () => {
+        expect(model('D@{ shape: rounded }')).toEqual({
+          nodes: [['D', 'rounded', 'D']],
+          edges: [],
+        });
+      });
+
+      it('gives a lone node its shape after a space or a tab', () => {
+        expect(model('D @{ shape: rounded }').nodes).toEqual([['D', 'rounded', 'D']]);
+        expect(model('D\t@{ shape: circle }').nodes).toEqual([['D', 'circle', 'D']]);
+        expect(model('D \t @{ shape: circle }').nodes).toEqual([['D', 'circle', 'D']]);
+      });
+
+      it("gives an edge's target its shape and keeps the edge", () => {
+        expect(model('A --> B @{ shape: circle }')).toEqual({
+          nodes: [
+            ['A', undefined, 'A'],
+            ['B', 'circle', 'B'],
+          ],
+          edges: [['L_A_B_0', 'A', 'B']],
+        });
+      });
+
+      it('gives each node of an `&` chain its shape', () => {
+        expect(model('D @{ shape: rounded } & E @{ shape: circle }').nodes).toEqual([
+          ['D', 'rounded', 'D'],
+          ['E', 'circle', 'E'],
+        ]);
+      });
+
+      it('keeps an edge id after the shape data (D621)', () => {
+        expect(model('A @{ shape: circle } e1@--> B @{ shape: rounded }')).toEqual({
+          nodes: [
+            ['A', 'circle', 'A'],
+            ['B', 'rounded', 'B'],
+          ],
+          edges: [['e1', 'A', 'B']],
+        });
+      });
+
+      it('rejects a line break before `@{`', () => {
+        expect(errors(`${header}\n      D\n@{ shape: rounded }`)).not.toEqual([]);
+      });
+    }
+  );
+
   it('accepts a subgraph without an id, which v12 crashed on', () => {
     const r = parse('flowchart TD\n  subgraph\n    A\n  end\n');
     expect(r.diagnostics).toEqual([]);
