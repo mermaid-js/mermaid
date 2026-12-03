@@ -21,18 +21,13 @@ const capture = loadCapture('radar');
  *
  * The listed radar divergences are core's reading, shared by every type, and the second test
  * checks they differ only there ({@link CORE}, {@link ENTITY_NAMES}):
- * - `dev-diagrams/knsv/knsv2-03-radar.mmd`: its front matter is indented; core reads it (#7613)
- *   and reports `UNCLOSED_FRONT_MATTER`, where v12 saw no front matter. Its dedented copy
- *   (`radar-cases/dev-diagram-dedented`) agrees.
  * - `radar-cases/entities-semicolon`: a `#name;` whose name core's entity table does not hold stays as written, where
  *   v12 made it `&name;` (D561).
  *
  * The unclosed `%%{` directives of the corpus (`radar-cases/unclosed-directive*`) agree: core
  * reads them as v12's directive regex did (D868).
  */
-const CORE: ReadonlyMap<string, RegExp> = new Map([
-  ['dev-diagrams/knsv/knsv2-03-radar.mmd', /^UNCLOSED_FRONT_MATTER/],
-]);
+const CORE: ReadonlyMap<string, RegExp> = new Map();
 
 /** The model paths that differ under D561, by source. */
 const ENTITY_NAMES: ReadonlyMap<string, RegExp> = new Map([

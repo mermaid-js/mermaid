@@ -1346,6 +1346,11 @@ differences, all checked against v12 over the e2e corpus:
 - `%%` comment lines and whole `%%{…}%%` directive lines before the opening `---` are skipped,
   so the front matter's `title` and `config` apply. v12 drew the diagram but ignored the front
   matter. A directive there still applies and wins over the front matter, as in v12 (D704, D705).
+- A block opened by an indented `---` and closed only by a `---` at column 0 is skipped: nothing
+  in it is read (no `title`, no `config`, no directive), a `FRONT_MATTER_IGNORED` warning says
+  so, and the diagram is drawn. v12 drew such a diagram for the Langium types (pie, radar,
+  packet and others), also without reading the block, and failed with a parse error for the
+  others (D864).
 - YAML anchors are rejected, and `__proto__`/`constructor`/`prototype` keys are dropped with a
   warning. The error says that tags, anchors and aliases are not supported, also for an anchor
   on a key that holds a nested mapping (`base: &b` over indented keys).

@@ -8,11 +8,10 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/radar.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, and the entries of each curve), and the grammar agrees
- * with mermaid\@12 on accept/reject, over the lexer gate's corpus. The dev diagram with
- * indented front matter is left out: core rejects it (`UNCLOSED_FRONT_MATTER`) before the
- * grammar applies. Unclosed directives are compared (D868).
+ * with mermaid\@12 on accept/reject, over the lexer gate's corpus. Nothing is left out: the dev
+ * diagram with indented front matter (D864) and the unclosed directives (D868) are compared.
  */
-const EXCLUDED = ['dev-diagrams/knsv/knsv2-03-radar.mmd'];
+const EXCLUDED: readonly string[] = [];
 
 describe('radar grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
