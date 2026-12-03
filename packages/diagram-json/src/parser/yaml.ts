@@ -571,6 +571,23 @@ function pickYamlBodyError(
   return earliest([slice.error, snapped ?? yamlErr, astQuestion]);
 }
 
+function pushYamlDiagnostics(
+  src: string,
+  slice: BodySlice,
+  yaml: { readonly diagnostics: readonly Diagnostic[]; readonly root: YamlNode | null | undefined },
+  st: ParseState
+): Diagnostic | undefined {
+  const error = pickYamlBodyError(src, slice, yaml);
+  if (error) {
+    st.diagnostics.list.push(error);
+    return error;
+  }
+  for (const d of yaml.diagnostics) {
+    if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
+  }
+  return undefined;
+}
+
 function parseYamlBody(
   src: string,
   bodyStart: number,
@@ -591,15 +608,8 @@ function parseYamlBody(
     anchors: true,
     duplicateKeys: true,
   });
-  const error = pickYamlBodyError(src, slice, yaml);
-  if (error) {
-    st.diagnostics.list.push(error);
-    if (!recover) return undefined;
-  } else {
-    for (const d of yaml.diagnostics) {
-      if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
-    }
-  }
+  const error = pushYamlDiagnostics(src, slice, yaml, st);
+  if (error && !recover) return undefined;
   if (!yaml.root) {
     if (!error)
       st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
@@ -614,26 +624,24 @@ function parseYamlBody(
   return built.value;
 }
 
-interface StatementAndBodyArgs {
+interface ParseBodyContext {
   readonly src: string;
-  readonly header: HeaderScan;
-  readonly pre: PreprocessResult;
   readonly st: ParseState;
   readonly children: JsonDocument['children'];
-  readonly options: YamlParseOptions;
-  readonly probe?: Probe;
+}
+
+function makeYamlCursor(tokens: TokenStream, probe?: Probe): TokenCursor {
+  return probe ? new ProbeCursor(tokens, probe, YAML_TRIVIA) : new TokenCursor(tokens, YAML_TRIVIA);
 }
 
 /** Parse statements before the body and then the YAML body itself. */
-function parseStatementsAndBody({
-  src,
-  header,
-  pre,
-  st,
-  children,
-  options,
-  probe,
-}: StatementAndBodyArgs): { model: JsonModel; tokens: TokenStream } {
+function parseStatementsAndBody(
+  { src, st, children }: ParseBodyContext,
+  header: HeaderScan,
+  pre: PreprocessResult,
+  options: YamlParseOptions,
+  probe?: Probe
+): { model: JsonModel; tokens: TokenStream } {
   const { tokens, bodyStart } = lexYaml(
     src,
     pre.bodyStart,
@@ -641,9 +649,7 @@ function parseStatementsAndBody({
     probe,
     header.error ? undefined : header
   );
-  const c = probe
-    ? new ProbeCursor(tokens, probe, YAML_TRIVIA)
-    : new TokenCursor(tokens, YAML_TRIVIA);
+  const c = makeYamlCursor(tokens, probe);
   const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
   if (header.error) {
     st.diagnostics.list.push(header.error);
@@ -674,15 +680,13 @@ export function parseYamlDiagram(src: string, options: YamlParseOptions = {}): Y
     { id: 'header', type: 'Header', range: header.range },
   ];
   st.statement('header', header.range);
-  const { model, tokens } = parseStatementsAndBody({
-    src,
+  const { model, tokens } = parseStatementsAndBody(
+    { src, st, children },
     header,
     pre,
-    st,
-    children,
     options,
-    probe,
-  });
+    probe
+  );
   return st.result(
     model,
     { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },

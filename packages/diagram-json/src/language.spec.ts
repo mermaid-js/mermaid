@@ -139,5 +139,10 @@ describe('the json/yaml language facet (#1633)', () => {
     expect(
       hover(`yaml\nclassDef hot fill:#f00\nclass services.web h|ot\n${DOC.slice(5)}`)?.contents
     ).toContain('fill:#f00');
+    expect(labels('yaml\nclass |\nbase: &base\n  host: db\nreplica: *base\n')).toContain('replica');
+    expect(hover('yaml\nclass repl|ica hot\nbase: &base\n  host: db\nreplica: *base\n')).toEqual({
+      text: 'replica',
+      contents: '**path** `replica`\n\nValue: alias *base.',
+    });
   });
 });

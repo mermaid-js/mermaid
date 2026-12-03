@@ -66,6 +66,7 @@ const WORDS: Readonly<Record<string, number>> = {
  * as the grammar file names them: the class names, the paths, the path, the styles, the class;
  * and of a fold (#1527): its `@{ … }`, then nothing but a comment.
  */
+/** What comes next inside a `classDef`, `class` or `style` statement before its line break. */
 type StatementMode =
   | 'direction'
   | 'classDef'
@@ -82,6 +83,31 @@ const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
   [T.Class]: 'class',
   [T.Style]: 'style',
 };
+
+interface StatementStep {
+  readonly kind: number;
+  readonly next?: StatementMode;
+  readonly scan: 'word' | 'path';
+}
+
+const STATEMENT_STEP: Partial<Record<StatementMode, StatementStep>> = {
+  classDef: { kind: T.ClassNames, next: 'styles', scan: 'word' },
+  class: { kind: T.Paths, next: 'className', scan: 'path' },
+  style: { kind: T.Path, next: 'styles', scan: 'path' },
+  className: { kind: T.ClassName, scan: 'word' },
+};
+
+function wordFits(kind: number | undefined, depth: number, statementOnly: boolean): kind is number {
+  if (kind === undefined) return false;
+  if (statementOnly && kind === T.Header) return false;
+  return depth === 0 || VALUE_WORDS.has(kind);
+}
+
+function stylesEnd(src: string, i: number): number {
+  let end = commentOrLineEnd(src, i);
+  while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
+  return end;
+}
 
 const AT = 0x40;
 const RBRACE = 0x7d;
@@ -203,7 +229,7 @@ export class JsonLexer {
   /** How many `{` and `[` are open: the mode is `body` while any is. */
   depth = 0;
   /** Inside a `classDef`, `class` or `style` line: what comes next. Ends at the line break. */
-  statement: StatementMode | undefined;
+  private statement: StatementMode | undefined;
   private readonly directiveEnd: ReadonlyMap<number, number>;
 
   constructor(
@@ -212,6 +238,11 @@ export class JsonLexer {
     private readonly statementOnly = false
   ) {
     this.directiveEnd = new Map(directives.map((d) => [d.start, d.end]));
+  }
+
+  /** Current probe mode for the outer scanner. */
+  mode(fallback = this.depth > 0 ? 'body' : 'INITIAL'): string {
+    return this.statement ?? fallback;
   }
 
   directiveAt(i: number): number | undefined {
@@ -262,25 +293,10 @@ export class JsonLexer {
     }
     if (this.statement === 'direction') return this.directionToken(i);
     if (this.statement === 'fold' || this.statement === 'foldEnd') return this.foldToken(i);
-    switch (this.statement) {
-      case 'classDef':
-        this.statement = 'styles';
-        return this.take(T.ClassNames, wordEnd(src, i));
-      case 'class':
-        this.statement = 'className';
-        return this.take(T.Paths, pathEnd(src, i));
-      case 'style':
-        this.statement = 'styles';
-        return this.take(T.Path, pathEnd(src, i));
-      case 'styles': {
-        let end = commentOrLineEnd(src, i);
-        while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
-        return this.take(T.Styles, end);
-      }
-      case 'className':
-      case undefined:
-        return this.take(T.ClassName, wordEnd(src, i));
-    }
+    if (this.statement === 'styles') return this.take(T.Styles, stylesEnd(src, i));
+    const step = STATEMENT_STEP[this.statement ?? 'className']!;
+    this.statement = step.next;
+    this.take(step.kind, step.scan === 'path' ? pathEnd(src, i) : wordEnd(src, i));
   }
 
   /** The value token of a `direction` statement (`TB`, `TD`, `BT`, `LR` or `RL`). */
@@ -340,17 +356,11 @@ export class JsonLexer {
   private word(i: number): void {
     const end = scanWhile(this.src, i, isWordChar);
     const kind = WORDS[this.src.slice(i, end)];
-    // The header and the statement words are words only outside the JSON value.
-    const fits =
-      kind !== undefined &&
-      (this.depth === 0 || VALUE_WORDS.has(kind)) &&
-      (!this.statementOnly || kind !== T.Header);
-    if (fits && (kind === T.AccTitle || kind === T.AccDescr)) return this.accessibility(kind, end);
-    this.take(fits ? kind : Kind.Error, end);
-    if (fits) {
-      this.statement =
-        this.statementOnly && kind === T.Direction ? 'direction' : STATEMENT_MODE[kind];
-    }
+    if (!wordFits(kind, this.depth, this.statementOnly)) return this.take(Kind.Error, end);
+    if (kind === T.AccTitle || kind === T.AccDescr) return this.accessibility(kind, end);
+    this.take(kind, end);
+    this.statement =
+      this.statementOnly && kind === T.Direction ? 'direction' : STATEMENT_MODE[kind];
   }
 
   /**
@@ -384,17 +394,16 @@ export function lex(
 ): TokenStream {
   const w = new TokenWriter();
   const lexer = new JsonLexer(src, directives);
-  const mode = (): string => lexer.statement ?? (lexer.depth > 0 ? 'body' : 'INITIAL');
   let i = from;
   while (i < src.length) {
-    const outer = mode();
+    const outer = lexer.mode();
     lexer.scan(i);
     const { kind, end } = lexer;
     if (kind !== undefined) w.push(kind, i, end);
     probe?.lexed(i, end, TEXT_MODES[kind ?? -1] ?? outer);
     i = end;
   }
-  probe?.lexed(i, i, mode());
+  probe?.lexed(i, i, lexer.mode());
   return w.finish(src);
 }
 
@@ -455,7 +464,7 @@ export function scanToLineEnd(
 ): number {
   let i = from;
   while (i < src.length) {
-    const outer = lexer.statement ?? 'statements';
+    const outer = lexer.mode('statements');
     lexer.scan(i);
     if (lexer.kind !== undefined) w.push(lexer.kind, i, lexer.end);
     probe?.lexed(i, lexer.end, TEXT_MODES[lexer.kind ?? -1] ?? outer);
@@ -489,27 +498,4 @@ export function scanYamlStatementLines(
     lineStart = scanToLineEnd(src, pos, lexer, w, probe);
   }
   return src.length;
-}
-
-/** The pre-body statements of a YAML diagram and the offset where the YAML body starts. */
-export interface YamlLexResult {
-  readonly tokens: TokenStream;
-  readonly bodyStart: number;
-}
-
-/**
- * Lex the statements before a YAML diagram's body from `from`, stopping at the first
- * non-statement line (or EOF).
- */
-export function lexYamlStatements(
-  src: string,
-  from: number,
-  directives: readonly Range[],
-  header?: Range
-): YamlLexResult {
-  const w = new TokenWriter();
-  if (header && header.end > header.start) w.push(T.Header, header.start, header.end);
-  const lexer = new JsonLexer(src, directives, true);
-  const bodyStart = scanYamlStatementLines(src, from, lexer, w);
-  return { tokens: w.finish(src), bodyStart };
 }

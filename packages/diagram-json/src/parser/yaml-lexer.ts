@@ -400,6 +400,11 @@ interface BodyLexState {
   readonly probe: Probe | undefined;
 }
 
+function updateModeStack(stack: YamlMode[], hit: YamlMatch): void {
+  if (hit.pop && stack.length > 1) stack.pop();
+  if (hit.push) stack.push(hit.push);
+}
+
 function stepYamlBody(
   st: BodyLexState,
   i: number,
@@ -418,11 +423,10 @@ function stepYamlBody(
   const lead = hit.trimLead ? leadingBlanks(src.slice(i, end)) : 0;
   if (hit.kind !== undefined) w.push(hit.kind, i + lead, end);
   probe?.lexed(i, end, probeModeFor(hit, i, bodyStart, mode, plainWordEnd));
-  const nextPlainEnd =
-    i === bodyStart && mode === 'yamlBody' && hit.kind === YamlKind.PlainScalar ? end : -1;
-  if (hit.pop && stack.length > 1) stack.pop();
-  if (hit.push) stack.push(hit.push);
-  return { next: end, plainWordEnd: nextPlainEnd };
+  updateModeStack(stack, hit);
+  const atLeadingPlain =
+    i === bodyStart && mode === 'yamlBody' && hit.kind === YamlKind.PlainScalar;
+  return { next: end, plainWordEnd: atLeadingPlain ? end : -1 };
 }
 
 function lexYamlBody(
