@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { sequenceGateCorpus } from '../corpus.ts';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
+import { D875_ACCEPTS, d875Id, isD875 } from '../d875.ts';
 import { asJison, grammarTokens } from './sequence-grammar.ts';
 
 /**
  * Lexer modes first (parser-method §2): the `@lexer` section of `grammar/sequence.ebnf` emits
  * exactly mermaid\@12's jison token stream (names and images; the oracle takes v12's appended
  * `\n` off the token that matched it, so the grammar's image is clipped the same way) on the
- * text v12's lexer received, over the lexer gate's corpus.
+ * text v12's lexer received, over the lexer gate's corpus. The sources D875 lists (taken ahead
+ * of the oracle bump: `-` or `+` right after an arrow is the activation shortcut) are not
+ * compared, and each must still differ.
  */
 describe('sequence grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
@@ -26,6 +29,7 @@ describe('sequence grammar lexer', () => {
   it('emits the jison token stream', async () => {
     const oracle = capturedJisonLexer('sequence');
     const diffs: string[] = [];
+    const d875 = new Set<string>();
     let compared = 0;
     for (const item of await sequenceGateCorpus()) {
       const v12 = await oracle.tokens(item.source);
@@ -35,7 +39,12 @@ describe('sequence grammar lexer', () => {
       const ours = asJison(t);
       // The oracle clipped v12's appended `\n` off the token that matched it.
       clip(ours, t.input.text.length, t);
-      if (JSON.stringify(ours) === JSON.stringify(v12)) continue;
+      const same = JSON.stringify(ours) === JSON.stringify(v12);
+      if (isD875(item.id)) {
+        if (!same) d875.add(d875Id(item.id));
+        continue;
+      }
+      if (same) continue;
       let at = 0;
       while (JSON.stringify(ours[at]) === JSON.stringify(v12[at])) at++;
       const show = (x: [string, string][]) =>
@@ -47,6 +56,7 @@ describe('sequence grammar lexer', () => {
     }
     expect(compared).toBeGreaterThan(800);
     expect(diffs).toEqual([]);
+    expect([...d875].sort()).toEqual([...D875_ACCEPTS].sort());
   }, 120_000);
 });
 

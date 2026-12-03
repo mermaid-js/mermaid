@@ -1166,6 +1166,13 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
   participant. v12 drew them only when that message was the very next row, so a note or a block line in
   between (or a `create` between a `destroy` and its message) silently dropped the creation
   or the destruction (D123).
+- **The activation shortcut right after an arrow** follows v12's fix after 12.4.1, ahead of
+  the oracle (D875, mermaid-js/mermaid#8830): a `-` or `+` directly after an arrow, blanks
+  between them allowed, is the shortcut and never the start of another arrow. So
+  `John-->>-xAlice: hi` is a dotted message to `xAlice` that deactivates `John`,
+  `Bob-x-x: Bye` is a cross message to the participant `x`, and `John-->> -Xavier: Bye` is a
+  message to `Xavier`; v12 up to 12.4.1 reads `-x` there as a cross arrow and rejects all
+  three. `A-xB` and `A--xB` between two participants are still cross arrows.
 - **A message after the destroying one** is accepted as in v12, with a
   `SEQUENCE_AFTER_DESTROY` warning: it is drawn below the participant's end.
 - **Math** (`$$…$$`) in messages, notes, aliases, fragment and box labels is drawn by the math

@@ -322,157 +322,183 @@ export default {
       [
         "->>",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "<<->>",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-->>",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "<<-->>",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "->",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-->",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-(?i:x)",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "--(?i:x)",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-\\)",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "--\\)",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "--\\|\\\\",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "--\\|\\/",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "--\\\\\\\\",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "--\\/\\/",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\/\\|--",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\\\\\|--",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\/\\/--",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\\\\\\\--",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-\\|\\\\",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-\\|\\/",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-\\\\\\\\",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "-\\/\\/",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\/\\|-",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\\\\\|-",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\/\\/-",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
         "\\\\\\\\-",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@ARROW_END"
         }
       ],
       [
@@ -753,6 +779,48 @@ export default {
         "[^}]+",
         {
           "token": "string"
+        }
+      ]
+    ],
+    "ARROW_END": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "(?!\\n)\\s+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "-",
+        {
+          "token": "operator",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\+",
+        {
+          "token": "operator",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:)",
+        {
+          "token": "",
+          "next": "@pop"
         }
       ]
     ],
