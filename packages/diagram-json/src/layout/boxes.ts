@@ -29,6 +29,8 @@ export interface JsonRow {
   readonly index?: boolean;
   /** The value as drawn. */
   readonly text: string;
+  /** Pre-split lines when the value keeps its line breaks (YAML literal block, D869). */
+  readonly lines?: readonly string[];
   readonly kind: RowKind;
   /**
    * The AST ids of the boxes that draw the value, when it has any: the row has a port. One box,
@@ -92,10 +94,16 @@ function drawn(text: string): string {
 }
 
 /** A value as its row draws it. */
-function cell(value: JsonValue): Pick<JsonRow, 'text' | 'kind'> {
+function cell(value: JsonValue): Pick<JsonRow, 'text' | 'lines' | 'kind'> {
   switch (value.type) {
-    case 'string':
+    case 'string': {
+      if (value.multiline) {
+        const raw = value.value.endsWith('\n') ? value.value.slice(0, -1) : value.value;
+        const lines = raw.split('\n').map(drawn);
+        return { text: lines.join('\n'), lines, kind: 'string' };
+      }
       return { text: drawn(value.value), kind: 'string' };
+    }
     case 'number':
       return { text: value.text, kind: 'number' };
     case 'boolean':
