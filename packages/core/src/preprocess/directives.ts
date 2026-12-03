@@ -61,15 +61,11 @@ function isJsonSpace(c: number): boolean {
 export function scanDirectives(src: string, from: number, diagnostics: Diagnostics): Directive[] {
   const out: Directive[] = [];
   // Each search result is kept while later openers are still before it, and once a search for
-  // `}%%` fails no later opener can close either: the scan stays linear.
-  let closable = true;
-  let close = -1;
+  // `}%%` fails (`close` is -1) no later opener can close either: the scan stays linear.
+  let close = 0;
   let at = src.indexOf('%%{', from);
   while (at !== -1) {
-    if (closable && close < at + 3) {
-      close = src.indexOf('}%%', at + 3);
-      closable = close !== -1;
-    }
+    if (close >= 0 && close < at + 3) close = src.indexOf('}%%', at + 3);
     const directive = read(src, at, close, diagnostics);
     if (directive) out.push(directive);
     at = src.indexOf('%%{', directive ? directive.range.end : at + 3);
@@ -131,9 +127,8 @@ function read(
   if (b <= a) return directive;
   directive.argsRange = { start: a, end: b };
 
-  let word = true;
-  for (let k = a; k < b && word; k++) word = isWord(src.charCodeAt(k));
-  if (word) {
+  // A bare word is a string. Past the trimmed argument comes a blank or `}%%`, never a word.
+  if (wordEnd(src, a) === b) {
     directive.args = src.slice(a, b);
     return directive;
   }
