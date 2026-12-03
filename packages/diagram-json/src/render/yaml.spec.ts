@@ -370,6 +370,37 @@ describe('YAML alias rendering, scalars, empty collections, fan-out, and folding
     // The anchored box `db` is untouched by styling on `replica`.
     expect(rendered.svg.match(/class="json-row-bkg"/g)).toHaveLength(1);
   });
+
+  it('integrates YAML pre-body statements (direction, style, @{ view: collapsed }) with aliases (#1628, #1632)', async () => {
+    const src = [
+      'yaml',
+      'direction TB',
+      'services@{ view: collapsed }',
+      'style replica fill:#fff5ad',
+      'style replica.image fill:#fecaca',
+      'replica@{ view: collapsed }',
+      'services:',
+      '  db: &db',
+      '    image: postgres',
+      'replica: *db',
+      '',
+    ].join('\n');
+    const parsed = parseYamlDiagram(src);
+    expect(parsed.model.direction).toBe('TB');
+    expect(parsed.model.folded).toEqual(['services']);
+    expect(parsed.model.warnings.map((w) => [w.code, w.message])).toEqual([
+      ['JSON_PATH_UNKNOWN', expect.stringContaining('`replica`')],
+      ['JSON_PATH_UNKNOWN', expect.stringContaining('`replica.image`')],
+    ]);
+
+    const rendered = await renderJsonForTest(parsed.model, LITERAL);
+    expect(rendered.layout.nodes.has('services')).toBe(false);
+    expect(all(rendered.svg, /<path class="json-edge json-alias"[^>]*>/g)).toHaveLength(0);
+    const replicaRow = rowMarkup(rendered.svg, 'replica');
+    expect(replicaRow).toContain('>*db</text>');
+    expect(all(replicaRow, /class="json-port"/g)).toHaveLength(0);
+    expect(replicaRow).toContain('fill="#fff5ad"');
+  });
 });
 
 const ALL_DIRS: readonly Dir[] = ['LR', 'RL', 'TB', 'BT'];

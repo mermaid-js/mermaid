@@ -228,3 +228,64 @@ describe('YAML diagrams through the public API (#1627)', () => {
     ]);
   });
 });
+
+describe('YAML pre-body statements through the public API (#1628, D869)', () => {
+  it('renders direction (incl. TD), classDef/class/style, fold and accTitle/accDescr identically to JSON', async () => {
+    const bodyYaml = [
+      'services:',
+      '  web:',
+      '    image: nginx',
+      '  db:',
+      '    image: postgres',
+    ].join('\n');
+    const bodyJson =
+      '{\n  "services": { "web": { "image": "nginx" }, "db": { "image": "postgres" } }\n}';
+    const stmts = [
+      'direction TD',
+      'accTitle: Services',
+      'accDescr {',
+      '  Web and DB',
+      '}',
+      'classDef hot fill:#fff5ad,stroke:#ca8a04',
+      'class services.web hot',
+      'style services.db stroke:#ff0000',
+      'services.db@{ view: collapsed }',
+      '%% end of statements',
+    ].join('\n');
+    const m = createMermaid();
+    const y = await m.render('ys1', `yaml\n${stmts}\n${bodyYaml}`);
+    const j = await m.render('ys1', `json\n${stmts}\n${bodyJson}`);
+    expect(y.diagramType).toBe('yaml');
+    expect(y.warnings).toEqual([]);
+    expect(y.svg).toBe(j.svg);
+    expect(y.svg).toContain('<title id="ys1-title">Services</title>');
+    expect(y.svg).toContain('<desc id="ys1-desc">Web and DB</desc>');
+    expect(y.svg).toContain('json-collapsed');
+    assertInert(y.svg);
+  });
+
+  it('keeps `class: x` and `direction: LR` as YAML keys without requiring `---`', async () => {
+    const m = createMermaid();
+    const y = await m.render('yk1', 'yaml\nclass: x\ndirection: LR\n');
+    const j = await m.render('yk1', 'json\n{ "class": "x", "direction": "LR" }\n');
+    expect(y.warnings).toEqual([]);
+    expect(y.svg).toBe(j.svg);
+  });
+
+  it('rejects invalid pre-body statements with JSON_PARSE at line and column', async () => {
+    const m = createMermaid();
+    for (const [text, line, column] of [
+      ['yaml\ndirection TR\na: 1', 2, 11],
+      ['yaml\naccDescr {\n  never closed\n', 2, 1],
+    ] as const) {
+      const e = (await rejection(m.render('yserr', text))) as MermaidError;
+      expect(e, text).toBeInstanceOf(MermaidError);
+      expect(e.code, text).toBe('SYNTAX');
+      expect(
+        e.diagnostics.map((d) => d.code),
+        text
+      ).toEqual(['JSON_PARSE']);
+      expect([e.line, e.column], text).toEqual([line, column]);
+    }
+  });
+});
