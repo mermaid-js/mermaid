@@ -126,6 +126,16 @@ describe('grid placements through render (D871)', () => {
     expect(placement).toEqual({ row: 3, column: 2 });
   });
 
+  it('er: the map names a subgraph by the id its author wrote', async () => {
+    const { m, seen } = gridMermaid();
+    const text = grid(
+      'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  subgraph grp\n    ORDER\n  end',
+      { grp: '{ row: 8 }', ORDER: '{ column: 2 }' }
+    );
+    expect(codes(await m.render('s', text))).toEqual([]);
+    expect(placed(seen)).toEqual({ 'n:ORDER': { column: 2 }, 's:grp': { row: 8 } });
+  });
+
   it('mindmap: an array places each occurrence of a repeated id in source order', async () => {
     const { m, seen } = gridMermaid();
     const text = grid(
