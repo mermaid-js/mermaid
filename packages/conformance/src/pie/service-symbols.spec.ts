@@ -3,15 +3,15 @@ import { parsePie } from '@mermaid-js/diagram-pie';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
 import { pieGateCorpus } from './corpus.ts';
-import { pieV12Snapshot } from './v12.ts';
+import type { PieSymbols } from './symbols-capture.ts';
 
 /**
  * The oracle expectations re-run through the language service for pie (language.md step 8,
  * D99 suite 2, R-LANG-1, #307), as `er/service-symbols.spec.ts` does for ER: definition,
  * references and folding asked at the places the parse output records, checked against the
- * mermaid v12 DB over the pie gate corpus:
+ * mermaid v12 DB over the pie gate corpus, as captured (`symbols-capture.ts`, D863):
  * - every v12 section label resolves to exactly one definition, the text between the quotes
  *   of its first occurrence (D226: the first value wins), and references from any of its
  *   occurrences give the same list, with that definition in it (D229);
@@ -39,20 +39,19 @@ const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end)
 
 describe('pie definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<PieSymbols>('pie');
     const problems: string[] = [];
     let checked = 0;
     let labels = 0;
     let escaped = 0;
     for (const item of await pieGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'pie') continue;
+      const model = (await v12.read(item))?.model;
+      if (!model) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'pie') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = pieV12Snapshot(v12.db);
       const parsed = parsePie(item.source);
       const defs = new Set<number>();
       for (const [label] of model.sections) {

@@ -4,10 +4,11 @@ import type { FlowSubgraph } from '@mermaid-js/diagram-flowchart';
 import type { AstNode, Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { readElsewhere, symbolsV12 } from '../symbols-capture.ts';
+import { symbolsCapture } from './symbols-capture.ts';
+import type { FlowchartSymbols } from './symbols-capture.ts';
 import { resolveCorpus } from '../corpus.ts';
-import { PARITY_SUITES } from '../registry.ts';
-import { flowchartV12Snapshot } from './v12.ts';
+import { parity } from './suite.ts';
 
 /**
  * R-PARSE-5's oracle expectations (symbols.spec.ts) re-run through the language service
@@ -43,18 +44,15 @@ function subgraphBodies(nodes: readonly AstNode[], into = new Map<string, Range[
 
 describe('flowchart definition, references and folding through the service match v12', () => {
   it('over the parity corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<FlowchartSymbols>('flowchart');
     const service = createLanguageService();
     await service.preload({ types: ['flowchart'] });
     const problems: string[] = [];
     let checked = 0;
     let quotedResolved = 0;
-    for await (const item of resolveCorpus({}, PARITY_SUITES)) {
-      // #644: v12's detection first, so only its flowcharts pay for an oracle parse. It is the
-      // type an accepted parse reports, so the same sources reach the checks below.
-      if (!oracle.detect(item.source)?.startsWith('flowchart')) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !v12.diagramType.startsWith('flowchart')) continue;
+    for await (const item of resolveCorpus({}, [...parity])) {
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'flowchart') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
@@ -65,7 +63,7 @@ describe('flowchart definition, references and folding through the service match
       const fail = (what: string): undefined => {
         problems.push(`${item.id}: ${what}`);
       };
-      const model = flowchartV12Snapshot(v12.db);
+      const model = read.model;
       // Where to ask: the parse output's own occurrences (R-PARSE-5 checks those directly).
       const parsed = parseFlowchart(item.source);
       const occurrences = (name: string, kinds: readonly string[]): SymbolOccurrence[] =>
@@ -149,6 +147,8 @@ describe('flowchart definition, references and folding through the service match
     expect(checked).toBeGreaterThan(600);
     // Names written quoted somewhere that resolved above (#199); a change means coverage moved.
     expect(quotedResolved).toBe(QUOTED_RESOLVED);
+    // Its own parity suite holds every source v12 reads as flowchart: no other corpus does.
+    expect(readElsewhere('flowchart', symbolsCapture)).toEqual([]);
     expect(problems).toEqual([]);
   }, 180_000);
 });

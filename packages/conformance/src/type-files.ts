@@ -40,6 +40,26 @@ export async function importTypeFiles<T>(
   );
 }
 
+/**
+ * The export `name` of `src/<type>/<file>`, or undefined when the type has no such file. It must
+ * be an object: a misnamed export would otherwise drop the type's part without a word.
+ */
+export async function typeExport<T extends object>(
+  type: string,
+  file: string,
+  name: string
+): Promise<T | undefined> {
+  if (!typeDirs(file).includes(type)) return undefined;
+  const module = (await import(pathToFileURL(join(SRC, type, file)).href)) as Record<
+    string,
+    unknown
+  >;
+  const value = module[name];
+  if (typeof value !== 'object' || value === null)
+    throw new Error(`src/${type}/${file} must export \`${name}\`, an object`);
+  return value as T;
+}
+
 /** The module's exports, which must be exactly some of `names`, each an object. */
 export function exportsOnly(
   module: Readonly<Record<string, unknown>>,

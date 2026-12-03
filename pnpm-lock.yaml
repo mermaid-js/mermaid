@@ -382,12 +382,27 @@ importers:
       '@upsetjs/venn.js':
         specifier: 2.0.0
         version: 2.0.0
+      d3:
+        specifier: 7.9.0
+        version: 7.9.0
+      d3-format:
+        specifier: 3.1.2
+        version: 3.1.2
+      d3-hierarchy:
+        specifier: 3.1.2
+        version: 3.1.2
+      d3-sankey:
+        specifier: 0.12.3
+        version: 0.12.3
       entities:
         specifier: 8.1.0
         version: 8.1.0
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
+      khroma:
+        specifier: 2.1.0
+        version: 2.1.0
       mermaid:
         specifier: workspace:*
         version: link:../mermaid

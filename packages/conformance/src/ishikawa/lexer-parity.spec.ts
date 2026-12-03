@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ishikawaTokens, JISON_NAMES } from '@mermaid-js/diagram-ishikawa';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { ishikawaGateCorpus, VARIANTS } from './corpus.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D212, #580): the v13 ishikawa lexer emits the same
  * terminals, with the same images, as mermaid 12.2.0's `ishikawa.jison` lexer on the text v12
- * lexed (`loadJisonLexerOracle('ishikawa')`, with the default `yy`: no lexer action reads it).
+ * lexed (as `pnpm capture:v12 ishikawa` captured it, with the default `yy`: no lexer action reads it).
  *
  * Normalisation, both sides:
  * - images are compared as v12's parser read them: entity placeholders decoded, CRLF as LF;
@@ -48,7 +49,7 @@ const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`)
 
 describe('ishikawa lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('ishikawa');
+    const oracle = capturedJisonLexer('ishikawa');
     const items = await ishikawaGateCorpus();
     const diffs: string[] = [];
     const skipped: string[] = [];

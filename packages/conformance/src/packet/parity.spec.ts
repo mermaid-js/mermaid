@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { capturedV12, loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { loadDivergences } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
-import { packetGateCorpus } from './corpus.ts';
-import { wholeV12 } from './v12.ts';
+import { packetGateCorpus, SPLIT_FIELD } from './corpus.ts';
+import { packetV12Snapshot, wholeV12 } from './v12.ts';
 import type { PacketBlockV12 } from './v12.ts';
 import { packetAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('packet');
 
 /**
  * Oracle parity for packet (R-COMPAT-2…4, #454) over the lexer gate's whole set: the e2e
@@ -36,6 +39,7 @@ describe('packet oracle parity with mermaid@12', () => {
     const items = (await packetGateCorpus()).filter((i) => !i.id.startsWith(EXCLUDED));
     const report = await runParity({
       adapters: [packetAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
     });
@@ -54,7 +58,11 @@ describe('packet oracle parity with mermaid@12', () => {
 
   it('still differs on unclosed directives, in core (the exclusion above)', async () => {
     const items = (await packetGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
-    const report = await runParity({ adapters: [packetAdapter], corpus: each(items) });
+    const report = await runParity({
+      adapters: [packetAdapter],
+      captures: capture,
+      corpus: each(items),
+    });
     expect(items.length).toBeGreaterThan(0);
     for (const r of report.results) {
       expect(r.divergence?.kind, r.id).toBe('reject');
@@ -62,15 +70,30 @@ describe('packet oracle parity with mermaid@12', () => {
     }
   }, 60_000);
 
-  it('v12 gives split pieces `bits` one short (the listed divergence)', async () => {
-    const v12 = await (await loadOracle()).parse('packet\n0-10: "a"\n11-90: "b"');
-    if (!v12.accepted) throw new Error(v12.error);
-    const rows = (v12.db as { getPacket(): PacketBlockV12[][] }).getPacket();
-    expect(rows.flat().map((b) => [b.start, b.end, b.bits, wholeV12(b)])).toEqual([
+  it('v12 gives split pieces `bits` one short (the listed divergence)', () => {
+    // mermaid@12.2.0's `getPacket()` for SPLIT_FIELD, as a literal (D863): the captured model
+    // below keeps a split piece's `bits` out (`v12.ts`), so only this holds them.
+    const blocks: PacketBlockV12[] = [
+      { start: 0, end: 10, bits: 11, label: 'a' },
+      { start: 11, end: 31, bits: 20, label: 'b' },
+      { start: 32, end: 63, bits: 31, label: 'b' },
+      { start: 64, end: 90, bits: 26, label: 'b' },
+    ];
+    expect(blocks.map((b) => [b.start, b.end, b.bits, wholeV12(b)])).toEqual([
       [0, 10, 11, true],
       [11, 31, 20, false],
       [32, 63, 31, false],
       [64, 90, 26, false],
     ]);
+    // The literal is v12's: its snapshot is the captured one (rows, whole pieces, labels).
+    const v12 = capturedV12(capture, SPLIT_FIELD, packetAdapter.id);
+    if (!v12.accepted) throw new Error(v12.error);
+    const db = {
+      getPacket: () => [blocks.slice(0, 2), blocks.slice(2, 3), blocks.slice(3)],
+      getDiagramTitle: () => '',
+      getAccTitle: () => '',
+      getAccDescription: () => '',
+    };
+    expect(packetV12Snapshot(db)).toEqual(v12.model);
   });
 });

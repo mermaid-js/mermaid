@@ -13,7 +13,7 @@
  */
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { KanbanTokenKind as T, kanbanTokens } from '@mermaid-js/diagram-kanban';
-import type { JisonToken } from '../jison/oracle.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 
 const ACC = new Set(['ACC_TITLE', 'ACC_DESCR']);
 

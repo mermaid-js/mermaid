@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadLangiumLexerOracle } from '../../langium-lexer.ts';
-import type { LangiumToken } from '../../langium-lexer.ts';
+import { capturedLangiumLexer } from '../../capture/lexers.ts';
+import type { CapturedToken as LangiumToken } from '../../capture/lexers.ts';
 import { notationOf, railroadGateCorpus } from '../corpus.ts';
 import { grammarTokens, NOTATIONS, railroadGrammar } from './railroad-grammar.ts';
 
@@ -14,7 +14,7 @@ import { grammarTokens, NOTATIONS, railroadGrammar } from './railroad-grammar.ts
  */
 describe.each(NOTATIONS)('railroad grammar lexer (%s)', (notation) => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadLangiumLexerOracle(notation);
+    const oracle = capturedLangiumLexer('railroad', { lexer: notation });
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await railroadGateCorpus()) {
@@ -34,7 +34,7 @@ describe.each(NOTATIONS)('railroad grammar lexer (%s)', (notation) => {
   }, 120_000);
 
   it('emits the Chevrotain token stream', async () => {
-    const oracle = await loadLangiumLexerOracle(notation);
+    const oracle = capturedLangiumLexer('railroad', { lexer: notation });
     const { names, hidden: hiddenNames } = railroadGrammar(notation);
     const diffs: string[] = [];
     let compared = 0;

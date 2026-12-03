@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { JISON_NAMES, sankeyTokens } from '@mermaid-js/diagram-sankey/testing';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
-import { loadOracle } from '../oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
+import { loadCapture } from '../capture/reader.ts';
+import { PREPARED_SOURCE } from './lexer-capture.ts';
 import { sankeyGateCorpus, VARIANTS } from './corpus.ts';
 
 /**
@@ -62,16 +64,14 @@ function v13Tokens(source: string): JisonToken[] {
 
 describe('sankey lexer parity with mermaid@12 (jison)', () => {
   it("captures the text after sankey's prepareTextForParsing", async () => {
-    const oracle = await loadJisonLexerOracle('sankey');
+    const oracle = capturedJisonLexer('sankey');
     // Front matter, comment lines and outer blanks gone, blank lines collapsed, no `\n` appended.
-    expect(await oracle.lexedText('---\ntitle: T\n---\nsankey\n\n a,b,1 \n%% c\n\nb,c,2\n')).toBe(
-      'sankey\n a,b,1 \nb,c,2'
-    );
+    expect(await oracle.lexedText(PREPARED_SOURCE)).toBe('sankey\n a,b,1 \nb,c,2');
   });
 
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('sankey');
-    const v12 = await loadOracle();
+    const oracle = capturedJisonLexer('sankey');
+    const v12 = loadCapture('sankey');
     const items = await sankeyGateCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     const skipped: string[] = [];
@@ -106,7 +106,7 @@ describe('sankey lexer parity with mermaid@12 (jison)', () => {
         if (tail.length < 1000 || tail.some(([n, i]) => n !== name || i !== '')) {
           notStalls.push(item.id);
         }
-        if ((await v12.parse(item.source)).accepted) acceptedStalls.push(item.id);
+        if (v12.get(item, 'parse').accepted) acceptedStalls.push(item.id);
         expected = [...tokens.slice(0, stall), [LEXICAL_ERROR, '']];
       }
       const actual = v13Tokens(item.source);

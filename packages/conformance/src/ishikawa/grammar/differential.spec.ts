@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectIshikawa } from '@mermaid-js/diagram-ishikawa';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { ishikawaGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict } from './reference.ts';
 
@@ -13,7 +13,7 @@ import { handWrittenVerdict, referenceVerdict } from './reference.ts';
  */
 describe('ishikawa grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('ishikawa');
     const diffs: string[] = [];
     let compared = 0;
     let rejected = 0;
@@ -22,7 +22,7 @@ describe('ishikawa grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (!ref.accepted) rejected++;
       if (v12.accepted !== ref.accepted) {
         diffs.push(

@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { erTokens, jisonName } from '@mermaid-js/diagram-er';
-import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
-import type { CorpusItem } from '../types.ts';
-import { v12TokenText as decode } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
+import { cut, erLexerCorpus, erV12Form } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (port-diagram/parser-method.md §1): the v13 ER lexer emits the same
@@ -32,94 +28,38 @@ import type { JisonToken } from '../jison/oracle.ts';
  * Every source is also lexed with comment lines added, which v12 removed before lexing, and
  * with CRLF line breaks, which v12 turned into LF.
  */
-function cut(tokens: JisonToken[]): JisonToken[] {
-  const i = tokens.findIndex(([n]) => n === 'INVALID');
-  return i < 0 ? tokens : [...tokens.slice(0, i), ['INVALID', '']];
-}
-
 function v13Tokens(source: string): JisonToken[] {
   return cut(erTokens(source).map((t): JisonToken => [jisonName(t.kind, t.text), t.text]));
 }
 
-/**
- * Every UTF-16 code unit in each character-class position: in the initial state, at the start
- * and in the middle of a block word, and (ASCII, one source each, as jison stops at the first
- * error) after `style`. `{`, `}`, `"` and the backtick are left out: they open or close states
- * and would swallow the rest; the corpus covers them.
- */
-function everyCodeUnit(): CorpusItem[] {
-  const units: string[] = [];
-  for (let c = 0; c < 0x10000; c++) {
-    const ch = String.fromCharCode(c);
-    if (!'{}"`'.includes(ch)) units.push(ch);
-  }
-  const style = units
-    .filter((ch) => ch.charCodeAt(0) < 128)
-    .map((ch, k) => ({
-      id: `code units: style ${k}`,
-      source: `erDiagram\nstyle A ${ch}x:#f00\nB`,
-    }));
-  return [
-    { id: 'code units: initial', source: 'erDiagram\n' + units.map((ch) => `a${ch}b`).join('\n') },
-    { id: 'code units: block start', source: 'erDiagram\nA {\n' + units.join('x\n') + '\n}' },
-    {
-      id: 'code units: block word',
-      source: 'erDiagram\nA {\n' + units.map((ch) => `x${ch}y`).join('\n') + '\n}',
-    },
-    ...style,
-  ];
-}
-
-async function corpus(): Promise<CorpusItem[]> {
-  const items: CorpusItem[] = [];
-  for await (const item of corpusFromDir(join(REPO_ROOT, 'e2e/diagrams/er-diagram'), 'e2e')) {
-    items.push(item);
-  }
-  const specs = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'packages/conformance/corpus/er-v12-specs.json'), 'utf8')
-  ) as CorpusItem[];
-  const cases = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'packages/conformance/corpus/er-cases.json'), 'utf8')
-  ) as CorpusItem[];
-  const all = [...items, ...specs, ...cases];
-  return [
-    ...all,
-    ...all.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
-    ...all.map((item) => ({ id: `${item.id} (CRLF)`, source: item.source.replace(/\n/g, '\r\n') })),
-    ...everyCodeUnit(),
-  ];
-}
-
-/**
- * `src` with nine comment lines after every line of the body, or one through the middle of a
- * one-line body. v12 removed them before lexing, so tokens must match across them.
- */
-function commented(src: string): string {
-  const head = /^---[\s\S]*?\n---[^\S\n]*\n/.exec(src)?.[0] ?? '';
-  const body = src.slice(head.length);
-  const lines = body.split('\n');
-  const mid = Math.floor(body.length / 2);
-  const split = body.slice(0, mid) + '\n%% cut\n' + body.slice(mid);
-  return head + (lines.length > 2 ? lines.join('\n' + '  %% c\n'.repeat(9)) : split);
-}
-
 describe('ER lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures and the v12 spec strings', async () => {
-    const oracle = await loadJisonLexerOracle('er');
-    const items = await corpus();
-    const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
+    const oracle = capturedJisonLexer('er');
+    const items = await erLexerCorpus();
+    const diffs: {
+      id: string;
+      at: number;
+      v12: JisonToken[];
+      v13: JisonToken[];
+      mismatch?: string;
+    }[] = [];
     const skipped: string[] = [];
     let compared = 0;
     for (const item of items) {
-      const v12 = (await oracle.tokens(item.source, { keepAppendedNewline: true }))?.map(
-        ([n, i]): [string, string] => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
-      );
+      // The code-unit sources: the capture keeps their v12 stream as a digest (HashedTokens).
+      if (oracle.hashedTokens(item.source)) {
+        compared++;
+        const mismatch = oracle.hashMismatch(item.source, v13Tokens(item.source));
+        if (mismatch) diffs.push({ id: item.id, at: -1, v12: [], v13: [], mismatch });
+        continue;
+      }
+      const v12 = await oracle.tokens(item.source, { keepAppendedNewline: true });
       if (!v12) {
         skipped.push(item.id);
         continue;
       }
       compared++;
-      const expected = cut(v12.map(([n, i]): JisonToken => [n, decode(i)]));
+      const expected = erV12Form(v12);
       const actual = v13Tokens(item.source);
       if (JSON.stringify(expected) === JSON.stringify(actual)) continue;
       let at = 0;
@@ -138,7 +78,11 @@ describe('ER lexer parity with mermaid@12 (jison)', () => {
     expect(compared).toBeGreaterThan(2400);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(
-      diffs.map((d) => `${d.id} @${d.at}\n  v12 ${show(d.v12)}\n  v13 ${show(d.v13)}`)
+      diffs.map((d) =>
+        d.mismatch === undefined
+          ? `${d.id} @${d.at}\n  v12 ${show(d.v12)}\n  v13 ${show(d.v13)}`
+          : `${d.id}: ${d.mismatch}`
+      )
     ).toEqual([]);
   }, 240_000);
 });

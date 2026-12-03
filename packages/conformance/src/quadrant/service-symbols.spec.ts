@@ -4,10 +4,10 @@ import { quadrantLanguage } from '@mermaid-js/diagram-quadrant/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { QuadrantSymbols } from './symbols-capture.ts';
 import { resolveCorpus } from '../corpus.ts';
 import { PARITY_SUITES } from '../registry.ts';
-import { QUADRANT_V12_TYPES, quadrantV12Snapshot } from './v12.ts';
 import { quadrantGateCorpus } from './corpus.ts';
 import { quadrantAdapter } from './v13.ts';
 
@@ -74,7 +74,7 @@ describe('quadrant diagnostics through the service', () => {
 
 describe('quadrant definition, references and folding through the service match v12', () => {
   it('over the parity corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<QuadrantSymbols>('quadrant');
     const service = await quadrantService();
     const suite = PARITY_SUITES.filter((s) => s.adapter === quadrantAdapter);
     const problems: string[] = [];
@@ -82,10 +82,9 @@ describe('quadrant definition, references and folding through the service match 
     let names = 0;
     let folds = 0;
     for await (const item of resolveCorpus({}, suite)) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !QUADRANT_V12_TYPES.includes(v12.diagramType)) continue;
-      // Read now: the snapshot is built from the calls of the oracle's last parse.
-      const model = quadrantV12Snapshot(v12.db);
+      const read = await v12.read(item);
+      if (!read) continue;
+      const model = read.model;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'quadrantChart') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;

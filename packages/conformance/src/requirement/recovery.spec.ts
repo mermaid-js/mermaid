@@ -6,7 +6,8 @@ import {
   parseRequirement,
   RequirementTokenKind,
 } from '@mermaid-js/diagram-requirement';
-import { decidedOracle, requirementCases } from './corpus.ts';
+import { loadCapture } from '../capture/reader.ts';
+import { DECIDED, requirementCases } from './corpus.ts';
 
 /**
  * Recovery set (R-PARSE-4): diagrams with N independent errors give N error diagnostics, each
@@ -14,7 +15,8 @@ import { decidedOracle, requirementCases } from './corpus.ts';
  * model. No message names a token or a grammar rule (R-ERR-5). The sources are
  * `corpus/requirement-cases.json` (`recovery-*`), which every requirement gate also runs
  * (lexer, model and grammar parity); mermaid\@12 with D431's and D432's lexer rules rejects
- * each of them, and each case below that v12 rejects with one error.
+ * each of them, and each case below that v12 rejects with one error. v12's verdicts are read from
+ * the capture, under the setting {@link DECIDED} (D863).
  */
 interface Expected {
   /** The case id, less `requirement-cases/`. */
@@ -234,6 +236,7 @@ const source = (id: string): string => {
   if (src === undefined) throw new Error(`no case ${id}`);
   return src;
 };
+const item = (id: string) => ({ id: `requirement-cases/${id}`, source: source(id) });
 
 describe('requirement recovery', () => {
   it.each(RECOVERY.map((c) => [c.name, c] as const))('%s', (_name, c) => {
@@ -255,12 +258,12 @@ describe('requirement recovery', () => {
     expect(errors).toHaveLength(n);
   });
 
-  it('has at least 20 cases, each one mermaid@12 (with D431 and D432) rejects', async () => {
+  it('has at least 20 cases, each one mermaid@12 (with D431 and D432) rejects', () => {
     expect(RECOVERY.length).toBeGreaterThanOrEqual(20);
     expect(RECOVERY.reduce((n, c) => n + c.errors.length, 0)).toBeGreaterThanOrEqual(35);
-    const oracle = await decidedOracle();
+    const capture = loadCapture('requirement');
     for (const id of [...RECOVERY.map((c) => c.id), ...REJECTED.map(([i]) => i)]) {
-      expect((await oracle.parse(source(id))).accepted, id).toBe(false);
+      expect(capture.getAt(item(id), 'parse', DECIDED).accepted, id).toBe(false);
     }
   });
 

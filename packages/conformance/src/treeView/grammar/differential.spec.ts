@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectTreeView } from '@mermaid-js/diagram-treeview';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { treeViewGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
@@ -16,7 +16,7 @@ const EXCLUDED = ['treeView-cases/unclosed-directive'];
 
 describe('treeView grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('treeView');
     const diffs: string[] = [];
     let compared = 0;
     let shapes = 0;
@@ -25,7 +25,7 @@ describe('treeView grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`

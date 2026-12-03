@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { v12TokenText } from '../../v12-entities.ts';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
-import type { JisonToken } from '../../jison/oracle.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
+import type { JisonToken } from '../../capture/lexers.ts';
 import { c4GateCorpus } from '../corpus.ts';
 import { lexingExclusion, v13Tokens } from '../d452.ts';
 import type { Exclusion } from '../d452.ts';
@@ -19,7 +19,7 @@ import { asJison, grammarTokens } from './c4-grammar.ts';
  */
 describe('c4 grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('c4');
+    const oracle = capturedJisonLexer('c4');
     const diffs: string[] = [];
     for (const item of await c4GateCorpus()) {
       const v12 = await oracle.lexedText(item.source);
@@ -32,7 +32,7 @@ describe('c4 grammar lexer', () => {
   }, 120_000);
 
   it("emits the jison token stream, and v13's where D452 changes it", async () => {
-    const oracle = await loadJisonLexerOracle('c4');
+    const oracle = capturedJisonLexer('c4');
     const diffs: string[] = [];
     const against: Record<Exclusion | 'jison', number> = {
       jison: 0,

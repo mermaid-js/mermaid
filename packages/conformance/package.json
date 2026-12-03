@@ -7,10 +7,11 @@
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "oracle": "vitest run --root ../.. packages/conformance/src/parity.spec.ts",
+    "oracle": "tsx --conditions=mermaid-source src/cli/oracle-parity.ts",
     "oracle:report": "tsx --conditions=mermaid-source src/cli/oracle-report.ts",
     "harvest": "tsx --conditions=mermaid-source src/cli/harvest.ts",
     "fuzz": "tsx --conditions=mermaid-source src/cli/fuzz.ts",
+    "fuzz:railroad": "tsx --conditions=mermaid-source src/cli/railroad-fuzz.ts",
     "smoke": "tsx --conditions=mermaid-source src/cli/smoke.ts",
     "allowlist:issues": "tsx --conditions=mermaid-source src/cli/allowlist-issues.ts",
     "harvest:v12": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts",
@@ -22,7 +23,8 @@
     "harvest:radar": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts radar",
     "harvest:treemap": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts treemap",
     "harvest:wardley": "tsx --conditions=mermaid-source src/cli/harvest-v12.ts wardley",
-    "capture:swimlane": "tsx --conditions=mermaid-source src/cli/capture-swimlane.ts"
+    "capture:swimlane": "tsx --conditions=mermaid-source src/cli/capture-swimlane.ts",
+    "capture:v12": "tsx --conditions=mermaid-source src/capture/cli.ts"
   },
   "devDependencies": {
     "@asamuzakjp/css-color": "3.2.0",
@@ -69,8 +71,13 @@
     "@mermaid-js/shared": "workspace:^",
     "@types/js-yaml": "^4.0.9",
     "@upsetjs/venn.js": "2.0.0",
+    "d3": "7.9.0",
+    "d3-format": "3.1.2",
+    "d3-hierarchy": "3.1.2",
+    "d3-sankey": "0.12.3",
     "entities": "8.1.0",
     "js-yaml": "^4.3.2",
+    "khroma": "2.1.0",
     "mermaid": "workspace:*",
     "mermaid-parser-v12": "npm:@mermaid-js/parser@2.0.1",
     "mermaid-v12": "npm:mermaid@^12.2.0",

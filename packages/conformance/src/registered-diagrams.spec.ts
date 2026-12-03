@@ -5,21 +5,59 @@
  */
 import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
-import { loadOracle } from './oracle.ts';
 
-await loadOracle();
-const v12 = (
-  (await import('mermaid-v12')) as unknown as {
-    default: { getRegisteredDiagramsMetadata(): { id: string }[] };
-  }
-).default;
+/**
+ * The ids of mermaid 12.2.0's `getRegisteredDiagramsMetadata()`, in its order: a bounded value,
+ * written here as a literal (D863, #1618).
+ */
+const V12_IDS = [
+  'error',
+  '---',
+  'flowchart-elk',
+  'mindmap',
+  'architecture',
+  'agentflow',
+  'c4',
+  'kanban',
+  'classDiagram',
+  'er',
+  'gantt',
+  'info',
+  'pie',
+  'requirement',
+  'sequence',
+  'swimlane',
+  'flowchart-v2',
+  'timeline',
+  'gitGraph',
+  'stateDiagram',
+  'journey',
+  'quadrantChart',
+  'sankey',
+  'packet',
+  'xychart',
+  'block',
+  'eventmodeling',
+  'treeView',
+  'radar',
+  'ishikawa',
+  'treemap',
+  'railroad',
+  'railroadEbnf',
+  'railroadAbnf',
+  'railroadPeg',
+  'venn',
+  'wardley',
+  'cynefin',
+  'usecase',
+];
 
 /** First-party types v12 12.2.0 does not have. */
 const V13_ONLY = ['c4beta', 'json'];
 
 describe('getRegisteredDiagramsMetadata against mermaid@12 (#764, D643)', () => {
   it("lists v12's detector ids in v12's order", () => {
-    const want = v12.getRegisteredDiagramsMetadata().map((d) => d.id);
+    const want = V12_IDS;
     const got = createMermaid()
       .getRegisteredDiagramsMetadata()
       .map((d) => d.id);

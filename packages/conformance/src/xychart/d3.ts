@@ -1,6 +1,6 @@
 /**
- * d3 7.9.0, the instance mermaid\@12 imports (pnpm puts v12's dependencies next to it): the oracle
- * for the XY chart's re-implemented `ticks`, `scaleLinear`, `scaleBand` and `line` (spec #426).
+ * d3 7.9.0, the version mermaid\@12 imports, as a direct dev dependency (D863): the oracle for the
+ * XY chart's re-implemented `ticks`, `scaleLinear`, `scaleBand` and `line` (spec #426).
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -31,16 +31,17 @@ export interface D3 {
 
 let loading: Promise<D3> | undefined;
 
-/** Load (once) v12's d3. */
+/** Load (once) d3. */
 export function loadD3(): Promise<D3> {
   loading ??= (async () => {
+    // d3's `exports` hides its package.json; its entry is `src/index.js`.
     const require = createRequire(import.meta.url);
-    const pkgDir = realpathSync(dirname(require.resolve('mermaid-v12/package.json')));
-    const dir = realpathSync(join(dirname(pkgDir), 'd3'));
+    const entry = realpathSync(require.resolve('d3'));
+    const dir = dirname(dirname(entry));
     const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
       version: string;
     };
-    const d3 = (await import(pathToFileURL(join(dir, 'src/index.js')).href)) as Omit<D3, 'version'>;
+    const d3 = (await import(pathToFileURL(entry).href)) as Omit<D3, 'version'>;
     return { ...d3, version };
   })();
   return loading;

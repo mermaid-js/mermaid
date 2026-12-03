@@ -4,7 +4,7 @@
  * 120, 128-129 and 163-164): each drawn set `i` takes the `i % n`th of the `venn1`–`venn8` it
  * finds, else
  * `primaryColor`; its label lightens that colour by 30 when `background` is dark and darkens it
- * otherwise (khroma); the title is `vennTitleTextColor`, overlap labels and text nodes
+ * otherwise (khroma 2.1.0, the version v12 uses, a direct dev dependency: D863); the title is `vennTitleTextColor`, overlap labels and text nodes
  * `vennSetTextColor`. v13 resolves the same through the plugin's table (`theme/table.ts`) and
  * its paints (`vennPaints`). Colours compare as hex.
  *
@@ -23,12 +23,312 @@ import { venn } from '@mermaid-js/diagram-venn';
 import { createMermaid } from 'mermaid';
 import { vennPaints } from '@mermaid-js/diagram-venn/testing';
 import { hex } from '../hex.ts';
-import { loadOracle } from '../oracle.ts';
-import { v12, v12Vars } from '../v12-theme.ts';
+import { v12Table, varies, type V12Table, v12Calls, type V12Calls } from '../v12-calls.ts';
 
-const oracle = await loadOracle();
-/** khroma, as v12 resolves it (a dependency of `mermaid@12.2.0`, not of conformance). */
-const khroma = createRequire(createRequire(import.meta.url).resolve('mermaid-v12'))('khroma') as {
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"venn2":"#123456"}',
+    '{"venn1":"#aa0000","venn3":"#0000aa"}',
+    '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}',
+  ],
+  themes: {
+    'redux-color': {
+      venn1: '#E879F9',
+      venn2: varies({
+        none: '#2DD4BF',
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: '#FB923C',
+      venn4: '#22D3EE',
+      venn5: '#4ADE80',
+      venn6: '#A78BFA',
+      venn7: '#F87171',
+      venn8: '#FACC15',
+      background: '#ffffff',
+      vennTitleTextColor: '#000000',
+      vennSetTextColor: '#28253D',
+      borderColorArray: [
+        '#E879F9',
+        '#2DD4BF',
+        '#FB923C',
+        '#22D3EE',
+        '#4ADE80',
+        '#A78BFA',
+        '#F87171',
+        '#FACC15',
+        '#818CF8',
+        '#A3E635 ',
+        '#38BDF8',
+        '#FB7185',
+      ],
+    },
+    redux: {
+      venn1: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#aa0000',
+      }),
+      venn2: varies({
+        none: undefined,
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#0000aa',
+      }),
+      venn4: undefined,
+      venn5: undefined,
+      venn6: undefined,
+      venn7: undefined,
+      venn8: undefined,
+      background: '#ffffff',
+      vennTitleTextColor: '#000000',
+      vennSetTextColor: '#28253D',
+      primaryColor: '#cccccc',
+    },
+    'redux-dark': {
+      venn1: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#aa0000',
+      }),
+      venn2: varies({
+        none: undefined,
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#0000aa',
+      }),
+      venn4: undefined,
+      venn5: undefined,
+      venn6: undefined,
+      venn7: undefined,
+      venn8: undefined,
+      background: '#333',
+      vennTitleTextColor: 'rgb(222.9999999999, 223.6666666666, 223.9999999999)',
+      vennSetTextColor: '#ccc',
+      primaryColor: '#1f2020',
+    },
+    'redux-dark-color': {
+      venn1: '#E879F9',
+      venn2: varies({
+        none: '#2DD4BF',
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: '#FB923C',
+      venn4: '#22D3EE',
+      venn5: '#4ADE80',
+      venn6: '#A78BFA',
+      venn7: '#F87171',
+      venn8: '#FACC15',
+      background: '#333',
+      vennTitleTextColor: 'rgb(222.9999999999, 223.6666666666, 223.9999999999)',
+      vennSetTextColor: '#ccc',
+      borderColorArray: [
+        '#E879F9',
+        '#2DD4BF',
+        '#FB923C',
+        '#22D3EE',
+        '#4ADE80',
+        '#A78BFA',
+        '#F87171',
+        '#FACC15',
+        '#818CF8',
+        '#A3E635 ',
+        '#38BDF8',
+        '#FB7185',
+      ],
+    },
+    default: {
+      venn1: 'hsl(240, 100%, 66.2745098039%)',
+      venn2: varies({
+        none: 'hsl(60, 100%, 63.5294117647%)',
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: 'hsl(80, 100%, 56.2745098039%)',
+      venn4: 'hsl(300, 100%, 66.2745098039%)',
+      venn5: 'hsl(180, 100%, 66.2745098039%)',
+      venn6: 'hsl(120, 100%, 63.5294117647%)',
+      venn7: 'hsl(0, 100%, 66.2745098039%)',
+      venn8: 'hsl(180, 100%, 63.5294117647%)',
+      background: 'white',
+      vennTitleTextColor: '#333',
+      vennSetTextColor: '#333',
+    },
+    dark: {
+      venn1: 'hsl(180, 1.5873015873%, 42.3529411765%)',
+      venn2: varies({
+        none: 'hsl(0, 100%, 32.1568627451%)',
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: 'hsl(321.6393442623, 65.5913978495%, 48.2352941176%)',
+      venn4: 'hsl(194.4, 16.5562913907%, 59.6078431373%)',
+      venn5: 'hsl(23.0769230769, 49.0566037736%, 50.7843137255%)',
+      venn6: 'hsl(0, 83.3333333333%, 53.5294117647%)',
+      venn7: 'hsl(289.1666666667, 100%, 44.1176470588%)',
+      venn8: 'hsl(35.1315789474, 98.7012987013%, 60.1960784314%)',
+      background: '#333',
+      vennTitleTextColor: '#F9FFFE',
+      vennSetTextColor: '#ccc',
+    },
+    forest: {
+      venn1: 'hsl(78.1578947368, 58.4615384615%, 44.5098039216%)',
+      venn2: varies({
+        none: 'hsl(98.961038961, 100%, 54.9019607843%)',
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: 'hsl(78.1578947368, 58.4615384615%, 54.5098039216%)',
+      venn4: 'hsl(138.1578947368, 58.4615384615%, 44.5098039216%)',
+      venn5: 'hsl(18.1578947368, 58.4615384615%, 44.5098039216%)',
+      venn6: 'hsl(158.961038961, 100%, 54.9019607843%)',
+      venn7: 'hsl(198.1578947368, 58.4615384615%, 44.5098039216%)',
+      venn8: 'hsl(218.961038961, 100%, 54.9019607843%)',
+      background: 'white',
+      vennTitleTextColor: '#333',
+      vennSetTextColor: '#000000',
+    },
+    neutral: {
+      venn1: '#555',
+      venn2: varies({
+        none: '#F4F4F4',
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: '#555',
+      venn4: '#BBB',
+      venn5: '#777',
+      venn6: '#999',
+      venn7: '#DDD',
+      venn8: '#FFF',
+      background: '#ffffff',
+      vennTitleTextColor: '#333',
+      vennSetTextColor: '#000000',
+    },
+    base: {
+      venn1: varies({
+        none: 'hsl(40.5882352941, 100%, 63.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(334.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn2: varies({
+        none: 'hsl(-79.4117647059, 100%, 63.3333333333%)',
+        '{"venn2":"#123456"}': '#123456',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(214.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn3: varies({
+        none: 'hsl(220.5882352941, 100%, 68.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(94.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn4: varies({
+        none: 'hsl(100.5882352941, 100%, 63.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(34.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn5: varies({
+        none: 'hsl(-19.4117647059, 100%, 63.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(274.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn6: varies({
+        none: 'hsl(-19.4117647059, 100%, 63.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(274.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn7: varies({
+        none: 'hsl(160.5882352941, 100%, 63.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(94.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      venn8: varies({
+        none: 'hsl(40.5882352941, 100%, 63.3333333333%)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          'hsl(334.2857142857, 53.8461538462%, 13.3333333333%)',
+      }),
+      background: varies({
+        none: '#f4f4f4',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          '#101010',
+      }),
+      vennTitleTextColor: varies({
+        none: 'rgb(8.5000000002, 5.7500000001, 0)',
+        '{"primaryColor":"#aa3366","secondaryColor":"#3366aa","tertiaryColor":"#66aa33","background":"#101010"}':
+          '#9955cc',
+      }),
+      vennSetTextColor: '#333',
+    },
+    neo: {
+      venn1: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#aa0000',
+      }),
+      venn2: varies({
+        none: undefined,
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#0000aa',
+      }),
+      venn4: undefined,
+      venn5: undefined,
+      venn6: undefined,
+      venn7: undefined,
+      venn8: undefined,
+      background: '#ffffff',
+      vennTitleTextColor: '#000000',
+      vennSetTextColor: '#333',
+      primaryColor: '#cccccc',
+    },
+    'neo-dark': {
+      venn1: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#aa0000',
+      }),
+      venn2: varies({
+        none: undefined,
+        '{"venn2":"#123456"}': '#123456',
+      }),
+      venn3: varies({
+        none: undefined,
+        '{"venn1":"#aa0000","venn3":"#0000aa"}': '#0000aa',
+      }),
+      venn4: undefined,
+      venn5: undefined,
+      venn6: undefined,
+      venn7: undefined,
+      venn8: undefined,
+      background: '#333',
+      vennTitleTextColor: 'rgb(222.9999999999, 223.6666666666, 223.9999999999)',
+      vennSetTextColor: '#ccc',
+      primaryColor: '#1f2020',
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
+
+/**
+ * The theme v12 12.2.0 resolves for a venn diagram, by source and `initialize()` config, by call;
+ * printed once from v12 (#1613, D863).
+ */
+const V12_THEME: V12Calls<string | undefined> = {
+  'venn-beta\n  set A\n  set B\n': 'redux-color',
+  '["venn-beta\\n  set A\\n  set B\\n",{"theme":"dark"}]': 'dark',
+  '---\nconfig:\n  theme: forest\n---\nvenn-beta\n  set A\n  set B\n': 'forest',
+  '["---\\nconfig:\\n  theme: neutral\\n---\\nvenn-beta\\n  set A\\n  set B\\n",{"theme":"dark"}]':
+    'neutral',
+};
+
+const v12Theme = v12Calls('v12Theme', V12_THEME);
+
+/** khroma, loaded with `require`: its type declarations re-export without file extensions. */
+const require = createRequire(import.meta.url);
+const khroma = require('khroma') as {
   isDark(c: string): boolean;
   lighten(c: string, n: number): string;
   darken(c: string, n: number): string;
@@ -244,29 +544,6 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
   it('takes venn.theme (redux-color) when no theme is set; initialize() and the text win', async () => {
     const SOURCE = 'venn-beta\n  set A\n  set B\n';
     const FRONT = (theme: string) => `---\nconfig:\n  theme: ${theme}\n---\n`;
-    /**
-     * The theme v12 resolves for a venn diagram: `parse` scopes the config to the detected
-     * type, as `render` does, and v12's venn DB (one shared object) reads it mid-parse.
-     */
-    const v12Theme = async (text: string, config: object): Promise<string | undefined> => {
-      const first = await oracle.parse(SOURCE);
-      if (!first.accepted) throw new Error(first.error);
-      const db = first.db as Record<string, (...args: unknown[]) => unknown>;
-      const add = db.addSubsetData!;
-      let seen: string | undefined;
-      db.addSubsetData = (...args) => {
-        seen = v12.mermaidAPI.getConfig().theme;
-        return add(...args);
-      };
-      try {
-        v12.mermaidAPI.reset();
-        v12.mermaidAPI.initialize(config);
-        await v12.parse(text);
-      } finally {
-        db.addSubsetData = add;
-      }
-      return seen;
-    };
     /** The first circle's fill v13 draws for `text` under `initialize(config)`. */
     const v13Fill = async (text: string, config: object = {}): Promise<string | undefined> => {
       const m = createMermaid();
@@ -286,7 +563,7 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
       },
     ];
     for (const { name, text, config, expected } of cases) {
-      expect(await v12Theme(text, config), name).toBe(expected);
+      expect(v12Theme(text, config), name).toBe(expected);
       expect(await v13Fill(text, config), name).toBe(await v13Fill(SOURCE, { theme: expected }));
     }
     expect(await v13Fill(SOURCE)).toBe(hex(v12Vars('redux-color').venn1));

@@ -2,9 +2,16 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { literalOracle, negativePieError, pieV12Db } from './capture/literal-oracle.ts';
 import { pieFixtureAdapter } from './fixtures/pie-plugin.ts';
 import { inputHash, loadDivergences, parseDivergences, runParity } from './index.ts';
-import type { Divergence } from './index.ts';
+import type { Divergence, RunParityOptions } from './index.ts';
+
+/**
+ * The runner and the divergence list, tested with the pie fixture plugin against v12 12.2.0's
+ * answers for these sources, written as literals (D863, #1607). This spec tests the harness,
+ * not v12, so it loads no v12; the capture's own checks are in `capture/`.
+ */
 
 const agreeing = [
   { id: 'pie/basic', source: 'pie\n"a" : 1\n"b" : 2' },
@@ -13,6 +20,35 @@ const agreeing = [
 ];
 // v12 rejects negative slice values; the fixture plugin accepts them.
 const negative = { id: 'pie/negative', source: 'pie\n"a" : -1' };
+const changedNegative = { id: negative.id, source: 'pie\n"b" : -2' };
+const flowchart = { id: 'flow', source: 'flowchart LR\n  A --> B' };
+
+const V12 = literalOracle({
+  [agreeing[0]!.source]: {
+    diagramType: 'pie',
+    db: pieV12Db('', false, [
+      ['a', 1],
+      ['b', 2],
+    ]),
+  },
+  [agreeing[1]!.source]: {
+    diagramType: 'pie',
+    db: pieV12Db('Pets', true, [
+      ['Dogs', 386],
+      ['Cats', 85.5],
+    ]),
+  },
+  [agreeing[2]!.source]: {
+    error:
+      "Parsing failed:  Parse error on line 2, column 5: Expecting token of type ':' but found `1`.",
+  },
+  [negative.source]: { error: negativePieError('a', -1) },
+  [changedNegative.source]: { error: negativePieError('b', -2) },
+  [flowchart.source]: { diagramType: 'flowchart-v2', db: {} },
+});
+
+/** `runParity` against v12's literal answers. */
+const run = (options: Omit<RunParityOptions, 'oracle'>) => runParity({ ...options, oracle: V12 });
 
 const entry = (over: Partial<Divergence>): Divergence => ({
   id: negative.id,
@@ -25,8 +61,8 @@ const entry = (over: Partial<Divergence>): Divergence => ({
 });
 
 describe('runParity with a fixture diagram plugin', () => {
-  it('agrees with mermaid@12 on accept, reject and model', async () => {
-    const report = await runParity({ adapters: [pieFixtureAdapter], corpus: agreeing });
+  it("agrees with v12's answers on accept, reject and model", async () => {
+    const report = await run({ adapters: [pieFixtureAdapter], corpus: agreeing });
     expect(report.results.map((r) => [r.id, r.status, r.oracleAccepted])).toEqual([
       ['pie/basic', 'agree', true],
       ['pie/title', 'agree', true],
@@ -38,7 +74,7 @@ describe('runParity with a fixture diagram plugin', () => {
 
 describe('divergences', () => {
   it('fails on a divergence the list does not have', async () => {
-    const report = await runParity({ adapters: [pieFixtureAdapter], corpus: [negative] });
+    const report = await run({ adapters: [pieFixtureAdapter], corpus: [negative] });
     expect(report.ok).toBe(false);
     expect(report.unlisted).toEqual([
       expect.objectContaining({
@@ -50,7 +86,7 @@ describe('divergences', () => {
   });
 
   it('passes when the divergence is listed', async () => {
-    const report = await runParity({
+    const report = await run({
       adapters: [pieFixtureAdapter],
       corpus: [negative, ...agreeing],
       divergences: [entry({})],
@@ -60,7 +96,7 @@ describe('divergences', () => {
   });
 
   it('fails when a listed divergence no longer diverges', async () => {
-    const report = await runParity({
+    const report = await run({
       adapters: [pieFixtureAdapter],
       corpus: agreeing,
       divergences: [entry({ id: 'pie/basic', inputHash: inputHash(agreeing[0]!.source) })],
@@ -70,7 +106,7 @@ describe('divergences', () => {
   });
 
   it('fails when the listed kind is wrong', async () => {
-    const report = await runParity({
+    const report = await run({
       adapters: [pieFixtureAdapter],
       corpus: [negative],
       divergences: [entry({ kind: 'model' })],
@@ -80,9 +116,9 @@ describe('divergences', () => {
   });
 
   it('treats an entry as stale once its source changes', async () => {
-    const report = await runParity({
+    const report = await run({
       adapters: [pieFixtureAdapter],
-      corpus: [{ id: negative.id, source: 'pie\n"b" : -2' }],
+      corpus: [changedNegative],
       divergences: [entry({})],
     });
     expect(report.unlisted).toHaveLength(1);
@@ -90,7 +126,7 @@ describe('divergences', () => {
   });
 
   it('ignores listed entries whose source is not in this run', async () => {
-    const report = await runParity({
+    const report = await run({
       adapters: [pieFixtureAdapter],
       corpus: agreeing,
       divergences: [entry({})],
@@ -103,7 +139,7 @@ describe('divergences', () => {
       ...pieFixtureAdapter,
       normaliseV13: () => ({ title: 'x', showData: false, sections: [] }),
     };
-    const report = await runParity({ adapters: [lossy], corpus: [agreeing[1]!] });
+    const report = await run({ adapters: [lossy], corpus: [agreeing[1]!] });
     expect(report.unlisted).toEqual([
       expect.objectContaining({ kind: 'model', detail: 'sections.length, showData, title' }),
     ]);
@@ -116,14 +152,14 @@ describe('divergences', () => {
         throw new Error('nope');
       },
     };
-    const report = await runParity({ adapters: [strict], corpus: [agreeing[0]!] });
+    const report = await run({ adapters: [strict], corpus: [agreeing[0]!] });
     expect(report.unlisted).toEqual([expect.objectContaining({ kind: 'reject', detail: 'nope' })]);
   });
 
   it('skips sources no adapter claims', async () => {
-    const report = await runParity({
+    const report = await run({
       adapters: [pieFixtureAdapter],
-      corpus: [{ id: 'flow', source: 'flowchart LR\n  A --> B' }],
+      corpus: [flowchart],
     });
     expect(report.results.map((r) => r.status)).toEqual(['skipped']);
     expect(report.ok).toBe(true);

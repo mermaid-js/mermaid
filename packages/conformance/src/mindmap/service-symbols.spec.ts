@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { parseMindmap } from '@mermaid-js/diagram-mindmap';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
 import { mindmapGateCorpus } from './corpus.ts';
-import { classWords, mindmapV12Snapshot } from './v12.ts';
+import { classWords } from './v12.ts';
+import type { MindmapSymbols } from './symbols-capture.ts';
 
 /**
  * The oracle expectations re-run through the language service for mindmap (language.md
@@ -29,21 +30,21 @@ const key = (r: Range) => `${r.start}:${r.end}`;
 
 describe('mindmap symbols and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<MindmapSymbols>('mindmap');
     const problems: string[] = [];
     let checked = 0;
     let repeats = 0;
     let classes = 0;
     let folds = 0;
     for (const item of await mindmapGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'mindmap') continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'mindmap') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = mindmapV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = parseMindmap(item.source);
       if (parsed.model.nodes.length !== model.nodes.length) {
         fail(`${parsed.model.nodes.length} nodes, v12 ${model.nodes.length}`);

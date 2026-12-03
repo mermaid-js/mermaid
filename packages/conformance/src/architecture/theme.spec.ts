@@ -19,8 +19,330 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}',
+    '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}',
+  ],
+  themes: {
+    default: {
+      archEdgeColor: varies({
+        none: '#333333',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeArrowColor: varies({
+        none: '#333333',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: 'hsl(240, 60%, 86.2745098039%)',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    'redux-color': {
+      archEdgeArrowColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: 'hsl(247.5, 0%, 9.2156862745%)',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    redux: {
+      archEdgeArrowColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: 'hsl(247.5, 0%, 9.2156862745%)',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    'redux-dark': {
+      archEdgeArrowColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    'redux-dark-color': {
+      archEdgeArrowColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    dark: {
+      archEdgeArrowColor: varies({
+        none: 'lightgrey',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: 'lightgrey',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    forest: {
+      archEdgeArrowColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: 'hsl(78.1578947368, 18.4615384615%, 64.5098039216%)',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    neutral: {
+      archEdgeArrowColor: varies({
+        none: '#666',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#666',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: 'hsl(0, 0%, 83.3333333333%)',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    base: {
+      archEdgeArrowColor: varies({
+        none: '#777',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#777',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: '#000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    neo: {
+      archEdgeArrowColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#000000',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: 'hsl(0, 0%, 70%)',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+    'neo-dark': {
+      archEdgeArrowColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#abcdef',
+      }),
+      archEdgeColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
+      }),
+      archEdgeWidth: varies({
+        none: '3',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '5',
+      }),
+      archGroupBorderColor: varies({
+        none: '#cccccc',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '#fedcba',
+      }),
+      archGroupBorderWidth: varies({
+        none: '2px',
+        '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
+          '4px',
+      }),
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 const VARS = architecture.theme.vars;
 const NAMES = Object.keys(VARS).sort();

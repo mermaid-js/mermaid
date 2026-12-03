@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { agentflowGateCorpus, HEADER_COMMENT_CASE } from '../corpus.ts';
 import { detectAgentflow } from '../v13.ts';
 import { handWrittenVerdict, v12Syntax, referenceVerdict } from './reference.ts';
@@ -19,7 +19,7 @@ const LONE_PERCENT =
 
 describe('agentflow grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('agentflow');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await agentflowGateCorpus()) {
@@ -27,7 +27,7 @@ describe('agentflow grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(item.source);
+      const v12 = captured.parse(item);
       const listed = LONE_PERCENT.test(item.id) || HEADER_COMMENT_CASE.test(item.id);
       if (v12Syntax(v12) === !ref.accepted && !(ref.accepted && listed)) {
         diffs.push(

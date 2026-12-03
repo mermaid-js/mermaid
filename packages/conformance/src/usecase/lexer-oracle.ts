@@ -53,8 +53,11 @@ export interface UsecaseLexerOracle {
    * {@link input} is.
    */
   lex(source: string): Promise<UsecaseLex | undefined>;
-  /** Lex `text` as given with v12's usecase lexer: no v12 preprocessing, nothing clipped. */
-  lexText(text: string): UsecaseLex;
+  /**
+   * Lex `text` as given with v12's usecase lexer: no v12 preprocessing, nothing clipped, or with
+   * `clip` the `\n` v12 appended taken off the token that ends the text, as {@link lex} does.
+   */
+  lexText(text: string, clip?: boolean): UsecaseLex;
 }
 
 interface ChevrotainLexer {
@@ -137,7 +140,7 @@ async function load(): Promise<UsecaseLexerOracle> {
     async input(source) {
       return (await capture(source))?.text;
     },
-    lexText: (text) => chevrotainLex(lexer, text, false),
+    lexText: (text, clip = false) => chevrotainLex(lexer, text, clip),
     async lex(source) {
       const got = await capture(source);
       return got === undefined ? undefined : chevrotainLex(got.lexer, got.text, true);

@@ -1,6 +1,6 @@
-import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonRule } from '../jison/oracle.ts';
-import { loadOracle } from '../oracle.ts';
+import { definedSetting } from '../capture/format.ts';
+import type { RuleSet } from '../capture/tokens-sources.ts';
+import type { JisonLexerOracle, JisonRule } from '../jison/oracle.ts';
 import type { Oracle } from '../oracle.ts';
 
 /**
@@ -20,6 +20,12 @@ export const D621_RULES: Readonly<Record<number, JisonRule>> = {
   [LINK_ID_RULE]: (input) => LINK_ID_12_3.exec(input),
 };
 
+/** {@link D621_RULES} as the capture's setting `tokens@def=…;rules=D621`. */
+export const D621: RuleSet = {
+  setting: definedSetting({ rules: 'D621' }, [D621_RULES, LINK_ID_RULE, LINK_ID_12_3]),
+  rules: D621_RULES,
+};
+
 /**
  * The corpus sources 12.2.0's parser rejects and v13 accepts under D621: an edge id after shape
  * data and its blanks (12.3.0's `node shapeData spaceList`), by their id in the grammar
@@ -32,13 +38,11 @@ export const D621_ACCEPTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * mermaid\@12 with {@link D621_RULES} in its own lexer: 12.2.0's parser on the token stream
- * v13's lexer is gated on. It does not have 12.3.0's `node shapeData spaceList`, so it still
- * rejects {@link D621_ACCEPTS}.
+ * `oracle` (mermaid\@12) with {@link D621_RULES} in `lexer`, its own flowchart lexer: 12.2.0's
+ * parser on the token stream v13's lexer is gated on. It does not have 12.3.0's
+ * `node shapeData spaceList`, so it still rejects {@link D621_ACCEPTS}.
  */
-export async function d621Oracle(): Promise<Oracle> {
-  const oracle = await loadOracle();
-  const lexer = await loadJisonLexerOracle('flowchart');
+export function d621Oracle(oracle: Oracle, lexer: Pick<JisonLexerOracle, 'withRules'>): Oracle {
   return {
     version: oracle.version,
     detect: (text) => oracle.detect(text),

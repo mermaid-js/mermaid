@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadOracle } from '../oracle.ts';
-import type { Oracle } from '../oracle.ts';
+import { capturedV12, loadCapture } from '../capture/reader.ts';
 import { diffPaths } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
-import { decidedOracle, requirementGateCorpus } from './corpus.ts';
+import { DECIDED, requirementGateCorpus } from './corpus.ts';
 import { requirementAdapter } from './v13.ts';
 
 /**
@@ -22,6 +21,9 @@ import { requirementAdapter } from './v13.ts';
  * rejects them. v13 skips such a line break where the grammar needs none, so they keep v12's
  * own model: wherever v13 accepts what the decided oracle rejects, plain mermaid\@12 must accept
  * it with v13's model. The second test names the six forms by case id.
+ *
+ * Both v12s are read from the capture (D863): plain v12's as the plain fields, the decided
+ * oracle's under the setting `DECIDED` (`model-capture.ts`).
  */
 const LISTED: ReadonlyMap<string, { kind: Kind; detail: RegExp; why: string }> = new Map([
   [
@@ -60,12 +62,22 @@ interface Side {
   error?: string;
 }
 
-/** One oracle's verdict and normalised model (read at once: v12's DB is a singleton). */
-async function v12(oracle: Oracle, source: string): Promise<Side> {
-  const r = await oracle.parse(source);
+const capture = loadCapture('requirement');
+
+/** Plain v12, or v12 with the decided lexer rules. */
+type V12 = 'plain' | 'decided';
+
+/** One v12's captured verdict and normalised model. */
+function v12(which: V12, item: CorpusItem): Side {
+  const r = capturedV12(
+    capture,
+    item,
+    requirementAdapter.id,
+    which === 'decided' ? DECIDED : undefined
+  );
   if (!r.accepted) return { accepted: false, error: r.error };
   if (r.diagramType !== 'requirement') return { accepted: false, error: r.diagramType };
-  return { accepted: true, model: requirementAdapter.normaliseV12(r.db) };
+  return { accepted: true, model: r.model };
 }
 
 function v13(source: string): Side {
@@ -105,12 +117,10 @@ let cached: Promise<Run> | undefined;
 /** One pass over the gate corpus (shared by the tests). */
 function run(): Promise<Run> {
   cached ??= (async () => {
-    const decided = await decidedOracle();
-    const plain = await loadOracle();
     const items = (await requirementGateCorpus()).filter((i) =>
       requirementAdapter.detect(i.source)
     );
-    const byId = new Map(items.map((i) => [i.id, i.source]));
+    const byId = new Map(items.map((i) => [i.id, i]));
     /**
      * Whether v13's reading of a swallowed line break is v12's: plain mermaid\@12 reads this
      * source so, or (for a variant, which keeps its source's meaning) it or the decided oracle
@@ -118,16 +128,16 @@ function run(): Promise<Run> {
      * changes (a blank before the line break after `requirementDiagram`, a comment line in a
      * relation that has `direction` in it), so its own plain verdict may differ.
      */
-    const keepsV12 = async (item: CorpusItem, ours: Side): Promise<boolean> => {
-      if (!divergence(await v12(plain, item.source), ours)) return true;
+    const keepsV12 = (item: CorpusItem, ours: Side): boolean => {
+      if (!divergence(v12('plain', item), ours)) return true;
       const from = byId.get(base(item.id));
-      if (from === undefined || from === item.source) return false;
-      if (!divergence(await v12(plain, from), ours)) return true;
-      return !divergence(await v12(decided, from), ours);
+      if (from === undefined || from.source === item.source) return false;
+      if (!divergence(v12('plain', from), ours)) return true;
+      return !divergence(v12('decided', from), ours);
     };
     const out: Run = { items, agree: 0, rejected: 0, swallowed: [], listed: [], bad: [] };
     for (const item of items) {
-      const ref = await v12(decided, item.source);
+      const ref = v12('decided', item);
       const ours = v13(item.source);
       const d = divergence(ref, ours);
       if (!d) {
@@ -140,7 +150,7 @@ function run(): Promise<Run> {
         out.listed.push(item.id);
         continue;
       }
-      if (d.kind === 'accept' && (await keepsV12(item, ours))) {
+      if (d.kind === 'accept' && keepsV12(item, ours)) {
         out.swallowed.push(item.id);
         continue;
       }
@@ -171,14 +181,13 @@ describe('requirement oracle parity over the gate corpus (v12 with D431 and D432
 
   it("keeps v12's own model for the six split forms D431 would reject (by case id)", async () => {
     const r = await run();
-    const plain = await loadOracle();
     for (const id of SPLIT_FORMS) {
       expect(r.swallowed, id).toContain(id);
       const item = r.items.find((i) => i.id === id);
       expect(item, id).toBeDefined();
-      const source = item?.source ?? '';
-      const ref = await v12(plain, source);
-      const ours = v13(source);
+      if (!item) continue;
+      const ref = v12('plain', item);
+      const ours = v13(item.source);
       expect(ref.accepted && ours.accepted, id).toBe(true);
       expect(ours.model, id).toEqual(ref.model);
     }
@@ -194,10 +203,10 @@ describe('requirement oracle parity over the gate corpus (v12 with D431 and D432
 
   it('compares each relation by type and both ends, in order', async () => {
     const r = await run();
-    const plain = await loadOracle();
     const item = r.items.find((i) => i.id === 'requirement-cases/keyword-every-relation');
-    const ref = await v12(plain, item?.source ?? '');
-    const ours = v13(item?.source ?? '');
+    if (!item) throw new Error('no requirement-cases/keyword-every-relation');
+    const ref = v12('plain', item);
+    const ours = v13(item.source);
     const relations = (ours.model as { relations: { type: string; src: string; dst: string }[] })
       .relations;
     expect(relations).toHaveLength(14);

@@ -14,8 +14,25 @@ import { createMermaid, type InitializeConfig } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from './corpus.ts';
 import { parseSvg } from './svg-tree.ts';
-import { v12Vars } from './v12-theme.ts';
 import { hex } from './hex.ts';
+import { v12Table, type V12Table } from './v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: ['{"primaryColor":"#411d4e","titleColor":"white","darkMode":true}'],
+  themes: {
+    base: {
+      clusterBkg: 'hsl(104.0816326531, 45.7943925234%, 25.9803921569%)',
+      titleColor: 'white',
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 describe('#407: subgraph titles under base with a dark primaryColor (fixed by #797)', () => {
   const source = readFileSync(

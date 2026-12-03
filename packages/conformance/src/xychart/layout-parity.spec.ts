@@ -1,6 +1,4 @@
-import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import type { Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import {
@@ -17,12 +15,25 @@ import {
   xyChartTestContext,
   xyChartTestTheme,
 } from '@mermaid-js/diagram-xychart/testing';
-import { REPO_ROOT, corpusFromDir } from '../corpus.ts';
+import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
-import { loadOracle } from '../oracle.ts';
 import type { CorpusItem } from '../types.ts';
-import { spacedWords, xyChartCases, xyChartCorpus, xyChartOrderCorpus } from './corpus.ts';
-import { v12DataLabels, type V12DataLabel, type V12Rect } from './v12-data-labels.ts';
+import { spacedWords } from './corpus.ts';
+import {
+  CORPUS_VARIANT,
+  XY_VARIANTS,
+  variantConfig,
+  variantSetting,
+  xyChartConfig,
+  xyChartLayoutCorpus,
+  xyChartWholeCorpus,
+  unpackXyChart,
+  type PackedXyChart,
+  type V12Path,
+  type V12Text,
+  type XyChartV12,
+} from './layout-capture.ts';
+import type { V12DataLabel, V12Rect } from './v12-data-labels.ts';
 
 /**
  * Layout parity (spec #426 T3): `layoutXyChart` equals v12 to 0.01 px on every drawn part: what
@@ -30,6 +41,7 @@ import { v12DataLabels, type V12DataLabel, type V12Rect } from './v12-data-label
  * lines, ticks and their stroke widths, tick labels, axis titles, bars, line paths as strings,
  * point labels, legend markers and labels, the title), and the data labels v12's renderer adds
  * (`v12-data-labels.ts`, its block ported verbatim): text, place, anchor, baseline, font size.
+ * v12's side is read from the capture, per config (`layout-capture.ts`, D863, #1615).
  * v12's builder runs headless in the oracle (no SVG group: text is `length × fontSize` wide and
  * `fontSize` high, `textDimensionCalculator.ts:12-17`), so v13 lays out with that measurer. The
  * models are the v13 parser's, so the layout invariants also run on parser-produced fixtures.
@@ -61,44 +73,6 @@ const v12Measurer: Measurer = {
   metrics: (font) => ({ ascent: font.size, descent: 0, lineHeight: font.size }),
 };
 
-interface V12Text {
-  text: string;
-  x: number;
-  y: number;
-  fontSize: number;
-  rotation: number;
-  verticalPos: 'top' | 'middle';
-  horizontalPos: 'left' | 'center' | 'right';
-}
-interface V12Path {
-  path: string;
-  strokeWidth: number;
-}
-type V12Elem =
-  | { groupTexts: string[]; type: 'text'; data: V12Text[] }
-  | { groupTexts: string[]; type: 'rect'; data: V12Rect[] }
-  | { groupTexts: string[]; type: 'path'; data: V12Path[] };
-
-interface XyChartDb {
-  getDrawableElem(): V12Elem[];
-  getDiagramTitle(): string;
-  setDiagramTitle(title: string): void;
-  getXYChartData(): { plots: { data: [string, number | undefined][] }[] };
-  getChartConfig(): {
-    chartOrientation: string;
-    showDataLabel: boolean;
-    showDataLabelOutsideBar: boolean;
-    yAxis: { labelFontSize: number };
-  };
-}
-
-/** What v12 drew for a source: the builder's drawables, the data labels, and the plots' values. */
-interface V12Drawn {
-  elems: V12Elem[];
-  /** Per bar plot index, its data labels (when `showDataLabel`). */
-  dataLabels: Map<number, ReturnType<typeof v12DataLabels>>;
-}
-
 /**
  * Why v13 draws `m` other than v12 by decision, so that it is not compared at all: a band value
  * missing (D383: v12 wrote NaN), or a line break in a text core label layout breaks (D385: v12
@@ -117,70 +91,27 @@ function notCompared(m: XyChartModel): string | undefined {
   return undefined;
 }
 
-/** The source's `xyChart` options: front matter, then each `%%{init}` directive. */
-function section(source: string): Record<string, unknown> {
-  const pre = preprocess(source);
-  let out: Record<string, unknown> = {};
-  const merge = (s: unknown): void => {
-    if (!s || typeof s !== 'object') return;
-    const add = s as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...out, ...add };
-    for (const k of ['xAxis', 'yAxis'])
-      if (add[k] && typeof add[k] === 'object')
-        next[k] = { ...(out[k] as object | undefined), ...add[k] };
-    out = next;
-  };
-  merge((pre.frontMatter?.config as { xyChart?: unknown } | undefined)?.xyChart);
-  for (const d of pre.directives)
-    if (d.kind === 'init') merge((d.args as { xyChart?: unknown } | undefined)?.xyChart);
-  return out;
+/** What v12 drew for a source: the builder's drawables, the data labels, and the plots' values. */
+interface V12Drawn {
+  elems: Extract<XyChartV12, { accepted: true }>['drawn']['elems'];
+  /** Per bar plot index, its data labels (when `showDataLabel`), at one size (D748, D857). */
+  dataLabels: Map<number, V12DataLabel[]>;
 }
 
-/**
- * `options` with numeric strings read as the package reads them (`configNumber`): v12 measured
- * text in the DOM, where a font size of `"20"` is 20 px; its headless measure would add the
- * string (`"20" + 10` is `"2010"`).
- */
-function numeric(options: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(options)) {
-    if (typeof v === 'string') out[k] = configNumber(v) ?? v;
-    else if (v && typeof v === 'object') out[k] = numeric(v as Record<string, unknown>);
-    else out[k] = v;
-  }
-  return out;
-}
-
-/**
- * What v12 drew for `source`, or undefined when it rejects it. The oracle's `getDiagramFromText`
- * skips front matter, where v12's render set its title before the parse; so a front-matter
- * title is set when the text has none.
- */
-async function v12Drawn(
-  source: string,
-  xyChart: Record<string, unknown>
-): Promise<V12Drawn | undefined> {
-  const oracle = await loadOracle();
-  const result = await oracle.parse(source, { xyChart: numeric(xyChart) });
-  if (!result.accepted) return undefined;
-  const db = result.db as XyChartDb;
-  const front = preprocess(source).frontMatter?.title;
-  if (front !== undefined && db.getDiagramTitle() === '') db.setDiagramTitle(front);
-  const elems = structuredClone(db.getDrawableElem());
-  const config = db.getChartConfig();
-  const plots = db.getXYChartData().plots;
-  const dataLabels = new Map<number, ReturnType<typeof v12DataLabels>>();
-  // v12 threw on a missing value here (`.toString()` of undefined); such a source is not compared.
-  const complete = plots.every((p) => p.data.every((d) => d[1] !== undefined));
-  if (config.showDataLabel && complete)
-    for (const e of elems) {
-      const bar = e.type === 'rect' ? /^bar-plot-(\d+)$/.exec(e.groupTexts[1] ?? '') : null;
-      if (!bar || e.type !== 'rect' || e.groupTexts[0] !== 'plot') continue;
-      const index = Number(bar[1]);
-      const own = plots[index]!.data.map((d) => d[1]);
-      dataLabels.set(index, v12DataLabels(e.data, own, config));
-    }
-  return { elems, dataLabels: oneLabelSize(dataLabels, config.yAxis.labelFontSize) };
+/** v12's drawing for `item` under variant `name` (the plain config when undefined), or undefined when v12 rejects it. */
+function v12Drawn(
+  captured: LayoutV12,
+  item: CorpusItem,
+  name: string | undefined
+): V12Drawn | undefined {
+  const v12 = unpackXyChart(
+    (name === undefined
+      ? captured.get(item)
+      : captured.getAt(item, variantSetting(name))) as PackedXyChart
+  );
+  if (!v12.accepted) return undefined;
+  const { elems, dataLabels, yLabelFontSize } = v12.drawn;
+  return { elems, dataLabels: oneLabelSize(new Map(dataLabels), yLabelFontSize) };
 }
 
 /**
@@ -199,13 +130,13 @@ function tooSmall(d: string, index: number, tiny: readonly [number, unknown][]):
  * plot whose v12 size is under 1 (D383) is left as it is.
  */
 function oneLabelSize(
-  dataLabels: Map<number, ReturnType<typeof v12DataLabels>>,
+  dataLabels: Map<number, V12DataLabel[]>,
   yLabelFontSize: number
-): Map<number, ReturnType<typeof v12DataLabels>> {
+): Map<number, V12DataLabel[]> {
   const cap = Math.max(1, Math.floor(yLabelFontSize));
   const sizes = [...dataLabels.values()].flatMap((ls) => ls.map((l) => l.fontSize));
   const size = Math.min(Math.min(...sizes.filter((s) => s > 0)), cap);
-  const one = new Map<number, ReturnType<typeof v12DataLabels>>();
+  const one = new Map<number, V12DataLabel[]>();
   for (const [index, ls] of dataLabels)
     one.set(
       index,
@@ -435,11 +366,11 @@ function heldPlots(drawn: V12Drawn, plot: XyChartLayout['plot']): Set<number> {
 
 let theme: Theme;
 let corpus: CorpusItem[];
+let captured: LayoutV12;
 beforeAll(async () => {
   theme = await xyChartTestTheme();
-  corpus = [];
-  const dir = 'e2e/diagrams/xychart';
-  for await (const item of corpusFromDir(join(REPO_ROOT, dir), dir)) corpus.push(item);
+  corpus = await xyChartLayoutCorpus();
+  captured = layoutV12('xychart');
 });
 
 interface Comparison {
@@ -449,11 +380,12 @@ interface Comparison {
   compared: number;
 }
 
-/** Each item's differences from v12 and its invariant violations, with `extra` over its config. */
-async function compare(
-  items: readonly CorpusItem[],
-  extra: Record<string, unknown>
-): Promise<Comparison> {
+/**
+ * Each item's differences from v12 and its invariant violations, with variant `name`'s config
+ * over its own (its own alone when undefined).
+ */
+function compare(items: readonly CorpusItem[], name: string | undefined): Comparison {
+  const extra = variantConfig(name);
   const problems: string[] = [];
   const listed = new Map<string, string[]>();
   const list = (reason: string, id: string): void => {
@@ -463,15 +395,9 @@ async function compare(
   };
   let compared = 0;
   for (const item of items) {
-    const own = section(item.source);
-    const xyChart = {
-      ...own,
-      ...extra,
-      xAxis: { ...(own.xAxis as object | undefined), ...(extra.xAxis as object | undefined) },
-      yAxis: { ...(own.yAxis as object | undefined), ...(extra.yAxis as object | undefined) },
-    };
+    const xyChart = xyChartConfig(item.source, extra);
     const m = model(item.source);
-    const drawn = await v12Drawn(item.source, xyChart);
+    const drawn = v12Drawn(captured, item, name);
     // Acceptance is the parser gates' (listed divergences, detection); compare what both draw.
     if (!m || !drawn) continue;
     const skip = spacedWords(item.source) ? '#683 spaced words' : notCompared(m);
@@ -495,7 +421,7 @@ async function compare(
       else problems.push(`${tag}: ${d}`);
     }
     // v12 itself puts the title over the plot when `titlePadding` is negative.
-    const overlap = configNumber((xyChart as Record<string, unknown>).titlePadding) ?? 0;
+    const overlap = configNumber(xyChart.titlePadding) ?? 0;
     for (const v of xyChartLayoutViolations(m, layout)) {
       if (v === 'the title is not above the plot' && overlap < 0)
         list('v12: a negative titlePadding overlaps the title and the plot', item.id);
@@ -505,28 +431,10 @@ async function compare(
   return { problems, listed, compared };
 }
 
-/** Config variants over every fixture: orientation, rotation, space, sizes, hidden parts. */
-const VARIANTS: readonly Record<string, unknown>[] = [
-  { chartOrientation: 'horizontal' },
-  { xAxis: { labelRotation: 45 }, yAxis: { labelRotation: -30 } },
-  { xAxis: { labelRotation: -90 }, chartOrientation: 'horizontal' },
-  { plotReservedSpacePercent: 85, showLegend: false },
-  { width: 260, height: 180, legendFontSize: 30 },
-  { width: 1500, height: 90, titleFontSize: 40, titlePadding: 30 },
-  { xAxis: { showAxisLine: false, tickLength: 12 }, yAxis: { showTick: false, labelPadding: 0 } },
-  { showDataLabel: true },
-  { showDataLabel: true, showDataLabelOutsideBar: true, chartOrientation: 'horizontal' },
-  { showDataLabel: true, showDataLabelOutsideBar: true, width: 300 },
-  // Outside the schema's ranges, as v12 takes them (story 6, D383).
-  { plotReservedSpacePercent: 20, legendPadding: -4 },
-  { titlePadding: -5, xAxis: { labelPadding: -3, titlePadding: -2 }, yAxis: { tickLength: -4 } },
-  { xAxis: { labelFontSize: 400 }, yAxis: { titleFontSize: 300 }, titleFontSize: 250 },
-];
-
 describe('xychart layout parity with v12', () => {
-  it('equals v12 on the e2e corpus, to 0.01 px', async () => {
+  it('equals v12 on the e2e corpus, to 0.01 px', () => {
     expect(corpus.length).toBe(66);
-    const { problems, listed, compared } = await compare(corpus, {});
+    const { problems, listed, compared } = compare(corpus, undefined);
     expect(problems.slice(0, 30)).toEqual([]);
     // The text baseline's `<br>` labels (D385), the label-syntax fixtures' (#1368) and #683's
     // fixture are not compared. v12 wrote the automatic-range fixture's data labels at a size
@@ -576,24 +484,27 @@ describe('xychart layout parity with v12', () => {
     expect(compared).toBe(62);
   });
 
-  it.each(VARIANTS)('equals v12 on the e2e corpus under %o', async (extra) => {
-    const { problems, listed } = await compare(corpus, extra);
-    expect(problems.slice(0, 30)).toEqual([]);
-    const allowed = [
-      'D385 line break',
-      '#683 spaced words',
-      'D383 label too small',
-      'D857 bars from zero',
-      'D857 label collision avoidance',
-      'D857 short stub data label',
-      'v12: a negative titlePadding overlaps the title and the plot',
-    ];
-    expect([...listed.keys()].filter((r) => !allowed.includes(r))).toEqual([]);
-  });
+  it.each(XY_VARIANTS.map((v) => [v.name, v.config] as const))(
+    'equals v12 on the e2e corpus under %s %o',
+    (name) => {
+      const { problems, listed } = compare(corpus, name);
+      expect(problems.slice(0, 30)).toEqual([]);
+      const allowed = [
+        'D385 line break',
+        '#683 spaced words',
+        'D383 label too small',
+        'D857 bars from zero',
+        'D857 label collision avoidance',
+        'D857 short stub data label',
+        'v12: a negative titlePadding overlaps the title and the plot',
+      ];
+      expect([...listed.keys()].filter((r) => !allowed.includes(r))).toEqual([]);
+    }
+  );
 
   it('equals v12 on every corpus source and statement order both accept, but the listed ones', async () => {
-    const all = [...(await xyChartCorpus()), ...xyChartCases(), ...(await xyChartOrderCorpus())];
-    const { problems, listed, compared } = await compare(all, { showDataLabel: true });
+    const all = await xyChartWholeCorpus();
+    const { problems, listed, compared } = compare(all, CORPUS_VARIANT);
     expect(compared).toBeGreaterThan(1200);
     expect(problems.slice(0, 30)).toEqual([]);
     expect([...listed.keys()].sort()).toEqual([

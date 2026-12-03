@@ -2,8 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { literalOracle, negativePieError, pieV12Db } from './capture/literal-oracle.ts';
 import { pieFixtureAdapter } from './fixtures/pie-plugin.ts';
 import { resolveCorpus, runParity } from './index.ts';
+
+/** v12 12.2.0's answers for the two external sources, as literals (D863, #1607): no v12 here. */
+const V12 = literalOracle({
+  'pie\n"a" : 1': { diagramType: 'pie', db: pieV12Db('', false, [['a', 1]]) },
+  'pie\n"a" : -1': { error: negativePieError('a', -1) },
+});
 
 const external = mkdtempSync(join(tmpdir(), 'parse-fixtures-'));
 mkdirSync(join(external, 'nested'));
@@ -41,6 +48,7 @@ describe('resolveCorpus', () => {
     const report = await runParity({
       adapters: [pieFixtureAdapter],
       corpus: resolveCorpus({ PARSE_FIXTURE_PATH: external }, suites),
+      oracle: V12,
     });
     expect(report.unlisted.map((d) => [d.id, d.kind])).toEqual([
       ['external/nested/two.mmd', 'accept'],

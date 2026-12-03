@@ -4,8 +4,11 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { ampEntities } from '@mermaid-js/core/parser-kit/support';
 import { LANGIUM_NAMES, treeViewLex } from '@mermaid-js/diagram-treeview/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadLangiumLexerOracle } from '../langium-lexer.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
 import { TREEVIEW_E2E_AT_LEAST, treeViewE2eIds, treeViewGateCorpus } from './corpus.ts';
 
 /**
@@ -234,7 +237,7 @@ function firstDiff(a: LangiumToken[], b: LangiumToken[]): string | undefined {
 
 describe('treeView lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {
-    const oracle = await loadLangiumLexerOracle('treeView');
+    const oracle = capturedLangiumLexer('treeView');
     const items = await treeViewGateCorpus();
     const diffs: string[] = [];
     const excluded: string[] = [];
@@ -299,7 +302,7 @@ describe('treeView lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () 
   }, 300_000);
 
   it("rewrites box drawing as v12's pass did, and throws its errors", async () => {
-    const oracle = await loadLangiumLexerOracle('treeView');
+    const oracle = capturedLangiumLexer('treeView');
     const items = await treeViewGateCorpus();
     const diffs: string[] = [];
     let rewritten = 0;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../../jison/oracle.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { journeyGrammarCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './journey-grammar.ts';
 
@@ -11,7 +12,7 @@ import { asJison, grammarTokens } from './journey-grammar.ts';
  */
 describe('journey grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('journey');
+    const oracle = capturedJisonLexer('journey');
     const diffs: string[] = [];
     for (const item of await journeyGrammarCorpus()) {
       const v12 = await oracle.lexedText(item.source);
@@ -24,7 +25,7 @@ describe('journey grammar lexer', () => {
   }, 120_000);
 
   it('emits the jison token stream', async () => {
-    const oracle = await loadJisonLexerOracle('journey');
+    const oracle = capturedJisonLexer('journey');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await journeyGrammarCorpus()) {

@@ -2,55 +2,213 @@
  * Kanban's column colours against what v12 12.2.0 computes, in all eleven themes (D151: v12 is
  * the oracle; D374, D741). v12 colours a column with its diagram style sheet
  * (`kanban/styles.ts`): `genSections` fills `.section-<n-1>` with `adjuster(cScale<n>, 10)`,
- * khroma's `lighten`, or its `darken` when the options say `darkMode`. This calls that very
- * function, `diagram.styles` of 12.2.0's kanban chunk, with the options v12's `mermaidAPI` gives
- * it, and reads each slot's fill. v13 resolves `kanbanColumn<n>` through the plugin's table
+ * khroma's `lighten`, or its `darken` when the options say `darkMode`. `V12_COLUMNS` holds each
+ * slot's fill as that very function, `diagram.styles` of 12.2.0's kanban chunk, wrote it with the
+ * options v12's `mermaidAPI` gives it (printed once from v12, D863). v13 resolves `kanbanColumn<n>` through the plugin's table
  * (`theme/table.ts`). Colours compare as hex.
  *
  * Every value that differs is in `DIFFERENCES` with the decision that makes it, and the list
  * has to match the differences found exactly: none unlisted, none stale.
  */
-import { readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PALETTE_LIMIT, THEME_NAMES, createTheme, loadTheme } from '@mermaid-js/core/theme';
 import type { ThemeName } from '@mermaid-js/core/theme';
 import { kanban } from '@mermaid-js/diagram-kanban';
 import { hex } from '../hex.ts';
+import { v12Calls, type V12Calls } from '../v12-calls.ts';
 
-interface V12 {
-  mermaidAPI: {
-    reset(): void;
-    initialize(config: object): void;
-    getConfig(): { theme?: string; themeVariables: Record<string, unknown> };
-  };
-}
-
-// The core build and its kanban chunk, both by file URL, so they share one config module.
-const entry = createRequire(import.meta.url).resolve('mermaid-v12');
-const v12 = ((await import(pathToFileURL(entry).href)) as { default: V12 }).default;
-const chunks = join(dirname(entry), 'chunks/mermaid.core');
-const chunk = readdirSync(chunks).find((f) => /^kanban-definition-\w+\.mjs$/.test(f))!;
-const { diagram } = (await import(pathToFileURL(join(chunks, chunk)).href)) as {
-  diagram: { styles: (options: Record<string, unknown>) => string };
+/**
+ * v12 12.2.0's column fill of each `cScale` slot, read from its kanban `styles()`
+ * (`.section-<n-1> rect`), by call; printed once from v12 (#1613, D863).
+ */
+const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
+  'redux-color': [
+    '#fadbff',
+    '#74f1e0',
+    '#ffd09d',
+    '#f3e5ff',
+    '#a9f6c6',
+    '#ece7ff',
+    '#ffd5d5',
+    '#ffe653',
+    '#d6ddff',
+    '#cef781',
+    '#a7e4ff',
+    '#ffd4d9',
+  ],
+  redux: [
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+    '#d9d9d9',
+  ],
+  'redux-dark': [
+    '#191a1a',
+    '#222323',
+    '#1a1919',
+    '#191a1a',
+    '#19191a',
+    '#1a191a',
+    '#1a191a',
+    '#1a191a',
+    '#d9d9d8',
+    '#1a1a19',
+    '#191a19',
+    '#191a1a',
+  ],
+  'redux-dark-color': [
+    '#fadbff',
+    '#74f1e0',
+    '#ffd09d',
+    '#f3e5ff',
+    '#a9f6c6',
+    '#ece7ff',
+    '#ffd5d5',
+    '#ffe653',
+    '#d6ddff',
+    '#cef781',
+    '#a7e4ff',
+    '#ffd4d9',
+  ],
+  default: [
+    '#b9b9ff',
+    '#ffffab',
+    '#e8ffb9',
+    '#dcb9ff',
+    '#ffb9ff',
+    '#ffb9dc',
+    '#ffb9b9',
+    '#ffdcb9',
+    '#dcffb9',
+    '#b9ffdc',
+    '#b9ffff',
+    '#b9dcff',
+  ],
+  dark: [
+    '#383a3a',
+    '#3e0000',
+    '#771955',
+    '#546e76',
+    '#754628',
+    '#9d0e0e',
+    '#65007b',
+    '#cc7801',
+    '#23760a',
+    '#2a2c41',
+    '#003ca2',
+    '#0182cf',
+  ],
+  forest: [
+    '#cde498',
+    '#cdffb2',
+    '#e1efc0',
+    '#a7e498',
+    '#98e4af',
+    '#98e4d5',
+    '#98cde4',
+    '#98a7e4',
+    '#d598e4',
+    '#e498a7',
+    '#e4af98',
+    '#e4d598',
+  ],
+  neutral: [
+    '#6e6e6e',
+    '#ffffff',
+    '#6e6e6e',
+    '#d4d4d4',
+    '#919191',
+    '#b3b3b3',
+    '#f7f7f7',
+    '#ffffff',
+    '#f7f7f7',
+    '#d4d4d4',
+    '#b3b3b3',
+    '#919191',
+  ],
+  base: [
+    '#ffdb90',
+    '#db90ff',
+    '#aac5ff',
+    '#ecff90',
+    '#b4ff90',
+    '#90ffa4',
+    '#90ffdb',
+    '#90ecff',
+    '#c0b3ff',
+    '#ff90ec',
+    '#ff90b4',
+    '#ffa490',
+  ],
+  neo: [
+    '#a3a3fa',
+    '#babad3',
+    '#fbfbb6',
+    '#cfa3fa',
+    '#faa3fa',
+    '#faa3cf',
+    '#faa3a3',
+    '#facfa3',
+    '#d9fbb6',
+    '#a3facf',
+    '#a3fafa',
+    '#a3cffa',
+  ],
+  'neo-dark': [
+    '#191a1a',
+    '#222323',
+    '#1a1919',
+    '#191a1a',
+    '#19191a',
+    '#1a191a',
+    '#1a191a',
+    '#1a191a',
+    '#d9d9d8',
+    '#1a1a19',
+    '#191a19',
+    '#191a1a',
+  ],
+  '["default",{"darkMode":true}]': [
+    '#5353ff',
+    '#ffff45',
+    '#c6ff53',
+    '#a953ff',
+    '#ff53ff',
+    '#ff53a9',
+    '#ff5353',
+    '#ffa953',
+    '#a9ff53',
+    '#53ffa9',
+    '#53ffff',
+    '#53a9ff',
+  ],
+  '["dark",{"darkMode":true}]': [
+    '#060606',
+    '#000000',
+    '#230719',
+    '#2a363a',
+    '#29180e',
+    '#3f0606',
+    '#110015',
+    '#663c01',
+    '#071802',
+    '#020203',
+    '#00163c',
+    '#014269',
+  ],
 };
 
-const SLOTS = Array.from({ length: PALETTE_LIMIT }, (_, n) => n);
+const v12Columns = v12Calls('v12Columns', V12_COLUMNS);
 
-/** v12's column fill of each `cScale` slot under `theme`, read from `.section-<n-1> rect`. */
-function v12Columns(theme: string, themeVariables?: object): (string | undefined)[] {
-  v12.mermaidAPI.reset();
-  v12.mermaidAPI.initialize(themeVariables ? { theme, themeVariables } : { theme });
-  const css = diagram.styles({ ...v12.mermaidAPI.getConfig().themeVariables });
-  v12.mermaidAPI.reset();
-  return SLOTS.map((n) => {
-    const at = css.indexOf(`.section-${n - 1} rect`);
-    const fill = /fill:\s*([^;]+);/.exec(css.slice(at))?.[1];
-    return hex(fill?.trim());
-  });
-}
+const SLOTS = Array.from({ length: PALETTE_LIMIT }, (_, n) => n);
 
 /** v13's `kanbanColumn<n>` of each slot under `theme`. */
 async function v13Columns(theme: string, themeVariables?: Record<string, unknown>) {

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { layoutIshikawa, type IshikawaLayout } from '@mermaid-js/diagram-ishikawa';
@@ -9,15 +9,18 @@ import {
   layoutIshikawaUnfixed,
   parsedIshikawa,
 } from '@mermaid-js/diagram-ishikawa/testing';
+import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import type { CorpusItem } from '../types.ts';
 import { ishikawaGateCorpus } from './corpus.ts';
-import { CHAR_EM, closeV12, LINE, v12Drawn, type V12Drawn } from './v12-render.ts';
+import type { IshikawaV12 } from './layout-capture.ts';
+import { CHAR_EM, LINE, type V12Drawn } from './v12-render.ts';
 
 /**
  * Layout parity with v12 (spec #519, pitfall 29): the spine, head, bones, label boxes and
  * sub-cause text points equal what mermaid\@12.2.0's own renderer drew, within 1e-6, at v12's
  * sizes (`v12-render.ts`: v12 run under jsdom, its `getBBox` a fixed measure, and v13 measuring
- * the same), in the classic theme (v12 laid out at the config `fontSize`, 16).
+ * the same), in the classic theme (v12 laid out at the config `fontSize`, 16). v12's drawing is
+ * read from the capture (`layout-capture.ts`, D863, #1615).
  *
  * - With both overlap fixes off (`layoutIshikawaUnfixed`), every compared source equals v12.
  * - With them on (`layoutIshikawa`), exactly the sources where v12 drew a cause's label box over
@@ -36,11 +39,12 @@ const measurer: Measurer = {
 
 let classic: Theme;
 let corpus: CorpusItem[];
+let captured: LayoutV12;
 beforeAll(async () => {
   classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'default' }));
   corpus = await ishikawaGateCorpus();
+  captured = layoutV12('ishikawa');
 });
-afterAll(closeV12);
 
 const EPS = 1e-6;
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= EPS * Math.max(1, Math.abs(a));
@@ -122,11 +126,12 @@ describe('ishikawa layout parity with v12', () => {
       if (LEFT_OUT.test(item.source)) continue;
       const { model, diagnostics } = parsedIshikawa(item.source);
       if (diagnostics.some((d) => d.severity === 'error') || !model.effect) continue;
-      const v12 = await v12Drawn(item.source);
-      if (v12 === undefined) {
+      const result = captured.get(item) as IshikawaV12;
+      if (!result.accepted) {
         failures.push(`${item.id}: v12 rejects what v13 accepts`);
         continue;
       }
+      const v12 = result.drawn;
       compared++;
       const ctx = ishikawaTestContext(classic, {}, [], measurer);
       const unfixed = difference(v12, asV12(layoutIshikawaUnfixed(model, ctx)));

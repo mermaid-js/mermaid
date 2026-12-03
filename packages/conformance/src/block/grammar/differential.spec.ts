@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { detectBlock } from '@mermaid-js/diagram-block';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { blockSyntaxCorpus } from '../corpus.ts';
-import {
-  handWrittenVerdict,
-  referenceVerdict,
-  v12Syntax,
-  withoutMarkdownStrings,
-} from './reference.ts';
+import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
+import { grammarCapture } from './capture.ts';
 
 /**
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
@@ -22,7 +18,7 @@ import {
 
 describe('block grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('block', grammarCapture.v12);
     const diffs: string[] = [];
     let compared = 0;
     let rejected = 0;
@@ -31,7 +27,7 @@ describe('block grammar differential', () => {
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
-      const v12 = await oracle.parse(withoutMarkdownStrings(item.source));
+      const v12 = captured.verdict(item, 'markdownStripped');
       if (!ref.accepted) rejected++;
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(

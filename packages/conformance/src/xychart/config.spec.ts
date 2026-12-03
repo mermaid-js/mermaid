@@ -6,45 +6,82 @@
  * v12's `defaultConfig.xyChart`, without the `"$ref"` key 12.2.0 leaks into each axis. v12's
  * DB read the section from every source but an init `config` key, which v12 put under the
  * detected type (`xychart`), where nothing read it; v13 gives it to `xyChart` (as wardley).
- * Value checks (`XYCHART_CONFIG_INVALID`) are gated by `packages/mermaid/src/xychart.spec.ts`.
+ * v12's values are literals, printed once from 12.2.0 (D863, #1614). Value checks
+ * (`XYCHART_CONFIG_INVALID`) are gated by `packages/mermaid/src/xychart.spec.ts`.
  */
 import { readFileSync } from 'node:fs';
 import { xychart } from '@mermaid-js/diagram-xychart';
 import { firstPartyFacets } from '@mermaid-js/language-service';
 import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
-import { loadOracle } from '../oracle.ts';
-
-interface V12 {
-  mermaidAPI: {
-    reset(): void;
-    initialize(config: object): void;
-    getConfig(): Record<string, unknown>;
-    getDiagramFromText(text: string): Promise<{ db: { getChartConfig(): object } }>;
-    parse(text: string): Promise<unknown>;
-  };
-}
-
-await loadOracle();
-const v12 = ((await import('mermaid-v12')) as unknown as { default: V12 }).default;
 
 const BODY = 'xychart\n  bar [1, 2]\n';
 const SECTION = { width: 400, showDataLabel: true, xAxis: { labelRotation: 30 } };
 const json = JSON.stringify(SECTION);
 
-/** Each source a document or site can set the section from, as site config and text. */
-const SOURCES: readonly (readonly [string, Record<string, unknown>, string])[] = [
-  ['initialize()', { xyChart: SECTION }, BODY],
+/**
+ * Each source a document or site can set the section from, as site config and text, with
+ * `[width, showDataLabel, xAxis.labelRotation]` of the chart config 12.2.0's DB returned for it
+ * (`getChartConfig()` after `mermaidAPI.parse`, which applies front matter and directives first,
+ * as `render()` does).
+ */
+const SOURCES: readonly (readonly [
+  string,
+  Record<string, unknown>,
+  string,
+  readonly [number, boolean, number],
+])[] = [
+  ['initialize()', { xyChart: SECTION }, BODY, [400, true, 30]],
   [
     'front matter',
     {},
     `---\nconfig:\n  xyChart:\n    width: 400\n    showDataLabel: true\n    xAxis:\n      labelRotation: 30\n---\n${BODY}`,
+    [400, true, 30],
   ],
-  ['%%{init} section', {}, `%%{init: {"xyChart": ${json}}}%%\n${BODY}`],
-  ['%%{init} config key', {}, `%%{init: {"config": ${json}}}%%\n${BODY}`],
+  ['%%{init} section', {}, `%%{init: {"xyChart": ${json}}}%%\n${BODY}`, [400, true, 30]],
+  ['%%{init} config key', {}, `%%{init: {"config": ${json}}}%%\n${BODY}`, [700, false, 0]],
 ];
 
 type Section = Record<string, unknown>;
+
+/** v12 12.2.0's axis defaults, with the `"$ref"` key it leaks into each axis. */
+const V12_AXIS: Section = {
+  $ref: '#/$defs/XYChartAxisConfig',
+  showLabel: true,
+  labelFontSize: 14,
+  labelPadding: 5,
+  showTitle: true,
+  titleFontSize: 16,
+  titlePadding: 5,
+  showTick: true,
+  tickLength: 5,
+  tickWidth: 2,
+  showAxisLine: true,
+  axisLineWidth: 2,
+  labelRotation: 0,
+};
+
+/**
+ * v12 12.2.0's `defaultConfig.xyChart` (`mermaidAPI.getConfig().xyChart` after `reset()`), which
+ * is also what its DB's `getChartConfig()` returned for `BODY` with no config.
+ */
+const V12_DEFAULTS: Section = {
+  useMaxWidth: true,
+  width: 700,
+  height: 500,
+  titleFontSize: 20,
+  titlePadding: 10,
+  showDataLabel: false,
+  showDataLabelOutsideBar: false,
+  showTitle: true,
+  showLegend: true,
+  legendFontSize: 14,
+  legendPadding: 10,
+  xAxis: V12_AXIS,
+  yAxis: V12_AXIS,
+  chartOrientation: 'vertical',
+  plotReservedSpacePercent: 50,
+};
 
 /** `section` without 12.2.0's leaked `"$ref"` axis key. */
 const withoutRef = (section: Section): Section =>
@@ -55,24 +92,6 @@ const withoutRef = (section: Section): Section =>
       return [k, rest];
     })
   );
-
-/** v12's xychart DB (a module singleton, which every parse fills). */
-const db = (await v12.mermaidAPI.getDiagramFromText(BODY)).db;
-
-/**
- * v12's DB config for `text` with `config` initialised, through `mermaidAPI.parse`, which
- * applies front matter and directives first (`processAndSetConfigs`), as `render()` does.
- */
-async function v12Config(config: Section, text: string): Promise<Section> {
-  v12.mermaidAPI.reset();
-  v12.mermaidAPI.initialize(config);
-  try {
-    await v12.mermaidAPI.parse(text);
-    return { ...db.getChartConfig() } as Section;
-  } finally {
-    v12.mermaidAPI.reset();
-  }
-}
 
 /** The `xyChart` section v13's layout is handed for `text` under `site` config. */
 async function v13Config(site: Section, text: string): Promise<Section> {
@@ -106,34 +125,34 @@ describe('the xyChart config section against v12 12.2.0 (#513)', () => {
   });
 
   it('the generated defaults are v12’s defaultConfig.xyChart, but for the leaked "$ref"', async () => {
-    v12.mermaidAPI.reset();
-    const old = v12.mermaidAPI.getConfig().xyChart as Section;
-    expect((old.xAxis as Section).$ref).toBe('#/$defs/XYChartAxisConfig');
-    expect(xychart.configDefaults).toEqual(withoutRef(old));
+    expect((V12_DEFAULTS.xAxis as Section).$ref).toBe('#/$defs/XYChartAxisConfig');
+    expect(xychart.configDefaults).toEqual(withoutRef(V12_DEFAULTS));
     expect(await v13Config({}, BODY)).toEqual(xychart.configDefaults);
-    expect(withoutRef(await v12Config({}, BODY))).toEqual(xychart.configDefaults);
   });
 
-  it('v12 took the section from every source but an init `config` key', async () => {
-    const seen = [];
-    for (const [, site, text] of SOURCES) {
-      const c = await v12Config(site, text);
-      seen.push([c.width, c.showDataLabel, (c.xAxis as Section).labelRotation]);
-    }
-    expect(seen).toEqual([
-      [400, true, 30],
-      [400, true, 30],
-      [400, true, 30],
-      [700, false, 0],
+  it('v12 took the section from every source but an init `config` key', () => {
+    const defaults = [
+      V12_DEFAULTS.width,
+      V12_DEFAULTS.showDataLabel,
+      (V12_DEFAULTS.xAxis as Section).labelRotation,
+    ];
+    expect(SOURCES.map(([, , , v12]) => v12)).toEqual([
+      [SECTION.width, SECTION.showDataLabel, SECTION.xAxis.labelRotation],
+      [SECTION.width, SECTION.showDataLabel, SECTION.xAxis.labelRotation],
+      [SECTION.width, SECTION.showDataLabel, SECTION.xAxis.labelRotation],
+      defaults,
     ]);
   });
 
-  it.each(SOURCES.map(([label, site, text]) => [label, site, text]))(
+  it.each(SOURCES.map(([label, site, text, v12]) => [label, site, text, v12]))(
     '%s: reaches the layout under xyChart',
-    async (_label, site, text) => {
+    async (label, site, text, v12) => {
       const c = await v13Config(site, text);
       expect(c).toMatchObject({ width: 400, showDataLabel: true, xAxis: { labelRotation: 30 } });
       expect(c.height).toBe(500);
+      // Where v12 read the section, v13 hands the layout what v12's DB returned.
+      if (label !== '%%{init} config key')
+        expect([c.width, c.showDataLabel, (c.xAxis as Section).labelRotation]).toEqual(v12);
     }
   );
 });

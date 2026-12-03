@@ -24,8 +24,11 @@ import {
 } from '@mermaid-js/diagram-railroad/testing';
 import type { RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadLangiumLexerOracle } from '../langium-lexer.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
 import { notationOf, railroadGateCorpus } from './corpus.ts';
 
 const ERROR = 'LEXICAL_ERROR';
@@ -104,7 +107,7 @@ export async function gateLexer(
   notation: RailroadNotation,
   excluded: ReadonlySet<string>
 ): Promise<GateResult> {
-  const oracle = await loadLangiumLexerOracle(notation);
+  const oracle = capturedLangiumLexer('railroad', { lexer: notation });
   const result: GateResult = {
     routed: 0,
     compared: 0,

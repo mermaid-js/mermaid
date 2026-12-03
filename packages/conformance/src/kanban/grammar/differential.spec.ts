@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { detectKanban } from '@mermaid-js/diagram-kanban';
-import { loadOracle } from '../../oracle.ts';
+import { grammarV12 } from '../../grammar-capture.ts';
 import { kanbanGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
-import { withPlaceholders } from '../acc-divergence.ts';
+import { grammarCapture } from './capture.ts';
 
 /**
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
@@ -14,7 +14,7 @@ import { withPlaceholders } from '../acc-divergence.ts';
  */
 describe('kanban grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
-    const oracle = await loadOracle();
+    const captured = grammarV12('kanban', grammarCapture.v12);
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await kanbanGateCorpus()) {
@@ -23,7 +23,7 @@ describe('kanban grammar differential', () => {
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
       // D742: v12 reads each acc statement as a placeholder item (`acc-divergence.ts`).
-      const v12 = await oracle.parse(withPlaceholders(item.source));
+      const v12 = captured.verdict(item, 'placeholders');
       if (v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`
