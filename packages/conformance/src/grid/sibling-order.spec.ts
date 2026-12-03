@@ -1,6 +1,7 @@
-// Sibling order under `grid`, pinned where v13 differs from v12 (D871, "Differences from v12",
-// items 6 and 7; mermaid-js/mermaid-v13#1650). These specs pin v13's order today, so that a
-// later fix shows here as a diff.
+// Sibling order under `grid` (D871; mermaid-js/mermaid-v13#1650). The maintainer chose document
+// order for every diagram (2026-12-03): flowchart subgraphs in source order, which differs from
+// v12's reversed order and is listed in D871's differences; state composites among their states,
+// as in v12, through `LayoutNode.order` and `LayoutGroup.order`.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -49,17 +50,17 @@ function readingOrder(model: LayoutModel, ids: readonly string[]): string[][] {
   return rows.map((r) => r.sort((a, b) => at.get(a)!.x - at.get(b)!.x));
 }
 
-describe('grid sibling order, where v13 differs from v12 (D871)', () => {
+describe('grid sibling order is document order (D871)', () => {
   it('takes sibling flowchart subgraphs in source order (v12: reverse, [[S2, S1]])', async () => {
     const model = await layOut('35-flowchart-sibling-subgraph-order.mmd');
     expect(readingOrder(model, ['S1', 'S2'])).toEqual([['S1', 'S2']]);
   });
 
-  it('places state composites before plain states (v12: document order, [[A, B], [E, F]])', async () => {
+  it('keeps state composites in document order among the states, as v12 does', async () => {
     const model = await layOut('36-state-composite-sibling-order.mmd');
     expect(readingOrder(model, ['A', 'B', 'E', 'F'])).toEqual([
-      ['B', 'F'],
-      ['A', 'E'],
+      ['A', 'B'],
+      ['E', 'F'],
     ]);
   });
 });

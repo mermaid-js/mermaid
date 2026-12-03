@@ -39,6 +39,7 @@ interface Placed {
   id: string;
   parent?: string;
   placement?: LayoutPlacement;
+  order?: number;
 }
 
 /**
@@ -107,6 +108,9 @@ interface Laid {
   titles: Map<string, Point>;
 }
 
+/** An item's document order; items without one keep their place after those with one. */
+const rank = (item: Placed): number => item.order ?? Number.MAX_SAFE_INTEGER;
+
 /** Every container's frame, innermost groups first and the top level last. */
 function layoutContainers(graph: LayoutGraph, s: GridSettings): Laid {
   const { depth, container } = nesting(graph);
@@ -117,11 +121,12 @@ function layoutContainers(graph: LayoutGraph, s: GridSettings): Laid {
     if (list) list.push(item);
     else children.set(c, [item]);
   };
-  // Groups before nodes, each in graph order. This is not always v12's order: v12's flowchart
-  // takes sibling subgraphs last first, and its state diagram keeps composites in document order
-  // among the states (D871, "Differences from v12", items 6 and 7).
+  // Groups before nodes, each in graph order; then, stably, by the document order a diagram
+  // gives (`order`), so state composites sit among their states as in v12. Flowchart sets no
+  // order and keeps its subgraphs in source order, where v12 reversed them (D871).
   graph.groups.forEach(add);
   graph.nodes.forEach(add);
+  for (const list of children.values()) list.sort((a, b) => rank(a) - rank(b));
   const labelled = new Map<string | undefined, LabelledEdge[]>();
   const parentOf = new Map<string, string | undefined>(
     [...graph.nodes, ...graph.groups].map((x) => [x.id, container(x)])

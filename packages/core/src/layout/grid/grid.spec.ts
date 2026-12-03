@@ -402,6 +402,23 @@ describe('grid: groups (develop groups.spec)', () => {
     expect(cells(model, ['outer', 'root'])).toEqual({ outer: [0, 0], root: [0, 1] });
   });
 
+  it('takes groups before nodes, or document order where the diagram gives one', () => {
+    const items = (order?: (id: string) => number) =>
+      graph(
+        ['a', 'b', 'c'].map((id) => ({ ...leaf(id), ...(order ? { order: order(id) } : {}) })),
+        [{ ...group('g'), ...(order ? { order: order('g') } : {}) }]
+      );
+    const ids = ['a', 'b', 'c', 'g'];
+    expect(cells(run(items()), ids)).toEqual({ g: [0, 0], a: [0, 1], b: [1, 0], c: [1, 1] });
+    const doc = { a: 0, b: 1, g: 2, c: 3 } as Record<string, number>;
+    expect(cells(run(items((id) => doc[id]!)), ids)).toEqual({
+      a: [0, 0],
+      b: [0, 1],
+      g: [1, 0],
+      c: [1, 1],
+    });
+  });
+
   it('lays out a node whose parent is no group at the top level', () => {
     const g = graph([leaf('orphan', 40, 20, { row: 1, column: 2 }, 'missing'), leaf('peer')]);
     const model = run(g);
