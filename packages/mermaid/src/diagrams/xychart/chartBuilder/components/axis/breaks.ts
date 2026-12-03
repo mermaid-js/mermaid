@@ -56,3 +56,36 @@ export function splitAtBreaks(
   segments.push([cursor, end]);
   return segments;
 }
+
+export function spreadAcrossVisibleRange(
+  min: number,
+  max: number,
+  breaks: AxisBreak[],
+  count: number
+): number[] {
+  if (count <= 1) {
+    return count === 1 ? [min] : [];
+  }
+  const segments: [number, number][] = [];
+  let start = min;
+  for (const { from, to } of breaks) {
+    segments.push([start, from]);
+    start = to;
+  }
+  segments.push([start, max]);
+  const visible = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
+  const step = visible / (count - 1);
+  return Array.from({ length: count }, (_, index) => {
+    if (index === count - 1) {
+      return max;
+    }
+    let remaining = index * step;
+    for (const [a, b] of segments) {
+      if (remaining <= b - a) {
+        return a + remaining;
+      }
+      remaining -= b - a;
+    }
+    return max;
+  });
+}

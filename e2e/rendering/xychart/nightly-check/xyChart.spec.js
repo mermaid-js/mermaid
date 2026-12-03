@@ -453,7 +453,7 @@ xychart-beta
         title "Weekly visits"
         x-axis [W1, W2, W3, W4, //, W40, W41, W42]
         y-axis "Visits" 0 --> 200
-        line [12 "launch", 18, 25, 31, 140, 152, 160 "latest"]
+        line [12, 18, 25 "launch", 31, 140, 152 "latest", 160]
       `,
       {}
     );
@@ -505,6 +505,40 @@ xychart-beta
     await expect(page.locator('g.left-axis g.label text').filter({ hasText: /^900$/ })).toHaveCount(
       1
     );
+  });
+
+  test('should not draw any point inside a numeric x axis break', async ({ page }, testInfo) => {
+    await imgSnapshotTest(
+      page,
+      testInfo,
+      `
+      xychart
+        title "Numeric x-axis with a break"
+        x-axis "Elapsed (s)" 0 --> 10 // 90 --> 100
+        y-axis "Load" 0 --> 100
+        line [10, 20, 30, 40, 50, 60]
+      `,
+      {}
+    );
+
+    await expect(page.locator('g.bottom-axis g.axis-break path')).toHaveCount(2);
+    const { points, gapStart, gapEnd } = await page.evaluate(() => {
+      const path = document.querySelector('g.line-plot-0 path').getAttribute('d');
+      const xs = [...path.matchAll(/[LM]\s*([\d.-]+)/g)].map((m) => Number(m[1]));
+      const marks = [...document.querySelectorAll('g.bottom-axis g.axis-break path')].map((mark) =>
+        mark.getBBox()
+      );
+      return {
+        points: xs,
+        gapStart: Math.min(...marks.map((m) => m.x)),
+        gapEnd: Math.max(...marks.map((m) => m.x + m.width)),
+      };
+    });
+    expect(points).toHaveLength(6);
+    for (const x of points) {
+      expect(x < gapStart || x > gapEnd).toBe(true);
+    }
+    expect(points.filter((x) => x < gapStart)).toHaveLength(3);
   });
 
   test('should mark breaks on both axes of a horizontal chart', async ({ page }, testInfo) => {

@@ -130,6 +130,61 @@ describe('xychartDb axis breaks', () => {
     });
   });
 
+  describe('data on a numeric x axis with breaks', () => {
+    const xValues = () => {
+      const [plot] = xyChartDb.getXYChartData().plots;
+      return plot.data.map(([x]) => Number(x));
+    };
+    const points = (n: number) => Array.from({ length: n }, (_, i) => ({ value: i, label: '' }));
+
+    it('spaces points over the visible ranges only', () => {
+      xyChartDb.setXAxisRangeData(0, 100, [{ from: 10, to: 90 }]);
+      xyChartDb.setLineData(text(''), points(5));
+      const xs = xValues();
+      expect(xs).toHaveLength(5);
+      expect(xs[0]).toBe(0);
+      expect(xs[xs.length - 1]).toBe(100);
+      expect(xs.filter((x) => x > 10 && x < 90)).toEqual([]);
+    });
+
+    it('keeps the points evenly spaced in visible length', () => {
+      xyChartDb.setXAxisRangeData(0, 100, [{ from: 10, to: 90 }]);
+      xyChartDb.setLineData(text(''), points(4));
+      const [a, b, c, d] = xValues();
+      expect(a).toBeCloseTo(0);
+      expect(b).toBeCloseTo(20 / 3);
+      expect(c).toBeCloseTo(90 + (40 / 3 - 10));
+      expect(d).toBeCloseTo(100);
+    });
+
+    it('handles several breaks', () => {
+      xyChartDb.setXAxisRangeData(0, 1000, [
+        { from: 10, to: 50 },
+        { from: 60, to: 900 },
+      ]);
+      xyChartDb.setBarData(text(''), points(6));
+      const xs = xValues();
+      expect(xs[0]).toBe(0);
+      expect(xs[5]).toBe(1000);
+      expect(xs.filter((x) => (x > 10 && x < 50) || (x > 60 && x < 900))).toEqual([]);
+      for (let i = 1; i < xs.length; i++) {
+        expect(xs[i]).toBeGreaterThan(xs[i - 1]);
+      }
+    });
+
+    it('places a single point at the axis minimum', () => {
+      xyChartDb.setXAxisRangeData(0, 100, [{ from: 10, to: 90 }]);
+      xyChartDb.setLineData(text(''), points(1));
+      expect(xValues()).toEqual([0]);
+    });
+
+    it('keeps the previous even spacing when there are no breaks', () => {
+      xyChartDb.setXAxisRangeData(0, 100);
+      xyChartDb.setLineData(text(''), points(5));
+      expect(xValues()).toEqual([0, 25, 50, 75, 100]);
+    });
+  });
+
   it('clear removes breaks', () => {
     xyChartDb.setYAxisRangeData(0, 600, [{ from: 20, to: 500 }]);
     xyChartDb.setXAxisBand([text('a'), brk, text('b')]);

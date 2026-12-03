@@ -23,7 +23,10 @@ import type {
   XYChartThemeConfig,
 } from './chartBuilder/interfaces.js';
 import { isBandAxisData, isLinearAxisData } from './chartBuilder/interfaces.js';
-import { normalizeLinearBreaks } from './chartBuilder/components/axis/breaks.js';
+import {
+  normalizeLinearBreaks,
+  spreadAcrossVisibleRange,
+} from './chartBuilder/components/axis/breaks.js';
 
 let plotIndex = 0;
 
@@ -190,7 +193,11 @@ function transformDataWithoutCategory(data: number[]): SimplePlotDataType {
   if (isLinearAxisData(xyChartData.xAxis)) {
     const min = xyChartData.xAxis.min;
     const max = xyChartData.xAxis.max;
-    if (data.length === 1) {
+    const breaks = xyChartData.xAxis.breaks ?? [];
+    if (breaks.length > 0) {
+      const xs = spreadAcrossVisibleRange(min, max, breaks, data.length);
+      retData = data.map((datum, index) => [`${xs[index]}`, datum]);
+    } else if (data.length === 1) {
       // For backwards compatibility, avoid divide-by-zero error
       retData = [[`${min}`, data[0]]];
     } else {
