@@ -42,6 +42,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'cynefin', pattern: /^\s*cynefin-beta(?:[\s:]|$)/, id: 'cynefin', formats: ['svg'] },
   { type: 'usecase', pattern: /^\s*usecase-beta(?:\s|$)/, id: 'usecase', formats: ['svg', 'ascii'] },
   { type: 'json', pattern: /^\s*json(?:-beta)?(?![\w-])/, id: 'json', formats: ['svg', 'ascii'] },
+  { type: 'yaml', pattern: /^\s*yaml(?:-beta)?(?![\w-])/, id: 'json', formats: ['svg', 'ascii'] },
 ];
 
 /** The ids of the first-party diagram plugins: the keys of `createMermaid({ diagrams })` in `mermaid/slim`. */
