@@ -516,39 +516,53 @@ function textMateFrontMatter(suffix: string): Record<string, object> {
 
 // ---- Monarch ---------------------------------------------------------------------------
 
-export function monarch(g: Grammar, names: HighlightNames): object {
-  const states: Record<string, string> = { INITIAL: 'root', [SEEN]: 'root.seen' };
-  const state = (m: string) => states[m] ?? m;
-  const tokenizer: Record<string, unknown[]> = {};
-  const header = headerModes(g);
-  const modes = header.size > 0 ? [SEEN, 'INITIAL', ...g.modes] : ['INITIAL', ...g.modes];
-  for (const mode of modes) {
-    const rules: unknown[] = [];
-    for (const rule of rulesIn(g, mode === SEEN ? 'INITIAL' : mode)) {
-      const r = mode === SEEN ? seenView(g, rule) : rule;
-      const target = pushTarget(r);
-      const pop = mode !== 'INITIAL' && mode !== SEEN && has(r, 'pop');
-      const token = MONARCH_TOKENS[scopeOf(r) ?? ''] ?? '';
-      const span = spanOf(r);
-      if (span) {
-        const inside = `span${g.triviaRules.includes(r) ? 'Trivia' : 'Rule'}${r.index}`;
-        rules.push([span.begin, { token, next: `@${inside}` }]);
-        tokenizer[inside] = [
-          [span.end, { token, next: '@pop' }],
-          [`(?:(?!${span.end})[\\s\\S])+`, { token }],
-        ];
-        continue;
-      }
-      const pattern = target === undefined && !pop ? progressPattern(r) : r.pattern;
-      if (pattern === undefined) continue;
-      const action: Record<string, string> = { token };
-      if (pop && target !== undefined) action.switchTo = `@${state(target)}`;
-      else if (pop && header.has(mode)) action.switchTo = `@${state(SEEN)}`;
-      else if (pop) action.next = '@pop';
-      else if (target !== undefined) action.next = `@${state(target)}`;
-      rules.push([lineBased(pattern), action]);
+/** The Monarch state of a mode: the header's seen mode is `root.seen`. */
+const MONARCH_STATES: Record<string, string> = { INITIAL: 'root', [SEEN]: 'root.seen' };
+const monarchState = (m: string) => MONARCH_STATES[m] ?? m;
+
+/** The action of a Monarch rule that changes the mode stack, if `r` does. */
+function monarchAction(r: LexRule, pop: boolean, headerEnd: boolean): Record<string, string> {
+  const target = pushTarget(r);
+  const action: Record<string, string> = {};
+  if (pop && target !== undefined) action.switchTo = `@${monarchState(target)}`;
+  else if (pop && headerEnd) action.switchTo = `@${monarchState(SEEN)}`;
+  else if (pop) action.next = '@pop';
+  else if (target !== undefined) action.next = `@${monarchState(target)}`;
+  return action;
+}
+
+/** The rules of one Monarch state; the states of multi-line rules go to `tokenizer`. */
+function monarchRules(g: Grammar, mode: string, tokenizer: Record<string, unknown[]>): unknown[] {
+  const rules: unknown[] = [];
+  const seen = mode === SEEN;
+  const headerEnd = headerModes(g).has(mode);
+  for (const rule of rulesIn(g, seen ? 'INITIAL' : mode)) {
+    const r = seen ? seenView(g, rule) : rule;
+    const pop = mode !== 'INITIAL' && !seen && has(r, 'pop');
+    const token = MONARCH_TOKENS[scopeOf(r) ?? ''] ?? '';
+    const span = spanOf(r);
+    if (span) {
+      const inside = `span${g.triviaRules.includes(r) ? 'Trivia' : 'Rule'}${r.index}`;
+      rules.push([span.begin, { token, next: `@${inside}` }]);
+      tokenizer[inside] = [
+        [span.end, { token, next: '@pop' }],
+        [`(?:(?!${span.end})[\\s\\S])+`, { token }],
+      ];
+      continue;
     }
-    tokenizer[state(mode)] = rules;
+    const pattern = pushTarget(r) === undefined && !pop ? progressPattern(r) : r.pattern;
+    if (pattern !== undefined) {
+      rules.push([lineBased(pattern), { token, ...monarchAction(r, pop, headerEnd) }]);
+    }
+  }
+  return rules;
+}
+
+export function monarch(g: Grammar, names: HighlightNames): object {
+  const tokenizer: Record<string, unknown[]> = {};
+  const seen = headerModes(g).size > 0 ? [SEEN] : [];
+  for (const mode of [...seen, 'INITIAL', ...g.modes]) {
+    tokenizer[monarchState(mode)] = monarchRules(g, mode, tokenizer);
   }
   Object.assign(tokenizer, MONARCH_FRONT_MATTER);
   // `includeLF`: each line is read with its line break, so a rule that ends a mode at a line
