@@ -1,9 +1,7 @@
-// cspell:words servedir
 /**
- * The dev server (`pnpm dev`) and the Playwright page server: a node:http front over esbuild's
- * serve. Requests go through a route table in order (first match wins); anything no route
- * takes falls through to esbuild, which bundles the `entries` from source on request and
- * serves `www/` statically.
+ * The dev server (`pnpm dev`) and the Playwright page server, on node:http. Requests go through
+ * a route table in order (first match wins); anything no route takes falls through to the page
+ * build (the `entries`, under `/build/`) and then to `www/` on disk.
  *
  * It also builds mermaid (with plugin-interactions) from source as ESM at `/mermaid.esm.mjs`,
  * split as production splits it: what loads lazily there (diagram types, ELK) is a chunk under
@@ -11,29 +9,28 @@
  * `packages/<name>/src` (or `www/`) rebuilds both contexts and broadcasts on `GET /events`;
  * `/dev/reload.js` reloads a page then.
  *
+ * Both builds are held in memory: they run at startup and on `rebuild`, never per request.
+ * esbuild's own serve rebuilt on any request that came more than a moment after its last
+ * build, so a page that loads its modules in waves paid a whole page build per wave, seconds
+ * each on a busy CI runner.
+ *
  * Source maps are linked, not inline. Text goes out gzip-compressed to a browser that asks, and
  * content-hashed chunks are cached as immutable (`transfer.ts`, #958).
  *
  * Extend it by passing `routes` (and `entries` for another page script) to `startServer`, or
  * by adding to `builtInRoutes` in `routes.ts`.
  */
-import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
-import { join, relative, sep } from 'node:path';
-import { context, type BuildOptions } from 'esbuild';
+import { extname, join, relative, resolve, sep } from 'node:path';
+import { context, type BuildContext, type BuildOptions } from 'esbuild';
 import { REPO_ROOT } from './fixtures.ts';
 import { listenUrls } from './listen.ts';
 import { createEventHub, watchSources, type ReloadEvent, type SourceWatcher } from './live.ts';
 import { builtInRoutes, type Route } from './routes.ts';
-import {
-  IMMUTABLE,
-  relay,
-  REVALIDATE,
-  sendServed,
-  servedFile,
-  type ServedFile,
-} from './transfer.ts';
+import { IMMUTABLE, REVALIDATE, sendServed, servedFile, type ServedFile } from './transfer.ts';
 
 export type { ReloadEvent } from './live.ts';
 
@@ -41,6 +38,9 @@ export type { Route } from './routes.ts';
 
 const WWW = join(import.meta.dirname, '..', 'www');
 const BROWSER = join(import.meta.dirname, 'browser');
+/** Where each build's content-hashed chunks are served. */
+const PAGE_CHUNKS = '/build/chunks/';
+const MERMAID_CHUNKS = '/chunks/mermaid.esm/';
 
 export interface WatchOptions {
   /** Extra files or directories to watch (e.g. the explorer's `.mmd` root). */
@@ -127,6 +127,97 @@ const shared: BuildOptions = {
   logLevel: 'warning',
 };
 
+/** A context built in memory, its output served by pathname (its path below `www/`). */
+interface MemoryBuild {
+  /** Builds again. A failure is reported and kept in `error`; the last files stay served. */
+  build(): Promise<void>;
+  file(pathname: string): ServedFile | undefined;
+  readonly error: string | undefined;
+}
+
+/** `chunks` is the pathname prefix of its content-hashed files, cached as immutable. */
+function memoryBuild(ctx: BuildContext, what: string, chunks: string): MemoryBuild {
+  // The previous build's files stay, so a page that loaded that build can still fetch the
+  // chunks it has not used yet; its entry is replaced.
+  let files = new Map<string, ServedFile>();
+  let lastBuild = new Map<string, ServedFile>();
+  let error: string | undefined;
+  return {
+    async build() {
+      try {
+        const result = await ctx.rebuild();
+        const built = new Map<string, ServedFile>();
+        for (const out of result.outputFiles ?? []) {
+          const pathname = '/' + relative(WWW, out.path).split(sep).join('/');
+          const type = pathname.endsWith('.map') ? 'application/json' : 'text/javascript';
+          const cache = pathname.startsWith(chunks) && !pathname.endsWith('.map');
+          built.set(pathname, servedFile(type, out.contents, cache ? IMMUTABLE : REVALIDATE));
+        }
+        files = new Map([...lastBuild, ...built]);
+        lastBuild = built;
+        error = undefined;
+      } catch (caught) {
+        error = caught instanceof Error ? caught.message : String(caught);
+        report(`${what} build failed`, caught);
+      }
+    },
+    file: (pathname) => files.get(pathname),
+    get error() {
+      return error;
+    },
+  };
+}
+
+/**
+ * Sends a built file; false when there is none. While the last build failed, an entry (not a
+ * chunk under `chunks`, not a map) answers 500 with the error, so the page shows why instead
+ * of running stale code.
+ */
+async function sendBuilt(
+  req: IncomingMessage,
+  res: ServerResponse,
+  built: MemoryBuild,
+  pathname: string,
+  chunks: string
+): Promise<boolean> {
+  const entry = !pathname.startsWith(chunks) && !pathname.endsWith('.map');
+  if (entry && built.error !== undefined) {
+    res.writeHead(500, { 'content-type': 'text/plain' });
+    res.end(built.error);
+    return true;
+  }
+  const file = built.file(pathname);
+  if (!file) return false;
+  await sendServed(req, res, file);
+  return true;
+}
+
+const STATIC_TYPES: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+};
+
+/** A file under `www/`, read on each request so an edit shows on reload; a folder's index.html. */
+async function sendStatic(
+  req: IncomingMessage,
+  res: ServerResponse,
+  pathname: string
+): Promise<void> {
+  const file = resolve(WWW, `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`);
+  const body = file.startsWith(WWW + sep) ? await readFile(file).catch(() => undefined) : undefined;
+  if (!body) {
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    res.end('not found');
+    return;
+  }
+  const type = STATIC_TYPES[extname(file)] ?? 'application/octet-stream';
+  await sendServed(req, res, servedFile(type, body, REVALIDATE));
+}
+
 export async function startServer(port: number, options: ServerOptions = {}): Promise<DevServer> {
   const ctx = await context({
     ...shared,
@@ -140,7 +231,7 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
     // Under one folder, so their content-hashed names can be cached as immutable.
     chunkNames: 'chunks/[name]-[hash]',
   });
-  const esb = await ctx.serve({ servedir: WWW, host: '127.0.0.1' });
+  const page = memoryBuild(ctx, 'page', PAGE_CHUNKS);
 
   // mermaid + plugin-interactions, split like production: the entry, and its chunks under
   // `chunks/mermaid.esm/`. Stage timing (`@mermaid-js/core/timing`) is on in this bundle only,
@@ -155,49 +246,34 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
     outExtension: { '.js': '.mjs' },
     define: { __MERMAID_BENCH__: 'true' },
   });
-  // Served by pathname. The previous build's files stay, so a page that loaded that build can
-  // still fetch the chunks it has not used yet; its entry is replaced.
-  let bundle: { files: Map<string, ServedFile>; error?: string } = { files: new Map() };
-  let lastBuild = new Map<string, ServedFile>();
-  const buildMermaid = async (): Promise<void> => {
-    try {
-      const result = await mermaidCtx.rebuild();
-      const files = new Map<string, ServedFile>();
-      for (const out of result.outputFiles ?? []) {
-        const pathname = '/' + relative(WWW, out.path).split(sep).join('/');
-        const type = pathname.endsWith('.map') ? 'application/json' : 'text/javascript';
-        const cache = pathname.startsWith('/chunks/') && !pathname.endsWith('.map');
-        files.set(pathname, servedFile(type, out.contents, cache ? IMMUTABLE : REVALIDATE));
-      }
-      bundle = { files: new Map([...lastBuild, ...files]) };
-      lastBuild = files;
-    } catch (error) {
-      bundle = { ...bundle, error: error instanceof Error ? error.message : String(error) };
-      report('mermaid build failed', error);
-    }
+  const mermaid = memoryBuild(mermaidCtx, 'mermaid', MERMAID_CHUNKS);
+  await Promise.all([page.build(), mermaid.build()]);
+  const serveMermaid: Route['handle'] = async (req, res, url) => {
+    if (await sendBuilt(req, res, mermaid, url.pathname, MERMAID_CHUNKS)) return;
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    res.end('not found');
   };
-  await buildMermaid();
-  const serveBundle: Route['handle'] = async (req, res, url) => {
-    const file = bundle.files.get(url.pathname);
-    if (file && !(url.pathname === '/mermaid.esm.mjs' && bundle.error)) {
-      await sendServed(req, res, file);
+  // Anything no route takes: the page build, then `www/`.
+  const servePage: Route['handle'] = async (req, res, url) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { allow: 'GET, HEAD' });
+      res.end();
       return;
     }
-    const failed = url.pathname === '/mermaid.esm.mjs';
-    res.writeHead(failed ? 500 : 404, { 'content-type': 'text/plain' });
-    res.end(failed ? (bundle.error ?? 'mermaid bundle not built') : 'not found');
+    if (await sendBuilt(req, res, page, url.pathname, PAGE_CHUNKS)) return;
+    await sendStatic(req, res, url.pathname);
   };
 
   const hub = createEventHub();
   const own: Route[] = [
     hub.route,
     // The entry and its map (`/mermaid.esm.mjs.map`), and its chunks.
-    { path: '/mermaid.esm.mjs', prefix: true, method: 'GET', handle: serveBundle },
-    { path: '/chunks/mermaid.esm/', prefix: true, method: 'GET', handle: serveBundle },
+    { path: '/mermaid.esm.mjs', prefix: true, method: 'GET', handle: serveMermaid },
+    { path: MERMAID_CHUNKS, prefix: true, method: 'GET', handle: serveMermaid },
     {
       path: '/dev/reload.js',
       method: 'GET',
-      handle: (req, res) => proxy(req, res, '/build/reload.js'),
+      handle: (req, res, url) => servePage(req, res, new URL('/build/reload.js', url)),
     },
   ];
   const routes = [...builtInRoutes, ...own, ...(options.routes ?? [])];
@@ -206,8 +282,8 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
   const rebuild = (paths: readonly string[] = []): Promise<void> =>
     (queue = queue.then(async () => {
       await Promise.all([
-        ctx.rebuild().catch((error: unknown) => report('page build failed', error)),
-        buildMermaid(),
+        page.build(),
+        mermaid.build(),
         Promise.resolve()
           .then(() => options.onRebuild?.(paths))
           .catch((error: unknown) => report('onRebuild failed', error)),
@@ -226,27 +302,6 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
       )
     : undefined;
 
-  function proxy(req: IncomingMessage, res: ServerResponse, path = req.url): void {
-    const proxied = request(
-      {
-        host: '127.0.0.1',
-        port: esb.port,
-        path,
-        method: req.method,
-        // esbuild's serve rejects any Host but its own, so a browser on another machine
-        // (another hostname or the IP) would get 403. Name esbuild's own address instead.
-        headers: { ...req.headers, host: `127.0.0.1:${esb.port}` },
-      },
-      (upstream) =>
-        relay(req, upstream, res, path?.startsWith('/build/chunks/') ? IMMUTABLE : undefined)
-    );
-    proxied.on('error', () => {
-      res.writeHead(502);
-      res.end();
-    });
-    req.pipe(proxied);
-  }
-
   const cors = options.cors ?? [];
   const corsAllowed = (pathname: string): boolean =>
     cors.some((p) => (p.endsWith('/') ? pathname.startsWith(p) : pathname === p));
@@ -257,12 +312,9 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
       res.setHeader('access-control-allow-origin', '*');
     }
     const route = routes.find((r) => matches(r, req.method ?? 'GET', url.pathname));
-    if (!route) {
-      proxy(req, res);
-      return;
-    }
     try {
-      void Promise.resolve(route.handle(req, res, url)).catch((error: unknown) => fail(res, error));
+      const handled = route ? route.handle(req, res, url) : servePage(req, res, url);
+      void Promise.resolve(handled).catch((error: unknown) => fail(res, error));
     } catch (error) {
       fail(res, error);
     }
