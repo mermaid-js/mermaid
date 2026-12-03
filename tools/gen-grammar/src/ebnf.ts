@@ -421,6 +421,13 @@ function checkGrammar(g: Grammar): void {
   const names = new Map(g.rules.map((r) => [r.name, r]));
   if (names.size !== g.rules.length) throw new SyntaxError('grammar: duplicate rule name');
   const tokens = new Set(g.tokens);
+  for (const r of [...g.lexRules, ...g.triviaRules]) {
+    for (const a of r.actions) {
+      if (a.op === 'later-as' && !tokens.has(a.mode ?? '')) {
+        throw new SyntaxError(`grammar: \`later-as(${a.mode})\` names no token`);
+      }
+    }
+  }
   const seen = new Set<string>();
   const visit = (e: Expr): void => {
     switch (e.t) {
