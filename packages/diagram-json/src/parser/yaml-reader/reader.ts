@@ -3,7 +3,7 @@
  * Supports block/flow collections, quoted/plain/block scalars, editor tree mode (`tree: true`),
  * and optional `&anchor`/`*alias` resolution (`anchors: true`). Imports only `@mermaid-js/core/parser-kit`.
  */
-import { CR, Diagnostics, LF, NUL, SPACE, TAB, lineEnd } from '@mermaid-js/core/parser-kit';
+import { Diagnostics, LF, NUL, lineEnd } from '@mermaid-js/core/parser-kit';
 import {
   DUP_ANCHOR,
   emptyAnchor,
@@ -15,7 +15,7 @@ import {
   startFlow,
 } from './anchors.ts';
 import type { AnchorEntry } from './anchors.ts';
-import { flowCollection, keyString, mergeRootPair } from './nodes.ts';
+import { YamlError, flowCollection, keyString, mergeRootPair } from './nodes.ts';
 import type {
   YamlMap,
   YamlMapNode,
@@ -30,12 +30,14 @@ import type {
   YamlTreeResult,
   YamlValue,
 } from './nodes.ts';
-import { plainScalarValue, readBlockScalar, unescapeDouble } from './scalar.ts';
+import { plainScalarValue, readBlockScalar, readDoubleQuoted, readSingleQuoted } from './scalar.ts';
 import {
+  findRawLine,
   flowPlainStartError,
   flowResync,
   fold,
   isFlowPlainStop,
+  isMappingAnchor,
   isSeqItem,
   isSpaceOrBreak,
   leading,
@@ -43,6 +45,7 @@ import {
   nonPrintable,
   plainStartReason,
   refNameEnd,
+  resyncLine,
   splitKey,
   splitLines,
   stripComment,
@@ -55,22 +58,11 @@ export const MAX_YAML_DEPTH = 64;
 /** Keys that could reach an object prototype through a later merge. They are dropped. */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-class YamlError extends Error {
-  constructor(
-    readonly code: string,
-    reason: string,
-    readonly start: number,
-    readonly end: number
-  ) {
-    super(reason);
-  }
-}
-
 const RE_SPACE = /\s/;
 const RE_BLOCK_HEADER = /^[|>][-+0-9]*\s*(?:#.*)?$/;
 const END_EXPECTED = 'end of the stream or a document separator is expected';
-const RE_ANCHOR_ONLY = /^&\S+$/;
 const NO_ANCHORS = 'tags, anchors and aliases (`!`, `&`, `*`) are not supported';
+const NO_TAGS = 'tags (`!`) are not supported';
 
 class Reader {
   readonly lines: string[];
@@ -149,13 +141,7 @@ class Reader {
   }
 
   report(err: YamlError): number {
-    let lo = 0;
-    let hi = this.raw.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if ((this.raw[mid] ?? 0) <= err.start) lo = mid;
-      else hi = mid - 1;
-    }
+    const lo = findRawLine(this.raw, err.start);
     if (!this.errorLines.has(lo)) {
       this.errorLines.add(lo);
       this.diagnostics.error(err.code, `Invalid YAML: ${err.message}.`, {
@@ -167,13 +153,7 @@ class Reader {
   }
 
   resync(from: number, indent: number): void {
-    this.i = from;
-    while (this.i < this.lines.length) {
-      const line = this.lines[this.i] ?? '';
-      const c = line.trim()[0];
-      if (c && c !== '#' && c !== '}' && c !== ']' && leading(line) <= indent) break;
-      this.i++;
-    }
+    this.i = resyncLine(this.lines, from, indent);
   }
 
   lineOf(offset: number, from: number): number {
@@ -203,11 +183,9 @@ class Reader {
   }
 
   scalar(raw: string, at: number): YamlValue {
-    return plainScalarValue(raw, NO_ANCHORS, (message) => this.fail(message, at));
-  }
-
-  unquoteDouble(body: string, at: number): string {
-    return unescapeDouble(body, (message) => this.fail(message, at));
+    return plainScalarValue(raw, this.anchors ? NO_TAGS : NO_ANCHORS, (message) =>
+      this.fail(message, at)
+    );
   }
 
   plainStart(text: string, at: number, afterKey: boolean): void {
@@ -218,15 +196,6 @@ class Reader {
   printable(start: number, end: number): void {
     const bad = nonPrintable(this.src, start, end);
     if (bad >= 0) this.fail('the stream contains non-printable characters', bad);
-  }
-
-  printableQuoted(start: number, end: number): void {
-    for (let i = start; i < end; i++) {
-      const c = this.src.charCodeAt(i);
-      if (c < SPACE && c !== TAB && c !== LF && c !== CR) {
-        this.fail('expected valid JSON character', i);
-      }
-    }
   }
 
   skip(pos: number, limit: number): number {
@@ -363,34 +332,19 @@ class Reader {
     }
   }
 
-  private flowDoubleQuoted(open: number, limit: number, anchor?: string): [YamlValue, number] {
-    const s = this.src;
-    let end = open + 1;
-    while (end < limit && s[end] !== '"') end += s[end] === '\\' ? 2 : 1;
-    if (end >= limit) this.fail('this double quoted value is never closed', open);
-    this.printableQuoted(open + 1, end);
-    const value = this.unquoteDouble(s.slice(open + 1, end), open);
-    if (this.tree) this.leaf(value, open, end + 1, 'double');
+  private flowQuoted(
+    open: number,
+    limit: number,
+    dbl: boolean,
+    anchor?: string
+  ): [YamlValue, number] {
+    const fail = (msg: string, at: number): never => this.fail(msg, at);
+    const [value, next] = dbl
+      ? readDoubleQuoted(this.src, open, limit, fail)
+      : readSingleQuoted(this.src, open, limit, fail);
+    if (this.tree) this.leaf(value, open, next, dbl ? 'double' : 'single');
     setAnchor(this, anchor, value);
-    return [value, end + 1];
-  }
-
-  private flowSingleQuoted(open: number, limit: number, anchor?: string): [YamlValue, number] {
-    const s = this.src;
-    let end = open + 1;
-    while (end < limit) {
-      if (s[end] === "'") {
-        if (s[end + 1] !== "'") break;
-        end++;
-      }
-      end++;
-    }
-    if (end >= limit) this.fail('this single quoted value is never closed', open);
-    this.printableQuoted(open + 1, end);
-    const value = fold(s.slice(open + 1, end)).replace(/''/g, "'");
-    if (this.tree) this.leaf(value, open, end + 1, 'single');
-    setAnchor(this, anchor, value);
-    return [value, end + 1];
+    return [value, next];
   }
 
   private flowPlain(
@@ -448,8 +402,7 @@ class Reader {
       this.depth(depth + 1, cur);
       return this.flowCollectionBody(cur, limit, ch, depth, curAnchor);
     }
-    if (ch === '"') return this.flowDoubleQuoted(cur, limit, curAnchor);
-    if (ch === "'") return this.flowSingleQuoted(cur, limit, curAnchor);
+    if (ch === '"' || ch === "'") return this.flowQuoted(cur, limit, ch === '"', curAnchor);
     return this.flowPlain(cur, limit, stops, curAnchor);
   }
 
@@ -470,14 +423,6 @@ class Reader {
     );
     this.i = nextLine;
     return text;
-  }
-
-  anchorsMapping(text: string, indent: number): boolean {
-    if (!RE_ANCHOR_ONLY.test(text)) return false;
-    let j = this.i;
-    while (this.lines[j]?.trim() === '') j++;
-    const line = this.lines[j] ?? '';
-    return leading(line) > indent && splitKey(line.trim()) !== null;
   }
 
   private readPlainContLine(
@@ -514,7 +459,9 @@ class Reader {
     let text = body.trim();
     let textEnd = at + text.length;
     this.printable(at, textEnd);
-    if (!this.anchors && this.anchorsMapping(text, indent)) this.fail(NO_ANCHORS, at);
+    if (!this.anchors && isMappingAnchor(text, this.lines, this.i, indent)) {
+      this.fail(NO_ANCHORS, at);
+    }
     this.plainStart(text, at, afterKey);
     const indicator = mappingIndicator(text, true);
     if (indicator >= 0) this.fail('bad indentation of a mapping entry', at + indicator);
@@ -626,11 +573,23 @@ class Reader {
         const rest = cur.slice(1);
         const pad = leading(rest) + 1;
         const restAt = (this.at[this.i] ?? 0) + indent + pad;
-        const [itemAnchor, itemRest, itemAt] = entryAnchor(this, rest.trimStart(), restAt, this.i);
+        const [itemAnchor, itemRest, itemAt, itemAnchorEnd] = entryAnchor(
+          this,
+          rest.trimStart(),
+          restAt,
+          this.i
+        );
         const body = stripComment(itemRest).trim();
         if (body === '') {
           this.i++;
-          out.push(this.block(indent + 1, depth + 1, itemAnchor));
+          out.push(
+            this.block(
+              indent + 1,
+              depth + 1,
+              itemAnchor,
+              itemAnchor !== undefined ? itemAnchorEnd : undefined
+            )
+          );
         } else if (itemAnchor === undefined && (splitKey(body) !== null || isSeqItem(body))) {
           this.lines[this.i] = ' '.repeat(indent + pad) + itemRest.trimStart();
           out.push(this.block(indent + pad, depth + 1));
@@ -682,8 +641,13 @@ class Reader {
         const restAt = keyAt + km.length;
         this.i++;
         this.node = undefined;
-        const [valAnchor, valRest, valAt] = entryAnchor(this, rest, restAt, entryLine);
-        const value = this.mapEntryValue(valRest, valAt, indent, depth, valAnchor);
+        const [valAnchor, valRest, valAt, valAnchorEnd] = entryAnchor(
+          this,
+          rest,
+          restAt,
+          entryLine
+        );
+        const value = this.mapEntryValue(valRest, valAt, indent, depth, valAnchor, valAnchorEnd);
         const node = pairs ? this.take(restAt) : undefined;
         if (this.assign(out, key, value, keyAt, keyEnd) && pairs && node) {
           pairs.push({ key, keyRange: { start: keyAt, end: keyEnd }, value: node });
@@ -708,7 +672,8 @@ class Reader {
     valAt: number,
     indent: number,
     depth: number,
-    valAnchor?: string
+    valAnchor?: string,
+    valAnchorEnd = valAt
   ): YamlValue {
     if (stripComment(valRest).trim() !== '') {
       return this.inlineValue(valRest.trim(), valAt, indent, depth + 1, true, valAnchor);
@@ -717,17 +682,24 @@ class Reader {
     const next = this.i < this.lines.length ? this.indent() : -1;
     const seq = next >= 0 && isSeqItem((this.lines[this.i] ?? '').slice(next));
     if (next > indent || (seq && next === indent)) {
-      return this.block(seq ? indent : indent + 1, depth + 1, valAnchor);
+      return this.block(
+        seq ? indent : indent + 1,
+        depth + 1,
+        valAnchor,
+        valAnchor !== undefined ? valAnchorEnd : undefined
+      );
     }
-    return emptyAnchor(this, valAnchor, valAt);
+    return emptyAnchor(this, valAnchor, valAnchorEnd);
   }
 
-  block(minIndent: number, depth: number, anchor?: string): YamlValue {
+  block(minIndent: number, depth: number, anchor?: string, anchorAt?: number): YamlValue {
     this.node = undefined;
     this.skipBlank();
-    if (this.i >= this.lines.length) return emptyAnchor(this, anchor, this.end);
+    if (this.i >= this.lines.length) return emptyAnchor(this, anchor, anchorAt ?? this.end);
     const indent = this.indent(depth === 0);
-    if (indent < minIndent) return emptyAnchor(this, anchor, this.at[this.i] ?? this.end);
+    if (indent < minIndent) {
+      return emptyAnchor(this, anchor, anchorAt ?? this.at[this.i] ?? this.end);
+    }
     const lineAt = (this.at[this.i] ?? 0) + indent;
     this.depth(depth + 1, lineAt);
     const raw = this.lines[this.i] ?? '';
@@ -738,8 +710,8 @@ class Reader {
       this.i++;
       if (this.anchors && line.startsWith('&')) {
         if (anchor !== undefined) this.fail(DUP_ANCHOR, lineAt);
-        const [name, nextRest] = entryAnchor(this, line, lineAt, this.i - 1);
-        if (stripComment(nextRest).trim() === '') return this.block(indent, depth, name);
+        const [name, nextRest, , anchorEnd] = entryAnchor(this, line, lineAt, this.i - 1);
+        if (stripComment(nextRest).trim() === '') return this.block(indent, depth, name, anchorEnd);
       }
       const min = Math.max(minIndent, raw.slice(0, indent).indexOf('\t'));
       return this.inlineValue(line.trim(), lineAt, min - 1, depth, false, anchor);

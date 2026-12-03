@@ -145,8 +145,27 @@ export function mergeRootPair(
   root.pairs.push(pair);
 }
 
-/** Convert any YAML value to its mapping-key string form (matching JS/js-yaml coercion). */
-export function keyString(v: YamlValue): string {
+function joinKey(v: YamlValue, seen: Set<YamlValue>): string {
   if (typeof v !== 'object' || v === null) return String(v);
-  return Array.isArray(v) ? v.map(keyString).join(',') : '[object Object]';
+  if (!Array.isArray(v)) return '[object Object]';
+  if (seen.has(v)) return '';
+  seen.add(v);
+  return v.map((item) => joinKey(item, seen)).join(',');
+}
+
+/** Convert any YAML value to its mapping-key string form (bounded on cycles and DAGs). */
+export function keyString(v: YamlValue): string {
+  return typeof v === 'object' && v !== null ? joinKey(v, new Set()) : String(v);
+}
+
+/** Internal parse error carrying diagnostic code and byte range in the input. */
+export class YamlError extends Error {
+  constructor(
+    readonly code: string,
+    reason: string,
+    readonly start: number,
+    readonly end: number
+  ) {
+    super(reason);
+  }
 }

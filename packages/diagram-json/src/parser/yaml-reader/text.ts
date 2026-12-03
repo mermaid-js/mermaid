@@ -316,3 +316,41 @@ export function isFlowPlainStop(s: string, end: number, limit: number, stops: st
     stops.includes(c) || (inFlow && ((c === ':' && stops.includes('}')) || RE_FLOW_IND.test(c)));
   return hit && (c !== ':' || end + 1 >= limit || RE_FLOW_KEY_END.test(s[end + 1] ?? ''));
 }
+
+/** Binary-search the 0-based line index whose raw offset covers `offset`. */
+export function findRawLine(raw: readonly number[], offset: number): number {
+  let lo = 0;
+  let hi = raw.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((raw[mid] ?? 0) <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** Next non-comment, non-closing line at or below `indent`, starting from `from`. */
+export function resyncLine(lines: readonly string[], from: number, indent: number): number {
+  let i = from;
+  while (i < lines.length) {
+    const line = lines[i] ?? '';
+    const c = line.trim()[0];
+    if (c && c !== '#' && c !== '}' && c !== ']' && leading(line) <= indent) break;
+    i++;
+  }
+  return i;
+}
+
+/** Whether `text` is an anchor-only line followed by an indented mapping entry. */
+export function isMappingAnchor(
+  text: string,
+  lines: readonly string[],
+  from: number,
+  indent: number
+): boolean {
+  if (!/^&\S+$/.test(text)) return false;
+  let j = from;
+  while (lines[j]?.trim() === '') j++;
+  const line = lines[j] ?? '';
+  return leading(line) > indent && splitKey(line.trim()) !== null;
+}

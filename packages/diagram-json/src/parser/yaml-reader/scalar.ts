@@ -1,6 +1,7 @@
 /**
- * Scalar helpers (plain numbers, double-quoted unescaping, block scalars) for the YAML diagram reader.
+ * Scalar helpers (plain numbers, quoted/block scalars) for the YAML diagram reader.
  */
+import { CR, LF, SPACE, TAB } from '@mermaid-js/core/parser-kit';
 import type { YamlValue } from './nodes.ts';
 import { ESCAPES, HEX_ESCAPE_LENGTH, fold, leading, lf } from './text.ts';
 
@@ -142,4 +143,50 @@ export function plainScalarValue(
   if (c === '@' || c === '`') fail(`\`${c}\` is reserved and cannot start a plain value`);
   if (c !== '-' && c !== '+' && c !== '.' && (c < '0' || c > '9')) return s;
   return plainNumber(s) ?? s;
+}
+
+function checkQuotedChars(
+  s: string,
+  start: number,
+  end: number,
+  fail: (message: string, at: number) => never
+): void {
+  for (let i = start; i < end; i++) {
+    const c = s.charCodeAt(i);
+    if (c < SPACE && c !== TAB && c !== LF && c !== CR) fail('expected valid JSON character', i);
+  }
+}
+
+/** Read a double-quoted scalar starting at `open` up to `limit`, returning `[value, nextOffset]`. */
+export function readDoubleQuoted(
+  s: string,
+  open: number,
+  limit: number,
+  fail: (message: string, at: number) => never
+): [string, number] {
+  let end = open + 1;
+  while (end < limit && s[end] !== '"') end += s[end] === '\\' ? 2 : 1;
+  if (end >= limit) fail('this double quoted value is never closed', open);
+  checkQuotedChars(s, open + 1, end, fail);
+  return [unescapeDouble(s.slice(open + 1, end), (msg) => fail(msg, open)), end + 1];
+}
+
+/** Read a single-quoted scalar starting at `open` up to `limit`, returning `[value, nextOffset]`. */
+export function readSingleQuoted(
+  s: string,
+  open: number,
+  limit: number,
+  fail: (message: string, at: number) => never
+): [string, number] {
+  let end = open + 1;
+  while (end < limit) {
+    if (s[end] === "'") {
+      if (s[end + 1] !== "'") break;
+      end++;
+    }
+    end++;
+  }
+  if (end >= limit) fail('this single quoted value is never closed', open);
+  checkQuotedChars(s, open + 1, end, fail);
+  return [fold(s.slice(open + 1, end)).replace(/''/g, "'"), end + 1];
 }

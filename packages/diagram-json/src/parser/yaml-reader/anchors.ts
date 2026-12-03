@@ -80,12 +80,12 @@ export function entryAnchor(
   rest: string,
   at: number,
   lineIdx: number
-): [string | undefined, string, number] {
-  if (!h.anchors || !rest.startsWith('&')) return [undefined, rest, at];
+): [string | undefined, string, number, number] {
+  if (!h.anchors || !rest.startsWith('&')) return [undefined, rest, at, at];
   const endPos = (h.at[lineIdx] ?? 0) + (h.lines[lineIdx] ?? '').length;
   const [name, end] = readRef(h, at, endPos, 'anchor');
   const after = h.src.slice(end, endPos);
-  return [name, after, end + leading(after)];
+  return [name, after, end + leading(after), end];
 }
 
 export function startFlow(

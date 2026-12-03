@@ -81,6 +81,12 @@ describe('parseYamlDocument anchors and aliases: scalars (D871)', () => {
       parseYamlDocument(src, { tree: true, anchors: false }).diagnostics.map((d) => d.code)
     ).toEqual(['YAML_SYNTAX', 'YAML_SYNTAX']);
     expect(parseYamlDocument('a: !tag 1\n').diagnostics[0]?.code).toBe('YAML_SYNTAX');
+    expect(parseYamlDocument('a: !tag 1\n').diagnostics[0]?.message).toBe(
+      'Invalid YAML: tags, anchors and aliases (`!`, `&`, `*`) are not supported.'
+    );
+    expect(parseYamlDocument('a: !tag 1\n', { tree: true }).diagnostics[0]?.message).toBe(
+      'Invalid YAML: tags, anchors and aliases (`!`, `&`, `*`) are not supported.'
+    );
   });
 });
 
@@ -142,6 +148,28 @@ describe('parseYamlDocument anchors and aliases: block collections and cycles', 
     expect((root.items[3] as YamlAliasNode).target).toBe(root.items[2]);
     expect((root.items[4] as YamlScalarNode).anchor).toBe('e');
     expect((root.items[5] as YamlAliasNode).target).toBe(root.items[4]);
+
+    const seqEmpty = '- &e\n- *e\n';
+    const se = parseYamlDocument(seqEmpty, { tree: true, anchors: true });
+    expect(se.diagnostics).toEqual([]);
+    const seEmptyAt = seqEmpty.indexOf('&e') + 2;
+    expect(((se.root as YamlSeqNode).items[0] as YamlScalarNode).range).toEqual({
+      start: seEmptyAt,
+      end: seEmptyAt,
+    });
+
+    const mapEmpty = 'a:\n  &x  # note\nb: *x\n';
+    const me = parseYamlDocument(mapEmpty, { tree: true, anchors: true });
+    expect(me.diagnostics).toEqual([]);
+    expect(me.value).toEqual({ a: null, b: null });
+    const meEmptyAt = mapEmpty.indexOf('&x') + 2;
+    const meRoot = me.root as YamlMapNode;
+    expect((meRoot.pairs[0]!.value as YamlScalarNode).anchor).toBe('x');
+    expect((meRoot.pairs[0]!.value as YamlScalarNode).range).toEqual({
+      start: meEmptyAt,
+      end: meEmptyAt,
+    });
+    expect((meRoot.pairs[1]!.value as YamlAliasNode).target).toBe(meRoot.pairs[0]!.value);
   });
 
   it('handles anchors at root and on an indented line before the value', () => {
@@ -378,6 +406,12 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
       const err = r.diagnostics.find((d) => d.severity === 'error')!;
       expect(err.range.start, src).toBe(src.indexOf(at));
     }
+    expect(
+      parseYamlDocument('a: !tag 1\n', { tree: true, anchors: true }).diagnostics[0]?.message
+    ).toBe('Invalid YAML: tags (`!`) are not supported.');
+    expect(
+      parseYamlDocument('{ a: !tag 1 }\n', { tree: true, anchors: true }).diagnostics[0]?.message
+    ).toBe('Invalid YAML: tags (`!`) are not supported.');
   });
 
   it('keeps prototype-key protection for anchor names and anchored objects', () => {
@@ -432,6 +466,27 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
       text: 'line1\nline2\n',
       copy: 'line1\nline2\n',
       flow: { name: 'alice', other: { name: 'alice' } },
+    });
+  });
+
+  it('handles cyclic and DAG sequence anchors used as mapping keys in linear time', () => {
+    const cycSrc = 'a: &s [1, *s]\nb: { *s : 2 }\nc: { [2, *s] : 3 }\n';
+    const cyc = parseYamlDocument(cycSrc, { tree: true, anchors: true });
+    expect(cyc.diagnostics).toEqual([]);
+    expect(cyc.value).toMatchObject({ b: { '1,': 2 }, c: { '2,1,': 3 } });
+
+    const mutualSrc = 'a: &x [1, &y [2, *x]]\nb: { *x : 1, *y : 2 }\n';
+    const mutual = parseYamlDocument(mutualSrc, { tree: true, anchors: true });
+    expect(mutual.diagnostics).toEqual([]);
+    expect((mutual.value as { b: Record<string, unknown> }).b).toEqual({ '1,2,': 1, '2,1,': 2 });
+
+    const dagLines = ['l0: &l0 [1, 1]'];
+    for (let i = 1; i <= 30; i++) dagLines.push(`l${i}: &l${i} [*l${i - 1}, *l${i - 1}]`);
+    dagLines.push('map: { *l30 : ok }');
+    const dag = parseYamlDocument(dagLines.join('\n'), { tree: true, anchors: true });
+    expect(dag.diagnostics).toEqual([]);
+    expect((dag.value as { map: Record<string, unknown> }).map).toEqual({
+      [`1,1${','.repeat(30)}`]: 'ok',
     });
   });
 });
