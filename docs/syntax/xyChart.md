@@ -195,6 +195,7 @@ config:
 | yAxisTickColor   | Color of the y-axis tick                                  |
 | yAxisLineColor   | Color of the y-axis line                                  |
 | plotColorPalette | String of colors separated by comma e.g. "#f3456, #43445" |
+| errorBarColor    | Color of error bars (defaults to `titleColor`)            |
 
 ### Setting Colors for Lines and Bars
 
@@ -344,6 +345,36 @@ Existing syntax without labels continues to work unchanged.
 
 > **Note**
 > Point labels use a fixed font size of 12px. In vertical charts, labels appear above each point. In horizontal charts, labels appear to the right. Labels are currently supported on `line` plots only; the syntax is accepted on `bar` plots but labels are ignored.
+
+## Error bars (v\<MERMAID_RELEASE_VERSION>+)
+
+An `errorbar` line directly after a `bar` or `line` adds a whisker with end caps to every point of that series. It needs exactly one entry per value of the series.
+
+An entry that is a single number is a symmetric margin: `errorbar [4]` on a point with value 20 draws from 16 to 24. An entry written as `[lower, upper]` gives absolute bounds, which suits asymmetric intervals such as bootstrap confidence intervals. Both kinds can be mixed in one `errorbar`.
+
+```mermaid
+xychart
+    title "Median task time (minutes)"
+    x-axis [v0.1, v0.2, v0.3]
+    y-axis "Minutes" 0 --> 50
+    bar [20, 30, 25]
+    errorbar [4, [24, 44], 3]
+```
+
+```mermaid-example
+xychart
+    title "Median task time (minutes)"
+    x-axis [v0.1, v0.2, v0.3]
+    y-axis "Minutes" 0 --> 50
+    bar [20, 30, 25]
+    errorbar [4, [24, 44], 3]
+```
+
+Error bars work with `line` plots and with `horizontal` charts. When the y-axis range is not set explicitly it grows to include every bound.
+
+The diagram is rejected with a message naming the series and the entry when the number of entries differs from the series, a margin is negative, `lower` is above `upper`, or the bounds do not contain the value.
+
+The whisker color is the `errorBarColor` theme variable, which defaults to `titleColor`. Each whisker is a `path` with the class `error-bar` and the attributes `data-series`, `data-index`, `data-category`, `data-value`, `data-lower` and `data-upper`, so the drawn values can be inspected in the browser's developer tools or selected from tests.
 
 ## Example on config and theme
 
