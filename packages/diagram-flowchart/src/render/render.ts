@@ -492,9 +492,11 @@ function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
     const path = drawRoute(
       w,
       points,
-      e.source === e.target ? 'rounded' : e.curve,
+      // A curve the engine asks for (grid, D878) wins.
+      route.curve ?? (e.source === e.target ? 'rounded' : e.curve),
       markerTrim(e.start, paint.heads),
-      markerTrim(e.end, paint.heads)
+      markerTrim(e.end, paint.heads),
+      route.radius
     );
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));

@@ -7,6 +7,7 @@
  */
 import type { LayoutModelEdge, RoutePoint, Side } from '@mermaid-js/core/layout';
 import type { Attrs, PathBuilder, PathData, SvgWriter } from '@mermaid-js/core/svg';
+import { routePath } from '@mermaid-js/shared/svg/route';
 
 const across = (side: Side): boolean => side === 'left' || side === 'right';
 
@@ -34,6 +35,8 @@ function basis(p: PathBuilder, pts: readonly RoutePoint[]): void {
 /** The `d` of a routed edge. */
 export function edgePath(w: SvgWriter, route: LayoutModelEdge): PathData {
   const pts = route.points;
+  // The curve the engine asks for (grid, D878) draws the route as it is.
+  if (route.curve) return routePath(w, pts, route.curve, 0, 0, route.radius).d;
   const p = w.path();
   if (pts.length > 2) {
     basis(p, pts);

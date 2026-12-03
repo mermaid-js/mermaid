@@ -21,6 +21,7 @@ import {
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
+import { routePath as curvePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { ErLayout } from '../layout/layout.ts';
 import type { ErRenderContext } from '../layout/context.ts';
@@ -306,7 +307,10 @@ function drawEdge({ w, layout, paint, ends }: Scene, e: EdgeView, i: number): vo
   });
   if (route && route.points.length > 1 && paint.line && paint.ends) {
     w.outline('edge', 'path', {
-      d: routePath(w, route.points),
+      // The curve the engine asks for (grid, D878), else ER's own rounded legs.
+      d: route.curve
+        ? curvePath(w, route.points, route.curve, 0, 0, route.radius).d
+        : routePath(w, route.points),
       stroke: paint.line.stroke,
       'stroke-width': paint.line.strokeWidth,
       'stroke-dasharray': r.identifying ? undefined : DASH,
