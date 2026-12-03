@@ -37,6 +37,7 @@
 "y-axis"                                  { this.pushState("axis_data"); return "Y_AXIS"; }
 <axis_data>"["                            { this.pushState("axis_band_data"); return 'SQUARE_BRACES_START'; }
 <axis_data>"-->"                          { return 'ARROW_DELIMITER'; }
+<axis_data,axis_band_data>"//"            { return 'BREAK'; }
 
 
 "line"                                    { this.pushState("data"); return 'LINE'; }
@@ -132,7 +133,16 @@ parseXAxis
 
 xAxisData
   : bandData                                                 {yy.setXAxisBand($bandData);}
-  | NUMBER_WITH_DECIMAL ARROW_DELIMITER NUMBER_WITH_DECIMAL  {yy.setXAxisRangeData(Number($NUMBER_WITH_DECIMAL1), Number($NUMBER_WITH_DECIMAL2));}
+  | axisSegments                                             {yy.setXAxisRangeData(...$axisSegments);}
+  ;
+
+axisSegments
+  : axisRange                                                { $$ = $axisRange; }
+  | axisSegments BREAK axisRange                             { $$ = [$axisSegments[0], $axisRange[1], [...($axisSegments[2] || []), { from: $axisSegments[1], to: $axisRange[0] }]]; }
+  ;
+
+axisRange
+  : NUMBER_WITH_DECIMAL ARROW_DELIMITER NUMBER_WITH_DECIMAL  { $$ = [Number($NUMBER_WITH_DECIMAL1), Number($NUMBER_WITH_DECIMAL2)]; }
   ;
 
 bandData
@@ -140,8 +150,13 @@ bandData
   ;
 
 commaSeparatedTexts
-  : text COMMA commaSeparatedTexts                                 { $$ = [$text, ...$commaSeparatedTexts] }
-  | text                                                          { $$ = [$text] }
+  : bandItem COMMA commaSeparatedTexts                             { $$ = [$bandItem, ...$commaSeparatedTexts] }
+  | bandItem                                                      { $$ = [$bandItem] }
+  ;
+
+bandItem
+  : text                                                          { $$ = $text; }
+  | BREAK                                                         { $$ = { type: 'break' }; }
   ;
 
 parseYAxis
@@ -151,7 +166,7 @@ parseYAxis
   ;
 
 yAxisData
-  : NUMBER_WITH_DECIMAL ARROW_DELIMITER NUMBER_WITH_DECIMAL  {yy.setYAxisRangeData(Number($NUMBER_WITH_DECIMAL1), Number($NUMBER_WITH_DECIMAL2));}
+  : axisSegments                                             {yy.setYAxisRangeData(...$axisSegments);}
   ;
 
 eol
