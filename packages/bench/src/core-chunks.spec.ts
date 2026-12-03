@@ -156,9 +156,9 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     expect(coreModules(stable)).toEqual(coreModules(plain));
   });
 
-  // D280, D533, R-LAYOUT-8: `mermaid` loads the `tree` and `swimlane` engines lazily; none of
-  // either may reach core.
-  it.each(['tree', 'swimlane'])(
+  // D280, D533, R-LAYOUT-8, D871: `mermaid` loads the `tree`, `swimlane` and `grid` engines
+  // lazily; none of them may reach core. `grid` holds its reading of placements too.
+  it.each(['tree', 'swimlane', 'grid'])(
     'keeps the %s engine out of core, in a lazy chunk of its own',
     (e) => {
       const isEngine = (input: string) => input.includes(`core/src/layout/${e}/`);
@@ -187,12 +187,6 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     const [path, file] = files[0]!;
     expect(coreFiles(stable)).not.toContain(path);
     expect(file.inputs.every(isCompass)).toBe(true);
-  });
-
-  // D871: the `grid` engine's subpath, and its reading of placements, stay out of core.
-  it('keeps the grid engine subpath out of core', () => {
-    const isGrid = (input: string) => input.includes('core/src/layout/grid/');
-    expect(coreModules(stable).filter(isGrid)).toEqual([]);
   });
 
   // D718 (D557): honouring named sides under `layered` is a core subpath of its own, which only
