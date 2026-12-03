@@ -341,7 +341,7 @@ function scanPreambleToHeader(
   directives: readonly Range[],
   w: TokenWriter,
   probe?: Probe,
-  fallbackHeader?: { readonly range: Range; readonly bodyStart: number }
+  fallbackHeader?: { readonly range: Range }
 ): number {
   const dirEnd = new Map(directives.map((d) => [d.start, d.end]));
   const stmtLexer = new JsonLexer(src, directives, true);
@@ -362,8 +362,8 @@ function scanPreambleToHeader(
     }
     if (fallbackHeader && i === fallbackHeader.range.start) {
       w.push(YamlKind.Header, fallbackHeader.range.start, fallbackHeader.range.end);
-      probe?.lexed(fallbackHeader.range.start, fallbackHeader.bodyStart, 'INITIAL');
-      return fallbackHeader.bodyStart;
+      probe?.lexed(fallbackHeader.range.start, fallbackHeader.range.end, 'INITIAL');
+      return scanToLineEnd(src, fallbackHeader.range.end, stmtLexer, w, probe);
     }
     const end = codePointEnd(src, i);
     w.push(Kind.Error, i, end);
@@ -462,7 +462,7 @@ export function lexYaml(
   from: number,
   directives: readonly Range[],
   probe?: Probe,
-  fallbackHeader?: { readonly range: Range; readonly bodyStart: number }
+  fallbackHeader?: { readonly range: Range }
 ): FullYamlLexResult {
   const w = new TokenWriter();
   const afterHeader = scanPreambleToHeader(src, from, directives, w, probe, fallbackHeader);

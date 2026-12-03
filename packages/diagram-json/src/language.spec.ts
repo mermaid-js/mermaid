@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import type { CompletionItem } from '@mermaid-js/core/parser-kit';
 import { jsonDocs, jsonLanguage, JsonTokenKind, language, yamlDocs, YamlKind } from './language.ts';
+import { parseYamlDiagram } from './parser/yaml.ts';
 
 const CURSOR = '|';
 
@@ -170,5 +171,14 @@ describe('the json/yaml language facet (#1633)', () => {
     expect(pairs).toContainEqual([YamlKind.YamlKey, 'a#b']);
     expect(pairs).toContainEqual([YamlKind.PlainScalar, 'true#foo']);
     expect(pairs).toContainEqual([YamlKind.PlainScalar, '123#foo']);
+  });
+
+  it('accepts a directive-split YAML header followed by newline and body', () => {
+    const r = parseYamlDiagram('ya%%{init: {}}%%ml\na: 1');
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.root).toMatchObject({
+      type: 'object',
+      members: [{ key: 'a', value: { type: 'number', text: '1' } }],
+    });
   });
 });
