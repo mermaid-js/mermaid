@@ -17,7 +17,9 @@ interface Step {
   env?: Record<string, string>;
 }
 interface Job {
+  name?: string;
   if?: string;
+  strategy?: { matrix?: Record<string, unknown> };
   env?: Record<string, string>;
   needs?: string | string[];
   environment?: string | { name: string };
@@ -279,7 +281,8 @@ describe('workflow branches (R-REL-1)', () => {
       'structure',
       'tests',
       'bench',
-      'e2e',
+      'e2e-platform',
+      'e2e-rest',
       'dom-adapter',
       'smoke-render',
       'smoke-render-chromium',
@@ -293,6 +296,28 @@ describe('workflow branches (R-REL-1)', () => {
     // The required check fails when the scope was not decided, whatever was skipped.
     expect(jobs.checks!.needs).toContain('changes');
     expect(jobs.checks!.steps[0]!.run).toContain('"$SCOPE" != "success"');
+  });
+
+  it('gives every job a docs run can skip a fixed name, so a skipped required check still reports', () => {
+    // GitHub does not expand a skipped job's name: a matrix job, or a name with an expression,
+    // reports the expression text, and a required check of that name never gets a status
+    // (#8980, #9009 waited on `Platform specs` and `Browser and dev explorer specs`).
+    const jobs = wf('ci.yml').jobs;
+    for (const [id, ciJob] of Object.entries(jobs)) {
+      if (!(ciJob.if ?? '').includes('needs.changes.outputs')) continue;
+      if (id === 'tests' || id === 'docs-tests') continue; // not required checks; `Check and build` gates them
+      expect(ciJob.strategy?.matrix, id).toBeUndefined();
+      expect(ciJob.name, id).toBeDefined();
+      expect(ciJob.name, id).not.toContain('${{');
+    }
+    expect(jobs['e2e-platform']!.name).toBe('Platform specs');
+    expect(jobs['e2e-rest']!.name).toBe('Browser and dev explorer specs');
+  });
+
+  it('runs every e2e spec once, across the two parts (#982)', () => {
+    const jobs = wf('ci.yml').jobs;
+    expect(jobs['e2e-platform']!.env?.E2E_PART).toBe('platform');
+    expect(jobs['e2e-rest']!.env?.E2E_PART).toBe('rest');
   });
 
   it('runs only the related unit tests when the Scope job says so, and never none (D637)', () => {
@@ -316,7 +341,9 @@ describe('workflow branches (R-REL-1)', () => {
         .join('\n');
     expect(run('visual')).toContain('playwright test rendering/mmd-snapshots.spec.ts');
     expect(run('visual')).not.toContain('pnpm e2e');
-    expect(run('e2e')).toContain('pnpm e2e --grep-invert "mmd snapshots"');
+    for (const id of ['e2e-platform', 'e2e-rest']) {
+      expect(run(id), id).toContain('pnpm e2e --grep-invert "mmd snapshots"');
+    }
   });
 
   it('runs the browser jobs in the Playwright image of the pinned version, installing no browser (#993)', () => {
@@ -324,7 +351,13 @@ describe('workflow branches (R-REL-1)', () => {
     const pinned = (json('package.json').devDependencies as Record<string, string>)[
       '@playwright/test'
     ]!.replace(/^\^/, '');
-    for (const id of ['visual', 'e2e', 'dom-adapter', 'smoke-render-chromium']) {
+    for (const id of [
+      'visual',
+      'e2e-platform',
+      'e2e-rest',
+      'dom-adapter',
+      'smoke-render-chromium',
+    ]) {
       expect(jobs[id]!.container?.image, id).toBe(`mcr.microsoft.com/playwright:v${pinned}-noble`);
       const runs = jobs[id]!.steps.map((s) => s.run ?? '').join('\n');
       expect(runs, id).not.toContain('playwright install');
