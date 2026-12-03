@@ -336,6 +336,36 @@ config:
       line [25 "Launch", 45, 72, 90 "Target Hit"]
     </pre>
 
+    <hr />
+    <h1>Category axis with a break</h1>
+    <pre class="mermaid">
+    xychart
+      title "Weekly visits"
+      x-axis [W1, W2, W3, W4, //, W40, W41, W42]
+      y-axis "Visits" 0 --> 200
+      line [12 "launch", 18, 25, 31, 140, 152, 160 "latest"]
+    </pre>
+
+    <hr />
+    <h1>Numeric axis with a break</h1>
+    <pre class="mermaid">
+    xychart
+      title "Request latency"
+      x-axis [p50, p90, p99, p999]
+      y-axis "ms" 0 --> 50 // 900 --> 1000
+      bar [12, 30, 45, 950]
+    </pre>
+
+    <hr />
+    <h1>Horizontal chart with an axis break on both axes</h1>
+    <pre class="mermaid">
+    xychart horizontal
+      title "Parameters over time"
+      x-axis [Q1, Q2, //, Q9, Q10]
+      y-axis "Parameters (B)" 0 --> 10 // 500 --> 600
+      line [540, 575, 3.8, 1.7]
+    </pre>
+
     <script type="module">
       import mermaid from './mermaid.esm.mjs';
       mermaid.initialize({

@@ -345,6 +345,59 @@ Existing syntax without labels continues to work unchanged.
 > **Note**
 > Point labels use a fixed font size of 12px. In vertical charts, labels appear above each point. In horizontal charts, labels appear to the right. Labels are currently supported on `line` plots only; the syntax is accepted on `bar` plots but labels are ignored.
 
+## Axis breaks (v\<MERMAID_RELEASE_VERSION>+)
+
+An axis can skip a run of categories or a range of values. The skipped part takes up a fixed, small amount of space and the axis line shows a break marker (`//`) where the skip happens. This is useful when a series has a dense, regular stretch followed by sparse updates, or when the data sits in two distant value ranges.
+
+In the syntax, `//` marks the break.
+
+### Breaks on a category axis
+
+Put `//` between two categories of a band `x-axis`. The break adds one extra step of space between its neighbours and has no label of its own, so it does not count as a data point.
+
+```mermaid
+xychart
+    title "Weekly visits"
+    x-axis [W1, W2, W3, W4, //, W40, W41, W42]
+    y-axis "Visits" 0 --> 200
+    line [12 "launch", 18, 25, 31, 140, 152, 160 "latest"]
+```
+
+```mermaid-example
+xychart
+    title "Weekly visits"
+    x-axis [W1, W2, W3, W4, //, W40, W41, W42]
+    y-axis "Visits" 0 --> 200
+    line [12 "launch", 18, 25, 31, 140, 152, 160 "latest"]
+```
+
+A leading, trailing or repeated `//` has nothing to separate and is ignored.
+
+### Breaks on a numeric axis
+
+On a numeric axis, write each visible range and separate them with `//`: `0 --> 50 // 900 --> 1000` shows 0 to 50 and 900 to 1000 and removes everything in between. Several breaks are allowed. The visible ranges share the axis length in proportion to their span, minus a fixed gap for each break.
+
+```mermaid
+xychart
+    title "Request latency"
+    x-axis [p50, p90, p99, p999]
+    y-axis "ms" 0 --> 50 // 900 --> 1000
+    bar [12, 30, 45, 950]
+```
+
+```mermaid-example
+xychart
+    title "Request latency"
+    x-axis [p50, p90, p99, p999]
+    y-axis "ms" 0 --> 50 // 900 --> 1000
+    bar [12, 30, 45, 950]
+```
+
+Breaks must be in ascending order, must not overlap and must lie strictly inside the axis range. Otherwise the diagram fails to render with a message that names the invalid break.
+
+> **Note**
+> Breaks work on both axes and in both orientations. Bars and lines that cross a break are drawn continuously across the gap, so readers should rely on the break marker to see that the scale is not continuous there. A value that falls inside a skipped range is drawn inside the gap, so keep values within the visible ranges.
+
 ## Example on config and theme
 
 ```mermaid
