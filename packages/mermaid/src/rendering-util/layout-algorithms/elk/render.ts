@@ -10,7 +10,9 @@ import { curveLinear } from 'd3';
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { type TreeData, findCommonAncestor } from './find-common-ancestor.js';
 import { findSubgraphFeedbackEdges } from './subgraphFeedbackEdges.js';
+import { orderNestedEdgeEnds } from './nestedEdgeOrder.js';
 import { applyElkLineJumps } from './lineHops.js';
+import { type EdgeEnds, type ElkDirection, nodesToSpreadPorts } from './spreadArrowheads.js';
 import { clusterPaintsTitle } from '../../rendering-elements/clusters.js';
 import { markerOffsets, markerOffsets2 } from '../../../utils/lineWithOffset.js';
 import {
@@ -177,7 +179,7 @@ const ARROW_MAP: Record<string, [string, string]> = {
  * twice this as having no usable anchor span, so the option string below is
  * built from it — the two must not be able to disagree.
  */
-const PORTS_SURROUNDING_MARGIN = 12;
+export const PORTS_SURROUNDING_MARGIN = 12;
 /** The margin spelled as an ELK margin, because `spacing.portsSurrounding` takes one. */
 const PORTS_SURROUNDING = `[top=${PORTS_SURROUNDING_MARGIN},left=${PORTS_SURROUNDING_MARGIN},bottom=${PORTS_SURROUNDING_MARGIN},right=${PORTS_SURROUNDING_MARGIN}]`;
 /** Padding between a subgraph frame and its children. ELK's own default is 12. */
@@ -725,6 +727,8 @@ export function buildElkGraphFromLayoutData(
   if (data4Layout.config.elk?.orientFeedbackEdges !== false) {
     reverseSubgraphFeedbackEdges(elkGraph, parentLookupDb);
   }
+  spreadCrowdedArrowheads(data4Layout, elkGraph.edges, nodeDb, parentLookupDb);
+  orderEdgesByNesting(elkGraph, parentLookupDb);
   applyCyclicEntryConstraint(data4Layout, nodeDb);
 
   return { elkGraph, nodeDb, parentLookupDb };
@@ -746,6 +750,18 @@ function reverseSubgraphFeedbackEdges(elkGraph: { edges: any[] }, parentLookupDb
       edge.layoutReversed = true;
     }
   });
+}
+
+/**
+ * Hand ELK an edge from inside a subgraph before the edge from that subgraph's border when both
+ * share their other end, so ELK's model order does not cross them (see `orderNestedEdgeEnds`).
+ */
+function orderEdgesByNesting(elkGraph: { edges: any[] }, parentLookupDb: TreeData): void {
+  const order = orderNestedEdgeEnds(
+    elkGraph.edges.map((edge) => ({ source: edge.sources[0], target: edge.targets[0] })),
+    parentLookupDb
+  );
+  elkGraph.edges = order.map((index) => elkGraph.edges[index]);
 }
 
 export const render = createCommonLayoutRenderer<ElkLayoutResult, ElkPreparedLayout>({
@@ -783,6 +799,11 @@ export const render = createCommonLayoutRenderer<ElkLayoutResult, ElkPreparedLay
  * plugin's copy, `setSiteConfig` is the call that survives sanitization.
  *
  * Compiled into mermaid itself the two are the same module and this is a no-op.
+ *
+ * TODO(v13, frozen config): remove this whole sync by passing the render config down
+ * explicitly (`LayoutData.config`, `ShapeRenderOptions.config`) instead of having shapes and
+ * labels call `getConfig()`. Then lint against internal `getConfig()` calls in `diagrams/**`
+ * and `rendering-util/**`.
  */
 function syncHostConfig(elkContext: ElkLayoutContext): void {
   setConfig(elkContext.getConfig());
@@ -832,6 +853,11 @@ function getElkLayoutContext(
   if (!helpers) {
     throw new Error('ELK layout requires Mermaid internal helpers');
   }
+  // `helpers.getConfig()` hands out a fresh copy, and label measurement reads it once per
+  // node. One copy per layout phase is enough: the host config does not change mid-render.
+  // TODO(v13, frozen config): drop this cache once `helpers.getConfig` returns the frozen
+  // snapshot (see `internals.ts`).
+  let config: ReturnType<typeof helpers.getConfig> | undefined;
 
   return {
     algorithm:
@@ -841,7 +867,7 @@ function getElkLayoutContext(
       context.options as { rootLayoutOptions?: Record<string, unknown> } | undefined
     )?.rootLayoutOptions,
     common: helpers.common,
-    getConfig: helpers.getConfig,
+    getConfig: () => (config ??= helpers.getConfig()),
     interpolateToCurve: helpers.interpolateToCurve as (
       interpolate: string | undefined,
       defaultCurve: unknown
@@ -1074,21 +1100,64 @@ function createElkNode(node: Node): NodeWithVertex {
     child.width = node.width ?? 0;
     child.height = node.height ?? 0;
     if (node.spreadPorts) {
-      // ELK packs a fixed-size node's implicit ports (the attachment points of
-      // port-less edges) tightly around the middle of a side; CENTER alignment
-      // spreads them as far as the side allows. That is the whole lever: the
-      // node-level `elk.spacing.portPort` and `elk.spacing.portsSurrounding`
-      // options are ignored for implicit ports (measured with elkjs 0.9.3), and
-      // the root's corner margin still bounds the spread — a 38px side holds
-      // three ports about 8px apart.
-      child.layoutOptions = {
-        ...child.layoutOptions,
-        'elk.portAlignment.default': 'CENTER',
-      };
+      spreadPorts(child);
     }
   }
 
   return child;
+}
+
+/**
+ * ELK packs a fixed-size node's implicit ports (the attachment points of
+ * port-less edges) tightly around the middle of a side; CENTER alignment
+ * spreads them as far as the side allows. That is the whole lever: the
+ * node-level `elk.spacing.portPort` and `elk.spacing.portsSurrounding`
+ * options are ignored for implicit ports (measured with elkjs 0.12.0), and
+ * the root's corner margin still bounds the spread: ports sit 2px inside
+ * it, so a 38px side holds three ports 9px apart.
+ */
+function spreadPorts(elkNode: NodeWithVertex): void {
+  elkNode.layoutOptions = {
+    ...elkNode.layoutOptions,
+    'elk.portAlignment.default': 'CENTER',
+  };
+}
+
+/**
+ * The direction the layout around a node runs in: that of its nearest ancestor
+ * with a direction of its own, else the diagram's.
+ */
+function directionAround(
+  nodeId: string,
+  nodeById: Map<string, Node>,
+  parentById: Record<string, string>,
+  diagramDirection: ElkDirection
+): ElkDirection {
+  for (let id = parentById[nodeId]; id !== undefined; id = parentById[id]) {
+    const dir = nodeById.get(id)?.dir;
+    if (dir) {
+      return dir2ElkDirection(dir);
+    }
+  }
+  return diagramDirection;
+}
+
+/** Spread the ports of every node whose arrowheads ELK would otherwise stack. */
+function spreadCrowdedArrowheads(
+  data4Layout: LayoutData,
+  elkEdges: readonly EdgeEnds[],
+  nodeDb: Record<string, NodeWithVertex>,
+  parentLookupDb: TreeData
+): void {
+  const nodeById = new Map(data4Layout.nodes.map((node) => [node.id, node]));
+  const diagramDirection = dir2ElkDirection((data4Layout as { direction?: string }).direction);
+  const crowded = nodesToSpreadPorts(data4Layout.nodes, elkEdges, {
+    directionOf: (id) => directionAround(id, nodeById, parentLookupDb.parentById, diagramDirection),
+    cornerMargin: PORTS_SURROUNDING_MARGIN,
+  });
+  for (const id of crowded) {
+    spreadPorts(nodeDb[id]);
+  }
 }
 
 function getMeasuredLabelData(node: Node, config: any): LabelData {
@@ -1829,15 +1898,57 @@ export function projectLabelOntoStraightenedRun(label: P, runs: StraightenedRun[
   return best?.point ?? null;
 }
 
+interface Box {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** Whether segment a-b passes through the box (Liang-Barsky clip). */
+function segmentHitsBox(a: P, b: P, box: Box): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  for (const [p, q] of [
+    [-dx, a.x - box.x1],
+    [dx, box.x2 - a.x],
+    [-dy, a.y - box.y1],
+    [dy, box.y2 - a.y],
+  ]) {
+    if (p === 0) {
+      if (q < 0) {
+        return false;
+      }
+    } else if (p < 0) {
+      t0 = Math.max(t0, q / p);
+    } else {
+      t1 = Math.min(t1, q / p);
+    }
+  }
+  return t0 < t1;
+}
+
+const labelBox = (center: P, size: { width: number; height: number }): Box => ({
+  x1: center.x - size.width / 2,
+  y1: center.y - size.height / 2,
+  x2: center.x + size.width / 2,
+  y2: center.y + size.height / 2,
+});
+
 /**
  * Straighten the port-to-channel step on every edge that has one, but only
- * where doing so does not buy a crossing.
+ * where doing so does not buy a crossing or a label overlap.
  *
  * Runs once over the finished layout rather than per edge, because the decision
  * needs the other edges: the step is removed by displacing one of this edge's
  * runs onto the port's row, and that run can land in a lane something else
  * already occupies. Trading a barely-visible step for a new crossing is a bad
- * deal, so an edge that would cause one is left exactly as ELK routed it.
+ * deal, so an edge that would cause one is left exactly as ELK routed it. So is
+ * one that would leave ELK's reserved label lane for a label over an edge (#8368)
+ * or over another edge's label, as the two labels of a bidirectional pair would
+ * when both runs close in on their port rows.
  *
  * Returns, for each edge whose points changed, the run(s) that moved, so the
  * caller can carry the edge's main label along with the specific run it sat
@@ -1847,6 +1958,19 @@ export function projectLabelOntoStraightenedRun(label: P, runs: StraightenedRun[
  */
 export function straightenEdgeTerminals(edges: Edge[]): { edge: Edge; runs: StraightenedRun[] }[] {
   const routes = edges.map((edge) => (edge as { points?: P[] }).points ?? []);
+  const labels = edges.map((edge) =>
+    edge.x == null || edge.y == null || !edge.label || !edge.width || !edge.height
+      ? undefined
+      : { centre: { x: edge.x, y: edge.y }, size: { width: edge.width, height: edge.height } }
+  );
+  const covers = (route: P[], label: (typeof labels)[number]) => {
+    const box = label && labelBox(label.centre, label.size);
+    return (
+      !!box && route.some((p, i) => i < route.length - 1 && segmentHitsBox(p, route[i + 1], box))
+    );
+  };
+  const overlaps = (a: (typeof labels)[number], b: (typeof labels)[number]) =>
+    !!a && !!b && boxesOverlap(labelBox(a.centre, a.size), labelBox(b.centre, b.size));
   const changed: { edge: Edge; runs: StraightenedRun[] }[] = [];
 
   for (const [index, edge] of edges.entries()) {
@@ -1859,21 +1983,36 @@ export function straightenEdgeTerminals(edges: Edge[]): { edge: Edge; runs: Stra
       continue;
     }
 
+    // Where the label lands if this goes ahead: the call site carries it along.
+    const label = labels[index];
+    const moved = label && projectLabelOntoStraightenedRun(label.centre, runs);
+    const candidateLabel = label && moved ? { centre: moved, size: label.size } : label;
+
     let before = 0;
     let after = 0;
+    // Net counts, as for crossings: label-over-edge pairs in either direction.
+    let coveredBefore = 0;
+    let coveredAfter = 0;
+    // A label landing on another label is never worth it, whatever it clears.
+    let collides = false;
     for (const [other, route] of routes.entries()) {
       if (other === index || route.length < 2) {
         continue;
       }
       before += crossingCount(original, route);
       after += crossingCount(candidate, route);
+      coveredBefore += Number(covers(route, label)) + Number(covers(original, labels[other]));
+      coveredAfter +=
+        Number(covers(route, candidateLabel)) + Number(covers(candidate, labels[other]));
+      collides ||= overlaps(candidateLabel, labels[other]) && !overlaps(label, labels[other]);
     }
-    if (after > before) {
+    if (after > before || coveredAfter > coveredBefore || collides) {
       continue;
     }
 
     (edge as { points?: P[] }).points = candidate;
     routes[index] = candidate;
+    labels[index] = candidateLabel;
     changed.push({ edge, runs });
   }
   return changed;
@@ -2103,9 +2242,9 @@ export function separateOppositeEdgeLabels(edges: Edge[]): void {
       continue;
     }
     const [a, b] = bucket;
-    // Labels drawn at meaningfully different heights are not actually
-    // competing for the same horizontal space, however close their x may be.
-    if (Math.abs(a.y! - b.y!) > Math.max(a.height ?? 0, b.height ?? 0)) {
+    // Labels whose boxes do not share any height are not actually competing
+    // for the same horizontal space, however close their x may be.
+    if (Math.abs(a.y! - b.y!) >= ((a.height ?? 0) + (b.height ?? 0)) / 2) {
       continue;
     }
     const required = a.width! / 2 + b.width! / 2 + OPPOSITE_LABEL_MIN_GAP;
@@ -2120,46 +2259,7 @@ export function separateOppositeEdgeLabels(edges: Edge[]): void {
   }
 }
 
-interface Box {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
-/** Whether segment a-b passes through the box (Liang-Barsky clip). */
-function segmentHitsBox(a: P, b: P, box: Box): boolean {
-  let t0 = 0;
-  let t1 = 1;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  for (const [p, q] of [
-    [-dx, a.x - box.x1],
-    [dx, box.x2 - a.x],
-    [-dy, a.y - box.y1],
-    [dy, box.y2 - a.y],
-  ]) {
-    if (p === 0) {
-      if (q < 0) {
-        return false;
-      }
-    } else if (p < 0) {
-      t0 = Math.max(t0, q / p);
-    } else {
-      t1 = Math.min(t1, q / p);
-    }
-  }
-  return t0 < t1;
-}
-
 const boxesOverlap = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
-
-const labelBox = (center: P, size: { width: number; height: number }): Box => ({
-  x1: center.x - size.width / 2,
-  y1: center.y - size.height / 2,
-  x2: center.x + size.width / 2,
-  y2: center.y + size.height / 2,
-});
 
 /**
  * What a terminal label must not touch: class boxes, centre labels, group

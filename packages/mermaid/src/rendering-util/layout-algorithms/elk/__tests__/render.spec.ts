@@ -18,6 +18,7 @@ import {
   straightenEdgeTerminals,
 } from '../render.js';
 import { onBorder, type P } from '../geometry.js';
+import intersect from '../../../rendering-elements/intersect/index.js';
 
 const log = {
   debug: () => undefined,
@@ -840,6 +841,276 @@ describe('straightenEdgeTerminals label projection (#8292)', () => {
   });
 });
 
+describe('straightenEdgeTerminals keeps labels off other edges (#8368)', () => {
+  // Independent of the implementation's clip: every route here is orthogonal.
+  const segmentHitsBox = (a: P, b: P, box: { x1: number; y1: number; x2: number; y2: number }) =>
+    Math.max(a.x, b.x) >= box.x1 &&
+    Math.min(a.x, b.x) <= box.x2 &&
+    Math.max(a.y, b.y) >= box.y1 &&
+    Math.min(a.y, b.y) <= box.y2;
+
+  /** Ids of the edges whose route passes through `labelled`'s label box. */
+  const edgesUnderLabel = (edges: any[], labelled: any) => {
+    const box = {
+      x1: labelled.x - labelled.width / 2,
+      y1: labelled.y - labelled.height / 2,
+      x2: labelled.x + labelled.width / 2,
+      y2: labelled.y + labelled.height / 2,
+    };
+    return edges
+      .filter(
+        (other) =>
+          other !== labelled &&
+          other.points.some(
+            (p: P, i: number, all: P[]) => i < all.length - 1 && segmentHitsBox(p, all[i + 1], box)
+          )
+      )
+      .map((other) => other.id);
+  };
+
+  /** What `applyElkEdgeLayout` does: straighten, then carry each label along. */
+  const straightenAndProject = (edges: any[]) => {
+    for (const { edge, runs } of straightenEdgeTerminals(edges)) {
+      if (edge.x == null || edge.y == null) {
+        continue;
+      }
+      const projected = projectLabelOntoStraightenedRun({ x: edge.x, y: edge.y }, runs);
+      if (projected) {
+        edge.x = projected.x;
+        edge.y = projected.y;
+      }
+    }
+  };
+
+  // The routes ELK produced for the issue diagram, before straightening. Both
+  // Draft <-> Review edges carry a 12px jog at Draft; straightening both pulls
+  // them to within 7px of each other, under the 20px-high `changes` label.
+  const forward = () => ({
+    id: 'L_A_B_0',
+    points: [
+      { x: 74.34375, y: 54.61979166666667 },
+      { x: 94.34375, y: 54.61979166666667 },
+      { x: 94.34375, y: 42.203125 },
+      { x: 142.8125, y: 42.203125 },
+      { x: 191.28125, y: 42.203125 },
+      { x: 191.28125, y: 45.96875 },
+      { x: 211.28125, y: 45.96875 },
+      { x: 223.26566632092, y: 45.96875 },
+    ],
+  });
+  const back = () => ({
+    id: 'L_B_A_0',
+    label: 'changes',
+    x: 142.8125,
+    y: 73.203125,
+    width: 56.9375,
+    height: 20,
+    points: [
+      { x: 223.26566632092, y: 69.9375 },
+      { x: 211.28125, y: 69.9375 },
+      { x: 191.28125, y: 69.9375 },
+      { x: 191.28125, y: 73.703125 },
+      { x: 94.34375, y: 73.703125 },
+      { x: 94.34375, y: 61.28645833333333 },
+      { x: 74.34375, y: 61.28645833333333 },
+    ],
+  });
+
+  it('does not straighten a labelled edge onto a route its label would then cover', () => {
+    const edges = [forward(), back()];
+    straightenAndProject(edges);
+
+    expect(edgesUnderLabel(edges, edges[1])).toEqual([]);
+    expect(edges[0].points).not.toEqual(forward().points);
+    expect(edges[1].points).toEqual(back().points);
+  });
+
+  it('does not straighten an edge through a label placed before it', () => {
+    const edges = [back(), forward()];
+    straightenAndProject(edges);
+
+    expect(edgesUnderLabel(edges, edges[0])).toEqual([]);
+    expect(edges[0].points).not.toEqual(back().points);
+    expect(edges[1].points).toEqual(forward().points);
+  });
+
+  it('keeps the edge label of the issue diagram clear of the parallel edge after a real ELK layout', async () => {
+    // The `intersect` the DOM renderer installs on each shape: ELK's ports
+    // attach to the outline through it, and that is what leaves the jogs.
+    const rect = function (this: any, p: P) {
+      return intersect.rect(this, p);
+    };
+    const diamond = function (this: any, p: P) {
+      const s = this.width;
+      const corners = [
+        { x: s / 2, y: 0 },
+        { x: s, y: -s / 2 },
+        { x: s / 2, y: -s },
+        { x: 0, y: -s / 2 },
+      ];
+      return intersect.polygon(this, corners, p);
+    };
+    const data = {
+      direction: 'LR',
+      config: {
+        elk: {
+          mergeEdges: false,
+          straightenEdges: true,
+          lineHops: true,
+          preset: 'default',
+          layeringLayerBound: 4,
+          forceNodeModelOrder: false,
+          considerModelOrder: 'NODES_AND_EDGES',
+          keepEntryNodeOnTop: false,
+          orientFeedbackEdges: true,
+        },
+      },
+      nodes: [
+        {
+          id: 'A',
+          isGroup: false,
+          width: 62.34375,
+          height: 40,
+          label: 'Draft',
+          shape: 'squareRect',
+          intersect: rect,
+        },
+        {
+          id: 'B',
+          isGroup: false,
+          width: 91.90625,
+          height: 91.90625,
+          label: 'Review',
+          shape: 'diamond',
+          intersect: diamond,
+        },
+        {
+          id: 'C',
+          isGroup: false,
+          width: 93.5,
+          height: 40,
+          label: 'Published',
+          shape: 'squareRect',
+          intersect: rect,
+        },
+      ],
+      edges: [
+        { id: 'L_A_B_0', start: 'A', end: 'B', type: 'arrow_point' },
+        {
+          id: 'L_B_C_0',
+          start: 'B',
+          end: 'C',
+          type: 'arrow_point',
+          label: 'approved',
+          width: 62.390625,
+          height: 20,
+        },
+        {
+          id: 'L_B_A_0',
+          start: 'B',
+          end: 'A',
+          type: 'arrow_point',
+          label: 'changes',
+          width: 56.9375,
+          height: 20,
+        },
+      ],
+    } as any;
+
+    await runElkLayoutCore(data, elkRenderContext);
+
+    const changes = data.edges.find((e: any) => e.id === 'L_B_A_0');
+    expect(edgesUnderLabel(data.edges, changes)).toEqual([]);
+    // Straightening still applies where it is harmless: A --> B leaves Draft without a jog.
+    const [start, , third] = data.edges[0].points;
+    expect(third.y).toBe(start.y);
+  });
+});
+
+describe('straightenEdgeTerminals keeps the labels of a bidirectional pair apart', () => {
+  // The routes ELK produced for a one-line `A --> B` label and a two-line
+  // `B --> A` label in a larger diagram from the issue (default preset), before
+  // straightening. ELK leaves the two runs ~52px apart so the labels fit;
+  // straightening both pulls them onto the port rows, ~29px apart.
+  const forward = () => ({
+    id: 'L_A_B_0',
+    label: 'Pending records',
+    x: 2367.185691833496,
+    y: 38.324344635009766,
+    width: 152.53125,
+    height: 21,
+    points: [
+      { x: 2227.185691833496, y: 50.71622975667318 },
+      { x: 2247.185691833496, y: 50.71622975667318 },
+      { x: 2247.185691833496, y: 38.824344635009766 },
+      { x: 2487.185691833496, y: 38.824344635009766 },
+      { x: 2487.185691833496, y: 57.40767796834311 },
+      { x: 2507.185691833496, y: 57.40767796834311 },
+    ],
+  });
+  const back = () => ({
+    id: 'L_B_A_0',
+    label: 'Stores the reply or retry status',
+    x: 2367.185691833496,
+    y: 90.82434463500977,
+    width: 200,
+    height: 42,
+    points: [
+      { x: 2507.185691833496, y: 72.74101130167644 },
+      { x: 2487.185691833496, y: 72.74101130167644 },
+      { x: 2487.185691833496, y: 91.32434463500977 },
+      { x: 2247.185691833496, y: 91.32434463500977 },
+      { x: 2247.185691833496, y: 79.43245951334636 },
+      { x: 2227.185691833496, y: 79.43245951334636 },
+    ],
+  });
+
+  const straightenAndProject = (edges: any[]) => {
+    for (const { edge, runs } of straightenEdgeTerminals(edges)) {
+      const projected = projectLabelOntoStraightenedRun({ x: edge.x!, y: edge.y! }, runs);
+      if (projected) {
+        edge.x = projected.x;
+        edge.y = projected.y;
+      }
+    }
+  };
+
+  const labelsOverlap = (a: any, b: any) =>
+    Math.abs(a.x - b.x) < (a.width + b.width) / 2 &&
+    Math.abs(a.y - b.y) < (a.height + b.height) / 2;
+
+  it.each([
+    ['forward first', () => [forward(), back()]],
+    ['back first', () => [back(), forward()]],
+  ])('does not straighten one run so far that the labels collide (%s)', (_, make) => {
+    const edges = make();
+    straightenAndProject(edges);
+
+    expect(labelsOverlap(edges[0], edges[1])).toBe(false);
+    // Only one of the pair can still be straightened.
+    expect(edges[0].points).not.toEqual(make()[0].points);
+    expect(edges[1].points).toEqual(make()[1].points);
+  });
+
+  it('does not trade a route under the label for a collision with another label', () => {
+    // An unlabelled edge passes under the back label where it sits now but not
+    // where straightening would put it, so the label-over-edge count drops by
+    // as much as the label-over-label count rises.
+    const under = {
+      id: 'L_C_D_0',
+      points: [
+        { x: 2300, y: 105 },
+        { x: 2430, y: 105 },
+      ],
+    };
+    const edges = [forward(), back(), under];
+    straightenAndProject(edges);
+
+    expect(labelsOverlap(edges[0], edges[1])).toBe(false);
+    expect(edges[1].points).toEqual(back().points);
+  });
+});
+
 describe('separateOppositeEdgeLabels', () => {
   // Reproduces the shape of a real bug: two opposite-direction edges between
   // the same node pair (e.g. a stateDiagram-v2 composite state's "touch" /
@@ -897,6 +1168,23 @@ describe('separateOppositeEdgeLabels', () => {
 
     expect(a.x).toBe(100);
     expect(b.x).toBe(110);
+  });
+
+  it('ignores a pair whose label boxes are already vertically clear', () => {
+    // A one-line and a two-line label, 40.6px apart: closer than the taller
+    // label's height, but their boxes (10.5 + 21 = 31.5 half-heights) do not
+    // touch. Pushing them sideways would only shove them into the nodes.
+    const a = edge('e1', 'A', 'B', 'Pending records', 2367, 152, { y: 50.2 });
+    const b = edge('e2', 'B', 'A', 'Stores the reply or retry status', 2367, 200, {
+      y: 90.8,
+      height: 42,
+    });
+    const edges = [a, b];
+
+    separateOppositeEdgeLabels(edges);
+
+    expect(a.x).toBe(2367);
+    expect(b.x).toBe(2367);
   });
 
   it('ignores a node pair with more than two labelled edges', () => {

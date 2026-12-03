@@ -1,5 +1,123 @@
 # mermaid
 
+## 12.4.0
+
+### Minor Changes
+
+- [#8834](https://github.com/mermaid-js/mermaid/pull/8834) [`68114ea`](https://github.com/mermaid-js/mermaid/commit/68114eaf565558971737d0dea1f3c10c8d97990e) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: agentflow diagrams accept the `agentflow` keyword. `agentflow-beta` keeps working as an alias
+
+- [#8745](https://github.com/mermaid-js/mermaid/pull/8745) [`619b6ab`](https://github.com/mermaid-js/mermaid/commit/619b6aba10661f6d6fbe3e2cb92a573a20436c56) Thanks [@timmy-wright](https://github.com/timmy-wright)! - feat: add a grid layout with configurable row and column placement, recursive subgraphs, alignment, and orthogonal edge routing
+
+  Flowchart subgraph metadata forwarded to layout engines is now limited to `row`, `column`, `horizontalAlign`, `verticalAlign`, and `algorithm`. Custom layouts registered through `registerLayoutLoaders` no longer receive other authored subgraph metadata fields.
+
+- [#8676](https://github.com/mermaid-js/mermaid/pull/8676) [`fca5f3f`](https://github.com/mermaid-js/mermaid/commit/fca5f3fe5e01bd3ea8c55cd8d53855920b52f95b) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: add the `layered` layout (beta), selected with `layout: layered`, for flowchart, class, state, ER, requirement and mindmap diagrams, with a `layered.edgeRouting` option (`rounded` by default, `curved`, `stepped` or `straight`)
+
+- [#8851](https://github.com/mermaid-js/mermaid/pull/8851) [`08f406c`](https://github.com/mermaid-js/mermaid/commit/08f406c1aed1fa6ac8155478b1feecadbfec98c8) Thanks [@pbrolin47](https://github.com/pbrolin47)! - feat(layered): draw a hop where two edges cross, as the elk layout does; the new `layered.lineHops` option sets `arc` (default), `gap` or `false` for plain crossings
+
+### Patch Changes
+
+- [#8886](https://github.com/mermaid-js/mermaid/pull/8886) [`cef7109`](https://github.com/mermaid-js/mermaid/commit/cef7109c8b6c699d56919bb562a6cea41040944e) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix: centre the label of `braces` nodes between the two braces in the neo look, and centre the label of `braces`, `brace-l` and `brace-r` nodes vertically
+
+- [#8581](https://github.com/mermaid-js/mermaid/pull/8581) [`4e923df`](https://github.com/mermaid-js/mermaid/commit/4e923dff0ac0ea856a5ad1e4fe6af5d362c548c9) Thanks [@lrharboe](https://github.com/lrharboe)! - fix: ELK edge straightening no longer lets the labels of a bidirectional labelled pair run into each other or into the nodes
+
+- [#8621](https://github.com/mermaid-js/mermaid/pull/8621) [`ca0f683`](https://github.com/mermaid-js/mermaid/commit/ca0f683f300dae3a68f5a9253c6151b5565aa1ba) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix: ELK keeps the arrowheads of several edges that end on one short node apart, instead of drawing them on top of each other
+
+- [#8659](https://github.com/mermaid-js/mermaid/pull/8659) [`6db148a`](https://github.com/mermaid-js/mermaid/commit/6db148a1b25f5b30dea7bfe43560c9104d1c9663) Thanks [@lazerg](https://github.com/lazerg)! - fix: Escape the diagram id in scoped styles so ids starting with a digit keep their styling
+
+- [#8591](https://github.com/mermaid-js/mermaid/pull/8591) [`f36133e`](https://github.com/mermaid-js/mermaid/commit/f36133e59c9574d9b4439eaf53d5f3cadf7614b3) Thanks [@dipak5501](https://github.com/dipak5501)! - fix(flowchart): allow a space or tab between a node id and its `@{ ... }` shape data
+
+- [#8842](https://github.com/mermaid-js/mermaid/pull/8842) [`fb28759`](https://github.com/mermaid-js/mermaid/commit/fb2875968a0796cbe3dbca7d3e90256ee9ea21f1) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix(layered): keep an edge from a subgraph to its own node apart from other edges into that node instead of drawing it on top of them
+
+- [#8848](https://github.com/mermaid-js/mermaid/pull/8848) [`ff6f2ec`](https://github.com/mermaid-js/mermaid/commit/ff6f2ecab0ac60dfe19b6284ec9ee9bb7b564815) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix(layered): draw every level of nested subgraphs when an outer subgraph is declared after the ones inside it, instead of its box hiding them
+
+- [#8852](https://github.com/mermaid-js/mermaid/pull/8852) [`1525f22`](https://github.com/mermaid-js/mermaid/commit/1525f2275f05c1bff391a2d78c2bc1e1b80a0045) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix(layered): end an edge where it first meets a node's outline, so edges to a lightning-bolt node stop on the bolt instead of inside it
+
+- [#8670](https://github.com/mermaid-js/mermaid/pull/8670) [`9b4d5b7`](https://github.com/mermaid-js/mermaid/commit/9b4d5b775cd5024abc43627dcd9c10a48a49a8e4) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlane): an edge between two aligned nodes in different groups (lanes, or the subgraphs inside them) is now one straight line between their facing sides, when nothing is in the way
+
+- [#8670](https://github.com/mermaid-js/mermaid/pull/8670) [`af46d84`](https://github.com/mermaid-js/mermaid/commit/af46d84a6d114e99f579b2494e6c2d89f539f981) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlane): an edge from a decision diamond now leaves at the diamond's vertex, and an edge that ended against a node's corner now enters the middle of that face
+
+- [#8668](https://github.com/mermaid-js/mermaid/pull/8668) [`8754b65`](https://github.com/mermaid-js/mermaid/commit/8754b658814b09e464725038c36b33fdc643692d) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlane): size LR edge-label gaps from the same nodes the transform stretches by, so anchored nodes no longer add extra room
+
+- [#8693](https://github.com/mermaid-js/mermaid/pull/8693) [`7df8903`](https://github.com/mermaid-js/mermaid/commit/7df890371201b38dd92eb911abeb819197a4a865) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlane): keep a straight connector straight when two edges meet one side of a box, and keep separated edges clear of the box's corners
+
+## 12.3.0
+
+### Minor Changes
+
+- [#8164](https://github.com/mermaid-js/mermaid/pull/8164) [`592d0e4`](https://github.com/mermaid-js/mermaid/commit/592d0e407d557b501d9f273ed18c7c62b1b9f48b) Thanks [@filipsajdak](https://github.com/filipsajdak)! - feat: add the open-arrow and hollow-circle edge markers, so a notation can tell two kinds of flow apart by whether the head is filled
+
+- [#8165](https://github.com/mermaid-js/mermaid/pull/8165) [`5c8aa5d`](https://github.com/mermaid-js/mermaid/commit/5c8aa5d834b7090258259eaf8b827cbefd6ff40f) Thanks [@filipsajdak](https://github.com/filipsajdak)! - feat: add the BPMN element shapes - events, gateways, activities, data objects, data stores and text annotations - each reporting where a line meets what is drawn
+
+- [#8470](https://github.com/mermaid-js/mermaid/pull/8470) [`692d22a`](https://github.com/mermaid-js/mermaid/commit/692d22a3ec9cf235cecf17013160f14dafb42999) Thanks [@openmindednewby](https://github.com/openmindednewby)! - feat: flowchart edges accept a `step` number (`e1@{ step: 1 }`); a dot travels the edges in step order and loops, hidden under `prefers-reduced-motion`
+
+- [#8478](https://github.com/mermaid-js/mermaid/pull/8478) [`56aa105`](https://github.com/mermaid-js/mermaid/commit/56aa10536075a320c084087478c468553b923e6e) Thanks [@openmindednewby](https://github.com/openmindednewby)! - feat: add `flowchart.stepDuration` to set how many seconds each step of the flowchart step animation lasts
+
+- [#8479](https://github.com/mermaid-js/mermaid/pull/8479) [`800f7ef`](https://github.com/mermaid-js/mermaid/commit/800f7efb1c7e80cf56478507808c744a1d07e1c1) Thanks [@openmindednewby](https://github.com/openmindednewby)! - feat: highlight the flowchart edge whose step is playing, in sync with the step animation dot
+
+- [#8480](https://github.com/mermaid-js/mermaid/pull/8480) [`50d6294`](https://github.com/mermaid-js/mermaid/commit/50d6294dab27123d7ecc1301c2c861bfe7ef4dce) Thanks [@openmindednewby](https://github.com/openmindednewby)! - feat: add `flowchart.stepNumbers` to show each step edge's number in a badge
+
+### Patch Changes
+
+- [#8443](https://github.com/mermaid-js/mermaid/pull/8443) [`2ff8286`](https://github.com/mermaid-js/mermaid/commit/2ff8286f9aa82b89aefe26c575c49a575fa518c1) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: agentflow renders the `a[/…/]` short form as an input instead of falling back to a task with a SHAPE_UNSUPPORTED warning
+
+- [#8661](https://github.com/mermaid-js/mermaid/pull/8661) [`b200b27`](https://github.com/mermaid-js/mermaid/commit/b200b270f5e51d9199c5263dc402f4a6fe4fa33a) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix: Bump DOMPurify to 3.4.17 to address GHSA-55q2-fjhq-7xh7 and GHSA-6688-9rhm-gjv2
+
+- [#8633](https://github.com/mermaid-js/mermaid/pull/8633) [`686f350`](https://github.com/mermaid-js/mermaid/commit/686f350e8c7627dfcc6b0035f237f76bca1152b2) Thanks [@sidharthv96](https://github.com/sidharthv96)! - chore: Remove the `uuid` dependency and the unused legacy ER diagram renderer
+
+- [#8661](https://github.com/mermaid-js/mermaid/pull/8661) [`7eec083`](https://github.com/mermaid-js/mermaid/commit/7eec083adcaba707257795feb937f2274c990713) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix: Stop an edge from a node inside a subgraph from crossing an edge from the subgraph itself to the same node with ELK 0.10+ (e.g. `outer --> a` with `da --> a`, or `three --> two` with `two --> c2`)
+
+- [#8532](https://github.com/mermaid-js/mermaid/pull/8532) [`42d3760`](https://github.com/mermaid-js/mermaid/commit/42d37602aed5ddbfb2674b78e08336fa5f3fb548) Thanks [@Devehab](https://github.com/Devehab)! - fix: upgrade bundled elkjs from 0.9.3 to 0.12.0, which is licensed `EPL-2.0 OR GPL-3.0-or-later`, so GPL-3.0 projects can ship mermaid with ELK
+
+- [#8162](https://github.com/mermaid-js/mermaid/pull/8162) [`d5ca27a`](https://github.com/mermaid-js/mermaid/commit/d5ca27a636a2a5b65768c8ef3f847601dac055a9) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): size a lane that holds a nested subgraph (TB drew it as an empty 0x0 box, and likewise an outer group holding lanes), and grow LR and RL lanes by the nested group's padding
+
+- [#8405](https://github.com/mermaid-js/mermaid/pull/8405) [`b4299f2`](https://github.com/mermaid-js/mermaid/commit/b4299f2f440e63092caab6fdfe2d1b6cc19308a8) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix: do not draw a stray empty swimlane when a node is listed in two lanes, and warn about it and about a subgraph nested in a lane
+
+- [#8385](https://github.com/mermaid-js/mermaid/pull/8385) [`37d0ace`](https://github.com/mermaid-js/mermaid/commit/37d0aceb1e435490a7614299d035c7dc91729282) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): keep two arrowheads that land on one face of a node apart when a sibling edge is straightened
+
+- [#8385](https://github.com/mermaid-js/mermaid/pull/8385) [`38e810a`](https://github.com/mermaid-js/mermaid/commit/38e810afe946ac4ebf48b7274c02689e032c51db) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): an edge routed round the outside of a diamond now arrives at one of its vertices instead of ending in empty space beside it
+
+- [#8385](https://github.com/mermaid-js/mermaid/pull/8385) [`25d7e31`](https://github.com/mermaid-js/mermaid/commit/25d7e314d143efb31b5f0813f9ee5fb7b50bd19b) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): a second edge leaving a diamond on the same level as its target now leaves from a free vertex instead of running beside the first
+
+- [#8171](https://github.com/mermaid-js/mermaid/pull/8171) [`a4750b4`](https://github.com/mermaid-js/mermaid/commit/a4750b42aa697b2fed476cdfb297407b70b61e8e) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix: dock a swimlane edge on the shape it points at, so a line reaches an event's ring instead of stopping at the room its caption reserves
+
+- [#8385](https://github.com/mermaid-js/mermaid/pull/8385) [`67315b9`](https://github.com/mermaid-js/mermaid/commit/67315b937147ad06ce202dd9bdaaa219697b55d4) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix: an edge label no longer pushes the nodes it joins a rank apart
+
+- [#8385](https://github.com/mermaid-js/mermaid/pull/8385) [`21a1f5c`](https://github.com/mermaid-js/mermaid/commit/21a1f5c11de99daef5dae6639c9cd4649ae62efd) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): stop the crossing cleanup from joining two routes at a corner so they read as one line
+
+- [#8385](https://github.com/mermaid-js/mermaid/pull/8385) [`e14bc3a`](https://github.com/mermaid-js/mermaid/commit/e14bc3a752b1c18e01fef3e849ae83bc0f35417f) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): an edge no longer arrives at the vertex of a hexagon that another edge leaves from
+
+- [#8459](https://github.com/mermaid-js/mermaid/pull/8459) [`edd162f`](https://github.com/mermaid-js/mermaid/commit/edd162f3f052649709a660cff4b511ed45584d7f) Thanks [@Yun-seoung](https://github.com/Yun-seoung)! - fix: Allow flowchart edge IDs regardless of whitespace after the node shape
+
+  Edge IDs may no longer contain `[ ] ( ) { } |`.
+
+- [#8402](https://github.com/mermaid-js/mermaid/pull/8402) [`4f2bade`](https://github.com/mermaid-js/mermaid/commit/4f2bade8434bf25e9b3daf3fdd873515ae70ce23) Thanks [@pcp-cmd](https://github.com/pcp-cmd)! - fix: Render use case include and extend relationship labels with UML guillemets.
+
+## 12.2.0
+
+### Minor Changes
+
+- [#8394](https://github.com/mermaid-js/mermaid/pull/8394) [`6ac38cb`](https://github.com/mermaid-js/mermaid/commit/6ac38cb4441f67a29336cb3039c1a63e7a87d969) Thanks [@jackroberts236](https://github.com/jackroberts236)! - feat: Add opt-in mindmap coloring by hierarchy depth using `mindmap.colorBy: depth` and the existing theme palette.
+
+### Patch Changes
+
+- [#8409](https://github.com/mermaid-js/mermaid/pull/8409) [`419ee68`](https://github.com/mermaid-js/mermaid/commit/419ee6855da1ee1170445164e8ba9850ef279568) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix: size circle and double-circle nodes from their label instead of `minNodeWidth`, and trim neo circle padding
+
+- [#8395](https://github.com/mermaid-js/mermaid/pull/8395) [`2fb3ff1`](https://github.com/mermaid-js/mermaid/commit/2fb3ff1d9f4f74478f28096e3e38565378b9f686) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix: ELK no longer straightens an edge terminal when that would put a label over another edge, or an edge through a label
+
+- [#8394](https://github.com/mermaid-js/mermaid/pull/8394) [`cbf89ab`](https://github.com/mermaid-js/mermaid/commit/cbf89ab1377a8e7febff2614d7cbd5f78dd3d87c) Thanks [@jackroberts236](https://github.com/jackroberts236)! - fix: Keep mindmap HTML labels readable in the neo look on themes that repaint node backgrounds
+
+- [#8390](https://github.com/mermaid-js/mermaid/pull/8390) [`430ac9b`](https://github.com/mermaid-js/mermaid/commit/430ac9b4de28ec360df92df0adf998523a57ce4d) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix: Centre mindmap node labels when `htmlLabels` is false
+
+- [#8161](https://github.com/mermaid-js/mermaid/pull/8161) [`d7532ed`](https://github.com/mermaid-js/mermaid/commit/d7532edcc2d8dbb7563469884ebdfda4fe85994b) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix: scope a swimlane cluster's DOM id like every other cluster, so two diagrams on one page do not collide
+
+- [#8270](https://github.com/mermaid-js/mermaid/pull/8270) [`ad8d61a`](https://github.com/mermaid-js/mermaid/commit/ad8d61ad3fe2a2262970e3a9059e308a99680891) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(rendering): clip an edge for the layout engine that drew it, so a diagram pinning its own engine (bpmn, swimlanes) still renders when the configured default is another one
+
+- [#8383](https://github.com/mermaid-js/mermaid/pull/8383) [`9d41c0f`](https://github.com/mermaid-js/mermaid/commit/9d41c0fbf856fc71aff93e4ed55a38c9cc932a76) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): split shared terminal lanes again after crossing cleanup, so an edge that detours around another lane no longer ends on the same attachment point as a neighbouring edge
+
+- [#8384](https://github.com/mermaid-js/mermaid/pull/8384) [`6c67397`](https://github.com/mermaid-js/mermaid/commit/6c67397dee4422a07646dd0b8960f1fcf64849e8) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): move a lane's title band clear of an edge that crosses it, in LR diagrams whose lanes carry no direction of their own and when the edge runs along the band's border
+
+- [#8366](https://github.com/mermaid-js/mermaid/pull/8366) [`40124c3`](https://github.com/mermaid-js/mermaid/commit/40124c3a471040cdf92269dda43c737d7431f8f2) Thanks [@SwastikTripathi](https://github.com/SwastikTripathi)! - fix: swimlane nodes with no edges keep their source order inside a lane instead of being sorted by ID
+
 ## 12.1.0
 
 ### Minor Changes
