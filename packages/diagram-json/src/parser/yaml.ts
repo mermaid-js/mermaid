@@ -1,42 +1,54 @@
 import {
   isBlank,
+  Kind,
   kindSet,
   lineEnd,
   newlineAt,
   ParseState,
+  ProbeCursor,
   STOP,
   TokenCursor,
-  TokenWriter,
 } from '@mermaid-js/core/parser-kit';
-import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
+import type {
+  Diagnostic,
+  ParseOptions,
+  ParseResult,
+  Probe,
+  Range,
+  TokenStream,
+} from '@mermaid-js/core/parser-kit';
 import { diagramStart } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
-import type { JsonMember, JsonModel, JsonObject, JsonScalar, JsonValue } from '../model.ts';
-import type {
-  JsonArrayNode,
-  JsonDocument,
-  JsonMemberNode,
-  JsonObjectNode,
-  JsonValueNode,
-} from './ast.ts';
-import { lexYamlStatements } from './lexer.ts';
-import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { JSON_PARSE } from '../codes.ts';
+import type { JsonModel, JsonValue } from '../model.ts';
+import type { JsonDocument } from './ast.ts';
+import { ROOT_PATH } from './path.ts';
 import { StatementParser } from './statements.ts';
-import { JSON_TRIVIA, T } from './tokens.ts';
+import { T, YAML_TRIVIA, YamlKind } from './tokens.ts';
+import { buildNode } from './yaml-build.ts';
+import { lexYaml } from './yaml-lexer.ts';
 import { parseYamlDocument } from './yaml-reader/index.ts';
-import type {
-  YamlAliasNode,
-  YamlMapNode,
-  YamlNode,
-  YamlScalarNode,
-  YamlSeqNode,
-} from './yaml-reader/index.ts';
+import type { YamlMapNode, YamlNode, YamlSeqNode } from './yaml-reader/index.ts';
+
+export interface YamlParseOptions extends ParseOptions {
+  /** Recover a partial tree when the YAML body has syntax errors (for editor path completions). */
+  readonly recover?: boolean;
+}
 
 export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
 
-const NO_FOLLOW = /* @__PURE__ */ kindSet();
+const PROBE_FOLLOWS = /* @__PURE__ */ kindSet(
+  T.LBrace,
+  T.RBrace,
+  T.LBracket,
+  T.RBracket,
+  T.Colon,
+  T.Comma,
+  YamlKind.SeqDash,
+  YamlKind.DocMarker
+);
+const HEADER_START = [T.Header, Kind.Newline];
 
 const YAML_SYNTAX = 'YAML_SYNTAX';
 const EMPTY_BODY = 'Invalid YAML: expected a YAML value, got the end of the text.';
@@ -548,174 +560,6 @@ function earliest(candidates: (Diagnostic | undefined)[]): Diagnostic | undefine
   return best;
 }
 
-interface Place {
-  readonly path: string;
-  readonly ast: string;
-}
-
-interface Built<M extends JsonValue = JsonValue, A extends JsonValueNode = JsonValueNode> {
-  readonly value: M;
-  readonly node: A;
-}
-
-function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): Built {
-  const { range, value } = node;
-  if (value === null) {
-    return { value: { type: 'null', path, ast, range }, node: { id: ast, type: 'Null', range } };
-  }
-  if (typeof value === 'boolean') {
-    return {
-      value: { type: 'boolean', value, path, ast, range },
-      node: { id: ast, type: 'Boolean', range },
-    };
-  }
-  if (typeof value === 'number') {
-    const text = src.slice(range.start, range.end).trim() || String(value);
-    return {
-      value: { type: 'number', text, path, ast, range },
-      node: { id: ast, type: 'Number', range },
-    };
-  }
-  return {
-    value: {
-      type: 'string',
-      value,
-      ...(node.style === 'literal' ? { multiline: true as const } : {}),
-      path,
-      ast,
-      range,
-    },
-    node: { id: ast, type: 'String', range },
-  };
-}
-
-function buildSeq(
-  node: YamlSeqNode,
-  src: string,
-  place: Place,
-  st: ParseState,
-  builtNodes: Map<YamlNode, string>
-): Built<JsonValue & { type: 'array' }, JsonArrayNode> {
-  builtNodes.set(node, place.ast);
-  const span = st.beginStatement('array', node.range.start);
-  const items: JsonValue[] = [];
-  const children: JsonValueNode[] = [];
-  for (const [i, item] of node.items.entries()) {
-    const built = buildNode(
-      item,
-      src,
-      { path: indexPath(place.path, i), ast: indexPath(place.ast, i) },
-      st,
-      builtNodes
-    );
-    items.push(built.value);
-    children.push(built.node);
-  }
-  st.endStatement(span, node.range.end);
-  return {
-    value: { type: 'array', items, path: place.path, ast: place.ast, range: node.range },
-    node: { id: place.ast, type: 'Array', range: node.range, children },
-  };
-}
-
-function buildMap(
-  node: YamlMapNode,
-  src: string,
-  place: Place,
-  st: ParseState,
-  builtNodes: Map<YamlNode, string>
-): Built<JsonObject, JsonObjectNode> {
-  builtNodes.set(node, place.ast);
-  const span = st.beginStatement('object', node.range.start);
-  const members: JsonMember[] = [];
-  const children: JsonMemberNode[] = [];
-  const seen = new Map<string, number>();
-  for (const pair of node.pairs) {
-    if (!pair.value) continue;
-    const n = (seen.get(pair.key) ?? 0) + 1;
-    seen.set(pair.key, n);
-    if (n > 1) {
-      st.diagnostics.warning(
-        JSON_DUPLICATE_KEY,
-        `The key "${pair.key}" is used more than once; every row is drawn.`,
-        pair.keyRange
-      );
-    }
-    const path = keyPath(place.path, pair.key);
-    const id = keyPath(place.ast, pair.key);
-    const ast = n === 1 ? id : `${id}@${n}`;
-    const child = buildNode(pair.value, src, { path, ast }, st, builtNodes);
-    members.push({ key: pair.key, keyRange: pair.keyRange, value: child.value });
-    children.push({
-      id: `key:${ast}`,
-      type: 'Member',
-      range: { start: pair.keyRange.start, end: child.node.range.end },
-      keyRange: pair.keyRange,
-      children: [child.node],
-    });
-  }
-  st.endStatement(span, node.range.end);
-  return {
-    value: { type: 'object', members, path: place.path, ast: place.ast, range: node.range },
-    node: { id: place.ast, type: 'Object', range: node.range, children },
-  };
-}
-
-function buildAlias(
-  node: YamlAliasNode,
-  src: string,
-  place: Place,
-  st: ParseState,
-  builtNodes: Map<YamlNode, string>
-): Built {
-  if (node.target.kind === 'scalar') {
-    const targetAst = builtNodes.get(node.target) ?? place.ast;
-    const scalar = buildScalar(node.target, src, { path: place.path, ast: targetAst })
-      .value as JsonScalar;
-    return {
-      value: {
-        type: 'alias',
-        name: node.name,
-        target: targetAst,
-        scalar,
-        path: place.path,
-        ast: place.ast,
-        range: node.range,
-      },
-      node: { id: place.ast, type: 'Alias', range: node.range },
-    };
-  }
-  const target = builtNodes.get(node.target);
-  if (target === undefined) return buildNode(node.target, src, place, st, builtNodes);
-  return {
-    value: {
-      type: 'alias',
-      name: node.name,
-      target,
-      path: place.path,
-      ast: place.ast,
-      range: node.range,
-    },
-    node: { id: place.ast, type: 'Alias', range: node.range },
-  };
-}
-
-function buildNode(
-  node: YamlNode,
-  src: string,
-  place: Place,
-  st: ParseState,
-  builtNodes: Map<YamlNode, string>
-): Built {
-  if (node.kind === 'alias') return buildAlias(node, src, place, st, builtNodes);
-  if (node.kind === 'scalar') {
-    builtNodes.set(node, place.ast);
-    return buildScalar(node, src, place);
-  }
-  if (node.kind === 'seq') return buildSeq(node, src, place, st, builtNodes);
-  return buildMap(node, src, place, st, builtNodes);
-}
-
 function pickYamlBodyError(
   src: string,
   slice: BodySlice,
@@ -727,11 +571,29 @@ function pickYamlBodyError(
   return earliest([slice.error, snapped ?? yamlErr, astQuestion]);
 }
 
+function pushYamlDiagnostics(
+  src: string,
+  slice: BodySlice,
+  yaml: { readonly diagnostics: readonly Diagnostic[]; readonly root: YamlNode | null | undefined },
+  st: ParseState
+): Diagnostic | undefined {
+  const error = pickYamlBodyError(src, slice, yaml);
+  if (error) {
+    st.diagnostics.list.push(error);
+    return error;
+  }
+  for (const d of yaml.diagnostics) {
+    if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
+  }
+  return undefined;
+}
+
 function parseYamlBody(
   src: string,
   bodyStart: number,
   st: ParseState,
-  children: JsonDocument['children']
+  children: JsonDocument['children'],
+  recover = false
 ): JsonValue | undefined {
   const slice = prepareBody(src, bodyStart);
   if (!slice) {
@@ -746,16 +608,11 @@ function parseYamlBody(
     anchors: true,
     duplicateKeys: true,
   });
-  const error = pickYamlBodyError(src, slice, yaml);
-  if (error) {
-    st.diagnostics.list.push(error);
-    return undefined;
-  }
-  for (const d of yaml.diagnostics) {
-    if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
-  }
+  const error = pushYamlDiagnostics(src, slice, yaml, st);
+  if (error && !recover) return undefined;
   if (!yaml.root) {
-    st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
+    if (!error)
+      st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
   const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st, new Map());
@@ -767,39 +624,47 @@ function parseYamlBody(
   return built.value;
 }
 
+interface ParseBodyContext {
+  readonly src: string;
+  readonly st: ParseState;
+  readonly children: JsonDocument['children'];
+}
+
+function makeYamlCursor(tokens: TokenStream, probe?: Probe): TokenCursor {
+  return probe ? new ProbeCursor(tokens, probe, YAML_TRIVIA) : new TokenCursor(tokens, YAML_TRIVIA);
+}
+
 /** Parse statements before the body and then the YAML body itself. */
 function parseStatementsAndBody(
-  src: string,
+  { src, st, children }: ParseBodyContext,
   header: HeaderScan,
   pre: PreprocessResult,
-  st: ParseState,
-  children: JsonDocument['children']
-): { model: JsonModel; tokens: ReturnType<TokenWriter['finish']> } {
+  options: YamlParseOptions,
+  probe?: Probe
+): { model: JsonModel; tokens: TokenStream } {
+  const { tokens, bodyStart } = lexYaml(
+    src,
+    pre.bodyStart,
+    pre.directives.map((d) => d.range),
+    probe,
+    header.error ? undefined : header
+  );
+  const c = makeYamlCursor(tokens, probe);
+  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
   if (header.error) {
     st.diagnostics.list.push(header.error);
-    const tokens = new TokenWriter().finish(src);
-    const stmt = new StatementParser(
-      new TokenCursor(tokens, JSON_TRIVIA),
-      st,
-      children,
-      'Invalid YAML',
-      'YAML'
-    );
+    c.recovering();
     return { model: stmt.model(undefined, pre.frontMatter?.title), tokens };
   }
-  const { tokens, bodyStart } = lexYamlStatements(
-    src,
-    header.bodyStart,
-    pre.directives.map((d) => d.range),
-    header.range
-  );
-  const c = new TokenCursor(tokens, JSON_TRIVIA);
-  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
   let root: JsonValue | undefined;
   try {
+    c.tested(HEADER_START);
+    while (c.eat(Kind.Newline)) c.tested(HEADER_START);
     if (c.at(T.Header)) c.next();
-    stmt.parseBeforeBody();
-    root = parseYamlBody(src, bodyStart, st, children);
+    stmt.lineEnd(true);
+    if (c.eat(Kind.Newline)) stmt.parseBeforeBody(bodyStart);
+    root = parseYamlBody(src, bodyStart, st, children, options.recover);
+    c.recovering();
   } catch (error) {
     if (error !== STOP) throw error;
     c.recovering();
@@ -808,19 +673,26 @@ function parseStatementsAndBody(
 }
 
 /** Parse a YAML diagram into the JSON diagram's model and AST. */
-export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlParseResult {
+export function parseYamlDiagram(src: string, options: YamlParseOptions = {}): YamlParseResult {
   const st = new ParseState();
-  const { pre } = parsePreamble(src, options, st, NO_FOLLOW);
+  const { pre, probe } = parsePreamble(src, options, st, PROBE_FOLLOWS);
   const header = scanHeader(src, pre);
   const children: JsonDocument['children'] = [
     { id: 'header', type: 'Header', range: header.range },
   ];
   st.statement('header', header.range);
-  const { model, tokens } = parseStatementsAndBody(src, header, pre, st, children);
+  const { model, tokens } = parseStatementsAndBody(
+    { src, st, children },
+    header,
+    pre,
+    options,
+    probe
+  );
   return st.result(
     model,
     { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },
     tokens,
-    options
+    options,
+    probe
   );
 }

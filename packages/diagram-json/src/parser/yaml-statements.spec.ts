@@ -1,5 +1,6 @@
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { describe, expect, it } from 'vitest';
+import { T, YamlKind } from './tokens.ts';
 import { parseYamlDiagram } from './yaml.ts';
 
 type RawGlob = (
@@ -413,8 +414,12 @@ describe('YAML accTitle, accDescr, comments, body boundary and indentation (#162
       expect(codes(r)).toEqual(['JSON_PARSE/error']);
       expect(r.model.root).toBeUndefined();
       const tokens = r.tokens!;
-      const lastNonEofEnd = tokens.end[tokens.length - 2]!;
-      expect(lastNonEofEnd).toBeLessThanOrEqual(source.indexOf('a: 1'));
+      const bodyKeyIdx = [...tokens.kind].findIndex(
+        (k, i) => k === YamlKind.YamlKey && tokens.start[i] === source.indexOf('a: 1')
+      );
+      expect(bodyKeyIdx).toBeGreaterThan(-1);
+      expect([...tokens.kind.slice(0, bodyKeyIdx)]).not.toContain(T.LBrace);
+      expect([...tokens.kind.slice(0, bodyKeyIdx)]).not.toContain(T.LBracket);
     }
   );
 
