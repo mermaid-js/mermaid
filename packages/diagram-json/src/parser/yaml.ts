@@ -7,16 +7,10 @@ import {
   TokenWriter,
 } from '@mermaid-js/core/parser-kit';
 import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
-import { diagramStart, parseYaml } from '@mermaid-js/core/preprocess';
-import type {
-  PreprocessResult,
-  YamlMapNode,
-  YamlNode,
-  YamlScalarNode,
-  YamlSeqNode,
-} from '@mermaid-js/core/preprocess';
+import { diagramStart } from '@mermaid-js/core/preprocess';
+import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import { JSON_PARSE } from '../codes.ts';
+import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
   JsonArrayNode,
@@ -26,6 +20,8 @@ import type {
   JsonValueNode,
 } from './ast.ts';
 import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { parseYamlDocument } from './yaml-reader/index.ts';
+import type { YamlMapNode, YamlNode, YamlScalarNode, YamlSeqNode } from './yaml-reader/index.ts';
 
 export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
 
@@ -376,6 +372,7 @@ function findAstComplexKey(node: YamlNode, src: string): Diagnostic | undefined 
       end: node.range.start + 1,
     });
   }
+  if (node.kind === 'alias') return undefined;
   return node.kind === 'seq' ? findSeqComplexKey(node, src) : findMapComplexKey(node, src);
 }
 
@@ -599,6 +596,13 @@ function buildMap(
     if (!pair.value) continue;
     const n = (seen.get(pair.key) ?? 0) + 1;
     seen.set(pair.key, n);
+    if (n > 1) {
+      st.diagnostics.warning(
+        JSON_DUPLICATE_KEY,
+        `The key "${pair.key}" is used more than once; every row is drawn.`,
+        pair.keyRange
+      );
+    }
     const path = keyPath(place.path, pair.key);
     const id = keyPath(place.ast, pair.key);
     const ast = n === 1 ? id : `${id}@${n}`;
@@ -622,7 +626,8 @@ function buildMap(
 function buildNode(node: YamlNode, src: string, place: Place, st: ParseState): Built {
   if (node.kind === 'scalar') return buildScalar(node, src, place);
   if (node.kind === 'seq') return buildSeq(node, src, place, st);
-  return buildMap(node, src, place, st);
+  if (node.kind === 'map') return buildMap(node, src, place, st);
+  throw new Error('YAML aliases are not enabled');
 }
 
 function pickYamlBodyError(
@@ -647,23 +652,27 @@ function parseYamlBody(
     st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
-  const yaml = parseYaml(src, {
+  const yaml = parseYamlDocument(src, {
     start: slice.start,
     end: slice.end,
     indent: slice.indent,
     tree: true,
+    duplicateKeys: true,
   });
   const error = pickYamlBodyError(src, slice, yaml);
   if (error) {
     st.diagnostics.list.push(error);
     return undefined;
   }
-  for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
+  for (const d of yaml.diagnostics) {
+    if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
+  }
   if (!yaml.root) {
     st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
   const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st);
+  st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
   children.push(built.node);
   if (built.value.type !== 'object' && built.value.type !== 'array') {
     st.statement('value', built.node.range);

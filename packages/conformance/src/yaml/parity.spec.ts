@@ -145,4 +145,35 @@ describe('YAML diagram parity against JSON (#1627, D868)', () => {
     expect(yamlOut.warnings).toEqual([]);
     expect(yamlOut.svg).toBe(jsonOut.svg);
   });
+
+  it('matches JSON for duplicate keys (warnings, source order, @n AST ids, and SVG/ASCII parity, #1630)', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    const yamlSrc = ['yaml', 'a: 1', 'b: { k: 10, k: 20 }', 'a:', '  x: 2', 'a: 3', ''].join('\n');
+    const jsonSrc = [
+      'json',
+      '{',
+      '  "a": 1,',
+      '  "b": { "k": 10, "k": 20 },',
+      '  "a": { "x": 2 },',
+      '  "a": 3',
+      '}',
+      '',
+    ].join('\n');
+    const yamlOut = await m.render('parity-duplicates', yamlSrc);
+    const jsonOut = await m.render('parity-duplicates', jsonSrc);
+    expect(yamlOut.warnings.map((w) => [w.code, w.message])).toEqual(
+      jsonOut.warnings.map((w) => [w.code, w.message])
+    );
+    expect(yamlOut.warnings.map((w) => w.code)).toEqual([
+      'JSON_DUPLICATE_KEY',
+      'JSON_DUPLICATE_KEY',
+      'JSON_DUPLICATE_KEY',
+    ]);
+    expect(yamlOut.svg).toBe(jsonOut.svg);
+
+    const yamlAscii = await m.render('parity-duplicates', yamlSrc, { format: 'ascii' });
+    const jsonAscii = await m.render('parity-duplicates', jsonSrc, { format: 'ascii' });
+    expect(yamlAscii.text).toBe(jsonAscii.text);
+  });
 });
