@@ -1,14 +1,22 @@
 import {
   isBlank,
+  Kind,
   kindSet,
   lineEnd,
   newlineAt,
   ParseState,
+  ProbeCursor,
   STOP,
   TokenCursor,
-  TokenWriter,
 } from '@mermaid-js/core/parser-kit';
-import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
+import type {
+  Diagnostic,
+  ParseOptions,
+  ParseResult,
+  Probe,
+  Range,
+  TokenStream,
+} from '@mermaid-js/core/parser-kit';
 import { diagramStart, parseYaml } from '@mermaid-js/core/preprocess';
 import type {
   PreprocessResult,
@@ -27,14 +35,29 @@ import type {
   JsonObjectNode,
   JsonValueNode,
 } from './ast.ts';
-import { lexYamlStatements } from './lexer.ts';
 import { indexPath, keyPath, ROOT_PATH } from './path.ts';
 import { StatementParser } from './statements.ts';
-import { JSON_TRIVIA, T } from './tokens.ts';
+import { T, YAML_TRIVIA, YamlKind } from './tokens.ts';
+import { lexYaml } from './yaml-lexer.ts';
+
+export interface YamlParseOptions extends ParseOptions {
+  /** Recover a partial tree when the YAML body has syntax errors (for editor path completions). */
+  readonly recover?: boolean;
+}
 
 export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
 
-const NO_FOLLOW = /* @__PURE__ */ kindSet();
+const PROBE_FOLLOWS = /* @__PURE__ */ kindSet(
+  T.LBrace,
+  T.RBrace,
+  T.LBracket,
+  T.RBracket,
+  T.Colon,
+  T.Comma,
+  YamlKind.SeqDash,
+  YamlKind.DocMarker
+);
+const HEADER_START = [T.Header, Kind.Newline];
 
 const YAML_SYNTAX = 'YAML_SYNTAX';
 const EMPTY_BODY = 'Invalid YAML: expected a YAML value, got the end of the text.';
@@ -662,7 +685,8 @@ function parseYamlBody(
   src: string,
   bodyStart: number,
   st: ParseState,
-  children: JsonDocument['children']
+  children: JsonDocument['children'],
+  recover = false
 ): JsonValue | undefined {
   const slice = prepareBody(src, bodyStart);
   if (!slice) {
@@ -678,11 +702,13 @@ function parseYamlBody(
   const error = pickYamlBodyError(src, slice, yaml);
   if (error) {
     st.diagnostics.list.push(error);
-    return undefined;
+    if (!recover) return undefined;
+  } else {
+    for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
   }
-  for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
   if (!yaml.root) {
-    st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
+    if (!error)
+      st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
   const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st);
@@ -693,39 +719,50 @@ function parseYamlBody(
   return built.value;
 }
 
+interface StatementAndBodyArgs {
+  readonly src: string;
+  readonly header: HeaderScan;
+  readonly pre: PreprocessResult;
+  readonly st: ParseState;
+  readonly children: JsonDocument['children'];
+  readonly options: YamlParseOptions;
+  readonly probe?: Probe;
+}
+
 /** Parse statements before the body and then the YAML body itself. */
-function parseStatementsAndBody(
-  src: string,
-  header: HeaderScan,
-  pre: PreprocessResult,
-  st: ParseState,
-  children: JsonDocument['children']
-): { model: JsonModel; tokens: ReturnType<TokenWriter['finish']> } {
+function parseStatementsAndBody({
+  src,
+  header,
+  pre,
+  st,
+  children,
+  options,
+  probe,
+}: StatementAndBodyArgs): { model: JsonModel; tokens: TokenStream } {
+  const { tokens, bodyStart } = lexYaml(
+    src,
+    pre.bodyStart,
+    pre.directives.map((d) => d.range),
+    probe,
+    header.error ? undefined : header
+  );
+  const c = probe
+    ? new ProbeCursor(tokens, probe, YAML_TRIVIA)
+    : new TokenCursor(tokens, YAML_TRIVIA);
+  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
   if (header.error) {
     st.diagnostics.list.push(header.error);
-    const tokens = new TokenWriter().finish(src);
-    const stmt = new StatementParser(
-      new TokenCursor(tokens, JSON_TRIVIA),
-      st,
-      children,
-      'Invalid YAML',
-      'YAML'
-    );
+    c.recovering();
     return { model: stmt.model(undefined, pre.frontMatter?.title), tokens };
   }
-  const { tokens, bodyStart } = lexYamlStatements(
-    src,
-    header.bodyStart,
-    pre.directives.map((d) => d.range),
-    header.range
-  );
-  const c = new TokenCursor(tokens, JSON_TRIVIA);
-  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
   let root: JsonValue | undefined;
   try {
+    c.tested(HEADER_START);
+    while (c.eat(Kind.Newline)) c.tested(HEADER_START);
     if (c.at(T.Header)) c.next();
-    stmt.parseBeforeBody();
-    root = parseYamlBody(src, bodyStart, st, children);
+    stmt.parseBeforeBody(bodyStart);
+    root = parseYamlBody(src, bodyStart, st, children, options.recover);
+    c.recovering();
   } catch (error) {
     if (error !== STOP) throw error;
     c.recovering();
@@ -734,19 +771,28 @@ function parseStatementsAndBody(
 }
 
 /** Parse a YAML diagram into the JSON diagram's model and AST. */
-export function parseYamlDiagram(src: string, options: ParseOptions = {}): YamlParseResult {
+export function parseYamlDiagram(src: string, options: YamlParseOptions = {}): YamlParseResult {
   const st = new ParseState();
-  const { pre } = parsePreamble(src, options, st, NO_FOLLOW);
+  const { pre, probe } = parsePreamble(src, options, st, PROBE_FOLLOWS);
   const header = scanHeader(src, pre);
   const children: JsonDocument['children'] = [
     { id: 'header', type: 'Header', range: header.range },
   ];
   st.statement('header', header.range);
-  const { model, tokens } = parseStatementsAndBody(src, header, pre, st, children);
+  const { model, tokens } = parseStatementsAndBody({
+    src,
+    header,
+    pre,
+    st,
+    children,
+    options,
+    probe,
+  });
   return st.result(
     model,
     { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },
     tokens,
-    options
+    options,
+    probe
   );
 }

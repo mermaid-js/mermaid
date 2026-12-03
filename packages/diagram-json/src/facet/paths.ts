@@ -7,7 +7,9 @@
 import type { CompletionItem, Range } from '@mermaid-js/core/parser-kit';
 import { span } from '@mermaid-js/shared/parser/facet';
 import type { JsonValue } from '../model.ts';
+import { detectYaml } from '../parser/detect.ts';
 import { parseJson } from '../parser/parser.ts';
+import { parseYamlDiagram } from '../parser/yaml.ts';
 
 /** A value of the document, by its path. */
 export interface PathInfo {
@@ -34,7 +36,8 @@ export function documentPaths(root: JsonValue | undefined): PathInfo[] {
 }
 
 const LINE = /[^\n\r]*/y;
-const STATEMENT_LINE = /^[\t ]*(?:(?:direction|classDef|class|style)[\t ]|[^"{[\n\r]*@\{)/;
+const STATEMENT_LINE =
+  /^[\t ]*(?:(?:direction|classDef|class|style)(?:[\t \r\n]|$)|[^"{[\n\r]*@\{)/;
 
 /** `text` with the line holding `at` blanked. */
 function blankLine(text: string, at: number): string {
@@ -52,7 +55,22 @@ const lineStartOf = (text: string, at: number): number =>
 /** A parse of `text` where every statement line that does not parse is blanked, and the text. */
 export interface Cleaned {
   readonly source: string;
-  readonly parsed: ReturnType<typeof parseJson>;
+  readonly parsed: ReturnType<typeof parseJson> | ReturnType<typeof parseYamlDiagram>;
+}
+
+function canBlankLine(
+  source: string,
+  start: number,
+  offset: number,
+  isYaml: boolean,
+  parsed: Cleaned['parsed']
+): boolean {
+  if (start === lineStartOf(source, offset)) return false;
+  if (!STATEMENT_LINE.test(source.slice(start))) return false;
+  if (!isYaml) return true;
+  const headerEnd = parsed.ast.children[0]?.range.end ?? 0;
+  const rootStart = parsed.model.root?.range.start;
+  return start > headerEnd && (rootStart === undefined || start < rootStart);
 }
 
 /**
@@ -61,15 +79,17 @@ export interface Cleaned {
  * statement being typed, and otherwise it is left as it is. Offsets stay as they were.
  */
 export function withoutBadStatements(text: string, offset: number, typing: boolean): Cleaned {
+  const isYaml = detectYaml(text);
+  const parse = (s: string) => (isYaml ? parseYamlDiagram(s, { recover: typing }) : parseJson(s));
   let source = typing ? blankLine(text, offset) : text;
-  let parsed = parseJson(source);
+  let parsed = parse(source);
   for (let round = 0; round < 8; round++) {
     const bad = parsed.diagnostics.find((d) => d.severity === 'error');
     if (!bad) break;
     const start = lineStartOf(source, bad.range.start);
-    if (start === lineStartOf(source, offset) || !STATEMENT_LINE.test(source.slice(start))) break;
+    if (!canBlankLine(source, start, offset, isYaml, parsed)) break;
     source = blankLine(source, bad.range.start);
-    parsed = parseJson(source);
+    parsed = parse(source);
   }
   return { source, parsed };
 }

@@ -127,12 +127,12 @@ export class StatementParser {
     this.expected('the end of the line after the statement');
   }
 
-  /** Parse all statements before a YAML body (up to `Kind.EOF` of the statement stream). */
-  parseBeforeBody(): void {
+  /** Parse all statements before a YAML body (up to `Kind.EOF` or `stopAt` where the body starts). */
+  parseBeforeBody(stopAt = Infinity): void {
     const { c } = this;
     for (;;) {
       this.blankLines(STATEMENT_START);
-      if (c.at(Kind.EOF)) return;
+      if (c.at(Kind.EOF) || c.start >= stopAt) return;
       const ok = this.statement();
       if (!ok) this.expected('a statement');
       this.lineEnd(true);

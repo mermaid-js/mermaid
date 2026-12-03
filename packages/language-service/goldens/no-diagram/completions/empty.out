@@ -52,3 +52,5 @@
   usecase-beta keyword 1:1-1:1 "" -> "usecase-beta"
   json keyword 1:1-1:1 "" -> "json"
   json-beta keyword 1:1-1:1 "" -> "json-beta"
+  yaml keyword 1:1-1:1 "" -> "yaml"
+  yaml-beta keyword 1:1-1:1 "" -> "yaml-beta"

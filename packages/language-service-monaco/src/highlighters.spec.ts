@@ -190,8 +190,8 @@ describe('the per-type Monarch highlighters (D134)', () => {
       const start = diagramStart(text, pre);
       const body = text.slice(start);
       const entry = firstPartyFacets.find((e) => e.detector(body));
-      // c4-beta shares `c4`, and yaml shares `json` until its language ticket (#1633): the
-      // existing Monarch files colour only the primary syntax's headers.
+      // c4-beta shares `c4` and yaml shares `json` as secondary grammars of multi-grammar
+      // packages: the per-facet Monarch maps colour only each package's primary syntax headers.
       if (entry?.type === 'c4beta' || entry?.type === 'yaml') continue;
       const id = entry?.id;
       // The one thing a line-based tokenizer cannot follow: a detector that matches past the

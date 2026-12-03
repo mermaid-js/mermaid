@@ -15,6 +15,17 @@ grammars:
         - 'True'
         - 'False'
         - 'Null'
+  - type: yaml
+    grammar: yaml
+    title: YAML diagram syntax
+    kinds:
+      module: parser/tokens.ts
+      object: YamlKind
+      # Completion offers the three names where a value may start, each with its doc.
+      documented:
+        - 'True'
+        - 'False'
+        - 'Null'
 
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:

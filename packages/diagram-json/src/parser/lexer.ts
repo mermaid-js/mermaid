@@ -66,7 +66,15 @@ const WORDS: Readonly<Record<string, number>> = {
  * as the grammar file names them: the class names, the paths, the path, the styles, the class;
  * and of a fold (#1527): its `@{ … }`, then nothing but a comment.
  */
-type StatementMode = 'classDef' | 'class' | 'style' | 'styles' | 'className' | 'fold' | 'foldEnd';
+type StatementMode =
+  | 'direction'
+  | 'classDef'
+  | 'class'
+  | 'style'
+  | 'styles'
+  | 'className'
+  | 'fold'
+  | 'foldEnd';
 
 /** The mode each statement keyword starts. */
 const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
@@ -188,7 +196,7 @@ function pathEnd(src: string, i: number): number {
 }
 
 /** One lex. `kind` and `end` hold the token the last {@link JsonLexer.scan} read. */
-class JsonLexer {
+export class JsonLexer {
   /** The kind of the token read; undefined for skipped white space. */
   kind: number | undefined;
   end = 0;
@@ -252,6 +260,7 @@ class JsonLexer {
     if (c === PERCENT && src.charCodeAt(i + 1) === PERCENT) {
       return this.take(Kind.Comment, lineEnd(src, i));
     }
+    if (this.statement === 'direction') return this.directionToken(i);
     if (this.statement === 'fold' || this.statement === 'foldEnd') return this.foldToken(i);
     switch (this.statement) {
       case 'classDef':
@@ -272,6 +281,13 @@ class JsonLexer {
       case undefined:
         return this.take(T.ClassName, wordEnd(src, i));
     }
+  }
+
+  /** The value token of a `direction` statement (`TB`, `TD`, `BT`, `LR` or `RL`). */
+  private directionToken(i: number): void {
+    const end = wordEnd(this.src, i);
+    const kind = WORDS[this.src.slice(i, end)];
+    this.take(kind === T.DirectionValue ? T.DirectionValue : Kind.Error, end);
   }
 
   /**
@@ -331,7 +347,10 @@ class JsonLexer {
       (!this.statementOnly || kind !== T.Header);
     if (fits && (kind === T.AccTitle || kind === T.AccDescr)) return this.accessibility(kind, end);
     this.take(fits ? kind : Kind.Error, end);
-    if (fits) this.statement = STATEMENT_MODE[kind];
+    if (fits) {
+      this.statement =
+        this.statementOnly && kind === T.Direction ? 'direction' : STATEMENT_MODE[kind];
+    }
   }
 
   /**
@@ -345,7 +364,7 @@ class JsonLexer {
 }
 
 /** The mode a probe reports inside a token that is text: no keyword is offered there. */
-const TEXT_MODES: Readonly<Record<number, string>> = {
+export const TEXT_MODES: Readonly<Record<number, string>> = {
   [T.String]: 'string',
   [T.AccTitle]: 'accessibility',
   [T.AccDescr]: 'accessibility',
@@ -405,55 +424,69 @@ function skipLinePrefix(
   src: string,
   from: number,
   lexer: JsonLexer,
-  w: TokenWriter
+  w: TokenWriter,
+  probe?: Probe
 ): { pos: number; hasDirective: boolean } {
   let i = from;
   let hasDirective = false;
   while (i < src.length) {
     if (isBlank(src.charCodeAt(i))) {
-      i = scanWhile(src, i, isBlank);
+      const end = scanWhile(src, i, isBlank);
+      probe?.lexed(i, end, 'statements');
+      i = end;
       continue;
     }
     const dir = src.startsWith('%%', i) ? lexer.directiveAt(i) : undefined;
     if (dir === undefined) break;
     w.push(Kind.Directive, i, dir);
+    probe?.lexed(i, dir, 'statements');
     i = dir;
     hasDirective = true;
   }
   return { pos: i, hasDirective };
 }
 
-function scanToLineEnd(src: string, from: number, lexer: JsonLexer, w: TokenWriter): number {
+export function scanToLineEnd(
+  src: string,
+  from: number,
+  lexer: JsonLexer,
+  w: TokenWriter,
+  probe?: Probe
+): number {
   let i = from;
   while (i < src.length) {
+    const outer = lexer.statement ?? 'statements';
     lexer.scan(i);
     if (lexer.kind !== undefined) w.push(lexer.kind, i, lexer.end);
+    probe?.lexed(i, lexer.end, TEXT_MODES[lexer.kind ?? -1] ?? outer);
     i = lexer.end;
     if (lexer.kind === Kind.Newline) break;
   }
   return i;
 }
 
-function scanYamlStatementLines(
+export function scanYamlStatementLines(
   src: string,
   from: number,
   lexer: JsonLexer,
-  w: TokenWriter
+  w: TokenWriter,
+  probe?: Probe
 ): number {
   let lineStart = from;
   while (lineStart < src.length) {
-    const { pos, hasDirective } = skipLinePrefix(src, lineStart, lexer, w);
+    const { pos, hasDirective } = skipLinePrefix(src, lineStart, lexer, w, probe);
     if (pos >= src.length) return src.length;
     const nl = newlineAt(src, pos);
     if (nl > 0) {
       w.push(Kind.Newline, pos, pos + nl);
+      probe?.lexed(pos, pos + nl, 'statements');
       lineStart = pos + nl;
       continue;
     }
     if (!src.startsWith('%%', pos) && !isYamlStatementStart(src, pos)) {
       return hasDirective ? pos : lineStart;
     }
-    lineStart = scanToLineEnd(src, pos, lexer, w);
+    lineStart = scanToLineEnd(src, pos, lexer, w, probe);
   }
   return src.length;
 }

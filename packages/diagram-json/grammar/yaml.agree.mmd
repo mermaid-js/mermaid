@@ -1,0 +1,23 @@
+---
+title: Services
+---
+yaml
+%% configuration statements before the body
+direction TB
+classDef hot fill:#fff5ad,stroke:#ca8a04
+class services.web hot
+accDescr {
+  Service topology
+}
+---
+# YAML document body
+services:
+  web:
+    image: nginx
+    ports: [80, 443]
+  db: &db
+    image: postgres
+    replicas: 2
+    active: true
+    notes: null
+  replica: *db
