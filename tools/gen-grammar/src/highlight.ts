@@ -297,6 +297,9 @@ function headerRegion(
   return rule;
 }
 
+/** `rule` with the scope `name`, if there is one. */
+const named = (rule: object, name: string | undefined): object => (name ? { ...rule, name } : rule);
+
 export function textMate(g: Grammar, names: HighlightNames): object {
   const suffix = `.${names.id}`;
   // Oniguruma's `(?i)` makes the rest of the (group of the) pattern ignore case.
@@ -415,30 +418,29 @@ export function textMate(g: Grammar, names: HighlightNames): object {
   // Each rule is defined once in the repository; modes include the rules they use.
   const ruleKey = (r: LexRule) => `${g.triviaRules.includes(r) ? 'trivia' : 'rule'}-${r.index}`;
   const header = headerModes(g);
-  const define = (orig: LexRule, seen = false): string | undefined => {
-    const key = seen ? `seen-${ruleKey(orig)}` : ruleKey(orig);
-    if (key in repository) return key;
-    const r = seen ? seenView(g, orig) : orig;
+  /** The repository entry of rule `r`, or none for a rule that matches only empty text. */
+  const build = (r: LexRule): object | undefined => {
     const target = pushTarget(r);
     const name = scope(r);
     const span = spanOf(r);
     if (target !== undefined && has(r, 'push-once') && header.has(target)) {
-      repository[key] = headerRegion(tm(r.pattern), name, target, endOf(target));
-      return key;
+      return headerRegion(tm(r.pattern), name, target, endOf(target));
     }
-    if (span) {
-      const rule = { begin: tm(span.begin), end: tm(span.end) };
-      repository[key] = name ? { ...rule, name } : rule;
-      return key;
-    }
+    if (span) return named({ begin: tm(span.begin), end: tm(span.end) }, name);
     if (target === undefined) {
       const pattern = progressPattern(r);
-      if (pattern === undefined) return undefined;
-      repository[key] = name ? { match: tm(pattern), name } : { match: tm(pattern) };
-      return key;
+      return pattern === undefined ? undefined : named({ match: tm(pattern) }, name);
     }
-    repository[key] =
-      switchesIn(g, target).length > 0 ? chain(tm(r.pattern), scope(r), target) : scoped(r, target);
+    return switchesIn(g, target).length > 0
+      ? chain(tm(r.pattern), name, target)
+      : scoped(r, target);
+  };
+  const define = (orig: LexRule, seen = false): string | undefined => {
+    const key = seen ? `seen-${ruleKey(orig)}` : ruleKey(orig);
+    if (key in repository) return key;
+    const rule = build(seen ? seenView(g, orig) : orig);
+    if (rule === undefined) return undefined;
+    repository[key] = rule;
     return key;
   };
   for (const mode of ['INITIAL', ...g.modes]) {
@@ -531,31 +533,44 @@ function monarchAction(r: LexRule, pop: boolean, headerEnd: boolean): Record<str
   return action;
 }
 
+/** A multi-line rule: it opens a state of its own, up to the first `span.end`. */
+function monarchSpan(
+  r: LexRule,
+  span: { begin: string; end: string },
+  token: string,
+  g: Grammar,
+  tokenizer: Record<string, unknown[]>
+): unknown[] {
+  const inside = `span${g.triviaRules.includes(r) ? 'Trivia' : 'Rule'}${r.index}`;
+  tokenizer[inside] = [
+    [span.end, { token, next: '@pop' }],
+    [`(?:(?!${span.end})[\\s\\S])+`, { token }],
+  ];
+  return [span.begin, { token, next: `@${inside}` }];
+}
+
+/** The rule of Monarch's state for `r`, if it has one: `r` as read in `mode`. */
+function monarchRule(
+  g: Grammar,
+  mode: string,
+  r: LexRule,
+  tokenizer: Record<string, unknown[]>
+): unknown[] | undefined {
+  const pop = mode !== 'INITIAL' && mode !== SEEN && has(r, 'pop');
+  const token = MONARCH_TOKENS[scopeOf(r) ?? ''] ?? '';
+  const span = spanOf(r);
+  if (span) return monarchSpan(r, span, token, g, tokenizer);
+  const pattern = pushTarget(r) === undefined && !pop ? progressPattern(r) : r.pattern;
+  if (pattern === undefined) return undefined;
+  return [lineBased(pattern), { token, ...monarchAction(r, pop, headerModes(g).has(mode)) }];
+}
+
 /** The rules of one Monarch state; the states of multi-line rules go to `tokenizer`. */
 function monarchRules(g: Grammar, mode: string, tokenizer: Record<string, unknown[]>): unknown[] {
-  const rules: unknown[] = [];
   const seen = mode === SEEN;
-  const headerEnd = headerModes(g).has(mode);
-  for (const rule of rulesIn(g, seen ? 'INITIAL' : mode)) {
-    const r = seen ? seenView(g, rule) : rule;
-    const pop = mode !== 'INITIAL' && !seen && has(r, 'pop');
-    const token = MONARCH_TOKENS[scopeOf(r) ?? ''] ?? '';
-    const span = spanOf(r);
-    if (span) {
-      const inside = `span${g.triviaRules.includes(r) ? 'Trivia' : 'Rule'}${r.index}`;
-      rules.push([span.begin, { token, next: `@${inside}` }]);
-      tokenizer[inside] = [
-        [span.end, { token, next: '@pop' }],
-        [`(?:(?!${span.end})[\\s\\S])+`, { token }],
-      ];
-      continue;
-    }
-    const pattern = pushTarget(r) === undefined && !pop ? progressPattern(r) : r.pattern;
-    if (pattern !== undefined) {
-      rules.push([lineBased(pattern), { token, ...monarchAction(r, pop, headerEnd) }]);
-    }
-  }
-  return rules;
+  return rulesIn(g, seen ? 'INITIAL' : mode)
+    .map((rule) => monarchRule(g, mode, seen ? seenView(g, rule) : rule, tokenizer))
+    .filter((rule) => rule !== undefined);
 }
 
 export function monarch(g: Grammar, names: HighlightNames): object {
