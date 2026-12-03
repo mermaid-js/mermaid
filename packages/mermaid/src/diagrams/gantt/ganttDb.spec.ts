@@ -210,6 +210,18 @@ describe('when using the ganttDb', function () {
     expect(tasks[0].task).toEqual('task1');
   });
 
+  it('keeps zero-length milestone dates when dependent tasks use after and until', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.addTask('deadline A', 'milestone,crit,deadlineA,2024-02-01,0');
+    ganttDb.addTask('deadline B', 'milestone,crit,deadlineB,2024-02-15,0');
+    ganttDb.addTask('project B', 'projectB,after deadlineA,until deadlineB');
+    const tasks = ganttDb.getTasks();
+    expect(tasks[0].endTime).toEqual(new Date(2024, 1, 1));
+    expect(tasks[1].endTime).toEqual(new Date(2024, 1, 15));
+    expect(tasks[2].startTime).toEqual(new Date(2024, 1, 1));
+    expect(tasks[2].endTime).toEqual(new Date(2024, 1, 15));
+  });
+
   it('should ignore weekends', function () {
     ganttDb.setDateFormat('YYYY-MM-DD');
     ganttDb.setExcludes('weekends 2019-02-06,friday');

@@ -426,8 +426,9 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
 
   // Fall back to non-strict parsing, mirroring getStartDate. This handles
   // dates that do not match the configured dateFormat exactly, e.g. a date
-  // without a time when the dateFormat includes one.
-  const fallbackDate = parseFallbackDate(str);
+  // without a time when the dateFormat includes one. Bare numbers such as
+  // milestone's 0 must not be reinterpreted as calendar dates.
+  const fallbackDate = /^\d+$/.test(str) ? null : parseFallbackDate(str);
   if (fallbackDate) {
     if (inclusive) {
       return fallbackDate.add(1, 'd').toDate();
