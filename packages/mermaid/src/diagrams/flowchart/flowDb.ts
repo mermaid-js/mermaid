@@ -1073,6 +1073,12 @@ You have to call mermaid.initialize.`
         return { type: 'INVALID', stroke: 'INVALID' };
       }
 
+      // A double-headed link token (e.g. `<-->`) already carries a head at
+      // both ends, so it contradicts any head on the start link (e.g. the
+      // `o` in `o-- text <-->`) — the pair was INVALID before this change.
+      if (startInfo.type !== 'arrow_open' && info.type.startsWith('double_')) {
+        return { type: 'INVALID', stroke: 'INVALID' };
+      }
       const startType = startInfo.type !== 'arrow_open' ? startInfo.type : info.startType;
 
       if (!startType) {
@@ -1101,7 +1107,12 @@ You have to call mermaid.initialize.`
       return startInfo;
     }
     // No start link: a head character at the start of the link itself is
-    // the arrowhead at the start of the edge (e.g. `o-->`).
+    // the arrowhead at the start of the edge (e.g. `o-->`). A start head
+    // with no head at the end (e.g. `o---`) has nothing to pair with, so
+    // it is INVALID; ordinary `---` has no start head and stays valid.
+    if (info.startType && info.type === 'arrow_open') {
+      return { type: 'INVALID', stroke: 'INVALID' };
+    }
     if (info.startType && info.startType !== info.type && info.type !== 'arrow_open') {
       return {
         type: `arrow_${info.startType.replace('arrow_', '')}_${info.type.replace('arrow_', '')}`,
