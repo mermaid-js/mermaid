@@ -408,6 +408,11 @@ describe('grid: groups (develop groups.spec)', () => {
     expect(cells(model, ['orphan', 'peer'])).toEqual({ orphan: [0, 1], peer: [0, 0] });
   });
 
+  it('rejects a group that holds itself, as it does a 2-cycle', () => {
+    const g = graph([leaf('n', 40, 20, undefined, 'a')], [group('a', undefined, 'a')]);
+    expect(() => run(g)).toThrow(RangeError);
+  });
+
   it('rejects groups that hold each other', () => {
     const g = graph([], [group('a', undefined, 'b'), group('b', undefined, 'a')]);
     expect(() => run(g)).toThrow(RangeError);

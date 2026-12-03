@@ -127,7 +127,8 @@ export function layoutFrame(
   insets: Insets,
   s: GridSettings
 ): Frame {
-  const stackWidths = cells.map((c) => Math.max(...c.items.map((p) => p.item.width)));
+  // `reduce`, not a spread, so a stack of any size does not overflow the call stack.
+  const stackWidths = cells.map((c) => c.items.reduce((w, p) => Math.max(w, p.item.width), 0));
   const stackHeights = cells.map(
     (c) => c.items.reduce((sum, p) => sum + p.item.height, 0) + s.cellGap * (c.items.length - 1)
   );
