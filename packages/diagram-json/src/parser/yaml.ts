@@ -470,7 +470,7 @@ function matchesCandidate(
   );
 }
 
-function stopsLookback(
+function stopsBackScan(
   isErrLine: boolean,
   lineIndent: number,
   errIndent: number,
@@ -492,7 +492,7 @@ function checkIndicatorCandidate(
   if (!isErrLine && lineIndent > errIndent) return 'skip';
   const hit = indicatorOnLine(line, indent);
   if (matchesCandidate(hit, isErrLine, lineIndent, errIndent)) return hit;
-  return stopsLookback(isErrLine, lineIndent, errIndent, trimmed) ? 'stop' : 'skip';
+  return stopsBackScan(isErrLine, lineIndent, errIndent, trimmed) ? 'stop' : 'skip';
 }
 
 function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | undefined {
