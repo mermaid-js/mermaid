@@ -66,7 +66,6 @@ export interface LinkEnds {
 
 const KEYWORDS = /* @__PURE__ */ flowKeywords([
   ['agentflow-beta', T.Graph, 'graph'],
-  ['agentflow', T.Graph, 'header'],
   ['connector', T.Connector],
   ['global', T.Global, 'blanks'],
   ['end', T.End, 'blanks'],
@@ -218,9 +217,22 @@ class AgentflowLexer extends FlowLexer {
     return true;
   }
 
+  /**
+   * The header `agentflow`, when a blank, `;` or the end follows it (`agentflow-beta` is a
+   * keyword of the table, tried by the family's rules). Only the first is the header: once it
+   * has opened the direction state, `agentflow` is node text.
+   */
+  private bareHeader(): boolean {
+    const e = this.p + 9;
+    if (!this.text.startsWith('agentflow', this.p)) return false;
+    const c = this.text.charCodeAt(e);
+    return (e >= this.n || isSpace(c) || c === SEMI) && this.graph(9);
+  }
+
   /** A comment before the header keyword, whatever it holds (D691); then the family's rules. */
   protected override initial(c: number): boolean {
     if (this.firstGraph && (c === PERCENT || isBlank(c)) && this.comment()) return true;
+    if (this.firstGraph && this.bareHeader()) return true;
     return super.initial(c);
   }
 
