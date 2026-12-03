@@ -48,6 +48,9 @@ export interface JsonAccessibilityNode extends AstNode<'AccTitle' | 'AccDescr'> 
 /** A string, a number, `true`, `false` or `null`. */
 export type JsonScalarNode = AstNode<'String' | 'Number' | 'Boolean' | 'Null'>;
 
+/** A YAML alias (`*name`). */
+export type JsonAliasNode = AstNode<'Alias'>;
+
 /** A key and its value. Its id is `key:` and the value's id; its range runs from the key to the value. */
 export interface JsonMemberNode extends AstNode<'Member'> {
   /** The key, quotes included. */
@@ -65,7 +68,7 @@ export interface JsonArrayNode extends AstNode<'Array'> {
   children: JsonValueNode[];
 }
 
-export type JsonValueNode = JsonScalarNode | JsonObjectNode | JsonArrayNode;
+export type JsonValueNode = JsonScalarNode | JsonAliasNode | JsonObjectNode | JsonArrayNode;
 
 export interface JsonDocument extends AstNode<'Document'> {
   children: (

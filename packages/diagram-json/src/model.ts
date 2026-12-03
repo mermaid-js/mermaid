@@ -59,8 +59,19 @@ export interface JsonArray extends JsonValueBase {
   readonly items: readonly JsonValue[];
 }
 
+/** A YAML alias `*name` referencing an earlier anchored node (D870). */
+export interface JsonAlias extends JsonValueBase {
+  readonly type: 'alias';
+  /** The anchor name without `*`. */
+  readonly name: string;
+  /** The AST id of the anchored node. */
+  readonly target: string;
+  /** The anchored scalar when the anchor sits on a scalar (which has no box). */
+  readonly scalar?: JsonScalar;
+}
+
 export type JsonScalar = JsonString | JsonNumber | JsonBoolean | JsonNull;
-export type JsonValue = JsonScalar | JsonObject | JsonArray;
+export type JsonValue = JsonScalar | JsonObject | JsonArray | JsonAlias;
 
 /** `classDef name styles` (#1525): a repeat of the name adds its styles. */
 export interface JsonClassDef {

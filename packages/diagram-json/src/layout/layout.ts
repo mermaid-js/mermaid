@@ -6,7 +6,7 @@
  * whose array fans out has one edge per item, all from its one port (#1523).
  */
 import type { RenderContext } from '@mermaid-js/core';
-import type { Dir, EdgePort, LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
+import type { Dir, LayoutEdge, LayoutGraph, LayoutModel, Side } from '@mermaid-js/core/layout';
 import { checkColor, type CheckedStyle, type SafeColor } from '@mermaid-js/core/svg';
 import { Style } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel, Measurer, StyleBits } from '@mermaid-js/core/text';
@@ -15,6 +15,7 @@ import { textStyle } from '@mermaid-js/shared/svg/graph';
 import { jsonConfigDefaults } from '../generated/config-defaults.ts';
 import type { JsonModel } from '../model.ts';
 import { alignRanks } from './align.ts';
+import { routeAliases, type AliasEdgeSpec } from './alias-route.ts';
 import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
 import { JSON_METRICS, type JsonBoxMetrics } from './metrics.ts';
 import { wrapped } from './wrap.ts';
@@ -105,7 +106,8 @@ const valueLabel = (
 /** The colour of a hex colour value that passes core's colour check; none for any other. */
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 function swatchOf(row: JsonRow): SafeColor | undefined {
-  return row.kind === 'string' && HEX.test(row.text) ? checkColor(row.text) : undefined;
+  const text = row.swatchText ?? row.text;
+  return row.kind === 'string' && HEX.test(text) ? checkColor(text) : undefined;
 }
 
 /** The style of a row in a box styled `boxStyle`: its own text part over the box's. */
@@ -193,16 +195,41 @@ function measureBox(box: JsonBox, base: FontKey, m: Measure, M: JsonBoxMetrics):
 /** The id of the edge into the box `child`: every box but the root has one. */
 export const edgeId = (child: string): string => `edge:${child}`;
 
+/** The id of an alias edge from row `rowAst` to box `target`. */
+export const aliasEdgeId = (rowAst: string, target: string): string => `alias:${rowAst}:${target}`;
+
 /**
  * Where an edge enters its child, by the direction (#1524): the middle of the header's side
  * that faces the parent in `LR` and `RL`, the middle of the top in `TB` and of the bottom in
- * `BT`.
+ * `BT`. For an untitled root box targeted by an alias back-edge, enters the middle of the side.
  */
-function targetPort(child: BoxView, direction: Dir): EdgePort {
+function targetPort(
+  child: BoxView,
+  direction: Dir
+): { readonly offset: number; readonly side: Side } {
   if (direction === 'TB' || direction === 'BT') {
     return { offset: child.width / 2, side: direction === 'TB' ? 'top' : 'bottom' };
   }
-  return { offset: child.headerHeight / 2, side: direction === 'LR' ? 'left' : 'right' };
+  const offset = child.headerHeight > 0 ? child.headerHeight / 2 : child.height / 2;
+  return { offset, side: direction === 'LR' ? 'left' : 'right' };
+}
+
+function pushRowEdges(
+  box: BoxView,
+  { row, y, height }: BoxView['rows'][number],
+  byId: ReadonlyMap<string, BoxView>,
+  direction: Dir,
+  includeAliases: boolean,
+  edges: LayoutEdge[]
+): void {
+  const offset = y + height / 2;
+  const targets = row.children ?? (includeAliases ? row.aliases : undefined);
+  if (!targets) return;
+  const makeId = row.children ? edgeId : (id: string) => aliasEdgeId(row.ast, id);
+  for (const id of targets) {
+    const child = byId.get(id);
+    if (child) edges.push(edge(makeId(child.id), box, child, offset, direction));
+  }
 }
 
 /**
@@ -210,24 +237,25 @@ function targetPort(child: BoxView, direction: Dir): EdgePort {
  * out share their row's port. It leaves the row's middle on the side that faces the child, and
  * enters the child as {@link targetPort} says.
  */
-function edgesOf(boxes: readonly BoxView[], direction: Dir): LayoutEdge[] {
+function edgesOf(boxes: readonly BoxView[], direction: Dir, includeAliases = true): LayoutEdge[] {
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const edges: LayoutEdge[] = [];
   for (const box of boxes) {
-    for (const { row, y, height } of box.rows) {
-      for (const id of row.children ?? []) {
-        const child = byId.get(id);
-        if (child) edges.push(edge(box, child, y + height / 2, direction));
-      }
-    }
+    for (const rv of box.rows) pushRowEdges(box, rv, byId, direction, includeAliases, edges);
   }
   return edges;
 }
 
-/** The edge from the row of `box` at `offset` to `child`. */
-function edge(box: BoxView, child: BoxView, offset: number, direction: Dir): LayoutEdge {
+/** The edge `id` from the row of `box` at `offset` to `child`. */
+function edge(
+  id: string,
+  box: BoxView,
+  child: BoxView,
+  offset: number,
+  direction: Dir
+): LayoutEdge {
   return {
-    id: edgeId(child.id),
+    id,
     source: box.id,
     target: child.id,
     minLen: 1,
@@ -290,7 +318,7 @@ export function prepareJson(
   const graph: LayoutGraph = {
     direction: model.direction,
     nodes: boxes.map((b) => ({ id: b.id, width: b.width, height: b.height })),
-    edges: edgesOf(boxes, model.direction),
+    edges: edgesOf(boxes, model.direction, M.grid === undefined),
     groups: [],
     spacing: { ...M.spacing },
     diagramPadding: M.diagramPadding,
@@ -301,9 +329,56 @@ export function prepareJson(
   return { boxes, graph };
 }
 
+function boxHasSingleTarget(box: BoxView): boolean {
+  const targets = new Set<string>();
+  for (const { row } of box.rows) {
+    for (const id of row.children ?? row.aliases ?? []) targets.add(id);
+  }
+  return targets.size === 1;
+}
+
+function pushRowAliasSpecs(
+  box: BoxView,
+  { row, y, height }: BoxView['rows'][number],
+  byId: ReadonlyMap<string, BoxView>,
+  direction: Dir,
+  singleTargetOfBox: boolean,
+  specs: AliasEdgeSpec[]
+): void {
+  const targets = row.aliases;
+  if (!targets?.length) return;
+  const sourceOffset = y + height / 2;
+  for (const id of targets) {
+    const targetBox = byId.get(id);
+    if (!targetBox) continue;
+    const tp = targetPort(targetBox, direction);
+    specs.push({
+      id: aliasEdgeId(row.ast, targetBox.id),
+      source: box.id,
+      target: targetBox.id,
+      sourceOffset,
+      targetSide: tp.side,
+      targetOffset: tp.offset,
+      rowTargets: targets,
+      singleTargetOfBox,
+    });
+  }
+}
+
+function aliasSpecsOf(boxes: readonly BoxView[], direction: Dir): AliasEdgeSpec[] {
+  const byId = new Map(boxes.map((b) => [b.id, b]));
+  const specs: AliasEdgeSpec[] = [];
+  for (const box of boxes) {
+    const single = boxHasSingleTarget(box);
+    for (const rv of box.rows) pushRowAliasSpecs(box, rv, byId, direction, single, specs);
+  }
+  return specs;
+}
+
 /**
  * Measures the model and lays it out, in px unless `metrics` says otherwise, the boxes of a rank
- * aligned on their incoming side (#1539).
+ * aligned on their incoming side (#1539), and routes any alias back-edges or self-cycles cleanly
+ * around boxes (#1632).
  */
 export function layoutJson(
   model: JsonModel,
@@ -311,5 +386,14 @@ export function layoutJson(
   metrics?: JsonBoxMetrics
 ): JsonLayout {
   const json = prepareJson(model, ctx, metrics);
-  return { ...alignRanks(ctx.layout(json.graph), json.graph.edges), json };
+  const aligned = alignRanks(ctx.layout(json.graph), json.graph.edges);
+  const routed =
+    metrics?.grid === undefined
+      ? routeAliases(
+          aligned,
+          aliasSpecsOf(json.boxes, model.direction),
+          json.graph.diagramPadding ?? 0
+        )
+      : aligned;
+  return { ...routed, json };
 }
