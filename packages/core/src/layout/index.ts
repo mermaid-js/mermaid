@@ -7,6 +7,7 @@ export type {
   EdgeRouting,
   EdgePort,
   EndMarker,
+  GridPlacement,
   LayoutContext,
   LayoutEdge,
   LayoutEngine,

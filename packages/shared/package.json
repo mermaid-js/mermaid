@@ -166,6 +166,11 @@
       "types": "./dist/layout/pin.d.ts",
       "default": "./dist/layout/pin.js"
     },
+    "./layout/placement": {
+      "mermaid-source": "./src/layout/placement.ts",
+      "types": "./dist/layout/placement.d.ts",
+      "default": "./dist/layout/placement.js"
+    },
     "./layout/symbol-end": {
       "mermaid-source": "./src/layout/symbol-end.ts",
       "types": "./dist/layout/symbol-end.d.ts",

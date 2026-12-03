@@ -6,6 +6,7 @@
 import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { withPlacements } from '@mermaid-js/shared/layout/placement';
 import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { pointTrim } from '@mermaid-js/shared/svg/arrowheads';
@@ -191,13 +192,31 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const nest = nesting(model, rootDir);
   const { views, groups, nodes } = nodeViews(model, nest, m);
   const edges = edgeViews(model, nest.collapsedInto, views, m);
-  const graph = withConfigPins(
-    layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
+  const warn = (w: { code: string; message: string }) => ctx.warn(w);
+  const graph = withPlacements(
+    withConfigPins(
+      layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
+      ctx.config,
+      warn
+    ),
     ctx.config,
-    (w) => ctx.warn(w)
+    warn,
+    {
+      dataOf: (id, group) => (group ? nest.subgraphs.get(id) : views.get(id)?.vertex)?.metadata,
+      known: (key, group) => SHAPE_DATA_KEYS.has(key) || (group && GROUP_DATA_KEYS.has(key)),
+    }
   );
   return { graph, groups, nodes, edges, views, pads: m.pads };
 }
+
+/** The `@{ … }` keys a flowchart node knows; with `layout: grid` any other warns (v12). */
+const SHAPE_DATA_KEYS: ReadonlySet<string> = new Set(
+  'shape label labelType icon form pos img w h x y constraint priority assigned ticket view row column horizontalAlign verticalAlign'.split(
+    ' '
+  )
+);
+/** The keys only a subgraph knows. */
+const GROUP_DATA_KEYS: ReadonlySet<string> = new Set(['algorithm', 'titlePosition']);
 
 /** The classes every vertex's style starts from. */
 const NODE_CLASSES = ['default', 'node'] as const;

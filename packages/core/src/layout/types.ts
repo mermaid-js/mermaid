@@ -63,6 +63,22 @@ export interface LayoutNode {
    * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
    */
   pin?: { x: number; y: number };
+  /** Where the author placed the node in the `grid` engine's cells (D871). See {@link GridPlacement}. */
+  placement?: GridPlacement;
+}
+
+/**
+ * Where an author placed a node or group for the `grid` engine (D871): a row and column track of
+ * its direct parent group's grid (safe integers, any sign; ordered tracks, not offsets) and its
+ * alignment in the cell. Each part is optional. Diagrams fill it with `withPlacements` of the
+ * shared package's `layout/placement`, the only code that reads the syntax, and only when `grid`
+ * lays the diagram out. Every other engine ignores it, without a warning, as v12 did.
+ */
+export interface GridPlacement {
+  row?: number;
+  column?: number;
+  horizontalAlign?: 'left' | 'center' | 'right';
+  verticalAlign?: 'top' | 'center' | 'bottom';
 }
 
 export interface LayoutEdge {
@@ -174,6 +190,8 @@ export interface LayoutGroup {
    * written. An engine that cannot lay a group out with another algorithm ignores it.
    */
   algorithm?: string;
+  /** Where the author placed the group in its parent's grid (D871); as `LayoutNode.placement`. */
+  placement?: GridPlacement;
 }
 
 export interface LayoutSpacing {

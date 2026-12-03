@@ -145,7 +145,7 @@ function defaultsOf(root: RootSchema, node: SchemaNode): unknown {
  * Sections of core's own layout engines (D533): no package owns them, so their defaults resolve
  * in core, as a layout plugin's fragment defaults do (`elk.lineHops`, D537).
  */
-export const CORE_SECTIONS: ReadonlySet<string> = new Set(['swimlane']);
+export const CORE_SECTIONS: ReadonlySet<string> = new Set(['swimlane', 'grid']);
 
 function coreDefaults(root: RootSchema): Record<string, unknown> {
   const sections = new Set(sectionKeys(root));
