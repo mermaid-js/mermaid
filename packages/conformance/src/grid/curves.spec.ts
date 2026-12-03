@@ -1,6 +1,6 @@
 // `grid.curve`, `grid.edgeCornerRadius` and `grid.lineHops` (D878; spec
-// mermaid-js/mermaid-v13#1648, ticket G4 mermaid-js/mermaid-v13#1652), through the public render,
-// after the WIP spec of the stopped G4 implementer. The engine applies v12's defaults (`rounded`, 5)
+// mermaid-js/mermaid-v13#1648, ticket G4 mermaid-js/mermaid-v13#1652), through the public render.
+// The engine applies v12's defaults (`rounded`, 5)
 // and sets the curve and radius on each model edge, which every graph type draws over its own;
 // core's hop step applies `grid.lineHops`' default, `arc`, with D537's precedence.
 import { readFileSync } from 'node:fs';
@@ -109,7 +109,7 @@ describe('grid.lineHops, the engine override of the shared key (D537, D689)', ()
   });
 });
 
-describe('grid.curve and grid.edgeCornerRadius, read where the edge is drawn', () => {
+describe('grid.curve and grid.edgeCornerRadius, carried on the model', () => {
   it('draws rounded corners of radius 5 by default', async () => {
     const d = (await paths(withoutGrid(RADIUS, /curve:|edgeCornerRadius:/))).join(' ');
     expect(d).toMatch(/A5,5/);
@@ -216,6 +216,19 @@ describe('grid.curve and grid.edgeCornerRadius, read where the edge is drawn', (
       ).not.toContain('CURVE_UNKNOWN');
     });
   }
+
+  // JSON draws `step` of its own, so a `rounded` corner shows that it draws the model's curve. Hops
+  // are off, so that every arc is a corner.
+  it('draws a JSON edge with grid.curve, over its own step', async () => {
+    const json = (curve: string) =>
+      paths(
+        `---\nconfig:\n  layout: grid\n  grid:\n    lineHops: false\n    curve: ${curve}\n---\njson\n{"a": {"b": 1, "c": [1, 2]}, "d": {"e": 3}}\n`
+      );
+    const rounded = (await json('rounded')).join(' ');
+    expect(rounded).not.toBe('');
+    expect(rounded).toMatch(/A5,5/);
+    expect((await json('linear')).join(' ')).not.toMatch(/[ACQ]/);
+  });
 
   it('leaves the curves of another layout alone', async () => {
     const layered = STEP.replace('layout: grid', 'layout: layered');
