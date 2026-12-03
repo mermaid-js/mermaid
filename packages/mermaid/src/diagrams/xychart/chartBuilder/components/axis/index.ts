@@ -8,6 +8,7 @@ import type {
 import { isBandAxisData } from '../../interfaces.js';
 import { TextDimensionCalculatorWithFont } from '../../textDimensionCalculator.js';
 import { BandAxis } from './bandAxis.js';
+import type { AxisBreakMark } from './breaks.js';
 import { LinearAxis } from './linearAxis.js';
 
 export type AxisPosition = 'left' | 'right' | 'top' | 'bottom';
@@ -19,6 +20,7 @@ export interface Axis extends ChartComponent {
   getTickDistance(): number;
   recalculateOuterPaddingToDrawBar(): void;
   setRange(range: [number, number]): void;
+  getBreaks(): AxisBreakMark[];
 }
 
 export function getAxis(
@@ -34,7 +36,8 @@ export function getAxis(
       axisThemeConfig,
       data.categories,
       data.title,
-      textDimensionCalculator
+      textDimensionCalculator,
+      data.breaks
     );
   }
   return new LinearAxis(
@@ -42,6 +45,7 @@ export function getAxis(
     axisThemeConfig,
     [data.min, data.max],
     data.title,
-    textDimensionCalculator
+    textDimensionCalculator,
+    data.breaks
   );
 }
