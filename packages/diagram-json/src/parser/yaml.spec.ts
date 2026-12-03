@@ -564,4 +564,16 @@ describe('YAML error diagnostics (#1627)', () => {
     expect(problem('yaml\na: [1\nb: &x 2')).toMatchObject({ count: 1, line: 2, column: 4 });
     expect(problem('yaml\na: 1\n? b\n---\nc: 3')).toMatchObject({ count: 1, line: 3, column: 1 });
   });
+
+  it('reports only the YAML_SYNTAX error without leaking YAML_DUPLICATE_KEY when duplicate keys precede an error (#1630)', () => {
+    expect(problem('yaml\na: 1\na: 2\nb: [1\n')).toEqual({
+      count: 1,
+      codes: ['YAML_SYNTAX/error'],
+      line: 4,
+      column: 4,
+      message: 'Invalid YAML: this `[` is never closed with `]`.',
+      root: undefined,
+      astTypes: ['Header'],
+    });
+  });
 });

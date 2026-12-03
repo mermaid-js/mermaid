@@ -47,6 +47,8 @@ function refNameEnd(s: string, pos: number, limit: number): number {
  * order with a warning diagnostic (`duplicateKeys: true`) instead of failing.
  */
 class DuplicateYamlReader extends YamlReader {
+  private readonly dupStarts = new Set<number>();
+
   constructor(
     src: string,
     start: number,
@@ -60,11 +62,19 @@ class DuplicateYamlReader extends YamlReader {
 
   protected override onDup(key: string, start: number, end: number, fatal: boolean): boolean {
     if (!this.duplicateKeys) return super.onDup(key, start, end, fatal);
-    this.diagnostics.warning('YAML_DUPLICATE_KEY', `Duplicate mapping key \`${key}\`.`, {
-      start,
-      end,
-    });
+    if (!this.dupStarts.has(start)) {
+      this.dupStarts.add(start);
+      this.diagnostics.warning('YAML_DUPLICATE_KEY', `Duplicate mapping key \`${key}\`.`, {
+        start,
+        end,
+      });
+    }
     return true;
+  }
+
+  override readTree(): YamlValue {
+    this.dupStarts.clear();
+    return super.readTree();
   }
 }
 

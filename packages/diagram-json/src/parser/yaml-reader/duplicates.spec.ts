@@ -137,6 +137,23 @@ describe('parseYamlDocument duplicateKeys option (D871, #1630)', () => {
       ['YAML_SYNTAX', 'error'],
       ['YAML_SYNTAX', 'error'],
     ]);
+
+    const restarted = parseYamlDocument('  a: 1\nb: 2\nb: 3\n', {
+      tree: true,
+      duplicateKeys: true,
+    });
+    expect(restarted.value).toEqual({ a: 1, b: 2 });
+    expect(
+      (restarted.root as YamlMapNode).pairs.map((p) => [p.key, (p.value as YamlScalarNode).value])
+    ).toEqual([
+      ['a', 1],
+      ['b', 2],
+      ['b', 3],
+    ]);
+    expect(restarted.diagnostics.map((d) => [d.code, d.severity, d.range.start])).toEqual([
+      ['YAML_SYNTAX', 'error', 7],
+      ['YAML_DUPLICATE_KEY', 'warning', 12],
+    ]);
   });
 
   it('combines orthogonally with anchors (neither, either, or both)', () => {
