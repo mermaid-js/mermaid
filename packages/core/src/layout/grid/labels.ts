@@ -22,8 +22,9 @@ const rectAt = (p: Point, s: Size): Rect => ({
   y1: p.y + s.height / 2,
 });
 
+// Strict, so a label of no width inside a box still overlaps it.
 const overlaps = (a: Rect, b: Rect): boolean =>
-  a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  !(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0);
 
 /** The first wall a label of `size` at `p` would cover. */
 const hit = (walls: readonly Rect[], p: Point, size: Size): Rect | undefined => {
@@ -41,6 +42,18 @@ const along = (a: Point, b: Point, t: number): Point => ({
 
 const length = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
+/** The places on the run from `a` to `b` and beside it, middle first, then quarters and eighths. */
+function spotsOn(a: Point, b: Point, size: Size): Point[] {
+  const up = upright(a, b);
+  const off = (up ? size.width : size.height) / 2 + CLEAR;
+  return [1 / 2, 1 / 4, 3 / 4, 1 / 8, 7 / 8].flatMap((t) => {
+    const c = along(a, b, t);
+    return [0, 1, -1].map((side) =>
+      up ? { x: c.x + side * off, y: c.y } : { x: c.x, y: c.y + side * off }
+    );
+  });
+}
+
 /** The first clear place on a run of `points` or beside it, longest run first. */
 function onRuns(points: readonly Point[], size: Size, walls: readonly Rect[]): Point | undefined {
   const runs = points.slice(1).map((_, k) => k);
@@ -48,16 +61,8 @@ function onRuns(points: readonly Point[], size: Size, walls: readonly Rect[]): P
     (a, b) => length(points[b]!, points[b + 1]!) - length(points[a]!, points[a + 1]!) || a - b
   );
   for (const k of runs) {
-    const [a, b] = [points[k]!, points[k + 1]!];
-    const up = upright(a, b);
-    const off = (up ? size.width : size.height) / 2 + CLEAR;
-    for (const t of [1 / 2, 1 / 4, 3 / 4, 1 / 8, 7 / 8]) {
-      const c = along(a, b, t);
-      for (const side of [0, 1, -1]) {
-        const p = up ? { x: c.x + side * off, y: c.y } : { x: c.x, y: c.y + side * off };
-        if (!hit(walls, p, size)) return p;
-      }
-    }
+    const spot = spotsOn(points[k]!, points[k + 1]!, size).find((p) => !hit(walls, p, size));
+    if (spot) return spot;
   }
   return undefined;
 }
