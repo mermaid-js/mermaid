@@ -45,7 +45,7 @@ const WARNINGS: Readonly<Record<string, readonly string[]>> = {
     'GRID_PLACEMENT_UNKNOWN_ID',
   ],
   // `C` names nothing in the diagram.
-  'grid/pr-check/11-nested-groups-edges-to-outer-node.mmd': ['GRID_PLACEMENT_UNKNOWN_ID'],
+  'grid/nightly-check/11-nested-groups-edges-to-outer-node.mmd': ['GRID_PLACEMENT_UNKNOWN_ID'],
   // `securityLevel` is the integrator's (v12 ignored it in front matter silently).
   'grid/nightly-check/22-html-label.mmd': ['CONFIG_SECURE_KEY'],
   'grid/pr-check/06-flowchart-edges-to-and-from-subgraphs.mmd': ['CONFIG_SECURE_KEY'],
@@ -54,7 +54,7 @@ const WARNINGS: Readonly<Record<string, readonly string[]>> = {
   // `look` is removed (D153); HTML labels are a plugin (D694).
   'grid/nightly-check/27-mindmap-occurrence-indexed-placement.mmd': ['LOOK_REMOVED'],
   'grid/nightly-check/34-labelled-self-loop-near-neighbours.mmd': ['CONFIG_REMOVED_KEY'],
-  'grid/pr-check/08-flowchart-svg-labels.mmd': ['CONFIG_REMOVED_KEY'],
+  'grid/nightly-check/08-flowchart-svg-labels.mmd': ['CONFIG_REMOVED_KEY'],
 };
 
 const plain = (m: LayoutModel) =>
