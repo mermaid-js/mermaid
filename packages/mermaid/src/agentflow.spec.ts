@@ -41,6 +41,13 @@ const codes = (r: { readonly warnings: readonly { readonly code: string }[] }) =
 const init = (config: string, text = TEXT) => `%%{init: ${config}}%%\n${text}`;
 
 describe('agentflow diagrams through the public API (#550)', () => {
+  it('renders a diagram that starts with the bare agentflow keyword', async () => {
+    const result = await createMermaid().render('a0', TEXT.replace('agentflow-beta', 'agentflow'));
+    expect(result.diagramType).toBe('agentflow');
+    expect(result.svg).toContain('aria-roledescription="agentflow"');
+    expect(count(result.svg, /<g class="node default af-kind-/g)).toBe(6);
+  });
+
   it('renders agentflow-beta, where it was UNSUPPORTED_DIAGRAM before the port', async () => {
     const result = await createMermaid().render('a1', TEXT);
     expect(result.diagramType).toBe('agentflow');
@@ -79,14 +86,17 @@ describe('agentflow diagrams through the public API (#550)', () => {
     // c4-beta (spec #730) sits right after it, before c4.
     expect(types.indexOf('c4beta')).toBe(types.indexOf('agentflow') + 1);
     expect(DETECTORS.find((d) => d.type === 'agentflow')?.pattern.source).toBe(
-      '^\\s*agentflow-beta\\b'
+      '^\\s*agentflow(?:-beta)?(?=\\s|;|$)'
     );
     const m = createMermaid();
-    // Case-sensitive, with a word boundary, as v12's `/^\s*agentflow-beta\b/`.
+    // Case-sensitive, a blank, `;` or the end after the keyword, as v12's 12.4.0
+    // `/^\s*agentflow(?:-beta)?(?=\s|;|$)/`.
     expect(m.detectType('  agentflow-beta LR\n  a')).toBe('agentflow');
     expect(m.detectType('agentflow-beta\n  a')).toBe('agentflow');
+    expect(m.detectType('agentflow\n  a')).toBe('agentflow');
     expect(() => m.detectType('agentflow-betas\n  a')).toThrow();
-    expect(() => m.detectType('agentflow\n  a')).toThrow();
+    expect(() => m.detectType('agentflows\n  a')).toThrow();
+    expect(() => m.detectType('agentflow-alpha\n  a')).toThrow();
     expect(() => m.detectType('Agentflow-beta\n  a')).toThrow();
   });
 

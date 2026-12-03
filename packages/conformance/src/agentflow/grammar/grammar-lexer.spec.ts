@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEXICAL_ERROR } from '../../jison/oracle.ts';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
-import {
-  agentflowCases,
-  agentflowCorpus,
-  BARE_KEYWORD_CASE,
-  HEADER_COMMENT_CASE,
-  underBareKeyword,
-} from '../corpus.ts';
+import { agentflowCases, agentflowCorpus, HEADER_COMMENT_CASE } from '../corpus.ts';
 import { asJison, grammarTokens } from './agentflow-grammar.ts';
 
 /** D463: the cases with a lone `%` in a label, which mermaid\@12.2.0 failed to lex. */
@@ -27,9 +21,7 @@ const LONE_PERCENT = [
  * mermaid\@12's jison token stream (names and images, unnormalised) on the text v12's lexer
  * received, over the e2e fixtures, the v12 spec strings and the cases, but for D463's lone `%`
  * in a label (12.2.0 stops there with a lexical error; the grammar reads it as label text) and
- * D691's comments before the header (12.2.0 reads a `direction` or a link id there), and the
- * cases under mermaid 12.4.0's bare `agentflow` header, which the grammar does not know until
- * mermaid-js/mermaid-v13#1640 ports it.
+ * D691's comments before the header (12.2.0 reads a `direction` or a link id there).
  */
 describe('agentflow grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
@@ -50,7 +42,6 @@ describe('agentflow grammar lexer', () => {
     const diffs: string[] = [];
     const percent: string[] = [];
     const headerComments: string[] = [];
-    const bareKeyword: string[] = [];
     let compared = 0;
     for (const item of [...(await agentflowCorpus()), ...agentflowCases()]) {
       const v12 = (await oracle.tokens(item.source, { keepAppendedNewline: true }))?.map(
@@ -68,10 +59,6 @@ describe('agentflow grammar lexer', () => {
         headerComments.push(item.id);
         continue;
       }
-      if (BARE_KEYWORD_CASE.test(item.id) && underBareKeyword(v12)) {
-        bareKeyword.push(item.id);
-        continue;
-      }
       let at = 0;
       while (JSON.stringify(ours[at]) === JSON.stringify(v12[at])) at++;
       const show = (t: [string, string][]) =>
@@ -85,7 +72,5 @@ describe('agentflow grammar lexer', () => {
     expect(diffs).toEqual([]);
     expect(percent.sort()).toEqual(LONE_PERCENT);
     expect(headerComments).toHaveLength(3);
-    // #1640: the nine cases under the bare `agentflow` header.
-    expect(bareKeyword).toHaveLength(9);
   }, 120_000);
 });

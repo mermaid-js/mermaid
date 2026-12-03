@@ -24,14 +24,15 @@ export const DETECTORS_PATH = join(ROOT, 'packages/mermaid/src/generated/detecto
 
 /**
  * v12 detectors in registration order (`diagram-api/diagram-orchestration.ts` @ 12.2.0, with
- * `includeLargeFeatures`): [type, regex source, flags]. The `---` and `error` pseudo diagrams
+ * `includeLargeFeatures`; agentflow's is 12.4.0's, mermaid-js/mermaid#8834): [type, regex
+ * source, flags]. The `---` and `error` pseudo diagrams
  * are handled by the registry itself.
  */
 export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['flowchart-elk', '^\\s*flowchart-elk', ''],
   ['mindmap', '^\\s*mindmap', ''],
   ['architecture', '^\\s*architecture', ''],
-  ['agentflow', '^\\s*agentflow-beta\\b', ''],
+  ['agentflow', '^\\s*agentflow(?:-beta)?(?=\\s|;|$)', ''],
   // c4-beta (spec #730): a type v12 12.2.0 lacks, so `detection.spec.ts` has no oracle for it. It
   // sits before `c4`, as the prototype orders them. The pattern and D451's are disjoint.
   ['c4beta', '^\\s*c4-beta(?![\\w-])', ''],

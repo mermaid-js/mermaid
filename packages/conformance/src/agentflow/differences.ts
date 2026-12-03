@@ -10,7 +10,7 @@ import type { CorpusItem } from '../types.ts';
  * v12's and only a diagnostic differs: v13 warns where v12 was silent, or warns where v12
  * reported an error (spec #523). Each source is accepted by both, has v12's semantic model, and
  * gives the listed v13 diagnostics. The differences in accept/reject or in the model are in
- * `divergences/agentflow.json` (D463, YAML anchors, the bare keyword of #1640) and
+ * `divergences/agentflow.json` (D463, YAML anchors) and
  * `parity.spec.ts`.
  */
 export const DIFFERENCES: { id: string; source: string; codes: string[]; reason: string }[] = [

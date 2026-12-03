@@ -26,7 +26,7 @@ export const T = {
   Class: F + 15,
   Href: F + 16,
   Click: F + 17,
-  /** The `agentflow-beta` header keyword (jison `GRAPH`). */
+  /** The `agentflow` header keyword, or its alias `agentflow-beta` (jison `GRAPH`). */
   Graph: F + 18,
   Flow: F + 19,
   Connector: F + 20,

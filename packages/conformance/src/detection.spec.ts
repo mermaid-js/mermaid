@@ -67,22 +67,6 @@ const DIRECTIVE_CUT =
 /** Case name → why v13 detects otherwise than v12. */
 const DIVERGENCES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(DIRECTIVE_SPLITS.map(([n]) => [`directive: ${n}`, DIRECTIVE_CUT])),
-  // `agentflow-beta%% c`: 12.4.0's detector, `/^\s*agentflow(?:-beta)?(?=\s|;|$)/`, wants a blank,
-  // a `;` or the end after the header, where 12.2.0's `\b` took the `%`. v13 still has 12.2.0's
-  // rule; mermaid-js/mermaid-v13#1640 ports 12.4.0's and removes this entry.
-  'agentflow: comment, no line break':
-    'v12 12.4.0 rejects a header followed by `%`; v13 detects agentflow until mermaid-js/mermaid-v13#1640',
-};
-
-/**
- * The agentflow keyword cases (`AGENTFLOW_KEYWORD`) where v13 detects otherwise than v12: v12
- * 12.4.0 took the bare `agentflow` header (mermaid-js/mermaid#8834) and v13 knows only
- * `agentflow-beta`. mermaid-js/mermaid-v13#1640 ports the keyword and empties this list.
- */
-const KEYWORD_DIVERGENCES: Readonly<Record<string, string>> = {
-  'the bare keyword': 'v12 agentflow, v13 rejected',
-  'the bare keyword with no direction': 'v12 agentflow, v13 rejected',
-  'the bare keyword after leading whitespace': 'v12 agentflow, v13 rejected',
 };
 
 /** Each row's pattern, as the table writes it (`[type, source, flags]`). */
@@ -200,7 +184,7 @@ describe('first-party detection against v12 detectType (#469)', () => {
       expect(found[`directive: ${n}`], n).toMatch(/^v12 rejected, v13 /);
   });
 
-  it('reads the agentflow keyword cases as v12 does, except where #1640 is still to port', () => {
+  it('reads the agentflow keyword cases as v12 does', () => {
     const found: Record<string, string> = {};
     for (const [name, text, expected] of AGENTFLOW_KEYWORD) {
       const old = read(keywordCase(text, expected)) ?? 'rejected';
@@ -209,7 +193,7 @@ describe('first-party detection against v12 detectType (#469)', () => {
       const now = outcome((t) => v13.detectType(t), text);
       if (old !== now) found[name] = `v12 ${old}, v13 ${now}`;
     }
-    expect(found).toEqual(KEYWORD_DIVERGENCES);
+    expect(found).toEqual({});
   });
 
   it('agrees over seeded mixes of headers, comments and directives', () => {

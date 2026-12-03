@@ -20,7 +20,7 @@ import type { CorpusItem } from '../types.ts';
 /**
  * `src` with nine comment lines after every line of the body, or, for a body of two lines or
  * fewer, one through the middle of it but never inside the header line (sequence's variant
- * cut `agentflow-beta` itself there, which v12 no longer detects). v12 kept comments in the
+ * cut the header keyword itself there, which v12 no longer detects). v12 kept comments in the
  * text it lexed, so both lexers read them as `COMMENT` tokens.
  */
 export function commented(src: string): string {
@@ -28,7 +28,7 @@ export function commented(src: string): string {
   const b = src.slice(head.length);
   const lines = b.split('\n');
   if (lines.length > 2) return head + lines.join('\n' + '  %% c\n'.repeat(9));
-  const header = /agentflow-beta\b[^\n]*/.exec(b);
+  const header = /agentflow(?:-beta\b|(?=[\s;]|$))[^\n]*/.exec(b);
   const cut = Math.max(Math.floor(b.length / 2), header ? header.index + header[0].length : 0);
   return head + b.slice(0, cut) + '\n%% cut\n' + b.slice(cut);
 }
@@ -68,23 +68,9 @@ export const agentflowCases = (): CorpusItem[] => corpusJson('agentflow-cases.js
 export const HEADER_COMMENT_CASE =
   /^agentflow-cases\/header-comment-(?:direction(?:-text)?|link-id)(?= \(|$)/;
 
-/**
- * #1640 (mermaid-js/mermaid-v13): v12 12.4.0 takes `agentflow` as the header, with
- * `agentflow-beta` as its alias (mermaid-js/mermaid#8834), and v13 knows only `agentflow-beta`
- * until that ticket ports the keyword. These are the cases written under the bare header, and
- * `header-word` is `agentflow-beta` with an `x` glued on, whose `commented` variant cuts the word
- * after `agentflow`. The gates leave out the sources v12 reads under the bare header and pin their
- * number; #1640 removes this and each use of it.
- */
-export const BARE_KEYWORD_CASE = /^agentflow-cases\/(?:keyword-bare: |header-word \(commented\)$)/;
-
-/** #1640: whether v12's token stream opens with the bare `agentflow` header. */
-export const underBareKeyword = (tokens: readonly (readonly [string, string])[]): boolean =>
-  tokens.find(([name]) => name === 'GRAPH')?.[1] === 'agentflow';
-
 /** The text before the header line of `src`, and the rest. */
 export function splitAtHeader(src: string): [head: string, rest: string] {
-  const at = /^[^\S\n]*agentflow-beta/m.exec(src)?.index ?? 0;
+  const at = /^[^\S\n]*agentflow(?:-beta|(?=[\s;]|$))/m.exec(src)?.index ?? 0;
   return [src.slice(0, at), src.slice(at)];
 }
 
@@ -107,7 +93,7 @@ export const AGENTFLOW_VARIANTS: readonly Variant[] = [
   ['paragraph separators', paragraphSeparators],
   ['tabs', tabs],
   ['multi-line shape data', multiLineData],
-  ['mid-line directive', midLineDirective(/^\s*agentflow-beta/)],
+  ['mid-line directive', midLineDirective(/^\s*agentflow(?:-beta|(?=[\s;]|$))/)],
   ['brace blanks', braceBlanks],
 ];
 
