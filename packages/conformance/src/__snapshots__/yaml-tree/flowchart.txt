@@ -223,6 +223,10 @@ e2e/diagrams/flowchart/nightly-check/dagre/wrapping-long-text-with-a-new-line.mm
 e2e/diagrams/flowchart/nightly-check/elk-container-algorithms/elk-box-layout-with-edges.mmd 1 b4ed89facda2f669
 e2e/diagrams/flowchart/nightly-check/elk-container-algorithms/elk-rectpacking-layout-with-edges.mmd 1 d7519a1f5aab4a71
 e2e/diagrams/flowchart/nightly-check/elk-container-algorithms/elk-subgraph-with-box-algorithm.mmd 4 41c97c8fe654d1b8
+e2e/diagrams/flowchart/nightly-check/elk-fan-in-arrowheads-reversed-edge.mmd 1 447521ceea26e49a
+e2e/diagrams/flowchart/nightly-check/elk-fan-in-arrowheads-top-down.mmd 1 280c3654ad167196
+e2e/diagrams/flowchart/nightly-check/elk-fan-in-circle-markers.mmd 1 243c7370b64c8113
+e2e/diagrams/flowchart/nightly-check/elk-fan-in-open-link.mmd 1 d59d541c3b8d4298
 e2e/diagrams/flowchart/nightly-check/elk-self-loops.mmd 1 d01a2e903eb7b068
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-radial-keeps-a-gap.mmd 1 14e54cb23a499ae5
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-stress-keeps-a-gap.mmd 1 3cfb7873c4a2ad23
@@ -394,6 +398,7 @@ e2e/diagrams/flowchart/nightly-check/shape-themes/38-connect-all-shapes-with-eac
 e2e/diagrams/flowchart/nightly-check/shape-themes/39-connect-all-shapes-with-each-other.mmd 6 a531b1e9377163b8
 e2e/diagrams/flowchart/nightly-check/shape-themes/40-connect-all-shapes-with-each-other.mmd 6 0db334bae05462f4
 e2e/diagrams/flowchart/nightly-check/style-comma-values.mmd 1 d583f59853db024e
+e2e/diagrams/flowchart/nightly-check/subgraph-containment-cycle.mmd 1 14bb0c34296a2401
 e2e/diagrams/flowchart/nightly-check/title-position-unknown.mmd 2 5c335cadc70f0087
 e2e/diagrams/flowchart/nightly-check/v2/01-7-should-render-a-flowchart-when-usemaxwidth-is-true-default.mmd 1 5fc842836e6a9605
 e2e/diagrams/flowchart/nightly-check/v2/02-8-should-render-a-flowchart-when-usemaxwidth-is-false.mmd 1 3fb8a7fb81e5c569
