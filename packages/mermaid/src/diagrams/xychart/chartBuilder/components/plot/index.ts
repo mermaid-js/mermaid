@@ -11,6 +11,7 @@ import type { Axis } from '../axis/index.js';
 import type { ChartComponent } from '../../interfaces.js';
 import { LinePlot } from './linePlot.js';
 import { BarPlot } from './barPlot.js';
+import { ErrorBarPlot } from './errorBarPlot.js';
 
 export interface Plot extends ChartComponent {
   setAxes(xAxis: Axis, yAxis: Axis): void;
@@ -82,6 +83,17 @@ export class BasePlot implements Plot {
             drawableElem.push(...barPlot.getDrawableElement());
           }
           break;
+      }
+      if (plot.errorBars) {
+        const errorBarPlot = new ErrorBarPlot(
+          plot,
+          this.xAxis,
+          this.yAxis,
+          this.chartConfig.chartOrientation,
+          i,
+          this.chartThemeConfig.errorBarColor ?? this.chartThemeConfig.titleColor
+        );
+        drawableElem.push(...errorBarPlot.getDrawableElement());
       }
     }
     return drawableElem;
