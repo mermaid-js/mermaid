@@ -82,7 +82,7 @@ function runActions(rule: LexRule, match: string, stack: string[], onceDone: boo
  */
 function runRule(rule: LexRule, match: string, stack: string[], seen: boolean) {
   const later = rule.actions.find((a) => a.op === 'later-as');
-  if (later && seen) return { image: match, name: later.token, seen };
+  if (later && seen) return { image: match, name: later.mode, seen };
   const image = runActions(rule, match, stack, seen);
   return { image, name: rule.name, seen: seen || rule.actions.some((a) => a.op === 'push-once') };
 }

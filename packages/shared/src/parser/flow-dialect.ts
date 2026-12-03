@@ -3,7 +3,7 @@
  * character classes, the keyword table and the options a diagram hands the family's lexer
  * (`flow-lexer.ts`).
  */
-import { ASCII_MAX, charTable, CR, isSpace, LF, SEMI } from '@mermaid-js/core/parser-kit';
+import { ASCII_MAX, charTable, CR, isBlank, isSpace, LF, SEMI } from '@mermaid-js/core/parser-kit';
 import type { FlowKinds } from './flow-kinds.ts';
 
 /** Start conditions of flow.jison (the ones the lexer needs). */
@@ -126,6 +126,25 @@ export interface FlowLexerDialect {
 /** A line break character (v12 turned a lone CR into LF). */
 export const isNl = (c: number): boolean => c === LF || c === CR;
 
-/** Whether a `header` keyword ends at `at`: a blank, a `;` or the end of the text follows it. */
-export const headerEnds = (text: string, at: number): boolean =>
-  at >= text.length || isSpace(text.charCodeAt(at)) || text.charCodeAt(at) === SEMI;
+/**
+ * Whether a keyword of tail `tail` ending at `at` can be taken: a `header` keyword only when it
+ * is the first header and a blank, a `;` or the end of the text follows it.
+ */
+export function opensHeader(
+  tail: string | undefined,
+  first: boolean,
+  text: string,
+  at: number
+): boolean {
+  if (tail !== 'header') return true;
+  const c = text.charCodeAt(at);
+  return first && (at >= text.length || isSpace(c) || c === SEMI);
+}
+
+/** Where a keyword with tail `tail` ends: `blanks` take the `[ \t]*`, `spaces` the `\s*` after it. */
+export function tailEnd(text: string, tail: string | undefined, at: number): number {
+  let e = at;
+  if (tail === 'blanks') while (isBlank(text.charCodeAt(e))) e++;
+  else if (tail === 'spaces') while (isSpace(text.charCodeAt(e))) e++;
+  return e;
+}

@@ -26,7 +26,7 @@ const cell = (s: string) => s.replace(/\|/g, '\\|');
 
 function action(r: LexRule): string {
   return r.actions
-    .map((a) => ((a.mode ?? a.token) ? `${a.op}(${a.mode ?? a.token})` : a.op))
+    .map((a) => (a.mode ? `${a.op}(${a.mode})` : a.op))
     .filter((a) => a !== 'attach-next' && a !== 'attach-prev')
     .join(' ');
 }

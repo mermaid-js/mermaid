@@ -34,7 +34,6 @@ import {
   GT,
   hasClass,
   HASH,
-  isBlank,
   isDigit,
   isLineEnd,
   isSpace,
@@ -69,13 +68,14 @@ import type { Probe, SourceView, TokenStream } from '@mermaid-js/core/parser-kit
 import {
   FLOW_STATE as S,
   FLOW_STATE_NAMES,
-  headerEnds,
   LINK_ID_STOP,
   isNl,
   KEYWORD_START,
   NODE,
+  opensHeader,
   PUNCTUATION_START,
   SHAPE_DATA_STOP,
+  tailEnd,
   TEXT_STOP,
   TRAP_STOP,
 } from './flow-dialect.ts';
@@ -99,7 +99,6 @@ const RE_DIRECTION = [
   /.*direction\s+LR[^\n\r]*/y,
   /.*direction\s+TD[^\n\r]*/y,
 ] as const;
-const RE_SPACES = /\s*/y;
 const RE_EMPTY_CALL = /\(\s*\)/y;
 const RE_ENTITY = /#\w+;/y;
 const LINK_TARGETS = ['_self', '_blank', '_parent', '_top'] as const;
@@ -560,12 +559,10 @@ export abstract class FlowLexer extends StateLexer {
       const word = row[0];
       if (!this.kw(word)) continue;
       const tail = row[2];
-      let e = this.p + word.length;
-      if (tail === 'header' && !(this.firstGraph && headerEnds(this.text, e))) continue;
+      const e = this.p + word.length;
+      if (!opensHeader(tail, this.firstGraph, this.text, e)) continue;
       if (tail === 'graph' || tail === 'header') return this.graph(word.length);
-      if (tail === 'blanks') while (isBlank(this.text.charCodeAt(e))) e++;
-      else if (tail === 'spaces') e = this.reAt(RE_SPACES, e);
-      this.emit(row[1], this.p, e);
+      this.emit(row[1], this.p, tailEnd(this.text, tail, e));
       return true;
     }
     return false;

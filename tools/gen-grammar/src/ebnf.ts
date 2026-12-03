@@ -34,9 +34,8 @@
 
 export interface LexAction {
   op: 'push' | 'pop' | 'push-once' | 'later-as' | 'empty' | 'fold' | 'attach-next' | 'attach-prev';
+  /** The mode `push` and `push-once` enter; for `later-as`, the token the rule emits instead. */
   mode?: string;
-  /** `later-as`: the token the rule emits once a `push-once` rule has fired. */
-  token?: string;
 }
 
 export interface LexRule {
@@ -263,10 +262,8 @@ class GrammarParser {
         scope = a.v;
         continue;
       }
-      const m = /^(push|push-once)\(([\w-]+)\)$/.exec(a.v);
-      const later = /^later-as\(([A-Za-z_]\w*)\)$/.exec(a.v);
+      const m = /^(push|push-once|later-as)\(([\w-]+)\)$/.exec(a.v);
       if (m) actions.push({ op: m[1] as 'push', mode: m[2] ?? '' });
-      else if (later) actions.push({ op: 'later-as', token: later[1] ?? '' });
       else if (ACTIONS.has(a.v)) actions.push({ op: a.v as LexAction['op'] });
       else this.err(`unknown lexer action \`${a.v}\``, a);
     }
@@ -288,7 +285,7 @@ class GrammarParser {
       }
     }
     for (const a of actions) {
-      if (a.mode !== undefined && !this.modes.includes(a.mode)) {
+      if (a.op !== 'later-as' && a.mode !== undefined && !this.modes.includes(a.mode)) {
         this.err(`unknown mode \`${a.mode}\``, t);
       }
     }
