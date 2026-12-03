@@ -1,0 +1,14 @@
+---
+config:
+  json:
+    collapseDepth: 2
+---
+yaml
+root: &rootNode
+  name: alpha
+  next:
+    back: *rootNode
+  extra:
+    hidden: &sub
+      secret: folded
+refHidden: *sub

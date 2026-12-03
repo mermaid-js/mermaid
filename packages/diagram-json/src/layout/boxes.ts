@@ -15,8 +15,8 @@ import { codePointEnd } from '@mermaid-js/core/parser-kit';
 import type { JsonModel, JsonValue } from '../model.ts';
 import { ROOT_PATH } from '../parser/path.ts';
 
-/** What a row's value is drawn as: a scalar by its type, a summary of a nested value, or an empty one. */
-export type RowKind = 'string' | 'number' | 'boolean' | 'null' | 'summary' | 'empty';
+/** What a row's value is drawn as: a scalar by its type, a summary of a nested value, an empty one, or an alias. */
+export type RowKind = 'string' | 'number' | 'boolean' | 'null' | 'summary' | 'empty' | 'alias';
 
 export interface JsonRow {
   /** The path of the row's value (D793). */
@@ -32,11 +32,19 @@ export interface JsonRow {
   /** Pre-split lines when the value keeps its line breaks (YAML literal block, D869). */
   readonly lines?: readonly string[];
   readonly kind: RowKind;
+  /** Whether this row represents a YAML alias (`*name`). */
+  readonly alias?: true;
+  /** Original hex colour text when a scalar alias carries a colour swatch. */
+  readonly swatchText?: string;
   /**
    * The AST ids of the boxes that draw the value, when it has any: the row has a port. One box,
    * or one per item of an array that fans out.
    */
   readonly children?: readonly string[];
+  /**
+   * The AST ids of the drawn boxes an alias row links to via dashed alias edges (D870).
+   */
+  readonly aliases?: readonly string[];
   /**
    * The value has boxes, and every one of them is folded (#1527): the row shows the collapsed
    * marker instead of a port.
@@ -93,6 +101,58 @@ function drawn(text: string): string {
   return from === 0 ? text : out + text.slice(from);
 }
 
+/** Whether `value` is a non-empty object or array: a summary row with a port. */
+const nested = (value: JsonValue): boolean =>
+  (value.type === 'object' && value.members.length > 0) ||
+  (value.type === 'array' && value.items.length > 0);
+
+/** Whether an array fans out from its row: every item is a non-empty object or array. */
+const fansOut = (value: JsonValue): boolean =>
+  value.type === 'array' && value.items.length > 0 && value.items.every(nested);
+
+/** All values in the model indexed by AST id (acyclic: aliases have no children). */
+function valuesByAst(root: JsonValue): Map<string, JsonValue> {
+  const out = new Map<string, JsonValue>();
+  const visit = (value: JsonValue): void => {
+    out.set(value.ast, value);
+    if (value.type === 'object') for (const m of value.members) visit(m.value);
+    else if (value.type === 'array') for (const item of value.items) visit(item);
+  };
+  visit(root);
+  return out;
+}
+
+/** Target box AST ids for an anchored collection (`[]` when empty or scalar). */
+function targetBoxIds(target: JsonValue): readonly string[] {
+  if (!nested(target)) return [];
+  if (target.ast !== ROOT_PATH && fansOut(target) && target.type === 'array') {
+    return target.items.map((item) => item.ast);
+  }
+  return [target.ast];
+}
+
+/** A scalar or empty collection drawn with its `*name` marker (D870). */
+function markedCell(
+  target: JsonValue,
+  name: string
+): Pick<JsonRow, 'text' | 'lines' | 'kind' | 'alias' | 'swatchText'> {
+  const base = cell(target);
+  const marker = `(*${name})`;
+  const append = (s: string): string => (s === '' ? marker : `${s} ${marker}`);
+  const lines = base.lines
+    ? [...base.lines.slice(0, -1), append(base.lines.at(-1) ?? '')]
+    : undefined;
+  const text = lines ? lines.join('\n') : append(base.text);
+  const swatchText = target.type === 'string' && !target.multiline ? target.value : undefined;
+  return {
+    text,
+    ...(lines ? { lines } : {}),
+    kind: base.kind,
+    alias: true,
+    ...(swatchText === undefined ? {} : { swatchText }),
+  };
+}
+
 /** A value as its row draws it. */
 function cell(value: JsonValue): Pick<JsonRow, 'text' | 'lines' | 'kind'> {
   switch (value.type) {
@@ -118,25 +178,35 @@ function cell(value: JsonValue): Pick<JsonRow, 'text' | 'lines' | 'kind'> {
       return value.items.length === 0
         ? { text: '[ ]', kind: 'empty' }
         : { text: `[${count(value.items.length, 'item')}]`, kind: 'summary' };
+    case 'alias':
+      return { text: `*${value.name}`, kind: 'alias' };
   }
 }
 
-const row = (value: JsonValue, key?: string, index?: boolean): JsonRow => ({
+function aliasCell(
+  value: JsonValue & { type: 'alias' },
+  byAst: ReadonlyMap<string, JsonValue>
+): Pick<JsonRow, 'text' | 'lines' | 'kind' | 'alias' | 'swatchText' | 'aliases'> {
+  if (value.scalar) return markedCell(value.scalar, value.name);
+  const target = byAst.get(value.target);
+  if (!target) return { text: `*${value.name}`, kind: 'alias', alias: true };
+  const targets = targetBoxIds(target);
+  if (targets.length === 0) return markedCell(target, value.name);
+  return { text: `*${value.name}`, kind: 'alias', alias: true, aliases: targets };
+}
+
+const row = (
+  value: JsonValue,
+  byAst: ReadonlyMap<string, JsonValue>,
+  key?: string,
+  index?: boolean
+): JsonRow => ({
   path: value.path,
   ast: value.ast,
   ...(key === undefined ? {} : { key: index ? key : drawn(key) }),
   ...(index ? { index } : {}),
-  ...cell(value),
+  ...(value.type === 'alias' ? aliasCell(value, byAst) : cell(value)),
 });
-
-/** Whether `value` is a non-empty object or array: a summary row with a port. */
-const nested = (value: JsonValue): boolean =>
-  (value.type === 'object' && value.members.length > 0) ||
-  (value.type === 'array' && value.items.length > 0);
-
-/** Whether an array fans out from its row: every item is a non-empty object or array. */
-const fansOut = (value: JsonValue): boolean =>
-  value.type === 'array' && value.items.length > 0 && value.items.every(nested);
 
 /**
  * A box still to add. `name` is how its items are headed, `name[i]`: its key, its index in an
@@ -204,7 +274,11 @@ const opened = (box: Pending, value: JsonValue, from: Pending, f: JsonFolds): Pe
     : box;
 
 /** The rows of the box `box`, and the boxes its rows lead to, in row order. */
-function rows(box: Pending, f: JsonFolds): { rows: JsonRow[]; next: Pending[] } {
+function rows(
+  box: Pending,
+  f: JsonFolds,
+  byAst: ReadonlyMap<string, JsonValue>
+): { rows: JsonRow[]; next: Pending[] } {
   const { value, depth, name } = box;
   const next: Pending[] = [];
   const joined = (r: JsonRow, of: JsonValue, all: Pending[]): JsonRow => {
@@ -219,17 +293,39 @@ function rows(box: Pending, f: JsonFolds): { rows: JsonRow[]; next: Pending[] } 
   if (value.type === 'object') {
     const out = value.members.map((m) => {
       const key = drawn(m.key);
-      return joined(row(m.value, m.key), m.value, boxesOf(m.value, depth + 1, key, key));
+      return joined(row(m.value, byAst, m.key), m.value, boxesOf(m.value, depth + 1, key, key));
     });
     return { rows: out, next };
   }
   if (value.type === 'array') {
     const out = value.items.map((item, i) =>
-      joined(row(item, String(i), true), item, boxesOf(item, depth + 1, String(i), `${name}[${i}]`))
+      joined(
+        row(item, byAst, String(i), true),
+        item,
+        boxesOf(item, depth + 1, String(i), `${name}[${i}]`)
+      )
     );
     return { rows: out, next };
   }
-  return { rows: [row(value)], next };
+  return { rows: [row(value, byAst)], next };
+}
+
+/** Drop alias targets whose boxes were folded out of `boxes` (D870). */
+function resolveAliases(boxes: readonly JsonBox[]): JsonBox[] {
+  const drawnIds = new Set(boxes.map((b) => b.ast));
+  return boxes.map((box) => {
+    if (!box.rows.some((r) => r.aliases !== undefined)) return box;
+    return {
+      ...box,
+      rows: box.rows.map((r) => {
+        if (!r.aliases) return r;
+        const kept = r.aliases.filter((id) => drawnIds.has(id));
+        if (kept.length === r.aliases.length) return r;
+        const { aliases: _drop, ...rest } = r;
+        return kept.length > 0 ? { ...rest, aliases: kept } : rest;
+      }),
+    };
+  });
 }
 
 /**
@@ -239,6 +335,7 @@ function rows(box: Pending, f: JsonFolds): { rows: JsonRow[]; next: Pending[] } 
 export function jsonBoxes(model: JsonModel, collapseDepth?: number): JsonBox[] {
   const { root, title } = model;
   if (!root) return [];
+  const byAst = valuesByAst(root);
   const f: JsonFolds = {
     folded: new Set(model.folded),
     expanded: new Set(model.expanded),
@@ -258,7 +355,7 @@ export function jsonBoxes(model: JsonModel, collapseDepth?: number): JsonBox[] {
   while (todo.length > 0) {
     const box = todo.pop()!;
     const { value, depth, header } = box;
-    const drawnRows = box.stub ? { rows: [], next: [] } : rows(box, f);
+    const drawnRows = box.stub ? { rows: [], next: [] } : rows(box, f, byAst);
     out.push({
       ...(box.stub ? { stub: true as const } : {}),
       path: value.path,
@@ -270,5 +367,5 @@ export function jsonBoxes(model: JsonModel, collapseDepth?: number): JsonBox[] {
     // Pushed last first, so the first child is the next box.
     todo.push(...drawnRows.next.reverse());
   }
-  return out;
+  return resolveAliases(out);
 }

@@ -7,17 +7,11 @@ import {
   TokenWriter,
 } from '@mermaid-js/core/parser-kit';
 import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
-import { diagramStart, parseYaml } from '@mermaid-js/core/preprocess';
-import type {
-  PreprocessResult,
-  YamlMapNode,
-  YamlNode,
-  YamlScalarNode,
-  YamlSeqNode,
-} from '@mermaid-js/core/preprocess';
+import { diagramStart } from '@mermaid-js/core/preprocess';
+import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import { JSON_PARSE } from '../codes.ts';
-import type { JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
+import type { JsonMember, JsonModel, JsonObject, JsonScalar, JsonValue } from '../model.ts';
 import type {
   JsonArrayNode,
   JsonDocument,
@@ -26,6 +20,14 @@ import type {
   JsonValueNode,
 } from './ast.ts';
 import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { parseYamlDocument } from './yaml-reader/index.ts';
+import type {
+  YamlAliasNode,
+  YamlMapNode,
+  YamlNode,
+  YamlScalarNode,
+  YamlSeqNode,
+} from './yaml-reader/index.ts';
 
 export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
 
@@ -38,7 +40,7 @@ const RE_DOC_END = /^\.\.\.(?:\s|$)/;
 const RE_STANDALONE_START = /^---(?:\s+(?:#.*)?)?$/;
 const RE_STANDALONE_END = /^\.\.\.(?:\s+(?:#.*)?)?$/;
 const RE_HEADER = /^yaml(?:-beta)?$/;
-const NO_ANCHORS = 'Invalid YAML: tags, anchors and aliases (`!`, `&`, `*`) are not supported.';
+const NO_TAG = 'Invalid YAML: tags (`!`) are not supported.';
 const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
 const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
 const INLINE_DOC_START = 'Invalid YAML: start the YAML document on the next line after `---`.';
@@ -369,6 +371,7 @@ function findMapComplexKey(node: YamlMapNode, src: string): Diagnostic | undefin
 }
 
 function findAstComplexKey(node: YamlNode, src: string): Diagnostic | undefined {
+  if (node.kind === 'alias') return undefined;
   if (node.kind === 'scalar') {
     if (node.style !== 'plain' || !isComplexQuestion(src, node.range)) return undefined;
     return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, {
@@ -439,8 +442,8 @@ function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined
     ) {
       return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, { start: base + at, end: base + at + 1 });
     }
-    if (c === '!' || c === '&' || c === '*') {
-      return makeError(YAML_SYNTAX, NO_ANCHORS, { start: base + at, end: base + at + 1 });
+    if (c === '!') {
+      return makeError(YAML_SYNTAX, NO_TAG, { start: base + at, end: base + at + 1 });
     }
     return undefined;
   };
@@ -496,7 +499,12 @@ function checkIndicatorCandidate(
 }
 
 function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | undefined {
-  if (!err.message.includes('bad indentation of a mapping entry')) return undefined;
+  if (
+    !err.message.includes('bad indentation of a mapping entry') &&
+    !err.message.includes('tags, anchors')
+  ) {
+    return undefined;
+  }
   const errIdx = findErrorLineIndex(slice, err.range.start);
   if (errIdx < 0) return undefined;
   const errIndent = leadingSpaces(unindent(slice.lines[errIdx]!.text, slice.indent)).length;
@@ -563,8 +571,10 @@ function buildSeq(
   node: YamlSeqNode,
   src: string,
   place: Place,
-  st: ParseState
+  st: ParseState,
+  builtNodes: Map<YamlNode, string>
 ): Built<JsonValue & { type: 'array' }, JsonArrayNode> {
+  builtNodes.set(node, place.ast);
   const span = st.beginStatement('array', node.range.start);
   const items: JsonValue[] = [];
   const children: JsonValueNode[] = [];
@@ -573,7 +583,8 @@ function buildSeq(
       item,
       src,
       { path: indexPath(place.path, i), ast: indexPath(place.ast, i) },
-      st
+      st,
+      builtNodes
     );
     items.push(built.value);
     children.push(built.node);
@@ -589,8 +600,10 @@ function buildMap(
   node: YamlMapNode,
   src: string,
   place: Place,
-  st: ParseState
+  st: ParseState,
+  builtNodes: Map<YamlNode, string>
 ): Built<JsonObject, JsonObjectNode> {
+  builtNodes.set(node, place.ast);
   const span = st.beginStatement('object', node.range.start);
   const members: JsonMember[] = [];
   const children: JsonMemberNode[] = [];
@@ -602,7 +615,7 @@ function buildMap(
     const path = keyPath(place.path, pair.key);
     const id = keyPath(place.ast, pair.key);
     const ast = n === 1 ? id : `${id}@${n}`;
-    const child = buildNode(pair.value, src, { path, ast }, st);
+    const child = buildNode(pair.value, src, { path, ast }, st, builtNodes);
     members.push({ key: pair.key, keyRange: pair.keyRange, value: child.value });
     children.push({
       id: `key:${ast}`,
@@ -619,10 +632,59 @@ function buildMap(
   };
 }
 
-function buildNode(node: YamlNode, src: string, place: Place, st: ParseState): Built {
-  if (node.kind === 'scalar') return buildScalar(node, src, place);
-  if (node.kind === 'seq') return buildSeq(node, src, place, st);
-  return buildMap(node, src, place, st);
+function buildAlias(
+  node: YamlAliasNode,
+  src: string,
+  place: Place,
+  st: ParseState,
+  builtNodes: Map<YamlNode, string>
+): Built {
+  if (node.target.kind === 'scalar') {
+    const targetAst = builtNodes.get(node.target) ?? place.ast;
+    const scalar = buildScalar(node.target, src, { path: place.path, ast: targetAst })
+      .value as JsonScalar;
+    return {
+      value: {
+        type: 'alias',
+        name: node.name,
+        target: targetAst,
+        scalar,
+        path: place.path,
+        ast: place.ast,
+        range: node.range,
+      },
+      node: { id: place.ast, type: 'Alias', range: node.range },
+    };
+  }
+  const target = builtNodes.get(node.target);
+  if (target === undefined) return buildNode(node.target, src, place, st, builtNodes);
+  return {
+    value: {
+      type: 'alias',
+      name: node.name,
+      target,
+      path: place.path,
+      ast: place.ast,
+      range: node.range,
+    },
+    node: { id: place.ast, type: 'Alias', range: node.range },
+  };
+}
+
+function buildNode(
+  node: YamlNode,
+  src: string,
+  place: Place,
+  st: ParseState,
+  builtNodes: Map<YamlNode, string>
+): Built {
+  if (node.kind === 'alias') return buildAlias(node, src, place, st, builtNodes);
+  if (node.kind === 'scalar') {
+    builtNodes.set(node, place.ast);
+    return buildScalar(node, src, place);
+  }
+  if (node.kind === 'seq') return buildSeq(node, src, place, st, builtNodes);
+  return buildMap(node, src, place, st, builtNodes);
 }
 
 function pickYamlBodyError(
@@ -630,7 +692,7 @@ function pickYamlBodyError(
   slice: BodySlice,
   yaml: { readonly diagnostics: readonly Diagnostic[]; readonly root: YamlNode | null | undefined }
 ): Diagnostic | undefined {
-  const yamlErr = yaml.diagnostics.find((d) => d.severity === 'error');
+  const yamlErr = earliest(yaml.diagnostics.filter((d) => d.severity === 'error'));
   const snapped = yamlErr ? indicatorBeforeError(slice, yamlErr) : undefined;
   const astQuestion = yaml.root ? findAstComplexKey(yaml.root, src) : undefined;
   return earliest([slice.error, snapped ?? yamlErr, astQuestion]);
@@ -647,11 +709,12 @@ function parseYamlBody(
     st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
-  const yaml = parseYaml(src, {
+  const yaml = parseYamlDocument(src, {
     start: slice.start,
     end: slice.end,
     indent: slice.indent,
     tree: true,
+    anchors: true,
   });
   const error = pickYamlBodyError(src, slice, yaml);
   if (error) {
@@ -663,7 +726,7 @@ function parseYamlBody(
     st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
-  const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st);
+  const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st, new Map());
   children.push(built.node);
   if (built.value.type !== 'object' && built.value.type !== 'array') {
     st.statement('value', built.node.range);

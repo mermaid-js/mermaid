@@ -17,6 +17,7 @@
 // three `circle.json-collapsed-dot` marks in `jsonCollapsedColor` at the row's right, after
 // the summary. It is what tells a viewer, and `plugin-interactions`, that the row is folded.
 import {
+  checkStyle,
   translate,
   type Attrs,
   type OutlinePaint,
@@ -28,6 +29,7 @@ import { openSvgRoot } from '@mermaid-js/shared/svg/document';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { RowKind } from '../layout/boxes.ts';
 import {
+  aliasEdgeId,
   edgeId,
   prepareJson,
   type BoxView,
@@ -41,6 +43,9 @@ import { DEPTH_SLOTS } from '../theme/depth.ts';
 type ThemeOf = JsonRenderContext['theme'];
 type Color = ReturnType<ThemeOf['color']>;
 
+/** Dash pattern for YAML alias edges (D870), checked once via core's style checker. */
+const ALIAS_DASH = checkStyle(['stroke-dasharray:6,4']).shape['stroke-dasharray'];
+
 /** The theme variable that colours each kind of value. */
 const VALUE_COLOR: Readonly<Record<RowKind, string>> = {
   string: 'jsonStringColor',
@@ -49,6 +54,7 @@ const VALUE_COLOR: Readonly<Record<RowKind, string>> = {
   null: 'jsonNullColor',
   summary: 'jsonSummaryColor',
   empty: 'jsonSummaryColor',
+  alias: 'jsonSummaryColor',
 };
 
 interface Paints {
@@ -116,7 +122,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     folded ||= box.stub === true;
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
-      joined ||= row.children !== undefined;
+      joined ||= row.children !== undefined || row.aliases !== undefined;
       folded ||= row.folded === true;
       indexed ||= row.index === true;
     }
@@ -180,18 +186,44 @@ function drawEdges(
 ): void {
   w.open('g', { class: 'json-edges' });
   for (const { id } of boxes) {
-    const route = layout.edges.get(edgeId(id));
-    if (!route || route.points.length < 2) continue;
-    w.outline('edge', 'path', {
-      class: 'json-edge',
-      d: routePath(w, route.points, 'step', 0, 0).d,
-      fill: 'none',
-      stroke,
-      'stroke-width': M.edge,
-      'stroke-linejoin': 'round',
-    });
+    drawEdge(w, layout, edgeId(id), 'json-edge', stroke);
+  }
+  for (const box of boxes) {
+    for (const { row } of box.rows) {
+      for (const target of row.aliases ?? []) {
+        drawEdge(
+          w,
+          layout,
+          aliasEdgeId(row.ast, target),
+          'json-edge json-alias',
+          stroke,
+          ALIAS_DASH
+        );
+      }
+    }
   }
   w.close();
+}
+
+function drawEdge(
+  w: SvgWriter,
+  layout: JsonLayout,
+  id: string,
+  cls: string,
+  stroke: Color,
+  dash?: Attrs['stroke-dasharray']
+): void {
+  const route = layout.edges.get(id);
+  if (!route || route.points.length < 2) return;
+  w.outline('edge', 'path', {
+    class: cls,
+    d: routePath(w, route.points, 'step', 0, 0).d,
+    fill: 'none',
+    stroke,
+    'stroke-width': M.edge,
+    'stroke-dasharray': dash,
+    'stroke-linejoin': 'round',
+  });
 }
 
 function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints): void {
@@ -233,6 +265,13 @@ function drawBox(w: SvgWriter, layout: JsonLayout, view: BoxView, paint: Paints)
   w.close();
 }
 
+function portEdgeId(row: BoxView['rows'][number]['row'], layout: JsonLayout): string | undefined {
+  const child = row.children?.find((id) => layout.nodes.has(id));
+  if (child !== undefined) return edgeId(child);
+  const alias = row.aliases?.find((id) => layout.nodes.has(id));
+  return alias !== undefined ? aliasEdgeId(row.ast, alias) : undefined;
+}
+
 /** The end of row `i`: its port, or its collapsed marker when it is folded (#1527). */
 function drawPort(
   w: SvgWriter,
@@ -246,12 +285,12 @@ function drawPort(
   const cy = row.y + row.height / 2;
   if (row.row.folded) return drawCollapsed(w, view.width, cy, paint.collapsed!);
   // One dot, however many edges leave the row.
-  const child = row.row.children?.find((id) => layout.nodes.has(id));
-  if (child === undefined) return;
+  const eid = portEdgeId(row.row, layout);
+  if (eid === undefined) return;
   w.outline('mark', 'circle', {
     class: 'json-port',
     // On the side the edge leaves by: the right one, unless the layout took the left.
-    cx: layout.edges.get(edgeId(child))?.ports.source === 'left' ? 0 : view.width,
+    cx: layout.edges.get(eid)?.ports.source === 'left' ? 0 : view.width,
     cy,
     r: M.portRadius,
     fill: paint.fill,
@@ -407,8 +446,12 @@ function drawRow(w: SvgWriter, view: BoxView, i: number, paint: Paints): void {
       'stroke-width': M.rule,
     });
   }
+  const valueCls =
+    row.row.alias && kind !== 'alias'
+      ? `json-value json-${kind} json-alias`
+      : `json-value json-${kind}`;
   text(w, row.value, view.valueX + row.offset, y, {
-    class: `json-value json-${kind}`,
+    class: valueCls,
     fill: paint.value(kind),
     // `null` is in italics (D795); the layout measured it so.
     'font-style': kind === 'null' ? 'italic' : undefined,

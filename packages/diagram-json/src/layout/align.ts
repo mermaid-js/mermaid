@@ -35,7 +35,8 @@ export function alignRanks(model: LayoutModel, edges: readonly LayoutEdge[]): La
   const across = model.direction === 'TB' || model.direction === 'BT';
   const at = (p: { x: number; y: number }): number => (across ? p.y : p.x);
   const half = (n: LayoutModelNode): number => (across ? n.height : n.width) / 2;
-  const ranks = ranksOf(model.nodes.keys(), edges);
+  const lead = leadsLow(model.direction);
+  const ranks = ranksOf(model, edges, at, lead);
   const rank = (id: string): number => ranks.get(id) ?? 0;
   const bands = new Map<number, Band>();
   for (const [id, n] of model.nodes) {
@@ -46,7 +47,6 @@ export function alignRanks(model: LayoutModel, edges: readonly LayoutEdge[]): La
   }
   // An engine that does not keep the ranks apart along the rank axis is left as it placed them.
   if (overlap([...bands.values()])) return model;
-  const lead = leadsLow(model.direction);
   const shift = (id: string, n: LayoutModelNode): number => {
     const band = bands.get(rank(id))!;
     return lead ? band.lo - (at(n) - half(n)) : band.hi - (at(n) + half(n));
@@ -61,14 +61,19 @@ export function alignRanks(model: LayoutModel, edges: readonly LayoutEdge[]): La
     const route = model.edges.get(e.id);
     const source = model.nodes.get(e.source);
     const target = model.nodes.get(e.target);
-    if (!route || !source || !target || rank(e.source) === rank(e.target)) continue;
+    if (!route || !source || !target) continue;
+    const ds = shift(e.source, source);
+    const dt = shift(e.target, target);
+    if (e.source === e.target) {
+      routes.set(e.id, { ...route, points: route.points.map((p) => move(p, ds)) });
+      continue;
+    }
+    if (rank(e.source) === rank(e.target)) continue;
     const inside = (p: RoutePoint, id: string): boolean => {
       const band = bands.get(rank(id))!;
       return at(p) >= band.lo - EPS && at(p) <= band.hi + EPS;
     };
     const points = [...route.points];
-    const ds = shift(e.source, source);
-    const dt = shift(e.target, target);
     for (let i = 0; i < points.length && inside(points[i]!, e.source); i++)
       points[i] = move(points[i]!, ds);
     for (let i = points.length - 1; i >= 0 && inside(route.points[i]!, e.target); i--)
@@ -84,25 +89,38 @@ function overlap(bands: Band[]): boolean {
   return sorted.some((b, i) => i > 0 && b.lo < sorted[i - 1]!.hi - EPS);
 }
 
-/** The rank of each node: its depth along `edges`, 0 for a node no edge enters. */
-function ranksOf(ids: Iterable<string>, edges: readonly LayoutEdge[]): Map<string, number> {
-  const out = new Map<string, string[]>();
-  const entered = new Set<string>();
+/**
+ * The rank of each node along forward edges (`target` strictly past `source` in the flow),
+ * computed in topological flow order so cycles, back edges, and cross-rank aliases never
+ * collapse or distort ranks.
+ */
+function ranksOf(
+  model: LayoutModel,
+  edges: readonly LayoutEdge[],
+  at: (p: { x: number; y: number }) => number,
+  lead: boolean
+): Map<string, number> {
+  const forward = new Map<string, string[]>();
   for (const e of edges) {
-    entered.add(e.target);
-    const list = out.get(e.source);
+    const s = model.nodes.get(e.source);
+    const t = model.nodes.get(e.target);
+    if (!s || !t || e.source === e.target) continue;
+    if (lead ? at(t) <= at(s) + EPS : at(t) >= at(s) - EPS) continue;
+    const list = forward.get(e.source);
     if (list) list.push(e.target);
-    else out.set(e.source, [e.target]);
+    else forward.set(e.source, [e.target]);
   }
+  const order = [...model.nodes.keys()].sort((a, b) => {
+    const da = at(model.nodes.get(a)!);
+    const db = at(model.nodes.get(b)!);
+    return lead ? da - db : db - da;
+  });
   const ranks = new Map<string, number>();
-  const queue = [...ids].filter((id) => !entered.has(id));
-  for (const id of queue) ranks.set(id, 0);
-  // The loop also visits what it appends: a breadth-first walk.
-  for (const id of queue) {
-    for (const next of out.get(id) ?? []) {
-      if (ranks.has(next)) continue;
-      ranks.set(next, ranks.get(id)! + 1);
-      queue.push(next);
+  for (const id of order) ranks.set(id, 0);
+  for (const id of order) {
+    const nextRank = ranks.get(id)! + 1;
+    for (const next of forward.get(id) ?? []) {
+      if (nextRank > (ranks.get(next) ?? 0)) ranks.set(next, nextRank);
     }
   }
   return ranks;

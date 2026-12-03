@@ -148,7 +148,6 @@ describe('YAML diagrams through the public API (#1627)', () => {
     for (const [text, line, column] of [
       ['yaml\na: [1', 2, 4],
       ['yaml\na: !tag 1', 2, 4],
-      ['yaml\na: &anc 1', 2, 4],
       ['yaml\na: *anc', 2, 4],
       ['yaml\na: 1\n---\nb: 2', 3, 1],
       ['yaml\n{ ? a: 1 }', 2, 3],
@@ -194,5 +193,38 @@ describe('YAML diagrams through the public API (#1627)', () => {
     expect(ascii.text).toContain('second');
     expect(ascii.text).toContain('joined line');
     expect(ascii.text).toContain('0x1F');
+  });
+
+  it('renders YAML anchors and aliases with dashed edges, scalar markers, and ASCII_DROPPED in text mode (#1632, D870)', async () => {
+    const m = createMermaid();
+    const src = [
+      'yaml',
+      'port: &p 5432',
+      'services:',
+      '  db: &db',
+      '    port: *p',
+      '  replica: *db',
+      '',
+    ].join('\n');
+    const out = await m.render('y-aliases', src);
+    expect(out.diagramType).toBe('yaml');
+    expect(out.warnings).toEqual([]);
+    expect(out.svg).toContain('>5432 (*p)</text>');
+    expect(out.svg).toContain('>*db</text>');
+    expect(
+      out.svg.match(/<path class="json-edge json-alias"[^>]*stroke-dasharray="/g)
+    ).toHaveLength(1);
+    expect(out.svg.match(/<g class="json-box" data-id="services\.db"/g)).toHaveLength(1);
+    assertInert(out.svg);
+
+    await m.prepare(src);
+    expect(m.renderSync(src).svg).toBe(out.svg);
+
+    const ascii = await m.render('y-aliases-ascii', src, { format: 'ascii' });
+    expect(ascii.text).toContain('5432 (*p)');
+    expect(ascii.text).toContain('replica  *db');
+    expect(ascii.warnings.map((w) => [w.code, (w as { feature?: string }).feature])).toEqual([
+      ['ASCII_DROPPED', 'aliases'],
+    ]);
   });
 });
