@@ -331,6 +331,23 @@ describe('[Arrows] when parsing', () => {
         expect(edges[0].arrowTypeEnd).toBe('arrow_point');
         expect(edges[0].minlen).toBe(1);
       });
+      it('should reject contradictory start and end heads with text', function () {
+        const res = flow.parser.parse('graph TD;\nA o-- text <--> B;');
+
+        const edges = flow.parser.yy.getEdges();
+
+        expect(edges.length).toBe(1);
+        expect(edges[0].type).toBe('INVALID');
+      });
+
+      it('should reject a start head without an end head', function () {
+        const res = flow.parser.parse('graph TD;\nA o--- B;');
+
+        const edges = flow.parser.yy.getEdges();
+
+        expect(edges.length).toBe(1);
+        expect(edges[0].type).toBe('INVALID');
+      });
     });
   });
 });
