@@ -188,12 +188,6 @@ export const quadrantCases = (): CorpusItem[] => corpusJson('quadrant-cases.json
 export const quadrantCorpus = (): Promise<CorpusItem[]> =>
   fixturesAndSpecs('quadrant', { dir: 'quadrant-chart' });
 
-/**
- * Cases left out of the gate: v12's directive regex removes an unclosed `%%{` and everything
- * after it, core's preprocess keeps the text (a listed parity divergence, `divergences/`).
- */
-const PREPROCESS_DIFFERS = new Set(['quadrant-cases/unclosed-directive']);
-
 /** The whole gate corpus, each source also with comment lines added. */
 export async function quadrantGateCorpus(): Promise<CorpusItem[]> {
   const base = await quadrantCorpus();
@@ -207,7 +201,7 @@ export async function quadrantGateCorpus(): Promise<CorpusItem[]> {
   const all = [
     ...base,
     ...headed,
-    ...quadrantCases().filter((c) => !PREPROCESS_DIFFERS.has(c.id)),
+    ...quadrantCases(),
     ...QUIRKS.map(({ id, source }) => ({ id: `quirk: ${id}`, source })),
   ];
   return [

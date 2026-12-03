@@ -41,15 +41,9 @@ import { blockGateCorpus, VARIANTS } from './corpus.ts';
  * `[^"]*`, `[^\n]*` or `[^}]*` rule matches before a line break or at the end, are v13 tokens
  * too. A stream that ends in any other state has no `EOF`: jison ends it with `$end` alone.
  */
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    // v12's directive regex also removed the line break after an unclosed `%%{x` and the rest
-    // of the text; the difference is in core's directive reading, shared by every type
-    // (cynefin, pie and venn exclude it too), not in a block lexer rule.
-    'block-cases/unclosed-directive-',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
-]);
+// None: the unclosed `%%{` directive of the cases is compared too, as core gives it the span
+// v12's directive regex removed (D868).
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 
 const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => s).join('|')})\\)$`);
 
@@ -108,13 +102,13 @@ describe('block lexer parity with mermaid@12 (jison)', () => {
       `block lexer parity: ${compared} of ${items.length} sources lexed by v12, ${skipped.length} skipped\n`
     );
     expect(diffs).toEqual([]);
-    // The excluded sources: the unclosed-directive case and its variants.
-    expect(excluded.filter((id) => !VARIANT.test(id))).toHaveLength(1);
+    // No source is excluded.
+    expect(excluded).toEqual([]);
     // Every e2e fixture, harvested spec and syntax-page string and case reaches the lexer (the
-    // case with an upper-case header and the excluded one aside).
+    // case with an upper-case header aside).
     expect(e2e).toBe(96);
     expect(specs).toBe(62);
-    expect(cases).toBe(179);
+    expect(cases).toBe(180);
     // The only sources v12 does not lex: the upper-case header and its variants (the detector
     // `/^\s*block(-beta)?/` is case-sensitive).
     expect(

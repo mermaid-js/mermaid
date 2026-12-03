@@ -4,16 +4,12 @@ import { notationOf, railroadGateCorpus } from '../corpus.ts';
 import { NOTATIONS } from './railroad-grammar.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
-/** Core's directive reading differs from v12's on these (see `../parity.spec.ts`). */
-const CORE_DIRECTIVE = /^railroad-cases\/(?:unclosed-directive|directive-in-line-unclosed)/;
-
 /**
  * Grammar differential (R-PARSE-9, DESIGN §13), per notation: the reference parser generated
  * from the notation's grammar file and its hand-written parser agree on accept/reject and on the
  * AST shape (statement types and source ranges), and the grammar agrees with mermaid\@12 on
- * accept/reject, over the lexer gates' corpus routed to the notation. Unclosed directives are
- * left out, as in the parity suite: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar
- * applies.
+ * accept/reject, over the lexer gates' corpus routed to the notation, unclosed directives
+ * included (D868).
  */
 describe.each(NOTATIONS)('railroad grammar differential (%s)', (notation) => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -21,7 +17,7 @@ describe.each(NOTATIONS)('railroad grammar differential (%s)', (notation) => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await railroadGateCorpus()) {
-      if (CORE_DIRECTIVE.test(item.id) || notationOf(item.source) !== notation) continue;
+      if (notationOf(item.source) !== notation) continue;
       compared++;
       const ref = referenceVerdict(notation, item.source);
       const hand = handWrittenVerdict(notation, item.source);

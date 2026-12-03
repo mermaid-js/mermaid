@@ -64,7 +64,8 @@ export function referenceVerdict(source: string): Verdict {
 
 /**
  * Accept/reject and AST shape by the hand-written parser. Preprocess diagnostics are left out
- * (an unclosed directive): the grammar reads the text after v12's preprocessing.
+ * (the warning for an unclosed directive, D868): the grammar reads the text after v12's
+ * preprocessing.
  */
 export function handWrittenVerdict(source: string): Verdict {
   const pre = preprocess(source);

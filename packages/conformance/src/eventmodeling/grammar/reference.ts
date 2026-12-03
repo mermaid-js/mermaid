@@ -19,15 +19,21 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { eventModelingGrammar, grammarTokens, parserTokens } from './eventmodeling-grammar.ts';
 
 /**
- * The parity exclusions, left out of the differential: core rejects them (`UNCLOSED_DIRECTIVE`)
- * before the grammar applies.
+ * Left out of the differential: `commented()` finds front matter with v12's regex, misses the one
+ * below a `%%` line and puts comment lines inside its YAML; core reads that front matter (D704)
+ * and rejects the YAML before the grammar applies.
  */
-export const EXCLUDED = [
+export const EXCLUDED = ['e2e/nightly-check/comment-before-frontmatter.mmd (commented)'];
+
+/**
+ * Left out of the sentence model with {@link EXCLUDED}: the unclosed `%%{` directives. v12 cut
+ * the text after them (D868), so it is not event modeling token text, and the captured sentences
+ * stay as they were.
+ */
+export const NOT_LEARNT = [
+  ...EXCLUDED,
   'eventmodeling-cases/unclosed-directive',
   'eventmodeling-cases/directive-in-line-unclosed',
-  // `commented()` finds front matter with v12's regex, misses the one below a `%%` line and puts
-  // comment lines inside its YAML; core reads that front matter (D704) and rejects the YAML.
-  'e2e/nightly-check/comment-before-frontmatter.mmd (commented)',
 ];
 
 /** A comparable AST: type, source range (blanks trimmed off both ends) and children. */

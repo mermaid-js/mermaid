@@ -12,10 +12,11 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, usecaseGrammar } from './usecase-grammar.ts';
 
 /**
- * The parity exclusions, left out of the differential: core reads an unclosed `%%{` otherwise
- * (`UNCLOSED_DIRECTIVE`) before the grammar applies.
+ * The parity exclusion, left out of the differential: core reads this `%%{` as closed by the
+ * added directive's `}%%`, where v12 ended it after its word argument, so the grammar gets other
+ * text than v12's did. An unclosed `%%{` is compared: core reads it as v12 did (D868).
  */
-export const EXCLUDED = 'usecase-cases/directive-unclosed';
+export const EXCLUDED = 'usecase-cases/directive-unclosed-in-line (CR cut by a directive)';
 
 /** A comparable AST: type, source range (blanks trimmed off both ends) and children. */
 export interface Shape {

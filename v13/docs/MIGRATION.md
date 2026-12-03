@@ -1352,8 +1352,9 @@ differences, all checked against v12 over the e2e corpus:
 - A `config` that is not a mapping is ignored with a `FRONT_MATTER_CONFIG` warning.
 - One invalid directive (bad JSON) is dropped with `INVALID_DIRECTIVE`; v12 dropped all of
   them.
-- An unclosed `%%{` is an error that ends at its line, instead of swallowing the rest of the
-  text.
+- An unclosed `%%{` is read as in v12: it takes the word after its name, or else the rest of
+  the text, and the diagram is drawn from what is left. v13 adds an `UNCLOSED_DIRECTIVE`
+  warning at the `%%{`, where v12 said nothing (D868).
 - Directive names match exactly: `%%{init: …}%%` and `%%{initialize: …}%%` set config,
   `%%{wrap}%%` sets `wrap: true`; v12 matched `init` anywhere in the name.
 - An unclosed front matter block is an error pointing at the opening `---`.
@@ -3848,7 +3849,6 @@ changes (spec #517):
 | Laid out with the top-level `layout`, whose 12.2.0 default is `elk` | Laid out with `layered` unless `layout` (or `usecase.layout`) names another engine: `dagre` draws with `layered`, `compass` takes its sides from `direction`, `elk` and `elk.<algorithm>` need `@mermaid-js/layout-elk` and without it draw with `layered` and one `ELK_NOT_INSTALLED` warning. Positions are not ELK's | R-LAYOUT-7, D127, D173, D327 |
 | `actorFontFamily` and `usecaseFontFamily` defaulted to `"Open Sans", sans-serif` | Unset, both are the theme's `fontFamily`, as every other label; a set value takes effect | D132 |
 | The first error stopped the parse: Chevrotain's lexer and parser messages (naming tokens and rules), V8's `JSON.parse` text, or the model builder's message with `at line L, column C [s,e)` | Every error is reported, with a range. Model errors (conflicting kinds, labels or shapes, unresolved targets, invalid relations, metadata or JSON, duplicate ids, …) keep v12's message without the location suffix, and the diagram is still rejected; lexer, parser and JSON errors have v13's own messages. v12's first error is among v13's at the same offset | D473, R-PARSE-4 |
-| `usecase-beta` then an unclosed `%%{` line: v12's directive regex removed the line and the diagram drew | Rejected with `UNCLOSED_DIRECTIVE` (core's preprocess, as for every type) | Core preprocess; parity lists it (`directive-unclosed`) |
 | `#name;` codes: v12 drew them from the browser's full HTML table (`#mp;` as ∓) | Codes outside core's entity table draw as written (`#mp;`, D561; before it `&mp;`); core's names (`#amp;`, `#quot;`, `#copy;`, …) and every numeric code still draw their character | Core's table (R-PERF-8); parity lists it (`entities-outside-core`) |
 | The front-matter `title` was never drawn (`db.clear()` wiped it) | Drawn above the diagram ([Usecase SVG structure](#usecase-svg-structure)) | D472, D133 |
 | `data-usecase-id`, `data-usecase-kind` and a DOM id `usecase-<id>` on each element | `data-ast` (AST ids `actor:A`, `usecase:B`, `boundary:S`, `note:1`, `json:P`, `rel:e1` or `rel:A->B`, `@2` for a repeat) and `data-id`; `role`, `aria-label` and `aria-hidden` kept ([Usecase SVG structure](#usecase-svg-structure)) | D475 |

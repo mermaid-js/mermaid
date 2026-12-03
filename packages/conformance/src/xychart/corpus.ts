@@ -5,7 +5,6 @@
  * parser cases of `corpus/xychart-cases.json` (the spec's quirks, line-separator and CR cases),
  * and the lexer gate's set, which adds generated variants of every source ({@link XYCHART_VARIANTS}).
  */
-import { preprocess } from '@mermaid-js/core/preprocess';
 import { parseXyChart, xyChartTokens, XyChartTokenKind as T } from '@mermaid-js/diagram-xychart';
 import { corpusJson, fixturesAndSpecs } from '../corpus.ts';
 import {
@@ -119,17 +118,6 @@ export async function xyChartGateCorpus(): Promise<CorpusItem[]> {
   return withVariants([...(await xyChartCorpus()), ...xyChartCases()], XYCHART_VARIANTS);
 }
 
-/**
- * Whether core's preprocess finds an unclosed `%%{` in `source`. v12's directive regex cut such
- * a directive (with the rest of the text, or up to a word argument's end), so v12 reads less
- * text; v13 rejects it. The cases that have one are listed divergences (`divergences/`), as
- * for quadrant and radar; their generated variants are left out of the parity corpus, since
- * they only repeat that divergence. Nothing else is left out (the grammar gates compare these
- * too: both sides lex the text v12 cut).
- */
-const unclosedDirective = (source: string): boolean =>
-  preprocess(source).diagnostics.some((d) => d.code === 'UNCLOSED_DIRECTIVE');
-
 /** jison's `alphaNumToken`s: the words of unquoted text. */
 const WORDS = new Set<number>([
   T.Alpha,
@@ -176,15 +164,13 @@ export function spacedWords(source: string): boolean {
 /**
  * The generated variants for model parity (#508): every item of {@link xyChartGateCorpus} the
  * parity suite's corpus dirs and files do not list already, with ids `xychart-gate/<id>`, and
- * the statement orders of {@link xyChartOrderCorpus}; none with an unclosed directive, nor with
- * {@link spacedWords}.
+ * the statement orders of {@link xyChartOrderCorpus}; none with {@link spacedWords}. Those with
+ * an unclosed `%%{` directive are in: core cuts one as v12's directive regex did (D868).
  */
 export async function xyChartParityCorpus(): Promise<CorpusItem[]> {
   const listed = [...(await xyChartCorpus()), ...xyChartCases()];
   const gate = gateVariants(await xyChartGateCorpus(), listed, 'xychart');
-  return [...gate, ...(await xyChartOrderCorpus())].filter(
-    (item) => !unclosedDirective(item.source) && !spacedWords(item.source)
-  );
+  return [...gate, ...(await xyChartOrderCorpus())].filter((item) => !spacedWords(item.source));
 }
 
 /** Sources with at most this many statement lines get every order of them. */

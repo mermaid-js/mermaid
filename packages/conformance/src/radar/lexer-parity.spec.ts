@@ -30,22 +30,16 @@ import { radarGateCorpus } from './corpus.ts';
  * quirks and U+2028/U+2029 cases.
  *
  * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source):
- * - `radar-cases/unclosed-directive`: core's preprocess ends an unclosed `%%{` at its line end
- *   and reports `UNCLOSED_DIRECTIVE`, so v13 rejects the source; v12's directive regex also
- *   removed the line break after it (or, with a `{` argument, the rest of the text). The
- *   difference is in core's directive reading, shared by every type (pie's gate lists it too),
- *   not in a radar lexer rule.
  * - `dev-diagrams/knsv/knsv2-03-radar.mmd`: its front matter is indented (6 blanks before the
  *   opening `---`, none before the closing one). Core reads indented front matter (#7613, a
  *   listed preprocess divergence) and reports it unclosed, so v13 rejects the source; v12 did
  *   not see front matter there and lexed the block as a body YAML token. Core's reading, not a
  *   radar rule; `radar-cases/dev-diagram-dedented` gates the same diagram without the indent.
+ *
+ * The unclosed `%%{` directives of the corpus are compared too: core gives them the span v12's
+ * directive regex removed (D868).
  */
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    'radar-cases/unclosed-directive',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
   [
     'dev-diagrams/knsv/knsv2-03-radar.mmd',
     'core reads indented front matter (UNCLOSED_FRONT_MATTER)',

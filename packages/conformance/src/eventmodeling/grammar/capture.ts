@@ -5,18 +5,18 @@
 import type { GrammarCapture } from '../../grammar-capture.ts';
 import { eventModelingGateCorpus } from '../corpus.ts';
 import {
-  EXCLUDED,
   handWrittenVerdict,
   learnSentenceModel,
+  NOT_LEARNT,
   referenceParser,
   referenceVerdict,
 } from './reference.ts';
 
 export const grammarCapture = {
   async sentences() {
-    // The parity exclusions are core's (see `differential.spec.ts`): no token text from them.
+    // `NOT_LEARNT` says why these give the sentence model no token text.
     const corpus = (await eventModelingGateCorpus()).filter(
-      (c) => !EXCLUDED.some((p) => c.id.startsWith(p))
+      (c) => !NOT_LEARNT.some((p) => c.id.startsWith(p))
     );
     const model = learnSentenceModel(corpus.map((c) => c.source));
     return [

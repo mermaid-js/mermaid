@@ -170,10 +170,36 @@ describe('YAML and directive divergences (decided)', () => {
     ).toEqual([undefined, { theme: 'dark' }]);
   });
 
-  it('ends an unclosed directive at its line with an error; v12 swallowed the rest of the text', () => {
-    const r = preprocess('%%{init: {"theme": "dark"}\ngraph TD\nA-->B');
-    expect(r.directives[0]?.range).toEqual({ start: 0, end: 26 });
-    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNCLOSED_DIRECTIVE']);
+  // Not a divergence any more (D868): the text left after the directives is v12's, which ran
+  // `directiveRegex` after `cleanupText` had turned every line break into `\n`.
+  it.each([
+    '%%{init: {"theme": "dark"}\ngraph TD\nA-->B',
+    'graph TD\n  A --> B\n  %%{init\n  C --> D\n  E --> F\n',
+    'graph TD\n  A --> B\n  %%{init: x\n  C --> D\n',
+    'graph TD\n  A --> B\n  %%{init\n  [x] --> D\n  E --> F\n',
+    'graph TD\n  A --> B %%{wrap\n  C --> D\n',
+    'graph TD\r\n  A --> B\r\n  %%{init:\r\n  C --> D\r\n',
+    'graph TD\r  A --> B\r  %%{init: {\r  C --> D\r',
+    'graph TD\n  A["x %%{init: re"] --> B\n',
+    'graph TD\n  A --> B %%{x}\n  C --> D\n',
+    'graph TD\n%%{init: 　x\f\n  A --> B',
+    'graph TD\n%%{init: [  A --> B %%{wrap\n',
+    'graph TD\n%%{a_1 b_2\n%%{c\n\n\n',
+    'graph TD\n%%{init\né --> B\n',
+  ])('removes what v12 removed for an unclosed directive: %j', (src) => {
+    const lf = (s: string) => s.replace(/\r\n?/g, '\n');
+    const v12Regex =
+      // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released directiveRegex is the oracle; small inputs only (D868)
+      /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*))?\s*(?:}%{2})?/gi;
+    const r = preprocess(src);
+    let left = '';
+    let at = 0;
+    for (const { range } of r.directives) {
+      left += src.slice(at, range.start);
+      at = range.end;
+    }
+    expect(lf(left + src.slice(at))).toBe(lf(src).replace(v12Regex, ''));
+    expect(r.diagnostics.every((d) => d.code === 'UNCLOSED_DIRECTIVE')).toBe(true);
   });
 
   it('matches directive names exactly; v12 tested /init\\b/ unanchored, so `myinit` counted', () => {

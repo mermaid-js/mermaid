@@ -21,15 +21,13 @@ const capture = loadCapture('wardley');
  * `divergences/`.
  *
  * The listed wardley divergences are core's reading, shared by every type, and the second test
- * checks they differ only there ({@link LISTED}): core ends an unclosed `%%{` at its line end and
- * reports `UNCLOSED_DIRECTIVE`, so v13 rejects what v12 accepted with the rest removed (or, after
- * a statement, read as a comment); and core's entity table, smaller than the HTML table a browser
- * drew v12's `#name;` codes from, so a name outside it is not decoded (GAPS #493), and stays
- * `#name;` as written (D561), also where no browser knew the name and v12 drew `&name;`.
+ * checks they differ only there ({@link LISTED}): core's entity table, smaller than the HTML
+ * table a browser drew v12's `#name;` codes from, so a name outside it is not decoded
+ * (GAPS #493), and stays `#name;` as written (D561), also where no browser knew the name and v12
+ * drew `&name;`. The unclosed `%%{` directives of the cases agree: core reads them as v12's
+ * directive regex did (D868).
  */
 const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
-  ['wardley-cases/unclosed-directive', { kind: 'reject', detail: /^UNCLOSED_DIRECTIVE/ }],
-  ['wardley-cases/directive-unclosed-in-line', { kind: 'reject', detail: /^UNCLOSED_DIRECTIVE/ }],
   [
     'wardley-cases/entities-outside-core',
     { kind: 'model', detail: /^nodes\[0\]\.id, nodes\[0\]\.label, notes\[0\]\.text$/ },
@@ -96,7 +94,7 @@ describe('wardley oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only in core, where the list says (unclosed directives, entity names)', async () => {
+  it('differs only in core, where the list says (entity names)', async () => {
     const report = await run();
     const prefixes = [...LISTED.keys()];
     for (const prefix of prefixes) {

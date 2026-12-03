@@ -6,7 +6,7 @@ export const parity: readonly ParitySuite[] = [
   {
     adapter: treeViewAdapter,
     corpusDirs: ['e2e/diagrams/tree-view'],
-    // The cases run in `treeView/parity.spec.ts`, with its unclosed-directive exclusion (as pie's).
+    // The cases run in `treeView/parity.spec.ts`, with their variants (as pie's).
     corpusFiles: ['packages/conformance/corpus/treeView-v12-specs.json'],
   },
 ];

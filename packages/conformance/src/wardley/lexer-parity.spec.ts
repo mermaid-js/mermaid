@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { cook, Kind } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import { LANGIUM_NAMES, wardleyTokens, wardleyView } from '@mermaid-js/diagram-wardley/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { capturedLangiumLexer } from '../capture/lexers.ts';
@@ -31,27 +30,15 @@ import { wardleyGateCorpus } from './corpus.ts';
  *
  * Every source the gate does not compare is named, and the sets are asserted exactly, so the
  * gate fails when one of them starts to match (or to reach v12) or a new one appears:
- * - {@link EXCLUDED}: `wardley-cases/unclosed-directive*`, a `%%{` that starts a line and is
- *   never closed (in every variant but `unclosed-directive (commented)`, whose comment lines
- *   leave v12 the same text, so it is gated). Core's preprocess ends it at its line end and reports
- *   `UNCLOSED_DIRECTIVE` (an error: v13 rejects the source, asserted); v12's directive regex
- *   also removed the line break after it (or, with a `{` argument, the rest of the text). The
- *   difference is in core's directive reading, shared by every type (pie's and radar's gates
- *   list it too), not in a wardley lexer rule. An unclosed `%%{` after a statement
- *   (`wardley-cases/directive-unclosed-in-line`) is gated.
+ * - {@link EXCLUDED}: none. The unclosed `%%{` directives of the cases
+ *   (`wardley-cases/unclosed-directive*`, `wardley-cases/directive-unclosed-in-line`) are
+ *   compared too: core gives them the span v12's directive regex removed (D868).
  * - {@link NOT_REACHED}: the sources v12 never lexed as wardley: the case written so
  *   (`not-wardley-bare`, `wardley` alone is not detected) in every variant, and the
  *   `commented()` copies of short sources, whose cut falls inside the header.
  */
-const UNCLOSED = 'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)';
 const variants = (id: string) => [id, `${id} (CRLF)`, `${id} (commented)`];
-const EXCLUDED: ReadonlyMap<string, string> = new Map(
-  [
-    'wardley-cases/unclosed-directive',
-    'wardley-cases/unclosed-directive (CRLF)',
-    ...variants('wardley-cases/unclosed-directive-init'),
-  ].map((id) => [id, UNCLOSED])
-);
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 const CUT_HEADER = 'the commented() cut falls inside the header';
 const NOT_REACHED: ReadonlyMap<string, string> = new Map([
   ...variants('wardley-cases/not-wardley-bare').map(
@@ -129,7 +116,6 @@ describe('wardley lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () =
     const excluded: string[] = [];
     const unreached: string[] = [];
     const headerKept: string[] = [];
-    const accepted: string[] = [];
     let compared = 0;
     let e2e = 0;
     let errors = 0;
@@ -151,12 +137,8 @@ describe('wardley lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () =
       const tokens = firstDiff(v12.tokens, v13.tokens);
       const hidden = firstDiff(v12.hidden, v13.hidden);
       if (EXCLUDED.has(item.id)) {
-        // Still different, and for the reason given: v13 rejects the source in preprocess.
+        // Still different, or the exclusion goes.
         if (tokens ?? hidden) excluded.push(item.id);
-        const unclosed = preprocess(item.source).diagnostics.some(
-          (d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error'
-        );
-        if (!unclosed) accepted.push(item.id);
         continue;
       }
       if (tokens) diffs.push(`${item.id} tokens ${tokens}`);
@@ -167,7 +149,6 @@ describe('wardley lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () =
     );
     expect(diffs).toEqual([]);
     expect(excluded.sort()).toEqual([...EXCLUDED.keys()].sort());
-    expect(accepted).toEqual([]);
     expect(unreached.sort()).toEqual([...NOT_REACHED.keys()].sort());
     expect(headerKept).toEqual([]);
     // Every e2e fixture reaches the wardley lexer: the 10 of `pr-check/`, the parser's 34 of

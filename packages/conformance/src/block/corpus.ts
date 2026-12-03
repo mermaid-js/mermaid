@@ -61,23 +61,17 @@ export async function blockGateCorpus(): Promise<CorpusItem[]> {
   return withVariants([...(await blockCorpus()), ...blockCases()], VARIANTS);
 }
 
-/** The cases cut off by an unclosed directive, which core reads differently (GAPS #553). */
+/**
+ * The cases cut off by an unclosed directive (GAPS #553). Core gives one the span v12's
+ * directive regex removed (D868), so the gates compare these like any other source.
+ */
 export const UNCLOSED = 'block-cases/unclosed-directive-';
 
 /**
- * The lexer gate's set without the unclosed directives (and their variants): every source the
- * syntax gates (grammar lexer, grammar differential, generated sentences) compare.
- */
-export async function blockSyntaxCorpus(): Promise<CorpusItem[]> {
-  return (await blockGateCorpus()).filter((item) => !item.id.startsWith(UNCLOSED));
-}
-
-/**
  * The gate's generated variants for the parity suite (the e2e fixtures, spec strings and cases
- * themselves are in the suite's dirs and files), ids prefixed `block-gate/`. The unclosed
- * directives are left out: the case is a listed divergence of core's directive reading.
+ * themselves are in the suite's dirs and files), ids prefixed `block-gate/`.
  */
 export async function blockParityCorpus(): Promise<CorpusItem[]> {
   const listed = [...(await blockCorpus()), ...blockCases()];
-  return gateVariants(await blockSyntaxCorpus(), listed, 'block');
+  return gateVariants(await blockGateCorpus(), listed, 'block');
 }

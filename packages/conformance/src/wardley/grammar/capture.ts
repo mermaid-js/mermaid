@@ -5,7 +5,7 @@
 import type { GrammarCapture } from '../../grammar-capture.ts';
 import { wardleyGateCorpus } from '../corpus.ts';
 import {
-  EXCLUDED,
+  UNCLOSED_DIRECTIVES,
   handWrittenVerdict,
   learnSentenceModel,
   referenceParser,
@@ -14,9 +14,10 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // The parity exclusions are core's (see `differential.spec.ts`): no token text from them.
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D868),
+    // so they are not wardley token text, and the captured sentences stay as they were.
     const corpus = (await wardleyGateCorpus()).filter(
-      (c) => !EXCLUDED.some((p) => c.id.startsWith(p))
+      (c) => !UNCLOSED_DIRECTIVES.some((p) => c.id.startsWith(p))
     );
     const model = learnSentenceModel(corpus.map((c) => c.source));
     return [

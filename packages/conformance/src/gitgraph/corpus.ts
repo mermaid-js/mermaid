@@ -146,10 +146,9 @@ export const QUIRKS: CorpusItem[] = [
 export const gitGraphCases = (): CorpusItem[] => corpusJson('gitGraph-cases.json');
 
 /**
- * Unclosed `%%{` directives. Core's preprocess ends one at its line end and reports
- * `UNCLOSED_DIRECTIVE` (an error, so v13 rejects the source); v12's directive regex removed
- * the line break after it too, or every line after it. That is core's reading of directives
- * for every type, not a gitGraph lexer rule, so the gate leaves these out (see the spec).
+ * Unclosed `%%{` directives. v12's directive regex removed one with the word after its name, or
+ * with every line after it, and core's preprocess gives it the same span with an
+ * `UNCLOSED_DIRECTIVE` warning (D868), so the gate compares these like any other source.
  */
 export const UNCLOSED_DIRECTIVES: CorpusItem[] = [
   'gitGraph\n%%{ never closed\ncommit',

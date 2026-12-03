@@ -5,7 +5,7 @@ import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
-import { infoGateCorpus, UNCLOSED_DIRECTIVE } from './corpus.ts';
+import { infoGateCorpus } from './corpus.ts';
 import { infoAdapter } from './v13.ts';
 
 /** v12's answers, as captured (D863). */
@@ -17,8 +17,8 @@ const capture = loadCapture('info');
  * breaks and with comment lines added. v12's info DB held nothing a source sets, so this is
  * accept/reject parity (`v12.ts`).
  *
- * Excluded: `unclosed directive …`, core's reading of an unclosed `%%{` (`UNCLOSED_DIRECTIVE`),
- * as in pie's parity suite; the second test checks it still holds.
+ * The unclosed `%%{` directives of the cases are part of the run: core reads them as v12's
+ * directive regex did (D868).
  */
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
@@ -26,7 +26,7 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 
 describe('info oracle parity with mermaid@12', () => {
   it('matches accept/reject over the gate corpus', async () => {
-    const items = (await infoGateCorpus()).filter((i) => !i.id.startsWith(UNCLOSED_DIRECTIVE));
+    const items = await infoGateCorpus();
     const report = await runParity({
       adapters: [infoAdapter],
       captures: capture,
@@ -45,19 +45,4 @@ describe('info oracle parity with mermaid@12', () => {
       disappeared: [],
     });
   }, 300_000);
-
-  it('still differs on unclosed directives, in core (the exclusion above)', async () => {
-    const items = (await infoGateCorpus()).filter((i) => i.id.startsWith(UNCLOSED_DIRECTIVE));
-    const report = await runParity({
-      adapters: [infoAdapter],
-      captures: capture,
-      corpus: each(items),
-      divergences: [],
-    });
-    expect(items.length).toBeGreaterThan(0);
-    for (const r of report.results) {
-      expect(r.divergence?.kind, r.id).toBe('reject');
-      expect(r.divergence?.detail, r.id).toMatch(/^UNCLOSED_DIRECTIVE/);
-    }
-  }, 60_000);
 });

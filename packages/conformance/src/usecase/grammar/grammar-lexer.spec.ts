@@ -9,10 +9,11 @@ import { CHEVROTAIN_NAME, grammarTokens } from './usecase-grammar.ts';
  * exactly mermaid\@12's Chevrotain tokens (names and images) on the text v12's lexer received,
  * over the lexer gate's corpus. On a lexer error both are compared up to it, and it must be at
  * the same offset (D220). The grammar's JSON object rule balances five levels of braces; the
- * corpus nests fewer. The lexer gate's exclusions are left out: core's preprocess reads an
- * unclosed `%%{` otherwise (`lexer-parity.spec.ts`), so the lexer input differs there.
+ * corpus nests fewer. The lexer gate's exclusion is left out: core reads its `%%{` as closed by
+ * a later directive (`lexer-parity.spec.ts`), so the lexer input differs there. The unclosed
+ * directives are compared (D868).
  */
-const EXCLUDED = 'usecase-cases/directive-unclosed';
+const EXCLUDED = 'usecase-cases/directive-unclosed-in-line (CR cut by a directive)';
 describe('usecase grammar lexer', () => {
   it('emits the Chevrotain token stream', async () => {
     const oracle = capturedLangiumLexer('usecase');
@@ -26,7 +27,7 @@ describe('usecase grammar lexer', () => {
       const v12 = oracle.lexText(input);
       const ours = grammarTokens(item.source);
       if (ours.input.text !== input) {
-        if (item.id.startsWith(EXCLUDED)) excluded++;
+        if (item.id === EXCLUDED) excluded++;
         else diffs.push(`${item.id}: the lexer input differs`);
         continue;
       }
@@ -42,7 +43,7 @@ describe('usecase grammar lexer', () => {
       }
     }
     expect(compared).toBeGreaterThan(1500);
-    expect(excluded).toBe(9);
+    expect(excluded).toBe(1);
     expect(diffs.slice(0, 10)).toEqual([]);
   }, 300_000);
 });

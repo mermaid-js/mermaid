@@ -30,18 +30,13 @@ const capture = loadCapture('architecture');
  * DB's groups, services, junctions, edges and layout hints, the title and accessibility) must
  * agree, except the divergences listed in `divergences/architecture.json`.
  *
- * Those are {@link LISTED}: core's reading of an unclosed `%%{` (shared by every type: v13
- * rejects with `UNCLOSED_DIRECTIVE` what v12 accepted with the rest removed), D504's ignored
- * `{group}`, and D561's `#name;` kept as written when core's entity table does not hold the name
- * (v12 made it `&name;`). {@link DIFFERENCES} lists each of D504's four cases with what v12 and
- * v13 do.
+ * Those are {@link LISTED}: D504's ignored `{group}`, D561's `#name;` kept as written when
+ * core's entity table does not hold the name (v12 made it `&name;`), and D812's bare
+ * `architecture` header. {@link DIFFERENCES} lists each of D504's four cases with what v12 and
+ * v13 do. The unclosed `%%{` directives of the cases agree: core reads them as v12's directive
+ * regex did (D868).
  */
 const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
-  ['architecture-cases/unclosed-directive', { kind: 'reject', detail: /^UNCLOSED_DIRECTIVE/ }],
-  [
-    'architecture-cases/directive-unclosed-in-line',
-    { kind: 'reject', detail: /^UNCLOSED_DIRECTIVE/ },
-  ],
   ['architecture-cases/edges-group-no-group', { kind: 'model', detail: /^edges\[0\]\.lhsGroup$/ }],
   [
     'architecture-cases/entities-outside-core',
@@ -222,7 +217,7 @@ describe('architecture oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only where the list says (unclosed directives, D504, D561)', async () => {
+  it('differs only where the list says (D504, D561, D812)', async () => {
     const report = await run();
     const prefixes = [...LISTED.keys()];
     for (const prefix of prefixes) {

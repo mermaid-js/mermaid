@@ -73,8 +73,6 @@ describe('preprocess: directives', () => {
     ['a colon first', '%%{: {"theme": "dark"}}%%'],
     ['a comment line after the opener', '%%{\n%% c\ninit: {"theme": "dark"}}%%'],
     ['unclosed', '%%{ "a"\ngraph TD'],
-    // An unclosed directive ends at its line, so a name on the next line is outside it.
-    ['unclosed, a name on the next line', '%%{\ninit: dark\ngraph TD'],
   ])('reads no directive from an opener without a name: %s', (_name, src) => {
     const r = preprocess(src);
     expect(r.directives).toEqual([]);
@@ -105,20 +103,76 @@ describe('preprocess: directives', () => {
 describe('preprocess: directive diagnostics are at original positions', () => {
   const lines = (src: string) => new LineIndex(src);
 
-  it('reports an unclosed directive at its opener; the directive runs to the end of that line', () => {
+  // v12's `directiveRegex` makes `}%%` optional (D868): the directive takes the word after its
+  // name, or everything up to the end of the text. v13 says so with a warning.
+  it('warns about an unclosed directive at its opener; the directive takes the text after it', () => {
     const src = 'graph TD\n  %%{init: {"theme": "dark"}\n  A-->B\n';
     const r = preprocess(src);
     expect(r.diagnostics).toEqual([
       {
-        severity: 'error',
+        severity: 'warning',
         code: 'UNCLOSED_DIRECTIVE',
-        message: 'This directive is never closed. Add `}%%` after it.',
+        message: 'This directive is never closed, so it takes the text after it. Add `}%%`.',
         range: { start: 11, end: 14 },
       },
     ]);
     expect(
       r.directives.map((d) => [d.kind, src.slice(d.range.start, d.range.end), d.args])
-    ).toEqual([['init', '%%{init: {"theme": "dark"}', undefined]]);
+    ).toEqual([['init', '%%{init: {"theme": "dark"}\n  A-->B\n', undefined]]);
+  });
+
+  it.each([
+    [
+      'a word argument ends the directive',
+      'graph TD\n%%{init: dark\nA-->B',
+      '%%{init: dark\n',
+      'dark',
+    ],
+    [
+      'with no argument, the first word of the next line is the argument',
+      'graph TD\n%%{wrap\n  C --> D\n',
+      '%%{wrap\n  C ',
+      'C',
+    ],
+    ['a name on the next line', '%%{\ninit: dark\ngraph TD', '%%{\ninit: dark\n', 'dark'],
+    ['at the end of the text', 'graph TD\n%%{wrap', '%%{wrap', undefined],
+    [
+      'JSON up to the end of the text is read',
+      'graph TD\nA-->B\n%%{init: {"theme": "dark"} \n',
+      '%%{init: {"theme": "dark"} \n',
+      { theme: 'dark' },
+    ],
+    [
+      'a line separator ends the text it takes',
+      'graph TD\n%%{init: {  A-->B',
+      '%%{init: {  ',
+      undefined,
+    ],
+    [
+      'a word of non-ASCII letters is not a word argument',
+      'graph TD\n%%{init\né --> B\n',
+      '%%{init\né --> B\n',
+      undefined,
+    ],
+  ])('reads an unclosed directive as v12 does: %s', (_name, src, text, args) => {
+    const r = preprocess(src);
+    expect(r.directives.map((d) => [src.slice(d.range.start, d.range.end), d.args])).toEqual([
+      [text, args],
+    ]);
+    expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([
+      ['warning', 'UNCLOSED_DIRECTIVE'],
+    ]);
+  });
+
+  it('reads each unclosed directive that a word argument ends, and none inside one that takes the rest', () => {
+    const src = '%%{a: x\n%%{b y %%{c: {\n%%{d: z\n';
+    const r = preprocess(src);
+    expect(r.directives.map((d) => [d.name, src.slice(d.range.start, d.range.end)])).toEqual([
+      ['a', '%%{a: x\n'],
+      ['b', '%%{b y '],
+      ['c', '%%{c: {\n%%{d: z\n'],
+    ]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(Array(3).fill('UNCLOSED_DIRECTIVE'));
   });
 
   it('warns about invalid JSON at the offending character and drops only that directive', () => {

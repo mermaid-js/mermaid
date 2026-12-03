@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
-import { vennSyntaxCorpus } from '../corpus.ts';
+import { vennGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './venn-grammar.ts';
 
 /**
@@ -8,14 +8,14 @@ import { asJison, grammarTokens } from './venn-grammar.ts';
  * exactly mermaid\@12's jison token stream (names and images, as `asJison` reads them) on the
  * text v12's lexer received, over the lexer gate's corpus. Its modes carry v12's indent mode
  * (`on`, `onBol`: after a `set` or `union`), which v12's parser fed back to its lexer; the
- * oracle emulates that feedback (`vennYy`, #486). The unclosed directives are left out, as in
- * the lexer gate.
+ * oracle emulates that feedback (`vennYy`, #486). The unclosed directives are compared too, as in
+ * the lexer gate (D868).
  */
 describe('venn grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
     const oracle = capturedJisonLexer('venn');
     const diffs: string[] = [];
-    for (const item of await vennSyntaxCorpus()) {
+    for (const item of await vennGateCorpus()) {
       const v12 = await oracle.lexedText(item.source);
       if (v12 === undefined) continue;
       const ours = grammarTokens(item.source).input.text;
@@ -29,7 +29,7 @@ describe('venn grammar lexer', () => {
     const oracle = capturedJisonLexer('venn');
     const diffs: string[] = [];
     let compared = 0;
-    for (const item of await vennSyntaxCorpus()) {
+    for (const item of await vennGateCorpus()) {
       const v12 = await oracle.tokens(item.source);
       if (!v12) continue;
       compared++;

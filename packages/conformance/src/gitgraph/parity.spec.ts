@@ -19,20 +19,16 @@ const capture = loadCapture('gitgraph');
  * their order, tags, types, direction, title fields) must agree, except listed divergences.
  * v12's `&lt;`/`&gt;`/`&equals;` (D263) are applied in the adapter (`v13.ts`).
  *
- * Excluded ({@link EXCLUDED}), with the reason the lexer gate gives: `unclosed directive …`.
- * Core's preprocess ends an unclosed `%%{` at its line end and reports `UNCLOSED_DIRECTIVE`, so
- * v13 rejects what v12 accepted with the rest of the line (or the text) removed. That is core's
- * directive reading, shared by every type; the test below checks it still holds.
+ * The unclosed `%%{` directives of the corpus are part of the run: core reads them as v12's
+ * directive regex did (D868).
  */
-const EXCLUDED = 'unclosed directive ';
-
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
 }
 
 describe('gitGraph oracle parity with mermaid@12', () => {
   it('matches accept/reject and the model over the gate corpus', async () => {
-    const items = (await gitGraphGateCorpus()).filter((i) => !i.id.startsWith(EXCLUDED));
+    const items = await gitGraphGateCorpus();
     const report = await runParity({
       adapters: [gitGraphAdapter],
       captures: capture,
@@ -55,19 +51,4 @@ describe('gitGraph oracle parity with mermaid@12', () => {
       disappeared: [],
     });
   }, 300_000);
-
-  it('still differs on unclosed directives, in core (the exclusion above)', async () => {
-    const items = (await gitGraphGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
-    const report = await runParity({
-      adapters: [gitGraphAdapter],
-      captures: capture,
-      corpus: each(items),
-      divergences: [],
-    });
-    expect(items.length).toBeGreaterThan(0);
-    for (const r of report.results) {
-      expect(r.divergence?.kind, r.id).toBe('reject');
-      expect(r.divergence?.detail, r.id).toMatch(/^UNCLOSED_DIRECTIVE/);
-    }
-  }, 60_000);
 });

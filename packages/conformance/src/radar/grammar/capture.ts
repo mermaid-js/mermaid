@@ -13,7 +13,9 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // The parity exclusions are core's (see `differential.spec.ts`): no token text from them.
+    // The dev diagram is core's to reject (see `differential.spec.ts`): no token text from it.
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D868),
+    // so it is not radar token text, and the captured sentences stay as they were.
     const corpus = (await radarGateCorpus()).filter(
       (c) =>
         !c.id.startsWith('radar-cases/unclosed-directive') &&

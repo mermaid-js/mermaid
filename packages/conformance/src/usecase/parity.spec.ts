@@ -21,18 +21,19 @@ const capture = loadCapture('usecase');
  * (`v12.ts`, `v13.ts`: the getters `getActors()` … `getAccDescription()`) must agree, and on a
  * rejection the first error's offset (D473, `errors.ts`), except the divergences listed.
  *
- * Every listed divergence is core's reading, shared by every type ({@link LISTED}): core ends an
- * unclosed `%%{` at its line end and reports `UNCLOSED_DIRECTIVE`, where v12's directive regex
- * removed it with the line break after it (so v13 rejects what v12 accepted, or rejects it at the
- * directive, or, cut by a later `%%{…}%%` after a CR, reads the two as one directive and accepts
- * what v12 rejected); and core's entity table, smaller than the HTML table a browser drew v12's
+ * Every listed divergence is core's reading, shared by every type ({@link LISTED}): a `%%{` that
+ * a later directive's `}%%` closes is one directive up to there for core, where v12's directive
+ * regex ended it after its word argument, so v13 accepts the in-line case's copy cut by a
+ * `%%{…}%%` after a CR, which v12 rejected (an unclosed `%%{` itself is read as v12 read it,
+ * D868); and core's entity table, smaller than the HTML table a browser drew v12's
  * `#name;` codes from, so a name outside it is not decoded, and stays `#name;` as written (D561),
  * also where no browser knew the name and v12 drew `&name;`.
  */
 const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
-  // Before its prefix `directive-unclosed`: the first prefix that matches is used.
-  ['usecase-cases/directive-unclosed-in-line', { kind: 'accept', detail: /^Error parsing/ }],
-  ['usecase-cases/directive-unclosed', { kind: 'reject', detail: /^UNCLOSED_DIRECTIVE/ }],
+  [
+    'usecase-cases/directive-unclosed-in-line (CR cut by a directive)',
+    { kind: 'accept', detail: /^Error parsing/ },
+  ],
   ['usecase-cases/entities-outside-core', { kind: 'model', detail: /^useCases\[2\]\.label$/ }],
   ['usecase-cases/entities-edge', { kind: 'model', detail: /^useCases\[0\]\.label$/ }],
   [
@@ -42,10 +43,10 @@ const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
 ]);
 
 /**
- * The first error elsewhere: core's `UNCLOSED_DIRECTIVE` comes first (rejected by both), or
- * there is none (the copy cut by a directive, accepted, listed above).
+ * No first error to compare: v13 accepts the copy cut by a directive (listed above). The other
+ * copies of the in-line case have v12's first error where v12 had it (D868).
  */
-const OFFSET_LISTED = 'usecase-cases/directive-unclosed-in-line';
+const OFFSET_LISTED = 'usecase-cases/directive-unclosed-in-line (CR cut by a directive)';
 
 /**
  * Every message v12's model builder can throw (`usecaseModelBuilder.ts`), as a pattern; each
@@ -112,7 +113,7 @@ describe('usecase oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only in core, where the list says (unclosed directives, entity names)', async () => {
+  it('differs only in core, where the list says (a directive closed later, entity names)', async () => {
     const report = await run();
     const prefixes = [...LISTED.keys()];
     for (const prefix of prefixes) {
@@ -149,8 +150,8 @@ describe('usecase oracle parity with mermaid@12', () => {
       else problems.push(`${item.id}: ${problem}`);
     }
     expect(problems.slice(0, 10)).toEqual([]);
-    // The listed ones still differ (else the list goes).
-    expect(offsetListed.length).toBe(5);
+    // The listed one still differs (else the list goes).
+    expect(offsetListed).toEqual([OFFSET_LISTED]);
     expect(kinds.get('parser')).toBeGreaterThan(300);
     expect(kinds.get('model')).toBeGreaterThan(100);
     expect(kinds.get('lexer')).toBeGreaterThan(20);

@@ -229,6 +229,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/dagre/with-styling-and-classes.mmd": 0,
   "flowchart/nightly-check/dagre/wrapping-long-text-with-a-new-line-2.mmd": 0,
   "flowchart/nightly-check/dagre/wrapping-long-text-with-a-new-line.mmd": 0,
+  "flowchart/nightly-check/directive-unclosed.mmd": 0,
   "flowchart/nightly-check/elk-container-algorithms/elk-box-layout-with-edges.mmd": 0,
   "flowchart/nightly-check/elk-container-algorithms/elk-rectpacking-layout-with-edges.mmd": 0,
   "flowchart/nightly-check/elk-container-algorithms/elk-subgraph-with-box-algorithm.mmd": 0,

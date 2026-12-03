@@ -8,10 +8,10 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/treemap.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, rows in source order), and the grammar agrees
- * with mermaid\@12 on accept/reject, over the lexer gate's corpus. The parity exclusions are
- * left out: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar applies.
+ * with mermaid\@12 on accept/reject, over the lexer gate's corpus. Nothing is left
+ * out ({@link EXCLUDED}): unclosed directives are compared too (D868).
  */
-const EXCLUDED = ['treemap-cases/unclosed-directive'];
+const EXCLUDED: readonly string[] = [];
 
 describe('treemap grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

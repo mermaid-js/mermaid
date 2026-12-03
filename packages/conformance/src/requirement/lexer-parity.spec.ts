@@ -50,8 +50,9 @@ import { codeUnits, requirementV12Form } from './lexer-capture.ts';
  *   `accDescr {` opener and its `}`, the line break that ends a style statement, comments
  *   (the `%%` lines v12 removed and the `#…`/`%…` comments jison skips) and directives, which
  *   v13 writes as trivia;
- * - the sources in {@link EXCLUDED}, with every variant of them: two differences in core's
- *   preprocess, shared by every type, not in a requirement lexer rule;
+ * - the source in {@link EXCLUDED}, with every variant of it: a difference in core's
+ *   preprocess, shared by every type, not in a requirement lexer rule. The unclosed `%%{`
+ *   case is compared: core gives it the span v12's directive regex removed (D868);
  * - sources v12 never lexed as a requirement diagram (`oracle.tokens` is undefined: the
  *   detector `/^\s*requirement(Diagram)?/` is case-sensitive, and a commented copy of a short
  *   body can cut the header); the test bounds which.
@@ -61,12 +62,6 @@ import { codeUnits, requirementV12Form } from './lexer-capture.ts';
  * `accTitle:`/`accDescr:` value or an `accDescr {` block are v13 tokens too.
  */
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    // v12's directive regex also removed the line break after an unclosed `%%{x}` and the rest
-    // of the text (venn's, treemap's, pie's and cynefin's gates list it too).
-    'requirement-cases/directive-unclosed',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
   [
     // `preprocess.spec.ts` lists the same file as a decided divergence.
     'e2e/visual-check/with-a-theme-default.mmd',
@@ -178,14 +173,14 @@ describe('requirement lexer parity with mermaid@12 (jison)', () => {
         `(and the leading blanks of ${indented})\n`
     );
     expect(diffs).toEqual([]);
-    // The excluded sources: the two above, and their variants.
+    // The excluded sources: the one above, and its variants.
     expect(excluded.filter((id) => !VARIANT.test(id))).toHaveLength(EXCLUDED.size);
     // Every e2e fixture, harvested spec and syntax-page string and case reaches the lexer, but
     // the unclosed-front-matter title case (v12 rejects its front matter), the upper-case
-    // header case and the excluded sources.
+    // header case and the excluded source.
     expect(e2e).toBe(201);
     expect(specs).toBe(48);
-    expect(cases).toBe(203);
+    expect(cases).toBe(204);
     // No e2e fixture, harvested string or syntax-page example depends on either decision, but
     // for the leading blanks D432 leaves out of an indented direction token.
     expect(changed.D431.filter((id) => !id.startsWith('requirement-cases/'))).toEqual([]);

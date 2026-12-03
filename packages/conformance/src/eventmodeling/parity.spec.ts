@@ -25,8 +25,8 @@ const capture = loadCapture('eventmodeling');
  *
  * The second test checks they differ only where {@link LISTED} says: the maintainer's fixes
  * D522 (one lane per namespace: lanes, the boxes in them, and an inferred relation that now
- * finds its source in the same lane) and D523 (data text: box text only), and core's reading of
- * an unclosed `%%{` (`UNCLOSED_DIRECTIVE`), shared by every type.
+ * finds its source in the same lane) and D523 (data text: box text only). The unclosed `%%{`
+ * directives of the cases agree: core reads them as v12's directive regex did (D868).
  */
 /** A model divergence whose every differing path matches `path`. */
 const only = (path: RegExp) => ({
@@ -40,10 +40,7 @@ const D523 = only(/^boxes\[\d+\]\.text$/);
  */
 const D523_TABS = only(/^(?:boxes|dataBlocks)\[\d+\]\.text$/);
 const D522 = only(/^(?:boxes\[\d+\]\.lane|lanes\b.*|relations\[\d+\]\.source)$/);
-const reject = (detail: string) => detail.startsWith('UNCLOSED_DIRECTIVE');
 const LISTED: ReadonlyMap<string, { kind: string; detail: (detail: string) => boolean }> = new Map([
-  ['eventmodeling-cases/unclosed-directive', { kind: 'reject', detail: reject }],
-  ['eventmodeling-cases/directive-in-line-unclosed', { kind: 'reject', detail: reject }],
   ['eventmodeling-cases/inline-', D523],
   ['e2e/nightly-check/parser-inline-data.mmd', D523],
   ['e2e/nightly-check/layout-data-literal.mmd', D523_TABS],
@@ -84,7 +81,7 @@ describe('event modeling oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only where the list says (D522, D523, unclosed directives)', async () => {
+  it('differs only where the list says (D522, D523)', async () => {
     const report = await run();
     const prefixes = [...LISTED.keys()];
     for (const prefix of prefixes) {

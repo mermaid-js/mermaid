@@ -15,7 +15,8 @@ import {
 
 /** The sentence run of one notation. */
 async function railroadSentences(notation: RailroadNotation): Promise<SentenceRun> {
-  // Unclosed directives are core's (see `differential.spec.ts`): no token text from them.
+  // Unclosed directives stay out of the sentence model: v12 cut the text after them (D868),
+  // so it is not railroad token text, and the captured sentences stay as they were.
   const corpus = (await railroadGateCorpus()).filter(
     (c) =>
       !/^railroad-cases\/(?:unclosed-directive|directive-in-line-unclosed)/.test(c.id) &&

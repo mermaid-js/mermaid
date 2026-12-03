@@ -11,9 +11,7 @@
  * later one the raw text; then seeded mixes of every header with comment and directive pieces.
  * The language service must detect what mermaid detects, for the same cases and mixes.
  * v13 must give v12's type, or reject where v12 rejects, except the listed divergences and, in
- * the mixes, three kinds:
- * - an unclosed `%%{` is an UNCLOSED_DIRECTIVE error in core's preprocess, every type (the
- *   parity gates exclude it), where v12's regex took the rest of the line;
+ * the mixes, two kinds (an unclosed `%%{` is not one: core reads it as v12's regex did, D868):
  * - a type matched on the raw body, which starts after leading directives read to their `}%%`,
  *   tried first as the registry always did;
  * - {@link DIRECTIVE_CUT}: v12's directive regex removed another span than core's preprocess (it
@@ -145,9 +143,8 @@ function directiveCutDiffers(text: string): boolean {
 const outcome = (detect: (t: string) => string, text: string): string => {
   try {
     return detect(text);
-  } catch (e) {
-    const codes = (e as { diagnostics?: { code: string }[] }).diagnostics?.map((d) => d.code);
-    return codes?.includes('UNCLOSED_DIRECTIVE') ? 'unclosed directive' : 'rejected';
+  } catch {
+    return 'rejected';
   }
 };
 
@@ -188,22 +185,17 @@ describe('first-party detection against v12 detectType (#469)', () => {
     expect(V12_MIXES).toBe(3000);
     const found: string[] = [];
     let rejected = 0;
-    let unclosed = 0;
     let raw = 0;
     let cutOtherwise = 0;
     for (const { row, text } of mixes) {
       const old = v12(row, text);
       const now = outcome((t) => v13.detectType(t), text);
       if (old === 'rejected') rejected++;
-      // Core's directive reading, every type (as the parity gates exclude it): an unclosed
-      // `%%{` is an UNCLOSED_DIRECTIVE error, where v12's regex took the rest of the line.
-      if (now === 'unclosed directive') unclosed++;
-      else if (old !== now && fromRawBody(now, text)) raw++;
+      if (old !== now && fromRawBody(now, text)) raw++;
       else if (old !== now && directiveCutDiffers(text)) cutOtherwise++;
       else if (old !== now) found.push(`${JSON.stringify(text)}: v12 ${old}, v13 ${now}`);
     }
     expect(rejected).toBeGreaterThan(100);
-    expect(unclosed).toBeLessThan(300);
     expect(raw).toBeLessThan(300);
     expect(cutOtherwise).toBeLessThan(400);
     expect(found).toEqual([]);
@@ -230,9 +222,6 @@ describe('first-party detection against v12 detectType (#469)', () => {
     const found: string[] = [];
     for (const text of all) {
       const now = outcome((t) => v13.detectType(t), text);
-      // The service reads an unclosed `%%{` as core's preprocess does and reports it as a
-      // diagnostic; mermaid refuses the text.
-      if (now === 'unclosed directive') continue;
       const lsp = serviceType(text);
       if (lsp !== now) found.push(`${JSON.stringify(text)}: mermaid ${now}, service ${lsp}`);
     }

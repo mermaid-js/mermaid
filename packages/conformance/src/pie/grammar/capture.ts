@@ -13,7 +13,8 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // Unclosed directives are core's (see `differential.spec.ts`): no token text from them.
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D868),
+    // so it is not pie token text, and the captured sentences stay as they were.
     const corpus = (await pieGateCorpus()).filter(
       (c) => !c.id.startsWith('pie-cases/unclosed directive ')
     );

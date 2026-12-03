@@ -9,11 +9,8 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/treeview.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, nodes in source order; accept/reject only after a
  * box-drawing rewrite), and the grammar agrees with mermaid\@12 on accept/reject, over the lexer
- * gate's corpus. The parity exclusions are left out: core rejects them (`UNCLOSED_DIRECTIVE`)
- * before the grammar applies.
+ * gate's corpus, unclosed directives included (D868).
  */
-const EXCLUDED = ['treeView-cases/unclosed-directive'];
-
 describe('treeView grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
     const captured = grammarV12('treeView');
@@ -21,7 +18,7 @@ describe('treeView grammar differential', () => {
     let compared = 0;
     let shapes = 0;
     for (const item of await treeViewGateCorpus()) {
-      if (EXCLUDED.some((p) => item.id.startsWith(p)) || !detectTreeView(item.source)) continue;
+      if (!detectTreeView(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);

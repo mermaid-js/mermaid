@@ -8,7 +8,7 @@ import type {
   CapturedLex as LangiumLex,
   CapturedToken as LangiumToken,
 } from '../capture/lexers.ts';
-import { infoGateCorpus, UNCLOSED_DIRECTIVE } from './corpus.ts';
+import { infoGateCorpus } from './corpus.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D213, D220): the v13 info lexer emits the same tokens,
@@ -27,8 +27,8 @@ import { infoGateCorpus, UNCLOSED_DIRECTIVE } from './corpus.ts';
  * Every source is also lexed with CRLF line breaks and with comment lines added
  * (`commented()`), which v12 removed before lexing.
  *
- * Excluded: `unclosed directive …` ({@link UNCLOSED_DIRECTIVE}), core's reading of an
- * unclosed `%%{`, shared by every type; the spec checks one still differs.
+ * Nothing is excluded. The unclosed `%%{` directives of the cases are compared too: core gives
+ * them the span v12's directive regex removed (D868).
  */
 const ERROR = 'LEXICAL_ERROR';
 const HIDDEN = new Set(['YAML', 'DIRECTIVE', 'SINGLE_LINE_COMMENT']);
@@ -87,7 +87,6 @@ describe('info lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
     const oracle = capturedLangiumLexer('info');
     const items = await infoGateCorpus();
     const diffs: string[] = [];
-    let unclosed = 0;
     let compared = 0;
     let e2e = 0;
     let errors = 0;
@@ -101,10 +100,6 @@ describe('info lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
       const v13 = v13Streams(item.source);
       const tokens = firstDiff(v12.tokens, v13.tokens);
       const hidden = firstDiff(v12.hidden, v13.hidden);
-      if (item.id.startsWith(UNCLOSED_DIRECTIVE)) {
-        if (tokens ?? hidden) unclosed++;
-        continue;
-      }
       if (tokens) diffs.push(`${item.id} tokens ${tokens}`);
       if (hidden) diffs.push(`${item.id} hidden ${hidden}`);
     }
@@ -115,8 +110,6 @@ describe('info lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
     expect(e2e).toBe(18);
     expect(compared).toBeGreaterThan(300);
     expect(errors).toBeGreaterThan(30);
-    // The exclusion is still needed: some unclosed directive still lexes differently.
-    expect(unclosed).toBeGreaterThan(0);
     expect(diffs).toEqual([]);
   }, 120_000);
 });
