@@ -217,9 +217,9 @@ describe('grid placements through render (D871)', () => {
     expect(codes(await m.render('l', text))).toEqual([]);
   });
 
-  it('still draws layout: grid with layered and LAYOUT_UNKNOWN when no grid engine is registered', async () => {
+  it('draws layout: grid with the first-party grid engine, with no LAYOUT_UNKNOWN (G2)', async () => {
     const r = await createMermaid().render('u', grid('flowchart TB\n  A@{ row: 1 } --> B'));
-    expect(codes(r)).toEqual(['LAYOUT_UNKNOWN']);
+    expect(codes(r)).toEqual([]);
   });
 
   it('the engine knows the grid config keys: a misspelt one warns CONFIG_UNKNOWN_KEY', async () => {

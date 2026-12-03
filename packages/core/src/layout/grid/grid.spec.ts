@@ -225,9 +225,10 @@ describe('grid: placement (develop placement.spec)', () => {
     );
   });
 
-  it('takes signed coordinates and zero, and starts automatic placement at 1', () => {
+  it('takes signed coordinates and zero, and starts automatic placement at 1 past a stack', () => {
     const g = graph([
       leaf('stack-a', 40, 20, { row: -2, column: 0 }),
+      leaf('stack-b', 40, 20, { row: -2, column: 0 }),
       leaf('row-only', 40, 20, { row: -2 }),
       leaf('column-only', 40, 20, { column: 0 }),
       leaf('auto'),
@@ -242,6 +243,7 @@ describe('grid: placement (develop placement.spec)', () => {
     ).toEqual(
       collapsed({
         'stack-a': [-2, 0],
+        'stack-b': [-2, 0],
         'row-only': [-2, 1],
         'column-only': [1, 0],
         auto: [1, 1],
