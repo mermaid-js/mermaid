@@ -6,6 +6,7 @@
 // profile's sizing (`sizing.ts`: in px the metrics table, the config or core's px profile,
 // pitfall 13: `usecase-layout-literals.spec.ts`; in cells, text output's D478 forms, T7).
 import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { labelledEdge } from '@mermaid-js/shared/layout';
 import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
@@ -439,16 +440,23 @@ export function prepareUsecase(model: UsecaseModel, ctx: UsecaseLayoutContext): 
     });
   }
 
-  const graph = withConfigPins(
-    layoutGraph(
-      { direction: model.direction, nodes, boundaries, edges },
-      config,
-      parts.sizing,
-      curve
+  // `grid.placements` names actors, use cases, tables and boundaries by the ids written (v12).
+  const authored = new Map([...layoutIds].map(([id, layoutId]) => [layoutId, id]));
+  for (const b of model.boundaries) authored.set(b.astId, b.id);
+  const graph = withPlacementKeys(
+    withConfigPins(
+      layoutGraph(
+        { direction: model.direction, nodes, boundaries, edges },
+        config,
+        parts.sizing,
+        curve
+      ),
+      ctx.config,
+      (w) => ctx.warn(w),
+      (id) => [layoutIds.get(id) ?? id]
     ),
     ctx.config,
-    (w) => ctx.warn(w),
-    (id) => [layoutIds.get(id) ?? id]
+    (id) => authored.get(id)
   );
   const text = model.title?.trim();
   const plain = parts.measure.styleOf([]);

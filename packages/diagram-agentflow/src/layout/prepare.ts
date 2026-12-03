@@ -20,7 +20,13 @@ import type {
   UnitProfile,
 } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
+import {
+  copyPlacement,
+  graphSpacing,
+  groupPadding,
+  labelledEdge,
+  sideways,
+} from '@mermaid-js/shared/layout';
 import type { AgentflowDiagramConfig } from '@mermaid-js/core/config';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
@@ -432,6 +438,7 @@ function layoutGraph(
       const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
       if (n.parent !== undefined) node.parent = n.parent;
       if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
+      copyPlacement(node, n.vertex?.metadata);
       // A text-form box leaves the span to the engine's `corner` metric.
       if (!m.cells) node.span = shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent)));
       return node;
@@ -444,6 +451,7 @@ function layoutGraph(
       };
       if (titled) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
+      copyPlacement(group, g.flow.metadata);
       const d = layoutDir(g.flow.dir);
       if (d) group.direction = d;
       // `@{ algorithm }` is for an ELK engine to read; `mermaid` warns ELK_ALGORITHM_IGNORED (D174).

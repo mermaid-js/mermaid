@@ -2,6 +2,7 @@
 // (classDb.ts at fa796a943) handed its layout, with every box measured before layout through
 // the injected measurer and every length from the unit profile (D77, ADR-13).
 import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import {
   fromPx,
@@ -258,11 +259,16 @@ export function prepare(model: ClassModel, ctx: ClassLayoutContext): ClassPrepar
   const interfaces = model.interfaces.map((iface) => interfaceView(iface, build));
   edges.push(...relationEdges(build));
   const curve = curveResolver(ctx.config.curve, CLASS_CURVE, (w) => ctx.warn?.(w))(conf.curve);
-  const graph = withConfigPins(
-    layoutGraph(model, ctx, units, curve, length, { boxes, notes, interfaces, groups, edges }),
+  const graph = withPlacementKeys(
+    withConfigPins(
+      layoutGraph(model, ctx, units, curve, length, { boxes, notes, interfaces, groups, edges }),
+      ctx.config,
+      (w) => ctx.warn?.(w),
+      (id) => [`c:${id}`]
+    ),
     ctx.config,
-    (w) => ctx.warn?.(w),
-    (id) => [`c:${id}`]
+    // `c:`, `s:`, `t:` and `i:` (class, namespace, note, interface) before the id as written.
+    (id) => id.slice(2)
   );
   return { graph, boxes, notes, interfaces, groups, edges, views: build.views, curve };
 }

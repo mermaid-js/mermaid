@@ -1162,6 +1162,14 @@ export const configSchema: ConfigSchema = {
         "status": "pending"
       }
     },
+    "grid": {
+      "$ref": "#/$defs/GridLayoutConfig",
+      "x-mermaid": {
+        "status": "pending",
+        "since": "13.0.0",
+        "reason": "The options of the `grid` engine (D871), v12's twelve keys with v12's defaults. Diagrams read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign` into the layout graph already; the engine that places by them is not ported yet, so `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`."
+      }
+    },
     "agentflow": {
       "$ref": "#/$defs/AgentflowDiagramConfig",
       "x-mermaid": {
@@ -6062,6 +6070,205 @@ export const configSchema: ConfigSchema = {
           }
         }
       }
+    },
+    "GridLayoutConfig": {
+      "title": "Grid Layout Config",
+      "description": "Options of the `grid` layout (`layout: grid`), which puts each node and group in the row\nand column its author gives it (D871). Any graph diagram can use it.\n",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "placements": {
+          "description": "Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each\nentry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that\noccurs more than once (a mindmap node) takes an array, one entry per occurrence in\nsource order; a single object is the same as an array of one.\n\nKeys are the ids an author writes: flowchart and agentflow node and subgraph ids,\nstate ids, class and namespace names, ER entity names, requirement and element\nnames, use case actor and use case ids, mindmap node ids. Keys that start with `__`\nare dropped. A flowchart or agentflow node's own `row`, `column`,\n`horizontalAlign` and `verticalAlign` in its shape data win over its entry here,\nkey by key.\n\nA `row` or `column` that is not a safe integer (a string, a fraction, `null`)\nrejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group\nwarns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn\n`GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.\n",
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/GridPlacement"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/GridPlacement"
+                }
+              }
+            ]
+          },
+          "default": {},
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "columns": {
+          "description": "How many columns automatic placement fills before it starts a new row. `0` picks\n`ceil(sqrt(n))` for `n` items.\n",
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "rowGap": {
+          "description": "Pixel gap between occupied rows.",
+          "type": "number",
+          "minimum": 0,
+          "default": 50,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "columnGap": {
+          "description": "Pixel gap between occupied columns.",
+          "type": "number",
+          "minimum": 0,
+          "default": 50,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "cellGap": {
+          "description": "Pixel gap between items stacked in one cell.",
+          "type": "number",
+          "minimum": 0,
+          "default": 20,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "containerPadding": {
+          "description": "Least pixel padding inside a group, on every side.",
+          "type": "number",
+          "minimum": 0,
+          "default": 20,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "titleGap": {
+          "description": "Room between a group's title and the grid inside the group.",
+          "type": "number",
+          "minimum": 0,
+          "default": 8,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "horizontalAlign": {
+          "description": "Where an item sits across its cell, unless its placement says.",
+          "$ref": "#/$defs/GridHorizontalAlign",
+          "default": "center",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "verticalAlign": {
+          "description": "Where the stack of items in a cell sits, unless a placement says.",
+          "$ref": "#/$defs/GridVerticalAlign",
+          "default": "center",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "curve": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
+          "description": "How grid edges are drawn between their route points.",
+          "default": "rounded",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "edgeCornerRadius": {
+          "description": "Pixel radius of the corners of `rounded` grid edges.",
+          "type": "number",
+          "minimum": 0,
+          "default": 5,
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0",
+            "reason": "New in v13's schema; v12 had it only under `grid`."
+          }
+        },
+        "lineHops": {
+          "description": "Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies\nwhenever the `grid` layout lays the diagram out, over the shared top-level\n`lineHops` unless that is `false` (D537).\n",
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "enum": [
+            false,
+            "arc",
+            "gap"
+          ],
+          "default": "arc",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        }
+      }
+    },
+    "GridPlacement": {
+      "title": "Grid Placement",
+      "description": "Where one node or group goes in the grid of its direct parent group.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "description": "The row track, a safe integer; zero and negative values are allowed.",
+          "type": "integer",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "column": {
+          "description": "The column track, a safe integer; zero and negative values are allowed.",
+          "type": "integer",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "horizontalAlign": {
+          "$ref": "#/$defs/GridHorizontalAlign",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        },
+        "verticalAlign": {
+          "$ref": "#/$defs/GridVerticalAlign",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0"
+          }
+        }
+      }
+    },
+    "GridHorizontalAlign": {
+      "type": "string",
+      "enum": [
+        "left",
+        "center",
+        "right"
+      ]
+    },
+    "GridVerticalAlign": {
+      "type": "string",
+      "enum": [
+        "top",
+        "center",
+        "bottom"
+      ]
     },
     "SwimlaneDiagramConfig": {
       "title": "Swimlane Diagram Config",

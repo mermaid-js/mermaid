@@ -1181,6 +1181,16 @@ properties:
   swimlane:
     $ref: '#/$defs/SwimlaneDiagramConfig'
     x-mermaid: { status: pending }
+  grid:
+    $ref: '#/$defs/GridLayoutConfig'
+    x-mermaid:
+      status: pending
+      since: 13.0.0
+      reason: >-
+        The options of the `grid` engine (D871), v12's twelve keys with v12's defaults. Diagrams
+        read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign`
+        into the layout graph already; the engine that places by them is not ported yet, so
+        `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`.
   agentflow:
     $ref: '#/$defs/AgentflowDiagramConfig'
     x-mermaid:
@@ -4852,6 +4862,144 @@ $defs:
           status: ignored
           since: 13.0.0
           reason: v12's internal font helper; v13 reads the `actorFontSize`, `actorFontFamily` and `actorFontWeight` keys.
+
+  GridLayoutConfig:
+    title: Grid Layout Config
+    description: |
+      Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
+      and column its author gives it (D871). Any graph diagram can use it.
+    # Open to core's key check: the grid engine checks its own keys and warns
+    # `CONFIG_UNKNOWN_KEY` for one it does not know (D871), so core lists none of them.
+    type: object
+    additionalProperties: true
+    properties:
+      placements:
+        description: |
+          Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each
+          entry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that
+          occurs more than once (a mindmap node) takes an array, one entry per occurrence in
+          source order; a single object is the same as an array of one.
+
+          Keys are the ids an author writes: flowchart and agentflow node and subgraph ids,
+          state ids, class and namespace names, ER entity names, requirement and element
+          names, use case actor and use case ids, mindmap node ids. Keys that start with `__`
+          are dropped. A flowchart or agentflow node's own `row`, `column`,
+          `horizontalAlign` and `verticalAlign` in its shape data win over its entry here,
+          key by key.
+
+          A `row` or `column` that is not a safe integer (a string, a fraction, `null`)
+          rejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group
+          warns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn
+          `GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.
+        type: object
+        additionalProperties:
+          oneOf:
+            - $ref: '#/$defs/GridPlacement'
+            - type: array
+              minItems: 1
+              items:
+                $ref: '#/$defs/GridPlacement'
+        default: {}
+        x-mermaid: { status: pending, since: 13.0.0 }
+      columns:
+        description: |
+          How many columns automatic placement fills before it starts a new row. `0` picks
+          `ceil(sqrt(n))` for `n` items.
+        type: integer
+        minimum: 0
+        default: 0
+        x-mermaid: { status: pending, since: 13.0.0 }
+      rowGap:
+        description: Pixel gap between occupied rows.
+        type: number
+        minimum: 0
+        default: 50
+        x-mermaid: { status: pending, since: 13.0.0 }
+      columnGap:
+        description: Pixel gap between occupied columns.
+        type: number
+        minimum: 0
+        default: 50
+        x-mermaid: { status: pending, since: 13.0.0 }
+      cellGap:
+        description: Pixel gap between items stacked in one cell.
+        type: number
+        minimum: 0
+        default: 20
+        x-mermaid: { status: pending, since: 13.0.0 }
+      containerPadding:
+        description: Least pixel padding inside a group, on every side.
+        type: number
+        minimum: 0
+        default: 20
+        x-mermaid: { status: pending, since: 13.0.0 }
+      titleGap:
+        description: Room between a group's title and the grid inside the group.
+        type: number
+        minimum: 0
+        default: 8
+        x-mermaid: { status: pending, since: 13.0.0 }
+      horizontalAlign:
+        description: Where an item sits across its cell, unless its placement says.
+        $ref: '#/$defs/GridHorizontalAlign'
+        default: center
+        x-mermaid: { status: pending, since: 13.0.0 }
+      verticalAlign:
+        description: Where the stack of items in a cell sits, unless a placement says.
+        $ref: '#/$defs/GridVerticalAlign'
+        default: center
+        x-mermaid: { status: pending, since: 13.0.0 }
+      curve:
+        $ref: '#/$defs/FlowchartDiagramConfig/properties/curve'
+        description: How grid edges are drawn between their route points.
+        default: rounded
+        x-mermaid: { status: pending, since: 13.0.0 }
+      edgeCornerRadius:
+        description: Pixel radius of the corners of `rounded` grid edges.
+        type: number
+        minimum: 0
+        default: 5
+        x-mermaid:
+          status: pending
+          since: 13.0.0
+          reason: New in v13's schema; v12 had it only under `grid`.
+      lineHops:
+        description: |
+          Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies
+          whenever the `grid` layout lays the diagram out, over the shared top-level
+          `lineHops` unless that is `false` (D537).
+        type: [boolean, string]
+        enum: [false, 'arc', 'gap']
+        default: 'arc'
+        x-mermaid: { status: pending, since: 13.0.0 }
+
+  GridPlacement:
+    title: Grid Placement
+    description: Where one node or group goes in the grid of its direct parent group.
+    type: object
+    properties:
+      row:
+        description: The row track, a safe integer; zero and negative values are allowed.
+        type: integer
+        x-mermaid: { status: pending, since: 13.0.0 }
+      column:
+        description: The column track, a safe integer; zero and negative values are allowed.
+        type: integer
+        x-mermaid: { status: pending, since: 13.0.0 }
+      horizontalAlign:
+        $ref: '#/$defs/GridHorizontalAlign'
+        x-mermaid: { status: pending, since: 13.0.0 }
+      verticalAlign:
+        $ref: '#/$defs/GridVerticalAlign'
+        x-mermaid: { status: pending, since: 13.0.0 }
+
+  GridHorizontalAlign:
+    type: string
+    enum: ['left', 'center', 'right']
+
+  GridVerticalAlign:
+    type: string
+    enum: ['top', 'center', 'bottom']
 
   SwimlaneDiagramConfig:
     title: Swimlane Diagram Config

@@ -17,6 +17,7 @@ export type {
   LayoutModelGroup,
   LayoutModelNode,
   LayoutNode,
+  LayoutPlacement,
   LayoutSpacing,
   Point,
   RoutePoint,

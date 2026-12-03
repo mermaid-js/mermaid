@@ -167,42 +167,46 @@ describe('config fragments (D153)', () => {
   });
 
   it('reaches a layout engine through its ctx; a loader brings its fragment', async () => {
-    const grid: ConfigFragment = {
-      id: 'fixture-grid',
-      keys: { grid: { gap: 0 } },
-      defaults: { grid: { gap: 5 } },
+    const lattice: ConfigFragment = {
+      id: 'fixture-lattice',
+      keys: { lattice: { gap: 0 } },
+      defaults: { lattice: { gap: 5 } },
     };
     const gaps: unknown[] = [];
     const engine: LayoutEngine = (graph, ctx) => {
-      gaps.push((ctx?.config as Record<string, { gap?: number }> | undefined)?.grid?.gap);
+      gaps.push((ctx?.config as Record<string, { gap?: number }> | undefined)?.lattice?.gap);
       return layered(graph, ctx);
     };
-    const loaders: LayoutLoader[] = ['grid', 'grid.wide'].map((name) => ({
+    const loaders: LayoutLoader[] = ['lattice', 'lattice.wide'].map((name) => ({
       name,
-      config: grid,
+      config: lattice,
       loader: () => Promise.resolve(engine),
     }));
     const m = createMermaid();
-    const text = `---\nconfig:\n  layout: grid\n  grid:\n    gap: 9\n---\n${FLOW}`;
+    const text = `---\nconfig:\n  layout: lattice\n  lattice:\n    gap: 9\n---\n${FLOW}`;
     await m.prepare(text);
     m.registerLayoutLoaders(loaders);
     const r = await m.render('a', text);
     expect(codes(r.warnings)).toEqual([]);
-    await m.render('a', `---\nconfig:\n  layout: grid.wide\n---\n${FLOW}`);
+    await m.render('a', `---\nconfig:\n  layout: lattice.wide\n---\n${FLOW}`);
     expect(gaps).toEqual([9, 5]);
   });
 });
 
 describe('layout manifests (D177, DESIGN §12.1)', () => {
-  const grid: ConfigFragment = { id: 'grid', keys: { grid: { gap: 0 } }, defaults: { grid: {} } };
+  const lattice: ConfigFragment = {
+    id: 'lattice',
+    keys: { lattice: { gap: 0 } },
+    defaults: { lattice: {} },
+  };
 
   /** A fixture layout package: its entry's default export is v12's `LayoutLoader[]`. */
-  function gridPackage(names: readonly string[], exp?: string) {
+  function latticePackage(names: readonly string[], exp?: string) {
     const log: string[] = [];
     const engineFor =
       (name: string): LayoutEngine =>
       (graph, ctx) => {
-        log.push(`${name}:${String((ctx?.config as { grid?: { gap?: number } }).grid?.gap)}`);
+        log.push(`${name}:${String((ctx?.config as { lattice?: { gap?: number } }).lattice?.gap)}`);
         return layered(graph, ctx);
       };
     const loaders = names.map((name) => ({
@@ -218,7 +222,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     };
     const def = {
       manifest,
-      config: grid,
+      config: lattice,
       load: () => {
         log.push('load');
         return Promise.resolve(exp ? { [exp]: loaders } : { default: loaders });
@@ -228,7 +232,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   }
 
   it('registers each name lazily; the entry loads only when a diagram names one', async () => {
-    const { def, log } = gridPackage(['grid', 'grid.wide']);
+    const { def, log } = latticePackage(['lattice', 'lattice.wide']);
     const m = createMermaid();
     await m.registerExternalDiagrams([def]);
     expect(log).toEqual([]);
@@ -236,19 +240,19 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     expect(log).toEqual([]);
     expect(plain.warnings).toEqual([]);
 
-    const text = `---\nconfig:\n  layout: grid.wide\n  grid:\n    gap: 2\n---\n${FLOW}`;
+    const text = `---\nconfig:\n  layout: lattice.wide\n  lattice:\n    gap: 2\n---\n${FLOW}`;
     const r = await m.render('a', text);
     expect(r.warnings).toEqual([]);
-    await m.render('a', `---\nconfig:\n  layout: grid\n---\n${FLOW}`);
-    expect(log).toEqual(['load', 'grid.wide:2', 'grid:undefined']);
+    await m.render('a', `---\nconfig:\n  layout: lattice\n---\n${FLOW}`);
+    expect(log).toEqual(['load', 'lattice.wide:2', 'lattice:undefined']);
   });
 
   it('reads a named export, or one engine for every name', async () => {
-    const { def, log } = gridPackage(['grid'], 'layouts');
+    const { def, log } = latticePackage(['lattice'], 'layouts');
     const m = createMermaid();
     await m.registerExternalDiagrams([def]);
-    await m.render('a', `---\nconfig:\n  layout: grid\n---\n${FLOW}`);
-    expect(log).toEqual(['load', 'grid:undefined']);
+    await m.render('a', `---\nconfig:\n  layout: lattice\n---\n${FLOW}`);
+    expect(log).toEqual(['load', 'lattice:undefined']);
 
     const names: string[] = [];
     const one: LayoutEngine = (graph, ctx) => (names.push('one'), layered(graph, ctx));
@@ -262,12 +266,12 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   });
 
   it('a render while the registration is pending caches nothing the new fragment changes', async () => {
-    const { def } = gridPackage(['grid']);
-    const text = `---\nconfig:\n  layout: grid\n  grid:\n    gap: 2\n---\n${FLOW}`;
+    const { def } = latticePackage(['lattice']);
+    const text = `---\nconfig:\n  layout: lattice\n  lattice:\n    gap: 2\n---\n${FLOW}`;
     const m = createMermaid();
     await m.prepare(FLOW);
     const pending = m.registerExternalDiagrams([def]);
-    // Before the fragment is in, `grid` is an unknown key.
+    // Before the fragment is in, `lattice` is an unknown key.
     expect(codes(m.renderSync(text).warnings)).toContain('CONFIG_UNKNOWN_KEY');
     await pending;
     expect((await m.render('a', text)).warnings).toEqual([]);
@@ -275,7 +279,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
 
   it('refuses a layout manifest that claims a built-in name (D127, D171)', async () => {
     for (const name of ['layered', 'dagre']) {
-      const { def } = gridPackage(['grid', name]);
+      const { def } = latticePackage(['lattice', name]);
       await expect(createMermaid().registerExternalDiagrams([def])).rejects.toThrow(
         `layout name "${name}" is built in`
       );
@@ -283,13 +287,13 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   });
 
   it('rejects a layout manifest without its fragment, or a name the entry lacks', async () => {
-    const { def } = gridPackage(['grid']);
+    const { def } = latticePackage(['lattice']);
     const m = createMermaid();
     const { config: _, ...bare } = def;
     await expect(m.registerExternalDiagrams([bare])).rejects.toThrow(/needs its config fragment/);
-    const { def: other } = gridPackage(['grid']);
+    const { def: other } = latticePackage(['lattice']);
     await m.registerExternalDiagrams([
-      { ...other, manifest: { ...other.manifest, names: ['grid', 'gone'] } },
+      { ...other, manifest: { ...other.manifest, names: ['lattice', 'gone'] } },
     ]);
     await expect(m.render('a', `---\nconfig:\n  layout: gone\n---\n${FLOW}`)).rejects.toThrow(
       /no layout "gone"/
@@ -297,7 +301,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   });
 
   /** A layout extension that says it ran: `MARK` with the layout's name. */
-  const marker = (id = 'grid-hooks'): ExtensionPlugin => ({
+  const marker = (id = 'lattice-hooks'): ExtensionPlugin => ({
     id,
     postLayout(laidOut, ctx) {
       ctx.warn({ code: 'MARK', message: `${id} ${String(ctx.config.layout)}` });
@@ -306,52 +310,54 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   });
   const marks = (ws: readonly Warning[]) =>
     ws.filter((w) => w.code === 'MARK').map((w) => w.message);
-  const gridText = (name: string) => `---\nconfig:\n  layout: ${name}\n---\n${FLOW}`;
+  const latticeText = (name: string) => `---\nconfig:\n  layout: ${name}\n---\n${FLOW}`;
 
   it('runs the extension its config module brings, only on renders laid out by its names', async () => {
-    const { def } = gridPackage(['grid']);
+    const { def } = latticePackage(['lattice']);
     for (const register of [
       (m: ReturnType<typeof createMermaid>) =>
         m.registerExternalDiagrams([{ ...def, extension: marker() }]),
       (m: ReturnType<typeof createMermaid>) =>
         addDiscovered(m, [
-          { kind: 'plugin', package: 'grid-pkg', plugin: { ...def, extension: marker() } },
+          { kind: 'plugin', package: 'lattice-pkg', plugin: { ...def, extension: marker() } },
         ]),
       (m: ReturnType<typeof createMermaid>) =>
         addDiscovered(m, [
           {
             kind: 'layout',
-            package: 'grid-pkg',
-            names: ['grid'],
+            package: 'lattice-pkg',
+            names: ['lattice'],
             loader: () => Promise.resolve(layered),
-            config: grid,
+            config: lattice,
             extension: marker(),
           },
         ]),
     ]) {
       const m = createMermaid();
       await register(m);
-      expect(marks((await m.render('a', gridText('grid'))).warnings)).toEqual(['grid-hooks grid']);
+      expect(marks((await m.render('a', latticeText('lattice'))).warnings)).toEqual([
+        'lattice-hooks lattice',
+      ]);
       expect(marks((await m.render('a', FLOW)).warnings)).toEqual([]);
     }
   });
 
   it('lets an explicit loader of the name replace a discovered package’s extension', async () => {
-    const { def } = gridPackage(['grid']);
+    const { def } = latticePackage(['lattice']);
     const m = createMermaid();
     await addDiscovered(m, [
-      { kind: 'plugin', package: 'grid-pkg', plugin: { ...def, extension: marker() } },
+      { kind: 'plugin', package: 'lattice-pkg', plugin: { ...def, extension: marker() } },
     ]);
-    m.registerLayoutLoaders([{ name: 'grid', loader: () => Promise.resolve(layered) }]);
-    expect(marks((await m.render('a', gridText('grid'))).warnings)).toEqual([]);
+    m.registerLayoutLoaders([{ name: 'lattice', loader: () => Promise.resolve(layered) }]);
+    expect(marks((await m.render('a', latticeText('lattice'))).warnings)).toEqual([]);
     m.registerLayoutLoaders([
-      { name: 'grid', loader: () => Promise.resolve(layered), extension: marker('own') },
+      { name: 'lattice', loader: () => Promise.resolve(layered), extension: marker('own') },
     ]);
-    expect(marks((await m.render('a', gridText('grid'))).warnings)).toEqual(['own grid']);
+    expect(marks((await m.render('a', latticeText('lattice'))).warnings)).toEqual(['own lattice']);
   });
 
   it('refuses an extension without a config module to carry it', async () => {
-    const { def } = gridPackage(['grid']);
+    const { def } = latticePackage(['lattice']);
     const { config: _c, ...manifest } = def.manifest;
     await expect(
       createMermaid().registerExternalDiagrams([{ manifest, load: def.load, extension: marker() }])
@@ -364,15 +370,15 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     'refuses `%s` on a layout extension, in every registration path',
     async (key) => {
       const ext = { ...marker(), [key]: [] } as ExtensionPlugin;
-      const message = new RegExp(`layout extension "grid-hooks" must not have "${key}"`);
+      const message = new RegExp(`layout extension "lattice-hooks" must not have "${key}"`);
       const loader = () => Promise.resolve(layered);
       expect(() =>
-        createMermaid().registerLayoutLoaders([{ name: 'grid', loader, extension: ext }])
+        createMermaid().registerLayoutLoaders([{ name: 'lattice', loader, extension: ext }])
       ).toThrow(TypeError);
       expect(() =>
-        createMermaid().registerLayoutLoaders([{ name: 'grid', loader, extension: ext }])
+        createMermaid().registerLayoutLoaders([{ name: 'lattice', loader, extension: ext }])
       ).toThrow(message);
-      const { def } = gridPackage(['grid']);
+      const { def } = latticePackage(['lattice']);
       await expect(
         createMermaid().registerExternalDiagrams([{ ...def, extension: ext }])
       ).rejects.toThrow(message);
@@ -380,18 +386,18 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   );
 
   it('adds a layout extension’s config fragment with the layout', async () => {
-    const own: ConfigFragment = { id: 'grid-hooks', keys: { hooks: { on: 0 } }, defaults: {} };
+    const own: ConfigFragment = { id: 'lattice-hooks', keys: { hooks: { on: 0 } }, defaults: {} };
     const m = createMermaid();
     m.registerLayoutLoaders([
       {
-        name: 'grid',
+        name: 'lattice',
         loader: () => Promise.resolve(layered),
         extension: { ...marker(), config: own },
       },
     ]);
     const r = await m.render(
       'a',
-      `---\nconfig:\n  layout: grid\n  hooks:\n    on: 1\n---\n${FLOW}`
+      `---\nconfig:\n  layout: lattice\n  hooks:\n    on: 1\n---\n${FLOW}`
     );
     expect(codes(r.warnings)).not.toContain('CONFIG_UNKNOWN_KEY');
   });

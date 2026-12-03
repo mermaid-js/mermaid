@@ -189,6 +189,12 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     expect(file.inputs.every(isCompass)).toBe(true);
   });
 
+  // D871: the `grid` engine's subpath, and its reading of placements, stay out of core.
+  it('keeps the grid engine subpath out of core', () => {
+    const isGrid = (input: string) => input.includes('core/src/layout/grid/');
+    expect(coreModules(stable).filter(isGrid)).toEqual([]);
+  });
+
   // D718 (D557): honouring named sides under `layered` is a core subpath of its own, which only
   // architecture, whose edges name sides, loads; flowchart's closure (R-PERF-1) does not carry it.
   it('keeps the named-side redraw out of core, loaded by architecture only', () => {
