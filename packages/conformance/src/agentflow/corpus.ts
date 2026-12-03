@@ -68,6 +68,20 @@ export const agentflowCases = (): CorpusItem[] => corpusJson('agentflow-cases.js
 export const HEADER_COMMENT_CASE =
   /^agentflow-cases\/header-comment-(?:direction(?:-text)?|link-id)(?= \(|$)/;
 
+/**
+ * #1640 (mermaid-js/mermaid-v13): v12 12.4.0 takes `agentflow` as the header, with
+ * `agentflow-beta` as its alias (mermaid-js/mermaid#8834), and v13 knows only `agentflow-beta`
+ * until that ticket ports the keyword. These are the cases written under the bare header, and
+ * `header-word` is `agentflow-beta` with an `x` glued on, whose `commented` variant cuts the word
+ * after `agentflow`. The gates leave out the sources v12 reads under the bare header and pin their
+ * number; #1640 removes this and each use of it.
+ */
+export const BARE_KEYWORD_CASE = /^agentflow-cases\/(?:keyword-bare: |header-word \(commented\)$)/;
+
+/** #1640: whether v12's token stream opens with the bare `agentflow` header. */
+export const underBareKeyword = (tokens: readonly (readonly [string, string])[]): boolean =>
+  tokens.find(([name]) => name === 'GRAPH')?.[1] === 'agentflow';
+
 /** The text before the header line of `src`, and the rest. */
 export function splitAtHeader(src: string): [head: string, rest: string] {
   const at = /^[^\S\n]*agentflow-beta/m.exec(src)?.index ?? 0;

@@ -24,7 +24,7 @@
  *   | Field | Ticket | What it holds |
  *   | --- | --- | --- |
  *   | `parse` | T1 #1607 | accept or reject: `{accepted, diagramType}` or `{accepted, error}` |
- *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D621, D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}), and one over 1 MB of JSON a digest ({@link HashedTokens}) |
+ *   | `tokens` | T2 #1608 | the text v12's lexer read and its token stream ({@link CapturedTokens}); `tokens@rules=<decision>` with v12's rules replaced (D431, D432), `tokens@yy=parser` as v12's parser pulled them (venn), `tokens@lexer=<notation>` (railroad), `tokens@input=raw` (a source lexed as given); a repeated stream is a reference ({@link SameTokens}), and one over 1 MB of JSON a digest ({@link HashedTokens}) |
  *   | `grammar` | T3 #1609 | what the grammar specs ask beyond `parse` ({@link CapturedGrammar}); each generated sentence is a line of its own, `id` `sentence/<hash>` (`grammar-capture.ts`) |
  *   | `symbols` | T4 #1610 | what the language-service symbols specs read of v12's DB ({@link CapturedSymbols}), and of the texts their renames derive (`symbols-capture.ts`) |
  *   | `model` | T5 #1611 | the adapter's normalised v12 model (`<type>/v12.ts`), by adapter id ({@link CapturedModel}) |

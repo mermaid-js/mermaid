@@ -5,12 +5,18 @@ import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { CapturedJisonLexer, JisonToken } from '../capture/lexers.ts';
-import { agentflowGateCorpus, AGENTFLOW_VARIANTS, HEADER_COMMENT_CASE } from './corpus.ts';
+import {
+  agentflowGateCorpus,
+  AGENTFLOW_VARIANTS,
+  BARE_KEYWORD_CASE,
+  HEADER_COMMENT_CASE,
+  underBareKeyword,
+} from './corpus.ts';
 import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, #544): the v13 agentflow lexer emits the same terminals,
- * with the same images, as mermaid 12.2.0's jison lexer on the text v12 lexed. That text keeps
+ * with the same images, as mermaid\@12's jison lexer on the text v12 lexed. That text keeps
  * the comments (agentflow's DB set `preserveCommentsWhenParsing`), so `COMMENT` tokens are
  * compared too, and the generated variants that add comment lines check them rather than
  * their removal. Past `maxTextSize` v12 lexed the comment-free text instead, and so does v13
@@ -42,9 +48,10 @@ import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.
  *   it reads `%`, but the label ones), and the cases holding one are listed.
  * - D691: a comment before the header that 12.2.0 read as a `direction` or a link id. Each such
  *   source must match v12's stream for the same source with the text of those comments cut.
- * - D462 (`[/…/]` is a parallelogram of kind input) needs none: 12.2.0 already lexes it as
- *   `TRAPSTART TEXT INVTRAPEND`; it differs in v12's shape table after the tag, not in its
- *   lexer (the model parity of #546 lists it).
+ * - #1640 (mermaid-js/mermaid-v13): the bare `agentflow` header of mermaid 12.4.0, which v13
+ *   lexes as a node id until that ticket ports the keyword. The sources v12 lexes under it are
+ *   the `keyword-bare` cases and one variant of `header-word` (`BARE_KEYWORD_CASE`), and are
+ *   not compared.
  */
 const MERGED = new Set(['TEXT', 'EDGE_TEXT', 'STR', 'MD_STR']);
 const VARIANT = new RegExp(` \\((?:${AGENTFLOW_VARIANTS.map(([s]) => s).join('|')})\\)$`);
@@ -150,6 +157,7 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     const skipped: string[] = [];
     const percent: string[] = [];
     const headerComments: string[] = [];
+    const bareKeyword: string[] = [];
     let compared = 0;
     let e2e = 0;
     let specs = 0;
@@ -168,6 +176,10 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
       }
       const actual = v13Tokens(item.source);
       if (JSON.stringify(expected) === JSON.stringify(actual)) continue;
+      if (BARE_KEYWORD_CASE.test(item.id) && underBareKeyword(expected)) {
+        bareKeyword.push(item.id);
+        continue;
+      }
       if (await lonePercent(oracle, item.source, expected, actual)) {
         percent.push(item.id);
         continue;
@@ -195,7 +207,7 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     ).toEqual([]);
     // Every e2e fixture, every harvested spec and syntax-page string and every case but one
     // reaches the lexer.
-    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 256 });
+    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 284 });
     // D463: the cases with a lone `%` in a text or trapezoid label, in each variant that keeps
     // it; a lone `%` elsewhere (ellipse and edge text, ids, strings, shape data) and `%%` in a
     // label lex as in v12.
@@ -207,10 +219,13 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     expect(percent).toHaveLength(58);
     // D691: the three cases, each in itself and the variants that change it.
     expect(headerComments).toHaveLength(27);
+    // #1640: every source v12 lexes under the bare `agentflow` header, until v13 knows it.
+    expect(bareKeyword).toHaveLength(78);
     // The only source v12 does not lex: `agentflow-betax`, no agentflow to v12's detector
-    // (`^\s*agentflow-beta\b`), in each variant that changes it.
+    // (`^\s*agentflow(?:-beta)?(?=\s|;|$)`), in each variant that changes it but `commented`,
+    // which cuts it after `agentflow` (#1640, above).
     expect(skipped).toEqual(
-      ['', ' (commented)', ' (CR cut)', ' (CR cut by a directive)', ' (CRLF)', ' (tabs)'].map(
+      ['', ' (CR cut)', ' (CR cut by a directive)', ' (CRLF)', ' (tabs)'].map(
         (v) => `agentflow-cases/header-word${v}`
       )
     );

@@ -1,13 +1,5 @@
 [
   {
-    "id": "e2e/diagrams/flowchart/baseline/edges/edge-id-after-node.mmd",
-    "inputHash": "sha256:bdb4da23e2834ea2",
-    "kind": "accept",
-    "reason": "v12 fixed edge ids after mermaid@12.2.0 (`a5060b1d8`, `72f073244`, in 12.3.0): an edge id may follow a node's shape, or its shape data and blanks, and an `@` in a label needs no space before it, where 12.2.0 rejects (D621, D316).",
-    "owner": "D621",
-    "since": "2026-11-18"
-  },
-  {
     "id": "e2e/diagrams/flowchart/baseline/embedded/class-untitled.mmd",
     "inputHash": "sha256:4ab8c9a39cc32f8d",
     "kind": "accept",
@@ -104,19 +96,83 @@
     "since": "2026-11-19"
   },
   {
-    "id": "v12-specs/parser/flow-edges.spec.js#10",
-    "inputHash": "sha256:12bfc03f6e645fab",
-    "kind": "accept",
-    "reason": "v12 fixed edge ids after mermaid@12.2.0 (`a5060b1d8`, `72f073244`, in 12.3.0): blanks after shape data may lead to an edge id, where 12.2.0 expects `&` and rejects (D621, D316).",
-    "owner": "D621",
-    "since": "2026-11-18"
+    "id": "flowchart-cases/blank before shape data: space",
+    "inputHash": "sha256:05d948f636c35ac4",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
   },
   {
-    "id": "v12-specs/parser/flow-edges.spec.js#8",
-    "inputHash": "sha256:ae4837fe398ecf0b",
-    "kind": "accept",
-    "reason": "v12 fixed edge ids after mermaid@12.2.0 (`a5060b1d8`, `72f073244`, in 12.3.0): blanks after shape data may lead to an edge id, where 12.2.0 expects `&` and rejects (D621, D316).",
-    "owner": "D621",
-    "since": "2026-11-18"
+    "id": "flowchart-cases/blank before shape data: tab",
+    "inputHash": "sha256:94c518a41e29e00c",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/blank before shape data: edge target",
+    "inputHash": "sha256:3c2fb417d1f83c31",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/blank before shape data: ampersand chain",
+    "inputHash": "sha256:fb66b04d37605e66",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/swimlane, blank before shape data: space",
+    "inputHash": "sha256:cefd65f0e5377a90",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts, under `swimlane-beta` as in a flowchart, spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/swimlane, blank before shape data: tab",
+    "inputHash": "sha256:40c6f2ffff0bbbe7",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts, under `swimlane-beta` as in a flowchart, spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/swimlane, blank before shape data: edge target",
+    "inputHash": "sha256:4ac7ba07ae458781",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts, under `swimlane-beta` as in a flowchart, spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/swimlane, blank before shape data: ampersand chain",
+    "inputHash": "sha256:813b46a29505ad7c",
+    "kind": "reject",
+    "reason": "mermaid 12.4.0 accepts, under `swimlane-beta` as in a flowchart, spaces and tabs between a node and its `@{` shape data (mermaid-js/mermaid#8591); v13 still rejects the blank with `UNEXPECTED`. Listed by the oracle bump (D871) until #1638 ports the rule and removes this entry.",
+    "owner": "#1638",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/mid-line directive 1",
+    "inputHash": "sha256:9e7be88218f6ec1f",
+    "kind": "model",
+    "reason": "v12's model holds `&y;` for the `#y;` after a `:` in this text and v13's holds `#y;`; the token streams agree. Found when `flowchart-cases.json` came under model parity with the oracle bump (D871), not caused by it. To be triaged in #1655.",
+    "owner": "#1655",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "flowchart-cases/edge text entity 0",
+    "inputHash": "sha256:7086832cd6a00c74",
+    "kind": "model",
+    "reason": "v12's model holds `&y;` for the `#y;` after a `:` in this text and v13's holds `#y;`; the token streams agree. Found when `flowchart-cases.json` came under model parity with the oracle bump (D871), not caused by it. To be triaged in #1655.",
+    "owner": "#1655",
+    "since": "2026-12-03"
   }
 ]

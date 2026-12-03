@@ -1,5 +1,5 @@
 /**
- * Prints a reference table of the override specs (D654) for pasting: v12 12.2.0's colours of one
+ * Prints a reference table of the override specs (D654) for pasting: v12's colours of one
  * diagram type's theme table, or of core's shared variables (`shared`), in the five classic
  * themes under the override matrix. Run by hand, not part of `pnpm regen`; `override-matrix.ts`
  * says how. `--check` compares every pasted table with a fresh capture; `--v13` prints (or
@@ -21,10 +21,9 @@ import {
   type ReferenceTable,
   type Resolve,
 } from '../override-matrix.ts';
-import { loadOracle } from '../oracle.ts';
+import { loadOracle, V12_VERSION } from '../oracle.ts';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
-const V12_VERSION = '12.2.0';
 
 interface Target {
   /** The folder under `packages/conformance/src/`, or `shared`. */

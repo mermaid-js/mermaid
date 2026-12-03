@@ -1118,8 +1118,8 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   as `-->` …``), show the line with a caret, and never mention token or rule names. Every error
   in the text is reported, not only the first (R-PARSE-4).
 - **A bare `subgraph`** (no id) is accepted; v12 crashed with a `TypeError`.
-- **Edge ids** follow v12 12.3.0, ahead of the oracle (D621): an edge id may follow a node's
-  shape or its shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
+- **Edge ids** follow v12 from 12.3.0 on (D621): an edge id may follow a node's shape or its
+  shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
   `@` in a label needs no space before it (`A[me@example.com] --> B`). As in 12.3.0, an edge
   id can no longer contain `[`, `]`, `(`, `)`, `{`, `}` or `|`: they end the id, which is what
   lets it start right after a node's brackets. `A e[1]@--> B`, which 12.2.0 read as the edge
@@ -2884,12 +2884,12 @@ no per-call options (D319, D302).
   in detection order, after `architecture` and before `c4`. `agentflow` alone and
   `agentflow-betas` are not agentflow diagrams.
 - **Syntax** is v12's (the grammar is in [syntax/agentflow.md](./syntax/agentflow.md)), and
-  every error is reported, not only the first (R-PARSE-4). Three inputs read differently: the
-  short input form `a[/x/]` is a parallelogram of kind `input` (D462), as v12 drew it after
-  12.2.0 (12.2.0 drew a rounded box and warned `SHAPE_UNSUPPORTED`); a lone `%` in a label
-  (`a[50% done]`) is label text (D463), where 12.2.0 rejected the diagram; `%%` is still a
-  comment; and a comment before the header is skipped whatever it holds (D691), where 12.2.0
-  rejected `%% direction LR` and `%%x@y` there.
+  every error is reported, not only the first (R-PARSE-4). Two inputs read differently: a lone
+  `%` in a label (`a[50% done]`) is label text (D463), where v12 rejects the diagram; `%%` is
+  still a comment; and a comment before the header is skipped whatever it holds (D691), where
+  v12 rejects `%% direction LR` and `%%x@y` there. The short input form `a[/x/]` is a
+  parallelogram of kind `input` (D462), as in v12 from 12.3.0 on (12.2.0 drew a rounded box
+  and warned `SHAPE_UNSUPPORTED`).
 - **Metadata** in `@{ … }` is read by v13's YAML reader instead of js-yaml, as flowchart's is:
   anchors, aliases and tags (`&`, `*`, `!`) are a syntax error, and a prototype key
   (`__proto__`, `constructor`, `prototype`) is dropped with one `YAML_UNSAFE_KEY` warning (v12
