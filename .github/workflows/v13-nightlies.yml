@@ -11,22 +11,16 @@ name: v13 nightlies
 # Keep the crons in step with theirs.
 on:
   schedule:
-    - cron: "41 2 * * *" # fuzz-nightly.yml
-    - cron: "17 3 * * *" # bench-nightly.yml
-    - cron: "41 3 * * *" # fallow-nightly.yml
-    - cron: "53 3 * * *" # visual-nightly.yml
+    - cron: '41 2 * * *' # fuzz-nightly.yml
+    - cron: '17 3 * * *' # bench-nightly.yml
+    - cron: '41 3 * * *' # fallow-nightly.yml
+    - cron: '53 3 * * *' # visual-nightly.yml
   workflow_dispatch:
     inputs:
       workflow:
         description: The v13 nightly to start on mermaid-v13
         type: choice
-        options:
-          [
-            fuzz-nightly.yml,
-            bench-nightly.yml,
-            fallow-nightly.yml,
-            visual-nightly.yml,
-          ]
+        options: [fuzz-nightly.yml, bench-nightly.yml, fallow-nightly.yml, visual-nightly.yml]
 
 permissions: {}
 
