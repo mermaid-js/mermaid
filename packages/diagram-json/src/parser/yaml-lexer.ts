@@ -37,8 +37,8 @@ type YamlMatcher = (src: string, i: number, bol: boolean) => YamlMatch | undefin
 
 const RE_NUM =
   '(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\\.[0-9]*|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\\.(?:inf|Inf|INF))|\\.(?:nan|NaN|NAN))';
-const BODY_STOP = '(?=[\\t ]*(?:#|[\\r\\n]|$))';
-const FLOW_STOP = '(?=[\\t ]*(?:[,\\]}]|#|[\\r\\n]|$))';
+const BODY_STOP = '(?=[\\t ]+#|[\\t ]*(?:[\\r\\n]|$))';
+const FLOW_STOP = '(?=[\\t ]+#|[\\t ]*(?:[,\\]}]|[\\r\\n]|$))';
 const RE_STRING = /"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\r\n]|'')*'/y;
 const RE_ANCHOR = /&[^\t \r\n,[\]{}]+/y;
 const RE_ALIAS = /\*[^\t \r\n,[\]{}]+/y;
@@ -47,7 +47,7 @@ const RE_NEWLINE = /\r\n|\n|\r/y;
 const RE_COMMENT_BOL = /[\t ]*#[^\r\n]*/y;
 const RE_COMMENT_INLINE = /[\t ]+#[^\r\n]*/y;
 const RE_DOC_MARKER = /[\t ]*(?:---|\.\.\.)(?=[\t \r\n]|$)/y;
-const RE_BLOCK_HEADER = /[|>][-+0-9]*(?=[\t ]*(?:#|[\r\n]|$))/y;
+const RE_BLOCK_HEADER = /[|>][-+0-9]*(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/y;
 const RE_HEADER = /yaml(?:-beta)?(?![\w-])/y;
 const RE_TRUE_BODY = new RegExp(`(?:true|True|TRUE)${BODY_STOP}`, 'y');
 const RE_FALSE_BODY = new RegExp(`(?:false|False|FALSE)${BODY_STOP}`, 'y');

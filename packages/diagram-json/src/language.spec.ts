@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Kind } from '@mermaid-js/core/parser-kit';
 import type { CompletionItem } from '@mermaid-js/core/parser-kit';
 import { jsonDocs, jsonLanguage, JsonTokenKind, language, yamlDocs, YamlKind } from './language.ts';
 
@@ -87,6 +88,16 @@ describe('the json/yaml language facet (#1633)', () => {
       'accDescr',
     ]);
     expect(labels('yaml\ncla|\na: 1')).toEqual(['classDef', 'class']);
+    expect(labels('yaml\nclassDef|\na: 1')).toEqual(['classDef']);
+    expect(labels('yaml |')).toEqual([]);
+    expect(labels('yaml |\na: 1')).toEqual([]);
+    expect(labels('yaml\ndirection TB |')).toEqual([]);
+    expect(labels('yaml\ndirection TB |\na: 1')).toEqual([]);
+    expect(labels('yaml\nclassDef hot fill:#f00\nclass a hot |')).toEqual([]);
+    expect(labels('yaml\na@{ view: collapsed } |')).toEqual([]);
+    expect(labels('yaml\naccDescr { hi } |')).toEqual([]);
+    expect(labels('yaml\naccTitle: |')).toEqual([]);
+    expect(labels('yaml\naccDescr: |')).toEqual([]);
     expect(labels('yaml\ndirection |\na: 1')).toEqual(['TB', 'TD', 'BT', 'LR', 'RL']);
     expect(labels('yaml\nclassDef hot fill:#f00\nclass a |\na: 1')).toEqual(['hot']);
     expect(labels('yaml\na@{ |}\na: 1')).toEqual(['view: collapsed', 'view: expanded']);
@@ -144,5 +155,20 @@ describe('the json/yaml language facet (#1633)', () => {
       text: 'replica',
       contents: '**path** `replica`\n\nValue: alias *base.',
     });
+  });
+
+  it('keeps `#` inside YAML keys and plain scalars when not preceded by whitespace', () => {
+    const src = 'yaml\na#b: 1\nb: true#foo\nc: 123#foo\nd: { a#b: true#foo }\n';
+    const result = language.parse(src, { keepTokens: true });
+    expect(result.diagnostics).toEqual([]);
+    const t = result.tokens!;
+    const pairs = Array.from({ length: t.length }, (_, i) => [
+      t.kind[i],
+      src.slice(t.start[i], t.end[i]),
+    ]);
+    expect(pairs.some(([k]) => k === Kind.Error)).toBe(false);
+    expect(pairs).toContainEqual([YamlKind.YamlKey, 'a#b']);
+    expect(pairs).toContainEqual([YamlKind.PlainScalar, 'true#foo']);
+    expect(pairs).toContainEqual([YamlKind.PlainScalar, '123#foo']);
   });
 });

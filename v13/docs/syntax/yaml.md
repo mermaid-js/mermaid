@@ -213,17 +213,17 @@ Modes: `INITIAL`, `statements`, `direction`, `classDef`, `class`, `className`, `
 | yamlBody, yamlValue, yamlFlow | STRING | `"(?:[^"\\\r\n]\|\\.)*"\|'(?:[^'\r\n]\|'')*'` |  | `"…"` or `'…'`: a quoted YAML scalar (key or value). |
 | yamlBody | COLON | `:(?=[\t \r\n]\|$)` | push(yamlValue) | `:`: separates a mapping key from its value. |
 | yamlFlow | COLON | `:` |  |  |
-| yamlBody | YAML_KEY | `(?:[^\t \r\n#:,'"[\]{}&*!\|>?%@`-]\|-(?![\t \r\n]\|$))(?:[^\t \r\n:#]\|:(?![\t \r…` |  | A plain mapping key before `:`. |
-| yamlFlow | YAML_KEY | `(?:[^\t \r\n#:,'"[\]{}&*!\|>?%@`-]\|-(?![\t \r\n,[\]{}]))(?:[^\t \r\n:#,[\]{}]\|…` |  |  |
-| yamlBody, yamlValue | BLOCK_HEADER | `[\|>][-+0-9]*(?=[\t ]*(?:#\|[\r\n]\|$))` |  | `\|` or `>`: a literal or folded block scalar header, with optional `-`/`+` chomping and indent digit. |
+| yamlBody | YAML_KEY | `(?:[^\t \r\n#:,'"[\]{}&*!\|>?%@`-]\|-(?![\t \r\n]\|$))(?:[^\t \r\n:]\|:(?![\t \r\…` |  | A plain mapping key before `:`. |
+| yamlFlow | YAML_KEY | `(?:[^\t \r\n#:,'"[\]{}&*!\|>?%@`-]\|-(?![\t \r\n,[\]{}]))(?:[^\t \r\n:,[\]{}]\|[…` |  |  |
+| yamlBody, yamlValue | BLOCK_HEADER | `[\|>][-+0-9]*(?=[\t ]+#\|[\t ]*(?:[\r\n]\|$))` |  | `\|` or `>`: a literal or folded block scalar header, with optional `-`/`+` chomping and indent digit. |
 | yamlBody, yamlValue, yamlFlow | ANCHOR | `&[^\t \r\n,[\]{}]+` |  | `&name`: an anchor marking a YAML node (D870). |
 | yamlBody, yamlValue, yamlFlow | ALIAS | `\*[^\t \r\n,[\]{}]+` |  | `*name`: an alias referencing an anchored YAML node (D870). |
-| yamlBody, yamlValue | TRUE | `(?:true\|True\|TRUE)(?=[\t ]*(?:#\|[\r\n]\|$))` |  | `true`: a boolean value (`true`, `True`, `TRUE`). |
-| yamlFlow | TRUE | `(?:true\|True\|TRUE)(?=[\t ]*(?:[,\]}]\|#\|[\r\n]\|$))` |  |  |
-| yamlBody, yamlValue | FALSE | `(?:false\|False\|FALSE)(?=[\t ]*(?:#\|[\r\n]\|$))` |  | `false`: a boolean value (`false`, `False`, `FALSE`). |
-| yamlFlow | FALSE | `(?:false\|False\|FALSE)(?=[\t ]*(?:[,\]}]\|#\|[\r\n]\|$))` |  |  |
-| yamlBody, yamlValue | NULL | `(?:null\|Null\|NULL\|~)(?=[\t ]*(?:#\|[\r\n]\|$))` |  | `null` or `~`: the empty value, drawn in italics. |
-| yamlFlow | NULL | `(?:null\|Null\|NULL\|~)(?=[\t ]*(?:[,\]}]\|#\|[\r\n]\|$))` |  |  |
+| yamlBody, yamlValue | TRUE | `(?:true\|True\|TRUE)(?=[\t ]+#\|[\t ]*(?:[\r\n]\|$))` |  | `true`: a boolean value (`true`, `True`, `TRUE`). |
+| yamlFlow | TRUE | `(?:true\|True\|TRUE)(?=[\t ]+#\|[\t ]*(?:[,\]}]\|[\r\n]\|$))` |  |  |
+| yamlBody, yamlValue | FALSE | `(?:false\|False\|FALSE)(?=[\t ]+#\|[\t ]*(?:[\r\n]\|$))` |  | `false`: a boolean value (`false`, `False`, `FALSE`). |
+| yamlFlow | FALSE | `(?:false\|False\|FALSE)(?=[\t ]+#\|[\t ]*(?:[,\]}]\|[\r\n]\|$))` |  |  |
+| yamlBody, yamlValue | NULL | `(?:null\|Null\|NULL\|~)(?=[\t ]+#\|[\t ]*(?:[\r\n]\|$))` |  | `null` or `~`: the empty value, drawn in italics. |
+| yamlFlow | NULL | `(?:null\|Null\|NULL\|~)(?=[\t ]+#\|[\t ]*(?:[,\]}]\|[\r\n]\|$))` |  |  |
 | yamlBody, yamlValue | NUMBER | `(?:[-+]?(?:0x[0-9a-fA-F]+\|0o[0-7]+\|0b[01]+\|(?:[0-9]+\.[0-9]*\|\.[0-9]+)(?:[eE]…` |  | A YAML number: decimal, `0x` hex, `0o` octal, `0b` binary, `.inf` or `.nan`, drawn as written. |
 | yamlFlow | NUMBER | `(?:[-+]?(?:0x[0-9a-fA-F]+\|0o[0-7]+\|0b[01]+\|(?:[0-9]+\.[0-9]*\|\.[0-9]+)(?:[eE]…` |  |  |
 | yamlBody, yamlValue | PLAIN_SCALAR | `(?:[^\t \r\n#:,'"[\]{}&*!\|>?%@`-]\|-(?![\t \r\n]\|$)\|:(?![\t \r\n]\|$))[^\t \r\n…` |  | An unquoted plain scalar string. |

@@ -57,6 +57,7 @@ const WORD_MODES: ReadonlySet<string> = new Set([
   'statements',
   'direction',
   'body',
+  'classDef',
   'class',
   'className',
   'style',

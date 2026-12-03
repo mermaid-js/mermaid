@@ -136,6 +136,7 @@ export class StatementParser {
       const ok = this.statement();
       if (!ok) this.expected('a statement');
       this.lineEnd(true);
+      if (!c.eat(Kind.Newline)) return;
     }
   }
 

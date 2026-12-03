@@ -106,26 +106,26 @@ repeat adds styles. *)
 <yamlBody> COLON          /:(?=[\t \r\n]|$)/               push(yamlValue) :punctuation ;
 <yamlFlow> COLON          /:/                              :punctuation ;
 (** A plain mapping key before `:`. *)
-<yamlBody> YAML_KEY       /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n]|$))(?:[^\t \r\n:#]|:(?![\t \r\n]|$)|[\t ]+(?=[^\t \r\n#:]|:(?![\t \r\n]|$)))*(?=[\t ]*:(?:[\t \r\n]|$))/ :variable ;
-<yamlFlow> YAML_KEY       /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n,[\]{}]))(?:[^\t \r\n:#,[\]{}]|[\t ]+(?=[^\t \r\n#:,[\]{}]))*(?=[\t ]*:)/ :variable ;
+<yamlBody> YAML_KEY       /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n]|$))(?:[^\t \r\n:]|:(?![\t \r\n]|$)|[\t ]+(?=[^\t \r\n#:]|:(?![\t \r\n]|$)))*(?=[\t ]*:(?:[\t \r\n]|$))/ :variable ;
+<yamlFlow> YAML_KEY       /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n,[\]{}]))(?:[^\t \r\n:,[\]{}]|[\t ]+(?=[^\t \r\n#:,[\]{}]))*(?=[\t ]*:)/ :variable ;
 (** `|` or `>`: a literal or folded block scalar header, with optional `-`/`+` chomping and indent digit. *)
-<yamlBody,yamlValue> BLOCK_HEADER /[|>][-+0-9]*(?=[\t ]*(?:#|[\r\n]|$))/ :operator ;
+<yamlBody,yamlValue> BLOCK_HEADER /[|>][-+0-9]*(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :operator ;
 (** `&name`: an anchor marking a YAML node (D870). *)
 <yamlBody,yamlValue,yamlFlow> ANCHOR /&[^\t \r\n,[\]{}]+/  :meta ;
 (** `*name`: an alias referencing an anchored YAML node (D870). *)
 <yamlBody,yamlValue,yamlFlow> ALIAS /\*[^\t \r\n,[\]{}]+/  :meta ;
 (** `true`: a boolean value (`true`, `True`, `TRUE`). *)
-<yamlBody,yamlValue> TRUE /(?:true|True|TRUE)(?=[\t ]*(?:#|[\r\n]|$))/ :constant ;
-<yamlFlow> TRUE           /(?:true|True|TRUE)(?=[\t ]*(?:[,\]}]|#|[\r\n]|$))/ :constant ;
+<yamlBody,yamlValue> TRUE /(?:true|True|TRUE)(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :constant ;
+<yamlFlow> TRUE           /(?:true|True|TRUE)(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :constant ;
 (** `false`: a boolean value (`false`, `False`, `FALSE`). *)
-<yamlBody,yamlValue> FALSE /(?:false|False|FALSE)(?=[\t ]*(?:#|[\r\n]|$))/ :constant ;
-<yamlFlow> FALSE          /(?:false|False|FALSE)(?=[\t ]*(?:[,\]}]|#|[\r\n]|$))/ :constant ;
+<yamlBody,yamlValue> FALSE /(?:false|False|FALSE)(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :constant ;
+<yamlFlow> FALSE          /(?:false|False|FALSE)(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :constant ;
 (** `null` or `~`: the empty value, drawn in italics. *)
-<yamlBody,yamlValue> NULL /(?:null|Null|NULL|~)(?=[\t ]*(?:#|[\r\n]|$))/ :constant ;
-<yamlFlow> NULL           /(?:null|Null|NULL|~)(?=[\t ]*(?:[,\]}]|#|[\r\n]|$))/ :constant ;
+<yamlBody,yamlValue> NULL /(?:null|Null|NULL|~)(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :constant ;
+<yamlFlow> NULL           /(?:null|Null|NULL|~)(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :constant ;
 (** A YAML number: decimal, `0x` hex, `0o` octal, `0b` binary, `.inf` or `.nan`, drawn as written. *)
-<yamlBody,yamlValue> NUMBER /(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\.(?:inf|Inf|INF))|\.(?:nan|NaN|NAN))(?=[\t ]*(?:#|[\r\n]|$))/ :number ;
-<yamlFlow> NUMBER         /(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\.(?:inf|Inf|INF))|\.(?:nan|NaN|NAN))(?=[\t ]*(?:[,\]}]|#|[\r\n]|$))/ :number ;
+<yamlBody,yamlValue> NUMBER /(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\.(?:inf|Inf|INF))|\.(?:nan|NaN|NAN))(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :number ;
+<yamlFlow> NUMBER         /(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\.(?:inf|Inf|INF))|\.(?:nan|NaN|NAN))(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :number ;
 (** An unquoted plain scalar string. *)
 <yamlBody,yamlValue> PLAIN_SCALAR /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n]|$)|:(?![\t \r\n]|$))[^\t \r\n]*(?:[\t ]+(?=[^\t \r\n#])[^\t \r\n]+)*/ :string ;
 <yamlFlow> PLAIN_SCALAR   /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n,[\]{}]|$)|:(?![\t \r\n,[\]{}]|$))(?:[^\t \r\n:[\]{},]|:(?![\t \r\n,[\]{}]|$))*(?:[\t ]+(?=[^\t \r\n#:[\]{},]|:(?![\t \r\n,[\]{}]|$))(?:[^\t \r\n:[\]{},]|:(?![\t \r\n,[\]{}]|$))+)*/ :string ;

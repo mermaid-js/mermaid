@@ -661,7 +661,8 @@ function parseStatementsAndBody(
     c.tested(HEADER_START);
     while (c.eat(Kind.Newline)) c.tested(HEADER_START);
     if (c.at(T.Header)) c.next();
-    stmt.parseBeforeBody(bodyStart);
+    stmt.lineEnd(true);
+    if (c.eat(Kind.Newline)) stmt.parseBeforeBody(bodyStart);
     root = parseYamlBody(src, bodyStart, st, children, options.recover);
     c.recovering();
   } catch (error) {
