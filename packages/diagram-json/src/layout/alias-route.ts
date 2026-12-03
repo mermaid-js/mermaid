@@ -133,19 +133,13 @@ const isAxisAligned = (u: Point, v: Point): boolean =>
 function segmentHitsAnyRect(
   u: Point,
   v: Point,
-  touchId: string | undefined,
-  rects: readonly BoxRect[]
+  rects: readonly BoxRect[],
+  allowTouch: (id: string) => boolean
 ): boolean {
   for (const r of rects) {
-    const pad = r.id === touchId ? -0.5 : 0.5;
-    if (segHitsRect(u, v, r, pad)) return true;
+    if (segHitsRect(u, v, r, allowTouch(r.id) ? -0.5 : 0.5)) return true;
   }
   return false;
-}
-
-function edgeTouchId(i: number, len: number, source: string, target: string): string | undefined {
-  if (i === 0) return source;
-  return i + 1 === len - 1 ? target : undefined;
 }
 
 function segmentsClear(
@@ -162,7 +156,9 @@ function segmentsClear(
     const dir = segmentDir(u, v);
     if (dir && prev && dir.x * prev.x + dir.y * prev.y < 0) return false;
     if (dir) prev = dir;
-    if (segmentHitsAnyRect(u, v, edgeTouchId(i, pts.length, source, target), rects)) return false;
+    const allow = (id: string) =>
+      (i === 0 && id === source) || (i + 1 === pts.length - 1 && id === target);
+    if (segmentHitsAnyRect(u, v, rects, allow)) return false;
   }
   return true;
 }
@@ -204,7 +200,7 @@ function clearanceAhead(p: Point, out: Point, r: BoxRect): number | undefined {
   const s = axisSlice(p, out, r);
   if (s.cross < s.c0 - 2 || s.cross > s.c1 + 2) return undefined;
   const d = s.sign > 0 ? s.b0 - s.main : s.main - s.b1;
-  return d > 0 ? d - 3 : undefined;
+  return d >= 0 ? d - 3 : undefined;
 }
 
 function safeStub(
@@ -221,7 +217,7 @@ function safeStub(
     const gap = clearanceAhead(p, out, r);
     if (gap !== undefined) limit = Math.min(limit, gap);
   }
-  return Math.max(2, Math.min(desired, limit > 0 ? limit : desired));
+  return Math.max(2, Math.min(desired, Number.isFinite(limit) ? limit : desired));
 }
 
 function stepOut(p: Point, side: Side, dist: number): Point {
@@ -249,12 +245,12 @@ function buildCoords(
   qt: Point,
   rects: readonly BoxRect[]
 ): { xs: number[]; ys: number[] } {
-  const xs = [qs.x, qt.x];
-  const ys = [qs.y, qt.y];
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
+  const xs = [qs.x, qt.x, qs.x - 12, qs.x + 12, qt.x - 12, qt.x + 12];
+  const ys = [qs.y, qt.y, qs.y - 12, qs.y + 12, qt.y - 12, qt.y + 12];
+  let minX = Math.min(qs.x, qt.x);
+  let maxX = Math.max(qs.x, qt.x);
+  let minY = Math.min(qs.y, qt.y);
+  let maxY = Math.max(qs.y, qt.y);
   for (const r of rects) {
     minX = Math.min(minX, r.x0);
     maxX = Math.max(maxX, r.x1);
@@ -335,6 +331,50 @@ const STEP_DIRS: readonly (readonly [number, number, number])[] = [
   [0, -1, 1],
 ];
 
+interface StubSeg {
+  readonly flat: boolean;
+  readonly fixed: number;
+  readonly lo: number;
+  readonly hi: number;
+  readonly tipMain: number;
+}
+
+function stubSeg(boxPt: Point, tip: Point): StubSeg {
+  const flat = Math.abs(boxPt.y - tip.y) < EPS;
+  const aMain = flat ? boxPt.x : boxPt.y;
+  const tipMain = flat ? tip.x : tip.y;
+  return {
+    flat,
+    fixed: flat ? tip.y : tip.x,
+    lo: Math.min(aMain, tipMain),
+    hi: Math.max(aMain, tipMain),
+    tipMain,
+  };
+}
+
+function parallelHitsStub(u: Point, v: Point, s: StubSeg): boolean {
+  const stepFixed = s.flat ? u.y : u.x;
+  if (Math.abs(stepFixed - s.fixed) >= 0.5) return false;
+  const uLo = s.flat ? Math.min(u.x, v.x) : Math.min(u.y, v.y);
+  const uHi = s.flat ? Math.max(u.x, v.x) : Math.max(u.y, v.y);
+  return Math.min(uHi, s.hi) - Math.max(uLo, s.lo) > EPS;
+}
+
+function perpHitsStub(u: Point, v: Point, s: StubSeg): boolean {
+  const c = s.flat ? u.x : u.y;
+  if (c < s.lo - EPS || c > s.hi + EPS) return false;
+  const vLo = s.flat ? Math.min(u.y, v.y) : Math.min(u.x, v.x);
+  const vHi = s.flat ? Math.max(u.y, v.y) : Math.max(u.x, v.x);
+  if (vLo > s.fixed + EPS || vHi < s.fixed - EPS) return false;
+  const atTip = Math.abs(c - s.tipMain) < EPS && !(vLo < s.fixed - EPS && vHi > s.fixed + EPS);
+  return !atTip;
+}
+
+function stepHitsStub(u: Point, v: Point, s: StubSeg): boolean {
+  const stepFlat = Math.abs(u.y - v.y) < EPS;
+  return stepFlat === s.flat ? parallelHitsStub(u, v, s) : perpHitsStub(u, v, s);
+}
+
 interface GridContext {
   readonly xs: readonly number[];
   readonly ys: readonly number[];
@@ -345,6 +385,7 @@ interface GridContext {
   readonly sSide: Side;
   readonly tSide: Side;
   readonly rects: readonly BoxRect[];
+  readonly stubs: readonly StubSeg[];
   readonly walls: readonly WallSeg[];
   readonly pad: number;
   readonly dist: Float64Array;
@@ -402,7 +443,12 @@ function relaxStep(
   const ny = yi + dy;
   const u = { x: g.xs[xi]!, y: g.ys[yi]! };
   const v = { x: g.xs[nx]!, y: g.ys[ny]! };
-  if (g.rects.some((r) => segHitsRect(u, v, r, g.pad))) return;
+  if (
+    g.rects.some((r) => segHitsRect(u, v, r, g.pad)) ||
+    g.stubs.some((s) => stepHitsStub(u, v, s))
+  ) {
+    return;
+  }
   const nextCost = g.dist[cur]! + stepCost(u, v, dy, d, nd, g.walls);
   const next = (ny * g.w + nx) * 3 + nd;
   if (nextCost >= g.dist[next]!) return;
@@ -435,12 +481,13 @@ interface SearchParams {
   readonly sSide: Side;
   readonly tSide: Side;
   readonly rects: readonly BoxRect[];
+  readonly stubs: readonly StubSeg[];
   readonly walls: readonly WallSeg[];
   readonly pad: number;
 }
 
 function dijkstraPath(p: SearchParams): Point[] | undefined {
-  const { xs, ys, qs, qt, sSide, tSide, rects, walls, pad } = p;
+  const { xs, ys, qs, qt, sSide, tSide, rects, stubs, walls, pad } = p;
   const w = xs.length;
   const h = ys.length;
   const sx = xs.findIndex((x) => Math.abs(x - qs.x) < EPS);
@@ -465,6 +512,7 @@ function dijkstraPath(p: SearchParams): Point[] | undefined {
     sSide,
     tSide,
     rects,
+    stubs,
     walls,
     pad,
     dist,
@@ -524,7 +572,8 @@ function routeOne(req: RouteRequest): RoutePoint[] {
   const qs = stepOut(ps, sSide, safeStub(ps, sSide, sBox, DEFAULT_STUB + sLane * LANE_STEP, rects));
   const qt = stepOut(pt, tSide, safeStub(pt, tSide, tBox, DEFAULT_STUB + tLane * LANE_STEP, rects));
   const { xs, ys } = buildCoords(qs, qt, rects);
-  const search: SearchParams = { xs, ys, qs, qt, sSide, tSide, rects, walls, pad: 2 };
+  const stubs = [stubSeg(ps, qs), stubSeg(pt, qt)];
+  const search: SearchParams = { xs, ys, qs, qt, sSide, tSide, rects, stubs, walls, pad: 2 };
   const path = dijkstraPath(search) ?? dijkstraPath({ ...search, pad: 0.5 }) ?? [qs, qt];
   return simplify([ps, ...path, pt], sSide);
 }

@@ -122,13 +122,16 @@ function valuesByAst(root: JsonValue): Map<string, JsonValue> {
   return out;
 }
 
-/** Target box AST ids for an anchored collection (`[]` when empty or scalar). */
-function targetBoxIds(target: JsonValue): readonly string[] {
-  if (!nested(target)) return [];
-  if (target.ast !== ROOT_PATH && fansOut(target) && target.type === 'array') {
-    return target.items.map((item) => item.ast);
-  }
-  return [target.ast];
+function aliasCell(
+  value: JsonValue & { type: 'alias' },
+  byAst: ReadonlyMap<string, JsonValue>
+): Pick<JsonRow, 'text' | 'lines' | 'kind' | 'alias' | 'swatchText' | 'aliases'> {
+  if (value.scalar) return markedCell(value.scalar, value.name);
+  const target = byAst.get(value.target);
+  if (!target || target.type === 'alias')
+    return { text: `*${value.name}`, kind: 'alias', alias: true };
+  if (!nested(target)) return markedCell(target, value.name);
+  return { text: `*${value.name}`, kind: 'alias', alias: true, aliases: [target.ast] };
 }
 
 /** A scalar or empty collection drawn with its `*name` marker (D870). */
@@ -181,17 +184,42 @@ function cell(value: Exclude<JsonValue, JsonAlias>): Pick<JsonRow, 'text' | 'lin
   }
 }
 
-function aliasCell(
-  value: JsonValue & { type: 'alias' },
+/** Resolve alias target box ids against the actually drawn (non-folded) boxes (D870). */
+function resolvedTargets(
+  targetId: string,
+  drawnIds: ReadonlySet<string>,
   byAst: ReadonlyMap<string, JsonValue>
-): Pick<JsonRow, 'text' | 'lines' | 'kind' | 'alias' | 'swatchText' | 'aliases'> {
-  if (value.scalar) return markedCell(value.scalar, value.name);
-  const target = byAst.get(value.target);
-  if (!target || target.type === 'alias')
-    return { text: `*${value.name}`, kind: 'alias', alias: true };
-  const targets = targetBoxIds(target);
-  if (targets.length === 0) return markedCell(target, value.name);
-  return { text: `*${value.name}`, kind: 'alias', alias: true, aliases: targets };
+): readonly string[] {
+  if (drawnIds.has(targetId)) return [targetId];
+  const target = byAst.get(targetId);
+  if (target?.type === 'array' && fansOut(target)) {
+    return target.items.map((item) => item.ast).filter((id) => drawnIds.has(id));
+  }
+  return [];
+}
+
+function resolveAliasRow(
+  r: JsonRow,
+  drawnIds: ReadonlySet<string>,
+  byAst: ReadonlyMap<string, JsonValue>
+): JsonRow {
+  const targetId = r.aliases?.[0];
+  if (targetId === undefined) return r;
+  const kept = resolvedTargets(targetId, drawnIds, byAst);
+  const { aliases: _drop, ...rest } = r;
+  return kept.length > 0 ? { ...rest, aliases: kept } : rest;
+}
+
+function resolveAliases(
+  boxes: readonly JsonBox[],
+  byAst: ReadonlyMap<string, JsonValue>
+): JsonBox[] {
+  const drawnIds = new Set(boxes.map((b) => b.ast));
+  return boxes.map((box) =>
+    box.rows.some((r) => r.aliases !== undefined)
+      ? { ...box, rows: box.rows.map((r) => resolveAliasRow(r, drawnIds, byAst)) }
+      : box
+  );
 }
 
 const row = (
@@ -309,24 +337,6 @@ function rows(
   return { rows: [row(value, byAst)], next };
 }
 
-/** Drop alias targets whose boxes were folded out of `boxes` (D870). */
-function resolveAliases(boxes: readonly JsonBox[]): JsonBox[] {
-  const drawnIds = new Set(boxes.map((b) => b.ast));
-  return boxes.map((box) => {
-    if (!box.rows.some((r) => r.aliases !== undefined)) return box;
-    return {
-      ...box,
-      rows: box.rows.map((r) => {
-        if (!r.aliases) return r;
-        const kept = r.aliases.filter((id) => drawnIds.has(id));
-        if (kept.length === r.aliases.length) return r;
-        const { aliases: _drop, ...rest } = r;
-        return kept.length > 0 ? { ...rest, aliases: kept } : rest;
-      }),
-    };
-  });
-}
-
 /**
  * The boxes of the document in document order, the root first, each box before its children;
  * the folded ones left out. `collapseDepth` is `json.collapseDepth`.
@@ -366,5 +376,5 @@ export function jsonBoxes(model: JsonModel, collapseDepth?: number): JsonBox[] {
     // Pushed last first, so the first child is the next box.
     todo.push(...drawnRows.next.reverse());
   }
-  return resolveAliases(out);
+  return resolveAliases(out, byAst);
 }

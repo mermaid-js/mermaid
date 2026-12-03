@@ -1,6 +1,7 @@
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { describe, expect, it } from 'vitest';
 import { detectYaml } from './detect.ts';
+import { StyleStatements } from './styles.ts';
 import { parseYamlDiagram } from './yaml.ts';
 
 function problem(source: string) {
@@ -321,6 +322,69 @@ describe('parseYamlDiagram flat tracer (#1627)', () => {
     expect('multiline' in model.root.members[6]!.value).toBe(false);
   });
 
+  it('keeps duplicate keys in source order with JSON_DUPLICATE_KEY warnings, @n AST ids, and first-key paths (#1630)', () => {
+    const src = ['yaml', 'a: 1', 'b: { k: 10, k : 20 }', 'a:', '  x: 2', 'a: 3', ''].join('\n');
+    const r = parseYamlDiagram(src);
+    expect(
+      r.diagnostics.map((d) => ({
+        code: d.code,
+        severity: d.severity,
+        message: d.message,
+        key: src.slice(d.range.start, d.range.end),
+      }))
+    ).toEqual([
+      {
+        code: 'JSON_DUPLICATE_KEY',
+        severity: 'warning',
+        message: 'The key "k" is used more than once; every row is drawn.',
+        key: 'k',
+      },
+      {
+        code: 'JSON_DUPLICATE_KEY',
+        severity: 'warning',
+        message: 'The key "a" is used more than once; every row is drawn.',
+        key: 'a',
+      },
+      {
+        code: 'JSON_DUPLICATE_KEY',
+        severity: 'warning',
+        message: 'The key "a" is used more than once; every row is drawn.',
+        key: 'a',
+      },
+    ]);
+    expect(r.model.warnings).toEqual(r.diagnostics);
+
+    const paths: [string, string][] = [];
+    const walk = (v: NonNullable<typeof r.model.root>): void => {
+      paths.push([v.path, v.ast]);
+      if (v.type === 'object') v.members.forEach((m) => walk(m.value));
+      if (v.type === 'array') v.items.forEach(walk);
+    };
+    walk(r.model.root!);
+    expect(paths).toEqual([
+      ['$', '$'],
+      ['a', 'a'],
+      ['b', 'b'],
+      ['b.k', 'b.k'],
+      ['b.k', 'b.k@2'],
+      ['a', 'a@2'],
+      ['a.x', 'a@2.x'],
+      ['a', 'a@3'],
+    ]);
+
+    const styles = new StyleStatements();
+    styles.name({ path: 'a', text: 'a', range: { start: 0, end: 1 }, className: 'hot' });
+    styles.name({ path: 'a.x', text: 'a.x', range: { start: 0, end: 3 }, className: 'hit' });
+    const resolved = styles.resolve(r.model.root, undefined);
+    expect(resolved.styled).toEqual([{ ast: 'a', classes: ['hot'], styles: [] }]);
+
+    const unsafe = parseYamlDiagram('yaml\n__proto__: 1\na: 1\na: 2\n');
+    expect(unsafe.diagnostics.map((d) => [d.code, d.severity])).toEqual([
+      ['YAML_UNSAFE_KEY', 'warning'],
+      ['JSON_DUPLICATE_KEY', 'warning'],
+    ]);
+  });
+
   it('preserves numbers as written and classifies JSON-schema scalars (#1629)', () => {
     const src = [
       'yaml',
@@ -507,6 +571,18 @@ describe('YAML error diagnostics (#1627)', () => {
     expect(problem('yaml\na: [1\nb: *missing')).toMatchObject({ count: 1, line: 2, column: 4 });
     expect(problem('yaml\na: *first\nb: *second')).toMatchObject({ count: 1, line: 2, column: 4 });
     expect(problem('yaml\na: 1\n? b\n---\nc: 3')).toMatchObject({ count: 1, line: 3, column: 1 });
+  });
+
+  it('reports only the YAML_SYNTAX error without leaking YAML_DUPLICATE_KEY when duplicate keys precede an error (#1630)', () => {
+    expect(problem('yaml\na: 1\na: 2\nb: [1\n')).toEqual({
+      count: 1,
+      codes: ['YAML_SYNTAX/error'],
+      line: 4,
+      column: 4,
+      message: 'Invalid YAML: this `[` is never closed with `]`.',
+      root: undefined,
+      astTypes: ['Header'],
+    });
   });
 });
 
@@ -705,6 +781,21 @@ describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
         { key: 'first', value: { type: 'alias', name: 'x', target: 'a' } },
         { key: 'b', value: { ast: 'b' } },
         { key: 'second', value: { type: 'alias', name: 'x', target: 'b' } },
+      ],
+    });
+  });
+
+  it('combines duplicate keys (JSON_DUPLICATE_KEY, @n AST ids) with anchors and aliases (#1630, #1632)', () => {
+    const src = ['yaml', 'a: &first', '  v: 1', 'a: *first', ''].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics.map((d) => [d.code, d.severity])).toEqual([
+      ['JSON_DUPLICATE_KEY', 'warning'],
+    ]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'a', value: { type: 'object', path: 'a', ast: 'a' } },
+        { key: 'a', value: { type: 'alias', name: 'first', target: 'a', path: 'a', ast: 'a@2' } },
       ],
     });
   });

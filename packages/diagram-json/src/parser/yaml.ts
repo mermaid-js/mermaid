@@ -12,7 +12,7 @@ import type { Diagnostic, ParseOptions, ParseResult, Range } from '@mermaid-js/c
 import { diagramStart } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import { JSON_PARSE } from '../codes.ts';
+import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
 import type { JsonMember, JsonModel, JsonObject, JsonScalar, JsonValue } from '../model.ts';
 import type {
   JsonArrayNode,
@@ -634,6 +634,13 @@ function buildMap(
     if (!pair.value) continue;
     const n = (seen.get(pair.key) ?? 0) + 1;
     seen.set(pair.key, n);
+    if (n > 1) {
+      st.diagnostics.warning(
+        JSON_DUPLICATE_KEY,
+        `The key "${pair.key}" is used more than once; every row is drawn.`,
+        pair.keyRange
+      );
+    }
     const path = keyPath(place.path, pair.key);
     const id = keyPath(place.ast, pair.key);
     const ast = n === 1 ? id : `${id}@${n}`;
@@ -737,18 +744,22 @@ function parseYamlBody(
     indent: slice.indent,
     tree: true,
     anchors: true,
+    duplicateKeys: true,
   });
   const error = pickYamlBodyError(src, slice, yaml);
   if (error) {
     st.diagnostics.list.push(error);
     return undefined;
   }
-  for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
+  for (const d of yaml.diagnostics) {
+    if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
+  }
   if (!yaml.root) {
     st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
   const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st, new Map());
+  st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
   children.push(built.node);
   if (built.value.type !== 'object' && built.value.type !== 'array') {
     st.statement('value', built.node.range);

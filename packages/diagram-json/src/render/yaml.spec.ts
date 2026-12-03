@@ -289,6 +289,35 @@ describe('YAML alias rendering, scalars, empty collections, fan-out, and folding
     expect(layout.json!.boxes[0]!.rows[1]!.row.aliases).toEqual(['items[0]', 'items[1]']);
   });
 
+  it('targets a nested fan-out box directly when open or stub-folded (#1632)', async () => {
+    const body = [
+      'matrix:',
+      '  - &row0',
+      '    - a: 1',
+      '    - b: 2',
+      '  - - c: 3',
+      'copy: *row0',
+      '',
+    ].join('\n');
+
+    const open = await renderJsonForTest(`yaml\n${body}`, LITERAL);
+    const openCopyRow = open.layout.json!.boxes[0]!.rows[1]!;
+    expect(openCopyRow.row.aliases).toEqual(['matrix[0]']);
+    expect(all(rowMarkup(open.svg, 'copy'), /class="json-port"/g)).toHaveLength(1);
+    expect(all(open.svg, /<path class="json-edge json-alias"[^>]*>/g)).toHaveLength(1);
+    expect(open.layout.edges.has(aliasEdgeId('copy', 'matrix[0]'))).toBe(true);
+
+    const folded = await renderJsonForTest(`yaml\nmatrix[0]@{ view: collapsed }\n${body}`, LITERAL);
+    expect(folded.layout.nodes.has('matrix[0]')).toBe(true);
+    expect(folded.layout.nodes.has('matrix[0][0]')).toBe(false);
+    expect(folded.layout.nodes.has('matrix[0][1]')).toBe(false);
+    const stubCopyRow = folded.layout.json!.boxes[0]!.rows[1]!;
+    expect(stubCopyRow.row.aliases).toEqual(['matrix[0]']);
+    expect(all(rowMarkup(folded.svg, 'copy'), /class="json-port"/g)).toHaveLength(1);
+    expect(all(folded.svg, /<path class="json-edge json-alias"[^>]*>/g)).toHaveLength(1);
+    expect(folded.layout.edges.has(aliasEdgeId('copy', 'matrix[0]'))).toBe(true);
+  });
+
   it('hides alias edges into a folded subtree while keeping the *name marker on the alias row', async () => {
     const src = [
       'yaml',
@@ -474,6 +503,18 @@ function verifyAllRoutesAndPorts(r: RenderedJson, dir: Dir, label: string): void
           false
         );
       }
+      // 2b. Never self-cross or overlap non-adjacent segments.
+      for (let j = i + 2; j + 1 < pts.length; j++) {
+        const p = pts[j]!;
+        const q = pts[j + 1]!;
+        const overlapsX =
+          Math.max(Math.min(u.x, v.x), Math.min(p.x, q.x)) <=
+          Math.min(Math.max(u.x, v.x), Math.max(p.x, q.x)) + 1e-6;
+        const overlapsY =
+          Math.max(Math.min(u.y, v.y), Math.min(p.y, q.y)) <=
+          Math.min(Math.max(u.y, v.y), Math.max(p.y, q.y)) + 1e-6;
+        expect(overlapsX && overlapsY, `${label} ${e.id} self-cross seg ${i} & ${j}`).toBe(false);
+      }
     }
 
     // 3. Exact source and target port positions and outward/inward leg directions.
@@ -565,6 +606,20 @@ describe('YAML alias edge ports, facing, back edges, cycles, and box avoidance i
       ['&root', 'a: &a', '  b: &b', '    toRoot: *root', '    toA: *a', '    toSelf: *b'].join(
         '\n'
       ),
+    ],
+    [
+      'dense 7 parallel back-edges targeting one ancestor box',
+      [
+        'a: &a',
+        '  b:',
+        '    r1: *a',
+        '    r2: *a',
+        '    r3: *a',
+        '    r4: *a',
+        '    r5: *a',
+        '    r6: *a',
+        '    r7: *a',
+      ].join('\n'),
     ],
   ];
 
