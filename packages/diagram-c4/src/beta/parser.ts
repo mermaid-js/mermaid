@@ -25,13 +25,14 @@ import {
   LPAREN,
   PERCENT,
   RPAREN,
-  LineIndex,
   ParseState,
   Probe,
   significantTokens,
   skipTo,
   kindSet,
 } from '@mermaid-js/core/parser-kit';
+import { foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
+import { probeTested, tokenRange, OffsetTokenParser } from '@mermaid-js/shared/parser/document';
 import type { ParseResult, Range, TokenStream, TokenView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -134,9 +135,6 @@ const ELEMENT_SHAPE =
   'an element is `kind id "name" "description" "technology" instances "n" :::tag`';
 const ONE_PER_LINE = 'put each statement on a line of its own';
 
-/** Thrown inside the parser after a diagnostic is recorded; caught at statement level. */
-class Stop extends Error {}
-const STOP = new Stop();
 /** Thrown when a `style` value cannot be read: the line is dropped with a warning, not an error. */
 const DROP = new Stop();
 /** How much of an unreadable style value a warning quotes. */
@@ -154,13 +152,12 @@ export function parseC4Beta(src: string, options: C4BetaParseOptions = {}): C4Be
   return new C4BetaParser(src, options).parse();
 }
 
-class C4BetaParser {
+class C4BetaParser extends OffsetTokenParser {
   private readonly pre: PreprocessResult;
   private readonly full: TokenStream;
+  protected readonly tokens: TokenView;
   private readonly t: TokenView;
-  private i = 0;
   private readonly state = new ParseState();
-  private readonly lines: LineIndex;
   private readonly children: C4BetaStatementNode[] = [];
   /** The bodies being read, innermost last. */
   private readonly open: Frame[] = [];
@@ -175,9 +172,10 @@ class C4BetaParser {
   private readonly unreadable: Place[] = [];
 
   constructor(
-    private readonly src: string,
+    src: string,
     private readonly options: C4BetaParseOptions
   ) {
+    super(src);
     const pre = (this.pre = options.preprocessed ?? preprocess(src));
     if (!options.preprocessed) this.state.diagnostics.list.push(...pre.diagnostics);
     this.full = lex(
@@ -185,8 +183,7 @@ class C4BetaParser {
       pre.bodyStart,
       pre.directives.map((d) => d.range)
     );
-    this.t = significantTokens(this.full, C4BETA_TRIVIA);
-    this.lines = new LineIndex(src);
+    this.tokens = this.t = significantTokens(this.full, C4BETA_TRIVIA);
     if (options.probe !== undefined) {
       const probe = (this.probe = new Probe(src, options.probe, lists.PROBE_FOLLOWS));
       if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
@@ -217,21 +214,12 @@ class C4BetaParser {
 
   // ---- tokens -------------------------------------------------------------------------
 
-  private kind(j = this.i): number {
-    return this.t.kind[j] ?? Kind.EOF;
-  }
-
   private range(j = this.i): Range {
-    return { start: this.t.start[j] ?? 0, end: this.t.end[j] ?? 0 };
+    return tokenRange(this.t, j);
   }
 
   private raw(j = this.i): string {
-    const { start, end } = this.range(j);
-    return this.src.slice(start, end);
-  }
-
-  private lineOf(offset: number): number {
-    return this.lines.position(offset).line + 1;
+    return this.src.slice(this.start(j), this.end(j));
   }
 
   /**
@@ -239,18 +227,13 @@ class C4BetaParser {
    * there. Records them when it is the probed token.
    */
   private tested(kinds: readonly number[], j = this.i): void {
-    const p = this.probe;
-    if (p?.isAt(this.t, j, this.pre.bodyStart)) p.tested(kinds, this.t.start[j] ?? 0);
+    probeTested(this.probe, this.t, j, kinds, this.pre.bodyStart);
   }
 
   // ---- errors and recovery ------------------------------------------------------------
 
   private found(): string {
-    const k = this.kind();
-    if (k === Kind.EOF) return 'the end of the text';
-    if (k === Kind.Newline) return 'a line break';
-    const text = this.raw().trim();
-    return text.length > 24 ? `\`${text.slice(0, 24)}…\`` : `\`${text}\``;
+    return foundText(this.kind(), this.raw());
   }
 
   /** Report what was found where one of `want` was expected, then stop the statement. */

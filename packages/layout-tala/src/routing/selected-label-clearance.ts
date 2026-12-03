@@ -338,23 +338,33 @@ function labelLoopCorners(e: Edge): Point[][] {
   return candidates;
 }
 
+function hasOutsideLabel(n: Node): boolean {
+  return n.label !== undefined && isOutside(n.label.position);
+}
+
+function slotInBand(slot: number, lo: number, hi: number): boolean {
+  return slot >= lo && slot <= hi;
+}
+
+function overlapsInterval(a: number, b: number, lo: number, hi: number): boolean {
+  return Math.min(a, b) < hi && Math.max(a, b) > lo;
+}
+
 /** The lanes beside the node's outside label that the terminal run may slide to. */
 function captionSlots(n: Node, tip: Point, next: Point, x: boolean, slot: number): number[] {
-  if (n.label === undefined || !isOutside(n.label.position)) return [];
+  if (!hasOutsideLabel(n)) return [];
   const box = nodeTextBox(n);
   const [lo, hi] = boxInterval(box, x);
   const [perpendicularLo, perpendicularHi] = boxInterval(box, !x);
-  const a = channelCoordinate(tip, !x);
-  const b = channelCoordinate(next, !x);
-  if (
-    slot >= lo - FAN_MARKER_PITCH / 2 &&
-    slot <= hi + FAN_MARKER_PITCH / 2 &&
-    Math.min(a, b) < perpendicularHi &&
-    Math.max(a, b) > perpendicularLo
-  ) {
-    return [lo - FAN_MARKER_PITCH / 2 - 1, hi + FAN_MARKER_PITCH / 2 + 1];
-  }
-  return [];
+  const clear =
+    slotInBand(slot, lo - FAN_MARKER_PITCH / 2, hi + FAN_MARKER_PITCH / 2) &&
+    overlapsInterval(
+      channelCoordinate(tip, !x),
+      channelCoordinate(next, !x),
+      perpendicularLo,
+      perpendicularHi
+    );
+  return clear ? [lo - FAN_MARKER_PITCH / 2 - 1, hi + FAN_MARKER_PITCH / 2 + 1] : [];
 }
 
 /**
@@ -382,32 +392,56 @@ function onFace(n: Node, face: Orientation, lane: number): boolean {
   return !(lane < lo + FAN_MARKER_PITCH / 2 || lane > hi - FAN_MARKER_PITCH / 2);
 }
 
+function terminalIndices(length: number, isTarget: boolean): [number, number] {
+  return isTarget ? [length - 1, length - 2] : [0, 1];
+}
+
+function twoPointLaneValid(
+  e: Edge,
+  n: Node,
+  p: readonly Point[],
+  first: number,
+  second: number,
+  lane: number
+): boolean {
+  const other = n === e.from ? e.to : e.from;
+  const otherFace = fanFace(other, routePoint(p, second), routePoint(p, first));
+  return otherFace !== Orientation.NONE && onFace(other, otherFace, lane);
+}
+
+function multiPointLaneValid(
+  orig: readonly Point[],
+  p: readonly Point[],
+  first: number,
+  second: number
+): boolean {
+  const i = 2 * second - first;
+  return sameRouteDirection(
+    routePoint(orig, second),
+    routePoint(orig, i),
+    routePoint(p, second),
+    routePoint(p, i)
+  );
+}
+
 /** The route with `n`'s terminal run moved to `lane`, or `undefined` when that breaks it. */
-function laneRoute(e: Edge, n: Node, face: Orientation, x: boolean, lane: number) {
+function laneRoute(
+  e: Edge,
+  n: Node,
+  face: Orientation,
+  x: boolean,
+  lane: number
+): Point[] | undefined {
   if (!onFace(n, face, lane)) return undefined;
   const p = [...e.points];
-  let [first, second] = [0, 1];
-  if (n === e.to) [first, second] = [p.length - 1, p.length - 2];
+  const [first, second] = terminalIndices(p.length, n === e.to);
   p[first] = atCorridorCoordinate(routePoint(p, first), x, lane);
   p[second] = atCorridorCoordinate(routePoint(p, second), x, lane);
-  if (p.length === 2) {
-    const other = n === e.from ? e.to : e.from;
-    const otherFace = fanFace(other, routePoint(p, second), routePoint(p, first));
-    if (otherFace === Orientation.NONE || !onFace(other, otherFace, lane)) return undefined;
-  } else {
-    const i = 2 * second - first;
-    if (
-      !sameRouteDirection(
-        routePoint(e.points, second),
-        routePoint(e.points, i),
-        routePoint(p, second),
-        routePoint(p, i)
-      )
-    ) {
-      return undefined;
-    }
-  }
-  return p;
+  const valid =
+    p.length === 2
+      ? twoPointLaneValid(e, n, p, first, second, lane)
+      : multiPointLaneValid(e.points, p, first, second);
+  return valid ? p : undefined;
 }
 
 /** Go's `labelPortLanes`: each end's terminal run slid clear of nearby text. */

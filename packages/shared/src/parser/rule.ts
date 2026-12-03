@@ -1,5 +1,5 @@
 // The rule-lexer family (langium-style diagrams), its own chunk.
-export { idEnd, isBreak, RuleLexer, SKIP, UNSET } from './rule-lexer.ts';
+export { commonTrivia, idEnd, isBreak, RuleLexer, SKIP, UNSET } from './rule-lexer.ts';
 export type { RuleLexerOptions } from './rule-lexer.ts';
 export {
   accDescrValue,

@@ -20,6 +20,8 @@ import { SHAPE_TYPES } from '../nodeshape/shape-types.ts';
 import type { Edge } from './edge.ts';
 import { direction } from './graph.ts';
 import type { Graph } from './graph.ts';
+import { ancestryParent } from './graph-walk.ts';
+import { compareEntityIds } from './id.ts';
 import { owningContainer } from './node.ts';
 import type { Node } from './node.ts';
 
@@ -59,21 +61,22 @@ export function area(node: Node): number {
   return node.width * node.height;
 }
 
+/** Orders two optional nodes by presence (`undefined` first) and entity id. */
+export function compareNodeIdentity(a: Node | undefined, b: Node | undefined): number {
+  if (a === undefined) return b === undefined ? 0 : -1;
+  if (b === undefined) return 1;
+  return compareEntityIds(a.id, b.id);
+}
+
 /** Go's `(*Node).isDescendantOf`, for a possibly unset node and ancestor. */
 export function isDescendantOf(
   maybeDescendant: Node | undefined,
   maybeAncestor: Node | undefined
 ): boolean {
-  let current = maybeDescendant;
-  for (;;) {
+  for (let current = maybeDescendant; current !== undefined; current = ancestryParent(current)) {
     if (maybeAncestor === current) return true;
-    if (current === undefined) return false;
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    // Covers the case of an unset ancestor.
-    else return maybeAncestor === undefined;
   }
+  return maybeAncestor === undefined;
 }
 
 /** Go's `(*Node).containerLevel`: 1 for a top-level node. */

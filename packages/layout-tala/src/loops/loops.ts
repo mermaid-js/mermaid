@@ -277,23 +277,31 @@ function runDepth(n: Node, p: Point, q: Point): number {
   return 0;
 }
 
+function keptLoopBand(e: Edge): Band | undefined {
+  // A kept path may come from another router: reserve the depths of its outside runs.
+  const n = e.from;
+  let near = Infinity;
+  let far = -Infinity;
+  for (let i = 1; i < e.points.length; i++) {
+    const depth = runDepth(n, e.points[i - 1] as Point, e.points[i] as Point);
+    if (depth > 0) {
+      near = Math.min(near, depth);
+      far = Math.max(far, depth);
+    }
+  }
+  return near <= far ? { near, far: far + tableRowLaneWidth(e) } : undefined;
+}
+
+function appendFrozenBand(occupied: Band[], e: Edge): void {
+  const band = keptLoopBand(e);
+  if (band !== undefined) occupied.push(band);
+}
+
 /** The first half of Go's `tableRowRoutes`: the bands kept routes take, by nearest first. */
 function frozenBands(ordered: readonly Edge[], selected: ReadonlySet<Edge>): Band[] {
   const occupied: Band[] = [];
   for (const e of ordered) {
-    if (selected.has(e) || !isLoop(e)) continue;
-    // A kept path may come from another router: reserve the depths of its outside runs.
-    const n = e.from;
-    let near = Infinity;
-    let far = -Infinity;
-    for (let i = 1; i < e.points.length; i++) {
-      const depth = runDepth(n, e.points[i - 1] as Point, e.points[i] as Point);
-      if (depth > 0) {
-        near = Math.min(near, depth);
-        far = Math.max(far, depth);
-      }
-    }
-    if (near <= far) occupied.push({ near, far: far + tableRowLaneWidth(e) });
+    if (!selected.has(e) && isLoop(e)) appendFrozenBand(occupied, e);
   }
   sortFunc(occupied, (a, b) => compareNumbers(a.near, b.near));
   return occupied;

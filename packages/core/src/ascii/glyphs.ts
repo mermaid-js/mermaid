@@ -9,7 +9,7 @@
 // horizontal line (`||`, `|o`, `}|`, `o{`) are the ones mermaid-ascii's ER renderer draws
 // (pkg/er/layout.go); the vertical bar and feet are v13's.
 
-import type { Dir } from './directions.ts';
+import type { AsciiDir } from './directions.ts';
 
 /** The line glyphs one stroke style draws with: straight runs and the four corners. */
 export interface Stroke {
@@ -138,12 +138,12 @@ const ASCII_ARMS = new Map<string, number>([
 ]);
 
 /** One arm pointing `d`, of `weight` 1 light, 2 heavy or 3 double, packed as `BOX` reads it. */
-export const armOf = (d: Dir, weight: number): number => weight << (6 - 2 * d);
+export const armOf = (d: AsciiDir, weight: number): number => weight << (6 - 2 * d);
 
 const SIDE = ['up', 'right', 'down', 'left'] as const;
 
 /** The glyph of `glyphs` for direction `d`. */
-export const sideOf = (glyphs: Sides, d: Dir): string => glyphs[SIDE[d]];
+export const sideOf = (glyphs: Sides, d: AsciiDir): string => glyphs[SIDE[d]];
 
 /** The glyph with the given packed arms (see `BOX`), or undefined when there is none. */
 export function glyphFor(arms: number, set: GlyphSet): string | undefined {

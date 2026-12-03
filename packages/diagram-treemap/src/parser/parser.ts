@@ -199,18 +199,11 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): TreemapParseResult {
-    const { st, src } = this;
     this.statement(() => this.header());
     this.document();
     const model = this.model();
     this.foldSections();
-    const ast: TreemapDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.full, this.opts, this.probe);
+    return this.finishModel(model, this.children, this.opts);
   }
 
   // ---- tokens -------------------------------------------------------------------------

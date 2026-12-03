@@ -32,12 +32,15 @@ import { applyEdits, rangeKey } from '../text-edits.ts';
 
 const FRESH = '987';
 
+function swapPlain(value: object, from: string, to: string): unknown {
+  if (Array.isArray(value)) return value.map((v) => swap(v, from, to));
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, swap(v, from, to)]));
+}
+
 /** `value` with every string equal to `from` written as `to`. */
 function swap(value: unknown, from: string, to: string): unknown {
   if (value === from) return to;
-  if (Array.isArray(value)) return value.map((v) => swap(v, from, to));
-  if (typeof value === 'object' && value !== null)
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, swap(v, from, to)]));
+  if (typeof value === 'object' && value !== null) return swapPlain(value, from, to);
   return value;
 }
 
@@ -106,39 +109,59 @@ function checkFrameRefs(s: Source, id: string, at: Range): void {
   }
 }
 
-/** Hover: v12's relations into the frame, and its lane label. */
-function checkFrameHover(s: Source, id: string, at: Range, sameLanes: boolean): void {
+function checkHoverLane(s: Source, id: string, contents: string): void {
   const { want, fail } = s;
-  const hover = s.doc.hover(at.start);
-  s.out.n.hovers++;
   const target = want.boxes.findIndex((b) => b.frame === id);
-  const sources = want.relations.filter((r) => r.target === id).map((r) => r.source);
-  const shown = hoverSources(hover?.contents ?? '');
-  // Where lanes differ (D522, listed divergences), so may the inferred source.
-  if (sameLanes && JSON.stringify([...shown].sort()) !== JSON.stringify([...sources].sort()))
-    fail(`frame ${id}: hover sources ${shown.join(',')}, v12 ${sources.join(',')}`);
-  const lane = want.lanes.find((l) => l.index === want.boxes[target]?.lane);
-  if (!sameLanes || !lane) return;
+  const laneIndex = want.boxes[target]?.lane;
+  const lane = want.lanes.find((l) => l.index === laneIndex);
+  if (!lane) return;
   s.out.n.lanes++;
-  if (!hover?.contents.includes(`In the **${lane.label}** lane.`))
+  if (!contents.includes(`In the **${lane.label}** lane.`))
     fail(`frame ${id}: hover lane, v12 ${lane.label}`);
 }
 
+/** Hover: v12's relations into the frame, and its lane label. */
+function checkFrameHover(s: Source, id: string, at: Range, sameLanes: boolean): void {
+  const hover = s.doc.hover(at.start);
+  s.out.n.hovers++;
+  if (!sameLanes) return;
+  const contents = hover ? hover.contents : '';
+  const sources = s.want.relations.filter((r) => r.target === id).map((r) => r.source);
+  const shown = hoverSources(contents);
+  // Where lanes differ (D522, listed divergences), so may the inferred source.
+  if (JSON.stringify([...shown].sort()) !== JSON.stringify([...sources].sort()))
+    s.fail(`frame ${id}: hover sources ${shown.join(',')}, v12 ${sources.join(',')}`);
+  checkHoverLane(s, id, contents);
+}
+
+function firstDataBlocks(symbols: Symbols): Map<string, Range> {
+  const firstBlock = new Map<string, Range>();
+  for (const x of symbols.filter((sym) => sym.kind === 'data' && sym.role === 'def'))
+    firstBlock.set(x.name, x.range);
+  return firstBlock;
+}
+
+function checkDataRefs(s: Source, firstBlock: ReadonlyMap<string, Range>): void {
+  for (const x of s.symbols.filter((sym) => sym.kind === 'data' && sym.role === 'ref')) {
+    s.out.n.data++;
+    if (rangeKey(s.doc.definition(x.range.start)) !== rangeKey(firstBlock.get(x.name)))
+      s.fail(`data ${x.name} @${x.range.start}: definition`);
+  }
+}
+
+const isMissingDataDef = (
+  name: string | undefined,
+  blockNames: ReadonlySet<string>,
+  firstBlock: ReadonlyMap<string, Range>
+): boolean => Boolean(name && blockNames.has(name) && !firstBlock.has(name));
+
 /** `[[name]]` with a data block: the first block of that name. */
 function checkData(s: Source): void {
-  const { doc, want, symbols, out, fail } = s;
-  const firstBlock = new Map<string, Range>();
-  for (const x of symbols)
-    if (x.kind === 'data' && x.role === 'def') firstBlock.set(x.name, x.range);
-  for (const x of symbols) {
-    if (x.kind !== 'data' || x.role !== 'ref') continue;
-    out.n.data++;
-    if (rangeKey(doc.definition(x.range.start)) !== rangeKey(firstBlock.get(x.name)))
-      fail(`data ${x.name} @${x.range.start}: definition`);
-  }
-  for (const name of new Set(want.frames.map((f) => f.dataRef))) {
-    if (name && want.dataBlocks.some((d) => d.name === name) && !firstBlock.has(name))
-      fail(`data ${name}: no definition`);
+  const firstBlock = firstDataBlocks(s.symbols);
+  checkDataRefs(s, firstBlock);
+  const blockNames = new Set(s.want.dataBlocks.map((d) => d.name));
+  for (const name of new Set(s.want.frames.map((f) => f.dataRef))) {
+    if (isMissingDataDef(name, blockNames, firstBlock)) s.fail(`data ${name}: no definition`);
   }
 }
 
@@ -154,6 +177,25 @@ function checkFolds(s: Source): void {
   blocks('note', s.want.notes.length);
 }
 
+async function checkOneRename(
+  s: Source,
+  v12: SymbolsV12<EventModelSnapshot>,
+  text: string,
+  def: Symbols[number]
+): Promise<void> {
+  const result = s.doc.rename(def.range.start, FRESH);
+  if ('refused' in result) {
+    s.fail(`rename ${def.name}: refused: ${result.refused}`);
+    return;
+  }
+  const got = await v12.readBack(s.item, applyEdits(text, result.edits), (next) =>
+    jsonDigest(swap(next, FRESH, def.name))
+  );
+  s.out.renamed++;
+  if (!got) s.fail(`rename ${def.name}: v12 rejects the new text`);
+  else if (got !== jsonDigest(s.want)) s.fail(`rename ${def.name}: model`);
+}
+
 /** Rename each frame id to a fresh id: v12 reads the same model, id aside. */
 async function checkRenames(
   s: Source,
@@ -162,22 +204,48 @@ async function checkRenames(
 ): Promise<void> {
   const text = s.item.source;
   if (text.includes(FRESH)) return;
-  for (const def of defs) {
-    const result = s.doc.rename(def.range.start, FRESH);
-    if ('refused' in result) {
-      s.fail(`rename ${def.name}: refused: ${result.refused}`);
-      continue;
-    }
-    const got = await v12.readBack(s.item, applyEdits(text, result.edits), (next) =>
-      jsonDigest(swap(next, FRESH, def.name))
-    );
-    s.out.renamed++;
-    if (!got) {
-      s.fail(`rename ${def.name}: v12 rejects the new text`);
-      continue;
-    }
-    if (got !== jsonDigest(s.want)) s.fail(`rename ${def.name}: model`);
-  }
+  for (const def of defs) await checkOneRename(s, v12, text, def);
+}
+
+async function eligibleDoc(
+  item: CorpusItem,
+  service: ReturnType<typeof createLanguageService>,
+  v12: SymbolsV12<EventModelSnapshot>
+): Promise<{ doc: DocumentSnapshot; want: EventModelSnapshot } | undefined> {
+  const read = await v12.read(item);
+  if (!read) return undefined;
+  const doc: DocumentSnapshot = service.update(`corpus:///${item.id}`, item.source);
+  if (doc.facet?.id !== 'eventmodeling') return undefined;
+  return { doc, want: read.model };
+}
+
+async function checkSource(
+  item: CorpusItem,
+  service: ReturnType<typeof createLanguageService>,
+  v12: SymbolsV12<EventModelSnapshot>,
+  out: EventModelingSymbolsResult
+): Promise<void> {
+  const ready = await eligibleDoc(item, service, v12);
+  if (!ready || ready.doc.diagnostics().some((d) => d.severity === 'error')) return;
+  const { doc, want } = ready;
+  out.n.sources++;
+  const sameLanes =
+    JSON.stringify(eventModelingV13Snapshot(parseEventModelForParity(item.source)).lanes) ===
+    JSON.stringify(want.lanes);
+  const { symbols } = parseEventModel(item.source);
+  const s: Source = {
+    item,
+    doc,
+    want,
+    symbols,
+    out,
+    fail: (what) => out.problems.push(`${item.id}: ${what}`),
+  };
+  const defs = symbols.filter((x) => x.kind === 'frame' && x.role === 'def');
+  checkFrames(s, defs, sameLanes);
+  checkData(s);
+  checkFolds(s);
+  await checkRenames(s, v12, defs);
 }
 
 /** The checks, with v12's answers from `v12`. */
@@ -191,32 +259,7 @@ export async function checkEventModelingSymbols(
     n: { sources: 0, frames: 0, refs: 0, data: 0, hovers: 0, lanes: 0, folds: 0 },
     renamed: 0,
   };
-  for (const item of await eventModelingCorpus()) {
-    const text = item.source;
-    const want = (await v12.read(item))?.model;
-    if (!want) continue;
-    const doc: DocumentSnapshot = service.update(`corpus:///${item.id}`, text);
-    if (doc.facet?.id !== 'eventmodeling') continue;
-    if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
-    out.n.sources++;
-    const sameLanes =
-      JSON.stringify(eventModelingV13Snapshot(parseEventModelForParity(text)).lanes) ===
-      JSON.stringify(want.lanes);
-    const { symbols } = parseEventModel(text);
-    const s: Source = {
-      item,
-      doc,
-      want,
-      symbols,
-      out,
-      fail: (what) => out.problems.push(`${item.id}: ${what}`),
-    };
-    const defs = symbols.filter((x) => x.kind === 'frame' && x.role === 'def');
-    checkFrames(s, defs, sameLanes);
-    checkData(s);
-    checkFolds(s);
-    await checkRenames(s, v12, defs);
-  }
+  for (const item of await eventModelingCorpus()) await checkSource(item, service, v12, out);
   return out;
 }
 

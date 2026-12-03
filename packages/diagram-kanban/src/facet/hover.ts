@@ -7,7 +7,7 @@
 import type { DocumentView, Hover, HoverTarget } from '@mermaid-js/core/parser-kit';
 import { kanbanDocs } from '../generated/docs.ts';
 import type { KanbanItem, KanbanModel } from '../model.ts';
-import type { KanbanDocument } from '../parser/ast.ts';
+import type { KanbanItemNode, KanbanStatementNode, KanbanDocument } from '../parser/ast.ts';
 import { FIRST_LINE } from '../parser/text.ts';
 import { T } from '../parser/tokens.ts';
 import { code, KEY_DOCS, span } from './tables.ts';
@@ -34,28 +34,50 @@ function short(text: string): string {
   return line.length > 40 || line.length < text.trim().length ? `${line.slice(0, 40)}…` : line;
 }
 
+const DATA_FIELDS: readonly [keyof Pick<KanbanItem, 'ticket' | 'assigned' | 'priority'>, string][] =
+  [
+    ['ticket', 'Ticket'],
+    ['assigned', 'Assigned'],
+    ['priority', 'Priority'],
+  ];
+
+function columnFact(model: KanbanModel, item: KanbanItem): string {
+  const cards = model.columns[item.column]?.cards.length ?? 0;
+  return `Column ${item.column + 1} · ${plural(cards, 'card')}`;
+}
+
+function cardFact(model: KanbanModel, item: KanbanItem): string | undefined {
+  const column = model.columns[item.column];
+  const owner = column === undefined ? undefined : model.items[column.item];
+  return owner ? `In column ${code(short(owner.id))}` : undefined;
+}
+
+function itemDataFacts(item: KanbanItem): string[] {
+  // A column's ticket, assignee and priority are kept but not drawn (D376).
+  const drawn = item.isColumn ? ' (not drawn on a column)' : '';
+  const facts: string[] = [];
+  for (const [key, label] of DATA_FIELDS) {
+    const value = item[key];
+    if (value !== undefined) facts.push(`${label}: ${code(short(value))}${drawn}`);
+  }
+  return facts;
+}
+
+function classListFact(classes: readonly string[]): string | undefined {
+  if (classes.length === 0) return undefined;
+  return `${classes.length === 1 ? 'Class' : 'Classes'}: ${classes.map(code).join(', ')}`;
+}
+
 function itemHover(model: KanbanModel, item: KanbanItem): string {
   const id = item.id.trim();
   const what = item.isColumn ? 'column' : 'card';
   const facts: string[] = [];
   if (item.label.trim() !== id) facts.push(`Text: ${code(short(item.label))}`);
-  const column = model.columns[item.column];
-  if (item.isColumn) {
-    facts.push(`Column ${item.column + 1} · ${plural(column?.cards.length ?? 0, 'card')}`);
-  } else {
-    const owner = column === undefined ? undefined : model.items[column.item];
-    if (owner) facts.push(`In column ${code(short(owner.id))}`);
-  }
-  // A column's ticket, assignee and priority are kept but not drawn (D376).
-  const drawn = item.isColumn ? ' (not drawn on a column)' : '';
-  if (item.ticket !== undefined) facts.push(`Ticket: ${code(short(item.ticket))}${drawn}`);
-  if (item.assigned !== undefined) facts.push(`Assigned: ${code(short(item.assigned))}${drawn}`);
-  if (item.priority !== undefined) facts.push(`Priority: ${code(short(item.priority))}${drawn}`);
-  if (item.classes.length > 0) {
-    facts.push(
-      `${item.classes.length === 1 ? 'Class' : 'Classes'}: ${item.classes.map(code).join(', ')}`
-    );
-  }
+  const place = item.isColumn ? columnFact(model, item) : cardFact(model, item);
+  if (place) facts.push(place);
+  facts.push(...itemDataFacts(item));
+  const classes = classListFact(item.classes);
+  if (classes) facts.push(classes);
   const title = id === '' ? `**${what}**` : `**${what}** ${code(id)}`;
   return [title, ...facts].join('\n\n');
 }
@@ -73,56 +95,97 @@ function assigneeHover(name: string, model: KanbanModel): string {
   return `**assignee** ${code(name)}\n\nAssigned ${plural(cards, 'card')}${more}`;
 }
 
+function scanBack(text: string, bound: number, at: number, pattern: RegExp): number {
+  let i = at;
+  while (i > bound && pattern.test(text.charAt(i - 1))) i--;
+  return i;
+}
+
+function scanForward(text: string, bound: number, at: number): number {
+  let i = at;
+  while (i < bound && /[A-Za-z]/.test(text.charAt(i))) i++;
+  return i;
+}
+
+function isKeyContext(text: string, start: number, end: number, from: number, to: number): boolean {
+  if (!/^[\t ]*:/.test(text.slice(to, end))) return false;
+  // Where a key goes: after `@{`, a line break or a `,`.
+  const blank = scanBack(text, start, from, /[\t ]/);
+  const before = text.slice(start, blank);
+  return before === '' || /[\n\r,]$/.test(before);
+}
+
 /** The `@{ … }` key under `at` in the data token `[start, end)`, with its range. */
 function keyAt(text: string, start: number, end: number, at: number) {
-  let from = at;
-  while (from > start && /[A-Za-z]/.test(text.charAt(from - 1))) from--;
-  let to = at;
-  while (to < end && /[A-Za-z]/.test(text.charAt(to))) to++;
+  const from = scanBack(text, start, at, /[A-Za-z]/);
+  const to = scanForward(text, end, at);
   const key = text.slice(from, to);
-  if (KEY_DOCS[key] === undefined) return undefined;
-  if (!/^[\t ]*:/.test(text.slice(to, end))) return undefined;
-  // Where a key goes: after `@{`, a line break or a `,`.
-  let blank = from;
-  while (blank > start && /[\t ]/.test(text.charAt(blank - 1))) blank--;
-  const before = text.slice(start, blank);
-  if (before !== '' && !/[\n\r,]$/.test(before)) return undefined;
+  if (KEY_DOCS[key] === undefined || !isKeyContext(text, start, end, from, to)) return undefined;
   return { key, range: span(from, to) };
+}
+
+type HoverToken = NonNullable<HoverTarget['token']>;
+
+function symbolHover(symbol: HoverTarget['symbol'], model: KanbanModel): Hover | undefined {
+  if (symbol?.kind === 'class') {
+    return { range: symbol.range, contents: classHover(symbol.name, model) };
+  }
+  if (symbol?.kind === 'assignee') {
+    return { range: symbol.range, contents: assigneeHover(symbol.name, model) };
+  }
+  return undefined;
+}
+
+function docHover(text: string, token: HoverToken, offset: number): Hover | undefined {
+  const docText = kanbanDocs[token.kind];
+  if (docText === undefined) return undefined;
+  // An acc statement is one token: its keyword is what the doc names, and what the hover is
+  // on; its value has none (D742).
+  const { start, end } = token.range;
+  const to = token.kind === T.AccTitle || token.kind === T.AccDescr ? start + ACC_KEYWORD : end;
+  if (offset >= to) return undefined;
+  return { range: span(start, to), contents: `**${code(text.slice(start, to))}**\n\n${docText}` };
+}
+
+function shapeDataHover(text: string, token: HoverToken, offset: number): Hover | undefined {
+  if (token.kind !== T.ShapeData) return undefined;
+  const key = keyAt(text, token.range.start, token.range.end, offset);
+  if (!key) return undefined;
+  return { range: key.range, contents: `**${code(key.key)}**\n\n${KEY_DOCS[key.key]}` };
+}
+
+function findColumnItem(model: KanbanModel, node: KanbanItemNode): KanbanItem | undefined {
+  const id = node.nodeId ?? node.text;
+  return model.items.find((x) => x.isColumn && x.level === node.indent && x.id === id);
+}
+
+function findItemForNode(model: KanbanModel, node: KanbanStatementNode): KanbanItem | undefined {
+  const direct = model.items.find((x) => x.ast === node.id);
+  if (direct || node.type !== 'Item') return direct;
+  return findColumnItem(model, node);
+}
+
+function itemTokenHover(
+  doc: DocumentView<KanbanDocument>,
+  model: KanbanModel,
+  token: HoverToken,
+  offset: number
+): Hover | undefined {
+  if (!ITEM_TOKENS.has(token.kind)) return undefined;
+  const node = statementOverlapping(doc.result.ast.children, offset);
+  if (!node) return undefined;
+  const item = findItemForNode(model, node);
+  return item ? { range: node.range, contents: itemHover(model, item) } : undefined;
 }
 
 export function kanbanHover(at: HoverTarget, doc: DocumentView<KanbanDocument>): Hover | undefined {
   const model = doc.result.model as KanbanModel;
-  const s = at.symbol;
-  if (s?.kind === 'class') return { range: s.range, contents: classHover(s.name, model) };
-  if (s?.kind === 'assignee') return { range: s.range, contents: assigneeHover(s.name, model) };
-  const t = at.token;
-  if (!t) return undefined;
-  const { start, end } = t.range;
-  const docText = kanbanDocs[t.kind];
-  if (docText !== undefined) {
-    // An acc statement is one token: its keyword is what the doc names, and what the hover is
-    // on; its value has none (D742).
-    const to = t.kind === T.AccTitle || t.kind === T.AccDescr ? start + ACC_KEYWORD : end;
-    const word = doc.text.slice(start, to);
-    return at.offset < to
-      ? { range: span(start, to), contents: `**${code(word)}**\n\n${docText}` }
-      : undefined;
-  }
-  if (t.kind === T.ShapeData) {
-    const key = keyAt(doc.text, start, end, at.offset);
-    if (!key) return undefined;
-    return { range: key.range, contents: `**${code(key.key)}**\n\n${KEY_DOCS[key.key]}` };
-  }
-  if (!ITEM_TOKENS.has(t.kind)) return undefined;
-  const node = statementOverlapping(doc.result.ast.children, at.offset);
-  const item =
-    node &&
-    (model.items.find((x) => x.ast === node.id) ??
-      (node.type === 'Item'
-        ? model.items.find(
-            (x) => x.isColumn && x.level === node.indent && x.id === (node.nodeId ?? node.text)
-          )
-        : undefined));
-  if (!node || !item) return undefined;
-  return { range: node.range, contents: itemHover(model, item) };
+  const fromSymbol = symbolHover(at.symbol, model);
+  if (fromSymbol) return fromSymbol;
+  if (!at.token) return undefined;
+  return (
+    docHover(doc.text, at.token, at.offset) ??
+    shapeDataHover(doc.text, at.token, at.offset) ??
+    itemTokenHover(doc, model, at.token, at.offset)
+  );
 }

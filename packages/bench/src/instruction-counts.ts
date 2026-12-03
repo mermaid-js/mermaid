@@ -173,29 +173,37 @@ export const INSTRUCTION_DEFAULTS = { repeats: 3, warm: 20, target: 1e9 } as con
 const MIN_MEASURED = 10;
 const MAX_MEASURED = 500;
 
+function missingBaseInfo(site: Site): InstructionRenderer {
+  return { renderer: 'v13-base', version: 'unknown', error: site.baseError ?? 'not built' };
+}
+
+function rendererVersion(site: Site, r: RendererId): string {
+  return r === 'v13-base' ? site.base!.version : versionOf(r);
+}
+
+function addRendererEntry(
+  site: Site,
+  r: RendererId,
+  entries: Map<RendererId, string>,
+  info: InstructionRenderer[]
+): void {
+  if (r === 'v13-base' && !site.base) {
+    info.push(missingBaseInfo(site));
+    return;
+  }
+  const entry = nodeEntry(site, r);
+  if (entry === undefined) return;
+  entries.set(r, entry);
+  info.push({ renderer: r, version: rendererVersion(site, r) });
+}
+
 function resolveEntries(
   site: Site,
   renderers: readonly RendererId[]
 ): { entries: Map<RendererId, string>; info: InstructionRenderer[] } {
   const entries = new Map<RendererId, string>();
   const info: InstructionRenderer[] = [];
-  for (const r of renderers) {
-    const entry = nodeEntry(site, r);
-    if (r === 'v13-base' && !site.base) {
-      info.push({
-        renderer: r,
-        version: 'unknown',
-        error: site.baseError ?? 'not built',
-      });
-      continue;
-    }
-    if (entry === undefined) continue;
-    entries.set(r, entry);
-    info.push({
-      renderer: r,
-      version: r === 'v13-base' ? site.base!.version : versionOf(r),
-    });
-  }
+  for (const r of renderers) addRendererEntry(site, r, entries, info);
   return { entries, info };
 }
 

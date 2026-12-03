@@ -7,29 +7,11 @@ import { FIRST_DIAGRAM_KIND } from '@mermaid-js/core/parser-kit';
 import { TREE_BASE_KINDS, TREE_JISON_NAMES } from '@mermaid-js/shared/parser/tree';
 
 const F = FIRST_DIAGRAM_KIND;
-const B = TREE_BASE_KINDS;
 
 export const T = {
   /** `kanban` (case-insensitive, word-bounded), wherever a token starts in INITIAL. */
   Kanban: F,
-  // The shared kinds, under the shared numbers (`TREE_BASE_KINDS`).
-  SpaceLine: B.SpaceLine,
-  SpaceList: B.SpaceList,
-  /** `[^\(\[\n\)\{\}@]+`: an item id (blanks, `:`, `;`, `%`, `]` and quotes included). */
-  NodeId: B.NodeId,
-  NodeDStart: B.NodeDStart,
-  NodeDescr: B.NodeDescr,
-  NodeDEnd: B.NodeDEnd,
-  IconStart: B.IconStart,
-  Icon: B.Icon,
-  IconEnd: B.IconEnd,
-  ClassStart: B.ClassStart,
-  Class: B.Class,
-  ClassEnd: B.ClassEnd,
-  StringStart: B.StringStart,
-  StringEnd: B.StringEnd,
-  MdStringStart: B.MdStringStart,
-  MdStringEnd: B.MdStringEnd,
+  ...TREE_BASE_KINDS,
   /**
    * `@{`, opening shape data. jison returns a `SHAPE_DATA` whose image its action cleared, so
    * the token's text is empty (its range still covers `@{`).

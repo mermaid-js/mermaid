@@ -14,7 +14,16 @@
  * periods and events. The axis and every other box stay where they were.
  */
 import type { TimelineModel } from '../model.ts';
-import { Bounds, groupsOf, line, overflow, slotOf, titleAt, titleBlock, type Env } from './env.ts';
+import {
+  Bounds,
+  groupsOf,
+  line,
+  overflow,
+  placeTitle,
+  slotOf,
+  titleBlock,
+  type Env,
+} from './env.ts';
 import { finish } from './finish.ts';
 import type {
   TimelineBox,
@@ -146,15 +155,10 @@ export function layoutTD(env: Env, model: TimelineModel): TimelineLayout {
   }
 
   // v12's `getBBox` before the title, then with it: the axis ends below all of it.
-  const content = new Bounds();
-  for (const s of sections) content.add(s);
-  for (const p of periods) {
-    content.add(p);
-    for (const e of p.events) content.add(e);
-  }
-  for (const c of connectors) content.segment(c);
-  const box = content.box({ x: left, y: top });
-  const title = titleAt(env, heading, box.width / 2 - env.leftMargin);
+  const { content, title } = placeTitle(env, heading, sections, periods, connectors, {
+    x: left,
+    y: top,
+  });
   if (title) content.add(title);
   const all = content.box({ x: left, y: top });
   // v12 starts the axis 2 font sizes above the content, through a title wider than half the

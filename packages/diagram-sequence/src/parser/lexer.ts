@@ -48,12 +48,8 @@ import {
   TAB,
   type TokenStream,
 } from '@mermaid-js/core/parser-kit';
-import {
-  lexerText,
-  lowerCode,
-  StateLexer,
-  type StateLexerOptions,
-} from '@mermaid-js/shared/parser/state';
+import { lowerCode, type StateLexerOptions } from '@mermaid-js/shared/parser/state';
+import { KeepTextLexer } from '@mermaid-js/shared/parser/state-helpers';
 import { T } from './tokens.ts';
 
 // Start conditions of sequenceDiagram.jison (`CONFIG_DATA` is declared there, never entered).
@@ -224,35 +220,14 @@ const OPTIONS: StateLexerOptions = { charsPerToken: 4, crlf: 'keep', dropSpace: 
  * start condition at the probe's offset is recorded as its mode.
  */
 export function lex(src: string, from: number, view: SourceView, probe?: Probe): TokenStream {
-  return new SequenceLexer(src, from, view, OPTIONS).run(probe);
+  return new SequenceLexer(src, from, view, OPTIONS).run(probe, S_NAMES);
 }
 
 /**
  * One lex. Offsets are into {@link text}, v12's text; {@link emit} maps them to the source.
  * Each start condition is a method named after it.
  */
-class SequenceLexer extends StateLexer {
-  /**
-   * The text the lexer reads, of the same length as the view's text: v12 turned every CRLF and
-   * CR into LF before lexing, so a CRLF reads as two LFs (every rule treats a run of line breaks
-   * as one, except the single `\s` after `title`, which the lexer steps over as a pair) and a
-   * lone CR as LF; each `#name;` entity is `ﬂ`, the name and `¶`, so no rule takes its `#` or `;`
-   * (v12's placeholders).
-   */
-  protected override prepare(text: string): string {
-    return lexerText(text);
-  }
-
-  run(probe?: Probe): TokenStream {
-    this.trim();
-    this.loop(probe, S_NAMES);
-    // At the end jison tries the rules once more on the empty input.
-    const kind = this.endKind();
-    if (kind !== -1) this.emit(kind, this.len, this.len);
-    this.trivia(this.src.length + 1);
-    return this.w.finish(this.src);
-  }
-
+class SequenceLexer extends KeepTextLexer {
   /** One step: the rule that matches at {@link p}, or an Error token where none does. */
   protected override step(c: number): void {
     if (!this.rule(c)) {
@@ -264,7 +239,7 @@ class SequenceLexer extends StateLexer {
   }
 
   /** The token a rule matching the empty input at the end gives in the current state. */
-  private endKind(): number {
+  protected endKind(): number {
     switch (this.state) {
       case S.INITIAL:
         return T.Eof;

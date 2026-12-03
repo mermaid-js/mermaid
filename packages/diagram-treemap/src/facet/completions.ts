@@ -19,7 +19,7 @@ import type { TreemapModel } from '../model.ts';
 import type { TreemapDocument } from '../parser/ast.ts';
 import { T } from '../parser/tokens.ts';
 import { type ItemPlace, ITEMS, tokenBefore } from './tables.ts';
-import { atLineStart, keywordCompletions, wordRange } from '@mermaid-js/shared/parser/facet';
+import { atLineStart, completionPlace, keywordCompletions } from '@mermaid-js/shared/parser/facet';
 
 /** The kind of the token that ends right at `at` (no blank between), if any. */
 function gluedBefore(tokens: TokenStream | undefined, at: number): number | undefined {
@@ -36,11 +36,10 @@ export function treemapCompletions(
   probe: ProbeResult,
   doc: DocumentView<TreemapDocument>
 ): CompletionItem[] {
-  if (probe.mode !== 'INITIAL') return [];
+  const place = completionPlace(probe, doc, /[\s"':,]/);
+  if (!place) return [];
+  const { expected, range, prefix } = place;
   const { text, result } = doc;
-  const expected = new Set(probe.expected);
-  const range = wordRange(text, result.tokens, probe, /[\s"':,]/);
-  const prefix = text.slice(range.start, probe.offset);
   const lineStart = atLineStart(text, range.start);
   const before = gluedBefore(result.tokens, range.start);
   const placed: Record<ItemPlace, boolean> = {

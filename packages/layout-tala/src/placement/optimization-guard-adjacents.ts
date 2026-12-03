@@ -58,6 +58,39 @@ export function appendBoundedOptimizerNodes(
   return dst;
 }
 
+function pushTreeChild(
+  child: Tree,
+  stack: Tree[],
+  seen: Set<Tree>,
+  guard: OptimizationWorkGuard
+): void {
+  guard.step();
+  if (seen.has(child)) {
+    throw new Error(`TALA ${guard.location} found a cycle or shared child in a tree`);
+  }
+  if (seen.size >= MAX_ENGINE_NODES) {
+    throw new Error(`TALA ${guard.location} tree exceeds node limit ${MAX_ENGINE_NODES}`);
+  }
+  seen.add(child);
+  stack.push(child);
+}
+
+function pushTreeChildren(
+  current: Tree,
+  stack: Tree[],
+  seen: Set<Tree>,
+  guard: OptimizationWorkGuard
+): void {
+  if (current.children.length > MAX_ENGINE_NODES) {
+    throw new Error(
+      `TALA ${guard.location} tree child references exceed limit ${MAX_ENGINE_NODES}`
+    );
+  }
+  for (let i = current.children.length - 1; i >= 0; i--) {
+    pushTreeChild(current.children[i] as Tree, stack, seen, guard);
+  }
+}
+
 /** Go's `appendOptimizerTreeNears`: the ordered nears of every node of `tree`, depth first. */
 export function appendOptimizerTreeNears(
   dst: Node[],
@@ -72,23 +105,7 @@ export function appendOptimizerTreeNears(
     guard.step();
     const current = stack.pop() as Tree;
     nears = appendBoundedOptimizerNodes(nears, optimizerOrderedNears(current.node, guard), guard);
-    if (current.children.length > MAX_ENGINE_NODES) {
-      throw new Error(
-        `TALA ${guard.location} tree child references exceed limit ${MAX_ENGINE_NODES}`
-      );
-    }
-    for (let i = current.children.length - 1; i >= 0; i--) {
-      guard.step();
-      const child = current.children[i] as Tree;
-      if (seen.has(child)) {
-        throw new Error(`TALA ${guard.location} found a cycle or shared child in a tree`);
-      }
-      if (seen.size >= MAX_ENGINE_NODES) {
-        throw new Error(`TALA ${guard.location} tree exceeds node limit ${MAX_ENGINE_NODES}`);
-      }
-      seen.add(child);
-      stack.push(child);
-    }
+    pushTreeChildren(current, stack, seen, guard);
   }
   return nears;
 }
@@ -223,6 +240,61 @@ function nearAdjacents(
   return adjacents.length !== 0;
 }
 
+function appendMemberOrderedNears(
+  nears: Node[],
+  members: readonly Node[],
+  guard: OptimizationWorkGuard
+): Node[] {
+  let out = nears;
+  for (const member of members) {
+    guard.step();
+    out = appendBoundedOptimizerNodes(out, optimizerOrderedNears(member, guard), guard);
+  }
+  return out;
+}
+
+function appendClusterMemberNears(
+  nears: Node[],
+  node: Node,
+  graph: Graph,
+  guard: OptimizationWorkGuard
+): Node[] {
+  if (!isClusterVessel(node)) return nears;
+  const cluster = graph.clusters.get(node);
+  if (cluster === undefined) {
+    throw new Error(`TALA ${guard.location} found a cluster vessel without a cluster`);
+  }
+  return appendMemberOrderedNears(nears, cluster.nodes, guard);
+}
+
+function appendTreeMemberNears(
+  nears: Node[],
+  node: Node,
+  graph: Graph,
+  guard: OptimizationWorkGuard
+): Node[] {
+  const trees = graph.trees.get(node) ?? [];
+  if (trees.length > MAX_ENGINE_NODES) {
+    throw new Error(`TALA ${guard.location} tree roots exceed node limit ${MAX_ENGINE_NODES}`);
+  }
+  let out = nears;
+  for (const tree of trees) out = appendOptimizerTreeNears(out, tree, guard);
+  return out;
+}
+
+function appendStandInAdjacents(
+  nears: readonly Node[],
+  graph: Graph,
+  guard: OptimizationWorkGuard,
+  adjacents: Node[]
+): void {
+  for (const near of nears) {
+    guard.step();
+    const addNode = nearStandIn(near, graph, guard);
+    if (addNode.topLeft !== undefined) adjacents.push(addNode);
+  }
+}
+
 /** The last part of `optimizerAdjacentsInto`: the nears of the node's members. */
 function memberNearAdjacents(
   node: Node,
@@ -230,32 +302,9 @@ function memberNearAdjacents(
   guard: OptimizationWorkGuard,
   adjacents: Node[]
 ): void {
-  let nears: Node[] = [];
-  if (isClusterVessel(node)) {
-    const cluster = graph.clusters.get(node);
-    if (cluster === undefined) {
-      throw new Error(`TALA ${guard.location} found a cluster vessel without a cluster`);
-    }
-    for (const clusterNode of cluster.nodes) {
-      guard.step();
-      nears = appendBoundedOptimizerNodes(nears, optimizerOrderedNears(clusterNode, guard), guard);
-    }
-  }
+  let nears = appendClusterMemberNears([], node, graph, guard);
   const sequence = graph.sequences.get(node);
-  if (sequence !== undefined) {
-    for (const sequenceNode of sequence.nodes) {
-      guard.step();
-      nears = appendBoundedOptimizerNodes(nears, optimizerOrderedNears(sequenceNode, guard), guard);
-    }
-  }
-  const trees = graph.trees.get(node) ?? [];
-  if (trees.length > MAX_ENGINE_NODES) {
-    throw new Error(`TALA ${guard.location} tree roots exceed node limit ${MAX_ENGINE_NODES}`);
-  }
-  for (const tree of trees) nears = appendOptimizerTreeNears(nears, tree, guard);
-  for (const near of nears) {
-    guard.step();
-    const addNode = nearStandIn(near, graph, guard);
-    if (addNode.topLeft !== undefined) adjacents.push(addNode);
-  }
+  if (sequence !== undefined) nears = appendMemberOrderedNears(nears, sequence.nodes, guard);
+  nears = appendTreeMemberNears(nears, node, graph, guard);
+  appendStandInAdjacents(nears, graph, guard, adjacents);
 }

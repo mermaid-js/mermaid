@@ -13,10 +13,10 @@ import { GoPanic } from '../go-runtime/panic.ts';
 import { InvariantError } from '../invariant/errors.ts';
 import { boundingBox } from '../layoutgraph/bounds.ts';
 import { COLUMN, ROW } from '../layoutgraph/cluster.ts';
-import type { EdgeAbduction } from '../layoutgraph/cluster.ts';
+import type { Cluster, EdgeAbduction } from '../layoutgraph/cluster.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { compareEntityIds } from '../layoutgraph/id.ts';
-import { isContainerNode } from '../layoutgraph/node-geometry.ts';
+import { isContainerNode, isDescendantOf } from '../layoutgraph/node-geometry.ts';
 import { owningContainer } from '../layoutgraph/node.ts';
 import type { HerdAssignment, Node } from '../layoutgraph/node.ts';
 import { orientationToString } from '../geo/orientation-string.ts';
@@ -83,18 +83,22 @@ export function assignHerds(
   }
 }
 
+function alignCluster(cluster: Cluster, vertical: boolean): void {
+  const expected = vertical ? COLUMN : ROW;
+  const aligned = vertical ? ROW : COLUMN;
+  if (cluster.arrangement === expected) cluster.arrangement = aligned;
+}
+
 /** The arrangement of a herded vessel's cluster follows its side. */
 function alignClusterArrangement(graph: Graph, node: Node, orientation: Orientation): void {
-  const vertical = orientation === Orientation.Top || orientation === Orientation.Bottom;
-  const horizontal = orientation === Orientation.Left || orientation === Orientation.Right;
-  if (!vertical && !horizontal) return;
+  const vertical = isVertical(orientation);
+  if (!vertical && !isHorizontal(orientation)) return;
   // Go reads the cluster only here, and panics when the vessel has none.
   const cluster = graph.clusters.get(node);
   if (cluster === undefined) {
     throw new GoPanic(`TALA cluster vessel ${String(node.id)} has no cluster`);
   }
-  if (vertical && cluster.arrangement === COLUMN) cluster.arrangement = ROW;
-  else if (horizontal && cluster.arrangement === ROW) cluster.arrangement = COLUMN;
+  alignCluster(cluster, vertical);
 }
 
 /** The children of a herding uncle; Go fails on an uncle without any. */
@@ -335,10 +339,10 @@ interface FoundCousin {
 function abductionCousin(abduction: EdgeAbduction, node: Node): FoundCousin | undefined {
   const from = groupVessel(abduction.originallyFrom);
   const to = groupVessel(abduction.originallyTo);
-  if (abduction.originallyTo !== undefined && (from === node || descendantOf(from, node))) {
+  if (abduction.originallyTo !== undefined && isDescendantOf(from, node)) {
     return reachedCousin(to, abduction.currentTo);
   }
-  if (abduction.originallyFrom !== undefined && (to === node || descendantOf(to, node))) {
+  if (abduction.originallyFrom !== undefined && isDescendantOf(to, node)) {
     return reachedCousin(from, abduction.currentFrom);
   }
   return undefined;
@@ -411,19 +415,6 @@ function herdSheep(sheep: Sheep, node: Node, found: FoundCousin): void {
   if (byUncle === undefined) sheep.grouped.set(uncle, [node]);
   else byUncle.push(node);
   toCousin.set(node, [cousin]);
-}
-
-/** Go's `descendantOf`: `node` is `ancestor` or below it; every node is below the root. */
-function descendantOf(node: Node | undefined, ancestor: Node | undefined): boolean {
-  let current = node;
-  while (current !== undefined) {
-    if (current === ancestor) return true;
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else current = undefined;
-  }
-  return ancestor === undefined;
 }
 
 /** Go's `proximity.SyncHerdFences`: moves each herd's fence to the graph's boundary now. */

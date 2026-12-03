@@ -24,8 +24,9 @@ import { addNewNodeToContainer, connect, newGraph } from '../layoutgraph/graph.t
 import { newNode } from '../layoutgraph/node.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { newRunContext } from '../layoutgraph/run-context.ts';
+import { addCluster } from '../grouping/clusters.ts';
 import { optimizeClusterWithRollback } from './cluster-optimization.ts';
-import { abductClusterEdges, addCluster } from './container-orientation-spec-helpers.ts';
+import { abductClusterEdgesForFixture } from './container-orientation-spec-helpers.ts';
 
 interface GoBox {
   id: number;
@@ -88,7 +89,7 @@ function build(c: GoClusterFlip): { cluster: Cluster; all: Node[] } {
   };
   vessel.isClusterVessel = true;
   addCluster(graph, cluster);
-  abductClusterEdges(cluster);
+  abductClusterEdgesForFixture(cluster);
   const all = [...byId.values(), vessel].sort((a, b) => Number(a.id) - Number(b.id));
   return { cluster, all };
 }

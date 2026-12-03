@@ -12,6 +12,7 @@
  * `c4RelationCrossings` lists the relations that cross an element other than their own ends,
  * which the package's layout spec pins (the spec allows listed exceptions).
  */
+import { pointsBox as hull } from '@mermaid-js/shared/layout/points-box';
 import type { C4Model } from '../model.ts';
 import { C4_METRICS as M } from './metrics.ts';
 import { crosses, lineOf } from './route.ts';
@@ -63,15 +64,6 @@ function endBoxes(layout: C4Layout): (alias: string) => Outline | undefined {
 }
 
 const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
-
-/** The box a self-loop's curve stays in: its ends and control points. */
-function hull(points: readonly Point[]): Rect {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
 
 export function c4LayoutViolations(model: C4Model, layout: C4Layout): string[] {
   const out: string[] = [];

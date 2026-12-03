@@ -3,9 +3,9 @@
 // src/diagrams/flowchart/graph.ts
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
-import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
+import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { pointTrim } from '@mermaid-js/shared/svg/arrowheads';
@@ -447,16 +447,16 @@ function layoutGraph(
   );
   const graph: LayoutGraph = {
     direction: rootDir,
-    nodes: nodes.map((n): LayoutNode => {
-      const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
-      if (n.parent !== undefined) node.parent = n.parent;
-      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
-      // A text-form box leaves the span to the engine's `corner` metric.
-      if (!m.cells && n.shape !== 'img' && n.shape !== 'icon') {
-        node.span = shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)));
-      }
-      return node;
-    }),
+    nodes: nodes.map((n) =>
+      layoutNode(
+        n,
+        // A text-form box leaves the span to the engine's `corner` metric.
+        !m.cells && n.shape !== 'img' && n.shape !== 'icon'
+          ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
+          : undefined,
+        m.cells ? undefined : n.vertex?.pin
+      )
+    ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;
       const padding = groupPadding(b, titled);

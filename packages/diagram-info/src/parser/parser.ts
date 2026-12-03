@@ -120,19 +120,11 @@ class InfoParser extends RuleParser<PreprocessResult> {
 
   /** `NEWLINE* "info" NEWLINE* ("showInfo")?` (the `NEWLINE*` after it is the document's). */
   private header(): void {
-    for (;;) {
-      this.tested(HEAD);
-      if (this.kind() !== Kind.Newline) break;
-      this.i++;
-    }
+    this.skipNewlines(HEAD);
     const range = this.range(this.expect(T.Info));
     const node: InfoHeaderNode = { id: 'info', type: 'Header', range, showInfo: false };
     this.children.push(node);
-    for (;;) {
-      this.tested(AFTER_INFO);
-      if (this.kind() !== Kind.Newline) break;
-      this.i++;
-    }
+    this.skipNewlines(AFTER_INFO);
     if (this.kind() === T.ShowInfo) {
       range.end = this.range(this.i++).end;
       this.showInfo = node.showInfo = true;
@@ -142,19 +134,10 @@ class InfoParser extends RuleParser<PreprocessResult> {
 
   /** `TitleAndAccessibilities? EOF`, with the line breaks between. */
   private document(): void {
-    for (;;) {
-      this.tested(DOC);
-      const k = this.kind();
-      if (k === Kind.EOF) return;
-      if (k === Kind.Newline) {
-        this.i++;
-        continue;
-      }
+    this.eachLine(DOC, (k) => {
       const text = TEXTS[k];
-      this.statement(() => {
-        if (text) this.textStatement(text, this.texts, this.children);
-        else this.fail(DOC);
-      });
-    }
+      if (text) this.textStatement(text, this.texts, this.children);
+      else this.fail(DOC);
+    });
   }
 }

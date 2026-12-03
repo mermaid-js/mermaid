@@ -12,14 +12,17 @@ import { Orientation } from '../geo/orientation.ts';
 import { isHorizontal, isVertical } from '../geo/orientation-methods.ts';
 import { round } from '../go-math/index.ts';
 import { getPointOnBox, isOutside } from '../label/geometry.ts';
+import type { LabelBox } from '../label/geometry.ts';
 import { PADDING } from '../label/position.ts';
 import type { Position } from '../label/position.ts';
 import type { Arrowhead } from '../layoutgraph/edge-style.ts';
 import { labelMinDimensions } from '../layoutgraph/edge.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { MIN_ARROWHEAD_CLEARANCE, TREE_PARENT_SPACING } from '../layoutgraph/geometry-policy.ts';
+import type { Icon, Label } from '../layoutgraph/label.ts';
 import { hasIconDecoration, iconSize } from '../layoutgraph/node-fit.ts';
 import { containerDirection } from '../layoutgraph/node-geometry.ts';
+import type { Node } from '../layoutgraph/node.ts';
 import type { Tree } from '../layoutgraph/tree.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import {
@@ -187,45 +190,75 @@ function spacingToChildren(
   };
 }
 
-/** Go's `treeDecorationOverhang`. */
-function treeDecorationOverhang(t: Tree): DecorationOverhang {
-  const n = t.node;
-  const hasLabel = n.label !== undefined && isOutside(n.label.position);
+function outsideLabel(n: Node): Label | undefined {
+  return n.label !== undefined && isOutside(n.label.position) ? n.label : undefined;
+}
+
+function outsideIcon(n: Node): Icon | undefined {
   const icon = n.icon;
-  const hasIcon = hasIconDecoration(n) && icon !== undefined && isOutside(icon.position);
-  if (!hasLabel && !hasIcon) return noOverhang();
-  const box = { topLeft: { x: 0, y: 0 }, width: n.width, height: n.height };
-  if (isHorizontal(t.orientation)) {
-    box.width = n.height;
-    box.height = n.width;
-  }
+  return hasIconDecoration(n) && icon !== undefined && isOutside(icon.position) ? icon : undefined;
+}
+
+function orientedTreeBox(n: Node, orientation: Orientation): LabelBox {
+  if (isHorizontal(orientation))
+    return { topLeft: { x: 0, y: 0 }, width: n.height, height: n.width };
+  return { topLeft: { x: 0, y: 0 }, width: n.width, height: n.height };
+}
+
+function extendOverhang(
+  o: DecorationOverhang,
+  box: LabelBox,
+  p: Position,
+  w: number,
+  h: number
+): void {
+  const tl = getPointOnBox(p, box, PADDING, w, h);
+  o.left = Math.max(o.left, -tl.x);
+  o.right = Math.max(o.right, tl.x + w - box.width);
+  o.top = Math.max(o.top, -tl.y);
+  o.bottom = Math.max(o.bottom, tl.y + h - box.height);
+}
+
+function collectOverhangs(
+  n: Node,
+  box: LabelBox,
+  label: Label | undefined,
+  icon: Icon | undefined
+): DecorationOverhang {
   const o = noOverhang();
-  const include = (p: Position, w: number, h: number): void => {
-    const tl = getPointOnBox(p, box, PADDING, w, h);
-    o.left = Math.max(o.left, -tl.x);
-    o.right = Math.max(o.right, tl.x + w - box.width);
-    o.top = Math.max(o.top, -tl.y);
-    o.bottom = Math.max(o.bottom, tl.y + h - box.height);
-  };
-  if (hasLabel && n.label !== undefined) include(n.label.position, n.label.width, n.label.height);
-  if (hasIcon) {
+  if (label !== undefined) extendOverhang(o, box, label.position, label.width, label.height);
+  if (icon !== undefined) {
     const size = Math.ceil(iconSize(n, icon.position));
-    include(icon.position, size, size);
+    extendOverhang(o, box, icon.position, size, size);
   }
-  if (isHorizontal(t.orientation)) {
+  return o;
+}
+
+function orientOverhang(o: DecorationOverhang, orientation: Orientation): void {
+  if (isHorizontal(orientation)) {
     const { left, right, top, bottom } = o;
     o.left = top;
     o.right = bottom;
     o.top = left;
     o.bottom = right;
   }
-  if (t.orientation === Orientation.Top || t.orientation === Orientation.Left) {
+  if (orientation === Orientation.Top || orientation === Orientation.Left) {
     const { left, top } = o;
     o.left = o.right;
     o.right = left;
     o.top = o.bottom;
     o.bottom = top;
   }
+}
+
+/** Go's `treeDecorationOverhang`. */
+function treeDecorationOverhang(t: Tree): DecorationOverhang {
+  const n = t.node;
+  const label = outsideLabel(n);
+  const icon = outsideIcon(n);
+  if (label === undefined && icon === undefined) return noOverhang();
+  const o = collectOverhangs(n, orientedTreeBox(n, t.orientation), label, icon);
+  orientOverhang(o, t.orientation);
   return o;
 }
 

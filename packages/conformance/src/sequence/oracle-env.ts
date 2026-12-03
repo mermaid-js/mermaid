@@ -82,20 +82,28 @@ interface MermaidV12 {
   };
 }
 
+function parseBoxCandidate(str: string): { color: string; title: string | undefined } {
+  const match = /^((?:rgba?|hsla?)\s*\(.*\)|\w*)(.*)$/.exec(str);
+  if (!match) return { color: 'transparent', title: undefined };
+  return {
+    color: match[1] ? match[1].trim() : 'transparent',
+    title: match[2] ? match[2].trim() : undefined,
+  };
+}
+
 export async function patchSequenceOracle(mermaid: MermaidV12): Promise<void> {
   const probe = await mermaid.mermaidAPI.getDiagramFromText('sequenceDiagram\n  A->>B: x');
   const proto = Object.getPrototypeOf(probe.db as object) as SequenceDbPrototype;
   proto.parseBoxData = function (this: SequenceDbPrototype, str: string) {
-    const match = /^((?:rgba?|hsla?)\s*\(.*\)|\w*)(.*)$/.exec(str);
-    let color = match?.[1] ? match[1].trim() : 'transparent';
-    let title = match?.[2] ? match[2].trim() : undefined;
-    if (!supportsColor(color)) {
-      color = 'transparent';
-      title = str.trim();
-    }
-    const { wrap, cleanedText } = this.extractWrap(title);
+    const parsed = parseBoxCandidate(str);
+    const valid = supportsColor(parsed.color);
+    const { wrap, cleanedText } = this.extractWrap(valid ? parsed.title : str.trim());
     // v12 ran `sanitizeText` here; under the oracle (DOMPurify patched, `strict`) it is identity.
-    return { text: cleanedText ? cleanedText : undefined, color, wrap };
+    return {
+      text: cleanedText || undefined,
+      color: valid ? parsed.color : 'transparent',
+      wrap,
+    };
   };
   proto.addDetails = function (this: SequenceDbPrototype, actorId: string) {
     this.getActor(actorId);
