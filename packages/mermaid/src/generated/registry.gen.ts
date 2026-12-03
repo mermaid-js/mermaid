@@ -301,4 +301,12 @@ export const FIRST_PARTY: readonly FirstPartyEntry[] = [
     load: () => import('@mermaid-js/diagram-json').then((m) => m.json),
     loadAscii: () => import('@mermaid-js/diagram-json/ascii').then((m) => m.ascii),
   },
+  {
+    type: 'yaml',
+    pattern: /^\s*yaml(?:-beta)?(?![\w-])/,
+    id: 'json',
+    formats: ['svg', 'ascii'],
+    load: () => import('@mermaid-js/diagram-json').then((m) => m.json),
+    loadAscii: () => import('@mermaid-js/diagram-json/ascii').then((m) => m.ascii),
+  },
 ];

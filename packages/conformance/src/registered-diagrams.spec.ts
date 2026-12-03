@@ -53,7 +53,7 @@ const V12_IDS = [
 ];
 
 /** First-party types v12 12.2.0 does not have. */
-const V13_ONLY = ['c4beta', 'json'];
+const V13_ONLY = ['c4beta', 'json', 'yaml'];
 
 describe('getRegisteredDiagramsMetadata against mermaid@12 (#764, D643)', () => {
   it("lists v12's detector ids in v12's order", () => {

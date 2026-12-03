@@ -317,6 +317,14 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     detector: (text) => /^\s*json(?:-beta)?(?![\w-])/.test(text),
     load: () => import('@mermaid-js/diagram-json/language').then((m) => m.language),
   },
+  {
+    type: 'yaml',
+    id: 'json',
+    section: 'json',
+    pattern: /^\s*yaml(?:-beta)?(?![\w-])/,
+    detector: (text) => /^\s*yaml(?:-beta)?(?![\w-])/.test(text),
+    load: () => import('@mermaid-js/diagram-json/language').then((m) => m.language),
+  },
 ];
 
 /**

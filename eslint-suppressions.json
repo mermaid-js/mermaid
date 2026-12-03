@@ -263,7 +263,7 @@
   },
   "packages/core/src/preprocess/yaml.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/only-throw-error": {
       "count": 1

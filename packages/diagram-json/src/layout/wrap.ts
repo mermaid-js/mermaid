@@ -54,18 +54,18 @@ function breakLines(
   return lines;
 }
 
-/** `text` as a label of lines at most `max` px wide (a single line when it fits). */
+/** `text` (or pre-split lines) as a label of lines at most `max` px wide. */
 export function wrapped(
-  text: string,
+  text: string | readonly string[],
   max: number,
   font: FontKey,
   measurer: Measurer,
   style: StyleBits = 0
 ): MeasuredLabel {
-  const lines =
-    measurer.width(text, font, style) <= max
-      ? [text]
-      : breakLines(text, max, font, measurer, style);
+  const parts = typeof text === 'string' ? [text] : text;
+  const lines = parts.flatMap((part) =>
+    measurer.width(part, font, style) <= max ? [part] : breakLines(part, max, font, measurer, style)
+  );
   const { ascent, lineHeight } = measurer.metrics(font);
   const widths = lines.map((t) => measurer.width(t, font, style));
   return {

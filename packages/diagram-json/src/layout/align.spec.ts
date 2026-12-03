@@ -54,4 +54,46 @@ describe('alignRanks', () => {
     const out = alignRanks(m, [edge('e1', 'r', 'a'), edge('e2', 'r', 'b')]);
     expect(out).toBe(m);
   });
+
+  it('ignores back edges and self-loops when computing rank depths, and shifts self-loops with their box', () => {
+    const m = model(
+      { r: node(50, 100, 100), a: node(260, 100, 80), b: node(290, 200, 120) },
+      {
+        e1: [
+          [100, 100],
+          [220, 100],
+        ],
+        e2: [
+          [100, 100],
+          [230, 200],
+        ],
+        back: [
+          [230, 220],
+          [100, 120],
+        ],
+        self: [
+          [350, 200],
+          [364, 200],
+          [364, 250],
+          [220, 250],
+        ],
+      }
+    );
+    const out = alignRanks(m, [
+      edge('e1', 'r', 'a'),
+      edge('e2', 'r', 'b'),
+      edge('back', 'b', 'r'),
+      edge('self', 'b', 'b'),
+    ]);
+    // Rank 0 (`r`) stays at x=50; rank 1 (`a` left=220, `b` left=230) aligns to 220.
+    expect(out.nodes.get('r')!.x).toBe(50);
+    expect(out.nodes.get('b')!.x).toBe(280);
+    // Self-loop shifts with `b` (-10 in x).
+    expect(out.edges.get('self')!.points).toEqual([
+      { x: 340, y: 200 },
+      { x: 354, y: 200 },
+      { x: 354, y: 250 },
+      { x: 210, y: 250 },
+    ]);
+  });
 });
