@@ -35,6 +35,13 @@ export function ascii(
   const laid = layoutJson(model, { ...ctx, measurer: cellMeasurer }, cellMetrics(units));
   const json = laid.json!;
   const drawing = cellDrawing(json, laid, model.direction);
-  for (const w of asciiWarnings(model, drawing.routes.size > 0, ctx.ast)) ctx.warn(w);
+  const droppedAliases: string[] = [];
+  for (const box of json.boxes) {
+    for (const r of box.rows) {
+      if (r.row.aliases && r.row.aliases.length > 0) droppedAliases.push(r.row.ast);
+    }
+  }
+  for (const w of asciiWarnings(model, drawing.routes.size > 0, ctx.ast, droppedAliases))
+    ctx.warn(w);
   return drawJson(json, drawing, glyphSetOf(ctx.config));
 }

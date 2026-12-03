@@ -15,6 +15,7 @@ export {
   parseYamlDiagram,
 } from './parser/index.ts';
 export type {
+  JsonAliasNode,
   JsonArrayNode,
   JsonDocument,
   JsonHeaderNode,
@@ -27,6 +28,7 @@ export type {
   YamlParseResult,
 } from './parser/index.ts';
 export type {
+  JsonAlias,
   JsonArray,
   JsonBoolean,
   JsonMember,
