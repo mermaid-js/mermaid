@@ -78,7 +78,7 @@ export function loopOn(
   if (label) depth = Math.max(depth, across / 2 + CLEAR);
   // `[along the side, out of it]` for each point.
   let local: [number, number][];
-  if (wide <= half || mid - wide - lo >= CORNER) {
+  if (wide <= half || Math.min(mid - wide - lo, hi - mid - wide) >= CORNER) {
     local = [
       [mid - wide, 0],
       [mid - wide, depth],

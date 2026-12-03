@@ -5,7 +5,7 @@
  * timmy-wright (develop a9d92c6abe, `layout-algorithms/grid/routerSession.ts`,
  * `routerSparse.ts` and `routerPlanning.ts`), of whose two routers it follows the sparse one
  * (D877): a search over lines through the free space, here one sparse lattice for the whole
- * diagram, with fewer lines when the diagram has more than `MANY` edges.
+ * diagram, with fewer lines when the lattice of every line would have more than `FINE` crossings.
  *
  * Edges are routed one after another, in an order that does not depend on the order they are
  * given in: edges whose ends face each other first, then by length. Each route takes its ports
@@ -55,11 +55,13 @@ export const LIMITS: Limits = {
   total: 2_000_000,
 };
 
-/**
- * The most edges for which the lattice has every line and every search may turn anywhere (v12
- * has the same count of 64 plans).
- */
+/** The most edges for which every search may turn anywhere (v12 has the same count of 64 plans). */
 const MANY = 64;
+/**
+ * The most crossings a lattice of every line may have (v12's cap on the vertices of one
+ * container's graph); a larger diagram gets coarse lines.
+ */
+const FINE = 50_000;
 /** How far beside a box's row or column a route of a large diagram may turn. */
 const BAND = 64;
 
@@ -224,8 +226,11 @@ export function startRouting(
     edges: new Map(),
   };
   if (r.order.length === 0) return r;
-  const lines = latticeLines(scene, demandsOf(scene, plans), r.order.length > MANY);
-  r.l = buildLattice(scene, lines, limits.vertices);
+  // Every line where the lattice stays small; else the coarse lines.
+  const demands = demandsOf(scene, plans);
+  r.l =
+    buildLattice(scene, latticeLines(scene, demands, false), Math.min(FINE, limits.vertices)) ??
+    buildLattice(scene, latticeLines(scene, demands, true), limits.vertices);
   if (r.l) r.ws = workspace(r.l, scene.boxes.length);
   return r;
 }

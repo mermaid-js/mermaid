@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel, Size } from '../types.ts';
+import { validateLayout } from '../validate.ts';
 import {
   edge,
   graph,
@@ -148,6 +149,57 @@ describe('grid labels: on their own edge', () => {
     for (const end of [points(model, 'loop')[0]!, points(model, 'loop').at(-1)!])
       expect(Math.abs(end[1] - taken)).toBeGreaterThanOrEqual(4);
   });
+
+  it('keeps both ports of a loop that shares a side on that side', () => {
+    // The port of the edge from n2 leaves the wider stretch of n3's left side below it: a loop
+    // about that stretch must not reach past the corner.
+    const g = graph(
+      [
+        leaf('n0', { row: 1, column: 3 }, undefined, { width: 125, height: 71 }),
+        leaf('n1', { row: 2, column: 2 }, undefined, { width: 76, height: 32 }),
+        leaf('n2', { row: 3, column: 1 }, undefined, { width: 68, height: 60 }),
+        leaf('n3', { row: 3, column: 2 }, undefined, { width: 78, height: 68 }),
+      ],
+      [
+        edge('e0', 'n3', 'n2'),
+        edge('e1', 'n0', 'n3'),
+        edge('loop', 'n3', 'n3', { label: { width: 181, height: 53 } }),
+      ]
+    );
+    const { model } = lay(g);
+    expect(issues(g, model)).toEqual([]);
+  });
+
+  it(
+    'ends every labelled loop on its box, in 400 small generated diagrams',
+    { timeout: 60_000 },
+    () => {
+      let state = 1;
+      // A linear congruential generator (Numerical Recipes), so the diagrams are the same on every run.
+      const next = (below: number): number => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return Math.floor((state / 4294967296) * below);
+      };
+      const bad: string[] = [];
+      for (let k = 0; k < 400; k++) {
+        const count = 3 + next(4);
+        const nodes = Array.from({ length: count }, (_, i) =>
+          leaf(`n${i}`, { row: 1 + next(3), column: 1 + next(3) }, undefined, {
+            width: 40 + next(100),
+            height: 30 + next(50),
+          })
+        );
+        const middle = `n${next(count)}`;
+        const edges = Array.from({ length: 1 + next(5) }, (_, i) =>
+          edge(`e${i}`, next(2) === 0 ? middle : `n${next(count)}`, `n${next(count)}`)
+        ).filter((e) => e.source !== e.target);
+        const label = { width: 20 + next(180), height: 14 + next(44) };
+        const g = graph(nodes, [...edges, edge('loop', middle, middle, { label })]);
+        bad.push(...validateLayout(g, lay(g).model).map((issue) => `${k}: ${issue}`));
+      }
+      expect(bad).toEqual([]);
+    }
+  );
 
   it('carries a label that has no room beside its box on a run of its own, past the box', () => {
     // Fixture 34: neighbours on all four sides, and a label wider than any gap.

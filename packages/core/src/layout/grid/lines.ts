@@ -270,7 +270,7 @@ function laneTracks(scene: Scene, coarse: boolean): Track[] {
 
 /**
  * The lattice lines of `scene` and where they are open; `demands` is by box index. `coarse`
- * lines are fewer, for a large diagram: one lane in each gap, and through each box only its
+ * lines are fewer, for a diagram whose lattice would be large: one lane in each gap, and through each box only its
  * centre lines and the lines its edges ask for.
  */
 export function latticeLines(
