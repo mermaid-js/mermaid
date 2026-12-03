@@ -174,4 +174,89 @@ describe('routeAliases invariants (#1632)', () => {
       }
     }
   });
+
+  it('never reuses a solid tree edge target port or shares a lane with a solid edge (#1626)', () => {
+    // Replicates `aliases.mmd`: `layered` routed `alias:web.config:defaults` on the exact same
+    // vertical track x=643 and target port y=76 as solid `edge:defaults`.
+    const model: LayoutModel = {
+      width: 820,
+      height: 260,
+      direction: 'LR',
+      nodes: new Map([
+        ['$', boxAt(10, 10, 143, 100)],
+        ['web', boxAt(460, 110, 143, 100)],
+        ['defaults', boxAt(683, 58, 120, 68)],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        [
+          'edge:defaults',
+          {
+            points: [
+              { x: 153, y: 24, axis: 'h' },
+              { x: 643, y: 24, axis: 'h' },
+              { x: 643, y: 76, axis: 'v' },
+              { x: 683, y: 76, axis: 'h' },
+            ],
+            ports: { source: 'right', target: 'left' },
+          },
+        ],
+        [
+          'alias:web.config:defaults',
+          {
+            points: [
+              { x: 603, y: 175, axis: 'h' },
+              { x: 643, y: 175, axis: 'h' },
+              { x: 643, y: 76, axis: 'v' },
+              { x: 683, y: 76, axis: 'h' },
+            ],
+            ports: { source: 'right', target: 'left' },
+          },
+        ],
+      ]),
+      groups: new Map(),
+    };
+    const spec: AliasEdgeSpec = {
+      id: 'alias:web.config:defaults',
+      source: 'web',
+      target: 'defaults',
+      sourceOffset: 65,
+      targetSide: 'left',
+      targetOffset: 18,
+      rowTargets: ['defaults'],
+      singleTargetOfBox: true,
+    };
+    const out = routeAliases(model, [spec], 20);
+    const solid = out.edges.get('edge:defaults')!.points;
+    const alias = out.edges.get('alias:web.config:defaults')!.points;
+    const tgtBox = out.nodes.get('defaults')!;
+
+    expect(hitsOtherBoxes(alias, out, spec.source, spec.target)).toBe(false);
+    expect(hasSelfCrossing(alias)).toBe(false);
+    // Distinct target port on `defaults` left side (not at solid port y).
+    expect(alias.at(-1)!.x).toBeCloseTo(tgtBox.x - tgtBox.width / 2, 4);
+    expect(alias.at(-1)!.y).toBeGreaterThan(tgtBox.y - tgtBox.height / 2);
+    expect(alias.at(-1)!.y).toBeLessThan(tgtBox.y + tgtBox.height / 2);
+    expect(Math.abs(alias.at(-1)!.y - solid.at(-1)!.y)).toBeGreaterThanOrEqual(3);
+
+    // Zero collinear overlapping segments (< 3px perpendicular distance with overlapping span).
+    for (let i = 0; i + 1 < alias.length; i++) {
+      const a = alias[i]!;
+      const b = alias[i + 1]!;
+      const aFlat = Math.abs(a.y - b.y) < 1e-4;
+      for (let j = 0; j + 1 < solid.length; j++) {
+        const c = solid[j]!;
+        const d = solid[j + 1]!;
+        const sFlat = Math.abs(c.y - d.y) < 1e-4;
+        if (aFlat !== sFlat) continue;
+        const perp = aFlat ? Math.abs(a.y - c.y) : Math.abs(a.x - c.x);
+        if (perp >= 3) continue;
+        const overlap = aFlat
+          ? Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) -
+            Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x))
+          : Math.min(Math.max(a.y, b.y), Math.max(c.y, d.y)) -
+            Math.max(Math.min(a.y, b.y), Math.min(c.y, d.y));
+        expect(overlap, `collinear overlap seg ${i} vs solid ${j}`).toBeLessThanOrEqual(1e-4);
+      }
+    }
+  });
 });

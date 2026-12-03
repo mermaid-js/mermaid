@@ -17,8 +17,8 @@ const CONFORMANCE_FIXTURES = 'packages/conformance/src/yaml/fixtures';
 
 const PAIRS: readonly ParityPair[] = [
   {
-    name: 'pr-check/flat-object',
-    yamlPath: 'e2e/diagrams/yaml/pr-check/flat-object.mmd',
+    name: 'flat-object',
+    yamlPath: `${CONFORMANCE_FIXTURES}/flat-object.yaml.mmd`,
     jsonPath: 'e2e/diagrams/json/pr-check/flat-object.mmd',
   },
   {

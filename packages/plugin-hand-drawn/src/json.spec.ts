@@ -79,8 +79,8 @@ describe('YAML hand-drawn parity (D868, #1627)', () => {
   const read = (rel: string) => readFileSync(new URL(rel, ROOT), 'utf8');
   const PAIRS = [
     [
-      'pr-check/flat-object',
-      'e2e/diagrams/yaml/pr-check/flat-object.mmd',
+      'flat-object',
+      'packages/conformance/src/yaml/fixtures/flat-object.yaml.mmd',
       'e2e/diagrams/json/pr-check/flat-object.mmd',
     ],
     [

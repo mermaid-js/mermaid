@@ -376,7 +376,7 @@ function scanPreambleToHeader(
 function probeModeFor(
   rule: YamlMatch,
   i: number,
-  bodyStart: number,
+  atBodyStart: boolean,
   mode: YamlMode,
   plainWordEnd: number
 ): string {
@@ -384,7 +384,7 @@ function probeModeFor(
   if (rule.kind === YamlKind.YamlComment) return 'comment';
   if (
     mode === 'yamlBody' &&
-    ((i === bodyStart && rule.kind === YamlKind.PlainScalar) ||
+    ((atBodyStart && rule.kind === YamlKind.PlainScalar) ||
       (i === plainWordEnd && rule.kind === Kind.Newline))
   ) {
     return 'statements';
@@ -394,7 +394,6 @@ function probeModeFor(
 
 interface BodyLexState {
   readonly src: string;
-  readonly bodyStart: number;
   readonly stack: YamlMode[];
   readonly w: TokenWriter;
   readonly probe: Probe | undefined;
@@ -408,25 +407,29 @@ function updateModeStack(stack: YamlMode[], hit: YamlMatch): void {
 function stepYamlBody(
   st: BodyLexState,
   i: number,
+  atBodyStart: boolean,
   plainWordEnd: number
-): { readonly next: number; readonly plainWordEnd: number } {
-  const { src, bodyStart, stack, w, probe } = st;
+): { readonly next: number; readonly atBodyStart: boolean; readonly plainWordEnd: number } {
+  const { src, stack, w, probe } = st;
   const mode = stack[stack.length - 1]!;
   const hit = runMatchers(src, i, MODE_MATCHERS[mode]);
   if (!hit) {
     const end = codePointEnd(src, i);
     w.push(Kind.Error, i, end);
     probe?.lexed(i, end, mode);
-    return { next: end, plainWordEnd: -1 };
+    return { next: end, atBodyStart: false, plainWordEnd: -1 };
   }
   const { end } = hit;
   const lead = hit.trimLead ? leadingBlanks(src.slice(i, end)) : 0;
   if (hit.kind !== undefined) w.push(hit.kind, i + lead, end);
-  probe?.lexed(i, end, probeModeFor(hit, i, bodyStart, mode, plainWordEnd));
+  probe?.lexed(i, end, probeModeFor(hit, i, atBodyStart, mode, plainWordEnd));
   updateModeStack(stack, hit);
-  const atLeadingPlain =
-    i === bodyStart && mode === 'yamlBody' && hit.kind === YamlKind.PlainScalar;
-  return { next: end, plainWordEnd: atLeadingPlain ? end : -1 };
+  const atLeadingPlain = atBodyStart && mode === 'yamlBody' && hit.kind === YamlKind.PlainScalar;
+  return {
+    next: end,
+    atBodyStart: atBodyStart && hit.kind === undefined,
+    plainWordEnd: atLeadingPlain ? end : -1,
+  };
 }
 
 function lexYamlBody(
@@ -436,15 +439,17 @@ function lexYamlBody(
   probe?: Probe
 ): YamlMode | 'statements' {
   const stack: YamlMode[] = ['yamlBody'];
-  const st: BodyLexState = { src, bodyStart, stack, w, probe };
+  const st: BodyLexState = { src, stack, w, probe };
   let i = bodyStart;
+  let atBodyStart = true;
   let plainWordEnd = -1;
   while (i < src.length) {
-    const step = stepYamlBody(st, i, plainWordEnd);
+    const step = stepYamlBody(st, i, atBodyStart, plainWordEnd);
     i = step.next;
+    atBodyStart = step.atBodyStart;
     plainWordEnd = step.plainWordEnd;
   }
-  return i === bodyStart ? 'statements' : stack[stack.length - 1]!;
+  return i === bodyStart || plainWordEnd === src.length ? 'statements' : stack[stack.length - 1]!;
 }
 
 /** Full token stream and `bodyStart` of a YAML diagram (from `from`, after front matter). */

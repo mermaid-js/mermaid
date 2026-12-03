@@ -227,6 +227,18 @@ describe('toggled on YAML (D833, D869, #1634)', () => {
   it('adds a line when the header has no final newline', () => {
     expect(toggled('yaml', 'a', false, false, 'yaml')).toBe('yaml\na@{ view: collapsed }\n');
   });
+
+  it('inserts after a directive-split YAML header (#1626)', () => {
+    const src = 'ya%%{init: {}}%%ml\na:\n  b: 1\n';
+    const folded = toggled(src, 'a', false, false);
+    expect(folded).toBe('ya%%{init: {}}%%ml\na@{ view: collapsed }\na:\n  b: 1\n');
+    expect(toggled(folded, 'a', true, false)).toBe(src);
+
+    const indented = '  ya%%{init: {}}%%ml\n  a:\n    b: 1\n';
+    const foldedInd = toggled(indented, 'a', false, false, 'yaml');
+    expect(foldedInd).toBe('  ya%%{init: {}}%%ml\n  a@{ view: collapsed }\n  a:\n    b: 1\n');
+    expect(toggled(foldedInd, 'a', true, false, 'yaml')).toBe(indented);
+  });
 });
 
 describe('the fold toggle (#1528, D833)', () => {
@@ -492,5 +504,35 @@ describe('the fold toggle on YAML (#1634, D833)', () => {
     t.row('a').click();
     await flush();
     expect(t.asked.at(-1)).toBe(withYamlStatement(YAML_SOURCE, 'list@{ view: collapsed }'));
+  });
+
+  it('does not bind or fold a collection alias row even though it holds a port (#1626)', async () => {
+    const src = ['yaml', 'db: &db', '  image: postgres', 'replica: *db', ''].join('\n');
+    const t = await bound(src);
+    const replica = t.row('replica');
+    expect(replica.all().some((e) => e.getAttribute('class') === 'json-port')).toBe(true);
+    expect(replica.clicks).toBe(0);
+    expect(replica.style.cursor).toBeUndefined();
+    replica.click();
+    await flush();
+    expect(t.asked).toEqual([]);
+
+    t.row('db').click();
+    await flush();
+    expect(t.asked).toEqual([withYamlStatement(src, 'db@{ view: collapsed }')]);
+  });
+
+  it('folds and unfolds cleanly when the YAML header is split by an inline directive (#1626)', async () => {
+    const src = 'ya%%{init: {}}%%ml\na:\n  b: 1\n';
+    const t = await bound(src);
+    t.row('a').click();
+    await flush();
+    const folded = 'ya%%{init: {}}%%ml\na@{ view: collapsed }\na:\n  b: 1\n';
+    expect(t.asked).toEqual([folded]);
+
+    const reopened = await bound(folded);
+    reopened.row('a').click();
+    await flush();
+    expect(reopened.asked).toEqual([src]);
   });
 });

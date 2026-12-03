@@ -11,7 +11,7 @@
  * (a row can also be folded by depth), appends `path@{ view: expanded }`, which keeps it open.
  * The text keeps one statement per path. The toggle is the integrator's: `interactions` is a
  * secure key of the plugin's config fragment, so diagram text can neither turn it on nor off.
- * Binds only the JSON diagram, and only where the adapter can draw again.
+ * Binds JSON and YAML diagrams, and only where the adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
 import {
@@ -52,6 +52,12 @@ function below(el: Element): Element[] {
 const holds = (el: Element, cls: string): boolean =>
   below(el).some((c) => classes(c).includes(cls));
 
+function rowTarget(el: Element, path: string): { path: string; folded: boolean } | undefined {
+  if (holds(el, 'json-alias')) return undefined;
+  if (holds(el, 'json-collapsed')) return { path, folded: true };
+  return holds(el, 'json-port') ? { path, folded: false } : undefined;
+}
+
 /** The path of an element that folds or unfolds when clicked, and whether it is folded now. */
 function target(el: Element): { path: string; folded: boolean } | undefined {
   const path = el.getAttribute('data-id');
@@ -61,10 +67,7 @@ function target(el: Element): { path: string; folded: boolean } | undefined {
   const ast = el.getAttribute('data-ast');
   if (ast && ast !== path) return undefined;
   const own = classes(el);
-  if (own.includes('json-row')) {
-    if (holds(el, 'json-collapsed')) return { path, folded: true };
-    return holds(el, 'json-port') ? { path, folded: false } : undefined;
-  }
+  if (own.includes('json-row')) return rowTarget(el, path);
   // A stub is a box that is only its header and its marker (D834).
   if (own.includes('json-box') && holds(el, 'json-collapsed') && !holds(el, 'json-row'))
     return { path, folded: true };
@@ -140,6 +143,10 @@ function hasKeywordOperand(src: string, end: number): boolean {
   return ch !== COLON && ch !== HASH;
 }
 
+function isYamlSource(src: string, pre: PreprocessResult, start: number): boolean {
+  return firstPartyDetects(src, start, pre)((text) => YAML_HEADER.test(text));
+}
+
 function yamlHeader(
   src: string,
   pre: PreprocessResult,
@@ -153,7 +160,7 @@ function yamlHeader(
   let lineStart = start;
   while (lineStart > 0 && src[lineStart - 1] !== '\n' && src[lineStart - 1] !== '\r') lineStart--;
   const headerIndent = src.slice(lineStart, scanWhile(src, lineStart, isBlank));
-  if (!YAML_HEADER.test(src.slice(start))) {
+  if (!isYamlSource(src, pre, start)) {
     return { afterHeader: pre.bodyStart, headerIndent, directiveEnd };
   }
   let pos = start;
@@ -331,10 +338,6 @@ function applyYamlToggle(
   const prefix = insertAt > 0 && stripped[insertAt - 1] !== '\n' ? eol : '';
   const line = `${prefix}${indent}${path}@{ view: ${view} }${eol}`;
   return `${stripped.slice(0, insertAt)}${line}${stripped.slice(insertAt)}`;
-}
-
-function isYamlSource(src: string, pre: PreprocessResult, start: number): boolean {
-  return firstPartyDetects(src, start, pre)((text) => YAML_HEADER.test(text));
 }
 
 /**

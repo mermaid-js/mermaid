@@ -109,6 +109,21 @@ describe('the json/yaml language facet (#1633)', () => {
     expect(labels('yaml\ndir|ection: RL')).toEqual([]);
   });
 
+  it('offers statement keywords on indented first-line prefixes, and not after body starts (#1626)', () => {
+    expect(labels('yaml\n  cla|\na: 1')).toEqual(['classDef', 'class']);
+    expect(labels('yaml\n  cl|a\na: 1')).toEqual(['classDef', 'class']);
+    expect(labels('yaml\n    dir|\na: 1')).toEqual(['direction']);
+    expect(labels('yaml\n  cla|\n  a: 1')).toEqual(['classDef', 'class']);
+    expect(labels('yaml\n  cla|')).toEqual(['classDef', 'class']);
+    expect(labels('yaml\n  dir|ection: RL')).toEqual([]);
+    expect(labels('yaml\n  # note\n  cla|\na: 1')).toEqual([]);
+    expect(labels('yaml\n  a\n  cla|')).toEqual([]);
+    expect(complete('yaml\n  cla|\na: 1').map((c) => [c.label, c.range])).toEqual([
+      ['classDef', { start: 7, end: 10 }],
+      ['class', { start: 7, end: 10 }],
+    ]);
+  });
+
   it('offers document paths after class, style and fold paths', () => {
     expect(labels('yaml\nclass |\nservices:\n  web:\n    image: nginx')).toEqual(['$', 'services']);
     expect(labels('yaml\nclass services.|\nservices:\n  web:\n    image: nginx')).toEqual([

@@ -11,12 +11,25 @@ import type {
   RoutePoint,
   Side,
 } from '@mermaid-js/core/layout';
+import {
+  addWalls,
+  assignTargetOffsets,
+  hasWallOverlap,
+  LANE_CLEAR,
+  ROUTE_EPS,
+  segmentSpan,
+  wallOverlaps,
+  type PortSpec,
+  type WallSeg,
+  type WallSet,
+} from './alias-ports.ts';
 
-const EPS = 1e-4;
+const EPS = ROUTE_EPS;
 const DEFAULT_STUB = 16;
 const LANE_STEP = 8;
 const TURN_COST = 25;
 const OVERLAP_COST = 400;
+const SOLID_OVERLAP_COST = 10000;
 const CROSS_COST = 60;
 
 export interface AliasEdgeSpec {
@@ -36,13 +49,6 @@ interface BoxRect {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
-}
-
-interface WallSeg {
-  readonly flat: boolean;
-  readonly a: number;
-  readonly b0: number;
-  readonly b1: number;
 }
 
 const OUTWARD: Readonly<Record<Side, Point>> = {
@@ -166,27 +172,17 @@ function segmentsClear(
 function isValidExisting(
   route: LayoutModelEdge | undefined,
   spec: AliasEdgeSpec,
-  sSide: Side,
-  ps: Point,
-  pt: Point,
-  rects: readonly BoxRect[]
+  ports: { readonly sSide: Side; readonly ps: Point; readonly pt: Point },
+  rects: readonly BoxRect[],
+  walls: WallSet
 ): boolean {
   if (!route || spec.source === spec.target || route.points.length < 2) return false;
-  if (route.ports.source !== sSide || route.ports.target !== spec.targetSide) return false;
-  if (!endpointsMatch(route.points, ps, sSide, pt, spec.targetSide)) return false;
-  return segmentsClear(route.points, spec.source, spec.target, rects);
-}
-
-function addWalls(pts: readonly Point[], walls: WallSeg[]): void {
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const u = pts[i]!;
-    const v = pts[i + 1]!;
-    if (Math.abs(u.y - v.y) < EPS) {
-      walls.push({ flat: true, a: u.y, b0: Math.min(u.x, v.x), b1: Math.max(u.x, v.x) });
-    } else if (Math.abs(u.x - v.x) < EPS) {
-      walls.push({ flat: false, a: u.x, b0: Math.min(u.y, v.y), b1: Math.max(u.y, v.y) });
-    }
+  if (route.ports.source !== ports.sSide || route.ports.target !== spec.targetSide) return false;
+  if (!endpointsMatch(route.points, ports.ps, ports.sSide, ports.pt, spec.targetSide)) return false;
+  if (hasWallOverlap(route.points, walls.solid) || hasWallOverlap(route.points, walls.alias)) {
+    return false;
   }
+  return segmentsClear(route.points, spec.source, spec.target, rects);
 }
 
 function axisSlice(p: Point, out: Point, r: BoxRect) {
@@ -203,18 +199,33 @@ function clearanceAhead(p: Point, out: Point, r: BoxRect): number | undefined {
   return d >= 0 ? d - 3 : undefined;
 }
 
+function parallelWallAhead(p: Point, out: Point, w: WallSeg): number | undefined {
+  const stubFlat = out.x !== 0;
+  if (w.flat !== stubFlat) return undefined;
+  const cross = stubFlat ? p.y : p.x;
+  if (Math.abs(cross - w.a) >= LANE_CLEAR) return undefined;
+  const main = stubFlat ? p.x : p.y;
+  const dist = out.x + out.y > 0 ? w.b0 - main : main - w.b1;
+  return dist >= 2 ? dist - 2 : undefined;
+}
+
 function safeStub(
   p: Point,
   side: Side,
   selfId: string,
   desired: number,
-  rects: readonly BoxRect[]
+  rects: readonly BoxRect[],
+  solidWalls: readonly WallSeg[]
 ): number {
   let limit = Infinity;
   const out = OUTWARD[side];
   for (const r of rects) {
     if (r.id === selfId) continue;
     const gap = clearanceAhead(p, out, r);
+    if (gap !== undefined) limit = Math.min(limit, gap);
+  }
+  for (const w of solidWalls) {
+    const gap = parallelWallAhead(p, out, w);
     if (gap !== undefined) limit = Math.min(limit, gap);
   }
   return Math.max(2, Math.min(desired, Number.isFinite(limit) ? limit : desired));
@@ -243,10 +254,33 @@ function dedupeCoords(values: number[], keepA: number, keepB: number): number[] 
 function buildCoords(
   qs: Point,
   qt: Point,
-  rects: readonly BoxRect[]
+  rects: readonly BoxRect[],
+  walls: WallSet
 ): { xs: number[]; ys: number[] } {
-  const xs = [qs.x, qt.x, qs.x - 12, qs.x + 12, qt.x - 12, qt.x + 12];
-  const ys = [qs.y, qt.y, qs.y - 12, qs.y + 12, qt.y - 12, qt.y + 12];
+  const xs = [
+    qs.x,
+    qt.x,
+    qs.x - LANE_STEP,
+    qs.x + LANE_STEP,
+    qt.x - LANE_STEP,
+    qt.x + LANE_STEP,
+    qs.x - 12,
+    qs.x + 12,
+    qt.x - 12,
+    qt.x + 12,
+  ];
+  const ys = [
+    qs.y,
+    qt.y,
+    qs.y - LANE_STEP,
+    qs.y + LANE_STEP,
+    qt.y - LANE_STEP,
+    qt.y + LANE_STEP,
+    qs.y - 12,
+    qs.y + 12,
+    qt.y - 12,
+    qt.y + 12,
+  ];
   let minX = Math.min(qs.x, qt.x);
   let maxX = Math.max(qs.x, qt.x);
   let minY = Math.min(qs.y, qt.y);
@@ -258,6 +292,10 @@ function buildCoords(
     maxY = Math.max(maxY, r.y1);
     xs.push(r.x0 - 12, r.x1 + 12, r.x0 - 20, r.x1 + 20);
     ys.push(r.y0 - 12, r.y1 + 12, r.y0 - 20, r.y1 + 20);
+  }
+  for (const w of [...walls.solid, ...walls.alias]) {
+    if (w.flat) ys.push(w.a - LANE_STEP, w.a + LANE_STEP);
+    else xs.push(w.a - LANE_STEP, w.a + LANE_STEP);
   }
   xs.push(minX - 28, maxX + 28);
   ys.push(minY - 28, maxY + 28);
@@ -275,22 +313,24 @@ function addGapMids(rects: readonly BoxRect[], xAxis: boolean, out: number[]): v
   }
 }
 
-function wallPenalty(w: WallSeg, flat: boolean, a: number, b0: number, b1: number): number {
-  if (w.flat === flat) {
-    return Math.abs(a - w.a) < 4 && b1 > w.b0 - 2 && b0 < w.b1 + 2 ? OVERLAP_COST : 0;
+function wallPenalty(w: WallSeg, seg: WallSeg): number {
+  if (w.flat === seg.flat) {
+    return Math.abs(seg.a - w.a) < LANE_CLEAR && seg.b1 > w.b0 - 2 && seg.b0 < w.b1 + 2
+      ? OVERLAP_COST
+      : 0;
   }
-  return w.a > b0 && w.a < b1 && a > w.b0 && a < w.b1 ? CROSS_COST : 0;
+  return w.a > seg.b0 && w.a < seg.b1 && seg.a > w.b0 && seg.a < w.b1 ? CROSS_COST : 0;
 }
 
-function segmentWallCost(
-  flat: boolean,
-  a: number,
-  b0: number,
-  b1: number,
-  walls: readonly WallSeg[]
-): number {
+function solidWallPenalty(w: WallSeg, seg: WallSeg): number {
+  if (w.flat === seg.flat) return wallOverlaps(seg, w) ? SOLID_OVERLAP_COST : 0;
+  return w.a > seg.b0 && w.a < seg.b1 && seg.a > w.b0 && seg.a < w.b1 ? CROSS_COST : 0;
+}
+
+function segmentWallCost(seg: WallSeg, walls: WallSet): number {
   let cost = 0;
-  for (const w of walls) cost += wallPenalty(w, flat, a, b0, b1);
+  for (const w of walls.alias) cost += wallPenalty(w, seg);
+  for (const w of walls.solid) cost += solidWallPenalty(w, seg);
   return cost;
 }
 
@@ -324,11 +364,18 @@ function heapPop(heap: number[], costs: Float64Array): number {
   return top;
 }
 
-const STEP_DIRS: readonly (readonly [number, number, number])[] = [
-  [1, 0, 0],
-  [-1, 0, 0],
-  [0, 1, 1],
-  [0, -1, 1],
+type AxisDir = 0 | 1 | 2;
+const DIR_H: AxisDir = 0;
+const DIR_V: AxisDir = 1;
+const DIR_NONE: AxisDir = 2;
+const AXIS_DIRS: readonly AxisDir[] = [DIR_H, DIR_V, DIR_NONE];
+const DIR_COUNT = AXIS_DIRS.length;
+
+const STEP_DIRS: readonly (readonly [number, number, AxisDir])[] = [
+  [1, 0, DIR_H],
+  [-1, 0, DIR_H],
+  [0, 1, DIR_V],
+  [0, -1, DIR_V],
 ];
 
 interface StubSeg {
@@ -386,27 +433,17 @@ interface GridContext {
   readonly tSide: Side;
   readonly rects: readonly BoxRect[];
   readonly stubs: readonly StubSeg[];
-  readonly walls: readonly WallSeg[];
+  readonly walls: WallSet;
+  readonly strictSolid: boolean;
   readonly pad: number;
   readonly dist: Float64Array;
   readonly prev: Int32Array;
   readonly heap: number[];
 }
 
-function stepCost(
-  u: Point,
-  v: Point,
-  dy: number,
-  d: number,
-  nd: number,
-  walls: readonly WallSeg[]
-): number {
-  const flat = dy === 0;
-  const a = flat ? u.y : u.x;
-  const b0 = flat ? Math.min(u.x, v.x) : Math.min(u.y, v.y);
-  const b1 = flat ? Math.max(u.x, v.x) : Math.max(u.y, v.y);
-  const turn = d !== 2 && d !== nd ? TURN_COST : 0;
-  return b1 - b0 + turn + segmentWallCost(flat, a, b0, b1, walls);
+function stepCost(seg: WallSeg, d: AxisDir, nd: AxisDir, walls: WallSet): number {
+  const turn = d !== DIR_NONE && d !== nd ? TURN_COST : 0;
+  return seg.b1 - seg.b0 + turn + segmentWallCost(seg, walls);
 }
 
 const inGrid = (g: GridContext, x: number, y: number): boolean =>
@@ -416,12 +453,12 @@ function canStep(
   g: GridContext,
   xi: number,
   yi: number,
-  d: number,
+  d: AxisDir,
   dx: number,
   dy: number
 ): boolean {
   const backStart = OUTWARD[g.sSide];
-  if (d === 2 && dx === -backStart.x && dy === -backStart.y) return false;
+  if (d === DIR_NONE && dx === -backStart.x && dy === -backStart.y) return false;
   const nx = xi + dx;
   const ny = yi + dy;
   if (!inGrid(g, nx, ny)) return false;
@@ -434,8 +471,8 @@ function relaxStep(
   cur: number,
   xi: number,
   yi: number,
-  d: number,
-  step: readonly [number, number, number]
+  d: AxisDir,
+  step: readonly [number, number, AxisDir]
 ): void {
   const [dx, dy, nd] = step;
   if (!canStep(g, xi, yi, d, dx, dy)) return;
@@ -449,8 +486,10 @@ function relaxStep(
   ) {
     return;
   }
-  const nextCost = g.dist[cur]! + stepCost(u, v, dy, d, nd, g.walls);
-  const next = (ny * g.w + nx) * 3 + nd;
+  const seg = segmentSpan(u, v);
+  if (g.strictSolid && g.walls.solid.some((w) => wallOverlaps(seg, w))) return;
+  const nextCost = g.dist[cur]! + stepCost(seg, d, nd, g.walls);
+  const next = (ny * g.w + nx) * DIR_COUNT + nd;
   if (nextCost >= g.dist[next]!) return;
   g.dist[next] = nextCost;
   g.prev[next] = cur;
@@ -466,7 +505,7 @@ function tracePath(
 ): Point[] {
   const rev: Point[] = [];
   for (let s = goal; s >= 0; s = prev[s]!) {
-    const cell = Math.floor(s / 3);
+    const cell = Math.floor(s / DIR_COUNT);
     const xi = cell % w;
     rev.push({ x: xs[xi]!, y: ys[(cell - xi) / w]! });
   }
@@ -482,12 +521,13 @@ interface SearchParams {
   readonly tSide: Side;
   readonly rects: readonly BoxRect[];
   readonly stubs: readonly StubSeg[];
-  readonly walls: readonly WallSeg[];
+  readonly walls: WallSet;
+  readonly strictSolid: boolean;
   readonly pad: number;
 }
 
 function dijkstraPath(p: SearchParams): Point[] | undefined {
-  const { xs, ys, qs, qt, sSide, tSide, rects, stubs, walls, pad } = p;
+  const { xs, ys, qs, qt, sSide, tSide, rects, stubs, walls, strictSolid, pad } = p;
   const w = xs.length;
   const h = ys.length;
   const sx = xs.findIndex((x) => Math.abs(x - qs.x) < EPS);
@@ -496,10 +536,10 @@ function dijkstraPath(p: SearchParams): Point[] | undefined {
   const ty = ys.findIndex((y) => Math.abs(y - qt.y) < EPS);
   if (sx < 0 || sy < 0 || tx < 0 || ty < 0) return undefined;
 
-  const dist = new Float64Array(w * h * 3).fill(Infinity);
-  const prev = new Int32Array(w * h * 3).fill(-1);
+  const dist = new Float64Array(w * h * DIR_COUNT).fill(Infinity);
+  const prev = new Int32Array(w * h * DIR_COUNT).fill(-1);
   const heap: number[] = [];
-  const start = (sy * w + sx) * 3 + 2;
+  const start = (sy * w + sx) * DIR_COUNT + DIR_NONE;
   dist[start] = 0;
   heapPush(heap, dist, start);
   const g: GridContext = {
@@ -514,6 +554,7 @@ function dijkstraPath(p: SearchParams): Point[] | undefined {
     rects,
     stubs,
     walls,
+    strictSolid,
     pad,
     dist,
     prev,
@@ -522,8 +563,8 @@ function dijkstraPath(p: SearchParams): Point[] | undefined {
 
   while (heap.length > 0) {
     const cur = heapPop(heap, dist);
-    const d = cur % 3;
-    const cell = (cur - d) / 3;
+    const d = AXIS_DIRS[cur % DIR_COUNT]!;
+    const cell = (cur - d) / DIR_COUNT;
     const xi = cell % w;
     const yi = (cell - xi) / w;
     if (xi === tx && yi === ty) return tracePath(prev, cur, xs, ys, w);
@@ -564,17 +605,39 @@ interface RouteRequest {
   readonly tBox: string;
   readonly tLane: number;
   readonly rects: readonly BoxRect[];
-  readonly walls: readonly WallSeg[];
+  readonly walls: WallSet;
 }
 
 function routeOne(req: RouteRequest): RoutePoint[] {
   const { ps, sSide, sBox, sLane, pt, tSide, tBox, tLane, rects, walls } = req;
-  const qs = stepOut(ps, sSide, safeStub(ps, sSide, sBox, DEFAULT_STUB + sLane * LANE_STEP, rects));
-  const qt = stepOut(pt, tSide, safeStub(pt, tSide, tBox, DEFAULT_STUB + tLane * LANE_STEP, rects));
-  const { xs, ys } = buildCoords(qs, qt, rects);
+  const qs = stepOut(
+    ps,
+    sSide,
+    safeStub(ps, sSide, sBox, DEFAULT_STUB + sLane * LANE_STEP, rects, walls.solid)
+  );
+  const qt = stepOut(
+    pt,
+    tSide,
+    safeStub(pt, tSide, tBox, DEFAULT_STUB + tLane * LANE_STEP, rects, walls.solid)
+  );
+  const { xs, ys } = buildCoords(qs, qt, rects, walls);
   const stubs = [stubSeg(ps, qs), stubSeg(pt, qt)];
-  const search: SearchParams = { xs, ys, qs, qt, sSide, tSide, rects, stubs, walls, pad: 2 };
-  const path = dijkstraPath(search) ?? dijkstraPath({ ...search, pad: 0.5 }) ?? [qs, qt];
+  const search: SearchParams = {
+    xs,
+    ys,
+    qs,
+    qt,
+    sSide,
+    tSide,
+    rects,
+    stubs,
+    walls,
+    strictSolid: true,
+    pad: 2,
+  };
+  const path = dijkstraPath(search) ??
+    dijkstraPath({ ...search, pad: 0.5 }) ??
+    dijkstraPath({ ...search, pad: 0.5, strictSolid: false }) ?? [qs, qt];
   return simplify([ps, ...path, pt], sSide);
 }
 
@@ -670,40 +733,42 @@ function laneOrder(items: readonly PendingRoute[]): Map<string, number> {
   return lanes;
 }
 
-/**
- * Ensures every alias edge connects its exact source row port (`ports.source`) and target box
- * port (`ports.target`) with an orthogonal route clear of all boxes.
- */
-export function routeAliases(
-  model: LayoutModel,
-  specs: readonly AliasEdgeSpec[],
-  padding: number
-): LayoutModel {
-  if (specs.length === 0) return model;
-  const rects = [...model.nodes.entries()].map(([id, n]) => rectOf(id, n));
-  const aliasIds = new Set(specs.map((s) => s.id));
-  const walls: WallSeg[] = [];
-  for (const [id, e] of model.edges) {
-    if (!aliasIds.has(id)) addWalls(e.points, walls);
-  }
+interface PreparedSpec extends PortSpec {
+  readonly spec: AliasEdgeSpec;
+  readonly sSide: Side;
+  readonly ps: Point;
+}
 
-  const edges = new Map<string, LayoutModelEdge>(model.edges);
-  const toRoute: PendingRoute[] = [];
+function prepareSpecs(model: LayoutModel, specs: readonly AliasEdgeSpec[]): PreparedSpec[] {
+  const prepared: PreparedSpec[] = [];
   for (const spec of specs) {
     const sNode = model.nodes.get(spec.source);
     const tNode = model.nodes.get(spec.target);
     if (!sNode || !tNode) continue;
     const sSide = facingSide(spec, model);
     const ps = portPoint(sNode, sSide, spec.sourceOffset);
-    const pt = portPoint(tNode, spec.targetSide, spec.targetOffset);
-    const placed = edges.get(spec.id);
-    if (isValidExisting(placed, spec, sSide, ps, pt, rects)) {
-      addWalls(placed!.points, walls);
-      continue;
-    }
-    toRoute.push({ spec, sSide, ps, pt });
+    const horiz = spec.targetSide === 'top' || spec.targetSide === 'bottom';
+    prepared.push({
+      id: spec.id,
+      target: spec.target,
+      targetSide: spec.targetSide,
+      targetOffset: spec.targetOffset,
+      spec,
+      tNode,
+      sSide,
+      ps,
+      sourceCross: horiz ? ps.x : ps.y,
+    });
   }
+  return prepared;
+}
 
+function routePending(
+  toRoute: readonly PendingRoute[],
+  rects: readonly BoxRect[],
+  walls: WallSet,
+  edges: Map<string, LayoutModelEdge>
+): void {
   const sLanes = laneOrder(toRoute);
   const tgtCount = new Map<string, number>();
   for (const item of toRoute) {
@@ -723,12 +788,48 @@ export function routeAliases(
       rects,
       walls,
     });
-    addWalls(points, walls);
+    addWalls(points, walls.alias);
     edges.set(item.spec.id, {
       points,
       ports: { source: item.sSide, target: item.spec.targetSide },
     });
   }
+}
 
+/**
+ * Ensures every alias edge connects its exact source row port (`ports.source`) and a distinct
+ * target box port (`ports.target`) with an orthogonal route clear of all boxes and never sharing
+ * a lane with a differently-patterned solid tree edge.
+ */
+export function routeAliases(
+  model: LayoutModel,
+  specs: readonly AliasEdgeSpec[],
+  padding: number
+): LayoutModel {
+  if (specs.length === 0) return model;
+  const rects = [...model.nodes.entries()].map(([id, n]) => rectOf(id, n));
+  const aliasIds = new Set(specs.map((s) => s.id));
+  const walls: WallSet = { solid: [], alias: [] };
+  const solid = walls.solid as WallSeg[];
+  for (const [id, e] of model.edges) {
+    if (!aliasIds.has(id)) addWalls(e.points, solid);
+  }
+
+  const prepared = prepareSpecs(model, specs);
+  const targetOffsets = assignTargetOffsets(prepared, model, aliasIds);
+  const edges = new Map<string, LayoutModelEdge>(model.edges);
+  const toRoute: PendingRoute[] = [];
+  for (const item of prepared) {
+    const { spec, tNode, sSide, ps } = item;
+    const pt = portPoint(tNode, spec.targetSide, targetOffsets.get(spec.id) ?? spec.targetOffset);
+    const placed = edges.get(spec.id);
+    if (isValidExisting(placed, spec, { sSide, ps, pt }, rects, walls)) {
+      addWalls(placed!.points, walls.alias);
+      continue;
+    }
+    toRoute.push({ spec, sSide, ps, pt });
+  }
+
+  routePending(toRoute, rects, walls, edges);
   return growBounds({ ...model, edges }, padding);
 }

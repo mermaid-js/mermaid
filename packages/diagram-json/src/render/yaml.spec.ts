@@ -10,6 +10,14 @@ import { StyleStatements } from '../parser/styles.ts';
 import { renderJsonForTest, type RenderedJson } from './harness.ts';
 
 const LITERAL = { cssVariables: false };
+type RawGlob = (
+  pattern: string,
+  options: { query: '?raw'; import: 'default'; eager: true }
+) => Readonly<Record<string, string>>;
+const YAML_E2E_SOURCES = (import.meta as ImportMeta & { glob: RawGlob }).glob(
+  '../../../../e2e/diagrams/yaml/**/*.mmd',
+  { query: '?raw', import: 'default', eager: true }
+);
 const all = (svg: string, re: RegExp): RegExpMatchArray[] => [...svg.matchAll(re)];
 const tspansOf = (svg: string, cls: string): string[] => {
   const m = new RegExp(`<text class="${cls}"[^>]*>(.*?)</text>`).exec(svg);
@@ -467,14 +475,68 @@ function segmentHitsBox(a: Point, b: Point, n: LayoutModelNode, allowTouch: bool
 
 const signEps = (v: number): number => (Math.abs(v) < 1e-6 ? 0 : Math.sign(v));
 
+function collinearOverlap(aPts: readonly Point[], bPts: readonly Point[]): number {
+  let maxOverlap = 0;
+  for (let i = 0; i + 1 < aPts.length; i++) {
+    const u = aPts[i]!;
+    const v = aPts[i + 1]!;
+    const uFlat = Math.abs(u.y - v.y) < 1e-4;
+    for (let j = 0; j + 1 < bPts.length; j++) {
+      const p = bPts[j]!;
+      const q = bPts[j + 1]!;
+      const pFlat = Math.abs(p.y - q.y) < 1e-4;
+      if (uFlat !== pFlat) continue;
+      const perp = uFlat ? Math.abs(u.y - p.y) : Math.abs(u.x - p.x);
+      if (perp >= 3) continue;
+      const ov = uFlat
+        ? Math.min(Math.max(u.x, v.x), Math.max(p.x, q.x)) -
+          Math.max(Math.min(u.x, v.x), Math.min(p.x, q.x))
+        : Math.min(Math.max(u.y, v.y), Math.max(p.y, q.y)) -
+          Math.max(Math.min(u.y, v.y), Math.min(p.y, q.y));
+      if (ov > maxOverlap) maxOverlap = ov;
+    }
+  }
+  return maxOverlap;
+}
+
+function parseSvgPathPoints(d: string): Point[] {
+  return [...d.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map((m) => ({
+    x: Number(m[1]),
+    y: Number(m[2]),
+  }));
+}
+
+function assertSvgEdgesDistinctFromAliases(svg: string, label: string): void {
+  const solid = all(svg, /<path class="json-edge"[^>]*d="([^"]*)"/g).map((m) =>
+    parseSvgPathPoints(m[1]!)
+  );
+  const aliases = all(svg, /<path class="json-edge json-alias"[^>]*d="([^"]*)"/g).map((m) =>
+    parseSvgPathPoints(m[1]!)
+  );
+  for (let ai = 0; ai < aliases.length; ai++) {
+    for (let si = 0; si < solid.length; si++) {
+      expect(
+        collinearOverlap(aliases[ai]!, solid[si]!),
+        `${label} SVG alias #${ai} shares lane with solid #${si}`
+      ).toBeLessThanOrEqual(1e-4);
+    }
+  }
+}
+
 function verifyAllRoutesAndPorts(r: RenderedJson, dir: Dir, label: string): void {
   const { graph, boxes } = r.layout.json!;
   const viewById = new Map(boxes.map((b) => [b.id, b]));
   expect(validateLayout(graph, r.layout), label).toEqual([]);
 
+  const targetPortsByBoxSide = new Map<string, number[]>();
+  const solidEdges: { id: string; pts: readonly Point[] }[] = [];
+  const aliasEdges: { id: string; pts: readonly Point[] }[] = [];
+
   for (const e of graph.edges) {
     const route = r.layout.edges.get(e.id)!;
     const pts = route.points;
+    const isAlias = e.id.startsWith('alias:');
+    (isAlias ? aliasEdges : solidEdges).push({ id: e.id, pts });
     const src = r.layout.nodes.get(e.source)!;
     const tgt = r.layout.nodes.get(e.target)!;
     const srcView = viewById.get(e.source)!;
@@ -531,15 +593,41 @@ function verifyAllRoutesAndPorts(r: RenderedJson, dir: Dir, label: string): void
     const expectedTargetSide: Side =
       dir === 'TB' ? 'top' : dir === 'BT' ? 'bottom' : dir === 'LR' ? 'left' : 'right';
     expect(route.ports.target, `${label} ${e.id} target side`).toBe(expectedTargetSide);
-    const tgtOff =
-      dir === 'TB' || dir === 'BT'
-        ? tgtView.width / 2
-        : tgtView.headerHeight > 0
-          ? tgtView.headerHeight / 2
-          : tgtView.height / 2;
-    const expectedEnd = portPointOn(tgt, expectedTargetSide, tgtOff);
-    expect(pts.at(-1)!.x, `${label} ${e.id} end.x`).toBeCloseTo(expectedEnd.x, 4);
-    expect(pts.at(-1)!.y, `${label} ${e.id} end.y`).toBeCloseTo(expectedEnd.y, 4);
+    const endPt = pts.at(-1)!;
+    if (isAlias) {
+      const horizSide = expectedTargetSide === 'top' || expectedTargetSide === 'bottom';
+      const border = horizSide
+        ? tgt.y + (expectedTargetSide === 'top' ? -tgt.height : tgt.height) / 2
+        : tgt.x + (expectedTargetSide === 'left' ? -tgt.width : tgt.width) / 2;
+      const sideMin = horizSide ? tgt.x - tgt.width / 2 : tgt.y - tgt.height / 2;
+      const sideMax = horizSide ? tgt.x + tgt.width / 2 : tgt.y + tgt.height / 2;
+      expect(horizSide ? endPt.y : endPt.x, `${label} ${e.id} end border`).toBeCloseTo(border, 4);
+      const along = horizSide ? endPt.x : endPt.y;
+      expect(along, `${label} ${e.id} end > min`).toBeGreaterThan(sideMin);
+      expect(along, `${label} ${e.id} end < max`).toBeLessThan(sideMax);
+    } else {
+      const tgtOff =
+        dir === 'TB' || dir === 'BT'
+          ? tgtView.width / 2
+          : tgtView.headerHeight > 0
+            ? tgtView.headerHeight / 2
+            : tgtView.height / 2;
+      const expectedEnd = portPointOn(tgt, expectedTargetSide, tgtOff);
+      expect(endPt.x, `${label} ${e.id} end.x`).toBeCloseTo(expectedEnd.x, 4);
+      expect(endPt.y, `${label} ${e.id} end.y`).toBeCloseTo(expectedEnd.y, 4);
+    }
+    const alongPort =
+      expectedTargetSide === 'top' || expectedTargetSide === 'bottom' ? endPt.x : endPt.y;
+    const key = `${e.target}:${expectedTargetSide}`;
+    const seen = targetPortsByBoxSide.get(key) ?? [];
+    for (const prevPort of seen) {
+      expect(
+        Math.abs(alongPort - prevPort),
+        `${label} ${e.id} shares target port on ${key}`
+      ).toBeGreaterThanOrEqual(3);
+    }
+    seen.push(alongPort);
+    targetPortsByBoxSide.set(key, seen);
 
     // First non-zero segment leaves outward from ports.source.
     const firstNonZero = pts.find(
@@ -558,6 +646,17 @@ function verifyAllRoutesAndPorts(r: RenderedJson, dir: Dir, label: string): void
     expect(signEps(beforeLast.x - last.x), `${label} ${e.id} inT.x`).toBe(outT.x);
     expect(signEps(beforeLast.y - last.y), `${label} ${e.id} inT.y`).toBe(outT.y);
   }
+
+  // 4. Differently-patterned edges (dashed alias vs solid tree edge) never share a lane.
+  for (const a of aliasEdges) {
+    for (const s of solidEdges) {
+      expect(
+        collinearOverlap(a.pts, s.pts),
+        `${label} ${a.id} shares lane with ${s.id}`
+      ).toBeLessThanOrEqual(1e-4);
+    }
+  }
+  assertSvgEdgesDistinctFromAliases(r.svg, label);
 }
 
 describe('YAML alias edge ports, facing, back edges, cycles, and box avoidance in all 4 directions (#1632)', () => {
@@ -636,6 +735,24 @@ describe('YAML alias edge ports, facing, back edges, cycles, and box avoidance i
       assertInert(r.svg);
     }
   );
+
+  it('keeps zero lane overlaps between dashed alias edges and solid edges on e2e alias fixtures across all 4 directions (#1626)', async () => {
+    const targets = [
+      '../../../../e2e/diagrams/yaml/pr-check/aliases.mmd',
+      '../../../../e2e/diagrams/yaml/nightly-check/alias-cycle-fold.mmd',
+    ];
+    for (const rel of targets) {
+      const src = YAML_E2E_SOURCES[rel];
+      expect(src, rel).toBeDefined();
+      const parsed = parseYamlDiagram(src!);
+      expect(parsed.diagnostics, rel).toEqual([]);
+      for (const dir of ALL_DIRS) {
+        const r = await renderJsonForTest({ ...parsed.model, direction: dir }, LITERAL);
+        verifyAllRoutesAndPorts(r, dir, `${rel} (${dir})`);
+        assertInert(r.svg);
+      }
+    }
+  });
 
   it('places port dots on the facing side of their box in SVG across LR/RL/TB/BT', async () => {
     const body = ['a: &a', '  b:', '    back: *a'].join('\n');
