@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { renderGraph } from '../../../helpers/util.ts';
 
-test('keeps milestone dependencies in the rendered January-February range', async ({ page }, testInfo) => {
+test('keeps milestone dependencies in the rendered January-February range', async ({
+  page,
+}, testInfo) => {
   await page.clock.install({ time: new Date('1010-10-10') });
   const graph = readFileSync(
     new URL(
