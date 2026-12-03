@@ -279,7 +279,7 @@ xychart
     title "Weekly visits"
     x-axis [W1, W2, W3, W4, //, W40, W41, W42]
     y-axis "Visits" 0 --> 200
-    line [12 "launch", 18, 25, 31, 140, 152, 160 "latest"]
+    line [12, 18, 25 "launch", 31, 140, 152 "latest", 160]
 ```
 
 A leading, trailing or repeated `//` has nothing to separate and is ignored.
