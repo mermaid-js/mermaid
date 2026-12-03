@@ -27,7 +27,7 @@ import { addDiagrams } from './diagram-api/diagram-orchestration.js';
 import { detectType } from './diagram-api/detectType.js';
 import type { DiagramCode, DiagramMetadata, DiagramStyleClassDef } from './diagram-api/types.js';
 import { Diagram } from './Diagram.js';
-import { evaluate } from './diagrams/common/common.js';
+import { evaluate, setupDompurifyHooksIfNotSetup } from './diagrams/common/common.js';
 import errorRenderer from './diagrams/error/errorRenderer.js';
 import { attachFunctions } from './interactionDb.js';
 import { log, setLogLevel } from './logger.js';
@@ -662,6 +662,7 @@ const renderDiagram = async function (
       const svgEl = root.select<SVGSVGElement>(enclosingDivID_selector + ' svg').node()!;
       code = putIntoIFrame(code, svgEl);
     } else if (!isLooseSecurityLevel) {
+      setupDompurifyHooksIfNotSetup();
       // Sanitize the svgCode using DOMPurify
       code = DOMPurify.sanitize(code, {
         ADD_TAGS: DOMPURIFY_TAGS,

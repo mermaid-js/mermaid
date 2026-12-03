@@ -59,6 +59,22 @@ describe('when securityLevel is antiscript, all script must be removed', () => {
     );
   });
 
+  it('should preserve target and add rel="noopener" on SVG anchor elements', () => {
+    const sanitized = removeScript(
+      `<svg><a href="https://mermaid.js.org/" target="_blank">note about mermaid</a></svg>`
+    );
+    expect(sanitized).toContain('target="_blank"');
+    expect(sanitized).toContain('rel="noopener"');
+  });
+
+  it('should not promote an input data-temp-href-target attribute into target', () => {
+    const sanitized = removeScript(
+      `<svg><a href="https://mermaid.js.org/" data-temp-href-target="_blank">note about mermaid</a></svg>`
+    );
+    expect(sanitized).not.toContain(' target=');
+    expect(sanitized).not.toContain('rel="noopener"');
+  });
+
   it('should detect iframes', () => {
     compareRemoveScript(
       `<iframe src="http://abc.com/script1.js"></iframe>
@@ -101,6 +117,87 @@ describe('Sanitize text', () => {
     expect(result).toContain('<p>');
     expect(result).toContain('Hello');
     expect(result).toContain('world');
+  });
+
+  it('should respect dompurifyConfig FORBID_ATTR target for both HTML and SVG anchors', () => {
+    const htmlLink = '<a href="https://mermaid.js.org/" target="_blank">note</a>';
+    const svgLink = '<svg><a href="https://mermaid.js.org/" target="_blank">note</a></svg>';
+    const config = {
+      securityLevel: 'strict' as const,
+      flowchart: { htmlLabels: true },
+      dompurifyConfig: { FORBID_ATTR: ['target'] },
+    };
+
+    expect(sanitizeText(htmlLink, config)).not.toContain('target=');
+    expect(sanitizeText(svgLink, config)).not.toContain('target=');
+    expect(
+      sanitizeText(htmlLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: { ALLOWED_ATTR: ['href'], ADD_ATTR: ['target'] },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(svgLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: { ALLOWED_ATTR: ['href'], ADD_ATTR: ['target'] },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(htmlLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: { ALLOWED_ATTR: ['href'], ADD_ATTR: ['TARGET'] },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(htmlLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: {
+          ALLOWED_ATTR: ['href'],
+          ADD_ATTR: (name, tag) => name === 'target' && tag === 'a',
+        },
+      })
+    ).toContain('target="_blank"');
+    expect(
+      sanitizeText(svgLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+        dompurifyConfig: {
+          ALLOWED_ATTR: ['href'],
+          FORBID_ATTR: ['TARGET'],
+          ADD_ATTR: (name, tag) => name === 'target' && tag === 'a',
+        },
+      })
+    ).not.toContain('target=');
+    expect(
+      sanitizeText(svgLink, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+      })
+    ).toContain('target="_blank"');
+  });
+
+  it('preserves existing rel tokens when adding noopener to SVG links with target="_blank"', () => {
+    const svgWithNoreferrer =
+      '<svg><a href="https://example.com" target="_blank" rel="noreferrer">link</a></svg>';
+    const sanitized = sanitizeText(svgWithNoreferrer, {
+      securityLevel: 'strict',
+      flowchart: { htmlLabels: true },
+    });
+    expect(sanitized).toContain('target="_blank"');
+    expect(sanitized).toContain('rel="noreferrer noopener"');
+
+    const svgWithNoopener =
+      '<svg><a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></svg>';
+    expect(
+      sanitizeText(svgWithNoopener, {
+        securityLevel: 'strict',
+        flowchart: { htmlLabels: true },
+      })
+    ).toContain('rel="noopener noreferrer"');
   });
 });
 

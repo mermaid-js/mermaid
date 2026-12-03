@@ -22,7 +22,7 @@ export const getRows = (s?: string): string[] => {
   return str.split('#br#');
 };
 
-const setupDompurifyHooksIfNotSetup = (() => {
+export const setupDompurifyHooksIfNotSetup = (() => {
   let setup = false;
 
   return () => {
@@ -33,21 +33,69 @@ const setupDompurifyHooksIfNotSetup = (() => {
   };
 })();
 
+let activeDompurifyConfig: MermaidConfig['dompurifyConfig'];
+
+function hasTargetAttribute(attrs: unknown, isHtmlMode: boolean): boolean {
+  return (
+    Array.isArray(attrs) &&
+    attrs.some(
+      (attr) =>
+        typeof attr === 'string' &&
+        (isHtmlMode ? attr.toLowerCase() === 'target' : attr === 'target')
+    )
+  );
+}
+
+function allowsTargetRestoration(
+  dompurifyConfig: MermaidConfig['dompurifyConfig'],
+  tagName: string
+): boolean {
+  if (!dompurifyConfig) {
+    return true;
+  }
+  const isHtmlMode = dompurifyConfig.PARSER_MEDIA_TYPE !== 'application/xhtml+xml';
+  if (hasTargetAttribute(dompurifyConfig.FORBID_ATTR, isHtmlMode)) {
+    return false;
+  }
+  if (
+    !dompurifyConfig.ALLOWED_ATTR ||
+    hasTargetAttribute(dompurifyConfig.ALLOWED_ATTR, isHtmlMode)
+  ) {
+    return true;
+  }
+  const addAttr = dompurifyConfig.ADD_ATTR;
+  if (typeof addAttr === 'function') {
+    return Boolean(addAttr('target', tagName.toLowerCase()));
+  }
+  return hasTargetAttribute(addAttr, isHtmlMode);
+}
+
 function setupDompurifyHooks() {
-  const TEMPORARY_ATTRIBUTE = 'data-temp-href-target';
+  const savedTargets = new WeakMap<Element, string>();
 
   DOMPurify.addHook('beforeSanitizeAttributes', (node) => {
-    if (node.tagName === 'A' && node.hasAttribute('target')) {
-      node.setAttribute(TEMPORARY_ATTRIBUTE, node.getAttribute('target') ?? '');
+    if (
+      (node.tagName === 'A' || node.tagName === 'a') &&
+      allowsTargetRestoration(activeDompurifyConfig, node.tagName) &&
+      node.hasAttribute('target')
+    ) {
+      savedTargets.set(node, node.getAttribute('target') ?? '');
     }
   });
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.tagName === 'A' && node.hasAttribute(TEMPORARY_ATTRIBUTE)) {
-      node.setAttribute('target', node.getAttribute(TEMPORARY_ATTRIBUTE) ?? '');
-      node.removeAttribute(TEMPORARY_ATTRIBUTE);
-      if (node.getAttribute('target') === '_blank') {
-        node.setAttribute('rel', 'noopener');
+    if ((node.tagName === 'A' || node.tagName === 'a') && savedTargets.has(node)) {
+      const target = savedTargets.get(node) ?? '';
+      savedTargets.delete(node);
+      if (allowsTargetRestoration(activeDompurifyConfig, node.tagName)) {
+        node.setAttribute('target', target);
+        if (target === '_blank') {
+          const relTokens = (node.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean);
+          if (!relTokens.some((token) => token.toLowerCase() === 'noopener')) {
+            relTokens.push('noopener');
+          }
+          node.setAttribute('rel', relTokens.join(' '));
+        }
       }
     }
   });
@@ -86,12 +134,18 @@ export const sanitizeText = (text: string, config: MermaidConfig): string => {
   if (!text) {
     return text;
   }
-  if (config.dompurifyConfig) {
-    text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
-  } else {
-    text = DOMPurify.sanitize(sanitizeMore(text, config), {
-      FORBID_TAGS: ['style'],
-    }).toString();
+  const prevDompurifyConfig = activeDompurifyConfig;
+  activeDompurifyConfig = config.dompurifyConfig;
+  try {
+    if (config.dompurifyConfig) {
+      text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
+    } else {
+      text = DOMPurify.sanitize(sanitizeMore(text, config), {
+        FORBID_TAGS: ['style'],
+      }).toString();
+    }
+  } finally {
+    activeDompurifyConfig = prevDompurifyConfig;
   }
   return text;
 };
