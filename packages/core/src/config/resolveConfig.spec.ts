@@ -619,3 +619,43 @@ describe('chained sections (D534) leave curve to each section (D761)', () => {
     expect(config.swimlane?.theme).toBe('dark');
   });
 });
+
+describe('null in grid.placements (D871)', () => {
+  const placements = (c: unknown) => (c as { grid?: { placements?: unknown } }).grid?.placements;
+
+  it('turns a null coordinate of an entry into NaN, from text and from initialize()', () => {
+    const fromText = resolveConfig(CORE_DEFAULTS, undefined, {
+      grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
+    } as ConfigInput);
+    expect(placements(fromText)).toEqual({ A: { row: NaN, column: 1 }, B: [{ row: NaN }] });
+    const fromSite = resolveConfig(CORE_DEFAULTS, {
+      grid: { placements: { A: { row: null } } },
+    } as unknown as MermaidConfig);
+    expect(placements(fromSite)).toEqual({ A: { row: NaN } });
+  });
+
+  it('lets a null in text over an initialize() value through, for the engine to reject', () => {
+    const config = resolveConfig(
+      CORE_DEFAULTS,
+      { grid: { placements: { A: { row: 1 } } } } as MermaidConfig,
+      { grid: { placements: { A: { row: null } } } } as ConfigInput
+    );
+    expect(placements(config)).toEqual({ A: { row: NaN } });
+  });
+
+  it('still drops a null in plugin defaults, which no check reads', () => {
+    const config = resolveConfig(CORE_DEFAULTS, undefined, undefined, [], {
+      zed: { a: null, b: { c: null }, d: 1 },
+    } as unknown as MermaidConfig);
+    expect((config as Record<string, unknown>).zed).toEqual({ b: {}, d: 1 });
+  });
+
+  it('drops a null under a key whose name only looks like the path', () => {
+    const config = resolveConfig(CORE_DEFAULTS, undefined, {
+      'grid.placements.x': null,
+      grid: { 'placements.x': null, placements: { A: null } },
+    } as unknown as ConfigInput);
+    expect(Object.keys(config)).not.toContain('grid.placements.x');
+    expect((config as { grid?: unknown }).grid).toEqual({ placements: {} });
+  });
+});

@@ -38,7 +38,10 @@ export const GRID_CONFIG_KEYS: ReadonlySet<string> = new Set([
 const HORIZONTAL: readonly unknown[] = ['left', 'center', 'right'];
 const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
 
-/** How v12 shows a coordinate it rejects: `"2"` (string), `1.5` (number), `null` (null). */
+/**
+ * How v12 shows a coordinate it rejects: `"2"` (string), `1.5` (number), `null` (null). Core's
+ * config check turns a `null` in `grid.placements` into `NaN` (D871), so `NaN` shows as `null`.
+ */
 function shown(value: unknown): string {
   if (typeof value === 'string') return JSON.stringify(value);
   if (typeof value !== 'object' || value === null) return String(value);
@@ -46,7 +49,8 @@ function shown(value: unknown): string {
 }
 
 /** `GRID_INVALID_COORDINATE`, v12's message: the placement, the field, the value and its type. */
-function invalid(id: string, field: string, value: unknown): MermaidError {
+function invalid(id: string, field: string, given: unknown): MermaidError {
+  const value = Number.isNaN(given) ? null : given;
   const kind = value === null ? 'null' : typeof value;
   const message = `Invalid ${field} for placement "${id}": expected a safe integer; received ${shown(value)} (${kind}).`;
   return new MermaidError('SEMANTIC', message, {
@@ -79,15 +83,16 @@ function checked(id: string, data: unknown): GridPlacement {
   return p;
 }
 
+const isMap = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
  * `grid.placements` as occurrence lists by key, every entry checked. Keys that start with `__`
  * are dropped first, as v12's config sanitiser dropped them; a map that is not an object is none.
  */
 function placementMap(placements: unknown): Map<string, GridPlacement[]> {
   const map = new Map<string, GridPlacement[]>();
-  if (typeof placements !== 'object' || placements === null || Array.isArray(placements)) {
-    return map;
-  }
+  if (!isMap(placements)) return map;
   for (const [key, value] of Object.entries(placements)) {
     if (key.startsWith('__')) continue;
     const list: unknown[] = Array.isArray(value) ? value : [value];
@@ -117,13 +122,15 @@ export function resolvePlacements(
   grid: unknown,
   warn: PlacementWarn = () => undefined
 ): LayoutGraph {
-  // Core leaves `grid` open (D871), so the engine says what core says of an unknown key.
-  for (const key of Object.keys(Object(grid) as object)) {
+  // Core leaves `grid` open (D871), so the engine says what core says of an unknown key. A
+  // `grid` that is no map has no keys to check, and no placements.
+  const section = isMap(grid) ? grid : {};
+  for (const key of Object.keys(section)) {
     if (!GRID_CONFIG_KEYS.has(key)) {
       warn({ code: 'CONFIG_UNKNOWN_KEY', message: `Unknown config key "grid.${key}"; ignored.` });
     }
   }
-  const map = placementMap((grid as { placements?: unknown } | undefined)?.placements);
+  const map = placementMap(section.placements);
   const seen = new Map<string, number>();
   const place = <T extends { id: string; placement?: LayoutPlacement }>(item: T): T => {
     const { placement: own, ...rest } = item;

@@ -565,7 +565,7 @@ export interface GridLayoutConfig {
  * source order; a single object is the same as an array of one.
  * 
  * Keys are the ids an author writes: flowchart and agentflow node and subgraph ids,
- * state ids, class and namespace names, ER entity names, requirement and element
+ * state ids, class and namespace names, ER entity names and subgraph ids, requirement and element
  * names, use case actor and use case ids, mindmap node ids. Keys that start with `__`
  * are dropped. A flowchart or agentflow node's own `row`, `column`,
  * `horizontalAlign` and `verticalAlign` in its shape data win over its entry here,

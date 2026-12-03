@@ -258,6 +258,7 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown, role: 'edge' }),
     });
   }
+  const subgraphName = new Map(model.subgraphs.map((sg) => [sg.id, sg.name]));
   const graph = withPlacementKeys(
     withConfigPins(
       layoutGraph(model, { entities, groups, edges }, ctx, length),
@@ -266,8 +267,9 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       (id) => [`n:${id}`]
     ),
     ctx.config,
-    // An entity's layout id is `n:<name>`; `grid.placements` names it as written (v12).
-    (id) => (id.startsWith('n:') ? id.slice(2) : undefined)
+    // An entity's layout id is `n:<name>`, a subgraph's its AST id (`s:<id>`, `@2` when reopened);
+    // `grid.placements` names both as written (v12).
+    (id) => (id.startsWith('n:') ? id.slice(2) : subgraphName.get(id))
   );
   return { graph, entities, edges, groups, pad: m.pad };
 }

@@ -159,6 +159,14 @@ describe('resolvePlacements (D871)', () => {
     ]);
   });
 
+  it('checks no keys of a grid section that is not a map', () => {
+    for (const grid of ['abc', 3, ['rowgap'], null]) {
+      const warnings: unknown[] = [];
+      resolvePlacements(graph([node('A')]), grid, (w) => warnings.push(w));
+      expect(warnings).toEqual([]);
+    }
+  });
+
   it('reads no map from a config without one, or from one that is not a map', () => {
     for (const grid of [undefined, {}, { placements: [] }, { placements: 'A' }]) {
       const out = resolvePlacements(graph([node('A', { row: 1 })]), grid);

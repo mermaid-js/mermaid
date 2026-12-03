@@ -126,6 +126,16 @@ describe('grid placements through render (D871)', () => {
     expect(placement).toEqual({ row: 3, column: 2 });
   });
 
+  it('er: the map names a subgraph by the id its author wrote', async () => {
+    const { m, seen } = gridMermaid();
+    const text = grid(
+      'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  subgraph grp\n    ORDER\n  end',
+      { grp: '{ row: 8 }', ORDER: '{ column: 2 }' }
+    );
+    expect(codes(await m.render('s', text))).toEqual([]);
+    expect(placed(seen)).toEqual({ 'n:ORDER': { column: 2 }, 's:grp': { row: 8 } });
+  });
+
   it('mindmap: an array places each occurrence of a repeated id in source order', async () => {
     const { m, seen } = gridMermaid();
     const text = grid(
@@ -155,6 +165,7 @@ describe('grid placements through render (D871)', () => {
   it.each([
     ['inline', grid('flowchart TB\n  A@{ row: "2" } --> B')],
     ['in the map', grid('flowchart TB\n  A --> B', { A: '{ column: 1.5 }' })],
+    ['null in the map', grid('flowchart TB\n  A --> B', { A: '{ row: ~, column: 1 }' })],
     [
       'in the map, for an id the diagram lacks',
       grid('classDiagram\n  A --> B', { Z: '{ row: x }' }),
@@ -173,6 +184,31 @@ describe('grid placements through render (D871)', () => {
       ]);
     }
   );
+
+  it('rejects a null coordinate in a map given to initialize()', async () => {
+    const { m } = gridMermaid();
+    m.initialize({
+      layout: 'grid',
+      grid: { placements: { A: { row: null, column: 1 } } },
+    } as never);
+    const e = await m.render('i', 'flowchart TB\n  A --> B').then(
+      () => undefined,
+      (err: unknown) => err
+    );
+    expect((e as MermaidError).diagnostics.map((d) => d.code)).toEqual(['GRID_INVALID_COORDINATE']);
+  });
+
+  it('rejects a null in front matter over an initialize() value, and shows it as null', async () => {
+    const { m } = gridMermaid();
+    m.initialize({ grid: { placements: { A: { row: 1 } } } } as never);
+    const e = await m.render('c', grid('flowchart TB\n  A --> B', { A: '{ row: ~ }' })).then(
+      () => undefined,
+      (err: unknown) => err
+    );
+    expect((e as MermaidError).diagnostics.map((d) => d.message)).toEqual([
+      'Invalid row for placement "A": expected a safe integer; received null (null).',
+    ]);
+  });
 
   it('reads no placement and rejects nothing under another layout', async () => {
     const { m } = gridMermaid();
