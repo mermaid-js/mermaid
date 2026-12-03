@@ -22,7 +22,7 @@ jobs:
   visual:
     name: Visual baseline (nightly tiers)
     # The schedule also fires on forks; only this repository has the Argos project.
-    if: github.repository == 'mermaid-js/mermaid-v13'
+    if: github.repository == 'mermaid-js/mermaid'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 60
     # Keep this tag in sync with @playwright/test in package.json.
@@ -46,7 +46,7 @@ jobs:
       - name: Upload screenshots to Argos
         if: ${{ !cancelled() }}
         env:
-          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
           ARGOS_REFERENCE_BRANCH: mermaid-v13
           ARGOS_BUILD_NAME: nightly
           # D703: compared with the last approved nightly and never auto-approved. In CI mode,

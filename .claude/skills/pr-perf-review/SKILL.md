@@ -5,7 +5,7 @@ description: Measure what merging a pull request does to flowchart render speed,
 
 # Performance review of a pull request
 
-Argument: a pull request number or link of `mermaid-js/mermaid-v13`. Optional words after it:
+Argument: a pull request number or link of `mermaid-js/mermaid` (base `mermaid-v13`). Optional words after it:
 `no post` (measure and show the comment, post nothing), `head` (compare against the PR's own head
 instead of the merge result, see step 2).
 
@@ -40,7 +40,7 @@ Stop with a plain message, and measure nothing, if any of these fails.
 1. `hostname` is `builder` and the harness worktree exists with `tools/perf/compare.mjs`. The
    harness worktree is clean (`git status --short` empty); never edit it from this skill.
 2. Read the pull request:
-   `gh pr view <n> --repo mermaid-js/mermaid-v13 --json number,title,state,url,baseRefName,headRefOid,isCrossRepository,mergeable,files`.
+   `gh pr view <n> --repo mermaid-js/mermaid --json number,title,state,url,baseRefName,headRefOid,isCrossRepository,mergeable,files`.
    - Base branch is not `mermaid-v13`: say so and stop.
    - `isCrossRepository` is true (a fork): building it runs its code on builder. Ask the user
      before going on, and go on only on a clear yes.
@@ -113,7 +113,7 @@ Never retry by weakening anything (fewer blocks, skipping the quiet check, anoth
    In fallback mode replace "this pull request merged into it" with "this pull request's head,
    which branches from that commit, not from current main".
 4. Unless the user said `no post`:
-   `gh pr comment <n> --repo mermaid-js/mermaid-v13 --body-file <copy>`.
+   `gh pr comment <n> --repo mermaid-js/mermaid --body-file <copy>`.
    Post a new comment each time; do not edit or delete earlier ones.
 5. Tell the user: the verdict in one sentence with the percentage, whether output changed, the
    size change, the link the `gh` command printed, the wall time, and the output directory.

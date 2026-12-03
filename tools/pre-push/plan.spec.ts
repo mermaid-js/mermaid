@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   codeReferencePattern,
   findRemote,
+  findRemotes,
   isDocsPath,
   lintTargets,
   reportLines,
@@ -15,8 +16,7 @@ describe('findRemote', () => {
     const knut = remotes(
       'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (fetch)',
       'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (push)',
-      'origin\tgit@github.com:Mermaid-Chart/mermaid-v13.git (fetch)',
-      'upstream\tgit@github.com:mermaid-js/mermaid.git (fetch)'
+      'origin\tgit@github.com:Mermaid-Chart/mermaid-v13.git (fetch)'
     );
     expect(findRemote(knut)).toBe('mermaid-js');
     expect(findRemote(remotes('origin\thttps://github.com/mermaid-js/mermaid-v13 (fetch)'))).toBe(
@@ -27,12 +27,29 @@ describe('findRemote', () => {
     ).toBe('up');
   });
 
-  it('does not take a fork or the v12 repository for it', () => {
-    const others = remotes(
+  it('prefers mermaid-js/mermaid, where v13 lives since the move, and keeps the old repo as a fallback', () => {
+    const knut = remotes(
+      'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (fetch)',
+      'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (push)',
       'origin\tgit@github.com:Mermaid-Chart/mermaid-v13.git (fetch)',
       'upstream\tgit@github.com:mermaid-js/mermaid.git (fetch)',
-      'mirror\thttps://example.com/x/mermaid-js/mermaid-v13-fork.git (fetch)'
+      'upstream\tgit@github.com:mermaid-js/mermaid.git (push)'
     );
+    expect(findRemotes(knut)).toEqual(['upstream', 'mermaid-js']);
+    expect(findRemote(knut)).toBe('upstream');
+    expect(findRemotes(remotes('origin\thttps://github.com/mermaid-js/mermaid (fetch)'))).toEqual([
+      'origin',
+    ]);
+  });
+
+  it('does not take a fork for it', () => {
+    const others = remotes(
+      'origin\tgit@github.com:Mermaid-Chart/mermaid-v13.git (fetch)',
+      'fork\tgit@github.com:someone/mermaid.git (fetch)',
+      'mirror\thttps://example.com/x/mermaid-js/mermaid-v13-fork.git (fetch)',
+      'mirror2\thttps://example.com/x/mermaid-js/mermaid-fork.git (fetch)'
+    );
+    expect(findRemotes(others)).toEqual([]);
     expect(findRemote(others)).toBeUndefined();
   });
 });

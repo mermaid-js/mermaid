@@ -4,6 +4,11 @@
   "description": "Monaco adapter for the Mermaid language service: language id, Monarch tokens and every provider in one call.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/language-service-monaco"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

@@ -4,6 +4,11 @@
   "description": "CodeMirror 6 adapter for the Mermaid language service: one `mermaid()` extension with highlighting, diagnostics, completion, hover, folding, semantic tokens and a cursor-to-AST facet.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/language-service-codemirror"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

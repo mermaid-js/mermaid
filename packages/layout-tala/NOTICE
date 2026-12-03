@@ -7,10 +7,10 @@ are under three licences (D818). Each source file says in its header which one c
   SPDX-License-Identifier: MPL-2.0 AND BSD-3-Clause AND MIT
 
 The source of every file, in the form it was written, is in the repository
-https://github.com/mermaid-js/mermaid-v13: for a published version, at its release tag,
-https://github.com/mermaid-js/mermaid-v13/tree/@mermaid-js/layout-tala@<version>/packages/layout-tala
+https://github.com/mermaid-js/mermaid: for a published version, at its release tag,
+https://github.com/mermaid-js/mermaid/tree/@mermaid-js/layout-tala@<version>/packages/layout-tala
 and for the latest code at
-https://github.com/mermaid-js/mermaid-v13/tree/mermaid-v13/packages/layout-tala
+https://github.com/mermaid-js/mermaid/tree/mermaid-v13/packages/layout-tala
 
 
 TALA and D2

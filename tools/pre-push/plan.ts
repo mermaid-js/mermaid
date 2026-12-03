@@ -3,20 +3,37 @@
  * changes since it left `mermaid-v13`; CI runs the full gate (`pnpm check` and the build).
  */
 
-/** The branch a push is compared with, on the remote whose URL is {@link TARGET_REPO}. */
+/** The branch a push is compared with, on a remote whose URL is one of {@link TARGET_REPOS}. */
 export const TARGET_BRANCH = 'mermaid-v13';
-const TARGET_REPO = /[/:]mermaid-js\/mermaid-v13(\.git)?\/?$/i;
+/**
+ * The repositories that hold {@link TARGET_BRANCH}, the preferred one first: `mermaid-js/mermaid`,
+ * where v13 lives since it moved there, then `mermaid-js/mermaid-v13`, where it was developed
+ * before (archived after the move).
+ */
+const TARGET_REPOS = [
+  /[/:]mermaid-js\/mermaid(\.git)?\/?$/i,
+  /[/:]mermaid-js\/mermaid-v13(\.git)?\/?$/i,
+];
 
 /**
- * The name of the remote that points at `mermaid-js/mermaid-v13`, from `git remote -v`. It is
- * `mermaid-js` in some checkouts and `origin` in others, so only the URL identifies it.
+ * The names of the remotes that point at a repository in {@link TARGET_REPOS}, from
+ * `git remote -v`, the preferred repository first. A remote is `mermaid-js`, `upstream` or
+ * `origin` depending on the checkout, so only the URL identifies it.
  */
-export function findRemote(remoteList: string): string | undefined {
-  for (const line of remoteList.split('\n')) {
-    const [name, url] = line.split(/\s+/);
-    if (name && url && TARGET_REPO.test(url)) return name;
+export function findRemotes(remoteList: string): string[] {
+  const found: string[] = [];
+  for (const repo of TARGET_REPOS) {
+    for (const line of remoteList.split('\n')) {
+      const [name, url] = line.split(/\s+/);
+      if (name && url && repo.test(url) && !found.includes(name)) found.push(name);
+    }
   }
-  return undefined;
+  return found;
+}
+
+/** The first of {@link findRemotes}, or `undefined` when no remote points at v13. */
+export function findRemote(remoteList: string): string | undefined {
+  return findRemotes(remoteList)[0];
 }
 
 const DOCS_ROOTS = ['docs', 'v13/docs'];

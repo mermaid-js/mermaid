@@ -7,7 +7,7 @@
   "license": "MPL-2.0 AND BSD-3-Clause AND MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mermaid-js/mermaid-v13",
+    "url": "https://github.com/mermaid-js/mermaid",
     "directory": "packages/layout-tala"
   },
   "sideEffects": false,
