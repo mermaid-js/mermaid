@@ -4,7 +4,15 @@
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { describe, expect, it } from 'vitest';
 import { parseYamlDocument } from './index.ts';
-import type { YamlAliasNode, YamlMapNode, YamlScalarNode, YamlSeqNode } from './index.ts';
+import type {
+  YamlAliasNode,
+  YamlMapNode,
+  YamlPair,
+  YamlScalarNode,
+  YamlSeqNode,
+  YamlTreeOptions,
+  YamlTreeResult,
+} from './index.ts';
 
 describe('parseYamlDocument anchors and aliases: scalars (D871)', () => {
   it('anchors plain, quoted, block, and empty scalars and resolves aliases to them', () => {
@@ -28,7 +36,8 @@ describe('parseYamlDocument anchors and aliases: scalars (D871)', () => {
       '',
     ].join('\n');
 
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     expect(r.value).toEqual({
       plain: 'hello',
@@ -46,7 +55,7 @@ describe('parseYamlDocument anchors and aliases: scalars (D871)', () => {
     });
 
     const root = r.root as YamlMapNode;
-    const byKey = new Map(root.pairs.map((p) => [p.key, p.value]));
+    const byKey = new Map(root.pairs.map((p: YamlPair) => [p.key, p.value]));
     const cases: [string, string, string, unknown][] = [
       ['plain', 'useP', 'p', 'hello'],
       ['single', 'useS', 's', "it's"],
@@ -106,7 +115,8 @@ describe('parseYamlDocument anchors and aliases: block collections and cycles', 
       'useCs: *cs',
       '',
     ].join('\n');
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     expect(r.value).toEqual({
       services: {
@@ -138,7 +148,8 @@ describe('parseYamlDocument anchors and aliases: block collections and cycles', 
 
   it('anchors items inside block sequences, including nested blocks and empty items', () => {
     const src = ['- &m', '  x: 1', '- *m', '- &s', '  - a', '- *s', '- &e', '- *e', ''].join('\n');
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     expect(r.value).toEqual([{ x: 1 }, { x: 1 }, ['a'], ['a'], null, null]);
     const root = r.root as YamlSeqNode;
@@ -220,7 +231,8 @@ describe('parseYamlDocument anchors and aliases: block collections and cycles', 
       '  - *ring',
       '',
     ].join('\n');
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     const v = r.value as {
       node: { label: string; next: unknown; nested: { up: unknown } };
@@ -254,7 +266,8 @@ describe('parseYamlDocument anchors and aliases: flow collections', () => {
       'useC: *c',
       '',
     ].join('\n');
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     const v = r.value as {
       m: { a: number; b: number; c: null; d: null; self: unknown };
@@ -331,7 +344,8 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
       'third: *x',
       '',
     ].join('\n');
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     expect(r.value).toEqual({
       a: { v: 1 },
@@ -355,7 +369,8 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
 
   it('redefines an anchor inside an anchored collection using serialization order', () => {
     const src = 'a: &x\n  b: &x 2\n  inner: *x\nafter: *x\n';
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     expect(r.value).toEqual({ a: { b: 2, inner: 2 }, after: 2 });
     const root = r.root as YamlMapNode;
@@ -367,7 +382,8 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
 
   it('reports an unknown alias at its exact position and recovers in tree mode', () => {
     const src = 'ok: 1\nbad: *missing\nafter: 2\n';
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.value).toEqual({ ok: 1, after: 2 });
     expect(r.diagnostics).toHaveLength(1);
     const [d] = r.diagnostics;
@@ -398,7 +414,8 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
       ['{ a: * }\n', '*'],
     ];
     for (const [src, at] of cases) {
-      const r = parseYamlDocument(src, { tree: true, anchors: true });
+      const opts: YamlTreeOptions = { tree: true, anchors: true };
+      const r: YamlTreeResult = parseYamlDocument(src, opts);
       expect(
         r.diagnostics.some((d) => d.severity === 'error'),
         src
@@ -416,7 +433,8 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
 
   it('keeps prototype-key protection for anchor names and anchored objects', () => {
     const src = 'a: &__proto__ 1\nb: *__proto__\nc: *toString\nd: 2\n';
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.value).toEqual({ a: 1, b: 1, d: 2 });
     expect(r.diagnostics).toHaveLength(1);
     expect(src.slice(r.diagnostics[0]!.range.start, r.diagnostics[0]!.range.end)).toBe('*toString');
@@ -460,7 +478,8 @@ describe('parseYamlDocument anchors and aliases: redefinition and errors', () =>
       'flow: { &k name: &v alice, other: { *k : *v } }',
       '',
     ].join('\n');
-    const r = parseYamlDocument(src, { tree: true, anchors: true });
+    const opts: YamlTreeOptions = { tree: true, anchors: true };
+    const r: YamlTreeResult = parseYamlDocument(src, opts);
     expect(r.diagnostics).toEqual([]);
     expect(r.value).toEqual({
       text: 'line1\nline2\n',

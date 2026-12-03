@@ -1,5 +1,6 @@
 ---
+'@mermaid-js/core': patch
 '@mermaid-js/diagram-json': patch
 ---
 
-feat: add YAML tree-mode reader with anchor and alias support (`parseYamlDocument`) for YAML diagrams (D871).
+feat: export extensible `YamlReader` hooks from `@mermaid-js/core/preprocess` and add anchor/alias YAML tree reader (`parseYamlDocument`) to `@mermaid-js/diagram-json` (D871).
