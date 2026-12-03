@@ -69,13 +69,13 @@ function onSide(side: Side, along: number, { width, height }: Rect): { x: number
 }
 
 /**
- * The width of the head at an end. The target end of every edge is taken to carry one (the
- * graph says how much room heads take, not which edges have one, so an open link counts too:
- * spreading it costs nothing); a source end only when the edge names a start marker.
+ * The width of the head at an end: 0 when neither `heads` nor a named marker puts an arrowhead
+ * there (default: target only, matching `LayoutEdge.heads`), otherwise at least `ARROWHEAD_WIDTH`.
  */
 function headAt(e: LayoutEdge, end: 'source' | 'target'): number {
   const marker = end === 'source' ? e.startMarker : e.endMarker;
-  if (end === 'source' && !marker) return 0;
+  const has = end === 'source' ? (e.heads?.source ?? false) : (e.heads?.target ?? true);
+  if (!has && !marker) return 0;
   return Math.max(ARROWHEAD_WIDTH, marker?.width ?? 0);
 }
 
