@@ -109,6 +109,11 @@ const FENCE_DIVERGENCES: Divergence[] = [
       'v12 needs a line break after the closing fence and then fails with "Diagrams beginning with --- are not valid". v13 accepts a closing fence at the end of the text (DESIGN §4.1). Accept-only change.',
   },
   {
+    input: '  ---\nclose at a different indent\n---\n',
+    decision:
+      "v12's regex needs the closer at the opener's indent and fails in `processFrontmatter`; v12 then trims the text, the regex matches in `detectType`, and the Langium types draw the diagram without reading the block while the jison types fail to parse it (#1603). v13 skips the block unread for every type and warns with `FRONT_MATTER_IGNORED` (D864). Accept-only change.",
+  },
+  {
     input: '\n\n---\ntitle: after blank lines\n---\ngraph TD\n',
     decision:
       'v12 render() only allows horizontal whitespace before the opener and fails on leading blank lines; v12 run() trims them first. v13 takes the first non-blank line (DESIGN §4.1), so both entry points agree. Accept-only change.',
@@ -143,8 +148,10 @@ describe('front-matter fence: v12 regex vs v13 line scanner', () => {
   });
 
   it.each(FENCE_DIVERGENCES.map((d) => [d.input, d.decision]))('%j: %s', (input) => {
-    // v13 accepts where v12 does not, or closes earlier; never the other way round.
-    expect(v13(input).matched).toBe(true);
+    // v13 accepts where v12 does not, or closes earlier; never the other way round. It reads
+    // the front matter, or skips the block and goes on with the diagram (D864).
+    const out = v13(input);
+    expect(out.matched || out.rejected === false).toBe(true);
   });
 });
 

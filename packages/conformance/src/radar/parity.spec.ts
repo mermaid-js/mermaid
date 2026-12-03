@@ -23,15 +23,11 @@ const capture = loadCapture('radar');
  * checks they differ only there ({@link CORE}, {@link ENTITY_NAMES}):
  * - `radar-cases/unclosed-directive*`: core ends an unclosed `%%{` at its line end and reports
  *   `UNCLOSED_DIRECTIVE`, so v13 rejects what v12 accepted with the rest removed.
- * - `dev-diagrams/knsv/knsv2-03-radar.mmd`: its front matter is indented; core reads it (#7613)
- *   and reports `UNCLOSED_FRONT_MATTER`, where v12 saw no front matter. Its dedented copy
- *   (`radar-cases/dev-diagram-dedented`) agrees.
  * - `radar-cases/entities-semicolon`: a `#name;` whose name core's entity table does not hold stays as written, where
  *   v12 made it `&name;` (D561).
  */
 const CORE: ReadonlyMap<string, RegExp> = new Map([
   ['radar-cases/unclosed-directive', /^UNCLOSED_DIRECTIVE/],
-  ['dev-diagrams/knsv/knsv2-03-radar.mmd', /^UNCLOSED_FRONT_MATTER/],
 ]);
 
 /** The model paths that differ under D561, by source. */

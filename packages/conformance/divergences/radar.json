@@ -1,29 +1,5 @@
 [
   {
-    "id": "dev-diagrams/knsv/knsv2-03-radar.mmd",
-    "inputHash": "sha256:a7fbd7450c573476",
-    "kind": "reject",
-    "reason": "The front matter is indented (six blanks before the opening `---`, none before the closing one). v12 saw no front matter there and lexed the block as a hidden YAML token in the body; v13's preprocess reads indented front matter (#7613) and reports UNCLOSED_FRONT_MATTER. Core preprocess behaviour shared by every type, not changed by the radar port; `radar-cases/dev-diagram-dedented` covers the diagram without the indent (#445).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "dev-diagrams/knsv/knsv2-03-radar.mmd (CRLF)",
-    "inputHash": "sha256:847729cbb21c6773",
-    "kind": "reject",
-    "reason": "The front matter is indented (six blanks before the opening `---`, none before the closing one). v12 saw no front matter there and lexed the block as a hidden YAML token in the body; v13's preprocess reads indented front matter (#7613) and reports UNCLOSED_FRONT_MATTER. Core preprocess behaviour shared by every type, not changed by the radar port; `radar-cases/dev-diagram-dedented` covers the diagram without the indent (#445).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "dev-diagrams/knsv/knsv2-03-radar.mmd (commented)",
-    "inputHash": "sha256:6437a36a3067d441",
-    "kind": "reject",
-    "reason": "The front matter is indented (six blanks before the opening `---`, none before the closing one). v12 saw no front matter there and lexed the block as a hidden YAML token in the body; v13's preprocess reads indented front matter (#7613) and reports UNCLOSED_FRONT_MATTER. Core preprocess behaviour shared by every type, not changed by the radar port; `radar-cases/dev-diagram-dedented` covers the diagram without the indent (#445).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
     "id": "radar-cases/unclosed-directive",
     "inputHash": "sha256:1e2438179a83eeaa",
     "kind": "reject",

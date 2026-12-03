@@ -259,6 +259,74 @@ describe('preprocess: front matter after leading `%%` lines (D704, D705)', () =>
   });
 });
 
+describe('preprocess: an indented opening fence closed at column 0 (D864)', () => {
+  it('skips the block without reading it and warns', () => {
+    const src = '      ---\ntitle: "Grades"\n---\nradar-beta\n  axis a, b\n';
+    const r = preprocess(src);
+    expect(r.frontMatter).toBeUndefined();
+    expect(src.slice(r.bodyStart)).toBe('radar-beta\n  axis a, b\n');
+    expect(r.diagnostics).toEqual([
+      {
+        severity: 'warning',
+        code: 'FRONT_MATTER_IGNORED',
+        message:
+          'The front matter was not read: its closing `---` needs the indent of the opening one.',
+        range: { start: 6, end: 9 },
+      },
+    ]);
+  });
+
+  it.each([
+    ['invalid YAML', '  ---\ntitle: [\n---\npie\n'],
+    ['comment lines', '  ---\n  %% c\ntitle: x\n  %% c\n---\npie\n'],
+    ['a directive', '  ---\n%%{init: {"theme": "forest"}}%%\n---\npie\n'],
+  ])('does not read %s inside the skipped block', (_name, src) => {
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('pie\n');
+    expect(r.directives).toEqual([]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['FRONT_MATTER_IGNORED']);
+  });
+
+  it('skips it with CRLF line breaks, trailing blanks on the fences and no final newline', () => {
+    const src = '\t--- \r\ntitle: x\r\n---  \r\npie';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('pie');
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['FRONT_MATTER_IGNORED']);
+  });
+
+  it('skips it after leading `%%` lines, whose directives still apply (D704, D705)', () => {
+    const src = '%%{init: {"theme": "forest"}}%%\n  ---\ntitle: x\n---\npie\n';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('pie\n');
+    expect(r.directives).toHaveLength(1);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['FRONT_MATTER_IGNORED']);
+  });
+
+  it('closes at the first column-0 fence', () => {
+    const src = '  ---\na: 1\n---\npie\n---\n';
+    expect(body(src)).toBe('pie\n---\n');
+  });
+
+  it('still reads the front matter when a fence with the same indent comes later', () => {
+    const src = '  ---\n  title: x\n---\n  y: 1\n  ---\npie\n';
+    const r = preprocess(src);
+    // As v12: the same-indent fence closes it, and the `---` between them is YAML's to judge.
+    expect(src.slice(r.bodyStart)).toBe('pie\n');
+    expect(r.diagnostics.map((d) => d.code)).not.toContain('FRONT_MATTER_IGNORED');
+  });
+
+  it.each([
+    ['a smaller indent that is not column 0', '    ---\ntitle: x\n  ---\npie\n'],
+    ['a larger indent', '  ---\ntitle: x\n    ---\npie\n'],
+    ['an indent, under a column-0 opener', '---\ntitle: x\n  ---\npie\n'],
+    ['column 0 with text after it', '  ---\ntitle: x\n--- x\npie\n'],
+  ])('stays unclosed when the only other fence has %s', (_name, src) => {
+    const r = preprocess(src);
+    expect(r.bodyStart).toBe(src.length);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNCLOSED_FRONT_MATTER']);
+  });
+});
+
 describe('preprocess: front matter diagnostics are at original positions', () => {
   it('reports an unclosed fence at the end, with the opener as related', () => {
     const src = '---\ntitle: foo\ngraph TD\n  A-->B\n';
