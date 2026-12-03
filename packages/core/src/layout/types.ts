@@ -65,6 +65,13 @@ export interface LayoutNode {
   pin?: { x: number; y: number };
   /** Where the author placed the node for the `grid` engine (D871), unchecked. */
   placement?: LayoutPlacement;
+  /**
+   * Where the item comes in its document, among the nodes and groups it shares a container with
+   * (D871). Only the `grid` engine reads it: siblings that carry it are placed in its order,
+   * before those that do not. A diagram whose groups and nodes interleave in the source sets it
+   * (state); without it, `grid` takes groups before nodes, each in graph order.
+   */
+  order?: number;
 }
 
 /**
@@ -198,6 +205,8 @@ export interface LayoutGroup {
   algorithm?: string;
   /** Where the author placed the group in its parent's grid (D871); see `LayoutPlacement`. */
   placement?: LayoutPlacement;
+  /** Where the group comes in its document among its siblings (D871); see `LayoutNode.order`. */
+  order?: number;
 }
 
 export interface LayoutSpacing {
