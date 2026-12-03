@@ -14,10 +14,6 @@
  * - D541: `forest` takes the light entry (black on `#efefef`), as no trait separates it from
  *   `default`, where v12 forest read its own `primaryTextColor` and `mainBkg`.
  */
-import { readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { packet } from '@mermaid-js/diagram-packet';
 import {
   THEME_NAMES,
@@ -27,58 +23,446 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
 
-/** v12's packet diagram module (the chunk holding `src/diagrams/packet/styles.ts`). */
-async function v12PacketStyles(): Promise<(options: object) => string> {
-  const pkg = realpathSync(
-    dirname(createRequire(import.meta.url).resolve('mermaid-v12/package.json'))
-  );
-  const dir = join(pkg, 'dist', 'chunks', 'mermaid.core');
-  const file = readdirSync(dir)
-    .filter((f) => f.endsWith('.mjs'))
-    .find((f) => readFileSync(join(dir, f), 'utf8').includes('// src/diagrams/packet/styles.ts'));
-  if (!file) throw new Error('v12 packet chunk not found');
-  const mod = (await import(pathToFileURL(join(dir, file)).href)) as {
-    diagram: { styles: (options: object) => string };
-  };
-  return mod.diagram.styles;
-}
-const styles = await v12PacketStyles();
-
-/** v12's style key → the selector and property its CSS writes it to (`styles.ts:21-43`). */
-const CSS: Readonly<Record<string, readonly [selector: string, property: string]>> = {
-  byteFontSize: ['.packetByte', 'font-size'],
-  startByteColor: ['.packetByte.start', 'fill'],
-  endByteColor: ['.packetByte.end', 'fill'],
-  labelColor: ['.packetLabel', 'fill'],
-  labelFontSize: ['.packetLabel', 'font-size'],
-  titleColor: ['.packetTitle', 'fill'],
-  titleFontSize: ['.packetTitle', 'font-size'],
-  blockStrokeColor: ['.packetBlock', 'stroke'],
-  blockStrokeWidth: ['.packetBlock', 'stroke-width'],
-  blockFillColor: ['.packetBlock', 'fill'],
+/**
+ * What v12 12.2.0 draws, as the `v12Drawn` of the spec read it from v12's diagram styles, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_DRAWN: V12Table<Drawn> = {
+  overrides: [
+    '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}',
+    '{"packet":{"labelColor":"#123456"}}',
+    '{"primaryTextColor":"#1d3557"}',
+  ],
+  themes: {
+    default: {
+      byteFontSize: '10px',
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      labelFontSize: '12px',
+      titleColor: 'black',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeColor: 'black',
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+    },
+    'redux-color': {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    redux: {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    'redux-dark': {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    'redux-dark-color': {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    dark: {
+      startByteColor: varies({
+        none: '#e0dfdf',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+        '{"primaryTextColor":"#1d3557"}': '#1d3557',
+      }),
+      endByteColor: varies({
+        none: '#e0dfdf',
+        '{"primaryTextColor":"#1d3557"}': '#1d3557',
+      }),
+      labelColor: varies({
+        none: '#e0dfdf',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+        '{"packet":{"labelColor":"#123456"}}': '#123456',
+        '{"primaryTextColor":"#1d3557"}': '#1d3557',
+      }),
+      titleColor: varies({
+        none: '#e0dfdf',
+        '{"primaryTextColor":"#1d3557"}': '#1d3557',
+      }),
+      blockStrokeColor: varies({
+        none: '#e0dfdf',
+        '{"primaryTextColor":"#1d3557"}': '#1d3557',
+      }),
+      blockFillColor: varies({
+        none: '#333',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    forest: {
+      startByteColor: varies({
+        none: '#321b67',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: '#321b67',
+      labelColor: varies({
+        none: '#321b67',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+        '{"primaryTextColor":"#1d3557"}': '#1d3557',
+      }),
+      titleColor: '#321b67',
+      blockStrokeColor: '#321b67',
+      blockFillColor: varies({
+        none: '#cde498',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    neutral: {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    base: {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    neo: {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+    'neo-dark': {
+      startByteColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#ff0000',
+      }),
+      endByteColor: 'black',
+      labelColor: varies({
+        none: 'black',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#123456',
+      }),
+      titleColor: 'black',
+      blockStrokeColor: 'black',
+      blockFillColor: varies({
+        none: '#efefef',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '#abcdef',
+      }),
+      byteFontSize: '10px',
+      labelFontSize: '12px',
+      titleFontSize: varies({
+        none: '14px',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '20px',
+      }),
+      blockStrokeWidth: varies({
+        none: '1',
+        '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
+          '3',
+      }),
+    },
+  },
 };
 
-type Drawn = Record<string, string>;
+const v12Drawn = v12Table('v12Drawn', V12_DRAWN);
 
-/** What v12 draws in `theme`: its packet CSS for that theme's variables, key by key. */
-function v12Drawn(theme: string, themeVariables?: object): Drawn {
-  const css = styles(v12Vars(theme, themeVariables));
-  const rules = new Map<string, Record<string, string>>();
-  for (const [, selector, body] of css.matchAll(/([.\w]+)\s*\{([^}]*)\}/g)) {
-    const decls: Record<string, string> = {};
-    for (const decl of body!.split(';')) {
-      const at = decl.indexOf(':');
-      if (at > 0) decls[decl.slice(0, at).trim()] = decl.slice(at + 1).trim();
-    }
-    rules.set(selector!, decls);
-  }
-  return Object.fromEntries(
-    Object.entries(CSS).map(([key, [sel, prop]]) => [key, rules.get(sel)?.[prop] ?? ''])
-  );
-}
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [],
+  themes: {
+    'redux-color': {
+      packet: undefined,
+    },
+    redux: {
+      packet: undefined,
+    },
+    'redux-dark': {
+      packet: undefined,
+      primaryTextColor: '#e0dfdf',
+      background: '#333',
+    },
+    'redux-dark-color': {
+      packet: undefined,
+      primaryTextColor: '#e0dfdf',
+      background: '#333',
+    },
+    default: {
+      packet: undefined,
+    },
+    dark: {
+      packet: {},
+      primaryTextColor: '#e0dfdf',
+      background: '#333',
+    },
+    forest: {
+      packet: {},
+    },
+    neutral: {
+      packet: undefined,
+    },
+    base: {
+      packet: undefined,
+    },
+    neo: {
+      packet: undefined,
+    },
+    'neo-dark': {
+      packet: undefined,
+      primaryTextColor: '#e0dfdf',
+      background: '#333',
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
+
+type Drawn = Record<string, string>;
 
 const VARS = packet.theme.vars;
 /** Flat v13 name → v12's key in the `packet` block (the table's `nested`). */
@@ -131,7 +515,7 @@ const DARK_THEMES = ['dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
 describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () => {
   it('covers v12’s whole packet style block: six colours, four lengths', () => {
     expect(NAMES).toHaveLength(10);
-    expect(Object.values(NESTED).sort()).toEqual(Object.keys(CSS).sort());
+    expect(Object.values(NESTED).sort()).toEqual(Object.keys(v12Drawn('default')).sort());
     expect(COLOURS).toHaveLength(6);
   });
 

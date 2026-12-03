@@ -319,7 +319,9 @@ So **an alpha goes out when the release master merges the Version Packages PR.**
 Until 13.0, `mermaid@12` is the oracle of the conformance specs. With the 13.0 release, v13's own output becomes the reference in every area (syntax, parse results, layout values, theme values), and v12 leaves the tests. Before tagging 13.0:
 
 1. Rebase every spec that compares with v12 on v13's output. For the theme override specs (D654), print v13's tables with the capture tool's `--v13` flag (`packages/conformance/src/override-matrix.ts` says how to run it), paste them over the `V12` literals, and delete the `DIFFERENCES` and `RESPONSE_ONLY` lists: their entries are now the expected values.
-2. Do the same for the other conformance specs, in the forms #1044 plans.
-3. Remove the `mermaid-v12` dependency and `oracle.ts` from `packages/conformance`.
+2. Rebase the captured results (D863). Run the capture against v13 for every type, so `packages/conformance/captured/v12/<type>.jsonl` becomes `captured/v13/<type>.jsonl`. Point the specs at the new files, and delete the lists of differences they read: the `divergences/*.json` files and each spec's own exception lists (`EXCLUDED`, `LISTED`, `DIFFERENCES`, …). v13's result is now the expected one.
+3. Rebase the literal specs (D863): config defaults, layout values and the registered diagrams take v13's values where they listed a difference, and the error snapshots are regenerated from v13.
+4. Remove v12 from `packages/conformance`: the `mermaid-v12` and `mermaid-parser-v12` dependencies, `oracle.ts`, the `src/<type>/oracle-env.ts` files, the capture command for v12, and the harvest specs and `harvest:*` scripts. The corpus the harvests produced stays. `packages/bench`, the release gate's speed baseline and the dev explorer's compare tab keep v12: they compare with it as a running program, not as the reference.
+5. In `AGENTS.md`, change "v12 decides syntax" to: 13.0's accepted syntax and its meaning are the baseline; a change that rejects what 13.0 accepts, or changes what it means, needs a decision.
 
 After that, a change to an expected value is reviewed like any other change to output, and needs a decision when it is on purpose.

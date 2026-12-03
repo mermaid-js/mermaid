@@ -1,4 +1,3 @@
-import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -10,10 +9,13 @@ import {
 } from '@mermaid-js/diagram-usecase/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
-import { loadOracle } from '../oracle.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as UsecaseLex,
+  CapturedToken as ChevrotainPair,
+} from '../capture/lexers.ts';
+import { loadCapture } from '../capture/reader.ts';
 import { usecaseCases, usecaseCorpus, usecaseGateCorpus } from './corpus.ts';
-import { loadUsecaseLexerOracle } from './lexer-oracle.ts';
-import type { ChevrotainPair, UsecaseLex } from './lexer-oracle.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D324, D220, spec #517 T1): the v13 usecase lexer emits
@@ -115,30 +117,21 @@ function firstDiff(a: ChevrotainPair[], b: ChevrotainPair[]): string | undefined
   return `@${at}\n    v12 ${show(a.slice(from, at + 3))}\n    v13 ${show(b.slice(from, at + 3))}`;
 }
 
-describe('usecase lexer oracle (D324)', () => {
-  it('loads mermaid@12.2.0 through its core build, with chevrotain from the mermaid-v12 package', async () => {
-    const oracle = await loadUsecaseLexerOracle();
-    expect(oracle.entry.endsWith(join('mermaid', 'dist', 'mermaid.core.mjs'))).toBe(true);
-    expect(oracle.entry).toContain(`mermaid@12.2.0${sep}`);
-    expect(oracle.chevrotain).toContain(`${sep}chevrotain@`);
-    // The text v12 lexed: preprocessed, entities encoded, `\n` appended.
-    expect(await oracle.input('usecase-beta\r\n%% c\nA[#amp;]')).toBe('usecase-beta\nA[ﬂ°amp¶ß]\n');
-    expect(await oracle.input('flowchart LR\nA')).toBeUndefined();
-    // v12's own lexer spec, raw text.
-    expect(oracle.lexText('1.5 1mg').tokens).toEqual([
-      ['NUMBER', '1.5'],
-      ['IDENTIFIER', '1mg'],
-    ]);
-  });
-
+/**
+ * The usecase lexer oracle's own case (it loads mermaid\@12.2.0's core build and chevrotain from
+ * that package, and the text it captures is v12's) is the capture command's self-check now
+ * (`capture/tokens-self-check.ts`, T2 #1608): the gate reads that oracle's results from the
+ * capture.
+ */
+describe('usecase verdicts of mermaid@12.2.0 (D471)', () => {
   it('accepts the four decoded <<…>> fixtures and rejects the &lt; case at its first & (D471)', async () => {
-    const oracle = await loadOracle();
+    const capture = loadCapture('usecase');
     const fixtures = (await usecaseCorpus()).filter((i) =>
       DECODED.some((f) => i.id === `e2e/${f}`)
     );
     expect(fixtures).toHaveLength(DECODED.length);
     for (const item of fixtures) {
-      const result = await oracle.parse(item.source);
+      const result = capture.get(item, 'parse');
       expect(result.accepted, `${item.id}: ${result.accepted ? '' : result.error}`).toBe(true);
       // The hostile label is kept, decoded, as a sanitisation case.
       if (item.id.includes('pr-check')) expect(item.source).toContain('Hostile("<img src=x');
@@ -146,7 +139,8 @@ describe('usecase lexer oracle (D324)', () => {
     const rejected = usecaseCases().find(
       (i) => i.id === 'usecase-cases/entity-stereotype-rejected'
     );
-    const result = await oracle.parse(rejected?.source ?? '');
+    if (!rejected) throw new Error('usecase-cases/entity-stereotype-rejected is no case');
+    const result = capture.get(rejected, 'parse');
     expect(result.accepted).toBe(false);
     expect(result.accepted ? '' : result.error).toMatch(
       /^Error parsing usecase diagram: [\s\S]*but found: '&'/
@@ -164,7 +158,7 @@ const DECODED = [
 
 describe('usecase lexer parity with mermaid@12.2.0 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {
-    const oracle = await loadUsecaseLexerOracle();
+    const oracle = capturedLangiumLexer('usecase');
     const items: CorpusItem[] = await usecaseGateCorpus();
     const diffs: string[] = [];
     const excluded: string[] = [];

@@ -1,5 +1,10 @@
+import { CAPTURERS, v12AdapterModel } from './capture/capture.ts';
+import { decodeModel } from './capture/format.ts';
+import type { CapturedAdapterModel, CapturedParse } from './capture/format.ts';
+import { joinCaptures, loadCapture, recaptureHint, StaleCaptureError } from './capture/reader.ts';
+import type { Capture } from './capture/reader.ts';
+import { CAPTURE_TYPES } from './capture/sources.ts';
 import { inputHash } from './divergences.ts';
-import { loadOracle } from './oracle.ts';
 import type { Oracle } from './oracle.ts';
 import type {
   CorpusItem,
@@ -16,19 +21,59 @@ export interface RunParityOptions {
   adapters: DiagramAdapter<any>[];
   corpus: Iterable<CorpusItem> | AsyncIterable<CorpusItem>;
   divergences?: Divergence[];
-  /** Defaults to the mermaid@12 oracle. */
+  /**
+   * Where v12's answers are read from (D863): the checked-in capture of these types
+   * (`captured/v12/`), by default every type's. A source the capture does not hold, or holds
+   * from another source text, fails with `StaleCaptureError`, naming the command.
+   */
+  captures?: Capture | readonly Capture[];
+  /**
+   * A live or literal v12 instead of the capture: for the harness's own specs (a literal
+   * oracle), and for the commands over sources no capture can hold, which only a person starts
+   * (QA's `PARSE_FIXTURE_PATH`, `cli/oracle-parity.ts`; a fuzz seed of one's own,
+   * `cli/railroad-fuzz.ts`). No spec passes a live one.
+   */
   oracle?: Oracle;
 }
 
+/** v12's answers to the runner: a verdict per item, and an adapter's model where it accepted. */
+interface V12Answers {
+  parse(item: CorpusItem): Promise<CapturedParse>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type (D863)
+  model(item: CorpusItem, adapter: DiagramAdapter<any>): Promise<CapturedAdapterModel>;
+}
+
+const liveAnswers = (oracle: Oracle): V12Answers => ({
+  parse: (item) => CAPTURERS.parse(item, oracle, { adapters: [] }),
+  model: (item, adapter) => v12AdapterModel(adapter, item.source, oracle),
+});
+
+function capturedAnswers(captures: Capture | readonly Capture[] | undefined): V12Answers {
+  const all = captures ?? CAPTURE_TYPES.map((type) => loadCapture(type));
+  const capture = 'get' in all ? all : joinCaptures(all);
+  return {
+    parse: (item) => Promise.resolve(capture.get(item, 'parse')),
+    model(item, adapter) {
+      const entry = capture.get(item, 'model')[adapter.id];
+      if (!entry)
+        throw new StaleCaptureError(
+          `"${item.id}" has no model by adapter "${adapter.id}" in the capture: ${recaptureHint()}`
+        );
+      return Promise.resolve('model' in entry ? { model: decodeModel(entry.model) } : entry);
+    },
+  };
+}
+
 /**
- * Run every corpus item through mermaid@12 and the matching v13 adapter, compare accept/reject
- * and the normalised models, and check the outcome against the divergence list.
+ * Compare every corpus item's v12 answer (captured, or from `options.oracle`) with the matching
+ * v13 adapter's: accept/reject and the normalised models. Check the outcome against the
+ * divergence list.
  *
  * The adapter is picked by the oracle's diagram type, or by the adapter's own detector when the
  * oracle rejects. Items no adapter claims are `skipped`.
  */
 export async function runParity(options: RunParityOptions): Promise<ParityReport> {
-  const oracle = options.oracle ?? (await loadOracle());
+  const v12 = options.oracle ? liveAnswers(options.oracle) : capturedAnswers(options.captures);
   const listed = options.divergences ?? [];
   const results: ItemResult[] = [];
   const observed: ObservedDivergence[] = [];
@@ -37,7 +82,7 @@ export async function runParity(options: RunParityOptions): Promise<ParityReport
 
   for await (const item of options.corpus) {
     seenIds.add(item.id);
-    const result = await checkItem(item, options.adapters, oracle);
+    const result = await checkItem(item, options.adapters, v12);
     results.push(result);
     if (result.divergence) observed.push(result.divergence);
     // Let the event loop breathe on long runs (timers, reporters).
@@ -66,20 +111,20 @@ async function checkItem(
   item: CorpusItem,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- adapters of any model type
   adapters: DiagramAdapter<any>[],
-  oracle: Oracle
+  answers: V12Answers
 ): Promise<ItemResult> {
-  const v12 = await oracle.parse(item.source);
+  const v12 = await answers.parse(item);
   const adapter = v12.accepted
     ? adapters.find((a) => a.v12Types.includes(v12.diagramType))
     : adapters.find((a) => a.detect(item.source));
   if (!adapter) return { id: item.id, status: 'skipped', oracleAccepted: v12.accepted };
 
-  // Normalise v12 first: its DB may be a singleton that the v13 side must not see changed.
-  const config = adapter.v12ConfigFor?.(item.source) ?? adapter.v12Config;
-  const withConfig = v12.accepted && config ? await oracle.parse(item.source, config) : v12;
-  const v12Model = withConfig.accepted
-    ? normaliseV12(adapter, withConfig.db, item.source)
-    : undefined;
+  // v12's model first: a live DB may be a singleton that the v13 side must not see changed.
+  const withConfig = v12.accepted ? await answers.model(item, adapter) : undefined;
+  const v12Model =
+    withConfig && 'model' in withConfig
+      ? bridgeV12(adapter, withConfig.model, item.source)
+      : undefined;
   let v13Model: unknown;
   let v13Error: string | undefined;
   try {
@@ -119,9 +164,8 @@ async function checkItem(
   };
 }
 
-/** v12's DB normalised, with the adapter's bridge (`DiagramAdapter.bridgeV12`) applied. */
-function normaliseV12(adapter: DiagramAdapter<unknown>, db: unknown, source: string): unknown {
-  const model = adapter.normaliseV12(db);
+/** v12's normalised model with the adapter's bridge (`DiagramAdapter.bridgeV12`) applied. */
+function bridgeV12(adapter: DiagramAdapter<unknown>, model: unknown, source: string): unknown {
   return adapter.bridgeV12 ? adapter.bridgeV12(model, source) : model;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { ganttGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './gantt-grammar.ts';
 
@@ -10,7 +10,7 @@ import { asJison, grammarTokens } from './gantt-grammar.ts';
  */
 describe('gantt grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('gantt');
+    const oracle = capturedJisonLexer('gantt');
     const diffs: string[] = [];
     for (const item of await ganttGateCorpus()) {
       const v12 = await oracle.lexedText(item.source);
@@ -23,7 +23,7 @@ describe('gantt grammar lexer', () => {
   }, 120_000);
 
   it('emits the jison token stream', async () => {
-    const oracle = await loadJisonLexerOracle('gantt');
+    const oracle = capturedJisonLexer('gantt');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await ganttGateCorpus()) {

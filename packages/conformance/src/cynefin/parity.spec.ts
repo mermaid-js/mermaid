@@ -1,11 +1,15 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { cynefinGateCorpus } from './corpus.ts';
 import { cynefinAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('cynefin');
 
 /**
  * Oracle parity for cynefin (R-COMPAT-2…4, #465) over the lexer gate's whole set: the e2e
@@ -30,6 +34,7 @@ describe('cynefin oracle parity with mermaid@12', () => {
     const items = (await cynefinGateCorpus()).filter((i) => !i.id.startsWith(EXCLUDED));
     const report = await runParity({
       adapters: [cynefinAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
     });
@@ -50,6 +55,7 @@ describe('cynefin oracle parity with mermaid@12', () => {
     const items = (await cynefinGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
     const report = await runParity({
       adapters: [cynefinAdapter],
+      captures: capture,
       corpus: each(items),
       divergences: [],
     });

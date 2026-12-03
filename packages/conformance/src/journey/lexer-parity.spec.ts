@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { journeyGateCorpus } from './corpus.ts';
 import { excludeAccEof, v12Tokens, v13Tokens } from './gate.ts';
 
@@ -29,14 +29,31 @@ import { excludeAccEof, v12Tokens, v13Tokens } from './gate.ts';
  */
 describe('journey lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and variants', async () => {
-    const oracle = await loadJisonLexerOracle('journey');
+    const oracle = capturedJisonLexer('journey');
     const items = await journeyGateCorpus();
-    const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
+    const diffs: {
+      id: string;
+      at: number;
+      v12: JisonToken[];
+      v13: JisonToken[];
+      mismatch?: string;
+    }[] = [];
     const skipped: string[] = [];
     let compared = 0;
     let e2e = 0;
     let excluded = 0;
     for (const item of items) {
+      // The "code units" sets: the capture keeps their v12 stream as a digest (HashedTokens).
+      const digest = oracle.hashedTokens(item.source);
+      if (digest) {
+        compared++;
+        const all = v13Tokens(item.source);
+        const actual = excludeAccEof(digest.last ? [digest.last] : [], all);
+        if (actual !== all) excluded++;
+        const mismatch = oracle.hashMismatch(item.source, actual);
+        if (mismatch) diffs.push({ id: item.id, at: -1, v12: [], v13: [], mismatch });
+        continue;
+      }
       const expected = await v12Tokens(oracle, item.source);
       if (!expected) {
         skipped.push(item.id);
@@ -68,7 +85,11 @@ describe('journey lexer parity with mermaid@12 (jison)', () => {
     expect(skipped).toEqual([]);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(
-      diffs.map((d) => `${d.id} @${d.at}\n  v12 ${show(d.v12)}\n  v13 ${show(d.v13)}`)
+      diffs.map((d) =>
+        d.mismatch === undefined
+          ? `${d.id} @${d.at}\n  v12 ${show(d.v12)}\n  v13 ${show(d.v13)}`
+          : `${d.id}: ${d.mismatch}`
+      )
     ).toEqual([]);
   }, 240_000);
 });

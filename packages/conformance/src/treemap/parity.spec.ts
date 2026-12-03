@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
@@ -6,6 +7,9 @@ import { runParity } from '../runner.ts';
 import type { CorpusItem } from '../types.ts';
 import { treemapGateCorpus } from './corpus.ts';
 import { treemapAdapter } from './v13.ts';
+
+/** v12's answers, as captured (D863). */
+const capture = loadCapture('treemap');
 
 /**
  * Oracle parity for treemap (R-COMPAT-2…4, #484) over the lexer gate's whole set: the e2e
@@ -39,6 +43,7 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 const run = async () =>
   runParity({
     adapters: [treemapAdapter],
+    captures: capture,
     corpus: each(await treemapGateCorpus()),
     divergences: loadDivergences(fileURLToPath(DIVERGENCES_DIR)),
   });

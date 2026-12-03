@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseEr } from '@mermaid-js/diagram-er';
-import { loadOracle } from '../oracle.ts';
+import { loadCapture } from '../capture/reader.ts';
 import { renderErAscii } from './er-render.ts';
+import { goldenItem } from './goldens.ts';
 import { erExpectedOf, readErStructure } from './er-structure.ts';
 import type { AsciiOptions } from './render.ts';
 import type { Charset } from './structure.ts';
@@ -108,11 +109,12 @@ describe('er ascii goldens: the fixtures', () => {
     }
   });
 
-  it('lists exactly the inputs mermaid@12 and v13 reject as rejected-input', async () => {
-    const oracle = await loadOracle();
+  it('lists exactly the inputs mermaid@12 and v13 reject as rejected-input', () => {
+    // v12's verdicts as captured (`er/verdict-capture.ts`, D863).
+    const capture = loadCapture('er');
     const found: string[] = [];
     for (const f of all) {
-      const v12 = (await oracle.parse(f.input)).accepted;
+      const v12 = capture.get(goldenItem(f.id, f.input), 'parse').accepted;
       const v13Accepts = !parseEr(f.input).diagnostics.some((d) => d.severity === 'error');
       expect(v13Accepts, `${f.id}: v13 and mermaid@12 disagree`).toBe(v12);
       if (!v12) found.push(f.id);

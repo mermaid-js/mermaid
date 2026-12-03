@@ -7,8 +7,11 @@ import {
   LANGIUM_NAMES,
 } from '@mermaid-js/diagram-eventmodeling/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadLangiumLexerOracle } from '../langium-lexer.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
 import { eventModelingGateCorpus } from './corpus.ts';
 
 /**
@@ -141,7 +144,7 @@ function firstDiff(a: LangiumToken[], b: LangiumToken[]): string | undefined {
 
 describe('event modeling lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {
-    const oracle = await loadLangiumLexerOracle('eventmodeling');
+    const oracle = capturedLangiumLexer('eventmodeling');
     const items = await eventModelingGateCorpus();
     const diffs: string[] = [];
     const excluded: string[] = [];

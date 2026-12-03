@@ -4,6 +4,14 @@
 export type * from './types.ts';
 export { loadOracle } from './oracle.ts';
 export type { Oracle, OracleResult } from './oracle.ts';
+export {
+  CAPTURED_V12_DIR,
+  StaleCaptureError,
+  captureCommand,
+  loadCapture,
+} from './capture/reader.ts';
+export type { Capture } from './capture/reader.ts';
+export type { CaptureKind, CaptureKinds, CaptureLine, CapturedParse } from './capture/format.ts';
 export { diffPaths, runParity } from './runner.ts';
 export type { RunParityOptions } from './runner.ts';
 export { inputHash, loadDivergences, parseDivergences } from './divergences.ts';

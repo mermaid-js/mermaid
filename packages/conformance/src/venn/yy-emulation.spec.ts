@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { vennGateCorpus } from './corpus.ts';
+import { DB_LEAK_SOURCES } from './lexer-capture.ts';
 
 /**
  * The venn descriptor's `yy` builder (`vennYy` in `../jison/types.ts`) against v12 itself
@@ -23,7 +24,7 @@ const key = (t: JisonToken[]) => JSON.stringify(t);
 
 describe("venn yy emulation matches v12's parser feedback", () => {
   it("the oracle's stream starts with the parser's own over the gate corpus", async () => {
-    const oracle = await loadJisonLexerOracle('venn');
+    const oracle = capturedJisonLexer('venn');
     const items = await vennGateCorpus();
     const diffs: string[] = [];
     let compared = 0;
@@ -57,12 +58,13 @@ describe("venn yy emulation matches v12's parser feedback", () => {
   }, 300_000);
 
   it('gets nothing of the DB left by an earlier parse', async () => {
-    const oracle = await loadJisonLexerOracle('venn');
+    const oracle = capturedJisonLexer('venn');
     // A parse that ends with indent mode on, then one whose second line would be INDENT_TEXT
     // if the mode leaked: v12 clears its DB, and the builder's `yy` is fresh per run.
-    await oracle.pulledTokens('venn-beta\n  set A');
-    const parser = await oracle.pulledTokens('venn-beta\n  text A x');
-    const lexer = await oracle.tokens('venn-beta\n  text A x');
+    const [before, after] = DB_LEAK_SOURCES;
+    await oracle.pulledTokens(before);
+    const parser = await oracle.pulledTokens(after);
+    const lexer = await oracle.tokens(after);
     expect(parser?.map(([name]) => name)).toEqual([
       'VENN',
       'NEWLINE',

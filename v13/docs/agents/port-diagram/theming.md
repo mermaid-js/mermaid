@@ -62,9 +62,18 @@ The DSL forms a table uses most (D332):
 
 Any value that departs from v12 (as circle padding and the hexagon axes do in D151) is a decision: escalate it and record a D-id.
 
+## v12's values in the theme specs
+
+The theme and config specs never call v12 (D863). They hold v12 12.2.0's values as literals, printed once:
+
+- **Override tables** (D654): `src/cli/capture-theme-overrides.ts <type>` in `packages/conformance` prints the reference table of the type's theme table, ready to paste into `src/<type>/theme-overrides.spec.ts`. `--check` compares every pasted table with a fresh print. The command is in `src/override-matrix.ts`.
+- **Other theme values and config defaults:** write them with `v12Table` (a function of a theme and an override, in D654's form) or `v12Calls` (any other v12 function, by its arguments), both in `src/v12-calls.ts`. Print the values from a throwaway script that loads v12 with `loadOracle()` (`src/oracle.ts`), and commit only the literals. A call the literals lack throws, so the spec cannot read a value nobody printed.
+
+At 13.0 the literals take v13's values where a spec lists a difference (D658).
+
 ## Decisions
 
-- **D151**: `redux-color` is the default; the redux family are real theme specs, with v12 as the oracle for every value.
+- **D151**: `redux-color` is the default; the redux family are real theme specs, with v12's values as the reference for every value, written as literals in the specs (D863, above).
 - **D152**: every family difference is a theme variable; no renderer checks a theme name or a look; geometry is a literal number at render time.
 - **D153**: `look` is removed and ignored with `LOOK_REMOVED`.
 - **D182**: the neo gradient is a theme variable with scoped defs; outlines take `theme.outline()`.

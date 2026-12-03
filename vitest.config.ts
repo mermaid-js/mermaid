@@ -1,9 +1,12 @@
 import { defineConfig } from 'vitest/config';
 import { DurationSequencer } from './tools/ci/duration-sequencer.ts';
+import { noLiveV12 } from './tools/vitest/no-live-v12.ts';
 
 // Workspace packages resolve to their TypeScript sources via the `mermaid-source` export
 // condition, so no build is needed before testing.
 const resolve = { conditions: ['mermaid-source'] };
+// D863: no conformance spec loads mermaid@12; v12's results come from the capture.
+const plugins = [noLiveV12()];
 const ssr = { resolve: { conditions: ['mermaid-source'], externalConditions: ['mermaid-source'] } };
 const exclude = ['**/node_modules/**', '**/dist/**', 'tools/**/fixtures/**'];
 
@@ -39,6 +42,7 @@ const timingRetry = process.env.CI ? 2 : 0;
 export default defineConfig({
   resolve,
   ssr,
+  plugins,
   test: {
     environment: 'node',
     // Off unless asked for (`--coverage`). fallow reads the Istanbul JSON for its CRAP scores
@@ -51,6 +55,7 @@ export default defineConfig({
       {
         resolve,
         ssr,
+        plugins,
         test: {
           name: 'workspace',
           environment: 'node',
@@ -68,6 +73,7 @@ export default defineConfig({
       {
         resolve,
         ssr,
+        plugins,
         test: {
           name: 'timing',
           environment: 'node',
@@ -79,11 +85,13 @@ export default defineConfig({
       ...Object.entries(GANTT_ZONES).map(([name, TZ]) => ({
         resolve,
         ssr,
+        plugins,
         test: { name, environment: 'node' as const, include: GANTT_SPECS, exclude, env: { TZ } },
       })),
       {
         resolve,
         ssr,
+        plugins,
         test: {
           name: 'language-budget',
           environment: 'node',

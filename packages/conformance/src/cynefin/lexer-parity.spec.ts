@@ -8,10 +8,13 @@ import {
 } from '@mermaid-js/diagram-cynefin/testing';
 import type { CynefinToken } from '@mermaid-js/diagram-cynefin/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadLangiumLexerOracle } from '../langium-lexer.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
-import { commented } from '../sequence/corpus.ts';
-import { cynefinCorpus, cynefinGateCorpus } from './corpus.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
+import { cynefinGateCorpus } from './corpus.ts';
+import { cynefinRawItems, cynefinRawStrings } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D213, D220): the v13 cynefin lexer emits the same tokens,
@@ -133,7 +136,7 @@ function firstDiff(a: LangiumToken[], b: LangiumToken[]): string | undefined {
 
 describe('cynefin lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the quirks', async () => {
-    const oracle = await loadLangiumLexerOracle('cynefin');
+    const oracle = capturedLangiumLexer('cynefin');
     const items = await cynefinGateCorpus();
     const diffs: string[] = [];
     // Exclusions that still differ somewhere, so each one is still needed.
@@ -176,19 +179,9 @@ describe('cynefin lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () =
   }, 120_000);
 
   it('emits the same tokens on the raw strings of cynefin.integration.spec.ts', async () => {
-    const oracle = await loadLangiumLexerOracle('cynefin');
-    const raw = (await cynefinCorpus()).filter((item) =>
-      item.id.startsWith('v12-specs/cynefin.integration.spec.ts#')
-    );
-    expect(raw).toHaveLength(16);
-    const items = [
-      ...raw,
-      ...raw.map((item) => ({
-        id: `${item.id} (CRLF)`,
-        source: item.source.replace(/\n/g, '\r\n'),
-      })),
-      ...raw.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
-    ];
+    const oracle = capturedLangiumLexer('cynefin');
+    expect(await cynefinRawStrings()).toHaveLength(16);
+    const items = await cynefinRawItems();
     const diffs: string[] = [];
     let comments = 0;
     for (const item of items) {

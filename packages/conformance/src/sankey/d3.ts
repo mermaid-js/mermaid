@@ -1,6 +1,7 @@
 /**
- * The d3 side of sankey's layout oracle (#499): d3-sankey 0.12.3 as `mermaid@12.2.0` resolves
- * it (with its own d3-array 2.12.1 and d3-shape 1.3.7), and v12's use of it, copied from
+ * The d3 side of sankey's layout oracle (#499): d3-sankey 0.12.3, the version `mermaid@12.2.0`
+ * uses, as a direct dev dependency (D863; with its own d3-array 2.12.1 and d3-shape 1.3.7), and
+ * v12's use of it, copied from
  * `sankeyRenderer.ts:113-134` at the harvest commit. The sankey package re-implements
  * d3-sankey with no dependency; the specs compare its output with what this gives.
  */
@@ -61,12 +62,11 @@ export interface D3 {
 
 let loaded: D3 | undefined;
 
-/** Loads (once) d3-sankey from mermaid\@12's own dependencies. */
+/** Loads (once) d3-sankey. */
 export function loadD3Sankey(): D3 {
   if (loaded) return loaded;
-  const here = createRequire(import.meta.url);
-  const mermaid = createRequire(realpathSync(here.resolve('mermaid-v12/package.json')));
-  const main = realpathSync(mermaid.resolve('d3-sankey'));
+  const require = createRequire(import.meta.url);
+  const main = realpathSync(require.resolve('d3-sankey'));
   const version = /d3-sankey@(\d+\.\d+\.\d+)\//.exec(main)?.[1] ?? 'unknown';
   const m = createRequire(main)(main) as Record<string, unknown>;
   const link = (m.sankeyLinkHorizontal as () => (l: D3SankeyLink) => string)();

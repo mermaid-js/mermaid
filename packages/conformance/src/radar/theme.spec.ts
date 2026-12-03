@@ -18,8 +18,283 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
 import { hex } from '../hex.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}',
+    '{"lineColor":"#ff00ff"}',
+  ],
+  themes: {
+    default: {
+      radar: varies({
+        none: {
+          axisColor: '#333333',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            axisStrokeWidth: 3,
+            axisLabelFontSize: 12,
+            curveOpacity: 0.8,
+            curveStrokeWidth: 2,
+            graticuleColor: '#abcdef',
+            graticuleStrokeWidth: 1,
+            graticuleOpacity: 0.3,
+            legendBoxSize: 12,
+            legendFontSize: 15,
+          },
+      }),
+    },
+    'redux-color': {
+      radar: varies({
+        none: undefined,
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            curveOpacity: 0.8,
+            graticuleColor: '#abcdef',
+            legendFontSize: 15,
+            axisStrokeWidth: 3,
+          },
+      }),
+    },
+    redux: {
+      radar: varies({
+        none: undefined,
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            curveOpacity: 0.8,
+            graticuleColor: '#abcdef',
+            legendFontSize: 15,
+            axisStrokeWidth: 3,
+          },
+      }),
+    },
+    'redux-dark': {
+      radar: varies({
+        none: undefined,
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            curveOpacity: 0.8,
+            graticuleColor: '#abcdef',
+            legendFontSize: 15,
+            axisStrokeWidth: 3,
+          },
+      }),
+    },
+    'redux-dark-color': {
+      radar: varies({
+        none: undefined,
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            curveOpacity: 0.8,
+            graticuleColor: '#abcdef',
+            legendFontSize: 15,
+            axisStrokeWidth: 3,
+          },
+      }),
+    },
+    dark: {
+      radar: varies({
+        none: {
+          axisColor: 'lightgrey',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            axisStrokeWidth: 3,
+            axisLabelFontSize: 12,
+            curveOpacity: 0.8,
+            curveStrokeWidth: 2,
+            graticuleColor: '#abcdef',
+            graticuleStrokeWidth: 1,
+            graticuleOpacity: 0.3,
+            legendBoxSize: 12,
+            legendFontSize: 15,
+          },
+      }),
+    },
+    forest: {
+      radar: varies({
+        none: {
+          axisColor: '#000000',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            axisStrokeWidth: 3,
+            axisLabelFontSize: 12,
+            curveOpacity: 0.8,
+            curveStrokeWidth: 2,
+            graticuleColor: '#abcdef',
+            graticuleStrokeWidth: 1,
+            graticuleOpacity: 0.3,
+            legendBoxSize: 12,
+            legendFontSize: 15,
+          },
+        '{"lineColor":"#ff00ff"}': {
+          axisColor: '#ff00ff',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+      }),
+    },
+    neutral: {
+      radar: varies({
+        none: {
+          axisColor: '#666',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            axisStrokeWidth: 3,
+            axisLabelFontSize: 12,
+            curveOpacity: 0.8,
+            curveStrokeWidth: 2,
+            graticuleColor: '#abcdef',
+            graticuleStrokeWidth: 1,
+            graticuleOpacity: 0.3,
+            legendBoxSize: 12,
+            legendFontSize: 15,
+          },
+        '{"lineColor":"#ff00ff"}': {
+          axisColor: '#ff00ff',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+      }),
+    },
+    base: {
+      radar: varies({
+        none: {
+          axisColor: '#0b0b0b',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            axisStrokeWidth: 3,
+            axisLabelFontSize: 12,
+            curveOpacity: 0.8,
+            curveStrokeWidth: 2,
+            graticuleColor: '#abcdef',
+            graticuleStrokeWidth: 1,
+            graticuleOpacity: 0.3,
+            legendBoxSize: 12,
+            legendFontSize: 15,
+          },
+        '{"lineColor":"#ff00ff"}': {
+          axisColor: '#ff00ff',
+          axisStrokeWidth: 2,
+          axisLabelFontSize: 12,
+          curveOpacity: 0.5,
+          curveStrokeWidth: 2,
+          graticuleColor: '#DEDEDE',
+          graticuleStrokeWidth: 1,
+          graticuleOpacity: 0.3,
+          legendBoxSize: 12,
+          legendFontSize: 12,
+        },
+      }),
+    },
+    neo: {
+      radar: varies({
+        none: undefined,
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            curveOpacity: 0.8,
+            graticuleColor: '#abcdef',
+            legendFontSize: 15,
+            axisStrokeWidth: 3,
+          },
+      }),
+    },
+    'neo-dark': {
+      radar: varies({
+        none: undefined,
+        '{"radar":{"axisColor":"#123456","curveOpacity":0.8,"graticuleColor":"#abcdef","legendFontSize":15,"axisStrokeWidth":3}}':
+          {
+            axisColor: '#123456',
+            curveOpacity: 0.8,
+            graticuleColor: '#abcdef',
+            legendFontSize: 15,
+            axisStrokeWidth: 3,
+          },
+      }),
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 type Block = Readonly<Record<string, unknown>>;
 

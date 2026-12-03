@@ -3,10 +3,10 @@ import type { Range } from '@mermaid-js/core/parser-kit';
 import { language } from '@mermaid-js/diagram-railroad/language';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
 import { railroadGateCorpus } from './corpus.ts';
 import type { RailroadNodeSnapshot } from './v12.ts';
-import { railroadV12Snapshot } from './v12.ts';
+import type { RailroadSymbols } from './symbols-capture.ts';
 
 const V12_TYPES = ['railroad', 'railroadEbnf', 'railroadAbnf', 'railroadPeg'];
 const LINE_BREAK = /[\r\n]/;
@@ -48,21 +48,21 @@ const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end)
 
 describe('railroad definition, references, rename and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<RailroadSymbols>('railroad');
     const problems: string[] = [];
     const checked = new Map<string, number>();
     let names = 0;
     let undefinedNames = 0;
     let folds = 0;
     for (const item of await railroadGateCorpus()) {
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !V12_TYPES.includes(v12.diagramType)) continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'railroad') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
-      checked.set(v12.diagramType, (checked.get(v12.diagramType) ?? 0) + 1);
+      checked.set(read.diagramType, (checked.get(read.diagramType) ?? 0) + 1);
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const model = railroadV12Snapshot(v12.db);
+      const model = read.model;
       const parsed = language.parse(item.source, { keepTokens: true });
       const ruleNames = new Set(model.rules.map((r) => r.name));
       for (const name of ruleNames) {

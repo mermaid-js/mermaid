@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { JISON_NAMES, vennTokens } from '@mermaid-js/diagram-venn';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { vennGateCorpus, VARIANTS } from './corpus.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D212, #486): the v13 venn lexer emits the same
  * terminals, with the same images, as mermaid 12.2.0's `venn.jison` lexer on the text v12
- * lexed (`loadJisonLexerOracle('venn')`, whose `yy` builder plays the parser's part in indent
+ * lexed (`capturedJisonLexer('venn')`: the capture of the jison oracle, whose `yy` builder plays the parser's part in indent
  * mode; `yy-emulation.spec.ts` checks it against the stream v12's parser pulls).
  *
  * Normalisation, both sides:
@@ -69,7 +70,7 @@ const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`)
 
 describe('venn lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('venn');
+    const oracle = capturedJisonLexer('venn');
     const items = await vennGateCorpus();
     const diffs: string[] = [];
     const skipped: string[] = [];

@@ -18,8 +18,8 @@ import {
 } from '@mermaid-js/diagram-agentflow/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { v12DecodeEntities } from '../v12-entities.ts';
-import { loadOracle } from '../oracle.ts';
-import { agentflowCases, agentflowCorpus } from './corpus.ts';
+import { layoutV12 } from '../layout-capture.ts';
+import { agentflowLayoutCorpus, type AgentflowV12 } from './layout-capture.ts';
 
 interface Fixture {
   readonly id: string;
@@ -34,7 +34,7 @@ let elk: LayoutEngine;
 
 beforeAll(async () => {
   elk = await elkLayouts.find((l) => l.name === 'elk')!.loader();
-  for (const item of [...(await agentflowCorpus()), ...agentflowCases()]) {
+  for (const item of await agentflowLayoutCorpus()) {
     // The plugin's parse path: config, limits, `agentflow.parse` and the source's theme.
     const { preprocessed, parse, config, theme } = await parseAgentflowForTest(item.source);
     const diagnostics = [...preprocessed.diagnostics, ...parse.diagnostics];
@@ -118,24 +118,18 @@ describe('agentflow layout over parser-produced fixtures', () => {
     300_000
   );
 
-  // The edges drawn, against mermaid@12.2.0's own `getData()` over the same source: each edge's
-  // ends after the collapse (redirected, a fold into one card dropped, an authored loop kept).
+  // The edges drawn, against mermaid@12.2.0's own `getData()` over the same source, read from
+  // the capture (`layout-capture.ts`, D863): each edge's ends after the collapse (redirected, a
+  // fold into one card dropped, an authored loop kept).
   it('draws the edges v12 getData() drew, between the same ends', async () => {
-    const oracle = await loadOracle();
+    const captured = layoutV12('agentflow');
     const differences: string[] = [];
     let compared = 0;
     for (const f of fixtures) {
-      const v12 = await oracle.parse(f.source);
+      const v12 = captured.get(f) as AgentflowV12;
       if (!v12.accepted) continue;
-      const data = (
-        v12.db as {
-          getData(): { nodes: { id: string }[]; edges: { start: string; end: string }[] };
-        }
-      ).getData();
-      const drawn = new Set(data.nodes.map((n) => v12DecodeEntities(n.id)));
-      const old = data.edges.map(
-        (e) => [v12DecodeEntities(e.start), v12DecodeEntities(e.end)] as const
-      );
+      const drawn = new Set(v12.nodes.map(v12DecodeEntities));
+      const old = v12.edges.map(([a, b]) => [v12DecodeEntities(a), v12DecodeEntities(b)] as const);
       const { layout } = await laidOut(f, layered);
       const now = layout.agentflow.edges.map((e) => `${e.source}>${e.target}`);
       // The one difference (GAPS #547): v12 kept an edge whose end it drew no node for (the

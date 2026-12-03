@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
-import type { JisonToken } from '../../jison/oracle.ts';
-import { DECIDED_RULES, requirementGateCorpus } from '../corpus.ts';
+import { capturedJisonLexer } from '../../capture/lexers.ts';
+import type { JisonToken } from '../../capture/lexers.ts';
+import { DECIDED_RULE_SETS, requirementGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './requirement-grammar.ts';
 
 /**
@@ -18,7 +18,7 @@ const cut = (tokens: readonly JisonToken[]): JisonToken[] => {
 
 describe('requirement grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
-    const oracle = await loadJisonLexerOracle('requirement');
+    const oracle = capturedJisonLexer('requirement');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await requirementGateCorpus()) {
@@ -34,11 +34,11 @@ describe('requirement grammar lexer', () => {
   }, 120_000);
 
   it('emits the jison token stream (v12 with D431 and D432)', async () => {
-    const oracle = await loadJisonLexerOracle('requirement');
+    const oracle = capturedJisonLexer('requirement');
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await requirementGateCorpus()) {
-      const tokens = await oracle.tokens(item.source, { rules: DECIDED_RULES });
+      const tokens = await oracle.tokens(item.source, { rules: DECIDED_RULE_SETS['D431+D432'] });
       if (!tokens) continue;
       compared++;
       const v12 = cut(tokens);

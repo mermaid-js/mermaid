@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { JISON_NAMES, lexQuadrant } from '@mermaid-js/diagram-quadrant';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { NOT_DETECTED, QUIRKS, quadrantGateCorpus } from './corpus.ts';
 
 /**
  * Lexer-parity gate (#300, parser-method §1, D212): the v13 quadrant lexer emits the same
  * terminals, with the same images, as mermaid 12.2.0's `quadrant.jison` lexer on the text v12
- * lexed (`loadJisonLexerOracle('quadrant')`).
+ * lexed (`capturedJisonLexer('quadrant')`, from the capture).
  *
  * Corpus: `corpus.ts` ({@link quadrantGateCorpus}): the e2e fixtures, the v12 spec strings, the
  * parser cases, the named quirk cases ({@link QUIRKS}), lexer, line-separator and CRLF cases,
@@ -62,7 +63,7 @@ function contains(tokens: JisonToken[], run: JisonToken[]): boolean {
 
 describe('quadrant lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {
-    const oracle = await loadJisonLexerOracle('quadrant');
+    const oracle = capturedJisonLexer('quadrant');
     const items = await quadrantGateCorpus();
     const diffs: string[] = [];
     const undetected: string[] = [];
@@ -100,7 +101,7 @@ describe('quadrant lexer parity with mermaid@12 (jison)', () => {
   }, 120_000);
 
   it.each(QUIRKS)('quirk: $id', async ({ source, has }) => {
-    const oracle = await loadJisonLexerOracle('quadrant');
+    const oracle = capturedJisonLexer('quadrant');
     const v12 = cut(
       ((await oracle.tokens(source, { keepAppendedNewline: true })) ?? []).map(
         ([n, i]): JisonToken => [n, v12TokenText(i)]

@@ -5,10 +5,10 @@ import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-se
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { fileURLToPath } from 'node:url';
 import { modelDivergenceIds } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { GitGraphSymbols } from './symbols-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { gitGraphGateCorpus } from './corpus.ts';
-import { gitGraphV12Snapshot } from './v12.ts';
 import { sanitizeLikeV12 } from './v13.ts';
 
 /**
@@ -47,16 +47,16 @@ const DERIVED = /^\d+-\*$/;
 
 describe('gitGraph definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<GitGraphSymbols>('gitgraph');
     const problems: string[] = [];
     let checked = 0;
     let names = 0;
     let escaped = 0;
     for (const item of await gitGraphGateCorpus()) {
       if (DIVERGENT.has(item.id)) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || v12.diagramType !== 'gitGraph') continue;
-      const model = gitGraphV12Snapshot(v12.db);
+      const read = await v12.read(item);
+      if (!read) continue;
+      const model = read.model;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'gitGraph') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;

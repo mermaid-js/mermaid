@@ -23,7 +23,815 @@ import { createTheme, loadTheme, parseColor, THEME_NAMES } from '@mermaid-js/cor
 import type { Rgba, Theme, ThemeName } from '@mermaid-js/core/theme';
 import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
 import { describe, expect, it } from 'vitest';
-import { v12Vars } from '../v12-theme.ts';
+import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+
+/**
+ * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
+ * theme, each value with no override and the overrides that change it (D654’s form); printed once
+ * from v12 (#1613, D863).
+ */
+const V12_VARS: V12Table = {
+  overrides: [
+    '{"darkMode":true}',
+    '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}',
+  ],
+  themes: {
+    'redux-color': {
+      emUiFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    redux: {
+      emUiFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    'redux-dark': {
+      emUiFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    'redux-dark-color': {
+      emUiFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    default: {
+      emUiFill: varies({
+        none: 'white',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: '#dbdada',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: '#edb3f6',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: '#b88cbf',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: '#d3f1a2',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: '#a3b732',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: '#bcd6fe',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: '#679ac3',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: '#ffb778',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: '#c19a0f',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: 'rgb(250,250,250)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: 'rgb(240,240,240)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: '#333333',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: '#333333',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    dark: {
+      emUiFill: varies({
+        none: '#2d2d2d',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: '#555',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: 'hsl(296.1290322581, 20.2614379085%, 40%)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: '#8a6d8c',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: 'hsl(98.6666666667, 33.3333333333%, 36.4705882353%)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: '#6d8c5c',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: 'hsl(218.6666666667, 33.3333333333%, 36.4705882353%)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: '#5c6d8c',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: 'hsl(32, 33.3333333333%, 36.4705882353%)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: '#8c755c',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: 'hsl(0, 0%, 25%)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: 'hsl(0, 0%, 32%)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: 'lightgrey',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: 'lightgrey',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    forest: {
+      emUiFill: varies({
+        none: 'white',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: '#dbdada',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: '#edb3f6',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: '#b88cbf',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: '#d3f1a2',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: '#a3b732',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: '#bcd6fe',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: '#679ac3',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: '#ffb778',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: '#c19a0f',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: 'rgb(250,250,250)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: 'rgb(240,240,240)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: '#000000',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: '#000000',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    neutral: {
+      emUiFill: varies({
+        none: 'white',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: '#dbdada',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: '#edb3f6',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: '#b88cbf',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: '#d3f1a2',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: '#a3b732',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: '#bcd6fe',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: '#679ac3',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: '#ffb778',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: '#c19a0f',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: 'rgb(250,250,250)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: 'rgb(240,240,240)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: '#666',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: '#666',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    base: {
+      emUiFill: varies({
+        none: 'white',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: '#dbdada',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: '#edb3f6',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: '#b88cbf',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: '#d3f1a2',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: '#a3b732',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: '#bcd6fe',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: '#679ac3',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: '#ffb778',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: '#c19a0f',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: 'rgb(250,250,250)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: 'rgb(240,240,240)',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: '#0b0b0b',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: '#0b0b0b',
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    neo: {
+      emUiFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+    'neo-dark': {
+      emUiFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#102030',
+      }),
+      emUiStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#112131',
+      }),
+      emProcessorFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#122232',
+      }),
+      emProcessorStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#132333',
+      }),
+      emReadModelFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#142434',
+      }),
+      emReadModelStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#152535',
+      }),
+      emCommandFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#162636',
+      }),
+      emCommandStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#172737',
+      }),
+      emEventFill: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#182838',
+      }),
+      emEventStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#192939',
+      }),
+      emSwimlaneBackgroundOdd: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1a2a3a',
+      }),
+      emSwimlaneBackgroundStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1b2b3b',
+      }),
+      emRelationStroke: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1c2c3c',
+      }),
+      emArrowhead: varies({
+        none: undefined,
+        '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
+          '#1d2d3d',
+      }),
+    },
+  },
+};
+
+const v12Vars = v12Table('v12Vars', V12_VARS);
 
 /** v12's renderer fallback for each variable, used where the theme sets none. */
 const V12_FALLBACK: Readonly<Record<string, string>> = {

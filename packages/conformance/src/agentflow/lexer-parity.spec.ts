@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { agentflowTokens, AgentflowTokenKind } from '@mermaid-js/diagram-agentflow';
 import { JISON_NAMES } from '@mermaid-js/diagram-agentflow/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonLexerOracle, JisonToken } from '../jison/oracle.ts';
-import {
-  agentflowGateCorpus,
-  AGENTFLOW_VARIANTS,
-  HEADER_COMMENT_CASE,
-  splitAtHeader,
-} from './corpus.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { CapturedJisonLexer, JisonToken } from '../capture/lexers.ts';
+import { agentflowGateCorpus, AGENTFLOW_VARIANTS, HEADER_COMMENT_CASE } from './corpus.ts';
+import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, #544): the v13 agentflow lexer emits the same terminals,
@@ -95,15 +92,12 @@ function cutEntityError(tokens: JisonToken[]): JisonToken[] {
   return i < 0 ? tokens : [...tokens.slice(0, i), ['INVALID', '']];
 }
 
-/** A `%` that is not part of a `%%` (a directive next to it is removed first). */
-const LONE_PERCENT = /(?<!%)%(?!%)|(?<!%)%(?=%%\{)|(?<=\}%%)%(?!%)/g;
-
 /**
  * v12's tokens for `source`, normalised and decoded as the gate compares them (undefined when
  * v12 does not lex it as agentflow).
  */
 async function v12Tokens(
-  oracle: JisonLexerOracle,
+  oracle: CapturedJisonLexer,
   source: string
 ): Promise<JisonToken[] | undefined> {
   const v12 = await oracle.tokens(source);
@@ -119,21 +113,15 @@ async function v12Tokens(
  * in labels) v12's stream is v13's, `%` read as `!`.
  */
 async function lonePercent(
-  oracle: JisonLexerOracle,
+  oracle: CapturedJisonLexer,
   source: string,
   expected: JisonToken[],
   actual: JisonToken[]
 ): Promise<boolean> {
   if (expected.at(-1)?.[0] !== 'INVALID' || actual.at(-1)?.[0] === 'INVALID') return false;
-  const swapped = await v12Tokens(oracle, source.replace(LONE_PERCENT, '!'));
+  const swapped = await v12Tokens(oracle, percentAsBang(source));
   const read = actual.map(([n, i]): JisonToken => [n, i.replace(LONE_PERCENT, '!')]);
   return JSON.stringify(swapped) === JSON.stringify(read);
-}
-
-/** `source` with every comment line before its header cut down to the `%%`. */
-function cutHeaderComments(source: string): string {
-  const [head, rest] = splitAtHeader(source);
-  return head.replace(/%%(?!\{)[^\r\n]*/g, '%%') + rest;
 }
 
 /**
@@ -141,7 +129,7 @@ function cutHeaderComments(source: string): string {
  * v12's stream is v13's.
  */
 async function headerComment(
-  oracle: JisonLexerOracle,
+  oracle: CapturedJisonLexer,
   source: string,
   actual: JisonToken[]
 ): Promise<boolean> {
@@ -156,7 +144,7 @@ async function headerComment(
 
 describe('agentflow lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('agentflow');
+    const oracle = capturedJisonLexer('agentflow');
     const items = await agentflowGateCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     const skipped: string[] = [];

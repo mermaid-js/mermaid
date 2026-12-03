@@ -3,8 +3,11 @@ import { cook, Kind, sourceView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { LANGIUM_NAMES, radarTokens } from '@mermaid-js/diagram-radar/testing';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadLangiumLexerOracle } from '../langium-lexer.ts';
-import type { LangiumLex, LangiumToken } from '../langium-lexer.ts';
+import { capturedLangiumLexer } from '../capture/lexers.ts';
+import type {
+  CapturedLex as LangiumLex,
+  CapturedToken as LangiumToken,
+} from '../capture/lexers.ts';
 import { radarGateCorpus } from './corpus.ts';
 
 /**
@@ -102,7 +105,7 @@ function firstDiff(a: LangiumToken[], b: LangiumToken[]): string | undefined {
 
 describe('radar lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {
-    const oracle = await loadLangiumLexerOracle('radar');
+    const oracle = capturedLangiumLexer('radar');
     const items = await radarGateCorpus();
     const diffs: string[] = [];
     // Exclusions that still differ somewhere, so each one is still needed.

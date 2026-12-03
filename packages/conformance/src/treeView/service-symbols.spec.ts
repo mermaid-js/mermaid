@@ -6,10 +6,10 @@ import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';
 import { fileURLToPath } from 'node:url';
 import { modelDivergenceIds } from '../divergences.ts';
-import { loadOracle } from '../oracle.ts';
+import { symbolsV12 } from '../symbols-capture.ts';
+import type { TreeViewSymbols } from './symbols-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { treeViewGateCorpus } from './corpus.ts';
-import { TREEVIEW_V12_TYPES, treeViewV12Snapshot } from './v12.ts';
 
 /**
  * The oracle expectations re-run through the language service for treeView (language.md step 8,
@@ -36,7 +36,7 @@ const text = (doc: DocumentSnapshot, r: Range) => doc.text.slice(r.start, r.end)
 
 describe('treeView definition, references and folding through the service match v12', () => {
   it('over the gate corpus', async () => {
-    const oracle = await loadOracle();
+    const v12 = symbolsV12<TreeViewSymbols>('treeView');
     const problems: string[] = [];
     let checked = 0;
     let nodes = 0;
@@ -44,14 +44,14 @@ describe('treeView definition, references and folding through the service match 
     let unnamed = 0;
     for (const item of await treeViewGateCorpus()) {
       if (DIVERGENT.has(item.id)) continue;
-      const v12 = await oracle.parse(item.source);
-      if (!v12.accepted || !TREEVIEW_V12_TYPES.includes(v12.diagramType)) continue;
+      const read = await v12.read(item);
+      if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);
       if (doc.facet?.id !== 'treeView') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
       const fail = (what: string) => problems.push(`${item.id}: ${what}`);
-      const rows = treeViewV12Snapshot(v12.db).rows;
+      const rows = read.model.rows;
       const parsed = parseTreeView(item.source);
       const defs = parsed.symbols.filter((s) => s.kind === 'node');
       const astNodes = parsed.ast.children.filter((n): n is TreeViewNodeNode => n.type === 'Node');
@@ -93,7 +93,7 @@ describe('treeView definition, references and folding through the service match 
         )
           fail(`the node ${name} has no fold over its subtree`);
       });
-      const accDescr = treeViewV12Snapshot(v12.db).accDescr;
+      const accDescr = read.model.accDescr;
       if (/[\r\n]/.test(accDescr) && !folding.some((f) => f.kind === 'accDescr'))
         fail('a multi-line accDescr has no fold range');
     }

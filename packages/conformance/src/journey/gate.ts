@@ -6,7 +6,7 @@
 import { JISON_NAMES, journeyTokens } from '@mermaid-js/diagram-journey';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import type { JisonLexerOracle, JisonToken } from '../jison/oracle.ts';
+import type { CapturedJisonLexer, JisonToken } from '../capture/lexers.ts';
 
 const ACC_VALUES = new Set(['acc_title_value', 'acc_descr_value', 'acc_descr_multiline_value']);
 
@@ -27,7 +27,7 @@ export function v13Tokens(source: string): JisonToken[] {
 
 /** v12's tokens of `source` with entity placeholders decoded, or undefined when not lexed. */
 export async function v12Tokens(
-  oracle: JisonLexerOracle,
+  oracle: CapturedJisonLexer,
   source: string
 ): Promise<JisonToken[] | undefined> {
   return (await oracle.tokens(source))?.map(([n, i]): JisonToken => [n, v12TokenText(i)]);

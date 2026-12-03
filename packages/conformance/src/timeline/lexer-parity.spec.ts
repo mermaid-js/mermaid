@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { JISON_NAMES, timelineTokens } from '@mermaid-js/diagram-timeline';
 import { v12TokenText } from '../v12-entities.ts';
-import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { LEXICAL_ERROR } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { timelineGateCorpus } from './corpus.ts';
 
 /**
@@ -50,7 +51,7 @@ function v13Tokens(source: string): JisonToken[] {
 
 describe('timeline lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures and the v12 spec strings', async () => {
-    const oracle = await loadJisonLexerOracle('timeline');
+    const oracle = capturedJisonLexer('timeline');
     const items = await timelineGateCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     const skipped: string[] = [];

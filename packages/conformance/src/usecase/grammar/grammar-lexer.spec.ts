@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadUsecaseLexerOracle } from '../lexer-oracle.ts';
-import type { ChevrotainPair } from '../lexer-oracle.ts';
+import { capturedLangiumLexer } from '../../capture/lexers.ts';
+import type { CapturedToken as ChevrotainPair } from '../../capture/lexers.ts';
 import { usecaseGateCorpus } from '../corpus.ts';
 import { CHEVROTAIN_NAME, grammarTokens } from './usecase-grammar.ts';
 
@@ -15,7 +15,7 @@ import { CHEVROTAIN_NAME, grammarTokens } from './usecase-grammar.ts';
 const EXCLUDED = 'usecase-cases/directive-unclosed';
 describe('usecase grammar lexer', () => {
   it('emits the Chevrotain token stream', async () => {
-    const oracle = await loadUsecaseLexerOracle();
+    const oracle = capturedLangiumLexer('usecase');
     const diffs: string[] = [];
     let compared = 0;
     let excluded = 0;

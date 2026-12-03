@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { v12TokenText } from '../v12-entities.ts';
-import { loadJisonLexerOracle } from '../jison/oracle.ts';
-import type { JisonToken } from '../jison/oracle.ts';
+import { capturedJisonLexer } from '../capture/lexers.ts';
+import type { JisonToken } from '../capture/lexers.ts';
 import { c4GateCorpus, VARIANTS } from './corpus.ts';
 import { exclusion, v13Tokens } from './d452.ts';
 import type { Exclusion } from './d452.ts';
@@ -138,7 +138,7 @@ const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => s).join('|')})\\)$`);
 
 describe('c4 lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
-    const oracle = await loadJisonLexerOracle('c4');
+    const oracle = capturedJisonLexer('c4');
     const items = await c4GateCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
     const excluded: Record<Exclusion, string[]> = {

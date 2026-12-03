@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -37,10 +37,30 @@ export interface Oracle {
    * before parsing (#644).
    */
   detect(text: string): string | undefined;
+  /**
+   * v12's `mermaid.parse`, after a reset: accepted with the config its directives and front
+   * matter set, or rejected (`preprocess.spec.ts` through the capture, #1618). Only the live
+   * oracle the capture command loads has it.
+   */
+  parseApi?(text: string): Promise<{ accepted: true; config: V12Config } | { accepted: false }>;
+  /**
+   * v12's own markdown splitter, `markdownToLines`, from the chunk of its core build that
+   * exports it (`labels.spec.ts` through the capture, #1618). Only the live oracle has it.
+   */
+  markdownToLines?(markdown: string): Promise<V12Word[][]>;
+}
+
+/** The config v12's `parse` reports. */
+export type V12Config = { theme?: string } & Record<string, unknown>;
+
+/** A word of v12's `markdownToLines`. */
+export interface V12Word {
+  content: string;
+  type: 'normal' | 'strong' | 'em';
 }
 
 interface MermaidV12 {
-  parse(text: string): Promise<unknown>;
+  parse(text: string): Promise<{ config?: V12Config }>;
   detectType(text: string): string;
   initialize(config: Record<string, unknown>): void;
   mermaidAPI: {
@@ -100,8 +120,21 @@ async function load(): Promise<Oracle> {
   // Event modeling's AST, kept for model parity (eventmodeling/oracle-env.ts).
   await patchEventModelingOracle(mermaid);
 
+  let markdown: Promise<V12Markdown> | undefined;
   return {
     version,
+    async parseApi(text) {
+      mermaid.mermaidAPI.reset();
+      try {
+        return { accepted: true, config: (await mermaid.parse(text)).config ?? {} };
+      } catch {
+        return { accepted: false };
+      }
+    },
+    async markdownToLines(text) {
+      markdown ??= loadV12Markdown(pkgDir);
+      return (await markdown).markdownToLines(text);
+    },
     detect(text) {
       try {
         return mermaid.detectType(text);
@@ -123,4 +156,19 @@ async function load(): Promise<Oracle> {
       }
     },
   };
+}
+
+interface V12Markdown {
+  markdownToLines(markdown: string): V12Word[][];
+}
+
+/** v12's own markdown splitter, from the chunk of its core build that exports it. */
+async function loadV12Markdown(pkgDir: string): Promise<V12Markdown> {
+  const dir = join(pkgDir, 'dist', 'chunks', 'mermaid.core');
+  for (const file of readdirSync(dir)) {
+    if (!file.endsWith('.mjs')) continue;
+    if (!/^\s*markdownToLines,$/m.test(readFileSync(join(dir, file), 'utf8'))) continue;
+    return (await import(pathToFileURL(join(dir, file)).href)) as V12Markdown;
+  }
+  throw new Error('markdownToLines not found in mermaid@12');
 }

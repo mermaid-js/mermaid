@@ -1,7 +1,4 @@
-import { readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_FONT_FAMILY,
@@ -12,32 +9,24 @@ import {
   type FontKey,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
-import {
-  FLOWCHART_V12_TYPES,
-  REPO_ROOT,
-  corpusFromDir,
-  loadOracle,
-  v12DecodeEntities,
-} from './index.ts';
+import { loadCapture } from './capture/reader.ts';
+import type { CapturedWord } from './capture/format.ts';
+import { REPO_ROOT, corpusFromDir, v12DecodeEntities } from './index.ts';
+import { LABELS_DIR } from './labels-capture.ts';
 
 /**
  * Label layout (#10) over the real labels of the e2e flowchart fixtures, as mermaid@12 parses
  * them: no label overflows its box at the default font, and labels without markdown bullets
- * keep v12's lines, words and emphasis.
+ * keep v12's lines, words and emphasis. v12's labels and its `markdownToLines` of each come from
+ * the checked-in capture (D863, #1618, `labels-capture.ts`).
  */
 
 interface CorpusLabel {
   id: string;
   text: string;
   markdown: boolean;
-}
-
-interface V12Word {
-  content: string;
-  type: 'normal' | 'strong' | 'em';
-}
-interface V12Text {
-  markdownToLines(markdown: string): V12Word[][];
+  /** v12's `markdownToLines` of a markdown label. */
+  v12Lines?: CapturedWord[][];
 }
 
 const FONT: FontKey = { family: DEFAULT_FONT_FAMILY, size: 16, weight: 400 };
@@ -57,43 +46,17 @@ const RE_UNDRAWN = /<\/?(?!(?:br|b|strong|i|em|u|ins|s|strike|del|sub|sup)[\s/>]
 const BACKTICK = '`';
 
 const labels: CorpusLabel[] = [];
-let v12: V12Text;
-
-/** v12's own markdown splitter, from the chunk of its core build that exports it. */
-async function loadV12Text(): Promise<V12Text> {
-  const require = createRequire(import.meta.url);
-  const pkgDir = realpathSync(dirname(require.resolve('mermaid-v12/package.json')));
-  const dir = join(pkgDir, 'dist', 'chunks', 'mermaid.core');
-  for (const file of readdirSync(dir)) {
-    if (!file.endsWith('.mjs')) continue;
-    if (!/^\s*markdownToLines,$/m.test(readFileSync(join(dir, file), 'utf8'))) continue;
-    return (await import(pathToFileURL(join(dir, file)).href)) as V12Text;
-  }
-  throw new Error('markdownToLines not found in mermaid@12');
-}
 
 beforeAll(async () => {
-  const oracle = await loadOracle();
-  v12 = await loadV12Text();
-  for await (const item of corpusFromDir(join(REPO_ROOT, 'e2e/diagrams/flowchart'), 'flowchart')) {
-    const result = await oracle.parse(item.source);
-    if (!result.accepted || !FLOWCHART_V12_TYPES.includes(result.diagramType)) continue;
-    const db = result.db as {
-      getVertices(): Map<string, { text?: unknown; labelType?: unknown }>;
-      getEdges(): { text?: unknown; labelType?: unknown }[];
-      getSubGraphs(): { title?: unknown; labelType?: unknown }[];
-    };
-    const add = (where: string, text: unknown, labelType: unknown): void => {
-      if (typeof text !== 'string' || text === '') return;
+  const capture = loadCapture('flowchart');
+  for await (const item of corpusFromDir(join(REPO_ROOT, LABELS_DIR), LABELS_DIR)) {
+    for (const label of capture.get(item, 'labels'))
       labels.push({
-        id: `${item.id} ${where}`,
-        text: v12DecodeEntities(text),
-        markdown: labelType === 'markdown',
+        id: `${item.id} ${label.where}`,
+        text: v12DecodeEntities(label.text),
+        markdown: label.markdown,
+        v12Lines: label.lines,
       });
-    };
-    for (const [id, v] of db.getVertices()) add(`node ${id}`, v.text, v.labelType);
-    db.getEdges().forEach((e, i) => add(`edge ${i}`, e.text, e.labelType));
-    db.getSubGraphs().forEach((s, i) => add(`subgraph ${i}`, s.title, s.labelType));
   }
 }, 120_000);
 
@@ -136,10 +99,10 @@ describe('label layout over the e2e flowchart labels', () => {
     for (const label of labels) {
       if (!label.markdown || RE_BULLET_LINE.test(label.text) || RE_HTML.test(label.text)) continue;
       if (label.text.includes(BACKTICK)) continue;
-      // v12's createText turns the first <br> into <br/> before splitting markdown.
-      const expected = v12
-        .markdownToLines(label.text.replace('<br>', '<br/>'))
-        .map((line) => line.map((w) => `${w.content}:${STYLE[w.type]}`).join(' '))
+      // v12's createText turned the first <br> into <br/> before splitting markdown (captured).
+      if (!label.v12Lines) throw new Error(`${label.id}: captured without v12's lines`);
+      const expected = label.v12Lines
+        .map((line) => line.map(([content, type]) => `${content}:${STYLE[type]}`).join(' '))
         .filter((line) => line !== '');
       const actual = layout(label, Infinity).lines.map((line) =>
         line
