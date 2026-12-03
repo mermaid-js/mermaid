@@ -477,7 +477,7 @@ export function routeAll(r: Routing, warn: LayoutContext['warn']): void {
     const more = r.direct.length - 1;
     warn?.({
       code: 'GRID_ROUTE_BUDGET_EXHAUSTED',
-      message: `The grid layout ran out of its routing budget: edge "${r.direct[0]}"${more > 0 ? ` and ${more} more` : ''} is drawn straight between its boxes and may cross other boxes.`,
+      message: `The grid layout spent its routing budget: edge "${r.direct[0]}"${more > 0 ? ` and ${more} more` : ''} is drawn straight between its boxes and may cross other boxes.`,
     });
   }
 }

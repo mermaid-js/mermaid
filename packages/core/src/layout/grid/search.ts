@@ -246,46 +246,72 @@ function reach(
   r.heap.push(cost + h, h, target);
 }
 
+/** What a turn at `state` costs. */
+function turnCost(r: Run, state: number): number {
+  const { l, ws } = r;
+  const at = state >> 2;
+  let cost = COST.turn;
+  if ((ws.flags[state]! & FIRST) !== 0 && ws.run[state]! < STUB) cost += COST.stub;
+  if (l.levelAt[at]! > 0 || l.uprightAt[at]! > 0) cost += COST.touch;
+  return cost;
+}
+
+/** Whether the route may run along `arc`: no wall is on it, and no box that is shut to this edge. */
+function passable(r: Run, level: boolean, arc: number): boolean {
+  const owner = (level ? r.l.boxH : r.l.boxV)[arc]!;
+  return owner === 0 || (owner > 0 && r.ws.open[owner] === r.ws.now);
+}
+
+/** The length of the arc from crossing `at` by the step `d`. */
+function arcLength(l: Lattice, level: boolean, at: number, d: number): number {
+  const lines = level ? l.xs : l.ys;
+  const k = level ? at % l.nx : (at / l.nx) | 0;
+  return Math.abs(lines[d > 0 ? k + 1 : k - 1]! - lines[k]!);
+}
+
+/**
+ * Reaches `target` from `state` if the route can end or turn there, and says whether it did.
+ * `flags` are those of a state the route passes on from.
+ */
+function arrive(
+  r: Run,
+  state: number,
+  target: number,
+  cost: number,
+  run: number,
+  flags: number
+): boolean {
+  const goal = r.goals.get(target);
+  if (goal !== undefined) {
+    reach(r, target, state, cost + goal + (run < STUB ? COST.stub : 0), run, GOAL);
+    return true;
+  }
+  if (!crossed(r.l, target >> 2, target & 3) || !mayTurn(r, target >> 2)) return false;
+  reach(r, target, state, cost, run, flags);
+  return true;
+}
+
 /**
  * Follows the run out of `state` in direction `dir` to the next crossing where the route can
  * end or turn, and reaches that. Crossings a run can only pass are not states of their own.
  */
 function follow(r: Run, state: number, dir: number): void {
-  const { l, ws, goals } = r;
-  const flags = ws.flags[state]!;
+  const { l, ws } = r;
   const turn = dir !== (state & 3);
   const level = (dir & 1) === 0;
-  const box = level ? l.boxH : l.boxV;
-  const lines = level ? l.xs : l.ys;
+  const flags = turn ? 0 : ws.flags[state]! & FIRST;
   let at = state >> 2;
-  let cost = ws.cost[state]!;
+  let cost = ws.cost[state]! + (turn ? turnCost(r, state) : 0);
   let run = turn ? 0 : ws.run[state]!;
-  if (turn) {
-    cost += COST.turn;
-    if ((flags & FIRST) !== 0 && ws.run[state]! < STUB) cost += COST.stub;
-    if (l.levelAt[at]! > 0 || l.uprightAt[at]! > 0) cost += COST.touch;
-  }
   for (;;) {
     const d = step(l, at, dir);
-    if (d === 0) return;
     const arc = d > 0 ? at : at + d;
-    const owner = box[arc]!;
-    if (owner !== 0 && (owner < 0 || ws.open[owner] !== ws.now)) return;
-    const k = level ? at % l.nx : (at / l.nx) | 0;
-    const length = Math.abs(lines[d > 0 ? k + 1 : k - 1]! - lines[k]!);
+    if (d === 0 || !passable(r, level, arc)) return;
+    const length = arcLength(l, level, at, d);
     at += d;
     cost += length + traffic(r, level, arc, at, length);
     run += length;
-    const goal = goals.get(at * 4 + dir);
-    if (goal !== undefined) {
-      const stub = run < STUB ? COST.stub : 0;
-      reach(r, at * 4 + dir, state, cost + goal + stub, run, GOAL);
-      return;
-    }
-    if (crossed(l, at, dir) && mayTurn(r, at)) {
-      reach(r, at * 4 + dir, state, cost, run, turn ? 0 : flags & FIRST);
-      return;
-    }
+    if (arrive(r, state, at * 4 + dir, cost, run, flags)) return;
   }
 }
 
@@ -311,6 +337,22 @@ function trace(l: Lattice, ws: Workspace, state: number): number[] {
   return out.reverse();
 }
 
+/** Queues the ports the route may leave from. */
+function seed(r: Run): void {
+  const { l, ws, q } = r;
+  for (const p of q.from) {
+    const state = p.at * 4 + p.dir;
+    if (ws.epoch[state] === ws.now && ws.cost[state]! <= p.cost) continue;
+    ws.epoch[state] = ws.now;
+    ws.cost[state] = p.cost;
+    ws.parent[state] = -1;
+    ws.run[state] = 0;
+    ws.flags[state] = FIRST | START;
+    const h = left(l, q, p.at, p.dir);
+    r.heap.push(p.cost + h, h, state);
+  }
+}
+
 /**
  * The cheapest route for `q` as its crossings, one per arc; `'none'` when there is no route at
  * all; `'budget'` when the search ran out of `budget` before it knew. The caller sets
@@ -322,20 +364,10 @@ export function search(
   q: Query,
   budget: Budget
 ): number[] | 'none' | 'budget' {
-  const now = ++ws.now;
+  ws.now++;
   const r: Run = { l, ws, q, heap: new Heap(), goals: new Map(), best: -1 };
   for (const p of q.to) r.goals.set(p.at * 4 + p.dir, p.cost);
-  for (const p of q.from) {
-    const state = p.at * 4 + p.dir;
-    if (ws.epoch[state] === now && ws.cost[state]! <= p.cost) continue;
-    ws.epoch[state] = now;
-    ws.cost[state] = p.cost;
-    ws.parent[state] = -1;
-    ws.run[state] = 0;
-    ws.flags[state] = FIRST | START;
-    const h = left(l, q, p.at, p.dir);
-    r.heap.push(p.cost + h, h, state);
-  }
+  seed(r);
   for (let expanded = 0; r.heap.size > 0; ) {
     const state = r.heap.pop();
     const flags = ws.flags[state]!;

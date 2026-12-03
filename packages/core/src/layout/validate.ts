@@ -350,6 +350,21 @@ function groupsAround(graph: LayoutGraph, id: string): Set<string> {
  */
 export function boxCrossings(graph: LayoutGraph, model: LayoutModel): string[] {
   const out: string[] = [];
+  const walls = wallsOf(graph, model);
+  for (const e of graph.edges) {
+    const points = model.edges.get(e.id)?.points ?? [];
+    const open = new Set([...groupsAround(graph, e.source), ...groupsAround(graph, e.target)]);
+    for (const w of walls) {
+      if (w.id !== undefined && open.has(w.id)) continue;
+      if (points.some((p, i) => i > 0 && enters(w.r, points[i - 1]!, p)))
+        out.push(`${e.id} x ${w.name}`);
+    }
+  }
+  return out;
+}
+
+/** Every box a route may not run through, less the slack: nodes, groups (with `id`) and titles. */
+function wallsOf(graph: LayoutGraph, model: LayoutModel): { name: string; id?: string; r: Rect }[] {
   const walls: { name: string; id?: string; r: Rect }[] = [];
   const add = (name: string, id: string | undefined, b: Box | undefined): void => {
     if (!b || b.width <= 2 * SLACK || b.height <= 2 * SLACK) return;
@@ -363,16 +378,7 @@ export function boxCrossings(graph: LayoutGraph, model: LayoutModel): string[] {
     add(g.id, g.id, placed);
     if (g.title && placed) add(`title of ${g.id}`, undefined, { ...placed.title, ...g.title });
   }
-  for (const e of graph.edges) {
-    const points = model.edges.get(e.id)?.points ?? [];
-    const open = new Set([...groupsAround(graph, e.source), ...groupsAround(graph, e.target)]);
-    for (const w of walls) {
-      if (w.id !== undefined && open.has(w.id)) continue;
-      if (points.some((p, i) => i > 0 && enters(w.r, points[i - 1]!, p)))
-        out.push(`${e.id} x ${w.name}`);
-    }
-  }
-  return out;
+  return walls;
 }
 
 /**

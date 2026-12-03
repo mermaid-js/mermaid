@@ -75,30 +75,46 @@ function atTitle(end: End, side: Side, at: number): boolean {
  * an `inside` end), else for the target, whose ports point the way the route arrives.
  */
 export function portsOf(l: Lattice, end: End, leaving: boolean): Port[] {
+  // The route runs out of the box at its source and into it at its target, or the other way
+  // round where it runs inside the box.
+  return SIDES.flatMap((side, outward) =>
+    sidePorts(l, end, side, leaving !== end.inside ? outward : outward ^ 2)
+  );
+}
+
+/** One side of a box on the lattice. */
+interface SideLine {
+  /** The lattice lines that cross the side, and the stretch of them the side spans. */
+  lines: Float64Array;
+  lo: number;
+  hi: number;
+  /** A crossing on the side is `base + k * stride` for the crossing line `k`. */
+  base: number;
+  stride: number;
+}
+
+function sideLine(l: Lattice, b: Rect, side: Side): SideLine {
+  if (side === 'left' || side === 'right') {
+    const base = lowerBound(l.xs, side === 'left' ? b.x0 : b.x1);
+    return { lines: l.ys, lo: b.y0, hi: b.y1, base, stride: l.nx };
+  }
+  const base = lowerBound(l.ys, side === 'top' ? b.y0 : b.y1) * l.nx;
+  return { lines: l.xs, lo: b.x0, hi: b.x1, base, stride: 1 };
+}
+
+/** The ports on one `side` of `end`, for a route that runs in direction `dir` there. */
+function sidePorts(l: Lattice, end: End, side: Side, dir: number): Port[] {
   const out: Port[] = [];
-  const b = end.box;
-  SIDES.forEach((side, outward) => {
-    const upright = side === 'left' || side === 'right';
-    const lines = upright ? l.ys : l.xs;
-    const [lo, hi] = upright ? [b.y0, b.y1] : [b.x0, b.x1];
-    const clear = Math.min(CORNER, (hi - lo) / 2);
-    const fixed = upright
-      ? lowerBound(l.xs, side === 'left' ? b.x0 : b.x1)
-      : lowerBound(l.ys, side === 'top' ? b.y0 : b.y1) * l.nx;
-    const want = upright ? end.want.y : end.want.x;
-    // The route runs out of the box at its source and into it at its target, or the other way
-    // round where it runs inside the box.
-    const dir = leaving !== end.inside ? outward : outward ^ 2;
-    for (let k = lowerBound(lines, lo + clear - 1e-9); k < lines.length; k++) {
-      const at = lines[k]!;
-      if (at > hi - clear + 1e-9) break;
-      const cost =
-        PRICE.off * Math.abs(at - want) +
-        crowding(end, side, at) +
-        (atTitle(end, side, at) ? PRICE.title : 0);
-      out.push({ at: upright ? k * l.nx + fixed : fixed + k, dir, cost });
-    }
-  });
+  const { lines, lo, hi, base, stride } = sideLine(l, end.box, side);
+  const clear = Math.min(CORNER, (hi - lo) / 2);
+  const want = stride === 1 ? end.want.x : end.want.y;
+  for (let k = lowerBound(lines, lo + clear - 1e-9); k < lines.length; k++) {
+    const at = lines[k]!;
+    if (at > hi - clear + 1e-9) break;
+    const title = atTitle(end, side, at) ? PRICE.title : 0;
+    const cost = PRICE.off * Math.abs(at - want) + crowding(end, side, at) + title;
+    out.push({ at: base + k * stride, dir, cost });
+  }
   return out;
 }
 

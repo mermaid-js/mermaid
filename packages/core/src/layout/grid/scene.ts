@@ -7,7 +7,7 @@
 import type { LayoutGraph, LayoutModel, Point, Size } from '../types.ts';
 import type { Rect } from './edges.ts';
 
-export interface Box extends Rect {
+export interface SceneBox extends Rect {
   id: string;
   kind: 'node' | 'group' | 'title';
   /** The index of the group around it; -1 at the top level. A title's is its own group. */
@@ -16,7 +16,7 @@ export interface Box extends Rect {
 
 export interface Scene {
   /** Groups from the outermost in, then titles, then nodes: the order they are painted in. */
-  boxes: Box[];
+  boxes: SceneBox[];
   /** A node's or a group's index in `boxes`, by id. */
   at: Map<string, number>;
   /** The nodes and groups directly in each group, and at the top level (-1). */
@@ -39,11 +39,11 @@ export function buildScene(
   depth: ReadonlyMap<string, number>
 ): Scene {
   const groups = [...graph.groups].sort((a, b) => depth.get(a.id)! - depth.get(b.id)!);
-  const boxes: Box[] = [];
+  const boxes: SceneBox[] = [];
   const at = new Map<string, number>();
   const children = new Map<number, number[]>([[-1, []]]);
   const titles = new Map<number, number>();
-  const add = (id: string, kind: Box['kind'], r: Rect, parent: string | undefined): void => {
+  const add = (id: string, kind: SceneBox['kind'], r: Rect, parent: string | undefined): void => {
     // A parent that is no group is the top level, as in placement.
     const up = parent !== undefined && depth.has(parent) ? at.get(parent)! : -1;
     if (kind === 'title') titles.set(up, boxes.length);

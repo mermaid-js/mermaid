@@ -208,10 +208,18 @@ export function placeLabels(
       : middle(placed.points, e.label, walls);
     all.push(rectAt(placed.label, e.label));
   }
+  // An end label clears the nodes and every label, but not a title: it sits at its box.
+  placeEndLabels(
+    graph,
+    model,
+    all.filter((_, i) => i < walls.nodes || i >= walls.nodes + titles(graph))
+  );
+}
+
+/** Places every end label of `model` clear of `taken`, which it adds each one to. */
+function placeEndLabels(graph: LayoutGraph, model: LayoutModel, taken: Rect[]): void {
   const out = graph.metrics?.endLabelAlong ?? ALONG;
   const head = graph.headRoom ?? 0;
-  // An end label clears the nodes and every label, but not a title: it sits at its box.
-  const taken = all.filter((_, i) => i < walls.nodes || i >= walls.nodes + titles(graph));
   for (const e of graph.edges) {
     const placed = model.edges.get(e.id)!;
     for (const [key, size, points, side, room] of [
