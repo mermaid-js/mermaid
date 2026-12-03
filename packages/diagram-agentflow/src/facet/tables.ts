@@ -19,7 +19,8 @@ import { T } from '../parser/tokens.ts';
 
 /** Statement and clause keywords, in the order they are offered. */
 export const KEYWORDS = /* @__PURE__ */ flowKeywordItems(T, [
-  { kind: T.Graph, label: 'agentflow-beta' },
+  // The header keyword; its alias `agentflow-beta` is read, not offered.
+  { kind: T.Graph, label: 'agentflow' },
   { kind: T.Flow, label: 'flow' },
   { kind: T.Connector, label: 'connector' },
   { kind: T.Global, label: 'global' },

@@ -79,15 +79,36 @@ describe('agentflow diagrams through the public API (#550)', () => {
     // c4-beta (spec #730) sits right after it, before c4.
     expect(types.indexOf('c4beta')).toBe(types.indexOf('agentflow') + 1);
     expect(DETECTORS.find((d) => d.type === 'agentflow')?.pattern.source).toBe(
-      '^\\s*agentflow-beta\\b'
+      '^\\s*agentflow(?:-beta)?(?=\\s|;|$)'
     );
     const m = createMermaid();
-    // Case-sensitive, with a word boundary, as v12's `/^\s*agentflow-beta\b/`.
+    // Case-sensitive, before a blank, a `;` or the end, as mermaid 12.4.0's detector: `agentflow`,
+    // with `agentflow-beta` as its alias (mermaid-js/mermaid-v13#1640).
     expect(m.detectType('  agentflow-beta LR\n  a')).toBe('agentflow');
     expect(m.detectType('agentflow-beta\n  a')).toBe('agentflow');
     expect(() => m.detectType('agentflow-betas\n  a')).toThrow();
-    expect(() => m.detectType('agentflow\n  a')).toThrow();
+    expect(m.detectType('agentflow\n  a')).toBe('agentflow');
+    expect(m.detectType('\n  agentflow LR\n  a')).toBe('agentflow');
+    expect(() => m.detectType('agentflows\n  a')).toThrow();
+    expect(() => m.detectType('agentflow-alpha\n  a')).toThrow();
+    expect(() => m.detectType('agentflow_beta\n  a')).toThrow();
+    expect(m.detectType('flowchart TB\n  agentflow --> b')).toBe('flowchart-v2');
     expect(() => m.detectType('Agentflow-beta\n  a')).toThrow();
+  });
+
+  it('renders under the `agentflow` header as under its alias `agentflow-beta`', async () => {
+    // mermaid 12.4.0 (mermaid-js/mermaid#8834): detection is the one thing a parser spec cannot see.
+    const m = createMermaid();
+    expect(TEXT.startsWith('agentflow-beta LR')).toBe(true);
+    const beta = await m.render('k1', TEXT);
+    const bare = await m.render('k1', TEXT.replace('agentflow-beta', 'agentflow'));
+    expect(bare.diagramType).toBe('agentflow');
+    expect(bare.warnings).toEqual([]);
+    expect(bare.svg).toBe(beta.svg);
+    // After the header, `agentflow` is a node id.
+    const node = await m.render('k2', 'agentflow LR\n  agentflow --> b\n');
+    expect(node.svg).toContain('>agentflow</text>');
+    expect(count(node.svg, /<path class="flowchart-link /g)).toBe(1);
   });
 
   it('rejects what v12 rejects; a removed shape still renders, with a warning (D461)', async () => {

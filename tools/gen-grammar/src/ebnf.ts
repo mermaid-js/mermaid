@@ -12,7 +12,9 @@
  * - `<a,b>` lists the modes a rule applies in, `<*>` every mode; no list means INITIAL.
  * - The first rule (in file order) that matches at the current offset wins, as in jison.
  * - NAME `-` emits no token. Actions: `push(m)`, `pop`, `push-once(m)` (push only the first
- *   time the rule fires), `empty` (the token's image is empty), `fold` (line breaks and the
+ *   time a `push-once(m)` rule fires: jison's `firstGraph`), `once` (the rule matches only
+ *   until a `push-once` rule has fired; the rules after it then read its text),
+ *   `empty` (the token's image is empty), `fold` (line breaks and the
  *   blanks after them read as `<br/>`), `attach-next` / `attach-prev` (a `-` rule whose text
  *   counts towards the next / previous token's range, e.g. the quotes around a string).
  * - `:scope` is the highlighting scope (keyword, string, operator, …) for the highlighters.
@@ -31,7 +33,7 @@
  */
 
 export interface LexAction {
-  op: 'push' | 'pop' | 'push-once' | 'empty' | 'fold' | 'attach-next' | 'attach-prev';
+  op: 'push' | 'pop' | 'push-once' | 'once' | 'empty' | 'fold' | 'attach-next' | 'attach-prev';
   mode?: string;
 }
 
@@ -203,7 +205,7 @@ function tokenize(src: string): { toks: Tok[]; fileDoc: string | undefined } {
   return { toks: st.toks, fileDoc: st.fileDoc };
 }
 
-const ACTIONS = new Set(['pop', 'empty', 'fold', 'attach-next', 'attach-prev']);
+const ACTIONS = new Set(['pop', 'once', 'empty', 'fold', 'attach-next', 'attach-prev']);
 const CLOSER: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
 
 /** Recursive descent over the token list; the lexer and grammar sections fill the lists. */

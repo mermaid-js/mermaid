@@ -3,8 +3,10 @@
  * (DESIGN §4.3). A dialect of the flow family's lexer, which agentflow shares with flowchart (D595,
  * amending D467's copy; itself a port of the reference implementation's), cut down by the jison
  * diff between `agentflow.jison` and `flow.jison`:
- * - no `subgraph`, `graph`, `flowchart` or `swimlane-beta`; `agentflow-beta` opens the
- *   direction state, and `flow`, `connector`, `global\b[ \t]*` and `end\b[ \t]*` are keywords;
+ * - no `subgraph`, `graph`, `flowchart` or `swimlane-beta`; the header keyword is `agentflow`
+ *   before a blank, a `;` or the end, or its alias `agentflow-beta` (mermaid 12.4.0). The first
+ *   one opens the direction state; a later `agentflow` is a node string. `flow`, `connector`,
+ *   `global\b[ \t]*` and `end\b[ \t]*` are keywords;
  * - links are `--+[x>]`, `--` (opening edge text, closed by `--+[x>]`) and `-.+-` only: no
  *   `[xo<]` prefixes, no thick, dotted-open or invisible links, no thick or dotted edge text;
  * - `SPACE` is one blank a token;
@@ -33,6 +35,7 @@ import {
   isSpace,
   Kind,
   LBRACE,
+  LOWER_A,
   LOWER_X,
   PERCENT,
   RPAREN,
@@ -63,6 +66,9 @@ export interface LinkEnds {
   dotted: number;
 }
 
+/** The header keyword; `agentflow-beta`, in the keywords below, is its alias. */
+const BARE_HEADER = 'agentflow';
+
 const KEYWORDS = /* @__PURE__ */ flowKeywords([
   ['agentflow-beta', T.Graph, 'graph'],
   ['connector', T.Connector],
@@ -91,7 +97,7 @@ const DIALECT: FlowLexerDialect = {
 
 /**
  * Lex the agentflow body `src[from…]`. `view` comes from `agentflowSourceView`. With
- * `graphKeyword` false, an `agentflow-beta` keyword no longer opens the direction state (used
+ * `graphKeyword` false, a header keyword no longer opens the direction state (used
  * when lexing restarts mid-document after an error). With a `probe`, the start condition at
  * the probe's offset is recorded as its mode.
  */
@@ -216,9 +222,31 @@ class AgentflowLexer extends FlowLexer {
     return true;
   }
 
-  /** A comment before the header keyword, whatever it holds (D691); then the family's rules. */
+  /**
+   * `"agentflow"(?=[\s;]|$)` at p (mermaid 12.4.0): the header keyword the first time a header
+   * keyword is read, where it opens the direction state; after that a node string. No rule
+   * before it in v12's grammar matches this text, so it is tried first.
+   */
+  private bareHeader(): boolean {
+    const e = this.p + BARE_HEADER.length;
+    if (!this.text.startsWith(BARE_HEADER, this.p)) return false;
+    if (e < this.n) {
+      const c = this.text.charCodeAt(e);
+      if (c !== SEMI && !isSpace(c)) return false;
+    }
+    if (!this.firstGraph) return this.token(T.NodeString, BARE_HEADER.length);
+    this.firstGraph = false;
+    this.pushState(S.dir);
+    return this.token(T.Graph, BARE_HEADER.length);
+  }
+
+  /**
+   * A comment before the header keyword, whatever it holds (D691), and the bare header keyword;
+   * then the family's rules.
+   */
   protected override initial(c: number): boolean {
     if (this.firstGraph && (c === PERCENT || isBlank(c)) && this.comment()) return true;
+    if (c === LOWER_A && this.bareHeader()) return true;
     return super.initial(c);
   }
 

@@ -31,9 +31,14 @@ import { agreement, corpus, highlighters, ROOT } from './agreement-testing.ts';
  * highlighters as none (`header-cr`), and `%%{ }`, which is no directive to v12 but one to
  * TextMate and Monarch (`comment-directive-like`). TextMate and Monarch also read a line at a
  * time, so they cannot see that the header is still to come and colour the comments of D691 as
- * a `direction` or a link id (`header-comment-…`).
+ * a `direction` or a link id (`header-comment-…`). For the same reason they cannot see that the
+ * header has already come: a node called `agentflow` that a blank follows is coloured as the
+ * header keyword, with a direction after it (`keyword-…: node id agentflow`,
+ * mermaid-js/mermaid-v13#1640). The lexer and the grammar read it as a node id.
  */
 const HIGHLIGHTERS_DIFFER = new Set([
+  'agentflow-cases/keyword-bare: node id agentflow',
+  'agentflow-cases/keyword-beta: node id agentflow',
   'agentflow-cases/header-cr',
   'agentflow-cases/comment-directive-like',
   'agentflow-cases/header-comment-direction',

@@ -8,7 +8,7 @@
  * (a node, a flow, an edge), then `shape:` values (the six kind aliases first), a flow's
  * `view: collapsed` and an edge's values. Where a link may start: the three links.
  *
- * Probe edges, as flowchart's: `agentflow-beta |` at the end of the text probes as a statement
+ * Probe edges, as flowchart's: `agentflow |` at the end of the text probes as a statement
  * start, so the header line is checked by position; `A --|` probes as edge text, so the rest
  * of the arrow is offered from the link start token; shape data is one token, so the
  * replacement range is worked out from its text; label and string modes get nothing; an arrow

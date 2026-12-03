@@ -30,14 +30,22 @@ export interface ModeLexer {
   rulesFor(mode: string): LexRule[];
 }
 
-/** The first rule of `rules` that matches at `p`, with its text. */
+/** A `once` rule: it matches only until a `push-once` rule has fired. */
+const isOnce = (r: LexRule): boolean => r.actions.some((a) => a.op === 'once');
+
+/**
+ * The first rule of `rules` that matches at `p`, with its text. `spent`: a `push-once` rule
+ * has fired, so the `once` rules no longer match.
+ */
 function firstMatch(
   rules: readonly LexRule[],
   compiled: ReadonlyMap<LexRule, RegExp>,
   text: string,
-  p: number
+  p: number,
+  spent: boolean
 ): { rule: LexRule; match: string } | undefined {
   for (const r of rules) {
+    if (spent && isOnce(r)) continue;
     const re = compiled.get(r) as RegExp;
     re.lastIndex = p;
     const m = re.exec(text);
@@ -46,8 +54,11 @@ function firstMatch(
   return undefined;
 }
 
-/** Run a rule's actions on the mode stack; the token's image (`empty` and `fold` change it). */
-function runActions(rule: LexRule, match: string, stack: string[], fired: Set<LexRule>): string {
+/**
+ * Run a rule's actions on the mode stack; the token's image (`empty` and `fold` change it).
+ * `fired` holds the modes a `push-once` rule has pushed.
+ */
+function runActions(rule: LexRule, match: string, stack: string[], fired: Set<string>): string {
   let image = match;
   for (const a of rule.actions) {
     switch (a.op) {
@@ -55,7 +66,8 @@ function runActions(rule: LexRule, match: string, stack: string[], fired: Set<Le
         stack.push(a.mode as string);
         break;
       case 'push-once':
-        if (!fired.has(rule)) stack.push(a.mode as string);
+        if (!fired.has(a.mode as string)) stack.push(a.mode as string);
+        fired.add(a.mode as string);
         break;
       case 'pop':
         if (stack.length > 1) stack.pop();
@@ -66,6 +78,7 @@ function runActions(rule: LexRule, match: string, stack: string[], fired: Set<Le
       case 'fold':
         image = image.replace(/\n\s*/g, '<br/>');
         break;
+      case 'once':
       case 'attach-next':
       case 'attach-prev':
         break;
@@ -92,7 +105,7 @@ export function buildLexer(g: Grammar): ModeLexer {
     lex(text) {
       const tokens: LexToken[] = [];
       const stack = ['INITIAL'];
-      const fired = new Set<LexRule>();
+      const fired = new Set<string>();
       let p = 0;
       let done = false;
       let pendingStart: number | undefined;
@@ -100,7 +113,7 @@ export function buildLexer(g: Grammar): ModeLexer {
       while (!done) {
         if (p >= text.length) done = true;
         const mode = stack[stack.length - 1] ?? 'INITIAL';
-        const found = firstMatch(rulesFor(mode), compiled, text, p);
+        const found = firstMatch(rulesFor(mode), compiled, text, p, fired.size > 0);
         if (!found) {
           if (p >= text.length) break;
           return { tokens, error: p };
@@ -110,7 +123,6 @@ export function buildLexer(g: Grammar): ModeLexer {
         const end = p + match.length;
         const before = stack.length + stack.join();
         const image = runActions(rule, match, stack, fired);
-        fired.add(rule);
         if (rule.name !== undefined) {
           tokens.push({
             name: rule.name,

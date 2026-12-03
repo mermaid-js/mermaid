@@ -31,7 +31,8 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['flowchart-elk', '^\\s*flowchart-elk', ''],
   ['mindmap', '^\\s*mindmap', ''],
   ['architecture', '^\\s*architecture', ''],
-  ['agentflow', '^\\s*agentflow-beta\\b', ''],
+  // mermaid 12.4.0's (mermaid-js/mermaid#8834): `agentflow`, with `agentflow-beta` as its alias.
+  ['agentflow', '^\\s*agentflow(?:-beta)?(?=\\s|;|$)', ''],
   // c4-beta (spec #730): a type v12 12.2.0 lacks, so `detection.spec.ts` has no oracle for it. It
   // sits before `c4`, as the prototype orders them. The pattern and D451's are disjoint.
   ['c4beta', '^\\s*c4-beta(?![\\w-])', ''],

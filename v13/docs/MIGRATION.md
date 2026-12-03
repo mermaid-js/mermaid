@@ -2880,9 +2880,11 @@ no per-call options (D319, D302).
 
 ## Agentflow
 
-- **Detection** is v12's: `agentflow-beta` (`/^\s*agentflow-beta\b/`, case-sensitive), fourth
-  in detection order, after `architecture` and before `c4`. `agentflow` alone and
-  `agentflow-betas` are not agentflow diagrams.
+- **Detection** is v12's, as of mermaid 12.4.0: `agentflow`, or its alias `agentflow-beta`,
+  before a blank, a `;` or the end (`/^\s*agentflow(?:-beta)?(?=\s|;|$)/`, case-sensitive),
+  fourth in detection order, after `architecture` and before `c4`. `agentflows`,
+  `agentflow-alpha` and `agentflow-betas` are not agentflow diagrams. After the header,
+  `agentflow` is an ordinary node id.
 - **Syntax** is v12's (the grammar is in [syntax/agentflow.md](./syntax/agentflow.md)), and
   every error is reported, not only the first (R-PARSE-4). Two inputs read differently: a lone
   `%` in a label (`a[50% done]`) is label text (D463), where v12 rejects the diagram; `%%` is
