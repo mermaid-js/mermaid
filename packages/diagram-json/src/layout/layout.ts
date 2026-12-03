@@ -214,6 +214,24 @@ function targetPort(
   return { offset, side: direction === 'LR' ? 'left' : 'right' };
 }
 
+function pushRowEdges(
+  box: BoxView,
+  { row, y, height }: BoxView['rows'][number],
+  byId: ReadonlyMap<string, BoxView>,
+  direction: Dir,
+  includeAliases: boolean,
+  edges: LayoutEdge[]
+): void {
+  const offset = y + height / 2;
+  const targets = row.children ?? (includeAliases ? row.aliases : undefined);
+  if (!targets) return;
+  const makeId = row.children ? edgeId : (id: string) => aliasEdgeId(row.ast, id);
+  for (const id of targets) {
+    const child = byId.get(id);
+    if (child) edges.push(edge(makeId(child.id), box, child, offset, direction));
+  }
+}
+
 /**
  * An edge from each row with boxes of its own to each of them; the items of an array that fans
  * out share their row's port. It leaves the row's middle on the side that faces the child, and
@@ -223,19 +241,7 @@ function edgesOf(boxes: readonly BoxView[], direction: Dir, includeAliases = tru
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const edges: LayoutEdge[] = [];
   for (const box of boxes) {
-    for (const { row, y, height } of box.rows) {
-      const offset = y + height / 2;
-      for (const id of row.children ?? []) {
-        const child = byId.get(id);
-        if (child) edges.push(edge(edgeId(child.id), box, child, offset, direction));
-      }
-      if (!includeAliases) continue;
-      for (const id of row.aliases ?? []) {
-        const target = byId.get(id);
-        if (target)
-          edges.push(edge(aliasEdgeId(row.ast, target.id), box, target, offset, direction));
-      }
-    }
+    for (const rv of box.rows) pushRowEdges(box, rv, byId, direction, includeAliases, edges);
   }
   return edges;
 }
@@ -323,35 +329,48 @@ export function prepareJson(
   return { boxes, graph };
 }
 
+function boxHasSingleTarget(box: BoxView): boolean {
+  const targets = new Set<string>();
+  for (const { row } of box.rows) {
+    for (const id of row.children ?? row.aliases ?? []) targets.add(id);
+  }
+  return targets.size === 1;
+}
+
+function pushRowAliasSpecs(
+  box: BoxView,
+  { row, y, height }: BoxView['rows'][number],
+  byId: ReadonlyMap<string, BoxView>,
+  direction: Dir,
+  singleTargetOfBox: boolean,
+  specs: AliasEdgeSpec[]
+): void {
+  const targets = row.aliases;
+  if (!targets?.length) return;
+  const sourceOffset = y + height / 2;
+  for (const id of targets) {
+    const targetBox = byId.get(id);
+    if (!targetBox) continue;
+    const tp = targetPort(targetBox, direction);
+    specs.push({
+      id: aliasEdgeId(row.ast, targetBox.id),
+      source: box.id,
+      target: targetBox.id,
+      sourceOffset,
+      targetSide: tp.side,
+      targetOffset: tp.offset,
+      rowTargets: targets,
+      singleTargetOfBox,
+    });
+  }
+}
+
 function aliasSpecsOf(boxes: readonly BoxView[], direction: Dir): AliasEdgeSpec[] {
+  const byId = new Map(boxes.map((b) => [b.id, b]));
   const specs: AliasEdgeSpec[] = [];
   for (const box of boxes) {
-    const facingTargets = new Set<string>();
-    for (const { row } of box.rows) {
-      for (const id of row.children ?? []) facingTargets.add(id);
-      for (const id of row.aliases ?? []) facingTargets.add(id);
-    }
-    const singleTargetOfBox = facingTargets.size === 1;
-    for (const { row, y, height } of box.rows) {
-      const targets = row.aliases ?? [];
-      if (targets.length === 0) continue;
-      const sourceOffset = y + height / 2;
-      for (const id of targets) {
-        const targetBox = boxes.find((b) => b.id === id);
-        if (!targetBox) continue;
-        const tp = targetPort(targetBox, direction);
-        specs.push({
-          id: aliasEdgeId(row.ast, targetBox.id),
-          source: box.id,
-          target: targetBox.id,
-          sourceOffset,
-          targetSide: tp.side,
-          targetOffset: tp.offset,
-          rowTargets: targets,
-          singleTargetOfBox,
-        });
-      }
-    }
+    const single = boxHasSingleTarget(box);
+    for (const rv of box.rows) pushRowAliasSpecs(box, rv, byId, direction, single, specs);
   }
   return specs;
 }

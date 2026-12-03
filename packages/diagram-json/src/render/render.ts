@@ -109,6 +109,9 @@ function byDepth(
  * Every theme variable the body uses, looked up before the root is written, so the root
  * `style` declares exactly the aliases used (`theme.rootStyle()`).
  */
+const rowConnects = (row: BoxView['rows'][number]['row']): boolean =>
+  row.children !== undefined || row.aliases !== undefined;
+
 function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
   const values = new Map<RowKind, Color>();
   const depths = new Set<number>();
@@ -122,7 +125,7 @@ function paints(theme: ThemeOf, boxes: readonly BoxView[]): Paints {
     folded ||= box.stub === true;
     for (const row of box.rows) {
       if (!values.has(row.kind)) values.set(row.kind, theme.color(VALUE_COLOR[row.kind]));
-      joined ||= row.children !== undefined || row.aliases !== undefined;
+      joined ||= rowConnects(row);
       folded ||= row.folded === true;
       indexed ||= row.index === true;
     }
@@ -412,6 +415,11 @@ function rule(w: SvgWriter, cls: string, x1: number, x2: number, y: number, attr
   });
 }
 
+const rowValueClass = (row: BoxView['rows'][number]['row']): string =>
+  row.alias && row.kind !== 'alias'
+    ? `json-value json-${row.kind} json-alias`
+    : `json-value json-${row.kind}`;
+
 /** A row's rule, key and value, inside its group. */
 function drawRow(w: SvgWriter, view: BoxView, i: number, paint: Paints): void {
   const row = view.rows[i]!;
@@ -446,12 +454,8 @@ function drawRow(w: SvgWriter, view: BoxView, i: number, paint: Paints): void {
       'stroke-width': M.rule,
     });
   }
-  const valueCls =
-    row.row.alias && kind !== 'alias'
-      ? `json-value json-${kind} json-alias`
-      : `json-value json-${kind}`;
   text(w, row.value, view.valueX + row.offset, y, {
-    class: valueCls,
+    class: rowValueClass(row.row),
     fill: paint.value(kind),
     // `null` is in italics (D795); the layout measured it so.
     'font-style': kind === 'null' ? 'italic' : undefined,

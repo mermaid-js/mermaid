@@ -12,7 +12,7 @@
  * marker.
  */
 import { codePointEnd } from '@mermaid-js/core/parser-kit';
-import type { JsonModel, JsonValue } from '../model.ts';
+import type { JsonAlias, JsonModel, JsonValue } from '../model.ts';
 import { ROOT_PATH } from '../parser/path.ts';
 
 /** What a row's value is drawn as: a scalar by its type, a summary of a nested value, an empty one, or an alias. */
@@ -133,7 +133,7 @@ function targetBoxIds(target: JsonValue): readonly string[] {
 
 /** A scalar or empty collection drawn with its `*name` marker (D870). */
 function markedCell(
-  target: JsonValue,
+  target: Exclude<JsonValue, JsonAlias>,
   name: string
 ): Pick<JsonRow, 'text' | 'lines' | 'kind' | 'alias' | 'swatchText'> {
   const base = cell(target);
@@ -153,8 +153,8 @@ function markedCell(
   };
 }
 
-/** A value as its row draws it. */
-function cell(value: JsonValue): Pick<JsonRow, 'text' | 'lines' | 'kind'> {
+/** A non-alias value as its row draws it. */
+function cell(value: Exclude<JsonValue, JsonAlias>): Pick<JsonRow, 'text' | 'lines' | 'kind'> {
   switch (value.type) {
     case 'string': {
       if (value.multiline) {
@@ -178,8 +178,6 @@ function cell(value: JsonValue): Pick<JsonRow, 'text' | 'lines' | 'kind'> {
       return value.items.length === 0
         ? { text: '[ ]', kind: 'empty' }
         : { text: `[${count(value.items.length, 'item')}]`, kind: 'summary' };
-    case 'alias':
-      return { text: `*${value.name}`, kind: 'alias' };
   }
 }
 
@@ -189,7 +187,8 @@ function aliasCell(
 ): Pick<JsonRow, 'text' | 'lines' | 'kind' | 'alias' | 'swatchText' | 'aliases'> {
   if (value.scalar) return markedCell(value.scalar, value.name);
   const target = byAst.get(value.target);
-  if (!target) return { text: `*${value.name}`, kind: 'alias', alias: true };
+  if (!target || target.type === 'alias')
+    return { text: `*${value.name}`, kind: 'alias', alias: true };
   const targets = targetBoxIds(target);
   if (targets.length === 0) return markedCell(target, value.name);
   return { text: `*${value.name}`, kind: 'alias', alias: true, aliases: targets };

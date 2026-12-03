@@ -75,24 +75,19 @@ function facingSide(spec: AliasEdgeSpec, model: LayoutModel): Side {
   return model.direction === 'RL' ? 'left' : 'right';
 }
 
-function rectOf(id: string, n: LayoutModelNode): BoxRect {
-  return {
-    id,
-    x0: n.x - n.width / 2,
-    y0: n.y - n.height / 2,
-    x1: n.x + n.width / 2,
-    y1: n.y + n.height / 2,
-  };
-}
+const rectOf = (id: string, n: LayoutModelNode): BoxRect => ({
+  id,
+  x0: n.x - n.width / 2,
+  y0: n.y - n.height / 2,
+  x1: n.x + n.width / 2,
+  y1: n.y + n.height / 2,
+});
 
-function segHitsRect(u: Point, v: Point, r: BoxRect, pad: number): boolean {
-  return (
-    Math.min(u.x, v.x) < r.x1 + pad &&
-    Math.max(u.x, v.x) > r.x0 - pad &&
-    Math.min(u.y, v.y) < r.y1 + pad &&
-    Math.max(u.y, v.y) > r.y0 - pad
-  );
-}
+const segHitsRect = (u: Point, v: Point, r: BoxRect, pad: number): boolean =>
+  Math.min(u.x, v.x) < r.x1 + pad &&
+  Math.max(u.x, v.x) > r.x0 - pad &&
+  Math.min(u.y, v.y) < r.y1 + pad &&
+  Math.max(u.y, v.y) > r.y0 - pad;
 
 function segmentDir(u: Point, v: Point): Point | undefined {
   const dx = v.x - u.x;
@@ -132,6 +127,27 @@ function endpointsMatch(
   );
 }
 
+const isAxisAligned = (u: Point, v: Point): boolean =>
+  Math.abs(u.x - v.x) < 0.01 || Math.abs(u.y - v.y) < 0.01;
+
+function segmentHitsAnyRect(
+  u: Point,
+  v: Point,
+  touchId: string | undefined,
+  rects: readonly BoxRect[]
+): boolean {
+  for (const r of rects) {
+    const pad = r.id === touchId ? -0.5 : 0.5;
+    if (segHitsRect(u, v, r, pad)) return true;
+  }
+  return false;
+}
+
+function edgeTouchId(i: number, len: number, source: string, target: string): string | undefined {
+  if (i === 0) return source;
+  return i + 1 === len - 1 ? target : undefined;
+}
+
 function segmentsClear(
   pts: readonly RoutePoint[],
   source: string,
@@ -142,15 +158,11 @@ function segmentsClear(
   for (let i = 0; i + 1 < pts.length; i++) {
     const u = pts[i]!;
     const v = pts[i + 1]!;
-    if (Math.abs(u.x - v.x) >= 0.01 && Math.abs(u.y - v.y) >= 0.01) return false;
+    if (!isAxisAligned(u, v)) return false;
     const dir = segmentDir(u, v);
     if (dir && prev && dir.x * prev.x + dir.y * prev.y < 0) return false;
     if (dir) prev = dir;
-    for (const r of rects) {
-      const endTouch =
-        (i === 0 && r.id === source) || (i + 1 === pts.length - 1 && r.id === target);
-      if (segHitsRect(u, v, r, endTouch ? -0.5 : 0.5)) return false;
-    }
+    if (segmentHitsAnyRect(u, v, edgeTouchId(i, pts.length, source, target), rects)) return false;
   }
   return true;
 }
@@ -181,6 +193,20 @@ function addWalls(pts: readonly Point[], walls: WallSeg[]): void {
   }
 }
 
+function axisSlice(p: Point, out: Point, r: BoxRect) {
+  if (out.x !== 0) {
+    return { cross: p.y, c0: r.y0, c1: r.y1, main: p.x, sign: out.x, b0: r.x0, b1: r.x1 };
+  }
+  return { cross: p.x, c0: r.x0, c1: r.x1, main: p.y, sign: out.y, b0: r.y0, b1: r.y1 };
+}
+
+function clearanceAhead(p: Point, out: Point, r: BoxRect): number | undefined {
+  const s = axisSlice(p, out, r);
+  if (s.cross < s.c0 - 2 || s.cross > s.c1 + 2) return undefined;
+  const d = s.sign > 0 ? s.b0 - s.main : s.main - s.b1;
+  return d > 0 ? d - 3 : undefined;
+}
+
 function safeStub(
   p: Point,
   side: Side,
@@ -192,13 +218,8 @@ function safeStub(
   const out = OUTWARD[side];
   for (const r of rects) {
     if (r.id === selfId) continue;
-    if (out.x !== 0 && p.y >= r.y0 - 2 && p.y <= r.y1 + 2) {
-      const d = out.x > 0 ? r.x0 - p.x : p.x - r.x1;
-      if (d > 0) limit = Math.min(limit, d - 3);
-    } else if (out.y !== 0 && p.x >= r.x0 - 2 && p.x <= r.x1 + 2) {
-      const d = out.y > 0 ? r.y0 - p.y : p.y - r.y1;
-      if (d > 0) limit = Math.min(limit, d - 3);
-    }
+    const gap = clearanceAhead(p, out, r);
+    if (gap !== undefined) limit = Math.min(limit, gap);
   }
   return Math.max(2, Math.min(desired, limit > 0 ? limit : desired));
 }
@@ -208,19 +229,17 @@ function stepOut(p: Point, side: Side, dist: number): Point {
   return { x: p.x + out.x * dist, y: p.y + out.y * dist };
 }
 
+function keepCoord(prev: number | undefined, v: number, keepA: number, keepB: number): boolean {
+  if (prev !== undefined && Math.abs(v - prev) < EPS) return false;
+  return (
+    prev === undefined || v - prev >= 0.5 || Math.abs(v - keepA) < EPS || Math.abs(v - keepB) < EPS
+  );
+}
+
 function dedupeCoords(values: number[], keepA: number, keepB: number): number[] {
-  const sorted = [...values].sort((a, b) => a - b);
   const out: number[] = [];
-  for (const v of sorted) {
-    if (
-      out.length === 0 ||
-      v - out.at(-1)! >= 0.5 ||
-      Math.abs(v - keepA) < EPS ||
-      Math.abs(v - keepB) < EPS
-    ) {
-      if (out.length > 0 && Math.abs(v - out.at(-1)!) < EPS) continue;
-      out.push(v);
-    }
+  for (const v of [...values].sort((a, b) => a - b)) {
+    if (keepCoord(out.at(-1), v, keepA, keepB)) out.push(v);
   }
   return out;
 }
@@ -260,6 +279,13 @@ function addGapMids(rects: readonly BoxRect[], xAxis: boolean, out: number[]): v
   }
 }
 
+function wallPenalty(w: WallSeg, flat: boolean, a: number, b0: number, b1: number): number {
+  if (w.flat === flat) {
+    return Math.abs(a - w.a) < 4 && b1 > w.b0 - 2 && b0 < w.b1 + 2 ? OVERLAP_COST : 0;
+  }
+  return w.a > b0 && w.a < b1 && a > w.b0 && a < w.b1 ? CROSS_COST : 0;
+}
+
 function segmentWallCost(
   flat: boolean,
   a: number,
@@ -268,13 +294,7 @@ function segmentWallCost(
   walls: readonly WallSeg[]
 ): number {
   let cost = 0;
-  for (const w of walls) {
-    if (w.flat === flat) {
-      if (Math.abs(a - w.a) < 4 && b1 > w.b0 - 2 && b0 < w.b1 + 2) cost += OVERLAP_COST;
-    } else if (w.a > b0 && w.a < b1 && a > w.b0 && a < w.b1) {
-      cost += CROSS_COST;
-    }
-  }
+  for (const w of walls) cost += wallPenalty(w, flat, a, b0, b1);
   return cost;
 }
 
@@ -332,32 +352,63 @@ interface GridContext {
   readonly heap: number[];
 }
 
-function relaxNeighbors(g: GridContext, cur: number, xi: number, yi: number, d: number): void {
-  const { xs, ys, w, h, tx, ty, sSide, tSide, rects, walls, pad, dist, prev, heap } = g;
-  const curCost = dist[cur]!;
-  const backStart = OUTWARD[sSide];
-  const badEnd = OUTWARD[tSide];
-  const u = { x: xs[xi]!, y: ys[yi]! };
-  for (const [dx, dy, nd] of STEP_DIRS) {
-    if (d === 2 && dx === -backStart.x && dy === -backStart.y) continue;
-    const nx = xi + dx;
-    const ny = yi + dy;
-    if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-    if (nx === tx && ny === ty && dx === badEnd.x && dy === badEnd.y) continue;
-    const v = { x: xs[nx]!, y: ys[ny]! };
-    if (rects.some((r) => segHitsRect(u, v, r, pad))) continue;
-    const flat = dy === 0;
-    const a = flat ? u.y : u.x;
-    const b0 = flat ? Math.min(u.x, v.x) : Math.min(u.y, v.y);
-    const b1 = flat ? Math.max(u.x, v.x) : Math.max(u.y, v.y);
-    const turn = d !== 2 && d !== nd ? TURN_COST : 0;
-    const nextCost = curCost + (b1 - b0) + turn + segmentWallCost(flat, a, b0, b1, walls);
-    const next = (ny * w + nx) * 3 + nd;
-    if (nextCost >= dist[next]!) continue;
-    dist[next] = nextCost;
-    prev[next] = cur;
-    heapPush(heap, dist, next);
-  }
+function stepCost(
+  u: Point,
+  v: Point,
+  dy: number,
+  d: number,
+  nd: number,
+  walls: readonly WallSeg[]
+): number {
+  const flat = dy === 0;
+  const a = flat ? u.y : u.x;
+  const b0 = flat ? Math.min(u.x, v.x) : Math.min(u.y, v.y);
+  const b1 = flat ? Math.max(u.x, v.x) : Math.max(u.y, v.y);
+  const turn = d !== 2 && d !== nd ? TURN_COST : 0;
+  return b1 - b0 + turn + segmentWallCost(flat, a, b0, b1, walls);
+}
+
+const inGrid = (g: GridContext, x: number, y: number): boolean =>
+  x >= 0 && x < g.w && y >= 0 && y < g.h;
+
+function canStep(
+  g: GridContext,
+  xi: number,
+  yi: number,
+  d: number,
+  dx: number,
+  dy: number
+): boolean {
+  const backStart = OUTWARD[g.sSide];
+  if (d === 2 && dx === -backStart.x && dy === -backStart.y) return false;
+  const nx = xi + dx;
+  const ny = yi + dy;
+  if (!inGrid(g, nx, ny)) return false;
+  const badEnd = OUTWARD[g.tSide];
+  return !(nx === g.tx && ny === g.ty && dx === badEnd.x && dy === badEnd.y);
+}
+
+function relaxStep(
+  g: GridContext,
+  cur: number,
+  xi: number,
+  yi: number,
+  d: number,
+  step: readonly [number, number, number]
+): void {
+  const [dx, dy, nd] = step;
+  if (!canStep(g, xi, yi, d, dx, dy)) return;
+  const nx = xi + dx;
+  const ny = yi + dy;
+  const u = { x: g.xs[xi]!, y: g.ys[yi]! };
+  const v = { x: g.xs[nx]!, y: g.ys[ny]! };
+  if (g.rects.some((r) => segHitsRect(u, v, r, g.pad))) return;
+  const nextCost = g.dist[cur]! + stepCost(u, v, dy, d, nd, g.walls);
+  const next = (ny * g.w + nx) * 3 + nd;
+  if (nextCost >= g.dist[next]!) return;
+  g.dist[next] = nextCost;
+  g.prev[next] = cur;
+  heapPush(g.heap, g.dist, next);
 }
 
 function tracePath(
@@ -428,9 +479,18 @@ function dijkstraPath(p: SearchParams): Point[] | undefined {
     const xi = cell % w;
     const yi = (cell - xi) / w;
     if (xi === tx && yi === ty) return tracePath(prev, cur, xs, ys, w);
-    relaxNeighbors(g, cur, xi, yi, d);
+    for (const step of STEP_DIRS) relaxStep(g, cur, xi, yi, d, step);
   }
   return undefined;
+}
+
+const isCollinear = (pp: Point, prev: Point, p: Point): boolean =>
+  (Math.abs(pp.x - prev.x) < EPS && Math.abs(prev.x - p.x) < EPS) ||
+  (Math.abs(pp.y - prev.y) < EPS && Math.abs(prev.y - p.y) < EPS);
+
+function stepAxis(i: number, out: readonly Point[], sAxis: 'h' | 'v'): 'h' | 'v' {
+  if (i === 0) return sAxis;
+  return Math.abs(out[i]!.y - out[i - 1]!.y) < EPS ? 'h' : 'v';
 }
 
 function simplify(pts: readonly Point[], sSide: Side): RoutePoint[] {
@@ -439,19 +499,11 @@ function simplify(pts: readonly Point[], sSide: Side): RoutePoint[] {
     const prev = out.at(-1);
     if (prev && Math.hypot(p.x - prev.x, p.y - prev.y) < EPS) continue;
     const pp = out.at(-2);
-    if (pp && prev) {
-      const sameX = Math.abs(pp.x - prev.x) < EPS && Math.abs(prev.x - p.x) < EPS;
-      const sameY = Math.abs(pp.y - prev.y) < EPS && Math.abs(prev.y - p.y) < EPS;
-      if (sameX || sameY) out.pop();
-    }
+    if (pp && prev && isCollinear(pp, prev, p)) out.pop();
     out.push(p);
   }
   const sAxis = OUTWARD[sSide].x !== 0 ? 'h' : 'v';
-  return out.map((p, i) => {
-    if (i === 0) return { x: p.x, y: p.y, axis: sAxis };
-    const q = out[i - 1]!;
-    return { x: p.x, y: p.y, axis: Math.abs(p.y - q.y) < EPS ? 'h' : 'v' };
-  });
+  return out.map((p, i) => ({ x: p.x, y: p.y, axis: stepAxis(i, out, sAxis) }));
 }
 
 interface RouteRequest {
@@ -477,32 +529,46 @@ function routeOne(req: RouteRequest): RoutePoint[] {
   return simplify([ps, ...path, pt], sSide);
 }
 
-function growBounds(model: LayoutModel, padding: number): LayoutModel {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
+interface Bounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+const emptyBounds = (): Bounds => ({
+  minX: Infinity,
+  minY: Infinity,
+  maxX: -Infinity,
+  maxY: -Infinity,
+});
+
+function expandPoint(b: Bounds, x: number, y: number): void {
+  b.minX = Math.min(b.minX, x);
+  b.maxX = Math.max(b.maxX, x);
+  b.minY = Math.min(b.minY, y);
+  b.maxY = Math.max(b.maxY, y);
+}
+
+function contentBounds(model: LayoutModel): Bounds {
+  const b = emptyBounds();
   for (const n of model.nodes.values()) {
-    minX = Math.min(minX, n.x - n.width / 2);
-    maxX = Math.max(maxX, n.x + n.width / 2);
-    minY = Math.min(minY, n.y - n.height / 2);
-    maxY = Math.max(maxY, n.y + n.height / 2);
+    expandPoint(b, n.x - n.width / 2, n.y - n.height / 2);
+    expandPoint(b, n.x + n.width / 2, n.y + n.height / 2);
   }
   for (const e of model.edges.values()) {
-    for (const p of e.points) {
-      minX = Math.min(minX, p.x);
-      maxX = Math.max(maxX, p.x);
-      minY = Math.min(minY, p.y);
-      maxY = Math.max(maxY, p.y);
-    }
+    for (const p of e.points) expandPoint(b, p.x, p.y);
   }
-  if (!Number.isFinite(minX)) return model;
-  const dx = Math.max(0, padding - minX);
-  const dy = Math.max(0, padding - minY);
-  const width = Math.max(model.width + dx, maxX + dx + padding);
-  const height = Math.max(model.height + dy, maxY + dy + padding);
-  if (dx === 0 && dy === 0 && width === model.width && height === model.height) return model;
+  return b;
+}
 
+function shiftModel(
+  model: LayoutModel,
+  dx: number,
+  dy: number,
+  width: number,
+  height: number
+): LayoutModel {
   const nodes = new Map<string, LayoutModelNode>();
   for (const [id, n] of model.nodes) nodes.set(id, { ...n, x: n.x + dx, y: n.y + dy });
   const edges = new Map<string, LayoutModelEdge>();
@@ -513,6 +579,17 @@ function growBounds(model: LayoutModel, padding: number): LayoutModel {
     });
   }
   return { ...model, width, height, nodes, edges };
+}
+
+function growBounds(model: LayoutModel, padding: number): LayoutModel {
+  const b = contentBounds(model);
+  if (!Number.isFinite(b.minX)) return model;
+  const dx = Math.max(0, padding - b.minX);
+  const dy = Math.max(0, padding - b.minY);
+  const width = Math.max(model.width + dx, b.maxX + dx + padding);
+  const height = Math.max(model.height + dy, b.maxY + dy + padding);
+  if (dx === 0 && dy === 0 && width === model.width && height === model.height) return model;
+  return shiftModel(model, dx, dy, width, height);
 }
 
 interface PendingRoute {
