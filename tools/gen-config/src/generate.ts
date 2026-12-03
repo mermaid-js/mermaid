@@ -221,6 +221,8 @@ function keyTreeSource(root: RootSchema): string {
     const whole = defName(node.$ref);
     if (whole !== undefined) {
       const target = root.$defs[whole];
+      // A def that takes any key (`GridLayoutConfig`, D871) is open: its owner checks its keys.
+      if (isOpen(target)) return '"open"';
       return target && collectProperties(root, target).size > 0 ? emitDef(whole) : leaf(target);
     }
     if (node.$ref !== undefined) {
@@ -228,7 +230,7 @@ function keyTreeSource(root: RootSchema): string {
     }
     // Named properties with `additionalProperties` are documentation only: any key is
     // accepted, so the object stays open (e.g. `themeVariables`, R-CONF-5).
-    if (node.additionalProperties !== undefined && node.additionalProperties !== false) {
+    if (isOpen(node)) {
       return '"open"';
     }
     if (node.properties !== undefined || node.allOf !== undefined) {
@@ -236,6 +238,9 @@ function keyTreeSource(root: RootSchema): string {
     }
     return leaf(node);
   };
+
+  const isOpen = (node: SchemaNode | undefined): boolean =>
+    node?.additionalProperties !== undefined && node.additionalProperties !== false;
 
   const leaf = (node: SchemaNode | undefined): string => {
     const types = node?.type === undefined ? [] : [node.type].flat();

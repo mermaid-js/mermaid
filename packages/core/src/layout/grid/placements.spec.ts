@@ -149,6 +149,16 @@ describe('resolvePlacements (D871)', () => {
     expect(of('A')).toEqual({ horizontalAlign: 'left' });
   });
 
+  it('warns CONFIG_UNKNOWN_KEY for a grid key it does not know, as core does for its own', () => {
+    const warnings: { code: string; message: string }[] = [];
+    resolvePlacements(graph([node('A')]), { rowgap: 4, rowGap: 4, placements: {} }, (w) =>
+      warnings.push(w)
+    );
+    expect(warnings).toEqual([
+      { code: 'CONFIG_UNKNOWN_KEY', message: 'Unknown config key "grid.rowgap"; ignored.' },
+    ]);
+  });
+
   it('reads no map from a config without one, or from one that is not a map', () => {
     for (const grid of [undefined, {}, { placements: [] }, { placements: 'A' }]) {
       const out = resolvePlacements(graph([node('A', { row: 1 })]), grid);

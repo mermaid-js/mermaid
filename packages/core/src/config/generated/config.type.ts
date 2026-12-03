@@ -629,6 +629,7 @@ edgeCornerRadius?: number
  * 
  */
 lineHops?: (false | "arc" | "gap")
+[k: string]: unknown
 }
 /**
  * Where one node or group goes in the grid of its direct parent group.

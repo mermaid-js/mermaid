@@ -19,6 +19,22 @@ export interface GridPlacement {
 /** Where `resolvePlacements` reports an id it ignores: the engine's `ctx.warn`. */
 export type PlacementWarn = (warning: { code: string; message: string }) => void;
 
+/** The keys of the `grid` config section (D871); core's key check leaves the section open. */
+export const GRID_CONFIG_KEYS: ReadonlySet<string> = new Set([
+  'placements',
+  'columns',
+  'rowGap',
+  'columnGap',
+  'cellGap',
+  'containerPadding',
+  'titleGap',
+  'horizontalAlign',
+  'verticalAlign',
+  'curve',
+  'edgeCornerRadius',
+  'lineHops',
+]);
+
 const HORIZONTAL: readonly unknown[] = ['left', 'center', 'right'];
 const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
 
@@ -93,13 +109,20 @@ function placementMap(placements: unknown): Map<string, GridPlacement[]> {
  * Throws a `MermaidError` whose diagnostic is `GRID_INVALID_COORDINATE` for a `row` or `column`
  * that is not a safe integer, in the map (an entry for an unknown id included) or inline. Warns
  * `GRID_PLACEMENT_UNKNOWN_ID` for a map key no item has, and `GRID_PLACEMENT_EXTRA` for array
- * entries past the last occurrence; both are ignored.
+ * entries past the last occurrence; both are ignored. A `grid` key that is not one of
+ * {@link GRID_CONFIG_KEYS} warns `CONFIG_UNKNOWN_KEY`, as core's key check would.
  */
 export function resolvePlacements(
   graph: LayoutGraph,
   grid: unknown,
   warn: PlacementWarn = () => undefined
 ): LayoutGraph {
+  // Core leaves `grid` open (D871), so the engine says what core says of an unknown key.
+  for (const key of Object.keys(Object(grid) as object)) {
+    if (!GRID_CONFIG_KEYS.has(key)) {
+      warn({ code: 'CONFIG_UNKNOWN_KEY', message: `Unknown config key "grid.${key}"; ignored.` });
+    }
+  }
   const map = placementMap((grid as { placements?: unknown } | undefined)?.placements);
   const seen = new Map<string, number>();
   const place = <T extends { id: string; placement?: LayoutPlacement }>(item: T): T => {

@@ -186,13 +186,21 @@ describe('grid placements through render (D871)', () => {
     expect(codes(r)).toEqual(['LAYOUT_UNKNOWN']);
   });
 
-  it('knows the grid config keys: a misspelt one warns CONFIG_UNKNOWN_KEY', async () => {
+  it('the engine knows the grid config keys: a misspelt one warns CONFIG_UNKNOWN_KEY', async () => {
     const { m } = gridMermaid();
     const text =
       '---\nconfig:\n  layout: grid\n  grid:\n    rowGap: 10\n    rowgap: 10\n---\nflowchart TB\n  A';
     const r = await m.render('k', text);
-    expect(r.warnings.map((w) => [w.code, w.path])).toEqual([
-      ['CONFIG_UNKNOWN_KEY', 'grid.rowgap'],
+    expect(r.warnings.map((w) => [w.code, w.message])).toEqual([
+      ['CONFIG_UNKNOWN_KEY', 'Unknown config key "grid.rowgap"; ignored.'],
     ]);
+  });
+
+  it('core leaves the grid section open: no warning under another layout', async () => {
+    const r = await createMermaid().render(
+      'k',
+      '---\nconfig:\n  grid:\n    rowgap: 10\n---\nflowchart TB\n  A'
+    );
+    expect(codes(r)).toEqual([]);
   });
 });

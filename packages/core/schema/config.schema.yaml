@@ -4868,8 +4868,10 @@ $defs:
     description: |
       Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
       and column its author gives it (D871). Any graph diagram can use it.
+    # Open to core's key check: the grid engine checks its own keys and warns
+    # `CONFIG_UNKNOWN_KEY` for one it does not know (D871), so core lists none of them.
     type: object
-    additionalProperties: false
+    additionalProperties: true
     properties:
       placements:
         description: |

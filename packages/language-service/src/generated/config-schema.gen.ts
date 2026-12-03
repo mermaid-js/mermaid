@@ -6075,7 +6075,7 @@ export const configSchema: ConfigSchema = {
       "title": "Grid Layout Config",
       "description": "Options of the `grid` layout (`layout: grid`), which puts each node and group in the row\nand column its author gives it (D871). Any graph diagram can use it.\n",
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "placements": {
           "description": "Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each\nentry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that\noccurs more than once (a mindmap node) takes an array, one entry per occurrence in\nsource order; a single object is the same as an array of one.\n\nKeys are the ids an author writes: flowchart and agentflow node and subgraph ids,\nstate ids, class and namespace names, ER entity names, requirement and element\nnames, use case actor and use case ids, mindmap node ids. Keys that start with `__`\nare dropped. A flowchart or agentflow node's own `row`, `column`,\n`horizontalAlign` and `verticalAlign` in its shape data win over its entry here,\nkey by key.\n\nA `row` or `column` that is not a safe integer (a string, a fraction, `null`)\nrejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group\nwarns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn\n`GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.\n",
