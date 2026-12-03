@@ -136,16 +136,19 @@ const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
 
 type LaidLines = [lines: Run[][], indents: number[], widths: number[]];
 
-/** Builds the `MeasuredLabel` box from laid-out lines, indents and widths. */
+/**
+ * Builds the `MeasuredLabel` box from laid-out lines, indents and widths; a label with inline
+ * `boxes` may have lines grown around them.
+ */
 function measuredBox(
   [lines, indents, widths]: LaidLines,
   { ascent, lineHeight }: VerticalMetrics,
-  hasSpans: boolean,
-  left: boolean
+  boxes?: LabelBoxes,
+  left?: boolean
 ): MeasuredLabel {
   let width = 0;
   for (const w of widths) if (w > width) width = w;
-  const baselines = hasSpans ? grownBaselines(lines, ascent, lineHeight) : undefined;
+  const baselines = boxes ? grownBaselines(lines, ascent, lineHeight) : undefined;
   const res: Writable<MeasuredLabel> = {
     lines,
     indents,
@@ -176,9 +179,9 @@ export function layoutLabel(
   const spans = boxesOf(raw, font, maxWidth, measurer, markup, options);
   const src = spans?.source ?? raw;
   const text = src.trim();
-  if (text === '') return measuredBox([[], [], []], metrics, spans !== undefined, false);
+  if (text === '') return measuredBox([[], [], []], metrics, spans);
   const plain = spans ? undefined : plainLabel(src, text, font, maxWidth, measurer, options);
-  if (plain) return measuredBox(plain, metrics, false, false);
+  if (plain) return measuredBox(plain, metrics);
 
   const base = options.style ?? 0;
   const lines: Run[][] = [];
@@ -204,7 +207,7 @@ export function layoutLabel(
     }
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
-  return measuredBox([lines, indents, widths], metrics, spans !== undefined, left);
+  return measuredBox([lines, indents, widths], metrics, spans, left);
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.
@@ -437,7 +440,7 @@ function inline(
     let chunk = '';
     for (const ch of src) {
       const box = boxAt(ch);
-      if (box === undefined) {
+      if (!box) {
         chunk += ch;
         continue;
       }
@@ -487,7 +490,7 @@ function inline(
   for (let i = 0; i < source.length; ) {
     const ch = source[i] as string;
     const box = boxAt(ch);
-    if (box !== undefined) {
+    if (box) {
       flush();
       out.push({ text: ch, style, box });
       i++;
