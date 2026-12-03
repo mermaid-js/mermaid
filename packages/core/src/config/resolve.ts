@@ -403,10 +403,15 @@ function check(
   const walkObject = (value: Plain, node: KeyTree, path: string): Plain => {
     const out: Plain = {};
     for (const [key, child] of Object.entries(value)) {
-      if (POLLUTION_KEYS.has(key) || child === undefined || child === null) {
+      const at = path === '' ? key : `${path}.${key}`;
+      // A `null` grid coordinate reaches the grid engine, which rejects it as v12 did (D871).
+      if (
+        POLLUTION_KEYS.has(key) ||
+        child === undefined ||
+        (child === null && !at.startsWith('grid.placements.'))
+      ) {
         continue;
       }
-      const at = path === '' ? key : `${path}.${key}`;
       const childNode = typeof node === 'object' ? node[key] : 'open';
       if (childNode === undefined) {
         warn({
@@ -553,7 +558,8 @@ function balancedCss(value: string): string {
  */
 function merge(dst: Plain, src: Plain): void {
   for (const [key, value] of Object.entries(src)) {
-    if (value === undefined || value === null || POLLUTION_KEYS.has(key)) {
+    // A `null` that `check` kept (a grid coordinate, D871) fills a gap; it never clears a value.
+    if (value === undefined || (value === null && key in dst) || POLLUTION_KEYS.has(key)) {
       continue;
     }
     const current = dst[key];

@@ -165,6 +165,7 @@ describe('grid placements through render (D871)', () => {
   it.each([
     ['inline', grid('flowchart TB\n  A@{ row: "2" } --> B')],
     ['in the map', grid('flowchart TB\n  A --> B', { A: '{ column: 1.5 }' })],
+    ['null in the map', grid('flowchart TB\n  A --> B', { A: '{ row: ~, column: 1 }' })],
     [
       'in the map, for an id the diagram lacks',
       grid('classDiagram\n  A --> B', { Z: '{ row: x }' }),
@@ -183,6 +184,19 @@ describe('grid placements through render (D871)', () => {
       ]);
     }
   );
+
+  it('rejects a null coordinate in a map given to initialize()', async () => {
+    const { m } = gridMermaid();
+    m.initialize({
+      layout: 'grid',
+      grid: { placements: { A: { row: null, column: 1 } } },
+    } as never);
+    const e = await m.render('i', 'flowchart TB\n  A --> B').then(
+      () => undefined,
+      (err: unknown) => err
+    );
+    expect((e as MermaidError).diagnostics.map((d) => d.code)).toEqual(['GRID_INVALID_COORDINATE']);
+  });
 
   it('reads no placement and rejects nothing under another layout', async () => {
     const { m } = gridMermaid();

@@ -571,9 +571,8 @@ export interface GridLayoutConfig {
  * `horizontalAlign` and `verticalAlign` in its shape data win over its entry here,
  * key by key.
  * 
- * A `row` or `column` that is not a safe integer (a string, a fraction, an inline
- * `null`) rejects the render with `GRID_INVALID_COORDINATE`. A `null` in this map is
- * dropped with the config's other nulls for now; v12 rejects it (D871). An id that is no node or group
+ * A `row` or `column` that is not a safe integer (a string, a fraction, `null`)
+ * rejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group
  * warns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn
  * `GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.
  * 
