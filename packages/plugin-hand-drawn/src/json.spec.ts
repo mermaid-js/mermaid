@@ -73,3 +73,52 @@ describe('JSON hand-drawn (D842)', () => {
     }
   });
 });
+
+describe('YAML hand-drawn parity (D868, #1627)', () => {
+  const ROOT = new URL('../../../', import.meta.url);
+  const read = (rel: string) => readFileSync(new URL(rel, ROOT), 'utf8');
+  const PAIRS = [
+    [
+      'flat-object',
+      'packages/conformance/src/yaml/fixtures/flat-object.yaml.mmd',
+      'e2e/diagrams/json/pr-check/flat-object.mmd',
+    ],
+    [
+      'nested',
+      'packages/conformance/src/yaml/fixtures/nested.yaml.mmd',
+      'packages/conformance/src/yaml/fixtures/nested.json.mmd',
+    ],
+  ] as const;
+
+  describe.each(FAMILIES)('%s', (theme) => {
+    it.each(PAIRS)('%s renders identical hand-drawn SVG as JSON', async (_, yamlPath, jsonPath) => {
+      const yamlOut = await render(read(yamlPath), theme, 'handDrawn');
+      const jsonOut = await render(read(jsonPath), theme, 'handDrawn');
+      expect(warned(yamlOut.warnings)).toEqual([]);
+      expect(yamlOut.svg).toBe(jsonOut.svg);
+    });
+  });
+
+  it('sketches YAML alias dashed edges and cycles while preserving stroke-dasharray (#1632)', async () => {
+    const src = ['yaml', 'node: &self', '  label: head', '  next: *self', 'other: *self', ''].join(
+      '\n'
+    );
+    const plain = await render(src, 'default');
+    const sketched = await render(src, 'default', 'handDrawn');
+    expect(warned(sketched.warnings)).toEqual([]);
+    expect(sketched.svg).not.toMatch(/<(?:rect|circle) /);
+    const aliasEdge = /<path class="json-edge json-alias"[^>]*>/g;
+    const plainAliases = all(plain.svg, aliasEdge);
+    const drawnAliases = all(sketched.svg, aliasEdge);
+    expect(plainAliases).toHaveLength(2);
+    expect(drawnAliases).toHaveLength(2);
+    expect(drawnAliases.map((p) => p.replace(/ d="[^"]*"/, ''))).toEqual(
+      plainAliases.map((p) => p.replace(/ d="[^"]*"/, ''))
+    );
+    expect(drawnAliases).not.toEqual(plainAliases);
+    expect(drawnAliases[0]).toContain('stroke-dasharray=');
+    const textRe = /<text[^>]*>[\s\S]*?<\/text>/g;
+    expect(all(sketched.svg, textRe)).toEqual(all(plain.svg, textRe));
+    expect(/viewBox="[^"]*"/.exec(sketched.svg)![0]).toBe(/viewBox="[^"]*"/.exec(plain.svg)![0]);
+  });
+});

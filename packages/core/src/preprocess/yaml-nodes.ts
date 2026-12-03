@@ -4,11 +4,55 @@
  * original source. Also the flow collection the reader builds both in. Imports no reader code,
  * so the reader imports this module and not the other way round.
  */
+import type { Diagnostic } from '../parser-kit/diagnostics.ts';
 import type { Range } from '../parser-kit/positions.ts';
 
 export type YamlValue = null | boolean | number | string | YamlValue[] | YamlMap;
 export interface YamlMap {
   [key: string]: YamlValue;
+}
+
+export interface YamlOptions {
+  /** Offset where the YAML text starts (default 0). */
+  start?: number;
+  /** Offset where the YAML text ends (default `src.length`). */
+  end?: number;
+  /** Indent stripped from the start of every line that has it (front matter inside an indented fence). */
+  indent?: string;
+}
+
+export interface YamlResult {
+  /** The document, or `null` when it is empty or has an error. */
+  value: YamlValue;
+  /** At most one error (the read stops there), plus warnings. Ranges are offsets into `src`. */
+  diagnostics: Diagnostic[];
+}
+
+/** Options of the editor mode: the result also has the node tree. */
+export interface YamlTreeOptions extends YamlOptions {
+  tree: true;
+}
+
+export interface YamlTreeResult extends YamlResult {
+  /** The document as read: in tree mode, what could be read around the errors. */
+  value: YamlValue;
+  /** The node tree, or `null` when the document is empty or nothing could be read. */
+  root: YamlNode | null;
+}
+
+/** Thrown inside the reader and turned into a diagnostic. Not an Error: no stack trace. */
+export class YamlError {
+  constructor(
+    readonly code: string,
+    readonly message: string,
+    readonly start: number,
+    readonly end: number
+  ) {}
+}
+
+/** A YAML mapping (not null, an array or a scalar). */
+export function isYamlMap(value: YamlValue | undefined): value is YamlMap {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** How a scalar is written in the source. */

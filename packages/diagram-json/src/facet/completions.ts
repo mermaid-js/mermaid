@@ -14,16 +14,27 @@ import {
   type TypedKeywordItem,
 } from '@mermaid-js/shared/parser/facet';
 import { jsonDocs } from '../generated/docs.ts';
+import { yamlDocs } from '../generated/yaml.docs.ts';
 import type { JsonDocument } from '../parser/ast.ts';
-import { T } from '../parser/tokens.ts';
-import { definedClasses } from './classes.ts';
+import { detectYaml } from '../parser/detect.ts';
 import { parseJson } from '../parser/parser.ts';
+import { T } from '../parser/tokens.ts';
+import { parseYamlDiagram } from '../parser/yaml.ts';
+import { definedClasses } from './classes.ts';
 import { pathCompletions, pathsAround, withoutBadStatements, wordAt } from './paths.ts';
 
-/** Everything completion offers, in the order it is offered. */
-const ITEMS: readonly TypedKeywordItem[] = [
+/** Header items per syntax, each paired with its own grammar doc. */
+const JSON_HEADERS: readonly TypedKeywordItem[] = [
   { kind: T.Header, label: 'json', item: 'keyword' },
   { kind: T.Header, label: 'json-beta', item: 'keyword' },
+];
+const YAML_HEADERS: readonly TypedKeywordItem[] = [
+  { kind: T.Header, label: 'yaml', item: 'keyword' },
+  { kind: T.Header, label: 'yaml-beta', item: 'keyword' },
+];
+
+/** Everything completion offers after the header, in the order it is offered. */
+const ITEMS: readonly TypedKeywordItem[] = [
   { kind: T.True, label: 'true', item: 'keyword' },
   { kind: T.False, label: 'false', item: 'keyword' },
   { kind: T.Null, label: 'null', item: 'keyword' },
@@ -43,7 +54,10 @@ const ITEMS: readonly TypedKeywordItem[] = [
 /** The lexer modes in which a word may be completed. */
 const WORD_MODES: ReadonlySet<string> = new Set([
   'INITIAL',
+  'statements',
+  'direction',
   'body',
+  'classDef',
   'class',
   'className',
   'style',
@@ -105,12 +119,14 @@ function inFoldPath(doc: DocumentView<JsonDocument>, offset: number): boolean {
  */
 function reprobed(
   probe: ProbeResult,
-  doc: DocumentView<JsonDocument>
+  doc: DocumentView<JsonDocument>,
+  isYaml: boolean
 ): { probe: ProbeResult; doc: DocumentView<JsonDocument> } {
   if (probe.expected.length > 0 || !WORD_MODES.has(probe.mode)) return { probe, doc };
   const { source } = withoutBadStatements(doc.text, probe.offset, false);
   if (source === doc.text) return { probe, doc };
-  const result = parseJson(source, { probe: probe.offset, keepTokens: true });
+  const opts = { probe: probe.offset, keepTokens: true };
+  const result = isYaml ? parseYamlDiagram(source, opts) : parseJson(source, opts);
   return result.probe ? { probe: result.probe, doc: { text: doc.text, result } } : { probe, doc };
 }
 
@@ -118,9 +134,10 @@ export function jsonCompletions(
   first: ProbeResult,
   firstDoc: DocumentView<JsonDocument>
 ): CompletionItem[] {
-  const { probe, doc } = reprobed(first, firstDoc);
-  // The lexer's modes: `INITIAL` outside the JSON value, `body` inside it, `string` in a string,
-  // `accessibility` in an `accTitle` or `accDescr` statement,
+  const isYaml = detectYaml(firstDoc.text);
+  const { probe, doc } = reprobed(first, firstDoc, isYaml);
+  // The lexer's modes: `INITIAL`/`statements` outside the value, `body` inside JSON,
+  // `direction` after `direction`, `string` in a string, `accessibility` in `accTitle`/`accDescr`,
   // `class`, `className`, `style` and `styles` after those statements' keywords, and `fold` in a
   // fold's line (`foldEnd` at the end of one that is not closed).
   if (probe.mode === 'fold' || probe.mode === 'foldEnd') {
@@ -133,7 +150,13 @@ export function jsonCompletions(
   if (expected.has(T.ClassName)) return classCompletions(probe, doc);
   const range = wordRange(text, doc.result.tokens, probe, STOP);
   const prefix = text.slice(range.start, probe.offset);
-  return keywordCompletions(ITEMS, expected, prefix, range, jsonDocs);
+  if (expected.has(T.Header)) {
+    return [
+      ...keywordCompletions(JSON_HEADERS, expected, prefix, range, jsonDocs),
+      ...keywordCompletions(YAML_HEADERS, expected, prefix, range, yamlDocs),
+    ];
+  }
+  return keywordCompletions(ITEMS, expected, prefix, range, isYaml ? yamlDocs : jsonDocs);
 }
 
 /** The paths of the document that continue the one being typed. */

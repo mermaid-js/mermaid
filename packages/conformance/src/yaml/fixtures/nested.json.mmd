@@ -1,0 +1,20 @@
+json
+{
+  "service": "api-gateway",
+  "port": 8443,
+  "tls": true,
+  "ratio": 0.75,
+  "deprecated": null,
+  "emptyMap": {},
+  "emptyList": [],
+  "tags": ["public", "v2", "edge"],
+  "flowPairs": {
+    "min": 1,
+    "max": 5,
+    "items": [10, 20, 30]
+  },
+  "routes": [
+    { "path": "/users", "methods": ["GET", "POST"] },
+    { "path": "/health", "methods": ["GET"] }
+  ]
+}
