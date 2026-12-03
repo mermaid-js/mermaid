@@ -64,7 +64,7 @@ To add an integration to this list, see the [Integrations - create page](./integ
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
 - [Joplin](https://joplinapp.org) ✅
-- [Knovum](https://github.com/madebyzan/knovum) - Local-first desktop workspace for research and learning, with Mermaid diagrams rendered natively in notes and documents. ✅
+- [Knovum](https://github.com/madebyzan/knovum) - A local-first AI knowledge workspace with Mermaid diagrams rendered natively in its notes and documents. ✅
 - [LiveBook](https://livebook.dev) ✅
 - [Slidev](https://sli.dev) ✅
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
