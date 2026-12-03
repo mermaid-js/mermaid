@@ -537,6 +537,10 @@ function lineWidth(runs: Run[]): number {
 }
 
 // Chromium/Blink UAX #14 punctuation break opportunities inside a non-CJK word (#394, #1452).
+// Each alternative matches the one character a line may end with. The one before an em dash
+// checks that character and the dash in a lookahead first: as `[^…](?=—)` it starts a match at
+// nearly every character, and scanning a label took half as long again. `.` leaves out only line
+// ends, which the class (`\s`) leaves out too.
 const DASH_AFTER = '\u2010\u2012\u2013';
 const NO_START = `\\s${HINT}"'/\\u2010-\\u2013${CLOSE}`;
 const OPEN_BEFORE = `\\s<${OPEN}`;
@@ -544,7 +548,7 @@ const CURRENCY = '€£¥¢°±‰';
 const RE_BREAK = new RegExp(
   `(?<=[^${OPEN_BEFORE}-])-(?=[^\\d$${NO_START}-])|` +
     `(?:(?<=[^${OPEN_BEFORE}])[${DASH_AFTER}]|…)(?=[^-${NO_START}])|` +
-    `[^${OPEN_BEFORE}—](?=—)|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
+    `(?=[^${OPEN_BEFORE}—]—).|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
     `[!"#%&)-,.:;=>\\\\\\]|}~](?=[([{<])|` +
     `\\$(?=[%${CURRENCY}])|[%${CURRENCY}](?=[$%${CURRENCY}])|` +
     `[!.,:;)\\]}/](?=[${CURRENCY}¡¿])`,
