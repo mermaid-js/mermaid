@@ -5,7 +5,8 @@
  * `parser.ts`.
  */
 import { Kind, ParseState } from '@mermaid-js/core/parser-kit';
-import { quoteFound, STOP, TokenParser } from '@mermaid-js/shared/parser/support';
+import { STOP } from '@mermaid-js/shared/parser/support';
+import { quoteFound, TokenParser } from '@mermaid-js/shared/parser/document';
 import type { Probe, Range } from '@mermaid-js/core/parser-kit';
 import type { lex } from './lexer.ts';
 import { BOUNDARY, BOUNDARY_IN_COMPOSITE, EXPECTED } from './tables.ts';

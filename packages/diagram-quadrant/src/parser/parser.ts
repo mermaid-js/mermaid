@@ -23,7 +23,8 @@ import type {
   Range,
   SymbolOccurrence,
 } from '@mermaid-js/core/parser-kit';
-import { finishDocument, idEscaper, parseWarnings, STOP } from '@mermaid-js/shared/parser/support';
+import { idEscaper, STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings } from '@mermaid-js/shared/parser/document';
 import { span, trimmed } from '@mermaid-js/shared/parser/facet';
 import { decodePlaceholders } from '@mermaid-js/core/parser-kit/support';
 import { TableParser } from '@mermaid-js/shared/parser/preamble';

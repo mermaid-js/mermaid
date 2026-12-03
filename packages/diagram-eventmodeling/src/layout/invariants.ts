@@ -16,7 +16,7 @@
  * - each box's name and data lie inside the box;
  * - everything drawn lies inside `bounds`.
  */
-import { pointsBox as loopBox } from '@mermaid-js/shared/layout';
+import { pointsBox as loopBox } from '@mermaid-js/shared/layout/points-box';
 import type { EventModel } from '../model.ts';
 import { eventModelStructure } from '../structure.ts';
 import { segmentEnters } from './detour.ts';

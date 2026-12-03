@@ -12,7 +12,7 @@
  * `c4RelationCrossings` lists the relations that cross an element other than their own ends,
  * which the package's layout spec pins (the spec allows listed exceptions).
  */
-import { pointsBox as hull } from '@mermaid-js/shared/layout';
+import { pointsBox as hull } from '@mermaid-js/shared/layout/points-box';
 import type { C4Model } from '../model.ts';
 import { C4_METRICS as M } from './metrics.ts';
 import { crosses, lineOf } from './route.ts';

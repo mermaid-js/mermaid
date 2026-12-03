@@ -17,7 +17,7 @@
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
 import { Kind, kindSet, PERCENT } from '@mermaid-js/core/parser-kit';
-import { finishDocument } from '@mermaid-js/shared/parser/support';
+import { finishDocument } from '@mermaid-js/shared/parser/document';
 import type { ParseOptions, ParseResult, ParseState } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenValue } from '@mermaid-js/shared/parser/v12-text';

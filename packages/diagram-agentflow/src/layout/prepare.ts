@@ -11,16 +11,10 @@
  * Changed from flowchart's builder: flows and collapsed cards instead of subgraphs, agentflow's
  * config section and shapes, as above.
  */
-import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { Dir, LayoutGraph, LayoutGroup, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import {
-  graphSpacing,
-  groupPadding,
-  labelledEdge,
-  layoutNode,
-  sideways,
-} from '@mermaid-js/shared/layout';
+import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { AgentflowDiagramConfig } from '@mermaid-js/core/config';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
@@ -429,12 +423,12 @@ function layoutGraph(
   const graph: LayoutGraph = {
     direction: rootDir,
     nodes: nodes.map((n) =>
-      layoutNode(n.id, n.w, n.h, n.shape, {
-        parent: n.parent,
+      layoutNode(
+        n,
         // A text-form box leaves the span to the engine's `corner` metric.
-        span: m.cells ? undefined : shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent))),
-        pin: m.cells ? undefined : n.vertex?.pin,
-      })
+        m.cells ? undefined : shapeSpan(n.shape, n.w, n.h, sideways(flowDir(n.parent))),
+        m.cells ? undefined : n.vertex?.pin
+      )
     ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;

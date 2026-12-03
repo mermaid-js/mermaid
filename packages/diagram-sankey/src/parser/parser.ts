@@ -29,13 +29,8 @@
 import { checkLimit } from '@mermaid-js/core/limits';
 import { Kind, kindSet, LineIndex, ParseState } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
-import {
-  finishDocument,
-  foundText,
-  parseWarnings,
-  STOP,
-  tokenRange,
-} from '@mermaid-js/shared/parser/support';
+import { foundText, STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
 import type {
   ParseOptions,
   ParseResult,

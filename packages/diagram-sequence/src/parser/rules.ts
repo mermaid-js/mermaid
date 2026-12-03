@@ -5,7 +5,8 @@
  */
 import { cook, inKindSet, Kind, skipTo } from '@mermaid-js/core/parser-kit';
 import type { ParseState, Probe, Range, SourceView, TokenView } from '@mermaid-js/core/parser-kit';
-import { OffsetTokenParser, quoteFound } from '@mermaid-js/shared/parser/support';
+
+import { OffsetTokenParser, quoteFound } from '@mermaid-js/shared/parser/document';
 import { BOUNDARY, EXPECTED, LINE_END, NEWLINE, STOP } from './tables.ts';
 import { T } from './tokens.ts';
 

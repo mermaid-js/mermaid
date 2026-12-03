@@ -58,12 +58,8 @@ import {
 } from '@mermaid-js/core/parser-kit';
 import { isMarkdownString } from '@mermaid-js/shared/parser/common-values';
 import { bodySourceView, parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import {
-  finishDocument,
-  parseWarnings,
-  probeTested,
-  STOP,
-} from '@mermaid-js/shared/parser/support';
+import { STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings, probeTested } from '@mermaid-js/shared/parser/document';
 import type {
   ParseOptions,
   ParseResult,

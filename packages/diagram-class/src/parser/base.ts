@@ -9,7 +9,8 @@ import {
   significantTokens,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
-import { quoteFound, TokenParser } from '@mermaid-js/shared/parser/support';
+
+import { quoteFound, TokenParser } from '@mermaid-js/shared/parser/document';
 import type { AstId, Range, TokenView } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS, checkLimit } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';

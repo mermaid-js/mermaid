@@ -35,8 +35,7 @@ import {
   isDigit,
   PLUS,
 } from '@mermaid-js/core/parser-kit';
-import { commonTrivia } from '@mermaid-js/shared/parser/drop';
-import { RuleLexer } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { T } from './tokens.ts';

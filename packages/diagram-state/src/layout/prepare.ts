@@ -3,10 +3,10 @@
 // title-less group in its composite (#140, `research/state-regions.md`), and a note is a node
 // joined to its state by an edge. Every length comes from the unit profile (ADR-13, D77): the
 // shared builder metrics, plus state's own shape table (D108, `metrics.ts`).
-import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
-import { graphSpacing, labelledEdge, layoutNode, sideways } from '@mermaid-js/shared/layout';
+import { graphSpacing, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
@@ -508,11 +508,11 @@ function layoutGraph(
   const graph: LayoutGraph = {
     direction: model.direction,
     nodes: nodes.map((n) =>
-      layoutNode(n.id, n.w, n.h, n.shape, {
-        parent: n.parent,
+      layoutNode(
+        n,
         // Round shapes take every edge at the middle of a side.
-        span: n.shape === 'start' || n.shape === 'end' || n.shape === 'choice' ? 0 : undefined,
-      })
+        n.shape === 'start' || n.shape === 'end' || n.shape === 'choice' ? 0 : undefined
+      )
     ),
     groups: groups.map((g): LayoutGroup => {
       const group: LayoutGroup = {

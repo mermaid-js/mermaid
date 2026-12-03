@@ -5,14 +5,8 @@
 // before layout (DESIGN §6.1).
 import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import { withConfigPins } from '@mermaid-js/shared/layout/pin';
-import {
-  graphSpacing,
-  groupPadding,
-  labelledEdge,
-  layoutNode,
-  sideways,
-} from '@mermaid-js/shared/layout';
+import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { pointTrim } from '@mermaid-js/shared/svg/arrowheads';
 import { styleCache } from '@mermaid-js/shared/svg/document';
@@ -454,15 +448,14 @@ function layoutGraph(
   const graph: LayoutGraph = {
     direction: rootDir,
     nodes: nodes.map((n) =>
-      layoutNode(n.id, n.w, n.h, n.shape, {
-        parent: n.parent,
+      layoutNode(
+        n,
         // A text-form box leaves the span to the engine's `corner` metric.
-        span:
-          !m.cells && n.shape !== 'img' && n.shape !== 'icon'
-            ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
-            : undefined,
-        pin: m.cells ? undefined : n.vertex?.pin,
-      })
+        !m.cells && n.shape !== 'img' && n.shape !== 'icon'
+          ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
+          : undefined,
+        m.cells ? undefined : n.vertex?.pin
+      )
     ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;

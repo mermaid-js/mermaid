@@ -63,7 +63,8 @@ import {
   sourceView,
   SPACE,
 } from '@mermaid-js/core/parser-kit';
-import { lowerCode, quotedEntities, StateLexer } from '@mermaid-js/shared/parser/state';
+import { lowerCode, StateLexer } from '@mermaid-js/shared/parser/state';
+import { quotedEntities } from '@mermaid-js/shared/parser/state-helpers';
 import type { Probe, SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import type { StateLexerOptions } from '@mermaid-js/shared/parser/state';
 import { preprocess } from '@mermaid-js/core/preprocess';

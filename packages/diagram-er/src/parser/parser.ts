@@ -22,7 +22,8 @@ import {
   TokenCursor,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
-import { finishDocument, parseWarnings, STOP } from '@mermaid-js/shared/parser/support';
+import { STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings } from '@mermaid-js/shared/parser/document';
 import type {
   ParseOptions,
   ParseResult,

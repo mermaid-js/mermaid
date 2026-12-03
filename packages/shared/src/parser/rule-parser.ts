@@ -32,16 +32,15 @@ import type { TextStatement, TextValues } from './rule-text.ts';
 import {
   type DocumentNode,
   finishDocument,
-  foundText,
   mentionId,
   parseWarnings,
   probeTested,
-  STOP,
   TokenParser,
   tokenRange,
-} from './support.ts';
+} from './document.ts';
+import { foundText, STOP } from './support.ts';
 
-export type { DocumentNode } from './support.ts';
+export type { DocumentNode } from './document.ts';
 
 /** What {@link RuleParser} reads of a preprocess result (core's `PreprocessResult` fits). */
 export interface RuleParserPre {

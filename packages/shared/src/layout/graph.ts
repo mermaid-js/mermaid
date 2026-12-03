@@ -8,12 +8,10 @@ import {
   fromPx,
   type LayoutEdge,
   type LayoutGroup,
-  type LayoutNode,
   type LayoutSpacing,
   type Size,
   type UnitProfile,
 } from '@mermaid-js/core/layout';
-import { pinFor, type PinValues } from './pin.ts';
 
 /** Whether the ranks of a drawing in this direction run across (`LR`, `RL`). */
 export const sideways = (d: Dir): boolean => d === 'LR' || d === 'RL';
@@ -75,23 +73,4 @@ export function labelledEdge(
   if (label && label.width > 0)
     edge.label = { width: label.width + b.labelPatch.x, height: label.height + b.labelPatch.y };
   return edge;
-}
-
-/** A node of the graph, with optional `parent`, edge `span`, and author `pin`. */
-export function layoutNode(
-  id: string,
-  width: number,
-  height: number,
-  shape: string,
-  options: {
-    readonly parent?: string | undefined;
-    readonly span?: number | undefined;
-    readonly pin?: PinValues | undefined;
-  } = {}
-): LayoutNode {
-  const node: LayoutNode = { id, width, height, shape };
-  if (options.parent !== undefined) node.parent = options.parent;
-  if (options.pin !== undefined) node.pin = pinFor(options.pin, node);
-  if (options.span !== undefined) node.span = options.span;
-  return node;
 }

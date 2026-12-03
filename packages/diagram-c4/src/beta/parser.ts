@@ -31,14 +31,8 @@ import {
   skipTo,
   kindSet,
 } from '@mermaid-js/core/parser-kit';
-import {
-  foundText,
-  OffsetTokenParser,
-  probeTested,
-  Stop,
-  STOP,
-  tokenRange,
-} from '@mermaid-js/shared/parser/support';
+import { foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
+import { probeTested, tokenRange, OffsetTokenParser } from '@mermaid-js/shared/parser/document';
 import type { ParseResult, Range, TokenStream, TokenView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';

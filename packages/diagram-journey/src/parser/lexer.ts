@@ -29,7 +29,8 @@ import {
   type SourceView,
   type TokenStream,
 } from '@mermaid-js/core/parser-kit';
-import { KeepTextLexer, lowerCode, type StateLexerOptions } from '@mermaid-js/shared/parser/state';
+import { lowerCode, type StateLexerOptions } from '@mermaid-js/shared/parser/state';
+import { KeepTextLexer } from '@mermaid-js/shared/parser/state-helpers';
 import { T } from './tokens.ts';
 
 // Start conditions of journey.jison (all exclusive).

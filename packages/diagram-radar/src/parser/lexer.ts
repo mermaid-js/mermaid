@@ -45,8 +45,7 @@ import {
   RBRACE,
   RBRACKET,
 } from '@mermaid-js/core/parser-kit';
-import { commonTrivia } from '@mermaid-js/shared/parser/drop';
-import { idEnd, RuleLexer } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia, idEnd, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { PREFIX_KEYWORDS, T } from './tokens.ts';

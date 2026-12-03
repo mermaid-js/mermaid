@@ -6,12 +6,14 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | --- | --- |
 | `/parser/rule` | The lexer and parser base for diagrams ported from a v12 langium grammar |
 | `/parser/state` | The lexer base for diagrams ported from a v12 jison lexer |
+| `/parser/state-helpers` | Optional state-lexer helpers (`quotedEntities`, `KeepTextLexer`) kept out of `/parser/state` |
 | `/parser/tree` | The lexer and parser base for the indentation-tree diagrams (mindmap, kanban) |
 | `/parser/tree-facet` | Completion pieces for the same diagrams' `./language` entries |
 | `/parser/line-tokens` | The token view of the parsers that read a statement per line (treeView, treemap), and how their errors quote a token |
 | `/parser/table` | The rule-table lexer for diagrams that run a v12 jison lexer's rules as they are |
 | `/parser/v12-text` | The text a v12 jison lexer saw, with each character's source range |
 | `/parser/support` | The stop sentinel, the "got …" text of an unexpected token and the escaper of names in AST ids |
+| `/parser/document` | `TokenParser`, document-wrapping, token-range, probe, mention-id and quoted-text helpers for non-flowchart parsers |
 | `/parser/generic-types` | v12's `parseGenericTypes`, which class and ER diagrams run over a type's `~…~` generics |
 | `/parser/fold` | The `@{ view: … }` data of a fold statement, which state and JSON diagrams read |
 | `/parser/preamble` | The start of a hand-written parse: the preprocess result, its diagnostics and the editor's probe (JSON, ER, XY chart) |
@@ -43,7 +45,8 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/layout` | Spacing, group padding and bounds helpers for graph layouts |
 | `/layout/grown` | `grownBox`: the size a node is drawn at in a layout box larger than it was measured (TALA grows a node for its edges, D785), and where its content sits in it |
 | `/layout/symbol-end` | `endOnOutline`: an edge end on the side of a grown box taken to the outline of a node drawn at a fixed size (a use case actor), D785 |
-| `/layout/pin` | `pinFor`: an author's pin (`x`, `y`) and the node's measured size as `LayoutNode.pin`, the pinned centre (D784). The only code that knows whether `x` and `y` are the corner or the centre |
+| `/layout/pin` | `pinFor` and `layoutNode`: an author's pin (`x`, `y`) as `LayoutNode.pin` (D784) and the shared graph-node builder |
+| `/layout/points-box` | `pointsBox`: bounding rectangle of a point list (C4, event modeling) |
 | `/layout/segment-clip` | Liang–Barsky clipping of a segment against a box, for layouts and layout checks that ask whether a line runs through a shape or a label (C4, event modeling, timeline, usecase) |
 | `/ascii` | Line, label, frame and title drawing and the shapes' text forms for ASCII output |
 

@@ -30,7 +30,8 @@ import {
   syncTo,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import { OffsetTokenParser, quoteFound, STOP } from '@mermaid-js/shared/parser/support';
+import { STOP } from '@mermaid-js/shared/parser/support';
+import { OffsetTokenParser, quoteFound } from '@mermaid-js/shared/parser/document';
 import { span, trimmed } from '@mermaid-js/shared/parser/facet';
 import type {
   AstId,

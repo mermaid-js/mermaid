@@ -38,10 +38,3 @@ export function unionRects(rects: readonly Rect[]): Rect {
   for (const r of rects) box.add(r);
   return box.rect();
 }
-
-/** The smallest rectangle holding every point in `points`. */
-export function pointsBox(points: readonly { readonly x: number; readonly y: number }[]): Rect {
-  const box = new RectUnion();
-  for (const p of points) box.add({ x: p.x, y: p.y, width: 0, height: 0 });
-  return box.rect();
-}

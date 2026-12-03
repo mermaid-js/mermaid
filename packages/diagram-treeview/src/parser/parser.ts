@@ -36,13 +36,8 @@ import {
 } from '@mermaid-js/core/parser-kit';
 import { excerpt, lineTokens } from '@mermaid-js/shared/parser/line-tokens';
 import type { LineTokenView } from '@mermaid-js/shared/parser/line-tokens';
-import {
-  foundText,
-  mentionId,
-  STOP,
-  TokenParser,
-  tokenRange,
-} from '@mermaid-js/shared/parser/support';
+import { foundText, STOP } from '@mermaid-js/shared/parser/support';
+import { mentionId, tokenRange, TokenParser } from '@mermaid-js/shared/parser/document';
 import { textProbeMode } from '@mermaid-js/shared/parser/rule';
 import type { TextStatement } from '@mermaid-js/shared/parser/rule';
 import type {

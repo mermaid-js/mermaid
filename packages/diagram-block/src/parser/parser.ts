@@ -37,7 +37,8 @@ import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
 import { firstHole, Kind, kindSet, LineIndex, ParseState } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
-import { finishDocument, parseWarnings, STOP, tokenRange } from '@mermaid-js/shared/parser/support';
+import { STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
 import type {
   Hole,
   ParseOptions,
