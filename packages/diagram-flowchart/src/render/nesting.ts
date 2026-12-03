@@ -1,6 +1,7 @@
-// Subgraph nesting as v12's FlowDB.getData read it: which subgraph holds what, which ones are
+// Subgraph nesting as v12's FlowDB.getData reads it: which subgraph holds what, which ones are
 // collapsed, how deep each cluster sits, which direction a node flows in, and the palette
-// order. Membership can form cycles (v12 accepted them); every walk stops at a repeat.
+// order. Memberships that would make a subgraph its own ancestor are dropped (D872), so both
+// `sgParent` and `parentOf` always form a forest.
 import type { Dir } from '@mermaid-js/core/layout';
 import type { FlowModel, FlowModelSubgraph } from '../parser/index.ts';
 
@@ -26,39 +27,15 @@ export interface Nesting {
 }
 
 export function nesting(model: FlowModel, rootDir: Dir): Nesting {
-  // A subgraph listed in another one's members is its child.
   const subgraphs = new Map<string, FlowModelSubgraph>();
   for (const sg of model.subgraphs) subgraphs.set(sg.id, sg);
-  const sgParent = new Map<string, string>();
-  for (const sg of model.subgraphs) {
-    for (const id of sg.nodes) if (subgraphs.has(id)) sgParent.set(id, sg.id);
-  }
+  const sgParent = buildSgParent(model, subgraphs);
   const isCollapsed = (id: string): boolean => subgraphs.get(id)?.metadata?.view === 'collapsed';
-  const collapsedInto = collapsed(model, sgParent, isCollapsed);
-
-  // The first subgraph that lists a member is its parent (v12 walks them last to first).
-  const parentOf = new Map<string, string>();
-  for (let i = model.subgraphs.length - 1; i >= 0; i--) {
-    const sg = model.subgraphs[i]!;
-    if (collapsedInto.has(sg.id)) continue;
-    for (const id of sg.nodes) parentOf.set(id, sg.id);
-  }
+  const collapsedInto = collapsed(model, subgraphs, sgParent, isCollapsed);
+  const parentOf = buildParentOf(model, subgraphs, sgParent, collapsedInto, isCollapsed);
   const own = (p: string) => dirOf(subgraphs.get(p)?.dir);
-  const straight = acyclic(parentOf);
-  const depthOf = straight
-    ? upward(parentOf, 0, (_p, above) => above + 1)
-    : (id: string) => {
-        let d = 0;
-        walkUp(parentOf, id, () => void d++);
-        return d;
-      };
-  const flowDir = straight
-    ? upward<Dir>(parentOf, rootDir, (p, above) => own(p) ?? above)
-    : (id: string) => {
-        let dir: Dir | undefined;
-        walkUp(parentOf, id, (p) => (dir = own(p)) !== undefined);
-        return dir ?? rootDir;
-      };
+  const depthOf = upward(parentOf, 0, (_p, above) => above + 1);
+  const flowDir = upward<Dir>(parentOf, rootDir, (p, above) => own(p) ?? above);
   return {
     subgraphs,
     sgParent,
@@ -71,27 +48,104 @@ export function nesting(model: FlowModel, rootDir: Dir): Nesting {
   };
 }
 
+/** Subgraph-to-parent map, walked last-closed to first and skipping memberships that close a loop (D872). */
+function buildSgParent(
+  model: FlowModel,
+  subgraphs: ReadonlyMap<string, FlowModelSubgraph>
+): Map<string, string> {
+  const sgParent = new Map<string, string>();
+  for (let i = model.subgraphs.length - 1; i >= 0; i--) {
+    const sg = model.subgraphs[i]!;
+    for (const id of sg.nodes) {
+      if (subgraphs.has(id) && !wouldCreateCycle(id, sg.id, sgParent)) sgParent.set(id, sg.id);
+    }
+  }
+  return sgParent;
+}
+
+/**
+ * Drawn parent for every cluster and vertex: subgraphs keep their `sgParent` (guaranteed acyclic
+ * and consistent with `collapsedInto`), and non-subgraph vertices take the first visible expanded
+ * subgraph that lists them.
+ */
+function buildParentOf(
+  model: FlowModel,
+  subgraphs: ReadonlyMap<string, FlowModelSubgraph>,
+  sgParent: ReadonlyMap<string, string>,
+  collapsedInto: ReadonlyMap<string, string>,
+  isCollapsed: (id: string) => boolean
+): Map<string, string> {
+  const parentOf = new Map(sgParent);
+  for (let i = model.subgraphs.length - 1; i >= 0; i--) {
+    const sg = model.subgraphs[i]!;
+    if (collapsedInto.has(sg.id) || isCollapsed(sg.id)) continue;
+    for (const id of sg.nodes) {
+      if (!subgraphs.has(id)) parentOf.set(id, sg.id);
+    }
+  }
+  return parentOf;
+}
+
+/** True when `parent` is `child` itself or sits inside it, so `child -> parent` would close a loop. */
+function wouldCreateCycle(
+  child: string,
+  parent: string,
+  parents: ReadonlyMap<string, string>
+): boolean {
+  for (let cur: string | undefined = parent; cur !== undefined; cur = parents.get(cur)) {
+    if (cur === child) return true;
+  }
+  return false;
+}
+
+/** Outermost collapsed subgraph at or above `id` in `sgParent`, or `undefined` if none. */
+function outerCollapsed(
+  id: string,
+  sgParent: ReadonlyMap<string, string>,
+  isCollapsed: (id: string) => boolean
+): string | undefined {
+  let outer = isCollapsed(id) ? id : undefined;
+  for (let p = sgParent.get(id); p !== undefined; p = sgParent.get(p)) {
+    if (isCollapsed(p)) outer = p;
+  }
+  return outer;
+}
+
+/** Maps every member owned by `sg` (other than `outer`) to its collapsed stand-in `outer`. */
+function hideMembers(
+  sg: FlowModelSubgraph,
+  outer: string,
+  subgraphs: ReadonlyMap<string, FlowModelSubgraph>,
+  sgParent: ReadonlyMap<string, string>,
+  into: Map<string, string>
+): void {
+  for (const id of sg.nodes) {
+    if (id === outer) continue;
+    if (subgraphs.has(id) && sgParent.get(id) !== sg.id) continue;
+    into.set(id, outer);
+  }
+}
+
 /** Collapsed subgraphs (`id@{ view: collapsed }`) stand in for everything inside them. */
 function collapsed(
   model: FlowModel,
+  subgraphs: ReadonlyMap<string, FlowModelSubgraph>,
   sgParent: ReadonlyMap<string, string>,
   isCollapsed: (id: string) => boolean
 ): Map<string, string> {
   const into = new Map<string, string>();
   for (const sg of model.subgraphs) {
-    let outer = isCollapsed(sg.id) ? sg.id : undefined;
-    walkUp(sgParent, sg.id, (p) => void (isCollapsed(p) && (outer = p)), true);
+    const outer = outerCollapsed(sg.id, sgParent, isCollapsed);
     if (outer === undefined) continue;
     if (sg.id !== outer) into.set(sg.id, outer);
-    for (const id of sg.nodes) if (id !== outer) into.set(id, outer);
+    hideMembers(sg, outer, subgraphs, sgParent, into);
   }
   return into;
 }
 
 /**
  * Palette order follows the source. `model.subgraphs` is in closing order (a nested subgraph
- * lands before its parent), so walk the nesting forest pre-order like v12. Subgraphs that only
- * sit in a membership cycle have no root; they are numbered last.
+ * lands before its parent), so walk the nesting forest pre-order like v12.
  */
 function paletteOrder(
   model: FlowModel,
@@ -112,42 +166,7 @@ function paletteOrder(
     for (const c of childrenOf.get(id) ?? []) walk(c);
   };
   for (const sg of model.subgraphs) if (!sgParent.has(sg.id)) walk(sg.id);
-  for (const sg of model.subgraphs) walk(sg.id);
   return order;
-}
-
-/**
- * Calls `visit` on each ancestor of `id`, nearest first, until it returns true or an ancestor
- * repeats. With `self`, a repeat of `id` itself also ends the walk.
- */
-function walkUp(
-  parents: ReadonlyMap<string, string>,
-  id: string,
-  visit: (p: string) => boolean | void,
-  self = false
-): void {
-  const seen = new Set<string>();
-  if (self) seen.add(id);
-  for (let p = parents.get(id); p !== undefined && !seen.has(p); p = parents.get(p)) {
-    seen.add(p);
-    if (visit(p) === true) return;
-  }
-}
-
-/** Whether following `parents` from any id ends. */
-function acyclic(parents: ReadonlyMap<string, string>): boolean {
-  const done = new Set<string>();
-  for (const start of parents.keys()) {
-    const path = new Set<string>();
-    let x: string | undefined = start;
-    while (x !== undefined && !done.has(x)) {
-      if (path.has(x)) return false;
-      path.add(x);
-      x = parents.get(x);
-    }
-    for (const y of path) done.add(y);
-  }
-  return true;
 }
 
 /**
