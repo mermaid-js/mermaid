@@ -60,16 +60,16 @@ describe('when working with site config', () => {
     expect(config.swimlane?.automaticLaneOrdering).toBe(false);
   });
 
-  it('should default ELK node placement alignment to NONE', () => {
+  it('leaves ELK placement and alignment to the selected preset', () => {
     const config = configApi.getConfig();
 
-    expect(config.elk?.nodePlacementAlignment).toBe('NONE');
+    expect(config.elk?.nodePlacementStrategy).toBeUndefined();
+    expect(config.elk?.nodePlacementAlignment).toBeUndefined();
   });
 
-  it('should default class diagrams to dagre-wrapper without forcing class padding', () => {
+  it('should not force class diagram padding', () => {
     const config = configApi.getConfig();
 
-    expect(config.class?.defaultRenderer).toBe('dagre-wrapper');
     expect(config.class?.padding).toBeUndefined();
   });
 
@@ -85,6 +85,33 @@ describe('when working with site config', () => {
     const currentConfig = configApi.getConfig();
     expect(currentConfig.railroad?.fontSize).toBe(18);
     expect(currentConfig.railroad?.fontFamily).toBe('Courier New');
+  });
+
+  it('removes grid placement ids beginning with double underscores from directives', () => {
+    configApi.addDirective({
+      grid: {
+        placements: {
+          __start: { row: 1, column: 1 },
+          start: { row: 1, column: 2 },
+        },
+      },
+    });
+
+    expect(configApi.getConfig().grid?.placements).toEqual({
+      start: { row: 1, column: 2 },
+    });
+  });
+
+  it('rounds layered edges by default and keeps a layered.edgeRouting directive', () => {
+    configApi.reset();
+    expect(configApi.getConfig().layered?.edgeRouting).toBe('rounded');
+    expect(configApi.getConfig().flowchart?.curve).toBe('basis');
+
+    for (const edgeRouting of ['curved', 'stepped', 'straight', 'rounded'] as const) {
+      configApi.addDirective({ layered: { edgeRouting } });
+      expect(configApi.getConfig().layered?.edgeRouting).toBe(edgeRouting);
+    }
+    configApi.reset();
   });
   it('should set reset config properly', () => {
     const config_0 = { fontFamily: 'foo-font', fontSize: 150 };
@@ -365,5 +392,91 @@ describe('getEffectiveHtmlLabels', () => {
     configApi.addDirective({ htmlLabels: true });
     const config = configApi.getConfig();
     expect(configApi.getEffectiveHtmlLabels(config)).toBe(true);
+  });
+});
+
+describe('getConfig snapshot', () => {
+  beforeEach(() => {
+    configApi.setSiteConfig({});
+    configApi.reset();
+  });
+
+  it('returns the same object until the config changes', () => {
+    expect(configApi.getConfig()).toBe(configApi.getConfig());
+  });
+
+  it('returns a deeply frozen object', () => {
+    const config = configApi.getConfig();
+    expect(Object.isFrozen(config)).toBe(true);
+    expect(Object.isFrozen(config.flowchart)).toBe(true);
+    expect(Object.isFrozen(config.themeVariables)).toBe(true);
+    expect(() => {
+      (config.flowchart as { curve?: string }).curve = 'linear';
+    }).toThrow(TypeError);
+  });
+
+  it('does not freeze the stored config', () => {
+    configApi.getConfig();
+    configApi.setConfig({ flowchart: { curve: 'linear' } });
+    expect(configApi.getConfig().flowchart?.curve).toBe('linear');
+  });
+
+  it.each([
+    ['setConfig', () => configApi.setConfig({ fontSize: 99 })],
+    ['addDirective', () => configApi.addDirective({ fontSize: 99 })],
+    ['setSiteConfig', () => configApi.setSiteConfig({ fontSize: 99 })],
+    ['updateSiteConfig', () => configApi.updateSiteConfig({ fontSize: 99 })],
+  ])('reflects %s', (_, update) => {
+    const before = configApi.getConfig();
+    update();
+    const after = configApi.getConfig();
+    expect(after).not.toBe(before);
+    expect(after.fontSize).toBe(99);
+  });
+
+  it('gives the public API a mutable copy', () => {
+    const copy = configApi.getConfigCopy();
+    expect(copy).toEqual(configApi.getConfig());
+    copy.flowchart!.curve = 'linear';
+    expect(configApi.getConfig().flowchart?.curve).not.toBe('linear');
+  });
+
+  it('reflects reset', () => {
+    configApi.addDirective({ fontSize: 99 });
+    const before = configApi.getConfig();
+    configApi.reset();
+    expect(configApi.getConfig()).not.toBe(before);
+    expect(configApi.getConfig().fontSize).toBe(configApi.defaultConfig.fontSize);
+  });
+
+  it.each([
+    '{"__proto__":{"polluted":1}}',
+    '{"constructor":{"prototype":{"polluted":1}}}',
+    '{"flowchart":{"__proto__":{"polluted":1}}}',
+    '{"prototype":{"polluted":1}}',
+  ])('does not pollute prototypes with %s', (payload) => {
+    configApi.setConfig(JSON.parse(payload));
+    for (const config of [configApi.getConfig(), configApi.getConfigCopy()]) {
+      expect(Object.getPrototypeOf(config)).toBe(Object.prototype);
+      expect(Object.getPrototypeOf(config.flowchart)).toBe(Object.prototype);
+      expect((config as Record<string, unknown>).polluted).toBeUndefined();
+    }
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('freezes and copies themeVariables when a directive changes the theme', () => {
+    configApi.addDirective({ theme: 'dark' });
+    const { themeVariables } = configApi.getConfig();
+    expect(Object.isFrozen(themeVariables)).toBe(true);
+    expect(configApi.getConfigCopy().themeVariables).not.toBe(themeVariables);
+  });
+
+  it('keeps non-plain objects such as RegExp as they are', () => {
+    const tagNameCheck = /^x-/g;
+    configApi.setSiteConfig({ dompurifyConfig: { CUSTOM_ELEMENT_HANDLING: { tagNameCheck } } });
+    for (const config of [configApi.getConfig(), configApi.getConfigCopy()]) {
+      expect(config.dompurifyConfig?.CUSTOM_ELEMENT_HANDLING?.tagNameCheck).toBe(tagNameCheck);
+    }
+    expect(Object.isFrozen(tagNameCheck)).toBe(false);
   });
 });

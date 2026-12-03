@@ -1,9 +1,10 @@
-# Agentflow (v<MERMAID_RELEASE_VERSION>+)
+---
+description: 'Describe LLM agent systems as flowcharts, with nested containers, agents, tools, and the contracts that hold at each step.'
+---
+
+# Agentflow (v12.0.0+)
 
 > An agentflow diagram describes an agentic workflow: the agents that do the work, the flows they run, the tasks and tools inside those flows, and how control and data move between them.
->
-> **Warning**
-> Agentflow is in **beta**. The diagram type is selected with the `agentflow-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
 
 ## Introduction
 
@@ -14,10 +15,12 @@ A flowchart tells you what happens next. An agentflow tells you _who_ is doing i
 - **Edges** carry meaning: sequence, reference, and failure are three different arrows.
 - **Metadata** (`@{ … }`) attaches the non-visual detail — the model, the instruction, the parameter and return types, the connector a tool is bound to.
 
+This page covers how an agentflow diagram is written and drawn. [Agentflow Semantics](../agentflow/index.md) covers what makes one a valid workflow: which shapes go where, what each arrow can connect, and which settings each shape takes.
+
 ## Basic example
 
 ```mermaid-example
-agentflow-beta TB
+agentflow TB
   flow reviewer["Review Agent"]
     changes["Gather changes"]@{ shape: input }
     analyse["Analyse diff"]@{ shape: task }
@@ -28,12 +31,83 @@ agentflow-beta TB
   end
 ```
 
+## Default theme, look and layout (v12.0.0+)
+
+Agentflow diagrams use the `redux-color` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every
+diagram type does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
+the list and for the order in which Mermaid decides.
+
+For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
+
+The same diagram, drawn both ways:
+
+### With the defaults
+
+```mermaid-example
+agentflow TB
+  brief["Release brief"]@{ shape: input }
+  flow writer["Drafting Agent"]
+    draft["Draft the notes"]@{ shape: task }
+    lookup["changelog_search"]@{ shape: tool }
+    guide["Tone of voice"]@{ shape: refdoc }
+    draft --> lookup
+    draft -.- guide
+  end
+  flow reviewer["Review Agent"]
+    check["Check the claims"]@{ shape: task }
+    ok["Accurate?"]@{ shape: decision }
+    check --> ok
+  end
+  publish["Publish"]@{ shape: action }
+  brief --> writer
+  writer --> reviewer
+  ok --> publish
+```
+
+### The previous appearance
+
+Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+in a diagram's front matter draws it the way Mermaid did before:
+
+```mermaid-example
+---
+config:
+  theme: default
+  look: classic
+  layout: dagre
+---
+agentflow TB
+  brief["Release brief"]@{ shape: input }
+  flow writer["Drafting Agent"]
+    draft["Draft the notes"]@{ shape: task }
+    lookup["changelog_search"]@{ shape: tool }
+    guide["Tone of voice"]@{ shape: refdoc }
+    draft --> lookup
+    draft -.- guide
+  end
+  flow reviewer["Review Agent"]
+    check["Check the claims"]@{ shape: task }
+    ok["Accurate?"]@{ shape: decision }
+    check --> ok
+  end
+  publish["Publish"]@{ shape: action }
+  brief --> writer
+  writer --> reviewer
+  ok --> publish
+```
+
+Passing the same three keys to `mermaid.initialize()` does it for every diagram on the page,
+and scoping the theme and look to one diagram type — `mermaid.initialize({ layout: 'dagre', agentflow: { theme: 'default', look: 'classic' } })` —
+does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
+
 ## Declaring a diagram
 
-Every diagram starts with the `agentflow-beta` keyword, optionally followed by a direction — `TB`, `TD`, `BT`, `LR`, or `RL`.
+Every diagram starts with the `agentflow` keyword, optionally followed by a direction — `TB`, `TD`, `BT`, `LR`, or `RL`.
+
+The `agentflow` keyword is available from v12.3.0. Earlier versions only accept `agentflow-beta`, which still works as an alias.
 
 ```txt
-agentflow-beta LR
+agentflow LR
 ```
 
 ## Nodes and shapes
@@ -58,7 +132,7 @@ The shape is chosen with the `shape` key in an `@{ … }` block. Agentflow provi
 Any canonical Mermaid shape name also works, so the aliases are a convenience rather than a restriction.
 
 ```mermaid-example
-agentflow-beta LR
+agentflow LR
   brief["Brief"]@{ shape: input }
   draft["Draft copy"]@{ shape: task }
   spellcheck["spell_check"]@{ shape: tool }
@@ -82,7 +156,7 @@ Agentflow uses three edge operators, each with a distinct meaning:
 Labels are written in the middle of the arrow, as in a flowchart:
 
 ```mermaid-example
-agentflow-beta TB
+agentflow TB
   check["Tests pass?"]@{ shape: decision }
   ship["Ship it"]@{ shape: action }
   fix["Fix the build"]@{ shape: task }
@@ -101,7 +175,7 @@ Chained edges work too: `a --> b --> c`.
 A `flow … end` block groups nodes into a container. Containers nest, and a node referenced inside a container belongs to it.
 
 ```mermaid-example
-agentflow-beta TB
+agentflow TB
   flow team["Content Team"]
     flow researcher["Researcher"]
       gather["Gather sources"]@{ shape: task }
@@ -120,7 +194,7 @@ agentflow-beta TB
 Sometimes a node is shared by several flows and should not be pulled into whichever one happens to mention it first. Declare it inside a `global … end` block and it stays at the top level no matter where it is referenced:
 
 ```mermaid-example
-agentflow-beta TB
+agentflow TB
   global
     corpus["Shared corpus"]@{ shape: refdoc }
   end
@@ -143,7 +217,7 @@ agentflow-beta TB
 `@{ view: collapsed }` folds a container down to a single summary node while keeping its edges. Edges that crossed the boundary terminate at the collapsed node instead of disappearing.
 
 ```mermaid-example
-agentflow-beta TB
+agentflow TB
   flow intake["Intake"]
     receive["Receive request"]@{ shape: input }
   end
@@ -182,13 +256,13 @@ fetch@{
 
 Mermaid itself acts on a small, fixed set of keys:
 
-| Key                             | Applies to | Effect                                                     |
-| ------------------------------- | ---------- | ---------------------------------------------------------- |
-| `shape`                         | nodes      | Selects the node shape (see the table above)               |
-| `label`, `labelType`            | nodes      | Overrides the node's label and how it is parsed            |
-| `view`                          | containers | `collapsed` folds the container down to a summary node     |
-| `algorithm`                     | containers | Per-container ELK algorithm, with `@mermaid-js/layout-elk` |
-| `curve`, `animate`, `animation` | edges      | Edge interpolation and animation                           |
+| Key                             | Applies to | Effect                                                 |
+| ------------------------------- | ---------- | ------------------------------------------------------ |
+| `shape`                         | nodes      | Selects the node shape (see the table above)           |
+| `label`, `labelType`            | nodes      | Overrides the node's label and how it is parsed        |
+| `view`                          | containers | `collapsed` folds the container down to a summary node |
+| `algorithm`                     | containers | Per-container ELK algorithm                            |
+| `curve`, `animate`, `animation` | edges      | Edge interpolation and animation                       |
 
 Everything else is carried through untouched and surfaced to consumers, so the vocabulary below is a convention rather than a closed list — an unknown key is preserved, never rejected.
 
@@ -210,7 +284,7 @@ The one exception is prototype-shaped keys: `__proto__`, `constructor`, and `pro
 A connector describes an external system a tool talks to. Declare it with the `connector` keyword and configure it with metadata; tools then point at one of its capabilities with `connectorRef`.
 
 ```mermaid-example
-agentflow-beta LR
+agentflow LR
   connector github["GitHub API"]
   github@{ protocol: "http", endpoint: "https://api.github.com" }
 
@@ -225,7 +299,7 @@ A `connectorRef` value may be a bare node id, a dotted `connector.capability` fo
 ## A worked example
 
 ```mermaid-example
-agentflow-beta TB
+agentflow TB
   connector llm["LLM API"]
   llm@{ protocol: "http", endpoint: "https://api.example.com/chat" }
 
@@ -268,7 +342,7 @@ config:
     nodeSpacing: 70
     rankSpacing: 70
 ---
-agentflow-beta TB
+agentflow TB
   a["A"] --> b["B"]
 ```
 
@@ -280,14 +354,14 @@ agentflow diagram uses the standard node, edge, and cluster theme variables.
 
 ### Layout
 
-Agentflow renders through the unified renderer, so it works with any registered layout engine. With `@mermaid-js/layout-elk` installed, an individual container can also select its own ELK algorithm:
+Agentflow renders through the unified renderer, so it works with any registered layout engine. ELK is the default, and an individual container can also select its own ELK algorithm:
 
 ```mermaid
 ---
 config:
   layout: elk
 ---
-agentflow-beta TB
+agentflow TB
   flow tools["Tools"]
     a["a"]@{ shape: tool }
     b["b"]@{ shape: tool }

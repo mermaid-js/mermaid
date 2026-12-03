@@ -6,17 +6,11 @@ import type {
 
 const id = 'flowchart-elk';
 
-const detector: DiagramDetector = (txt, config = {}): boolean => {
-  if (
-    // If diagram explicitly states flowchart-elk
-    /^\s*flowchart-elk/.test(txt) ||
-    // If a flowchart/graph diagram has their default renderer set to elk
-    (/^\s*(flowchart|graph)/.test(txt) && config?.flowchart?.defaultRenderer === 'elk')
-  ) {
-    config.layout = 'elk';
-    return true;
-  }
-  return false;
+const detector: DiagramDetector = (txt): boolean => {
+  // Only the explicit `flowchart-elk` keyword. A flowchart that wants ELK asks for it with
+  // `layout: elk`, which needs no detector of its own. Detectors must not write to the
+  // config they are given: it is the shared, frozen `getConfig()` snapshot.
+  return /^\s*flowchart-elk/.test(txt);
 };
 
 const loader: DiagramLoader = async () => {

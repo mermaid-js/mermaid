@@ -24,6 +24,7 @@ import * as configApi from './config.js';
 import { getEffectiveHtmlLabels } from './config.js';
 import type { MermaidConfig } from './config.type.js';
 import { addDiagrams } from './diagram-api/diagram-orchestration.js';
+import { detectType } from './diagram-api/detectType.js';
 import type { DiagramCode, DiagramMetadata, DiagramStyleClassDef } from './diagram-api/types.js';
 import { Diagram } from './Diagram.js';
 import { evaluate } from './diagrams/common/common.js';
@@ -32,6 +33,7 @@ import { attachFunctions } from './interactionDb.js';
 import { log, setLogLevel } from './logger.js';
 import { profiler } from './profiler.js';
 import { preprocessDiagram } from './preprocess.js';
+import { escapeCssIdentifier } from './rendering-util/rendering-elements/edgeStepAnimation.js';
 import getStyles, { cssStyleSheetToString } from './styles.js';
 import theme from './themes/index.js';
 import type {
@@ -41,7 +43,7 @@ import type {
   ParseResult,
   RenderResult,
 } from './types.js';
-import { decodeEntities } from './utils.js';
+import { decodeEntities, getErrorMessage } from './utils.js';
 import { toBase64 } from './utils/base64.js';
 import { sanitizeCss } from './utils/sanitizeDirective.js';
 
@@ -72,6 +74,17 @@ const DOMPURIFY_ATTR = ['dominant-baseline'];
 function processAndSetConfigs(text: string) {
   const processed = preprocessDiagram(text);
   configApi.reset();
+  // The config needs the diagram type to apply that type's appearance defaults. Text
+  // matching nothing leaves the global defaults in charge; parse raises the real error.
+  let diagramType: string | undefined;
+  try {
+    // TODO(v13, frozen config): third-party detectors may write to their config. Pass
+    // `configApi.getConfig()` once detectors are documented as receiving a read-only one.
+    diagramType = detectType(processed.code.cleaned, configApi.getConfigCopy());
+  } catch {
+    diagramType = undefined;
+  }
+  configApi.setDiagramConfigScope(diagramType);
   configApi.addDirective(processed.config ?? {});
   return processed;
 }
@@ -101,6 +114,8 @@ async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseRe
       return false;
     }
     throw error;
+  } finally {
+    configApi.setDiagramConfigScope(undefined);
   }
 }
 
@@ -462,7 +477,7 @@ export const removeExistingElements = (
  * Deprecated for external use.
  */
 
-const render = async function (
+const renderDiagram = async function (
   id: string,
   text: string,
   svgContainingElement?: Element
@@ -473,13 +488,21 @@ const render = async function (
     profiler.start('render');
   }
 
-  const processed = processAndSetConfigs(text);
+  let processed: ReturnType<typeof processAndSetConfigs> | undefined;
+  let preprocessingError: unknown;
+  try {
+    processed = processAndSetConfigs(text);
+  } catch (error) {
+    // Defer the error until the SVG exists, using only the site's configuration.
+    preprocessingError = error;
+    configApi.reset();
+  }
   // Keep the DiagramCode object, not just the cleaned string: diagrams that
   // report source positions need `withComments` and `frontmatterLineOffset`,
   // and dropping them here silently disabled that on the render path while
   // `parse()` still had them.
-  let code: DiagramCode = processed.code;
-  text = code.cleaned;
+  let code: DiagramCode | undefined = processed?.code;
+  text = code?.cleaned ?? text;
 
   const config = configApi.getConfig();
   log.debug(config);
@@ -492,7 +515,7 @@ const render = async function (
     code = { raw: text, cleaned: text };
   }
 
-  const idSelector = `#${id}` as const;
+  const idSelector = `#${escapeCssIdentifier(id)}` as const;
   const iFrameID = 'i' + id;
   const iFrameID_selector = '#' + iFrameID;
   const enclosingDivID = 'd' + id;
@@ -562,6 +585,9 @@ const render = async function (
   let parseEncounteredException;
 
   try {
+    if (!processed || !code) {
+      throw preprocessingError;
+    }
     diag = injected.profiling
       ? await profiler.span('parse', () => Diagram.fromText(code, { title: processed.title }))
       : await Diagram.fromText(code, { title: processed.title });
@@ -572,6 +598,8 @@ const render = async function (
     }
     diag = await Diagram.fromText('error');
     parseEncounteredException = error;
+    // Let the error diagram show what actually went wrong, not just "Syntax error in text"
+    diag.db.setErrorMessage?.(getErrorMessage(error));
   }
 
   // Get the temporary div element containing the svg
@@ -668,6 +696,23 @@ const render = async function (
 };
 
 /**
+ * Renders the diagram, holding the diagram config scope for exactly as long as the render.
+ * Leaving it set would make `getConfig()` report the last diagram's appearance as the
+ * global answer for every caller between renders.
+ */
+const render = async function (
+  id: string,
+  text: string,
+  svgContainingElement?: Element
+): Promise<RenderResult> {
+  try {
+    return await renderDiagram(id, text, svgContainingElement);
+  } finally {
+    configApi.setDiagramConfigScope(undefined);
+  }
+};
+
+/**
  * @param  userOptions - Initial Mermaid options
  */
 function initialize(userOptions: MermaidConfig = {}) {
@@ -683,13 +728,24 @@ function initialize(userOptions: MermaidConfig = {}) {
   // Set default options
   configApi.saveConfigFromInitialize(options);
 
-  if (options?.theme && options.theme in theme) {
+  // Stylesheets gate their palette rules on the theme *name*, so an unrecognised name left
+  // in place loads a palette that is then never rendered. Read the fallback from
+  // `defaultConfig` so the schema's `theme.default` stays the one place it is written down.
+  const fallbackTheme = configApi.defaultConfig.theme as keyof typeof theme;
+  if (options?.theme && Object.hasOwn(theme, options.theme)) {
     // Todo merge with user options
     options.themeVariables = theme[options.theme as keyof typeof theme].getThemeVariables(
       options.themeVariables
     );
   } else if (options) {
-    options.themeVariables = theme.default.getThemeVariables(options.themeVariables);
+    // Two values deliberately keep their name. `'null'` is the documented sentinel for
+    // disabling the pre-defined themes, so normalising it would re-enable one; and an
+    // absent theme needs no name written in, because `defaultConfig` already supplies the
+    // same fallback. Anything else is a name no theme answers to, and is corrected here.
+    if (options.theme != null && options.theme !== 'null') {
+      options.theme = fallbackTheme;
+    }
+    options.themeVariables = theme[fallbackTheme].getThemeVariables(options.themeVariables);
   }
 
   const config =
@@ -731,12 +787,17 @@ export const mermaidAPI = Object.freeze({
   parse,
   getDiagramFromText,
   initialize,
-  getConfig: configApi.getConfig,
+  // TODO(v13, frozen config): optional. Integrators may modify the result, so this stays a
+  // copy. Returning the frozen snapshot would be a breaking change to the public API.
+  getConfig: (): MermaidConfig => configApi.getConfigCopy(),
   /**
    * @deprecated This function does nothing. It will be overwritten by the next
    *             call to {@link render} or {@link parse}.
    */
-  setConfig: configApi.setConfig,
+  setConfig: (conf: MermaidConfig): MermaidConfig => {
+    configApi.setConfig(conf);
+    return configApi.getConfigCopy();
+  },
   getSiteConfig: configApi.getSiteConfig,
   updateSiteConfig: configApi.updateSiteConfig,
   reset: () => {

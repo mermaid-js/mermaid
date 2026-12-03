@@ -5,6 +5,7 @@ import { UnknownDiagramError } from './errors.js';
 import defaultConfig from './defaultConfig.js';
 import { log } from './logger.js';
 import { encodeEntities } from './utils.js';
+import { validateGridPlacementCoordinates } from './utils/gridPlacement.js';
 import type { DetailedError } from './utils.js';
 import type { DiagramCode, DiagramDefinition, DiagramMetadata } from './diagram-api/types.js';
 
@@ -27,7 +28,10 @@ export class Diagram {
       typeof codeObjectOrText === 'string'
         ? { raw: codeObjectOrText, cleaned: codeObjectOrText }
         : codeObjectOrText;
-    const config = configApi.getConfig();
+    // A mutable copy: third-party detectors and `init()` hooks may still write to it.
+    // TODO(v13, frozen config): pass `configApi.getConfig()` and document `DiagramDetector`
+    // and `DiagramDefinition.init` as receiving a read-only config.
+    const config = configApi.getConfigCopy();
     const type = detectType(code.cleaned, config);
     try {
       getDiagram(type);
@@ -81,6 +85,12 @@ export class Diagram {
       db.setFrontmatterLineOffset?.(code.frontmatterLineOffset);
     }
     await parser.parse(textToParse);
+    // Validate configured placements for every diagram type without loading the layout renderer.
+    // Diagram DBs validate their own inline placement metadata through the hook below.
+    if (config.layout === 'grid') {
+      validateGridPlacementCoordinates(config.grid?.placements, []);
+    }
+    db.validate?.();
     return new Diagram(type, textToParse, db, parser, renderer);
   }
 
