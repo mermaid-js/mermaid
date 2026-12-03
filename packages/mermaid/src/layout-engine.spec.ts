@@ -281,6 +281,25 @@ describe('the grid engine, a peer of layered (D871)', () => {
       .catch((x: unknown) => x as MermaidError);
     expect((clash as MermaidError).diagnostics[0]?.code).toBe('GRID_CELL_ALIGNMENT_CONFLICT');
   });
+
+  // D877: W has a box against each of its sides, so no route leaves it.
+  it('rejects an edge that has no route with a typed GRID_ROUTE_NOT_FOUND', async () => {
+    const m = createMermaid();
+    const at = (id: string, row: number, column: number) =>
+      `  ${id}@{ row: ${row}, column: ${column} }\n`;
+    const text =
+      `---\nconfig:\n  layout: grid\n  grid:\n    rowGap: 0\n    columnGap: 0\n---\nflowchart TB\n` +
+      at('W', 2, 2) +
+      at('N', 1, 2) +
+      at('S', 3, 2) +
+      at('L', 2, 1) +
+      at('R', 2, 3) +
+      at('Far', 1, 5) +
+      '  W --> Far\n';
+    const e = await m.render('f', text).catch((x: unknown) => x as MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).diagnostics.map((d) => d.code)).toEqual(['GRID_ROUTE_NOT_FOUND']);
+  });
 });
 
 // `layoutParts` is first-party only (#651): mermaid loads only its own part chunks, so any other

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel } from './types.ts';
-import { countCrossings, titleCrossings, validateLayout } from './validate.ts';
+import { boxCrossings, countCrossings, titleCrossings, validateLayout } from './validate.ts';
 
 const graph: LayoutGraph = {
   direction: 'TB',
@@ -327,5 +327,62 @@ describe('titleCrossings (#675)', () => {
 
   it('skips a group without a title', () => {
     expect(titleCrossings(graph, good())).toEqual([]);
+  });
+});
+
+describe('boxCrossings (D877)', () => {
+  // `good()`: a is x 30..70, y 0..20; b is x 30..70, y 80..100, in the group g, x 20..80, y 70..110.
+  const more: LayoutGraph = {
+    ...graph,
+    nodes: [...graph.nodes, { id: 'c', width: 20, height: 20 }, { id: 'd', width: 10, height: 10 }],
+    edges: [...graph.edges, { id: 'f', source: 'a', target: 'c', minLen: 1 }],
+    groups: [
+      { ...graph.groups[0]!, title: { width: 10, height: 4 } },
+      { id: 'h', padding: graph.groups[0]!.padding },
+    ],
+  };
+  const routed = (...points: [number, number][]): LayoutModel => {
+    const model = good();
+    model.nodes.set('c', { x: 50, y: 150, width: 20, height: 20 });
+    model.nodes.set('d', { x: 10, y: 45, width: 10, height: 10 });
+    model.groups.set('g', { ...model.groups.get('g')!, title: { x: 30, y: 73 } });
+    model.groups.set('h', { x: 10, y: 45, width: 20, height: 20, title: { x: 10, y: 37 } });
+    model.edges.set('f', {
+      points: points.map(([x, y]) => ({ x, y, axis: 'v' })),
+      ports: { source: 'bottom', target: 'top' },
+    });
+    return model;
+  };
+
+  it('passes routes that touch their own boxes and enter the groups around their ends', () => {
+    expect(boxCrossings(graph, good())).toEqual([]);
+  });
+
+  it('names a node, a group that holds neither end and a title a route runs through', () => {
+    // Straight down from a: through the group g, its title (x 25..35, y 71..75) and b.
+    expect(boxCrossings(more, routed([32, 20], [32, 150], [40, 150]))).toEqual([
+      'f x b',
+      'f x g',
+      'f x title of g',
+    ]);
+  });
+
+  it('names a route that runs through one of its own ends', () => {
+    expect(boxCrossings(more, routed([50, 5], [50, 140]))).toContain('f x a');
+  });
+
+  it('passes a route around the boxes, and one along a side', () => {
+    expect(boxCrossings(more, routed([70, 10], [90, 10], [90, 150], [60, 150]))).toEqual([]);
+    expect(boxCrossings(more, routed([50, 20], [50, 30], [80, 30], [80, 150], [60, 150]))).toEqual(
+      []
+    );
+  });
+
+  it('names a group apart from the node inside it', () => {
+    expect(boxCrossings(more, routed([30, 10], [10, 10], [10, 150], [40, 150]))).toEqual([
+      'f x d',
+      'f x h',
+    ]);
+    expect(boxCrossings(more, routed([30, 10], [2, 10], [2, 150], [40, 150]))).toEqual(['f x h']);
   });
 });

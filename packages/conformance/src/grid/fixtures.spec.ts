@@ -9,10 +9,13 @@
 //
 // Seam 2, the layout invariants: each fixture's `LayoutGraph` is captured through a loader
 // registered under `grid`, with the render's layout context, and laid out by the engine:
-// `validateLayout` reports nothing, and the same graph gives the same model twice.
+// `validateLayout` reports nothing, no route runs through a node, a foreign group or a group's
+// title (`boxCrossings`, D877, mermaid-js/mermaid-v13#1651), and the same graph gives the same
+// model twice.
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  boxCrossings,
   validateLayout,
   type LayoutContext,
   type LayoutGraph,
@@ -92,7 +95,7 @@ describe('grid over the grid fixtures, through the public render (seam 1)', () =
 });
 
 describe('grid over the captured grid fixture graphs (seam 2)', () => {
-  it('lays every captured graph out validly, and the same twice', async () => {
+  it('lays every captured graph out validly, around every box, and the same twice', async () => {
     const seen: [LayoutGraph, LayoutContext | undefined][] = [];
     const m = createMermaid();
     m.initialize({ deterministic: true });
@@ -114,6 +117,7 @@ describe('grid over the captured grid fixture graphs (seam 2)', () => {
       for (const [graph, ctx] of seen) {
         const model = grid(graph, ctx);
         expect(validateLayout(graph, model), item.id).toEqual([]);
+        expect(boxCrossings(graph, model), item.id).toEqual([]);
         expect(plain(grid(graph, ctx)), item.id).toBe(plain(model));
         checked++;
       }

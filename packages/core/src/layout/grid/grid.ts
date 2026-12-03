@@ -5,7 +5,9 @@
  *
  * Placements are resolved first (`resolvePlacements`). Groups are laid out innermost first, each
  * a grid of its own whose coordinates are local to it; the top level last. Direction does not
- * turn or mirror the grid. Then each edge gets a direct route and its labels (`edges.ts`).
+ * turn or mirror the grid. Then the router gives each edge a route around the boxes
+ * (`router.ts`), the labels are placed on the routes (`labels.ts`), and routes that run through
+ * another edge's label are moved off it (`avoid.ts`; D877, mermaid-js/mermaid-v13#1651).
  */
 import { checkGraph, checkGroupTitle, checkLabelSizes } from '../check.ts';
 import { titleLow, titlePoint } from '../title.ts';
@@ -14,18 +16,19 @@ import type {
   LayoutGraph,
   LayoutGroup,
   LayoutModel,
-  LayoutModelEdge,
   LayoutModelGroup,
   LayoutModelNode,
   LayoutPlacement,
   Point,
   Size,
 } from '../types.ts';
+import { avoidLabels } from './avoid.ts';
 import { assignCells, type Item } from './cells.ts';
-import { route, toRoute, type Rect } from './edges.ts';
+import type { Rect } from './edges.ts';
 import { placeLabels } from './labels.ts';
 import { layoutFrame, type Frame, type Insets, type LabelledEdge } from './frame.ts';
 import { resolvePlacements, type GridPlacement } from './placements.ts';
+import { LIMITS, routeAll, startRouting, type Limits } from './router.ts';
 import { gridSettings, type GridSettings } from './settings.ts';
 
 /**
@@ -111,9 +114,14 @@ interface Laid {
 /** An item's document order; items without one keep their place after those with one. */
 const rank = (item: Placed): number => item.order ?? Number.MAX_SAFE_INTEGER;
 
+type Nesting = ReturnType<typeof nesting>;
+
 /** Every container's frame, innermost groups first and the top level last. */
-function layoutContainers(graph: LayoutGraph, s: GridSettings): Laid {
-  const { depth, container } = nesting(graph);
+function layoutContainers(
+  graph: LayoutGraph,
+  s: GridSettings,
+  { depth, container }: Nesting
+): Laid {
   const children = new Map<string | undefined, Placed[]>();
   const add = (item: Placed) => {
     const c = container(item);
@@ -168,8 +176,11 @@ function layoutContainers(graph: LayoutGraph, s: GridSettings): Laid {
 }
 
 /** The boxes of every node and group, from the top level down, at their final places. */
-function place(graph: LayoutGraph, laid: Laid): Pick<LayoutModel, 'nodes' | 'groups'> {
-  const { depth } = nesting(graph);
+function place(
+  graph: LayoutGraph,
+  laid: Laid,
+  depth: ReadonlyMap<string, number>
+): Pick<LayoutModel, 'nodes' | 'groups'> {
   const centres = new Map<string, Point>();
   const corner = (id: string | undefined): Point => {
     if (id === undefined) return { x: 0, y: 0 };
@@ -201,21 +212,6 @@ function place(graph: LayoutGraph, laid: Laid): Pick<LayoutModel, 'nodes' | 'gro
     });
   }
   return { nodes, groups };
-}
-
-/** Every edge's route, at right angles between its two boxes. */
-function connect(
-  graph: LayoutGraph,
-  placed: Pick<LayoutModel, 'nodes' | 'groups'>
-): Map<string, LayoutModelEdge> {
-  const boxes = new Map<string, Rect>();
-  for (const [id, b] of [...placed.nodes, ...placed.groups]) boxes.set(id, rectOf(b));
-  const edges = new Map<string, LayoutModelEdge>();
-  for (const e of graph.edges) {
-    const r = route(boxes.get(e.source)!, boxes.get(e.target)!, e.source === e.target);
-    edges.set(e.id, { points: toRoute(r.points), ports: r.ports });
-  }
-  return edges;
 }
 
 /** Moves the drawing so it starts at `pad`, and sizes it to hold every box, route and label. */
@@ -269,20 +265,33 @@ function frameDrawing(graph: LayoutGraph, model: LayoutModel): LayoutModel {
   };
 }
 
-/** The `grid` engine: see the module comment. */
-export function layoutGrid(input: LayoutGraph, ctx?: LayoutContext): LayoutModel {
+/**
+ * The `grid` engine: see the module comment. `limits` bounds the router's work (`LIMITS` unless
+ * a spec gives its own).
+ */
+export function layoutGrid(
+  input: LayoutGraph,
+  ctx?: LayoutContext,
+  limits: Limits = LIMITS
+): LayoutModel {
   const grid = (ctx?.config as Record<string, unknown> | undefined)?.grid;
   const graph = resolvePlacements(input, grid, ctx?.warn);
   checkGraph(graph, { group: checkGroupTitle, edge: checkLabelSizes, routed: true });
-  const placed = place(graph, layoutContainers(graph, gridSettings(grid)));
+  const nested = nesting(graph);
+  const placed = place(graph, layoutContainers(graph, gridSettings(grid), nested), nested.depth);
+  const routing = startRouting(graph, placed, nested.depth, limits);
+  routeAll(routing, ctx?.warn);
+  // In graph order, and the map the router writes a route to when it routes an edge again.
+  routing.edges = new Map(graph.edges.map((e) => [e.id, routing.edges.get(e.id)!]));
   const model: LayoutModel = {
     width: 0,
     height: 0,
     ...placed,
-    edges: connect(graph, placed),
+    edges: routing.edges,
     direction: graph.direction,
   };
-  const loops = new Set(graph.edges.filter((e) => e.source === e.target).map((e) => e.id));
-  placeLabels(graph, model, loops);
+  const label = (): void => placeLabels(graph, model, routing.loopLabels);
+  label();
+  avoidLabels(routing, graph, model, label, ctx?.warn);
   return frameDrawing(graph, model);
 }

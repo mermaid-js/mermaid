@@ -1,26 +1,32 @@
 /**
- * Where the `grid` engine puts edge labels before its router places them around routes (D871,
- * ticket G2; G3 is mermaid-js/mermaid-v13#1651). A middle label sits half way along its route
- * (beside a self-loop) and keeps clear of every node; an end label (D102) sits beside the run
- * that leaves its end, and keeps clear of every node and every label placed before it. Where its
- * first place is taken, a label tries the middle, quarters and eighths of each run of its route,
- * on it and to either side, and else moves across past what is in the way, so it always ends clear.
+ * Where the `grid` engine puts edge labels (D871, D877, mermaid-js/mermaid-v13#1651), once the
+ * routes are there. The rules are those of v12's grid labels by timmy-wright (develop
+ * a9d92c6abe, `layout-algorithms/grid/edgeLabels.ts` and `labelGeometry.ts`), re-implemented:
+ *
+ * - A middle label sits on its route, in the middle of a run that is long enough to carry it and
+ *   leaves `MARKER` px free at an end of the route, so the label covers no arrowhead. Of the runs
+ *   that fit, it takes the one nearest the middle of the route where it is clear of every node
+ *   and title, and of the labels placed before it if it can be.
+ * - A self-loop's label sits on the loop's far run, where the loop was made to carry it.
+ * - An end label (D102) sits beside the run that leaves its end, clear of every node and of
+ *   every label placed before it.
+ * - Where no such place is clear, a label tries the middle, quarters and eighths of each run, on
+ *   it and to either side, and else moves across past what is in the way, so it always ends
+ *   clear of every node.
  */
 import type { LayoutGraph, LayoutModel, Point, RoutePoint, Side, Size } from '../types.ts';
 import type { Rect } from './edges.ts';
+import { rectAt } from './scene.ts';
 
 /** Between a label and the line or box beside it. */
 const CLEAR = 4;
 /** v12's px defaults for end labels (`endLabelAlong`, `endLabelAcross`). */
 const ALONG = 4;
 const ACROSS = 6;
-
-const rectAt = (p: Point, s: Size): Rect => ({
-  x0: p.x - s.width / 2,
-  y0: p.y - s.height / 2,
-  x1: p.x + s.width / 2,
-  y1: p.y + s.height / 2,
-});
+/** What a run needs beyond a label's length to carry it (v12's `GRID_LABEL_CLEARANCE`, twice). */
+const ROOM = 12;
+/** How far a middle label keeps from an end of its route (v12's `GRID_EDGE_END_MARKER_CLEARANCE`). */
+const MARKER = 12;
 
 // Strict, so a label of no width inside a box still overlaps it.
 const overlaps = (a: Rect, b: Rect): boolean =>
@@ -105,6 +111,29 @@ function halfway(points: readonly Point[]): [Point, boolean] {
   return [points[0]!, true];
 }
 
+/**
+ * The middle of each run of `points` that can carry a label of `size`, nearest the middle of the
+ * route first: the run, less `MARKER` at an end of the route, is `ROOM` longer than the label.
+ */
+function carriers(points: readonly Point[], size: Size): Point[] {
+  const total = points.slice(1).reduce((sum, p, k) => sum + length(points[k]!, p), 0);
+  const out: { at: Point; off: number }[] = [];
+  let before = 0;
+  for (let k = 0; k + 1 < points.length; k++) {
+    const [a, b] = [points[k]!, points[k + 1]!];
+    const run = length(a, b);
+    const lo = k === 0 ? MARKER : 0;
+    const hi = run - (k + 2 === points.length ? MARKER : 0);
+    const need = (upright(a, b) ? size.height : size.width) + ROOM;
+    if (run > 0 && hi - lo >= need) {
+      const mid = (lo + hi) / 2;
+      out.push({ at: along(a, b, mid / run), off: Math.abs(before + mid - total / 2) });
+    }
+    before += run;
+  }
+  return out.sort((x, y) => x.off - y.off).map((x) => x.at);
+}
+
 const OUT: Readonly<Record<Side, Point>> = {
   top: { x: 0, y: -1 },
   bottom: { x: 0, y: 1 },
@@ -130,24 +159,65 @@ function besideEnd(points: readonly RoutePoint[], side: Side, size: Size, out: n
     : { x: p.x + across, y: p.y + d.y * reach };
 }
 
-/** Places every edge's labels on `model`, whose routes are final. */
+/** What labels keep clear of: every node, then every title, then the labels placed so far. */
+interface Walls {
+  all: Rect[];
+  /** How many of `all` are nodes: a label must clear these. */
+  nodes: number;
+}
+
+/** A middle label's place on the route `points`. */
+function middle(points: readonly RoutePoint[], size: Size, walls: Walls): Point {
+  const spots = carriers(points, size);
+  const nodes = walls.all.slice(0, walls.nodes);
+  const spot =
+    spots.find((p) => !hit(walls.all, p, size)) ?? spots.find((p) => !hit(nodes, p, size));
+  if (spot) return spot;
+  const [at, up] = halfway(points);
+  return clearOf(points, at, up, size, nodes);
+}
+
+const titles = (graph: LayoutGraph): number => graph.groups.filter((g) => g.title).length;
+
+/**
+ * Places every edge's labels on `model`, whose routes are final. `loops` has the place each
+ * self-loop was made to carry its label at.
+ */
 export function placeLabels(
   graph: LayoutGraph,
   model: LayoutModel,
-  loops: ReadonlySet<string>
+  loops: ReadonlyMap<string, Point>
 ): void {
-  const walls: Rect[] = [...model.nodes.values()].map((n) => rectAt(n, n));
-  const nodes = walls.length;
+  const all: Rect[] = [...model.nodes.values()].map((n) => rectAt(n, n));
+  const walls: Walls = { all, nodes: all.length };
+  for (const g of graph.groups) {
+    if (g.title) all.push(rectAt(model.groups.get(g.id)!.title, g.title));
+  }
   for (const e of graph.edges) {
     const placed = model.edges.get(e.id)!;
     if (!e.label) continue;
-    const p = placed.points;
-    const [at, up] = loops.has(e.id)
-      ? [{ x: p[1]!.x + CLEAR + e.label.width / 2, y: (p[1]!.y + p[2]!.y) / 2 }, true]
-      : halfway(p);
-    placed.label = clearOf(p, at, up, e.label, walls.slice(0, nodes));
-    walls.push(rectAt(placed.label, e.label));
+    const loop = loops.get(e.id);
+    placed.label = loop
+      ? clearOf(
+          placed.points,
+          loop,
+          OUT[placed.ports.source].x !== 0,
+          e.label,
+          all.slice(0, walls.nodes)
+        )
+      : middle(placed.points, e.label, walls);
+    all.push(rectAt(placed.label, e.label));
   }
+  // An end label clears the nodes and every label, but not a title: it sits at its box.
+  placeEndLabels(
+    graph,
+    model,
+    all.filter((_, i) => i < walls.nodes || i >= walls.nodes + titles(graph))
+  );
+}
+
+/** Places every end label of `model` clear of `taken`, which it adds each one to. */
+function placeEndLabels(graph: LayoutGraph, model: LayoutModel, taken: Rect[]): void {
   const out = graph.metrics?.endLabelAlong ?? ALONG;
   const head = graph.headRoom ?? 0;
   for (const e of graph.edges) {
@@ -158,9 +228,9 @@ export function placeLabels(
     ] as const) {
       if (!size) continue;
       const at = besideEnd(points, side, size, room);
-      const spot = clearOf(points, at, upright(points[0]!, points[1]!), size, walls);
+      const spot = clearOf(points, at, upright(points[0]!, points[1]!), size, taken);
       placed[key] = spot;
-      walls.push(rectAt(spot, size));
+      taken.push(rectAt(spot, size));
     }
   }
 }
