@@ -1,6 +1,7 @@
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { describe, expect, it } from 'vitest';
 import { detectYaml } from './detect.ts';
+import { StyleStatements } from './styles.ts';
 import { parseYamlDiagram } from './yaml.ts';
 
 function problem(source: string) {
@@ -321,6 +322,69 @@ describe('parseYamlDiagram flat tracer (#1627)', () => {
     expect('multiline' in model.root.members[6]!.value).toBe(false);
   });
 
+  it('keeps duplicate keys in source order with JSON_DUPLICATE_KEY warnings, @n AST ids, and first-key paths (#1630)', () => {
+    const src = ['yaml', 'a: 1', 'b: { k: 10, k : 20 }', 'a:', '  x: 2', 'a: 3', ''].join('\n');
+    const r = parseYamlDiagram(src);
+    expect(
+      r.diagnostics.map((d) => ({
+        code: d.code,
+        severity: d.severity,
+        message: d.message,
+        key: src.slice(d.range.start, d.range.end),
+      }))
+    ).toEqual([
+      {
+        code: 'JSON_DUPLICATE_KEY',
+        severity: 'warning',
+        message: 'The key "k" is used more than once; every row is drawn.',
+        key: 'k',
+      },
+      {
+        code: 'JSON_DUPLICATE_KEY',
+        severity: 'warning',
+        message: 'The key "a" is used more than once; every row is drawn.',
+        key: 'a',
+      },
+      {
+        code: 'JSON_DUPLICATE_KEY',
+        severity: 'warning',
+        message: 'The key "a" is used more than once; every row is drawn.',
+        key: 'a',
+      },
+    ]);
+    expect(r.model.warnings).toEqual(r.diagnostics);
+
+    const paths: [string, string][] = [];
+    const walk = (v: NonNullable<typeof r.model.root>): void => {
+      paths.push([v.path, v.ast]);
+      if (v.type === 'object') v.members.forEach((m) => walk(m.value));
+      if (v.type === 'array') v.items.forEach(walk);
+    };
+    walk(r.model.root!);
+    expect(paths).toEqual([
+      ['$', '$'],
+      ['a', 'a'],
+      ['b', 'b'],
+      ['b.k', 'b.k'],
+      ['b.k', 'b.k@2'],
+      ['a', 'a@2'],
+      ['a.x', 'a@2.x'],
+      ['a', 'a@3'],
+    ]);
+
+    const styles = new StyleStatements();
+    styles.name({ path: 'a', text: 'a', range: { start: 0, end: 1 }, className: 'hot' });
+    styles.name({ path: 'a.x', text: 'a.x', range: { start: 0, end: 3 }, className: 'hit' });
+    const resolved = styles.resolve(r.model.root, undefined);
+    expect(resolved.styled).toEqual([{ ast: 'a', classes: ['hot'], styles: [] }]);
+
+    const unsafe = parseYamlDiagram('yaml\n__proto__: 1\na: 1\na: 2\n');
+    expect(unsafe.diagnostics.map((d) => [d.code, d.severity])).toEqual([
+      ['YAML_UNSAFE_KEY', 'warning'],
+      ['JSON_DUPLICATE_KEY', 'warning'],
+    ]);
+  });
+
   it('preserves numbers as written and classifies JSON-schema scalars (#1629)', () => {
     const src = [
       'yaml',
@@ -460,9 +524,16 @@ describe('YAML error diagnostics (#1627)', () => {
     ],
     ['tag on key', 'yaml\n!str a: 1', 2, 1],
     ['tag in flow', 'yaml\n[ !tag 1 ]', 2, 3],
-    ['anchor before mapping', 'yaml\nservices:\n  db: &db\n    image: postgres', 3, 7],
-    ['alias', 'yaml\nreplica: *db', 2, 10],
-    ['alias before mapping line', 'yaml\nreplica: *db\n  x: 1', 2, 10],
+    ['unknown alias', 'yaml\nreplica: *db', 2, 10],
+    ['unknown alias before mapping line', 'yaml\nreplica: *db\n  x: 1', 2, 10],
+    [
+      'valid alias followed by indented mapping',
+      'yaml\ndb: &db\n  a: 1\nreplica: *db\n  x: 1',
+      5,
+      3,
+    ],
+    ['duplicate anchor', 'yaml\na: &x &y 1', 2, 7],
+    ['anchored alias', 'yaml\na: &x 1\nb: &y *x', 3, 7],
     ['second doc with ---', 'yaml\na: 1\n---\nb: 2', 3, 1],
     ['second doc with inline ---', 'yaml\na: 1\n--- b: 2', 3, 1],
     ['inline content after leading ---', 'yaml\n--- a: 1', 2, 5],
@@ -497,7 +568,235 @@ describe('YAML error diagnostics (#1627)', () => {
   });
 
   it('reports only the earliest error when multiple problems appear', () => {
-    expect(problem('yaml\na: [1\nb: &x 2')).toMatchObject({ count: 1, line: 2, column: 4 });
+    expect(problem('yaml\na: [1\nb: *missing')).toMatchObject({ count: 1, line: 2, column: 4 });
+    expect(problem('yaml\na: *first\nb: *second')).toMatchObject({ count: 1, line: 2, column: 4 });
     expect(problem('yaml\na: 1\n? b\n---\nc: 3')).toMatchObject({ count: 1, line: 3, column: 1 });
+  });
+
+  it('reports only the YAML_SYNTAX error without leaking YAML_DUPLICATE_KEY when duplicate keys precede an error (#1630)', () => {
+    expect(problem('yaml\na: 1\na: 2\nb: [1\n')).toEqual({
+      count: 1,
+      codes: ['YAML_SYNTAX/error'],
+      line: 4,
+      column: 4,
+      message: 'Invalid YAML: this `[` is never closed with `]`.',
+      root: undefined,
+      astTypes: ['Header'],
+    });
+  });
+});
+
+describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
+  it('parses collection anchors and aliases into JsonAlias nodes pointing to target AST ids', () => {
+    const src = [
+      'yaml',
+      'services:',
+      '  db: &db',
+      '    image: postgres',
+      '  replica: *db',
+      '  ports: &p [5432]',
+      '  samePorts: *p',
+      '',
+    ].join('\n');
+    const { model, ast, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        {
+          key: 'services',
+          value: {
+            type: 'object',
+            members: [
+              { key: 'db', value: { type: 'object', ast: 'services.db' } },
+              {
+                key: 'replica',
+                value: {
+                  type: 'alias',
+                  name: 'db',
+                  target: 'services.db',
+                  path: 'services.replica',
+                  ast: 'services.replica',
+                },
+              },
+              { key: 'ports', value: { type: 'array', ast: 'services.ports' } },
+              {
+                key: 'samePorts',
+                value: {
+                  type: 'alias',
+                  name: 'p',
+                  target: 'services.ports',
+                  path: 'services.samePorts',
+                  ast: 'services.samePorts',
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const rootNode = ast.children[1]!;
+    if (rootNode.type !== 'Object') throw new Error('expected Object');
+    const servicesNode = rootNode.children[0]!.children[0];
+    if (servicesNode.type !== 'Object') throw new Error('expected services Object');
+    expect(servicesNode.children[1]!.children[0].type).toBe('Alias');
+  });
+
+  it('resolves cyclic and self-referential aliases without infinite recursion', () => {
+    const src = [
+      'yaml',
+      '&root',
+      'node: &self',
+      '  label: head',
+      '  next: *self',
+      '  up: *root',
+      '',
+    ].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      ast: '$',
+      members: [
+        {
+          key: 'node',
+          value: {
+            type: 'object',
+            ast: 'node',
+            members: [
+              { key: 'label', value: { type: 'string', value: 'head' } },
+              { key: 'next', value: { type: 'alias', name: 'self', target: 'node' } },
+              { key: 'up', value: { type: 'alias', name: 'root', target: '$' } },
+            ],
+          },
+        },
+      ],
+    });
+  });
+
+  it('snapshots anchored scalars (including literal blocks, numbers as written, and flow-key anchors)', () => {
+    const src = [
+      'yaml',
+      's: &s hello',
+      'n: &n 0x1F',
+      'b: &b true',
+      'z: &z ~',
+      'lit: &l |',
+      '  line 1',
+      '  line 2',
+      'useS: *s',
+      'useN: *n',
+      'useB: *b',
+      'useZ: *z',
+      'useL: *l',
+      'flow: { &k name: 1, copy: *k }',
+      '',
+    ].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 's' },
+        { key: 'n' },
+        { key: 'b' },
+        { key: 'z' },
+        { key: 'lit' },
+        {
+          key: 'useS',
+          value: {
+            type: 'alias',
+            name: 's',
+            target: 's',
+            scalar: { type: 'string', value: 'hello' },
+          },
+        },
+        {
+          key: 'useN',
+          value: {
+            type: 'alias',
+            name: 'n',
+            target: 'n',
+            scalar: { type: 'number', text: '0x1F' },
+          },
+        },
+        {
+          key: 'useB',
+          value: {
+            type: 'alias',
+            name: 'b',
+            target: 'b',
+            scalar: { type: 'boolean', value: true },
+          },
+        },
+        {
+          key: 'useZ',
+          value: {
+            type: 'alias',
+            name: 'z',
+            target: 'z',
+            scalar: { type: 'null' },
+          },
+        },
+        {
+          key: 'useL',
+          value: {
+            type: 'alias',
+            name: 'l',
+            target: 'lit',
+            scalar: { type: 'string', value: 'line 1\nline 2\n', multiline: true },
+          },
+        },
+        {
+          key: 'flow',
+          value: {
+            type: 'object',
+            members: [
+              { key: 'name', value: { type: 'number', text: '1' } },
+              {
+                key: 'copy',
+                value: {
+                  type: 'alias',
+                  name: 'k',
+                  scalar: { type: 'string', value: 'name' },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+  });
+
+  it('resolves redefined anchors to the exact anchored target AST id', () => {
+    const src = ['yaml', 'a: &x', '  v: 1', 'first: *x', 'b: &x', '  v: 2', 'second: *x', ''].join(
+      '\n'
+    );
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'a', value: { ast: 'a' } },
+        { key: 'first', value: { type: 'alias', name: 'x', target: 'a' } },
+        { key: 'b', value: { ast: 'b' } },
+        { key: 'second', value: { type: 'alias', name: 'x', target: 'b' } },
+      ],
+    });
+  });
+
+  it('combines duplicate keys (JSON_DUPLICATE_KEY, @n AST ids) with anchors and aliases (#1630, #1632)', () => {
+    const src = ['yaml', 'a: &first', '  v: 1', 'a: *first', ''].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics.map((d) => [d.code, d.severity])).toEqual([
+      ['JSON_DUPLICATE_KEY', 'warning'],
+    ]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'a', value: { type: 'object', path: 'a', ast: 'a' } },
+        { key: 'a', value: { type: 'alias', name: 'first', target: 'a', path: 'a', ast: 'a@2' } },
+      ],
+    });
   });
 });

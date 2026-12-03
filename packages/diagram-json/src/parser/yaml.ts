@@ -17,28 +17,19 @@ import type {
   Range,
   TokenStream,
 } from '@mermaid-js/core/parser-kit';
-import { diagramStart, parseYaml } from '@mermaid-js/core/preprocess';
-import type {
-  PreprocessResult,
-  YamlMapNode,
-  YamlNode,
-  YamlScalarNode,
-  YamlSeqNode,
-} from '@mermaid-js/core/preprocess';
+import { diagramStart } from '@mermaid-js/core/preprocess';
+import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import { JSON_PARSE } from '../codes.ts';
-import type { JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
-import type {
-  JsonArrayNode,
-  JsonDocument,
-  JsonMemberNode,
-  JsonObjectNode,
-  JsonValueNode,
-} from './ast.ts';
-import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import type { JsonModel, JsonValue } from '../model.ts';
+import type { JsonDocument } from './ast.ts';
+import { ROOT_PATH } from './path.ts';
 import { StatementParser } from './statements.ts';
 import { T, YAML_TRIVIA, YamlKind } from './tokens.ts';
+import { buildNode } from './yaml-build.ts';
 import { lexYaml } from './yaml-lexer.ts';
+import { parseYamlDocument } from './yaml-reader/index.ts';
+import type { YamlMapNode, YamlNode, YamlSeqNode } from './yaml-reader/index.ts';
 
 export interface YamlParseOptions extends ParseOptions {
   /** Recover a partial tree when the YAML body has syntax errors (for editor path completions). */
@@ -66,7 +57,7 @@ const RE_DOC_END = /^\.\.\.(?:\s|$)/;
 const RE_STANDALONE_START = /^---(?:\s+(?:#.*)?)?$/;
 const RE_STANDALONE_END = /^\.\.\.(?:\s+(?:#.*)?)?$/;
 const RE_HEADER = /^yaml(?:-beta)?$/;
-const NO_ANCHORS = 'Invalid YAML: tags, anchors and aliases (`!`, `&`, `*`) are not supported.';
+const NO_TAG = 'Invalid YAML: tags (`!`) are not supported.';
 const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
 const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
 const INLINE_DOC_START = 'Invalid YAML: start the YAML document on the next line after `---`.';
@@ -414,6 +405,7 @@ function findMapComplexKey(node: YamlMapNode, src: string): Diagnostic | undefin
 }
 
 function findAstComplexKey(node: YamlNode, src: string): Diagnostic | undefined {
+  if (node.kind === 'alias') return undefined;
   if (node.kind === 'scalar') {
     if (node.style !== 'plain' || !isComplexQuestion(src, node.range)) return undefined;
     return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, {
@@ -484,8 +476,8 @@ function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined
     ) {
       return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, { start: base + at, end: base + at + 1 });
     }
-    if (c === '!' || c === '&' || c === '*') {
-      return makeError(YAML_SYNTAX, NO_ANCHORS, { start: base + at, end: base + at + 1 });
+    if (c === '!') {
+      return makeError(YAML_SYNTAX, NO_TAG, { start: base + at, end: base + at + 1 });
     }
     return undefined;
   };
@@ -541,7 +533,12 @@ function checkIndicatorCandidate(
 }
 
 function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | undefined {
-  if (!err.message.includes('bad indentation of a mapping entry')) return undefined;
+  if (
+    !err.message.includes('bad indentation of a mapping entry') &&
+    !err.message.includes('tags, anchors')
+  ) {
+    return undefined;
+  }
   const errIdx = findErrorLineIndex(slice, err.range.start);
   if (errIdx < 0) return undefined;
   const errIndent = leadingSpaces(unindent(slice.lines[errIdx]!.text, slice.indent)).length;
@@ -563,119 +560,12 @@ function earliest(candidates: (Diagnostic | undefined)[]): Diagnostic | undefine
   return best;
 }
 
-interface Place {
-  readonly path: string;
-  readonly ast: string;
-}
-
-interface Built<M extends JsonValue = JsonValue, A extends JsonValueNode = JsonValueNode> {
-  readonly value: M;
-  readonly node: A;
-}
-
-function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): Built {
-  const { range, value } = node;
-  if (value === null) {
-    return { value: { type: 'null', path, ast, range }, node: { id: ast, type: 'Null', range } };
-  }
-  if (typeof value === 'boolean') {
-    return {
-      value: { type: 'boolean', value, path, ast, range },
-      node: { id: ast, type: 'Boolean', range },
-    };
-  }
-  if (typeof value === 'number') {
-    const text = src.slice(range.start, range.end).trim() || String(value);
-    return {
-      value: { type: 'number', text, path, ast, range },
-      node: { id: ast, type: 'Number', range },
-    };
-  }
-  return {
-    value: {
-      type: 'string',
-      value,
-      ...(node.style === 'literal' ? { multiline: true as const } : {}),
-      path,
-      ast,
-      range,
-    },
-    node: { id: ast, type: 'String', range },
-  };
-}
-
-function buildSeq(
-  node: YamlSeqNode,
-  src: string,
-  place: Place,
-  st: ParseState
-): Built<JsonValue & { type: 'array' }, JsonArrayNode> {
-  const span = st.beginStatement('array', node.range.start);
-  const items: JsonValue[] = [];
-  const children: JsonValueNode[] = [];
-  for (const [i, item] of node.items.entries()) {
-    const built = buildNode(
-      item,
-      src,
-      { path: indexPath(place.path, i), ast: indexPath(place.ast, i) },
-      st
-    );
-    items.push(built.value);
-    children.push(built.node);
-  }
-  st.endStatement(span, node.range.end);
-  return {
-    value: { type: 'array', items, path: place.path, ast: place.ast, range: node.range },
-    node: { id: place.ast, type: 'Array', range: node.range, children },
-  };
-}
-
-function buildMap(
-  node: YamlMapNode,
-  src: string,
-  place: Place,
-  st: ParseState
-): Built<JsonObject, JsonObjectNode> {
-  const span = st.beginStatement('object', node.range.start);
-  const members: JsonMember[] = [];
-  const children: JsonMemberNode[] = [];
-  const seen = new Map<string, number>();
-  for (const pair of node.pairs) {
-    if (!pair.value) continue;
-    const n = (seen.get(pair.key) ?? 0) + 1;
-    seen.set(pair.key, n);
-    const path = keyPath(place.path, pair.key);
-    const id = keyPath(place.ast, pair.key);
-    const ast = n === 1 ? id : `${id}@${n}`;
-    const child = buildNode(pair.value, src, { path, ast }, st);
-    members.push({ key: pair.key, keyRange: pair.keyRange, value: child.value });
-    children.push({
-      id: `key:${ast}`,
-      type: 'Member',
-      range: { start: pair.keyRange.start, end: child.node.range.end },
-      keyRange: pair.keyRange,
-      children: [child.node],
-    });
-  }
-  st.endStatement(span, node.range.end);
-  return {
-    value: { type: 'object', members, path: place.path, ast: place.ast, range: node.range },
-    node: { id: place.ast, type: 'Object', range: node.range, children },
-  };
-}
-
-function buildNode(node: YamlNode, src: string, place: Place, st: ParseState): Built {
-  if (node.kind === 'scalar') return buildScalar(node, src, place);
-  if (node.kind === 'seq') return buildSeq(node, src, place, st);
-  return buildMap(node, src, place, st);
-}
-
 function pickYamlBodyError(
   src: string,
   slice: BodySlice,
   yaml: { readonly diagnostics: readonly Diagnostic[]; readonly root: YamlNode | null | undefined }
 ): Diagnostic | undefined {
-  const yamlErr = yaml.diagnostics.find((d) => d.severity === 'error');
+  const yamlErr = earliest(yaml.diagnostics.filter((d) => d.severity === 'error'));
   const snapped = yamlErr ? indicatorBeforeError(slice, yamlErr) : undefined;
   const astQuestion = yaml.root ? findAstComplexKey(yaml.root, src) : undefined;
   return earliest([slice.error, snapped ?? yamlErr, astQuestion]);
@@ -693,25 +583,30 @@ function parseYamlBody(
     st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
-  const yaml = parseYaml(src, {
+  const yaml = parseYamlDocument(src, {
     start: slice.start,
     end: slice.end,
     indent: slice.indent,
     tree: true,
+    anchors: true,
+    duplicateKeys: true,
   });
   const error = pickYamlBodyError(src, slice, yaml);
   if (error) {
     st.diagnostics.list.push(error);
     if (!recover) return undefined;
   } else {
-    for (const d of yaml.diagnostics) st.diagnostics.list.push(d);
+    for (const d of yaml.diagnostics) {
+      if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
+    }
   }
   if (!yaml.root) {
     if (!error)
       st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
     return undefined;
   }
-  const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st);
+  const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st, new Map());
+  st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
   children.push(built.node);
   if (built.value.type !== 'object' && built.value.type !== 'array') {
     st.statement('value', built.node.range);

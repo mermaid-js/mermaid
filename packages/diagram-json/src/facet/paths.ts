@@ -104,6 +104,7 @@ export function describeValue(value: JsonValue): string {
   const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
   if (value.type === 'object') return `object, ${count(value.members.length, 'key', 'keys')}`;
   if (value.type === 'array') return `array, ${count(value.items.length, 'item', 'items')}`;
+  if (value.type === 'alias') return `alias *${value.name}`;
   return value.type;
 }
 

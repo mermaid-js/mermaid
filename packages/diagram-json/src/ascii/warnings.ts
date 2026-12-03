@@ -10,7 +10,7 @@ import type { JsonModel } from '../model.ts';
 import { fromRows } from './route.ts';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
-export type AsciiDroppedFeature = 'style' | 'accessibility' | 'ports';
+export type AsciiDroppedFeature = 'style' | 'accessibility' | 'ports' | 'aliases';
 
 /** One feature kind text output dropped (D82). */
 export type AsciiDroppedWarning = Shared<AsciiDroppedFeature>;
@@ -21,6 +21,7 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'colours and styles (style, classDef, class)',
   accessibility: 'accTitle and accDescr',
   ports: 'row ports in TB and BT (edges leave from the middle of the box)',
+  aliases: 'alias edges (YAML *alias)',
 };
 
 // The statements behind each kind. `classDef`, `class` and `style` have no effect in text
@@ -35,7 +36,12 @@ const STATEMENTS: Partial<Record<AsciiDroppedFeature, readonly string[]>> = {
  * does TB or BT lose its row ports, and the warning names the `direction` statement that took
  * effect (the last).
  */
-export function asciiWarnings(model: JsonModel, edges: boolean, ast?: AstNode): AsciiWarning[] {
+export function asciiWarnings(
+  model: JsonModel,
+  edges: boolean,
+  ast?: AstNode,
+  droppedAliases: readonly string[] = []
+): AsciiWarning[] {
   const dropped = droppedFeatures(WHAT, STATEMENTS);
   if (model.accTitle || model.accDescr) dropped.add('accessibility');
   if (edges && !fromRows(model.direction)) {
@@ -43,5 +49,6 @@ export function asciiWarnings(model: JsonModel, edges: boolean, ast?: AstNode): 
     statements(ast, byType);
     dropped.add('ports', byType.get('Direction')?.at(-1));
   }
+  for (const id of droppedAliases) dropped.add('aliases', id);
   return dropped.warnings(ast);
 }

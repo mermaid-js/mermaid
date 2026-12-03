@@ -43,16 +43,59 @@ function refNameEnd(s: string, pos: number, limit: number): number {
 }
 
 /**
- * {@link YamlReader} subclass supporting `&anchor` definitions (on mappings, sequences, and
- * scalars), `*alias` references (including cycles and serialization-order redefinition), and
+ * {@link YamlReader} subclass for tree mode, optionally keeping duplicate mapping keys in source
+ * order with a warning diagnostic (`duplicateKeys: true`) instead of failing.
+ */
+class DuplicateYamlReader extends YamlReader {
+  private readonly dupStarts = new Set<number>();
+
+  constructor(
+    src: string,
+    start: number,
+    end: number,
+    indent: string,
+    diagnostics: Diagnostics,
+    private readonly duplicateKeys = false
+  ) {
+    super(src, start, end, indent, diagnostics, true);
+  }
+
+  protected override onDup(key: string, start: number, end: number, fatal: boolean): boolean {
+    if (!this.duplicateKeys) return super.onDup(key, start, end, fatal);
+    if (!this.dupStarts.has(start)) {
+      this.dupStarts.add(start);
+      this.diagnostics.warning('YAML_DUPLICATE_KEY', `Duplicate mapping key \`${key}\`.`, {
+        start,
+        end,
+      });
+    }
+    return true;
+  }
+
+  override readTree(): YamlValue {
+    this.dupStarts.clear();
+    return super.readTree();
+  }
+}
+
+/**
+ * {@link DuplicateYamlReader} subclass supporting `&anchor` definitions (on mappings, sequences,
+ * and scalars), `*alias` references (including cycles and serialization-order redefinition), and
  * tag (`!`) diagnostics in tree mode.
  */
-class AnchorYamlReader extends YamlReader {
+class AnchorYamlReader extends DuplicateYamlReader {
   private readonly anchors = new Map<string, AnchorEntry>();
   private pending: PendingAnchor | undefined;
 
-  constructor(src: string, start: number, end: number, indent: string, diagnostics: Diagnostics) {
-    super(src, start, end, indent, diagnostics, true);
+  constructor(
+    src: string,
+    start: number,
+    end: number,
+    indent: string,
+    diagnostics: Diagnostics,
+    duplicateKeys = false
+  ) {
+    super(src, start, end, indent, diagnostics, duplicateKeys);
   }
 
   private consumePending(): PendingAnchor | undefined {
@@ -251,23 +294,28 @@ class AnchorYamlReader extends YamlReader {
  * Read the YAML in `src` (or in `[options.start, options.end)` of it) with YAML 1.2 JSON schema
  * semantics. Never throws: errors come back as diagnostics with ranges into `src`.
  *
- * When `tree: true` and `anchors: true` are set, `&anchor` definitions and `*alias` references
- * are resolved in serialization order and recorded in the tree.
+ * When `tree: true` is set, optional `anchors: true` resolves `&anchor` / `*alias` nodes and
+ * `duplicateKeys: true` keeps duplicate mapping keys in source order with warning diagnostics.
  */
 export function parseYamlDocument(src: string, options: YamlTreeOptions): YamlTreeResult;
 export function parseYamlDocument(src: string, options?: YamlOptions): YamlResult;
 export function parseYamlDocument(
   src: string,
-  options: YamlOptions & { tree?: boolean; anchors?: boolean } = {}
+  options: YamlOptions & { tree?: boolean; anchors?: boolean; duplicateKeys?: boolean } = {}
 ): YamlResult | YamlTreeResult {
   const start = options.start ?? 0;
   const end = options.end ?? src.length;
   const indent = options.indent ?? '';
   const diagnostics = new Diagnostics();
   const tree = options.tree === true;
-  const reader =
-    tree && options.anchors === true
-      ? new AnchorYamlReader(src, start, end, indent, diagnostics)
-      : new YamlReader(src, start, end, indent, diagnostics, tree);
+  const duplicateKeys = tree && options.duplicateKeys === true;
+  let reader: YamlReader;
+  if (tree && options.anchors === true) {
+    reader = new AnchorYamlReader(src, start, end, indent, diagnostics, duplicateKeys);
+  } else if (duplicateKeys) {
+    reader = new DuplicateYamlReader(src, start, end, indent, diagnostics, true);
+  } else {
+    reader = new YamlReader(src, start, end, indent, diagnostics, tree);
+  }
   return reader.run() as YamlResult | YamlTreeResult;
 }
