@@ -12,6 +12,7 @@ import {
   projectLabelOntoStraightenedRun,
   straightenEdgeTerminals,
   straightenTerminalJogs,
+  type StraightenEdge,
 } from './straighten.ts';
 
 // ── render.spec.ts › buildSubgraphLayoutOptions (the `elk.*` part) ───────────────────────────
@@ -663,16 +664,24 @@ describe('straightenEdgeTerminals keeps the labels of a bidirectional pair apart
       { x: 2227.185691833496, y: 79.43245951334636 },
     ],
   });
-  type Edge = ReturnType<typeof forward>;
+  type LabelledEdge = ReturnType<typeof forward>;
+  type Edge = StraightenEdge & { id: string };
 
-  const straightenAndProject = (edges: Edge[]) => {
-    for (const { edge, runs } of straightenEdgeTerminals(edges)) {
+  const straightenAndProject = (edges: Edge[], labelGap = 0) => {
+    for (const { edge, runs } of straightenEdgeTerminals(edges, labelGap)) {
+      if (edge.x === undefined || edge.y === undefined) continue;
       const projected = projectLabelOntoStraightenedRun({ x: edge.x, y: edge.y }, runs);
       if (projected) [edge.x, edge.y] = [projected.x, projected.y];
     }
   };
 
-  const labelsOverlap = (a: Edge, b: Edge) =>
+  const labelGapBetween = (a: LabelledEdge, b: LabelledEdge) =>
+    Math.max(
+      Math.abs(a.x - b.x) - (a.width + b.width) / 2,
+      Math.abs(a.y - b.y) - (a.height + b.height) / 2
+    );
+
+  const labelsOverlap = (a: LabelledEdge, b: LabelledEdge) =>
     Math.abs(a.x - b.x) < (a.width + b.width) / 2 &&
     Math.abs(a.y - b.y) < (a.height + b.height) / 2;
 
@@ -687,5 +696,52 @@ describe('straightenEdgeTerminals keeps the labels of a bidirectional pair apart
     // Only one of the pair can still be straightened.
     expect(edges[0]!.points).not.toEqual(make()[0]!.points);
     expect(edges[1]!.points).toEqual(make()[1]!.points);
+  });
+
+  it('keeps both labels at least 20px apart in either edge order at flowchart spacing', () => {
+    const forwardFirst = [forward(), back()];
+    const backFirst = [back(), forward()];
+    straightenAndProject(forwardFirst, 20);
+    straightenAndProject(backFirst, 20);
+
+    for (const [a, b] of [forwardFirst, backFirst] as const)
+      expect(labelGapBetween(a!, b!)).toBeGreaterThanOrEqual(20);
+    // Neither edge can straighten without dropping the gap below 20px (starts 21px apart).
+    expect(forwardFirst[0]!.points).toEqual(forward().points);
+    expect(forwardFirst[1]!.points).toEqual(back().points);
+    // Result is identical regardless of which edge came first.
+    expect(backFirst[0]).toEqual(forwardFirst[1]);
+    expect(backFirst[1]).toEqual(forwardFirst[0]);
+  });
+
+  // An unlabelled edge passes under the back label where it sits now (y = 105 lies inside
+  // [69.82, 111.82]) but not where straightening would put it ([58.43, 100.43]), so the
+  // label-over-edge count drops by 1 while label-on-label crowding rises by 1.
+  const under = (): Edge => ({
+    id: 'L_C_D_0',
+    points: [
+      { x: 2300, y: 105 },
+      { x: 2430, y: 105 },
+    ],
+  });
+
+  it('does not trade a route under the label for a collision with another label (gap 0)', () => {
+    const f = forward();
+    const b = back();
+    straightenAndProject([f, b, under()], 0);
+
+    expect(labelsOverlap(f, b)).toBe(false);
+    expect(f.points).not.toEqual(forward().points);
+    expect(b.points).toEqual(back().points);
+  });
+
+  it('does not trade a route under the label for crowding another label (gap 20)', () => {
+    const f = forward();
+    const b = back();
+    straightenAndProject([f, b, under()], 20);
+
+    expect(labelGapBetween(f, b)).toBeGreaterThanOrEqual(20);
+    expect(f.points).toEqual(forward().points);
+    expect(b.points).toEqual(back().points);
   });
 });

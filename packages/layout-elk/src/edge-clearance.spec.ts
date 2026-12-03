@@ -155,4 +155,10 @@ describe('label boxes after straightening (#1162)', () => {
   it('straightens both when the gap allows it', () => {
     expect(straightenEdgeTerminals(pair(), 10).map((c) => c.edge.id)).toEqual(['up', 'down']);
   });
+
+  it('does not veto straightening when a label pair was already crowded before the move', () => {
+    // `pair()` starts 30px apart, so at a 40px gap the pair is already crowded before any move;
+    // straightening introduces no new crowding and proceeds.
+    expect(straightenEdgeTerminals(pair(), 40).map((c) => c.edge.id)).toEqual(['up', 'down']);
+  });
 });

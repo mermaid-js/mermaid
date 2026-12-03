@@ -1,0 +1,17 @@
+---
+description: >-
+  Subgraphs that list each other, directly or through a nested subgraph. The
+  nesting that would close the loop is dropped instead of hanging the layout.
+---
+flowchart TD
+  subgraph A
+    subgraph B
+      A
+    end
+  end
+  subgraph C
+    D
+  end
+  subgraph D
+    C
+  end
