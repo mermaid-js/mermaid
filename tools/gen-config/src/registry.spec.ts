@@ -196,7 +196,8 @@ describe('first-party language facets (R-LANG-8, D89)', () => {
       typeOptions: { 'flowchart-elk': { formats: ['svg'] } },
     };
     const rows = generateRegistry([{ ...flowchart, manifest }]);
-    expect(rows).toMatch(/type: 'flowchart-elk',[^}]*formats: \['svg'\],/);
+    // This manifest has no ascii entry, so ['svg'] is what FIRST_PARTY's default gives: left out.
+    expect(rows).not.toMatch(/type: 'flowchart-elk',[^}]*formats:/);
     expect(rows).toMatch(/type: 'flowchart-v2',[^}]*formats: \['svg', 'ascii'\],/);
     expect(generateDetectors([{ ...flowchart, manifest }])).toMatch(
       /type: 'flowchart-elk',[^}]*formats: \['svg'\] \}/

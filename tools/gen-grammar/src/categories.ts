@@ -49,16 +49,40 @@ function entryKeys(entry: string, object: string, resolveSpread?: SpreadResolver
 }
 
 /**
+ * The keys of a token-kind object built from one string of names (see {@link kindKeys}), or
+ * `undefined` when the module writes the object out.
+ */
+function packedKeys(moduleText: string, object: string): string[] | undefined {
+  const packed = new RegExp(
+    String.raw`export const ${object} = Object\.fromEntries\(\s*([A-Za-z_$][\w$]*)\.split\(' '\)`
+  ).exec(moduleText);
+  if (!packed) return undefined;
+  const names = new RegExp(String.raw`\bconst ${packed[1]}\s*=\s*(['"])([^'"\n]*)\1`).exec(
+    moduleText
+  );
+  if (!names) throw new Error(`no \`const ${packed[1]} = '…'\` found for \`${object}\``);
+  const keys = names[2]!.split(' ');
+  if (keys.some((k) => !/^[A-Za-z_$][\w$]*$/.test(k)))
+    throw new Error(`\`${packed[1]}\` must be names separated by single spaces`);
+  return keys;
+}
+
+/**
  * Keys of `export const <object> = { … }` in a token-kind module, in declaration order. Every
  * top-level entry must be `key: value` (identifier or quoted key), or a spread resolved by
- * `resolveSpread`, or reading fails. The generated table is also type-checked against the
- * object, so a key missed here fails `pnpm typecheck`.
+ * `resolveSpread`, or reading fails. A module may instead build the object from one string of
+ * space-separated names, `export const <object> = Object.fromEntries(<NAMES>.split(' ')…` with
+ * `const <NAMES> = '…'` (flowchart, for bundle size): the keys are those names, in order. The
+ * generated table is also type-checked against the object, so a key missed here fails
+ * `pnpm typecheck`.
  */
 export function kindKeys(
   moduleText: string,
   object: string,
   resolveSpread?: SpreadResolver
 ): string[] {
+  const packed = packedKeys(moduleText, object);
+  if (packed) return packed;
   const head = new RegExp(`export const ${object} = \\{`).exec(moduleText);
   if (!head) throw new Error(`no \`export const ${object} = {\` found`);
   const text = moduleText
