@@ -231,12 +231,14 @@ function swimlaneEntries(): Entry[] {
 }
 
 const LINTED = /\.(?:[cm]?[jt]sx?|vue)$/;
+/** The documentation site is parked as files and ESLint ignores it (eslint.config.js), so its disables suppress nothing. */
+const NOT_LINTED = 'packages/docs/';
 const LINT_DISABLE = new RegExp('(?://|/[*])\\s*eslint-disable(?:-next-line|-line)?(?![\\w-])');
 
 function lintDisableEntries(files: string[]): Entry[] {
   const entries: Entry[] = [];
   for (const file of files) {
-    if (!LINTED.test(file)) continue;
+    if (!LINTED.test(file) || file.startsWith(NOT_LINTED)) continue;
     const text = existing(file);
     if (text?.includes('eslint-disable') !== true) continue;
     text.split('\n').forEach((line, i) => {
