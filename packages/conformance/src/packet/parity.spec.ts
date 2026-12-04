@@ -21,7 +21,7 @@ const capture = loadCapture('packet');
  * with the source's own `packet` config (`packetSection`), since rows depend on `bitsPerRow`.
  *
  * The unclosed `%%{` directives of the cases are part of the run: core reads them as v12's
- * directive regex did (D883).
+ * directive regex did (D884).
  *
  * Listed divergence of the model, kept out of the snapshot (`v12.ts`): v12's split pieces carry
  * `bits` one short; the last test pins it.

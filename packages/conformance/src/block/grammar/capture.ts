@@ -15,7 +15,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D883),
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D884),
     // so they are not block token text, and the captured sentences stay as they were.
     const corpus = (await blockGateCorpus()).filter((c) => !c.id.startsWith(UNCLOSED));
     const model = learnSentenceModel(corpus.map((c) => c.source));

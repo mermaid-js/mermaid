@@ -8,7 +8,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/pie.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges), and the grammar agrees with mermaid\@12 on
- * accept/reject, over the lexer gate's corpus, unclosed directives included (D883). Left out is
+ * accept/reject, over the lexer gate's corpus, unclosed directives included (D884). Left out is
  * the commented copy of the fixture with a `%%` line above its front matter: `commented()` finds
  * front matter with v12's regex, misses that one and puts comment lines inside its YAML, which
  * core reads (D704) and rejects.

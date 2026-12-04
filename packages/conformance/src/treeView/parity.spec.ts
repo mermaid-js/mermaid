@@ -25,7 +25,7 @@ const capture = loadCapture('treeView');
  *   v12 made it `&name;` (D561).
  *
  * The unclosed `%%{` directives of `treeView-cases/unclosed-directive*` agree: core reads them as
- * v12's directive regex did (D883).
+ * v12's directive regex did (D884).
  *
  * The lexer gate's other exclusion, `treeView-cases/cypress-custom-config-raw` (core reads front
  * matter after leading blank lines), agrees here: both reject it, v12 for its `---` lines, v13

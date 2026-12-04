@@ -6,8 +6,8 @@
     "gzipBytes": 111606
   },
   "loaded": {
-    "description": "R-PERF-1 / D160, D311, D312, D553, D567, D559, D583, D600, D651, D653, D660, D661, D669, D670, D671, D728, D788, D843, D844, D847, D828, D833, D835, D829, D849, D864, D871, D876, D879, D878: core + flowchart as a browser page loads them for one flowchart render, gzip level 9. Gated by the bench (packages/bench/src/gates.ts, gate `size`).",
-    "decision": "D879",
-    "gzipBytes": 166193
+    "description": "R-PERF-1 / D160, D311, D312, D553, D567, D559, D583, D600, D651, D653, D660, D661, D669, D670, D671, D728, D788, D843, D844, D847, D828, D833, D835, D829, D849, D864, D871, D876, D879, D878, D882: core + flowchart as a browser page loads them for one flowchart render, gzip level 9. Gated by the bench (packages/bench/src/gates.ts, gate `size`).",
+    "decision": "D882",
+    "gzipBytes": 166300
   }
 }

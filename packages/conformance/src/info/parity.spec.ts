@@ -18,7 +18,7 @@ const capture = loadCapture('info');
  * accept/reject parity (`v12.ts`).
  *
  * The unclosed `%%{` directives of the cases are part of the run: core reads them as v12's
- * directive regex did (D883).
+ * directive regex did (D884).
  */
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;

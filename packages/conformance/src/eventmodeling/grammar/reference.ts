@@ -27,7 +27,7 @@ export const EXCLUDED = ['e2e/nightly-check/comment-before-frontmatter.mmd (comm
 
 /**
  * Left out of the sentence model with {@link EXCLUDED}: the unclosed `%%{` directives. v12 cut
- * the text after them (D883), so it is not event modeling token text, and the captured sentences
+ * the text after them (D884), so it is not event modeling token text, and the captured sentences
  * stay as they were.
  */
 export const NOT_LEARNT = [

@@ -34,7 +34,7 @@ import { vennGateCorpus, VARIANTS } from './corpus.ts';
  *   and directives, which v13 writes as trivia;
  * - the sources in {@link EXCLUDED}, with every variant of them: none. The unclosed `%%{`
  *   directives of the cases are compared too: core gives them the span v12's directive regex
- *   removed (D883);
+ *   removed (D884);
  * - sources v12 never lexed as a venn (`oracle.tokens` is undefined: the detector
  *   `/^\s*venn-beta/` wants the `-beta` and is case-sensitive, and a commented copy of a short
  *   body can cut the header); the test bounds which.

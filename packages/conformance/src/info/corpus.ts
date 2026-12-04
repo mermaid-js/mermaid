@@ -16,7 +16,7 @@ const ELSEWHERE = 'e2e/diagrams/state-diagram-v2/nightly-check/v2-should-render-
 /**
  * Cases whose id starts with this have an unclosed `%%{` directive. v12's directive regex
  * removed one with the word after its name, or with every line after it, and core's preprocess
- * gives it the same span with an `UNCLOSED_DIRECTIVE` warning (D883), so the gates compare
+ * gives it the same span with an `UNCLOSED_DIRECTIVE` warning (D884), so the gates compare
  * these like any other source. Only the sentence model leaves them out (`grammar/capture.ts`).
  */
 export const UNCLOSED_DIRECTIVE = 'unclosed directive ';

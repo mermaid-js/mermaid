@@ -11,13 +11,14 @@
  */
 import type { Rect } from './edges.ts';
 import type { Lattice } from './lattice.ts';
+import { STUB } from './lines.ts';
 
 /** What a route pays for, in px of length. */
 export const COST = {
   /** A turn. */
   turn: 30,
   /** A turn less than `STUB` from the port the route left or reaches. */
-  stub: 60,
+  stub: 120,
   /** A turn on a line another route runs on. */
   touch: 20,
   /** Crossing another route. */
@@ -28,9 +29,6 @@ export const COST = {
   /** Running through an arc of another edge's label. */
   label: 400,
 } as const;
-
-/** The least length of a route's first and last run (v12's marker clearance). */
-export const STUB = 12;
 
 /** A place a route may start or end: a crossing, and the direction the route runs there. */
 export interface Port {

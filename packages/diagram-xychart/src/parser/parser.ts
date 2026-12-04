@@ -196,7 +196,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     const model = buildModel(this.children, this.st, this.pre.frontMatter?.title);
     // A chart without plots, unless an error already explains it: a statement that failed (it
     // may have been meant as the plot) or a preprocess error. An unclosed directive that took
-    // the plots is a warning (D883), so "no plot" is reported beside it.
+    // the plots is a warning (D884), so "no plot" is reported beside it.
     const errors = [...this.pre.diagnostics, ...this.st.diagnostics.list];
     if (model.plots.length === 0 && !errors.some((d) => d.severity === 'error')) {
       // Zero-width after the header, where the plots would go: the header itself is right.

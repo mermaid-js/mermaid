@@ -13,7 +13,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D883),
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D884),
     // so they are not cynefin token text, and the captured sentences stay as they were.
     const corpus = (await cynefinGateCorpus()).filter(
       (c) => !c.id.startsWith('cynefin-cases/unclosed-directive-')

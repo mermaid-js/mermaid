@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/treeview.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, nodes in source order; accept/reject only after a
  * box-drawing rewrite), and the grammar agrees with mermaid\@12 on accept/reject, over the lexer
- * gate's corpus, unclosed directives included (D883).
+ * gate's corpus, unclosed directives included (D884).
  */
 describe('treeView grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

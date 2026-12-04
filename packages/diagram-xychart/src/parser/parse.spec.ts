@@ -188,7 +188,7 @@ describe('xychart parser: model', () => {
     expect(model('xychart\nxychart-beta\n;bar [1] line [2]').plots).toHaveLength(2);
   });
 
-  it('reports "no plot" beside the warning when an unclosed directive took every plot (D883)', () => {
+  it('reports "no plot" beside the warning when an unclosed directive took every plot (D884)', () => {
     const found = (src: string) =>
       parseXyChart(src)
         .diagnostics.map((d) => `${d.severity} ${d.code}`)

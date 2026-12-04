@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/radar.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, and the entries of each curve), and the grammar agrees
  * with mermaid\@12 on accept/reject, over the lexer gate's corpus. Nothing is left out: the dev
- * diagram with indented front matter (D864) and the unclosed directives (D883) are compared.
+ * diagram with indented front matter (D864) and the unclosed directives (D884) are compared.
  */
 const EXCLUDED: readonly string[] = [];
 
