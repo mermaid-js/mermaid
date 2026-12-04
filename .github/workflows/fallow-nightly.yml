@@ -12,8 +12,16 @@ name: Nightly structure
 # green run comments on that issue and closes it. The issue job checks out and runs no
 # repository code.
 on:
+  # D880: in mermaid-js/mermaid this schedule fires nothing, because GitHub runs schedules only
+  # from the default branch, `develop`. There `v13-nightlies.yml` starts this workflow on
+  # mermaid-v13 at the same time, as a workflow_dispatch run. Keep the two crons in step. The
+  # push trigger runs it once whenever this file changes on mermaid-v13, which is what
+  # registers it with GitHub so that the dispatch can find it.
   schedule:
     - cron: '41 3 * * *'
+  push:
+    branches: [mermaid-v13]
+    paths: [.github/workflows/fallow-nightly.yml]
   workflow_dispatch:
 
 permissions:
