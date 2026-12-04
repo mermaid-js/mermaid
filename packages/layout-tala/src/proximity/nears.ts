@@ -209,9 +209,6 @@ function isDescendantOf(
     guard.step();
     if (current === ancestor) return true;
     if (current === undefined) return false;
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else current = undefined;
+    current = ancestryParent(current);
   }
 }

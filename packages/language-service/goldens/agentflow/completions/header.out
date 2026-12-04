@@ -1,2 +1,2 @@
 @ 1:7  agentf|
-  agentflow-beta keyword 1:1-1:7 "agentf" -> "agentflow-beta"
+  agentflow keyword 1:1-1:7 "agentf" -> "agentflow"

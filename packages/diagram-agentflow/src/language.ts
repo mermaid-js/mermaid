@@ -28,7 +28,7 @@ export {
 } from './parser/index.ts';
 export type * from './parser/index.ts';
 
-const HEADER = 'agentflow-beta TD\n';
+const HEADER = 'agentflow TD\n';
 const LINKS = new Set<number>([T.Link, T.StartLink]);
 const KEYWORDS = new Set<number>([
   T.End,

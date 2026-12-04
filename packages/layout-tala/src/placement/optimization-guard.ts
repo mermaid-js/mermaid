@@ -16,10 +16,15 @@ import { deltaTo, deltaToCounted } from '../layoutgraph/node-overlap.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import type { OptimizationWorkGuard } from '../limits/optimization.ts';
 import { MAX_ENGINE_EDGES, MAX_ENGINE_NODES } from '../limits/work.ts';
+import { checkedGuardedGraph } from './optimization-guard-ancestry.ts';
 import { chargeOrReplay } from './optimizer-work.ts';
 import { placementNonNilEquals } from './types.ts';
 
-export { optimizerFixedOrigin, optimizerIsDescendantOf } from './optimization-guard-ancestry.ts';
+export {
+  hasEdgeOrUsableNear,
+  optimizerFixedOrigin,
+  optimizerIsDescendantOf,
+} from './optimization-guard-ancestry.ts';
 export { optimizerMedian, optimizerMedianToNeighborsInto } from './optimization-guard-median.ts';
 export {
   captureOptimizerNodePositions,
@@ -53,7 +58,7 @@ function beyondSafeDelta(node: Node, point: Point, other: Node, otherTopLeft: Po
 }
 
 /** Whether `node` placed at `point` overlaps `other`'s box grown by `delta`. */
-function overlapsWithDelta(
+export function overlapsWithDelta(
   node: Node,
   point: Point,
   other: Node,
@@ -169,15 +174,16 @@ export function optimizerIsOccupied(
   point: Point | undefined,
   guard: OptimizationWorkGuard
 ): Node | undefined {
-  if (g === undefined || point === undefined) {
+  if (point === undefined) {
     throw new Error(`TALA ${guard.location} occupancy check requires a graph and point`);
   }
-  if (g.nodes.length > MAX_ENGINE_NODES) {
-    throw new Error(
-      `TALA ${guard.location} occupancy node count exceeds limit ${MAX_ENGINE_NODES}`
-    );
-  }
-  for (const node of g.nodes) {
+  const graph = checkedGuardedGraph(
+    g,
+    guard,
+    'occupancy',
+    'occupancy check requires a graph and point'
+  );
+  for (const node of graph.nodes) {
     guard.step();
     if (node.topLeft !== undefined && placementNonNilEquals(node.topLeft, point)) return node;
   }

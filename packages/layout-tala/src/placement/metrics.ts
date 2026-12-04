@@ -109,23 +109,21 @@ function placementStandIn(graph: Graph, near: Node): Node {
   return add;
 }
 
+function matchesDirectedAbduction(
+  abduction: EdgeAbduction,
+  from: Node,
+  to: Node,
+  original: Node | undefined
+): Node | undefined {
+  return abduction.currentFrom === from && abduction.currentTo === to ? original : undefined;
+}
+
 /** Part of `abductedEndpoints`: the abduction's original end for the edge `node`–`other`. */
 function abductionOriginal(abduction: EdgeAbduction, node: Node, other: Node): Node | undefined {
-  if (
-    abduction.currentFrom === node &&
-    abduction.currentTo === other &&
-    abduction.originallyTo !== undefined
-  ) {
-    return abduction.originallyTo;
-  }
-  if (
-    abduction.currentFrom === other &&
-    abduction.currentTo === node &&
-    abduction.originallyFrom !== undefined
-  ) {
-    return abduction.originallyFrom;
-  }
-  return undefined;
+  return (
+    matchesDirectedAbduction(abduction, node, other, abduction.originallyTo) ??
+    matchesDirectedAbduction(abduction, other, node, abduction.originallyFrom)
+  );
 }
 
 /**
@@ -166,24 +164,32 @@ function abductedEndpoints(node: Node, abductions: readonly EdgeAbduction[] | un
   return result;
 }
 
+function pushMemberNears(nears: Node[], members: readonly Node[]): void {
+  for (const child of members) nears.push(...orderedNears(child));
+}
+
+function appendClusterNears(graph: Graph, node: Node, nears: Node[]): void {
+  if (!node.isClusterVessel) return;
+  const cluster = graph.clusters.get(node);
+  if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
+  pushMemberNears(nears, cluster.nodes);
+}
+
+function appendTreeNears(tree: Tree, nears: Node[]): void {
+  const queue: Tree[] = [tree];
+  while (queue.length > 0) {
+    const current = queue.shift() as Tree;
+    nears.push(...orderedNears(current.node));
+    queue.push(...current.children);
+  }
+}
+
 function memberNears(graph: Graph, node: Node): Node[] {
   const nears: Node[] = [];
-  if (node.isClusterVessel) {
-    const cluster = graph.clusters.get(node);
-    if (cluster === undefined) throw new GoPanic('TALA cluster vessel has no cluster');
-    for (const child of cluster.nodes) nears.push(...orderedNears(child));
-  }
+  appendClusterNears(graph, node, nears);
   const sequence = graph.sequences.get(node);
-  if (sequence !== undefined)
-    for (const child of sequence.nodes) nears.push(...orderedNears(child));
-  for (const tree of graph.trees.get(node) ?? []) {
-    const queue: Tree[] = [tree];
-    while (queue.length > 0) {
-      const current = queue.shift() as Tree;
-      nears.push(...orderedNears(current.node));
-      queue.push(...current.children);
-    }
-  }
+  if (sequence !== undefined) pushMemberNears(nears, sequence.nodes);
+  for (const tree of graph.trees.get(node) ?? []) appendTreeNears(tree, nears);
   return nears;
 }
 

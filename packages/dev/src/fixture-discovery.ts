@@ -35,6 +35,17 @@ export const FIXTURE_FOLDER_TYPES: Readonly<Record<string, readonly string[]>> =
   flowchart: ['flowchart-v2'],
   gantt: ['gantt'],
   git: ['gitGraph'],
+  // `layout: grid` (D879) over several types; the folder runs once they all have a package.
+  grid: [
+    'agentflow',
+    'classDiagram',
+    'er',
+    'flowchart-v2',
+    'mindmap',
+    'requirement',
+    'stateDiagram',
+    'usecase',
+  ],
   info: ['info'],
   ishikawa: ['ishikawa'],
   journey: ['journey'],
@@ -61,6 +72,7 @@ export const FIXTURE_FOLDER_TYPES: Readonly<Record<string, readonly string[]>> =
   venn: ['venn'],
   wardley: ['wardley'],
   xychart: ['xychart'],
+  yaml: ['yaml'],
   // An external plugin in v12; not in the first-party registry.
   zenuml: ['zenuml'],
 };

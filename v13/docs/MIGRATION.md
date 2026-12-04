@@ -926,6 +926,8 @@ the passes (D174). Parity is with v12's ELK options, not its pixels.
 | `cycleBreakingStrategy: MODEL_ORDER` was set on every container, and elkjs 0.12 threw for a container laid out with its parent, so that render failed | `MODEL_ORDER` is set on the root and on containers ELK lays out on their own (one with its own `direction` that no edge crosses); a container laid out with its parent follows the root's value | D174 |
 | `lineHops` drew hops and dropped the rounding of corners | Same hops (arc or gap, v12's radius and rule), drawn on straight runs only; corners keep their rounding. Core draws them (D537): a top-level `lineHops: false` turns ELK's hops off too | D174, D537 |
 | v12's frame-evening and label post-passes (`evenGroupFrames`, `separateOppositeEdgeLabels`, `slideTerminalLabelsOffFrames`, `putTerminalLabelsOnTheirSide`, marker segment lengths) | Not ported: no `elk.*` key controls them, and v13's diagrams clip edges at their own outlines. Two edges into one side can share an end point | D174 |
+| Edge straightening refused a move only when two edge labels would overlap (0 px gap) | Edge straightening vetoes any move that brings two edge labels closer than `spacing.edge` (20 px in a flowchart) when they were not already that close, matching the gap `layered` keeps between labels; a bidirectional pair whose labels start just over 20 px apart keeps both steps instead of straightening one | #1162, spec #1163, mermaid-js/mermaid-v13#1641, D874 |
+| Fan-in arrowhead spreading sized each head by look (`classic` vs `neo`), edge animation, marker type (`arrow_point`, `arrow_circle`, `arrow_cross`) and start vs end scale (e.g. 14 px for a circle or start head in `neo`, 8 px for a point in `classic`) | Uses one fixed width (`12.78` px, the default theme's point arrowhead width) for flowchart edges regardless of theme, `look`, animation or start/end position, or a wider declared marker (`startMarker`/`endMarker`) when a diagram sets one. Three circle ends (`--o`) are therefore spaced `12.78` px apart where the default theme draws them `14` px across (up to `1.2` px overlap between neighbours) | D154, D174, mermaid-js/mermaid-v13#1642, D874 |
 | Spacing from `spacing.baseValue` | Spacing comes from the diagram's `nodeSpacing` and `rankSpacing`, as for `layered` | D174 |
 | Text output did not exist | Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not, with one `ASCII_DROPPED` warning (`feature: 'layout'`) for the ELK name and no `ELK_NOT_INSTALLED` | D179 |
 
@@ -1119,8 +1121,8 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   as `-->` …``), show the line with a caret, and never mention token or rule names. Every error
   in the text is reported, not only the first (R-PARSE-4).
 - **A bare `subgraph`** (no id) is accepted; v12 crashed with a `TypeError`.
-- **Edge ids** follow v12 12.3.0, ahead of the oracle (D621): an edge id may follow a node's
-  shape or its shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
+- **Edge ids** follow v12 from 12.3.0 on (D621): an edge id may follow a node's shape or its
+  shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
   `@` in a label needs no space before it (`A[me@example.com] --> B`). As in 12.3.0, an edge
   id can no longer contain `[`, `]`, `(`, `)`, `{`, `}` or `|`: they end the id, which is what
   lets it start right after a node's brackets. `A e[1]@--> B`, which 12.2.0 read as the edge
@@ -1167,6 +1169,13 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
   participant. v12 drew them only when that message was the very next row, so a note or a block line in
   between (or a `create` between a `destroy` and its message) silently dropped the creation
   or the destruction (D123).
+- **The activation shortcut right after an arrow** follows v12's fix after 12.4.1, ahead of
+  the oracle (D875, mermaid-js/mermaid#8830): a `-` or `+` directly after an arrow, blanks
+  between them allowed, is the shortcut and never the start of another arrow. So
+  `John-->>-xAlice: hi` is a dotted message to `xAlice` that deactivates `John`,
+  `Bob-x-x: Bye` is a cross message to the participant `x`, and `John-->> -Xavier: Bye` is a
+  message to `Xavier`; v12 up to 12.4.1 reads `-x` there as a cross arrow and rejects all
+  three. `A-xB` and `A--xB` between two participants are still cross arrows.
 - **A message after the destroying one** is accepted as in v12, with a
   `SEQUENCE_AFTER_DESTROY` warning: it is drawn below the participant's end.
 - **Math** (`$$…$$`) in messages, notes, aliases, fragment and box labels is drawn by the math
@@ -2881,16 +2890,17 @@ no per-call options (D319, D302).
 
 ## Agentflow
 
-- **Detection** is v12's: `agentflow-beta` (`/^\s*agentflow-beta\b/`, case-sensitive), fourth
-  in detection order, after `architecture` and before `c4`. `agentflow` alone and
-  `agentflow-betas` are not agentflow diagrams.
+- **Detection** is v12's from 12.4.0 on: `agentflow`, or its alias `agentflow-beta`
+  (`/^\s*agentflow(?:-beta)?(?=\s|;|$)/`, case-sensitive), fourth in detection order, after
+  `architecture` and before `c4`. `agentflows`, `agentflow-alpha` and `agentflow_beta` are not
+  agentflow diagrams. After the header, `agentflow` is an ordinary word, usable as a node id.
 - **Syntax** is v12's (the grammar is in [syntax/agentflow.md](./syntax/agentflow.md)), and
-  every error is reported, not only the first (R-PARSE-4). Three inputs read differently: the
-  short input form `a[/x/]` is a parallelogram of kind `input` (D462), as v12 drew it after
-  12.2.0 (12.2.0 drew a rounded box and warned `SHAPE_UNSUPPORTED`); a lone `%` in a label
-  (`a[50% done]`) is label text (D463), where 12.2.0 rejected the diagram; `%%` is still a
-  comment; and a comment before the header is skipped whatever it holds (D691), where 12.2.0
-  rejected `%% direction LR` and `%%x@y` there.
+  every error is reported, not only the first (R-PARSE-4). Two inputs read differently: a lone
+  `%` in a label (`a[50% done]`) is label text (D463), where v12 rejects the diagram; `%%` is
+  still a comment; and a comment before the header is skipped whatever it holds (D691), where
+  v12 rejects `%% direction LR` and `%%x@y` there. The short input form `a[/x/]` is a
+  parallelogram of kind `input` (D462), as in v12 from 12.3.0 on (12.2.0 drew a rounded box
+  and warned `SHAPE_UNSUPPORTED`).
 - **Metadata** in `@{ … }` is read by v13's YAML reader instead of js-yaml, as flowchart's is:
   anchors, aliases and tags (`&`, `*`, `!`) are a syntax error, and a prototype key
   (`__proto__`, `constructor`, `prototype`) is dropped with one `YAML_UNSAFE_KEY` warning (v12
@@ -3514,6 +3524,65 @@ What it draws (spec #1519):
 - **Text output.** `format: 'ascii'` draws each box as a frame with its header and aligned rows. In LR and RL each edge leaves from its row on the frame's side and enters its child at the header; the items of an array that fans out fork from one line. A folded row shows `+` before its summary. In TB and BT the edges leave from the middle of the frame. Styles, `accTitle` and `accDescr`, and TB/BT row ports are dropped there, each with an `ASCII_DROPPED` warning (D842).
 - **Errors.** Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem. A value nested deeper than 256 levels is `JSON_PARSE` too (D836).
 - **Config.** The `json` section has `useMaxWidth` (default `true`), `maxValueWidth` (default 300) and `collapseDepth` (unset by default).
+
+## The grid layout
+
+`layout: grid` works as in v12: placements, the `grid` config section and its defaults are
+v12's, the engine is built in, and nothing has to be installed or registered (D879). See
+[layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
+and groups hold the same members. Pixel positions and route shapes are v13's own.
+
+Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
+
+**Placement (D879).**
+
+- **Only under grid, only at render.** A bad coordinate in front matter or a directive rejects
+  the render only when `grid` lays the diagram out. v12 rejected it under every layout. It is
+  rejected at `render()`, not at `mermaid.parse()`. Text output never runs grid, so it never
+  rejects for a placement.
+- **`__` keys.** Keys of `grid.placements` that start with `__` are dropped from every config
+  source, `initialize()` included. v12 kept them in `initialize()`.
+- **No unknown-key warning.** v12 warned of an unknown `@{ … }` key on a flowchart drawn with
+  grid, such as `column 2` without its colon. v13 does not.
+- **Warnings have codes.** v12's console warnings are `GRID_PLACEMENT_UNKNOWN_ID`,
+  `GRID_PLACEMENT_EXTRA` and `CONFIG_UNKNOWN_KEY` in `RenderResult.warnings`.
+- **Sibling subgraphs in document order.** v12 took a flowchart's sibling subgraphs last first.
+  v13 takes them in source order, which v12's docs describe. This changes automatic cells, the
+  stack order in a shared cell and one-axis placement. Accepted by the maintainer.
+- **State notes.** In a state diagram, notes come after every state among their siblings, and a
+  note on a nested state stays inside its composite. v12 put each note at its statement's place,
+  in a group of its own at the top level.
+
+**Routing (D877).**
+
+- **One router.** v13 ports v12's sparse router only, not the template router v12 kept as its
+  fallback. Routes agree where v12's rules decide them and may differ elsewhere.
+- **A cramped side squeezes.** Where v12 threw `GRID_ROUTE_NOT_FOUND` for a side with too
+  many edges for its 8 px lanes, v13 moves the ports closer together. Unrelated edges may then
+  share a port. `GRID_ROUTE_NOT_FOUND` is left for an edge with no route at all, and is a
+  `MermaidError('SEMANTIC')` whose diagnostic carries the code.
+- **A spent budget.** The search counts work, not time. When one search or the whole layout runs
+  out, that edge gets a direct route that is not checked and may cross a box, and the render
+  warns `GRID_ROUTE_BUDGET_EXHAUSTED` once. Above 300,000 lattice crossings no edge is searched,
+  and every edge gets the direct route. v12 validated its fallback and threw if it was invalid.
+- **Labels.** An edge that can only be routed through another edge's label warns
+  `GRID_ROUTE_THROUGH_LABEL`. v12 logged it without a code.
+- **Labelled self-loops.** A labelled loop with no room beside its box is drawn as a "mast": out
+  of the left or right side, past the box to the first clear level, with the label on a run of
+  its own.
+- **Group titles.** A title blocks its text plus 6 px, not the whole band across the group, so
+  an edge can enter a group beside its title.
+- **Large diagrams.** Above 50,000 lattice crossings, routes are searched on fewer lines and
+  share lanes and ports more readily. Above 64 edges, a search turns first near its two boxes.
+
+**Drawing (D878).**
+
+- **Unknown curve.** An unknown `grid.curve` draws `rounded`, as in v12, and also warns
+  `CURVE_UNKNOWN`.
+- **`grid.edgeCornerRadius`** is new to the schema; v12 read it only under `grid`. Hops are
+  core's line hops (D537), with `grid.lineHops` as the engine's key, default `arc`.
+- **Architecture and JSON**, which had no grid layout in v12, can use it. JSON draws
+  `grid.curve`; architecture keeps its own straight lines.
 
 ## The TALA layout
 

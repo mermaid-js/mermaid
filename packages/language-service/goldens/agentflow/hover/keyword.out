@@ -2,7 +2,7 @@
   1:1-1:15 "agentflow-beta"
   | **`agentflow-beta`**
   |
-  | `agentflow-beta LR`. The direction is optional (default `TB`).
+  | `agentflow LR`, or `agentflow-beta LR`, its alias. The direction is optional (default `TB`).
 @ 1:17  agentflow-beta L|R
   1:16-1:18 "LR"
   | **`LR`** direction: left to right

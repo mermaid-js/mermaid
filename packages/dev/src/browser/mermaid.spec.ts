@@ -4,11 +4,12 @@ import talaLayouts from '@mermaid-js/layout-tala';
 import { devLayoutLoaders, devLayouts } from './mermaid.ts';
 
 describe('dev build layouts', () => {
-  it('registers the ELK and TALA layouts and lists them in the explorer', () => {
+  it('lists the grid engine, and registers the ELK and TALA layouts, in the explorer', () => {
     const elkNames = elkLayouts.map(({ name }) => name);
 
     expect(devLayoutLoaders).toEqual([...elkLayouts, ...talaLayouts]);
-    expect(devLayouts).toEqual(['layered', ...elkNames, 'tala']);
+    // `grid` is core's, a lazy peer `mermaid` loads itself (D879): nothing to register.
+    expect(devLayouts).toEqual(['layered', 'grid', ...elkNames, 'tala']);
     expect(devLayouts).toContain('elk.stress');
     expect(devLayouts).toContain('elk.radial');
   });

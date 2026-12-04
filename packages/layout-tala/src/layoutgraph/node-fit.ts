@@ -20,6 +20,7 @@ import { round } from '../go-math/index.ts';
 import { Orientation } from '../geo/orientation.ts';
 import type { Point } from '../geo/point.ts';
 import { GoPanic } from '../go-runtime/panic.ts';
+import type { WorkGuard } from '../limits/work.ts';
 import { getPointOnBox, isBorder, isOutside } from '../label/geometry.ts';
 import { PADDING, positionFromString } from '../label/position.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
@@ -210,31 +211,48 @@ export function labelledBoundingBoxValues(
   return bounds;
 }
 
+/** Expands `acc` in place to enclose `(tl, br)`. */
+export function includeBounds(acc: Bounds, tl: Point, br: Point): void {
+  acc.tl.x = Math.min(acc.tl.x, tl.x);
+  acc.tl.y = Math.min(acc.tl.y, tl.y);
+  acc.br.x = Math.max(acc.br.x, br.x);
+  acc.br.y = Math.max(acc.br.y, br.y);
+}
+
+function chargeOutsideLabelWork(guard: WorkGuard, node: Node, nodeCount: number): void {
+  if (node.label !== undefined && isOutside(node.label.position)) {
+    guard.add(2 * nodeCount);
+  }
+}
+
+function chargeNodeBoundsWork(guard: WorkGuard | undefined, node: Node, nodeCount: number): void {
+  if (guard === undefined) return;
+  guard.step();
+  if (node.topLeft === undefined) return;
+  chargeOutsideLabelWork(guard, node, nodeCount);
+}
+
 /**
  * Go's `Nodes.boundingBox` (`bounds` with rounding) with the outside labels and icons: the box
  * around `nodes`, or `undefined` when one is not placed. No nodes give the inverted infinite
- * box.
+ * box. When `guard` is given, charges one unit per node and two per peer for an outside label.
  */
 export function labelledNodesBoundingBox(
   nodes: readonly Node[],
-  roundDimensions: boolean
+  roundDimensions: boolean,
+  guard?: WorkGuard
 ): Bounds | undefined {
   if (nodes.length === 0) {
     return { tl: { x: -Infinity, y: -Infinity }, br: { x: Infinity, y: Infinity } };
   }
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
+  const acc: Bounds = { tl: { x: Infinity, y: Infinity }, br: { x: -Infinity, y: -Infinity } };
   for (const node of nodes) {
+    chargeNodeBoundsWork(guard, node, nodes.length);
     if (node.topLeft === undefined) return undefined;
     const { tl, br } = labelledBoundingBoxValues(node, nodes, roundDimensions);
-    minX = Math.min(minX, tl.x);
-    minY = Math.min(minY, tl.y);
-    maxX = Math.max(maxX, br.x);
-    maxY = Math.max(maxY, br.y);
+    includeBounds(acc, tl, br);
   }
-  return { tl: { x: minX, y: minY }, br: { x: maxX, y: maxY } };
+  return acc;
 }
 
 /** Go's `Nodes.subgraphContainer`: the container of the least nested node. */
@@ -405,6 +423,30 @@ export function insidePlacement(
   return p;
 }
 
+function centeredTitleOverlapsChild(
+  s: Spacing,
+  child: Node,
+  titleX: number,
+  titleY: number,
+  title: { readonly width: number; readonly height: number }
+): boolean {
+  return (
+    titleX < s.left + child.width &&
+    titleX + title.width > s.left &&
+    titleY < s.top + child.height &&
+    titleY + title.height > s.top
+  );
+}
+
+function fitsBelowCenteredTitle(
+  hasSiblings: boolean,
+  height: number,
+  belowTitle: number,
+  childHeight: number
+): boolean {
+  return hasSiblings && height - belowTitle - childHeight >= PADDING;
+}
+
 /** Go's `(Spacing).reserveCenteredTitle`. */
 function reserveCenteredTitle(
   s: Spacing,
@@ -417,14 +459,9 @@ function reserveCenteredTitle(
   const [width, height] = fittedDimensions(container, child.width, child.height, { ...s });
   const titleX = (width - title.width) / 2;
   const titleY = (height - title.height) / 2;
-  const overlaps =
-    titleX < s.left + child.width &&
-    titleX + title.width > s.left &&
-    titleY < s.top + child.height &&
-    titleY + title.height > s.top;
-  if (!overlaps) return;
+  if (!centeredTitleOverlapsChild(s, child, titleX, titleY, title)) return;
   const belowTitle = Math.ceil(titleY + title.height + PADDING);
-  if (hasSiblings && height - belowTitle - child.height >= PADDING) {
+  if (fitsBelowCenteredTitle(hasSiblings, height, belowTitle, child.height)) {
     s.top = belowTitle;
     s.bottom = height - belowTitle - child.height;
     return;

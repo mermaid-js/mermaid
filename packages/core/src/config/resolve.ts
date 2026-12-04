@@ -403,7 +403,15 @@ function check(
   const walkObject = (value: Plain, node: KeyTree, path: string): Plain => {
     const out: Plain = {};
     for (const [key, child] of Object.entries(value)) {
-      if (POLLUTION_KEYS.has(key) || child === undefined || child === null) {
+      // A `null` in a `grid.placements` entry is kept, to become `NaN` below: `merge` keeps that,
+      // and the grid engine rejects it as v12 rejected the `null` (D879). Every other `null` is
+      // dropped, here and by `merge`. The test is on the entry's path, so a key whose name holds
+      // a dot (`grid: { 'placements.x': ~ }`) is no entry.
+      if (
+        POLLUTION_KEYS.has(key) ||
+        child === undefined ||
+        (child === null && !path.startsWith('grid.placements.'))
+      ) {
         continue;
       }
       const at = path === '' ? key : `${path}.${key}`;
@@ -446,7 +454,7 @@ function check(
       }
       const kept = walkValue(child, childNode, at, key);
       if (kept !== undefined) {
-        out[key] = kept;
+        out[key] = kept ?? NaN;
       }
     }
     return out;

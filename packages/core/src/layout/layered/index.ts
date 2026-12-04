@@ -303,10 +303,6 @@ function directionOf(cnodes: CNode[], i: number): Dir | undefined {
 // A length scaled for a tight layout; on the grid it stays a whole multiple of the cell.
 type Scaled = (v: number, scale: number) => number;
 
-function scaler(hooks: GridHooks | undefined): Scaled {
-  return (v, scale) => (hooks && scale !== 1 ? hooks.scale(v, scale) : v * scale);
-}
-
 // The graph's nodes, then its groups, as the compound layout takes them, the place of each id
 // among them, and the band each group's title sits in. `cell` is the room the frame of a group
 // takes on the grid.
@@ -409,12 +405,6 @@ function layeredOptions(
   };
 }
 
-// The margin round the drawing; on the grid, whole cells.
-function marginOf(graph: LayoutGraph, hooks: GridHooks | undefined): number {
-  const padding = graph.diagramPadding ?? 0;
-  return hooks ? Math.ceil(padding) : padding;
-}
-
 // The route of the next self-loop of node `src` (`loops.seen` counts them), round its box `b`.
 function loopModel(
   loops: Loops,
@@ -455,7 +445,7 @@ function run(
   again?: Again
 ): LayoutModel {
   const M = graph.metrics ?? pxProfile.engine;
-  const scaled = scaler(hooks);
+  const scaled: Scaled = (v, scale) => (hooks && scale !== 1 ? hooks.scale(v, scale) : v * scale);
   // The room the frame of a group takes on the grid, and the margin the cells are counted from.
   const cell = hooks?.cell ?? 0;
   const nodeCount = graph.nodes.length;
@@ -493,7 +483,8 @@ function run(
   const opt = layeredOptions(graph, tight, scaled, M, hooks);
   const total = compoundLayout(cnodes, cedges, rootDir, opt);
 
-  const margin = marginOf(graph, hooks);
+  // The margin round the drawing; on the grid, whole cells.
+  const margin = hooks ? Math.ceil(graph.diagramPadding ?? 0) : (graph.diagramPadding ?? 0);
   const pad = margin - cell / 2; // on the grid, a coordinate is a cell index (D78)
   const nodes = new Map<string, LayoutModelNode>();
   // The boxes of the nodes, then the groups, by index, for reading only.

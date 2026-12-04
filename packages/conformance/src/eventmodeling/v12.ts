@@ -123,25 +123,36 @@ export function boxText(html: string): string {
   return plain(d(text));
 }
 
+function unwrappedBlock(raw: string): string {
+  if (!raw.startsWith('{')) return raw.length >= 2 ? raw.slice(1, -1) : '';
+  const close = raw.lastIndexOf('}');
+  return close > 0 ? raw.slice(1, close) : '';
+}
+
+function trimmedBlankLines(lines: readonly string[]): string[] {
+  const first = lines.findIndex((l) => l.trim() !== '');
+  if (first === -1) return [];
+  let last = lines.length - 1;
+  while (lines[last]!.trim() === '') last--;
+  return lines.slice(first, last + 1);
+}
+
+function minIndent(lines: readonly string[]): number {
+  let indent = Infinity;
+  for (const line of lines) {
+    if (line.trim() !== '') indent = Math.min(indent, line.length - line.trimStart().length);
+  }
+  return indent;
+}
+
 /**
  * The reference implementation's `blockText` (`src/diagrams/eventmodeling/model.ts:86-100`): the
  * text between the outer braces, without the indentation its lines share; quoted data between its
  * quotes.
  */
 export function blockText(raw: string): string {
-  const open = raw.startsWith('{') ? 0 : -1;
-  const close = raw.lastIndexOf('}');
-  let inner = '';
-  if (open !== -1 && close > open) inner = raw.slice(open + 1, close);
-  else if (open === -1 && raw.length >= 2) inner = raw.slice(1, -1);
-  const lines = inner.replace(/\r/g, '').split('\n');
-  while (lines.length > 0 && (lines[0] ?? '').trim() === '') lines.shift();
-  while (lines.length > 0 && (lines[lines.length - 1] ?? '').trim() === '') lines.pop();
-  let indent = Infinity;
-  for (const line of lines) {
-    if (line.trim() === '') continue;
-    indent = Math.min(indent, line.length - line.trimStart().length);
-  }
+  const lines = trimmedBlankLines(unwrappedBlock(raw).replace(/\r/g, '').split('\n'));
+  const indent = minIndent(lines);
   return lines.map((line) => line.slice(Math.min(indent, line.length)).trimEnd()).join('\n');
 }
 

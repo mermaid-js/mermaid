@@ -7,28 +7,11 @@ import { FIRST_DIAGRAM_KIND } from '@mermaid-js/core/parser-kit';
 import { TREE_BASE_KINDS, TREE_JISON_NAMES } from '@mermaid-js/shared/parser/tree';
 
 const F = FIRST_DIAGRAM_KIND;
-const B = TREE_BASE_KINDS;
 
 export const T = {
   /** `mindmap` (case-insensitive, word-bounded), wherever a token starts in INITIAL. */
   Mindmap: F,
-  // The shared kinds, under the shared numbers (`TREE_BASE_KINDS`).
-  SpaceLine: B.SpaceLine,
-  SpaceList: B.SpaceList,
-  NodeId: B.NodeId,
-  NodeDStart: B.NodeDStart,
-  NodeDescr: B.NodeDescr,
-  NodeDEnd: B.NodeDEnd,
-  IconStart: B.IconStart,
-  Icon: B.Icon,
-  IconEnd: B.IconEnd,
-  ClassStart: B.ClassStart,
-  Class: B.Class,
-  ClassEnd: B.ClassEnd,
-  StringStart: B.StringStart,
-  StringEnd: B.StringEnd,
-  MdStringStart: B.MdStringStart,
-  MdStringEnd: B.MdStringEnd,
+  ...TREE_BASE_KINDS,
   /** jison's `<<EOF>>` `EOF`: zero-width, at the end of the text, outside a shape. */
   Eof: F + 17,
 } as const;

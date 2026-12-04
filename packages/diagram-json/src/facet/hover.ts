@@ -13,8 +13,10 @@ import {
   span,
 } from '@mermaid-js/shared/parser/facet';
 import { jsonDocs } from '../generated/docs.ts';
+import { yamlDocs } from '../generated/yaml.docs.ts';
 import type { JsonModel } from '../model.ts';
 import type { JsonDocument } from '../parser/ast.ts';
+import { detectYaml } from '../parser/detect.ts';
 import { readPath } from '../parser/path.ts';
 import { T } from '../parser/tokens.ts';
 import { definedClasses } from './classes.ts';
@@ -66,6 +68,15 @@ function pathHover(
   return { range: written.range, contents: `**path** ${code(written.text)}\n\n${what}` };
 }
 
+function isYamlDoc(doc: DocumentView<JsonDocument>): boolean {
+  const header = doc.result.ast.children[0];
+  return (
+    (header?.type === 'Header' &&
+      /^yaml(?:-beta)?$/.test(doc.text.slice(header.range.start, header.range.end))) ||
+    detectYaml(doc.text)
+  );
+}
+
 export function jsonHover(at: HoverTarget, doc: DocumentView<JsonDocument>): Hover | undefined {
   const t = at.token;
   if (!t) return undefined;
@@ -75,5 +86,6 @@ export function jsonHover(at: HoverTarget, doc: DocumentView<JsonDocument>): Hov
   }
   if (t.kind === T.Paths || t.kind === T.Path || t.kind === T.FoldPath)
     return pathHover(doc.text, t.range, at.offset, doc);
-  return keywordHover(doc.text, at.offset, t.range, undefined, jsonDocs[t.kind]);
+  const docs = isYamlDoc(doc) ? yamlDocs : jsonDocs;
+  return keywordHover(doc.text, at.offset, t.range, undefined, docs[t.kind]);
 }

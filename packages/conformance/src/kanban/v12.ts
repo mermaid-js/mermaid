@@ -67,25 +67,28 @@ export function priorityText(v: unknown): string | null {
   return typeof v === 'string' ? v12DecodeEntities(v) : JSON.stringify(v);
 }
 
+const nodeSnapshot = (n: KanbanNodeV12, section: KanbanNodeV12 | undefined): KanbanItemSnapshot => {
+  const from = section ?? n;
+  return {
+    column: n.isGroup,
+    id: v12DecodeEntities(n.id),
+    label: text(n.label) ?? '',
+    level: n.level,
+    parentId: text(n.parentId),
+    ticket: text(from.ticket),
+    assigned: text(from.assigned),
+    priority: priorityText(from.priority),
+    icon: text(from.icon),
+    classes: section ? classWords(section.cssClasses) : null,
+  };
+};
+
 export function kanbanV12Snapshot(dbValue: unknown): KanbanSnapshot {
   const db = dbValue as KanbanDbV12;
   const sections = db.getSections();
   let k = -1;
-  const nodes = db.getData().nodes.map((n): KanbanItemSnapshot => {
-    const section = n.isGroup ? sections[++k] : undefined;
-    const from = section ?? n;
-    return {
-      column: n.isGroup,
-      id: v12DecodeEntities(n.id),
-      label: text(n.label) ?? '',
-      level: n.level,
-      parentId: text(n.parentId),
-      ticket: text(from.ticket),
-      assigned: text(from.assigned),
-      priority: priorityText(from.priority),
-      icon: text(from.icon),
-      classes: section ? classWords(section.cssClasses) : null,
-    };
-  });
+  const nodes = db
+    .getData()
+    .nodes.map((n) => nodeSnapshot(n, n.isGroup ? sections[++k] : undefined));
   return { nodes };
 }

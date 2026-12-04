@@ -1,14 +1,10 @@
 /**
  * What the flowchart grammar specs compare with v12, for the capture (`grammar-capture.ts`): the
  * differential's corpus (`./corpus.ts`), the sentences `sentences.spec.ts` generates and the
- * {@link REGRESSIONS} it checks on their own; v12's verdict with 12.3.0's LINK_ID rule in its
- * lexer (D621, `../d621.ts`); and v12's model of each regression it accepts.
+ * {@link REGRESSIONS} it checks on their own; and v12's model of each regression it accepts.
  */
-import { capturedParse } from '../../grammar-capture.ts';
 import type { GrammarCapture } from '../../grammar-capture.ts';
-import { loadJisonLexerOracle } from '../../jison/oracle.ts';
 import type { Oracle } from '../../oracle.ts';
-import { d621Oracle } from '../d621.ts';
 import { flowchartV12Snapshot } from '../v12.ts';
 import { flowchartCorpus } from './corpus.ts';
 import {
@@ -63,12 +59,6 @@ export const grammarCapture = {
     ];
   },
   v12: {
-    d621: {
-      ask: async (text: string, oracle: Oracle) =>
-        capturedParse(
-          await d621Oracle(oracle, await loadJisonLexerOracle('flowchart')).parse(text)
-        ),
-    },
     model: {
       text: (source: string) => (REGRESSION_TEXTS.has(source) ? source : undefined),
       ask: async (text: string, oracle: Oracle) => {

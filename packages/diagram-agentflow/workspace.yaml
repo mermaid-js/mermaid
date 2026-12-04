@@ -58,5 +58,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow-beta`).'
+  summary: 'The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`).'
   install: 'with `mermaid/slim`'

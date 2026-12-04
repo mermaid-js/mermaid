@@ -36,16 +36,12 @@ import {
   DIGIT_0,
   DOT,
   DQUOTE,
-  isBlank,
   isDigit,
   isLetter,
   isWord,
-  Kind,
-  newlineAt,
-  PERCENT,
   SLASH,
 } from '@mermaid-js/core/parser-kit';
-import { isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { T } from './tokens.ts';
@@ -105,13 +101,7 @@ class GitGraphLexer extends RuleLexer {
     if (e < 0) e = this.accessibility(p);
     if (e < 0 && isDigit(c)) e = this.int(p);
     if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.string(p, c);
-    if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + newlineAt(this.text, p));
-    if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
-    if (e < 0 && c === DASH) e = this.yaml(p);
-    if (e < 0 && c === PERCENT && this.text.charCodeAt(p + 1) === PERCENT) {
-      e = this.directive(p);
-      if (e < 0) e = this.match(Kind.Comment, this.lineEnd(p + 2));
-    }
+    if (e < 0) e = this.tail(p, c);
     if (e < 0 && isWord(c)) e = this.match(T.Reference, this.reference(p));
     return e;
   }
@@ -159,4 +149,11 @@ class GitGraphLexer extends RuleLexer {
     }
     return last;
   }
+
+  private readonly tail = commonTrivia(
+    this.text,
+    this.match.bind(this),
+    this.directiveOrComment.bind(this),
+    this.yaml.bind(this)
+  );
 }

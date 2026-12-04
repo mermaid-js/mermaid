@@ -17,6 +17,12 @@ import { patchXyChartOracle } from './xychart/oracle-env.ts';
  * so the oracle yields the pre-sanitise model text (the form v13 stores). Sanitising is
  * covered by the security suites, not by parity.
  */
+/**
+ * The `mermaid@12` the capture is taken from, which `mermaid-v12` is pinned to. The capture
+ * command (`capture/cli.ts`) refuses any other.
+ */
+export const V12_VERSION = '12.4.0';
+
 export type OracleResult =
   | { accepted: true; diagramType: string; db: unknown }
   | { accepted: false; diagramType?: undefined; error: string };
@@ -79,6 +85,9 @@ const identityPurify = {
   clearConfig() {},
   isSupported: true,
 };
+
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
 
 let loading: Promise<Oracle> | undefined;
 
@@ -150,7 +159,7 @@ async function load(): Promise<Oracle> {
         const diagram = await mermaid.mermaidAPI.getDiagramFromText(text);
         return { accepted: true, diagramType: diagram.type, db: diagram.db };
       } catch (error) {
-        return { accepted: false, error: error instanceof Error ? error.message : String(error) };
+        return { accepted: false, error: errorMessage(error) };
       } finally {
         if (config) mermaid.initialize({});
       }

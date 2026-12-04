@@ -5,6 +5,7 @@
  * Every length comes from the metrics table through the render's unit profile (pitfall 13).
  */
 import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import type { LayoutEdge, LayoutGraph, LayoutNode } from '@mermaid-js/core/layout';
 import { fromPx } from '@mermaid-js/core/layout';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
@@ -345,11 +346,16 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
     diagramPadding: b.padding.x,
   };
   return {
-    graph: withConfigPins(
-      graph,
+    graph: withPlacementKeys(
+      withConfigPins(
+        graph,
+        ctx.config,
+        (w) => ctx.warn(w),
+        (id) => [`n:${id}`]
+      ),
       ctx.config,
-      (w) => ctx.warn(w),
-      (id) => [`n:${id}`]
+      // `grid.placements` names nodes as written; a repeated id takes its entries in order.
+      (id) => model.nodes.find((n) => n.ast === id)?.id
     ),
     nodes,
     edges,

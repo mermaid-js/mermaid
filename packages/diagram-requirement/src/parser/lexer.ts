@@ -58,13 +58,13 @@ import {
   LF,
   LT,
   PERCENT,
-  QUOTE,
   RBRACE,
   SEMI,
   sourceView,
   SPACE,
 } from '@mermaid-js/core/parser-kit';
-import { entityPlaceholders, lowerCode, StateLexer } from '@mermaid-js/shared/parser/state';
+import { lowerCode, StateLexer } from '@mermaid-js/shared/parser/state';
+import { quotedEntities } from '@mermaid-js/shared/parser/state-helpers';
 import type { Probe, SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import type { StateLexerOptions } from '@mermaid-js/shared/parser/state';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -83,8 +83,6 @@ const S = {
 } as const;
 /** Start condition names by number, for the probe's lexer mode. */
 const S_NAMES = ['INITIAL', 'string', 'style', 'accTitle', 'accDescr', 'accDescrMultiline'];
-
-const APOS = "'";
 
 /** Not in `[^#\n;]` (a title). */
 const isTitleStop = (c: number) => c === HASH || c === LF || c === SEMI;
@@ -198,19 +196,7 @@ class RequirementLexer extends StateLexer {
    * placeholders `ﬂ°…¶ß` are not `\w`, blanks or a rule's punctuation either).
    */
   protected override prepare(text: string, { mask }: SourceView): string {
-    let out = text;
-    if (mask && out.includes('"')) {
-      const parts: string[] = [];
-      let run = 0;
-      for (let q = out.indexOf('"'); q !== -1; q = out.indexOf('"', q + 1)) {
-        if (((mask[this.source(q)] ?? 0) & QUOTE) === 0) continue;
-        parts.push(out.slice(run, q), APOS);
-        run = q + 1;
-      }
-      parts.push(out.slice(run));
-      out = parts.join('');
-    }
-    return entityPlaceholders(out);
+    return quotedEntities(text, mask, (q) => this.source(q));
   }
 
   run(probe?: Probe): TokenStream {

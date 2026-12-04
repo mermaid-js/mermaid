@@ -13,7 +13,7 @@ import { cellMetrics } from './metrics.ts';
 import { cellDrawing, type CellDrawing } from './route.ts';
 import { jsonConfigDefaults } from '../generated/config-defaults.ts';
 import type { JsonModel } from '../model.ts';
-import { parseJson } from '../parser/index.ts';
+import { detectYaml, parseJson, parseYamlDiagram } from '../parser/index.ts';
 import { theme as diagramTheme } from '../theme/table.ts';
 
 export interface DrawOptions {
@@ -41,7 +41,9 @@ async function context(src: string, options: DrawOptions) {
     ...resolved,
     ascii: { ...(resolved as { ascii?: object }).ascii, ...options },
   } as unknown as ResolvedConfig;
-  const parse = parseJson(src, { preprocessed: pre });
+  const parse = detectYaml(src, pre)
+    ? parseYamlDiagram(src, { preprocessed: pre })
+    : parseJson(src, { preprocessed: pre });
   const theme = await classic;
   const warnings: Warning[] = [];
   const ctx = {

@@ -3,8 +3,8 @@
 // title-less group in its composite (#140, `research/state-regions.md`), and a note is a node
 // joined to its state by an edge. Every length comes from the unit profile (ADR-13, D77): the
 // shared builder metrics, plus state's own shape table (D108, `metrics.ts`).
-import { withConfigPins } from '@mermaid-js/shared/layout/pin';
-import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
+import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
+import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
@@ -505,13 +505,23 @@ function layoutGraph(
   const mixed = new Set<string>();
   for (const x of [...nodes, ...groups.filter((g) => !g.region)])
     if (x.parent !== undefined && regionsOf.has(x.parent)) mixed.add(x.parent);
+  // Document order, for `grid` (D879): a composite sits among its sibling states, as in v12, and
+  // its regions follow it. Notes carry none, and come after.
+  const order = new Map<string, number>();
+  for (const st of model.states) {
+    order.set(st.id, order.size);
+    for (const r of regionsOf.get(st.id) ?? []) order.set(r, order.size);
+  }
   const graph: LayoutGraph = {
     direction: model.direction,
-    nodes: nodes.map((n): LayoutNode => {
-      const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
-      if (n.parent !== undefined) node.parent = n.parent;
-      // Round shapes take every edge at the middle of a side.
-      if (n.shape === 'start' || n.shape === 'end' || n.shape === 'choice') node.span = 0;
+    nodes: nodes.map((n) => {
+      const node = layoutNode(
+        n,
+        // Round shapes take every edge at the middle of a side.
+        n.shape === 'start' || n.shape === 'end' || n.shape === 'choice' ? 0 : undefined
+      );
+      const at = order.get(n.id);
+      if (at !== undefined) node.order = at;
       return node;
     }),
     groups: groups.map((g): LayoutGroup => {
@@ -521,6 +531,8 @@ function layoutGraph(
       };
       if (g.label.height > 0) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
+      const at = order.get(g.id);
+      if (at !== undefined) group.order = at;
       const d = groupDir.get(g.id);
       if (d) group.direction = d;
       return group;

@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import type { DocumentSnapshot, LanguageService, Range } from '@mermaid-js/language-service';
 import { FIXTURES_DIR } from './fixtures.ts';
-import type { CycleAnswers } from './language.ts';
+import { runLanguageCycle, type CycleAnswers } from './language.ts';
 import { median } from './stats.ts';
 
 export const SEQUENCE_FIXTURE = readFileSync(`${FIXTURES_DIR}language/sequence-50k.mmd`, 'utf8');
@@ -42,44 +42,17 @@ export function sequenceCycle(
   text: string,
   time?: (stage: Stage) => void
 ): { doc: DocumentSnapshot; answers: CycleAnswers & { definition: Range | undefined } } {
-  const at = cursorOf(text);
-  const doc = service.update('bench:///sequence-50k.mmd', text);
-  time?.('update');
-  doc.diagnostics();
-  time?.('diagnostics');
-  const folds = doc.foldingRanges().length;
-  time?.('foldingRanges');
-  const tokens = doc.semanticTokens().length;
-  time?.('semanticTokens');
-  const definition = doc.definition(at);
-  time?.('definition');
-  const references = doc.references(at).length;
-  time?.('references');
-  doc.prepareRename(at);
-  time?.('prepareRename');
-  const renamed = doc.rename(at, 'renamedParticipant');
-  time?.('rename');
-  const ids = doc.astAt(at);
-  for (const id of ids) doc.rangeOf(id);
-  time?.('astAt');
-  const completions = doc.completions(completionAt(text)).length;
-  time?.('completions');
-  const hover = doc.hover(at) !== undefined;
-  time?.('hover');
-  const renameEdits = 'edits' in renamed ? renamed.edits.length : -1;
-  return {
-    doc,
-    answers: {
-      definition,
-      references,
-      renameEdits,
-      astAt: ids.length,
-      folds,
-      tokens,
-      completions,
-      hover,
+  return runLanguageCycle(
+    service,
+    text,
+    {
+      uri: 'bench:///sequence-50k.mmd',
+      at: cursorOf(text),
+      completionAt: completionAt(text),
+      renameTo: 'renamedParticipant',
     },
-  };
+    time
+  );
 }
 
 export interface SequenceMeasurement {

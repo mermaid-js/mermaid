@@ -32,17 +32,19 @@ interface Box {
   height: number;
 }
 
+const anchorShift = (anchor: string | null, width: number): number => {
+  if (anchor === 'middle') return width / 2;
+  if (anchor === 'end') return width;
+  return 0;
+};
+
 function fakeBBox(this: Element): Box {
   if (this.tagName.toLowerCase() !== 'text') return { x: 0, y: 0, width: 0, height: 0 };
   const lines = [...this.querySelectorAll('tspan')].map((t) => t.textContent);
   const size = this.classList.contains('ishikawa-head-label') ? V12_HEAD_SIZE : V12_FONT_SIZE;
-  let width = 0;
-  for (const l of lines) width = Math.max(width, [...l].length * CHAR_EM * size);
+  const width = lines.reduce((w, l) => Math.max(w, [...l].length * CHAR_EM * size), 0);
   const height = lines.length * LINE;
-  const x0 = Number(this.getAttribute('x'));
-  const anchor = this.getAttribute('text-anchor');
-  const shift: Readonly<Record<string, number>> = { middle: width / 2, end: width };
-  const x = x0 - (shift[anchor ?? ''] ?? 0);
+  const x = Number(this.getAttribute('x')) - anchorShift(this.getAttribute('text-anchor'), width);
   const centre = Number(this.getAttribute('y')) + ((lines.length - 1) * V12_LINE_STEP) / 2;
   return { x, y: centre - height / 2, width, height };
 }
@@ -86,27 +88,30 @@ export interface V12Drawn {
 
 let n = 0;
 
-/** v12's drawing of `src`, or undefined when v12 rejects it. */
-export async function v12Drawn(src: string): Promise<V12Drawn | undefined> {
-  const mermaid = await load();
-  let svg: string;
-  try {
-    ({ svg } = await mermaid.render(`ishikawa-v12-${n++}`, src));
-  } catch {
-    return undefined;
-  }
-  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  const num = (e: Element, a: string): number => Number(e.getAttribute(a));
-  const line = (e: Element): V12Line => ({
-    kind: e.getAttribute('class')!.replace('ishikawa-', '') as V12Line['kind'],
-    x1: num(e, 'x1'),
-    y1: num(e, 'y1'),
-    x2: num(e, 'x2'),
-    y2: num(e, 'y2'),
-  });
-  const spineEl = doc.querySelector('line.ishikawa-spine');
+const num = (e: Element, a: string): number => Number(e.getAttribute(a));
+const numAt = (d: readonly number[], i: number): number => d[i] ?? 0;
+
+const svgLine = (e: Element): V12Line => ({
+  kind: e.getAttribute('class')!.replace('ishikawa-', '') as V12Line['kind'],
+  x1: num(e, 'x1'),
+  y1: num(e, 'y1'),
+  x2: num(e, 'x2'),
+  y2: num(e, 'y2'),
+});
+
+function headOf(doc: Document): V12Drawn['head'] | undefined {
   const headEl = doc.querySelector('path.ishikawa-head');
-  const d = headEl?.getAttribute('d')?.split(/\s+/).map(Number);
+  const path = headEl ? headEl.getAttribute('d') : null;
+  if (path === null) return undefined;
+  const d = path.split(/\s+/).map(Number);
+  // `M 0 −h/2 L 0 h/2 Q 2.4w 0 0 −h/2 Z`.
+  return { height: numAt(d, 5) * 2, control: numAt(d, 7) };
+}
+
+function parseDrawn(svg: string): V12Drawn {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  const spineEl = doc.querySelector('line.ishikawa-spine');
+  const head = headOf(doc);
   const parts = [
     ...doc.querySelectorAll(
       'line.ishikawa-branch, line.ishikawa-sub-branch, rect.ishikawa-label-box'
@@ -120,19 +125,29 @@ export async function v12Drawn(src: string): Promise<V12Drawn | undefined> {
           width: num(e, 'width'),
           height: num(e, 'height'),
         }
-      : line(e)
+      : svgLine(e)
   );
   const subText = [...doc.querySelectorAll('g.ishikawa-sub-group > text')].map((t) => ({
     x: num(t, 'x'),
     y: num(t, 'y') + ((t.querySelectorAll('tspan').length - 1) * V12_LINE_STEP) / 2,
   }));
   return {
-    ...(spineEl ? { spine: line(spineEl) } : {}),
-    // `M 0 −h/2 L 0 h/2 Q 2.4w 0 0 −h/2 Z`.
-    ...(d ? { head: { height: (d[5] ?? 0) * 2, control: d[7] ?? 0 } } : {}),
+    ...(spineEl && { spine: svgLine(spineEl) }),
+    ...(head && { head }),
     parts,
     subText,
   };
+}
+
+/** v12's drawing of `src`, or undefined when v12 rejects it. */
+export async function v12Drawn(src: string): Promise<V12Drawn | undefined> {
+  const mermaid = await load();
+  try {
+    const { svg } = await mermaid.render(`ishikawa-v12-${n++}`, src);
+    return parseDrawn(svg);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Tears down the DOM the renders set up. */

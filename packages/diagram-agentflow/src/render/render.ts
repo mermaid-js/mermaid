@@ -233,9 +233,11 @@ function drawEdge({ w, layout, paint }: Scene, e: AgentflowEdgeView): void {
   const path = routePath(
     w,
     route.points,
-    e.source === e.target ? 'rounded' : e.curve,
+    // A curve the engine asks for (grid, D878) wins.
+    route.curve ?? (e.source === e.target ? 'rounded' : e.curve),
     markerTrim(e.start, paint.heads),
-    markerTrim(e.end, paint.heads)
+    markerTrim(e.end, paint.heads),
+    route.radius
   );
   const animated = edge.animate === true || edge.animation !== undefined;
   if (animated) {

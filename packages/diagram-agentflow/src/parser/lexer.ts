@@ -3,8 +3,9 @@
  * (DESIGN §4.3). A dialect of the flow family's lexer, which agentflow shares with flowchart (D595,
  * amending D467's copy; itself a port of the reference implementation's), cut down by the jison
  * diff between `agentflow.jison` and `flow.jison`:
- * - no `subgraph`, `graph`, `flowchart` or `swimlane-beta`; `agentflow-beta` opens the
- *   direction state, and `flow`, `connector`, `global\b[ \t]*` and `end\b[ \t]*` are keywords;
+ * - no `subgraph`, `graph`, `flowchart` or `swimlane-beta`; `agentflow-beta`, and `agentflow` when a
+ *   blank, `;` or the end follows it, open the direction state (only the first such header;
+ *   a later `agentflow` is node text), and `flow`, `connector`, `global\b[ \t]*` and `end\b[ \t]*` are keywords;
  * - links are `--+[x>]`, `--` (opening edge text, closed by `--+[x>]`) and `-.+-` only: no
  *   `[xo<]` prefixes, no thick, dotted-open or invisible links, no thick or dotted edge text;
  * - `SPACE` is one blank a token;
@@ -216,9 +217,22 @@ class AgentflowLexer extends FlowLexer {
     return true;
   }
 
+  /**
+   * The header `agentflow`, when a blank, `;` or the end follows it (`agentflow-beta` is a
+   * keyword of the table, tried by the family's rules). Only the first is the header: once it
+   * has opened the direction state, `agentflow` is node text.
+   */
+  private bareHeader(): boolean {
+    const e = this.p + 9;
+    if (!this.text.startsWith('agentflow', this.p)) return false;
+    const c = this.text.charCodeAt(e);
+    return (e >= this.n || isSpace(c) || c === SEMI) && this.graph(9);
+  }
+
   /** A comment before the header keyword, whatever it holds (D691); then the family's rules. */
   protected override initial(c: number): boolean {
     if (this.firstGraph && (c === PERCENT || isBlank(c)) && this.comment()) return true;
+    if (this.firstGraph && this.bareHeader()) return true;
     return super.initial(c);
   }
 

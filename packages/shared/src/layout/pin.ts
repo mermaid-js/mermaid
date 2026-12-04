@@ -33,6 +33,25 @@ export function pinFor(
     : { x: values.x, y: values.y };
 }
 
+/** A node of the graph, with optional `parent`, edge `span`, and author `pin`. */
+export function layoutNode(
+  n: {
+    readonly id: string;
+    readonly w: number;
+    readonly h: number;
+    readonly shape: string;
+    readonly parent?: string;
+  },
+  span?: number,
+  pin?: PinValues
+): LayoutNode {
+  const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
+  if (n.parent !== undefined) node.parent = n.parent;
+  if (pin !== undefined) node.pin = pinFor(pin, node);
+  if (span !== undefined) node.span = span;
+  return node;
+}
+
 /** What `readPin` found in a node's shape data. */
 export interface PinRead {
   readonly values?: PinValues;

@@ -24,7 +24,7 @@ export interface Port extends Rect {
   dy: number;
 }
 
-export const hits = (a: Rect, b: Rect): boolean =>
+export const rectHits = (a: Rect, b: Rect): boolean =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 // Bucket keys pack a cell's column and row into one number, as `grid.ts`'s cell map does.
@@ -78,7 +78,8 @@ export class Space {
       for (let cy = cy0; cy <= cy1; cy++) {
         for (const k of this.buckets.get((cx + OFFSET) * SPAN + cy + OFFSET) ?? []) {
           const rect = this.rects[k]!;
-          if ((best < 0 || k < best) && hits(rect, r) && !skips(this.owners[k]!, rect)) best = k;
+          if ((best < 0 || k < best) && rectHits(rect, r) && !skips(this.owners[k]!, rect))
+            best = k;
         }
       }
     }

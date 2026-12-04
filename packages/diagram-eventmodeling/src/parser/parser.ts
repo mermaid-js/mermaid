@@ -233,34 +233,29 @@ class EventModelParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): EventModelParseResult {
-    const { st, src } = this;
     this.statement(() => this.header());
     this.document();
-    const parsed: Parsed = {
-      children: this.children,
-      frames: this.frames,
-      stepKinds: this.stepKinds,
-      title: this.title,
-      accTitle: this.accTitle,
-      accDescr: this.accDescr,
-      failedIds: this.failedIds,
-    };
-    const model = normalise(parsed, st, this.pre.frontMatter?.title);
-    const ast: EventModelDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.full, this.opts, this.probe);
+    const model = normalise(
+      {
+        children: this.children,
+        frames: this.frames,
+        stepKinds: this.stepKinds,
+        title: this.title,
+        accTitle: this.accTitle,
+        accDescr: this.accDescr,
+        failedIds: this.failedIds,
+      },
+      this.st,
+      this.pre.frontMatter?.title
+    );
+    return this.finishModel(model, this.children, this.opts);
   }
 
   // ---- tokens -------------------------------------------------------------------------
 
   /** A token's text as v12's lexer read it, `#name;` codes as their characters. */
   private displayed(j = this.i): string {
-    const { start, end } = this.range(j);
-    return displayText(this.src, start, end, this.view);
+    return this.readToken(j, displayText);
   }
 
   /** Consume a token of `kind` and return its text and range, or fail. */

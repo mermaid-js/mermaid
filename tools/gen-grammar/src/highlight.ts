@@ -64,6 +64,32 @@ export function categoryOf(scope = ''): string {
 const has = (r: LexRule, op: string) => r.actions.some((a) => a.op === op);
 const pushTarget = (r: LexRule) =>
   r.actions.find((a) => a.op === 'push' || a.op === 'push-once')?.mode;
+
+/**
+ * A grammar whose header keyword is only the first one (`later-as`, see `ebnf.ts`): its
+ * highlighters keep the header seen in a mode of their own, `INITIAL~`, which the header's
+ * direction mode switches to, and which never ends. There a `push-once` rule is an ordinary
+ * rule: with `later-as(NAME)` it is coloured as NAME, as the lexer emits it. Other grammars
+ * read every `push-once` rule as a push, as before.
+ */
+const SEEN = 'INITIAL~';
+const hasLater = (g: Grammar) => g.lexRules.some((r) => has(r, 'later-as'));
+/** The modes the header's `push-once` rules enter: they end by switching to {@link SEEN}. */
+const headerModes = (g: Grammar) =>
+  hasLater(g)
+    ? new Set(g.lexRules.flatMap((r) => (has(r, 'push-once') ? [pushTarget(r)!] : [])))
+    : new Set<string>();
+/** `r` as read once the header has been seen: no push, and `later-as`'s token's scope. */
+function seenView(g: Grammar, r: LexRule): LexRule {
+  if (!has(r, 'push-once')) return r;
+  const token = r.actions.find((a) => a.op === 'later-as')?.mode;
+  const scope = token ? g.lexRules.find((x) => x.name === token && x.scope)?.scope : r.scope;
+  return {
+    ...r,
+    scope,
+    actions: r.actions.filter((a) => a.op !== 'push-once' && a.op !== 'later-as'),
+  };
+}
 const matchesEmpty = (pattern: string) => new RegExp(`^(?:${pattern})$`).test('');
 
 /**
@@ -245,6 +271,35 @@ function opensAt(g: Grammar, tm: (p: string) => string, e: LexRule, mode: string
   );
 }
 
+/**
+ * The header of a grammar with a `later-as` rule, for TextMate: the keyword opens a scope that
+ * never ends (`(?!)`), so the rest of the text is read in {@link SEEN}. Inside it, a scope for
+ * the header's mode opens where the keyword ends (`\\G`) and ends as the mode does.
+ */
+function headerRegion(
+  begin: string,
+  name: string | undefined,
+  mode: string,
+  { end, endCaptures }: { end: string; endCaptures: Record<string, object> }
+): object {
+  const phase: Record<string, unknown> = {
+    begin: '\\G',
+    end,
+    patterns: [{ include: `#mode-${mode}` }],
+  };
+  if (Object.keys(endCaptures).length > 0) phase.endCaptures = endCaptures;
+  const rule: Record<string, unknown> = {
+    begin,
+    end: '(?!)',
+    patterns: [phase, { include: `#mode-${SEEN}` }],
+  };
+  if (name) rule.beginCaptures = { '0': { name } };
+  return rule;
+}
+
+/** `rule` with the scope `name`, if there is one. */
+const named = (rule: object, name: string | undefined): object => (name ? { ...rule, name } : rule);
+
 export function textMate(g: Grammar, names: HighlightNames): object {
   const suffix = `.${names.id}`;
   // Oniguruma's `(?i)` makes the rest of the (group of the) pattern ignore case.
@@ -362,25 +417,30 @@ export function textMate(g: Grammar, names: HighlightNames): object {
   };
   // Each rule is defined once in the repository; modes include the rules they use.
   const ruleKey = (r: LexRule) => `${g.triviaRules.includes(r) ? 'trivia' : 'rule'}-${r.index}`;
-  const define = (r: LexRule): string | undefined => {
-    const key = ruleKey(r);
-    if (key in repository) return key;
+  const header = headerModes(g);
+  /** The repository entry of rule `r`, or none for a rule that matches only empty text. */
+  const build = (r: LexRule): object | undefined => {
     const target = pushTarget(r);
     const name = scope(r);
     const span = spanOf(r);
-    if (span) {
-      const rule = { begin: tm(span.begin), end: tm(span.end) };
-      repository[key] = name ? { ...rule, name } : rule;
-      return key;
+    if (target !== undefined && has(r, 'push-once') && header.has(target)) {
+      return headerRegion(tm(r.pattern), name, target, endOf(target));
     }
+    if (span) return named({ begin: tm(span.begin), end: tm(span.end) }, name);
     if (target === undefined) {
       const pattern = progressPattern(r);
-      if (pattern === undefined) return undefined;
-      repository[key] = name ? { match: tm(pattern), name } : { match: tm(pattern) };
-      return key;
+      return pattern === undefined ? undefined : named({ match: tm(pattern) }, name);
     }
-    repository[key] =
-      switchesIn(g, target).length > 0 ? chain(tm(r.pattern), scope(r), target) : scoped(r, target);
+    return switchesIn(g, target).length > 0
+      ? chain(tm(r.pattern), name, target)
+      : scoped(r, target);
+  };
+  const define = (orig: LexRule, seen = false): string | undefined => {
+    const key = seen ? `seen-${ruleKey(orig)}` : ruleKey(orig);
+    if (key in repository) return key;
+    const rule = build(seen ? seenView(g, orig) : orig);
+    if (rule === undefined) return undefined;
+    repository[key] = rule;
     return key;
   };
   for (const mode of ['INITIAL', ...g.modes]) {
@@ -391,6 +451,14 @@ export function textMate(g: Grammar, names: HighlightNames): object {
       if (key) patterns.push({ include: `#${key}` });
     }
     repository[`mode-${mode}`] = { patterns };
+  }
+  if (header.size > 0) {
+    const patterns: object[] = [];
+    for (const r of rulesIn(g, 'INITIAL')) {
+      const key = define(r, true);
+      if (key) patterns.push({ include: `#${key}` });
+    }
+    repository[`mode-${SEEN}`] = { patterns };
   }
   Object.assign(repository, textMateFrontMatter(suffix));
   return {
@@ -450,34 +518,66 @@ function textMateFrontMatter(suffix: string): Record<string, object> {
 
 // ---- Monarch ---------------------------------------------------------------------------
 
+/** The Monarch state of a mode: the header's seen mode is `root.seen`. */
+const MONARCH_STATES: Record<string, string> = { INITIAL: 'root', [SEEN]: 'root.seen' };
+const monarchState = (m: string) => MONARCH_STATES[m] ?? m;
+
+/** The action of a Monarch rule that changes the mode stack, if `r` does. */
+function monarchAction(r: LexRule, pop: boolean, headerEnd: boolean): Record<string, string> {
+  const target = pushTarget(r);
+  const action: Record<string, string> = {};
+  if (pop && target !== undefined) action.switchTo = `@${monarchState(target)}`;
+  else if (pop && headerEnd) action.switchTo = `@${monarchState(SEEN)}`;
+  else if (pop) action.next = '@pop';
+  else if (target !== undefined) action.next = `@${monarchState(target)}`;
+  return action;
+}
+
+/** A multi-line rule: it opens a state of its own, up to the first `span.end`. */
+function monarchSpan(
+  r: LexRule,
+  span: { begin: string; end: string },
+  token: string,
+  g: Grammar,
+  tokenizer: Record<string, unknown[]>
+): unknown[] {
+  const inside = `span${g.triviaRules.includes(r) ? 'Trivia' : 'Rule'}${r.index}`;
+  tokenizer[inside] = [
+    [span.end, { token, next: '@pop' }],
+    [`(?:(?!${span.end})[\\s\\S])+`, { token }],
+  ];
+  return [span.begin, { token, next: `@${inside}` }];
+}
+
+/** The rule of Monarch's state for `r`, if it has one: `r` as read in `mode`. */
+function monarchRule(
+  g: Grammar,
+  mode: string,
+  r: LexRule,
+  tokenizer: Record<string, unknown[]>
+): unknown[] | undefined {
+  const pop = mode !== 'INITIAL' && mode !== SEEN && has(r, 'pop');
+  const token = MONARCH_TOKENS[scopeOf(r) ?? ''] ?? '';
+  const span = spanOf(r);
+  if (span) return monarchSpan(r, span, token, g, tokenizer);
+  const pattern = pushTarget(r) === undefined && !pop ? progressPattern(r) : r.pattern;
+  if (pattern === undefined) return undefined;
+  return [lineBased(pattern), { token, ...monarchAction(r, pop, headerModes(g).has(mode)) }];
+}
+
+/** The rules of one Monarch state; the states of multi-line rules go to `tokenizer`. */
+function monarchRules(g: Grammar, mode: string, tokenizer: Record<string, unknown[]>): unknown[] {
+  const seen = mode === SEEN;
+  return rulesIn(g, seen ? 'INITIAL' : mode)
+    .map((rule) => monarchRule(g, mode, seen ? seenView(g, rule) : rule, tokenizer))
+    .filter((rule) => rule !== undefined);
+}
+
 export function monarch(g: Grammar, names: HighlightNames): object {
-  const state = (m: string) => (m === 'INITIAL' ? 'root' : m);
   const tokenizer: Record<string, unknown[]> = {};
-  for (const mode of ['INITIAL', ...g.modes]) {
-    const rules: unknown[] = [];
-    for (const r of rulesIn(g, mode)) {
-      const target = pushTarget(r);
-      const pop = mode !== 'INITIAL' && has(r, 'pop');
-      const token = MONARCH_TOKENS[scopeOf(r) ?? ''] ?? '';
-      const span = spanOf(r);
-      if (span) {
-        const inside = `span${g.triviaRules.includes(r) ? 'Trivia' : 'Rule'}${r.index}`;
-        rules.push([span.begin, { token, next: `@${inside}` }]);
-        tokenizer[inside] = [
-          [span.end, { token, next: '@pop' }],
-          [`(?:(?!${span.end})[\\s\\S])+`, { token }],
-        ];
-        continue;
-      }
-      const pattern = target === undefined && !pop ? progressPattern(r) : r.pattern;
-      if (pattern === undefined) continue;
-      const action: Record<string, string> = { token };
-      if (pop && target !== undefined) action.switchTo = `@${state(target)}`;
-      else if (pop) action.next = '@pop';
-      else if (target !== undefined) action.next = `@${state(target)}`;
-      rules.push([lineBased(pattern), action]);
-    }
-    tokenizer[state(mode)] = rules;
+  const seen = headerModes(g).size > 0 ? [SEEN] : [];
+  for (const mode of [...seen, 'INITIAL', ...g.modes]) {
+    tokenizer[monarchState(mode)] = monarchRules(g, mode, tokenizer);
   }
   Object.assign(tokenizer, MONARCH_FRONT_MATTER);
   // `includeLF`: each line is read with its line break, so a rule that ends a mode at a line
@@ -573,13 +673,20 @@ const LEZER_FRONT_MATTER: Record<string, LezerRow[]> = {
 /** Mode table for the Lezer tokenizer: mode -> [pattern, token, push target, pop]. */
 function lezerTable(g: Grammar): Record<string, LezerRow[]> {
   const table: Record<string, LezerRow[]> = { ...LEZER_FRONT_MATTER };
+  const header = headerModes(g);
   for (const mode of ['INITIAL', ...g.modes]) {
     table[mode] = rulesIn(g, mode).map((r) => [
       r.pattern,
       categoryOf(scopeOf(r)),
-      pushTarget(r) ?? null,
+      pushTarget(r) ?? (header.has(mode) && has(r, 'pop') ? SEEN : null),
       mode !== 'INITIAL' && has(r, 'pop'),
     ]);
+  }
+  if (header.size > 0) {
+    table[SEEN] = rulesIn(g, 'INITIAL').map((rule) => {
+      const r = seenView(g, rule);
+      return [r.pattern, categoryOf(scopeOf(r)), pushTarget(r) ?? null, false];
+    });
   }
   return table;
 }

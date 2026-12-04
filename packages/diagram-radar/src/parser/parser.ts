@@ -39,7 +39,6 @@ import {
   textProbeMode,
   textValue,
   TITLE_STATEMENT,
-  unclosedLabel,
   withoutIndent,
 } from '@mermaid-js/shared/parser/rule';
 import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
@@ -147,6 +146,7 @@ const GRAMMAR: RuleGrammar = {
     accDescr: T.AccDescr,
     string: T.String,
   }),
+  expected: EXPECTED,
 };
 
 /**
@@ -175,57 +175,24 @@ class RadarParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): RadarParseResult {
-    const { st, src } = this;
     this.statement(() => this.header());
     this.document();
     this.unresolved();
-    const model = this.model();
-    const ast: RadarDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.full, this.opts, this.probe);
-  }
-
-  // ---- tokens -------------------------------------------------------------------------
-
-  /**
-   * Consume the line breaks at the cursor. `next` (a constant list, with `Kind.Newline`) is
-   * what may follow them, tested at each: on a blank line inside `{ }` the cursor is at a line
-   * break, where an entry may be typed.
-   */
-  private newlines(next: readonly number[]): void {
-    for (;;) {
-      this.tested(next);
-      if (this.kind() !== Kind.Newline) return;
-      this.i++;
-    }
+    return this.finishModel(this.model(), this.children, this.opts);
   }
 
   // ---- errors and recovery ------------------------------------------------------------
 
   /** Report what was found where one of `want` was expected, then stop the statement. */
   protected override fail(want: readonly number[], hint?: string): never {
-    const { st } = this;
-    const where = this.range();
-    if (this.kind() === Kind.Error) this.badCharacters(where);
-    if (this.kind() === T.Id) this.accessibilityName(where);
-    const names = EXPECTED.names(want);
-    const why = hint ?? this.explain(want);
-    const message = `Expected ${formatExpected(names)}, got ${this.found()}${why ? `; ${why}` : ''}.`;
-    st.diagnostics.error('UNEXPECTED', message, where, { expected: names });
-    throw STOP;
+    if (this.kind() === T.Id) this.accessibilityName(this.range());
+    return this.unexpected(want, hint);
   }
 
   /** Text no token rule matched: an unclosed string, or stray characters. */
-  private badCharacters(where: Range): never {
-    const { st } = this;
+  protected override unmatched(where: Range): never {
+    this.unclosedString(where);
     const text = this.raw();
-    const line = this.lineOf(where.start);
-    if (unclosedLabel(st.diagnostics, text, line, where)) throw STOP;
-    const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     let why = '';
     if (text === ';') why = '; `;` does not end a statement in a radar chart: start a new line';
     else if (text === '-' && /[0-9]/.test(this.src.charAt(where.end))) {
@@ -235,8 +202,7 @@ class RadarParser extends RuleParser<PreprocessResult> {
     } else if (text.charCodeAt(0) > ASCII_MAX) {
       why = '; a name is ASCII letters, digits, `_` and `-`';
     }
-    st.diagnostics.error('UNEXPECTED_CHARACTER', `Unexpected character \`${shown}\`${why}.`, where);
-    throw STOP;
+    this.unexpectedChar(where, text, why);
   }
 
   /**
@@ -253,7 +219,7 @@ class RadarParser extends RuleParser<PreprocessResult> {
     throw STOP;
   }
 
-  private explain(want: readonly number[]): string | undefined {
+  protected override failHint(want: readonly number[] = []): string | undefined {
     const k = this.kind();
     const prev = this.kind(this.i - 1);
     if (want.includes(T.Id) && KEYWORD_PREFIX[k] === 1) return this.keywordName(this.i);
@@ -345,7 +311,7 @@ class RadarParser extends RuleParser<PreprocessResult> {
 
   /** `NEWLINE* ("radar-beta" | "radar-beta:" | "radar-beta" ":")` */
   private header(): void {
-    this.newlines(HEAD);
+    this.skipNewlines(HEAD);
     const k = this.kind();
     if (k !== T.RadarBeta && k !== T.RadarBetaColon) {
       this.fail([T.RadarBeta], 'a radar chart starts with `radar-beta`');
@@ -361,22 +327,13 @@ class RadarParser extends RuleParser<PreprocessResult> {
 
   /** `(TitleAndAccessibilities | "axis" … | "curve" … | Option … | NEWLINE)* EOF` */
   private document(): void {
-    for (;;) {
-      this.tested(DOC);
-      const k = this.kind();
-      if (k === Kind.EOF) return;
-      if (k === Kind.Newline) {
-        this.i++;
-        continue;
-      }
-      this.statement(() => {
-        if (TEXT.includes(k)) this.text(k);
-        else if (k === T.Axis) this.list('axis', () => this.axis(), true);
-        else if (k === T.Curve) this.list('curve', () => this.curve(), true);
-        else if (OPTIONS.includes(k)) this.list('option', () => this.option(), false);
-        else this.fail(DOC);
-      });
-    }
+    this.eachLine(DOC, (k) => {
+      if (TEXT.includes(k)) this.text(k);
+      else if (k === T.Axis) this.list('axis', () => this.axis(), true);
+      else if (k === T.Curve) this.list('curve', () => this.curve(), true);
+      else if (OPTIONS.includes(k)) this.list('option', () => this.option(), false);
+      else this.fail(DOC);
+    });
   }
 
   /** `keyword item ("," item)*`, or `item ("," item)*` for options (no `keyword`). */
@@ -474,7 +431,7 @@ class RadarParser extends RuleParser<PreprocessResult> {
    * `DetailedEntry`, chosen by the first.
    */
   private entries(curve: AstId): RadarEntryNode[] {
-    this.newlines(BEFORE_ENTRIES);
+    this.skipNewlines(BEFORE_ENTRIES);
     this.tested([T.Number, T.Id]);
     const first = this.kind();
     if (first !== T.Number && first !== T.Id) this.fail([T.Number, T.Id]);
@@ -488,9 +445,9 @@ class RadarParser extends RuleParser<PreprocessResult> {
       this.tested([T.Comma, Kind.Newline, T.RBrace]);
       if (this.kind() !== T.Comma) break;
       this.i++;
-      this.newlines(detailed ? BEFORE_DETAILED : BEFORE_NUMBER);
+      this.skipNewlines(detailed ? BEFORE_DETAILED : BEFORE_NUMBER);
     }
-    this.newlines(BEFORE_RBRACE);
+    this.skipNewlines(BEFORE_RBRACE);
     return out;
   }
 

@@ -11,6 +11,8 @@ type Layer = Readonly<Record<string, unknown>> | undefined;
 
 /** A value an author may give `lineHops`; anything else the resolver drops counts as unset. */
 const VALUES: ReadonlySet<unknown> = new Set([false, true, 'arc', 'gap']);
+/** Engine `lineHops` defaults that core's resolved config does not hold (D878). */
+const ENGINE_DEFAULTS: Readonly<Record<string, HopStyle>> = { grid: 'arc' };
 const lineHopsOf = (o: unknown): unknown => (o as { lineHops?: unknown } | undefined)?.lineHops;
 const setIn = (layers: readonly Layer[], pick: (l: Layer) => unknown): boolean =>
   layers.some((l) => VALUES.has(lineHopsOf(pick(l))));
@@ -29,10 +31,11 @@ export function hopStyle(
   layers: readonly Layer[],
   section?: string
 ): HopStyle | false {
+  // Core does not resolve grid's config (D879), so grid's default, `arc`, is applied here (D878).
+  // Without a section both lookups find nothing.
   const own =
-    section === undefined
-      ? undefined
-      : lineHopsOf((config as Readonly<Record<string, unknown>>)[section]);
+    lineHopsOf((config as Readonly<Record<string, unknown>>)[section!]) ??
+    ENGINE_DEFAULTS[section!];
   // Neither value draws hops, so no author layer can pick one that does.
   if (!own && !config.lineHops) return false;
   const shared = setIn(layers, (l) => l);

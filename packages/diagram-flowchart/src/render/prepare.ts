@@ -3,10 +3,16 @@
 // src/diagrams/flowchart/graph.ts
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
-import type { Dir, LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
+import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import { pinFor, withConfigPins } from '@mermaid-js/shared/layout/pin';
-import { graphSpacing, groupPadding, labelledEdge, sideways } from '@mermaid-js/shared/layout';
+import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
+import {
+  copyPlacement,
+  graphSpacing,
+  groupPadding,
+  labelledEdge,
+  sideways,
+} from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { pointTrim } from '@mermaid-js/shared/svg/arrowheads';
 import { styleCache } from '@mermaid-js/shared/svg/document';
@@ -447,14 +453,16 @@ function layoutGraph(
   );
   const graph: LayoutGraph = {
     direction: rootDir,
-    nodes: nodes.map((n): LayoutNode => {
-      const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
-      if (n.parent !== undefined) node.parent = n.parent;
-      if (n.vertex?.pin && !m.cells) node.pin = pinFor(n.vertex.pin, node);
-      // A text-form box leaves the span to the engine's `corner` metric.
-      if (!m.cells && n.shape !== 'img' && n.shape !== 'icon') {
-        node.span = shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)));
-      }
+    nodes: nodes.map((n) => {
+      const node = layoutNode(
+        n,
+        // A text-form box leaves the span to the engine's `corner` metric.
+        !m.cells && n.shape !== 'img' && n.shape !== 'icon'
+          ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
+          : undefined,
+        m.cells ? undefined : n.vertex?.pin
+      );
+      copyPlacement(node, n.vertex?.metadata);
       return node;
     }),
     groups: groups.map((g): LayoutGroup => {
@@ -474,6 +482,7 @@ function layoutGraph(
       if (at) group.titlePosition = at;
       if (titled) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
+      copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);
       const d = dirOf(nest.subgraphs.get(g.id)?.dir);
       if (d) group.direction = d;
       // `@{ algorithm }` is for the layout engine to read (an ELK plugin); layered ignores it.

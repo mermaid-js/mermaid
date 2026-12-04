@@ -63,6 +63,35 @@ export interface LayoutNode {
    * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
    */
   pin?: { x: number; y: number };
+  /** Where the author placed the node for the `grid` engine (D879), unchecked. */
+  placement?: LayoutPlacement;
+  /**
+   * Where the item comes in its document, among the nodes and groups it shares a container with
+   * (D879). Only the `grid` engine reads it: siblings that carry it are placed in its order,
+   * before those that do not. A diagram whose groups and nodes interleave in the source sets it
+   * (state); without it, `grid` takes groups before nodes, each in graph order.
+   */
+  order?: number;
+}
+
+/**
+ * Where an author placed a node or group for the `grid` engine (D879), as written: a diagram
+ * copies a flowchart or agentflow `@{ row, column, horizontalAlign, verticalAlign }` here without
+ * checking it, and where `grid.placements` cannot name the item by its id, sets `key`. Only the
+ * grid engine reads it (`resolvePlacements` of `@mermaid-js/core/layout/grid`), with the map,
+ * and it rejects a bad coordinate there. Every other engine ignores it, silently, as v12 did.
+ */
+export interface LayoutPlacement {
+  row?: unknown;
+  column?: unknown;
+  horizontalAlign?: unknown;
+  verticalAlign?: unknown;
+  /**
+   * The id an author writes for the item, which keys `grid.placements` (a class `Foo` for the
+   * layout node `c:Foo`). Defaults to the item's id. Items with the same key take the map's
+   * array entries in graph order.
+   */
+  key?: string;
 }
 
 export interface LayoutEdge {
@@ -174,6 +203,10 @@ export interface LayoutGroup {
    * written. An engine that cannot lay a group out with another algorithm ignores it.
    */
   algorithm?: string;
+  /** Where the author placed the group in its parent's grid (D879); see `LayoutPlacement`. */
+  placement?: LayoutPlacement;
+  /** Where the group comes in its document among its siblings (D879); see `LayoutNode.order`. */
+  order?: number;
 }
 
 export interface LayoutSpacing {
@@ -243,6 +276,13 @@ export interface LayoutModelNode {
   height: number;
 }
 
+/**
+ * How an edge's line is drawn through its route points, from a v12 `curve` name: an S-curve
+ * (`curved`, every d3 curve), straight legs (`linear`), right angles (`step`, `stepBefore`,
+ * `stepAfter`) or straight legs with rounded corners (`rounded`).
+ */
+export type EdgeCurve = 'curved' | 'linear' | 'step' | 'stepBefore' | 'stepAfter' | 'rounded';
+
 export interface LayoutModelEdge {
   points: RoutePoint[];
   /** Centre of the label, when the edge has one. */
@@ -252,6 +292,13 @@ export interface LayoutModelEdge {
   /** Centre of the end label, when the edge has one. */
   endLabel?: Point;
   ports: { source: Side; target: Side };
+  /**
+   * The curve the engine asks the edge to be drawn with, over the diagram's own (D878). Only
+   * `grid` sets it, from `grid.curve`; a renderer draws its own curve where it is absent.
+   */
+  curve?: EdgeCurve;
+  /** The corner radius of a `rounded` line, where the engine sets one (D878; `grid`). */
+  radius?: number;
 }
 
 export interface LayoutModelGroup {
@@ -282,6 +329,11 @@ export interface LayoutContext {
    * fragment's keys here (D153): `ctx.config.<its section>`, defaults already merged in.
    */
   readonly config?: ResolvedConfig;
+  /**
+   * Where an engine reports what it could not do or ignored (D879); `mermaid` adds each warning
+   * to `RenderResult.warnings`. Absent when the engine is called on its own.
+   */
+  readonly warn?: (warning: { code: string; message: string }) => void;
 }
 
 export type LayoutEngine = (graph: LayoutGraph, ctx?: LayoutContext) => LayoutModel;

@@ -24,7 +24,7 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { displayText } from '@mermaid-js/shared/parser/display-text';
 import { RuleParser, textProbeMode, textStatements } from '@mermaid-js/shared/parser/rule';
-import type { RuleGrammar } from '@mermaid-js/shared/parser/rule';
+import type { RuleGrammar, TextValues } from '@mermaid-js/shared/parser/rule';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import type { RailroadModel, RailroadRule } from '../model.ts';
 import type { RailroadDocument, RailroadStatementNode, RailroadTextNode } from './ast.ts';
@@ -161,9 +161,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
   /** Whether the next recovery skips the rest of a failed rule whose symbols are kept. */
   private skipNames = false;
   /** The last value of each (Langium's assignments: the last one wins, an empty one too). */
-  private title = '';
-  private accTitle = '';
-  private accDescr = '';
+  private readonly texts: TextValues = { title: '', accTitle: '', accDescr: '' };
 
   /** The notation's header keyword (`railroad-beta`, …). */
   protected readonly headerWord: string;
@@ -194,28 +192,15 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): RailroadParseResult {
-    const { st, src } = this;
     this.statement(() => this.header());
     this.headerStatements();
     this.ruleList();
-    const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
-    // D218: the in-text title if non-empty, else the front-matter one.
-    const title = this.title || this.pre.frontMatter?.title;
-    const model: RailroadModel = Object.freeze({
-      notation: this.notation,
-      rules: Object.freeze(this.rules),
-      ...(title ? { title } : {}),
-      accTitle: this.accTitle,
-      accDescr: this.accDescr,
-      warnings: Object.freeze(warnings),
-    });
-    const ast: RailroadDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.full, this.options, this.probe);
+    return this.finish(
+      { notation: this.notation, rules: Object.freeze(this.rules) },
+      this.texts,
+      this.children,
+      this.options
+    );
   }
 
   /** The rule's definition, after its `=` (`::=`, `<-`), up to its `;`. */
@@ -497,9 +482,9 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     const type = TEXTS[k]?.type ?? 'Title';
     const range = this.range(j);
     let text: string;
-    if (type === 'Title') text = this.title = titleValue(this.notation, image);
-    else if (type === 'AccTitle') text = this.accTitle = accTitleValue(image);
-    else text = this.accDescr = accDescrValue(image);
+    if (type === 'Title') text = this.texts.title = titleValue(this.notation, image);
+    else if (type === 'AccTitle') text = this.texts.accTitle = accTitleValue(image);
+    else text = this.texts.accDescr = accDescrValue(image);
     const word = TEXTS[k]?.word ?? 'title';
     const node: RailroadTextNode = { id: this.id(word), type, range, text };
     this.children.push(node);

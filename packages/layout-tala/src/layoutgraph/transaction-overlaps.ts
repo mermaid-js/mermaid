@@ -372,6 +372,50 @@ function sweepScan(
   if (invalid.includes(true)) invalidBoxScan(t, dirtyOnly, steps, references);
 }
 
+function hasInvalidBox(invalid: readonly boolean[], first: number, second: number): boolean {
+  return invalid[first] === true || invalid[second] === true;
+}
+
+function pairRelevantForDirtyScan(
+  marks: readonly boolean[],
+  dirtyOnly: boolean,
+  first: number,
+  second: number
+): boolean {
+  return !dirtyOnly || marks[first] === true || marks[second] === true;
+}
+
+function scanInvalidPair(
+  t: Transaction,
+  dirtyOnly: boolean,
+  first: number,
+  second: number,
+  steps: BatchedSteps,
+  references: { count: number }
+): void {
+  const { dirtyNodeMarks: marks, overlapInvalidBoxes: invalid } = t.scratch;
+  if (!hasInvalidBox(invalid, first, second)) return;
+  if (!pairRelevantForDirtyScan(marks, dirtyOnly, first, second)) return;
+  steps.step();
+  const nodes = t.graph.nodes;
+  if (nodesMayInteract(nodes[first] as Node, nodes[second] as Node)) {
+    addPairFlushing(t, first, second, references, steps);
+  }
+}
+
+function scanInvalidFromFirst(
+  t: Transaction,
+  dirtyOnly: boolean,
+  first: number,
+  steps: BatchedSteps,
+  references: { count: number }
+): void {
+  const count = t.graph.nodes.length;
+  for (let second = first + 1; second < count; second++) {
+    scanInvalidPair(t, dirtyOnly, first, second, steps, references);
+  }
+}
+
 /** A non-finite or negative box follows Go's plain comparisons, which a sweep cannot order. */
 function invalidBoxScan(
   t: Transaction,
@@ -379,25 +423,9 @@ function invalidBoxScan(
   steps: BatchedSteps,
   references: { count: number }
 ): void {
-  const nodes = t.graph.nodes;
-  const { dirtyNodeMarks: marks, overlapInvalidBoxes: invalid } = t.scratch;
-  for (let first = 0; first < nodes.length; first++) {
-    for (let second = first + 1; second < nodes.length; second++) {
-      if (invalid[first] !== true && invalid[second] !== true) continue;
-      if (dirtyOnly && marks[first] !== true && marks[second] !== true) continue;
-      steps.step();
-      const a = nodes[first] as Node;
-      const b = nodes[second] as Node;
-      if (
-        a === b ||
-        a.topLeft === undefined ||
-        b.topLeft === undefined ||
-        !nodesMayInteract(a, b)
-      ) {
-        continue;
-      }
-      addPairFlushing(t, first, second, references, steps);
-    }
+  const count = t.graph.nodes.length;
+  for (let first = 0; first < count; first++) {
+    scanInvalidFromFirst(t, dirtyOnly, first, steps, references);
   }
 }
 
