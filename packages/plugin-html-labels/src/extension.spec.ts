@@ -208,6 +208,14 @@ describe('the HTML labels extension declines (D697)', () => {
     expect(count(r.svg, 'mermaid-html-label')).toBe(1);
   });
 
+  it('for treemap text, which stays SVG', async () => {
+    const { env, calls } = standIn();
+    const text = 'treemap-beta\n"Home"\n  "Rent": 1400\n  "Power": 220';
+    const { without, withIt } = await both(env, {}, text);
+    expect(withIt.svg).toBe(without.svg);
+    expect(calls.measured).toEqual([]);
+  });
+
   it('for text output', async () => {
     const { env, calls } = standIn();
     const r = await (await api(extensionWith(env))).render('x', FLOW, { format: 'ascii' });

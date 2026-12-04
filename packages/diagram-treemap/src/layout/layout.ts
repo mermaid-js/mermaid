@@ -153,8 +153,9 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
 /** The label handler's context from the layout's: a run without `warn` drops the warning. */
 function labelContext(ctx: TreemapLayoutContext): MarkdownWarningContext {
   const warn = ctx.warn ?? ignoreWarning;
+  // Treemap text stays SVG: the whole-label provider (D695, D697) is not asked.
   return ctx.inline
-    ? { config: ctx.config, warn, inline: ctx.inline }
+    ? { config: ctx.config, warn, inline: { ...ctx.inline, label: undefined } }
     : { config: ctx.config, warn };
 }
 
