@@ -1,0 +1,22 @@
+{
+  "name": "platform-bundle-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The five optional plugins of the v13 test plan (mermaid-js/mermaid-v13#1636), registered in code in an app built with Vite (D585). Used by e2e/plugins-absent/bundled.spec.ts, not by CI.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build --logLevel warn"
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-alpha.4",
+    "@mermaid-js/layout-elk": "13.0.0-alpha.4",
+    "@mermaid-js/plugin-hand-drawn": "13.0.0-alpha.4",
+    "@mermaid-js/plugin-html-labels": "13.0.0-alpha.0",
+    "@mermaid-js/plugin-icons": "13.0.0-alpha.4",
+    "@mermaid-js/plugin-math": "13.0.0-alpha.4",
+    "mermaid": "13.0.0-alpha.4"
+  },
+  "devDependencies": {
+    "vite": "8.3.4"
+  }
+}

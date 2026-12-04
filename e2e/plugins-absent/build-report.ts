@@ -82,6 +82,49 @@ function verdict(step: (typeof STEPS)[number]): { failed: number; missing: numbe
   return { failed, missing, cases };
 }
 
+/** Step 3: the plugins registered in a bundled app (`bundled.spec.ts`), per bundler. */
+interface BundledRec {
+  caseId: string;
+  bundler: string;
+  image?: string;
+  warnings?: { code: string; message: string }[];
+  errors?: string[];
+  checks: Check[];
+}
+const STEP3 = {
+  n: 3,
+  text: 'Each plugin registered in a bundled app: explicitly, through the register functions (registerExternalDiagrams, registerLayoutLoaders, registerIconPacks …), and found by @mermaid-js/bundler-plugin.',
+  how: 'The five plugins installed from their packed tarballs, registered in code and built into a production bundle: each diagram renders with the feature drawn, no warning and no page error, and ELK and MathJax load in their own chunks on first use.',
+  retired:
+    '"Found by @mermaid-js/bundler-plugin" is not tested: D585 retired that package, and apps register plugins in code.',
+};
+const BUNDLED = join(REPORT, 'bundled');
+const bundlers = existsSync(BUNDLED) ? readdirSync(BUNDLED).filter((b) => !b.startsWith('.')) : [];
+const loadBundled = (bundler: string, id: string): BundledRec | undefined => {
+  const f = join(BUNDLED, bundler, `${id}.json`);
+  return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as BundledRec) : undefined;
+};
+function verdict3(): { failed: number; missing: number; cases: number } {
+  let failed = 0;
+  let missing = 0;
+  let cases = 0;
+  for (const b of bundlers)
+    for (const id of ['_first-load', ...CASES.map((c) => c.id)]) {
+      cases++;
+      const r = loadBundled(b, id);
+      if (!r) missing++;
+      else failed += r.checks.filter((k) => !k.pass).length;
+    }
+  return { failed, missing, cases };
+}
+const v3 = verdict3();
+const step3State =
+  bundlers.length === 0
+    ? '<span class="missing">not run</span>'
+    : v3.failed > 0
+      ? `<span class="fail">✗ ${v3.failed} check(s) failed</span>`
+      : '<span class="pass">✓ passed</span>';
+
 const stepBox = STEPS.map((step) => {
   const v = verdict(step);
   const state =
@@ -90,7 +133,10 @@ const stepBox = STEPS.map((step) => {
       : `<span class="pass">✓ passed</span>`;
   const gap = v.missing ? ` <span class="missing">(${v.missing} of ${v.cases} results not run)</span>` : '';
   return `<div class="step"><div class="steplabel">Step ${step.n}</div><div class="steptext">${esc(step.text)}</div><div class="stepverdict">${state}${gap}</div><div class="stephow">${esc(step.how)}</div></div>`;
-}).join('');
+}).join('') +
+  `<div class="step"><div class="steplabel">Step ${STEP3.n}</div><div class="steptext">${esc(STEP3.text)}</div><div class="stepverdict">${step3State}${
+    v3.missing && bundlers.length ? ` <span class="missing">(${v3.missing} of ${v3.cases} results not run)</span>` : ''
+  }${bundlers.length ? ` <span class="stephow">· ${bundlers.map(esc).join(', ')}</span>` : ''}</div><div class="stephow">${esc(STEP3.how)}</div><div class="stephow retired">${esc(STEP3.retired)}</div></div>`;
 
 let html = `<!doctype html><html><head><meta charset="utf-8"><title>Optional plugins: absent, and registered</title>
 <style>
@@ -99,7 +145,11 @@ h1{margin-bottom:4px} .meta{color:#666;margin-bottom:20px}
 table.grid{border-collapse:collapse;width:100%;margin-bottom:36px}
 .grid td,.grid th{border:1px solid #ddd;vertical-align:top;padding:8px;width:33%}
 .grid th{background:#f5f5f5;text-align:left}
-.steps{display:flex;gap:16px;margin:8px 0 28px}
+.steps{display:flex;gap:16px;margin:8px 0 28px;flex-wrap:wrap}
+.step{min-width:300px} .retired{margin-top:6px;font-style:italic;color:#8a5a00}
+table.bundled{border-collapse:collapse;width:100%;margin-bottom:36px}
+.bundled td,.bundled th{border:1px solid #ddd;vertical-align:top;padding:8px}
+.bundled th{background:#f5f5f5;text-align:left} .bundled td.shot{width:45%}
 .step{flex:1;border:2px solid #2b6cb0;border-radius:8px;padding:14px 18px;background:#f3f8fd}
 .steplabel{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#2b6cb0}
 .steptext{font-size:21px;font-weight:700;line-height:1.3;margin:6px 0 8px}
@@ -121,7 +171,7 @@ v13 at <code>${esc(branch)}@${commit}</code> · v12 baseline <code>mermaid@${esc
 let summary = `# Optional plugins: absent, and registered\n\nTest plan mermaid-js/mermaid-v13#1636, section "Optional plugins: absent, and registered".\n\n${STEPS.map((step) => {
   const v = verdict(step);
   return `## Step ${step.n}: ${step.text}\n\n**${v.failed > 0 ? `✗ ${v.failed} check(s) failed` : '✓ Passed'}**${v.missing ? ` (${v.missing} of ${v.cases} results not run)` : ''}. ${step.how}\n`;
-}).join('\n')}\n- v13: \`${branch}@${commit}\`\n- v12 baseline: \`mermaid@${meta.v12}\` (nothing registered)\n- Browsers: ${projects.join(', ')}\n- Run: ${date}\n`;
+}).join('\n')}\n## Step ${STEP3.n}: ${STEP3.text}\n\n**${bundlers.length === 0 ? 'Not run' : v3.failed > 0 ? `✗ ${v3.failed} check(s) failed` : '✓ Passed'}**${bundlers.length ? ` (${bundlers.join(', ')})` : ''}. ${STEP3.how}\n\n_${STEP3.retired}_\n\n- v13: \`${branch}@${commit}\`\n- v12 baseline: \`mermaid@${meta.v12}\` (nothing registered)\n- Browsers: ${projects.join(', ')}\n- Run: ${date}\n`;
 
 let failures = 0;
 for (const project of projects) {
@@ -194,6 +244,45 @@ for (const project of projects) {
     }
     html += '</tr></table>';
   }
+}
+for (const b of bundlers) {
+  html += `<h2>Step ${STEP3.n} · bundled app (${esc(b)})</h2><div class="stephead">Step ${STEP3.n}: ${esc(STEP3.text)}</div><p class="retired">${esc(STEP3.retired)}</p>`;
+  summary += `\n## Step ${STEP3.n}: bundled app (${b})\n\n`;
+  const first = loadBundled(b, '_first-load');
+  const list = (checks: Check[]): string =>
+    `<ul>${checks
+      .map((k) => `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`)
+      .join('')}</ul>`;
+  const lines = (checks: Check[]): string =>
+    checks.map((k) => `- ${k.pass ? '✓' : '✗'} ${md(k.name)}${k.detail ? ` (${md(k.detail)})` : ''}\n`).join('');
+  html += `<h3>First load</h3>${first ? list(first.checks) : '<p class="fail">not run</p>'}`;
+  summary += `### First load\n\n${first ? lines(first.checks) : 'not run\n'}`;
+  if (first) failures += first.checks.filter((k) => !k.pass).length;
+  html += '<table class="bundled"><tr><th>Feature</th><th>Bundled render</th><th>Warnings and checks</th></tr>';
+  for (const c of CASES) {
+    const r = loadBundled(b, c.id);
+    summary += `\n### ${c.feature} → \`${c.pkg}\` (bundled, ${b})\n\n`;
+    if (!r) {
+      html += `<tr><td>${esc(c.feature)}<br><code>${esc(c.pkg)}</code></td><td colspan="2" class="fail">not run</td></tr>`;
+      summary += 'not run\n';
+      continue;
+    }
+    failures += r.checks.filter((k) => !k.pass).length;
+    const warnings = r.warnings ?? [];
+    html += `<tr><td>${esc(c.feature)}<br><code>${esc(c.pkg)}</code></td><td class="shot">${
+      r.image ? `<img src="${esc(r.image)}" alt="${esc(c.id)} bundled">` : ''
+    }</td><td><b>Warnings (${warnings.length})</b>${
+      warnings.length
+        ? `<ul>${warnings.map((w) => `<li><code>${esc(w.code)}</code>: ${esc(w.message)}</li>`).join('')}</ul>`
+        : '<div>none</div>'
+    }<b>Checks</b>${list(r.checks)}</td></tr>`;
+    if (r.image) summary += `Screenshot \`${r.image}\`\n\n`;
+    summary += warnings.length
+      ? warnings.map((w) => `- Warning \`${w.code}\`: ${md(w.message)}\n`).join('')
+      : '- No warnings\n';
+    summary += lines(r.checks);
+  }
+  html += '</table>';
 }
 html += `<p class="verdict">${failures === 0 ? '<span class="pass">All checks passed.</span>' : `<span class="fail">${failures} check(s) failed.</span>`}</p></body></html>`;
 summary += `\n---\n\n${failures === 0 ? 'All checks passed.' : `${failures} check(s) failed.`}\n`;

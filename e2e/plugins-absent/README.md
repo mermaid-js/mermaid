@@ -26,6 +26,14 @@ The screenshots stay beside the checks, for what a number cannot judge.
 
 v12 is conformance's `mermaid-v12` dependency (its IIFE bundle). v13 and the plugins are built from source.
 
+### Registered in a bundled app
+
+The plan's step "Each plugin registered in a bundled app: explicitly, through the register functions" is `bundled.spec.ts`. It installs the app `e2e/platform/bundle-plugins/` from the packed tarballs of the plugins, as an app gets them from npm, with the platform harness. The app registers the five plugins in code (`registerLayoutLoaders`, `registerIconPacks`, `registerExternalDiagrams`) and is built with Vite into a production bundle. For each case the bundled page must render the diagram with the feature drawn, without the plugin's warning and without a page error. ELK and MathJax must not be in the first scripts, and must load in their own chunk when a diagram first needs them.
+
+The step's other half, "found by `@mermaid-js/bundler-plugin`", is not tested: D585 retired that package.
+
+The spec packs and builds the workspace packages, so it needs a checkout where `pnpm --filter mermaid run build` passes. The first run takes a few minutes; later runs reuse the installed app from the harness cache.
+
 ## Run
 
 ```bash
@@ -41,6 +49,7 @@ All output is local and ignored by git.
 
 - `report/index.html`: per browser, a pass/fail table, then each case with the three screenshots side by side, their warnings, the checks and any console output.
 - `report/summary.md`: the same results as a text log.
+- `report/bundled/<bundler>/`: the bundled app's results, one JSON file per case and `img/<case>.png`.
 - `report/img/<browser>/<case>__<render>.png` and `report/data/<browser>/<case>__<render>.json`: the raw results.
 - `playwright-report/`: Playwright's own HTML report, with the screenshots attached to each test.
 
