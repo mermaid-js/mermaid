@@ -628,3 +628,129 @@ describe('grid router: no route', () => {
     expect(error.message).toContain('"out"');
   });
 });
+
+describe('grid router: node border clearance (#9035)', () => {
+  const segLen = (a: readonly [number, number], b: readonly [number, number]): number =>
+    Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+
+  it('keeps an outer-lane route inside a group clear of node borders past the arrowhead', () => {
+    // Issue #9035 / fixture 12: C above Nested { D, E }.
+    const g = graph(
+      [
+        leaf('C', { row: 1, column: 1 }, undefined, { width: 152, height: 40 }),
+        leaf('D', { row: 1, column: 1 }, 'Nested', { width: 152, height: 40 }),
+        leaf('E', { row: 2, column: 1 }, 'Nested', { width: 152, height: 40 }),
+      ],
+      [edge('C-D', 'C', 'D'), edge('C-E', 'C', 'E')],
+      [group('Nested', { row: 2, column: 1 })]
+    );
+    const { model } = lay(g, { rowGap: 45, columnGap: 70 });
+    expect(issues(g, model)).toEqual([]);
+    const route = points(model, 'C-E');
+    expect(route.length).toBeGreaterThan(2);
+    expect(segLen(route[0]!, route[1]!)).toBeGreaterThanOrEqual(22);
+    expect(segLen(route.at(-2)!, route.at(-1)!)).toBeGreaterThanOrEqual(22);
+    const d = rect(model, 'D');
+    const e = rect(model, 'E');
+    // The vertical run beside D and E clears both borders by at least 22 px.
+    const sideX = route.at(-2)![0];
+    const clearD = Math.max(d.x0 - sideX, sideX - d.x1);
+    const clearE = Math.max(e.x0 - sideX, sideX - e.x1);
+    expect(clearD).toBeGreaterThanOrEqual(22);
+    expect(clearE).toBeGreaterThanOrEqual(22);
+  });
+
+  it('keeps a top-level outer-lane detour clear of node borders at both ends', () => {
+    const g = graph(
+      [
+        leaf('A', { row: 1, column: 1 }),
+        leaf('B', { row: 1, column: 2 }),
+        leaf('C', { row: 1, column: 3 }),
+      ],
+      [edge('A-C', 'A', 'C')]
+    );
+    const { model } = lay(g);
+    expect(issues(g, model)).toEqual([]);
+    const route = points(model, 'A-C');
+    expect(route.length).toBeGreaterThan(2);
+    expect(segLen(route[0]!, route[1]!)).toBeGreaterThanOrEqual(22);
+    expect(segLen(route.at(-2)!, route.at(-1)!)).toBeGreaterThanOrEqual(22);
+  });
+
+  it('keeps gap-routed bends clear of node borders instead of hugging a narrow side lane', () => {
+    // Fixture 29 pattern: turning inside a 55 px column gap into D's left side.
+    const box = { width: 152, height: 40 };
+    const g = graph(
+      [
+        leaf('A', { row: 1, column: 1 }, undefined, box),
+        leaf('B', { row: 1, column: 2 }, undefined, box),
+        leaf('C', { row: 2, column: 1 }, undefined, box),
+        leaf('D', { row: 1, column: 3 }, undefined, box),
+        leaf('E', { row: 2, column: 3 }, undefined, box),
+      ],
+      [
+        edge('A-B', 'A', 'B'),
+        edge('A-C', 'A', 'C'),
+        edge('B-D', 'B', 'D'),
+        edge('C-D', 'C', 'D'),
+        edge('D-E', 'D', 'E'),
+      ]
+    );
+    const { model } = lay(g, { columns: 3, rowGap: 45, columnGap: 55 });
+    expect(issues(g, model)).toEqual([]);
+    const route = points(model, 'C-D');
+    expect(route.length).toBeGreaterThan(2);
+    expect(segLen(route[0]!, route[1]!)).toBeGreaterThanOrEqual(22);
+    expect(segLen(route.at(-2)!, route.at(-1)!)).toBeGreaterThanOrEqual(22);
+  });
+
+  it('gives a 60 px gap separate side lanes while still keeping 22 px from node borders', () => {
+    const g = graph(
+      [
+        leaf('A', { row: 1, column: 1 }),
+        leaf('B', { row: 2, column: 1 }),
+        leaf('C', { row: 3, column: 1 }),
+        leaf('D', { row: 1, column: 2 }),
+        leaf('E', { row: 2, column: 2 }),
+        leaf('F', { row: 3, column: 2 }),
+      ],
+      [edge('A-F', 'A', 'F'), edge('C-D', 'C', 'D')]
+    );
+    const { model } = lay(g, { rowGap: 45, columnGap: 60 });
+    expect(issues(g, model)).toEqual([]);
+    const af = points(model, 'A-F');
+    const cd = points(model, 'C-D');
+    expect(together(af, cd)).toBe(0);
+    for (const route of [af, cd]) {
+      expect(segLen(route[0]!, route[1]!)).toBeGreaterThanOrEqual(22);
+      expect(segLen(route.at(-2)!, route.at(-1)!)).toBeGreaterThanOrEqual(22);
+    }
+  });
+
+  it('keeps sibling and incoming routes inside a group when containerPadding is 0', () => {
+    const g = graph(
+      [
+        leaf('C', { row: 1, column: 1 }),
+        leaf('D', { row: 1, column: 1 }, 'Nested'),
+        leaf('M', { row: 2, column: 1 }, 'Nested'),
+        leaf('E', { row: 3, column: 1 }, 'Nested'),
+      ],
+      [edge('C-D', 'C', 'D'), edge('D-E', 'D', 'E')],
+      [group('Nested', { row: 2, column: 1 })]
+    );
+    const { model } = lay(g, { containerPadding: 0 });
+    expect(issues(g, model)).toEqual([]);
+    const nested = rect(model, 'Nested');
+    const route = points(model, 'D-E');
+    expect(route.length).toBeGreaterThan(2);
+    // Uses the 18 px GUTTER - CORNER fallback lane inside Nested rather than escaping outside.
+    for (const [x, y] of route) {
+      expect(x).toBeGreaterThanOrEqual(nested.x0);
+      expect(x).toBeLessThanOrEqual(nested.x1);
+      expect(y).toBeGreaterThanOrEqual(nested.y0);
+      expect(y).toBeLessThanOrEqual(nested.y1);
+    }
+    expect(segLen(route[0]!, route[1]!)).toBeGreaterThanOrEqual(18);
+    expect(segLen(route.at(-2)!, route.at(-1)!)).toBeGreaterThanOrEqual(18);
+  });
+});
