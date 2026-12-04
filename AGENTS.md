@@ -156,9 +156,10 @@ Every fixture costs time on every later run. Each push to `mermaid-v13` photogra
 
 ## Skills
 
-Shared skills are committed under `.claude/skills/`:
+Shared skills are committed under `.agents/skills/` (cross-agent open standard: Codex, Gemini, and other Agent Skills tools) and `.claude/skills/` (Claude Code):
 
-- `port-diagram-v13`: points at the port recipe in `v13/docs/agents/port-diagram/`.
-- `release-alpha`: the manual alpha release, as described in RELEASING.md.
+- `migrate-pr-v13` ([`.agents/skills/migrate-pr-v13/SKILL.md`](.agents/skills/migrate-pr-v13/SKILL.md), pointer in `.claude/skills/migrate-pr-v13/`): evaluate an open v12 PR or branch against v13 and either prepare a close verdict or port it onto v13's packages and plugins, with v12 → v13 file maps and adaptation patterns.
+- `port-diagram-v13` (`.claude/skills/port-diagram-v13/`): points at the port recipe in `v13/docs/agents/port-diagram/`.
+- `release-alpha` (`.claude/skills/release-alpha/`): the manual alpha release, as described in RELEASING.md.
 
-The rest of `.claude/` is local and ignored by git.
+The rest of `.agents/` and `.claude/` is local and ignored by git.
