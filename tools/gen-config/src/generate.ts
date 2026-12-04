@@ -300,8 +300,12 @@ function stripForTypes(root: RootSchema): JSONSchema {
       return node;
     }
     const out: Record<string, unknown> = {};
+    const closed = (node as SchemaNode).tsClosed === true;
     for (const [key, value] of Object.entries(node)) {
-      if (key === 'x-mermaid' || key === 'default' || key === 'required') {
+      if (key === 'x-mermaid' || key === 'default' || key === 'required' || key === 'tsClosed') {
+        continue;
+      }
+      if (closed && key === 'additionalProperties') {
         continue;
       }
       if (key === 'properties') {
@@ -543,7 +547,7 @@ export function spliceMigration(existing: string | undefined, section: string): 
  * config has, not keys front matter must set), `tsType` and `$schema` left out.
  */
 function serviceSchema(root: RootSchema): string {
-  const DROPPED = new Set(['required', 'tsType', '$schema']);
+  const DROPPED = new Set(['required', 'tsType', 'tsClosed', '$schema']);
   // `inProperties`: the keys of this object are config key names, not keywords.
   const clean = (node: unknown, inProperties: boolean): unknown => {
     if (Array.isArray(node)) {

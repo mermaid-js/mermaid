@@ -4870,8 +4870,11 @@ $defs:
       and column its author gives it (D879). Any graph diagram can use it.
     # Open to core's key check: the grid engine checks its own keys and warns
     # `CONFIG_UNKNOWN_KEY` for one it does not know (D879), so core lists none of them.
+    # `tsClosed` keeps the index signature out of the TypeScript type, which lists v12's twelve
+    # keys as mermaid@12.4's does (R-COMPAT-5).
     type: object
     additionalProperties: true
+    tsClosed: true
     properties:
       placements:
         description: |

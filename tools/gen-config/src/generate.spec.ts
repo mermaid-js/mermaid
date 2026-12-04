@@ -196,6 +196,23 @@ describe('gen-config', () => {
     expect(source).not.toContain('"$schema"');
   });
 
+  it('keeps a tsClosed section open to the key check but types only its named keys (D879)', async () => {
+    const schema = tinySchema('    x-mermaid: { status: pending }').replace(
+      '    title: Er Diagram Config\n    type: object\n    properties: {}',
+      '    title: Er Diagram Config\n    type: object\n    additionalProperties: true\n    tsClosed: true\n' +
+        '    properties:\n      gap:\n        type: number\n        x-mermaid: { status: pending }'
+    );
+    const { files } = await generate(schema, () => undefined);
+    const types = files.get('packages/core/src/config/generated/config.type.ts')!;
+    const er = types.slice(types.indexOf('export interface ErDiagramConfig'));
+    expect(er.slice(0, er.indexOf('\n}'))).toContain('gap?: number');
+    expect(er.slice(0, er.indexOf('\n}'))).not.toContain('[k: string]');
+    expect(files.get('packages/core/src/config/generated/keys.ts')).toMatch(/"er": "open"/);
+    const ls = files.get('packages/language-service/src/generated/config-schema.gen.ts')!;
+    expect(ls).not.toContain('tsClosed');
+    expect(ls).toContain('"additionalProperties": true');
+  });
+
   describe('plugin config fragments (D153)', () => {
     const fragment = `
 x-mermaid-fragment:
