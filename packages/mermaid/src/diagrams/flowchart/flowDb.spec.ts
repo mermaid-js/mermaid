@@ -588,3 +588,49 @@ describe('flow db keys only a diagram with pools may set', () => {
     expect(nodes.find((n) => n.id === 'L1')?.metadata).toEqual({ algorithm: 'elk.box' });
   });
 });
+
+describe('flow db linked subgraph classes', () => {
+  it.each([
+    ['before the link', 'class group marked\ngroup --> outside'],
+    ['after the link', 'group --> outside\nclass group marked'],
+  ])('keeps a class defined %s', (_, statements) => {
+    const flowDb = new FlowDB();
+    flowDb.setGen('gen-2');
+    flow.parser.yy = flowDb;
+    flow.parser.parse(
+      `flowchart LR
+      classDef marked fill:#bbf
+      subgraph group
+        inner
+      end
+      ${statements}`
+    );
+
+    const { nodes, edges } = flowDb.getData();
+    const group = nodes.find((node) => node.id === 'group');
+    expect(group?.cssClasses).toBe('marked');
+    expect(group?.cssCompiledStyles).toContain('fill:#bbf');
+    expect(edges).toContainEqual(expect.objectContaining({ start: 'group', end: 'outside' }));
+  });
+
+  it('keeps classes in order without repeating shared styles', () => {
+    const flowDb = new FlowDB();
+    flowDb.setGen('gen-2');
+    flow.parser.yy = flowDb;
+    flow.parser.parse(`flowchart LR
+      classDef first fill:#bbf
+      classDef second stroke-width:4px
+      subgraph group
+        inner
+      end
+      class group first
+      group --> outside
+      class group second
+      style group stroke:#333`);
+
+    const group = flowDb.getData().nodes.find((node) => node.id === 'group');
+    expect(group?.cssClasses).toBe('first second');
+    expect(group?.cssCompiledStyles).toEqual(['fill:#bbf', 'stroke-width:4px']);
+    expect(group?.cssStyles).toContain('stroke:#333');
+  });
+});
