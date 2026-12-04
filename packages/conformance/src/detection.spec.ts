@@ -11,7 +11,7 @@
  * later one the raw text; then seeded mixes of every header with comment and directive pieces.
  * The language service must detect what mermaid detects, for the same cases and mixes.
  * v13 must give v12's type, or reject where v12 rejects, except the listed divergences and, in
- * the mixes, two kinds (an unclosed `%%{` is not one: core reads it as v12's regex did, D877):
+ * the mixes, two kinds (an unclosed `%%{` is not one: core reads it as v12's regex did, D880):
  * - a type matched on the raw body, which starts after leading directives read to their `}%%`,
  *   tried first as the registry always did;
  * - {@link DIRECTIVE_CUT}: v12's directive regex removed another span than core's preprocess (it

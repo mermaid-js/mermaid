@@ -8,7 +8,7 @@ import { asJison, grammarTokens } from './block-grammar.ts';
  * exactly mermaid\@12's jison token stream (names and images, as `asJison` reads them, with
  * jison's text-rewriting actions applied) on the text v12's lexer received, over the lexer
  * gate's corpus (images as strings: `columns auto`'s is the number -1 in jison), unclosed
- * directives included (D877).
+ * directives included (D880).
  */
 describe('block grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {

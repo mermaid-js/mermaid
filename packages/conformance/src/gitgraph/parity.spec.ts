@@ -20,7 +20,7 @@ const capture = loadCapture('gitgraph');
  * v12's `&lt;`/`&gt;`/`&equals;` (D263) are applied in the adapter (`v13.ts`).
  *
  * The unclosed `%%{` directives of the corpus are part of the run: core reads them as v12's
- * directive regex did (D877).
+ * directive regex did (D880).
  */
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;

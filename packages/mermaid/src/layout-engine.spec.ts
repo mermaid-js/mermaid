@@ -4,9 +4,11 @@
  * `tree` is a first-party engine `mermaid` loads lazily, and only plugins that declare it reach it.
  * `compass` is lazy too, and any graph type reaches it by name (D502).
  * `swimlane` is loaded lazily too, but any graph diagram may select it (D535).
+ * `grid` is a lazy peer as well, with nothing to install (D879).
  */
 import { layered, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';
 import { compass } from '@mermaid-js/core/layout/compass';
+import { grid } from '@mermaid-js/core/layout/grid';
 import { swimlane } from '@mermaid-js/core/layout/swimlane';
 import { tree } from '@mermaid-js/core/layout/tree';
 import type { DiagramPlugin, RenderContext } from '@mermaid-js/core';
@@ -225,6 +227,78 @@ describe('the swimlane engine, a peer of layered (D535)', () => {
     const gated = await m.render('f', flow('tree'));
     expect(gated.warnings.map((w) => w.code)).toEqual(['LAYOUT_UNKNOWN']);
     expect(gated.svg).toBe(byLayered.svg);
+  });
+});
+
+describe('the grid engine, a peer of layered (D879)', () => {
+  const BY_GRID = drawn(grid(graphOf(EDGES)));
+
+  it('is selected by `layout: grid` on any graph type, and draws with renderSync after prepare()', async () => {
+    expect(BY_GRID).not.toBe(BY_LAYERED);
+    const m = await withProbe();
+    const e = thrown(() => m.renderSync(withLayout('grid')));
+    expect((e as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'grid' }]);
+    const r = await m.render('p', withLayout('grid'));
+    expect(r.warnings).toEqual([]);
+    expect(desc(r.svg)).toBe(BY_GRID);
+    const sync = await withProbe();
+    await sync.prepare(withLayout('grid'));
+    expect(desc(sync.renderSync(withLayout('grid')).svg)).toBe(BY_GRID);
+  });
+
+  it('lays out a flowchart by its inline placements, warning nothing', async () => {
+    const m = createMermaid();
+    const r = await m.render(
+      'f',
+      `---\nconfig:\n  layout: grid\n---\nflowchart LR\n  A@{ row: 2, column: 1 } --> B@{ row: 1, column: 1 }\n`
+    );
+    expect(r.warnings).toEqual([]);
+    expect(r.svg).not.toMatch(/NaN/);
+    const byLayered = await m.render('f', 'flowchart LR\n  A --> B\n');
+    expect(r.svg).not.toBe(byLayered.svg);
+  });
+
+  it('reports grid warnings, and rejects a bad coordinate or an alignment conflict, with typed errors', async () => {
+    const m = createMermaid();
+    const head = (section: string) => `---\nconfig:\n  layout: grid\n  grid:\n${section}---\n`;
+    const warned = await m.render(
+      'f',
+      `${head('    placements:\n      Z: { row: 1, column: 1 }\n    nope: 1\n')}flowchart TB\n  A --> B\n`
+    );
+    expect(warned.warnings.map((w) => w.code)).toEqual([
+      'CONFIG_UNKNOWN_KEY',
+      'GRID_PLACEMENT_UNKNOWN_ID',
+    ]);
+    const bad = await m
+      .render('f', `${head('    placements:\n      A: { row: 1.5 }\n')}flowchart TB\n  A --> B\n`)
+      .catch((x: unknown) => x as MermaidError);
+    expect((bad as MermaidError).diagnostics[0]?.code).toBe('GRID_INVALID_COORDINATE');
+    const clash = await m
+      .render(
+        'f',
+        `${head('    cellGap: 4\n')}flowchart TB\n  A@{ row: 1, column: 1, verticalAlign: top }\n  B@{ row: 1, column: 1, verticalAlign: bottom }\n`
+      )
+      .catch((x: unknown) => x as MermaidError);
+    expect((clash as MermaidError).diagnostics[0]?.code).toBe('GRID_CELL_ALIGNMENT_CONFLICT');
+  });
+
+  // D877: W has a box against each of its sides, so no route leaves it.
+  it('rejects an edge that has no route with a typed GRID_ROUTE_NOT_FOUND', async () => {
+    const m = createMermaid();
+    const at = (id: string, row: number, column: number) =>
+      `  ${id}@{ row: ${row}, column: ${column} }\n`;
+    const text =
+      `---\nconfig:\n  layout: grid\n  grid:\n    rowGap: 0\n    columnGap: 0\n---\nflowchart TB\n` +
+      at('W', 2, 2) +
+      at('N', 1, 2) +
+      at('S', 3, 2) +
+      at('L', 2, 1) +
+      at('R', 2, 3) +
+      at('Far', 1, 5) +
+      '  W --> Far\n';
+    const e = await m.render('f', text).catch((x: unknown) => x as MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).diagnostics.map((d) => d.code)).toEqual(['GRID_ROUTE_NOT_FOUND']);
   });
 });
 

@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/wardley.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges, and the components of each pipeline), and the
  * grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus, unclosed
- * directives included (D877).
+ * directives included (D880).
  */
 describe('wardley grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

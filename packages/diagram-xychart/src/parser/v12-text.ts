@@ -25,7 +25,7 @@ export function v12Text(src: string, from: number): V12Text {
  * Core's preprocess locates the same spans for well-formed directives, but not where v12's
  * regex reads text core does not: a word argument followed by more text before a later `}%%`
  * (v12 stops after the word and the blanks after that, line breaks too; core reads on to the
- * `}%%`). A `%%{` that no `}%%` follows is cut the same way by both (D877): after a word
+ * `}%%`). A `%%{` that no `}%%` follows is cut the same way by both (D880): after a word
  * argument, or else to the end of the text. A non-word argument runs over line breaks up to `}%%`, a U+2028 or U+2029,
  * or the end. Linear: the scan resumes after each span.
  */

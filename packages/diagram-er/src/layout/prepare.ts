@@ -3,6 +3,7 @@
 // Every length comes from the unit profile (ADR-13); this file holds no length literal
 // (`packages/conformance/src/er-prepare-literals.spec.ts`).
 import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import type { LayoutGraph, LayoutGroup, LayoutNode, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, groupPadding, labelledEdge } from '@mermaid-js/shared/layout';
@@ -257,11 +258,18 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
       label: m.label(r.label, m.font, edgeWrap, 0, { markdown: r.labelMarkdown, role: 'edge' }),
     });
   }
-  const graph = withConfigPins(
-    layoutGraph(model, { entities, groups, edges }, ctx, length),
+  const subgraphName = new Map(model.subgraphs.map((sg) => [sg.id, sg.name]));
+  const graph = withPlacementKeys(
+    withConfigPins(
+      layoutGraph(model, { entities, groups, edges }, ctx, length),
+      ctx.config,
+      (w) => ctx.warn(w),
+      (id) => [`n:${id}`]
+    ),
     ctx.config,
-    (w) => ctx.warn(w),
-    (id) => [`n:${id}`]
+    // An entity's layout id is `n:<name>`, a subgraph's its AST id (`s:<id>`, `@2` when reopened);
+    // `grid.placements` names both as written (v12).
+    (id) => (id.startsWith('n:') ? id.slice(2) : subgraphName.get(id))
   );
   return { graph, entities, edges, groups, pad: m.pad };
 }

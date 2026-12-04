@@ -1,7 +1,7 @@
 // Edge paths from layout routes, trimmed at each end for an end marker (DESIGN §7.1):
 // `routePath`. The one route drawing every graph diagram shares.
 import type { Warning } from '@mermaid-js/core';
-import type { EdgeRouting, RoutePoint } from '@mermaid-js/core/layout';
+import type { EdgeCurve, EdgeRouting, RoutePoint } from '@mermaid-js/core/layout';
 import type { PathData, SvgWriter } from '@mermaid-js/core/svg';
 
 // How far an edge runs straight before a marker at its end, where it has the room.
@@ -28,7 +28,7 @@ const D3_CURVES: ReadonlySet<string> = new Set([
 ]);
 
 /** How the line between two route points is drawn, from the v12 `curve` name. */
-export type CurveKind = 'curved' | 'linear' | 'step' | 'stepBefore' | 'stepAfter' | 'rounded';
+export type CurveKind = EdgeCurve;
 
 /** Whether a curve name is one of the three step curves, which turn at right angles. */
 const isStepped = (kind: string): kind is 'step' | 'stepBefore' | 'stepAfter' =>
@@ -316,16 +316,18 @@ const lead = (run: number): number => Math.min(LEAD, run / 4);
 /**
  * The path for a route of two or more points (every caller checks), trimmed at both ends to
  * leave room for markers. Between two points not in line the route is one S along the flow (or a
- * step in a stepped route); where the route turns a corner it is rounded. `route` is only read.
+ * step in a stepped route); where the route turns a corner it is rounded, by `radius` (a
+ * `LayoutModelEdge.radius`, D878) or else 5. `route` is only read.
  */
 export function routePath(
   w: SvgWriter,
   route: readonly RoutePoint[],
   kind: CurveKind,
   startTrim: number,
-  endTrim: number
+  endTrim: number,
+  radius?: number
 ): EdgePath {
-  return drawRoute(w, [...route], kind, startTrim, endTrim);
+  return drawRoute(w, [...route], kind, startTrim, endTrim, radius);
 }
 
 /**
@@ -337,7 +339,8 @@ export function drawRoute(
   route: RoutePoint[],
   kind: CurveKind,
   startTrim: number,
-  endTrim: number
+  endTrim: number,
+  radius?: number
 ): EdgePath {
   const r = new Legs(kind, route, startTrim, endTrim);
   let last = r.last;
@@ -364,7 +367,7 @@ export function drawRoute(
     r.insert(1, r.x(0) + sdx * leaves, r.y(0) + sdy * leaves);
     last++;
   }
-  return { d: draw(w, r, kind), sx, sy, sdx: -sdx, sdy: -sdy, ex, ey, edx, edy };
+  return { d: draw(w, r, kind, radius), sx, sy, sdx: -sdx, sdy: -sdy, ex, ey, edx, edy };
 }
 
 /** The pen drawing a route: the path so far and where it has reached. */
@@ -407,19 +410,19 @@ class Pen {
     this.atY = y;
   }
 
-  /** The rounded right-angle turn at point i. */
-  corner(i: number): void {
+  /** The rounded right-angle turn at point i; `radius` as {@link routePath}'s. */
+  corner(i: number, radius = RADIUS): void {
     const { r, kind } = this;
     const x = r.x(i);
     const y = r.y(i);
-    // A step curve turns at the point itself: a right angle, radius 0.
-    if (this.stepped) {
+    let before = r.turns(i - 1) ? r.length(i) / 2 : r.length(i);
+    let after = r.turns(i + 1) ? r.length(i + 1) / 2 : r.length(i + 1);
+    if (kind === 'rounded') before = after = Math.min(radius, before, after);
+    // A step curve turns at the point itself, as does a rounded corner of radius 0: a right angle.
+    if (this.stepped || !before) {
       this.lineTo(x, y);
       return;
     }
-    let before = r.turns(i - 1) ? r.length(i) / 2 : r.length(i);
-    let after = r.turns(i + 1) ? r.length(i + 1) / 2 : r.length(i + 1);
-    if (kind === 'rounded') before = after = Math.min(RADIUS, before, after);
     r.unit(i - 1, i, r.axis(i));
     const ux = r.ux;
     const uy = r.uy;
@@ -452,11 +455,11 @@ class Pen {
 }
 
 /** The path data through a route's points: S-curves between offset points, corners rounded. */
-function draw(w: SvgWriter, r: Legs, kind: CurveKind): PathData {
+function draw(w: SvgWriter, r: Legs, kind: CurveKind, radius?: number): PathData {
   const pen = new Pen(w, r, kind);
   for (let i = 1; i <= r.last; i++) {
     if (!r.straight(i)) pen.sweep(i);
-    else if (r.turns(i)) pen.corner(i);
+    else if (r.turns(i)) pen.corner(i, radius);
     else if (!r.midRun(i)) pen.lineTo(r.x(i), r.y(i));
   }
   return pen.done();

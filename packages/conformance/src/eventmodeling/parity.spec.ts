@@ -26,7 +26,7 @@ const capture = loadCapture('eventmodeling');
  * The second test checks they differ only where {@link LISTED} says: the maintainer's fixes
  * D522 (one lane per namespace: lanes, the boxes in them, and an inferred relation that now
  * finds its source in the same lane) and D523 (data text: box text only). The unclosed `%%{`
- * directives of the cases agree: core reads them as v12's directive regex did (D877).
+ * directives of the cases agree: core reads them as v12's directive regex did (D880).
  */
 /** A model divergence whose every differing path matches `path`. */
 const only = (path: RegExp) => ({

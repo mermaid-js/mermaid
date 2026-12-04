@@ -380,9 +380,11 @@ function drawEdges(scene: Scene, idOf: (e: ClassEdgeView) => string): void {
       const path = routePath(
         w,
         route.points,
-        e.source === e.target ? 'rounded' : p.curve,
+        // A curve the engine asks for (grid, D878) wins.
+        route.curve ?? (e.source === e.target ? 'rounded' : p.curve),
         markerTrim(e.startMarker, paint.markers),
-        markerTrim(e.endMarker, paint.markers)
+        markerTrim(e.endMarker, paint.markers),
+        route.radius
       );
       // Paint comes from the `edgePaths` group (stroke, width, no fill).
       w.outline('edge', 'path', {

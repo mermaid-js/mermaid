@@ -41,7 +41,7 @@ import { eventModelingGateCorpus } from './corpus.ts';
  *   after it; v12 did not find it, so its lexer saw the block as hidden `EM_YAML`. That
  *   difference is in core's front-matter scanner, shared by every type. The unclosed `%%{`
  *   directives of the cases are gated: core gives them the span v12's directive regex removed
- *   (D877).
+ *   (D880).
  * - {@link NOT_REACHED}: the sources v12 never lexed as event modeling: `EventModeling`
  *   (detection is case-sensitive) in every variant, and the `commented()` copies of short
  *   sources, whose cut falls inside the header.

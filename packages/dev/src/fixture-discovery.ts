@@ -35,6 +35,17 @@ export const FIXTURE_FOLDER_TYPES: Readonly<Record<string, readonly string[]>> =
   flowchart: ['flowchart-v2'],
   gantt: ['gantt'],
   git: ['gitGraph'],
+  // `layout: grid` (D879) over several types; the folder runs once they all have a package.
+  grid: [
+    'agentflow',
+    'classDiagram',
+    'er',
+    'flowchart-v2',
+    'mindmap',
+    'requirement',
+    'stateDiagram',
+    'usecase',
+  ],
   info: ['info'],
   ishikawa: ['ishikawa'],
   journey: ['journey'],

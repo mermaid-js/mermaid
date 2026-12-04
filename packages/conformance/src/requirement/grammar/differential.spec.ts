@@ -12,7 +12,7 @@ import { handWrittenVerdict, referenceVerdict, v12Disagrees } from './reference.
  * D431's and D432's lexer rules, as the lexer gate) on accept/reject, except where
  * `v12Disagrees` says, over the lexer gate's corpus. Core's preprocess reads one source
  * differently from v12's (the lexer gate excludes it too), so the hand-written parser is not
- * compared there. The unclosed `%%{` case is compared: core reads it as v12 did (D877).
+ * compared there. The unclosed `%%{` case is compared: core reads it as v12 did (D880).
  */
 const CORE = /^e2e\/visual-check\/with-a-theme-default\.mmd(?: \(|$)/;
 

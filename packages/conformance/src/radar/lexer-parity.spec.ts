@@ -38,7 +38,7 @@ import { radarGateCorpus } from './corpus.ts';
  *   diagram without the indent.
  *
  * The unclosed `%%{` directives of the corpus are compared too: core gives them the span v12's
- * directive regex removed (D877).
+ * directive regex removed (D880).
  */
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [

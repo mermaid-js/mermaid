@@ -13,7 +13,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D877),
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D880),
     // so they are not packet token text, and the captured sentences stay as they were.
     const corpus = (await packetGateCorpus()).filter(
       (c) => !c.id.startsWith('packet-cases/unclosed-directive')

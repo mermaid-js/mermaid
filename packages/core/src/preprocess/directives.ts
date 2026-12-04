@@ -9,7 +9,7 @@
  * gives the same values without the swap and with ranges.
  *
  * `}%%` is optional in that regex. A directive that no later `}%%` closes takes the word after
- * its name, or else the rest of the text, and v12 removed that much (D877). So does this scan,
+ * its name, or else the rest of the text, and v12 removed that much (D880). So does this scan,
  * with a warning.
  */
 import {
@@ -57,9 +57,13 @@ function isJsonSpace(c: number): boolean {
   return c === 32 || c === 9 || c === 10 || c === 13;
 }
 
-/** Find and read every directive in `src` from `from` on. */
-export function scanDirectives(src: string, from: number, diagnostics: Diagnostics): Directive[] {
-  const out: Directive[] = [];
+/** Find and read every directive in `src` from `from` on, adding each to `out`. */
+export function scanDirectives(
+  src: string,
+  from: number,
+  diagnostics: Diagnostics,
+  out: Directive[]
+): void {
   // Each search result is kept while later openers are still before it, and once a search for
   // `}%%` fails (`close` is -1) no later opener can close either: the scan stays linear.
   let close = 0;
@@ -70,7 +74,6 @@ export function scanDirectives(src: string, from: number, diagnostics: Diagnosti
     if (directive) out.push(directive);
     at = src.indexOf('%%{', directive ? directive.range.end : at + 3);
   }
-  return out;
 }
 
 /** The offset after the whitespace (regex `\s*`) at `i`. */

@@ -42,7 +42,7 @@ import { blockGateCorpus, VARIANTS } from './corpus.ts';
  * too. A stream that ends in any other state has no `EOF`: jison ends it with `$end` alone.
  */
 // None: the unclosed `%%{` directive of the cases is compared too, as core gives it the span
-// v12's directive regex removed (D877).
+// v12's directive regex removed (D880).
 const EXCLUDED: ReadonlyMap<string, string> = new Map();
 
 const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => s).join('|')})\\)$`);

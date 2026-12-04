@@ -11,7 +11,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * mermaid\@12 on accept/reject, over the lexer gate's corpus. A source whose only error is having no
  * plot (v12 found it at render, not in its grammar) is compared on accept/reject only. Nothing is
  * left out: both sides lex the text v12's preprocessing left (an unclosed `%%{` cut as v12 cut
- * it, D877).
+ * it, D880).
  */
 describe('xychart grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

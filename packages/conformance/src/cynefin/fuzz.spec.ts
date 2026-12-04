@@ -30,7 +30,7 @@ const capture = loadCapture('cynefin');
  *   whole `%%{…}%%`.
  * Any other directive is compared: a closed one on one line (the "mid-line directive eats its
  * newline" quirk), and one that no later `}%%` closes, which core reads as v12's regex did
- * (D877).
+ * (D880).
  *
  * A mutant that holds a `#name;` core cannot decode is exempt too: v13 keeps the name as written
  * where v12 made it `&name;` (D561, `hasUnknownEntityName`).

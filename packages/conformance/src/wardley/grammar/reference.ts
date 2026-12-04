@@ -24,7 +24,7 @@ import { grammarTokens, parserTokens, wardleyGrammar } from './wardley-grammar.t
 
 /**
  * The cases with an unclosed `%%{` directive, left out of the sentence model (`capture.ts`). The
- * differential compares them: core reads them as v12 did (D877).
+ * differential compares them: core reads them as v12 did (D880).
  */
 export const UNCLOSED_DIRECTIVES = [
   'wardley-cases/unclosed-directive',

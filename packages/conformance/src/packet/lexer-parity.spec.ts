@@ -32,7 +32,7 @@ import { packetGateCorpus } from './corpus.ts';
  *
  * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source): none. The
  * unclosed `%%{` directives of the cases are compared too: core gives them the span v12's
- * directive regex removed (D877).
+ * directive regex removed (D880).
  */
 const EXCLUDED: ReadonlyMap<string, string> = new Map();
 /**

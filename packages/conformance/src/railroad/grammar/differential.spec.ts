@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * from the notation's grammar file and its hand-written parser agree on accept/reject and on the
  * AST shape (statement types and source ranges), and the grammar agrees with mermaid\@12 on
  * accept/reject, over the lexer gates' corpus routed to the notation, unclosed directives
- * included (D877).
+ * included (D880).
  */
 describe.each(NOTATIONS)('railroad grammar differential (%s)', (notation) => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

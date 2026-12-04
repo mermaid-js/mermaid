@@ -11,7 +11,7 @@ import { gateLexer } from './lexer-gate.ts';
  *
  * Excluded ({@link EXCLUDED}): nothing. `railroad-cases/directive-in-line-unclosed`, a `%%{`
  * after a rule that is never closed, is compared in every variant: core's preprocess gives it
- * the span v12's directive regex removed (D877).
+ * the span v12's directive regex removed (D880).
  *
  * Routed by core's preprocess but never lexed by v12 ({@link NOT_REACHED}):
  * `railroad-cases/header-empty-front-matter` as written and as CRLF, an empty `---\n---` front

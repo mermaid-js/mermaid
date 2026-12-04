@@ -35,7 +35,7 @@
     "id": "usecase-cases/directive-unclosed-in-line (CR cut by a directive)",
     "inputHash": "sha256:1354ac3751f52d32",
     "kind": "accept",
-    "reason": "Cut after a CR by an added `%%{init: {}}%%`, core reads the unclosed `%%{` and that directive as one directive and removes both, so the rest parses; v12's directive regex ended the `%%{` after its word argument (`%%{ not a `), removed the added directive by itself and rejected the `directive` left (core's meaning of unclosed, no `}%%` anywhere after the opener, kept by D877; #562's lexer gate excludes the same copy).",
+    "reason": "Cut after a CR by an added `%%{init: {}}%%`, core reads the unclosed `%%{` and that directive as one directive and removes both, so the rest parses; v12's directive regex ended the `%%{` after its word argument (`%%{ not a `), removed the added directive by itself and rejected the `directive` left (core's meaning of unclosed, no `}%%` anywhere after the opener, kept by D880; #562's lexer gate excludes the same copy).",
     "owner": "#563",
     "since": "2026-11-09"
   },

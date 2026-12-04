@@ -61,6 +61,8 @@ export interface FlowVertex {
   constraint?: string;
   /** `@{ x, y }`: the pinned top-left corner in pixels (D784). */
   pin?: PinValues;
+  /** Every `@{ … }` key the vertex was given, later blocks over earlier ones (v12 `metadata`). */
+  metadata?: YamlMap;
   assetWidth?: number;
   assetHeight?: number;
   /** A folded embedded block (`id@{ view: collapsed }`, #670): drawn without its diagram. */
@@ -279,6 +281,7 @@ export class FlowBuilder extends FlowBuilderBase<
     this.applyParts(vertex, at, parts);
 
     if (doc === undefined) return;
+    vertex.metadata = { ...vertex.metadata, ...doc };
     this.vertexShape(vertex, doc, at);
     applyVertexDoc(vertex, doc);
     this.vertexPin(vertex, doc, at);

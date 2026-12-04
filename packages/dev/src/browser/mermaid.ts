@@ -7,8 +7,8 @@
  * with `setUpDevMermaid(createMermaid())`, so the explorer draws what the e2e page draws (#391).
  *
  * It also tells the Dev Explorer what this build supports, so its selectors offer nothing
- * else: `devThemes` (the shipped themes plus `auto`) and `devLayouts` (the built-in engine
- * plus every loader in `devLayoutLoaders`). Register a new layout engine here.
+ * else: `devThemes` (the shipped themes plus `auto`) and `devLayouts` (the built-in engine, the
+ * `grid` engine, plus every loader in `devLayoutLoaders`). Register a new layout engine here.
  *
  * The server builds it with `__MERMAID_BENCH__` = true, so `@mermaid-js/core/timing` is on: the
  * Profile tab installs a clock with `installStageClock` and reads per-stage times. One bundle
@@ -36,5 +36,12 @@ export const setUpDevMermaid = (instance: Mermaid): Promise<void> =>
 /** The `theme` values this build ships, plus `auto`. */
 export const devThemes: readonly string[] = [...THEME_NAMES, 'auto'];
 
-/** The `layout` values this build renders with: `layered` (core's) and the registered ones. */
-export const devLayouts: readonly string[] = ['layered', ...devLayoutLoaders.map((l) => l.name)];
+/**
+ * The `layout` values this build renders with: `layered` and `grid` (core's; `mermaid` loads
+ * `grid` itself, D879) and the registered ones.
+ */
+export const devLayouts: readonly string[] = [
+  'layered',
+  'grid',
+  ...devLayoutLoaders.map((l) => l.name),
+];

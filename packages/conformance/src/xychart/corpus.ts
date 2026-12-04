@@ -165,7 +165,7 @@ export function spacedWords(source: string): boolean {
  * The generated variants for model parity (#508): every item of {@link xyChartGateCorpus} the
  * parity suite's corpus dirs and files do not list already, with ids `xychart-gate/<id>`, and
  * the statement orders of {@link xyChartOrderCorpus}; none with {@link spacedWords}. Those with
- * an unclosed `%%{` directive are in: core cuts one as v12's directive regex did (D877).
+ * an unclosed `%%{` directive are in: core cuts one as v12's directive regex did (D880).
  */
 export async function xyChartParityCorpus(): Promise<CorpusItem[]> {
   const listed = [...(await xyChartCorpus()), ...xyChartCases()];

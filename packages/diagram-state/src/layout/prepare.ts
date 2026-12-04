@@ -505,15 +505,25 @@ function layoutGraph(
   const mixed = new Set<string>();
   for (const x of [...nodes, ...groups.filter((g) => !g.region)])
     if (x.parent !== undefined && regionsOf.has(x.parent)) mixed.add(x.parent);
+  // Document order, for `grid` (D879): a composite sits among its sibling states, as in v12, and
+  // its regions follow it. Notes carry none, and come after.
+  const order = new Map<string, number>();
+  for (const st of model.states) {
+    order.set(st.id, order.size);
+    for (const r of regionsOf.get(st.id) ?? []) order.set(r, order.size);
+  }
   const graph: LayoutGraph = {
     direction: model.direction,
-    nodes: nodes.map((n) =>
-      layoutNode(
+    nodes: nodes.map((n) => {
+      const node = layoutNode(
         n,
         // Round shapes take every edge at the middle of a side.
         n.shape === 'start' || n.shape === 'end' || n.shape === 'choice' ? 0 : undefined
-      )
-    ),
+      );
+      const at = order.get(n.id);
+      if (at !== undefined) node.order = at;
+      return node;
+    }),
     groups: groups.map((g): LayoutGroup => {
       const group: LayoutGroup = {
         id: g.id,
@@ -521,6 +531,8 @@ function layoutGraph(
       };
       if (g.label.height > 0) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
+      const at = order.get(g.id);
+      if (at !== undefined) group.order = at;
       const d = groupDir.get(g.id);
       if (d) group.direction = d;
       return group;

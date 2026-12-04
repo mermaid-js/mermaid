@@ -25,7 +25,7 @@ const capture = loadCapture('usecase');
  * a later directive's `}%%` closes is one directive up to there for core, where v12's directive
  * regex ended it after its word argument, so v13 accepts the in-line case's copy cut by a
  * `%%{…}%%` after a CR, which v12 rejected (an unclosed `%%{` itself is read as v12 read it,
- * D877); and core's entity table, smaller than the HTML table a browser drew v12's
+ * D880); and core's entity table, smaller than the HTML table a browser drew v12's
  * `#name;` codes from, so a name outside it is not decoded, and stays `#name;` as written (D561),
  * also where no browser knew the name and v12 drew `&name;`.
  */
@@ -44,7 +44,7 @@ const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
 
 /**
  * No first error to compare: v13 accepts the copy cut by a directive (listed above). The other
- * copies of the in-line case have v12's first error where v12 had it (D877).
+ * copies of the in-line case have v12's first error where v12 had it (D880).
  */
 const OFFSET_LISTED = 'usecase-cases/directive-unclosed-in-line (CR cut by a directive)';
 

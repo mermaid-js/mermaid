@@ -26,7 +26,7 @@ const capture = loadCapture('treemap');
  *   v12 made it `&name;` (D561).
  *
  * The unclosed `%%{` directives of the corpus (`treemap-cases/unclosed-directive*`) agree: core
- * reads them as v12's directive regex did (D877), so no source is rejected by core alone now
+ * reads them as v12's directive regex did (D880), so no source is rejected by core alone now
  * and {@link CORE} is empty.
  */
 const CORE: ReadonlyMap<string, RegExp> = new Map();
