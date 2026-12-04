@@ -53,7 +53,7 @@
     "@changesets/cli": "^2.29.8",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint-community/regexpp": "^4.12.1",
-    "@eslint/js": "^9.26.0",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.62.1",
     "@types/estree": "^1.0.9",
     "@types/js-yaml": "^4.0.9",
@@ -62,9 +62,9 @@
     "cspell": "^9.3.2",
     "dotenv": "^17.4.2",
     "esbuild": "^0.25.12",
-    "eslint": "^9.26.0",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-no-only-tests": "^3.3.0",
+    "eslint-plugin-no-only-tests": "^3.4.0",
     "eslint-plugin-sonarjs": "^4.2.2",
     "eslint-plugin-tsdoc": "^0.5.4",
     "eslint-plugin-unicorn": "^79.0.0",
@@ -77,7 +77,7 @@
     "prettier": "^3.6.2",
     "tsx": "^4.20.6",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.38.0",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.11"
   }
 }
