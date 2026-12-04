@@ -200,6 +200,7 @@ function sidebarSyntax() {
         syntaxItem('Ishikawa', 'ishikawa'),
         syntaxItem('Wardley', 'wardley'),
         syntaxItem('Cynefin', 'cynefin'),
+        syntaxItem('Marble', 'marble'),
         syntaxItem('TreeView', 'treeView'),
         syntaxItem('Agentflow', 'agentflow'),
       ],

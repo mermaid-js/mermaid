@@ -121,7 +121,7 @@ You can set this attribute to base the seed on a static string.
 
 > `optional` **dompurifyConfig**: `Config`
 
-Defined in: [packages/mermaid/src/config.type.ts:407](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L407)
+Defined in: [packages/mermaid/src/config.type.ts:408](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L408)
 
 ---
 
@@ -315,7 +315,7 @@ See <https://developer.mozilla.org/en-US/docs/Web/CSS/font-family>
 
 > `optional` **fontSize**: `number`
 
-Defined in: [packages/mermaid/src/config.type.ts:409](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L409)
+Defined in: [packages/mermaid/src/config.type.ts:410](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L410)
 
 ---
 
@@ -482,11 +482,19 @@ Defines which main look to use for the diagram.
 
 ---
 
+### marble?
+
+> `optional` **marble**: `MarbleDiagramConfig`
+
+Defined in: [packages/mermaid/src/config.type.ts:406](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L406)
+
+---
+
 ### markdownAutoWrap?
 
 > `optional` **markdownAutoWrap**: `boolean`
 
-Defined in: [packages/mermaid/src/config.type.ts:410](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L410)
+Defined in: [packages/mermaid/src/config.type.ts:411](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L411)
 
 ---
 
@@ -554,7 +562,7 @@ Defined in: [packages/mermaid/src/config.type.ts:401](https://github.com/mermaid
 
 > `optional` **railroad**: `RailroadDiagramConfig`
 
-Defined in: [packages/mermaid/src/config.type.ts:406](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L406)
+Defined in: [packages/mermaid/src/config.type.ts:407](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L407)
 
 ---
 
@@ -626,7 +634,7 @@ Defined in: [packages/mermaid/src/config.type.ts:384](https://github.com/mermaid
 
 > `optional` **suppressErrorRendering**: `boolean`
 
-Defined in: [packages/mermaid/src/config.type.ts:416](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L416)
+Defined in: [packages/mermaid/src/config.type.ts:417](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L417)
 
 Suppresses inserting 'Syntax error' diagram in the DOM.
 This is useful when you want to control how to handle syntax errors in your application.
@@ -643,7 +651,7 @@ Defined in: [packages/mermaid/src/config.type.ts:377](https://github.com/mermaid
 
 ### theme?
 
-> `optional` **theme**: `"default"` | `"base"` | `"dark"` | `"forest"` | `"neutral"` | `"neo"` | `"neo-dark"` | `"redux"` | `"redux-dark"` | `"redux-color"` | `"redux-dark-color"` | `"null"`
+> `optional` **theme**: `"base"` | `"default"` | `"dark"` | `"forest"` | `"neutral"` | `"neo"` | `"neo-dark"` | `"redux"` | `"redux-dark"` | `"redux-color"` | `"redux-dark-color"` | `"null"`
 
 Defined in: [packages/mermaid/src/config.type.ts:86](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L86)
 
@@ -712,7 +720,7 @@ Defined in: [packages/mermaid/src/config.type.ts:404](https://github.com/mermaid
 
 > `optional` **wrap**: `boolean`
 
-Defined in: [packages/mermaid/src/config.type.ts:408](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L408)
+Defined in: [packages/mermaid/src/config.type.ts:409](https://github.com/mermaid-js/mermaid/blob/master/packages/mermaid/src/config.type.ts#L409)
 
 ---
 
