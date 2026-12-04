@@ -62,7 +62,7 @@ v13/docs/                  requirements, design, decisions, migration notes, ref
 - **Add files instead of editing shared lists.** A diagram type is found from its own files; see [shared-files.md](v13/docs/agents/port-diagram/shared-files.md).
 - **Timing tests assert ratios**, never absolute times.
 - **Escalate decisions.** If your change contradicts DESIGN, REQUIREMENTS or a D-id, or changes a v12 default or v12 semantics, stop and ask the maintainer. An answer becomes a new decision file, `v13/docs/decisions/D<n>.md` (D636). Never add a row to DECISIONS.md.
-- **Never loosen a gate** (a size or speed limit, a lint rule, a test bar, a workflow) to make a change pass. Report the failure instead.
+- **Never loosen a gate** (a size or speed limit, a lint rule, a test bar, a workflow) to make a change pass. Report the failure instead. A size budget the maintainer approves is set as in [DESIGN §14, "Setting a budget"](v13/docs/DESIGN.md#14-performance-plan-r-perf).
 
 ## Commands
 

@@ -851,6 +851,8 @@ A Playwright/Argos baseline on a curated subset: per shape, per edge type, per t
 
 **Size budgets (M3.5, D160, D161).** Both limits live in one committed file, [`packages/mermaid/size-budget.json`](../../packages/mermaid/size-budget.json) (gzip level 9), and every check reads them from there (`readSizeBudget` in `packages/bench/src/size-budget.ts`); no spec or gate hard-codes a number.
 
+**Setting a budget.** A raise needs the maintainer's approval and is set to the size CI measured: `actual` of gate `size` or `core-size` in the CI run's `bench-report/pr.json` artifact, or the `cdn-build.spec.ts` assertion for core. A local reading differs from CI by a few bytes either way, and the fetched size moves by about ±4 B between builds as chunk hashes change, so a budget set from a local reading fails in CI. When a size gate fails on a PR whose diff cannot change the bundle, the base is over: read the latest push run on `mermaid-v13` before asking for bytes.
+
 | Budget | What is measured | Limit (gz) | Enforced by |
 | --- | --- | --- | --- |
 | `loaded`, R-PERF-1 (D160, D311, D312, D553, D567, D559, D583, D600, D651, D653, D660, D661, D669, D670, D671, amends D10) | Core + flowchart as a browser page loads them for one flowchart render: the bench runner renders a two-node flowchart after `initialize` and then reads the fetched resources (report `source: 'loaded'`; the static entry + flowchart-chunk closure is only a fallback) | 158 KB | bench gate `size` |
