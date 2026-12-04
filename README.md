@@ -24,6 +24,19 @@ Generate diagrams from Markdown-like text.
 Try Live Editor previews of future releases: <a href="https://develop.git.mermaid.live/" title="Try the mermaid version from the develop branch.">Develop</a> | <a href="https://next.git.mermaid.live/" title="Try the mermaid version from the next branch.">Next</a>
 </p>
 
+## Mermaid v13: the code has moved
+
+Mermaid v13 is a rewrite of Mermaid, and its code is now in this repository. It accepts the same diagram syntax as v12. It renders without a browser DOM, so it runs in Node, Deno, web workers and browsers, and the same input always gives the same output.
+
+The layout of the repository changed with it. The code used to be in one package, `packages/mermaid`. It is now split into many packages under `packages/`: `core`, one `diagram-<type>` package for each diagram type, and optional plugins and layout engines. If you have a fork, a branch or an open pull request from before the change, the files it touches have moved.
+
+- [Repository layout](./packages/docs/community/repo-layout.md): which folder is what
+- [Architecture](./packages/docs/community/architecture.md): how a diagram goes from text to output
+- [Contributing guide](./packages/docs/community/contributing.md): how to set up, what to run, and how to send a pull request
+- [Plugin maker's guide](./packages/docs/community/plugin-makers-guide.md): how to add a diagram type, a layout engine or an extension of your own
+
+Pull requests go to the `develop` branch, as before. To install v13, see the [`mermaid` package README](./packages/mermaid/README.md). Questions and feedback are welcome in [this discussion](https://github.com/orgs/mermaid-js/discussions/8685).
+
 <br>
 <br>
 

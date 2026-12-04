@@ -1,571 +1,192 @@
 ---
-description: 'The Mermaid contributing guide: set up the development environment, run tests, follow code conventions, and submit pull requests and documentation.'
+description: 'The Mermaid contributing guide: set up the development environment, run the checks, and send a pull request.'
 ---
 
-# Mermaid Contributing Guide
+# Contributing to Mermaid
 
-You decided to take part in the development? Welcome!
+This guide takes you from a fresh clone to a merged pull request. It covers the set-up, the rules the code must keep, the checks to run, and what happens after you open the pull request.
 
-We are trying to make our guidelines for you as explicit and detailed as possible.
+Three other documents go with it:
 
-## Initial Setup
+- [Repository layout](./repo-layout.md) says which folder is what.
+- [Architecture](./architecture.md) explains how a diagram goes from text to output.
+- [Testing](./testing.md) describes the kinds of test and when each is needed.
 
-Initial setup consists of 3 main steps:
+## Before you start
 
-```mermaid-nocode
-flowchart LR
-  source --> requirements --> setup
+- **A bug fix** needs no permission. If there is an issue for the bug, say in the issue that you are working on it. If there is none, open one or describe the bug in the pull request.
+- **A new feature, new syntax or a new diagram type** starts as an issue. Agree the syntax and the behaviour with the maintainers before you write code. The issue templates for a [diagram proposal](https://github.com/mermaid-js/mermaid/issues/new?template=diagram_proposal.yml) and a [syntax proposal](https://github.com/mermaid-js/mermaid/issues/new?template=syntax_proposal.yml) ask the questions that matter.
+- **Not sure where to begin?** Ask in [Discord](https://discord.gg/sKeNQX4Wtj) or in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions).
 
-  source[Get the Source Code]
-  requirements[Install the Requirements]
-  setup[Install Packages]
-```
+## Set up
 
-### Get the Source Code
+You need [Node.js](https://nodejs.org) 22.12 or newer and [pnpm](https://pnpm.io). The file `.node-version` names the Node version that CI uses. The `packageManager` field in `package.json` names the pnpm version; `corepack enable` makes that version available.
 
-In GitHub, you first [**fork a mermaid repository**](https://github.com/mermaid-js/mermaid/fork) when you are going to make changes and submit pull requests.
+1. Fork [mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) and clone your fork.
+2. Install the dependencies:
 
-Then you **clone** a copy to your local development machine (e.g. where you code) to make a copy with all the files to work with.
+   ```bash
+   pnpm install
+   ```
 
-```tip
-[Here is a GitHub document that gives an overview of the process](https://docs.github.com/en/get-started/quickstart/fork-a-repo).
-```
+3. Check that the tests pass:
 
-```bash
-git clone git@github.com/your-fork/mermaid
-```
+   ```bash
+   pnpm test
+   ```
 
-Once you have cloned the repository onto your development machine, change into the `mermaid` project folder (the top level directory of the mermaid project repository)
+4. Start the development server. It opens the diagram explorer, which shows every test diagram in the repository and renders your changes as you save:
 
-```bash
-cd mermaid
-```
+   ```bash
+   pnpm dev
+   ```
 
-### Install Requirements
+No build step is needed for any of this. The packages run from their TypeScript sources.
 
-We support **development within Docker** environment along with **host setup**. You may choose it up to your preferences.
+## Create a branch
 
-**Host**
-
-These are the tools we use for working with the code and documentation:
-
-- [Node.js](https://nodejs.org/en/).
-- [pnpm](https://pnpm.io/) package manager.
-
-The following commands must be sufficient enough to start with:
+Base your branch on `develop`. Name it after the kind of change and the issue:
 
 ```bash
-curl -fsSL https://get.pnpm.io/install.sh | sh -
-pnpm env use --global 20
+git switch -c fix/1234_arrowhead-on-dotted-edge develop
 ```
 
-You may also need to reload `.shrc` or `.bashrc` afterwards.
+Use `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix.
 
-**Docker**
+## Rules the code must keep
 
-[Install Docker](https://docs.docker.com/engine/install/). And that is pretty much all you need.
+Most of these are enforced by ESLint or by a check in CI. Each one protects a property of the library that users depend on.
 
-Optionally, to run GUI (Cypress) within Docker you will also need an X11 server installed.
-You might already have it installed, so check this by running:
+| Rule | Reason |
+| --- | --- |
+| `core` imports no other package. `shared` imports only `core`. A `diagram-<type>` package imports only `core` and `shared`, and never another diagram package. | Each diagram type loads on its own. An import between two types would make a page that renders one download both. |
+| `core`, `shared` and the diagram packages use no browser global and no `node:` module. | The same code renders in Node, in a web worker and in a browser. |
+| The same packages never read the clock. The current time arrives as a parameter. | The same input must always give the same output. |
+| No global configuration and no `console`. The configuration arrives as an argument, and a problem is reported as a diagnostic. | Two Mermaid instances on one page must not affect each other, and the caller decides what to do with a problem. |
+| A renderer produces SVG through the SVG writer and never by joining strings. | The writer escapes every value. This is what keeps untrusted diagram text out of the markup. |
+| A diagram package never tests which theme is active. Every difference between themes is a theme variable. | A new theme then works with every diagram type without changing any of them. |
+| No top-level `let` or `var` in a diagram, plugin or layout package. | Module state survives between renders and leaks between instances. |
+| Code that a second diagram type needs moves to `packages/shared`. It is not copied. | A fix then reaches every type that uses it. |
+| No `enum`. Use a union type. Import types with `import type`. | An enum produces runtime code. A union type and a type import do not. |
+| Files in a `generated/` folder are never edited by hand. Change the source and run `pnpm regen`, then commit what it writes. | The next run of the generator would discard a manual edit. |
+
+The repository also limits function length, nesting and complexity. Code that already broke these limits is listed in `eslint-suppressions.json`. New code must keep them; do not add entries to that file.
+
+Ask in the issue before you add a runtime dependency to a published package. The published packages have no third-party runtime dependencies, and `pnpm check:deps` enforces that.
+
+## Write tests
+
+A change in behaviour comes with a test that fails without it. Tests are `*.spec.ts` files beside the source and run in plain Node. Test through the public API, `createMermaid().render()`, unless the area has a narrower entry point of its own.
+
+A change in rendered output must be visible in a diagram under `e2e/diagrams/<type>/`. Often an existing one already shows it. [Testing](./testing.md) explains how to find out, and when to add a new one.
+
+## Run the checks
+
+While you work on one package, run its own checks. They take well under a minute. This example is for the pie diagram; replace `pie` with your type:
 
 ```bash
-echo $DISPLAY
+pnpm vitest run packages/diagram-pie            # the package's tests
+pnpm vitest run packages/conformance/src/pie    # compatibility tests for that type
+pnpm --filter @mermaid-js/diagram-pie typecheck
+pnpm eslint --quiet packages/diagram-pie
 ```
 
-If the `$DISPLAY` variable is not empty, then an X11 server is running. Otherwise you may need to install one.
+For another package, use its folder and its name, for example `pnpm vitest run packages/core` and `pnpm --filter @mermaid-js/core typecheck`.
 
-### Install Packages
-
-**Host**
-
-Install packages:
+The full set is slower and is what CI runs:
 
 ```bash
-pnpm install
+pnpm check:static     # ESLint, Prettier, spelling, unused code, types, dependency and licence checks
+pnpm test             # every unit test
+pnpm check            # both of the above
 ```
 
-**Docker**
+`git push` runs a hook that checks the files your push changes. It takes about a minute. It does not run the unit tests or the build, so run `pnpm test` yourself before you push a change to code that several packages use.
 
-For development using Docker there is a self-documented `run` bash script, which provides convenient aliases for `docker compose` commands.
+## Add a changeset
 
-Make sure that `./run` script is executable:
+A pull request that changes a published package adds a changeset. The changeset becomes the line in the changelog.
 
 ```bash
-chmod +x run
+pnpm changeset
 ```
 
-```tip
-To get detailed help simply type `./run` or `./run help`.
+- **Packages:** choose the packages whose code you changed. Do not add the packages that depend on them; that happens automatically.
+- **Bump type:** `patch` for a fix, `minor` for a new feature. Never `major`.
+- **Summary:** one line written for users, for example "Fix arrowheads on dotted edges".
 
-It also has short _Development quick start guide_ embedded.
-```
+A change to tests, documentation, tools or a private package needs no changeset. Never edit a `version` field or a `CHANGELOG.md` by hand.
 
-Then install packages:
+## Size and speed budgets
+
+Mermaid is loaded on a very large number of pages, so the size of the bundle and the time to render are treated as features. Both have limits, and CI measures every pull request against them.
+
+- **Size.** The code that loads before any diagram is drawn has a size limit, and so does that code together with one diagram type. The limits are in `packages/mermaid/size-budget.json`. This is why `core` contains only what every diagram needs, and why diagram types, layout engines and plugins load when they are first used.
+- **Speed.** The test diagrams are rendered and the work is compared with the base branch. For a branch of this repository the result is posted as a comment on the pull request. For a fork it is in the job's report.
+
+If your change goes over a limit, the `Bench gates` job fails and its report shows by how much. Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
+
+## Structural checks
+
+[fallow](https://fallow.tools) checks the structure of a change: unused code, import cycles, the package boundaries, duplication and complexity. The `Structural audit` job runs it on every pull request. It looks only at the files your change touches and fails only on findings that your change introduces.
+
+Run it before you push:
 
 ```bash
-./run pnpm install
+pnpm exec fallow audit --base origin/develop   # what CI runs
+pnpm exec fallow explain <issue-type>          # what a finding means and how to fix it
 ```
 
-### Verify Everything Works
+| Finding | What it means | The fix |
+| --- | --- | --- |
+| Unused file, export or type | Nothing reachable from a package entry uses it | Delete it. An export that only users of the package need belongs in the package's public entry, `src/index.ts` |
+| Unlisted or unused dependency | `package.json` and the imports disagree | Declare what you import and remove what you do not |
+| Circular dependency | Modules or packages import each other in a loop | Move the shared part into a module that both can import |
+| Boundary violation | An import crosses a package boundary that the rules above forbid | Import through the allowed package, or move the code |
+| Complexity | A function is too complex, or complex and poorly tested | Split it, or test it |
+| Duplication | The same block of code is in more than one place | Share it. Between diagram packages, that means `packages/shared` |
 
-This step is optional, but it helps to make sure that everything in development branch was OK before you started making any changes.
+Fix the finding. A `// fallow-ignore-next-line <issue-type>` comment is only for a false positive, with the reason on the line above it. Do not edit the files in `.fallow-baseline/` or the thresholds in `.fallowrc.json`; ask a maintainer if you believe one is wrong.
 
-You can run the `test` script to verify that pnpm is working _and_ that the repository has been cloned correctly:
+## Send the pull request
 
-**Host**
+1. Push your branch to your fork and open a pull request against `develop`.
+2. Open it as a **draft** while you are still working on it. A draft tells the maintainers that it is not ready for review.
+3. Fill in the template. Link the issue with `Resolves #<issue number>`. If the pull request fixes only part of an issue, write `Part of #<issue number>`, so that merging does not close the issue.
+4. If the change alters how any diagram looks, say which diagrams changed and why.
+5. When the work is finished and CI is green, mark the pull request **ready for review**.
 
-```bash
-pnpm test
-```
+## What CI checks
 
-**Docker**
+Every pull request runs the following. [Testing](./testing.md) describes each in more detail.
 
-```bash
-./run pnpm test
-```
+| Check | What it covers |
+| --- | --- |
+| Lint and static checks | ESLint, Prettier, spelling, unused code, the dependency and licence rules |
+| Typecheck and build | Every package compiles and builds |
+| Unit tests | Every `*.spec.ts`, including the compatibility tests against v12 |
+| Structural audit | The fallow checks described above |
+| Bench gates | The size and speed budgets |
+| Browser specs | The behaviour of the library in a real browser |
+| Visual baseline | Screenshots of the diagrams your change alters, compared with the base branch |
 
-The `test` script and others are in the top-level `package.json` file.
+A pull request that changes only documentation runs the lint job and little else.
 
-All tests should run successfully without any errors or failures.
+The visual comparison does not fail the pull request. It produces a set of changed images that a maintainer reviews. Before you mark the pull request ready, open the visual report linked from the checks and make sure your change explains every image in it. An image that changed for a reason you cannot explain is a bug to find, not a difference to accept.
 
-```note
-You might see _lint_ or _formatting_ warnings. Those are ok during this step.
-```
+## Review and merge
 
-## Workflow
+A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch; do not open a new pull request. To pick up changes from `develop`, merge `develop` into your branch.
 
-Contributing process is very simple and straightforward:
+The maintainers merge the pull request. Your change is then part of the next release.
 
-```mermaid-nocode
-  flowchart LR
+## Contributing documentation
 
-  branch --> changes --> submit
-  branch[Checkout a New Branch]
-  changes[Make Changes]
-  submit[Submit a PR]
-```
+The user documentation is Markdown in [`packages/docs`](../). Edit the file and send a pull request as for code. A documentation change needs no changeset.
 
-Mermaid uses a [Git Flow](https://guides.github.com/introduction/flow/)–inspired approach to branching.
+The documentation site is not built from this folder at the moment, so there is no local preview. GitHub renders the Markdown, including the Mermaid diagrams in it, which is enough to check most changes.
 
-Development is done in the `develop` branch.
+## Questions and security
 
-```mermaid-nocode
----
-config:
-  gitGraph:
-    mainBranchName: develop
----
-gitGraph LR:
-  commit
-  commit
-  branch "docs/2910_update-guidelines" order: 1
-  commit
-  commit
-  commit
-  checkout develop
-  merge "docs/2910_update-guidelines"
-  commit
-```
-
-To prepare a new version for release the maintainers create a `release/vX.X.X` branch from `develop` for testing. Once the release happens we add a tag to the `release` branch and merge it with `master`. The live product and on-line documentation are what is in the `master` branch.
-
-## Checkout a New Branch
-
-```tip
-All new work should be based on the `develop` branch.
-```
-
-Make sure you have the most up-to-date version of the `develop` branch.
-
-Check out the `develop` branch, then `fetch` or `pull` to update it:
-
-```bash
-git checkout develop
-git fetch # or `git pull`
-```
-
-Create a new branch for your work:
-
-```bash
-git checkout -b docs/2910_update-contributing-guidelines
-```
-
-We use the following naming convention for branches:
-
-```txt
-[feature | bug | chore | docs]/[issue number]_[short-description]
-```
-
-You can always check current [configuration of labelling and branch prefixes](https://github.com/mermaid-js/mermaid/blob/develop/.github/pr-labeler.yml)
-
-- The first part is the **type** of change: a `feature`, `bug`, `chore`, `docs`
-- followed by a **slash** (`/`),which helps to group like types together in many git tools
-- followed by the **issue number**, e.g. `2910`
-- followed by an **underscore** (`_`)
-- followed by a **short description** with dashes (`-`) or underscores (`_`) instead of spaces
-
-```mermaid-nocode
-flowchart LR
-  feature --> slash
-  bug --> slash
-  chore --> slash
-  docs --> slash
-  slash --> 2945 --> underscore
-  slash --> 1123 --> underscore
-  underscore --> short_description_1
-  underscore --> short_description_2
-
-  underscore["_"]
-  slash["/"]
-
-  short_description_1["state-diagram-new-arrow-florbs"]
-  short_description_2["fix_random_ugly_red_text"]
-```
-
-If your work is specific to a single diagram type, it is a good idea to put the diagram type at the start of the description. This will help us keep release notes organized by a diagram type.
-
-```note
-A new feature described in issue 2945 that adds a new arrow type called 'florbs' to state diagrams
-
-`feature/2945_state-diagram-new-arrow-florbs`
-```
-
-```tip
-A bug described in issue 1123 that causes random ugly red text in multiple diagram types
-
-`bug/1123_fix_random_ugly_red_text`
-```
-
-## Contributing Code
-
-Code is the heart of every software project. We strive to make it better. Who if not us?
-
-### Where is the Code Located?
-
-The core of Mermaid is located under `packages/mermaid/src`.
-
-### Building Mermaid Locally
-
-**Host**
-
-```bash
-pnpm run build
-```
-
-**Docker**
-
-```bash
-./run build
-```
-
-This will build the Mermaid library and the documentation site.
-
-### Running Mermaid Locally
-
-**Host**
-
-```bash
-pnpm run dev
-```
-
-**Docker**
-
-```bash
-./run dev
-```
-
-After starting the dev server open <http://localhost:9000> in your browser.
-
-Now you are ready to make your changes!
-
-Note: By default, the Mermaid service will run on port 9000. To use a different port, change the environment variable `MERMAID_PORT` in the file `.env`. You should only need to do this if you are using port 9000 to run other projects.
-
-### Make Changes
-
-Have a look at <http://localhost:9000>. There is a list of demos that can be used to see and test your changes.
-
-If you need a specific diagram, you can duplicate the `example.html` file in `/demos/dev` and add your own mermaid code to your copy.
-
-That will be served at <http://localhost:9000/dev/your-file-name.html>.
-After making code changes, the dev server will rebuild the mermaid library and automatically reload the page.
-
-Edit files in `packages/mermaid/src` as required.
-
-### Write Tests
-
-Tests ensure that each function, module, or part of code does what it says it will do. This is critically important when other changes are made to ensure that existing code is not broken (no regression).
-
-Just as important, the tests act as _specifications:_ they specify what the code does (or should do).
-Whenever someone is new to a section of code, they should be able to read the tests to get a thorough understanding of what it does and why.
-
-If you are fixing a bug, you should add tests to ensure that your code has actually fixed the bug, to specify/describe what the code is doing, and to ensure the bug doesn't happen again.
-(If there had been a test for the situation, the bug never would have happened in the first place.)
-You may need to change existing tests if they were inaccurate.
-
-If you are adding a feature, you will definitely need to add tests. Depending on the size of your feature, you may need to add integration tests.
-
-#### Unit Tests
-
-Unit tests are tests that test a single function or module. They are the easiest to write and the fastest to run.
-
-Unit tests are mandatory for all code except the layout tests. (The layouts are tested with integration tests.)
-
-We use [Vitest](https://vitest.dev) to run unit tests.
-
-**Host**
-
-You can use the following command to run the unit tests:
-
-```sh
-pnpm test
-```
-
-When writing new tests, it's easier to have the tests automatically run as you make changes. You can do this by running the following command:
-
-```sh
-pnpm test:watch
-```
-
-**Docker**
-
-When using Docker prepend your command with `./run`:
-
-```sh
-./run pnpm test
-```
-
-##### Testing the DOM
-
-One can use `jsdomIt` to test any part of Mermaid that interacts with the DOM, as long as it is not related to the layout.
-
-The function `jsdomIt` ([developed in utils.ts](https://github.com/mermaid-js/mermaid/blob/develop/packages/mermaid/src/tests/util.ts)) overrides `it` from `vitest`, and creates a pseudo-browser environment that works almost like the real deal for the duration of the test. It uses JSDOM to create a DOM, and adds objects `window` and `document` to `global` to mock the browser environment.
-
-> [!NOTE]
-> The layout cannot work in `jsdomIt` tests because JSDOM has no rendering engine, hence the pseudo-browser environment.
-
-Example :
-
-```typescript
-import { ensureNodeFromSelector, jsdomIt } from './tests/util.js';
-
-jsdomIt('should add element "thing" in the SVG', ({ svg }) => {
-  // Code in this block runs in a pseudo-browser environment
-  addThing(svg); // The svg item is the D3 selection of the SVG node
-  const svgNode = ensureNodeFromSelector('svg'); // Retrieve the DOM node using the DOM API
-  expect(svgNode.querySelector('thing')).not.toBeNull(); // Test the structure of the SVG
-});
-```
-
-They can be used to test any method that interacts with the DOM, including for testing renderers. For renderers, additional integration testing is necessary to test the layout though.
-
-#### Integration / End-to-End (E2E) Tests
-
-These test the rendering and visual appearance of the diagrams.
-
-This ensures that the rendering of that feature in the E2E will be reviewed in the release process going forward. Less chance that it breaks!
-
-To start working with the E2E tests:
-
-**Host**
-
-- Run `pnpm dev` to start the dev server
-- Start **Cypress** by running `pnpm cypress:open`
-
-**Docker**
-
-- Enable local connections for x11 server `xhost +local:`
-- Run `./run pnpm dev` to start the dev server
-- Start **Cypress** by running `./run pnpm cypress:open --project .`
-
-The rendering tests are very straightforward to create. There is a function `imgSnapshotTest`, which takes a diagram in text form and the mermaid options, and it renders that diagram in Cypress.
-
-When running in CI it will take a snapshot of the rendered diagram and compare it with the snapshot from last build and flag it for review if it differs. When the changes in PR only apply to specific diagrams, only the rendering tests for those diagrams will be run in CI. If a change is not related to a specific diagram, the full test-suite will be run.
-
-This is what a rendering test looks like:
-
-```js
-it('should render forks and joins', () => {
-  imgSnapshotTest(
-    `
-    stateDiagram
-    state fork_state &lt;&lt;fork&gt;&gt;
-      [*] --> fork_state
-      fork_state --> State2
-      fork_state --> State3
-
-      state join_state &lt;&lt;join&gt;&gt;
-      State2 --> join_state
-      State3 --> join_state
-      join_state --> State4
-      State4 --> [*]
-    `,
-    { logLevel: 0 }
-  );
-});
-```
-
-<!-- **_[TODO - running the tests against what is expected in development. ]_** -->
-<!-- **_[TODO - how to generate new screenshots]_** -->
-
-### Update Documentation
-
-```tip
-Our documentation is managed in `packages/mermaid/src/docs`. Details on how to edit is in the [documentation section](#contributing-documentation)
-```
-
-If the users have no way to know that things have changed, then you haven't really _fixed_ anything for the users; you've just added to making Mermaid feel broken.
-Likewise, if users don't know that there is a new feature that you've implemented, it will forever remain unknown and unused.
-
-The documentation has to be updated for users to know that things have been changed and added!
-If you are adding a new feature, add `(v<MERMAID_RELEASE_VERSION>+)` in the title or description. It will be replaced automatically with the current version number when the release happens.
-
-eg: `# Feature Name (v<MERMAID_RELEASE_VERSION>+)`
-
-We know it can sometimes be hard to code _and_ write user documentation.
-
-Create another issue specifically for the documentation.
-You will need to help with the PR, but definitely ask for help if you feel stuck.
-When it feels hard to write stuff out, explaining it to someone and having that person ask you clarifying questions can often be 80% of the work!
-
-When in doubt, write up and submit what you can. It can be clarified and refined later. (With documentation, something is better than nothing!)
-
-## Contributing Documentation
-
-If it is not in the documentation, it's like it never happened. Wouldn't that be sad? With all the effort that was put into the feature?
-
-### Where is the Documentation Located?
-
-```warning
-DO NOT CHANGE FILES IN `/docs`
-
-The `docs` folder will be automatically generated when committing to `packages/mermaid/src/docs` and **should not** be edited manually.
-```
-
-Documentation is located in the [`packages/mermaid/src/docs`](https://github.com/mermaid-js/mermaid/tree/develop/packages/mermaid/src/docs) folder. Just pick the right section and start typing.
-
-The contents of [mermaid.js.org](https://mermaid.js.org/) are based on the docs from the `master` branch. Updates committed to the `master` branch are reflected in the [Mermaid Docs](https://mermaid.js.org/) once published.
-
-```mermaid
-flowchart LR
-  classDef default fill:#fff,color:black,stroke:black
-
-  source["Edit /packages/mermaid/src/docs"] -- automatic processing--> published["View /docs which will be published on Official Website"]
-```
-
-### Running the Documentation Website Locally
-
-**[The mermaid documentation site](https://mermaid.js.org/) is powered by [Vitepress](https://vitepress.vuejs.org/).**
-
-Start development server for the documentation site
-
-**Host**
-
-```bash
-pnpm --filter mermaid run docs:dev
-```
-
-or
-
-```bash
-cd packages/mermaid
-pnpm docs:dev
-```
-
-**Docker**
-
-```bash
-./run docs:dev
-```
-
-Open [http://localhost:3333/](http://localhost:3333/) in your browser.
-
-### Formatting
-
-The documentation is written in Markdown. To get acquainted with its syntax [see the GitHub Markdown help page](https://help.github.com/en/github/writing-on-github/basic-writing-and-formatting-syntax).
-
-You can use `note`, `tip`, `warning` and `danger` in triple backticks to add a note, tip, warning or danger box.
-
-```danger
-Do not use vitepress specific markdown syntax `::: warning` as it will not be processed correctly.
-```
-
-Here are a few examples:
-
-````markdown
-```note
-This is a note
-```
-
-```tip
-This is a tip
-```
-
-```warning
-This is a warning
-```
-
-```danger
-This is a danger alert
-```
-````
-
-```note
-This is a note
-```
-
-```tip
-This is a tip
-```
-
-```warning
-This is a warning
-```
-
-```danger
-This is a danger alert
-```
-
-### Navigation
-
-If you want to propose changes to how the documentation is _organized_, such as adding a new section or re-arranging or renaming a section, you must update the **sidebar navigation**, which is defined in [the vitepress config](https://github.com/mermaid-js/mermaid/blob/develop/packages/mermaid/src/docs/.vitepress/config.ts). The same goes for **topbar**.
-
-### Build Docs
-
-The content of `/docs` folder is built with GitHub Actions.
-
-```warning
-So as to allow automatic compilation of documentation pages you have to enable GitHub Actions on your fork first
-```
-
-## Submit your pull request
-
-````note
-Do not forget to push your changes
-
-```bash
-git push -u origin docs/2910_update-guidelines
-```
-````
-
-We make all changes via Pull Requests (PRs). Open a new one.
-
-Right now we are not following any strict rules about naming PRs. Give it a representative title and short description. There is also a [pull request template](https://github.com/mermaid-js/mermaid/blob/develop/.github/pull_request_template.md) which will help you with it.
-
-In case in its description contains a [magic comment](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue) your PR will be automatically attached to the issue:
-
-```markdown
-Resolves #<your issue ID here>
-```
-
-## Congratulations
-
-You have successfully submitted your improvements! What is next?
-
-- PRs will be reviewed by active maintainers, who will provide feedback and request changes as needed.
-- The maintainers will request a review from _knsv_, if necessary.
-- Once the PR is approved, the maintainers will merge the PR into the `develop` branch.
-- When a release is ready, the `release/x.x.x` branch will be created, extensively tested and knsv will be in charge of the release process.
-
-Thanks for you help!
-
-<!--- cspell:ignore florbs --->
+- For questions and suggestions, see [Questions and suggestions](./questions-and-suggestions.md).
+- To report a vulnerability, see [Security](./security.md). Do not open a public issue for it.
