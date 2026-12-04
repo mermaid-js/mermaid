@@ -1,4 +1,5 @@
 import { log } from './logger.js';
+import { refreshSvgBBox } from './rendering-util/refreshSvgBBox.js';
 
 /**
  * Applies d3 attributes
@@ -47,6 +48,9 @@ export const configureSvgSize = function (svgElem, height, width, useMaxWidth) {
 
 // TODO v11: Remove the graph parameter. It is not used.
 export const setupGraphViewbox = function (graph, svgElem, padding, useMaxWidth) {
+  // Re-attach the root <svg> so getBBox() does not return a stale aggregate box
+  // left over from resized html-label <foreignObject> children.
+  refreshSvgBBox(svgElem);
   const svgBounds = svgElem.node().getBBox();
   const sWidth = svgBounds.width;
   const sHeight = svgBounds.height;

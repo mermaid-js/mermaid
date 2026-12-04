@@ -9,6 +9,7 @@ import { getConfig, sanitizeText } from '../../../diagram-api/diagramAPI.js';
 import { createText } from '../../createText.js';
 import { select } from 'd3';
 import type { Requirement, Element } from '../../../diagrams/requirement/types.js';
+import { setForeignObjectSize } from '../../foreignObject.js';
 
 type TextAlignment = 'center' | 'start';
 
@@ -255,6 +256,7 @@ async function addText<T extends SVGGraphicsElement>(
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   // Center text and offset by yOffset

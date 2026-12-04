@@ -7,6 +7,7 @@ import { createText } from '../../createText.ts';
 import intersectRect from '../intersect/intersect-rect.js';
 import { styles2String, userNodeOverrides } from '../shapes/handDrawnShapeStyles.js';
 import { stampColorSlot } from '../../../diagrams/common/colorThemeGate.js';
+import { setForeignObjectSize } from '../../foreignObject.js';
 
 /**
  * Swimlane cluster shape (lane). Extracted from the shared clusters.js so the
@@ -63,6 +64,7 @@ export const swimlane = async (parent, node, { variant = 'swimlane' } = {}) => {
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   const padding = node.padding ?? 0;

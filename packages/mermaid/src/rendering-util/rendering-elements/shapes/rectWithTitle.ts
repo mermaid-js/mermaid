@@ -10,6 +10,7 @@ import { createRoundedRectPathD } from './roundedRectPath.js';
 import { log } from '../../../logger.js';
 import type { D3Selection } from '../../../types.js';
 import { getEffectiveHtmlLabels } from '../../../config.js';
+import { setForeignObjectSize } from '../../foreignObject.js';
 
 export async function rectWithTitle<T extends SVGGraphicsElement>(
   parent: D3Selection<T>,
@@ -48,6 +49,7 @@ export async function rectWithTitle<T extends SVGGraphicsElement>(
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
   log.info('Text 2', description);
   const textRows = description || [];
@@ -66,6 +68,7 @@ export async function rectWithTitle<T extends SVGGraphicsElement>(
   bbox = div.getBoundingClientRect();
   dv.attr('width', bbox.width);
   dv.attr('height', bbox.height);
+  setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   // }
 
   const halfPadding = (node.padding || 0) / 2;

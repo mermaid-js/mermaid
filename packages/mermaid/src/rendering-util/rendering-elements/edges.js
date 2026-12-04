@@ -3,6 +3,7 @@ import { getEffectiveHtmlLabels } from '../../config.js';
 import { log } from '../../logger.js';
 import { createText } from '../createText.js';
 import fastdom from '../fastdom.js';
+import { setForeignObjectSize } from '../foreignObject.js';
 import { computeLabelTransform } from '../labelTransform.js';
 import utils, { handleUndefinedAttr } from '../../utils.js';
 import {
@@ -124,6 +125,7 @@ export const insertEdgeLabel = async (elem, edge) => {
     transformBbox = bbox;
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   } else {
     // For SVG labels, use text element's bbox so the text is centered on the edge
     const textEl = select(labelElement).select('text').node();
@@ -172,6 +174,7 @@ export const insertEdgeLabel = async (elem, edge) => {
     }
     terminalLabels.get(edge.id).startLeft = startEdgeLabelLeft;
     setTerminalWidth(fo, edge.startLabelLeft, slBox);
+    setForeignObjectSize(fo, slBox.width, slBox.height);
     recordTerminalLabelSize(edge, 'startLeft', slBox);
   }
   if (edge.startLabelRight) {
@@ -200,6 +203,7 @@ export const insertEdgeLabel = async (elem, edge) => {
     }
     terminalLabels.get(edge.id).startRight = startEdgeLabelRight;
     setTerminalWidth(fo, edge.startLabelRight, slBox);
+    setForeignObjectSize(fo, slBox.width, slBox.height);
     recordTerminalLabelSize(edge, 'startRight', slBox);
   }
   if (edge.endLabelLeft) {
@@ -228,6 +232,7 @@ export const insertEdgeLabel = async (elem, edge) => {
     }
     terminalLabels.get(edge.id).endLeft = endEdgeLabelLeft;
     setTerminalWidth(fo, edge.endLabelLeft, slBox);
+    setForeignObjectSize(fo, slBox.width, slBox.height);
     recordTerminalLabelSize(edge, 'endLeft', slBox);
   }
   if (edge.endLabelRight) {
@@ -256,6 +261,7 @@ export const insertEdgeLabel = async (elem, edge) => {
     }
     terminalLabels.get(edge.id).endRight = endEdgeLabelRight;
     setTerminalWidth(fo, edge.endLabelRight, slBox);
+    setForeignObjectSize(fo, slBox.width, slBox.height);
     recordTerminalLabelSize(edge, 'endRight', slBox);
   }
   return labelElement;

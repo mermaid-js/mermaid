@@ -9,6 +9,7 @@ import { configureLabelImages } from '../../rendering-util/rendering-elements/sh
 import { evaluate, hasKatex } from '../common/common.js';
 import type { Node } from '../../rendering-util/types.js';
 import type { MermaidConfig } from '../../config.type.js';
+import { setForeignObjectSize } from '../../rendering-util/foreignObject.js';
 import type { D3Selection } from '../../types.js';
 
 // Creates the shapeSvg and inserts text
@@ -181,6 +182,7 @@ async function addText<T extends SVGGraphicsElement>(
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);
     dv.attr('height', bbox.height);
+    setForeignObjectSize(dv.node(), bbox.width, bbox.height);
   }
 
   // Center text and offset by yOffset

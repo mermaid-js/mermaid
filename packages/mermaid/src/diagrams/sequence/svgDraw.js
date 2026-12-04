@@ -8,6 +8,7 @@ import common, {
 } from '../common/common.js';
 import * as svgDrawCommon from '../common/svgDrawCommon.js';
 import { GLYPH_BAND_HEIGHT, actorLabelHeight, footerBands, headerBands } from './actorBands.js';
+import { setForeignObjectSize } from '../../rendering-util/foreignObject.js';
 
 export const ACTOR_TYPE_WIDTH = 18 * 2;
 
@@ -159,6 +160,7 @@ export const drawKatex = async function (elem, textData, msgModel = null) {
   const dim = divElem.node().getBoundingClientRect();
 
   textElem.attr('height', Math.round(dim.height)).attr('width', Math.round(dim.width));
+  setForeignObjectSize(textElem.node(), Math.round(dim.width), Math.round(dim.height));
 
   if (textData.class === 'noteText') {
     const rectElem = elem.node().firstChild;
