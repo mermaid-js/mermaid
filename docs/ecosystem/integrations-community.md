@@ -27,6 +27,8 @@ To add an integration to this list, see the [Integrations - create page](./integ
 
 ### Productivity tools
 
+- [Gee Mermaid Editor](https://gee.app/tools/mermaid-to-png/) - Renders diagrams entirely in the browser and exports PNG or SVG without uploading the diagram source.
+
 - [Atlassian Products](https://www.atlassian.com)
   - [Mermaid for Confluence](https://marketplace.atlassian.com/apps/1224722/mermaid-for-confluence?hosting=cloud&tab=overview)
   - [Mermaid Integration for Confluence](https://marketplace.atlassian.com/apps/1222792/mermaid-integration-for-confluence?hosting=cloud&tab=overview)
@@ -41,48 +43,78 @@ To add an integration to this list, see the [Integrations - create page](./integ
   - [Mermaid for Jira Cloud - Draw UML diagrams easily](https://marketplace.atlassian.com/apps/1223053/mermaid-for-jira-cloud-draw-uml-diagrams-easily?hosting=cloud&tab=overview)
   - [CloudScript.io Mermaid Addon](https://marketplace.atlassian.com/apps/1219878/cloudscript-io-mermaid-addon?hosting=cloud&tab=overview)
   - [Mermaid plus for Confluence](https://marketplace.atlassian.com/apps/1236814/mermaid-plus-for-confluence?hosting=cloud&tab=overview)
+
 - [Azure Devops](https://learn.microsoft.com/en-us/azure/devops/project/wiki/markdown-guidance?view=azure-devops#add-mermaid-diagrams-to-a-wiki-page) ✅
+
 - [Deepdwn](https://billiam.itch.io/deepdwn) ✅
+
 - [Doctave](https://www.doctave.com/) ✅
   - [Mermaid in Markdown code blocks](https://docs.doctave.com/components/mermaid) ✅
+
 - [Forgejo](https://forgejo.org/) ✅
+
 - [GitBook](https://gitbook.com)
   - [Mermaid Plugin](https://github.com/JozoVilcek/gitbook-plugin-mermaid)
   - [Markdown with Mermaid CLI](https://github.com/miao1007/gitbook-plugin-mermaid-cli)
+
 - [Gitea](https://gitea.io) ✅
+
 - [GitHub](https://github.com) ✅
   - [Using code blocks](https://github.blog/2022-02-14-include-diagrams-markdown-files-mermaid/) ✅
   - [GitHub action: Compile mermaid to image](https://github.com/neenjaw/compile-mermaid-markdown-action)
   - [GitHub Writer](https://github.com/ckeditor/github-writer)
   - [SVG diagram generator](https://github.com/SimonKenyonShepard/mermaidjs-github-svg-generator)
+
 - [GitLab](https://docs.gitlab.com/ee/user/markdown.html#diagrams-and-flowcharts) ✅
+
 - [Glim](https://github.com/NeoPanic/Glim) - macOS Markdown reader with built-in Mermaid diagram rendering. ✅
+
 - [GNU Octave](https://octave.org/) ✅
   - [octave_mermaid_js](https://github.com/CNOCTAVE/octave_mermaid_js) ✅
+
 - [HackMD](https://hackmd.io/c/tutorials/%2F%40docs%2Fflowchart-en#Create-more-complex-flowcharts) ✅
+
 - [JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
+
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
+
 - [Joplin](https://joplinapp.org) ✅
+
 - [LiveBook](https://livebook.dev) ✅
+
 - [Slidev](https://sli.dev) ✅
+
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
+
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
+
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
+
 - [Mermerd](https://github.com/KarnerTh/mermerd)
+
 - [Slab](https://slab.com) ✅
+
 - [Swimm](https://docs.swimm.io/features/diagrams-and-charts) ✅
+
 - [NotesHub](https://noteshub.app) ✅
+
 - [Notion](https://notion.so) ✅
+
 - [Observable](https://observablehq.com/@observablehq/mermaid) ✅
+
 - [Obsidian](https://help.obsidian.md/Editing+and+formatting/Advanced+formatting+syntax#Diagram) ✅
+
 - [Outline](https://docs.getoutline.com/s/guide/doc/diagrams-KQiKoT4wzK) ✅
+
 - [Redmine](https://redmine.org)
   - [Mermaid Macro](https://redmine.org/plugins/redmine_mermaid_macro)
   - [Markdown for mermaid plugin](https://github.com/jamieh-mongolian/markdown-for-mermaid-plugin)
   - [redmine-mermaid](https://github.com/styz/redmine_mermaid)
+
 - Visual Studio Code [Polyglot Interactive Notebooks](https://github.com/dotnet/interactive#net-interactive)
+
 - [Microsoft Loop](https://loop.cloud.microsoft) ✅
 
 ### LLM integrations
