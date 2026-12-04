@@ -26,6 +26,8 @@ To add an integration to this list, see the [Integrations - create page](./integ
 
 ### Productivity tools
 
+- [Gee Mermaid Editor](https://gee.app/tools/mermaid-to-png/) - Renders diagrams entirely in the browser and exports PNG or SVG without uploading the diagram source.
+
 - [Atlassian Products](https://www.atlassian.com)
   - [Mermaid for Confluence](https://marketplace.atlassian.com/apps/1224722/mermaid-for-confluence?hosting=cloud&tab=overview)
   - [Mermaid Integration for Confluence](https://marketplace.atlassian.com/apps/1222792/mermaid-integration-for-confluence?hosting=cloud&tab=overview)
