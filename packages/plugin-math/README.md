@@ -11,7 +11,7 @@ await mermaid.registerExternalDiagrams([math]); // installing the package alone 
 const { svg } = await mermaid.render('id', 'flowchart LR\n  A["$$x^2$$"] --> B');
 ```
 
-Install `@mermaid-js/plugin-math@v13-alpha` together with the newest `mermaid@v13-alpha`.
+Install `@mermaid-js/plugin-math@v13-beta` together with the newest `mermaid@v13-beta`.
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.

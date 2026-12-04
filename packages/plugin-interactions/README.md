@@ -30,7 +30,7 @@ JSON diagrams get a fold toggle: a click on a summary row (`{3 keys}`, `[2 items
 
 Binding is keyed on content: calling `bindFunctions` again with the same interactions adds nothing, and calling it with different ones replaces what was bound for that svg. `mount()` rebinds on every render. When one element holds several diagrams, each render binds only its own svg.
 
-Install `@mermaid-js/plugin-interactions@v13-alpha` together with the newest `mermaid@v13-alpha`.
+Install `@mermaid-js/plugin-interactions@v13-beta` together with the newest `mermaid@v13-beta`.
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.

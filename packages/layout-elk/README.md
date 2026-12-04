@@ -40,7 +40,7 @@ What differs from v12 is listed in MIGRATION.md under "ELK". Parity is with v12'
 
 Licence: MIT. elkjs is `EPL-2.0 OR GPL-3.0-or-later`; see `THIRD_PARTY_NOTICES`.
 
-Install `@mermaid-js/layout-elk@v13-alpha` together with the newest `mermaid@v13-alpha`.
+Install `@mermaid-js/layout-elk@v13-beta` together with the newest `mermaid@v13-beta`.
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.

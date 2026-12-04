@@ -14,7 +14,7 @@ Registering the plugin turns HTML labels on. `htmlLabels: false` turns them off,
 
 Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid-v13/blob/mermaid-v13/v13/docs/MIGRATION.md#html-labels).
 
-Install `@mermaid-js/plugin-html-labels@v13-alpha` together with the newest `mermaid@v13-alpha`.
+Install `@mermaid-js/plugin-html-labels@v13-beta` together with the newest `mermaid@v13-beta`.
 
 ## The svg string holds no HTML
 

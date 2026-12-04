@@ -2,7 +2,7 @@
 
 The treemap plugin for Mermaid v13: parser, model, layout and SVG renderer for `treemap` (and the older `treemap-beta`), plus the language facet at `@mermaid-js/diagram-treemap/language`. There is no text output (`format: 'ascii'`) for treemaps.
 
-`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-treemap@v13-alpha` is the version the newest `mermaid@v13-alpha` depends on:
+`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-treemap@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
 
 ```js
 import { createMermaid } from 'mermaid/slim';

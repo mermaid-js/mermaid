@@ -1,14 +1,14 @@
 # mermaid
 
 > [!NOTE]
-> `mermaid@latest` is v12. Mermaid v13 is published under the npm tag `v13-alpha`, which the commands below use.
+> `mermaid@latest` is v12. Mermaid v13 is published under the npm tag `v13-beta`, which the commands below use.
 
 Mermaid v13 renders without a browser DOM: in Node, Deno, web workers and browsers. Its output is deterministic, and it has no third-party runtime dependencies.
 
 ## Everything
 
 ```bash
-npm install mermaid@v13-alpha --save-exact
+npm install mermaid@v13-beta --save-exact
 ```
 
 ```js
@@ -24,10 +24,10 @@ The size budget is in [`size-budget.json`](./size-budget.json). It has two limit
 
 ## Pick your diagrams
 
-`mermaid/slim` is the same API without the first-party diagrams. Only the diagrams you pass in are bundled. Each package has its own version. The newest `mermaid@v13-alpha` depends on the newest `@v13-alpha` of each diagram package, so install them together:
+`mermaid/slim` is the same API without the first-party diagrams. Only the diagrams you pass in are bundled. Each package has its own version. The newest `mermaid@v13-beta` depends on the newest `@v13-beta` of each diagram package, so install them together:
 
 ```bash
-npm install mermaid@v13-alpha @mermaid-js/diagram-flowchart@v13-alpha --save-exact
+npm install mermaid@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact
 ```
 
 ```js
@@ -62,7 +62,7 @@ A diagram type that you did not pass in is still detected, and rendering it reje
 ## Command line
 
 ```bash
-npx mermaid@v13-alpha render diagram.mmd --format ascii
+npx mermaid@v13-beta render diagram.mmd --format ascii
 ```
 
 ## Feedback

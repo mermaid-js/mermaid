@@ -13,7 +13,7 @@ const warnings = await autoload(mermaid);
 `mermaid` itself registers no plugin it was not told about. `autoload` is how you tell it about all of them at once, from `package.json`, instead of one `registerExternalDiagrams` line per plugin. Node only: it reads files, so it has no browser build.
 
 ```sh
-npm install @mermaid-js/plugin-autoload@v13-alpha mermaid-box mermaid-foo
+npm install @mermaid-js/plugin-autoload@v13-beta mermaid-box mermaid-foo
 ```
 
 ## What it registers
@@ -53,4 +53,4 @@ The `mermaid` bin uses this package for `--autoload`: `mermaid render diagram.mm
 `scanPlugins`, `findAppRoot`, `packageModule` and `FIRST_PARTY_IDS` are exported for tools that read plugin packages without registering them. The Mermaid language server uses them, so the editor and the renderer accept and skip the same packages (`@mermaid-js/language-server`, `plugins: true`).
 
 > [!WARNING]
-> APIs can change between builds. Pin an exact version, and install it with the newest `mermaid@v13-alpha`.
+> APIs can change between builds. Pin an exact version, and install it with the newest `mermaid@v13-beta`.
