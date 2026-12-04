@@ -2,6 +2,7 @@ import {
   labelHelper,
   updateNodeBounds,
   getNodeClasses,
+  documentWaveAmplitude,
   generateFullSineWavePoints,
 } from './util.js';
 import intersect from '../intersect/index.js';
@@ -35,7 +36,7 @@ export async function linedWaveEdgedRect<T extends SVGGraphicsElement>(
   const { shapeSvg, bbox, label } = await labelHelper(parent, node, getNodeClasses(node));
   const w = (node?.width ? node?.width : bbox.width) + (labelPaddingX ?? 0) * 2;
   const h = (node?.height ? node?.height : bbox.height) + (labelPaddingY ?? 0) * 2;
-  const waveAmplitude = node.look === 'neo' ? h / 4 : h / 8;
+  const waveAmplitude = documentWaveAmplitude(w, node.look === 'neo' ? h / 4 : h / 8);
   const finalH = h + waveAmplitude;
   const { cssStyles } = node;
 
@@ -48,22 +49,23 @@ export async function linedWaveEdgedRect<T extends SVGGraphicsElement>(
     options.fillStyle = 'solid';
   }
 
+  const wave = generateFullSineWavePoints(
+    -0.55 * w,
+    finalH / 2,
+    0.55 * w,
+    finalH / 2,
+    waveAmplitude,
+    0.8
+  );
+  const lineEnd = wave.find((point) => point.x >= -w / 2)!;
   const points = [
     { x: -w / 2 - (w / 2) * 0.1, y: -finalH / 2 },
-    { x: -w / 2 - (w / 2) * 0.1, y: finalH / 2 },
-    ...generateFullSineWavePoints(
-      -w / 2 - (w / 2) * 0.1,
-      finalH / 2,
-      w / 2 + (w / 2) * 0.1,
-      finalH / 2,
-      waveAmplitude,
-      0.8
-    ),
+    ...wave,
     { x: w / 2 + (w / 2) * 0.1, y: -finalH / 2 },
     { x: -w / 2 - (w / 2) * 0.1, y: -finalH / 2 },
-    { x: -w / 2, y: -finalH / 2 },
-    { x: -w / 2, y: (finalH / 2) * 1.1 },
-    { x: -w / 2, y: -finalH / 2 },
+    { x: lineEnd.x, y: -finalH / 2 },
+    lineEnd,
+    { x: lineEnd.x, y: -finalH / 2 },
   ];
 
   const poly = rc.polygon(

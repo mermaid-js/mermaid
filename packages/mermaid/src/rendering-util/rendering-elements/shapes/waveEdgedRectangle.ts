@@ -2,6 +2,7 @@ import {
   labelHelper,
   updateNodeBounds,
   getNodeClasses,
+  documentWaveAmplitude,
   generateFullSineWavePoints,
   createPathFromPoints,
 } from './util.js';
@@ -38,7 +39,7 @@ export async function waveEdgedRectangle<T extends SVGGraphicsElement>(
   const { shapeSvg, bbox, label } = await labelHelper(parent, node, getNodeClasses(node));
   const w = (node?.width ? node?.width : bbox.width) + (labelPaddingX ?? 0) * 2;
   const h = (node?.height ? node?.height : bbox.height) + (labelPaddingY ?? 0) * 2;
-  const waveAmplitude = node.look === 'neo' ? h / 4 : h / 8;
+  const waveAmplitude = documentWaveAmplitude(w, node.look === 'neo' ? h / 4 : h / 8);
   const finalH = h + (adjustFinalHeight ? waveAmplitude : -waveAmplitude);
   const { cssStyles } = node;
 

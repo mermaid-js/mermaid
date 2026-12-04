@@ -281,6 +281,11 @@ export function createPathFromPoints(points: Point[]) {
   return pointStrings.join(' ');
 }
 
+/** Keep document edges shallow when wrapped text makes a node tall and narrow. */
+export function documentWaveAmplitude(width: number, preferredAmplitude: number) {
+  return Math.min(width / 10, preferredAmplitude);
+}
+
 export function generateFullSineWavePoints(
   x1: number,
   y1: number,
