@@ -30,7 +30,7 @@
     TitleAndAccessibilities: ((ACC_DESCR | ACC_TITLE | TITLE) EOL)+     EOL: NEWLINE+ | EOF
     Name: STRING | ID | NAME_WITH_SPACES     WN: WARDLEY_NUMBER     C: WN | INT
 */
-import { cook, formatExpected, Kind } from '@mermaid-js/core/parser-kit';
+import { formatExpected, Kind } from '@mermaid-js/core/parser-kit';
 import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import {
   accessibilityAsName,
@@ -94,7 +94,6 @@ import {
   LINE_END,
   NAME_SET,
   NAMES,
-  NEWLINE_ONLY,
   PIPELINE_CHILD,
   PROBE_FOLLOWS,
   probeMode,
@@ -155,18 +154,10 @@ class WardleyParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): WardleyParseResult {
-    const { st, src } = this;
     this.statement(() => this.header());
     this.document();
     this.unresolved();
-    const model = this.model();
-    const ast: WardleyDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.full, this.opts, this.probe);
+    return this.finishModel(this.model(), this.children, this.opts);
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -176,8 +167,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
    * codes as the characters v12 drew (`displayText`).
    */
   private displayed(j = this.i): string {
-    const { start, end } = this.range(j);
-    return displayText(this.src, start, end, this.view);
+    return this.readToken(j, displayText);
   }
 
   /**
@@ -185,8 +175,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
    * what the label rule reads where the token is drawn (#1368).
    */
   private cooked(j = this.i): string {
-    const { start, end } = this.range(j);
-    return cook(this.src, start, end, this.view);
+    return this.raw(j);
   }
 
   /** A quoted string token as the label rule reads it (`quotedLabel`). */
@@ -200,15 +189,6 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (this.kind() !== kind) return false;
     this.i++;
     return true;
-  }
-
-  /** Consume the line breaks at the cursor; `next` (with `Kind.Newline`) may follow them. */
-  private newlines(next: readonly number[] = NEWLINE_ONLY): void {
-    for (;;) {
-      this.tested(next);
-      if (this.kind() !== Kind.Newline) return;
-      this.i++;
-    }
   }
 
   /** `Name: STRING | ID | NAME_WITH_SPACES`, converted. */
@@ -422,7 +402,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
 
   /** `NEWLINE* "wardley-beta"` */
   private header(): void {
-    this.newlines(HEAD);
+    this.skipNewlines(HEAD);
     const k = this.kind();
     if (k !== T.WardleyBeta) {
       const raw = k === T.Name ? this.displayed() : '';
@@ -439,16 +419,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
   /** `(NEWLINE | TitleAndAccessibilities | Statement)* EOF` */
   private document(): void {
     this.started = true;
-    for (;;) {
-      this.tested(DOC);
-      const k = this.kind();
-      if (k === Kind.EOF) return;
-      if (k === Kind.Newline) {
-        this.i++;
-        continue;
-      }
-      this.statement(() => this.dispatch(k));
-    }
+    this.eachLine(DOC, (k) => this.dispatch(k));
   }
 
   private dispatch(k: number): void {
@@ -726,7 +697,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     this.inPipeline = true;
     try {
       for (;;) {
-        this.newlines(IN_PIPELINE);
+        this.skipNewlines(IN_PIPELINE);
         const k = this.kind();
         if (k === T.RBrace) {
           if (children.length === 0 && !failed)

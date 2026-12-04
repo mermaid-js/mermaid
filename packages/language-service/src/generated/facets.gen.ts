@@ -31,8 +31,8 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     type: 'agentflow',
     id: 'agentflow',
     section: 'agentflow',
-    pattern: /^\s*agentflow-beta\b/,
-    detector: (text) => /^\s*agentflow-beta\b/.test(text),
+    pattern: /^\s*agentflow(?:-beta)?(?=\s|;|$)/,
+    detector: (text) => /^\s*agentflow(?:-beta)?(?=\s|;|$)/.test(text),
     load: () => import('@mermaid-js/diagram-agentflow/language').then((m) => m.language),
   },
   {
@@ -315,6 +315,14 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     section: 'json',
     pattern: /^\s*json(?:-beta)?(?![\w-])/,
     detector: (text) => /^\s*json(?:-beta)?(?![\w-])/.test(text),
+    load: () => import('@mermaid-js/diagram-json/language').then((m) => m.language),
+  },
+  {
+    type: 'yaml',
+    id: 'json',
+    section: 'json',
+    pattern: /^\s*yaml(?:-beta)?(?![\w-])/,
+    detector: (text) => /^\s*yaml(?:-beta)?(?![\w-])/.test(text),
     load: () => import('@mermaid-js/diagram-json/language').then((m) => m.language),
   },
 ];

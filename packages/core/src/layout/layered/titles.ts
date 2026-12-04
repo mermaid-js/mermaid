@@ -16,20 +16,23 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     const { x, y } = box.title;
     const half = size.width / 2;
     const taken = spans(model, y, size.height / 2, gap + half);
-    const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
     // Covered, `d` inside a span's ends: d = gap where a route runs through the title itself.
     const hit = (c: number, d: number): boolean =>
       taken.some(([lo, hi]) => c > lo + d && c < hi - d);
+    // Only a crossed title looks for a place: that checks every span end against every span.
+    if (!hit(x, gap)) continue;
+    const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
     // The nearest end of a span that no span covers, left side on a tie.
     const fits = taken.flat().filter((c) => Math.abs(c - box.x) <= room && !hit(c, 0));
-    if (hit(x, gap))
-      box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0] ?? x;
+    box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0] ?? x;
   }
   return model;
 }
 
 // The open spans of title centres that would put a title, `reach` wide either side of its
-// centre, over a route segment that runs in the band `half` above and below `y`.
+// centre, over a route segment that runs in the band `half` above and below `y`. Every title
+// reads every segment, so this is a plain loop: with a callback per point, 1,000 nested titles
+// over 2,000 edges took a second.
 function spans(
   model: LayoutModel,
   y: number,
@@ -38,11 +41,12 @@ function spans(
 ): (readonly [number, number])[] {
   const out: (readonly [number, number])[] = [];
   for (const { points: p } of model.edges.values()) {
-    p.forEach((b, i) => {
-      const a = p[i - 1];
-      if (a && Math.min(a.y, b.y) < y + half && Math.max(a.y, b.y) > y - half)
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1]!;
+      const b = p[i]!;
+      if (Math.min(a.y, b.y) < y + half && Math.max(a.y, b.y) > y - half)
         out.push([Math.min(a.x, b.x) - reach, Math.max(a.x, b.x) + reach]);
-    });
+    }
   }
   return out;
 }

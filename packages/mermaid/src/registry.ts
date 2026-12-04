@@ -233,6 +233,7 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
   ['tree', () => import('@mermaid-js/core/layout/tree').then((m) => m.tree)],
   ['compass', () => import('@mermaid-js/core/layout/compass').then((m) => m.compass)],
   ['swimlane', () => import('@mermaid-js/core/layout/swimlane')],
+  ['grid', () => import('@mermaid-js/core/layout/grid')],
   // Not an engine (`NOT_ENGINES`): flowchart's lane drawing (spec #528), a part its
   // `layoutParts` asks for with `swimlane`, so a plain flowchart and other diagrams never load
   // it (R-PERF-1).
@@ -240,13 +241,15 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
 ]);
 
 /**
- * Lazy first-party engines that are peers of `layered` (D327, D502, D535): any graph diagram may
- * select one with `layout`, mindmap included, so D285's gate does not apply to them. Only `tree`
- * itself keeps the gate: a diagram reaches it only when it is its `layoutEngine.default`.
+ * Lazy first-party engines that are peers of `layered` (D327, D502, D535, D879): any graph
+ * diagram may select one with `layout`, mindmap included, so D285's gate does not apply to them.
+ * Only `tree` itself keeps the gate: a diagram reaches it only when it is its
+ * `layoutEngine.default`.
  */
 const PEER_LAYOUTS: ReadonlySet<string> = new Set([
   'compass', // D327, D502
   'swimlane', // D535
+  'grid', // D879
 ]);
 
 /** The engine a render asks for: `layout`, through the diagram's aliases (D284). */

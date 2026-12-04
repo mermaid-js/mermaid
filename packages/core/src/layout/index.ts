@@ -4,6 +4,7 @@
 export type {
   Box,
   Dir,
+  EdgeCurve,
   EdgeRouting,
   EdgePort,
   EndMarker,
@@ -17,6 +18,7 @@ export type {
   LayoutModelGroup,
   LayoutModelNode,
   LayoutNode,
+  LayoutPlacement,
   LayoutSpacing,
   Point,
   RoutePoint,
@@ -31,7 +33,7 @@ export {
   V12_SPACING,
   type SpacingConfig,
 } from './layered/index.ts';
-export { countCrossings, titleCrossings, validateLayout } from './validate.ts';
+export { boxCrossings, countCrossings, titleCrossings, validateLayout } from './validate.ts';
 export { validateGrid } from './validate-grid.ts';
 export {
   cellProfile,

@@ -165,6 +165,24 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `swimlane.optimizeRanksByCrossings` | boolean | `true` | honoured (13.0.0) |  | Enables a crossing-aware rank optimization pass for swimlane layouts. It acts only when `ignoreCrossLaneEdges` is `false`, as in v12. |
 | `swimlane.automaticLaneOrdering` | boolean | `false` | honoured (13.0.0) |  | Automatically reorders top-level swimlanes with a deterministic weighted-linear-arrangement heuristic. Disabled by default because source swimlane order can carry semantic meaning. |
 
+## `grid`
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `grid` | object |  | pending (13.0.0) | The options of the `grid` engine (D879), v12's twelve keys with v12's defaults. Diagrams read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign` into the layout graph already; the engine that places by them is not ported yet, so `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`. | Options of the `grid` layout (`layout: grid`), which puts each node and group in the row and column its author gives it (D879). Any graph diagram can use it. |
+| `grid.placements` | object | `{}` | honoured (13.0.0) |  | Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each entry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that occurs more than once (a mindmap node) takes an array, one entry per occurrence in source order; a single object is the same as an array of one. Keys are the ids an author writes: flowchart and agentflow node and subgraph ids, state ids, class and namespace names, ER entity names and subgraph ids, requirement and element names, use case actor and use case ids, mindmap node ids. Keys that start with `__` are dropped. A flowchart or agentflow node's own `row`, `column`, `horizontalAlign` and `verticalAlign` in its shape data win over its entry here, key by key. A `row` or `column` that is not a safe integer (a string, a fraction, `null`) rejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group warns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn `GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out. |
+| `grid.columns` | integer | `0` | honoured (13.0.0) |  | How many columns automatic placement fills before it starts a new row. `0` picks `ceil(sqrt(n))` for `n` items. |
+| `grid.rowGap` | number | `50` | honoured (13.0.0) |  | Pixel gap between occupied rows. |
+| `grid.columnGap` | number | `50` | honoured (13.0.0) |  | Pixel gap between occupied columns. |
+| `grid.cellGap` | number | `20` | honoured (13.0.0) |  | Pixel gap between items stacked in one cell. |
+| `grid.containerPadding` | number | `20` | honoured (13.0.0) |  | Least pixel padding inside a group, on every side. |
+| `grid.titleGap` | number | `8` | honoured (13.0.0) |  | Room between a group's title and the grid inside the group. |
+| `grid.horizontalAlign` | object | `"center"` | honoured (13.0.0) |  | Where an item sits across its cell, unless its placement says. |
+| `grid.verticalAlign` | object | `"center"` | honoured (13.0.0) |  | Where the stack of items in a cell sits, unless a placement says. |
+| `grid.curve` | "basis" \\| "bumpX" \\| "bumpY" \\| "cardinal" \\| "catmullRom" \\| "linear" \\| "monotoneX" \\| "monotoneY" \\| "natural" \\| "step" \\| "stepAfter" \\| "stepBefore" \\| "rounded" | `"rounded"` | honoured (13.0.0) |  | How grid edges are drawn between their route points. |
+| `grid.edgeCornerRadius` | number | `5` | honoured (13.0.0) | New in v13's schema; v12 had it only under `grid`. | Pixel radius of the corners of `rounded` grid edges. |
+| `grid.lineHops` | false \\| "arc" \\| "gap" | `"arc"` | honoured (13.0.0) |  | Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies whenever the `grid` layout lays the diagram out, over the shared top-level `lineHops` unless that is `false` (D537). |
+
 ## `agentflow`
 
 | Key | Type | Default | Status | Notes | Description |

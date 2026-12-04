@@ -15,7 +15,7 @@
 import type { GoRand } from '../go-rand/index.ts';
 import { bitsLen, mulHigh32 } from '../go-math/math-bits.ts';
 import type { RenderWorkBudget } from './work.ts';
-import { WorkLimitError } from './work.ts';
+import { WorkGuardBase, WorkLimitError } from './work.ts';
 import { swap } from '../go-sort/pdqsort.ts';
 
 /** Go's `limits.MaxOptimizationWorkUnits`: one hierarchy or placement optimization. */
@@ -42,20 +42,10 @@ export class OptimizationResourceLimitError extends WorkLimitError {
  * Go's `limits.OptimizationWorkGuard`. Unlike `WorkGuard`, a charge that does not fit leaves
  * `used` where it was. Every limit TALA uses is far below 2^53, so the count is a number.
  */
-export class OptimizationWorkGuard {
-  private count = 0;
-  private readonly ceiling: number;
-  readonly location: string;
-  private readonly renderBudget: RenderWorkBudget | undefined;
-
+export class OptimizationWorkGuard extends WorkGuardBase {
   /** Go's `NewOptimizationWorkGuard` (and `Init`). A limit of 0 allows no work. */
   constructor(location: string, limit: number, renderBudget?: RenderWorkBudget) {
-    if (!Number.isSafeInteger(limit) || limit < 0) {
-      throw new RangeError(`TALA ${location} work limit must be an integer from 0 to 2^53 - 1`);
-    }
-    this.location = location;
-    this.ceiling = limit;
-    this.renderBudget = renderBudget;
+    super(location, limit, renderBudget);
   }
 
   /** Go's `Step`: charges one unit. */
@@ -94,16 +84,6 @@ export class OptimizationWorkGuard {
   addSort(length: number): void {
     if (length <= 1) return;
     this.addProduct(length, bitsLen(length - 1));
-  }
-
-  /** Go's `Used`: the units accepted. */
-  get used(): number {
-    return this.count;
-  }
-
-  /** The limit. */
-  get limit(): number {
-    return this.ceiling;
   }
 }
 

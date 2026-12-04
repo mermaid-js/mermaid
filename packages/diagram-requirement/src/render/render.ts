@@ -170,7 +170,9 @@ function drawRelation({ w, layout, p, paint }: Scene, r: RelationView): void {
   if (!route || route.points.length < 2) return;
   const line = paint.line!;
   // A self-loop's legs are short: rounded corners, whatever the curve (as class).
-  const path = routePath(w, route.points, r.source === r.target ? 'rounded' : p.curve, 0, 0);
+  // A curve the engine asks for (grid, D878) wins.
+  const curve = route.curve ?? (r.source === r.target ? 'rounded' : p.curve);
+  const path = routePath(w, route.points, curve, 0, 0, route.radius);
   w.outline('edge', 'path', {
     class:
       'edge-thickness-normal edge-pattern-' + (r.dashed ? 'dashed' : 'solid') + ' relationshipLine',

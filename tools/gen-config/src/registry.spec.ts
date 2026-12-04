@@ -218,7 +218,7 @@ describe('first-party language facets (R-LANG-8, D89)', () => {
       new URL('../../../packages/mermaid/src/registry.ts', import.meta.url),
       'utf8'
     );
-    expect([...lazyEngines(source)].sort()).toEqual(['compass', 'swimlane', 'tree']);
+    expect([...lazyEngines(source)].sort()).toEqual(['compass', 'grid', 'swimlane', 'tree']);
     // Layout whitespace, quotes and comments do not matter.
     const reformatted = `
       const NOT_ENGINES: ReadonlySet<string> = new Set([

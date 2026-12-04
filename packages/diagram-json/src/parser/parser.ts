@@ -24,9 +24,7 @@
 // `accTitle`, `accDescr`) stands on a line of its own, before or after the value (#1524, #1525,
 // #1527). Paths are resolved once the value
 // is read (`styles.ts`).
-import type { Dir } from '@mermaid-js/core/layout';
 import {
-  AstIds,
   Kind,
   kindSet,
   ParseState,
@@ -42,26 +40,20 @@ import type {
   StatementSpan,
 } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
-import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
-import { foldView } from '@mermaid-js/shared/parser/fold';
 import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import { JSON_DUPLICATE_KEY, JSON_PARSE } from '../codes.ts';
+import { JSON_DUPLICATE_KEY } from '../codes.ts';
 import type { JsonArray, JsonMember, JsonModel, JsonObject, JsonValue } from '../model.ts';
 import type {
-  JsonAccessibilityNode,
   JsonArrayNode,
-  JsonDirectionNode,
   JsonDocument,
-  JsonFoldNode,
   JsonMemberNode,
-  JsonStyleNode,
   JsonObjectNode,
   JsonValueNode,
 } from './ast.ts';
 import { lex } from './lexer.ts';
-import { indexPath, keyPath, readPath, ROOT_PATH } from './path.ts';
-import { StyleStatements } from './styles.ts';
-import { numberProblem, readString, type TextProblem } from './text.ts';
+import { indexPath, keyPath, ROOT_PATH } from './path.ts';
+import { LINE_END, STATEMENT_START, StatementParser } from './statements.ts';
+import { numberProblem, readString } from './text.ts';
 import { JSON_TRIVIA, T } from './tokens.ts';
 
 export type JsonParseOptions = ParseOptions;
@@ -77,54 +69,9 @@ export const MAX_JSON_DEPTH = 256;
 /** What may start a value. */
 const VALUE_START = [T.LBrace, T.LBracket, T.String, T.Number, T.True, T.False, T.Null];
 const HEAD = [T.Header, Kind.Newline];
-const LINE_END = [Kind.Newline, Kind.EOF];
-const STYLE_STATEMENTS = [T.ClassDef, T.Class, T.Style];
-const STATEMENT_START = [
-  T.Direction,
-  ...STYLE_STATEMENTS,
-  T.FoldPath,
-  T.AccTitle,
-  T.AccDescr,
-  ...LINE_END,
-];
 const LINE_START = [...VALUE_START, ...STATEMENT_START];
-const DIRECTION_VALUE = [T.DirectionValue];
-/** A class name: what `classDef` defines and `class` applies. */
-const CLASS_NAME = /^[A-Za-z_][\w-]*$/;
 /** Kinds a probe's cursor follows rather than extends when the token ends at the offset. */
 const PROBE_FOLLOWS = kindSet(T.LBrace, T.RBrace, T.LBracket, T.RBracket, T.Colon, T.Comma);
-
-/** What an error message calls each kind when it is found where it does not belong. */
-const FOUND: Readonly<Record<number, string>> = {
-  [T.Header]: 'the header',
-  [T.LBrace]: '`{`',
-  [T.RBrace]: '`}`',
-  [T.LBracket]: '`[`',
-  [T.RBracket]: '`]`',
-  [T.Colon]: '`:`',
-  [T.Comma]: '`,`',
-  [T.String]: 'a string',
-  [T.Number]: 'a number',
-  [T.True]: '`true`',
-  [T.False]: '`false`',
-  [T.Null]: '`null`',
-  [T.Direction]: '`direction`',
-  [T.DirectionValue]: 'a direction',
-  [T.ClassDef]: '`classDef`',
-  [T.Class]: '`class`',
-  [T.Style]: '`style`',
-  [T.ClassNames]: 'a class name',
-  [T.Paths]: 'a path',
-  [T.Path]: 'a path',
-  [T.ClassName]: 'a class name',
-  [T.Styles]: 'styles',
-  [T.FoldPath]: 'a path',
-  [T.FoldData]: '`@{ … }`',
-  [T.AccTitle]: '`accTitle`',
-  [T.AccDescr]: '`accDescr`',
-  [Kind.Newline]: 'a line break',
-  [Kind.EOF]: 'the end of the text',
-};
 
 const A_VALUE = 'a value: a string, a number, an object, an array, `true`, `false` or `null`';
 const NO_TRAILING_COMMA = '; JSON allows no comma after the last entry';
@@ -157,15 +104,8 @@ class JsonParser {
   private readonly st = new ParseState();
   private readonly c: TokenCursor;
   private readonly probe: Probe | undefined;
-  private readonly ids = new AstIds();
   private readonly children: JsonDocument['children'] = [];
-  private direction: Dir = 'LR';
-  /** The last `accTitle` and `accDescr` values. */
-  private accTitle = '';
-  private accDescr = '';
-  private readonly styles = new StyleStatements();
-  /** The end of the last token a statement's part consumed. */
-  private lastEnd = 0;
+  private readonly stmt: StatementParser;
 
   constructor(
     private readonly src: string,
@@ -184,12 +124,12 @@ class JsonParser {
       ? new ProbeCursor(tokens, probe, JSON_TRIVIA)
       : new TokenCursor(tokens, JSON_TRIVIA);
     this.probe = probe;
+    this.stmt = new StatementParser(this.c, this.st, this.children, 'Invalid JSON', 'JSON');
   }
 
   parse(): JsonParseResult {
     const { st, pre, src, c, children } = this;
     let root: JsonValue | undefined;
-    let stopped = true;
     try {
       const header = this.header();
       children.push({ id: 'header', type: 'Header', range: header });
@@ -200,29 +140,11 @@ class JsonParser {
       if (read.value.type !== 'object' && read.value.type !== 'array') {
         st.statement('value', read.node.range);
       }
-      stopped = false;
     } catch (error) {
       if (error !== STOP) throw error;
       c.recovering();
     }
-    const title = pre.frontMatter?.title;
-    // After an error, what the paths name is unknown: they are not reported.
-    const { classDefs, styled, folded, expanded } = this.styles.resolve(
-      root,
-      stopped ? undefined : st.diagnostics
-    );
-    const model: JsonModel = {
-      ...(root === undefined ? {} : { root }),
-      ...(title === undefined ? {} : { title }),
-      direction: this.direction,
-      classDefs,
-      styled,
-      folded,
-      expanded,
-      accTitle: this.accTitle,
-      accDescr: this.accDescr,
-      warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
-    };
+    const model = this.stmt.model(root, pre.frontMatter?.title);
     const range = { start: pre.bodyStart, end: src.length };
     return st.result(
       model,
@@ -233,49 +155,20 @@ class JsonParser {
     );
   }
 
-  // ---- errors ---------------------------------------------------------------------------
-
-  /** How an error message names the token at the cursor. */
-  private found(): string {
-    const { c } = this;
-    if (c.kind !== Kind.Error) return FOUND[c.kind] ?? 'this text';
-    const text = c.text;
-    return `\`${text.length > 24 ? `${text.slice(0, 24)}…` : text}\``;
-  }
-
-  /**
-   * Report the first problem and stop the parse. Its range gives the line and the column, which
-   * the pipeline's error and an editor show (`MermaidError.line`, `.column`).
-   */
-  private fail(message: string, range: Range = this.c.range): never {
-    this.st.diagnostics.error(JSON_PARSE, `Invalid JSON: ${message}.`, range);
-    throw STOP;
-  }
-
-  private expected(what: string, hint = ''): never {
-    return this.fail(`expected ${what}, got ${this.found()}${hint}`);
-  }
-
-  /** A problem inside the token at the cursor. */
-  private problem(p: TextProblem): never {
-    const start = this.c.start + p.at;
-    return this.fail(p.message, { start, end: start + p.length });
-  }
-
   // ---- rules ----------------------------------------------------------------------------
 
   /** `{ NEWLINE } Header`, then a line break or the end of the text. */
   private header(): Range {
-    const { c } = this;
+    const { c, stmt } = this;
     c.tested(HEAD);
     while (c.eat(Kind.Newline)) c.tested(HEAD);
-    if (!c.at(T.Header)) this.expected('`json` or `json-beta`');
+    if (!c.at(T.Header)) stmt.expected('`json` or `json-beta`');
     const range = c.range;
     c.next();
     c.tested(LINE_END);
     if (!c.at(Kind.Newline) && !c.at(Kind.EOF)) {
-      this.fail(
-        `the header stands alone on its line; start the JSON document on the next line, not with ${this.found()} here`
+      stmt.fail(
+        `the header stands alone on its line; start the JSON document on the next line, not with ${stmt.found()} here`
       );
     }
     return range;
@@ -286,22 +179,15 @@ class JsonParser {
    * stand between them. Returns the value; a diagram without one is an error (D838).
    */
   private document(): Read {
-    const { c } = this;
+    const { c, stmt } = this;
     let read: Read | undefined;
     for (;;) {
-      this.blankLines(read ? STATEMENT_START : LINE_START);
-      if (c.at(Kind.EOF)) return read ?? this.expected('a JSON value');
-      const statement = this.statement();
+      stmt.blankLines(read ? STATEMENT_START : LINE_START);
+      if (c.at(Kind.EOF)) return read ?? stmt.expected('a JSON value');
+      const statement = stmt.statement();
       if (!statement) read = this.rootValue(read);
-      this.lineEnd(statement);
+      stmt.lineEnd(statement, () => this.afterValue());
     }
-  }
-
-  /** Line breaks, with `start` tested before each line. */
-  private blankLines(start: readonly number[]): void {
-    const { c } = this;
-    c.tested(start);
-    while (c.eat(Kind.Newline)) c.tested(start);
   }
 
   /** The value of the document; `read`, when set, is one already read before it. */
@@ -312,202 +198,12 @@ class JsonParser {
     return value;
   }
 
-  /** The line break or the end of the text after a statement or the value. */
-  private lineEnd(statement: boolean): void {
-    const { c } = this;
-    c.tested(LINE_END);
-    if (c.at(Kind.Newline) || c.at(Kind.EOF)) return;
-    if (!statement) this.afterValue();
-    this.expected('the end of the line after the statement');
-  }
-
-  /** The statement at the cursor, if one starts there; says whether one did. */
-  private statement(): boolean {
-    const { c } = this;
-    if (c.at(T.Direction)) this.directionStatement();
-    else if (STYLE_STATEMENTS.includes(c.kind)) this.styleStatement();
-    else if (c.at(T.FoldPath)) this.foldStatement();
-    else if (c.at(T.AccTitle) || c.at(T.AccDescr)) this.accessibilityStatement();
-    else return false;
-    return true;
-  }
-
-  /**
-   * `ACC_TITLE` or `ACC_DESCR`: `accTitle: …`, `accDescr: …` or `accDescr { … }`, the SVG's
-   * `<title>` and `<desc>`. The last one of each wins. An `accDescr {` with no `}` ran to the
-   * end of the text: an error.
-   */
-  private accessibilityStatement(): void {
-    const { c } = this;
-    const title = c.at(T.AccTitle);
-    const kind = title ? 'accTitle' : 'accDescr';
-    const image = c.text;
-    const range = c.range;
-    if (!title && !image.endsWith('}') && /^accDescr[\t ]*\{/.test(image)) {
-      this.fail('the `accDescr {` has no closing `}`', {
-        start: range.start,
-        end: range.start + kind.length,
-      });
-    }
-    const text = title ? accTitleValue(image) : accDescrValue(image);
-    c.next();
-    const node: JsonAccessibilityNode = {
-      id: this.ids.statement(kind),
-      type: title ? 'AccTitle' : 'AccDescr',
-      range,
-      text,
-    };
-    this.children.push(node);
-    this.st.statement(kind, range);
-    if (title) this.accTitle = text;
-    else this.accDescr = text;
-  }
-
   private afterValue(): never {
-    return this.fail(`unexpected ${this.found()} after the JSON value; ${ONE_VALUE}`);
-  }
-
-  /** `DIRECTION DIRECTION_VALUE`: the last one wins; `TD` is `TB` (D846). */
-  private directionStatement(): void {
-    const { c } = this;
-    const start = c.start;
-    c.next();
-    c.tested(DIRECTION_VALUE);
-    if (!c.at(T.DirectionValue)) this.expected('`TB`, `TD`, `BT`, `LR` or `RL` after `direction`');
-    // `TD` means `TB`, as in flowchart (D846).
-    const direction = (c.text === 'TD' ? 'TB' : c.text) as Dir;
-    const range = { start, end: c.end };
-    c.next();
-    const node: JsonDirectionNode = {
-      id: this.ids.statement('direction'),
-      type: 'Direction',
-      range,
-      direction,
-    };
-    this.children.push(node);
-    this.st.statement('direction', range);
-    this.direction = direction;
-  }
-
-  /**
-   * `FOLD_PATH FOLD_DATA` (#1527, D796): `path@{ view: collapsed }`, the syntax of folded blocks.
-   * What the path names is resolved once the value is read.
-   */
-  private foldStatement(): void {
-    const { c } = this;
-    const text = c.text;
-    const pathRange = c.range;
-    const path = readPath(text);
-    if (typeof path !== 'string') this.problem(path);
-    c.next();
-    c.tested([T.FoldData]);
-    const view = foldView(c.text, ['collapsed', 'expanded']);
-    if (view === undefined) {
-      this.fail(
-        '`@{ … }` in a JSON diagram takes only `view: collapsed` or `view: expanded`, which fold or open a subtree'
-      );
-    }
-    const range = { start: pathRange.start, end: c.end };
-    c.next();
-    this.styles.fold({ path, text, range: pathRange, view });
-    const node: JsonFoldNode = { id: this.ids.statement('fold'), type: 'Fold', range, path };
-    this.children.push(node);
-    this.st.statement('fold', range);
-  }
-
-  /**
-   * `CLASS_DEF CLASS_NAMES STYLES`, `CLASS PATHS CLASS_NAME` or `STYLE PATH STYLES` (#1525):
-   * what it names is resolved once the value is read.
-   */
-  private styleStatement(): void {
-    const { c } = this;
-    const kind = c.kind;
-    const start = c.start;
-    c.next();
-    if (kind === T.ClassDef) {
-      const names = this.classNames(T.ClassNames);
-      const styles = this.styleList();
-      this.styles.define(names, styles);
-      this.endStyleStatement('ClassDef', 'classDef', start);
-      return;
-    }
-    const paths = this.paths(kind === T.Class ? T.Paths : T.Path);
-    if (kind === T.Class) {
-      const [className] = this.classNames(T.ClassName);
-      for (const p of paths) this.styles.name({ ...p, className: className! });
-      this.endStyleStatement('Class', 'class', start);
-    } else {
-      const styles = this.styleList();
-      for (const p of paths) this.styles.name({ ...p, styles });
-      this.endStyleStatement('Style', 'style', start);
-    }
-  }
-
-  private endStyleStatement(type: JsonStyleNode['type'], kind: string, start: number): void {
-    const range = { start, end: this.lastEnd };
-    this.children.push({ id: this.ids.statement(kind), type, range });
-    this.st.statement(kind, range);
-  }
-
-  /** The class names of the token `kind` at the cursor, which it consumes: `hot` or `hot,cold`. */
-  private classNames(kind: number): string[] {
-    const { c } = this;
-    c.tested([kind]);
-    if (!c.at(kind)) this.expected('a class name');
-    const names = kind === T.ClassName ? [c.text] : c.text.split(',');
-    for (const name of names) {
-      if (!CLASS_NAME.test(name)) {
-        this.fail(
-          `\`${name}\` is not a class name; a class name is letters, digits, \`_\` and \`-\`, starting with a letter or \`_\``
-        );
-      }
-    }
-    this.lastEnd = c.end;
-    c.next();
-    return names;
-  }
-
-  /**
-   * The paths of the token `kind` at the cursor, which it consumes: a `class` takes a list, a
-   * `style` one path.
-   */
-  private paths(kind: number): { path: string; text: string; range: Range }[] {
-    const { c } = this;
-    c.tested([kind]);
-    if (!c.at(kind)) this.expected('a path');
-    const token = c.text;
-    const out: { path: string; text: string; range: Range }[] = [];
-    let from = 0;
-    while (from <= token.length) {
-      const end = kind === T.Paths ? listEnd(token, from) : token.length;
-      if (kind === T.Path && listEnd(token, from) < token.length) {
-        this.fail('`style` names one path; use `class` and a `classDef` for several');
-      }
-      const text = token.slice(from, end);
-      const path = readPath(text);
-      if (typeof path !== 'string') this.problem({ ...path, at: path.at + from });
-      const start = c.start + from;
-      out.push({ path, text, range: { start, end: start + text.length } });
-      from = end + 1;
-    }
-    this.lastEnd = c.end;
-    c.next();
-    return out;
-  }
-
-  /** The styles at the cursor, split at each comma, which it consumes. */
-  private styleList(): string[] {
-    const { c } = this;
-    c.tested([T.Styles]);
-    if (!c.at(T.Styles)) this.expected('the styles, such as `fill:#f96,stroke:#333`');
-    const styles = c.text.split(',').map((s) => s.trim());
-    this.lastEnd = c.end;
-    c.next();
-    return styles;
+    return this.stmt.fail(`unexpected ${this.stmt.found()} after the JSON value; ${ONE_VALUE}`);
   }
 
   private value(place: Place): Read {
-    const { c } = this;
+    const { c, stmt } = this;
     c.tested(VALUE_START);
     const { path, ast } = place;
     const range = c.range;
@@ -526,7 +222,7 @@ class JsonParser {
       case T.Number: {
         const text = c.text;
         const problem = numberProblem(text);
-        if (problem) this.problem(problem);
+        if (problem) stmt.problem(problem);
         c.next();
         return {
           value: { type: 'number', text, path, ast, range },
@@ -549,14 +245,14 @@ class JsonParser {
           node: { id: ast, type: 'Null', range },
         };
       default:
-        return this.expected(A_VALUE);
+        return stmt.expected(A_VALUE);
     }
   }
 
   /** The text of the string at the cursor, which it consumes. */
   private string(): string {
     const text = readString(this.c.text);
-    if (typeof text !== 'string') this.problem(text);
+    if (typeof text !== 'string') this.stmt.problem(text);
     this.c.next();
     return text;
   }
@@ -567,7 +263,7 @@ class JsonParser {
    */
   private open(place: Place, kind: 'object' | 'array'): StatementSpan {
     if (place.depth >= MAX_JSON_DEPTH) {
-      this.fail(`the value is nested deeper than ${MAX_JSON_DEPTH} levels`);
+      this.stmt.fail(`the value is nested deeper than ${MAX_JSON_DEPTH} levels`);
     }
     const span = this.st.beginStatement(kind, this.c.start);
     this.c.next();
@@ -584,7 +280,7 @@ class JsonParser {
 
   /** `LBRACE [ Member { COMMA Member } ] RBRACE`. */
   private object(place: Place): Read<JsonObject, JsonObjectNode> {
-    const { c } = this;
+    const { c, stmt } = this;
     const span = this.open(place, 'object');
     const members: JsonMember[] = [];
     const children: JsonMemberNode[] = [];
@@ -596,7 +292,7 @@ class JsonParser {
         members.push(read.member);
         children.push(read.node);
       } while (c.eat(T.Comma));
-      if (!c.at(T.RBrace)) this.expected('`,` or `}`');
+      if (!c.at(T.RBrace)) stmt.expected('`,` or `}`');
     }
     const range = this.close(span);
     const { path, ast } = place;
@@ -612,16 +308,16 @@ class JsonParser {
     seen: Map<string, number>,
     first: boolean
   ): { member: JsonMember; node: JsonMemberNode } {
-    const { c } = this;
+    const { c, stmt } = this;
     if (!c.at(T.String)) {
-      this.expected(
+      stmt.expected(
         first ? 'a key in double quotes or `}`' : 'a key in double quotes',
         c.at(T.RBrace) ? NO_TRAILING_COMMA : ''
       );
     }
     const keyRange = c.range;
     const key = this.string();
-    if (!c.eat(T.Colon)) this.expected('`:` after the key');
+    if (!c.eat(T.Colon)) stmt.expected('`:` after the key');
     const n = (seen.get(key) ?? 0) + 1;
     seen.set(key, n);
     if (n > 1) {
@@ -650,7 +346,7 @@ class JsonParser {
 
   /** `LBRACKET [ value { COMMA value } ] RBRACKET`. */
   private array(place: Place): Read<JsonArray, JsonArrayNode> {
-    const { c } = this;
+    const { c, stmt } = this;
     const span = this.open(place, 'array');
     const items: JsonValue[] = [];
     const children: JsonValueNode[] = [];
@@ -658,14 +354,14 @@ class JsonParser {
     c.tested(VALUE_START);
     if (!c.at(T.RBracket)) {
       do {
-        if (c.at(T.RBracket)) this.expected('a value', NO_TRAILING_COMMA);
+        if (c.at(T.RBracket)) stmt.expected('a value', NO_TRAILING_COMMA);
         const path = indexPath(place.path, items.length);
         const ast = indexPath(place.ast, items.length);
         const read = this.value({ path, ast, depth: place.depth + 1 });
         items.push(read.value);
         children.push(read.node);
       } while (c.eat(T.Comma));
-      if (!c.at(T.RBracket)) this.expected('`,` or `]`');
+      if (!c.at(T.RBracket)) stmt.expected('`,` or `]`');
     }
     const range = this.close(span);
     const { path, ast } = place;
@@ -674,16 +370,4 @@ class JsonParser {
       node: { id: ast, type: 'Array', range, children },
     };
   }
-}
-
-/** Where the path that starts at `from` of a `class` list ends: at a comma outside a quoted key. */
-function listEnd(token: string, from: number): number {
-  let quoted = false;
-  for (let j = from; j < token.length; j++) {
-    const ch = token[j];
-    if (quoted && ch === '\\') j++;
-    else if (ch === '"') quoted = !quoted;
-    else if (ch === ',' && !quoted) return j;
-  }
-  return token.length;
 }

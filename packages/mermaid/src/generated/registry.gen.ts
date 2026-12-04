@@ -28,7 +28,7 @@ export const FIRST_PARTY: readonly FirstPartyEntry[] = [
   },
   {
     type: 'agentflow',
-    pattern: /^\s*agentflow-beta\b/,
+    pattern: /^\s*agentflow(?:-beta)?(?=\s|;|$)/,
     id: 'agentflow',
     formats: ['svg', 'ascii'],
     load: () => import('@mermaid-js/diagram-agentflow').then((m) => m.agentflow),
@@ -296,6 +296,14 @@ export const FIRST_PARTY: readonly FirstPartyEntry[] = [
   {
     type: 'json',
     pattern: /^\s*json(?:-beta)?(?![\w-])/,
+    id: 'json',
+    formats: ['svg', 'ascii'],
+    load: () => import('@mermaid-js/diagram-json').then((m) => m.json),
+    loadAscii: () => import('@mermaid-js/diagram-json/ascii').then((m) => m.ascii),
+  },
+  {
+    type: 'yaml',
+    pattern: /^\s*yaml(?:-beta)?(?![\w-])/,
     id: 'json',
     formats: ['svg', 'ascii'],
     load: () => import('@mermaid-js/diagram-json').then((m) => m.json),

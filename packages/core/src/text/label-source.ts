@@ -34,6 +34,11 @@ const RE_QUOTED_MARKDOWN = /^"`([^`]*)`"$/;
 const RE_WRITTEN_BREAK = /\$\$[\s\S]*?\$\$|\\n/gi;
 const RE_BLANK_LINES = /\n\s*\n/g;
 const RE_BR = /^<br\s*\/?>$/i;
+// A label without these is read as written: no markdown string (its backtick), written break
+// (its backslash) or blank line, and (`RE_END`, on its last character) no blank or `<br>` at its
+// end. Two patterns: as one, `[\0- >]$` was tried at every character.
+const RE_READ = /[`\\\n]/;
+const RE_END = /[\0- >]/;
 
 /** `text` without the blanks and `<br>`s at its end. */
 export function withoutEndBreaks(text: string): string {
@@ -45,9 +50,6 @@ export function withoutEndBreaks(text: string): string {
     end = open;
   }
 }
-
-/** `text` without the blank lines between its written lines. */
-const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
 
 /**
  * Reads a label as written (D797). A quoted markdown string (`"`…`"`, with no backtick inside
@@ -64,14 +66,23 @@ const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES,
  */
 export function labelSource(
   label: string,
-  options: LabelSourceOptions = {},
-  config: LabelConfig = {}
+  options?: LabelSourceOptions,
+  config?: LabelConfig
 ): LabelSource {
-  const quoted = options.markdown ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
-  const broken = (quoted ?? label).replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'));
+  const read = RE_READ.test(label) || RE_END.test(label.slice(-1));
+  // A markdown string has backticks, so a label with nothing to read is none.
+  const quoted =
+    options?.markdown || !read ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
   return {
-    text: withoutEndBreaks(withoutBlankLines(broken)),
+    // Blank lines between written lines go.
+    text: read
+      ? withoutEndBreaks(
+          (quoted ?? label)
+            .replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'))
+            .replace(RE_BLANK_LINES, '\n')
+        )
+      : label,
     markup:
-      options.markdown || quoted !== undefined || config.markdownAlwaysOn ? 'markdown' : 'plain',
+      options?.markdown || quoted !== undefined || config?.markdownAlwaysOn ? 'markdown' : 'plain',
   };
 }

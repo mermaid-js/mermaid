@@ -22,8 +22,6 @@ const capture = loadCapture('agentflow');
  * - D463: a lone `%` in a label, which mermaid\@12.2.0 failed to lex (the cases below);
  * - D691: a comment before the header that mermaid\@12.2.0 read as a `direction` or a link id and
  *   rejected;
- * - D462: `[/…/]`, a parallelogram of kind input after v12's fix (the sources below), where
- *   only the shape and its diagnostic differ;
  * - core's YAML reader (shared with flowchart's `@{ … }` and front matter) reads U+2028 and
  *   U+2029 as line breaks inside a block over several lines; js-yaml reads them as text, which
  *   makes the block fail or a scalar of it hold them. GAPS #546 gives it to core;
@@ -40,15 +38,6 @@ const LONE_PERCENT = new Set(
     (c) => `agentflow-cases/percent-${c}`
   )
 );
-
-const SHORT_INPUT = new Set([
-  'agentflow-cases/shape-09',
-  'agentflow-cases/short-input',
-  'e2e/pr-check/13-should-render-the-short-input-form.mmd',
-  'v12-specs/agentflow-shape-catalogue.spec.ts#7',
-  'v12-specs/parser/agentflow-comments.spec.ts#11',
-  'v12-specs/parser/agentflow-mappings.spec.ts#2',
-]);
 
 /** Sources with a multi-line `@{ … }` whose separator variants core's YAML reads otherwise. */
 const SEPARATED_YAML = new Set([
@@ -69,7 +58,7 @@ const SEPARATED_YAML = new Set([
 
 const ANCHORS = 'agentflow-cases/model-yaml-anchors';
 
-type Kind = 'D463' | 'D691' | 'D462' | 'separated YAML' | 'YAML anchors';
+type Kind = 'D463' | 'D691' | 'separated YAML' | 'YAML anchors';
 
 /** Why a gate variant diverges, or undefined when it is not one of the kinds above. */
 function classify(d: ObservedDivergence, source: string): Kind | undefined {
@@ -80,12 +69,6 @@ function classify(d: ObservedDivergence, source: string): Kind | undefined {
   if (d.kind === 'accept' && HEADER_COMMENT_CASE.test(base)) return 'D691';
   if (d.kind === 'reject' && base === ANCHORS && d.detail.startsWith('SHAPE_DATA'))
     return 'YAML anchors';
-  if (
-    d.kind === 'model' &&
-    SHORT_INPUT.has(base) &&
-    d.detail.split(', ').every((p) => /^(?:diagnostics\b|vertices\[\d+\]\.shape$)/.test(p))
-  )
-    return 'D462';
   if (
     (variant === 'line separators' || variant === 'paragraph separators') &&
     SEPARATED_YAML.has(base) &&
@@ -127,7 +110,6 @@ describe('agentflow oracle parity with mermaid@12 over the gate corpus', () => {
     expect(counts).toEqual({
       D463: 50,
       D691: 24,
-      D462: 46,
       'separated YAML': 26,
       'YAML anchors': 6,
     });

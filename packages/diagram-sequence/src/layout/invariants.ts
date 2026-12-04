@@ -13,6 +13,7 @@
 import type { SequenceMessage, SequenceModel, SequenceStatement } from '../model.ts';
 import type {
   ActivationLayout,
+  FragmentLayout,
   MessageLayout,
   ParticipantLayout,
   Rect,
@@ -124,6 +125,30 @@ function messagesInSpan(layout: SequenceLayout, parts: Participants, out: string
   }
 }
 
+function frameContainsMembers(
+  ast: string,
+  frame: Rect,
+  inner: readonly string[],
+  rectsOf: ReadonlyMap<string, Rect[]>,
+  out: string[]
+): void {
+  for (const id of inner) {
+    for (const r of rectsOf.get(id) ?? []) {
+      if (!contains(frame, r)) out.push(`frame ${ast} does not contain ${id}`);
+    }
+  }
+}
+
+function fragmentPartsHold(f: FragmentLayout, out: string[]): void {
+  if (!contains(f, f.tab)) out.push(`frame ${f.ast} does not contain its tab`);
+  if (f.title && !contains(f, f.title)) out.push(`frame ${f.ast} does not contain its title`);
+  for (const s of f.sections) {
+    if (!within(s.y, f.y, f.y + f.height)) out.push(`frame ${f.ast} section at ${s.y} is outside`);
+    if (s.label && !contains(f, s.label))
+      out.push(`frame ${f.ast} does not contain a section label`);
+  }
+}
+
 function framesHold(
   model: SequenceModel,
   layout: SequenceLayout,
@@ -132,21 +157,9 @@ function framesHold(
 ): void {
   for (const [ast, inner] of frames(model.statements)) {
     const frame = rectsOf.get(ast)?.[0];
-    if (!frame) continue;
-    for (const id of inner)
-      for (const r of rectsOf.get(id) ?? [])
-        if (!contains(frame, r)) out.push(`frame ${ast} does not contain ${id}`);
+    if (frame) frameContainsMembers(ast, frame, inner, rectsOf, out);
   }
-  for (const f of layout.fragments) {
-    if (!contains(f, f.tab)) out.push(`frame ${f.ast} does not contain its tab`);
-    if (f.title && !contains(f, f.title)) out.push(`frame ${f.ast} does not contain its title`);
-    for (const s of f.sections) {
-      if (!within(s.y, f.y, f.y + f.height))
-        out.push(`frame ${f.ast} section at ${s.y} is outside`);
-      if (s.label && !contains(f, s.label))
-        out.push(`frame ${f.ast} does not contain a section label`);
-    }
-  }
+  for (const f of layout.fragments) fragmentPartsHold(f, out);
 }
 
 /**

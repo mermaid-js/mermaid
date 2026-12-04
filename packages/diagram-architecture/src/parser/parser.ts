@@ -23,27 +23,20 @@
  * block `accDescr`, is one token), so a line break always ends the statement an error is in.
  */
 import {
-  APOSTROPHE,
   ASCII_MAX,
-  DQUOTE,
   ExpectedTable,
   formatExpected,
   Kind,
   kindSet,
   LBRACKET,
 } from '@mermaid-js/core/parser-kit';
-import type {
-  AstId,
-  ParseOptions,
-  ParseResult,
-  Range,
-  TokenStream,
-} from '@mermaid-js/core/parser-kit';
+import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import {
   accessibilityAsName,
   RuleParser,
+  textProbeMode,
   TITLE_STATEMENT,
   textValue,
   withoutIndent,
@@ -151,43 +144,34 @@ const EXPECTED = new ExpectedTable([
  * names what the offset is in: `title`, `accTitle` or `accDescr` past the keyword of that
  * statement, `string` inside a text icon or a label (closed or not), else `INITIAL` (code).
  */
-function probeMode(src: string, tokens: TokenStream, o: number): string {
-  for (let j = 0; j < tokens.length; j++) {
-    const start = tokens.start[j] ?? 0;
-    const end = tokens.end[j] ?? 0;
-    if (start >= o) break;
-    if (end < o) continue;
-    const kind = tokens.kind[j] ?? Kind.EOF;
-    const c = src.charCodeAt(start);
-    if ((kind === T.String || kind === T.Label) && o < end) return 'string';
-    // An unclosed text icon or label is an error token from its quote or bracket on.
-    if (kind === Kind.Error && (c === DQUOTE || c === APOSTROPHE || c === LBRACKET)) {
-      return 'string';
+const probeMode = /* @__PURE__ */ textProbeMode({
+  texts: TEXT_STATEMENTS,
+  accDescr: T.AccDescr,
+  string: T.String,
+  other(src, kind, start, end, o) {
+    if (kind === T.Label && o < end) return 'string';
+    if (kind === Kind.Error && src.charCodeAt(start) === LBRACKET) return 'string';
+    if (kind === T.AccTitle || kind === T.AccDescr) {
+      const word = TEXT_STATEMENTS[kind]?.word ?? '';
+      const { from, block } = valueStart(src, start, end, word);
+      return o >= from && (o < end || !block) ? word : 'INITIAL';
     }
-    const word = TEXT_STATEMENTS[kind]?.word;
-    if (!word) continue;
-    const { from, block } = valueStart(src, start, end, kind, word);
-    // A block `accDescr { … }` ends at its `}`; the other values run to the line end.
-    if (o >= from && (o < end || !block)) return word;
-  }
-  return 'INITIAL';
-}
+    return undefined;
+  },
+});
 
 /**
- * Where the value of a `title`, `accTitle` or `accDescr` token starts: after `title` and its
- * blank, after the `:`, or after the `{` of a block `accDescr`.
+ * Where the value of an `accTitle` or `accDescr` token starts: after its `:` or `{`.
  */
 function valueStart(
   src: string,
   start: number,
   end: number,
-  kind: number,
   word: string
 ): { from: number; block: boolean } {
   let k = start;
   while (/[\t ]/.test(src.charAt(k))) k++;
   k += word.length;
-  if (kind === T.Title) return { from: k + 1, block: false };
   while (k < end && /\s/.test(src.charAt(k))) k++;
   return { from: k + 1, block: src.charAt(k) === '{' };
 }
@@ -247,17 +231,9 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
   }
 
   parse(): ArchitectureParseResult {
-    const { st, src } = this;
     this.statement(() => this.header());
     this.document();
-    const model = this.model();
-    const ast: ArchitectureDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: this.pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.full, this.opts, this.probe);
+    return this.finishModel(this.model(), this.children, this.opts);
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -484,7 +460,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
 
   /** `NEWLINE* ("architecture" | "architecture-beta")` (D812). */
   private header(): void {
-    while (this.accept(Kind.Newline, HEAD) !== undefined);
+    this.skipNewlines(HEAD);
     if (this.kind() !== T.Architecture && this.kind() !== T.ArchitectureBeta) {
       this.fail(
         [T.Architecture, T.ArchitectureBeta],
@@ -498,24 +474,31 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
 
   /** `(NEWLINE | TitleAndAccessibilities | Statement)* EOF` */
   private document(): void {
-    for (;;) {
-      this.tested(DOC);
-      const k = this.kind();
-      if (k === Kind.EOF) return;
-      if (k === Kind.Newline) {
-        this.i++;
-        continue;
+    this.eachLine(DOC, (k) => {
+      if (TEXT.includes(k)) {
+        this.text(k);
+        return;
       }
-      this.statement(() => {
-        if (TEXT.includes(k)) this.text(k);
-        else if (k === T.Group) this.group();
-        else if (k === T.Service) this.service();
-        else if (k === T.Junction) this.junction();
-        else if (k === T.Align) this.alignment();
-        else if (k === T.Id) this.edge();
-        else this.fail(DOC);
-      });
-    }
+      switch (k) {
+        case T.Group:
+          this.group();
+          break;
+        case T.Service:
+          this.service();
+          break;
+        case T.Junction:
+          this.junction();
+          break;
+        case T.Align:
+          this.alignment();
+          break;
+        case T.Id:
+          this.edge();
+          break;
+        default:
+          this.fail(DOC);
+      }
+    });
   }
 
   /** `EOL: NEWLINE+ | EOF` (the loop takes the line breaks after the first); `want` names what else could come. */

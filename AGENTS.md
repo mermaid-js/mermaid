@@ -118,7 +118,7 @@ The per-package check does not replace the full gate. Specs that cover every typ
 
 ### How they work
 
-- **Every fixture is a screenshot.** `e2e/rendering/mmd-snapshots.spec.ts` photographs each `.mmd` file under `e2e/diagrams/<type>/<tier>/`. Nothing lists them. Screenshots are taken in Chromium only and compared by Argos (project `atlantians/mermaid-v13`, D631; its token is the secret `ARGOS_TOKEN_V13`, because `ARGOS_TOKEN` in `mermaid-js/mermaid` is v12's project). The dev explorer (`pnpm dev`) shows the same fixtures that CI photographs.
+- **Every fixture is a screenshot.** `e2e/rendering/mmd-snapshots.spec.ts` photographs each `.mmd` file under `e2e/diagrams/<type>/<tier>/`. Nothing lists them. Screenshots are taken in Chromium only and compared by Argos (D631). v13 uses v12's project, `mermaid/mermaid`, through the secret `ARGOS_TOKEN_V13`, and is kept apart from v12 by its reference branch, `mermaid-v13` (D881). The old project `atlantians/mermaid-v13` is no longer used. The dev explorer (`pnpm dev`) shows the same fixtures that CI photographs.
 - **Tiers.** `pr-check` and `baseline` (about 1,300 fixtures) are photographed on PRs and on every push to `mermaid-v13`. That push build is the baseline that PRs are compared with. `nightly-check` and `visual-check` (about 2,200 more) are photographed only by the nightly build, `nightly` (`visual-nightly.yml`). The nightly runs in Argos monitoring mode (D703): it is compared with the last nightly a maintainer approved and is never approved automatically, so its differences wait in Argos until someone reviews them. Never approve a nightly run started on another branch: it could become the baseline for everyone.
 - **A PR photographs only what it changes** (D632). The `visual` job renders all fixtures to SVG in Node twice, once on the PR and once on its base. It photographs only the fixtures whose SVG differs and uploads them as an Argos subset build. If nothing differs, Argos is told to skip and the status is still green. Changed fixtures in the nightly tiers are listed in the job summary and photographed that night.
 - **Full runs.** Every fixture in the PR tiers is photographed when the PR changes the page, the snapshot harness, the Playwright config, the DOM adapter, `package.json` or the job itself. The same happens when the comparison fails, and on a PR with the label `visual: full`. A PR that changes only docs, tests or tools photographs nothing.
@@ -146,9 +146,10 @@ Every fixture costs time on every later run. Each push to `mermaid-v13` photogra
 
 ## Issues, branches and pull requests
 
-- Issues are in `mermaid-js/mermaid`, labelled `v13`. Pass `-R mermaid-js/mermaid` to every `gh` call, because a checkout can have several GitHub remotes. An issue number in older commits and decisions refers to the archived `mermaid-js/mermaid-v13`.
+- Bug reports and feature issues, including the team's own, are in `mermaid-js/mermaid`, with titles starting `[v13]`. Execution specs and their implementation tickets are in `mermaid-js/mermaid-v13`, which is kept for that purpose only. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+- Pass `-R` to every `gh` call, because a checkout can have several GitHub remotes. Cite a ticket in full: `mermaid-js/mermaid-v13#<n>`. A bare `#<n>` in an older commit or decision refers to `mermaid-js/mermaid-v13`.
 - Claim a ticket by assigning it to yourself before any other write.
-- Base your branch on `mermaid-v13`. A PR targets `mermaid-v13` and its body says `Resolves #<issue>`.
+- Base your branch on `mermaid-v13`. A PR targets `mermaid-v13` and its body says `Resolves #<issue>` for an issue in `mermaid-js/mermaid`. Closing keywords do not work across repositories or on `mermaid-v13`, so an execution ticket is closed by hand after its merge.
 - Open the PR as a draft while the work is in progress. Mark it ready when it is finished and CI is green. Do not merge it; the maintainer merges.
 - A PR that changes a published package adds a changeset: `pnpm changeset`, bump type `patch`, a one-line summary written for users (RELEASING §3). Never edit a `version` field or a CHANGELOG by hand.
 - Do not edit `.github/workflows` unless the ticket is about them.

@@ -88,19 +88,23 @@ export class RouteWorkGuard implements WorkBudget {
     this.add(1);
   }
 
-  /** Go's `add`: a batch that does not fit is refused and not counted. */
-  add(units: number): void {
+  private consumeLocal(units: number): void {
     if (this.used > this.limit || units > this.limit - this.used) {
       throw new RouteStageWorkLimitError(this.location, this.limit);
     }
     this.used += units;
+  }
+
+  /** Go's `add`: a batch that does not fit is refused and not counted. */
+  add(units: number): void {
+    this.consumeLocal(units);
     this.renderBudget?.charge(units);
   }
 
   /**
    * Charges deferred route-search work live against the render budget without advancing the
    * stage guard's local `used` count, so a single flavor cannot overshoot the render budget
-   * before `flushDeferred` runs at `finish()` (D851).
+   * before `finish()` flushes via `flushDeferred` (D851).
    */
   chargeDeferred(units: number): void {
     this.renderBudget?.charge(units);
@@ -112,10 +116,7 @@ export class RouteWorkGuard implements WorkBudget {
    * (D851).
    */
   flushDeferred(units: number): void {
-    if (this.used > this.limit || units > this.limit - this.used) {
-      throw new RouteStageWorkLimitError(this.location, this.limit);
-    }
-    this.used += units;
+    this.consumeLocal(units);
   }
 
   /** How many units `add` would still accept (Go's `syncStageRoom` reads it). */

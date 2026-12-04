@@ -35,7 +35,7 @@ export const TABLES = /* @__PURE__ */ flowTables(T, {
   separators: [T.Comment],
   names: {
     separator: 'a line break, `;` or a comment',
-    header: '`agentflow-beta`',
+    header: '`agentflow` (or its alias `agentflow-beta`)',
     statement: 'a statement such as `flow`, `connector`, `style` or `classDef`',
     data: 'metadata',
   },

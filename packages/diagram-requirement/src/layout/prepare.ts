@@ -2,6 +2,7 @@
 // before layout. The box is v12's `requirementBox.ts`; every length comes from the metrics
 // table (`metrics.ts`) or the px unit profile (pitfall 13).
 import { withConfigPins } from '@mermaid-js/shared/layout/pin';
+import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import {
   type LayoutEdge,
   type LayoutGraph,
@@ -470,11 +471,16 @@ export function prepareRequirement(
   const title = model.title?.trim();
   const inline = cells ? undefined : tagsOnly(ctx.inline);
   return {
-    graph: withConfigPins(
-      graph,
+    graph: withPlacementKeys(
+      withConfigPins(
+        graph,
+        ctx.config,
+        (w) => ctx.warn(w),
+        (id) => [`requirement:${id}`, `element:${id}`]
+      ),
       ctx.config,
-      (w) => ctx.warn(w),
-      (id) => [`requirement:${id}`, `element:${id}`]
+      // `requirement:<name>` and `element:<name>`: the map names the box by its name (v12).
+      (id) => id.slice(id.indexOf(':') + 1)
     ),
     boxes,
     relations,

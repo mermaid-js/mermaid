@@ -80,19 +80,25 @@ interface AxesTrial {
   readonly beforeFlow: DirectionAgreement;
 }
 
+function widenedPortGap(demand: PortDemand, n: Node): boolean {
+  const gap = demand.gaps.get(n.id);
+  if (gap === undefined) return true;
+  const after = parallelPortGap(n, false);
+  return after !== undefined && after > gap;
+}
+
+function nodeRelievesPorts(demand: PortDemand, guard: WorkGuard, n: Node): boolean {
+  const prior = demand.affected.get(n.id);
+  if (prior === undefined) return true;
+  return preservesPortClearance(guard, prior, n) && widenedPortGap(demand, n);
+}
+
 /** Whether the trial's graph keeps the clearance of every affected node's ports, and widens the crowded gaps. */
 function relievesPorts(demand: PortDemand, graph: Graph): boolean {
   if (demand.affected.size === 0) return true;
   const guard = new WorkGuard('PortClearance', MAX_ENGINE_EDGES, graph.renderBudget);
   for (const n of graph.nodes) {
-    const prior = demand.affected.get(n.id);
-    if (prior === undefined) continue;
-    if (!preservesPortClearance(guard, prior, n)) return false;
-    const gap = demand.gaps.get(n.id);
-    if (gap !== undefined) {
-      const after = parallelPortGap(n, false);
-      if (after === undefined || after <= gap) return false;
-    }
+    if (!nodeRelievesPorts(demand, guard, n)) return false;
   }
   return true;
 }
@@ -149,18 +155,51 @@ export function considerPlacementAxes(input: SeedInput, incumbent: SeedResult): 
 
 const NEAR = 1e-6;
 
+function portPoint(n: Node, e: Edge): Point {
+  return (e.to === n ? targetPort(e) : sourcePort(e)) as Point;
+}
+
+function axisEnabled(freeFacesOnly: boolean, desired: number | undefined): boolean {
+  return !freeFacesOnly || desired !== undefined;
+}
+
+function addPortToAxisFaces(
+  negFace: number[],
+  posFace: number[],
+  coord: number,
+  otherCoord: number,
+  origin: number,
+  size: number
+): void {
+  if (Math.abs(coord - origin) < NEAR) negFace.push(otherCoord);
+  else if (Math.abs(coord - (origin + size)) < NEAR) posFace.push(otherCoord);
+}
+
 /** The port of `e` at `n` onto the face of `n` it lies on, among the faces `freeFacesOnly` leaves. */
 function addPortToFace(faces: number[][], n: Node, e: Edge, freeFacesOnly: boolean): void {
-  const p = (e.to === n ? targetPort(e) : sourcePort(e)) as Point;
+  const p = portPoint(n, e);
   const tl = n.topLeft as Point;
-  if (!freeFacesOnly || n.desiredWidth !== undefined) {
-    if (Math.abs(p.x - tl.x) < NEAR) (faces[0] as number[]).push(p.y);
-    else if (Math.abs(p.x - (tl.x + n.width)) < NEAR) (faces[1] as number[]).push(p.y);
+  if (axisEnabled(freeFacesOnly, n.desiredWidth)) {
+    addPortToAxisFaces(faces[0] as number[], faces[1] as number[], p.x, p.y, tl.x, n.width);
   }
-  if (!freeFacesOnly || n.desiredHeight !== undefined) {
-    if (Math.abs(p.y - tl.y) < NEAR) (faces[2] as number[]).push(p.x);
-    else if (Math.abs(p.y - (tl.y + n.height)) < NEAR) (faces[3] as number[]).push(p.x);
+  if (axisEnabled(freeFacesOnly, n.desiredHeight)) {
+    addPortToAxisFaces(faces[2] as number[], faces[3] as number[], p.y, p.x, tl.y, n.height);
   }
+}
+
+function isParallelPeerEdge(n: Node, e: Edge, peer: Node): boolean {
+  return !e.isInvisible && !isLoop(e) && adjacent(n, e) === peer && e.points.length >= 2;
+}
+
+function smallestFaceGap(faces: readonly number[][]): number {
+  let gap = SIDE_EDGE_SPACING;
+  for (const coords of faces) {
+    sortOrdered(coords);
+    for (let i = 1; i < coords.length; i++) {
+      gap = Math.min(gap, (coords[i] as number) - (coords[i - 1] as number));
+    }
+  }
+  return gap;
 }
 
 /**
@@ -174,19 +213,10 @@ export function parallelPortGap(n: Node, freeFacesOnly: boolean): number | undef
   const faces: number[][] = [[], [], [], []];
   const peer = adjacent(n, n.edges[0] as Edge);
   for (const e of n.edges) {
-    if (e.isInvisible || isLoop(e) || adjacent(n, e) !== peer || e.points.length < 2) {
-      return undefined;
-    }
+    if (!isParallelPeerEdge(n, e, peer)) return undefined;
     addPortToFace(faces, n, e, freeFacesOnly);
   }
-  let gap = SIDE_EDGE_SPACING;
-  for (const coords of faces) {
-    sortOrdered(coords);
-    for (let i = 1; i < coords.length; i++) {
-      gap = Math.min(gap, (coords[i] as number) - (coords[i - 1] as number));
-    }
-  }
-  return gap;
+  return smallestFaceGap(faces);
 }
 
 interface Endpoint {

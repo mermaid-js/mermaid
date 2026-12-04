@@ -274,5 +274,22 @@
   {
     "id": "sequence-cases/entity 1",
     "source": "sequenceDiagram\ntitle #y;\nNote over A: #y;\nlinks A: {\"#y;\": \"x\"}\n#y;->>B: x"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: starting with x",
+    "note": "mermaid-js/mermaid#8830 (on develop, in no v12 release): after an arrow, `-` is the deactivation shortcut even before an actor starting with `x`. The four cases of v12's `sequenceDiagram.spec.js` (mermaid-js/mermaid-v13#1643).",
+    "source": "\n    sequenceDiagram\n    xAlice->>+John: John, can you hear me?\n    John-->>-xAlice: Hi Alice, I can hear you!"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: named x",
+    "source": "\n    sequenceDiagram\n    x->>+Bob: Hello\n    Bob-x-x: Bye"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: space and upper-case X",
+    "source": "\n    sequenceDiagram\n    Xavier->>+John: Hello\n    John-->> -Xavier: Bye"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: line break after the arrow",
+    "source": "sequenceDiagram\nAlice->> \nBob: Hello"
   }
 ]

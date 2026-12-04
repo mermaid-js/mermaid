@@ -10,7 +10,7 @@ import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.
 
 /**
  * Lexer-parity gate (parser-method §1, #544): the v13 agentflow lexer emits the same terminals,
- * with the same images, as mermaid 12.2.0's jison lexer on the text v12 lexed. That text keeps
+ * with the same images, as mermaid\@12's jison lexer on the text v12 lexed. That text keeps
  * the comments (agentflow's DB set `preserveCommentsWhenParsing`), so `COMMENT` tokens are
  * compared too, and the generated variants that add comment lines check them rather than
  * their removal. Past `maxTextSize` v12 lexed the comment-free text instead, and so does v13
@@ -42,9 +42,6 @@ import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.
  *   it reads `%`, but the label ones), and the cases holding one are listed.
  * - D691: a comment before the header that 12.2.0 read as a `direction` or a link id. Each such
  *   source must match v12's stream for the same source with the text of those comments cut.
- * - D462 (`[/…/]` is a parallelogram of kind input) needs none: 12.2.0 already lexes it as
- *   `TRAPSTART TEXT INVTRAPEND`; it differs in v12's shape table after the tag, not in its
- *   lexer (the model parity of #546 lists it).
  */
 const MERGED = new Set(['TEXT', 'EDGE_TEXT', 'STR', 'MD_STR']);
 const VARIANT = new RegExp(` \\((?:${AGENTFLOW_VARIANTS.map(([s]) => s).join('|')})\\)$`);
@@ -195,7 +192,7 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     ).toEqual([]);
     // Every e2e fixture, every harvested spec and syntax-page string and every case but one
     // reaches the lexer.
-    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 256 });
+    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 284 });
     // D463: the cases with a lone `%` in a text or trapezoid label, in each variant that keeps
     // it; a lone `%` elsewhere (ellipse and edge text, ids, strings, shape data) and `%%` in a
     // label lex as in v12.
@@ -208,9 +205,10 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     // D691: the three cases, each in itself and the variants that change it.
     expect(headerComments).toHaveLength(27);
     // The only source v12 does not lex: `agentflow-betax`, no agentflow to v12's detector
-    // (`^\s*agentflow-beta\b`), in each variant that changes it.
+    // (`^\s*agentflow(?:-beta)?(?=\s|;|$)`), in each variant that changes it but `commented`,
+    // which cuts it after `agentflow`, a header v12 and v13 both lex.
     expect(skipped).toEqual(
-      ['', ' (commented)', ' (CR cut)', ' (CR cut by a directive)', ' (CRLF)', ' (tabs)'].map(
+      ['', ' (CR cut)', ' (CR cut by a directive)', ' (CRLF)', ' (tabs)'].map(
         (v) => `agentflow-cases/header-word${v}`
       )
     );

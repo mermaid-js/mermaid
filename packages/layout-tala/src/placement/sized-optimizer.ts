@@ -42,8 +42,8 @@ import { MAX_ENGINE_EDGES, MAX_ENGINE_NODES } from '../limits/work.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import {
   captureOptimizerMutationStateInto,
+  hasEdgeOrUsableNear,
   optimizerFixedOrigin,
-  optimizerIsDescendantOf,
   optimizerMedian,
   optimizerMedianToNeighborsInto,
   optimizerSwapPositions,
@@ -297,17 +297,7 @@ export class SizedOptimizer {
     if (node.fixedTopLeft !== undefined) return false;
     // A giant node stays: no unoccupied point within 100 cells would be found.
     if (node.width > 100 * this.cellSize || node.height > 100 * this.cellSize) return false;
-    if (node.edges.length === 0) {
-      let hasUsableNear = false;
-      for (const near of node.nears) {
-        guard.step();
-        if (optimizerIsDescendantOf(near, node.container, guard)) {
-          hasUsableNear = true;
-          break;
-        }
-      }
-      if (!hasUsableNear) return false;
-    }
+    if (!hasEdgeOrUsableNear(node, guard)) return false;
     return !this.g.nodeToTree.has(node);
   }
 

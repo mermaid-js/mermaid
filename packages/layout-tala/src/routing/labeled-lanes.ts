@@ -8,6 +8,7 @@
 // labeled-lanes-paint.ts and `routeLabelBox` in labeled-lanes-box.ts.
 // cspell:ignore pmax qmin
 
+import type { Box } from '../geo/box.ts';
 import type { Point } from '../geo/point.ts';
 import { round } from '../go-math/index.ts';
 import { isOutside } from '../label/geometry.ts';
@@ -136,22 +137,31 @@ function straightBundle(g: Graph): Bundle | undefined {
   return { g, lanes, x, lo, hi };
 }
 
-/** The least distance between shafts `i < j` that keeps their projected labels apart. */
-function laneGap(a: LabeledLane, b: LabeledLane, x: boolean): number {
+function selfLaneGap(a: LabeledLane, b: LabeledLane, x: boolean): number {
   let gap = FAN_MARKER_PITCH;
   for (const box of a.labels) gap = Math.max(gap, boxInterval(box, x)[1] - a.slot + LANE_PADDING);
   for (const box of b.labels) gap = Math.max(gap, b.slot - boxInterval(box, x)[0] + LANE_PADDING);
-  for (const p of a.labels) {
-    const pmax = boxInterval(p, x)[1];
-    const [p0, p1] = boxInterval(p, !x);
-    for (const q of b.labels) {
-      const qmin = boxInterval(q, x)[0];
-      const [q0, q1] = boxInterval(q, !x);
-      if (Math.min(p1, q1) + LANE_PADDING > Math.max(p0, q0)) {
-        gap = Math.max(gap, pmax - a.slot - qmin + b.slot + LANE_PADDING);
-      }
+  return gap;
+}
+
+function labelAgainstLaneGap(a: LabeledLane, b: LabeledLane, p: Box, x: boolean): number {
+  let gap = 0;
+  const pmax = boxInterval(p, x)[1];
+  const [p0, p1] = boxInterval(p, !x);
+  for (const q of b.labels) {
+    const qmin = boxInterval(q, x)[0];
+    const [q0, q1] = boxInterval(q, !x);
+    if (Math.min(p1, q1) + LANE_PADDING > Math.max(p0, q0)) {
+      gap = Math.max(gap, pmax - a.slot - qmin + b.slot + LANE_PADDING);
     }
   }
+  return gap;
+}
+
+/** The least distance between shafts `i < j` that keeps their projected labels apart. */
+function laneGap(a: LabeledLane, b: LabeledLane, x: boolean): number {
+  let gap = selfLaneGap(a, b, x);
+  for (const p of a.labels) gap = Math.max(gap, labelAgainstLaneGap(a, b, p, x));
   return Math.ceil(gap);
 }
 
@@ -181,6 +191,72 @@ function lanePacking(bundle: Bundle): Packing {
   return { gaps, left, right };
 }
 
+function packLaneBackward(
+  bundle: Bundle,
+  packing: Packing,
+  slots: number[],
+  lower: number[],
+  growth: number,
+  i: number
+): boolean {
+  const a = bundle.lanes[i] as LabeledLane;
+  let minimum = bundle.lo + FAN_MARKER_PITCH / 2 + LANE_PADDING;
+  let upper = bundle.hi - FAN_MARKER_PITCH / 2 - LANE_PADDING;
+  for (const box of a.labels) {
+    const [u, v] = boxInterval(box, bundle.x);
+    minimum = Math.max(minimum, packing.left - growth - u + a.slot);
+    upper = Math.min(upper, packing.right + growth - v + a.slot);
+  }
+  const row = packing.gaps[i] as number[];
+  for (let j = i + 1; j < bundle.lanes.length; j++) {
+    upper = Math.min(upper, (slots[j] as number) - (row[j] as number));
+  }
+  const low = Math.ceil(minimum);
+  const high = Math.floor(upper);
+  lower[i] = low;
+  slots[i] = high;
+  return high >= low;
+}
+
+function packBackward(
+  bundle: Bundle,
+  packing: Packing,
+  slots: number[],
+  lower: number[],
+  growth: number
+): boolean {
+  for (let i = bundle.lanes.length - 1; i >= 0; i--) {
+    if (!packLaneBackward(bundle, packing, slots, lower, growth, i)) return false;
+  }
+  return true;
+}
+
+function predecessorMinimum(
+  i: number,
+  minimum: number,
+  slots: readonly number[],
+  gaps: readonly (readonly number[])[]
+): number {
+  let min = minimum;
+  for (let j = 0; j < i; j++) {
+    min = Math.max(min, (slots[j] as number) + ((gaps[j] as readonly number[])[i] as number));
+  }
+  return min;
+}
+
+function packForward(
+  lanes: readonly LabeledLane[],
+  gaps: readonly (readonly number[])[],
+  slots: number[],
+  lower: readonly number[]
+): void {
+  for (let i = 0; i < lanes.length; i++) {
+    const a = lanes[i] as LabeledLane;
+    const minimum = predecessorMinimum(i, lower[i] as number, slots, gaps);
+    slots[i] = Math.min(slots[i] as number, Math.max(minimum, round(a.slot)));
+  }
+}
+
 /**
  * Go's `pack` closure: the slots of a feasible bundle with `growth` units of outward room. A
  * reverse sweep bounds each lane by its successors, then a forward sweep keeps it as close to
@@ -193,35 +269,57 @@ function pack(
   lower: number[],
   growth: number
 ): boolean {
-  const { lanes, x, lo, hi } = bundle;
-  const n = lanes.length;
-  for (let i = n - 1; i >= 0; i--) {
-    const a = lanes[i] as LabeledLane;
-    let minimum = lo + FAN_MARKER_PITCH / 2 + LANE_PADDING;
-    let upper = hi - FAN_MARKER_PITCH / 2 - LANE_PADDING;
-    for (const box of a.labels) {
-      const [u, v] = boxInterval(box, x);
-      minimum = Math.max(minimum, packing.left - growth - u + a.slot);
-      upper = Math.min(upper, packing.right + growth - v + a.slot);
-    }
-    const row = packing.gaps[i] as number[];
-    for (let j = i + 1; j < n; j++)
-      upper = Math.min(upper, (slots[j] as number) - (row[j] as number));
-    lower[i] = Math.ceil(minimum);
-    slots[i] = Math.floor(upper);
-    if ((slots[i] as number) < (lower[i] as number)) return false;
-  }
-  for (const [i, a] of lanes.entries()) {
-    let minimum = lower[i] as number;
-    for (let j = 0; j < i; j++) {
-      minimum = Math.max(
-        minimum,
-        (slots[j] as number) + ((packing.gaps[j] as number[])[i] as number)
-      );
-    }
-    slots[i] = Math.min(slots[i] as number, Math.max(minimum, round(a.slot)));
-  }
+  if (!packBackward(bundle, packing, slots, lower, growth)) return false;
+  packForward(bundle.lanes, packing.gaps, slots, lower);
   return true;
+}
+
+function bentReciprocalEdge(g: Graph): Edge | undefined {
+  for (const e of g.edges) {
+    if (e.points.length !== 2) return e;
+  }
+  return undefined;
+}
+
+function trySwapReciprocalSlots(
+  lanes: readonly LabeledLane[],
+  slots: number[],
+  x: boolean,
+  g: Graph
+): boolean {
+  if (
+    lanes.length !== 2 ||
+    (lanes[0] as LabeledLane).edge.from === (lanes[1] as LabeledLane).edge.from
+  ) {
+    return false;
+  }
+  [slots[0], slots[1]] = [slots[1] as number, slots[0] as number];
+  if (!laneLabelsClear(lanes, slots, x, g)) return false;
+  installLanes(lanes, slots, x);
+  return true;
+}
+
+function packWithGrowth(bundle: Bundle, slots: number[], g: Graph): void {
+  const { lanes, x, lo, hi } = bundle;
+  // The projected label intervals constrain the distance between every pair of shafts. Find
+  // the least outward growth that leaves the bundle feasible.
+  const packing = lanePacking(bundle);
+  const lower = Array.from({ length: lanes.length }, () => 0);
+  const maxGrowth = Math.ceil(hi - lo);
+  const fits = (step: number) => pack(bundle, packing, slots, lower, step);
+  const growth = search(maxGrowth + 1, fits);
+  if (growth <= maxGrowth && fits(growth) && laneLabelsClear(lanes, slots, x, g)) {
+    installLanes(lanes, slots, x);
+  }
+}
+
+function refineStraightBundle(g: Graph, bundle: Bundle): void {
+  const { lanes, x, lo, hi } = bundle;
+  sortSliceStable(lanes, (a, b) => a.slot < b.slot);
+  const slots = lanes.map((lane) => lane.slot);
+  if (laneLabelsClear(lanes, slots, x, g)) return;
+  if (trySwapReciprocalSlots(lanes, slots, x, g)) return;
+  if (hi > lo) packWithGrowth(bundle, slots, g);
 }
 
 /**
@@ -231,37 +329,11 @@ function pack(
  */
 export function refineLabeledLanes(g: Graph): void {
   if (!canRefineLabeledLanes(g)) return;
-  for (const e of g.edges) {
-    if (e.points.length !== 2) {
-      straightenLabeledReciprocal(g, e);
-      return;
-    }
+  const bent = bentReciprocalEdge(g);
+  if (bent !== undefined) {
+    straightenLabeledReciprocal(g, bent);
+    return;
   }
   const bundle = straightBundle(g);
-  if (bundle === undefined) return;
-  const { lanes, x, lo, hi } = bundle;
-  sortSliceStable(lanes, (a, b) => a.slot < b.slot);
-  const slots = lanes.map((lane) => lane.slot);
-  if (laneLabelsClear(lanes, slots, x, g)) return;
-  if (
-    lanes.length === 2 &&
-    (lanes[0] as LabeledLane).edge.from !== (lanes[1] as LabeledLane).edge.from
-  ) {
-    [slots[0], slots[1]] = [slots[1] as number, slots[0] as number];
-    if (laneLabelsClear(lanes, slots, x, g)) {
-      installLanes(lanes, slots, x);
-      return;
-    }
-  }
-  // The projected label intervals constrain the distance between every pair of shafts. Find
-  // the least outward growth that leaves the bundle feasible.
-  const packing = lanePacking(bundle);
-  const lower = Array.from({ length: lanes.length }, () => 0);
-  if (hi <= lo) return;
-  const maxGrowth = Math.ceil(hi - lo);
-  const fits = (growth: number) => pack(bundle, packing, slots, lower, growth);
-  const growth = search(maxGrowth + 1, fits);
-  if (growth <= maxGrowth && fits(growth) && laneLabelsClear(lanes, slots, x, g)) {
-    installLanes(lanes, slots, x);
-  }
+  if (bundle !== undefined) refineStraightBundle(g, bundle);
 }

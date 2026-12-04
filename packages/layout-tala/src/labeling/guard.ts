@@ -319,6 +319,17 @@ const REACHES_PAST: Partial<
   [Orientation.Bottom]: (n, tl, other, o) => o.y + other.height > tl.y + n.height,
 };
 
+function nodeReachesPastSide(
+  node: Node,
+  tl: Point,
+  other: Node,
+  reachesPast: ((node: Node, tl: Point, other: Node, o: Point) => boolean) | undefined
+): boolean {
+  const o = other.topLeft;
+  if (other === node || o === undefined || reachesPast === undefined) return false;
+  return reachesPast(node, tl, other, o);
+}
+
 /** Go's `clusterBoundaryNodePlacement`: no other node reaches past `node` on that side. */
 function clusterBoundaryNodePlacement(
   node: Node,
@@ -330,9 +341,7 @@ function clusterBoundaryNodePlacement(
   const reachesPast = REACHES_PAST[side];
   for (const other of nodes) {
     guard.step();
-    const o = other.topLeft;
-    if (other === node || o === undefined) continue;
-    if (reachesPast?.(node, tl, other, o) === true) return false;
+    if (nodeReachesPastSide(node, tl, other, reachesPast)) return false;
   }
   return true;
 }
@@ -347,6 +356,39 @@ function sidePadding(
   return clusterBoundaryNodePlacement(node, nodes, side, guard) ? PADDING : 2 * PADDING;
 }
 
+function growMinForLabel(
+  node: Node,
+  nodes: readonly Node[],
+  bounds: { tl: Point; br: Point },
+  labelTL: Point,
+  guard: LabelPlacementWorkGuard
+): void {
+  if (labelTL.x < bounds.tl.x) {
+    bounds.tl.x = Math.floor(labelTL.x - sidePadding(node, nodes, Orientation.Left, guard));
+  }
+  if (labelTL.y < bounds.tl.y) {
+    bounds.tl.y = Math.floor(labelTL.y - sidePadding(node, nodes, Orientation.Top, guard));
+  }
+}
+
+function growMaxForLabel(
+  node: Node,
+  nodes: readonly Node[],
+  bounds: { tl: Point; br: Point },
+  labelTL: Point,
+  guard: LabelPlacementWorkGuard
+): void {
+  const label = node.label as Label;
+  const right = labelTL.x + label.width;
+  const bottom = labelTL.y + label.height;
+  if (right > bounds.br.x) {
+    bounds.br.x = Math.ceil(right + sidePadding(node, nodes, Orientation.Right, guard));
+  }
+  if (bottom > bounds.br.y) {
+    bounds.br.y = Math.ceil(bottom + sidePadding(node, nodes, Orientation.Bottom, guard));
+  }
+}
+
 function growForLabel(
   node: Node,
   nodes: readonly Node[],
@@ -354,22 +396,9 @@ function growForLabel(
   guard: LabelPlacementWorkGuard
 ): void {
   const label = node.label as Label;
-  const { tl, br } = bounds;
   const labelTL = labelTopLeft(node, label.position, label.width, label.height);
-  if (labelTL.x < tl.x) {
-    tl.x = Math.floor(labelTL.x - sidePadding(node, nodes, Orientation.Left, guard));
-  }
-  if (labelTL.y < tl.y) {
-    tl.y = Math.floor(labelTL.y - sidePadding(node, nodes, Orientation.Top, guard));
-  }
-  if (labelTL.x + label.width > br.x) {
-    br.x = Math.ceil(labelTL.x + label.width + sidePadding(node, nodes, Orientation.Right, guard));
-  }
-  if (labelTL.y + label.height > br.y) {
-    br.y = Math.ceil(
-      labelTL.y + label.height + sidePadding(node, nodes, Orientation.Bottom, guard)
-    );
-  }
+  growMinForLabel(node, nodes, bounds, labelTL, guard);
+  growMaxForLabel(node, nodes, bounds, labelTL, guard);
 }
 
 /** Go's `clusterNodeBoundingBoxPlacement`: a cluster member's box with its outside parts. */

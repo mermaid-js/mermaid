@@ -8,10 +8,25 @@ import {
   fromPx,
   type LayoutEdge,
   type LayoutGroup,
+  type LayoutPlacement,
   type LayoutSpacing,
   type Size,
   type UnitProfile,
 } from '@mermaid-js/core/layout';
+
+const PLACEMENT_KEYS = ['row', 'column', 'horizontalAlign', 'verticalAlign'] as const;
+
+/**
+ * Copies the grid placement keys of `data` (a flowchart or agentflow `@{ … }`) onto `item`, as
+ * written: the `grid` engine checks them, and every other engine ignores them (D879).
+ */
+export function copyPlacement(
+  item: { placement?: LayoutPlacement },
+  data: Readonly<Record<string, unknown>> | undefined
+): void {
+  for (const key of PLACEMENT_KEYS)
+    if (data && key in data) (item.placement ??= {})[key] = data[key];
+}
 
 /** Whether the ranks of a drawing in this direction run across (`LR`, `RL`). */
 export const sideways = (d: Dir): boolean => d === 'LR' || d === 'RL';

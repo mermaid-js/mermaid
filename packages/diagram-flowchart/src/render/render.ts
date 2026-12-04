@@ -154,9 +154,9 @@ function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView[
 
 function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
   if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
-  // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box.
-  if (isSymbol(view.shape)) return view;
-  if (box.width <= view.w && box.height <= view.h) return view;
+  // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box. The
+  // sizes first: most boxes are as measured, and the shape is looked up by name.
+  if ((box.width <= view.w && box.height <= view.h) || isSymbol(view.shape)) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
@@ -181,7 +181,7 @@ function inset(
   pads: Pads
 ): RoutePoint {
   if (!measured || !box || measured.group) return p;
-  if (isSymbol(measured.shape) && (box.width > measured.w + 1 || box.height > measured.h + 1))
+  if ((box.width > measured.w + 1 || box.height > measured.h + 1) && isSymbol(measured.shape))
     return symbolEnd(p, measured, box, pads);
   const view = drawnView(measured, box, pads);
   const dx = p.x - box.x;
@@ -492,9 +492,11 @@ function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
     const path = drawRoute(
       w,
       points,
-      e.source === e.target ? 'rounded' : e.curve,
+      // A curve the engine asks for (grid, D878) wins.
+      route.curve ?? (e.source === e.target ? 'rounded' : e.curve),
       markerTrim(e.start, paint.heads),
-      markerTrim(e.end, paint.heads)
+      markerTrim(e.end, paint.heads),
+      route.radius
     );
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));

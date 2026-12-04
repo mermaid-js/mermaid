@@ -20,6 +20,7 @@ import type { Position } from '../label/position.ts';
 import { boundingBox } from '../layoutgraph/bounds.ts';
 import type { Edge } from '../layoutgraph/edge.ts';
 import { CONTAINER_PADDING } from '../layoutgraph/geometry-gaps.ts';
+import type { Label } from '../layoutgraph/label.ts';
 import { addNodeUnchecked, newGraph } from '../layoutgraph/graph.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
 import { appendDescendantNodesGuarded } from '../layoutgraph/graph-walk.ts';
@@ -142,18 +143,29 @@ function graphCorners(graph: Graph): { graphTL: Point; graphBR: Point } {
   return { graphTL: bounds.tl, graphBR: bounds.br };
 }
 
-/** Adds the graph's nodes, their descendants in the master graph, and its edges. */
-function addToCombined(state: CombineState, graph: Graph, offsetX: number, offsetY: number): void {
+function appendSubgraphNodes(
+  state: CombineState,
+  graph: Graph,
+  offsetX: number,
+  offsetY: number,
+  move: boolean
+): void {
   const { guard, combined } = state;
   for (const n of graph.nodes) {
     guard.step();
-    moveNodeWithChildren(n, offsetX, offsetY);
+    if (move) moveNodeWithChildren(n, offsetX, offsetY);
     addNodeUnchecked(combined, n);
     for (const child of appendDescendantNodesGuarded(state.master, [], n, true, UNBOUNDED_WORK)) {
       guard.step();
       addNodeUnchecked(combined, child);
     }
   }
+}
+
+/** Adds the graph's nodes, their descendants in the master graph, and its edges. */
+function addToCombined(state: CombineState, graph: Graph, offsetX: number, offsetY: number): void {
+  appendSubgraphNodes(state, graph, offsetX, offsetY, true);
+  const { guard, combined } = state;
   for (const edge of graph.edges) {
     guard.step();
     for (const point of edge.points) {
@@ -191,15 +203,8 @@ function pushCorners(
 function placeFixedGraph(state: CombineState, firstGraph: Graph): void {
   const { graphTL, graphBR } = graphCorners(firstGraph);
   state.combinedTL = graphTL;
+  appendSubgraphNodes(state, firstGraph, 0, 0, false);
   const { guard, combined } = state;
-  for (const n of firstGraph.nodes) {
-    guard.step();
-    addNodeUnchecked(combined, n);
-    for (const child of appendDescendantNodesGuarded(state.master, [], n, true, UNBOUNDED_WORK)) {
-      guard.step();
-      addNodeUnchecked(combined, child);
-    }
-  }
   for (const edge of firstGraph.edges) {
     guard.step();
     graphAddEdge(combined, edge);
@@ -223,6 +228,15 @@ function usesCompactCorners(state: CombineState, graphs: readonly Graph[]): bool
   return needsAutomaticCaptionRoom(frame, children);
 }
 
+function hasTrimOutsideLabel(n: Node): boolean {
+  const label = n.label;
+  return label !== undefined && label.positionFixed && isOutside(label.position);
+}
+
+function canTrimCaptionNode(n: Node): boolean {
+  return captionTile(n) && n.fixedTopLeft === undefined && hasTrimOutsideLabel(n);
+}
+
 /**
  * Proposes corners along a lone caption tile's face. The overhang across it stays in the exact
  * bounds that fit and collision scoring use.
@@ -230,19 +244,10 @@ function usesCompactCorners(state: CombineState, graphs: readonly Graph[]): bool
 function trimCaptionCorners(graph: Graph, graphTL: Point, graphBR: Point): void {
   if (graph.nodes.length !== 1) return;
   const n = graph.nodes[0] as Node;
-  const label = n.label;
-  if (
-    !captionTile(n) ||
-    n.fixedTopLeft !== undefined ||
-    label === undefined ||
-    !label.positionFixed ||
-    !isOutside(label.position)
-  ) {
-    return;
-  }
+  if (!canTrimCaptionNode(n)) return;
   const body: Node = { ...n, label: undefined };
   const { tl, br } = labelledBoundingBoxValues(body, [body], true);
-  if (TOP_OR_BOTTOM_CAPTIONS.has(label.position)) {
+  if (TOP_OR_BOTTOM_CAPTIONS.has((n.label as Label).position)) {
     graphTL.x = round(tl.x);
     graphBR.x = round(br.x);
   } else {

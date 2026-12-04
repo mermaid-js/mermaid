@@ -16,8 +16,8 @@ import {
   groupsOf,
   line,
   overflow,
+  placeTitle,
   slotOf,
-  titleAt,
   titleBlock,
   type Env,
   type Group,
@@ -223,15 +223,10 @@ export function layoutLR(env: Env, model: TimelineModel): TimelineLayout {
   );
 
   // v12's `getBBox` before the title and the axis: what the title and axis are placed from.
-  const content = new Bounds();
-  for (const s of sections) content.add(s);
-  for (const p of periods) {
-    content.add(p);
-    for (const e of p.events) content.add(e);
-  }
-  for (const c of connectors) content.segment(c);
-  const box = content.box({ x: left, y: top });
-  const title = titleAt(env, heading, box.width / 2 - env.leftMargin);
+  const { box, title } = placeTitle(env, heading, sections, periods, connectors, {
+    x: left,
+    y: top,
+  });
   const axisEnd = Math.max(box.width + lr.axisEndMargins * env.leftMargin, box.x + box.width);
   const axis = line(env, env.leftMargin, axisY, axisEnd, axisY, env.axisWidth);
   return finish(env, {

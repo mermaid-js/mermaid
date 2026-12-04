@@ -323,4 +323,24 @@ describe('optimizer move scratch', () => {
       'TALA LocalOptimize found a nil descendant'
     );
   });
+
+  it('checks whether a node descendants stay outside a candidate list (descendantsOutside)', () => {
+    const g = newGraph();
+    const container = newNode(1, 20, 20);
+    const child = newNode(2, 10, 10);
+    const outsider = newNode(3, 10, 10);
+    addNewNodeToContainer(g, undefined, container);
+    addNewNodeToContainer(g, container, child);
+    addNewNodeToContainer(g, undefined, outsider);
+    const scratch = new OptimizerMoveScratch();
+    expect(
+      scratch.descendantsOutside(container, [
+        { node: container },
+        { node: outsider },
+        { node: undefined },
+      ])
+    ).toBe(true);
+    expect(scratch.descendantsOutside(container, [{ node: child }])).toBe(false);
+    expect(scratch.descendantsOutside(newNode(4, 10, 10), [{ node: outsider }])).toBe(false);
+  });
 });

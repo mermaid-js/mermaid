@@ -110,12 +110,20 @@ interface MermaidV12 {
   initialize(config: Record<string, unknown>): void;
 }
 
+const initQuadrantArgs = (d: {
+  kind: string;
+  args?: unknown;
+}): Record<string, unknown> | undefined =>
+  d.kind === 'init'
+    ? (d.args as { quadrantChart?: Record<string, unknown> } | undefined)?.quadrantChart
+    : undefined;
+
 /** The `quadrantChart` options of the source's `%%{init}` directives, merged in order. */
 function directiveOptions(source: string): Record<string, unknown> {
   let section: Record<string, unknown> = {};
   for (const d of preprocess(source).directives) {
-    const args = d.args as { quadrantChart?: Record<string, unknown> } | undefined;
-    if (d.kind === 'init' && args?.quadrantChart) section = { ...section, ...args.quadrantChart };
+    const add = initQuadrantArgs(d);
+    if (add) section = { ...section, ...add };
   }
   return section;
 }
@@ -144,17 +152,111 @@ const text = (t: LexText): QuadrantText => ({
   markdown: t.type === 'markdown',
 });
 
+type MutableStyles = { -readonly [K in keyof QuadrantStyles]: QuadrantStyles[K] };
+
+const STYLE_HANDLERS = new Map<string, (out: MutableStyles, value: string) => void>([
+  [
+    'radius',
+    (out, v) => {
+      out.radius = Number.parseInt(v, 10);
+    },
+  ],
+  [
+    'color',
+    (out, v) => {
+      out.color = v;
+    },
+  ],
+  [
+    'stroke-color',
+    (out, v) => {
+      out.strokeColor = v;
+    },
+  ],
+  [
+    'stroke-width',
+    (out, v) => {
+      out.strokeWidth = Number.parseInt(v, 10);
+    },
+  ],
+]);
+
 /** v12's `parseStyles`, into model values; v12 has already checked them. */
 function styles(list: readonly string[]): QuadrantStyles {
-  const out: { -readonly [K in keyof QuadrantStyles]: QuadrantStyles[K] } = {};
+  const out: MutableStyles = {};
   for (const style of list) {
-    const [key, value = ''] = style.trim().split(/\s*:\s*/);
-    if (key === 'radius') out.radius = Number.parseInt(value, 10);
-    else if (key === 'color') out.color = value;
-    else if (key === 'stroke-color') out.strokeColor = value;
-    else if (key === 'stroke-width') out.strokeWidth = Number.parseInt(value, 10);
+    const [key = '', value = ''] = style.trim().split(/\s*:\s*/);
+    STYLE_HANDLERS.get(key)?.(out, value);
   }
   return out;
+}
+
+interface QuadrantBuildState {
+  out: QuadrantSnapshot;
+  classes: Map<string, QuadrantStyles>;
+}
+
+const setAxis = (
+  out: QuadrantSnapshot,
+  which: 'xAxis' | 'yAxis',
+  end: 'start' | 'end',
+  t: LexText
+): void => {
+  out[which] = { start: null, end: null, ...out[which], [end]: text(t) };
+};
+
+const QUADRANT_CALLS = new Map<string, (s: QuadrantBuildState, args: readonly unknown[]) => void>([
+  ['setXAxisLeftText', (s, [a]) => setAxis(s.out, 'xAxis', 'start', a as LexText)],
+  ['setXAxisRightText', (s, [a]) => setAxis(s.out, 'xAxis', 'end', a as LexText)],
+  ['setYAxisBottomText', (s, [a]) => setAxis(s.out, 'yAxis', 'start', a as LexText)],
+  ['setYAxisTopText', (s, [a]) => setAxis(s.out, 'yAxis', 'end', a as LexText)],
+  [
+    'setDiagramTitle',
+    (s, [a]) => {
+      s.out.title = v12DecodeEntities(a as string);
+    },
+  ],
+  [
+    'setAccTitle',
+    (s, [a]) => {
+      s.out.accTitle = v12DecodeEntities(a as string);
+    },
+  ],
+  [
+    'setAccDescription',
+    (s, [a]) => {
+      s.out.accDescr = v12DecodeEntities((a as string).replace(/\n\s+/g, '\n'));
+    },
+  ],
+  [
+    'addPoint',
+    (s, args) => {
+      const [label, className, x, y, list] = args as [LexText, string, string, string, string[]];
+      s.out.points.push({
+        label: text(label),
+        className,
+        x: v12DecodeEntities(String(x)),
+        y: v12DecodeEntities(String(y)),
+        styles: styles(list),
+      });
+    },
+  ],
+  [
+    'addClass',
+    (s, args) => {
+      const [className, list] = args as [string, string[]];
+      s.classes.set(v12DecodeEntities(className), styles(list));
+    },
+  ],
+]);
+
+function applyQuadrantCall(s: QuadrantBuildState, name: string, args: readonly unknown[]): void {
+  const quadrant = /^setQuadrant(\d)Text$/.exec(name);
+  if (quadrant) {
+    s.out.quadrants[Number(quadrant[1]) - 1] = text(args[0] as LexText);
+    return;
+  }
+  QUADRANT_CALLS.get(name)?.(s, args);
 }
 
 /** The snapshot of v12's DB after the oracle's last parse (the parity normaliser). */
@@ -170,35 +272,8 @@ export function quadrantV12Snapshot(_db: unknown): QuadrantSnapshot {
     classes: [],
   };
   const classes = new Map<string, QuadrantStyles>();
-  const axis = (which: 'xAxis' | 'yAxis', end: 'start' | 'end', t: LexText) => {
-    out[which] = { start: null, end: null, ...out[which], [end]: text(t) };
-  };
-  for (const [name, args] of quadrantCalls()) {
-    const a = args[0] as LexText;
-    const quadrant = /^setQuadrant(\d)Text$/.exec(name);
-    if (quadrant) out.quadrants[Number(quadrant[1]) - 1] = text(a);
-    else if (name === 'setXAxisLeftText') axis('xAxis', 'start', a);
-    else if (name === 'setXAxisRightText') axis('xAxis', 'end', a);
-    else if (name === 'setYAxisBottomText') axis('yAxis', 'start', a);
-    else if (name === 'setYAxisTopText') axis('yAxis', 'end', a);
-    else if (name === 'setDiagramTitle') out.title = v12DecodeEntities(args[0] as string);
-    else if (name === 'setAccTitle') out.accTitle = v12DecodeEntities(args[0] as string);
-    else if (name === 'setAccDescription')
-      out.accDescr = v12DecodeEntities((args[0] as string).replace(/\n\s+/g, '\n'));
-    else if (name === 'addPoint') {
-      const [label, className, x, y, list] = args as [LexText, string, string, string, string[]];
-      out.points.push({
-        label: text(label),
-        className,
-        x: v12DecodeEntities(String(x)),
-        y: v12DecodeEntities(String(y)),
-        styles: styles(list),
-      });
-    } else if (name === 'addClass') {
-      const [className, list] = args as [string, string[]];
-      classes.set(v12DecodeEntities(className), styles(list));
-    }
-  }
+  const state: QuadrantBuildState = { out, classes };
+  for (const [name, args] of quadrantCalls()) applyQuadrantCall(state, name, args);
   out.classes = [...classes];
   return out;
 }

@@ -70,5 +70,37 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/sequence/nightly-check/should-deactivate-before-an-actor-starting-with-x.mmd",
+    "inputHash": "sha256:44aaba7688c87d80",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `John-->>-xAlice` is a dotted message to `xAlice` that deactivates `John`, where 12.4.0 reads `-x` as a cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: starting with x",
+    "inputHash": "sha256:0cce06a8173f14e5",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `John-->>-xAlice` is a dotted message to `xAlice` that deactivates `John`, where 12.4.0 reads `-x` as a cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: named x",
+    "inputHash": "sha256:e07095bab5cffcce",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `Bob-x-x` is a cross message to the actor `x` that deactivates `Bob`, where 12.4.0 reads a second cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: space and upper-case X",
+    "inputHash": "sha256:950b57667c8b8d16",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `John-->> -Xavier` is a dotted message to `Xavier` that deactivates `John`, where 12.4.0 reads `-X` as a cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
   }
 ]

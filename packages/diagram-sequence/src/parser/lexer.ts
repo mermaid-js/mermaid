@@ -48,15 +48,13 @@ import {
   TAB,
   type TokenStream,
 } from '@mermaid-js/core/parser-kit';
-import {
-  lexerText,
-  lowerCode,
-  StateLexer,
-  type StateLexerOptions,
-} from '@mermaid-js/shared/parser/state';
+import { lowerCode, type StateLexerOptions } from '@mermaid-js/shared/parser/state';
+import { KeepTextLexer } from '@mermaid-js/shared/parser/state-helpers';
 import { T } from './tokens.ts';
 
-// Start conditions of sequenceDiagram.jison (`CONFIG_DATA` is declared there, never entered).
+// Start conditions of sequenceDiagram.jison (`CONFIG_DATA` is declared there, never entered),
+// and `ARROW_END`, entered after an arrow: v12 added it after 12.4.1 (mermaid-js/mermaid#8830,
+// taken ahead of the oracle bump, D875).
 const S = {
   INITIAL: 0,
   ID: 1,
@@ -66,6 +64,7 @@ const S = {
   acc_title: 5,
   acc_descr: 6,
   acc_descr_multiline: 7,
+  ARROW_END: 8,
 } as const;
 
 /** Start condition names by number, for the probe's lexer mode. */
@@ -78,6 +77,7 @@ const S_NAMES: readonly string[] = [
   'acc_title',
   'acc_descr',
   'acc_descr_multiline',
+  'ARROW_END',
 ];
 
 /** What a keyword rule does after its literal. */
@@ -224,35 +224,14 @@ const OPTIONS: StateLexerOptions = { charsPerToken: 4, crlf: 'keep', dropSpace: 
  * start condition at the probe's offset is recorded as its mode.
  */
 export function lex(src: string, from: number, view: SourceView, probe?: Probe): TokenStream {
-  return new SequenceLexer(src, from, view, OPTIONS).run(probe);
+  return new SequenceLexer(src, from, view, OPTIONS).run(probe, S_NAMES);
 }
 
 /**
  * One lex. Offsets are into {@link text}, v12's text; {@link emit} maps them to the source.
  * Each start condition is a method named after it.
  */
-class SequenceLexer extends StateLexer {
-  /**
-   * The text the lexer reads, of the same length as the view's text: v12 turned every CRLF and
-   * CR into LF before lexing, so a CRLF reads as two LFs (every rule treats a run of line breaks
-   * as one, except the single `\s` after `title`, which the lexer steps over as a pair) and a
-   * lone CR as LF; each `#name;` entity is `ﬂ`, the name and `¶`, so no rule takes its `#` or `;`
-   * (v12's placeholders).
-   */
-  protected override prepare(text: string): string {
-    return lexerText(text);
-  }
-
-  run(probe?: Probe): TokenStream {
-    this.trim();
-    this.loop(probe, S_NAMES);
-    // At the end jison tries the rules once more on the empty input.
-    const kind = this.endKind();
-    if (kind !== -1) this.emit(kind, this.len, this.len);
-    this.trivia(this.src.length + 1);
-    return this.w.finish(this.src);
-  }
-
+class SequenceLexer extends KeepTextLexer {
   /** One step: the rule that matches at {@link p}, or an Error token where none does. */
   protected override step(c: number): void {
     if (!this.rule(c)) {
@@ -264,7 +243,7 @@ class SequenceLexer extends StateLexer {
   }
 
   /** The token a rule matching the empty input at the end gives in the current state. */
-  private endKind(): number {
+  protected endKind(): number {
     switch (this.state) {
       case S.INITIAL:
         return T.Eof;
@@ -331,6 +310,8 @@ class SequenceLexer extends StateLexer {
       case S.acc_title:
       case S.acc_descr:
         return this.accValue();
+      case S.ARROW_END:
+        return this.arrowEnd(c);
       default:
         return this.accDescrMultiline(c);
     }
@@ -483,9 +464,30 @@ class SequenceLexer extends StateLexer {
 
   private arrow(): boolean {
     for (const [word, kind] of ARROWS) {
-      if (this.literal(word, this.p)) return this.emit(kind, this.p, this.p + word.length);
+      if (!this.literal(word, this.p)) continue;
+      this.emit(kind, this.p, this.p + word.length);
+      this.pushState(S.ARROW_END);
+      return true;
     }
     return false;
+  }
+
+  /**
+   * Right after an arrow (D875): a `-` or `+` is the activation shortcut, never the start of
+   * another arrow (`B-->>-xA` deactivates `B` and sends to `xA`). `(?!\n)\s+` first: a run of
+   * `\s` that does not start with a line break is skipped whole, as the initial state's `\s+`
+   * skips it. Anything else, a line break directly after the arrow included, leaves the state
+   * without reading a character (jison's empty rule), and the initial state reads it.
+   */
+  private arrowEnd(c: number): boolean {
+    if (isLineBlank(c)) {
+      this.p = this.spaces(this.p);
+      return true;
+    }
+    this.popState();
+    if (c === DASH) return this.emit(T.Minus, this.p, this.p + 1);
+    if (c === PLUS) return this.emit(T.Plus, this.p, this.p + 1);
+    return true;
   }
 
   private id(c: number): boolean {
