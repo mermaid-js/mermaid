@@ -57,10 +57,16 @@ export function isBarPlot(data: PlotData): data is BarPlotData {
   return data.type === 'bar';
 }
 
+export interface AxisBreak {
+  from: number;
+  to: number;
+}
+
 export interface BandAxisDataType {
   type: 'band';
   title: string;
   categories: string[];
+  breaks?: number[];
 }
 
 export interface LinearAxisDataType {
@@ -68,6 +74,7 @@ export interface LinearAxisDataType {
   title: string;
   min: number;
   max: number;
+  breaks?: AxisBreak[];
 }
 
 export type AxisDataType = LinearAxisDataType | BandAxisDataType;

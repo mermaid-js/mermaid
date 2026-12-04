@@ -1,0 +1,11 @@
+---
+description: >-
+  Horizontal line chart with a break on the category axis and a break on the
+  numeric axis, verifying that both axes draw their break markers when the
+  orientation is swapped.
+---
+xychart horizontal
+  title "Parameters over time"
+  x-axis [Q1, Q2, //, Q9, Q10]
+  y-axis "Parameters (B)" 0 --> 10 // 500 --> 600
+  line [540, 575, 3.8, 1.7]

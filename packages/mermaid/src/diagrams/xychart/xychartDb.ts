@@ -15,6 +15,7 @@ import {
 } from '../common/commonDb.js';
 import { XYChartBuilder } from './chartBuilder/index.js';
 import type {
+  AxisBreak,
   DrawableElem,
   SimplePlotDataType,
   XYChartConfig,
@@ -22,6 +23,10 @@ import type {
   XYChartThemeConfig,
 } from './chartBuilder/interfaces.js';
 import { isBandAxisData, isLinearAxisData } from './chartBuilder/interfaces.js';
+import {
+  normalizeLinearBreaks,
+  spreadAcrossVisibleRange,
+} from './chartBuilder/components/axis/breaks.js';
 
 let plotIndex = 0;
 
@@ -37,6 +42,10 @@ let hasSetYAxis = false;
 interface NormalTextType {
   type: 'text';
   text: string;
+}
+
+interface BreakMarkerType {
+  type: 'break';
 }
 
 function getChartDefaultThemeConfig(): XYChartThemeConfig {
@@ -75,6 +84,10 @@ function textSanitizer(text: string) {
   return sanitizeText(text.trim(), config);
 }
 
+function withBreaks<T>(breaks: T[]): { breaks?: T[] } {
+  return breaks.length > 0 ? { breaks } : {};
+}
+
 function setTmpSVGG(SVGG: SVGGroup) {
   tmpSVGGroup = SVGG;
 }
@@ -88,23 +101,52 @@ function setOrientation(orientation: string) {
 function setXAxisTitle(title: NormalTextType) {
   xyChartData.xAxis.title = textSanitizer(title.text);
 }
-function setXAxisRangeData(min: number, max: number) {
-  xyChartData.xAxis = { type: 'linear', title: xyChartData.xAxis.title, min, max };
+function setXAxisRangeData(min: number, max: number, breaks: AxisBreak[] = []) {
+  xyChartData.xAxis = {
+    type: 'linear',
+    title: xyChartData.xAxis.title,
+    min,
+    max,
+    ...withBreaks(normalizeLinearBreaks(min, max, breaks)),
+  };
   hasSetXAxis = true;
 }
-function setXAxisBand(categories: NormalTextType[]) {
+function setXAxisBand(items: (NormalTextType | BreakMarkerType)[]) {
+  const categories: string[] = [];
+  const breaks: number[] = [];
+  for (const item of items) {
+    if (item.type === 'break') {
+      const isBetweenCategories = categories.length > 0;
+      if (isBetweenCategories && breaks[breaks.length - 1] !== categories.length) {
+        breaks.push(categories.length);
+      }
+    } else {
+      categories.push(textSanitizer(item.text));
+    }
+  }
+  const lastBreak = breaks[breaks.length - 1];
+  if (lastBreak === categories.length) {
+    breaks.pop();
+  }
   xyChartData.xAxis = {
     type: 'band',
     title: xyChartData.xAxis.title,
-    categories: categories.map((c) => textSanitizer(c.text)),
+    categories,
+    ...withBreaks(breaks),
   };
   hasSetXAxis = true;
 }
 function setYAxisTitle(title: NormalTextType) {
   xyChartData.yAxis.title = textSanitizer(title.text);
 }
-function setYAxisRangeData(min: number, max: number) {
-  xyChartData.yAxis = { type: 'linear', title: xyChartData.yAxis.title, min, max };
+function setYAxisRangeData(min: number, max: number, breaks: AxisBreak[] = []) {
+  xyChartData.yAxis = {
+    type: 'linear',
+    title: xyChartData.yAxis.title,
+    min,
+    max,
+    ...withBreaks(normalizeLinearBreaks(min, max, breaks)),
+  };
   hasSetYAxis = true;
 }
 
@@ -151,7 +193,11 @@ function transformDataWithoutCategory(data: number[]): SimplePlotDataType {
   if (isLinearAxisData(xyChartData.xAxis)) {
     const min = xyChartData.xAxis.min;
     const max = xyChartData.xAxis.max;
-    if (data.length === 1) {
+    const breaks = xyChartData.xAxis.breaks ?? [];
+    if (breaks.length > 0) {
+      const xs = spreadAcrossVisibleRange(min, max, breaks, data.length);
+      retData = data.map((datum, index) => [`${xs[index]}`, datum]);
+    } else if (data.length === 1) {
       // For backwards compatibility, avoid divide-by-zero error
       retData = [[`${min}`, data[0]]];
     } else {

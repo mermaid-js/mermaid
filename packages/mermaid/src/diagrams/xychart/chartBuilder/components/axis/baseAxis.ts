@@ -8,9 +8,12 @@ import type {
 } from '../../interfaces.js';
 import type { TextDimensionCalculator } from '../../textDimensionCalculator.js';
 import type { Axis, AxisPosition } from './index.js';
+import type { AxisBreakMark } from './breaks.js';
+import { splitAtBreaks } from './breaks.js';
 
 const BAR_WIDTH_TO_TICK_WIDTH_RATIO = 0.7;
 const MAX_OUTER_PADDING_PERCENT_FOR_WRT_LABEL = 0.2;
+const BREAK_MARK_HALF_LENGTH = 5;
 
 export abstract class BaseAxis implements Axis {
   protected boundingRect: BoundingRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -64,6 +67,36 @@ export abstract class BaseAxis implements Axis {
   abstract recalculateScale(): void;
 
   abstract getTickValues(): (string | number)[];
+
+  getBreaks(): AxisBreakMark[] {
+    return [];
+  }
+
+  private getAxisBreakElements(
+    groupName: string,
+    fixed: number,
+    orientation: 'horizontal' | 'vertical'
+  ): DrawableElem[] {
+    const marks = this.getBreaks();
+    if (!this.showAxisLine || marks.length === 0) {
+      return [];
+    }
+    const data = marks.flatMap(({ center, size }) =>
+      [-size / 4, size / 4].map((delta) => {
+        const along = center + delta;
+        const path =
+          orientation === 'horizontal'
+            ? `M ${along - BREAK_MARK_HALF_LENGTH},${fixed + BREAK_MARK_HALF_LENGTH} L ${along + BREAK_MARK_HALF_LENGTH},${fixed - BREAK_MARK_HALF_LENGTH}`
+            : `M ${fixed - BREAK_MARK_HALF_LENGTH},${along + BREAK_MARK_HALF_LENGTH} L ${fixed + BREAK_MARK_HALF_LENGTH},${along - BREAK_MARK_HALF_LENGTH}`;
+        return {
+          path,
+          strokeFill: this.axisThemeConfig.axisLineColor,
+          strokeWidth: this.axisConfig.axisLineWidth,
+        };
+      })
+    );
+    return [{ type: 'path', groupTexts: [groupName, 'axis-break'], data }];
+  }
 
   getTickDistance(): number {
     const range = this.getRange();
@@ -205,16 +238,17 @@ export abstract class BaseAxis implements Axis {
       drawableElement.push({
         type: 'path',
         groupTexts: ['left-axis', 'axisl-line'],
-        data: [
-          {
-            path: `M ${x},${this.boundingRect.y} L ${x},${
-              this.boundingRect.y + this.boundingRect.height
-            } `,
-            strokeFill: this.axisThemeConfig.axisLineColor,
-            strokeWidth: this.axisConfig.axisLineWidth,
-          },
-        ],
+        data: splitAtBreaks(
+          this.boundingRect.y,
+          this.boundingRect.y + this.boundingRect.height,
+          this.getBreaks()
+        ).map(([start, end]) => ({
+          path: `M ${x},${start} L ${x},${end} `,
+          strokeFill: this.axisThemeConfig.axisLineColor,
+          strokeWidth: this.axisConfig.axisLineWidth,
+        })),
       });
+      drawableElement.push(...this.getAxisBreakElements('left-axis', x, 'vertical'));
     }
     if (this.showLabel) {
       drawableElement.push({
@@ -281,16 +315,17 @@ export abstract class BaseAxis implements Axis {
       drawableElement.push({
         type: 'path',
         groupTexts: ['bottom-axis', 'axis-line'],
-        data: [
-          {
-            path: `M ${this.boundingRect.x},${y} L ${
-              this.boundingRect.x + this.boundingRect.width
-            },${y}`,
-            strokeFill: this.axisThemeConfig.axisLineColor,
-            strokeWidth: this.axisConfig.axisLineWidth,
-          },
-        ],
+        data: splitAtBreaks(
+          this.boundingRect.x,
+          this.boundingRect.x + this.boundingRect.width,
+          this.getBreaks()
+        ).map(([start, end]) => ({
+          path: `M ${start},${y} L ${end},${y}`,
+          strokeFill: this.axisThemeConfig.axisLineColor,
+          strokeWidth: this.axisConfig.axisLineWidth,
+        })),
       });
+      drawableElement.push(...this.getAxisBreakElements('bottom-axis', y, 'horizontal'));
     }
     if (this.showLabel) {
       drawableElement.push({
@@ -358,16 +393,17 @@ export abstract class BaseAxis implements Axis {
       drawableElement.push({
         type: 'path',
         groupTexts: ['top-axis', 'axis-line'],
-        data: [
-          {
-            path: `M ${this.boundingRect.x},${y} L ${
-              this.boundingRect.x + this.boundingRect.width
-            },${y}`,
-            strokeFill: this.axisThemeConfig.axisLineColor,
-            strokeWidth: this.axisConfig.axisLineWidth,
-          },
-        ],
+        data: splitAtBreaks(
+          this.boundingRect.x,
+          this.boundingRect.x + this.boundingRect.width,
+          this.getBreaks()
+        ).map(([start, end]) => ({
+          path: `M ${start},${y} L ${end},${y}`,
+          strokeFill: this.axisThemeConfig.axisLineColor,
+          strokeWidth: this.axisConfig.axisLineWidth,
+        })),
       });
+      drawableElement.push(...this.getAxisBreakElements('top-axis', y, 'horizontal'));
     }
     if (this.showLabel) {
       drawableElement.push({

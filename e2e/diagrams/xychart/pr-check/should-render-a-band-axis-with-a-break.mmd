@@ -1,0 +1,11 @@
+---
+description: >-
+  Line chart whose category x-axis has a single break between a dense run of
+  weekly categories and a later run, verifying the extra spacing, the split
+  axis line, the break marker and that point labels follow their categories.
+---
+xychart
+  title "Weekly visits"
+  x-axis [W1, W2, W3, W4, //, W40, W41, W42]
+  y-axis "Visits" 0 --> 200
+  line [12, 18, 25 "launch", 31, 140, 152 "latest", 160]

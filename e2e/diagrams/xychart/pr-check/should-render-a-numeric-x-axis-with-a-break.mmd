@@ -1,0 +1,11 @@
+---
+description: >-
+  Line chart over a numeric x-axis that skips 10 to 90, verifying that the
+  points are spread over the visible ranges only and none is drawn inside the
+  gap.
+---
+xychart
+  title "Numeric x-axis with a break"
+  x-axis "Elapsed (s)" 0 --> 10 // 90 --> 100
+  y-axis "Load" 0 --> 100
+  line [10, 20, 30, 40, 50, 60]
