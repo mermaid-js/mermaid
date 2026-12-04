@@ -3,6 +3,7 @@ import {
   updateNodeBounds,
   getNodeClasses,
   generateFullSineWavePoints,
+  documentWaveAmplitude,
   createPathFromPoints,
 } from './util.js';
 import intersect from '../intersect/index.js';
@@ -38,7 +39,7 @@ export async function waveEdgedRectangle<T extends SVGGraphicsElement>(
   const { shapeSvg, bbox, label } = await labelHelper(parent, node, getNodeClasses(node));
   const w = (node?.width ? node?.width : bbox.width) + (labelPaddingX ?? 0) * 2;
   const h = (node?.height ? node?.height : bbox.height) + (labelPaddingY ?? 0) * 2;
-  const waveAmplitude = node.look === 'neo' ? h / 4 : h / 8;
+  const waveAmplitude = documentWaveAmplitude(w, h) * (node.look === 'neo' ? 2 : 1);
   const finalH = h + (adjustFinalHeight ? waveAmplitude : -waveAmplitude);
   const { cssStyles } = node;
 

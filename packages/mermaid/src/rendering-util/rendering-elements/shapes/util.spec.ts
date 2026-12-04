@@ -4,7 +4,7 @@ import { getConfig, reset, setConfig } from '../../../config.js';
 import type { Node } from '../../types.js';
 import { circle } from './circle.js';
 import { doublecircle } from './doubleCircle.js';
-import { labelHelper, withMinWidth } from './util.js';
+import { documentWaveAmplitude, labelHelper, withMinWidth } from './util.js';
 
 describe('withMinWidth', () => {
   it('leaves a box that already meets the minimum untouched', () => {
@@ -107,5 +107,14 @@ describe('circle shapes and minNodeWidth', () => {
     const svg = await doublecircle(parent(), shortNode());
     expect(Number(svg.select('.inner-circle').attr('r'))).toBe(16);
     expect(Number(svg.select('.outer-circle').attr('r'))).toBe(21);
+  });
+});
+
+describe('documentWaveAmplitude', () => {
+  it('preserves short waves and caps their slope for taller labels', () => {
+    expect(documentWaveAmplitude(150, 80)).toBe(10);
+    expect(documentWaveAmplitude(150, 320)).toBe(12.5);
+    expect(documentWaveAmplitude(150, 640)).toBe(12.5);
+    expect(documentWaveAmplitude(60, 320)).toBe(5);
   });
 });
