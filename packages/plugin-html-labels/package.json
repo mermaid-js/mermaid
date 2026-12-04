@@ -32,7 +32,7 @@
     "@mermaid-js/core": "workspace:*"
   },
   "dependencies": {
-    "dompurify": "3.4.17"
+    "dompurify": "3.5.0"
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
