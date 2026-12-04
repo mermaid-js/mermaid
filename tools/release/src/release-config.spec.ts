@@ -30,8 +30,8 @@ interface Job {
 const stepIndex = (j: Job, pattern: RegExp) => j.steps.findIndex((s) => pattern.test(s.run ?? ''));
 
 describe('changesets (R-REL-1, R-REL-2)', () => {
-  it('versions from mermaid-v13, not develop or master', () => {
-    expect(json('.changeset/config.json').baseBranch).toBe('mermaid-v13');
+  it('versions from develop, where the betas are released (D886), not master', () => {
+    expect(json('.changeset/config.json').baseBranch).toBe('develop');
   });
 
   it('is in pre mode with tag beta (D886)', () => {
