@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCachedIntrinsicSize,
+  emptiedElements,
   hasTextBesidesImages,
   mountLabels,
   styleLabelImages,
@@ -272,5 +273,54 @@ describe('applyCachedIntrinsicSize', () => {
     expect(noSrc.attrs).toEqual({});
     expect(both.attrs).toEqual({ src: 'a.png', width: '40', height: '30' });
     expect(both.style.aspectRatio).toBe('200 / 100');
+  });
+});
+
+/** A stand-in element: its tag, its text, its children, and what `emptiedElements` asks. */
+interface Fake {
+  tagName: string;
+  textContent: string;
+  parentElement: Fake | null;
+  children: Fake[];
+  querySelector(sel: string): Fake | null;
+  querySelectorAll(sel: string): Fake[];
+}
+
+/** `tag` holding `text` and then `kids`; its textContent is all of it, as the DOM's is. */
+function el(tag: string, text: string, ...kids: Fake[]): Fake {
+  const all = (f: Fake): Fake[] => f.children.flatMap((c) => [c, ...all(c)]);
+  const node: Fake = {
+    tagName: tag.toUpperCase(),
+    textContent: text + kids.map((k) => k.textContent).join(''),
+    parentElement: null,
+    children: kids,
+    querySelector: (sel) =>
+      all(node).find((c) => sel.split(', ').includes(c.tagName.toLowerCase())) ?? null,
+    querySelectorAll: () => all(node),
+  };
+  for (const k of kids) k.parentElement = node;
+  return node;
+}
+
+describe('emptiedElements (#8989)', () => {
+  const names = (wrapper: Fake) => emptiedElements(wrapper as unknown as Element);
+
+  it('finds an allowed element that text shaped like a tag became, with nothing in it', () => {
+    expect(names(el('div', '', el('table', '')))).toEqual(['table']);
+    expect(names(el('div', 'rows, then  again', el('table', '')))).toEqual(['table']);
+  });
+
+  it('gives only the outermost empty element', () => {
+    expect(names(el('div', '', el('table', '', el('tbody', ''))))).toEqual(['table']);
+  });
+
+  it('passes elements that hold text, an image or a break, and empty table cells', () => {
+    expect(names(el('div', 'a ', el('p', ' b')))).toEqual([]);
+    expect(names(el('div', '', el('b', 'x')))).toEqual([]);
+    expect(names(el('div', '', el('span', '', el('img', ''))))).toEqual([]);
+    expect(names(el('div', '', el('p', '', el('br', ''))))).toEqual([]);
+    expect(names(el('div', '', el('hr', '')))).toEqual([]);
+    const row = el('tr', '', el('td', 'a'), el('td', ''));
+    expect(names(el('div', '', el('table', '', el('tbody', '', row))))).toEqual([]);
   });
 });

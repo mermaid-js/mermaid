@@ -276,7 +276,7 @@ describe('grid labels: other edges', () => {
     );
     expect(lay(g).warnings).toEqual([]);
     // Each search may do enough to find the straight routes, and too little to find a way round.
-    const { model, warnings } = lay(g, {}, { ...LIMITS, search: 30 });
+    const { model, warnings } = lay(g, {}, { ...LIMITS, search: 20 });
     expect(warnings).toEqual(['GRID_ROUTE_THROUGH_LABEL']);
     expect(issues(g, model)).toEqual([]);
     expect(through(points(model, 'down'), labelRect(g, model, 'across'))).toBe(true);

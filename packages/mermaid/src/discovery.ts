@@ -17,7 +17,9 @@ export type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
  * layouts load when a diagram names them. Never throws: a skipped package gives one
  * `PLUGIN_SKIPPED` warning, returned here and added to the next render's warnings. A draw waits
  * for the registration at most `options.timeLimitMs` (5 s), then renders without it, with one
- * `PLUGIN_SKIPPED` warning per package; it still registers if it ends.
+ * `PLUGIN_SKIPPED` warning per package; it still registers if it ends. A package that timed
+ * out can so be named in two warnings: this one, and a later one if its registration then
+ * skips it (an id another package holds). Count packages by `package`, not by warning.
  */
 export function addDiscovered(
   api: Mermaid,

@@ -455,3 +455,39 @@ describe('HTML label image preloading through resources (#1577, D858)', () => {
     }
   });
 });
+
+describe('HTML_LABEL_EMPTIED (#8989)', () => {
+  const SEQ = [
+    'sequenceDiagram',
+    '  A->>B: <table data>',
+    '  B-->>A: rows, then <table data> again',
+    '  A->>B: <unknown tag> stays',
+  ].join('\n');
+
+  /** The stand-in, with a measure that reports an emptied `<table>` for a label holding one. */
+  function emptying(): Env {
+    const { env } = standIn();
+    return {
+      ...env,
+      measure(document, sanitize, label, images): Measured {
+        const m = env.measure(document, sanitize, label, images);
+        return label.html.includes('<table') ? { ...m, emptied: ['table'] } : m;
+      },
+    };
+  }
+
+  it('warns once for each label whose text became an element that draws nothing', async () => {
+    const r = await (await api(extensionWith(emptying()))).render('x', SEQ);
+    const emptied = r.warnings.filter((w) => w.code === 'HTML_LABEL_EMPTIED');
+    expect(emptied.map((w) => w.message)).toEqual([
+      expect.stringContaining('"<table data>" was read as <table>'),
+      expect.stringContaining('"rows, then <table data> again" was read as <table>'),
+    ]);
+  });
+
+  it('gives no warning when every element holds something', async () => {
+    const { env } = standIn();
+    const r = await (await api(extensionWith(env))).render('x', SEQ);
+    expect(r.warnings.map((w) => w.code)).not.toContain('HTML_LABEL_EMPTIED');
+  });
+});

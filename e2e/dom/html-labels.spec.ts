@@ -425,3 +425,28 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.contentWidth!).toBeLessThanOrEqual(maxWidthOnly.width);
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
 });
+
+test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIED (#8989)', async ({
+  page,
+}) => {
+  await open(page);
+  const source = [
+    'sequenceDiagram',
+    '  A->>B: <table data>',
+    '  B-->>A: rows, then <table data> again',
+    '  A->>B: <unknown tag> stays',
+    '  B->>A: a <p> b, <b>bold</b>, <span><img src="x.png"></span>',
+  ].join('\n');
+  const out = await page.evaluate(
+    async ([src]) => {
+      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      const result = await window.mermaid.render('d-empty', src);
+      return result.warnings.filter((w) => w.code === 'HTML_LABEL_EMPTIED').map((w) => w.message);
+    },
+    [source] as const
+  );
+  expect(out).toEqual([
+    expect.stringContaining('"<table data>" was read as <table>'),
+    expect.stringContaining('"rows, then <table data> again" was read as <table>'),
+  ]);
+});
