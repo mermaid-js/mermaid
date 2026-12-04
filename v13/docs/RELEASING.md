@@ -115,6 +115,7 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 | `pnpm changeset version` | Applies the pending changesets: bumps versions (dependents too), writes CHANGELOGs, records them in `pre.json`. | package.json, CHANGELOG.md, `.changeset/pre.json` |
 | `pnpm release:sync-version` | Writes `packages/mermaid/src/version.ts` from package.json. | `version.ts` |
 | `pnpm release:rehearse` | Copies the working tree, versions and builds it, publishes to a local Verdaccio, then installs both ways and runs the guide's snippets, the CLI, bundles and types, and installs the editor adapters and checks their per-type grammars load and stay lazy chunks (`--nodes a,b` to test several Node binaries). | nothing (temp dir) |
+| `pnpm release:preview <dir>` | Packs every published package as `release:publish` does, at any version, and unpacks each into its own directory under `<dir>`. `.github/workflows/preview-packages.yml` hands them to pkg-pr-new, so every PR gets installable previews on pkg.pr.new (D886). |
 | `pnpm release:publish --target public …` | Packs every published package (beta-version, exact-range, workspace-leak and dangling-export gates, LICENSE added), then `npm publish --tag next` for **each version not on npm yet**. Already published versions are skipped, so only what `changeset version` bumped goes out, and a re-run after a failure finishes the set. | npm |
 | `pnpm changeset tag` | Creates a git tag `<name>@<version>` for each package version that has none. | git tags |
 

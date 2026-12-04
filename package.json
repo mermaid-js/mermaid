@@ -19,6 +19,7 @@
     "check:deps": "tsx tools/check-deps/cli.ts",
     "check:licenses": "tsx tools/release/src/licenses-cli.ts",
     "release:preflight": "tsx tools/release/src/preflight-cli.ts",
+    "release:preview": "tsx tools/release/src/preview-cli.ts",
     "release:public-gate": "tsx tools/release/src/public-gate-cli.ts",
     "release:publish": "tsx tools/release/src/publish-cli.ts",
     "release:rehearse": "tsx tools/release/src/rehearse-cli.ts",
