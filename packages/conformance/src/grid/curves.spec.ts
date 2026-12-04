@@ -243,4 +243,15 @@ describe('grid.curve and grid.edgeCornerRadius, carried on the model', () => {
       expect(r.svg).not.toMatch(/NaN|Infinity/);
     }
   });
+
+  it('leaves room past the arrowhead for full default corner arcs on outer-lane routes (#9035)', async () => {
+    const outer = fixture('pr-check/12-edges-from-outer-node-to-nodes-in-group-below.mmd');
+    const circle = outer.replace('C --> E', 'C --o E');
+    for (const source of [outer, circle, config(CROSSING, ['lineHops: false'])]) {
+      const d = (await paths(source)).join(' ');
+      const radii = [...d.matchAll(/A([\d.]+),([\d.]+)/g)].map((m) => Number(m[1]));
+      expect(radii.length).toBeGreaterThan(0);
+      for (const r of radii) expect(r).toBe(5);
+    }
+  });
 });
