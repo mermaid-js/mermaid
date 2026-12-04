@@ -20,6 +20,27 @@ describe('when parsing a gantt diagram it', function () {
     expect(parserFnConstructor(str)).not.toThrow();
   });
 
+  it('can reference a named task that starts when the preceding task ends', function () {
+    parser.parse(
+      [
+        'gantt',
+        'dateFormat YYYY-MM-DD',
+        'First : first, 2024-01-01, 2d',
+        'Second : crit, middle, , 1d',
+        'In parallel : other, 2024-01-01, 10d',
+        'Last : after middle, 2d',
+      ].join('\n')
+    );
+    const tasks = parser.yy.getTasks();
+    expect(tasks[1]).toMatchObject({
+      id: 'middle',
+      crit: true,
+      startTime: new Date(2024, 0, 3),
+      endTime: new Date(2024, 0, 4),
+    });
+    expect(tasks[3].startTime).toEqual(tasks[1].endTime);
+  });
+
   it('should handle a inclusive end date definition', function () {
     const str = 'gantt\ndateFormat yyyy-mm-dd\ninclusiveEndDates';
 
