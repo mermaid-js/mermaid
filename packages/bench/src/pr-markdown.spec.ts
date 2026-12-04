@@ -114,7 +114,7 @@ describe('PR comment', () => {
 
   it('puts size, Ready at and the corpus count on one line', () => {
     expect(comment).toContain(
-      'Loaded size 70 KB gzip (+12 B against the base) · Ready at 7.5 ms · 158/158 corpus diagrams render'
+      'Loaded size 71,680 B gzip · static closure +12 B against the base · Ready at 7.5 ms · 158/158 corpus diagrams render'
     );
     expect(comment).not.toMatch(/^- /m);
   });

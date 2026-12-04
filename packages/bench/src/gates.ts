@@ -12,6 +12,7 @@ import type {
   RendererId,
   Stage,
 } from './report.ts';
+import { bytes } from './md.ts';
 import { STAGES, rendererRun } from './report.ts';
 import { readSizeBudget } from './size-budget.ts';
 import { geomean, round } from './stats.ts';
@@ -141,7 +142,7 @@ export function stageRatios(
   return out;
 }
 
-const kb = (bytes: number) => `${round(bytes / 1024, 1)} KB`;
+const kb = (n: number) => `${round(n / 1024, 1)} KB`;
 
 function stageStatus(compared: number, regressed: number): GateStatus {
   if (compared === 0) return 'skip';
@@ -164,7 +165,7 @@ function sizeGate(report: BenchReport, enforces: Enforces): GateResult {
     detail:
       size === null
         ? 'no size measured'
-        : `${kb(size.gzip)} ${size.source === 'loaded' ? 'fetched by the runner for one flowchart render' : 'static closure of the entry and the flowchart chunk'} (limit ${kb(LIMITS.loadedGzipBytes)})`,
+        : `${bytes(size.gzip)} ${size.source === 'loaded' ? 'fetched by the runner for one flowchart render' : 'static closure of the entry and the flowchart chunk'} (limit ${bytes(LIMITS.loadedGzipBytes)})`,
   };
 }
 
@@ -183,7 +184,7 @@ function coreSizeGate(report: BenchReport): GateResult {
     detail:
       core === null
         ? 'no core size measured'
-        : `${kb(core.gzip)} in ${core.files.length} file(s), no diagram chunk (budget ${kb(LIMITS.coreGzipBytes)})`,
+        : `${bytes(core.gzip)} in ${core.files.length} file(s), no diagram chunk (budget ${bytes(LIMITS.coreGzipBytes)})`,
   };
 }
 
