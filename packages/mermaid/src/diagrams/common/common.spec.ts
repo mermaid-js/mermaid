@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+import { afterEach, vi } from 'vitest';
 import {
   sanitizeText,
   removeScript,
@@ -157,5 +159,117 @@ describe('line breaks', () => {
       hasBreaks('a<br>b'),
       hasBreaks('<br>'),
     ]).toEqual([true, true, true, true]);
+  });
+});
+
+describe('sanitizeText with the default DOMPurify config', () => {
+  const config = { securityLevel: 'strict', htmlLabels: true } as const;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('does not route labels through the shared DOMPurify instance', () => {
+    const shared = vi.spyOn(DOMPurify, 'sanitize');
+    sanitizeText('<p>Step 1</p>', config);
+    sanitizeText('plain label', config);
+    expect(shared).not.toHaveBeenCalled();
+  });
+
+  it('sanitizes exactly as the shared instance does with the same config', () => {
+    removeScript('');
+    const inputs = [
+      'plain label',
+      '<p>Step <b>1</b></p>',
+      '<style>p { color: red }</style><p>styled</p>',
+      '<img src=x onerror=alert(1)>',
+      '<a href="https://mermaid.js.org/" target="_blank">link</a>',
+      '<script>alert(1)</script>text',
+      '<svg><g onload="alert(1)"><text>t</text></g></svg>',
+      'a &amp; b &lt; c',
+    ];
+    for (const input of inputs) {
+      const expected = DOMPurify.sanitize(removeScript(input), {
+        FORBID_TAGS: ['style'],
+      }).toString();
+      expect(sanitizeText(input, config)).toBe(expected);
+    }
+  });
+
+  it('keeps link targets in loose mode', () => {
+    expect(
+      sanitizeText('<a href="https://mermaid.js.org/" target="_blank">link</a>', {
+        securityLevel: 'loose',
+        htmlLabels: true,
+      })
+    ).toBe('<a href="https://mermaid.js.org/" target="_blank" rel="noopener">link</a>');
+  });
+
+  it('keeps existing rel tokens when adding noopener', () => {
+    const loose = { securityLevel: 'loose', htmlLabels: true } as const;
+    expect(
+      sanitizeText(
+        '<a href="https://mermaid.js.org/" target="_blank" rel="noreferrer">l</a>',
+        loose
+      )
+    ).toBe('<a href="https://mermaid.js.org/" rel="noreferrer noopener" target="_blank">l</a>');
+    expect(
+      sanitizeText('<a href="https://mermaid.js.org/" target="_blank" rel="noopener">l</a>', loose)
+    ).toBe('<a href="https://mermaid.js.org/" rel="noopener" target="_blank">l</a>');
+  });
+});
+
+describe('sanitizeText under Trusted Types', () => {
+  const config = { securityLevel: 'strict', htmlLabels: true } as const;
+
+  /** Mimics `trusted-types dompurify` without `allow-duplicates`. */
+  const stubTrustedTypes = (claimed = new Set<string>()) => {
+    const createPolicy = vi.fn(
+      (
+        name: string,
+        rules: { createHTML: (s: string) => string; createScriptURL: (s: string) => string }
+      ) => {
+        if (claimed.has(name)) {
+          throw new TypeError(`Policy ${name} already exists`);
+        }
+        claimed.add(name);
+        return { name, ...rules };
+      }
+    );
+    vi.stubGlobal('trustedTypes', { createPolicy });
+    return createPolicy;
+  };
+
+  const loadFresh = async () => {
+    vi.resetModules();
+    const { default: purify } = await import('dompurify');
+    const common = await import('./common.js');
+    return { purify, ...common };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it('creates a single dompurify policy shared by every purifier', async () => {
+    const createPolicy = stubTrustedTypes();
+    const { purify, sanitizeText, removeScript } = await loadFresh();
+
+    expect(removeScript('<b>a</b><script>x</script>')).toBe('<b>a</b>');
+    expect(sanitizeText('<p>b</p><style>p{}</style>', config)).toBe('<p>b</p>');
+    expect(purify.sanitize('<i>c</i>')).toBe('<i>c</i>');
+    expect(createPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to the global instance when the policy name is already taken', async () => {
+    const createPolicy = stubTrustedTypes(new Set(['dompurify']));
+    const { purify, sanitizeText } = await loadFresh();
+    const shared = vi.spyOn(purify, 'sanitize');
+
+    expect(sanitizeText('<p>b</p><style>p{}</style>', config)).toBe('<p>b</p>');
+    expect(shared).toHaveBeenCalled();
+    expect(createPolicy).toHaveBeenCalledWith('dompurify', expect.anything());
   });
 });

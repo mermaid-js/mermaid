@@ -27,31 +27,100 @@ const setupDompurifyHooksIfNotSetup = (() => {
 
   return () => {
     if (!setup) {
-      setupDompurifyHooks();
+      setupDompurifyHooks(DOMPurify);
       setup = true;
     }
   };
 })();
 
-function setupDompurifyHooks() {
+function setupDompurifyHooks(purify: typeof DOMPurify) {
   const TEMPORARY_ATTRIBUTE = 'data-temp-href-target';
 
-  DOMPurify.addHook('beforeSanitizeAttributes', (node) => {
+  purify.addHook('beforeSanitizeAttributes', (node) => {
     if (node.tagName === 'A' && node.hasAttribute('target')) {
       node.setAttribute(TEMPORARY_ATTRIBUTE, node.getAttribute('target') ?? '');
     }
   });
 
-  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  purify.addHook('afterSanitizeAttributes', (node) => {
     if (node.tagName === 'A' && node.hasAttribute(TEMPORARY_ATTRIBUTE)) {
       node.setAttribute('target', node.getAttribute(TEMPORARY_ATTRIBUTE) ?? '');
       node.removeAttribute(TEMPORARY_ATTRIBUTE);
       if (node.getAttribute('target') === '_blank') {
-        node.setAttribute('rel', 'noopener');
+        // Add `noopener` without dropping existing tokens such as `noreferrer`.
+        const rel = new Set((node.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean));
+        rel.add('noopener');
+        node.setAttribute('rel', [...rel].join(' '));
       }
     }
   });
 }
+
+type DOMPurifyConfig = NonNullable<Parameters<typeof DOMPurify.setConfig>[0]>;
+/** DOMPurify's own policy type, including `null` and `undefined`. */
+type TrustedTypesPolicy = DOMPurifyConfig['TRUSTED_TYPES_POLICY'];
+type Purifier = (txt: string) => string;
+
+let trustedTypesPolicy: TrustedTypesPolicy;
+
+/**
+ * Every DOMPurify instance lazily creates its own `dompurify` Trusted Types policy. Under a
+ * `trusted-types dompurify` CSP without `allow-duplicates`, only the first one succeeds and
+ * every other instance silently sanitizes to an empty string. So create the policy once,
+ * hand it to the global instance, and share it with the configured instances below.
+ *
+ * @returns The shared policy, `undefined` when Trusted Types are unsupported, or `null` when
+ * the policy could not be created (e.g. the global instance already claimed the name).
+ */
+const getTrustedTypesPolicy = (): TrustedTypesPolicy => {
+  if (trustedTypesPolicy !== undefined) {
+    return trustedTypesPolicy;
+  }
+  const trustedTypes = (
+    globalThis as {
+      trustedTypes?: {
+        createPolicy: (
+          name: string,
+          rules: { createHTML: (s: string) => string; createScriptURL: (s: string) => string }
+        ) => TrustedTypesPolicy;
+      };
+    }
+  ).trustedTypes;
+  if (typeof trustedTypes?.createPolicy !== 'function') {
+    return undefined;
+  }
+  try {
+    trustedTypesPolicy = trustedTypes.createPolicy('dompurify', {
+      createHTML: (html) => html,
+      createScriptURL: (url) => url,
+    });
+    // The global instance keeps a policy it was given, so it won't try to create its own.
+    DOMPurify.sanitize('', { TRUSTED_TYPES_POLICY: trustedTypesPolicy });
+  } catch {
+    trustedTypesPolicy = null;
+  }
+  return trustedTypesPolicy;
+};
+
+let scriptPurifier: Purifier | undefined;
+let labelPurifier: Purifier | undefined;
+
+/**
+ * A DOMPurify instance with `config` set once, so `sanitize` stops re-parsing the
+ * config on every call. Falls back to the global instance (with its own policy) when a
+ * shared Trusted Types policy is needed but can't be created.
+ */
+const createPurifier = (config: DOMPurifyConfig): Purifier => {
+  const policy = getTrustedTypesPolicy();
+  if (policy === null) {
+    setupDompurifyHooksIfNotSetup();
+    return (txt) => DOMPurify.sanitize(txt, config);
+  }
+  const purify = DOMPurify();
+  setupDompurifyHooks(purify);
+  purify.setConfig(policy ? { ...config, TRUSTED_TYPES_POLICY: policy } : config);
+  return (txt) => purify.sanitize(txt);
+};
 
 /**
  * Removes script tags from a text
@@ -62,9 +131,8 @@ function setupDompurifyHooks() {
 export const removeScript = (txt: string): string => {
   setupDompurifyHooksIfNotSetup();
 
-  const sanitizedText = DOMPurify.sanitize(txt);
-
-  return sanitizedText;
+  scriptPurifier ??= createPurifier({});
+  return scriptPurifier(txt);
 };
 
 const sanitizeMore = (text: string, config: MermaidConfig) => {
@@ -89,9 +157,8 @@ export const sanitizeText = (text: string, config: MermaidConfig): string => {
   if (config.dompurifyConfig) {
     text = DOMPurify.sanitize(sanitizeMore(text, config), config.dompurifyConfig).toString();
   } else {
-    text = DOMPurify.sanitize(sanitizeMore(text, config), {
-      FORBID_TAGS: ['style'],
-    }).toString();
+    labelPurifier ??= createPurifier({ FORBID_TAGS: ['style'] });
+    text = labelPurifier(sanitizeMore(text, config));
   }
   return text;
 };
