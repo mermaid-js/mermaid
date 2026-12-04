@@ -8,16 +8,10 @@ name: Nightly fuzz
 
 # Runs daily at 02:41 UTC and can be started by hand (workflow_dispatch) to replay a seed.
 on:
-  # D880: in mermaid-js/mermaid this schedule fires nothing, because GitHub runs schedules only
-  # from the default branch, `develop`. There `v13-nightlies.yml` starts this workflow on
-  # mermaid-v13 at the same time, as a workflow_dispatch run. Keep the two crons in step. The
-  # push trigger runs it once whenever this file changes on mermaid-v13, which is what
-  # registers it with GitHub so that the dispatch can find it.
+  # GitHub runs schedules from the default branch, develop, which is v13 since D885; D880's
+  # dispatcher on the old develop went with the switch.
   schedule:
     - cron: '41 2 * * *'
-  push:
-    branches: [mermaid-v13, develop]
-    paths: [.github/workflows/fuzz-nightly.yml]
   workflow_dispatch:
     inputs:
       seed:
@@ -28,7 +22,7 @@ on:
         required: false
         default: '200000'
       nightly:
-        description: The nightly run (set by v13-nightlies.yml on develop, D880); files the fuzz issue
+        description: Count as the nightly run and file the fuzz issue (D880's dispatcher set it)
         type: boolean
         default: false
 

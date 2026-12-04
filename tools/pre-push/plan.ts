@@ -1,23 +1,19 @@
 /**
  * What the pre-push hook checks (#879): the pure part of `cli.ts`. The hook checks what a push
- * changes since it left `mermaid-v13`; CI runs the full gate (`pnpm check` and the build).
+ * changes since it left `develop`; CI runs the full gate (`pnpm check` and the build).
  */
 
 /** The branch a push is compared with, on a remote whose URL is one of {@link TARGET_REPOS}. */
-export const TARGET_BRANCH = 'mermaid-v13';
+export const TARGET_BRANCH = 'develop';
 /**
- * The repositories that hold {@link TARGET_BRANCH}, the preferred one first: `mermaid-js/mermaid`,
- * where v13 lives since it moved there, then `mermaid-js/mermaid-v13`, where it was developed
- * before (archived after the move).
+ * The repositories that hold {@link TARGET_BRANCH}: `mermaid-js/mermaid`, where v13 is `develop`
+ * since D885. The archived `mermaid-js/mermaid-v13` never had that branch, so it is not listed.
  */
-const TARGET_REPOS = [
-  /[/:]mermaid-js\/mermaid(\.git)?\/?$/i,
-  /[/:]mermaid-js\/mermaid-v13(\.git)?\/?$/i,
-];
+const TARGET_REPOS = [/[/:]mermaid-js\/mermaid(\.git)?\/?$/i];
 
 /**
  * The names of the remotes that point at a repository in {@link TARGET_REPOS}, from
- * `git remote -v`, the preferred repository first. A remote is `mermaid-js`, `upstream` or
+ * `git remote -v`. A remote is `mermaid-js`, `upstream` or
  * `origin` depending on the checkout, so only the URL identifies it.
  */
 export function findRemotes(remoteList: string): string[] {

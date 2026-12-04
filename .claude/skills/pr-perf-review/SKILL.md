@@ -5,7 +5,7 @@ description: Measure what merging a pull request does to flowchart render speed,
 
 # Performance review of a pull request
 
-Argument: a pull request number or link of `mermaid-js/mermaid` (base `mermaid-v13`). Optional words after it:
+Argument: a pull request number or link of `mermaid-js/mermaid` (base `develop`). Optional words after it:
 `no post` (measure and show the comment, post nothing), `head` (compare against the PR's own head
 instead of the merge result, see step 2).
 
@@ -41,7 +41,7 @@ Stop with a plain message, and measure nothing, if any of these fails.
    harness worktree is clean (`git status --short` empty); never edit it from this skill.
 2. Read the pull request:
    `gh pr view <n> --repo mermaid-js/mermaid --json number,title,state,url,baseRefName,headRefOid,isCrossRepository,mergeable,files`.
-   - Base branch is not `mermaid-v13`: say so and stop.
+   - Base branch is not `develop`: say so and stop.
    - `isCrossRepository` is true (a fork): building it runs its code on builder. Ask the user
      before going on, and go on only on a clear yes.
    - No changed file under `packages/`: the harness measures only `packages/`, so the result
@@ -55,7 +55,7 @@ Stop with a plain message, and measure nothing, if any of these fails.
 In the harness worktree:
 
 ```sh
-git fetch origin mermaid-v13 "+refs/pull/<n>/head:refs/perf-review/<n>/head" "+refs/pull/<n>/merge:refs/perf-review/<n>/merge"
+git fetch origin develop "+refs/pull/<n>/head:refs/perf-review/<n>/head" "+refs/pull/<n>/merge:refs/perf-review/<n>/merge"
 ```
 
 - Default, when the merge ref was fetched and `mergeable` is `MERGEABLE`: **head** is
@@ -65,7 +65,7 @@ git fetch origin mermaid-v13 "+refs/pull/<n>/head:refs/perf-review/<n>/head" "+r
   does not, GitHub has not rebuilt the merge ref yet: wait a minute, fetch again, and after three
   tries fall back as below.
 - Fallback, when the PR conflicts with main or has no merge ref, or the user passed `head`:
-  **head** is the PR head and **base** is `git merge-base origin/mermaid-v13 <PR head>`. Say in the
+  **head** is the PR head and **base** is `git merge-base origin/develop <PR head>`. Say in the
   comment's footer line (step 4) that the PR was measured against the main commit it branched
   from, not current main.
 

@@ -8,7 +8,7 @@
  *   pnpm --filter @mermaid-js/bench pr [--base <ref>] [--mode auto|report|enforce]
  *     [--report-only speed,...] [--headed]
  *
- * `--base` defaults to BENCH_BASE_REF, else origin/mermaid-v13 (CI passes HEAD^1). Instruction
+ * `--base` defaults to BENCH_BASE_REF, else origin/develop (CI passes HEAD^1). Instruction
  * counts use Linux `perf` (BENCH_PERF) or DynamoRIO (BENCH_DRRUN + BENCH_DR_CLIENT, D856);
  * without either they are skipped.
  */

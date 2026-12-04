@@ -1,7 +1,7 @@
 /**
  * `pnpm exec tsx tools/ci/scope-cli.ts`: the first job of ci.yml. Decides what the run checks
  * (`scope.ts`) from the change `HEAD^1..HEAD`: on a PR the checkout is the merge commit, so
- * that is the PR; on a push to mermaid-v13 it is what the push added. Writes to GITHUB_OUTPUT:
+ * that is the PR; on a push to develop it is what the push added. Writes to GITHUB_OUTPUT:
  * `scope` (`code` or `docs`), `readers` (space-separated source files, for `vitest related`
  * in `docs-tests`), `tests` (`all`, `related` or `none`) and `test_files` (space-separated
  * test files, for a `related` run: those the import graph finds from the changed files and

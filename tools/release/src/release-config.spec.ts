@@ -174,13 +174,20 @@ describe('workflow branches (R-REL-1)', () => {
   const argosUpload = (name: string) =>
     wf(name).jobs.visual!.steps.find((s) => (s.run ?? '').includes('argos-upload.sh'));
 
-  it('compares Argos screenshots with the baseline of the v13 branch the run is on (D885)', () => {
-    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe(
-      "${{ (github.ref_name == 'develop' || github.base_ref == 'develop') && 'develop' || 'mermaid-v13' }}"
-    );
-    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe(
-      "${{ github.ref_name == 'develop' && 'develop' || 'mermaid-v13' }}"
-    );
+  it('compares Argos screenshots with the baseline of develop, the v13 branch (D885)', () => {
+    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('develop');
+    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('develop');
+  });
+
+  it('runs on develop only, not on the old mermaid-v13 branch (D885)', () => {
+    for (const name of ['ci.yml', 'actionlint.yml']) {
+      expect(wf(name).on.push?.branches).toEqual(['develop']);
+    }
+    for (const name of readdirSync(join(root, '.github/workflows'))) {
+      expect(readFileSync(join(root, '.github/workflows', name), 'utf8')).not.toMatch(
+        /refs\/heads\/mermaid-v13|\[[^\]\n]*\bmermaid-v13\b[^\]\n]*\]/
+      );
+    }
   });
 
   it('runs two fixture tiers on a PR and every tier at night, as two Argos builds (D631)', () => {
