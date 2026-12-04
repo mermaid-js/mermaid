@@ -1,0 +1,258 @@
+{
+  "name": "@mermaid-js/shared",
+  "version": "13.0.0-alpha.1",
+  "description": "Code shared by several Mermaid diagram packages: lexer and parser families, node shapes, edge drawing, graph layout helpers and ASCII drawing. Each subpath loads only with the diagrams that use it.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/shared"
+  },
+  "sideEffects": false,
+  "exports": {
+    "./parser/rule": {
+      "mermaid-source": "./src/parser/rule.ts",
+      "types": "./dist/parser/rule.d.ts",
+      "default": "./dist/parser/rule.js"
+    },
+    "./parser/state": {
+      "mermaid-source": "./src/parser/state.ts",
+      "types": "./dist/parser/state.d.ts",
+      "default": "./dist/parser/state.js"
+    },
+    "./parser/state-helpers": {
+      "mermaid-source": "./src/parser/state-helpers.ts",
+      "types": "./dist/parser/state-helpers.d.ts",
+      "default": "./dist/parser/state-helpers.js"
+    },
+    "./parser/tree": {
+      "mermaid-source": "./src/parser/tree.ts",
+      "types": "./dist/parser/tree.d.ts",
+      "default": "./dist/parser/tree.js"
+    },
+    "./parser/table": {
+      "mermaid-source": "./src/parser/table.ts",
+      "types": "./dist/parser/table.d.ts",
+      "default": "./dist/parser/table.js"
+    },
+    "./parser/v12-text": {
+      "mermaid-source": "./src/parser/v12-text.ts",
+      "types": "./dist/parser/v12-text.d.ts",
+      "default": "./dist/parser/v12-text.js"
+    },
+    "./parser/generic-types": {
+      "mermaid-source": "./src/parser/generic-types.ts",
+      "types": "./dist/parser/generic-types.d.ts",
+      "default": "./dist/parser/generic-types.js"
+    },
+    "./parser/fold": {
+      "mermaid-source": "./src/parser/fold.ts",
+      "types": "./dist/parser/fold.d.ts",
+      "default": "./dist/parser/fold.js"
+    },
+    "./parser/preamble": {
+      "mermaid-source": "./src/parser/preamble.ts",
+      "types": "./dist/parser/preamble.d.ts",
+      "default": "./dist/parser/preamble.js"
+    },
+    "./parser/drop": {
+      "mermaid-source": "./src/parser/drop.ts",
+      "types": "./dist/parser/drop.d.ts",
+      "default": "./dist/parser/drop.js"
+    },
+    "./parser/common-values": {
+      "mermaid-source": "./src/parser/common-values.ts",
+      "types": "./dist/parser/common-values.d.ts",
+      "default": "./dist/parser/common-values.js"
+    },
+    "./parser/display-text": {
+      "mermaid-source": "./src/parser/display-text.ts",
+      "types": "./dist/parser/display-text.d.ts",
+      "default": "./dist/parser/display-text.js"
+    },
+    "./parser/seen-tokens": {
+      "mermaid-source": "./src/parser/seen-tokens.ts",
+      "types": "./dist/parser/seen-tokens.d.ts",
+      "default": "./dist/parser/seen-tokens.js"
+    },
+    "./parser/facet": {
+      "mermaid-source": "./src/parser/facet.ts",
+      "types": "./dist/parser/facet.d.ts",
+      "default": "./dist/parser/facet.js"
+    },
+    "./parser/line-tokens": {
+      "mermaid-source": "./src/parser/line-tokens.ts",
+      "types": "./dist/parser/line-tokens.d.ts",
+      "default": "./dist/parser/line-tokens.js"
+    },
+    "./parser/tree-facet": {
+      "mermaid-source": "./src/parser/tree-facet.ts",
+      "types": "./dist/parser/tree-facet.d.ts",
+      "default": "./dist/parser/tree-facet.js"
+    },
+    "./parser/flow": {
+      "mermaid-source": "./src/parser/flow.ts",
+      "types": "./dist/parser/flow.d.ts",
+      "default": "./dist/parser/flow.js"
+    },
+    "./parser/flow-facet": {
+      "mermaid-source": "./src/parser/flow-facet.ts",
+      "types": "./dist/parser/flow-facet.d.ts",
+      "default": "./dist/parser/flow-facet.js"
+    },
+    "./svg/arrowheads": {
+      "mermaid-source": "./src/svg/arrowheads.ts",
+      "types": "./dist/svg/arrowheads.d.ts",
+      "default": "./dist/svg/arrowheads.js"
+    },
+    "./svg/graph": {
+      "mermaid-source": "./src/svg/graph.ts",
+      "types": "./dist/svg/graph.d.ts",
+      "default": "./dist/svg/graph.js"
+    },
+    "./svg/icons": {
+      "mermaid-source": "./src/svg/icons.ts",
+      "types": "./dist/svg/icons.d.ts",
+      "default": "./dist/svg/icons.js"
+    },
+    "./svg/node-paint": {
+      "mermaid-source": "./src/svg/node-paint.ts",
+      "types": "./dist/svg/node-paint.d.ts",
+      "default": "./dist/svg/node-paint.js"
+    },
+    "./svg/unknown-icon": {
+      "mermaid-source": "./src/svg/unknown-icon.ts",
+      "types": "./dist/svg/unknown-icon.d.ts",
+      "default": "./dist/svg/unknown-icon.js"
+    },
+    "./svg/route": {
+      "mermaid-source": "./src/svg/route.ts",
+      "types": "./dist/svg/route.d.ts",
+      "default": "./dist/svg/route.js"
+    },
+    "./shapes/kit": {
+      "mermaid-source": "./src/shapes/kit.ts",
+      "types": "./dist/shapes/kit.d.ts",
+      "default": "./dist/shapes/kit.js"
+    },
+    "./shapes/basic": {
+      "mermaid-source": "./src/shapes/basic.ts",
+      "types": "./dist/shapes/basic.d.ts",
+      "default": "./dist/shapes/basic.js"
+    },
+    "./shapes/extended": {
+      "mermaid-source": "./src/shapes/extended.ts",
+      "types": "./dist/shapes/extended.d.ts",
+      "default": "./dist/shapes/extended.js"
+    },
+    "./shapes/outline": {
+      "mermaid-source": "./src/shapes/outline.ts",
+      "types": "./dist/shapes/outline.d.ts",
+      "default": "./dist/shapes/outline.js"
+    },
+    "./random": {
+      "mermaid-source": "./src/random.ts",
+      "types": "./dist/random.d.ts",
+      "default": "./dist/random.js"
+    },
+    "./layout": {
+      "mermaid-source": "./src/layout/index.ts",
+      "types": "./dist/layout/index.d.ts",
+      "default": "./dist/layout/index.js"
+    },
+    "./layout/grown": {
+      "mermaid-source": "./src/layout/grown.ts",
+      "types": "./dist/layout/grown.d.ts",
+      "default": "./dist/layout/grown.js"
+    },
+    "./layout/pin": {
+      "mermaid-source": "./src/layout/pin.ts",
+      "types": "./dist/layout/pin.d.ts",
+      "default": "./dist/layout/pin.js"
+    },
+    "./layout/points-box": {
+      "mermaid-source": "./src/layout/points-box.ts",
+      "types": "./dist/layout/points-box.d.ts",
+      "default": "./dist/layout/points-box.js"
+    },
+    "./layout/symbol-end": {
+      "mermaid-source": "./src/layout/symbol-end.ts",
+      "types": "./dist/layout/symbol-end.d.ts",
+      "default": "./dist/layout/symbol-end.js"
+    },
+    "./layout/placement-key": {
+      "mermaid-source": "./src/layout/placement-key.ts",
+      "types": "./dist/layout/placement-key.d.ts",
+      "default": "./dist/layout/placement-key.js"
+    },
+    "./layout/segment-clip": {
+      "mermaid-source": "./src/layout/segment-clip.ts",
+      "types": "./dist/layout/segment-clip.d.ts",
+      "default": "./dist/layout/segment-clip.js"
+    },
+    "./ascii": {
+      "mermaid-source": "./src/ascii/index.ts",
+      "types": "./dist/ascii/index.d.ts",
+      "default": "./dist/ascii/index.js"
+    },
+    "./config/authored": {
+      "mermaid-source": "./src/config/authored.ts",
+      "types": "./dist/config/authored.d.ts",
+      "default": "./dist/config/authored.js"
+    },
+    "./config/readers": {
+      "mermaid-source": "./src/config/readers.ts",
+      "types": "./dist/config/readers.d.ts",
+      "default": "./dist/config/readers.js"
+    },
+    "./svg/document": {
+      "mermaid-source": "./src/svg/document.ts",
+      "types": "./dist/svg/document.d.ts",
+      "default": "./dist/svg/document.js"
+    },
+    "./text/ellipsis": {
+      "mermaid-source": "./src/text/ellipsis.ts",
+      "types": "./dist/text/ellipsis.d.ts",
+      "default": "./dist/text/ellipsis.js"
+    },
+    "./parser/support": {
+      "mermaid-source": "./src/parser/support.ts",
+      "types": "./dist/parser/support.d.ts",
+      "default": "./dist/parser/support.js"
+    },
+    "./parser/document": {
+      "mermaid-source": "./src/parser/document.ts",
+      "types": "./dist/parser/document.d.ts",
+      "default": "./dist/parser/document.js"
+    },
+    "./testing/layout-invariants": {
+      "mermaid-source": "./src/testing/layout-invariants.ts"
+    },
+    "./testing/parser-reference": {
+      "mermaid-source": "./src/testing/parser-reference.ts"
+    },
+    "./testing/render-harness": {
+      "mermaid-source": "./src/testing/render-harness.ts"
+    },
+    "./testing/test-context": {
+      "mermaid-source": "./src/testing/test-context.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@mermaid-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@mermaid-js/core": "workspace:^"
+  }
+}

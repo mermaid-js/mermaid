@@ -1,0 +1,26 @@
+[
+  {
+    "id": "gantt-cases/top-axis",
+    "inputHash": "sha256:8d66e8836dc2a321",
+    "kind": "accept",
+    "reason": "v12's grammar calls `yy.TopAxis()`, which its DB does not define, so any text with the `topAxis` statement fails; v13 accepts it and draws the top axis (D273).",
+    "owner": "#378",
+    "since": "2026-11-06"
+  },
+  {
+    "id": "e2e/diagrams/gantt/baseline/features/top-axis.mmd",
+    "inputHash": "sha256:aff4bd7071e41c23",
+    "kind": "accept",
+    "reason": "The `topAxis` statement (D273): v12's grammar calls `yy.TopAxis()`, which its DB does not define, so the text fails; v13 accepts it and draws the top axis.",
+    "owner": "#385",
+    "since": "2026-11-06"
+  },
+  {
+    "id": "e2e/diagrams/gantt/baseline/text/entity-codes.mmd",
+    "inputHash": "sha256:1964d621a53a27df",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  }
+]

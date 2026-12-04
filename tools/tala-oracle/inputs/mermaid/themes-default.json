@@ -1,0 +1,178 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "start",
+      "width": 144,
+      "height": 34,
+      "topLeft": null,
+      "shapeType": "Oval"
+    },
+    {
+      "id": 2,
+      "d2id": "check",
+      "width": 169,
+      "height": 169,
+      "topLeft": null,
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 3,
+      "d2id": "proc",
+      "width": 180,
+      "height": 49,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "fix",
+      "width": 152,
+      "height": 34,
+      "topLeft": null,
+      "shapeType": "Parallelogram"
+    },
+    {
+      "id": 5,
+      "d2id": "db",
+      "width": 135,
+      "height": 63,
+      "topLeft": null,
+      "shapeType": "Cylinder"
+    },
+    {
+      "id": 6,
+      "d2id": "done",
+      "width": 56,
+      "height": 56,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 7,
+      "d2id": "svc",
+      "width": 52,
+      "height": 19,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 52,
+        "Height": 19
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_start_check_0",
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_check_proc_0",
+      "from": 2,
+      "to": 3,
+      "points": [],
+      "minWidth": 50,
+      "minHeight": 37,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 40,
+        "Height": 27
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_check_fix_0",
+      "from": 2,
+      "to": 4,
+      "points": [],
+      "minWidth": 44,
+      "minHeight": 37,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 34,
+        "Height": 27
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "L_fix_start_0",
+      "from": 4,
+      "to": 1,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "L_proc_db_0",
+      "from": 3,
+      "to": 5,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "L_db_done_0",
+      "from": 5,
+      "to": 6,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      4,
+      6,
+      7
+    ],
+    "7": [
+      3,
+      5
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

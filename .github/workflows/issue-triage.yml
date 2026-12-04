@@ -37,8 +37,13 @@ jobs:
         with:
           sparse-checkout: |
             .github/triage-labels.json
-            scripts/triage-labels.mjs
+            .node-version
+            tools/ci/triage-labels.ts
           sparse-checkout-cone-mode: false
+      # Node from .node-version runs the TypeScript file as it is; nothing is installed.
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
       # Adds a Graph label for each diagram type in the issue's code blocks, and queues
       # the issue for the triage skill, which does the rest of the classification.
       - name: Label issue
@@ -46,4 +51,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number || inputs.issue }}
-        run: node scripts/triage-labels.mjs label "$ISSUE"
+        run: node tools/ci/triage-labels.ts label "$ISSUE"

@@ -1,0 +1,59 @@
+{
+  "name": "@mermaid-js/diagram-pie",
+  "version": "13.0.0-alpha.4",
+  "description": "Pie chart plugin for Mermaid: parser, layout and SVG renderer.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/diagram-pie"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "mermaid-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./language": {
+      "mermaid-source": "./src/language.ts",
+      "types": "./dist/language.d.ts",
+      "default": "./dist/language.js"
+    },
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "port:v12-specs": "tsx scripts/port-v12-specs.ts && prettier --write src/v12-specs"
+  },
+  "peerDependencies": {
+    "@mermaid-js/core": "workspace:*",
+    "@mermaid-js/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@mermaid-js/core": "workspace:^",
+    "@mermaid-js/shared": "workspace:^"
+  },
+  "mermaid": {
+    "plugin": "diagram",
+    "id": "pie",
+    "types": [
+      "pie"
+    ],
+    "formats": [
+      "svg"
+    ],
+    "export": "pie",
+    "language": "./dist/language.js"
+  }
+}

@@ -1,0 +1,661 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CORE_DEFAULTS,
+  resolveConfig,
+  resolveSite,
+  resolveText,
+  type ConfigInput,
+  type ConfigWarning,
+  type MermaidConfig,
+} from './index.ts';
+
+const flowchartDefaults = {
+  flowchart: { nodeSpacing: 50, rankSpacing: 50, curve: 'basis', theme: 'redux-color' },
+} satisfies MermaidConfig;
+
+/** resolveConfig with the warnings collected, the way a render's `ctx.warn` would. */
+function resolve(
+  sources: {
+    initialize?: MermaidConfig;
+    frontMatter?: ConfigInput;
+    directives?: ConfigInput[];
+    pluginDefaults?: MermaidConfig;
+  } = {}
+) {
+  const warnings: ConfigWarning[] = [];
+  const config = resolveConfig(
+    CORE_DEFAULTS,
+    sources.initialize,
+    sources.frontMatter,
+    sources.directives,
+    sources.pluginDefaults,
+    { warn: (w) => warnings.push(w) }
+  );
+  return { config, warnings };
+}
+
+const codes = (warnings: ConfigWarning[]) => warnings.map((w) => `${w.code} ${w.path}`);
+
+describe('resolveConfig precedence (mirrors v12 config.spec.ts)', () => {
+  it('returns the defaults when nothing else is given', () => {
+    const { config, warnings } = resolve();
+    expect(config.theme).toBe('redux-color');
+    // No default since D620, so a diagram can tell "not set" from 16.
+    expect(config.fontSize).toBeUndefined();
+    expect('fontSize' in config).toBe(false);
+    expect(config.securityLevel).toBe('strict');
+    expect(warnings).toEqual([]);
+  });
+
+  it('applies initialize() over the defaults', () => {
+    const { config } = resolve({ initialize: { fontFamily: 'foo-font', fontSize: 150 } });
+    expect(config.fontFamily).toBe('foo-font');
+    expect(config.fontSize).toBe(150);
+  });
+
+  it('merges defaults, initialize, front matter and directives in that order', () => {
+    const { config } = resolve({
+      pluginDefaults: flowchartDefaults,
+      initialize: { fontSize: 10, wrap: false, flowchart: { nodeSpacing: 60 } },
+      frontMatter: { fontSize: 11, flowchart: { rankSpacing: 70 } },
+      directives: [{ fontSize: 12, flowchart: { curve: 'linear' } }, { fontSize: 13 }],
+    });
+    expect(config.fontSize).toBe(13);
+    expect(config.wrap).toBe(false);
+    expect(config.flowchart).toEqual({
+      nodeSpacing: 60,
+      rankSpacing: 70,
+      curve: 'linear',
+      theme: 'redux-color',
+    });
+  });
+
+  it('keeps deep options that a partial override does not mention', () => {
+    const { config } = resolve({
+      pluginDefaults: flowchartDefaults,
+      directives: [{ flowchart: { nodeSpacing: 75 } }],
+    });
+    expect(config.flowchart?.nodeSpacing).toBe(75);
+    expect(config.flowchart?.rankSpacing).toBe(50);
+  });
+
+  it('combines nested initialize config and several directives (v12 getUserDefinedConfig)', () => {
+    const { config } = resolve({
+      initialize: { flowchart: { nodeSpacing: 50, rankSpacing: 100, curve: 'linear' } },
+      directives: [
+        { flowchart: { nodeSpacing: 75 }, fontSize: 12 },
+        { flowchart: { curve: 'basis', nodeSpacing: 100 }, mindmap: { padding: 15 } },
+      ],
+    });
+    expect(config.flowchart).toEqual({ nodeSpacing: 100, rankSpacing: 100, curve: 'basis' });
+    expect(config.fontSize).toBe(12);
+    expect(config.mindmap).toEqual({ padding: 15 });
+  });
+
+  it('does not let an undefined value override a set one', () => {
+    const { config } = resolve({
+      initialize: { layout: undefined },
+      directives: [{ fontFamily: undefined }],
+    });
+    expect(config.layout).toBe('layered');
+    expect(config.fontFamily).toBe(CORE_DEFAULTS.fontFamily);
+  });
+
+  it('copies a fontFamily set in diagram text into themeVariables, as v12 directives did', () => {
+    const { config } = resolve({ frontMatter: { fontFamily: 'Courier' } });
+    expect(config.themeVariables).toEqual({ fontFamily: 'Courier' });
+  });
+});
+
+describe('v12 layout names', () => {
+  it('accepts layout: dagre and elk from diagram text unchanged and without warnings', () => {
+    for (const layout of ['dagre', 'elk']) {
+      const { config, warnings } = resolve({ frontMatter: { layout } });
+      expect(config.layout).toBe(layout);
+      expect(warnings).toEqual([]);
+    }
+  });
+});
+
+describe('diagram-scoped theme and layout', () => {
+  it('a diagram default beats the global default', () => {
+    const { config } = resolve({ pluginDefaults: flowchartDefaults });
+    expect(config.theme).toBe('redux-color');
+  });
+
+  it('a user setting at any layer beats the diagram default', () => {
+    const { config } = resolve({
+      pluginDefaults: flowchartDefaults,
+      initialize: { theme: 'dark' },
+    });
+    expect(config.theme).toBe('dark');
+  });
+
+  it('a diagram-scoped value beats the global one within a layer', () => {
+    const { config } = resolve({
+      pluginDefaults: flowchartDefaults,
+      frontMatter: { theme: 'dark', flowchart: { theme: 'forest' } },
+    });
+    expect(config.theme).toBe('forest');
+  });
+});
+
+describe('text over a host config (ADR-15)', () => {
+  const sequence = { sequence: { mirrorActors: true, wrap: false } } satisfies MermaidConfig;
+  const host = resolveConfig(CORE_DEFAULTS, undefined, {
+    theme: 'dark',
+    layout: 'elk',
+    sequence: { mirrorActors: false },
+  });
+
+  it('takes what the host config sets over the site, the text over both', () => {
+    const site = resolveSite(CORE_DEFAULTS, undefined, sequence);
+    const own = resolveText(site, { sequence: { wrap: true } }, [], { under: host });
+    expect(own.sequence).toMatchObject({ mirrorActors: false, wrap: true });
+    const back = resolveText(site, { sequence: { mirrorActors: true } }, [], { under: host });
+    expect(back.sequence?.mirrorActors).toBe(true);
+  });
+
+  it('resolves theme and layout from the text and the site, not the host config', () => {
+    const site = resolveSite(CORE_DEFAULTS, undefined, sequence);
+    const config = resolveText(site, undefined, [], { under: host });
+    expect(config.sequence?.mirrorActors).toBe(false);
+    expect(config.theme).toBe(site.plain.theme);
+    expect(config.layout).toBe(site.plain.layout);
+  });
+});
+
+describe('look is removed (D153)', () => {
+  const lookWarnings = (warnings: ConfigWarning[]) =>
+    warnings.filter((w) => w.code === 'LOOK_REMOVED');
+
+  it.each(['neo', 'handDrawn', 'classic', 'sketchy'])(
+    'ignores front matter `look: %s` with one LOOK_REMOVED warning',
+    (look) => {
+      const { config, warnings } = resolve({
+        pluginDefaults: flowchartDefaults,
+        frontMatter: { look },
+      });
+      expect(config).not.toHaveProperty('look');
+      expect(config.flowchart).not.toHaveProperty('look');
+      expect(codes(warnings)).toEqual(['LOOK_REMOVED look']);
+    }
+  );
+
+  it('warns once however many sources and sections set it', () => {
+    const { config, warnings } = resolve({
+      pluginDefaults: flowchartDefaults,
+      initialize: { look: 'neo', class: { look: 'neo' } },
+      frontMatter: { look: 'classic', flowchart: { look: 'handDrawn' } },
+      directives: [{ look: 'neo' }, { flowchart: { look: 'classic' } }],
+    });
+    expect(lookWarnings(warnings)).toHaveLength(1);
+    expect(warnings.map((w) => w.code)).not.toContain('CONFIG_UNKNOWN_KEY');
+    expect(config).not.toHaveProperty('look');
+    expect(config.flowchart).not.toHaveProperty('look');
+    expect(config.class).not.toHaveProperty('look');
+  });
+
+  it('a section-only look still warns, naming its path', () => {
+    const { warnings } = resolve({ frontMatter: { flowchart: { look: 'neo' } } });
+    expect(codes(warnings)).toEqual(['LOOK_REMOVED flowchart.look']);
+  });
+
+  it('initialize({ look }) warns with source initialize', () => {
+    const { warnings } = resolve({ initialize: { look: 'neo' } });
+    expect(lookWarnings(warnings).map((w) => w.source)).toEqual(['initialize']);
+  });
+
+  it('a look carried by plugin defaults is dropped silently', () => {
+    const { config, warnings } = resolve({
+      pluginDefaults: { flowchart: { ...flowchartDefaults.flowchart, look: 'neo' } },
+    });
+    expect(config.flowchart).not.toHaveProperty('look');
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('secure and integrator-only keys', () => {
+  it('ignores secure keys in directives (v12 secure-keys spec)', () => {
+    const { config, warnings } = resolve({
+      initialize: {
+        fontFamily: 'foo-font',
+        securityLevel: 'strict',
+        fontSize: 12345,
+        secure: ['fontSize'],
+      },
+      directives: [{ fontFamily: 'baf', fontSize: 54321, securityLevel: 'loose' }],
+    });
+    expect(config.fontFamily).toBe('baf');
+    expect(config.fontSize).toBe(12345);
+    expect(config.securityLevel).toBe('strict');
+    expect(codes(warnings)).toEqual([
+      'CONFIG_SECURE_KEY fontSize',
+      'CONFIG_SECURE_KEY securityLevel',
+    ]);
+  });
+
+  it('extending secure in initialize keeps the default secure keys', () => {
+    const { config } = resolve({
+      initialize: { secure: ['fontSize'] },
+      frontMatter: { securityLevel: 'loose', maxTextSize: 1e9 },
+    });
+    expect(config.securityLevel).toBe('strict');
+    expect(config.maxTextSize).toBe(50000);
+    expect(config.secure).toContain('securityLevel');
+    expect(config.secure).toContain('fontSize');
+  });
+
+  it('front matter cannot change integrator-only options, even with secure emptied', () => {
+    const frontMatter = {
+      secure: [],
+      securityLevel: 'loose',
+      maxTextSize: 1e9,
+      maxEdges: 1e9,
+      deterministic: false,
+      idPrefix: 'evil',
+      output: { cssVariables: false },
+      limits: { maxNodes: 1e9 },
+      linkSchemes: ['javascript'],
+    };
+    const { config, warnings } = resolve({
+      initialize: { secure: [] },
+      frontMatter,
+      directives: [frontMatter],
+    });
+    expect(config.securityLevel).toBe('strict');
+    expect(config.maxTextSize).toBe(50000);
+    expect(config.maxEdges).toBe(5000);
+    expect(config.secure).toEqual(CORE_DEFAULTS.secure);
+    for (const key of ['deterministic', 'idPrefix', 'output', 'limits', 'linkSchemes']) {
+      expect(config).not.toHaveProperty(key);
+    }
+    expect(warnings.every((w) => w.code === 'CONFIG_SECURE_KEY')).toBe(true);
+    expect(warnings).toHaveLength(2 * Object.keys(frontMatter).length);
+  });
+
+  it('the integrator can still set them through initialize', () => {
+    const { config, warnings } = resolve({ initialize: { securityLevel: 'loose', maxEdges: 9 } });
+    expect(config.securityLevel).toBe('loose');
+    expect(config.maxEdges).toBe(9);
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('unknown, removed and not-yet-ported keys (R-CONF-2, R-CONF-5)', () => {
+  it('warns about unknown keys in diagram text and drops them, without throwing', () => {
+    const { config, warnings } = resolve({
+      pluginDefaults: flowchartDefaults,
+      frontMatter: { bogus: 1, flowchart: { nodeSpacing: 5, bogus: 2 } },
+    });
+    expect(codes(warnings)).toEqual([
+      'CONFIG_UNKNOWN_KEY bogus',
+      'CONFIG_UNKNOWN_KEY flowchart.bogus',
+    ]);
+    expect(warnings[0]).toMatchObject({ source: 'frontMatter' });
+    expect(config).not.toHaveProperty('bogus');
+    expect(config.flowchart).not.toHaveProperty('bogus');
+    expect(config.flowchart?.nodeSpacing).toBe(5);
+  });
+
+  it('warns about unknown keys passed to initialize but keeps them', () => {
+    const { config, warnings } = resolve({ initialize: { custom: 1 } as MermaidConfig });
+    expect(codes(warnings)).toEqual(['CONFIG_UNKNOWN_KEY custom']);
+    expect(config).toHaveProperty('custom', 1);
+  });
+
+  it('warns about removed keys from every source and drops them', () => {
+    const { config, warnings } = resolve({
+      initialize: { htmlLabels: false } as MermaidConfig,
+      frontMatter: { flowchart: { htmlLabels: true } },
+      directives: [{ dompurifyConfig: { ADD_TAGS: ['x'] } }],
+    });
+    expect(codes(warnings)).toEqual([
+      'CONFIG_REMOVED_KEY htmlLabels',
+      'CONFIG_REMOVED_KEY flowchart.htmlLabels',
+      'CONFIG_REMOVED_KEY dompurifyConfig',
+    ]);
+    expect(warnings[0]?.message).toMatch(/htmlLabels.*removed.*SVG text/);
+    expect(config).not.toHaveProperty('htmlLabels');
+    expect(config).not.toHaveProperty('dompurifyConfig');
+    expect(config.flowchart ?? {}).not.toHaveProperty('htmlLabels');
+  });
+
+  it('accepts keys of diagram types that are not ported yet, silently', () => {
+    const { config, warnings } = resolve({
+      frontMatter: { sequence: { mirrorActors: false }, gantt: { barHeight: 30 } },
+      directives: [{ 'wardley-beta': { showGrid: true }, themeVariables: { pie1: '#ff0000' } }],
+    });
+    expect(warnings).toEqual([]);
+    expect(config.sequence?.mirrorActors).toBe(false);
+    expect(config.gantt?.barHeight).toBe(30);
+    expect(config.themeVariables).toEqual({ pie1: '#ff0000' });
+  });
+
+  it('keeps palette theme variables, and unknown ones, as given (D152, R-CONF-5)', () => {
+    const themeVariables = {
+      borderColorArray: ['#ff0000', 'rgb(0, 128, 0)'],
+      bkgColorArray: '#111111, #222222',
+      cScale3: '#123456',
+      notAVariable: '#ff0000',
+    };
+    const { config, warnings } = resolve({ frontMatter: { themeVariables } });
+    expect(warnings).toEqual([]);
+    expect(config.themeVariables).toEqual(themeVariables);
+  });
+
+  it("accepts a third-party plugin's own section", () => {
+    const { config, warnings } = resolve({
+      pluginDefaults: { zenuml: { width: 1 } } as MermaidConfig,
+      frontMatter: { zenuml: { width: 2 } },
+    });
+    expect(warnings).toEqual([]);
+    expect(config).toHaveProperty('zenuml', { width: 2 });
+  });
+});
+
+describe('diagram text is sanitised as in v12', () => {
+  it('skips prototype-pollution keys', () => {
+    const frontMatter = JSON.parse(
+      '{"__proto__": {"polluted": 1}, "flowchart": {"__proto__": {"polluted": 2}, "constructor": {"prototype": {"polluted": 3}}}, "themeVariables": {"__proto__": {"polluted": 4}}}'
+    ) as ConfigInput;
+    const { config } = resolve({ frontMatter, initialize: frontMatter as MermaidConfig });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.getPrototypeOf(config)).toBe(Object.prototype);
+    expect(Object.hasOwn(config, '__proto__')).toBe(false);
+    expect(Object.hasOwn(config.flowchart ?? {}, 'constructor')).toBe(false);
+    expect(Object.hasOwn(config.themeVariables as object, '__proto__')).toBe(false);
+  });
+
+  it('drops markup and data URLs in string values', () => {
+    const { config, warnings } = resolve({
+      frontMatter: {
+        fontFamily: '<script>alert(1)</script>',
+        altFontFamily: 'url(data:image/svg+xml;base64,AAA)',
+      },
+    });
+    expect(config.fontFamily).toBe(CORE_DEFAULTS.fontFamily);
+    expect(config).not.toHaveProperty('altFontFamily');
+    expect(codes(warnings)).toEqual([
+      'CONFIG_UNSAFE_VALUE fontFamily',
+      'CONFIG_UNSAFE_VALUE altFontFamily',
+    ]);
+  });
+
+  it('warns that themeCSS was removed and names its replacement (#711)', () => {
+    const { config, warnings } = resolve({
+      directives: [{ themeCSS: '.node rect { fill: #ff0000 !important; }' }],
+    });
+    expect(config).not.toHaveProperty('themeCSS');
+    expect(codes(warnings)).toEqual(['CONFIG_REMOVED_KEY themeCSS']);
+    expect(warnings[0]?.message).toMatch(/themeCSS.*removed.*themeVariables/);
+  });
+
+  it('warns that journey.sectionFills was removed and names fillType0 to fillType7 (#1293, D708)', () => {
+    const { config, warnings } = resolve({
+      frontMatter: { journey: { sectionFills: ['#ff0000', '#00ff00'] } },
+    });
+    expect(codes(warnings)).toEqual(['CONFIG_REMOVED_KEY journey.sectionFills']);
+    expect(warnings[0]?.message).toMatch(/journey\.sectionFills.*removed.*fillType<n>.*0 to 7/);
+    expect(config.journey ?? {}).not.toHaveProperty('sectionFills');
+  });
+
+  it('warns that timeline.sectionFills was removed and names the cScale palettes (#1293, D708)', () => {
+    const { config, warnings } = resolve({
+      frontMatter: { timeline: { sectionFills: ['#ff0000', '#00ff00'] } },
+    });
+    expect(codes(warnings)).toEqual(['CONFIG_REMOVED_KEY timeline.sectionFills']);
+    expect(warnings[0]?.message).toMatch(/timeline\.sectionFills.*removed.*cScale/);
+    expect(config.timeline ?? {}).not.toHaveProperty('sectionFills');
+  });
+
+  it('blanks theme variables outside the v12 character set', () => {
+    const { config, warnings } = resolve({
+      directives: [
+        {
+          themeVariables: {
+            primaryColor: '#fff',
+            lineColor: 'red; x: url(evil)',
+            secondaryColor: 'rgb(255, 0, 0); x: url(evil)',
+            tertiaryColor: 'rgb(255 0 0 / 50%) extra',
+            mainBkg: 'rgb(255 0 0 / 50%) foo(bar)',
+            nodeBorder: 'foo, color(display-p3 1 0 0',
+            clusterBkg: 'rgb(1 / 2',
+            fontFamily: 'sans-serif',
+            dropShadow: 'drop-shadow(2px 2px 0 red)',
+          },
+        },
+      ],
+    });
+    expect(config.themeVariables).toEqual({
+      primaryColor: '#fff',
+      lineColor: '',
+      secondaryColor: '',
+      tertiaryColor: '',
+      mainBkg: '',
+      nodeBorder: '',
+      clusterBkg: '',
+      fontFamily: '',
+      dropShadow: '',
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  it('does not sanitise a nested themeVariables object outside the top level', () => {
+    const { config, warnings } = resolve({
+      pluginDefaults: { zenuml: { themeVariables: {} } } as MermaidConfig,
+      frontMatter: {
+        zenuml: { themeVariables: { primaryColor: 'color-mix(in srgb, red, blue)' } },
+      },
+    });
+    expect(config).toHaveProperty(
+      'zenuml.themeVariables.primaryColor',
+      'color-mix(in srgb, red, blue)'
+    );
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns THEME_VARIABLE_DROPPED when diagram text blanks a colour function (#1442)', () => {
+    const mix = 'color-mix(in srgb, red, blue)';
+    const ld = 'light-dark(red, blue)';
+    const front = resolve({ frontMatter: { themeVariables: { primaryColor: mix } } });
+    expect(front.config.themeVariables).toEqual({ primaryColor: '' });
+    expect(front.warnings).toEqual([
+      {
+        code: 'THEME_VARIABLE_DROPPED',
+        path: 'themeVariables.primaryColor',
+        source: 'frontMatter',
+        message: `themeVariables.primaryColor value ${JSON.stringify(mix)} is not allowed and was dropped.`,
+      },
+    ]);
+
+    const dir = resolve({ directives: [{ themeVariables: { primaryColor: ld } }] });
+    expect(dir.config.themeVariables).toEqual({ primaryColor: '' });
+    expect(dir.warnings).toEqual([
+      {
+        code: 'THEME_VARIABLE_DROPPED',
+        path: 'themeVariables.primaryColor',
+        source: 'directive',
+        message: `themeVariables.primaryColor value ${JSON.stringify(ld)} is not allowed and was dropped.`,
+      },
+    ]);
+
+    for (const value of [
+      'color(display-p3 1 0 0)',
+      'rgb(255 0 0 / 50%)',
+      'lab(50% -20 30)',
+      `#111, ${mix}`,
+    ]) {
+      const { config, warnings } = resolve({
+        frontMatter: { themeVariables: { primaryColor: value } },
+      });
+      expect(config.themeVariables, value).toEqual({ primaryColor: '' });
+      expect(codes(warnings), value).toEqual([
+        'THEME_VARIABLE_DROPPED themeVariables.primaryColor',
+      ]);
+      expect(warnings[0]?.message, value).toContain(JSON.stringify(value));
+    }
+
+    const site = resolve({ initialize: { themeVariables: { primaryColor: mix, lineColor: ld } } });
+    expect(site.config.themeVariables).toEqual({ primaryColor: mix, lineColor: ld });
+    expect(site.warnings).toEqual([]);
+  });
+
+  it('replaces unbalanced CSS in font families', () => {
+    const { config } = resolve({ frontMatter: { fontFamily: 'a } b {' } });
+    expect(config.fontFamily).toBe('{ /* ERROR: Unbalanced CSS */ }');
+  });
+});
+
+describe('the resolved config is frozen (R-ARCH-5)', () => {
+  it('throws on mutation at any depth', () => {
+    const { config } = resolve({ pluginDefaults: flowchartDefaults });
+    const loose = config as unknown as {
+      theme: string;
+      added?: number;
+      flowchart: { nodeSpacing: number };
+      secure: string[];
+    };
+    expect(() => {
+      loose.theme = 'dark';
+    }).toThrow(TypeError);
+    expect(() => {
+      loose.flowchart.nodeSpacing = 1;
+    }).toThrow(TypeError);
+    expect(() => loose.secure.push('x')).toThrow(TypeError);
+    expect(() => {
+      loose.added = 1;
+    }).toThrow(TypeError);
+  });
+
+  it('does not share or modify its inputs', () => {
+    const initialize: MermaidConfig = { flowchart: { nodeSpacing: 1 } };
+    const directive = { fontFamily: 'Courier', flowchart: { rankSpacing: 2 } };
+    const { config } = resolve({ initialize, directives: [directive] });
+    expect(initialize).toEqual({ flowchart: { nodeSpacing: 1 } });
+    expect(directive).toEqual({ fontFamily: 'Courier', flowchart: { rankSpacing: 2 } });
+    expect(Object.isFrozen(initialize)).toBe(false);
+    expect(config.flowchart).toEqual({ nodeSpacing: 1, rankSpacing: 2 });
+  });
+
+  it('the exported defaults are frozen too', () => {
+    expect(Object.isFrozen(CORE_DEFAULTS)).toBe(true);
+    expect(Object.isFrozen(CORE_DEFAULTS.secure)).toBe(true);
+  });
+});
+
+describe('CORE_DEFAULTS', () => {
+  it('are the v12.2.0 top-level defaults, with redux-color, layered and 5,000 edges (D31) as the new defaults (securityLevel stays strict per D854)', () => {
+    // Read from mermaid@12.2.0's `mermaidAPI.defaultConfig` (objects and functions left out).
+    const v12 = {
+      theme: 'default',
+      look: 'classic',
+      handDrawnSeed: 0,
+      layout: 'elk',
+      maxTextSize: 50000,
+      maxEdges: 500,
+      darkMode: false,
+      fontFamily: '"trebuchet ms", verdana, arial, sans-serif;',
+      logLevel: 5,
+      securityLevel: 'strict',
+      startOnLoad: true,
+      arrowMarkerAbsolute: false,
+      secure: [
+        'secure',
+        'securityLevel',
+        'startOnLoad',
+        'maxTextSize',
+        'suppressErrorRendering',
+        'maxEdges',
+      ],
+      legacyMathML: false,
+      forceLegacyMathML: false,
+      deterministicIds: false,
+      fontSize: 16,
+      markdownAutoWrap: true,
+      suppressErrorRendering: false,
+    };
+    expect(CORE_DEFAULTS).toEqual({
+      ...v12,
+      theme: 'redux-color',
+      layout: 'layered',
+      lineHops: false, // new in v13, shared by every edge-drawing diagram (D537), off by default (D689)
+      markdownAlwaysOn: false, // new in v13: every label read as markdown, off (D799)
+      // Core's own swimlane engine: its section's defaults resolve in core (D533, D537).
+      swimlane: {
+        useMaxWidth: true,
+        theme: 'redux-color',
+        layout: 'swimlane',
+        lineHops: 'arc',
+        ignoreCrossLaneEdges: true,
+        optimizeRanksByCrossings: true,
+        automaticLaneOrdering: false,
+      },
+      maxEdges: 5000,
+      fontSize: undefined, // no default, so "not set" can be told from 16 (D620)
+      look: undefined, // removed, no default (D153)
+      handDrawnSeed: undefined, // the hand-drawn plugin's own key (D303)
+    });
+  });
+});
+
+describe('chained sections (D534) leave curve to each section (D761)', () => {
+  const chained = (initialize: MermaidConfig, frontMatter: ConfigInput) =>
+    resolveConfig(CORE_DEFAULTS, initialize, frontMatter, [], undefined, {
+      section: ['swimlane', 'flowchart'],
+    });
+
+  it('keeps each section its own curve, from whichever source sets it', () => {
+    const config = chained({ swimlane: { curve: 'basis' } }, { flowchart: { curve: 'linear' } });
+    expect(config.swimlane?.curve).toBe('basis');
+    expect(config.flowchart?.curve).toBe('linear');
+    const unset = chained({}, { flowchart: { curve: 'linear' } });
+    expect(unset.swimlane?.curve).toBeUndefined();
+  });
+
+  it('still chains the keys both sections have', () => {
+    const config = chained({ swimlane: { useMaxWidth: false } }, { flowchart: { theme: 'dark' } });
+    expect(config.flowchart?.useMaxWidth).toBe(false);
+    expect(config.swimlane?.theme).toBe('dark');
+  });
+});
+
+describe('null in grid.placements (D879)', () => {
+  const placements = (c: unknown) => (c as { grid?: { placements?: unknown } }).grid?.placements;
+
+  it('turns a null coordinate of an entry into NaN, from text and from initialize()', () => {
+    const fromText = resolveConfig(CORE_DEFAULTS, undefined, {
+      grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
+    } as ConfigInput);
+    expect(placements(fromText)).toEqual({ A: { row: NaN, column: 1 }, B: [{ row: NaN }] });
+    const fromSite = resolveConfig(CORE_DEFAULTS, {
+      grid: { placements: { A: { row: null } } },
+    } as unknown as MermaidConfig);
+    expect(placements(fromSite)).toEqual({ A: { row: NaN } });
+  });
+
+  it('lets a null in text over an initialize() value through, for the engine to reject', () => {
+    const config = resolveConfig(
+      CORE_DEFAULTS,
+      { grid: { placements: { A: { row: 1 } } } } as MermaidConfig,
+      { grid: { placements: { A: { row: null } } } } as ConfigInput
+    );
+    expect(placements(config)).toEqual({ A: { row: NaN } });
+  });
+
+  it('still drops a null in plugin defaults, which no check reads', () => {
+    const config = resolveConfig(CORE_DEFAULTS, undefined, undefined, [], {
+      zed: { a: null, b: { c: null }, d: 1 },
+    } as unknown as MermaidConfig);
+    expect((config as Record<string, unknown>).zed).toEqual({ b: {}, d: 1 });
+  });
+
+  it('drops a null under a key whose name only looks like the path', () => {
+    const config = resolveConfig(CORE_DEFAULTS, undefined, {
+      'grid.placements.x': null,
+      grid: { 'placements.x': null, placements: { A: null } },
+    } as unknown as ConfigInput);
+    expect(Object.keys(config)).not.toContain('grid.placements.x');
+    expect((config as { grid?: unknown }).grid).toEqual({ placements: {} });
+  });
+});

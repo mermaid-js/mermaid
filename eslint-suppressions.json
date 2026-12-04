@@ -1,0 +1,679 @@
+{
+  "e2e/browser/page.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    }
+  },
+  "e2e/dev/explorer-server.ts": {
+    "tsdoc/syntax": {
+      "count": 3
+    }
+  },
+  "e2e/dev/profile.spec.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    }
+  },
+  "e2e/dom/dom-adapter.spec.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "e2e/dom/interactions.spec.ts": {
+    "@typescript-eslint/no-shadow": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "e2e/helpers/argos-metadata.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 5
+    }
+  },
+  "e2e/helpers/mmd-snapshots.spec.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "e2e/helpers/mmd-snapshots.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
+  "e2e/helpers/util.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "packages/bench/src/cli/bench.ts": {
+    "tsdoc/syntax": {
+      "count": 3
+    }
+  },
+  "packages/bench/src/cli/gates.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/bench/src/fixtures.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "packages/bench/src/gates.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/bench/src/runner/adapters.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/ascii-fixtures.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/cli/fuzz.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart-layout.spec.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/grammar/grammar-lexer.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/grammar/lexer-input.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/grammar/reference.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/grammar/sentences.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/lexer-parity.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/symbols.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/flowchart/v12.ts": {
+    "tsdoc/syntax": {
+      "count": 2
+    }
+  },
+  "packages/conformance/src/flowchart/v13.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/fuzz/decided.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/fuzz/run.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/labels.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/conformance/src/oracle.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 6
+    },
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/core/src/ascii/glyphs.spec.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "unicorn/prefer-spread": {
+      "count": 2
+    }
+  },
+  "packages/core/src/layout/layered/layered.fixtures.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "packages/core/src/layout/layered/layered.ts": {
+    "@typescript-eslint/no-shadow": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 7
+    },
+    "max-depth": {
+      "count": 14
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "max-params": {
+      "count": 3
+    },
+    "no-param-reassign": {
+      "count": 8
+    },
+    "unicorn/prefer-spread": {
+      "count": 9
+    }
+  },
+  "packages/core/src/parser-kit/diagnostics.spec.ts": {
+    "unicorn/prefer-spread": {
+      "count": 1
+    }
+  },
+  "packages/core/src/parser-kit/diagnostics.ts": {
+    "tsdoc/syntax": {
+      "count": 2
+    }
+  },
+  "packages/core/src/parser-kit/tiny-grammar.spec.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/core/src/pipeline/error-svg.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/core/src/pipeline/extensions.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "no-param-reassign": {
+      "count": 1
+    }
+  },
+  "packages/core/src/preprocess/directives.ts": {
+    "@typescript-eslint/only-throw-error": {
+      "count": 1
+    }
+  },
+  "packages/core/src/preprocess/frontmatter.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 3
+    }
+  },
+  "packages/core/src/preprocess/yaml-text.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/core/src/preprocess/yaml.spec.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/core/src/preprocess/yaml.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/only-throw-error": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 3
+    }
+  },
+  "packages/core/src/svg/inert.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/core/src/svg/path.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/core/src/svg/testing/index.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/core/src/svg/url.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "tsdoc/syntax": {
+      "count": 2
+    }
+  },
+  "packages/core/src/text/label.ts": {
+    "@typescript-eslint/no-shadow": {
+      "count": 1
+    },
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/core/src/theme/registry.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    }
+  },
+  "packages/core/src/theme/theme.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "mermaid/no-brand-cast": {
+      "count": 10
+    }
+  },
+  "packages/dev/src/browser/compare-pane.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "tsdoc/syntax": {
+      "count": 16
+    }
+  },
+  "packages/dev/src/browser/explorer/tabs/compare.ts": {
+    "@typescript-eslint/no-shadow": {
+      "count": 1
+    },
+    "tsdoc/syntax": {
+      "count": 2
+    }
+  },
+  "packages/dev/src/browser/explorer/tabs/console-panel.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    }
+  },
+  "packages/dev/src/browser/explorer/tabs/context.ts": {
+    "tsdoc/syntax": {
+      "count": 6
+    }
+  },
+  "packages/dev/src/browser/explorer/tabs/profile.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
+  "packages/dev/src/fixture-discovery.ts": {
+    "unicorn/prefer-default-parameters": {
+      "count": 1
+    }
+  },
+  "packages/dev/src/routes.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 10
+    }
+  },
+  "packages/diagram-agentflow/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-agentflow/src/render/shapes.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-architecture/src/render/builtins.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    },
+    "mermaid/no-module-state": {
+      "count": 1
+    }
+  },
+  "packages/diagram-architecture/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-block/src/render/metrics.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-c4/src/render/metrics.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 3
+    }
+  },
+  "packages/diagram-c4/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-c4/src/render/text.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-class/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-cynefin/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 3
+    }
+  },
+  "packages/diagram-er/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-flowchart/src/parser/model.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 6
+    }
+  },
+  "packages/diagram-flowchart/src/parser/parse.spec.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "unicorn/prefer-spread": {
+      "count": 1
+    }
+  },
+  "packages/diagram-flowchart/src/parser/parser.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "packages/diagram-flowchart/src/render/prepare.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "packages/diagram-flowchart/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    },
+    "unicorn/prefer-spread": {
+      "count": 1
+    }
+  },
+  "packages/diagram-flowchart/src/v12-specs/adapter.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "packages/diagram-gitgraph/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 3
+    }
+  },
+  "packages/diagram-ishikawa/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-journey/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-journey/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-kanban/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-railroad/src/config.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-railroad/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-requirement/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-sankey/src/layout/layout.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-sankey/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-sequence/src/render/arrows.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-sequence/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-sequence/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-state/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-timeline/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-timeline/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-treeview/src/facet/tree.ts": {
+    "mermaid/no-module-state": {
+      "count": 2
+    }
+  },
+  "packages/diagram-usecase/src/layout/sizing.ts": {
+    "mermaid/no-module-state": {
+      "count": 1
+    }
+  },
+  "packages/diagram-usecase/src/render/edges.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/diagram-usecase/src/render/scene.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 2
+    }
+  },
+  "packages/diagram-venn/src/render/paint.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 3
+    }
+  },
+  "packages/diagram-xychart/src/render/render.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/layout-elk/src/index.ts": {
+    "mermaid/no-module-state": {
+      "count": 1
+    }
+  },
+  "packages/layout-elk/src/sync.ts": {
+    "mermaid/no-module-state": {
+      "count": 3
+    }
+  },
+  "packages/mermaid/src/api.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "packages/mermaid/src/dom.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "@typescript-eslint/only-throw-error": {
+      "count": 1
+    },
+    "unicorn/prefer-spread": {
+      "count": 1
+    }
+  },
+  "packages/mermaid/src/measurer.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    }
+  },
+  "packages/mermaid/src/registry.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "packages/plugin-icons/src/icon.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/plugin-icons/src/index.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 3
+    }
+  },
+  "packages/plugin-math/src/engine.ts": {
+    "mermaid/no-module-state": {
+      "count": 2
+    }
+  },
+  "packages/plugin-math/src/index.ts": {
+    "mermaid/no-module-state": {
+      "count": 2
+    }
+  },
+  "packages/shared/src/shapes/basic.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/svg/document.ts": {
+    "mermaid/no-brand-cast": {
+      "count": 1
+    }
+  },
+  "tools/eslint-plugin/index.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "tools/gen-config/src/registry.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "tools/gen-config/src/schema.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "tools/gen-grammar/src/ebnf.ts": {
+    "tsdoc/syntax": {
+      "count": 4
+    }
+  },
+  "tools/gen-grammar/src/gen-unicode.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "tools/gen-grammar/src/highlight.ts": {
+    "tsdoc/syntax": {
+      "count": 1
+    }
+  },
+  "tools/release/src/public-gate.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    }
+  },
+  "tools/release/src/publish.ts": {
+    "tsdoc/syntax": {
+      "count": 2
+    }
+  }
+}

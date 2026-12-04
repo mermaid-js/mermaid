@@ -1,0 +1,388 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "a",
+      "width": 126,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Square",
+      "label": {
+        "Text": "a",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 2,
+      "d2id": "b",
+      "width": 126,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Circle",
+      "label": {
+        "Text": "b",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 3,
+      "d2id": "c",
+      "width": 126,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Cylinder",
+      "label": {
+        "Text": "c",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 4,
+      "d2id": "d",
+      "width": 138,
+      "height": 138,
+      "topLeft": null,
+      "shapeType": "Diamond",
+      "label": {
+        "Text": "d",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 5,
+      "d2id": "e",
+      "width": 126,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Document",
+      "label": {
+        "Text": "e",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 6,
+      "d2id": "f",
+      "width": 126,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Hexagon",
+      "label": {
+        "Text": "f",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 7,
+      "d2id": "g",
+      "width": 126,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Square",
+      "label": {
+        "Text": "g",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 8,
+      "d2id": "h",
+      "width": 140,
+      "height": 126,
+      "topLeft": null,
+      "shapeType": "Oval",
+      "label": {
+        "Text": "h",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 100,
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "targetArrowheadLabel": {
+        "Text": "1..*",
+        "Position": "",
+        "Width": 26,
+        "Height": 21
+      }
+    },
+    {
+      "id": 101,
+      "from": 2,
+      "to": 3,
+      "points": [],
+      "sourceArrowhead": "diamond",
+      "targetArrowhead": "arrow",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "sourceArrowheadLabel": {
+        "Text": "owner",
+        "Position": "",
+        "Width": 33,
+        "Height": 21
+      },
+      "targetArrowheadLabel": {
+        "Text": "owned",
+        "Position": "",
+        "Width": 33,
+        "Height": 21
+      }
+    },
+    {
+      "id": 102,
+      "from": 3,
+      "to": 4,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 103,
+      "from": 4,
+      "to": 1,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 26,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "back",
+        "Position": "",
+        "Width": 26,
+        "Height": 21
+      },
+      "sourceArrowheadLabel": {
+        "Text": "x",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 104,
+      "from": 2,
+      "to": 5,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "circle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "targetArrowheadLabel": {
+        "Text": "n",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 105,
+      "from": 5,
+      "to": 6,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 46,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "forward",
+        "Position": "",
+        "Width": 46,
+        "Height": 21
+      }
+    },
+    {
+      "id": 106,
+      "from": 6,
+      "to": 3,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "targetArrowheadLabel": {
+        "Text": "a longer caption",
+        "Position": "",
+        "Width": 106,
+        "Height": 21
+      }
+    },
+    {
+      "id": 107,
+      "from": 5,
+      "to": 7,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "sourceArrowheadLabel": {
+        "Text": "s",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      },
+      "targetArrowheadLabel": {
+        "Text": "t",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 108,
+      "from": 7,
+      "to": 8,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 109,
+      "from": 8,
+      "to": 6,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "sourceArrowheadLabel": {
+        "Text": "loop back",
+        "Position": "",
+        "Width": 59,
+        "Height": 21
+      }
+    },
+    {
+      "id": 110,
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 33,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "twice",
+        "Position": "",
+        "Width": 33,
+        "Height": 21
+      },
+      "sourceArrowheadLabel": {
+        "Text": "p",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      },
+      "targetArrowheadLabel": {
+        "Text": "q",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 111,
+      "from": 4,
+      "to": 8,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "unfilled-triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "targetArrowheadLabel": {
+        "Text": "*",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 112,
+      "from": 7,
+      "to": 2,
+      "points": [],
+      "sourceArrowhead": "cf-many",
+      "targetArrowhead": "cf-one",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "sourceArrowheadLabel": {
+        "Text": "m",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      },
+      "targetArrowheadLabel": {
+        "Text": "1",
+        "Position": "",
+        "Width": 8,
+        "Height": 21
+      }
+    },
+    {
+      "id": 113,
+      "from": 3,
+      "to": 8,
+      "points": [],
+      "sourceArrowhead": "circle",
+      "targetArrowhead": "",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "reversedForLayout": true,
+      "sourceArrowheadLabel": {
+        "Text": "rev",
+        "Position": "",
+        "Width": 20,
+        "Height": 21
+      }
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [1, 2, 3, 4, 5, 6, 7, 8]
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}
