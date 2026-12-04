@@ -124,11 +124,15 @@ export const draw = function (text, id, version, diagObj) {
   }
 
   categories = checkUnique(categories);
-  const categoryHeights = {};
+  // Prototype-free: a section named `__proto__` must store a numeric height
+  // like any other name — assigning to a plain object's `__proto__` key
+  // sets the prototype instead, so the label math reads Object.prototype
+  // and produces NaN positions (see #8963 review).
+  const categoryHeights = Object.create(null);
 
   let h = 2 * conf.topPadding;
   if (diagObj.db.getDisplayMode() === 'compact' || conf.displayMode === 'compact') {
-    const categoryElements = {};
+    const categoryElements = Object.create(null);
     for (const element of tasksWithoutVert) {
       if (categoryElements[element.section] === undefined) {
         categoryElements[element.section] = [element];
@@ -138,7 +142,9 @@ export const draw = function (text, id, version, diagObj) {
     }
 
     let intersections = 0;
-    for (const category of Object.keys(categoryElements)) {
+    // Iterate in declaration order: plain-object key order would put
+    // integer-like section names first (see #5732).
+    for (const category of categories) {
       const categoryHeight = getMaxIntersections(categoryElements[category], intersections) + 1;
       intersections += categoryHeight;
       h += categoryHeight * (conf.barHeight + conf.barGap);
@@ -803,7 +809,9 @@ export const draw = function (text, id, version, diagObj) {
   function vertLabels(theGap, theTopPad) {
     let prevGap = 0;
 
-    const numOccurrences = Object.keys(categoryHeights).map((d) => [d, categoryHeights[d]]);
+    // Iterate in declaration order (`categories` preserves it); plain-object
+    // key order would put integer-like section names first (see #5732).
+    const numOccurrences = categories.map((category) => [category, categoryHeights[category]]);
 
     svg
       .append('g') // without doing this, impossible to put grid lines behind text
@@ -886,7 +894,10 @@ export const draw = function (text, id, version, diagObj) {
    * @param arr
    */
   function checkUnique(arr) {
-    const hash = {};
+    // Prototype-free: a `__proto__` entry would never register as seen in
+    // a plain object (assigning to `__proto__` sets the prototype), so the
+    // same section would be listed once per task.
+    const hash = Object.create(null);
     const result = [];
     for (let i = 0, l = arr.length; i < l; ++i) {
       if (!Object.prototype.hasOwnProperty.call(hash, arr[i])) {
