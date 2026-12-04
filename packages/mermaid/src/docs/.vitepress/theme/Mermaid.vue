@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, useId } from 'vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
 import { watchColorScheme } from './colorScheme';
@@ -49,7 +49,9 @@ const code = ref(initialCode);
 const ctrlSymbol = ref('Ctrl');
 const contentEditable = ref('plaintext-only');
 const diagram = ref(null);
+const diagramId = useId();
 
+let renderRevision = 0;
 let stopWatching = null;
 let observer = null;
 
@@ -65,7 +67,7 @@ onMounted(async () => {
     contentEditable.value = 'true';
   }
   stopWatching = watchColorScheme(() => {
-    if (svg.value) {
+    if (renderRevision > 0) {
       void renderChart();
     }
   });
@@ -115,16 +117,14 @@ const renderFirstTime = async () => {
 };
 
 const renderChart = async () => {
+  const revision = ++renderRevision;
   const hasDarkClass = document.documentElement.classList.contains('dark');
   const mermaidConfig = buildExampleConfig(code.value, hasDarkClass);
-  let svgCode = await render(props.id, code.value, mermaidConfig);
-  // This is a hack to force v-html to re-render, otherwise the diagram disappears
-  // when **switching themes** or **reloading the page**.
-  // The cause is that the diagram is deleted during rendering (out of Vue's knowledge).
-  // Because svgCode does NOT change, v-html does not re-render.
-  // This is not required for all diagrams, but it is required for c4c, mindmap and zenuml.
-  const salt = Math.random().toString(36).substring(7);
-  svg.value = `${svgCode} <span style="display: none">${salt}</span>`;
+  // Keep the displayed SVG's ID separate so Mermaid can measure the new SVG in the document.
+  const svgCode = await render(`${props.id}-${diagramId}-${revision}`, code.value, mermaidConfig);
+  if (revision === renderRevision) {
+    svg.value = svgCode;
+  }
 };
 </script>
 
