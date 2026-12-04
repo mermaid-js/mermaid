@@ -67,8 +67,7 @@ Later milestones add the `core/ascii` subpath and a `mermaid` CLI bin (M2, §6.3
 `mermaid` exports (M3.5, §12.4):
 
 - `.`: the public API, the same `dist/index.js` in Node and in browsers. It reads no `node_modules`: plugins are registered in code or by `@mermaid-js/plugin-autoload` (D585, D589).
-- `/slim`: the API without the first-party diagram loaders (only the diagrams passed to `createMermaid` render, as plugin objects or as lazy loaders by id, D587) and without discovery.
-
+- `/slim`: the API without the first-party diagram loaders (only the diagrams passed to `createMermaid` render, as plugin objects or as lazy loaders by id, D587).
 - `dist/mermaid.esm.min.mjs` and `dist/mermaid.min.js`: the CDN build (D162), not in `exports`; `unpkg`/`jsdelivr` point at the loader.
 
 **Allowed dependency directions:**
