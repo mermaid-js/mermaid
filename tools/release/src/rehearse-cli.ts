@@ -8,7 +8,7 @@
  *    are pending (with none, the current versions are what ships), build, then `packAll` for npm
  *    with every publish gate except the bench (R-PERF needs CI's runner).
  * 2. Starts Verdaccio, proxying npmjs, and publishes the tarballs with `publishAll` and tag
- *    `next` (`DIST_TAG`), so `mermaid@latest` stays the real v12 and only `next` moves, as on npm.
+ *    `v13-beta` (`DIST_TAG`), so `mermaid@latest` stays the real v12 and only `v13-beta` moves, as on npm.
  * 3. Installs as a user would, from fixtures/rehearsal, in fresh directories:
  *    - everything: `npm install mermaid@next --save-exact`, the guide's snippets on each Node,
  *      the `mermaid` bin and `npx mermaid@next`, an esbuild browser bundle;

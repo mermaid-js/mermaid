@@ -15,7 +15,7 @@
  * Every version already on the registry is skipped, so only the packages `changeset version`
  * bumped go out. `--no-provenance`: npm provenance needs CI (OIDC) in a public repository, so a
  * manual publish turns it off.
- * Both publish with dist-tag `next` only, and only `x.y.z-beta.N` versions (D886).
+ * Both publish with dist-tag `v13-beta` only, and only `x.y.z-beta.N` versions (D886, D887).
  * Registry auth comes from the environment (`NODE_AUTH_TOKEN` + the .npmrc setup-node writes).
  */
 import { execFileSync } from 'node:child_process';

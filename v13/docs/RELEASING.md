@@ -10,7 +10,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 
 | Package | What it is | Users install it… |
 | --- | --- | --- |
-| `mermaid` | The API (`render`, `initialize`, `run`, `mount`, CLI) plus every first-party diagram, each loaded on first use. | for everything: `npm install mermaid@next` |
+| `mermaid` | The API (`render`, `initialize`, `run`, `mount`, CLI) plus every first-party diagram, each loaded on first use. | for everything: `npm install mermaid@v13-beta` |
 | `mermaid/slim` | A subpath of `mermaid`, not a package: the same API with only the diagrams passed to `createMermaid({ diagrams })`. | to pick diagrams, with the `@mermaid-js/diagram-*` packages they want |
 | `@mermaid-js/core` | The DOM-free engine: plugin contract, parser kit, layout, SVG writer, theme, config. | never directly; `mermaid` brings it |
 | `@mermaid-js/diagram-agentflow` | The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`). | with `mermaid/slim` |
@@ -49,7 +49,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 
 The private workspace packages (`bench`, `conformance`, `dev`, `tools/*`) are never published.
 
-Every publish uses the npm dist-tag **`next`**, never `latest`, so `mermaid@latest` stays on v12 (D886, following D323). The alphas are over: `v13-alpha` stays at the last alpha of each package, and the older `alpha` tag stays at `13.0.0-alpha.0` (on `mermaid` it held the v11 alphas). (npm also tags the very first version of a brand-new package `latest`. That is harmless for the `@mermaid-js/*` packages, which have no stable release.)
+Every publish uses the npm dist-tag **`v13-beta`**, never `latest`, so `mermaid@latest` stays on v12 (D887). `next` is not used: it holds v12 release candidates. The alphas are over: `v13-alpha` stays at the last alpha of each package, and the older `alpha` tag stays at `13.0.0-alpha.0` (on `mermaid` it held the v11 alphas). (npm also tags the very first version of a brand-new package `latest`. That is harmless for the `@mermaid-js/*` packages, which have no stable release.)
 
 ## 2. Versions
 
@@ -66,7 +66,7 @@ A package that has never been published starts at a hand-set `13.0.0-beta.0` in 
 
 The packages depend on each other at **exact** versions (`workspace:*` in package.json, which `pnpm pack` writes as `13.0.0-beta.6`). This has two effects:
 
-- **A change re-releases everything that depends on it.** Changesets bumps every dependent whose pinned version no longer matches. `mermaid` depends on every diagram package and on core, so **any** release also releases a new `mermaid`, and `mermaid@next` always holds the newest set.
+- **A change re-releases everything that depends on it.** Changesets bumps every dependent whose pinned version no longer matches. `mermaid` depends on every diagram package and on core, so **any** release also releases a new `mermaid`, and `mermaid@v13-beta` always holds the newest set.
 - **A pinned version stays pinned.** `mermaid@13.0.0-beta.7` always installs the same core and flowchart. With `^` ranges it would float onto newer betas, which can break.
 
 | Changeset names | `changeset version` releases |
@@ -116,7 +116,7 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 | `pnpm release:sync-version` | Writes `packages/mermaid/src/version.ts` from package.json. | `version.ts` |
 | `pnpm release:rehearse` | Copies the working tree, versions and builds it, publishes to a local Verdaccio, then installs both ways and runs the guide's snippets, the CLI, bundles and types, and installs the editor adapters and checks their per-type grammars load and stay lazy chunks (`--nodes a,b` to test several Node binaries). | nothing (temp dir) |
 | `pnpm release:preview <dir>` | Packs every published package as `release:publish` does, at any version, and unpacks each into its own directory under `<dir>`. `.github/workflows/preview-packages.yml` hands them to pkg-pr-new, so every PR gets installable previews on pkg.pr.new (D886). |
-| `pnpm release:publish --target public …` | Packs every published package (beta-version, exact-range, workspace-leak and dangling-export gates, LICENSE added), then `npm publish --tag next` for **each version not on npm yet**. Already published versions are skipped, so only what `changeset version` bumped goes out, and a re-run after a failure finishes the set. | npm |
+| `pnpm release:publish --target public …` | Packs every published package (beta-version, exact-range, workspace-leak and dangling-export gates, LICENSE added), then `npm publish --tag v13-beta` for **each version not on npm yet**. Already published versions are skipped, so only what `changeset version` bumped goes out, and a re-run after a failure finishes the set. | npm |
 | `pnpm changeset tag` | Creates a git tag `<name>@<version>` for each package version that has none. | git tags |
 
 `release:publish` options:
@@ -258,21 +258,21 @@ One-time setup:
      @mermaid-js/diagram-flowchart  13.0.0-beta.5 → 13.0.0-beta.6
      mermaid  13.0.0-beta.6 → 13.0.0-beta.7  (dependent)
    ```
-3. After steps 3 to 6, npm has `@mermaid-js/diagram-flowchart@13.0.0-beta.6` and `mermaid@13.0.0-beta.7` (which pins `diagram-flowchart@13.0.0-beta.6`). Both `next` tags moved. `core` and `plugin-interactions` were skipped, because their versions are already on npm.
+3. After steps 3 to 6, npm has `@mermaid-js/diagram-flowchart@13.0.0-beta.6` and `mermaid@13.0.0-beta.7` (which pins `diagram-flowchart@13.0.0-beta.6`). Both `v13-beta` tags moved. `core` and `plugin-interactions` were skipped, because their versions are already on npm.
 
 ### When something goes wrong
 
 - **Publish failed half way:** fix the cause and run the same `release:publish` again. Published versions are skipped, including ones the registry's cache still reports as missing.
-- **"Not found" right after a publish:** npm's cache can answer 404 for a few minutes, longest for a package's very first version (about 3 minutes for the `@mermaid-js/*` packages on 13.0.0-alpha.0). Until the cache catches up, `npm install mermaid@next` fails for users, because npm can't find the new dependencies. To check without the cache, request the tarball (`curl -I https://registry.npmjs.org/mermaid/-/mermaid-<version>.tgz`). Your npm "published" emails are also proof.
+- **"Not found" right after a publish:** npm's cache can answer 404 for a few minutes, longest for a package's very first version (about 3 minutes for the `@mermaid-js/*` packages on 13.0.0-alpha.0). Until the cache catches up, `npm install mermaid@v13-beta` fails for users, because npm can't find the new dependencies. To check without the cache, request the tarball (`curl -I https://registry.npmjs.org/mermaid/-/mermaid-<version>.tgz`). Your npm "published" emails are also proof.
 - **Tags missing on GitHub:** `git ls-remote --tags origin '*<version>'`. Create them on the released commit (`pnpm changeset tag` needs a git identity, because the tags are annotated) and push them. The workflow now checks each tag before and after pushing.
 - **Versioned, never published** (preflight lists versions *not on the registry yet*): run steps 4 to 6. If changesets have been merged since, version first (step 3): a publish ships `HEAD`, and that code belongs under the new version. The unpublished beta number is simply skipped.
-- **A bad version is on npm:** never unpublish, and never reuse a number. Fix forward with a new changeset and release. Meanwhile point `next` back with `npm dist-tag add mermaid@<good> next`, and `npm deprecate mermaid@<bad> "<why>"`.
+- **A bad version is on npm:** never unpublish, and never reuse a number. Fix forward with a new changeset and release. Meanwhile point `v13-beta` back with `npm dist-tag add mermaid@<good> v13-beta`, and `npm deprecate mermaid@<bad> "<why>"`.
 - **`latest` must never move.** If a publish ever touched it: `npm dist-tag add mermaid@<current v12> latest`.
 
 ## 6. Installing a release
 
-- Everything: `npm install mermaid@next --save-exact`.
-- Pick diagrams: `npm install mermaid@next @mermaid-js/diagram-flowchart@next --save-exact`. The newest `mermaid` always pins the newest diagram packages, so the `next` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
+- Everything: `npm install mermaid@v13-beta --save-exact`.
+- Pick diagrams: `npm install mermaid@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact`. The newest `mermaid` always pins the newest diagram packages, so the `v13-beta` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
 - Which build is installed: `npm ls mermaid @mermaid-js/core @mermaid-js/diagram-flowchart`.
 
 ### A pull request's preview

@@ -120,7 +120,7 @@ describe('publishAll', () => {
     return { calls, exec };
   }
 
-  it('publishes each new version with the next tag, and skips versions already published', () => {
+  it('publishes each new version with the v13-beta tag, and skips versions already published', () => {
     const npm = fakeNpm(['@mermaid-js/core@0.0.1-alpha.2']);
     const result = publishAll(tarballs, { registry: REGISTRIES.public, exec: npm.exec });
     expect(result).toEqual({
@@ -132,7 +132,7 @@ describe('publishAll', () => {
         'publish',
         '/t/mermaid.tgz',
         '--tag',
-        'next',
+        'v13-beta',
         '--registry',
         'https://registry.npmjs.org/',
         '--access',
@@ -149,7 +149,7 @@ describe('publishAll', () => {
       'publish',
       '/t/core.tgz',
       '--tag',
-      'next',
+      'v13-beta',
       '--registry',
       'https://npm.pkg.github.com/',
     ]);
@@ -168,7 +168,7 @@ describe('publishAll', () => {
       'publish',
       '/t/core.tgz',
       '--tag',
-      'next',
+      'v13-beta',
       '--registry',
       'http://localhost:4873/',
       '--access',

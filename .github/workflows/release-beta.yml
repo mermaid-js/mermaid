@@ -8,7 +8,7 @@
 # Built when the repository was private: npm provenance is still off, and the public bench gate
 # (R-REL-3) is skipped with the reason given on dispatch (the nightly bench watches performance).
 # Releases are started by hand only (D159); the publish-on-every-merge flow was removed (D886).
-# Versions are `13.0.0-beta.N` and go out under the dist-tag `next` (D886). The environment
+# Versions are `13.0.0-beta.N` and go out under the dist-tag `v13-beta` (D887). The environment
 # keeps its name, npm-alpha, so that its secrets stay where they are.
 #
 # Maintainer setup:
@@ -97,7 +97,7 @@ jobs:
       - name: Push the version commit
         if: ${{ !inputs.dry_run && steps.version.outputs.committed == 'true' }}
         run: git push origin HEAD:"$GITHUB_REF_NAME"
-      - name: Publish to npm with tag next
+      - name: Publish to npm with tag v13-beta
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           GATE_REASON: ${{ inputs.gate_reason }}
@@ -106,7 +106,7 @@ jobs:
           pnpm release:publish --target public --no-provenance --skip-gate "$GATE_REASON" $DRY_RUN \
             | tee "$RUNNER_TEMP/publish.log"
           {
-            echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag next'))"
+            echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag v13-beta'))"
             grep -E '^(published|would publish|already published):' "$RUNNER_TEMP/publish.log" | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Tag the released versions
