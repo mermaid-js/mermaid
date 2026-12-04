@@ -104,7 +104,11 @@ AGENTS.alana.md
 CLAUDE.alana.md
 mermaid-parser.tar.gz
 .gitnexus
-.agents/
+# Cross-agent skills (Agent Skills standard: Codex, Gemini, etc.) are shared; the rest of
+# .agents stays local. `!/.agents/` first, so a global `.agents` ignore can't hide the skills.
+!/.agents/
+/.agents/*
+!/.agents/skills/
 .ralph/
 .tmp
 .fallow/

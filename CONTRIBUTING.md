@@ -3,6 +3,7 @@
 Thank you for wanting to help. The guides are in [`packages/docs/community`](./packages/docs/community):
 
 - [Contributing guide](./packages/docs/community/contributing.md): set-up, the rules the code must keep, the checks to run, and how to send a pull request
+- [Migrating an open v12 pull request](./packages/docs/community/contributing.md#migrating-an-open-pull-request-from-v12): checking whether an older pull request still applies on v13 and porting it, with the cross-agent [`migrate-pr-v13`](./.agents/skills/migrate-pr-v13/SKILL.md) skill
 - [Repository layout](./packages/docs/community/repo-layout.md): which folder is what
 - [Architecture](./packages/docs/community/architecture.md): how a diagram goes from text to output
 - [Testing](./packages/docs/community/testing.md): the kinds of test and when each is needed
