@@ -110,7 +110,7 @@ describe('agentflow oracle parity with mermaid@12 over the gate corpus', () => {
     expect(counts).toEqual({
       D463: 50,
       D691: 24,
-      'separated YAML': 26,
+      'separated YAML': 12,
       'YAML anchors': 6,
     });
   }, 600_000);

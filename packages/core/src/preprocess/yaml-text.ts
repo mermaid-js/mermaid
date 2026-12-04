@@ -21,7 +21,7 @@ import {
 } from '../parser-kit/char-codes.ts';
 import { lineEnd } from '../parser-kit/scanner.ts';
 
-const RE_KEY_START = /[\s#:,[\]{}&*!|>'"%@`]/;
+const RE_KEY_START = /[ \t\n\r#:,[\]{}&*!|>'"%@`]/;
 
 export function isSpaceOrBreak(ch: string | undefined): boolean {
   return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
@@ -193,7 +193,18 @@ export function nonPrintable(src: string, start: number, end: number): number {
 }
 
 export function leading(s: string): number {
-  return s.length - s.trimStart().length;
+  let k = 0;
+  while (isSpaceOrBreak(s[k])) k++;
+  return k;
+}
+
+/**
+ * `s` without the blanks around it. `String#trim` would also drop U+00A0, U+3000 and the other
+ * Unicode spaces, which js-yaml reads as text.
+ */
+export function trimBlanks(s: string): string {
+  const from = leading(s);
+  return s.slice(from, trimBack(s, s.length, from));
 }
 
 /**
@@ -222,7 +233,7 @@ export function flowResync(s: string, pos: number, limit: number, start: number)
     if (c === '"' || c === "'") {
       const end = quotedEnd(s, pos, limit);
       if (end !== -1) pos = end - 1;
-    } else if (c === '#' && (pos === start || /\s/.test(s[pos - 1] ?? ''))) {
+    } else if (c === '#' && (pos === start || isSpaceOrBreak(s[pos - 1]))) {
       pos = Math.min(lineEnd(s, pos), limit) - 1;
     } else if (c === '{' || c === '[') {
       depth++;
