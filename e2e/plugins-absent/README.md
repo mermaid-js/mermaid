@@ -10,6 +10,20 @@ Each case in `cases.ts` is one row of the plan's table: a v12 feature that v13 m
 | v13 without the plugin         | It renders, with exactly one warning (deprecated aliases beside it are not counted), of the code the plan names, naming the package where the plan says so, and the feature is not drawn.      |
 | v13 with the plugin registered | It renders, the warning is gone, and the feature is drawn.                                                                                       |
 
+### The fallback next to v12
+
+The plan also asks that "the fallback looks acceptable next to v12's rendering, not just 'no error'". The v13 render without the plugin is measured against the v12 render of the same diagram, both in the browser and the same way:
+
+| Check | How |
+| --- | --- |
+| Same number of nodes as v12 | `g.node`, plus v12's `g.icon-shape` and hand-drawn `g.rough-node` |
+| Same number of edges as v12 | `.flowchart-link` |
+| Every label stays readable | Each text in the case's `labels` is in the diagram's text, compared without whitespace so a wrapped line counts |
+| No label sticks out of its node more than in v12 | A label that crosses its shape's border by more than 2 px. A label placed wholly outside, such as an icon shape's label below its frame, does not count |
+| Size within 0.5–2× of v12 | The diagram's `viewBox`, width and height |
+
+The screenshots stay beside the checks, for what a number cannot judge.
+
 v12 is conformance's `mermaid-v12` dependency (its IIFE bundle). v13 and the plugins are built from source.
 
 ## Run

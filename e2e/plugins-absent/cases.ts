@@ -29,6 +29,11 @@ export interface PluginCase {
   readonly rawText?: string;
   /** Whether the feature mounts HTML (`<foreignObject>`) when registered. */
   readonly mountsHtml?: boolean;
+  /**
+   * The label text that must stay readable in the fallback, as v12 shows it ("the fallback looks
+   * acceptable next to v12's rendering"). Compared without whitespace, so a wrapped line counts.
+   */
+  readonly labels: readonly string[];
 }
 
 export const CASES: readonly PluginCase[] = [
@@ -50,6 +55,7 @@ export const CASES: readonly PluginCase[] = [
     codes: ['LOOK_REMOVED'],
     namesPackage: true,
     fallback: 'normal drawing; `LOOK_REMOVED`, naming the plugin',
+    labels: ['Start', 'Is it ok?', 'Done', 'Retry', 'yes', 'no'],
   },
   {
     id: 'html-labels',
@@ -68,6 +74,7 @@ export const CASES: readonly PluginCase[] = [
     codes: ['CONFIG_REMOVED_KEY'],
     namesPackage: true,
     fallback: 'SVG text labels; `CONFIG_REMOVED_KEY` for `htmlLabels`, naming the plugin',
+    labels: ['Bold, italic and underlined', 'Line one', 'Line two', 'red', 'code'],
     mountsHtml: true,
   },
   {
@@ -79,6 +86,7 @@ export const CASES: readonly PluginCase[] = [
     codes: ['ICON_NOT_RENDERED', 'ICON_PACKS_UNSUPPORTED'],
     namesPackage: false,
     fallback: 'the node without its icon; `ICON_NOT_RENDERED` (or `ICON_PACKS_UNSUPPORTED`)',
+    labels: ['Alarm', 'Next'],
     rawText: 'fa:fa-bell',
   },
   {
@@ -94,6 +102,7 @@ export const CASES: readonly PluginCase[] = [
     deprecatedAliases: ['ICON_UNAVAILABLE'],
     namesPackage: false,
     fallback: 'the node without its icon; `ICON_NOT_RENDERED` (or `ICON_PACKS_UNSUPPORTED`)',
+    labels: ['Start', 'Bell'],
   },
   {
     id: 'math',
@@ -107,6 +116,7 @@ export const CASES: readonly PluginCase[] = [
     codes: ['MATH_NOT_RENDERED'],
     namesPackage: false,
     fallback: 'the source text; `MATH_NOT_RENDERED`',
+    labels: ['x^2 + y^2 = r^2', '\\frac{a}{b}'],
     rawText: '$$',
   },
   {
@@ -130,5 +140,6 @@ export const CASES: readonly PluginCase[] = [
     codes: ['ELK_NOT_INSTALLED'],
     namesPackage: true,
     fallback: '`layered`; `ELK_NOT_INSTALLED`, naming the plugin',
+    labels: ['A', 'B', 'C', 'D', 'E', 'F'],
   },
 ];
