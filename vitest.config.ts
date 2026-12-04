@@ -64,6 +64,7 @@ export default defineConfig({
             'tools/**/*.spec.ts',
             // Unit tests of the Playwright helpers the v13 visual baseline uses (R-TEST-5).
             'e2e/helpers/mmd-snapshots.spec.ts',
+            'e2e/helpers/applitools.spec.ts',
             'e2e/helpers/argos-metadata.spec.ts',
             'e2e/helpers/platform-harness.spec.ts',
           ],

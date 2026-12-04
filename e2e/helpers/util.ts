@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { Buffer } from 'buffer';
+import { checkWithApplitools } from './applitools.ts';
 import { buildCaptureMetadata, writeArgosMetadataSidecar } from './argos-metadata.ts';
 
 // v13: the page is packages/dev/www/e2e.html (served by `pnpm --filter @mermaid-js/dev
@@ -228,6 +229,12 @@ export const verifyScreenshot = async (
     }
   });
   const specRelPath = relative(testInfo.project.testDir, testInfo.file).split(sep).join('/');
+
+  // The manual Applitools run (e2e-applitools.yml), for when Argos is unavailable (D886).
+  if (process.env.USE_APPLI) {
+    await checkWithApplitools(page, hasSvg, name, specRelPath, screenshotPath);
+    return;
+  }
 
   if (useArgos) {
     // Capture a native PNG; a dedicated CI job composites these into sheets

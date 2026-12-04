@@ -1,5 +1,5 @@
 /**
- * Local end-to-end rehearsal of the public alpha, before anything goes to npm:
+ * Local end-to-end rehearsal of the public beta, before anything goes to npm:
  *
  *   pnpm release:rehearse [--nodes /path/to/node20,/path/to/node22] [--keep] [--port 4873]
  *
@@ -8,10 +8,10 @@
  *    are pending (with none, the current versions are what ships), build, then `packAll` for npm
  *    with every publish gate except the bench (R-PERF needs CI's runner).
  * 2. Starts Verdaccio, proxying npmjs, and publishes the tarballs with `publishAll` and tag
- *    `alpha`, so `mermaid@latest` stays the real v12 and only `v13-alpha` moves, as on npm.
+ *    `next` (`DIST_TAG`), so `mermaid@latest` stays the real v12 and only `next` moves, as on npm.
  * 3. Installs as a user would, from fixtures/rehearsal, in fresh directories:
- *    - everything: `npm install mermaid@v13-alpha --save-exact`, the guide's snippets on each Node,
- *      the `mermaid` bin and `npx mermaid@v13-alpha`, an esbuild browser bundle;
+ *    - everything: `npm install mermaid@next --save-exact`, the guide's snippets on each Node,
+ *      the `mermaid` bin and `npx mermaid@next`, an esbuild browser bundle;
  *    - pick your diagrams: `mermaid/slim` + `@mermaid-js/diagram-flowchart`, the same checks,
  *      a bundle smaller than the full one, and the published types under `nodenext`;
  *    - editor adapters: `@mermaid-js/language-service-codemirror` and `-monaco`, imported in
@@ -31,6 +31,7 @@ import { parseArgs } from '../../../packages/bench/src/cli/args.ts';
 import { staticClosure } from '../../../packages/bench/src/stable-chunks.ts';
 import { ADAPTER_FIXTURES, ADAPTERS, adapterChecks, FACET_PEERS } from './adapters-check.ts';
 import { pendingChangesets } from './changesets.ts';
+import { DIST_TAG } from './manifest.ts';
 import { withDependents } from './preflight.ts';
 import { packAll, publishAll, publishedPackages, type PackedTarball } from './publish.ts';
 
@@ -289,10 +290,10 @@ function checkRegistry({ version, tarballs }: Packed, { npmEnv }: LocalRegistry)
     JSON.parse(
       run('npm', ['view', name, 'dist-tags', '--json', '--registry', registry], work, npmEnv)
     ) as Partial<Record<string, string>>;
-  check('mermaid@v13-alpha is the new build', () => {
+  check(`mermaid@${DIST_TAG} is the new build`, () => {
     const tags = tagsOf('mermaid');
-    assert(tags['v13-alpha'] === version, `v13-alpha → ${tags['v13-alpha']}`);
-    return `v13-alpha → ${tags['v13-alpha']}`;
+    assert(tags[DIST_TAG] === version, `${DIST_TAG} → ${tags[DIST_TAG]}`);
+    return `${DIST_TAG} → ${tags[DIST_TAG]}`;
   });
   check('mermaid@latest is untouched (still v12)', () => {
     const tags = tagsOf('mermaid');
@@ -303,14 +304,14 @@ function checkRegistry({ version, tarballs }: Packed, { npmEnv }: LocalRegistry)
     check(`${t.name} tags`, () => {
       const tags = tagsOf(t.name);
       assert(
-        tags['v13-alpha'] === t.version,
-        `v13-alpha → ${tags['v13-alpha']}, released ${t.version}`
+        tags[DIST_TAG] === t.version,
+        `${DIST_TAG} → ${tags[DIST_TAG]}, released ${t.version}`
       );
       return JSON.stringify(tags);
     });
 }
 
-/** The "everything" scenario: `npm install mermaid@v13-alpha`. */
+/** The "everything" scenario: `npm install mermaid@next`. */
 async function scenarioEverything(
   { version, tarballs }: Packed,
   { npmrc, npmEnv }: LocalRegistry
@@ -318,7 +319,7 @@ async function scenarioEverything(
   const full = consumer('full', npmrc);
   run(
     'npm',
-    ['install', 'mermaid@v13-alpha', '--save-exact', '--no-audit', '--no-fund'],
+    ['install', `mermaid@${DIST_TAG}`, '--save-exact', '--no-audit', '--no-fund'],
     full,
     npmEnv
   );
@@ -360,13 +361,13 @@ async function scenarioEverything(
     const out = run('npx', ['mermaid', 'render', 'diagram.mmd', '--format', 'svg'], full, npmEnv);
     assert(out.startsWith('<svg'), out.slice(0, 200));
   });
-  check('npx mermaid@v13-alpha without an install', () => {
+  check(`npx mermaid@${DIST_TAG} without an install`, () => {
     const empty = join(work, 'consumers', 'npx');
     mkdirSync(empty, { recursive: true });
     cpSync(join(FIXTURES, 'diagram.mmd'), join(empty, 'diagram.mmd'));
     const out = run(
       'npx',
-      ['--yes', 'mermaid@v13-alpha', 'render', 'diagram.mmd', '--format', 'ascii'],
+      ['--yes', `mermaid@${DIST_TAG}`, 'render', 'diagram.mmd', '--format', 'ascii'],
       empty,
       npmEnv
     );
@@ -390,8 +391,8 @@ async function scenarioSlim(
     'npm',
     [
       'install',
-      'mermaid@v13-alpha',
-      '@mermaid-js/diagram-flowchart@v13-alpha',
+      `mermaid@${DIST_TAG}`,
+      `@mermaid-js/diagram-flowchart@${DIST_TAG}`,
       '--save-exact',
       '--no-audit',
       '--no-fund',
@@ -435,9 +436,9 @@ async function scenarioAdapters(
     'npm',
     [
       'install',
-      ...ADAPTERS.map((a) => `${a}@v13-alpha`),
+      ...ADAPTERS.map((a) => `${a}@${DIST_TAG}`),
       // The service's optional facet peers: a bundle needs each one it may import.
-      ...FACET_PEERS.map((name) => `${name}@v13-alpha`),
+      ...FACET_PEERS.map((name) => `${name}@${DIST_TAG}`),
       '--save-exact',
       '--no-audit',
       '--no-fund',
@@ -496,7 +497,7 @@ function secondRelease(
   check('an upgrade picks up the new flowchart and keeps core', () => {
     run(
       'npm',
-      ['install', 'mermaid@v13-alpha', '--save-exact', '--no-audit', '--no-fund'],
+      ['install', `mermaid@${DIST_TAG}`, '--save-exact', '--no-audit', '--no-fund'],
       full,
       npmEnv
     );
@@ -526,16 +527,16 @@ async function main(): Promise<void> {
   step('Version and build a copy of the working tree, as a release does');
   const { repo, version } = buildCopy();
 
-  step('Pack for npm (alpha-version, exact-range and workspace-leak gates)');
+  step('Pack for npm (beta-version, exact-range and workspace-leak gates)');
   const packed: Packed = { repo, version, tarballs: packCopy(repo, version) };
 
-  step(`Publish to a local Verdaccio (${registry}), tag v13-alpha`);
+  step(`Publish to a local Verdaccio (${registry}), tag ${DIST_TAG}`);
   const local = await publishLocal(packed.tarballs);
 
   step('Registry state');
   checkRegistry(packed, local);
 
-  step('Scenario "everything": npm install mermaid@v13-alpha');
+  step(`Scenario "everything": npm install mermaid@${DIST_TAG}`);
   const install = await scenarioEverything(packed, local);
 
   step('Scenario "pick your diagrams": mermaid/slim + @mermaid-js/diagram-flowchart');

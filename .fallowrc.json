@@ -49,6 +49,9 @@
     "e2e/rendering/common-tests/**"
   ],
   "ignoreExportsUsedInFile": true,
+  // D886: the Applitools SDK is not a dependency (its licence is not open source).
+  // e2e-applitools.yml installs it for its run, and e2e/helpers/applitools.ts loads it.
+  "ignoreDependencies": ["@applitools/eyes-playwright"],
   "resolve": {
     "conditions": ["mermaid-source"]
   },

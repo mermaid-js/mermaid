@@ -1,5 +1,5 @@
 /**
- * `pnpm release:preflight [--target public|private]`: read-only checks before a manual alpha
+ * `pnpm release:preflight [--target public|private]`: read-only checks before a manual beta
  * release (v13/docs/RELEASING.md). Prints each check, the release plan and the next step;
  * exits 1 when a check fails. Changes nothing but the git remote-tracking refs (`git fetch`).
  */
@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from '../../../packages/bench/src/cli/args.ts';
 import { pendingChangesets } from './changesets.ts';
+import { PRERELEASE } from './manifest.ts';
 import { nextStep, releasePlan, statusOutputArg, type ChangesetStatus } from './preflight.ts';
 import { REGISTRIES, isPublished, npm, publishedPackages } from './publish.ts';
 
@@ -69,7 +70,7 @@ try {
 
 const pre = json('.changeset/pre.json');
 report(
-  pre.mode === 'pre' && pre.tag === 'alpha' ? 'ok' : 'fail',
+  pre.mode === 'pre' && pre.tag === PRERELEASE ? 'ok' : 'fail',
   'changesets pre mode',
   `mode ${String(pre.mode)}, tag ${String(pre.tag)}`
 );

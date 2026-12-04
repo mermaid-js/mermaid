@@ -1,4 +1,4 @@
-/** Evaluates the public-alpha gate for a saved bench report against this workspace and prints it. */
+/** Evaluates the public beta gate for a saved bench report against this workspace and prints it. */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -46,10 +46,10 @@ export function runPublicGate(reportPath: string, expectedCommit?: string): Publ
     expectedCommit
   );
   const verdict = outcome.allowed
-    ? 'Public alpha publish allowed: R-PERF-1…4 pass.'
-    : 'Public alpha publish refused: R-PERF-1…4 must all pass (R-REL-3).';
+    ? 'Public beta publish allowed: R-PERF-1…4 pass.'
+    : 'Public beta publish refused: R-PERF-1…4 must all pass (R-REL-3).';
   process.stdout.write(`${checkLines(outcome).join('\n')}\n${verdict}\n`);
-  summarise('Public alpha gate', outcome, verdict);
+  summarise('Public beta gate', outcome, verdict);
   return outcome;
 }
 
@@ -62,7 +62,7 @@ export function showLastKnownBench(
   reason: string,
   publishing?: string
 ): void {
-  const skipped = `Public alpha gate (R-PERF-1…4) SKIPPED by the release master: ${reason}`;
+  const skipped = `Public beta gate (R-PERF-1…4) SKIPPED by the release master: ${reason}`;
   if (reportPath === undefined) {
     process.stdout.write(
       `${skipped}\nNo bench report found: pass --bench-report <latest.json>, or let the nightly bench run.\n`

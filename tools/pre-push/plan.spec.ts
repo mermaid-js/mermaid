@@ -63,7 +63,7 @@ describe('isDocsPath', () => {
       'v13/docs/DESIGN.md',
       'v13/docs/research/figure.svg',
       'packages/diagram-pie/README.md',
-      '.claude/skills/release-alpha/SKILL.md',
+      '.claude/skills/release-beta/SKILL.md',
     ])
       expect(isDocsPath(path), path).toBe(true);
   });
