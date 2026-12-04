@@ -44,6 +44,6 @@ jobs:
       # pkg-pr-new points `dependencies` on each other at the previews. A peer dependency (core
       # and shared for the diagram packages and plugins) keeps its exact version, so a preview of
       # one diagram package installed on its own takes core from npm: install `mermaid`'s
-      # preview, or add the core and shared preview URLs from the PR comment.
+      # preview, or add the core and shared preview URLs (v13/docs/RELEASING.md §6).
       - name: Publish to pkg.pr.new
         run: pnpm dlx pkg-pr-new@0.0.95 publish "$RUNNER_TEMP/preview/*"

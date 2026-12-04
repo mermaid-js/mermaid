@@ -147,7 +147,7 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 ### Each release
 
 ```bash
-git switch mermaid-v13 && git pull
+git switch develop && git pull
 mermaid-release pnpm release:preflight # 1. what would ship, and the next step
 
 pnpm check                             # 2. lint, typecheck, tests, deps, licenses, generated files
@@ -156,7 +156,7 @@ GITHUB_TOKEN=$(gh auth token) pnpm changeset version   # 3. version (the changel
 pnpm release:sync-version
 pnpm exec prettier --write .changeset "packages/*/package.json"
 git add -A && git commit -m "chore(release): version packages"
-git push origin mermaid-v13            #    or open a PR with this commit, merge it, pull
+git push origin develop                #    or open a PR with this commit, merge it, pull
 
 pnpm build                             # 4. build and rehearse what will ship
 pnpm release:rehearse
@@ -171,7 +171,7 @@ git push origin --tags
 
 Run `pnpm release:preflight` again at the end: it should say *Nothing to release*.
 
-The version commit is pushed **before** publishing so that everything on npm is on the branch. If `mermaid-v13` doesn't accept direct pushes, merge the version commit through a PR, pull, and continue at step 4. Preflight then reports *Next: build and publish*.
+The version commit is pushed **before** publishing so that everything on npm is on the branch. If `develop` doesn't accept direct pushes, merge the version commit through a PR, pull, and continue at step 4. Preflight then reports *Next: build and publish*.
 
 ### npm release token
 
@@ -274,6 +274,19 @@ One-time setup:
 - Everything: `npm install mermaid@next --save-exact`.
 - Pick diagrams: `npm install mermaid@next @mermaid-js/diagram-flowchart@next --save-exact`. The newest `mermaid` always pins the newest diagram packages, so the `next` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
 - Which build is installed: `npm ls mermaid @mermaid-js/core @mermaid-js/diagram-flowchart`.
+
+### A pull request's preview
+
+Every PR from this repository gets preview packages on pkg.pr.new, and the pkg-pr-new bot comments their URLs on the PR (`.github/workflows/preview-packages.yml`, D886). `<n>` is the PR number:
+
+- Everything: `npm install https://pkg.pr.new/mermaid-js/mermaid/mermaid@<n>`. The preview `mermaid` depends on the same PR's previews of its packages.
+- One diagram package: install core and shared from the same PR with it, because a diagram package takes them as peer dependencies, and those keep their version numbers, so npm would install them from the registry:
+
+  ```bash
+  npm install https://pkg.pr.new/mermaid-js/mermaid/@mermaid-js/diagram-pie@<n> \
+    https://pkg.pr.new/mermaid-js/mermaid/@mermaid-js/core@<n> \
+    https://pkg.pr.new/mermaid-js/mermaid/@mermaid-js/shared@<n>
+  ```
 
 ## 7. CI later, in the OSS repo
 
