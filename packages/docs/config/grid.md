@@ -24,4 +24,4 @@ Smoothing curves such as `basis` are left unchanged.
 
 The grid renderer must be registered before selecting `layout: grid`. This
 option does not register a layout; see the
-[layout maker's guide](../community/layout-makers-guide.md#registering-the-layout).
+[layout maker's guide](../community/layout-makers-guide.md#how-an-engine-is-selected).

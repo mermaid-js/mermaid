@@ -1,5 +1,5 @@
 ---
-description: 'How to report security vulnerabilities in Mermaid , best practices for safely rendering diagrams, and how to configure DOMPurify.'
+description: 'How to report security vulnerabilities in Mermaid, best practices for safely rendering diagrams, and how Mermaid keeps its output safe.'
 ---
 
 # Security
@@ -22,6 +22,8 @@ Keep current with the latest Mermaid releases. We regularly update Mermaid, and 
 
 Keep your application’s dependencies up to date. Make sure you upgrade your package dependencies to keep the dependencies up to date. Avoid pinning to specific versions for your dependencies and, if you do, make sure you check periodically to see if your dependencies have had security updates, and update the pin accordingly.
 
-## Configuring DomPurify
+## How Mermaid keeps its output safe
 
-By default Mermaid uses a baseline [DOMPurify](https://github.com/cure53/DOMPurify) config. It is possible to override the options passed to DOMPurify by adding a `dompurifyConfig` key to the Mermaid options. This could potentially break the output of Mermaid so use this with caution.
+Mermaid builds every SVG through a writer that escapes each value it emits, so `mermaid.render()` returns a string that is safe to insert into a page without a sanitizer. The `dompurifyConfig` option of earlier versions has been removed, because there is no sanitizer to configure.
+
+HTML in labels is available through the optional package `@mermaid-js/plugin-html-labels`. It passes every label through [DOMPurify](https://github.com/cure53/DOMPurify) before the label enters the page. That sanitizer cannot be turned off or configured.

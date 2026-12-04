@@ -1,610 +1,550 @@
 ---
-description: 'How to write a layout algorithm for Mermaid: take a measured graph, return node positions and edge routes, and register it as a layout.'
+description: 'How to write a layout engine for Mermaid: what an engine receives and returns, what it must guarantee, how it is selected, and how to test it.'
 ---
 
-# The Layout Maker's Guide 🗺️
+# Layout maker's guide
 
-A layout algorithm decides where nodes sit and how edges get from one to the next. Shapes, themes, markers, and labels are already handled by the shared rendering code.
+A layout engine decides where the nodes and groups of a diagram sit and which points each edge passes through. This guide describes the data an engine receives, the data it returns, what it must guarantee, and how to add an engine to this repository as a `packages/layout-<name>` package.
 
-Which means you never touch the DOM. You are handed a graph whose nodes already know how big they are, and you hand back numbers: a center point for every node, a list of points for every edge. Drawing the shapes, painting the strokes, placing the arrowheads, fitting the viewBox — all of that is somebody else's code working from your numbers. You are solving a geometry problem, not a rendering one, which is exactly why a layout can be tested without a browser.
-
-This guide covers layouts that live inside the Mermaid package, next to `dagre` and the others. The last section explains how to ship the same code as a standalone npm package instead.
-
-Two layouts in the tree are worth reading alongside it. `dagre` is the default and the oldest. `swimlanes` is the newest, and it is the one that follows the conventions described here, so most of the examples point at it.
-
-## What a layout receives and what it must produce
-
-Every layout is handed the same structure, `LayoutData`, regardless of which diagram type produced it:
+An engine is one synchronous function. It receives a graph in which every box is already measured, and it returns numbers: a centre for every node and group, and a list of points for every edge. It never measures text, never touches the DOM and never writes SVG. Because of that an engine can be tested in Node without a browser.
 
 ```ts
-interface LayoutData {
-  nodes: Node[];
-  edges: Edge[];
-  config: MermaidConfig;
-  diagramId?: string;
-}
+type LayoutEngine = (graph: LayoutGraph, ctx?: LayoutContext) => LayoutModel;
 ```
 
-`runLayoutCore`, the stage that holds your algorithm, writes these fields and no others:
+All the types in this guide are defined in [`packages/core/src/layout/types.ts`](../../core/src/layout/types.ts) and exported from `@mermaid-js/core/layout`.
 
-| Field                       | On   | Meaning                                                                    |
-| --------------------------- | ---- | -------------------------------------------------------------------------- |
-| `node.x`, `node.y`          | Node | Center of the node, in layout space                                        |
-| `node.width`, `node.height` | Node | Arrive measured for leaf nodes — leave those alone; you set them on groups |
-| `edge.points`               | Edge | Polyline from source boundary to target boundary, at least 2 points        |
-| `edge.x`, `edge.y`          | Edge | Anchor for the edge label, when the edge has one                           |
+For where layout sits among the other stages, read [architecture.md](./architecture.md). For the other kinds of plugin and for how registration works in general, read the [plugin maker's guide](./plugin-makers-guide.md).
 
-One stage is allowed to do more. `prepareLayout` runs before measurement and may rebuild the graph — replace `data4Layout.nodes` and `data4Layout.edges`, add the synthetic nodes an edge label needs, drop what your algorithm handles another way. "These fields and no others" is a rule about `runLayoutCore`, where the graph is settled and only geometry moves.
+## Where layout sits in a render
 
-### Layout space
-
-Positions are centers. `node.x, node.y` is the middle of the node's box, so its left edge is `x - width / 2` and its top edge is `y - height / 2`. Layout libraries disagree about this — some report a node's top-left corner, some measure y upward from a bottom-left origin — so if you are wrapping one, convert its output in `runLayoutCore` rather than leaving the renderer to guess. Dagre and ELK both report centers, which is why the built-in layouts pass them straight through.
-
-Beyond that, layout space is a plain plane: x grows to the right, y grows downward. There is no fixed origin and no requirement that coordinates be positive. The renderer takes the bounding box of everything you produced and translates it into the SVG viewBox, so a layout centered on (0, 0) and a layout starting at (0, 0) render identically. Do not spend a pass normalizing coordinates; it is undone immediately.
-
-`Node` and `Edge` carry a good deal more than this, all of it defined in `rendering-util/types.ts`. Read the types there rather than working from what a debugger happens to show you: shape, label geometry, styling, and port information all travel on the same objects, and most of it belongs to the renderer rather than to you.
-
-Two structural fields are your input, not your output. `node.isGroup` marks a subgraph container, and `node.parentId` names the group a node belongs to. Read them, never rewrite them.
-
-Leaf sizes arrive already measured, and they are not yours to compute. The renderer inserts every leaf node into the SVG, calls `getBBox()`, and writes `width` and `height` back before your algorithm runs, so a leaf whose size you recalculate or overwrite will have its label spill out of its shape at render time. Read them; treat them as fixed.
-
-Groups are the exception, and the only place you do set a size. A group's extent is a consequence of where you put its children, so nothing can measure it up front — every node with `isGroup` set needs a `width` and `height` from you, big enough to enclose its members and the title band. See [Groups](#groups).
-
-That one measuring pass is the only step in the whole pipeline that touches the DOM, which is what makes everything after it testable in Node.
-
-## The five stages
-
-Layouts are built by calling `createCommonLayoutRenderer` from `rendering-util/layout-algorithms/common/index.ts`. It gives you five hooks, runs them in order, and handles painting:
-
-```ts
-export const render = createCommonLayoutRenderer({
-  prepareLayout, // reshape LayoutData before measuring
-  measureLayout, // DOM: insert elements, read sizes (has a default)
-  runLayoutCore, // your algorithm, no DOM allowed
-  paintLayout, // escape hatch: take over painting entirely
-  afterPaint, // touch up after paths exist
-  paintOptions, // tweak the standard painter
-});
+```mermaid
+flowchart LR
+  text["Diagram text"] --> parse["Parse"]
+  parse --> measure["Diagram measures labels and builds a LayoutGraph"]
+  measure --> engine["Layout engine"]
+  engine --> model["LayoutModel"]
+  model --> hooks["postLayout hooks"]
+  hooks --> render["Diagram draws shapes and edges"]
+  render --> svg["SVG string"]
 ```
 
-Only `runLayoutCore` is required. The swimlanes layout is a complete example in twenty lines:
+The diagram package owns the two steps around the engine. Before layout it turns its parsed model into a `LayoutGraph` and measures every label. After layout it reads the `LayoutModel` and draws. The engine only sees the graph, so one engine works for every diagram type that produces a graph.
 
-```ts
-import { createCommonLayoutRenderer } from '../common/index.js';
-import { applySwimlaneLineJumps } from './adjustLayout.js';
-import { prepareLayoutForSwimlanes } from './helpers.js';
-import { createEdgeLabelNodes } from './edgeLabelNodes.js';
-import { runSwimlaneLayoutCore } from './layoutCore.js';
+Diagram types that produce a graph are the ones whose plugin declares `layoutKind: 'graph'`: flowchart, class, state, ER, requirement, architecture, mindmap, usecase, agentflow and JSON. Types such as sequence, gantt or pie compute their own geometry and never call an engine.
 
-function prepareSwimlaneLayout(data4Layout: LayoutData): void {
-  prepareLayoutForSwimlanes(data4Layout);
+## What an engine receives
 
-  const transformedData = createEdgeLabelNodes(data4Layout);
-  data4Layout.nodes = transformedData.nodes;
-  data4Layout.edges = transformedData.edges;
-}
+### `LayoutGraph`
 
-export const render = createCommonLayoutRenderer({
-  prepareLayout: prepareSwimlaneLayout,
-  runLayoutCore: runSwimlaneLayoutCore,
-  afterPaint: applySwimlaneLineJumps,
-});
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `direction` | `'TB' \| 'BT' \| 'LR' \| 'RL'` | The flow direction the author asked for |
+| `nodes` | `LayoutNode[]` | Every box to place |
+| `edges` | `LayoutEdge[]` | Every connection to route |
+| `groups` | `LayoutGroup[]` | Every container, such as a flowchart subgraph. Groups nest through `parent` |
+| `spacing` | `{ node, rank, edge }` | The distance to keep between nodes in one rank, between ranks, and between edges that run side by side |
+| `diagramPadding` | `number`, optional | The margin around the whole drawing. Treat a missing value as 0 |
+| `routing` | `'curved' \| 'stepped' \| 'straight'`, optional | How the diagram will draw edges through your points. Treat a missing value as `'curved'` |
+| `headRoom` | `number`, optional | The room an arrowhead takes at the end of an edge |
+| `availableWidth` | `number`, optional | A width the drawing should fit into. Mermaid sets it when the caller gave the render a width. An engine may lay out tighter to honour it |
+| `turnedSpacing` | `{ node, rank, edge }`, optional | Spacing to use if the engine turns a horizontal drawing to vertical to fit `availableWidth` |
+| `metrics` | `LayoutMetrics`, optional | Length constants of the built-in engine in the units of this render |
+| `grid` | `number`, optional | Set only for text output, which always uses the built-in engine. An engine you register never receives it |
+| `align` | array, optional | Nodes the author asked to share a row or a column. Only the `compass` engine reads it |
+
+All lengths are in one unit. For SVG output the unit is the pixel.
+
+### `LayoutNode`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | Unique among nodes and groups |
+| `width`, `height` | `number` | The measured size of the node's box. Copy it into the model |
+| `parent` | `string`, optional | The id of the group the node sits in |
+| `shape` | `string`, optional | The name of the node's shape. The size already includes the shape |
+| `span` | `number`, optional | How much of a side may be shared between edge ends |
+| `anchorY` | `number`, optional | The height, down from the top of the box, where edges that enter from the left or right should meet it |
+| `pin` | `{ x, y }`, optional | A centre the author fixed for the node. Read it only if your loader declares `supports: ['pin']` |
+| `placement` | `LayoutPlacement`, optional | A row and column the author wrote for the `grid` engine, copied unchecked. Other engines ignore it |
+| `order` | `number`, optional | The position of the item in the source among its siblings. Only the `grid` engine reads it |
+
+### `LayoutEdge`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | Unique among edges |
+| `source`, `target` | `string` | A node id or a group id. An edge may start and end at the same node |
+| `minLen` | `number` | The least number of ranks the edge should span. A longer arrow in the source, such as `---->`, gives a larger value |
+| `label` | `{ width, height }`, optional | The measured size of the edge's label, with the room the diagram wants around it |
+| `startLabel`, `endLabel` | `{ width, height }`, optional | The measured size of a small label at the source or target end, such as a class multiplicity |
+| `startMarker`, `endMarker` | `{ length, width }`, optional | The room a marker drawn at that end takes, such as a class diamond |
+| `heads` | `{ source, target }`, optional | Which ends carry an arrowhead. Without it, only the target does |
+| `sides` | `{ source?, target? }`, optional | The side of the box each end should use, when the author named one |
+| `ports` | `{ source?, target? }`, optional | An exact point on a side for each end. Only the built-in engine reads it. With any other engine Mermaid adds the warning `LAYOUT_PORT_IGNORED` |
+| `border` | `{ source?, target? }`, optional | Ends that meet the border of the node's group in place of the node. Only `compass` reads it |
+
+### `LayoutGroup`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | Unique among nodes and groups |
+| `parent` | `string`, optional | The id of the enclosing group |
+| `direction` | `Dir`, optional | A direction of its own for the group's content |
+| `padding` | `{ top, right, bottom, left }` | The room between the group's border and its content. The title sits inside `padding.top`, or inside `padding.bottom` when `titlePosition` names the bottom |
+| `title` | `{ width, height }`, optional | The measured size of the title |
+| `titlePosition` | `'top-left'` to `'bottom-right'`, optional | Where the author asked for the title |
+| `algorithm` | `string`, optional | A layout algorithm the author named for this group, as written. An engine that cannot honour it ignores it |
+| `placement`, `order` | optional | As on `LayoutNode`, for the `grid` engine |
+
+### `LayoutContext`
+
+The second argument is optional. It is absent when a test calls the engine directly. Mermaid always passes `config` and `warn`.
+
+| Field | Meaning |
+| --- | --- |
+| `config` | The resolved config of this render. If your loader carries a config fragment, your keys are at `ctx.config.<your section>` with defaults already merged in |
+| `warn({ code, message })` | Adds a warning to the render's result. Use it to say what the engine ignored or could not do |
+| `options` | A free record for callers that invoke the engine themselves. Mermaid does not set it |
+
+## What an engine returns
+
+### `LayoutModel`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `width`, `height` | `number` | The size of the whole drawing, including `diagramPadding` |
+| `nodes` | `Map<string, LayoutModelNode>` | One entry per node id: `{ x, y, width, height }` |
+| `edges` | `Map<string, LayoutModelEdge>` | One entry per edge id |
+| `groups` | `Map<string, LayoutModelGroup>` | One entry per group id: `{ x, y, width, height, title }` |
+| `direction` | `Dir` | The direction the drawing has. Return `graph.direction` unless your engine turned the drawing |
+
+The origin is the top-left corner of the drawing. `x` grows to the right and `y` grows downward. Every box is given by its **centre**, so a node covers `x - width / 2` to `x + width / 2`. A label position and a group's `title` are also centres.
+
+### `LayoutModelEdge`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `points` | `RoutePoint[]` | At least two points. The first lies on the source box and the last on the target box |
+| `ports` | `{ source, target }` | The side of the source box the edge leaves by and the side of the target box it enters by: `'top'`, `'right'`, `'bottom'` or `'left'` |
+| `label` | `{ x, y }` | Required when the input edge has a `label`. The centre of the label |
+| `startLabel`, `endLabel` | `{ x, y }` | Required when the input edge has that label |
+| `curve`, `radius` | optional | A curve the engine asks the diagram to draw the edge with, in place of the diagram's own |
+
+A `RoutePoint` is `{ x, y, axis }`. `axis` says how the route runs into the point: `'v'` for vertically, `'h'` for horizontally. The diagram's renderer uses it to make edges leave and reach boxes square to their sides, so set it to match the segment that ends at the point.
+
+The diagram draws the line through your points with its own curve and makes room for arrowheads itself. Return routes that end on the boxes.
+
+## What an engine must guarantee
+
+The function `validateLayout(graph, model)` in [`packages/core/src/layout/validate.ts`](../../core/src/layout/validate.ts) checks the contract and returns a list of problems, one string each. An empty list means the model is valid. These are the rules it checks:
+
+- The drawing's `width` and `height` are finite and not negative.
+- Every node, group and edge of the graph has an entry in the model.
+- Every coordinate is a finite number.
+- Every box lies inside the drawing, from 0 to `width` and from 0 to `height`.
+- Every group contains its member nodes and member groups.
+- Two boxes overlap only if one is a group that contains the other.
+- Every route has at least two points, stays inside the drawing, starts at its source box and ends at its target box.
+- Every label size in the input has a position in the output. A label does not overlap a node, and the labels of one edge do not overlap each other. End labels stay clear of other edges' labels.
+
+The validator allows half a unit of rounding slack.
+
+An engine must also behave as follows. The validator cannot check these, but the rest of the pipeline relies on them.
+
+- **It is synchronous.** `renderSync` draws without waiting, so the engine function cannot return a promise. Load code and data in the loader, which is asynchronous, and keep the engine itself synchronous.
+- **It is deterministic.** The same graph and config give the same model on every call and on every machine. Do not read the clock or use `Math.random()`. If your algorithm needs random numbers, use a generator with a fixed seed.
+- **It keeps no state between renders.** Do not store results in module-level variables. A lint rule, `mermaid/no-module-state`, enforces this for `packages/layout-*/src` in this repository.
+- **It does not need the DOM.** Mermaid renders in Node and in workers.
+- **It treats the graph as input.** Build the model from new objects and leave the graph as you received it.
+- **It always returns a model.** When the engine cannot place a graph, call the built-in engine and say so with a warning. `layered` is exported from `@mermaid-js/core/layout` for this. An exception thrown by an engine fails the whole render with a `MermaidError` whose code is `INTERNAL`.
+
+Fields you do not support can be ignored. An engine that ignores `sides`, `span` or `titlePosition` still returns a valid model. Mermaid itself warns for the two cases it can detect: `LAYOUT_PORT_IGNORED` when the graph has edge ports and the engine is not the built-in one, and `LAYOUT_PIN_IGNORED` when the graph has pinned nodes and the loader does not declare `supports: ['pin']`.
+
+## How text sizes arrive
+
+The diagram measures before it calls the engine. For each label it asks the render's measurer for the size of the text in its font, with wrapping applied, adds the padding of the node's shape, and writes the result into `LayoutNode.width` and `height`, `LayoutEdge.label` and `LayoutGroup.title`. The flowchart does this in [`packages/diagram-flowchart/src/render/render.ts`](../../diagram-flowchart/src/render/render.ts) and the class diagram in [`packages/diagram-class/src/layout/index.ts`](../../diagram-class/src/layout/index.ts).
+
+The engine therefore needs no font and no measurer. The sizes are final: the diagram draws each label at the size it measured, centred on the position you return. If your engine reserves too little room for a label, the label overlaps its neighbours and `validateLayout` reports it.
+
+The measurer is chosen by the caller. In a browser it can measure with the page's fonts. With `initialize({ deterministic: true })` it uses built-in metric tables, which gives the same sizes on every machine. Use that setting in tests.
+
+## How an engine is selected
+
+The author or the integrator selects an engine by name with the `layout` config key:
+
+```
+---
+config:
+  layout: elk
+---
+flowchart LR
+  A --> B
 ```
 
-### Keep the core free of the DOM
+The key may be set at the top level of the config or inside a diagram's own section, and the more specific value wins. Without it the name is `layered`, or the default that the diagram plugin declares in its `layoutEngine.default`. A diagram plugin may also declare `layoutEngine.aliases`, which map names to other names before the lookup. Mindmap uses both: its default is `tree`.
 
-`runLayoutCore` must be a pure function of `LayoutData`. No `document`, no `getBBox`, no d3 selections.
+```mermaid
+flowchart TD
+  name["Read the layout name from the config"] --> alias["Apply the diagram's aliases"]
+  alias --> reg{"Is a loader registered under the name?"}
+  reg -- "yes" --> loaded{"Is the engine loaded?"}
+  loaded -- "yes" --> run["Call the engine"]
+  loaded -- "no" --> load["Load it during prepare, then call it"]
+  reg -- "no" --> warn["Add a warning"]
+  warn --> fallback["Call the diagram's default engine"]
+```
 
-The reason is testing. Node sizes get measured in a browser once and saved to a file. A test then loads those sizes, hands them to `runLayoutCore`, and gets back the same coordinates the browser would have produced, without opening a browser at all. That only holds while the core stays free of the DOM. The moment it reaches for `document`, it can only run inside a real page, and any test around it is exercising a different code path than the one your users hit.
+Mermaid looks the name up in this order: loaders passed to `registerLayoutLoaders`, loaders found by plugin discovery, then the engines that ship with Mermaid. A loader you register under a name therefore replaces a shipped engine of the same name.
 
-So write the core as one exported function, and have both the browser and your tests call that same function.
+What happens when the lookup fails or the engine is not ready:
 
-## A minimal layout
+| Situation | Result |
+| --- | --- |
+| No loader has the name | The diagram's default engine draws, and the result carries the warning `LAYOUT_UNKNOWN` |
+| The name is `elk` or starts with `elk.` and no loader has it | The diagram's default engine draws, and the result carries `ELK_NOT_INSTALLED` |
+| The loader is registered and the engine is not loaded yet | `render()` and `prepare()` load it first. `renderSync()` throws `NotLoadedError`, or with `placeholders: true` draws with the built-in engine and a `PLACEHOLDER` warning |
+| The loader's promise rejects | The render fails with `MermaidError('INTERNAL')` and the loader's message. The next render tries the loader again |
+| Text output (`format: 'ascii'`) | The built-in engine always lays out. Another name gives the warning `ASCII_DROPPED`, and its engine is not loaded |
 
-The examples from here on build a layout called `simple-grid`. Mermaid ships a production `grid` layout under `rendering-util/layout-algorithms/grid/`; the snippets here stay intentionally minimal and pedagogical so you can focus on the layout-maker contract rather than production complexity.
+## The built-in engine and the optional engines
 
-Put the algorithm in `packages/mermaid/src/rendering-util/layout-algorithms/<name>/`. This one arranges leaf nodes in a grid and connects them with straight lines:
+| Engine names | Where the code is | When it loads |
+| --- | --- | --- |
+| `layered` (also `dagre`) | [`packages/core/src/layout/layered`](../../core/src/layout/layered) | With core. It is part of what every page loads |
+| `tree`, `compass`, `swimlane`, `grid` | [`packages/core/src/layout`](../../core/src/layout), one folder each | Mermaid imports each one the first time a diagram needs it. They need no registration |
+| `elk` and `elk.<algorithm>` | [`packages/layout-elk`](../../layout-elk) | The integrator installs the package and registers its loaders. The engine and its dependency load the first time a diagram names an ELK layout |
+| `tala` | [`packages/layout-tala`](../../layout-tala) | As ELK. The package is marked private and is not published to npm |
+
+The built-in engine is the only one a page always pays for. It is the default, it is what text output uses, and it stands in when another engine is missing. Every other engine implements the same `LayoutEngine` type, and the only difference between them is where the code lives and what triggers the load. `tree` is reached only by diagram types that declare it as their default.
+
+A new engine normally starts as an optional package. It can use a third-party library, it does not count against the size of core, and installing it changes nothing for diagrams that do not name it.
+
+## A small engine
+
+This engine places every node in one row and routes each edge above the row on a lane of its own. It is short enough to read in full, and it returns a model that passes `validateLayout`. It hands a graph with groups, edge labels or self-loops to the built-in engine and says so.
 
 ```ts
-// layout-algorithms/simple-grid/layoutCore.ts
-import type { LayoutData } from '../../types.js';
+import {
+  layered,
+  type LayoutEngine,
+  type LayoutModelEdge,
+  type LayoutModelNode,
+} from '@mermaid-js/core/layout';
 
-const GAP = 60;
-
-/** DOM-free: positions come from measured sizes only. */
-export function runSimpleGridLayoutCore(data4Layout: LayoutData): void {
-  const leaves = data4Layout.nodes.filter((node) => !node.isGroup);
-  const columns = Math.ceil(Math.sqrt(leaves.length));
-  const cell = Math.max(...leaves.map((n) => Math.max(n.width ?? 0, n.height ?? 0))) + GAP;
-
-  leaves.forEach((node, i) => {
-    node.x = (i % columns) * cell;
-    node.y = Math.floor(i / columns) * cell;
-  });
-
-  const byId = new Map(data4Layout.nodes.map((node) => [node.id, node]));
-  for (const edge of data4Layout.edges) {
-    const from = byId.get(edge.start ?? '');
-    const to = byId.get(edge.end ?? '');
-    if (!from || !to) {
-      continue;
-    }
-    edge.points = [
-      { x: from.x ?? 0, y: from.y ?? 0 },
-      { x: to.x ?? 0, y: to.y ?? 0 },
-    ];
+/** Places every node in one row and routes each edge over the row, on a lane of its own. */
+export const row: LayoutEngine = (graph, ctx) => {
+  const unsupported =
+    graph.groups.length > 0 ||
+    graph.edges.some((e) => e.label || e.startLabel || e.endLabel || e.source === e.target);
+  if (unsupported) {
+    ctx?.warn?.({
+      code: 'ROW_UNSUPPORTED',
+      message: 'The row layout places no groups, edge labels or self-loops; layered is used.',
+    });
+    return layered(graph, ctx);
   }
-}
-```
-
-```ts
-// layout-algorithms/simple-grid/index.ts
-import { createCommonLayoutRenderer } from '../common/index.js';
-import { runSimpleGridLayoutCore } from './layoutCore.js';
-
-export const render = createCommonLayoutRenderer({ runLayoutCore: runSimpleGridLayoutCore });
-```
-
-That renders. It is also wrong in most of the ways a layout can be wrong.
-
-## Registering the layout
-
-The layouts that ship with Mermaid are listed in `registerDefaultLayoutLoaders()` in `packages/mermaid/src/rendering-util/render.ts`. Add one entry for yours:
-
-```ts
-registerLayoutLoaders([
-  { name: 'dagre', loader: async () => await import('./layout-algorithms/dagre/index.js') },
-  { name: 'swimlane', loader: async () => await import('./layout-algorithms/swimlanes/index.js') },
-  // your new layout
-  {
-    name: 'simple-grid',
-    loader: async () => await import('./layout-algorithms/simple-grid/index.js'),
-  },
-]);
-```
-
-The loader is lazy, so the code only downloads when a diagram asks for it. `cose-bilkent` is registered the same way but wrapped in a check on `includeLargeFeatures`, which is how a layout stays out of the tiny build. Users then select the layout by the name you registered:
-
-```text
----
-config:
-  layout: simple-grid
----
-flowchart TB
-  A --> B
-```
-
-## Groups, labels, and edges
-
-### Groups
-
-A group node carries `isGroup: true`, and its members carry `parentId` pointing at it. Groups nest. Your algorithm owns the group's `x`, `y`, `width`, and `height`, and the frame must enclose every descendant with room for the title. Groups also have an optional `groupTitleRect` describing the header band. Edges routed through that band collide with the title text.
-
-The standard painter draws a group as a cluster and everything else as a node. Override that with `paintOptions.isCluster` when your layout has its own idea of which nodes are containers.
-
-### Edge labels
-
-Labels need space reserved before positions are decided, otherwise they land on top of edges and nodes. The approach that works is to split each labelled edge into `start → label → end` around a temporary node, let the algorithm place that node like any other, then fold it back into an overlay label. Swimlanes does this in `createEdgeLabelNodes`, called from its `prepareLayout` hook so the dummy node is measured as real text along with everything else.
-
-Invent a third mechanism and your labels will not be checked by the validator, because the validator reads the label geometry this pattern produces.
-
-### Edge endpoints and markers
-
-Edge paths must start and end on the boundary of their nodes, not at the center and not floating in space. By default the painter recomputes the endpoint by intersecting the path with the node shape, which will quietly bend the last segment of a carefully routed edge. Layouts that route to exact ports should turn that off with `paintOptions.skipIntersect`.
-
-Arrowheads occupy roughly the last ten pixels of the final segment. A bend inside that stretch puts a corner underneath the arrowhead, and the validator calls it: the constant is `EPS_FINAL_APPROACH`, and it is 10.
-
-### Self-loops and parallel edges
-
-An edge with `start === end` has no direction to follow and needs its own route, usually a small rectangle off one side of the node. Parallel edges between the same pair need to be separated by hand, or they render as one line. Fixtures for both live in `e2e/platform/dev-diagrams/layout-tests/` as `self-loop.mmd`, `self-loop-2.mmd`, `self-loop-multi.mmd`, and `identical-edges.mmd`.
-
-## Validating the result
-
-`validateLayout` in `layout-algorithms/layout-utils/validateLayout.ts` is the shared judge of layout quality. It takes finished `LayoutData` and returns a verdict plus a score:
-
-```ts
-import { validateLayout } from '../layout-utils/validateLayout.js';
-
-const result = validateLayout(layout);
-// result.ok        → boolean, false when any hard constraint is broken
-// result.issues    → what broke, with node/edge ids and details
-// result.score     → 0 to 1000; exactly 0 whenever ok is false
-// result.breakdown → crossings, per-edge bend penalties, point histogram
-```
-
-### Hard constraints
-
-`ok` is false if any issue is present, and the score drops to zero. These are the failures worth knowing about before you write your router:
-
-| Issue                                                           | What it means                                         |
-| --------------------------------------------------------------- | ----------------------------------------------------- |
-| `node-overlap`                                                  | Two nodes occupy the same space                       |
-| `edge-intersects-node`, `edge-intersects-obstacle`              | A path crosses a node it does not connect to          |
-| `edge-intersects-group-title`                                   | A path runs through a subgraph's title band           |
-| `edge-endpoint-detached-from-node`, `edge-endpoint-inside-node` | An endpoint misses the boundary                       |
-| `edge-non-orthogonal`                                           | A segment is neither horizontal nor vertical          |
-| `edge-missing-points`                                           | Fewer than two points on an edge                      |
-| `edge-shared-subpath`, `edge-parallel-segment-too-close`        | Two edges overlap or run too close to tell apart      |
-| `edge-shared-attachment-point`, `edge-same-port-departure`      | Two edges leave a node from the same spot             |
-| `edge-bend-near-endpoint`, `edge-bend-overlaps-arrowhead`       | A corner sits under the arrowhead or against the node |
-| `edge-border-hugging`, `node-border-hugging`                    | Geometry runs along a border instead of clear of it   |
-| `edge-label-overlaps-node`, `edge-label-overlaps-foreign-edge`  | A label lands on top of something else                |
-| `edge-label-off-edge`                                           | A label sits away from the edge it belongs to         |
-
-The tolerances are named constants at the top of `validateLayout.ts`, and two of them explain most first-time surprises: `EPS_FINAL_APPROACH` is 10, the stretch near an endpoint where a bend is not allowed, and `EPS_SHARED_ATTACH` is 3, how close two edges may attach to the same node before they count as sharing a point. The tests assert relative ordering rather than exact magnitudes, so treat the numbers as current rather than fixed.
-
-Some checks assume orthogonal routing. A layout with curved or diagonal edges will trip `edge-non-orthogonal` on every edge, so either route orthogonally or work out which subset of the validator applies to you before treating its score as a target.
-
-### The score
-
-When `ok` is true the score starts at 1000 and comes down. Bends are counted per edge from the polyline point count, and crossings are counted once globally:
-
-| Polyline points | Bends | Penalty             |
-| --------------- | ----- | ------------------- |
-| 2               | 0     | 0                   |
-| 3               | 1     | 0                   |
-| 4               | 2     | 5                   |
-| 5               | 3     | 12                  |
-| 6               | 4     | 30                  |
-| 7 or more       | 5+    | 30 × 2^(points − 6) |
-
-Each crossing costs 3. The curve is deliberately steep at the top end: one seven-bend edge costs more than twenty crossings, because a path nobody can follow is worse than a tidy diagram with intersections.
-
-The score does not scale with diagram size. A small graph reaches 1000; a large one rarely will, so compare a fixture against its own history rather than against another fixture.
-
-`result.breakdown.edges` is sorted worst-first, which makes it the fastest way to find what is dragging a layout down.
-
-### One thing that looks useful and is not
-
-`layout-utils` also holds `scoreLayout`, which computes softer metrics: aspect ratio, average bends per edge, rank faithfulness, neighborhood preservation, straight-edge ratio. Sitting next to `validateLayout`, it looks like the quality half of a matched pair.
-
-It is not wired into anything. Nothing in the layout pipeline calls it, no fixture spec calls it, and its only caller is its own unit test. Its `symmetryScore` is an unfinished placeholder that always returns `NaN`. Treat `validateLayout` as the only judge, and leave `scoreLayout` alone unless you are deliberately picking up that unfinished work.
-
-A third level is planned and not built. `compareLayoutSnapshot()` would diff a layout's structure against a stored baseline to catch regressions that stay inside the validator's tolerances. There is no such function today, so nothing depends on it.
-
-## Testing with DDLT
-
-DOM-Decoupled Layout Testing runs your algorithm in Node against sizes captured once from a real browser. Tests come back in seconds and give the same answer every time, and because the browser and the tests call the same core function, a fix in one is a fix in the other.
-
-### Tests must run the browser's code path
-
-The model is `parse → measure → run layout → paint`, and the third step has to be a single function. Tests swap out the measuring; the browser does it for real. What runs in between must be identical.
-
-That sounds obvious, and it is where this gets broken most often. A test-only layout entry point sitting alongside the browser's is a bug even when the two look like they do the same thing. This has bitten this repo more than once, and the shape is always the same. The browser entry wrapped the edge pipeline in a degeneracy check and a direction-violation check, with a fallback and a reroute branch hanging off them. The test backend called the pipeline directly and skipped all of that. Fixtures came back valid, the browser took the fallback, and the fallback drew a polyline straight through the interior of a node. The validator would have caught it. The test harness never saw it.
-
-So when you wire up a test backend, find the function the browser actually calls and trace it end to end. If it needs the DOM, lift its DOM-free body into a helper and call that helper from both sides rather than reimplementing the sequence. Never point the test at a primitive that the browser wraps in checks, fallbacks, mirror branches, or second passes: the test has to include all of it.
-
-There is a cheap way to prove the seam is real. Change the browser orchestration, add a fallback or switch a default, and the test result for the same fixture should move. If it does not, the test is running around your change. Fix the seam rather than relaxing the test.
-
-When a fixture passes in Node but looks broken on screen, run `validateLayout` on both, on the same fixture, and compare the issues. Different issues mean different pipelines. Put the two call chains side by side, look for pre-passes, the main call, and post-passes, and the first place they diverge is the seam.
-
-### Fixtures
-
-A fixture is a pair of files under `e2e/platform/dev-diagrams/layout-tests/`:
-
-```text
-layout-tests/
-  simple-graph.mmd          ← real Mermaid source, parsed by the real parser
-  simple-graph.sizes.json   ← node dimensions captured from a browser render
-  ddlt-manifest.json        ← per-fixture overrides
-```
-
-The `.mmd` file goes through the actual parser, so fixtures exercise the same `LayoutData` a user's diagram produces. The `.sizes.json` file holds one entry per leaf node and one per edge label, plus freshness metadata:
-
-```json
-{
-  "metadata": {
-    "captureVersion": 1,
-    "sourceSha256": "…",
-    "capturedAt": "2026-02-09T10:00:00Z",
-    "capturedFrom": "theme=default&look=classic"
-  },
-  "nodes": [{ "id": "A", "width": 62, "height": 39 }]
-}
-```
-
-`sourceSha256` is a hash of the `.mmd` file. Edit the diagram without recapturing and the test fails with a stale-fixture error instead of silently laying out with wrong sizes.
-
-`ddlt-manifest.json` gives a fixture a profile, which decides the backend it runs through, and can mark it `allowLevel1Failure` when a known failure is tracked in its own dedicated spec.
-
-### Capturing sizes
-
-There is a button for this. Start the dev server with `pnpm dev`, open the explorer at `/dev/`, and pick your diagram out of the file tree, which is rooted at the same `dev-diagrams` folder the fixtures live in. Switch to the Code tab and click **Save sizes**, sitting next to Save.
-
-It does the whole job. Unsaved edits to the diagram are written first, the diagram re-renders with size capture switched on, and the measurements go to `<name>.sizes.json` beside the `.mmd`. The hash and the capture version are filled in for you, so the fixture passes the freshness check the moment it lands.
-
-The button is only enabled for layouts that can produce capture data, and it explains itself through a tooltip when it is greyed out.
-
-If you need to capture from somewhere other than the explorer, the same machinery is reachable from the console:
-
-```js
-window.mermaidCaptureSizes = true;
-// render the diagram, then:
-copy(JSON.stringify(window.mermaidLastCapturedSizes.sizes, null, 2));
-```
-
-Written by hand this way, the metadata block is yours to fill in. The capture module is dynamically imported only when that flag is set, so it never reaches a production bundle either way.
-
-Recapture when the diagram source changes or when a shape's real dimensions change. Do not recapture to make a failing test pass. The fixture is the before-picture, and rewriting it erases the regression you were trying to catch.
-
-### Parse the diagram, do not hand-build the graph
-
-It is tempting to skip the parser and write the `LayoutData` for a test by hand. Resist it. Hand-built graphs drift from what the parser emits, usually in the identifiers, and once the ids differ the test is scoring a graph the browser never lays out.
-
-The ids follow rules worth knowing, because fixture entries are matched against them:
-
-| Entity            | Id                                                                 |
-| ----------------- | ------------------------------------------------------------------ |
-| Content node      | The unquoted name from the diagram source, such as `A` or `E`      |
-| Unquoted subgraph | The subgraph text, kept as written                                 |
-| Quoted subgraph   | `subGraph<N>`, numbered by a counter that ticks on every subgraph  |
-| Edge              | `L_<start>_<end>_<counter>`, the counter separating parallel edges |
-| Edge label node   | `edge-label-<start>-<end>-<edgeId>`                                |
-
-The harness does the parsing for you. `parseMmdFileToLayoutData` strips frontmatter and directives, runs the real detector and parser, and stamps the direction the way the flowchart renderer does. `parseApplySizesAndLayout` goes further and applies the captured sizes and runs a backend. Reach for those before writing your own.
-
-If you do drive the parser yourself, two calls come first: `addDiagrams()` to register the diagram types, and `preprocessDiagram()` to handle frontmatter before `Diagram.fromText()` sees it. Skipping either produces failures that look like parser bugs and are not.
-
-Whichever route you take, fail loudly when a fixture entry has no matching parser-produced node. A silent miss leaves a node at its default size, and the layout you then measure is not the layout anyone will see.
-
-### Writing a spec
-
-Load the fixture, run your backend, assert on the result:
-
-```ts
-import { describe, it, expect, beforeAll } from 'vitest';
-import { loadDdltFixture } from '../ddlt/index.js';
-import { validateLayout } from '../layout-utils/validateLayout.js';
-
-describe('swimlanes, 1-simple', () => {
-  let layout: LayoutData;
-  beforeAll(async () => {
-    layout = await loadDdltFixture('swimlanes/1-simple', { backendId: 'swimlanes' });
+  const pad = graph.diagramPadding ?? 0;
+  const lanes = graph.edges.length * graph.spacing.edge;
+  const tallest = Math.max(0, ...graph.nodes.map((n) => n.height));
+  const middle = pad + lanes + tallest / 2;
+
+  const nodes = new Map<string, LayoutModelNode>();
+  let x = pad;
+  for (const n of graph.nodes) {
+    nodes.set(n.id, { x: x + n.width / 2, y: middle, width: n.width, height: n.height });
+    x += n.width + graph.spacing.node;
+  }
+  const width = graph.nodes.length > 0 ? x - graph.spacing.node + pad : 2 * pad;
+
+  const edges = new Map<string, LayoutModelEdge>();
+  graph.edges.forEach((e, i) => {
+    const from = nodes.get(e.source)!;
+    const to = nodes.get(e.target)!;
+    const lane = pad + i * graph.spacing.edge;
+    edges.set(e.id, {
+      points: [
+        { x: from.x, y: from.y - from.height / 2, axis: 'v' },
+        { x: from.x, y: lane, axis: 'v' },
+        { x: to.x, y: lane, axis: 'h' },
+        { x: to.x, y: to.y - to.height / 2, axis: 'v' },
+      ],
+      ports: { source: 'top', target: 'top' },
+    });
   });
 
-  it('produces a valid layout', () => {
-    const result = validateLayout(layout);
-    expect(result.issues.map((i) => i.type)).toEqual([]);
-    expect(result.score).toBeGreaterThan(900);
+  return {
+    width,
+    height: pad + lanes + tallest + pad,
+    nodes,
+    edges,
+    groups: new Map(),
+    direction: graph.direction,
+  };
+};
+```
+
+Register it under a name and select it:
+
+```ts
+import { createMermaid } from 'mermaid';
+
+const mermaid = createMermaid();
+mermaid.registerLayoutLoaders([
+  { name: 'row', loader: async () => (await import('./row.ts')).row },
+]);
+
+const { svg, warnings } = await mermaid.render(
+  'd',
+  '---\nconfig:\n  layout: row\n---\nflowchart LR\n  A --> B\n  B --> C\n  A --> C\n'
+);
+```
+
+`loader()` returns a promise of the engine function, or of a module that exports it as `default` or as `layout`. `registerLayoutLoaders` is synchronous and loads nothing. The first `render()` or `prepare()` of a diagram that names `row` calls the loader.
+
+## Worked example: `packages/layout-elk`
+
+[`packages/layout-elk`](../../layout-elk) adapts the ELK layout library (`elkjs`) to the contract. It registers nine names, `elk` and eight `elk.<algorithm>` names. Read it in this order.
+
+| File | What it does |
+| --- | --- |
+| [`package.json`](../../layout-elk/package.json) | Declares the entry points, the peer dependency on `@mermaid-js/core`, the `elkjs` dependency and the plugin manifest (the `mermaid` key) |
+| [`src/index.ts`](../../layout-elk/src/index.ts) | The entry. Its default export is the array of loaders. Each loader's `loader()` does `await import('./adapter.ts')`, so the entry stays small and the engine and `elkjs` load on first use |
+| [`src/plugin.ts`](../../layout-elk/src/plugin.ts) | The eager module named by the manifest's `config` field. Discovery imports it as soon as it finds the package. It re-exports only the config fragment and the extension |
+| [`schema/config.fragment.yaml`](../../layout-elk/schema/config.fragment.yaml) | The schema of the `elk` config section. `pnpm gen:config` turns it into `src/generated/config-fragment.ts` |
+| [`src/options.ts`](../../layout-elk/src/options.ts) | Reads the `elk` section from `ctx.config` |
+| [`src/adapter.ts`](../../layout-elk/src/adapter.ts) | The engine. It converts the `LayoutGraph` to an ELK graph, runs ELK, and converts the result to a `LayoutModel` |
+| [`src/sync.ts`](../../layout-elk/src/sync.ts) | Runs ELK synchronously |
+
+Four things in it are worth copying.
+
+**The engine is synchronous although the library is not.** `elkjs` offers a promise API meant for a Web Worker. An engine cannot wait for a promise, so `src/sync.ts` calls the library's algorithm code directly in the same thread. If the library you adapt only works asynchronously, do the asynchronous part (loading code, compiling WebAssembly, fetching data) inside the loader and keep the layout call itself synchronous.
+
+**Every loader carries a config fragment.** The `config` member of each loader is the generated fragment. Mermaid learns the `elk.*` keys when the loaders are registered, before any engine is loaded, so a diagram that sets `elk.mergeEdges` gets no unknown-key warning. The engine reads the resolved values from `ctx.config.elk`.
+
+**Every loader carries an extension.** The `extension` member is an extension plugin with a `postLayout` hook. Mermaid runs it only on renders that one of the package's names lays out. ELK uses it to report warnings: the engine records what it could not do, keyed by the render's config object in a `WeakMap`, and the hook passes those notes to `ctx.warn`. An engine can also call `ctx.warn` directly, as the `grid` engine in core does.
+
+**It falls back instead of failing.** ELK's radial algorithm needs a tree. When a diagram that is not a tree selects `elk.radial`, the adapter calls core's `layered` and the result carries the warning `ELK_RADIAL_NOT_A_TREE`.
+
+### What `packages/layout-tala` adds
+
+[`packages/layout-tala`](../../layout-tala) is a port of an engine into TypeScript, with no third-party library at run time. It shows three things ELK does not.
+
+- **Pinned nodes.** Its loader declares `supports: ['pin']`, and its manifest lists the same under `supports`. The engine keeps a node with `LayoutNode.pin` at that centre. Without the declaration Mermaid assumes the engine ignores pins and warns `LAYOUT_PIN_IGNORED`.
+- **A work limit and validation of its own result.** The engine counts its work and stops at a limit, and it checks its own output before returning it. When the limit is passed or the result does not validate, it returns the built-in engine's model and records a warning (`TALA_WORK_LIMIT` or `TALA_FAILED`), so a failure of the engine never fails a render. An engine whose running time depends on the input in a way you cannot bound should do the same.
+- **Notes without module state.** The notes for the `postLayout` hook live in [`src/adapter/notes.ts`](../../layout-tala/src/adapter/notes.ts) as a `const` `WeakMap` keyed by the render's config object, so nothing leaks from one render to the next.
+
+## Creating `packages/layout-<name>`
+
+The steps below add an optional engine named `<name>` to this repository. Copy `packages/layout-elk` as the starting point and remove what you do not need.
+
+1. **Create the folder.** The files of a minimal package are:
+
+   ```
+   packages/layout-<name>/
+     package.json
+     tsconfig.json
+     tsconfig.build.json
+     README.md
+     schema/config.fragment.yaml     (only if the engine has config keys)
+     src/index.ts                    (entry: the loaders)
+     src/plugin.ts                   (eager module for discovery)
+     src/engine.ts                   (the engine; loaded lazily)
+     src/engine.spec.ts
+   ```
+
+2. **Write `package.json`.** These fields matter:
+
+   | Field | Value |
+   | --- | --- |
+   | `name` | `@mermaid-js/layout-<name>` |
+   | `type`, `sideEffects` | `"module"` and `false` |
+   | `exports` | `"."` and `"./plugin"`, each with three conditions: `mermaid-source` pointing at the `.ts` file under `src`, `types` and `default` pointing at the built files under `dist`. The workspace resolves packages to their sources through `mermaid-source` |
+   | `files` | `["dist"]`, plus `THIRD_PARTY_NOTICES` if you have a runtime dependency |
+   | `scripts` | `"build": "tsc -p tsconfig.build.json"` and `"typecheck": "tsc -p tsconfig.json"` |
+   | `peerDependencies` | `"@mermaid-js/core": "workspace:*"` |
+   | `devDependencies` | `"@mermaid-js/core": "workspace:^"` and `"mermaid": "workspace:*"` for the specs |
+   | `dependencies` | Only a library the engine needs at run time, with an exact version |
+   | `mermaid` | The plugin manifest, below |
+
+   The manifest lets plugin discovery and the command line find the package without importing the engine:
+
+   ```json
+   "mermaid": {
+     "plugin": "layout",
+     "names": ["<name>"],
+     "entry": "./dist/index.js",
+     "config": "./dist/plugin.js"
+   }
+   ```
+
+   `names` lists every layout name the package registers. `entry` is the module whose default export is the loader array. `config` is the eager module. Add `"supports": ["pin"]` if the engine places pinned nodes.
+
+3. **Copy the two tsconfig files** from `packages/layout-elk`. `tsconfig.json` extends the root config and is used for type checking. `tsconfig.build.json` emits `dist` and excludes the specs.
+
+4. **Write the engine in `src/engine.ts`.** Export the `LayoutEngine` function. Everything the engine needs goes in this module or in modules it imports: the algorithm, the reading and checking of engine-specific input, the warning texts.
+
+5. **Write the entry, `src/index.ts`.** Import types only, plus the generated config fragment if you have one. Reach the engine through a dynamic `import()` inside `loader`:
+
+   ```ts
+   import type { LayoutEngine } from '@mermaid-js/core/layout';
+
+   const layouts = [
+     {
+       name: '<name>',
+       loader: async (): Promise<LayoutEngine> => (await import('./engine.ts')).engine,
+     },
+   ];
+
+   export default layouts;
+   ```
+
+   Add `config`, `extension` and `supports` to the loader object as needed. The members are described in the [plugin maker's guide](./plugin-makers-guide.md#the-layout-engine-contract).
+
+6. **Write `src/plugin.ts`** if the package has a config fragment or an extension. Export them as `config` and `extension`, as [`packages/layout-elk/src/plugin.ts`](../../layout-elk/src/plugin.ts) does. Do not import the engine from this module.
+
+7. **Add config keys, if any.** Write `schema/config.fragment.yaml` with an `x-mermaid-fragment` id and your section under `properties`, following ELK's file. Run `pnpm gen:config`. It finds every `packages/*/schema/config.fragment.yaml`, writes `src/generated/config-fragment.ts` in your package and updates the config reference. Commit the generated files. Config keys in general are covered in the [plugin maker's guide](./plugin-makers-guide.md#config-and-theme-variables).
+
+8. **Register the engine on the development pages.** Add the package to `devLayoutLoaders` in [`packages/dev/src/plugins.ts`](../../dev/src/plugins.ts) and to the dependencies in `packages/dev/package.json`, then run `pnpm install`. The development server (`pnpm dev`) then draws diagrams that name your layout.
+
+9. **Do the repository bookkeeping.** A published package needs a row in [`tools/workspace/layout.spec.ts`](../../../tools/workspace/layout.spec.ts) and a line in the expected package list of [`tools/release/src/publish.spec.ts`](../../../tools/release/src/publish.spec.ts). A runtime dependency needs the maintainers' agreement first, then an entry in `THIRD_PARTY_ALLOWED` in [`tools/check-deps/check-deps.ts`](../../../tools/check-deps/check-deps.ts) and a `THIRD_PARTY_NOTICES` file in the package. Add a changeset with `pnpm changeset`.
+
+10. **Open a pull request against `develop`.** [contributing.md](./contributing.md) describes the process.
+
+### Keep engine code out of what every page loads
+
+CI measures the compressed size of two bundles: core on its own, and the code a page loads to draw one flowchart. Both have a limit, because every user of Mermaid downloads that code whether or not they use your engine. An optional engine must add nothing to either.
+
+Three rules follow from that.
+
+- **The entry stays small.** `src/index.ts` and `src/plugin.ts` import types, the config fragment and nothing else. The engine is reached only through the dynamic `import()` in the loader. A static import of the engine from the entry would pull it into every page that registers the package.
+- **Core does not know your package.** `pnpm check:deps` fails if `packages/core` imports or names an optional package. A diagram package must not import your engine either. If your engine needs a new field on the graph, the diagram copies what the author wrote into the graph without interpreting it, and your engine reads and checks it. `LayoutNode.placement` works this way: the flowchart copies the author's `row` and `column` as written, and only the `grid` engine validates them and warns about a bad value through `ctx.warn`.
+- **Checks and warnings live with the engine.** Code that validates engine-specific input, or that decides whether the engine can handle a graph, belongs in the lazily loaded engine module. If it sat in the flowchart package, every flowchart would pay for it.
+
+If your engine does need a change in `packages/core` or in a diagram package, that change counts against the limits. Measure before and after and state the difference in the pull request.
+
+## Testing a layout
+
+Test an engine at two levels: directly, with graphs you build by hand, and through the public API, with graphs that real diagram text produces. Both run in Node under Vitest.
+
+### Check the contract with `validateLayout`
+
+```ts
+import { validateLayout, type LayoutGraph } from '@mermaid-js/core/layout';
+import { expect, it } from 'vitest';
+import { row } from './row.ts';
+
+it('places two nodes and the edge between them', () => {
+  const graph: LayoutGraph = {
+    direction: 'LR',
+    nodes: [
+      { id: 'a', width: 40, height: 30 },
+      { id: 'b', width: 60, height: 30 },
+    ],
+    edges: [{ id: 'e1', source: 'a', target: 'b', minLen: 1 }],
+    groups: [],
+    spacing: { node: 50, rank: 50, edge: 10 },
+  };
+  expect(validateLayout(graph, row(graph))).toEqual([]);
+});
+```
+
+Hand-built graphs are the place to cover each input feature on its own: a group inside a group, an edge to a group, a self-loop, an edge label, every direction, an empty graph, a single node.
+
+`@mermaid-js/core/layout` also exports three quality measures. They are not part of the contract, and `validateLayout` does not call them. Use them to compare two versions of an engine or to pin a result you are satisfied with.
+
+| Function | Returns |
+| --- | --- |
+| `countCrossings(model)` | The number of places where two edge routes cross |
+| `titleCrossings(graph, model)` | One message for each edge that runs through a group title |
+| `boxCrossings(graph, model)` | One message for each edge that runs through a box it does not belong to |
+
+### Test through the public API
+
+Graphs from real diagram text carry what hand-built graphs miss: real label sizes, shapes, nested groups, markers. Register the engine on a fresh API object, wrap the loader so the test sees each graph and model, and render.
+
+```ts
+import { validateLayout, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';
+import { createMermaid } from 'mermaid';
+import { describe, expect, it } from 'vitest';
+import { row } from './row.ts';
+
+const TEXT = '---\nconfig:\n  layout: row\n---\nflowchart LR\n  A --> B\n  B --> C\n  A --> C\n';
+
+/** A fresh API with the engine registered, recording each graph it gets and each model it returns. */
+function api(laid: [LayoutGraph, LayoutModel][] = []) {
+  const m = createMermaid();
+  m.initialize({ deterministic: true });
+  m.registerLayoutLoaders([
+    {
+      name: 'row',
+      loader: async () => (graph, ctx) => {
+        const model = row(graph, ctx);
+        laid.push([graph, model]);
+        return model;
+      },
+    },
+  ]);
+  return m;
+}
+
+describe('row layout', () => {
+  it('returns a valid model for a parsed flowchart', async () => {
+    const laid: [LayoutGraph, LayoutModel][] = [];
+    const r = await api(laid).render('d', TEXT);
+    expect(r.warnings).toEqual([]);
+    expect(laid).toHaveLength(1);
+    for (const [graph, model] of laid) expect(validateLayout(graph, model)).toEqual([]);
+  });
+
+  it('draws the same bytes on a fresh API', async () => {
+    expect((await api().render('d', TEXT)).svg).toBe((await api().render('d', TEXT)).svg);
+  });
+
+  it('draws synchronously once preloaded', async () => {
+    const m = api();
+    await m.preload({ types: ['flowchart'], layouts: ['row'] });
+    expect(m.renderSync(TEXT, { id: 'd' }).svg).toBe((await api().render('d', TEXT)).svg);
+  });
+
+  it('falls back with a warning for a graph it cannot place', async () => {
+    const r = await api().render('d', TEXT + '  subgraph S\n    D\n  end\n');
+    expect(r.warnings.map((w) => w.code)).toEqual(['ROW_UNSUPPORTED']);
   });
 });
 ```
 
-Pass `backendId` explicitly. The default is a backend that is not present on `develop`, so a call without it throws rather than silently doing something reasonable. Your own layout needs an entry in `ddlt/backends.ts` before a fixture can run through it.
+The four tests are the minimum for any engine:
 
-`ddlt/index.ts` also exports `baselineDdltSpec(name)`, a one-liner that asserts the universal invariants: finite coordinates, at least two points per edge, no segment through an unrelated node, endpoints on boundaries. It hardcodes the same absent default backend and has no callers, so read it for the invariants it checks rather than calling it as it stands.
+- **Valid output for parsed diagrams.** An empty `warnings` list also shows that the name was found. A `LAYOUT_UNKNOWN` warning means the built-in engine drew and your engine was never called.
+- **Determinism.** Two fresh API objects give the same SVG string. This catches module state, random numbers and iteration over unordered data.
+- **Synchronous rendering.** After `preload({ layouts: [...] })` or `prepare(text)`, `renderSync` gives the same output as `render`.
+- **The fallback.** Each warning the engine can produce has a test that produces it.
 
-Three shapes of test cover most needs. A tiny inline geometry test, where you build a handful of nodes by hand and check one routing rule, is right for a unit of the algorithm. A fixture-backed test on realistic sizes is right for a regression you can point at. A full source-to-layout run through the parser is right for anything a user reported. Match the surrounding folder: `swimlanes/query-process.ddlt.spec.ts` is the fullest worked example in the tree, and `layout-utils/validateLayout.spec.ts` and `ddlt/aggregateValidate.spec.ts` show the smaller shapes.
+[`packages/layout-elk/src/corpus.spec.ts`](../../layout-elk/src/corpus.spec.ts) applies the same pattern to many diagrams at once. It reads `.mmd` sources from [`e2e/diagrams`](../../../e2e/diagrams), renders each one with every ELK loader wrapped as above, and asserts `validateLayout` on every recorded pair. Do the same for your engine with the diagram types it supports. Keep the sources as `.mmd` files and do not paste diagram text into the spec as strings.
 
-### The sweep
-
-`ddlt/layout-fixtures.ddlt.spec.ts` discovers fixture pairs, runs them, and asserts validity across the board. It also emits an aggregate report, the number that tells you whether a change helped overall rather than on the one diagram you were staring at:
-
-```bash
-# The sweep, with the aggregate report
-pnpm exec vitest run \
-  packages/mermaid/src/rendering-util/layout-algorithms/ddlt/layout-fixtures.ddlt.spec.ts
-
-# Just the aggregate line
-pnpm exec vitest run \
-  packages/mermaid/src/rendering-util/layout-algorithms/ddlt/layout-fixtures.ddlt.spec.ts \
-  2>&1 | grep 'DDLT-AGG'
-
-# One fixture while iterating
-pnpm exec vitest run -t "1-simple" \
-  packages/mermaid/src/rendering-util/layout-algorithms/ddlt/
-```
-
-The report gives `total`, `avg`, `min`, and `invalid`, then one row per fixture with its score and issue types. Read it as a work queue: the lowest row is where the next improvement is. `ORTHO_TEST_DEBUG=1` in front of the command turns the layout logger from `fatal` up to `debug`, which helps when a row fails for reasons the report does not explain.
-
-The sweep as written filters to the `swimlanes` profile and holds that profile's total against a floor. Adding a layout means adding its profile to the manifest and its own aggregate assertion, not assuming the existing one will pick your fixtures up.
-
-## The cases that break layouts
-
-A layout that handles a chain of boxes tells you almost nothing. The cases below are where engines actually fail, roughly in the order yours will fail them. Every one has a diagram in `layout-tests` already, so there is nothing to write before you can find out.
-
-Most of them are source only. The folder holds around 45 diagrams and about 15 have captured sizes, and the sweep discovers fixtures by looking for `.sizes.json` files and pairing each with its sibling `.mmd`. A diagram with no sizes file is not being tested by anything, however tricky it looks. Check before assuming a case is covered, and if the sizes are missing, open the diagram in the explorer and press Save sizes. That one click is the difference between a diagram sitting in a folder and a case the sweep will defend.
-
-### Self-loops
-
-An edge whose source and target are the same node has no direction to travel in, and code that computes a route from two distinct positions tends to produce a zero-length path, a division by zero, or a dot. The route has to be manufactured: a small loop off one side, clear of the node and of anything the node's other edges are doing.
-
-`self-loop.mmd` is the single-node case, and the only one of the three with sizes captured. `self-loop-2.mmd` and `self-loop-multi.mmd` are harsher, putting a self-loop on all four nodes of a cycle, so every loop competes for space with real edges already using those sides.
-
-### Subgraphs
-
-This is the long tail, and it is where most of the work is. A subgraph is a node that contains other nodes, so every edge endpoint now has two possible meanings and every frame is an obstacle that also has to move as its contents move.
-
-| Case                                  | Fixture                                                   |
-| ------------------------------------- | --------------------------------------------------------- |
-| A subgraph standing on its own        | `decoupled-subgraph.mmd`                                  |
-| Edge into a subgraph                  | `edge-to-subgraph.mmd`                                    |
-| Edge into a node inside a subgraph    | `edge-to-node-in-subgraph.mmd`                            |
-| Edge out of a subgraph                | `edge-from-subgraph.mmd`                                  |
-| Edge from inside out to a plain node  | `subgraph-variation.mmd`, `subgraph-variation-2.mmd`      |
-| Between two sibling subgraphs         | `nested-sg-outgoing-2.mmd`, `nested-incoming.mmd`         |
-| Inside one subgraph to inside another | `nested-sg-outgoing-2.mmd`, `nested-subgraphs-2.mmd`      |
-| Nested subgraphs                      | `nested-subgraphs.mmd`, `nested-subgraphs-3.mmd`          |
-| Edges crossing several nesting levels | `nested-sb-edges-in-out.mmd`, `nested-outgoing-edges.mmd` |
-| Subgraph titles competing for space   | `subgraph-labels.mmd` and its two variants                |
-
-Work down that list in order. Each row assumes the ones above it. Only the first two rows have captured sizes today, so everything below them is a diagram you can open in the browser rather than a test that will tell you when you break it.
-
-Two failures recur. An edge that ends on a subgraph should stop at the frame rather than diving through to a member, and an edge that ends on a member has to cross the frame without clipping the title band. The other is sizing: a frame has to enclose everything inside it including the labels, and it has to keep doing so after a later pass nudges a member.
-
-### Parallel edges
-
-Two edges between the same pair of nodes are one edge as far as most routing code is concerned, because both get the same endpoints and the same optimal path, so they land exactly on top of each other and the diagram silently loses information. They have to be separated deliberately.
-
-`identical-edges.mmd` is the minimal case. `multiple-edges.mmd` adds a reverse edge to the bundle, so the fix cannot just fan edges out by index and ignore direction. `identical-edges-in-subgraph.mmd` puts a bundle in each direction inside a frame, where the room to fan out is bounded.
-
-### Busy nodes
-
-A node with more than four edges cannot give each one its own side. Ports have to share sides, share sides in an order that does not cross, and stay far enough apart to be told apart. Engines that assign one edge per side degrade sharply here, usually into a knot right against the node.
-
-`edge-types.mmd` piles several edges onto a single node with a different arrow type on each. `Company.mmd` and `Company-simp.mmd` are the realistic version of the same problem, and both have sizes captured.
-
-### Combinations, and both directions
-
-These interact, and the combinations are worse than the parts. A self-loop on a busy node inside a nested subgraph exercises all four at once, which is why the larger fixtures are worth keeping even though a failure in one is harder to diagnose. `deploy-pipeline.mmd`, `life-choices.mmd`, and `project-sox2.mmd` are the closest thing here to diagrams a user would actually write.
-
-Run the ones that matter in `TB` and `LR` both. Layout code tends to grow an implicit assumption about which way the graph flows, and the second direction is where that assumption surfaces.
-
-## Before you invent something
-
-Graph drawing has a long research record, and most of what a layout engine needs has been studied for decades. Orthogonal routing, compaction, port and side constraints, layered pipelines, crossing minimisation: none of these are new problems, and reading up on one is usually faster than deriving a heuristic and discovering its failure modes one fixture at a time.
-
-The vocabulary gap is worth knowing about, because it makes searching harder than it needs to be. What this codebase calls a jog, the literature calls a bend. A port window is a pin or a side constraint. A rail is a track or a channel. A group is a compound vertex.
-
-When you knowingly diverge from what the established approach recommends, write down why in the pull request, along with how you checked that the divergence works.
-
-## Watching it in the browser while the tests run
-
-The sweep tells you a score dropped. It does not tell you the diagram now looks like a plate of spaghetti. Keep a browser open next to the test run.
+### Run only your package's checks
 
 ```bash
-pnpm dev
+pnpm vitest run packages/layout-<name>
+pnpm --filter @mermaid-js/layout-<name> typecheck
+pnpm eslint --quiet packages/layout-<name>
 ```
 
-Do not assume the address. The port is derived from the path of the checkout, so every worktree and every clone gets its own and you can run several dev servers side by side without them fighting over 9000. The server prints its URL as it starts, before the build output scrolls past. `MERMAID_DEV_PORT` pins it if you want a fixed one.
+Run `pnpm check:deps` after you change a `package.json` or add an import of another package. [testing.md](./testing.md) describes the other kinds of test in the repository, including the visual tests that draw every fixture in a browser.
 
-Open `/dev/` and you get the explorer: the fixture tree on one side, the diagram on the other, a code tab for editing the source, and a layout picker for comparing your algorithm against the others on the same input. It reloads when you change the source, so an edit to your algorithm redraws the diagram without you touching the browser.
+> **If you know v12:** an engine no longer receives `LayoutData`, an SVG element and helper functions, and it no longer inserts nodes into the DOM to learn their size or sets `x` and `y` on the input. It receives measured sizes and returns a new model. It is also synchronous: asynchronous work moves into the loader. `registerLayoutLoaders` and the `{ name, loader }` shape are unchanged.
 
-For a diagram that is not in the fixture tree, copy the standalone page template instead:
+## Shipping it as a plugin outside this repository
 
-```bash
-cp demos/dev/example.html demos/dev/simple-grid.html
-```
+The same code works as a package of your own. The contract is the `LayoutEngine` type and the `LayoutLoader` object, and both are public: the types come from `@mermaid-js/core/layout`, and `registerLayoutLoaders` is a method of the `mermaid` API object.
 
-That lands at `/dev/simple-grid.html` on the same server. Put the diagram in the page and name your layout in the frontmatter:
+What changes outside the repository:
 
-```html
-<pre class="mermaid">
----
-config:
-  layout: simple-grid
----
-flowchart TB
-  A --> B
-  B --> C
-</pre>
-```
+- Declare `@mermaid-js/core` as a peer dependency with the version range you tested, and import only from its public entry points. `validateLayout` and `layered` are public too, so the tests and the fallback above work unchanged.
+- Build your own JavaScript into `dist`. The `mermaid-source` export condition is for this workspace only, so leave it out.
+- Keep the plugin manifest in `package.json`. It lets `@mermaid-js/plugin-autoload` and the command line find your layout in an installed project.
+- None of the bookkeeping in step 9 applies, and the size limits do not measure your package. The entry should still be small and the engine lazily loaded, because integrators pay for the entry on every page.
+- Tell your users the one line that enables the layout: `mermaid.registerLayoutLoaders(layouts)`. Installing the package enables nothing by itself.
 
-A workflow that holds up over a long session:
-
-1. Run the sweep in one terminal, filtered to the fixture you are working on.
-2. Keep that same fixture open in the browser.
-3. Make one change and watch both. The score says whether it helped, and the picture says whether the score was measuring the right thing.
-4. Before committing, run the full sweep and confirm the aggregate did not drop.
-
-The two disagree more often than you would expect, and the disagreement is informative. A score that improves while the diagram gets worse means the validator is blind to something, and that gap is worth writing down.
-
-Use the browser to check what the tests cannot see: text that overflows its shape, arrowheads pointing the wrong way, subgraph frames cutting through labels.
-
-## Performance on large diagrams
-
-A layout that is pleasant on ten nodes can be unusable on a thousand, and the difference does not show up in the fixture sweep — DDLT fixtures are small on purpose, so they say nothing about how your algorithm scales. There is a separate corpus for that.
-
-### The corpus
-
-`e2e/platform/dev-diagrams/performance/flowcharts/` holds fifteen real flowcharts, anonymized and grouped by size:
-
-```text
-performance/flowcharts/
-  medium1.mmd … medium5.mmd   ← ~45-50 KB of source each
-  large1.mmd  … large5.mmd    ← ~70-75 KB
-  huge1.mmd   … huge5.mmd     ← 120-240 KB
-  baseline.json               ← a captured profiler run, for comparison
-```
-
-The buckets are by source size, and node count does not follow it. `huge1.mmd` is around 2400 nodes with barely fifty edges; `huge2.mmd` is a few hundred nodes with over a thousand edges; `huge3.mmd` is a hundred nodes buried in `classDef` declarations. That spread is deliberate. These are real diagrams people drew, so the shapes that break layout algorithms in practice — one node with sixty edges, deeply nested subgraphs, a long thin chain, a wide flat fan — appear in the proportions they actually occur rather than the ones a generator would produce. Several carry frontmatter config, `handDrawn` look, and HTML labels, so they exercise the measuring pass as well as the layout.
-
-### Running the profiler
-
-Profiling lives in the same dev explorer as everything else in the previous section.
-
-1. `pnpm dev`, then open `/dev/` at the URL the server printed.
-2. Select `performance/flowcharts` in the file tree.
-3. In the Profiler panel, tick the layouts to compare, set the scope to **Folder**, choose the number of iterations, and press **Run profile**.
-
-Each layout is warmed up once and discarded, then every diagram is rendered `iterations` times per layout, with the fastest and slowest run of each series dropped before averaging. The score is total milliseconds across the set, lower is better. **Copy JSON** puts the whole run on the clipboard in the same shape as `baseline.json`.
-
-One rough edge: the profiler's layout checkboxes come from a hardcoded list in `.esbuild/dev-explorer/diagram-viewer.ts` (`ALL_LAYOUTS`). A new layout will not appear there until you add it, even after it is registered with Mermaid.
-
-### Reading the table
-
-The row you care about is rarely the total. Rendering is broken into phases, and only one of them is yours:
-
-| Phase       | What it covers                                              |
-| ----------- | ----------------------------------------------------------- |
-| `parse`     | Diagram text to db                                          |
-| `prepare`   | Building `LayoutData`, including your `prepareLayout`       |
-| `measure`   | DOM insertion and `getBBox` / `getBoundingClientRect`       |
-| `layout`    | The layout call, split into `↳ lib (external)` and `↳ ours` |
-| `paint`     | Drawing nodes and edges from your coordinates               |
-| `serialize` | SVG to string                                               |
-
-`↳ ours (wrapper)` is your code; `↳ lib (external)` is the third-party library underneath, if you wrap one. A layout that is slow because ELK is slow and a layout that is slow because of your own pass are the same number in the `layout` row and completely different problems one row down.
-
-`huge3.mmd` makes the point: 1410 ms in `parse` against 1.5 ms in `layout`. Its total is dominated by something you cannot fix from a layout algorithm, and reading totals would send you optimizing the wrong file.
-
-Watch `measure` too. It is not your phase, but it is downstream of `prepareLayout` — every synthetic node you add for an edge label is another element inserted into the DOM and measured, so a `prepareLayout` that is generous with helper nodes shows up as someone else's regression.
-
-### Comparing against the baseline
-
-`baseline.json` is a captured run over the same folder — dagre and elk, ten iterations, `theme=redux`, `look=neo`, with the capture date in the file.
-
-Treat the absolute numbers as a record of one machine on one day, not a threshold. They will not reproduce on your hardware, and a CI runner would not reproduce them either. What does carry over is the shape: the relative cost of the phases, which diagrams are layout-dominated and which are parse-dominated, and the ratio between the layouts. Profile your layout in the same run as dagre and elk and compare within that run.
-
-### What actually goes wrong
-
-In practice the regressions are algorithmic, not micro-optimizations:
-
-- A pass over every pair of nodes. Fine at 50 nodes, 1.4 million comparisons at 1200.
-- `edges.filter((e) => e.start === node.id)` inside a loop over nodes — O(V·E) hidden behind two readable lines. Build the adjacency map once, before the loop.
-- Rebuilding a lookup inside an iterative refinement step, so an O(V) cost becomes O(V) per iteration.
-- Recursing into subgraphs without memoizing, and revisiting the same subtree once per ancestor.
-
-Profile before you optimize. Run the corpus, find the diagram where your `↳ ours` row is worst, and read that one — the corpus is small enough that the answer is usually one diagram and one loop.
-
-## Shipping as a separate package
-
-An external layout uses the same `render` signature. Instead of editing the built-in registry, export a loader array and let the consumer register it:
-
-```ts
-import type { LayoutLoaderDefinition } from 'mermaid';
-
-const loader = async () => await import('./render.js');
-
-const layouts: LayoutLoaderDefinition[] = [
-  { name: 'simple-grid', loader, algorithm: 'simple-grid.compact' },
-];
-
-export default layouts;
-```
-
-```js
-import mermaid from 'mermaid';
-import layouts from 'my-mermaid-layout';
-
-mermaid.registerLayoutLoaders(layouts);
-```
-
-The `algorithm` field is passed back to your renderer through `options`, which lets one package register several named variants that share an implementation.
-
-Package it separately when the layout pulls in a large dependency. Everything else belongs in the main package, where it gets covered by the fixture sweep.
-
-## Checklist
-
-- [ ] `runLayoutCore` is one exported function with no DOM access
-- [ ] The browser and the tests call that same function
-- [ ] Group frames enclose their members and leave the title band clear
-- [ ] Edge labels reserve space before positions are decided
-- [ ] Edge endpoints land on node boundaries
-- [ ] Self-loops and parallel edges have routes
-- [ ] `validateLayout` returns `ok: true` on your fixtures
-- [ ] Fixtures exist, with captured sizes, for the cases the algorithm was written to handle
-- [ ] Your backend is registered in `ddlt/backends.ts` and your profile in `ddlt-manifest.json`
-- [ ] The sweep passes and the aggregate score has not dropped
-- [ ] `.mmd` fixtures under `e2e/diagrams/` cover the layout visually, since layout changes are rendering changes
-- [ ] The layout has been profiled against `performance/flowcharts/`, and the `↳ ours` row is understood
+The [plugin maker's guide](./plugin-makers-guide.md) covers registration, discovery through manifests, config fragments, extension hooks and packaging for all kinds of plugin, including layout packages.

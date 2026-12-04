@@ -55,7 +55,7 @@ If you have faced a vulnerability [report it to us](./security.md).
 
 ## Last Words
 
-Don't get daunted if it is hard in the beginning. We have a great community with only encouraging words. So, if you get stuck, ask for help and hints in the Slack forum. If you want to show off something good, show it off there.
+Don't get daunted if it is hard in the beginning. We have a great community with only encouraging words. So, if you get stuck, ask for help and hints on Discord. If you want to show off something good, show it off there.
 
 [You can join our Discord server if you want closer contact!](https://discord.gg/sKeNQX4Wtj)
 
