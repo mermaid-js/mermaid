@@ -4900,7 +4900,7 @@ $defs:
               items:
                 $ref: '#/$defs/GridPlacement'
         default: {}
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       columns:
         description: |
           How many columns automatic placement fills before it starts a new row. `0` picks
@@ -4908,59 +4908,59 @@ $defs:
         type: integer
         minimum: 0
         default: 0
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       rowGap:
         description: Pixel gap between occupied rows.
         type: number
         minimum: 0
         default: 50
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       columnGap:
         description: Pixel gap between occupied columns.
         type: number
         minimum: 0
         default: 50
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       cellGap:
         description: Pixel gap between items stacked in one cell.
         type: number
         minimum: 0
         default: 20
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       containerPadding:
         description: Least pixel padding inside a group, on every side.
         type: number
         minimum: 0
         default: 20
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       titleGap:
         description: Room between a group's title and the grid inside the group.
         type: number
         minimum: 0
         default: 8
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       horizontalAlign:
         description: Where an item sits across its cell, unless its placement says.
         $ref: '#/$defs/GridHorizontalAlign'
         default: center
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       verticalAlign:
         description: Where the stack of items in a cell sits, unless a placement says.
         $ref: '#/$defs/GridVerticalAlign'
         default: center
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       curve:
         $ref: '#/$defs/FlowchartDiagramConfig/properties/curve'
         description: How grid edges are drawn between their route points.
         default: rounded
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       edgeCornerRadius:
         description: Pixel radius of the corners of `rounded` grid edges.
         type: number
         minimum: 0
         default: 5
         x-mermaid:
-          status: pending
+          status: honoured
           since: 13.0.0
           reason: New in v13's schema; v12 had it only under `grid`.
       lineHops:
@@ -4971,7 +4971,7 @@ $defs:
         type: [boolean, string]
         enum: [false, 'arc', 'gap']
         default: 'arc'
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
 
   GridPlacement:
     title: Grid Placement
@@ -4981,17 +4981,17 @@ $defs:
       row:
         description: The row track, a safe integer; zero and negative values are allowed.
         type: integer
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       column:
         description: The column track, a safe integer; zero and negative values are allowed.
         type: integer
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       horizontalAlign:
         $ref: '#/$defs/GridHorizontalAlign'
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
       verticalAlign:
         $ref: '#/$defs/GridVerticalAlign'
-        x-mermaid: { status: pending, since: 13.0.0 }
+        x-mermaid: { status: honoured, since: 13.0.0 }
 
   GridHorizontalAlign:
     type: string

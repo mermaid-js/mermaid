@@ -696,3 +696,33 @@ describe('grid: edges', () => {
     expect(validateLayout(g, run(g))).toEqual([]);
   });
 });
+
+describe('grid: how edges are drawn (D878)', () => {
+  const g = () => graph([leaf('a'), leaf('b')], [], [edge('a', 'b'), edge('b', 'a')]);
+  const drawn = (m: LayoutModel) => [...m.edges.values()].map((e) => [e.curve, e.radius]);
+
+  it("asks for v12's rounded corners of radius 5 when the section is silent", () => {
+    expect(drawn(run(g()))).toEqual([
+      ['rounded', 5],
+      ['rounded', 5],
+    ]);
+  });
+
+  it('asks for grid.curve by its kind and for grid.edgeCornerRadius', () => {
+    const kinds = { basis: 'curved', natural: 'curved', linear: 'linear', stepAfter: 'stepAfter' };
+    for (const [name, kind] of Object.entries(kinds))
+      expect(drawn(run(g(), { curve: name, edgeCornerRadius: 0 }))[0], name).toEqual([kind, 0]);
+  });
+
+  it('warns CURVE_UNKNOWN once for an unknown curve and asks for rounded', () => {
+    const warnings: string[] = [];
+    const model = grid(g(), context({ curve: 'wobbly' }, warnings));
+    expect(warnings).toEqual(['CURVE_UNKNOWN']);
+    expect(drawn(model)[0]).toEqual(['rounded', 5]);
+  });
+
+  it('takes 5 for a radius that is not a finite length of at least 0', () => {
+    for (const bad of [-3, 'wide', Number.NaN, Number.POSITIVE_INFINITY, null])
+      expect(drawn(run(g(), { edgeCornerRadius: bad }))[0], String(bad)).toEqual(['rounded', 5]);
+  });
+});

@@ -4,6 +4,7 @@
 export type {
   Box,
   Dir,
+  EdgeCurve,
   EdgeRouting,
   EdgePort,
   EndMarker,

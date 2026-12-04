@@ -189,3 +189,37 @@ describe('curveResolver (D733)', () => {
     expect(seen[1]!.message).toContain('oops');
   });
 });
+
+describe("routePath's corner radius (D878)", () => {
+  const rounded = (radius: number | undefined, route: readonly RoutePoint[] = Z, trim = 0) =>
+    routePath(streamWriter(), route, 'rounded', trim, trim, radius).d;
+
+  it('rounds with 5 when no radius is given, as before', () => {
+    expect(rounded(undefined)).toBe(path('rounded'));
+    expect(rounded(undefined)).toMatch(/A5,5/);
+  });
+
+  it('rounds with the radius given, less where a run is too short for it', () => {
+    expect(rounded(12)).toMatch(/A12,12/);
+    // The middle run is 100 long and turns at both ends: no corner takes more than half of it.
+    for (const [, r] of rounded(400).matchAll(/A([\d.]+),/g))
+      expect(Number(r)).toBeLessThanOrEqual(50);
+  });
+
+  it('turns at the point itself for a radius of 0', () => {
+    expect(rounded(0)).toBe('M0,0L0,50L100,50L100,100');
+  });
+
+  it('stays finite on short runs and with marker room at both ends', () => {
+    const short: RoutePoint[] = [down(0, 0), down(0, 4), side(4, 4), down(4, 8)];
+    for (const r of [0, 3, 8, 1e6]) {
+      expect(rounded(r, short, 3)).not.toMatch(/NaN|Infinity/);
+      expect(rounded(r, Z, 6)).not.toMatch(/NaN|Infinity/);
+    }
+  });
+
+  it('leaves every other curve as it was', () => {
+    for (const kind of ['curved', 'linear', 'step'] as const)
+      expect(routePath(streamWriter(), Z, kind, 0, 0, 30).d).toBe(path(kind));
+  });
+});

@@ -276,6 +276,13 @@ export interface LayoutModelNode {
   height: number;
 }
 
+/**
+ * How an edge's line is drawn through its route points, from a v12 `curve` name: an S-curve
+ * (`curved`, every d3 curve), straight legs (`linear`), right angles (`step`, `stepBefore`,
+ * `stepAfter`) or straight legs with rounded corners (`rounded`).
+ */
+export type EdgeCurve = 'curved' | 'linear' | 'step' | 'stepBefore' | 'stepAfter' | 'rounded';
+
 export interface LayoutModelEdge {
   points: RoutePoint[];
   /** Centre of the label, when the edge has one. */
@@ -285,6 +292,13 @@ export interface LayoutModelEdge {
   /** Centre of the end label, when the edge has one. */
   endLabel?: Point;
   ports: { source: Side; target: Side };
+  /**
+   * The curve the engine asks the edge to be drawn with, over the diagram's own (D878). Only
+   * `grid` sets it, from `grid.curve`; a renderer draws its own curve where it is absent.
+   */
+  curve?: EdgeCurve;
+  /** The corner radius of a `rounded` line, where the engine sets one (D878; `grid`). */
+  radius?: number;
 }
 
 export interface LayoutModelGroup {

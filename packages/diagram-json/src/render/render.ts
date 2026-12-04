@@ -184,7 +184,7 @@ function drawEdges(
     if (!route || route.points.length < 2) continue;
     w.outline('edge', 'path', {
       class: 'json-edge',
-      d: routePath(w, route.points, 'step', 0, 0).d,
+      d: routePath(w, route.points, route.curve ?? 'step', 0, 0, route.radius).d,
       fill: 'none',
       stroke,
       'stroke-width': M.edge,

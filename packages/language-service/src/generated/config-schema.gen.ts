@@ -6096,7 +6096,7 @@ export const configSchema: ConfigSchema = {
           },
           "default": {},
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6106,7 +6106,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 0,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6116,7 +6116,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 50,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6126,7 +6126,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 50,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6136,7 +6136,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 20,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6146,7 +6146,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 20,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6156,7 +6156,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 8,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6165,7 +6165,7 @@ export const configSchema: ConfigSchema = {
           "$ref": "#/$defs/GridHorizontalAlign",
           "default": "center",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6174,7 +6174,7 @@ export const configSchema: ConfigSchema = {
           "$ref": "#/$defs/GridVerticalAlign",
           "default": "center",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6183,7 +6183,7 @@ export const configSchema: ConfigSchema = {
           "description": "How grid edges are drawn between their route points.",
           "default": "rounded",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6193,7 +6193,7 @@ export const configSchema: ConfigSchema = {
           "minimum": 0,
           "default": 5,
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0",
             "reason": "New in v13's schema; v12 had it only under `grid`."
           }
@@ -6211,7 +6211,7 @@ export const configSchema: ConfigSchema = {
           ],
           "default": "arc",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         }
@@ -6226,7 +6226,7 @@ export const configSchema: ConfigSchema = {
           "description": "The row track, a safe integer; zero and negative values are allowed.",
           "type": "integer",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
@@ -6234,21 +6234,21 @@ export const configSchema: ConfigSchema = {
           "description": "The column track, a safe integer; zero and negative values are allowed.",
           "type": "integer",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
         "horizontalAlign": {
           "$ref": "#/$defs/GridHorizontalAlign",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         },
         "verticalAlign": {
           "$ref": "#/$defs/GridVerticalAlign",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0"
           }
         }

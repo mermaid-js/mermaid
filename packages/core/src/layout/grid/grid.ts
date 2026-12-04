@@ -23,6 +23,7 @@ import type {
   Size,
 } from '../types.ts';
 import { avoidLabels } from './avoid.ts';
+import { drawWith } from './curve.ts';
 import { assignCells, type Item } from './cells.ts';
 import type { Rect } from './edges.ts';
 import { placeLabels } from './labels.ts';
@@ -293,5 +294,5 @@ export function layoutGrid(
   const label = (): void => placeLabels(graph, model, routing.loopLabels);
   label();
   avoidLabels(routing, graph, model, label, ctx?.warn);
-  return frameDrawing(graph, model);
+  return drawWith(frameDrawing(graph, model), grid, ctx?.warn);
 }

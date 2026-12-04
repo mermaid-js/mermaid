@@ -78,10 +78,12 @@ function drawEdge(scene: Scene, e: UsecaseEdgeView): void {
     const path = routePath(
       w,
       route.points,
-      // A self-loop keeps its rounded path whatever the curve (D733).
-      e.source === e.target ? 'rounded' : scene.p.curve,
+      // A curve the engine asks for (grid, D878) wins; else a self-loop keeps its rounded path
+      // whatever the curve (D733).
+      route.curve ?? (e.source === e.target ? 'rounded' : scene.p.curve),
       markerTrim(ends.start),
-      markerTrim(ends.end)
+      markerTrim(ends.end),
+      route.radius
     );
     const animated = e.kind === 'relation' && animateEdge(w, e.relationship);
     w.outline('edge', 'path', {
