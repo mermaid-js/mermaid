@@ -1,5 +1,26 @@
 # @mermaid-js/language-service-monaco
 
+## 13.0.0-beta.5
+
+### Patch Changes
+
+- [#9051](https://github.com/mermaid-js/mermaid/pull/9051) [`24904c1`](https://github.com/mermaid-js/mermaid/commit/24904c12a8c8f22d4c4552a28f5db03bc950bff5) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Accept bare `architecture` headers alongside `architecture-beta` in diagrams and editor integrations.
+
+- [#9051](https://github.com/mermaid-js/mermaid/pull/9051) [`1408901`](https://github.com/mermaid-js/mermaid/commit/1408901745279668f93bb793aa052dc1d8fe6d5e) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - JSON diagrams take a `direction` statement, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`, before or after the document; editors highlight it.
+
+- [`53edb59`](https://github.com/mermaid-js/mermaid/commit/53edb592fc3a245ac34720645c32d126441e4e8f) Thanks [@knsv](https://github.com/knsv)! - In kanban, `accTitle: …`, `accDescr: …` and `accDescr { … }` set the SVG's accessible title and description instead of drawing a card for each line.
+
+- [`29b0637`](https://github.com/mermaid-js/mermaid/commit/29b0637e6aeb4dd7bd1300df3ad9556d1b63e135) Thanks [@knsv](https://github.com/knsv)! - fix: `%%` comment and `%%{init}%%` directive lines above the `---` front matter are coloured, and the Monaco highlighter still finds the diagram type after them.
+
+- [#9051](https://github.com/mermaid-js/mermaid/pull/9051) [`1d5a7fd`](https://github.com/mermaid-js/mermaid/commit/1d5a7fd88e90fb8814c64344b30b2ac98909bda2) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - feat: the language service loads the JSON diagram facet from `@mermaid-js/diagram-json` (an optional peer), so `json` documents get diagnostics, folding of objects and arrays, semantic tokens, hover and completion for the header and for `true`, `false` and `null`; CodeMirror and Monaco get first-paint highlighting for it, each a lazily loaded file of its own.
+
+- [#9016](https://github.com/mermaid-js/mermaid/pull/9016) [`94ce8f9`](https://github.com/mermaid-js/mermaid/commit/94ce8f9b5311cf9156b4a4cc9c6ca48388dba5e9) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: in a sequence diagram, the deactivation shortcut works before a participant whose name starts with `x` (`John-->>-xAlice: hi`), in diagrams and editor highlighting.
+
+- [#9050](https://github.com/mermaid-js/mermaid/pull/9050) [`3624374`](https://github.com/mermaid-js/mermaid/commit/3624374228c4e634a3a0ae0c6b9e67c826439393) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - chore: Mermaid v13 moves from alpha to beta (D886). Every package is released as `13.0.0-beta.N` under the npm dist-tag `v13-beta`; `v13-alpha` stays at the last alpha.
+
+- Updated dependencies [[`0595241`](https://github.com/mermaid-js/mermaid/commit/05952414b02e064cc9772208ce89f8d5de0cd329), [`f06b1d5`](https://github.com/mermaid-js/mermaid/commit/f06b1d575c8fc8f8cca94e6c6e22cc887671b619), [`374b727`](https://github.com/mermaid-js/mermaid/commit/374b727aa6105193772c0cd0c9169328ac482e29), [`ce77532`](https://github.com/mermaid-js/mermaid/commit/ce77532740101a75f9cd131bd717b93aaf07dd36), [`13036cc`](https://github.com/mermaid-js/mermaid/commit/13036cce6dd7b01bbc4a4c8e46e01c9b98300e87), [`3857fa9`](https://github.com/mermaid-js/mermaid/commit/3857fa9948ed6208984e2491908b8516d2a4cdeb), [`6bae2ec`](https://github.com/mermaid-js/mermaid/commit/6bae2ec1b382068c6688e29f05f50356a07e2a4e), [`4b5c1c3`](https://github.com/mermaid-js/mermaid/commit/4b5c1c3e2ac8b9df7139f26d8e4319bf09217515), [`29b0637`](https://github.com/mermaid-js/mermaid/commit/29b0637e6aeb4dd7bd1300df3ad9556d1b63e135), [`1d5a7fd`](https://github.com/mermaid-js/mermaid/commit/1d5a7fd88e90fb8814c64344b30b2ac98909bda2), [`a20eded`](https://github.com/mermaid-js/mermaid/commit/a20ededa8c59508443a81558e13c774b224e661b), [`39221f8`](https://github.com/mermaid-js/mermaid/commit/39221f88db4e21a863bad96403f18cb53c7bbe54), [`d0598c1`](https://github.com/mermaid-js/mermaid/commit/d0598c104277e6389e27cac3631ea80a84aafefc), [`750640f`](https://github.com/mermaid-js/mermaid/commit/750640fe770d9b4d7c6d7237ad54368568ad06b2), [`8e4a9e3`](https://github.com/mermaid-js/mermaid/commit/8e4a9e3c937e364c9fe57032aa490a2bf6ab8657), [`76a9061`](https://github.com/mermaid-js/mermaid/commit/76a9061f563ce395b6adeeeb8989caedf2c97705), [`3624374`](https://github.com/mermaid-js/mermaid/commit/3624374228c4e634a3a0ae0c6b9e67c826439393), [`074cabb`](https://github.com/mermaid-js/mermaid/commit/074cabb86f1024394c6424dcbf97fa183ad36000)]:
+  - @mermaid-js/language-service@13.0.0-beta.5
+
 ## 13.0.0-alpha.4
 
 ### Patch Changes

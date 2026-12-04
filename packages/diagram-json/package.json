@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-json",
-  "version": "13.0.0-alpha.0",
+  "version": "13.0.0-beta.1",
   "description": "JSON diagram plugin for Mermaid: draws a JSON document as boxes of rows, as SVG or as text.",
   "type": "module",
   "license": "MIT",

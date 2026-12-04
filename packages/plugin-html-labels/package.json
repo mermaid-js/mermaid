@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/plugin-html-labels",
-  "version": "13.0.0-alpha.0",
+  "version": "13.0.0-beta.1",
   "description": "HTML labels in Mermaid v13: labels drawn as sanitized HTML in the mounted diagram, as v12's htmlLabels did (D694).",
   "type": "module",
   "license": "MIT",
