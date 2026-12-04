@@ -35,15 +35,11 @@ import { gitGraphGateCorpus } from './corpus.ts';
  * directives) are left out of {@link gitGraphTokens}, as they never reached v12's lexer, and
  * WHITESPACE is a skipped Chevrotain token that v13 writes no token for.
  *
- * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source):
- * - `unclosed directive …`: core's preprocess ends an unclosed `%%{` at its line end and
- *   reports `UNCLOSED_DIRECTIVE`, so v13 rejects the source; v12's directive regex also removed
- *   the line break after it (or, with a `{` argument, the rest of the text). The difference is
- *   in core's directive reading, shared by every type, not in a gitGraph lexer rule.
+ * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source): none. The
+ * unclosed `%%{` directives of the corpus are compared too: core gives them the span v12's
+ * directive regex removed (D884).
  */
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  ['unclosed directive ', 'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)'],
-]);
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 const ERROR = 'LEXICAL_ERROR';
 const HIDDEN = new Set(['YAML', 'DIRECTIVE', 'SINGLE_LINE_COMMENT']);
 

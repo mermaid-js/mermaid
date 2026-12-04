@@ -7,7 +7,7 @@ import { v12Syntax } from './reference.ts';
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
  * `grammar/architecture.ebnf`, weighted by how often the corpus uses each rule, with token texts
- * drawn from the corpus (the parity exclusions left out; `capture.ts`). The hand-written parser
+ * drawn from the corpus (without `NOT_LEARNT` of `reference.ts`). The hand-written parser
  * must agree with the reference parser on accept/reject and AST shape, and mermaid\@12, as
  * captured, on accept/reject.
  */

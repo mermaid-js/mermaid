@@ -13,7 +13,8 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // The parity exclusions are core's (see `differential.spec.ts`): no token text from them.
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D884),
+    // so it is not treemap token text, and the captured sentences stay as they were.
     const corpus = (await treemapGateCorpus()).filter(
       (c) => !c.id.startsWith('treemap-cases/unclosed-directive')
     );

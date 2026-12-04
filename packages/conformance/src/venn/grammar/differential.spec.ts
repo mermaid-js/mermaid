@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectVenn } from '@mermaid-js/diagram-venn';
 import { grammarV12 } from '../../grammar-capture.ts';
-import { vennSyntaxCorpus } from '../corpus.ts';
+import { vennGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
 /**
@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/venn.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges), and the grammar agrees with mermaid\@12 on accept/reject
  * of the syntax, over the lexer gate's corpus (v12's DB checks on `union` are not syntax; they
- * are the parity suite's). Unclosed directives are left out, as in the parity suite.
+ * are the parity suite's). Unclosed directives are compared too (D884).
  */
 describe('venn grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -17,7 +17,7 @@ describe('venn grammar differential', () => {
     const diffs: string[] = [];
     let compared = 0;
     let rejected = 0;
-    for (const item of await vennSyntaxCorpus()) {
+    for (const item of await vennGateCorpus()) {
       if (!detectVenn(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);

@@ -18,20 +18,16 @@ const capture = loadCapture('cynefin');
  * breaks and with comment lines added. Accept/reject and the normalised model (`v12.ts`,
  * `v13.ts`) must agree, except listed divergences.
  *
- * Excluded ({@link EXCLUDED}), with the reason the lexer gate gives: core's preprocess ends an
- * unclosed `%%{` at its line end and reports `UNCLOSED_DIRECTIVE`, so v13 rejects what v12
- * accepted with the rest of the line (or the text) removed. That is core's directive reading,
- * shared by every type (pie excludes it too); the second test checks it still holds.
+ * The unclosed `%%{` directives of the cases are part of the run: core reads them as v12's
+ * directive regex did (D884).
  */
-const EXCLUDED = 'cynefin-cases/unclosed-directive-';
-
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
 }
 
 describe('cynefin oracle parity with mermaid@12', () => {
   it('matches accept/reject and the model over the gate corpus', async () => {
-    const items = (await cynefinGateCorpus()).filter((i) => !i.id.startsWith(EXCLUDED));
+    const items = await cynefinGateCorpus();
     const report = await runParity({
       adapters: [cynefinAdapter],
       captures: capture,
@@ -50,19 +46,4 @@ describe('cynefin oracle parity with mermaid@12', () => {
       disappeared: [],
     });
   }, 300_000);
-
-  it('still differs on unclosed directives, in core (the exclusion above)', async () => {
-    const items = (await cynefinGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
-    const report = await runParity({
-      adapters: [cynefinAdapter],
-      captures: capture,
-      corpus: each(items),
-      divergences: [],
-    });
-    expect(items.length).toBeGreaterThan(0);
-    for (const r of report.results) {
-      expect(r.divergence?.kind, r.id).toBe('reject');
-      expect(r.divergence?.detail, r.id).toMatch(/^UNCLOSED_DIRECTIVE/);
-    }
-  }, 60_000);
 });

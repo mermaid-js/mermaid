@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { detectWardley } from '@mermaid-js/diagram-wardley';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { wardleyGateCorpus } from '../corpus.ts';
-import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
+import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
 /**
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/wardley.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges, and the components of each pipeline), and the
- * grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus. The parity
- * exclusions are left out: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar applies.
+ * grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus, unclosed
+ * directives included (D884).
  */
 describe('wardley grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -17,7 +17,7 @@ describe('wardley grammar differential', () => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await wardleyGateCorpus()) {
-      if (EXCLUDED.some((p) => item.id.startsWith(p)) || !detectWardley(item.source)) continue;
+      if (!detectWardley(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);

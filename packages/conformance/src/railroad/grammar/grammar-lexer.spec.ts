@@ -27,10 +27,7 @@ describe.each(NOTATIONS)('railroad grammar lexer (%s)', (notation) => {
         diffs.push(`${item.id}\n  v12 ${JSON.stringify(v12)}\n  ours ${JSON.stringify(ours)}`);
     }
     expect(compared).toBeGreaterThan(150);
-    // Unclosed directives: core's, and v12's regex differ (the lexer gates exclude them).
-    expect(diffs.filter((d) => !/unclosed-directive|directive-in-line-unclosed/.test(d))).toEqual(
-      []
-    );
+    expect(diffs).toEqual([]);
   }, 120_000);
 
   it('emits the Chevrotain token stream', async () => {

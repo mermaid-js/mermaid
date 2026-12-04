@@ -32,21 +32,16 @@ import { pieGateCorpus } from './corpus.ts';
  * WHITESPACE is a skipped Chevrotain token that v13 writes no token for.
  *
  * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source):
- * - `pie-cases/unclosed directive …`: core's preprocess ends an unclosed `%%{` at its line end and
- *   reports `UNCLOSED_DIRECTIVE`, so v13 rejects the source; v12's directive regex also removed
- *   the line break after it (or, with a `{` argument, the rest of the text). The difference is
- *   in core's directive reading, shared by every type, not in a pie lexer rule.
  * - `e2e/nightly-check/comment-before-frontmatter.mmd`, a `%%` line above the front matter:
  *   core reads that front matter (D704) and the pie lexer starts after it; v12 did not find it,
  *   so its lexer saw the block as hidden `YAML`. The difference is in core's front-matter
  *   scanner, shared by every type.
+ *
+ * The unclosed `%%{` directives of the corpus are compared too: core gives them the span v12's
+ * directive regex removed (D884).
  */
 const BEFORE_FENCE = 'core reads front matter after a leading `%%` line (D704)';
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    'pie-cases/unclosed directive ',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
   ['e2e/nightly-check/comment-before-frontmatter.mmd', BEFORE_FENCE],
 ]);
 const ERROR = 'LEXICAL_ERROR';

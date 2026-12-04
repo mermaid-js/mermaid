@@ -1,21 +1,5 @@
 [
   {
-    "id": "venn-cases/unclosed-directive-line",
-    "inputHash": "sha256:85606c74ded53195",
-    "kind": "reject",
-    "reason": "Unclosed directive: core's preprocess ends an unclosed `%%{` at its line end and reports UNCLOSED_DIRECTIVE, where v12's directive regex removed the rest of the text, so v13 rejects what v12 accepted. Core's directive reading, shared by every type (as quadrant-cases/unclosed-directive and radar-cases/unclosed-directive); the venn lexer gate excludes these cases for the same reason (#486).",
-    "owner": "#488",
-    "since": "2026-11-08"
-  },
-  {
-    "id": "venn-cases/unclosed-directive-mid-line",
-    "inputHash": "sha256:b976f1536fd95eaa",
-    "kind": "reject",
-    "reason": "Unclosed directive: core's preprocess ends an unclosed `%%{` at its line end and reports UNCLOSED_DIRECTIVE, where v12's directive regex removed the rest of the text, so v13 rejects what v12 accepted. Core's directive reading, shared by every type (as quadrant-cases/unclosed-directive and radar-cases/unclosed-directive); the venn lexer gate excludes these cases for the same reason (#486).",
-    "owner": "#488",
-    "since": "2026-11-08"
-  },
-  {
     "id": "e2e/diagrams/venn/nightly-check/quoted-title.mmd",
     "inputHash": "sha256:bc572136ca7a0072",
     "kind": "model",

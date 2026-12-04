@@ -213,9 +213,9 @@
     "errors": [["UNEXPECTED", 2]]
   },
   {
-    "id": "xychart-recovery/an-unclosed-directive-is-not-also-no-plot",
-    "name": "an unclosed directive is not also no plot",
+    "id": "xychart-recovery/an-unclosed-directive-that-took-every-plot-leaves-no-plot",
+    "name": "an unclosed directive that took every plot leaves no plot",
     "source": "xychart\n%%{init: {}\nbar [1]",
-    "errors": [["UNCLOSED_DIRECTIVE", 2]]
+    "errors": [["XYCHART_NO_PLOT", 1]]
   }
 ]

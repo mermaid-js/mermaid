@@ -53,24 +53,28 @@ export async function vennGateCorpus(): Promise<CorpusItem[]> {
   return withVariants([...(await vennCorpus()), ...vennCases()], VARIANTS);
 }
 
-/** The cases core reads otherwise (`UNCLOSED_DIRECTIVE`), as the lexer gate excludes them. */
+/**
+ * The cases with an unclosed `%%{` directive. Core reads one as v12's directive regex did
+ * (D884), so the gates compare them like any other source.
+ */
 export const UNCLOSED = 'venn-cases/unclosed-directive-';
 
 /**
- * The lexer gate's set without the unclosed directives (and their variants): every source the
- * syntax gates (grammar lexer, grammar differential, generated sentences) compare.
+ * The lexer gate's set without the unclosed directives (and their variants): the sources the
+ * sentence model is learnt from. v12 cut the text after an unclosed directive (D884), so it is
+ * not venn token text, and the captured sentences stay as they were.
  */
-export async function vennSyntaxCorpus(): Promise<CorpusItem[]> {
+export async function vennSentenceCorpus(): Promise<CorpusItem[]> {
   return (await vennGateCorpus()).filter((item) => !item.id.startsWith(UNCLOSED));
 }
 
 /**
  * The gate's generated variants for the parity suite (the e2e fixtures, spec strings and cases
- * themselves are in the suite's dirs and files), ids prefixed `venn-gate/`. The unclosed
- * directives are left out: the two cases are listed divergences of core's directive reading.
+ * themselves are in the suite's dirs and files), ids prefixed `venn-gate/`.
  */
 export async function vennParityCorpus(): Promise<CorpusItem[]> {
-  return gateVariants(await vennSyntaxCorpus(), [...(await vennCorpus()), ...vennCases()], 'venn');
+  const listed = [...(await vennCorpus()), ...vennCases()];
+  return gateVariants(await vennGateCorpus(), listed, 'venn');
 }
 
 /**

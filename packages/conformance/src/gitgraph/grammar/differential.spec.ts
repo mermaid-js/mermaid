@@ -8,8 +8,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/gitgraph.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges), and the grammar agrees with mermaid\@12 on
- * accept/reject, over the lexer gate's corpus. Unclosed directives are left out, as in the
- * parity suite: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar applies.
+ * accept/reject, over the lexer gate's corpus, unclosed directives included (D884).
  */
 describe('gitGraph grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -17,7 +16,7 @@ describe('gitGraph grammar differential', () => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await gitGraphGateCorpus()) {
-      if (item.id.startsWith('unclosed directive ') || !detectGitGraph(item.source)) continue;
+      if (!detectGitGraph(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);

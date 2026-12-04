@@ -8,8 +8,8 @@ import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './ref
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/eventmodeling.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges, and the sources of each frame), and the
- * grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus. The parity
- * exclusions are left out: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar applies.
+ * grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus, unclosed
+ * directives included (D884). `EXCLUDED` of `reference.ts` is left out.
  */
 describe('eventmodeling grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

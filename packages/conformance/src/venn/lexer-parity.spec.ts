@@ -32,7 +32,9 @@ import { vennGateCorpus, VARIANTS } from './corpus.ts';
  *   `INDENT_TEXT` (jison's action returns no token for it), comments (the `%%` lines v12
  *   removed, and the `%%` comments jison's rules skip, with the character a glued one eats)
  *   and directives, which v13 writes as trivia;
- * - the sources in {@link EXCLUDED}, with every variant of them;
+ * - the sources in {@link EXCLUDED}, with every variant of them: none. The unclosed `%%{`
+ *   directives of the cases are compared too: core gives them the span v12's directive regex
+ *   removed (D884);
  * - sources v12 never lexed as a venn (`oracle.tokens` is undefined: the detector
  *   `/^\s*venn-beta/` wants the `-beta` and is case-sensitive, and a commented copy of a short
  *   body can cut the header); the test bounds which.
@@ -40,15 +42,7 @@ import { vennGateCorpus, VARIANTS } from './corpus.ts';
  * Empty-image tokens are not excluded: `EOF` (`<<EOF>>`, zero-width) and the clipped appended
  * `NEWLINE` are v13 tokens too, and a `["…"]` or blank `[…]` label reads `''`.
  */
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    // v12's directive regex also removed the line break after an unclosed `%%{x}` and the rest
-    // of the text; the difference is in core's directive reading, shared by every type
-    // (cynefin and pie exclude it too), not in a venn lexer rule.
-    'venn-cases/unclosed-directive-',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
-]);
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 
 const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => s).join('|')})\\)$`);
 
@@ -107,15 +101,15 @@ describe('venn lexer parity with mermaid@12 (jison)', () => {
       `venn lexer parity: ${compared} of ${items.length} sources lexed by v12\n`
     );
     // Every e2e fixture, harvested spec and syntax-page string and case reaches the lexer (the
-    // three cases v12 does not detect and the two excluded ones aside; #488 added 27 recovery
+    // three cases v12 does not detect aside; #488 added 27 recovery
     // cases, one of them without the header, and `union-entity-sort`; #491 15 layout fixtures; #501
     // 22 baselines; #797 one; #770 one; #1039 one; #1333 one; #1368 two).
     expect(e2e).toBe(87);
     expect(specs).toBe(25);
-    expect(cases).toBe(222);
+    expect(cases).toBe(224);
     expect(diffs).toEqual([]);
-    // The excluded sources: the two unclosed-directive cases and their variants.
-    expect(excluded.filter((id) => !VARIANT.test(id))).toHaveLength(2);
+    // No source is excluded.
+    expect(excluded).toEqual([]);
     // The only sources v12 does not lex: the three cases with no header, no `-beta` or an
     // upper-case header (and their variants), and commented copies of a body of two lines or
     // fewer, where `%% cut` goes through the middle of the `venn-beta` header.

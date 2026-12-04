@@ -35,12 +35,9 @@ import { TREEVIEW_E2E_AT_LEAST, treeViewE2eIds, treeViewGateCorpus } from './cor
  * left the text alone.
  *
  * Every source the gates do not compare is named, and the sets are asserted exactly:
- * - {@link EXCLUDED}, both differences in core's preprocess, shared by every type, not treeView
- *   lexer rules:
- *   - `treeView-cases/unclosed-directive` (all three copies), a `%%{` that starts a line and is
- *     never closed. Core's preprocess ends it at its line end and reports `UNCLOSED_DIRECTIVE`
- *     (an error: v13 rejects the source, asserted); v12's directive regex took the rest of the
- *     text (pie's, radar's and wardley's gates list it too);
+ * - {@link EXCLUDED}, a difference in core's preprocess, shared by every type, not a treeView
+ *   lexer rule (the unclosed `%%{` of `treeView-cases/unclosed-directive` is compared: core
+ *   gives it the span v12's directive regex removed, D884):
  *   - `treeView-cases/cypress-custom-config-raw` (and its CRLF copy), the Cypress template as
  *     written, with a blank line before its `---`. Core reads front matter on the first
  *     non-blank line (asserted); v12's `getDiagramFromText` reads it only at offset 0 and lexed
@@ -53,12 +50,10 @@ import { TREEVIEW_E2E_AT_LEAST, treeViewE2eIds, treeViewGateCorpus } from './cor
  *   (`treeview-beta`, an upper-case header), and the `commented()` copies of short sources,
  *   whose cut falls inside the header.
  */
-const UNCLOSED = 'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)';
 const variants = (id: string) => [id, `${id} (CRLF)`, `${id} (commented)`];
 const LEADING_FRONT_MATTER = 'core reads front matter after leading blank lines';
 const BEFORE_FENCE = 'core reads front matter after leading `%%` lines (D704)';
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  ...variants('treeView-cases/unclosed-directive').map((id) => [id, UNCLOSED] as const),
   ...[
     'treeView-cases/cypress-custom-config-raw',
     'treeView-cases/cypress-custom-config-raw (CRLF)',
@@ -269,17 +264,15 @@ describe('treeView lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () 
       const tokens = firstDiff(v12.tokens, v13.tokens);
       const hidden = firstDiff(v12.hidden, v13.hidden);
       if (EXCLUDED.has(item.id)) {
-        // Still different, and for the reason given: v13 rejects the source in preprocess.
+        // Still different, and for the reason given: where core reads the front matter.
         if (tokens ?? hidden) excluded.push(item.id);
         const pre = preprocess(item.source);
         const why = EXCLUDED.get(item.id);
         const fence = pre.frontMatter?.range.start;
         const reason =
-          why === UNCLOSED
-            ? pre.diagnostics.some((d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error')
-            : why === BEFORE_FENCE
-              ? fence !== undefined && /^[^\S\n]*%%/m.test(item.source.slice(0, fence))
-              : fence !== undefined && /^\s/.test(item.source);
+          why === BEFORE_FENCE
+            ? fence !== undefined && /^[^\S\n]*%%/m.test(item.source.slice(0, fence))
+            : fence !== undefined && /^\s/.test(item.source);
         if (!reason) accepted.push(item.id);
         continue;
       }

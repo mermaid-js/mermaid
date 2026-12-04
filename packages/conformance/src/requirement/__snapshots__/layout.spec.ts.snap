@@ -255,7 +255,6 @@ exports[`requirement layout over parser-produced fixtures > records the crossing
   "requirement-cases/direction-tab": 0,
   "requirement-cases/directive-mid-keyword": 0,
   "requirement-cases/directive-mid-name": 0,
-  "requirement-cases/directive-unclosed": 0,
   "requirement-cases/duplicate-requirement": 0,
   "requirement-cases/header-alone": 0,
   "requirement-cases/header-blank-lines": 0,

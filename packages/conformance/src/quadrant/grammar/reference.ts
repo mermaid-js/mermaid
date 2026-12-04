@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { lexQuadrant, parseQuadrant } from '@mermaid-js/diagram-quadrant';
+import { parseQuadrant } from '@mermaid-js/diagram-quadrant';
 import type { QuadrantDocument } from '@mermaid-js/diagram-quadrant';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, quadrantGrammar } from './quadrant-grammar.ts';
@@ -71,7 +71,8 @@ const SEMANTIC = new Set(['QUADRANT_STYLE_VALUE', 'QUADRANT_STYLE_UNKNOWN']);
 
 /**
  * Accept/reject and AST shape by the hand-written parser. Preprocess diagnostics are left out
- * (an unclosed directive): the grammar reads the text after v12's preprocessing.
+ * (the warning for an unclosed directive, D884): the grammar reads the text after v12's
+ * preprocessing.
  */
 export function handWrittenVerdict(source: string): Verdict {
   const result = parseQuadrant(source, { preprocessed: preprocess(source) });
@@ -117,14 +118,6 @@ export function learnSentenceModel(sources: readonly string[]): SentenceModel {
     }
   }
   return model;
-}
-
-/**
- * Whether v12's preprocessing and core's leave different text to lex: v12's directive regex
- * removes an unclosed `%%{` with the rest of the text, core keeps it (a listed divergence).
- */
-export function preprocessDiffers(source: string): boolean {
-  return grammarTokens(source).input.text !== lexQuadrant(source).v12.text;
 }
 
 /** Whether mermaid\@12 accepted the syntax: false on a jison parse or lexical error. */

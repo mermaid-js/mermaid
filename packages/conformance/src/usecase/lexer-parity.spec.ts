@@ -39,30 +39,20 @@ import { usecaseCases, usecaseCorpus, usecaseGateCorpus } from './corpus.ts';
  * `LINE_SEPARATORS` the U+2028/U+2029 cases.
  *
  * Every source the gate does not compare is named, and the sets are asserted exactly:
- * - {@link EXCLUDED}: the `usecase-cases/directive-unclosed*` cases, a `%%{` never closed, at
- *   a line start or after a statement. Core's preprocess ends it at its line end and reports
- *   `UNCLOSED_DIRECTIVE` (an error: v13 rejects the source, asserted); v12's directive regex
- *   removed other text with it. In the in-line case's copy CR-cut by a directive, core instead
- *   reads the `%%{` as a directive closed by the added one's `}%%`. Both are core's directive
- *   reading, shared by every type (pie's, radar's and wardley's gates list it too), not a
- *   usecase lexer rule. The line-start case's copy CR-cut by a directive leaves v12 the same
- *   text as v13, so it is gated.
+ * - {@link EXCLUDED}: the copy of `usecase-cases/directive-unclosed-in-line` CR-cut by a
+ *   directive. Core reads its `%%{` as a directive closed by the added one's `}%%` (no
+ *   `UNCLOSED_DIRECTIVE`, asserted); v12's directive regex ended it after its word argument.
+ *   That is core's directive reading, shared by every type, not a usecase lexer rule. The
+ *   other `usecase-cases/directive-unclosed*` copies, a `%%{` never closed at a line start or
+ *   after a statement, are gated: core gives them the span v12's regex removed (D884).
  * - Not reached: the sources v12 never lexed as usecase, asserted exactly: {@link UNDETECTED}
  *   (`usecase-betax` and `usecase` are not detected) in every variant, and the `commented()`
  *   copies of short sources whose cut splits the header ({@link cutsHeader}).
  */
-const UNCLOSED = 'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)';
 const CLOSED_LATER = "core closes the unclosed %%{ at the added directive's }%%";
 const VARIANTS = ['', ' (CRLF)', ' (commented)', ' (CR cut)', ' (CR cut by a directive)'];
 const every = (id: string) => VARIANTS.map((v) => `${id}${v}`);
-const cutByDirective = (id: string) => id.endsWith('(CR cut by a directive)');
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  ...[
-    ...every('usecase-cases/directive-unclosed'),
-    ...every('usecase-cases/directive-unclosed-in-line'),
-  ]
-    .filter((id) => !cutByDirective(id))
-    .map((id): [string, string] => [id, UNCLOSED]),
   ['usecase-cases/directive-unclosed-in-line (CR cut by a directive)', CLOSED_LATER],
 ]);
 /** The cases v12 does not detect as usecase, in every variant. */
@@ -167,7 +157,7 @@ describe('usecase lexer parity with mermaid@12.2.0 (Chevrotain)', () => {
       ...UNDETECTED.keys(),
       ...items.filter(cutsHeader).map((i) => i.id),
     ]);
-    const accepted: string[] = [];
+    const otherReason: string[] = [];
     let compared = 0;
     let e2e = 0;
     let errors = 0;
@@ -183,12 +173,12 @@ describe('usecase lexer parity with mermaid@12.2.0 (Chevrotain)', () => {
       const input = v13Input(item.source) === lexed.input ? undefined : 'differs';
       const tokens = firstDiff(v12Stream(lexed), v13Stream(item.source));
       if (EXCLUDED.has(item.id)) {
-        // Still different, and for the reason given: v13 rejects the source in preprocess.
+        // Still different, and for the reason given: core finds the `%%{` closed.
         if (tokens ?? input) excluded.push(item.id);
         const unclosed = preprocess(item.source).diagnostics.some(
-          (d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error'
+          (d) => d.code === 'UNCLOSED_DIRECTIVE'
         );
-        if (!unclosed && EXCLUDED.get(item.id) === UNCLOSED) accepted.push(item.id);
+        if (unclosed) otherReason.push(item.id);
         continue;
       }
       if (input) diffs.push(`${item.id} lexed text\n    v12 ${JSON.stringify(lexed.input)}`);
@@ -199,7 +189,7 @@ describe('usecase lexer parity with mermaid@12.2.0 (Chevrotain)', () => {
     );
     expect(diffs).toEqual([]);
     expect(excluded.sort()).toEqual([...EXCLUDED.keys()].sort());
-    expect(accepted).toEqual([]);
+    expect(otherReason).toEqual([]);
     expect(unreached.sort()).toEqual([...notReached].sort());
     // Every e2e fixture reaches the usecase lexer: 34 in `nightly-check/` (8 of them the
     // parser's, `parser-*.mmd`, #563, two the actor spreads of #650, one `usecase.curve`, #1379),

@@ -100,8 +100,8 @@ export interface GateResult {
 
 /**
  * Run the gate for `notation` over the gate corpus. `excluded` ids are not compared: each must
- * still differ, and be one core's preprocess rejects (an unclosed directive, the only listed
- * reason so far).
+ * still differ, and be one core's preprocess rejects. No gate lists one now: unclosed
+ * directives, the only reason so far, are compared since D884.
  */
 export async function gateLexer(
   notation: RailroadNotation,
@@ -141,10 +141,8 @@ export async function gateLexer(
     const hidden = firstDiff(v12.hidden, v13.hidden);
     if (excluded.has(item.id)) {
       if (tokens ?? hidden) result.excluded.push(item.id);
-      const unclosed = preprocess(item.source).diagnostics.some(
-        (d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error'
-      );
-      if (!unclosed) result.accepted.push(item.id);
+      const rejected = preprocess(item.source).diagnostics.some((d) => d.severity === 'error');
+      if (!rejected) result.accepted.push(item.id);
       continue;
     }
     if (tokens) result.diffs.push(`${item.id} tokens ${tokens}`);

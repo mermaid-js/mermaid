@@ -7,7 +7,8 @@ import { v12Syntax } from './reference.ts';
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
  * `grammar/wardley.ebnf`, weighted by how often the corpus uses each rule, with token texts drawn
- * from the corpus (the parity exclusions left out). The hand-written parser must agree with the reference parser on
+ * from the corpus (unclosed directives left out: v12 cut the text after them, so it is not
+ * wardley token text). The hand-written parser must agree with the reference parser on
  * accept/reject and AST shape, and mermaid\@12 on accept/reject.
  */
 describe('wardley grammar differential (generated sentences)', () => {

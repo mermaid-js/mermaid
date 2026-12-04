@@ -20,19 +20,17 @@ const capture = loadCapture('cynefin');
  * detect either. The reference implementation's 51 fragments are
  * not on this machine (GAPS.md); {@link FRAGMENTS} is built from the spec's quirks instead.
  *
- * The known differences are core's directive reading, which every type shares (the parity
- * suite excludes unclosed directives for the same reason), and only these
+ * The known differences are core's directive reading, which every type shares, and only these
  * ({@link coreDirective}; the run prints how many mutants they exempt, and asserts it is few):
- * - a `%%{` with no `}%%` before its line end, or with its `}%%` on a later line: v12's
- *   `directiveRegex` cut it with the rest of the line (or of the text, when a word follows the
- *   `{`) and parsed on; core reports `UNCLOSED_DIRECTIVE`, reads a bare `%%{` as a comment, or
- *   runs the directive to its `}%%` over line breaks;
+ * - a `%%{` with its `}%%` on a later line: v12's `directiveRegex` cut it short when a word
+ *   follows the name and parsed on; core runs the directive to its `}%%` over line breaks;
  * - a closed one-line directive that v12's `directiveRegex` (`diagram-api/regexes.ts`) cuts
  *   short: a word right after `%%{name:` or after a bare `%%{name` ends its match, so
  *   `%%{init: x{}}%%` lost only `%%{init: x` and the rest reached v12's lexer; core removes the
  *   whole `%%{…}%%`.
- * Any other directive, a closed one on one line included (the "mid-line directive eats its
- * newline" quirk), is compared.
+ * Any other directive is compared: a closed one on one line (the "mid-line directive eats its
+ * newline" quirk), and one that no later `}%%` closes, which core reads as v12's regex did
+ * (D884).
  *
  * A mutant that holds a `#name;` core cannot decode is exempt too: v13 keeps the name as written
  * where v12 made it `&name;` (D561, `hasUnknownEntityName`).
@@ -45,11 +43,11 @@ const DIRECTIVE = /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*
 function coreDirective(source: string): boolean {
   for (let at = source.indexOf('%%{'); at >= 0; at = source.indexOf('%%{', at + 3)) {
     const close = source.indexOf('}%%', at + 3);
-    if (close < 0 || /[\n\r]/.test(source.slice(at, close))) return true;
+    if (close >= 0 && /[\n\r]/.test(source.slice(at, close))) return true;
   }
   for (const m of source.matchAll(DIRECTIVE)) {
     const close = source.indexOf('}%%', m.index + 3);
-    if (m.index + m[0].length !== close + 3) return true;
+    if (close >= 0 && m.index + m[0].length !== close + 3) return true;
   }
   return false;
 }

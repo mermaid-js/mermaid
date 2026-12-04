@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectBlock } from '@mermaid-js/diagram-block';
 import { grammarV12 } from '../../grammar-capture.ts';
-import { blockSyntaxCorpus } from '../corpus.ts';
+import { blockGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 import { grammarCapture } from './capture.ts';
 
@@ -10,8 +10,8 @@ import { grammarCapture } from './capture.ts';
  * `grammar/block.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, nested as composites nest), and the grammar agrees with
  * mermaid\@12 on accept/reject of the syntax, over the lexer gate's corpus (v12's TypeError on
- * `style`, which D443 accepts, is not syntax). Unclosed directives are left out, as in the
- * parity suite. The one difference from mermaid\@12 is the markdown string in a label (#1401), which
+ * `style`, which D443 accepts, is not syntax), unclosed directives included
+ * (D884). The one difference from mermaid\@12 is the markdown string in a label (#1401), which
  * 12.2.0's grammar rejected and both v13 sides take: mermaid\@12 is asked about the source with
  * each markdown string written as a string.
  */
@@ -22,7 +22,7 @@ describe('block grammar differential', () => {
     const diffs: string[] = [];
     let compared = 0;
     let rejected = 0;
-    for (const item of await blockSyntaxCorpus()) {
+    for (const item of await blockGateCorpus()) {
       if (!detectBlock(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);

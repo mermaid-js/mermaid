@@ -9,12 +9,9 @@ import { gateLexer } from './lexer-gate.ts';
  * spec strings and `corpus/railroad-cases.json` (the spec's quirks and rejected inputs, line
  * separators), each also with CRLF line breaks and with comment lines added (`commented()`).
  *
- * Excluded ({@link EXCLUDED}): `railroad-cases/directive-in-line-unclosed (commented)`, a
- * `%%{` after a rule that is never closed, followed by comment lines. Core's preprocess ends it
- * at its line end and reports `UNCLOSED_DIRECTIVE` (an error: v13 rejects the source,
- * asserted); v12's directive and comment-line regexes together left one `%% c` in its text. The
- * difference is in core's directive reading, shared by every type (pie's and wardley's gates list
- * it too), not in a PEG lexer rule. The other variants of the case are gated.
+ * Excluded ({@link EXCLUDED}): nothing. `railroad-cases/directive-in-line-unclosed`, a `%%{`
+ * after a rule that is never closed, is compared in every variant: core's preprocess gives it
+ * the span v12's directive regex removed (D884).
  *
  * Routed by core's preprocess but never lexed by v12 ({@link NOT_REACHED}):
  * `railroad-cases/header-empty-front-matter` as written and as CRLF, an empty `---\n---` front
@@ -30,9 +27,7 @@ const NOT_REACHED: readonly string[] = [
   'railroad-cases/header-empty-front-matter',
   'railroad-cases/header-empty-front-matter (CRLF)',
 ];
-const EXCLUDED: ReadonlySet<string> = new Set([
-  'railroad-cases/directive-in-line-unclosed (commented)',
-]);
+const EXCLUDED: ReadonlySet<string> = new Set();
 
 describe('railroad PEG lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {

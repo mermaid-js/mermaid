@@ -19,20 +19,6 @@ export interface DecidedDivergence {
 
 export const FUZZ_DECISIONS: readonly DecidedDivergence[] = [
   {
-    id: 'unclosed-directive',
-    kind: 'reject',
-    source: 'flowchart TD\n  A --> B\n  %%{init: x\n  C --> D\n',
-    reason:
-      'An unclosed `%%{` is an error that ends at its line (#5). v12 directiveRegex made `}%%` optional and read on, so the directive silently swallowed text.',
-  },
-  {
-    id: 'unclosed-directive-in-label',
-    kind: 'reject',
-    source: 'flowchart TD\n  A@{ shape: datastore, label: "Datasto%%{init: re" }\n',
-    reason:
-      'Directives are found anywhere after front matter, as in v12, labels included; an unclosed one is the same error as above.',
-  },
-  {
     id: 'invalid-directive-content',
     kind: 'accept',
     source: '%%{init: e x{"flowchart": {"htmlLabels": true}} }%%\nflowchart LR\n  A --> B\n',

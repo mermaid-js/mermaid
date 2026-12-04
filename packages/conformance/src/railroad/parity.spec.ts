@@ -19,14 +19,9 @@ const capture = loadCapture('railroad');
  * accTitle, accDescr) must agree per notation, except listed divergences (`divergences/railroad.json`:
  * an empty front matter block, core's).
  *
- * Excluded ({@link isExcluded}), with the reason the lexer gates give: the unclosed-directive
- * cases. Core's preprocess ends an unclosed `%%{` at its line end and reports
- * `UNCLOSED_DIRECTIVE`, so v13 rejects what v12 accepted with the rest of the line (or the text)
- * removed. That is core's directive reading, shared by every type; the test below checks it
- * still holds.
+ * The unclosed `%%{` directives of the corpus are part of the run: core reads them as v12's
+ * directive regex did (D884).
  */
-const EXCLUDED = ['railroad-cases/unclosed-directive', 'railroad-cases/directive-in-line-unclosed'];
-const isExcluded = (id: string) => EXCLUDED.some((e) => id.startsWith(e));
 
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
@@ -34,7 +29,7 @@ async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
 
 describe('railroad oracle parity with mermaid@12', () => {
   it('matches accept/reject and the model per notation over the gate corpus', async () => {
-    const items = (await railroadGateCorpus()).filter((i) => !isExcluded(i.id));
+    const items = await railroadGateCorpus();
     const report = await runParity({
       adapters: RAILROAD_ADAPTERS,
       captures: capture,
@@ -61,18 +56,4 @@ describe('railroad oracle parity with mermaid@12', () => {
       expect(counts[a.id]?.rejected ?? 0, a.id).toBeGreaterThan(20);
     }
   }, 600_000);
-
-  it('still differs on unclosed directives, in core (the exclusion above)', async () => {
-    const items = (await railroadGateCorpus()).filter((i) => isExcluded(i.id));
-    const report = await runParity({
-      adapters: RAILROAD_ADAPTERS,
-      captures: capture,
-      corpus: each(items),
-    });
-    expect(items.length).toBeGreaterThan(0);
-    for (const r of report.results) {
-      expect(r.divergence?.kind, r.id).toBe('reject');
-      expect(r.divergence?.detail, r.id).toMatch(/^UNCLOSED_DIRECTIVE/);
-    }
-  }, 60_000);
 });
