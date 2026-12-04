@@ -31,6 +31,29 @@ export interface Measured {
   readonly width: number;
   readonly height: number;
   readonly html: string;
+  /**
+   * The elements the label's text became that draw nothing (#8989), outermost only: text shaped
+   * like an allowed tag, such as `<table data>`, is read as that element and its words are lost.
+   */
+  readonly emptied?: readonly string[];
+}
+
+// Elements that draw without text, and table parts, whose empty cells are normal.
+const DRAWS_EMPTY = new Set(['br', 'hr', 'img', 'col', 'colgroup', 'td', 'th', 'tr']);
+
+const isEmpty = (el: Element): boolean =>
+  el.textContent.trim() === '' && el.querySelector('img, br, hr') === null;
+
+/** The outermost elements under `wrapper` that hold no text and no image (#8989). */
+export function emptiedElements(wrapper: Element): string[] {
+  const out: string[] = [];
+  for (const el of wrapper.querySelectorAll('*')) {
+    const name = el.tagName.toLowerCase();
+    if (DRAWS_EMPTY.has(name) || !isEmpty(el)) continue;
+    const parent = el.parentElement;
+    if (parent === wrapper || (parent !== null && !isEmpty(parent))) out.push(name);
+  }
+  return out;
 }
 
 /** Outcome of preloading one image URL in a document (D858). */
@@ -221,6 +244,7 @@ export function measure(
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
   wrapper.append(sanitize(label.html));
   const images = styleLabelImages(wrapper, font.size);
+  const emptied = emptiedElements(wrapper);
   const html = wrapper.outerHTML;
   // Out of flow and unseen, but laid out: `display: none` would measure nothing.
   const host = document.createElement('div');
@@ -235,6 +259,7 @@ export function measure(
       width: Math.ceil(Math.max(box.width, wrapper.scrollWidth)),
       height: Math.ceil(box.height),
       html,
+      ...(emptied.length > 0 && { emptied }),
     };
   } finally {
     host.remove();
