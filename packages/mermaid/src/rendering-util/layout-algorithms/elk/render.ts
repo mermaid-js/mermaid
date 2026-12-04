@@ -171,6 +171,13 @@ const ARROW_MAP: Record<string, [string, string]> = {
   double_arrow_point: ['arrow_point', 'arrow_point'],
   arrow_circle: ['none', 'arrow_circle'],
   double_arrow_circle: ['arrow_circle', 'arrow_circle'],
+  // Mixed arrowheads, e.g. `o-->` is a circle at the start and a point at the end.
+  arrow_circle_point: ['arrow_circle', 'arrow_point'],
+  arrow_circle_cross: ['arrow_circle', 'arrow_cross'],
+  arrow_cross_point: ['arrow_cross', 'arrow_point'],
+  arrow_cross_circle: ['arrow_cross', 'arrow_circle'],
+  arrow_point_circle: ['arrow_point', 'arrow_circle'],
+  arrow_point_cross: ['arrow_point', 'arrow_cross'],
 };
 
 /**

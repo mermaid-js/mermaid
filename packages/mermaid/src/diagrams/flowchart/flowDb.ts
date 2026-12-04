@@ -1012,6 +1012,30 @@ You have to call mermaid.initialize.`
         break;
     }
 
+    // A head character at the start of the link itself (e.g. the `o` in
+    // `o-->`) is the arrowhead at the start of the edge. The `double_`
+    // branches above already consumed it when both ends carry the same
+    // head; a different head at the start means the two ends have
+    // different arrowheads. Strip it before deriving the stroke and the
+    // length, so the head counts as neither a dash nor a stroke character.
+    let startType: string | undefined;
+    if (!type.startsWith('double_')) {
+      switch (str[0]) {
+        case 'x':
+          startType = 'arrow_cross';
+          break;
+        case 'o':
+          startType = 'arrow_circle';
+          break;
+        case '<':
+          startType = 'arrow_point';
+          break;
+      }
+      if (startType) {
+        line = line.slice(1);
+      }
+    }
+
     let stroke = 'normal';
     let length = line.length - 1;
 
@@ -1030,7 +1054,7 @@ You have to call mermaid.initialize.`
       length = dots;
     }
 
-    return { type, stroke, length };
+    return { type, stroke, length, startType };
   }
 
   public destructLink(_str: string, _startStr: string) {
@@ -1043,16 +1067,36 @@ You have to call mermaid.initialize.`
         return { type: 'INVALID', stroke: 'INVALID' };
       }
 
-      if (startInfo.type === 'arrow_open') {
+      // The link itself may carry a head character at its start (e.g. the
+      // `o` in `o-->` after edge text); it must agree with the start link.
+      if (info.startType && startInfo.type !== 'arrow_open' && info.startType !== startInfo.type) {
+        return { type: 'INVALID', stroke: 'INVALID' };
+      }
+
+      // A double-headed link token (e.g. `<-->`) already carries a head at
+      // both ends, so it contradicts any head on the start link (e.g. the
+      // `o` in `o-- text <-->`) — the pair was INVALID before this change.
+      if (startInfo.type !== 'arrow_open' && info.type.startsWith('double_')) {
+        return { type: 'INVALID', stroke: 'INVALID' };
+      }
+      const startType = startInfo.type !== 'arrow_open' ? startInfo.type : info.startType;
+
+      if (!startType) {
         // -- xyz -->  - take arrow type from ending
         startInfo.type = info.type;
+      } else if (startType === info.type) {
+        startInfo.type = 'double_' + startType;
+      } else if (info.type === 'arrow_open') {
+        // x-- xyz ~~~  - no arrowhead at the end to pair with
+        return { type: 'INVALID', stroke: 'INVALID' };
       } else {
-        // x-- xyz -->  - not supported
-        if (startInfo.type !== info.type) {
-          return { type: 'INVALID', stroke: 'INVALID' };
-        }
-
-        startInfo.type = 'double_' + startInfo.type;
+        // x-- xyz -->  - different arrowheads at the two ends, e.g. `o-->`
+        // is a circle at the start and a point at the end
+        return {
+          type: `arrow_${startType.replace('arrow_', '')}_${info.type.replace('arrow_', '')}`,
+          stroke: info.stroke,
+          length: info.length,
+        };
       }
 
       if (startInfo.type === 'double_arrow') {
@@ -1061,6 +1105,20 @@ You have to call mermaid.initialize.`
 
       startInfo.length = info.length;
       return startInfo;
+    }
+    // No start link: a head character at the start of the link itself is
+    // the arrowhead at the start of the edge (e.g. `o-->`). A start head
+    // with no head at the end (e.g. `o---`) has nothing to pair with, so
+    // it is INVALID; ordinary `---` has no start head and stays valid.
+    if (info.startType && info.type === 'arrow_open') {
+      return { type: 'INVALID', stroke: 'INVALID' };
+    }
+    if (info.startType && info.startType !== info.type && info.type !== 'arrow_open') {
+      return {
+        type: `arrow_${info.startType.replace('arrow_', '')}_${info.type.replace('arrow_', '')}`,
+        stroke: info.stroke,
+        length: info.length,
+      };
     }
 
     return info;
@@ -1140,6 +1198,16 @@ You have to call mermaid.initialize.`
         arrowTypeStart = type.replace('double_', '');
         arrowTypeEnd = arrowTypeStart;
         break;
+      default: {
+        // Mixed arrowheads, e.g. `arrow_circle_point` for `o-->`: the
+        // first head is the start of the edge, the second is the end.
+        const mixed = /^arrow_(point|circle|cross)_(point|circle|cross)$/.exec(type ?? '');
+        if (mixed) {
+          arrowTypeStart = `arrow_${mixed[1]}`;
+          arrowTypeEnd = `arrow_${mixed[2]}`;
+        }
+        break;
+      }
     }
     return { arrowTypeStart, arrowTypeEnd };
   }
