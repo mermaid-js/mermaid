@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-xychart (v13 alpha)
+# @mermaid-js/diagram-xychart
 
 The XY chart plugin for Mermaid v13: parser, model, layout and SVG renderer for `xychart` (and `xychart-beta`), plus the language facet at `@mermaid-js/diagram-xychart/language`. There is no text output (`format: 'ascii'`) for XY charts.
 
@@ -14,4 +14,4 @@ const mermaid = createMermaid({ diagrams: [xychart] });
 Its options are v12's `xyChart` config section, read from `initialize()`, front matter and `%%{init}`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

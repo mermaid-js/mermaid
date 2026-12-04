@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-er (v13 alpha)
+# @mermaid-js/diagram-er
 
 The entity relationship diagram plugin for Mermaid v13: parser, model, layout and SVG renderer, plus the language facet at `@mermaid-js/diagram-er/language`.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [er] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

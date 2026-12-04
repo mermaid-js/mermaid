@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-radar (v13 alpha)
+# @mermaid-js/diagram-radar
 
 The radar chart plugin for Mermaid v13: parser, model, layout and SVG renderer for `radar-beta`, plus the language facet at `@mermaid-js/diagram-radar/language`. There is no text output (`format: 'ascii'`) for radar charts.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [radar] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

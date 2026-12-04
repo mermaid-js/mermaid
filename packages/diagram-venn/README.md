@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-venn (v13 alpha)
+# @mermaid-js/diagram-venn
 
 The Venn diagram plugin for Mermaid v13: parser, model, layout (a port of venn.js 2.0.0's area-proportional solver) and SVG renderer for `venn-beta`, plus the language facet at `@mermaid-js/diagram-venn/language`. There is no text output (`format: 'ascii'`) for Venn diagrams.
 
@@ -14,4 +14,4 @@ const mermaid = createMermaid({ diagrams: [venn] });
 The solver's files carry the notices of venn.js (MIT) and fmin (BSD-3-Clause); see `THIRD_PARTY_NOTICES`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-mindmap (v13 alpha)
+# @mermaid-js/diagram-mindmap
 
 The mindmap plugin for Mermaid v13: parser, model, layout and SVG renderer for `mindmap`, plus the language facet at `@mermaid-js/diagram-mindmap/language`. Mindmaps are laid out with core's two-sided `tree` engine (`@mermaid-js/core/layout/tree`) unless config names another engine. There is no text output (`format: 'ascii'`) for mindmaps.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [mindmap] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

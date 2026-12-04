@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-usecase (v13 alpha)
+# @mermaid-js/diagram-usecase
 
 The usecase diagram plugin for Mermaid v13: lexer, parser, model, layout and SVG renderer for `usecase-beta`, plus the language facet at `@mermaid-js/diagram-usecase/language`. It lays out with the pipeline's engine (`layered` unless `layout` names `elk` or `compass`) and sketches with `@mermaid-js/plugin-hand-drawn` when that is registered. Text output (`format: 'ascii'`) is the lazily loaded `@mermaid-js/diagram-usecase/ascii` entry, which an SVG render never loads.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [usecase] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

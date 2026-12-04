@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-packet (v13 alpha)
+# @mermaid-js/diagram-packet
 
 The packet diagram plugin for Mermaid v13: parser, model, layout and SVG renderer for `packet` (and the older `packet-beta`), plus the language facet at `@mermaid-js/diagram-packet/language` and text output (`format: 'ascii'`) from `@mermaid-js/diagram-packet/ascii`, which loads only for a text render.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [packet] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

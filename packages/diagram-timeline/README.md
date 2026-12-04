@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-timeline (v13 alpha)
+# @mermaid-js/diagram-timeline
 
 The timeline plugin for Mermaid v13: parser, model, layout and SVG renderer for `timeline` (`LR` and `TD`), plus the language facet at `@mermaid-js/diagram-timeline/language`. There is no text output (`format: 'ascii'`) for timelines.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [timeline] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

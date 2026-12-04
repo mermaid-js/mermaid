@@ -1,4 +1,4 @@
-# @mermaid-js/plugin-icons (v13 alpha)
+# @mermaid-js/plugin-icons
 
 Draws [Iconify](https://iconify.design/) icon packs in Mermaid v13: label icons such as
 `fa:fa-car` in every diagram type, the glyphs of flowchart icon shapes
@@ -25,4 +25,4 @@ Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blo
 Install `@mermaid-js/plugin-icons@v13-alpha` together with the newest `mermaid@v13-alpha`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

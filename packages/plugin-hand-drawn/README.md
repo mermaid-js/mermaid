@@ -1,4 +1,4 @@
-# @mermaid-js/plugin-hand-drawn (v13 alpha)
+# @mermaid-js/plugin-hand-drawn
 
 The hand-drawn look for Mermaid v13: node, group and edge outlines sketched with roughjs, using a fixed seed so the same diagram always draws the same way. Without the plugin, `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED`.
 
@@ -15,4 +15,4 @@ Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid-v13
 Install `@mermaid-js/plugin-hand-drawn@v13-alpha` together with the newest `mermaid@v13-alpha`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

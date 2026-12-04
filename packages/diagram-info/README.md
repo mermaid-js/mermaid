@@ -1,6 +1,6 @@
-# @mermaid-js/diagram-info (v13 alpha)
+# @mermaid-js/diagram-info
 
-The info diagram plugin for Mermaid v13: parser, model and renderer for `info`, which draws the version of `mermaid` (`v13.0.0-alpha.1`, for example), as SVG or as text (`format: 'ascii'`, from `@mermaid-js/diagram-info/ascii`). The language facet is at `@mermaid-js/diagram-info/language`.
+The info diagram plugin for Mermaid v13: parser, model and renderer for `info`, which draws the version of `mermaid` (`v13.0.0`, for example), as SVG or as text (`format: 'ascii'`, from `@mermaid-js/diagram-info/ascii`). The language facet is at `@mermaid-js/diagram-info/language`.
 
 `mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-info@v13-alpha` is the version the newest `mermaid@v13-alpha` depends on:
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [info] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

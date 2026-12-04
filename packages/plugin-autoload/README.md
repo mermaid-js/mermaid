@@ -1,4 +1,4 @@
-# @mermaid-js/plugin-autoload (v13 alpha)
+# @mermaid-js/plugin-autoload
 
 Opt-in plugin discovery for Mermaid in Node. One `await` registers the plugins your app's `package.json` lists:
 
@@ -53,4 +53,4 @@ The `mermaid` bin uses this package for `--autoload`: `mermaid render diagram.mm
 `scanPlugins`, `findAppRoot`, `packageModule` and `FIRST_PARTY_IDS` are exported for tools that read plugin packages without registering them. The Mermaid language server uses them, so the editor and the renderer accept and skip the same packages (`@mermaid-js/language-server`, `plugins: true`).
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version, and install it with the newest `mermaid@v13-alpha`.
+> APIs can change between builds. Pin an exact version, and install it with the newest `mermaid@v13-alpha`.

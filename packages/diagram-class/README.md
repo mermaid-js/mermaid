@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-class (v13 alpha)
+# @mermaid-js/diagram-class
 
 The class diagram plugin for Mermaid v13: parser, model, layout and SVG renderer for both `classDiagram` and `classDiagram-v2`, plus the language facet at `@mermaid-js/diagram-class/language`. There is no text output (`format: 'ascii'`) for class diagrams.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [classDiagram] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

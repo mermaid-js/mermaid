@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-gitgraph (v13 alpha)
+# @mermaid-js/diagram-gitgraph
 
 The git graph plugin for Mermaid v13: parser, model, layout and SVG renderer for `gitGraph` (`LR`, `TB` and `BT`), plus the language facet at `@mermaid-js/diagram-gitgraph/language`. There is no text output (`format: 'ascii'`) for git graphs.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [gitGraph] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

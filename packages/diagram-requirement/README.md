@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-requirement (v13 alpha)
+# @mermaid-js/diagram-requirement
 
 The requirement diagram plugin for Mermaid v13: lexer, parser, model, layout and SVG renderer for `requirementDiagram` (and v12's bare `requirement`), with v12's boxes, relations and markers, its own theme table (`requirementBackground`, `requirementBorderColor`, `relationColor`, …), the language facet at `@mermaid-js/diagram-requirement/language`, and text output (`format: 'ascii'`) from the lazily loaded `@mermaid-js/diagram-requirement/ascii` entry.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [requirement] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

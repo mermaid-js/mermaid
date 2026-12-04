@@ -1,4 +1,4 @@
-# @mermaid-js/layout-elk (v13 alpha)
+# @mermaid-js/layout-elk
 
 ELK layouts for Mermaid v13, on [elkjs](https://github.com/kieler/elkjs) 0.12.0. The package keeps its v12 name and registration snippet:
 
@@ -43,4 +43,4 @@ Licence: MIT. elkjs is `EPL-2.0 OR GPL-3.0-or-later`; see `THIRD_PARTY_NOTICES`.
 Install `@mermaid-js/layout-elk@v13-alpha` together with the newest `mermaid@v13-alpha`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

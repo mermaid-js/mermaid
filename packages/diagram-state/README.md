@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-state (v13 alpha)
+# @mermaid-js/diagram-state
 
 The state diagram plugin for Mermaid v13: parser, model, layout and SVG renderer for both `stateDiagram` and `stateDiagram-v2`, plus the language facet at `@mermaid-js/diagram-state/language`. There is no text output (`format: 'ascii'`) for state diagrams.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [state] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

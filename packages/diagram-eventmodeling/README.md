@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-eventmodeling (v13 alpha)
+# @mermaid-js/diagram-eventmodeling
 
 The event modeling plugin for Mermaid v13: parser, model, layout and SVG renderer for `eventmodeling`, plus the language facet at `@mermaid-js/diagram-eventmodeling/language`. There is no text output (`format: 'ascii'`) for event models.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [eventmodeling] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

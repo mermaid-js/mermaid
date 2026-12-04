@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-sankey (v13 alpha)
+# @mermaid-js/diagram-sankey
 
 The sankey diagram plugin for Mermaid v13: parser, model, layout and SVG renderer for `sankey` (and `sankey-beta`), with d3-sankey 0.12.3's layout re-implemented (no dependency), a gradient per link by default, `nodeColors` and both label styles, plus the language facet at `@mermaid-js/diagram-sankey/language`. SVG only: `format: 'ascii'` throws `UnsupportedFormatError`.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [sankey] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

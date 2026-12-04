@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-flowchart (v13 alpha)
+# @mermaid-js/diagram-flowchart
 
 The flowchart diagram plugin for Mermaid v13: parser, model, layout and SVG renderer, plus text output from `@mermaid-js/diagram-flowchart/ascii`.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [flowchart] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

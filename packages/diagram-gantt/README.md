@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-gantt (v13 alpha)
+# @mermaid-js/diagram-gantt
 
 The gantt plugin for Mermaid v13: parser, model, schedule, layout and SVG renderer for `gantt`, plus the language facet at `@mermaid-js/diagram-gantt/language`. There is no text output (`format: 'ascii'`) for gantt charts.
 
@@ -15,4 +15,4 @@ const { svg } = await mermaid.render('plan', 'gantt\n  a :a1, 2024-01-01, 3d', {
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

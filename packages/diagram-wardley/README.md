@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-wardley (v13 alpha)
+# @mermaid-js/diagram-wardley
 
 The Wardley map plugin for Mermaid v13: parser, model, layout and SVG renderer for `wardley-beta`, plus the language facet at `@mermaid-js/diagram-wardley/language`. There is no text output (`format: 'ascii'`) for Wardley maps.
 
@@ -14,4 +14,4 @@ const mermaid = createMermaid({ diagrams: [wardley] });
 Its options are v12's `wardley-beta` config section, read from `initialize()`, front matter and `%%{init}`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

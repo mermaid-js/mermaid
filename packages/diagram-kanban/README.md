@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-kanban (v13 alpha)
+# @mermaid-js/diagram-kanban
 
 The kanban diagram plugin for Mermaid v13: parser, model, layout and SVG renderer for `kanban`, with columns, cards, their ticket, assignee and priority, and ticket links from `kanban.ticketBaseUrl`, plus the language facet at `@mermaid-js/diagram-kanban/language` and text output (`format: 'ascii'`) from `@mermaid-js/diagram-kanban/ascii`, loaded only for text renders.
 
@@ -12,4 +12,4 @@ const mermaid = createMermaid({ diagrams: [kanban] });
 ```
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

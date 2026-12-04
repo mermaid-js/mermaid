@@ -1,4 +1,4 @@
-# @mermaid-js/plugin-html-labels (v13 alpha)
+# @mermaid-js/plugin-html-labels
 
 HTML labels for Mermaid v13, as v12 drew them with `htmlLabels: true`: raw HTML in a label is rendered, and a markdown string becomes HTML. Without the plugin, v13 draws every label as SVG text and drops HTML tags other than bold, italic and `<br>`.
 
@@ -58,4 +58,4 @@ Mermaid draws no style sheet. A label takes the font and text colour of the diag
 - Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley diagrams, and much of it in cynefin, gantt, packet and xychart.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

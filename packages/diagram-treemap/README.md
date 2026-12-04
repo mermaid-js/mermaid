@@ -1,4 +1,4 @@
-# @mermaid-js/diagram-treemap (v13 alpha)
+# @mermaid-js/diagram-treemap
 
 The treemap plugin for Mermaid v13: parser, model, layout and SVG renderer for `treemap` (and the older `treemap-beta`), plus the language facet at `@mermaid-js/diagram-treemap/language`. There is no text output (`format: 'ascii'`) for treemaps.
 
@@ -14,4 +14,4 @@ const mermaid = createMermaid({ diagrams: [treemap] });
 The squarified tiling and the value formatting are ports of d3-hierarchy and d3-format (ISC); see `THIRD_PARTY_NOTICES`.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

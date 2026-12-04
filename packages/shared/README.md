@@ -1,4 +1,4 @@
-# @mermaid-js/shared (v13 alpha)
+# @mermaid-js/shared
 
 Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so a page loads it only with a diagram that uses it. Core holds what the pipeline and the entry point need; a helper written for diagrams lives here, whether three types use it or all of them. There is no root entry: import a subpath.
 
@@ -57,4 +57,4 @@ A subpath is one file or one family that always loads together: a barrel over fi
 You don't use this package directly. Install [`mermaid`](https://www.npmjs.com/package/mermaid).
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.
