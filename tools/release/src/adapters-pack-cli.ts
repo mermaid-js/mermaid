@@ -4,7 +4,7 @@
  *   pnpm exec tsx tools/release/src/adapters-pack-cli.ts [--no-build]
  *
  * Builds the two adapters and the workspace packages they use, packs every published package
- * as `release:publish` does (`packAll`, public manifests, every gate but the alpha version),
+ * as `release:publish` does (`packAll`, public manifests, every gate but the beta version),
  * installs the adapters' tarballs and those of the workspace packages they need into a fresh
  * project under `.tmp/adapters-pack-check/` (third-party peers come from npm), and runs
  * `adapterChecks` there. `release:rehearse` runs the same checks against its local registry.
@@ -37,7 +37,7 @@ log('▶ Pack (public manifests, exact-range, workspace-leak and dangling-export
 const tarballs = packAll(ROOT, {
   target: 'public',
   outDir: join(WORK, 'tarballs'),
-  requireAlpha: false,
+  requirePrerelease: false,
 });
 const dirs = new Map(publishedPackages(ROOT).map((p) => [p.manifest.name, p.dir]));
 const needed = workspaceClosure(ADAPTERS, dirs);

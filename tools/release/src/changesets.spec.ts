@@ -11,7 +11,7 @@ function changesetDir(files: Record<string, string>, consumed: string[]): string
   writeFileSync(join(root, '.changeset', 'README.md'), '# Changesets');
   writeFileSync(
     join(root, '.changeset', 'pre.json'),
-    JSON.stringify({ mode: 'pre', tag: 'alpha', initialVersions: {}, changesets: consumed })
+    JSON.stringify({ mode: 'pre', tag: 'beta', initialVersions: {}, changesets: consumed })
   );
   for (const [name, body] of Object.entries(files))
     writeFileSync(join(root, '.changeset', name), body);
@@ -26,12 +26,12 @@ describe('changesets for every merge (R-REL-2)', () => {
     expect(pendingChangesets(root)).toEqual(['new-one']);
   });
 
-  it('adds a mermaid patch changeset when a merge brought none, so it still gets an alpha', () => {
+  it('adds a mermaid patch changeset when a merge brought none, so it still gets a beta', () => {
     const root = changesetDir({ 'old-one.md': bump }, ['old-one']);
-    expect(ensureChangeset(root, '0123456789abcdef')).toBe('alpha-0123456789ab');
-    expect(pendingChangesets(root)).toEqual(['alpha-0123456789ab']);
-    expect(readFileSync(join(root, '.changeset', 'alpha-0123456789ab.md'), 'utf8')).toBe(
-      "---\n'mermaid': patch\n---\n\nchore: alpha build of 0123456789ab\n"
+    expect(ensureChangeset(root, '0123456789abcdef')).toBe('beta-0123456789ab');
+    expect(pendingChangesets(root)).toEqual(['beta-0123456789ab']);
+    expect(readFileSync(join(root, '.changeset', 'beta-0123456789ab.md'), 'utf8')).toBe(
+      "---\n'mermaid': patch\n---\n\nchore: beta build of 0123456789ab\n"
     );
   });
 
@@ -50,7 +50,7 @@ describe('changesets for every merge (R-REL-2)', () => {
     const root = changesetDir({}, []);
     writeFileSync(
       join(root, '.changeset', 'pre.json'),
-      JSON.stringify({ mode: 'exit', tag: 'alpha', changesets: [] })
+      JSON.stringify({ mode: 'exit', tag: 'beta', changesets: [] })
     );
     expect(() => ensureChangeset(root, 'abc')).toThrow(/pre mode/);
   });

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,8 +18,8 @@ const manifestOf = (tarball: string) =>
 describe('packAll (this workspace)', () => {
   it('packs the published packages, dependencies first, with private-registry manifests', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    // The workspace is not versioned to an alpha until `changeset version` runs in CI.
-    const packed = packAll(root, { target: 'private', outDir, requireAlpha: false });
+    // The workspace is not versioned to a beta until `changeset version` runs in CI.
+    const packed = packAll(root, { target: 'private', outDir, requirePrerelease: false });
     const names = packed.map((p) => p.name);
     // Every published diagram package, found from its manifest (so a new port joins unchanged),
     // under its private-registry name, in name order.
@@ -50,7 +50,7 @@ describe('packAll (this workspace)', () => {
     ]);
     const mermaid = manifestOf(packed.find((p) => p.name === '@mermaid-chart/mermaid')!.tarball);
     expect(mermaid.name).toBe('@mermaid-chart/mermaid');
-    // Exact: a pinned alpha must not float its own packages to a newer alpha.
+    // Exact: a pinned beta must not float its own packages to a newer beta.
     expect(mermaid.dependencies?.['@mermaid-js/core']).toBe(
       `npm:@mermaid-chart/core@${packed[0]!.version}`
     );
@@ -61,7 +61,7 @@ describe('packAll (this workspace)', () => {
     for (const p of packed) expect(danglingExports(manifestOf(p.tarball)), p.name).toEqual([]);
   }, 60_000);
 
-  it('refuses to pack a version that is not an alpha prerelease', () => {
+  it('refuses to pack a version that is not a beta prerelease', () => {
     const fake = mkdtempSync(join(tmpdir(), 'release-root-'));
     mkdirSync(join(fake, 'packages', 'x'), { recursive: true });
     writeFileSync(
@@ -69,7 +69,7 @@ describe('packAll (this workspace)', () => {
       JSON.stringify({ name: 'x', version: '1.0.0' })
     );
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    expect(() => packAll(fake, { target: 'public', outDir })).toThrow(/not an alpha prerelease/);
+    expect(() => packAll(fake, { target: 'public', outDir })).toThrow(/not a beta prerelease/);
   });
 
   it('refuses a tarball with test support in it, as a stale dist from an older build has (#816)', () => {
@@ -81,7 +81,7 @@ describe('packAll (this workspace)', () => {
       join(dir, 'package.json'),
       JSON.stringify({
         name: '@mermaid-js/diagram-x',
-        version: '13.0.0-alpha.1',
+        version: '13.0.0-beta.1',
         files: ['dist'],
         exports: { '.': './dist/index.js', './testing': { 'mermaid-source': './src/testing.ts' } },
       })
@@ -120,7 +120,7 @@ describe('publishAll', () => {
     return { calls, exec };
   }
 
-  it('publishes each new version with the alpha tag, and skips versions already published', () => {
+  it('publishes each new version with the next tag, and skips versions already published', () => {
     const npm = fakeNpm(['@mermaid-js/core@0.0.1-alpha.2']);
     const result = publishAll(tarballs, { registry: REGISTRIES.public, exec: npm.exec });
     expect(result).toEqual({
@@ -132,7 +132,7 @@ describe('publishAll', () => {
         'publish',
         '/t/mermaid.tgz',
         '--tag',
-        'v13-alpha',
+        'next',
         '--registry',
         'https://registry.npmjs.org/',
         '--access',
@@ -149,7 +149,7 @@ describe('publishAll', () => {
       'publish',
       '/t/core.tgz',
       '--tag',
-      'v13-alpha',
+      'next',
       '--registry',
       'https://npm.pkg.github.com/',
     ]);
@@ -168,7 +168,7 @@ describe('publishAll', () => {
       'publish',
       '/t/core.tgz',
       '--tag',
-      'v13-alpha',
+      'next',
       '--registry',
       'http://localhost:4873/',
       '--access',
@@ -244,17 +244,27 @@ describe('release:publish CLI', () => {
       '--target',
       'public',
       '--skip-gate',
-      'manual alpha, bench run nightly',
+      'manual beta, bench run nightly',
       '--no-bench-report',
       '--no-provenance',
       '--dry-run',
       '--out',
       mkdtempSync(join(tmpdir(), 'release-cli-')),
     ]);
-    expect(out.stdout).toContain('SKIPPED by the release master: manual alpha, bench run nightly');
+    expect(out.stdout).toContain('SKIPPED by the release master: manual beta, bench run nightly');
     expect(out.stdout).toContain('No bench report found');
-    expect(out.stdout).toContain('would publish: mermaid@');
-    expect(out.status).toBe(0);
+    // From the switch to beta (D886) until the first beta is versioned, the workspace holds
+    // alpha versions, which the version check refuses once the gate has been printed.
+    const { version } = JSON.parse(
+      readFileSync(join(root, 'packages', 'mermaid', 'package.json'), 'utf8')
+    ) as { version: string };
+    if (/-beta\.\d+$/.test(version)) {
+      expect(out.stdout).toContain('would publish: mermaid@');
+      expect(out.status).toBe(0);
+    } else {
+      expect(out.stderr).toMatch(/@13\.0\.0-alpha\.\d+ is not a beta prerelease/);
+      expect(out.status).toBe(1);
+    }
   }, 60_000);
 
   it('refuses a public publish while a R-PERF gate fails, before packing anything', () => {
@@ -281,7 +291,7 @@ describe('release:publish CLI', () => {
       '--dry-run',
     ]);
     expect(out.status).toBe(1);
-    expect(out.stdout).toContain('Public alpha publish refused');
+    expect(out.stdout).toContain('Public beta publish refused');
     expect(out.stdout).not.toContain('packed');
     expect(existsSync(join(dir, 'out'))).toBe(false);
   });

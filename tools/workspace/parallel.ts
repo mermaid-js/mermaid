@@ -139,7 +139,7 @@ export function staticSteps(script: string): string[] {
 
 /**
  * How many steps `parallel-cli.ts` runs at once: all of them, but one at a time under CI,
- * where `pnpm check` runs on small runners (release-alpha.yml: 4 vCPUs) and the generated-files
+ * where `pnpm check` runs on small runners (release-beta.yml: 4 vCPUs) and the generated-files
  * check runs a vitest spec with a 10 s hook timeout.
  */
 export function stepLanes(

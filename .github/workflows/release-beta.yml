@@ -1,13 +1,15 @@
-# Manual alpha release to npm (v13/docs/RELEASING.md §5), run from the Actions tab or
-# `gh workflow run release-alpha.yml -f dry_run=false`. The same steps as the release-alpha skill:
+# Manual beta release to npm (v13/docs/RELEASING.md §5, D886), run from the Actions tab or
+# `gh workflow run release-beta.yml -f dry_run=false`. The same steps as the release-beta skill:
 #   preflight → pnpm check → changeset version (when changesets are pending) → build →
 #   rehearsal on a local registry → push the version commit → publish → tag.
 # Only versions not on npm yet are published, so a flowchart changeset ships
 # @mermaid-js/diagram-flowchart and mermaid, nothing else. A failed run is safe to re-run.
 #
-# Built for this private repository: npm provenance needs a public one, so it is off, and the
-# public-alpha bench gate (R-REL-3) is skipped with the reason given on dispatch (the nightly
-# bench watches performance). release-v13.yml, the publish-on-every-merge flow, stays off.
+# Built when the repository was private: npm provenance is still off, and the public bench gate
+# (R-REL-3) is skipped with the reason given on dispatch (the nightly bench watches performance).
+# Releases are started by hand only (D159); the publish-on-every-merge flow was removed (D886).
+# Versions are `13.0.0-beta.N` and go out under the dist-tag `next` (D886). The environment
+# keeps its name, npm-alpha, so that its secrets stay where they are.
 #
 # Maintainer setup:
 #   environment npm-alpha     restrict to branches mermaid-v13 and develop; add required reviewers
@@ -16,7 +18,7 @@
 #                             `@mermaid-js/*`, without 2FA prompts
 #   secret RELEASE_BOT_TOKEN  (in npm-alpha, not a repo secret) token allowed to push to the
 #                             protected mermaid-v13 and develop branches
-name: Release alpha (manual)
+name: Release beta (manual)
 
 on:
   workflow_dispatch:
@@ -28,11 +30,11 @@ on:
       gate_reason:
         description: Why the R-PERF bench gate is skipped (printed with the publish)
         type: string
-        default: manual alpha, nightly bench
+        default: manual beta, nightly bench
         required: true
 
 concurrency:
-  group: release-mermaid-v13
+  group: release-v13
   cancel-in-progress: false
 
 permissions:
@@ -40,7 +42,7 @@ permissions:
 
 jobs:
   release:
-    name: Release alpha${{ inputs.dry_run && ' (dry run)' || '' }}
+    name: Release beta${{ inputs.dry_run && ' (dry run)' || '' }}
     if: github.ref == 'refs/heads/mermaid-v13' || github.ref == 'refs/heads/develop'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 45
@@ -95,7 +97,7 @@ jobs:
       - name: Push the version commit
         if: ${{ !inputs.dry_run && steps.version.outputs.committed == 'true' }}
         run: git push origin HEAD:"$GITHUB_REF_NAME"
-      - name: Publish to npm with tag v13-alpha
+      - name: Publish to npm with tag next
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           GATE_REASON: ${{ inputs.gate_reason }}
@@ -104,7 +106,7 @@ jobs:
           pnpm release:publish --target public --no-provenance --skip-gate "$GATE_REASON" $DRY_RUN \
             | tee "$RUNNER_TEMP/publish.log"
           {
-            echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag v13-alpha'))"
+            echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag next'))"
             grep -E '^(published|would publish|already published):' "$RUNNER_TEMP/publish.log" | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Tag the released versions
