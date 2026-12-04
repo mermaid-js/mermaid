@@ -454,12 +454,13 @@ jobs:
         env:
           # 'true' or 'false', never empty: the CLI reads anything but 'false' as true.
           ARGOS_SUBSET: ${{ steps.scope.outputs.mode == 'subset' }}
-          # v13's own Argos project (atlantians/mermaid-v13). In mermaid-js/mermaid the secret
-          # ARGOS_TOKEN belongs to v12's project, so v13 must not read it. Empty on forks; Argos
-          # then falls back to tokenless upload, and ARGOS_PROJECT picks v13's project, because
-          # v12's project (mermaid/mermaid) is linked to the same repository.
+          # D881: v13 shares v12's Argos project, mermaid/mermaid, and is kept apart from v12 by
+          # its reference branch, mermaid-v13. ARGOS_TOKEN_V13 is a token of that project made for
+          # v13. Empty on forks; Argos then falls back to tokenless upload, and ARGOS_PROJECT
+          # names the project, because the old v13 project (atlantians/mermaid-v13) is linked to
+          # this repository too.
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
-          ARGOS_PROJECT: atlantians/mermaid-v13
+          ARGOS_PROJECT: mermaid/mermaid
           ARGOS_REFERENCE_BRANCH: mermaid-v13
           ARGOS_PARALLEL_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
         # In parts: one upload of this many screenshots is too large for Argos to accept. The
@@ -472,7 +473,7 @@ jobs:
         if: ${{ steps.scope.outputs.mode == 'skip' && github.event_name == 'pull_request' }}
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
-          ARGOS_PROJECT: atlantians/mermaid-v13
+          ARGOS_PROJECT: mermaid/mermaid
         run: pnpm exec argos skip
       - name: Build the theme gallery
         run: pnpm --filter @mermaid-js/dev gallery
