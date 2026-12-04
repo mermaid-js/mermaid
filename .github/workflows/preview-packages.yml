@@ -8,7 +8,8 @@ name: Preview packages
 # mermaid-v13 goes from the branch list in D885's clean-up.
 on:
   pull_request:
-    branches: [develop, mermaid-v13]
+    # master: a release branch's PR gets previews, as v12's release-preview-publish gave it.
+    branches: [develop, mermaid-v13, master]
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
