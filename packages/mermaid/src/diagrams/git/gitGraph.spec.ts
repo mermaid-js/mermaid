@@ -188,6 +188,25 @@ describe('when parsing a gitGraph', function () {
       expect(db.getHead()?.id).toEqual(db.getBranches().get('main'));
     });
 
+    it('should handle merge into a branch that has no commits of its own', async () => {
+      const str =
+        'gitGraph:\n' +
+        'commit\n' +
+        'branch newbranch\n' +
+        'checkout main\n' +
+        'commit\n' +
+        'checkout newbranch\n' +
+        'merge main\n';
+
+      await parser.parse(str);
+
+      const commits = db.getCommits();
+      expect(commits.size).toBe(3);
+      const [commit1, commit2, commit3] = commits.keys();
+      expect(commits.get(commit3)?.branch).toBe('newbranch');
+      expect(commits.get(commit3)?.parents).toStrictEqual([commit1, commit2]);
+    });
+
     it.skip('should handle ff merge when history walk has two parents (merge commit)', async () => {
       const str =
         'gitGraph:\n' +
