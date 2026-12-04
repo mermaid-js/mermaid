@@ -544,7 +544,7 @@ export function spliceMigration(existing: string | undefined, section: string): 
 
 /**
  * The schema as plain JSON Schema for editors: `required` (it lists keys every resolved
- * config has, not keys front matter must set), `tsType` and `$schema` left out.
+ * config has, not keys front matter must set), `tsType`, `tsClosed` and `$schema` left out.
  */
 function serviceSchema(root: RootSchema): string {
   const DROPPED = new Set(['required', 'tsType', 'tsClosed', '$schema']);
