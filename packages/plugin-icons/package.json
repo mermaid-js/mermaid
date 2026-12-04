@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@iconify-json/fa6-solid": "^1.2.4",
-    "@iconify-json/logos": "^1.2.18",
+    "@iconify-json/logos": "^1.2.21",
     "@iconify-json/mdi": "^1.2.3",
     "@iconify/utils": "3.1.7",
     "@mermaid-js/core": "workspace:^",
