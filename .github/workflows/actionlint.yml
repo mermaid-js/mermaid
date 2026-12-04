@@ -2,7 +2,7 @@ name: Lint workflows
 
 on:
   push:
-    branches: [mermaid-v13]
+    branches: [mermaid-v13, develop]
     paths: ['.github/workflows/**']
   pull_request:
     paths: ['.github/workflows/**']

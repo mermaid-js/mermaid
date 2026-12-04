@@ -14,7 +14,7 @@ on:
   schedule:
     - cron: '17 3 * * *'
   push:
-    branches: [mermaid-v13]
+    branches: [mermaid-v13, develop]
     paths: [.github/workflows/bench-nightly.yml]
   workflow_dispatch:
 

@@ -20,7 +20,7 @@ on:
   schedule:
     - cron: '41 3 * * *'
   push:
-    branches: [mermaid-v13]
+    branches: [mermaid-v13, develop]
     paths: [.github/workflows/fallow-nightly.yml]
   workflow_dispatch:
 
@@ -94,7 +94,7 @@ jobs:
     name: Tracking issue
     needs: fallow
     if: >-
-      ${{ !cancelled() && github.ref_name == 'mermaid-v13'
+      ${{ !cancelled() && contains(fromJSON('["mermaid-v13", "develop"]'), github.ref_name)
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
       && contains(fromJSON('["success", "failure"]'), needs.fallow.outputs.outcome) }}
     runs-on: ubuntu-latest
@@ -134,7 +134,7 @@ jobs:
             report='_No report: fallow wrote none. See the run log._'
           fi
           # shellcheck disable=SC2016 # backticks are Markdown, not command substitution
-          printf 'The nightly fallow run on `mermaid-v13` failed: %s\n\n%s\n' "$RUN_URL" "$report" > body.md
+          printf 'The nightly fallow run on `%s` failed: %s\n\n%s\n' "$GITHUB_REF_NAME" "$RUN_URL" "$report" > body.md
           if [ -n "$open" ]; then
             gh issue comment "$open" --body-file body.md
           else
