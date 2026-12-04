@@ -59,6 +59,7 @@ To add an integration to this list, see the [Integrations - create page](./integ
 - [GNU Octave](https://octave.org/) ✅
   - [octave_mermaid_js](https://github.com/CNOCTAVE/octave_mermaid_js) ✅
 - [HackMD](https://hackmd.io/c/tutorials/%2F%40docs%2Fflowchart-en#Create-more-complex-flowcharts) ✅
+- [hYYa ink](https://hyya.com/hyya-ink.html) - Mac, iPhone, iPad, Apple Vision Pro and Android app that opens Mermaid files (.mmd, .mermaid) as diagrams. ✅
 - [JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
