@@ -35,6 +35,7 @@
   "ignorePatterns": [
     "packages/*/grammar/generated/**",
     "v13/docs/**",
+    "packages/docs/**",
     "**/*.html",
     "packages/dev/www/**",
     "e2e/platform/**/*.js",

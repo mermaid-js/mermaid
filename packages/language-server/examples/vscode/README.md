@@ -8,7 +8,7 @@ It registers the `mermaid` language for `*.mmd` and `*.mermaid` files and leaves
 
 1. `mermaidLsp.serverPath`, when set: a path to the server's `cli.js`.
 2. Else the workspace build, `packages/language-server/dist/cli.js`, when it exists.
-3. Else `mermaid-language-server` on `PATH` (`npm install -g @mermaid-js/language-server@v13-alpha`).
+3. Else `mermaid-language-server` on `PATH` (`npm install -g @mermaid-js/language-server@v13-beta`).
 
 A `cli.js` runs on VS Code's own Node, so no `node` is needed on `PATH`. The client passes `--stdio` and leaves `transport` unset: the server refuses IPC, pipe and socket. Server logs go to the **Mermaid LSP** output channel.
 

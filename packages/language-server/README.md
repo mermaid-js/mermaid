@@ -20,11 +20,11 @@ Positions are UTF-16, LSP's default. Sync is incremental.
 ## Install
 
 ```sh
-npm install -g @mermaid-js/language-server@v13-alpha
+npm install -g @mermaid-js/language-server@v13-beta
 mermaid-language-server --version
 ```
 
-Install with the `@v13-alpha` tag, which holds the newest alpha. Without a tag, npm installs `latest`, which can point at an older alpha.
+Install with the `@v13-beta` tag, which holds the newest v13 build. Without a tag, npm installs `latest`, which can point at an older build.
 
 The server runs over stdio: start it as `mermaid-language-server --stdio`. It exits when its client closes stdin: with code 0 after `shutdown`, else 1. `--node-ipc`, `--socket` and `--pipe` are refused with an error, so configure your editor's client for stdio.
 
