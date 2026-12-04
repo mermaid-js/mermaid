@@ -87,7 +87,7 @@ Verify every architectural constraint before writing code:
 
 ## Step 4: Port onto a clean v13 branch
 
-1. **Create a clean branch** from the current v13 target branch (`develop` once v13 has merged, or `mermaid-v13` beforehand):
+1. **Create a clean branch** from `develop`, the v13 branch since D885:
    ```bash
    git switch -c <type>/<issue-or-pr>_<short-name> <v13-base-branch>
    ```

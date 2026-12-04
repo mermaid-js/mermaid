@@ -96,7 +96,7 @@ A requirement that holds at milestone *n* keeps holding afterwards. Diagram-spec
 | R-ARCH-6 | Output is byte-identical for the same input, options and measurer. | Must | M1 | D23 | Property test: render twice and compare, over the corpus |
 | R-ARCH-7 | No Rust/WASM implementation is required or planned, but core must not block one: insertion-ordered collections, explicit tie-breaks, no reliance on object key order of numeric keys, the current time is passed in rather than read, and errors are values. | Should | M1 | D3, D46 | DESIGN.md checklist; code review |
 | R-ARCH-8 | Runtime targets are ES2022, evergreen browsers from the last \~2 years, Node ≥ 20, web workers and Deno. There are no polyfills. | Must | M1 | D27 | CI smoke render in Node 20, Deno, a worker, and Chromium, Firefox and WebKit |
-| R-ARCH-9 | v12 sources are removed from the `mermaid-v13` branch. v12 exists there only as the npm oracle. | Must | M1 | D25 | No `packages/mermaid/src/diagrams/**` from v12 on the branch |
+| R-ARCH-9 | v12 sources are removed from the v13 branch (`develop` since D885). v12 exists there only as the npm oracle. | Must | M1 | D25 | No `packages/mermaid/src/diagrams/**` from v12 on the branch |
 
 ## 7. Performance and size (R-PERF)
 
@@ -298,7 +298,7 @@ A requirement that holds at milestone *n* keeps holding afterwards. Diagram-spec
 
 | ID | Requirement | Pri | MS | Src | Acceptance |
 | --- | --- | --- | --- | --- | --- |
-| R-REL-1 | Development happens on branch `mermaid-v13`. v12 continues on `develop`. | Must | M1 | D1 | Branch exists |
+| R-REL-1 | Development happens on `develop`, which became the v13 branch at D885 (before that, `mermaid-v13`). v12 bug fixes continue on `release/12.4.2`. | Must | M1 | D1, D885 | Branch exists |
 | R-REL-2 | Changesets pre-release mode versions the prereleases: the alphas, then the betas from the move to `develop` (D886). The release master publishes them (D159); there is no publishing on every merge. | Must | M1 | D28, D159, D886 | Release workflows, v13/docs/RELEASING.md |
 | R-REL-3 | Public `mermaid@13.0.0-alpha.N` (dist-tag `v13-alpha`) is published to npm from the first alpha (D159), then `mermaid@13.0.0-beta.N` (dist-tag `v13-beta`) from the move to `develop` (D886, D887). Each release prints R-PERF-1…4 on the last bench report. The gate is enforced once R-PERF-3 holds on CI; until then the release master skips it with a stated reason. | Must | M1 | D28, D159, D886 | `release:publish` (`--gate` or `--skip-gate`) |
 | R-REL-4 | Ported code carries its upstream's attribution, under that upstream's license, in file headers and `THIRD_PARTY_NOTICES`. The reference implementation is credited in the layered engine's header only (D770). | Must | M1 | D12, D770 | License check |

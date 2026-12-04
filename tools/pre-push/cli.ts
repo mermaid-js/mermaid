@@ -1,6 +1,6 @@
 /**
  * The pre-push hook (`.husky/pre-push`, #879). It checks what the push changes since it left
- * `mermaid-v13` and leaves the full gate to CI:
+ * `develop` and leaves the full gate to CI:
  *
  * - A push of documentation only runs Prettier on those files.
  * - Any other push runs, at the same time: ESLint and Prettier on the changed files; cspell,
@@ -100,14 +100,11 @@ function findMergeBase(remotes: readonly string[]): string | undefined {
   return undefined;
 }
 
-/**
- * The merge base with {@link TARGET_BRANCH} on the first remote that has it. Until a checkout has
- * fetched the branch from `mermaid-js/mermaid`, its remote for `mermaid-js/mermaid-v13` stands in.
- */
+/** The merge base with {@link TARGET_BRANCH} on the first remote that has it. */
 function remoteBase(): Base {
   const remotes = findRemotes(git('remote', '-v') ?? '');
   if (remotes.length === 0) {
-    return { reason: 'no remote points at mermaid-js/mermaid or mermaid-js/mermaid-v13' };
+    return { reason: 'no remote points at mermaid-js/mermaid' };
   }
   const base = findMergeBase(remotes);
   if (base) return { base };

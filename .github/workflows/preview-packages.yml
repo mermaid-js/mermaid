@@ -6,11 +6,10 @@ name: Preview packages
 # `release:publish` packs them (tools/release/src/preview.ts) and handed to pkg-pr-new as
 # directories, so a preview `mermaid` depends on this PR's previews of its own packages.
 # A diagram package's peers (core, shared) keep their versions; see the publish step.
-# mermaid-v13 goes from the branch list in D885's clean-up.
 on:
   pull_request:
     # master: a release branch's PR gets previews, as v12's release-preview-publish gave it.
-    branches: [develop, mermaid-v13, master]
+    branches: [develop, master]
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:

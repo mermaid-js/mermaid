@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [mermaid-v13, develop]
+    branches: [develop]
   merge_group:
   pull_request:
   workflow_dispatch:
@@ -90,7 +90,7 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
-      # ESLint's and Prettier's caches (both keyed on file content). A push to mermaid-v13
+      # ESLint's and Prettier's caches (both keyed on file content). A push to develop
       # lints every file from scratch and saves the result; a pull request restores the newest
       # one and lints only the files whose content differs. ESLint does not re-lint an unchanged
       # file when a type it uses changed elsewhere, so a type-aware finding in such a file shows
@@ -220,7 +220,7 @@ jobs:
     # A `related` run (D637) gives vitest the Scope job's list of test files: those the import
     # graph finds affected by the change, the owners of changed snapshots and the readers of
     # the e2e corpus when a fixture changed (D648), and those that read the tree without
-    # importing it. A push to mermaid-v13 always runs every test, which catches one a PR
+    # importing it. A push to develop always runs every test, which catches one a PR
     # wrongly left out.
     name: Unit tests (${{ matrix.shard }}/6)
     needs: changes
@@ -403,7 +403,7 @@ jobs:
     # fixture is rendered to SVG in Node on the PR and on its base, and the hashes compared) and
     # uploads them as an Argos subset build, which is never a baseline; with none, it tells
     # Argos to skip. The label `visual: full` on the PR photographs everything.
-    # Screenshots go to Argos, which compares a PR with the newest mermaid-v13 build (R-REL-1)
+    # Screenshots go to Argos, which compares a PR with the newest develop build (R-REL-1)
     # and reports the differences on the PR for a maintainer to approve. Report only: this job
     # is not part of `checks`, and the Argos status is not a required check. R-TEST-6: the theme
     # gallery is built from the same fixtures and kept as an artifact.
@@ -420,7 +420,7 @@ jobs:
     env:
       RUN_VISUAL_TEST: 'true'
       MERMAID_PORT: '9000'
-      # A push to mermaid-v13 runs the same tiers as a PR, so the two builds hold the same
+      # A push to develop runs the same tiers as a PR, so the two builds hold the same
       # screenshots and Argos can tell a removed fixture from one that did not run.
       MERMAID_E2E_FIXTURE_TIER: pr-check,baseline
     steps:
@@ -455,14 +455,13 @@ jobs:
           # 'true' or 'false', never empty: the CLI reads anything but 'false' as true.
           ARGOS_SUBSET: ${{ steps.scope.outputs.mode == 'subset' }}
           # D881: v13 shares v12's Argos project, mermaid/mermaid, and is kept apart from v12 by
-          # its reference branch: mermaid-v13, or develop for a run on or into develop (D885), which
-          # becomes the v13 branch. ARGOS_TOKEN_V13 is a token of that project made for
-          # v13. Empty on forks; Argos then falls back to tokenless upload, and ARGOS_PROJECT
-          # names the project, because the old v13 project (atlantians/mermaid-v13) is linked to
-          # this repository too.
+          # its reference branch, develop (D885; v12 builds come from master and release/**).
+          # ARGOS_TOKEN_V13 is a token of that project made for v13. Empty on forks; Argos then
+          # falls back to tokenless upload, and ARGOS_PROJECT names the project, because the old
+          # v13 project (atlantians/mermaid-v13) is linked to this repository too.
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
           ARGOS_PROJECT: mermaid/mermaid
-          ARGOS_REFERENCE_BRANCH: ${{ (github.ref_name == 'develop' || github.base_ref == 'develop') && 'develop' || 'mermaid-v13' }}
+          ARGOS_REFERENCE_BRANCH: develop
           ARGOS_PARALLEL_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
         # In parts: one upload of this many screenshots is too large for Argos to accept. The
         # version line is for the log, and it is where knip sees that @argos-ci/cli is used.
