@@ -20,7 +20,7 @@ const PACKAGES_DIR = join(ROOT, 'packages');
 export const QUEUE_LABEL = 'Triage: Needs AI';
 const LABEL_COLOUR = 'b7eeff'; // cspell:disable-line
 
-interface Entry {
+export interface TriageEntry {
   readonly label: string;
   readonly keywords: readonly string[];
   readonly package?: string;
@@ -28,7 +28,7 @@ interface Entry {
 export interface TriageConfig {
   /** Diagram packages that get no label of their own (`info`). */
   readonly ignore: readonly string[];
-  readonly diagrams: Readonly<Record<string, Entry>>;
+  readonly diagrams: Readonly<Record<string, TriageEntry>>;
 }
 
 export const loadConfig = (): TriageConfig =>
