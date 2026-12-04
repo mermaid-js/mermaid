@@ -2208,10 +2208,21 @@ flowchart LR
 
 ### Default class
 
-If a class is named default it will be assigned to all classes without specific class definitions.
+Every flowchart node gets the `default` class, including nodes with another class.
+In this example, both nodes have a pink fill. The `highlight` class overrides the stroke on A, while B keeps the default stroke.
 
+```mermaid
+flowchart LR
+    A:::highlight --> B
+    classDef default fill:#f9f,stroke:#333
+    classDef highlight stroke:#f00
 ```
-    classDef default fill:#f9f,stroke:#333,stroke-width:4px;
+
+```mermaid-example
+flowchart LR
+    A:::highlight --> B
+    classDef default fill:#f9f,stroke:#333
+    classDef highlight stroke:#f00
 ```
 
 ## Basic support for fontawesome
