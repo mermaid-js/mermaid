@@ -42,6 +42,7 @@ jsfiddle
 jsonschema
 katex
 khroma
+Knovum
 langium
 libavoid
 mathml
