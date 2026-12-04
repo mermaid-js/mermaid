@@ -17,14 +17,14 @@ const capture = loadCapture('agentflow');
  * divergences are listed in `divergences/agentflow.json`), each in every generated variant that changes
  * it. Accept/reject and the normalised model (`v12.ts`, `v13.ts`: v12's `getSemanticModel()`,
  * the direction and the styling) must agree, except where a variant of a listed source
- * diverges as the source does, or core's YAML reader reads a line separator:
+ * diverges as the source does, or an empty `@{ … }` holds a line separator:
  *
  * - D463: a lone `%` in a label, which mermaid\@12.2.0 failed to lex (the cases below);
  * - D691: a comment before the header that mermaid\@12.2.0 read as a `direction` or a link id and
  *   rejected;
- * - core's YAML reader (shared with flowchart's `@{ … }` and front matter) reads U+2028 and
- *   U+2029 as line breaks inside a block over several lines; js-yaml reads them as text, which
- *   makes the block fail or a scalar of it hold them. GAPS #546 gives it to core;
+ * - an otherwise empty `@{ … }` that holds only U+2028 or U+2029 gives other metadata than v12:
+ *   core's YAML reader reads the separator as text, as js-yaml does, but the metadata differs
+ *   after the read;
  * - core's YAML reader rejects anchors and aliases, which js-yaml resolved (listed for the
  *   source in `divergences/agentflow.json`, spec #523).
  *
@@ -39,20 +39,13 @@ const LONE_PERCENT = new Set(
   )
 );
 
-/** Sources with a multi-line `@{ … }` whose separator variants core's YAML reads otherwise. */
+/** Sources with an empty `@{ … }` whose separator variants give other metadata than v12. */
 const SEPARATED_YAML = new Set([
-  'agentflow-cases/data-multiline',
   'e2e/nightly-check/9-should-treat-an-empty-metadata-block-as-a-no-op.mmd',
-  'v12-specs/parser/agentflow-attachment-mapping.spec.ts#5',
   'v12-specs/parser/agentflow-empty-metadata.spec.ts#1',
   'v12-specs/parser/agentflow-empty-metadata.spec.ts#2',
   'v12-specs/parser/agentflow-empty-metadata.spec.ts#5',
   'v12-specs/parser/agentflow-empty-metadata.spec.ts#8',
-  'v12-specs/parser/agentflow-flow-metadata.spec.ts#1',
-  'v12-specs/parser/agentflow-flowchart-parity.spec.ts#4',
-  'v12-specs/parser/agentflow-inline-metadata-mapping.spec.ts#2',
-  'v12-specs/parser/agentflow-metadata-trailing-comma.spec.ts#5',
-  'v12-specs/parser/agentflow.spec.ts#26',
   'agentflow-cases/model-empty-metadata',
 ]);
 

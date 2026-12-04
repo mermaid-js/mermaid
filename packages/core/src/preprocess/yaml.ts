@@ -65,7 +65,7 @@ const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const RE_FLOW_KEY_END = /[ \t\n\r,[\]{}]/;
 const RE_FLOW_INDICATOR = /[,[\]{}]/;
 const RE_LEADING_BLANK = /^[ \t]/;
-const RE_BLOCK_HEADER = /^[|>][-+0-9]*[ \t]*(?:#.*)?$/;
+const RE_BLOCK_HEADER = /^[|>][-+0-9]*[ \t]*(?:#.*)?$/s;
 const RE_INDENT_DIGIT = /[1-9]/;
 const END_EXPECTED = 'end of the stream or a document separator is expected';
 // An anchor alone on its line: `&a`, with nothing after it but a comment.

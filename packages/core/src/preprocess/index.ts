@@ -11,7 +11,14 @@ export type { FrontMatter } from './frontmatter.ts';
 export { MAX_DIRECTIVE_DEPTH } from './directives.ts';
 export type { Directive, DirectiveKind } from './directives.ts';
 export { isYamlMap, MAX_YAML_DEPTH, parseYaml, YamlReader } from './yaml.ts';
-export { isSeqItem, isSpaceOrBreak, leading, splitKey, stripComment } from './yaml-text.ts';
+export {
+  isSeqItem,
+  isSpaceOrBreak,
+  leading,
+  splitKey,
+  stripComment,
+  trimBlanks,
+} from './yaml-text.ts';
 export type { YamlMap, YamlOptions, YamlResult, YamlValue } from './yaml.ts';
 export type { YamlTreeOptions, YamlTreeResult } from './yaml.ts';
 export type {

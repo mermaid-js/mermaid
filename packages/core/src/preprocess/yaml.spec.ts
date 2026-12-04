@@ -239,12 +239,13 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['[-x, ?x]', ['-x', '?x']],
     ['{a: -x}', { a: '-x' }],
     // Only space and tab are blanks: U+00A0 and U+3000 are text, also at the start of a line (#8986).
-    ['config:\n  theme: forest\n', { config: null, '  theme': 'forest' }],
-    [' a: 1\n', { ' a': 1 }],
-    ['　a: 1\n', { '　a': 1 }],
-    ['a:  b \n', { a: ' b ' }],
-    ['a : b\n', { 'a ': 'b' }],
-    ['{ a: 1, b: 2 }', { a: 1, ' b': 2 }],
+    ['config:\n\u00a0 theme: forest\n', { config: null, '\u00a0 theme': 'forest' }],
+    ['\u00a0a: 1\n', { '\u00a0a': 1 }],
+    ['\u3000a: 1\n', { '\u3000a': 1 }],
+    ['a: \u00a0b\u00a0\n', { a: '\u00a0b\u00a0' }],
+    ['a\u00a0: b\n', { 'a\u00a0': 'b' }],
+    ['{ a: 1,\u00a0b: 2 }', { a: 1, '\u00a0b': 2 }],
+    ['a: | #x\u2028\n  b\n', { a: 'b\n' }],
   ])('reads %j as js-yaml does', (src, expected) => {
     const r = parseYaml(src);
     expect(r.diagnostics).toEqual([]);

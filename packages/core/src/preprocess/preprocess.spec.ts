@@ -104,10 +104,10 @@ describe('preprocess: front matter', () => {
   });
 
   it('reads a key indented with a non-breaking space as a top-level key, as v12 does (#8986)', () => {
-    const src = '---\nconfig:\n  theme: forest\n---\nflowchart TD\n a-->b\n';
+    const src = '---\nconfig:\n\u00a0 theme: forest\n---\nflowchart TD\n a-->b\n';
     const r = preprocess(src);
     expect(r.frontMatter?.config).toBeUndefined();
-    expect(r.frontMatter?.data).toEqual({ config: null, '  theme': 'forest' });
+    expect(r.frontMatter?.data).toEqual({ config: null, '\u00a0 theme': 'forest' });
     expect(r.diagnostics).toEqual([]);
   });
 

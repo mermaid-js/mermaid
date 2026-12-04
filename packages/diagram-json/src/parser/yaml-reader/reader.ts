@@ -11,6 +11,7 @@ import {
   leading,
   splitKey,
   stripComment,
+  trimBlanks,
 } from '@mermaid-js/core/preprocess';
 import type {
   YamlNode as CoreYamlNode,
@@ -228,9 +229,9 @@ class AnchorYamlReader extends DuplicateYamlReader {
     const [anchor, end] = this.takeAnchor(at, lineEndPos);
     const after = this.src.slice(end, lineEndPos);
     const nextAt = end + leading(after);
-    const nextRest = after.trim();
+    const nextRest = trimBlanks(after);
     if (nextRest.startsWith('&')) this.fail(DUP_ANCHOR, nextAt);
-    if (stripComment(nextRest).trim() === '') {
+    if (trimBlanks(stripComment(nextRest)) === '') {
       return this.anchorBlockOrEmpty(anchor, indent, depth, afterKey);
     }
     this.pending = anchor;
@@ -275,7 +276,7 @@ class AnchorYamlReader extends DuplicateYamlReader {
   private blockAnchorLine(indent: number, depth: number, lineAt: number): YamlValue {
     const lineEndPos = (this.at[this.i] ?? 0) + (this.lines[this.i] ?? '').length;
     const [anchor, end] = this.takeAnchor(lineAt, lineEndPos);
-    if (stripComment(this.src.slice(end, lineEndPos)).trim() === '') {
+    if (trimBlanks(stripComment(this.src.slice(end, lineEndPos))) === '') {
       this.i++;
       this.pending = anchor;
       return this.block(indent, depth);
