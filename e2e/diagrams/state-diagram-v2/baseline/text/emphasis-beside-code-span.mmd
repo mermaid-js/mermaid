@@ -1,0 +1,12 @@
+---
+description: >-
+  with markdownAlwaysOn, state text, transition text and notes are markdown:
+  bold and italic beside a code span are read, and the span draws as inline
+  code with the stars inside it as written (#836, #1368)
+config:
+  markdownAlwaysOn: true
+---
+stateDiagram-v2
+  s1 : **bold** and `code`
+  s1 --> s2 : *italic* beside `**not bold**`
+  note right of s2 : `x_1` and __bold__

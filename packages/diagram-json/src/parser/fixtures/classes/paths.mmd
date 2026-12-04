@@ -1,0 +1,31 @@
+yaml
+classDef c0 fill:#111
+classDef c1 fill:#222
+classDef c1b fill:#333
+classDef c2 fill:#444
+classDef c3 fill:#555
+classDef c4 fill:#666
+classDef c5 fill:#777
+classDef c6 fill:#888
+classDef c7 fill:#999
+classDef c8 fill:#aaa
+class $ c0
+class fruits c1
+class $.fruits c1b
+class fruits[1] c2
+class fruits[1].tags[0] c3
+class ["fruits"][0].name c4
+class ["first name"] c5
+class ["first\u0020name"] c6
+class ["a\"b"].c c7
+class empty c8
+fruits:
+  - name: Apple
+  - name: Banana
+    tags:
+      - x
+      - y
+first name: Ann
+'a"b':
+  c: 1
+empty: {}

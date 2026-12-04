@@ -1,0 +1,19 @@
+---
+config:
+  theme: dark
+description: >-
+  D853 (#1544): a legacy C4 boundary styled with a light $bgColor under a dark theme switches its
+  header ink to a high-contrast colour on that fill, while an unstyled boundary keeps
+  c4BoundaryColor (D456)
+---
+C4Context
+Person(u, "Customer")
+Boundary(filled, "Highlighted", "system") {
+  System(s, "Web shop", "Sells things")
+}
+Boundary(plain, "Platform", "system") {
+  SystemDb(d, "Orders", "PostgreSQL")
+}
+Rel(u, s, "Uses")
+Rel(u, d, "Reads")
+UpdateElementStyle(filled, $bgColor="lightyellow")

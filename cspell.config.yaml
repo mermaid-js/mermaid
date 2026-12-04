@@ -14,8 +14,7 @@ ignorePaths:
   - '*lock.{yaml,json}'
   - dist
   - CHANGELOG.md
-  - packages/mermaid/src/docs/.vitepress/redirect.ts
-  - packages/mermaid/src/docs/.vitepress/contributor-names.json
+  - 'packages/docs/**' # the documentation site, parked as files and not built from this workspace
   - backup
   - '**/*.spec.{js,ts}' # checked by eslint
   - 'tests/webpack/src/index.js' # checked by eslint
@@ -23,6 +22,7 @@ ignorePaths:
   - '*.csv'
   - '*.patch'
   - 'docs/**/*.html'
+  - 'v13/docs/agents/runs/**' # archived agent run notes, not prose docs
   - 'e2e/platform/**'
 dictionaries:
   - misc-terms
@@ -42,4 +42,12 @@ overrides:
   - filename: '**/package.json'
     ignoreRegExpList:
       - json-property
+  # The TALA port keeps the names of TALA's packages and functions (D783).
+  - filename:
+      - 'packages/layout-tala/**'
+      - 'packages/conformance/src/tala/**'
+      - 'packages/bench/src/**/layout-tala*'
+      - 'tools/tala-oracle/**'
+    dictionaries:
+      - tala-terms
 # cspell:dictionaries code-terms

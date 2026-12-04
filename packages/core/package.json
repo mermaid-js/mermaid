@@ -1,0 +1,161 @@
+{
+  "name": "@mermaid-js/core",
+  "version": "13.0.0-alpha.4",
+  "description": "DOM-free Mermaid core: pipeline, parser kit, text measurement, layout, SVG writer, theme and config.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/core"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "mermaid-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ascii": {
+      "mermaid-source": "./src/ascii/index.ts",
+      "types": "./dist/ascii/index.d.ts",
+      "default": "./dist/ascii/index.js"
+    },
+    "./parser-kit": {
+      "mermaid-source": "./src/parser-kit/index.ts",
+      "types": "./dist/parser-kit/index.d.ts",
+      "default": "./dist/parser-kit/index.js"
+    },
+    "./parser-kit/support": {
+      "mermaid-source": "./src/parser-kit/support.ts",
+      "types": "./dist/parser-kit/support.d.ts",
+      "default": "./dist/parser-kit/support.js"
+    },
+    "./parser-kit/embed-body": {
+      "mermaid-source": "./src/parser-kit/embed-body.ts",
+      "types": "./dist/parser-kit/embed-body.d.ts",
+      "default": "./dist/parser-kit/embed-body.js"
+    },
+    "./parser-kit/embed-type": {
+      "mermaid-source": "./src/parser-kit/embed-type.ts",
+      "types": "./dist/parser-kit/embed-type.d.ts",
+      "default": "./dist/parser-kit/embed-type.js"
+    },
+    "./preprocess": {
+      "mermaid-source": "./src/preprocess/index.ts",
+      "types": "./dist/preprocess/index.d.ts",
+      "default": "./dist/preprocess/index.js"
+    },
+    "./layout": {
+      "mermaid-source": "./src/layout/index.ts",
+      "types": "./dist/layout/index.d.ts",
+      "default": "./dist/layout/index.js"
+    },
+    "./layout/box-exit": {
+      "mermaid-source": "./src/layout/box-exit.ts",
+      "types": "./dist/layout/box-exit.d.ts",
+      "default": "./dist/layout/box-exit.js"
+    },
+    "./layout/tree": {
+      "mermaid-source": "./src/layout/tree/index.ts",
+      "types": "./dist/layout/tree/index.d.ts",
+      "default": "./dist/layout/tree/index.js"
+    },
+    "./layout/grid": {
+      "mermaid-source": "./src/layout/grid/index.ts",
+      "types": "./dist/layout/grid/index.d.ts",
+      "default": "./dist/layout/grid/index.js"
+    },
+    "./layout/compass": {
+      "mermaid-source": "./src/layout/compass/index.ts",
+      "types": "./dist/layout/compass/index.d.ts",
+      "default": "./dist/layout/compass/index.js"
+    },
+    "./text/font-tables": {
+      "mermaid-source": "./src/text/font-tables.ts",
+      "types": "./dist/text/font-tables.d.ts",
+      "default": "./dist/text/font-tables.js"
+    },
+    "./layout/sides": {
+      "mermaid-source": "./src/layout/layered/sides.ts",
+      "types": "./dist/layout/layered/sides.d.ts",
+      "default": "./dist/layout/layered/sides.js"
+    },
+    "./layout/hops": {
+      "mermaid-source": "./src/layout/hops/index.ts",
+      "types": "./dist/layout/hops/index.d.ts",
+      "default": "./dist/layout/hops/index.js"
+    },
+    "./layout/swimlane": {
+      "mermaid-source": "./src/layout/swimlane/index.ts",
+      "types": "./dist/layout/swimlane/index.d.ts",
+      "default": "./dist/layout/swimlane/index.js"
+    },
+    "./svg": {
+      "mermaid-source": "./src/svg/index.ts",
+      "types": "./dist/svg/index.d.ts",
+      "default": "./dist/svg/index.js"
+    },
+    "./svg/folded": {
+      "mermaid-source": "./src/svg/folded.ts",
+      "types": "./dist/svg/folded.d.ts",
+      "default": "./dist/svg/folded.js"
+    },
+    "./svg/framed": {
+      "mermaid-source": "./src/svg/framed.ts",
+      "types": "./dist/svg/framed.d.ts",
+      "default": "./dist/svg/framed.js"
+    },
+    "./svg/testing": {
+      "mermaid-source": "./src/svg/testing/index.ts",
+      "types": "./dist/svg/testing/index.d.ts",
+      "default": "./dist/svg/testing/index.js"
+    },
+    "./text": {
+      "mermaid-source": "./src/text/index.ts",
+      "types": "./dist/text/index.d.ts",
+      "default": "./dist/text/index.js"
+    },
+    "./text/markdown-warning": {
+      "mermaid-source": "./src/text/markdown-warning.ts",
+      "types": "./dist/text/markdown-warning.d.ts",
+      "default": "./dist/text/markdown-warning.js"
+    },
+    "./text/tags-only": {
+      "mermaid-source": "./src/text/tags-only.ts",
+      "types": "./dist/text/tags-only.d.ts",
+      "default": "./dist/text/tags-only.js"
+    },
+    "./theme": {
+      "mermaid-source": "./src/theme/index.ts",
+      "types": "./dist/theme/index.d.ts",
+      "default": "./dist/theme/index.js"
+    },
+    "./config": {
+      "mermaid-source": "./src/config/index.ts",
+      "types": "./dist/config/index.d.ts",
+      "default": "./dist/config/index.js"
+    },
+    "./limits": {
+      "mermaid-source": "./src/limits/index.ts",
+      "types": "./dist/limits/index.d.ts",
+      "default": "./dist/limits/index.js"
+    },
+    "./timing": {
+      "mermaid-source": "./src/timing/index.ts",
+      "types": "./dist/timing/index.d.ts",
+      "default": "./dist/timing/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

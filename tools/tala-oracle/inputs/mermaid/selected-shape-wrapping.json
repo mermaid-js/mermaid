@@ -1,0 +1,338 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "R",
+      "width": 152,
+      "height": 72,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "S",
+      "width": 179,
+      "height": 72,
+      "topLeft": null,
+      "shapeType": "Oval"
+    },
+    {
+      "id": 3,
+      "d2id": "C",
+      "width": 136,
+      "height": 136,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 4,
+      "d2id": "D",
+      "width": 198,
+      "height": 198,
+      "topLeft": null,
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 5,
+      "d2id": "B",
+      "width": 188,
+      "height": 88,
+      "topLeft": null,
+      "shapeType": "Oval"
+    },
+    {
+      "id": 6,
+      "d2id": "Q",
+      "width": 143,
+      "height": 143,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 7,
+      "d2id": "A",
+      "width": 214,
+      "height": 214,
+      "topLeft": null,
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 8,
+      "d2id": "T",
+      "width": 150,
+      "height": 78,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 9,
+      "d2id": "DC",
+      "width": 176,
+      "height": 176,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 10,
+      "d2id": "DP",
+      "width": 195,
+      "height": 72,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 11,
+      "d2id": "DL",
+      "width": 170,
+      "height": 72,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 12,
+      "d2id": "DCB",
+      "width": 183,
+      "height": 183,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 13,
+      "d2id": "DPB",
+      "width": 205,
+      "height": 88,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 14,
+      "d2id": "DLB",
+      "width": 174,
+      "height": 88,
+      "topLeft": null,
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_R_S_0",
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_R_C_0",
+      "from": 1,
+      "to": 3,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_R_D_0",
+      "from": 1,
+      "to": 4,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "L_S_B_0",
+      "from": 2,
+      "to": 5,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "L_C_Q_0",
+      "from": 3,
+      "to": 6,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "L_D_A_0",
+      "from": 4,
+      "to": 7,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "L_B_T_0",
+      "from": 5,
+      "to": 8,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "L_Q_T_0",
+      "from": 6,
+      "to": 8,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 9,
+      "d2id": "L_A_T_0",
+      "from": 7,
+      "to": 8,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 10,
+      "d2id": "L_R_DC_0",
+      "from": 1,
+      "to": 9,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 11,
+      "d2id": "L_R_DP_0",
+      "from": 1,
+      "to": 10,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 12,
+      "d2id": "L_R_DL_0",
+      "from": 1,
+      "to": 11,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 13,
+      "d2id": "L_DC_DCB_0",
+      "from": 9,
+      "to": 12,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 14,
+      "d2id": "L_DP_DPB_0",
+      "from": 10,
+      "to": 13,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 15,
+      "d2id": "L_DL_DLB_0",
+      "from": 11,
+      "to": 14,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

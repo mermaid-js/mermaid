@@ -1,16 +1,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "rootDir": "./src",
-    "outDir": "./dist",
-    "types": ["vitest/importMeta", "vitest/globals"]
+    "lib": ["ES2022", "DOM"]
   },
-  "include": [
-    "./src/**/*.ts",
-    "./package.json",
-    "src/diagrams/gantt/ganttDb.js",
-    "src/diagrams/git/gitGraphRenderer.js",
-    "src/diagrams/class/classRenderer.js",
-    "src/diagrams/eventmodeling/renderer.js"
-  ]
+  "include": ["src", "scripts"]
 }
