@@ -99,16 +99,16 @@
     "id": "flowchart-cases/mid-line directive 1",
     "inputHash": "sha256:9e7be88218f6ec1f",
     "kind": "model",
-    "reason": "v12's model holds `&y;` for the `#y;` after a `:` in this text and v13's holds `#y;`; the token streams agree. Found when `flowchart-cases.json` came under model parity with the oracle bump, not caused by it. To be triaged in #1655.",
-    "owner": "#1655",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
     "since": "2026-12-03"
   },
   {
     "id": "flowchart-cases/edge text entity 0",
     "inputHash": "sha256:7086832cd6a00c74",
     "kind": "model",
-    "reason": "v12's model holds `&y;` for the `#y;` after a `:` in this text and v13's holds `#y;`; the token streams agree. Found when `flowchart-cases.json` came under model parity with the oracle bump, not caused by it. To be triaged in #1655.",
-    "owner": "#1655",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
     "since": "2026-12-03"
   }
 ]
