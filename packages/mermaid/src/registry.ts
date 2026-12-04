@@ -113,16 +113,15 @@ export interface LayoutLoader {
 }
 
 /**
- * One entry of the discovered list (D166): what a discovery path (Node scan, bundler module,
- * CDN queue) found in one package. Detection order among discovered diagrams is by `package`
- * (code-unit order), never by input order. `plugin` is anything `registerExternalDiagrams`
+ * One entry of the discovered list (D166): one package the CDN queue was given. Discovered
+ * diagrams are detected in the order they were handed over. `plugin` is anything `registerExternalDiagrams`
  * takes (a `plugin: "layout"` manifest too, D177); `layout` registers each of `names` lazily,
  * as `registerLayoutLoaders` does, with the package's config fragment if it has one (D153).
  */
 export type DiscoveredPlugin =
   | {
       readonly kind: 'plugin';
-      /** The npm package name (`@scope/name`), the sort key and the name in warnings. */
+      /** The npm package name (`@scope/name`), the name in warnings. */
       readonly package: string;
       readonly plugin: ExternalDiagram;
     }
@@ -191,6 +190,8 @@ function extensionIdOf(def: ExternalDiagram): string | undefined {
 
 interface Found<T> {
   readonly package: string;
+  /** Its place in the order entries were handed to `registerDiscovered`. */
+  readonly seq: number;
   readonly value: T;
 }
 
@@ -394,25 +395,8 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
   return p;
 }
 
-/** Package-name order, by code unit so it is the same in every locale (R-ARCH-6). */
-function byPackage(a: { readonly package: string }, b: { readonly package: string }): number {
-  if (a.package === b.package) return 0;
-  return a.package < b.package ? -1 : 1;
-}
-
-/** Package-name order, then the entry's own id or name: one package may give several. */
-function byPackageThen(key: (f: never) => string) {
-  return (a: Found<unknown>, b: Found<unknown>): number => {
-    const p = byPackage(a, b);
-    if (p !== 0) return p;
-    const ka = key(a as never);
-    const kb = key(b as never);
-    if (ka === kb) return 0;
-    return ka < kb ? -1 : 1;
-  };
-}
-const byEntryId = byPackageThen((f: Found<Entry>) => f.value.id ?? '');
-const byExtensionId = byPackageThen((f: Found<ExtensionPlugin>) => f.value.id);
+/** The order entries were handed over in, whichever finished registering first. */
+const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number => a.seq - b.seq;
 
 const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -423,16 +407,18 @@ export class Registry {
   private readonly firstPartyNames = new Set<string>();
   /** Explicit `{ replace: true }` registrations, by the first-party id they take over. */
   private readonly replaced = new Map<string, Entry>();
-  /** Discovered diagrams, sorted by package; the first package with an id wins it. */
+  /** Discovered diagrams, in the order handed over; the first one with an id wins it. */
   private discovered: Found<Entry>[] = [];
   /** Explicit diagrams, in call order. */
   private readonly external: Entry[] = [];
   /** Detection order, rebuilt after each registration. */
   private order: Entry[] | undefined;
-  /** Discovered extensions, sorted by package then id. */
+  /** Discovered extensions, in the order handed over. */
   private discoveredExtensions: Found<ExtensionPlugin>[] = [];
   /** Every discovered (package, kind, id or name) seen so far, registered or not. */
   private readonly claimed = new Set<string>();
+  /** How many discovered entries were handed over so far: the next one's `seq`. */
+  private handed = 0;
   /** Explicit extensions, in call order (a repeated id keeps its place). */
   private readonly explicitExtensions: ExtensionPlugin[] = [];
   private readonly plugins = new Map<string, AnyPlugin>();
@@ -516,7 +502,7 @@ export class Registry {
     return hit && !this.external.some((e) => e.id === hit.id) ? hit : undefined;
   }
 
-  /** First-party (replacements in their slot), then discovered by package, then explicit. */
+  /** First-party (replacements in their slot), then discovered as handed over, then explicit. */
   private detectionOrder(): Entry[] {
     if (this.order) return this.order;
     const out: Entry[] = [];
@@ -763,7 +749,7 @@ export class Registry {
     }
   }
 
-  /** Extension hook order (D166): discovered by package then id, then explicit in call order. */
+  /** Extension hook order: discovered as handed over, then explicit in call order. */
   extensions(): ExtensionPlugin[] {
     const explicit = new Set(this.explicitExtensions.map((e) => e.id));
     return [
@@ -773,12 +759,13 @@ export class Registry {
   }
 
   /**
-   * The discovered list (D166): diagrams detected after first-party, in package-name order
-   * whatever the input or batch order; extensions loaded now; layouts registered lazily. Never
-   * throws. Whatever cannot be used gives one `PLUGIN_SKIPPED` warning naming the package: a
-   * first-party id or type, an id or layout name an earlier package holds (also when that package
-   * arrives in a later batch and displaces it), a repeated entry, a bad manifest, a failing
-   * extension entry. A layout package loses only its offending names.
+   * The discovered list: diagrams detected after first-party, in the order they were handed
+   * over (the order of `list`, call after call), whichever entry finishes loading first;
+   * extensions loaded now; layouts registered lazily. Never throws. Whatever cannot be used
+   * gives one `PLUGIN_SKIPPED` warning naming the package: a first-party id or type, an id or
+   * layout name an entry handed over earlier holds (also when that entry registers later and
+   * displaces it), a repeated entry, a bad manifest, a failing extension entry. A layout
+   * package loses only its offending names.
    */
   async registerDiscovered(list: readonly DiscoveredPlugin[]): Promise<SkippedPlugin[]> {
     const warnings: SkippedPlugin[] = [];
@@ -795,19 +782,22 @@ export class Registry {
       if (known.has(key)) throw new TypeError('it was already discovered');
       known.add(key);
     };
-    const sorted = [...list].sort(byPackage);
+    // Taken before the first await, so the order is the one of the calls.
+    const first = this.handed;
+    this.handed += list.length;
     // Every entry resolves at once (extension entries load now), so slow entries share one
-    // wait instead of adding up; they are then applied in package order.
-    const resolved = sorted.map((item) => {
+    // wait instead of adding up; they are then applied in list order.
+    const resolved = list.map((item) => {
       const { package: name, kind } = item as { package?: unknown; kind?: unknown };
       if (kind !== 'plugin' || typeof name !== 'string' || name === '') return undefined;
       const p = this.resolveDiscovered((item as { plugin: ExternalDiagram }).plugin);
       p.catch(() => undefined);
       return p;
     });
-    for (const [i, item] of sorted.entries()) {
+    for (const [i, item] of list.entries()) {
       const { package: name, kind } = item as { package?: unknown; kind?: unknown };
       const pkg = typeof name === 'string' ? name : '';
+      const from = { package: pkg, seq: first + i };
       try {
         if (pkg === '') throw new TypeError('it has no package name');
         if (kind !== 'layout' && kind !== 'plugin')
@@ -818,8 +808,8 @@ export class Registry {
           if (!Array.isArray(item.names as unknown) || item.names.length === 0)
             throw new TypeError('it names no layouts');
           const loaders = item.names.map((n) => ({ ...item, name: n }));
-          this.discoverLayouts(pkg, loaders, known, skip);
-        } else this.discoverPlugin(pkg, (await resolved[i])!, claim, skip, known);
+          this.discoverLayouts(from, loaders, known, skip);
+        } else this.discoverPlugin(from, (await resolved[i])!, claim, skip, known);
       } catch (e) {
         skip(pkg || '(unnamed)', why(e));
       }
@@ -839,15 +829,16 @@ export class Registry {
   }
 
   private discoverPlugin(
-    pkg: string,
+    from: Omit<Found<unknown>, 'value'>,
     r: Resolved | { explicit: string },
     claim: (key: string) => void,
     skip: (pkg: string, reason: string) => void,
     known: Set<string>
   ): void {
+    const pkg = from.package;
     if ('explicit' in r) return void claim(`${pkg}\0extension\0${r.explicit}`);
     if ('layouts' in r) {
-      this.discoverLayouts(pkg, r.layouts, known, skip);
+      this.discoverLayouts(from, r.layouts, known, skip);
       return;
     }
     if ('extension' in r) {
@@ -856,14 +847,14 @@ export class Registry {
       // Registered explicitly while its entry loaded: explicit wins, silently.
       if (this.explicitExtensions.some((e) => e.id === id)) return;
       const owner = this.discoveredExtensions.find((d) => d.value.id === id);
-      if (owner && byPackage(owner, { package: pkg }) < 0)
+      if (owner && owner.seq < from.seq)
         throw new TypeError(`extension "${id}" belongs to "${owner.package}"`);
       if (r.extension.config !== undefined) this.addFragment(r.extension.config);
       if (owner) skip(owner.package, `extension "${id}" belongs to "${pkg}"`);
       this.discoveredExtensions = [
         ...this.discoveredExtensions.filter((d) => d !== owner),
-        { package: pkg, value: r.extension },
-      ].sort(byExtensionId);
+        { ...from, value: r.extension },
+      ].sort(bySeq);
       return;
     }
     const entry = r.diagram;
@@ -872,14 +863,14 @@ export class Registry {
     if (this.firstPartyNames.has(id))
       throw new TypeError(`"${id}" is a first-party diagram id or type`);
     const owner = this.discovered.find((d) => d.value.id === id);
-    if (owner && byPackage(owner, { package: pkg }) < 0)
+    if (owner && owner.seq < from.seq)
       throw new TypeError(`diagram "${id}" belongs to "${owner.package}"`);
-    // A package sorted earlier takes the id over (a later batch, e.g. the CDN queue).
+    // An entry handed over earlier takes the id over when it registers after a later one.
     if (owner) skip(owner.package, `diagram "${id}" belongs to "${pkg}"`);
     this.discovered = [
       ...this.discovered.filter((d) => d !== owner),
-      { package: pkg, value: entry },
-    ].sort(byEntryId);
+      { ...from, value: entry },
+    ].sort(bySeq);
     this.reset(id);
   }
 
@@ -890,11 +881,12 @@ export class Registry {
    * that name replaces it (with its own extension or none).
    */
   private discoverLayouts(
-    pkg: string,
+    from: Omit<Found<unknown>, 'value'>,
     loaders: readonly LayoutLoader[],
     known: Set<string>,
     skip: (pkg: string, reason: string) => void
   ): void {
+    const pkg = from.package;
     const own = loaders.flatMap((l) => [l.config, l.extension?.config]);
     for (const f of new Set(own)) if (f !== undefined) checkFragment(f, THEME_NAMES);
     for (const l of loaders) if (l.extension !== undefined) checkLayoutExtension(l.extension);
@@ -906,7 +898,7 @@ export class Registry {
       else if (known.has(key)) reason = `layout "${name}" was already discovered`;
       else if (FIRST_PARTY_LAYOUTS.has(name) || LAZY_LAYOUTS.has(name))
         reason = `"${name}" is a first-party layout`;
-      else if (owner && byPackage(owner, { package: pkg }) < 0)
+      else if (owner && owner.seq < from.seq)
         reason = `layout "${name}" belongs to "${owner.package}"`;
       if (reason !== undefined) {
         skip(pkg, reason);
@@ -918,7 +910,7 @@ export class Registry {
       if (owner) skip(owner.package, `layout "${name}" belongs to "${pkg}"`);
       this.discoveredLayouts = [
         ...this.discoveredLayouts.filter((d) => d !== owner),
-        { package: pkg, name, value: loader, extension, supports },
+        { ...from, name, value: loader, extension, supports },
       ];
       if (isElkName(name)) this.elkRegistered = true;
       if (!this.layoutLoaders.has(name)) this.forgetLayout(name);

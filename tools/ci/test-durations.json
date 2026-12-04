@@ -1410,7 +1410,6 @@
   "tools/ci/shard.spec.ts": 3,
   "tools/eslint-plugin/rules.spec.ts": 1479,
   "tools/gen-config/src/architecture-config.spec.ts": 2,
-  "tools/gen-config/src/autoload-mirror.spec.ts": 120,
   "tools/gen-config/src/format-matrix.spec.ts": 3,
   "tools/gen-config/src/generate.spec.ts": 560,
   "tools/gen-config/src/migration.spec.ts": 10,

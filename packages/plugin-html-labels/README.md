@@ -1,4 +1,4 @@
-# @mermaid-js/plugin-html-labels (v13 alpha)
+# @mermaid-js/plugin-html-labels
 
 HTML labels for Mermaid v13, as v12 drew them with `htmlLabels: true`: raw HTML in a label is rendered, and a markdown string becomes HTML. Without the plugin, v13 draws every label as SVG text and drops HTML tags other than bold, italic and `<br>`.
 
@@ -14,7 +14,7 @@ Registering the plugin turns HTML labels on. `htmlLabels: false` turns them off,
 
 Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid-v13/blob/mermaid-v13/v13/docs/MIGRATION.md#html-labels).
 
-Install `@mermaid-js/plugin-html-labels@v13-alpha` together with the newest `mermaid@v13-alpha`.
+Install `@mermaid-js/plugin-html-labels@v13-beta` together with the newest `mermaid@v13-beta`.
 
 ## The svg string holds no HTML
 
@@ -48,6 +48,7 @@ Every label goes through [DOMPurify](https://github.com/cure53/DOMPurify) before
 - **Links and images:** `href` passes core's link check (`checkUrl`: relative URLs and `linkSchemes`, http/https/mailto by default, or relative-only under `stricter`). `src` passes core's image check (`checkImageUrl`: relative URLs, `http`/`https` outside `stricter`, and inline raster `data:image/*` for `png`, `jpeg`, `gif`, `webp`; `data:image/svg+xml` is always refused). Refused attributes are stripped with `URL_REFUSED`. Allowed `<img>` sources are preloaded during `prepare()` / `render()` before labels are measured, and images without an explicit `width` attribute or style default to `5 × fontSize` when alone in a label or `width: 100%` beside text (D858). A link that opens a new window gets `rel="noopener noreferrer"`.
 - **Styles:** a `style` attribute is kept, without declarations that position the element or load something (`url(…)`).
 - **Anything else** shaped like a tag, such as `List<T>` or `<iframe>`, is shown as written. `<script>` and `<style>` are dropped with what they hold.
+- **Text shaped like an allowed tag** is read as that tag. `<table data>` becomes an empty `<table>`, and the words are lost. A label whose text becomes an element that draws nothing (no text, no image) warns `HTML_LABEL_EMPTIED`. To show such text as written, escape the brackets: `#lt;table data#gt;`.
 
 Mermaid draws no style sheet. A label takes the font and text colour of the diagram. Its wrapper has the class `html-label` if your page wants to style it, and in node/edge/group diagrams (flowchart, class, state, ER, requirement, architecture, agentflow, block, C4, usecase, mindmap, kanban, ishikawa and eventmodeling) also v12's class: `nodeLabel` for a node's label or a group's, `edgeLabel` for an edge's. Non-graph diagrams and diagram titles have only `html-label`.
 
@@ -58,4 +59,4 @@ Mermaid draws no style sheet. A label takes the font and text colour of the diag
 - Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley diagrams, and much of it in cynefin, gantt, packet and xychart.
 
 > [!WARNING]
-> Alpha: APIs can change between builds. Pin an exact version.
+> APIs can change between builds. Pin an exact version.

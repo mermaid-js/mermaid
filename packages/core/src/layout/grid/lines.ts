@@ -7,8 +7,10 @@
  *   Such a line is open from the box outwards as far as it runs clear of every node and title,
  *   which is as far as a straight run from one of its ports can go;
  * - lanes in the gaps between the boxes of one container, and around its content: in the middle
- *   of each gap and `LANE` px to either side, so that edges that must share a gap do not have
- *   to share a line. A lane is open along its container;
+ *   of each gap, and to either side where the gap leaves `CLEAR` px beside the boxes (up to `LANE`
+ *   px from the middle), plus `OUTER` lanes starting `CLEAR` px outside the content, so that edges
+ *   that must share a gap do not have to share a line and stay clear of arrowheads. A lane is open
+ *   along its container;
  * - lanes between boxes that share a row or a column of their container, as the items stacked in
  *   one cell do, open along that row or column and outwards from it like a box's lines;
  * - a lane on each side of a group's title, through the group and outwards from it.
@@ -17,17 +19,28 @@
  *
  * v12's router (develop a9d92c6abe, `layout-algorithms/grid/routerTopology.ts`, by timmy-wright)
  * builds a sparse visibility graph per container; the lines that are open here are the ones such
- * a graph has, and the lane distance and the corner clearance are v12's.
+ * a graph has. `CORNER` and inter-lane `LANE` are v12's; box clearance (`CLEAR`, #9035) is wider
+ * so routes parallel to a node border stay clear of arrowheads and rounded corners.
  */
 import type { Rect } from './edges.ts';
 import type { Scene } from './scene.ts';
 
 /** How far a port keeps from the corners of its box (v12's `ROUTE_CLEARANCE_PX`). */
 export const CORNER = 6;
+/**
+ * The least distance a lane beside a box keeps from the box border (#9035): clears the default
+ * arrowheads (14.5 px point, 17.15 px circle) with room for a full default 5 px rounded corner arc
+ * (which caps at 0.75 of the remaining end run after 13.5 px trim).
+ */
+const CLEAR = 22;
+/**
+ * The least length of a route's first and last run before `COST.stub` applies (#9035): clears all
+ * default arrowheads while allowing a tight container's `GUTTER - CORNER` (18 px) fallback lane
+ * to stay inside the group when `containerPadding` is 0.
+ */
+export const STUB = 18;
 /** Between two lanes of one gap. */
 const LANE = 12;
-/** The least distance between a lane and the boxes beside its gap. */
-const LANE_ROOM = 8;
 /** Lanes around a container's content. */
 const OUTER = 2;
 /** Between two slots of one side (v12's `LANE_SEPARATION_PX`). */
@@ -70,15 +83,32 @@ export function merged(spans: readonly (readonly [number, number])[]): [number, 
 }
 
 /**
- * The lanes of the gap from `lo` to `hi`: its middle, and one to either side where it is wide
- * and the lines are not `coarse`.
+ * The lanes of the gap from `lo` to `hi`: its middle, and one to either side (at least `SLOT`
+ * from the middle, up to `LANE`) where the gap still leaves `CLEAR` px beside both boxes and the
+ * lines are not `coarse`.
  */
 function lanes(lo: number, hi: number, coarse: boolean): number[] {
   const half = (hi - lo) / 2;
   if (half <= 0) return [];
-  return !coarse && half - LANE >= LANE_ROOM
-    ? [lo + half - LANE, lo + half, lo + half + LANE]
-    : [lo + half];
+  const off = Math.min(LANE, half - CLEAR);
+  return !coarse && off >= SLOT ? [lo + half - off, lo + half, lo + half + off] : [lo + half];
+}
+
+/**
+ * Outer lanes on one side (`dir` is `-1` below `edge`, `1` above it), starting `CLEAR` px out and
+ * inside `limit` if set. In a tight container (`limit` closer than `CLEAR + CORNER`, e.g.
+ * `containerPadding: 0` with `GUTTER = 24`), falls back to a single lane at `bound` when `bound`
+ * is at least `LANE`.
+ */
+function outerLanes(edge: number, dir: -1 | 1, limit: number | undefined, count: number): number[] {
+  const bound = limit === undefined ? Infinity : (limit - edge) * dir - CORNER;
+  const out: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const off = CLEAR + k * LANE;
+    if (off <= bound) out.push(edge + dir * off);
+    else if (k === 0 && bound >= LANE) out.push(edge + dir * bound);
+  }
+  return out;
 }
 
 /**
@@ -97,12 +127,11 @@ function gapLanes(
   if (m.length === 0) return;
   const at: number[] = [];
   for (let i = 1; i < m.length; i++) at.push(...lanes(m[i - 1]![1], m[i]![0], coarse));
-  for (let k = 1; k <= (coarse ? 1 : OUTER); k++) {
-    const lo = m[0]![0] - k * LANE;
-    const hi = m[m.length - 1]![1] + k * LANE;
-    if (!limit || lo >= limit[0] + CORNER) at.push(lo);
-    if (!limit || hi <= limit[1] - CORNER) at.push(hi);
-  }
+  const count = coarse ? 1 : OUTER;
+  at.push(
+    ...outerLanes(m[0]![0], -1, limit?.[0], count),
+    ...outerLanes(m[m.length - 1]![1], 1, limit?.[1], count)
+  );
   for (const v of at)
     out.push({
       upright: axis === 'x',

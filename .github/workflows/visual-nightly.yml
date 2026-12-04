@@ -7,8 +7,16 @@ name: Nightly visual baseline
 # Report only: a difference waits in Argos for a maintainer to look at and fails nothing here.
 # Also runs on demand.
 on:
+  # D880: in mermaid-js/mermaid this schedule fires nothing, because GitHub runs schedules only
+  # from the default branch, `develop`. There `v13-nightlies.yml` starts this workflow on
+  # mermaid-v13 at the same time, as a workflow_dispatch run. Keep the two crons in step. The
+  # push trigger runs it once whenever this file changes on mermaid-v13, which is what
+  # registers it with GitHub so that the dispatch can find it.
   schedule:
     - cron: '53 3 * * *'
+  push:
+    branches: [mermaid-v13]
+    paths: [.github/workflows/visual-nightly.yml]
   workflow_dispatch:
 
 permissions:

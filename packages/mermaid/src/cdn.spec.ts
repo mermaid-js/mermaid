@@ -123,14 +123,18 @@ describe('globalThis.mermaidPlugins (D167)', () => {
     }
   });
 
-  it('warns when an entry has no package name, and orders it by its id', async () => {
+  it('takes an entry with no package name without a console warning; its id names it', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      const scope = { mermaidPlugins: [textDiagram('nopkg', 'nopkg')] };
+      const scope = { mermaidPlugins: [textDiagram('nopkg', 'nopkg'), textDiagram('pie', 'pie')] };
       const api = createMermaid();
       connectPluginQueue(api, scope);
-      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"nopkg" has no "package"/));
-      expect((await api.render('n', 'nopkg x')).svg).toContain('nopkg: x');
+      const r = await api.render('n', 'nopkg x');
+      expect(r.svg).toContain('nopkg: x');
+      expect(r.warnings).toEqual([
+        expect.objectContaining({ code: 'PLUGIN_SKIPPED', package: 'pie' }),
+      ]);
+      expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();
     }
@@ -152,14 +156,39 @@ describe('globalThis.mermaidPlugins (D167)', () => {
     }
   });
 
-  it('detects queued diagrams by package name, whatever the push order (D166)', async () => {
+  it('detects queued diagrams in the order the page queued them, not by package name', async () => {
     const scope: { mermaidPlugins?: unknown[] } = {
-      mermaidPlugins: [{ ...textDiagram('zz', 'same'), package: 'zz-plugin' }],
+      mermaidPlugins: [
+        { ...textDiagram('zz', 'same'), package: 'zz-plugin' },
+        { ...textDiagram('mm', 'same'), package: 'mm-plugin' },
+      ],
     };
     const api = createMermaid();
     connectPluginQueue(api, scope);
     scope.mermaidPlugins!.push({ ...textDiagram('aa', 'same'), package: 'aa-plugin' });
-    expect((await api.render('s', 'same x')).diagramType).toBe('aa');
+    expect((await api.render('s', 'same x')).diagramType).toBe('zz');
+    // An API object connected later takes the entries in the same order.
+    const second = createMermaid();
+    connectPluginQueue(second, scope);
+    expect((await second.render('s', 'same x')).diagramType).toBe('zz');
+  });
+
+  it('runs queued extensions in queue order when the first one loads slower', async () => {
+    const scope: { mermaidPlugins?: unknown[] } = {};
+    const api = createMermaid();
+    connectPluginQueue(api, scope);
+    const ran: string[] = [];
+    const entry = (id: string, wait: Promise<void>) => ({
+      package: `${id}-pkg`,
+      manifest: { plugin: 'extension', id, entry: './index.js', export: 'plugin' },
+      load: () => wait.then(() => ({ plugin: { id, postRender: () => void ran.push(id) } })),
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    scope.mermaidPlugins!.push(entry('zz-slow', gate), entry('aa-fast', Promise.resolve()));
+    setTimeout(release, 5);
+    expect((await api.render('q', FLOW)).warnings).toEqual([]);
+    expect(ran).toEqual(['zz-slow', 'aa-fast']);
   });
 
   it('takes a layout entry and skips a bad entry with a warning, never throwing', async () => {
@@ -196,7 +225,10 @@ describe('the plugin queue under bad plugins (D167)', () => {
     scope.mermaidPlugins!.push(stuck('never'), textDiagram('fine', 'fine'));
     const r = await api.render('f', 'fine ok');
     expect(r.svg).toContain('fine: ok');
-    expect(r.warnings).toEqual([expect.objectContaining({ code: 'PLUGIN_DISCOVERY_FAILED' })]);
+    expect(r.warnings).toEqual([
+      expect.objectContaining({ code: 'PLUGIN_SKIPPED', package: 'never' }),
+    ]);
+    expect(r.warnings[0]!.message).toMatch(/did not finish within 30 ms/);
     // Later renders do not wait again.
     const t = Date.now();
     expect((await api.render('g', FLOW)).warnings).toEqual([]);

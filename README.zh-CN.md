@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Mermaid v13 是对 Mermaid 的重写，本仓库的代码目录结构已经改变。** 原来的一个包现在拆分为 `packages/` 下的多个包。旧的 fork、分支和 pull request 所涉及的文件已经移动。Pull request 仍然提交到 `develop` 分支。[了解改动内容以及如何查找文件](#mermaid-v13代码位置已调整)。
+
 <p align="center">
 <img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/docs/public/favicon.svg" height="150">
 </p>
@@ -24,6 +27,19 @@ Mermaid
 <p align="center">
 尝试未来版本的实时编辑器预览: <a href="https://develop.git.mermaid.live/" title="尝试来自develop分支的mermaid版本。">Develop</a> | <a href="https://next.git.mermaid.live/" title="尝试来自next分支的mermaid版本。">Next</a>
 </p>
+
+## Mermaid v13：代码位置已调整
+
+Mermaid v13 是对 Mermaid 的重写，其代码现已位于本仓库中。它接受与 v12 相同的图表语法。它在渲染时不依赖浏览器 DOM，因此可以在 Node、Deno、Web Worker 和浏览器中运行，并且相同的输入总是得到相同的输出。
+
+仓库的目录结构也随之改变。以前代码集中在 `packages/mermaid` 这一个包中，现在拆分为 `packages/` 下的多个包：`core`、每种图表类型各一个 `diagram-<type>` 包，以及可选的插件和布局引擎。如果你有在此之前创建的 fork、分支或尚未合并的 pull request，其中涉及的文件已经移动。
+
+- [仓库结构](./packages/docs/community/repo-layout.md)：每个目录的用途（英文）
+- [架构](./packages/docs/community/architecture.md)：图表如何从文本变为输出（英文）
+- [贡献指南](./packages/docs/community/contributing.md)：如何搭建环境、需要运行哪些检查、如何提交 pull request（英文）
+- [插件开发指南](./packages/docs/community/plugin-makers-guide.md)：如何添加自己的图表类型、布局引擎或扩展（英文）
+
+Pull request 仍然提交到 `develop` 分支。安装 v13 的方法见 [`mermaid` 包的 README](./packages/mermaid/README.md)。欢迎在[这个讨论](https://github.com/orgs/mermaid-js/discussions/8685)中提问和反馈。
 
 <br>
 <br>

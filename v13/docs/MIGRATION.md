@@ -106,23 +106,28 @@ run. Each path below loads only the detector up front and the diagram itself on 
 | --- | --- | --- |
 | Node, SSR | Register each plugin, or add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns | D585, D589, D590 |
 | Bundlers | Register each plugin in code: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`, extensions such as `@mermaid-js/plugin-interactions` too. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. `@mermaid-js/bundler-plugin` is retired: remove it from your build config | D585, D586 |
-| CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), so it orders as in an npm install; without `package` mermaid warns. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
+| CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), which names it in warnings; without `package` its id does. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
-- **Turning it off:** `initialize({ discovery: false })` ignores the `mermaid/discovered` list,
-  which nothing fills since the bundler plugin is retired. Like `cdnBase`, `discovery` is
-  integrator-only.
-- **Discovery runs on the first `render`, `prepare`, `parse` or `preload`.** `renderSync`,
-  `detectType` and `supportsFormat` do not wait for it: `await mermaid.preload()` first. A
-  render waits for a plugin that is still loading for a limited time (5 s), then goes on with a
-  `PLUGIN_DISCOVERY_FAILED` warning; the plugin works on later renders once it has loaded.
-- **Order (D166).** First-party types always win: a discovered package that claims a first-party
-  id or type (`flowchart`, `pie`, …) is skipped with a warning. Replacing one takes
+- **No `discovery` key, no `mermaid/discovered`, no `mermaid/node-scan`.** The alphas had them;
+  they are removed. `discovery` in a config is an unknown key like any other. The scan is in
+  `@mermaid-js/plugin-autoload`.
+- **A CDN plugin still loading.** `renderSync`, `detectType` and `supportsFormat` do not wait
+  for a queued plugin that is still loading: `await mermaid.preload()` first. A render waits
+  for it for a limited time (5 s), then goes on with a `PLUGIN_SKIPPED` warning that names the
+  package; the plugin works on later renders once it has loaded.
+- **Order (D166, D588).** First-party types always win: a CDN-queue package that claims a
+  first-party id or type (`flowchart`, `pie`, …) is skipped with a warning. Replacing one takes
   `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
-  first-party ones, sorted by package name, then the explicitly registered ones in call order.
-  An explicitly registered id wins over a discovered one, with no warning.
+  first-party ones: the CDN queue's in the order the page queued them, then the explicitly
+  registered ones in call order. An explicitly registered id wins over a queued one, with no
+  warning.
 - **Extensions too (D169, D590).** `@mermaid-js/plugin-interactions` turns click callbacks on
   once it is registered (in Node, `@mermaid-js/plugin-autoload` can register it). Diagram text
   still cannot enable it.
+- **CDN plugins that overlap (D883).** Queued plugins are tried in the order their scripts push
+  themselves, and the first one queued keeps an id two of them claim. If two of your plugins
+  match the same text or claim one id, load their scripts without `async`, so the order is the
+  one your page writes.
 - First-party diagram types need none of this: `mermaid` depends on every
   `@mermaid-js/diagram-*` package and bundlers split them per type (R-PLUG-4).
 - **The `mermaid` CLI** registers a plugin with `--plugin <package>`, and every plugin your
@@ -1102,6 +1107,7 @@ await mermaid.registerExternalDiagrams([htmlLabels]);
 | `htmlLabels` true by default in flowcharts, false in class diagrams | On for every type once the plugin is registered. `htmlLabels: false` turns it off, as do `flowchart.htmlLabels` and `class.htmlLabels`, whatever type is drawn; the plugin's own key is `html.labels` | D696 |
 | The svg string held the `<foreignObject>` labels | The svg string holds a placeholder for each label and no HTML, so it is still safe to insert with no sanitizer. `run()` and `mount()` swap the labels in. A page that inserts the string itself calls `result.bindFunctions(el)`, as v12 pages did for click callbacks, or `mountHtmlLabels(el)` for a stored string | D694, D697 |
 | Any HTML that DOMPurify's defaults let through, with `dompurifyConfig` to change them | A fixed list of text, list, table, link and image elements, sanitised by DOMPurify, which cannot be turned off or configured. Link `href` passes `checkUrl` (`linkSchemes`, relative-only under `stricter`) and image `src` passes `checkImageUrl` (`http`/`https` outside `stricter`, relative, and raster `data:image/*` for png, jpeg, gif and webp; `data:image/svg+xml` is always refused with `URL_REFUSED`). A `style` attribute loses declarations that position the element or load something (`url(…)`). Other HTML tags, and text shaped like one (`List<T>`), are shown as written; `<script>` and `<style>` are dropped with what they hold | D694, D854 |
+| Text shaped like an allowed tag (`<table data>`) became that element with no warning | The same, and a label whose text becomes an element that draws nothing warns `HTML_LABEL_EMPTIED`. `#lt;` and `#gt;` show the brackets as text | #8989 |
 | `securityLevel` decided what HTML a label kept | The plugin's list decides it, at every level. `stricter` limits links and image sources to relative ones (plus raster `data:image/*` images), as it does for core's links | D694, D854 |
 | v12 always ran with a DOM | Browser only. Without a DOM, in a deterministic render and in text output the labels are SVG text, as without the plugin | D697 |
 | Math and `fa:` icons inside HTML labels | A label with `$$…$$` or `fa:…` stays an SVG label, drawn by the math and icons plugins; its other tags are drawn as written text, as without the plugin | D697, #1440 |
