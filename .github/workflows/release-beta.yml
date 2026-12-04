@@ -101,14 +101,20 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           GATE_REASON: ${{ inputs.gate_reason }}
+        # pipefail: without it `tee` hides a failed publish, and the tag step then tags versions
+        # that are not on npm (the first beta's `mermaid` E403). The summary is written either way.
         run: |
+          set -o pipefail
+          status=0
           # shellcheck disable=SC2086 # DRY_RUN is empty or one flag
           pnpm release:publish --target public --no-provenance --skip-gate "$GATE_REASON" $DRY_RUN \
-            | tee "$RUNNER_TEMP/publish.log"
+            | tee "$RUNNER_TEMP/publish.log" || status=$?
           {
             echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag v13-beta'))"
             grep -E '^(published|would publish|already published):' "$RUNNER_TEMP/publish.log" | sed 's/^/- /'
+            [ "$status" -eq 0 ] || echo "**The publish failed (exit $status); see the log. Nothing was tagged.**"
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - name: Tag the released versions
         if: ${{ !inputs.dry_run }}
         env:

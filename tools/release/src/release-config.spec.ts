@@ -134,6 +134,13 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
     expect(tag.run).toMatch(/git ls-remote --exit-code --tags origin/);
   });
 
+  it('fails the publish step when release:publish fails, so nothing is tagged (pipefail)', () => {
+    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
+    expect(publish).toMatch(/^set -o pipefail$/m);
+    expect(publish).toMatch(/\| tee "\$RUNNER_TEMP\/publish\.log" \|\| status=\$\?/);
+    expect(publish.trim().split('\n').at(-1)).toBe('exit "$status"');
+  });
+
   it('pushes and tags only outside a dry run, and the publish honours it', () => {
     expect(r.steps[at(/git push origin HEAD/)]!.if).toContain('!inputs.dry_run');
     expect(r.steps[at(/pnpm changeset tag/)]!.if).toContain('!inputs.dry_run');
