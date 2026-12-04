@@ -183,6 +183,7 @@ export const getArchitectureDirectionAlignment = function (
 };
 
 export interface ArchitectureStyleOptions {
+  background?: string;
   archEdgeColor: string;
   archEdgeArrowColor: string;
   archEdgeWidth: string;

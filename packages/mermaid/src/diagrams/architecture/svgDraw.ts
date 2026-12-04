@@ -285,7 +285,13 @@ export const drawServices = async function (
     const iconSize = db.getConfigField('iconSize');
 
     if (service.title) {
-      const textElem = serviceElem.append('g');
+      const textElem = serviceElem
+        .append('g')
+        .attr('class', 'architecture-service-label')
+        .attr('dy', '1em')
+        .attr('alignment-baseline', 'middle')
+        .attr('dominant-baseline', 'middle')
+        .attr('text-anchor', 'middle');
       await createText(
         textElem,
         service.title,
@@ -293,15 +299,10 @@ export const drawServices = async function (
           useHtmlLabels: false,
           width: iconSize * 1.5,
           classes: 'architecture-service-label',
+          addSvgBackground: true,
         },
         config
       );
-
-      textElem
-        .attr('dy', '1em')
-        .attr('alignment-baseline', 'middle')
-        .attr('dominant-baseline', 'middle')
-        .attr('text-anchor', 'middle');
 
       textElem.attr('transform', 'translate(' + iconSize / 2 + ', ' + iconSize + ')');
     }
