@@ -62,6 +62,7 @@ To add an integration to this list, see the [Integrations - create page](./integ
 - [JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
+- [Markdown Mermaid AI](https://apps.microsoft.com/detail/9PLS9WTF9HDS) - Windows Markdown editor with live Mermaid preview and export to PNG, PDF and Word; optional add-ons for a visual diagram builder and on-device AI diagram generation. ✅
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
 - [Joplin](https://joplinapp.org) ✅
 - [LiveBook](https://livebook.dev) ✅
