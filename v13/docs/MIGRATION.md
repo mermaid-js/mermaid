@@ -123,6 +123,10 @@ run. Each path below loads only the detector up front and the diagram itself on 
 - **Extensions too (D169, D590).** `@mermaid-js/plugin-interactions` turns click callbacks on
   once it is registered (in Node, `@mermaid-js/plugin-autoload` can register it). Diagram text
   still cannot enable it.
+- **CDN plugins that overlap (D883).** Queued plugins are tried in the order their scripts push
+  themselves, and the first one queued keeps an id two of them claim. If two of your plugins
+  match the same text or claim one id, load their scripts without `async`, so the order is the
+  one your page writes.
 - First-party diagram types need none of this: `mermaid` depends on every
   `@mermaid-js/diagram-*` package and bundlers split them per type (R-PLUG-4).
 - **The `mermaid` CLI** registers a plugin with `--plugin <package>`, and every plugin your
