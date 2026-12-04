@@ -35,8 +35,10 @@ const RE_WRITTEN_BREAK = /\$\$[\s\S]*?\$\$|\\n/gi;
 const RE_BLANK_LINES = /\n\s*\n/g;
 const RE_BR = /^<br\s*\/?>$/i;
 // A label without these is read as written: no markdown string (its backtick), written break
-// (its backslash), blank line, or blank or `<br>` at its end.
-const RE_READ = /[`\\\n]|[\0- >]$/;
+// (its backslash) or blank line, and (`RE_END`, on its last character) no blank or `<br>` at its
+// end. Two patterns: as one, `[\0- >]$` was tried at every character.
+const RE_READ = /[`\\\n]/;
+const RE_END = /[\0- >]/;
 
 /** `text` without the blanks and `<br>`s at its end. */
 export function withoutEndBreaks(text: string): string {
@@ -67,10 +69,13 @@ export function labelSource(
   options?: LabelSourceOptions,
   config?: LabelConfig
 ): LabelSource {
-  const quoted = options?.markdown ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
+  const read = RE_READ.test(label) || RE_END.test(label.slice(-1));
+  // A markdown string has backticks, so a label with nothing to read is none.
+  const quoted =
+    options?.markdown || !read ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
   return {
     // Blank lines between written lines go.
-    text: RE_READ.test(label)
+    text: read
       ? withoutEndBreaks(
           (quoted ?? label)
             .replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'))
