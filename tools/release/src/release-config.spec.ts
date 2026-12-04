@@ -98,8 +98,8 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
 });
 
 describe('release workflow (R-REL-2, R-REL-3)', () => {
-  it('runs on every push to mermaid-v13, one release at a time', () => {
-    expect(workflow.on.push.branches).toEqual(['mermaid-v13']);
+  it('runs on every push to mermaid-v13 or develop, one release at a time (D885)', () => {
+    expect(workflow.on.push.branches).toEqual(['mermaid-v13', 'develop']);
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
   });
 
@@ -182,7 +182,7 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
       /pnpm release:sync-version/,
       /pnpm build/,
       /pnpm release:rehearse/,
-      /git push origin HEAD:mermaid-v13/,
+      /git push origin HEAD:"\$GITHUB_REF_NAME"/,
       /pnpm release:publish --target public/,
       /pnpm changeset tag/,
     ].map(at);
@@ -232,9 +232,13 @@ describe('workflow branches (R-REL-1)', () => {
   const argosUpload = (name: string) =>
     wf(name).jobs.visual!.steps.find((s) => (s.run ?? '').includes('argos-upload.sh'));
 
-  it('compares Argos screenshots with the mermaid-v13 baseline', () => {
-    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('mermaid-v13');
-    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('mermaid-v13');
+  it('compares Argos screenshots with the baseline of the v13 branch the run is on (D885)', () => {
+    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe(
+      "${{ (github.ref_name == 'develop' || github.base_ref == 'develop') && 'develop' || 'mermaid-v13' }}"
+    );
+    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe(
+      "${{ github.ref_name == 'develop' && 'develop' || 'mermaid-v13' }}"
+    );
   });
 
   it('runs two fixture tiers on a PR and every tier at night, as two Argos builds (D631)', () => {

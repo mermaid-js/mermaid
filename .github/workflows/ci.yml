@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [mermaid-v13]
+    branches: [mermaid-v13, develop]
   merge_group:
   pull_request:
   workflow_dispatch:
@@ -455,13 +455,14 @@ jobs:
           # 'true' or 'false', never empty: the CLI reads anything but 'false' as true.
           ARGOS_SUBSET: ${{ steps.scope.outputs.mode == 'subset' }}
           # D881: v13 shares v12's Argos project, mermaid/mermaid, and is kept apart from v12 by
-          # its reference branch, mermaid-v13. ARGOS_TOKEN_V13 is a token of that project made for
+          # its reference branch: mermaid-v13, or develop for a run on or into develop (D885), which
+          # becomes the v13 branch. ARGOS_TOKEN_V13 is a token of that project made for
           # v13. Empty on forks; Argos then falls back to tokenless upload, and ARGOS_PROJECT
           # names the project, because the old v13 project (atlantians/mermaid-v13) is linked to
           # this repository too.
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
           ARGOS_PROJECT: mermaid/mermaid
-          ARGOS_REFERENCE_BRANCH: mermaid-v13
+          ARGOS_REFERENCE_BRANCH: ${{ (github.ref_name == 'develop' || github.base_ref == 'develop') && 'develop' || 'mermaid-v13' }}
           ARGOS_PARALLEL_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
         # In parts: one upload of this many screenshots is too large for Argos to accept. The
         # version line is for the log, and it is where knip sees that @argos-ci/cli is used.

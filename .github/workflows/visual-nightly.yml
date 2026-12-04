@@ -15,7 +15,7 @@ on:
   schedule:
     - cron: '53 3 * * *'
   push:
-    branches: [mermaid-v13]
+    branches: [mermaid-v13, develop]
     paths: [.github/workflows/visual-nightly.yml]
   workflow_dispatch:
 
@@ -55,7 +55,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
-          ARGOS_REFERENCE_BRANCH: mermaid-v13
+          ARGOS_REFERENCE_BRANCH: ${{ github.ref_name == 'develop' && 'develop' || 'mermaid-v13' }}
           ARGOS_BUILD_NAME: nightly
           # D703: compared with the last approved nightly and never auto-approved. In CI mode,
           # Argos approved every build on mermaid-v13 by itself, so nightly differences went

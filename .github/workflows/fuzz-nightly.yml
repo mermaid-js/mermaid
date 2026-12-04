@@ -16,7 +16,7 @@ on:
   schedule:
     - cron: '41 2 * * *'
   push:
-    branches: [mermaid-v13]
+    branches: [mermaid-v13, develop]
     paths: [.github/workflows/fuzz-nightly.yml]
   workflow_dispatch:
     inputs:
