@@ -39,7 +39,7 @@
     "@mermaid-js/diagram-flowchart": "workspace:*",
     "@mermaid-js/language-service": "workspace:*",
     "@mermaid-js/language-service-codemirror": "workspace:*",
-    "@types/node": "^22.19.21",
+    "@types/node": "^22.20.7",
     "monaco-editor": "^0.57.0",
     "tsx": "^4.20.6"
   }
