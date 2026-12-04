@@ -16,7 +16,11 @@ export const applitoolsBatch = (
   return { id: `mermaid-batch-${runId}-${name}`, name };
 };
 
-/** Test name within the batch: fixture base name, or the title path without the spec-file prefix. */
+/**
+ * Test name: the fixture's path under `diagrams/` (Applitools keys a baseline by app and test
+ * name, not by batch, and base names repeat across folders, D886), or the title path without the
+ * spec-file prefix.
+ */
 export const applitoolsTestName = (
   name: string,
   specRelPath: string,
@@ -24,7 +28,7 @@ export const applitoolsTestName = (
 ): string => {
   const segments = screenshotPath?.split('/') ?? [];
   if (segments.length > 1) {
-    return segments[segments.length - 1];
+    return segments[0] === 'diagrams' ? segments.slice(1).join('/') : segments.join('/');
   }
   const specPrefix = `${specRelPath.replace(/\s+/g, '-')}-`;
   return name.startsWith(specPrefix) ? name.slice(specPrefix.length) : name;

@@ -34,5 +34,7 @@ describe('preview packages (D886)', () => {
     expect(JSON.stringify(manifest.exports)).not.toContain('mermaid-source');
     expect(existsSync(join(dirs[0]!, 'dist', 'index.js'))).toBe(true);
     expect(existsSync(join(dirs[0]!, 'LICENSE'))).toBe(true);
+    // A second run into the same directory would leave stale files behind.
+    expect(() => previewDirectories(fake, out)).toThrow(/not empty/);
   });
 });

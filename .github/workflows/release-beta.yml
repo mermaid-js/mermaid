@@ -12,7 +12,7 @@
 # keeps its name, npm-alpha, so that its secrets stay where they are.
 #
 # Maintainer setup:
-#   environment npm-alpha     restrict to branches mermaid-v13 and develop; add required reviewers
+#   environment npm-alpha     restrict to develop, where betas go out (D886); add required reviewers
 #                             to approve each release before it starts
 #   secret NPM_TOKEN          (in npm-alpha) granular npm token that may publish `mermaid` and
 #                             `@mermaid-js/*`, without 2FA prompts

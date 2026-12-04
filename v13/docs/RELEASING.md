@@ -245,9 +245,9 @@ The workflow was built while the repository was private: it publishes without pr
 
 One-time setup:
 
-- **Environment `npm-alpha`** (the name is kept from the alphas, so its secrets stay put): restrict it to branch `mermaid-v13`. Add required reviewers if each release should be approved before it starts.
+- **Environment `npm-alpha`** (the name is kept from the alphas, so its secrets stay put): restrict it to branch `develop`, where the betas are released (`.changeset/config.json` `baseBranch`, D886); keep `mermaid-v13` allowed until the switch. Add required reviewers if each release should be approved before it starts.
 - **Secret `NPM_TOKEN`, in that environment:** the [npm release token](#npm-release-token).
-- **Secret `RELEASE_BOT_TOKEN`, in that environment too:** a token allowed to push to the protected `mermaid-v13` branch. Keep it out of the repository secrets: in `mermaid-js/mermaid` every writer's branch workflow can read those. A ruleset cannot exempt a single user, so the token's account goes in a team (or the token is a GitHub App's) on the ruleset's bypass list. Without the token, the run uses the workflow's own token, which only works while the branch accepts its pushes.
+- **Secret `RELEASE_BOT_TOKEN`, in that environment too:** a token allowed to push to the protected `develop` branch. Keep it out of the repository secrets: in `mermaid-js/mermaid` every writer's branch workflow can read those. A ruleset cannot exempt a single user, so the token's account goes in a team (or the token is a GitHub App's) on the ruleset's bypass list. Without the token, the run uses the workflow's own token, which only works while the branch accepts its pushes.
 
 ### Example: a flowchart fix
 

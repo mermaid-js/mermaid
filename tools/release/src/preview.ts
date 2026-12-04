@@ -8,13 +8,16 @@
  * `@mermaid-js/core`, not npm's.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { packAll } from './publish.ts';
 
 /** Packs the workspace under `root` and unpacks each package into `outDir/<n>`; returns the directories. */
 export function previewDirectories(root: string, outDir: string): string[] {
+  // A reused directory would keep files a package no longer ships, and stale package folders.
+  if (existsSync(outDir) && readdirSync(outDir).length > 0)
+    throw new Error(`${outDir} is not empty; give release:preview a new or empty directory`);
   const tarballs = mkdtempSync(join(tmpdir(), 'mermaid-preview-'));
   // Any version: a preview is addressed by its commit, not by its version.
   const packed = packAll(root, { target: 'public', outDir: tarballs, requirePrerelease: false });

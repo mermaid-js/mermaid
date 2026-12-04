@@ -61,8 +61,11 @@ function firstStatement(code: string): string {
   return body.split('\n').find((line) => line.trim() && !line.trim().startsWith('%%')) ?? '';
 }
 
-/** Fences tagged with another language (yaml, js, ...) are not diagrams. */
-const DIAGRAM_FENCE_LANGUAGES = new Set(['', 'mermaid', 'mmd']);
+/**
+ * Fences tagged with another language (yaml, js, ...) are not diagrams. `text` is: the issue
+ * forms (`render: text`) put the diagram source in a `text` fence.
+ */
+const DIAGRAM_FENCE_LANGUAGES = new Set(['', 'mermaid', 'mmd', 'text']);
 
 /** Labels for every diagram type found in the fenced code blocks of `text`. */
 export function detectLabels(config: TriageConfig, text: string | null | undefined): string[] {

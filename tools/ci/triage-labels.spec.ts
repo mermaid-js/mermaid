@@ -54,6 +54,11 @@ describe('triage labels (D886)', () => {
     expect(detectLabels(config, '```yaml\nblock: x\n```')).toEqual([]);
   });
 
+  it('reads the diagram source an issue form submits in a text fence', () => {
+    const body = '### Diagram source\n\n```text\nflowchart LR\n  A --> B\n```\n\n### Expected\n\nx';
+    expect(detectLabels(config, body)).toEqual(['Graph: Flow']);
+  });
+
   it('returns nothing without a recognised diagram', () => {
     expect(detectLabels(config, 'The graph looks wrong.')).toEqual([]);
     expect(detectLabels(config, null)).toEqual([]);

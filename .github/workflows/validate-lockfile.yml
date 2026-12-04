@@ -36,7 +36,8 @@ jobs:
 
           # 2) Lockfile only changes when a package.json or pnpm-workspace.yaml (overrides,
           #    patched dependencies) changes
-          git diff --name-only "$GITHUB_BASE_SHA" "$GITHUB_HEAD_SHA" > changed.txt
+          # From the merge base: a manifest change on the base branch alone does not count.
+          git diff --name-only "$GITHUB_BASE_SHA...$GITHUB_HEAD_SHA" > changed.txt
           if grep -q '^pnpm-lock.yaml$' changed.txt && ! grep -q -e 'package.json' -e '^pnpm-workspace.yaml$' changed.txt; then
             # shellcheck disable=SC2016 # backticks are Markdown, not command substitution
             issues+=('- `pnpm-lock.yaml` changed without any `**/package.json` or `pnpm-workspace.yaml` modification')
