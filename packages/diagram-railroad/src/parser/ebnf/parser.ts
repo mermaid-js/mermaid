@@ -14,25 +14,19 @@
  * (trimmed). The exception `A - B` is v12's `sequence[A, terminal('-'), B]`.
  */
 import { ExpectedTable, Kind } from '@mermaid-js/core/parser-kit';
-import { RailroadParser, RULE_START } from '../parser.ts';
+import { NotationParser } from '../notation.ts';
+import { RULE_START } from '../parser.ts';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { RailroadParseOptions } from '../parser.ts';
-import { specialValue, stringValue } from '../convert.ts';
+import { specialValue } from '../convert.ts';
 import { T } from '../tokens.ts';
-import { choice, leaf, optional, repetition, sequence } from '../tree.ts';
+import { choice, leaf, sequence } from '../tree.ts';
 import type { Draft } from '../tree.ts';
 
 const OPENERS = [T.LParen, T.LBracket, T.LBrace];
 const PRIMARY = [T.String, T.Id, T.Special, ...OPENERS];
 const POSTFIX = [T.Question, T.Star, T.Plus, T.Minus];
 const AFTER_TERM = [...POSTFIX, T.Comma, ...PRIMARY, T.Pipe];
-
-/** Each opener's closer and what the bracketed choice becomes. */
-const CLOSER: Readonly<Record<number, number>> = {
-  [T.LParen]: T.RParen,
-  [T.LBracket]: T.RBracket,
-  [T.LBrace]: T.RBrace,
-};
 
 const EXPECTED = new ExpectedTable([
   ['`railroad-ebnf-beta`', [T.Header]],
@@ -51,7 +45,7 @@ const EXPECTED = new ExpectedTable([
   ['the end of the text', [Kind.EOF]],
 ]);
 
-export class EbnfParser extends RailroadParser {
+export class EbnfParser extends NotationParser {
   protected readonly defines = [T.Equals, T.Define];
   protected readonly expected = EXPECTED;
 
@@ -102,49 +96,23 @@ export class EbnfParser extends RailroadParser {
       if (k === T.Minus) {
         const except = this.primary();
         const range = { start, end: this.range(this.i - 1).end };
-        d = sequence([d, leaf('terminal', '-', op), except], range);
+        d = this.deep(sequence([d, leaf('terminal', '-', op), except], range));
       } else {
-        const range = { start, end: op.end };
-        if (k === T.Question) d = optional(d, range);
-        else d = repetition(d, k === T.Plus ? 1 : 0, Infinity, range);
+        d = this.quantified(d, k, { start, end: op.end });
       }
-      d = this.deep(d);
     }
   }
 
   /** `STRING | ID | SPECIAL | '(' Choice ')' | '[' Choice ']' | '\{' Choice '\}'` */
   private primary(): Draft {
-    this.startElement(PRIMARY);
-    const k = this.kind();
-    const j = this.i;
-    const range = this.range();
-    if (k === T.String) {
-      this.i++;
-      return leaf(
-        'terminal',
-        this.written(j, (s) => stringValue('railroadEbnf', s)),
-        range
-      );
-    }
-    if (k === T.Id) {
-      this.i++;
-      const name = this.written(j);
-      this.reference(name, range);
-      return leaf('nonterminal', name, range);
-    }
-    if (k === T.Special) {
-      this.i++;
-      return leaf('special', specialValue(this.raw(j)), range);
-    }
-    const closer = CLOSER[k];
-    if (closer === undefined) this.fail(PRIMARY);
-    this.i++;
-    const inner = this.nested(range, () => this.choice());
-    const close = this.expect(closer);
-    if (k === T.LParen) return inner;
-    const whole = this.span(j, close);
-    return this.deep(
-      k === T.LBracket ? optional(inner, whole) : repetition(inner, 0, Infinity, whole)
+    return this.primaryAtom(
+      PRIMARY,
+      () => this.choice(),
+      (k, j, range) => {
+        if (k !== T.Special) return undefined;
+        this.i++;
+        return leaf('special', specialValue(this.raw(j)), range);
+      }
     );
   }
 

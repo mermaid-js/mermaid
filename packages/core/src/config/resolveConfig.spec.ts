@@ -620,7 +620,7 @@ describe('chained sections (D534) leave curve to each section (D761)', () => {
   });
 });
 
-describe('null in grid.placements (D871)', () => {
+describe('null in grid.placements (D879)', () => {
   const placements = (c: unknown) => (c as { grid?: { placements?: unknown } }).grid?.placements;
 
   it('turns a null coordinate of an entry into NaN, from text and from initialize()', () => {

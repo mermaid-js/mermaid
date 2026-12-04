@@ -96,15 +96,18 @@ const title = (t: unknown): string | undefined => (t === 'none' ? undefined : te
 
 type Rec = Record<string, unknown>;
 
+const plainStr = (v: unknown): string => (typeof v === 'string' ? v : '');
+const decodedStr = (v: unknown): string => text(v) ?? '';
+
 function member(m: Rec): ClassMemberSnapshot {
   return {
     memberType: String(m.memberType),
-    visibility: typeof m.visibility === 'string' ? m.visibility : '',
-    id: text(m.id) ?? '',
-    parameters: text(m.parameters) ?? '',
-    returnType: text(m.returnType) ?? '',
-    classifier: typeof m.classifier === 'string' ? m.classifier : '',
-    text: text(m.text) ?? '',
+    visibility: plainStr(m.visibility),
+    id: decodedStr(m.id),
+    parameters: decodedStr(m.parameters),
+    returnType: decodedStr(m.returnType),
+    classifier: plainStr(m.classifier),
+    text: decodedStr(m.text),
   };
 }
 
@@ -116,6 +119,57 @@ interface ClassDbV12 {
   getRelations(): Rec[];
   getNotes(): Map<string, Rec>;
   getNamespaces(): Map<string, Rec>;
+}
+
+function windowProxy(calls: { name: string; args: unknown[] }[], path = ''): unknown {
+  return new Proxy(() => undefined, {
+    get: (_t, key) => windowProxy(calls, path ? `${path}.${String(key)}` : String(key)),
+    apply: (_t, _this, args: unknown[]) => {
+      calls.push({ name: path, args });
+    },
+  });
+}
+
+function stubDocument(bound: { selector: string; handler: (() => void) | undefined }) {
+  return {
+    querySelector: (sel: string) => {
+      bound.selector = sel;
+      return {
+        addEventListener: (_type: string, h: () => void) => {
+          bound.handler = h;
+        },
+      };
+    },
+  };
+}
+
+function bindingClassId(selector: string, byDomId: ReadonlyMap<string, Rec>): string {
+  const match = /\[id="(.*)"\]/s.exec(selector);
+  const domId = match ? match[1]! : '';
+  const cls = byDomId.get(domId);
+  return v12DecodeEntities(cls && typeof cls.id === 'string' ? cls.id : domId);
+}
+
+function recordBinding(
+  fn: () => void,
+  bound: { selector: string; handler: (() => void) | undefined },
+  calls: { name: string; args: unknown[] }[],
+  byDomId: ReadonlyMap<string, Rec>,
+  out: ClassCallbackSnapshot[]
+): void {
+  bound.handler = undefined;
+  calls.length = 0;
+  fn();
+  const handler = bound.handler as (() => void) | undefined;
+  if (handler) handler();
+  const id = bindingClassId(bound.selector, byDomId);
+  for (const c of calls) {
+    out.push({
+      id,
+      name: v12DecodeEntities(c.name),
+      args: c.args.map((a) => v12DecodeEntities(String(a))),
+    });
+  }
 }
 
 /**
@@ -134,40 +188,10 @@ function clickBindings(db: ClassDbV12, dbValue: unknown): ClassCallbackSnapshot[
     handler: undefined,
   };
   const calls: { name: string; args: unknown[] }[] = [];
-  const at = (path: string): unknown =>
-    new Proxy(() => undefined, {
-      get: (_t, key) => at(path ? `${path}.${String(key)}` : String(key)),
-      apply: (_t, _this, args: unknown[]) => {
-        calls.push({ name: path, args });
-      },
-    });
-  g.document = {
-    querySelector: (sel: string) => {
-      bound.selector = sel;
-      return {
-        addEventListener: (_type: string, h: () => void) => {
-          bound.handler = h;
-        },
-      };
-    },
-  };
-  g.window = at('');
+  g.document = stubDocument(bound);
+  g.window = windowProxy(calls);
   try {
-    for (const fn of functions.slice(1)) {
-      bound.handler = undefined;
-      calls.length = 0;
-      fn();
-      (bound.handler as (() => void) | undefined)?.();
-      const domId = /\[id="(.*)"\]/s.exec(bound.selector)?.[1] ?? '';
-      const cls = byDomId.get(domId);
-      for (const c of calls) {
-        out.push({
-          id: v12DecodeEntities(typeof cls?.id === 'string' ? cls.id : domId),
-          name: v12DecodeEntities(c.name),
-          args: c.args.map((a) => v12DecodeEntities(String(a))),
-        });
-      }
-    }
+    for (const fn of functions.slice(1)) recordBinding(fn, bound, calls, byDomId, out);
   } finally {
     g.document = saved.document;
     g.window = saved.window;

@@ -52,7 +52,8 @@
     "plugin": "diagram",
     "id": "json",
     "types": [
-      "json"
+      "json",
+      "yaml"
     ],
     "formats": [
       "svg",

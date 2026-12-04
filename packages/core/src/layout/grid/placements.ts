@@ -1,5 +1,5 @@
 /**
- * The `grid` engine's reading of an author's placements (D871): the only code that knows the
+ * The `grid` engine's reading of an author's placements (D879): the only code that knows the
  * syntax. Diagrams copy inline values onto `LayoutNode.placement` and `LayoutGroup.placement`
  * unchecked; this checks them, adds the `grid.placements` map and reports what it ignores.
  */
@@ -19,7 +19,7 @@ export interface GridPlacement {
 /** Where `resolvePlacements` reports an id it ignores: the engine's `ctx.warn`. */
 export type PlacementWarn = (warning: { code: string; message: string }) => void;
 
-/** The keys of the `grid` config section (D871); core's key check leaves the section open. */
+/** The keys of the `grid` config section (D879); core's key check leaves the section open. */
 export const GRID_CONFIG_KEYS: ReadonlySet<string> = new Set([
   'placements',
   'columns',
@@ -40,7 +40,7 @@ const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
 
 /**
  * How v12 shows a coordinate it rejects: `"2"` (string), `1.5` (number), `null` (null). Core's
- * config check turns a `null` in `grid.placements` into `NaN` (D871), so `NaN` shows as `null`.
+ * config check turns a `null` in `grid.placements` into `NaN` (D879), so `NaN` shows as `null`.
  */
 function shown(value: unknown): string {
   if (typeof value === 'string') return JSON.stringify(value);
@@ -105,7 +105,7 @@ function placementMap(placements: unknown): Map<string, GridPlacement[]> {
 }
 
 /**
- * `graph` with each node's and group's placement resolved (D871): its inline values (as the
+ * `graph` with each node's and group's placement resolved (D879): its inline values (as the
  * diagram copied them) over its `grid.placements` entry, key by key, checked, as a
  * {@link GridPlacement}; an item with neither has none. The map is keyed by
  * `LayoutPlacement.key`, else the item's id; an id that occurs more than once takes the array's
@@ -122,7 +122,7 @@ export function resolvePlacements(
   grid: unknown,
   warn: PlacementWarn = () => undefined
 ): LayoutGraph {
-  // Core leaves `grid` open (D871), so the engine says what core says of an unknown key. A
+  // Core leaves `grid` open (D879), so the engine says what core says of an unknown key. A
   // `grid` that is no map has no keys to check, and no placements.
   const section = isMap(grid) ? grid : {};
   for (const key of Object.keys(section)) {

@@ -1142,5 +1142,120 @@
       ["LINK_STYLE_INDEX", 7]
     ],
     "keeps": ["a", "d", "e", "g"]
+  },
+  {
+    "id": "agentflow-cases/blank before shape data: no blank",
+    "note": "The six flowchart cases of mermaid-js/mermaid#8591 under the agentflow header, to capture what v12's agentflow grammar answers (mermaid-js/mermaid-v13#1643).",
+    "source": "agentflow-beta TB\n      D@{ shape: rounded }"
+  },
+  {
+    "id": "agentflow-cases/blank before shape data: space",
+    "source": "agentflow-beta TB\n      D @{ shape: rounded }"
+  },
+  {
+    "id": "agentflow-cases/blank before shape data: tab",
+    "source": "agentflow-beta TB\n      D\t@{ shape: circle }"
+  },
+  {
+    "id": "agentflow-cases/blank before shape data: edge target",
+    "source": "agentflow-beta TB\n      A --> B @{ shape: circle }"
+  },
+  {
+    "id": "agentflow-cases/blank before shape data: ampersand chain",
+    "source": "agentflow-beta TB\n      D @{ shape: rounded } & E @{ shape: circle }"
+  },
+  {
+    "id": "agentflow-cases/blank before shape data: line break",
+    "source": "agentflow-beta TB\n      D\n@{ shape: rounded }"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: direction",
+    "note": "mermaid-js/mermaid#8834 (12.4.0): the header is `agentflow`, with `agentflow-beta` as its alias. The nine cases of v12's `agentflow-keyword.spec.ts`, under each header (mermaid-js/mermaid-v13#1643).",
+    "source": "agentflow LR\n  a --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: no direction",
+    "source": "agentflow\n  a --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: leading comment",
+    "source": "%% leading comment\nagentflow TB\n  a --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: flows, connectors and metadata",
+    "source": "agentflow TB\n  connector github[\"GitHub\"]\n  flow triage[\"Issue triage\"]\n    read[\"Read new issues\"]@{ instruction: \"List the issues.\" }\n    read -.- github\n  end"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: node id agentflow",
+    "source": "agentflow TB\n  agentflow --> b\n  b --> agentflow"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: node id agentflow_runner",
+    "source": "agentflow TB\n  agentflow_runner --> b\n  b --> agentflow_runner"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: node id agentflows",
+    "source": "agentflow TB\n  agentflows --> b\n  b --> agentflows"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: node id my_agentflow",
+    "source": "agentflow TB\n  my_agentflow --> b\n  b --> my_agentflow"
+  },
+  {
+    "id": "agentflow-cases/keyword-bare: labelled node id",
+    "source": "agentflow TB\n  agentflow[\"An agentflow\"] --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: direction",
+    "source": "agentflow-beta LR\n  a --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: no direction",
+    "source": "agentflow-beta\n  a --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: leading comment",
+    "source": "%% leading comment\nagentflow-beta TB\n  a --> b"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: flows, connectors and metadata",
+    "source": "agentflow-beta TB\n  connector github[\"GitHub\"]\n  flow triage[\"Issue triage\"]\n    read[\"Read new issues\"]@{ instruction: \"List the issues.\" }\n    read -.- github\n  end"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: node id agentflow",
+    "source": "agentflow-beta TB\n  agentflow --> b\n  b --> agentflow"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: node id agentflow_runner",
+    "source": "agentflow-beta TB\n  agentflow_runner --> b\n  b --> agentflow_runner"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: node id agentflows",
+    "source": "agentflow-beta TB\n  agentflows --> b\n  b --> agentflows"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: node id my_agentflow",
+    "source": "agentflow-beta TB\n  my_agentflow --> b\n  b --> my_agentflow"
+  },
+  {
+    "id": "agentflow-cases/keyword-beta: labelled node id",
+    "source": "agentflow-beta TB\n  agentflow[\"An agentflow\"] --> b"
+  },
+  {
+    "id": "agentflow-cases/edge-id: after metadata and a blank",
+    "note": "D621: v12's agentflow grammar kept 12.2.0's edge-id rule when flowchart's changed in 12.3.0. These four inputs capture what it answers (mermaid-js/mermaid-v13#1643).",
+    "source": "agentflow-beta\n a@{ shape: rect } e1@--> b"
+  },
+  {
+    "id": "agentflow-cases/edge-id: semicolon after metadata and a blank",
+    "source": "agentflow-beta\n a@{ shape: rect } ;"
+  },
+  {
+    "id": "agentflow-cases/edge-id: after a bracket",
+    "source": "agentflow-beta\n a[x]e1@--> b"
+  },
+  {
+    "id": "agentflow-cases/edge-id: with brackets",
+    "source": "agentflow-beta\n a e[1]@--> b"
   }
 ]

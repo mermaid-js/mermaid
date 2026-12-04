@@ -925,6 +925,8 @@ the passes (D174). Parity is with v12's ELK options, not its pixels.
 | `cycleBreakingStrategy: MODEL_ORDER` was set on every container, and elkjs 0.12 threw for a container laid out with its parent, so that render failed | `MODEL_ORDER` is set on the root and on containers ELK lays out on their own (one with its own `direction` that no edge crosses); a container laid out with its parent follows the root's value | D174 |
 | `lineHops` drew hops and dropped the rounding of corners | Same hops (arc or gap, v12's radius and rule), drawn on straight runs only; corners keep their rounding. Core draws them (D537): a top-level `lineHops: false` turns ELK's hops off too | D174, D537 |
 | v12's frame-evening and label post-passes (`evenGroupFrames`, `separateOppositeEdgeLabels`, `slideTerminalLabelsOffFrames`, `putTerminalLabelsOnTheirSide`, marker segment lengths) | Not ported: no `elk.*` key controls them, and v13's diagrams clip edges at their own outlines. Two edges into one side can share an end point | D174 |
+| Edge straightening refused a move only when two edge labels would overlap (0 px gap) | Edge straightening vetoes any move that brings two edge labels closer than `spacing.edge` (20 px in a flowchart) when they were not already that close, matching the gap `layered` keeps between labels; a bidirectional pair whose labels start just over 20 px apart keeps both steps instead of straightening one | #1162, spec #1163, mermaid-js/mermaid-v13#1641, D874 |
+| Fan-in arrowhead spreading sized each head by look (`classic` vs `neo`), edge animation, marker type (`arrow_point`, `arrow_circle`, `arrow_cross`) and start vs end scale (e.g. 14 px for a circle or start head in `neo`, 8 px for a point in `classic`) | Uses one fixed width (`12.78` px, the default theme's point arrowhead width) for flowchart edges regardless of theme, `look`, animation or start/end position, or a wider declared marker (`startMarker`/`endMarker`) when a diagram sets one. Three circle ends (`--o`) are therefore spaced `12.78` px apart where the default theme draws them `14` px across (up to `1.2` px overlap between neighbours) | D154, D174, mermaid-js/mermaid-v13#1642, D874 |
 | Spacing from `spacing.baseValue` | Spacing comes from the diagram's `nodeSpacing` and `rankSpacing`, as for `layered` | D174 |
 | Text output did not exist | Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not, with one `ASCII_DROPPED` warning (`feature: 'layout'`) for the ELK name and no `ELK_NOT_INSTALLED` | D179 |
 
@@ -1118,8 +1120,8 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   as `-->` …``), show the line with a caret, and never mention token or rule names. Every error
   in the text is reported, not only the first (R-PARSE-4).
 - **A bare `subgraph`** (no id) is accepted; v12 crashed with a `TypeError`.
-- **Edge ids** follow v12 12.3.0, ahead of the oracle (D621): an edge id may follow a node's
-  shape or its shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
+- **Edge ids** follow v12 from 12.3.0 on (D621): an edge id may follow a node's shape or its
+  shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
   `@` in a label needs no space before it (`A[me@example.com] --> B`). As in 12.3.0, an edge
   id can no longer contain `[`, `]`, `(`, `)`, `{`, `}` or `|`: they end the id, which is what
   lets it start right after a node's brackets. `A e[1]@--> B`, which 12.2.0 read as the edge
@@ -1166,6 +1168,13 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
   participant. v12 drew them only when that message was the very next row, so a note or a block line in
   between (or a `create` between a `destroy` and its message) silently dropped the creation
   or the destruction (D123).
+- **The activation shortcut right after an arrow** follows v12's fix after 12.4.1, ahead of
+  the oracle (D875, mermaid-js/mermaid#8830): a `-` or `+` directly after an arrow, blanks
+  between them allowed, is the shortcut and never the start of another arrow. So
+  `John-->>-xAlice: hi` is a dotted message to `xAlice` that deactivates `John`,
+  `Bob-x-x: Bye` is a cross message to the participant `x`, and `John-->> -Xavier: Bye` is a
+  message to `Xavier`; v12 up to 12.4.1 reads `-x` there as a cross arrow and rejects all
+  three. `A-xB` and `A--xB` between two participants are still cross arrows.
 - **A message after the destroying one** is accepted as in v12, with a
   `SEQUENCE_AFTER_DESTROY` warning: it is drawn below the participant's end.
 - **Math** (`$$…$$`) in messages, notes, aliases, fragment and box labels is drawn by the math
@@ -2880,16 +2889,17 @@ no per-call options (D319, D302).
 
 ## Agentflow
 
-- **Detection** is v12's: `agentflow-beta` (`/^\s*agentflow-beta\b/`, case-sensitive), fourth
-  in detection order, after `architecture` and before `c4`. `agentflow` alone and
-  `agentflow-betas` are not agentflow diagrams.
+- **Detection** is v12's from 12.4.0 on: `agentflow`, or its alias `agentflow-beta`
+  (`/^\s*agentflow(?:-beta)?(?=\s|;|$)/`, case-sensitive), fourth in detection order, after
+  `architecture` and before `c4`. `agentflows`, `agentflow-alpha` and `agentflow_beta` are not
+  agentflow diagrams. After the header, `agentflow` is an ordinary word, usable as a node id.
 - **Syntax** is v12's (the grammar is in [syntax/agentflow.md](./syntax/agentflow.md)), and
-  every error is reported, not only the first (R-PARSE-4). Three inputs read differently: the
-  short input form `a[/x/]` is a parallelogram of kind `input` (D462), as v12 drew it after
-  12.2.0 (12.2.0 drew a rounded box and warned `SHAPE_UNSUPPORTED`); a lone `%` in a label
-  (`a[50% done]`) is label text (D463), where 12.2.0 rejected the diagram; `%%` is still a
-  comment; and a comment before the header is skipped whatever it holds (D691), where 12.2.0
-  rejected `%% direction LR` and `%%x@y` there.
+  every error is reported, not only the first (R-PARSE-4). Two inputs read differently: a lone
+  `%` in a label (`a[50% done]`) is label text (D463), where v12 rejects the diagram; `%%` is
+  still a comment; and a comment before the header is skipped whatever it holds (D691), where
+  v12 rejects `%% direction LR` and `%%x@y` there. The short input form `a[/x/]` is a
+  parallelogram of kind `input` (D462), as in v12 from 12.3.0 on (12.2.0 drew a rounded box
+  and warned `SHAPE_UNSUPPORTED`).
 - **Metadata** in `@{ … }` is read by v13's YAML reader instead of js-yaml, as flowchart's is:
   anchors, aliases and tags (`&`, `*`, `!`) are a syntax error, and a prototype key
   (`__proto__`, `constructor`, `prototype`) is dropped with one `YAML_UNSAFE_KEY` warning (v12
@@ -3517,13 +3527,13 @@ What it draws (spec #1519):
 ## The grid layout
 
 `layout: grid` works as in v12: placements, the `grid` config section and its defaults are
-v12's, the engine is built in, and nothing has to be installed or registered (D871). See
+v12's, the engine is built in, and nothing has to be installed or registered (D879). See
 [layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
 and groups hold the same members. Pixel positions and route shapes are v13's own.
 
 Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
 
-**Placement (D871).**
+**Placement (D879).**
 
 - **Only under grid, only at render.** A bad coordinate in front matter or a directive rejects
   the render only when `grid` lays the diagram out. v12 rejected it under every layout. It is

@@ -12,6 +12,7 @@
 import { newPoint } from '../geo/point.ts';
 import type { Point } from '../geo/point.ts';
 import type { Graph } from '../layoutgraph/graph.ts';
+import { ancestryParent } from '../layoutgraph/graph-walk.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import {
   isBlocked,
@@ -107,10 +108,9 @@ export function isDescendantOfWithRouteGuard(
     guard.step();
     if (ancestor === current) return true;
     if (current === undefined) return false;
-    if (current.container !== undefined) current = current.container;
-    else if (current.cluster !== undefined) current = current.cluster.vessel;
-    else if (current.sequence !== undefined) current = current.sequence.vessel;
-    else return ancestor === undefined;
+    const next = ancestryParent(current);
+    if (next === undefined) return ancestor === undefined;
+    current = next;
   }
 }
 

@@ -1,5 +1,5 @@
 /**
- * One container's grid (D871), as v12's `layoutContainer` sizes it (develop a9d92c6abe,
+ * One container's grid (D879), as v12's `layoutContainer` sizes it (develop a9d92c6abe,
  * `layout-algorithms/grid/layoutCore.ts` and `labelSpacing.ts`), re-implemented: tracks are the
  * occupied rows and columns only, in coordinate order; a column is as wide as its widest stack,
  * a row as tall as its tallest; the gap after a track is `rowGap` or `columnGap`, or more where

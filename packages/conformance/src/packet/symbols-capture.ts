@@ -12,6 +12,9 @@ export type PacketSymbols = Pick<PacketSnapshot, 'accDescr'> & {
   fields: string[];
 };
 
+const continuesOpen = (open: string | undefined, piece: PacketPieceSnapshot, i: number): boolean =>
+  piece.length !== 4 && i === 0 && open === piece[2];
+
 /**
  * v12's field labels in order. A piece v12 kept whole (it has `bits`) is a field; the pieces of
  * a split field run from row to row, each the last of its row but the final one.
@@ -22,10 +25,8 @@ export function v12Fields(rows: PacketPieceSnapshot[][]): string[] {
   for (const row of rows) {
     row.forEach((piece, i) => {
       const label = piece[2];
-      const whole = piece.length === 4;
-      const continues = !whole && i === 0 && open === label;
-      if (!continues) out.push(label);
-      open = !whole && i === row.length - 1 ? label : undefined;
+      if (!continuesOpen(open, piece, i)) out.push(label);
+      open = piece.length !== 4 && i === row.length - 1 ? label : undefined;
     });
   }
   return out;

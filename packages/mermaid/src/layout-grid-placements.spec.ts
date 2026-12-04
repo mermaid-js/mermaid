@@ -1,5 +1,5 @@
 /**
- * Grid placements (D871) through the public render: the eight diagram types that v12's `grid`
+ * Grid placements (D879) through the public render: the eight diagram types that v12's `grid`
  * layout supports carry an author's placements on the `LayoutGraph`, and the grid engine's
  * `resolvePlacements` reads them with `grid.placements`. The `grid` engine itself is not ported
  * yet, so a loader registered under `grid` stands in: it resolves the placements, records the
@@ -54,7 +54,7 @@ function placed(seen: readonly LayoutGraph[]) {
 
 const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
 
-describe('grid placements through render (D871)', () => {
+describe('grid placements through render (D879)', () => {
   it('flowchart: inline values on nodes and subgraphs, over the map key by key', async () => {
     const { m, seen } = gridMermaid();
     const text = grid(

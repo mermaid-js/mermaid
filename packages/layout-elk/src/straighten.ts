@@ -196,13 +196,13 @@ const tooClose = (a: Box, b: Box, gap: number): boolean =>
 
 /**
  * Straightens the step on every edge that has one, unless that adds a crossing with another
- * edge, puts a label over an edge, or brings two labels closer than `labelGap` (net counts, both
- * directions). The last is v12's label-against-label term (mermaid-js/mermaid#8580), with the gap
- * the built-in engine keeps between labels (`spacing.edge`, #1162): of a bidirectional labelled
- * pair whose runs both close in on their port rows, the second keeps its step. Runs over the
- * finished layout because the decision needs the other edges. Writes each changed edge's
- * `points` and returns, per changed edge, the runs that moved; the caller carries its label
- * along.
+ * edge or puts a label over an edge (net counts, both directions), or brings two labels closer
+ * than `labelGap` when they were not already that close (a hard veto: a label crowding another
+ * label is never worth whatever else the move clears, mermaid-js/mermaid#8581,
+ * mermaid-js/mermaid-v13#1641). The gap is what the built-in engine keeps between labels
+ * (`spacing.edge`, #1162). Runs over the finished layout because the decision needs the other
+ * edges. Writes each changed edge's `points` and returns, per changed edge, the runs that moved;
+ * the caller carries its label along.
  */
 export function straightenEdgeTerminals<E extends StraightenEdge>(
   edges: E[],
@@ -236,20 +236,18 @@ export function straightenEdgeTerminals<E extends StraightenEdge>(
     let after = 0;
     let coveredBefore = 0;
     let coveredAfter = 0;
+    // A new label-on-label crowding is never worth it, whatever it clears.
+    let addsCrowding = false;
     for (const [other, route] of routes.entries()) {
       if (other === index || route.length < 2) continue;
       before += crossingCount(original, route);
       after += crossingCount(candidate, route);
-      coveredBefore +=
-        Number(covers(route, label)) +
-        Number(covers(original, labels[other])) +
-        Number(crowds(label, labels[other]));
+      coveredBefore += Number(covers(route, label)) + Number(covers(original, labels[other]));
       coveredAfter +=
-        Number(covers(route, candidateLabel)) +
-        Number(covers(candidate, labels[other])) +
-        Number(crowds(candidateLabel, labels[other]));
+        Number(covers(route, candidateLabel)) + Number(covers(candidate, labels[other]));
+      addsCrowding ||= crowds(candidateLabel, labels[other]) && !crowds(label, labels[other]);
     }
-    if (after > before || coveredAfter > coveredBefore) continue;
+    if (after > before || coveredAfter > coveredBefore || addsCrowding) continue;
     edge.points = candidate;
     routes[index] = candidate;
     labels[index] = candidateLabel;

@@ -64,3 +64,61 @@ export const T = {
 
 /** Trivia for the JSON parser: `%%` comments and directives outside the JSON value. */
 export const JSON_TRIVIA = /* @__PURE__ */ kindSet(Kind.Comment, Kind.Directive, Kind.Space);
+
+/**
+ * YAML diagram token kinds (`grammar/yaml.ebnf`, #1633): shares the header and pre-body
+ * statement kinds with {@link T}, plus the YAML body token kinds starting past {@link T}.
+ */
+export const YamlKind = {
+  /** The `yaml` or `yaml-beta` header. */
+  Header: T.Header,
+  LBrace: T.LBrace,
+  RBrace: T.RBrace,
+  LBracket: T.LBracket,
+  RBracket: T.RBracket,
+  Colon: T.Colon,
+  Comma: T.Comma,
+  String: T.String,
+  Number: T.Number,
+  True: T.True,
+  False: T.False,
+  Null: T.Null,
+  Direction: T.Direction,
+  DirectionValue: T.DirectionValue,
+  ClassDef: T.ClassDef,
+  Class: T.Class,
+  Style: T.Style,
+  ClassNames: T.ClassNames,
+  Paths: T.Paths,
+  Path: T.Path,
+  ClassName: T.ClassName,
+  Styles: T.Styles,
+  FoldPath: T.FoldPath,
+  FoldData: T.FoldData,
+  AccTitle: T.AccTitle,
+  AccDescr: T.AccDescr,
+  /** `---` or `...` document marker at the start of a YAML body line. */
+  DocMarker: F + 26,
+  /** `# …` comment in the YAML body. */
+  YamlComment: F + 27,
+  /** `-` opening a block sequence item. */
+  SeqDash: F + 28,
+  /** Plain mapping key before `:`. */
+  YamlKey: F + 29,
+  /** `|` or `>` block scalar header, with optional chomping/indent indicators. */
+  BlockHeader: F + 30,
+  /** `&name` anchor on a YAML node. */
+  Anchor: F + 31,
+  /** `*name` alias referencing an anchored node. */
+  Alias: F + 32,
+  /** An unquoted plain scalar string in the YAML body. */
+  PlainScalar: F + 33,
+} as const;
+
+/** Trivia for the YAML parser: `%%` comments/directives before body and `#` comments in body. */
+export const YAML_TRIVIA = /* @__PURE__ */ kindSet(
+  Kind.Comment,
+  Kind.Directive,
+  Kind.Space,
+  YamlKind.YamlComment
+);

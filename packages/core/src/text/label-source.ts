@@ -34,6 +34,9 @@ const RE_QUOTED_MARKDOWN = /^"`([^`]*)`"$/;
 const RE_WRITTEN_BREAK = /\$\$[\s\S]*?\$\$|\\n/gi;
 const RE_BLANK_LINES = /\n\s*\n/g;
 const RE_BR = /^<br\s*\/?>$/i;
+// A label without these is read as written: no markdown string (its backtick), written break
+// (its backslash), blank line, or blank or `<br>` at its end.
+const RE_READ = /[`\\\n]|[\0- >]$/;
 
 /** `text` without the blanks and `<br>`s at its end. */
 export function withoutEndBreaks(text: string): string {
@@ -45,9 +48,6 @@ export function withoutEndBreaks(text: string): string {
     end = open;
   }
 }
-
-/** `text` without the blank lines between its written lines. */
-const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES, '\n');
 
 /**
  * Reads a label as written (D797). A quoted markdown string (`"`…`"`, with no backtick inside
@@ -64,14 +64,20 @@ const withoutBlankLines = (text: string): string => text.replace(RE_BLANK_LINES,
  */
 export function labelSource(
   label: string,
-  options: LabelSourceOptions = {},
-  config: LabelConfig = {}
+  options?: LabelSourceOptions,
+  config?: LabelConfig
 ): LabelSource {
-  const quoted = options.markdown ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
-  const broken = (quoted ?? label).replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'));
+  const quoted = options?.markdown ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
   return {
-    text: withoutEndBreaks(withoutBlankLines(broken)),
+    // Blank lines between written lines go.
+    text: RE_READ.test(label)
+      ? withoutEndBreaks(
+          (quoted ?? label)
+            .replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'))
+            .replace(RE_BLANK_LINES, '\n')
+        )
+      : label,
     markup:
-      options.markdown || quoted !== undefined || config.markdownAlwaysOn ? 'markdown' : 'plain',
+      options?.markdown || quoted !== undefined || config?.markdownAlwaysOn ? 'markdown' : 'plain',
   };
 }

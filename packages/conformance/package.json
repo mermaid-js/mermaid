@@ -80,7 +80,7 @@
     "khroma": "2.1.0",
     "mermaid": "workspace:*",
     "mermaid-parser-v12": "npm:@mermaid-js/parser@2.0.1",
-    "mermaid-v12": "npm:mermaid@^12.2.0",
+    "mermaid-v12": "npm:mermaid@12.4.0",
     "saxes": "^6.0.0"
   }
 }

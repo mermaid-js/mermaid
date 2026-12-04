@@ -221,7 +221,7 @@ function keyTreeSource(root: RootSchema): string {
     const whole = defName(node.$ref);
     if (whole !== undefined) {
       const target = root.$defs[whole];
-      // A def that takes any key (`GridLayoutConfig`, D871) is open: its owner checks its keys.
+      // A def that takes any key (`GridLayoutConfig`, D879) is open: its owner checks its keys.
       if (isOpen(target)) return '"open"';
       return target && collectProperties(root, target).size > 0 ? emitDef(whole) : leaf(target);
     }

@@ -66,10 +66,10 @@ export function bridgeAgentflowV12(v12: AgentflowSnapshot, source: string): Agen
   return { ...v12, vertices };
 }
 
-/** v12's `afDetector`: `agentflow-beta` after the front matter, directives and comments. */
+/** v12's `afDetector`: `agentflow` or `agentflow-beta` after the front matter, directives and comments. */
 export function detectAgentflow(text: string): boolean {
   const pre = preprocess(text);
-  return /^agentflow-beta\b/.test(text.slice(diagramStart(text, pre)));
+  return /^\s*agentflow(?:-beta)?(?=\s|;|$)/.test(text.slice(diagramStart(text, pre)));
 }
 
 export const agentflowAdapter: DiagramAdapter<AgentflowModel> = {

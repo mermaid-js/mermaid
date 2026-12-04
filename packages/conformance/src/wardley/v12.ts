@@ -105,6 +105,11 @@ interface WardleyDbV12 {
 
 const opt = (v: string | undefined) => (v === undefined ? undefined : d(v));
 const point = (p: Point): Point => ({ x: p.x, y: p.y });
+const evolutionOf = (axes: WardleyDataV12['axes']): WardleySnapshot['evolution'] =>
+  axes.stages && {
+    stages: axes.stages.map(d),
+    boundaries: [...(axes.stageBoundaries ?? [])],
+  };
 
 export function wardleyV12Snapshot(dbValue: unknown): WardleySnapshot {
   const db = dbValue as WardleyDbV12;
@@ -149,10 +154,7 @@ export function wardleyV12Snapshot(dbValue: unknown): WardleySnapshot {
     annotationsBox: data.annotationsBox && point(data.annotationsBox),
     accelerators: data.accelerators.map((a) => ({ name: d(a.name), ...point(a) })),
     deaccelerators: data.deaccelerators.map((a) => ({ name: d(a.name), ...point(a) })),
-    evolution: data.axes.stages && {
-      stages: data.axes.stages.map(d),
-      boundaries: [...(data.axes.stageBoundaries ?? [])],
-    },
+    evolution: evolutionOf(data.axes),
     size: data.size && { width: data.size.width, height: data.size.height },
     title: d(db.getDiagramTitle()),
     accTitle: d(db.getAccTitle()),

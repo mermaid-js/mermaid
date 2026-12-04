@@ -1,14 +1,12 @@
 /**
  * What the flowchart lexer gates lex beyond the capture corpus (T2 #1608): the lexer-parity
- * gate's own corpus (`lexer-parity.spec.ts`) and the grammar corpus (`grammar-lexer.spec.ts`),
- * and v12's stream with D621's LINK_ID rule (`tokens@rules=D621`).
+ * gate's own corpus (`lexer-parity.spec.ts`) and the grammar corpus (`grammar-lexer.spec.ts`).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TokensCapture } from '../capture/tokens-sources.ts';
 import { corpusFromDir, isEmbeddedFixture, REPO_ROOT } from '../corpus.ts';
 import type { CorpusItem } from '../types.ts';
-import { D621 } from './d621.ts';
 import { flowchartCorpus } from './grammar/corpus.ts';
 
 /** The lexer gate's corpus: the e2e fixtures, the v12 spec strings, the cases, and a commented copy of each. */
@@ -47,5 +45,4 @@ export const tokensCapture: TokensCapture = {
   async sources() {
     return [...(await flowchartLexerCorpus()), ...(await flowchartCorpus())].map((i) => i.source);
   },
-  rules: [D621],
 };

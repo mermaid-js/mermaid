@@ -156,7 +156,7 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     expect(coreModules(stable)).toEqual(coreModules(plain));
   });
 
-  // D280, D533, R-LAYOUT-8, D871: `mermaid` loads the `tree`, `swimlane` and `grid` engines
+  // D280, D533, R-LAYOUT-8, D879: `mermaid` loads the `tree`, `swimlane` and `grid` engines
   // lazily; none of them may reach core. `grid` holds its reading of placements too.
   it.each(['tree', 'swimlane', 'grid'])(
     'keeps the %s engine out of core, in a lazy chunk of its own',

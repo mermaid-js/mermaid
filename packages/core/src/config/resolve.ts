@@ -404,7 +404,7 @@ function check(
     const out: Plain = {};
     for (const [key, child] of Object.entries(value)) {
       // A `null` in a `grid.placements` entry is kept, to become `NaN` below: `merge` keeps that,
-      // and the grid engine rejects it as v12 rejected the `null` (D871). Every other `null` is
+      // and the grid engine rejects it as v12 rejected the `null` (D879). Every other `null` is
       // dropped, here and by `merge`. The test is on the entry's path, so a key whose name holds
       // a dot (`grid: { 'placements.x': ~ }`) is no entry.
       if (

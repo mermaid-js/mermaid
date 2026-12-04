@@ -1,5 +1,5 @@
 /**
- * The `grid` engine (D871, spec mermaid-js/mermaid-v13#1648): deterministic row and column
+ * The `grid` engine (D879, spec mermaid-js/mermaid-v13#1648): deterministic row and column
  * placement, re-implemented against v13's layout contract from v12's grid layout by timmy-wright
  * (develop a9d92c6abe, `layout-algorithms/grid/layoutCore.ts`, `groups.ts`, `placement.ts`).
  *
@@ -132,7 +132,7 @@ function layoutContainers(
   };
   // Groups before nodes, each in graph order; then, stably, by the document order a diagram
   // gives (`order`), so state composites sit among their states as in v12. Flowchart sets no
-  // order and keeps its subgraphs in source order, where v12 reversed them (D871).
+  // order and keeps its subgraphs in source order, where v12 reversed them (D879).
   graph.groups.forEach(add);
   graph.nodes.forEach(add);
   for (const list of children.values()) list.sort((a, b) => rank(a) - rank(b));

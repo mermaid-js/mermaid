@@ -551,7 +551,7 @@ automaticLaneOrdering?: boolean
 }
 /**
  * Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
- * and column its author gives it (D871). Any graph diagram can use it.
+ * and column its author gives it (D879). Any graph diagram can use it.
  * 
  * 
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

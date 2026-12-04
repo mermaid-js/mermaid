@@ -7,7 +7,16 @@ import { fontSizePx, layoutLabel, type FontKey, type MeasuredLabel } from '@merm
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import type { TimelineModel, TimelinePeriod } from '../model.ts';
 import { TIMELINE_METRICS, type TimelineMetrics } from './metrics.ts';
-import type { Arrowhead, PlacedLabel, Point, Rect, TimelineLine } from './types.ts';
+import type {
+  Arrowhead,
+  PlacedLabel,
+  Point,
+  Rect,
+  TimelineConnector,
+  TimelineLine,
+  TimelinePeriodLayout,
+  TimelineSectionLayout,
+} from './types.ts';
 import { fontWeightOf as weightOf, lengthReader } from '@mermaid-js/shared/config/readers';
 import { RectUnion } from '@mermaid-js/shared/layout';
 
@@ -267,7 +276,7 @@ export function titleBlock(env: Env, title: string | undefined): TitleBlock {
 }
 
 /** The title, left-aligned at `x` with its first baseline at v12's `y = 20` (D254). */
-export function titleAt(env: Env, block: TitleBlock, x: number): PlacedLabel | undefined {
+function titleAt(env: Env, block: TitleBlock, x: number): PlacedLabel | undefined {
   const text = block.label;
   if (!text) return undefined;
   return {
@@ -277,4 +286,28 @@ export function titleAt(env: Env, block: TitleBlock, x: number): PlacedLabel | u
     height: text.height,
     text,
   };
+}
+
+/**
+ * The content's `Bounds` (`sections`, `periods`, their `events`, and `connectors`), its box
+ * from `origin`, and the centred title placed from that box.
+ */
+export function placeTitle(
+  env: Env,
+  heading: TitleBlock,
+  sections: readonly TimelineSectionLayout[],
+  periods: readonly TimelinePeriodLayout[],
+  connectors: readonly TimelineConnector[],
+  origin: Point
+): { content: Bounds; box: Rect; title: PlacedLabel | undefined } {
+  const content = new Bounds();
+  for (const s of sections) content.add(s);
+  for (const p of periods) {
+    content.add(p);
+    for (const e of p.events) content.add(e);
+  }
+  for (const c of connectors) content.segment(c);
+  const box = content.box(origin);
+  const title = titleAt(env, heading, box.width / 2 - env.leftMargin);
+  return { content, box, title };
 }

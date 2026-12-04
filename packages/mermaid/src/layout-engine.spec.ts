@@ -4,7 +4,7 @@
  * `tree` is a first-party engine `mermaid` loads lazily, and only plugins that declare it reach it.
  * `compass` is lazy too, and any graph type reaches it by name (D502).
  * `swimlane` is loaded lazily too, but any graph diagram may select it (D535).
- * `grid` is a lazy peer as well, with nothing to install (D871).
+ * `grid` is a lazy peer as well, with nothing to install (D879).
  */
 import { layered, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';
 import { compass } from '@mermaid-js/core/layout/compass';
@@ -230,7 +230,7 @@ describe('the swimlane engine, a peer of layered (D535)', () => {
   });
 });
 
-describe('the grid engine, a peer of layered (D871)', () => {
+describe('the grid engine, a peer of layered (D879)', () => {
   const BY_GRID = drawn(grid(graphOf(EDGES)));
 
   it('is selected by `layout: grid` on any graph type, and draws with renderSync after prepare()', async () => {

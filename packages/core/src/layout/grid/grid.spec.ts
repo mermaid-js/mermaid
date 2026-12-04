@@ -1,5 +1,5 @@
 /**
- * The `grid` engine (D871) at its own seam, `grid(graph, ctx)`: placement, tracks, stacks,
+ * The `grid` engine (D879) at its own seam, `grid(graph, ctx)`: placement, tracks, stacks,
  * alignment and groups. The cases are develop a9d92c6abe's `layout-algorithms/grid/placement`,
  * `groups` and `layoutCore` specs, re-expressed on `LayoutGraph` → `LayoutModel`: where develop
  * read a node's row and column back, these read which row and column band its box lands in.

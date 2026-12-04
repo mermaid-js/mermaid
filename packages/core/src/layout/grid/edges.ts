@@ -1,5 +1,5 @@
 /**
- * The `grid` engine's direct route (D871, ticket G2): at right angles between two boxes, around
+ * The `grid` engine's direct route (D879, ticket G2): at right angles between two boxes, around
  * nothing. Boxes in one row or column are joined straight across the gap; others by a route
  * that turns in the middle of the wider gap between them; an edge between a group and a box
  * inside it runs down to the group's bottom. It may cross other boxes. Since the router

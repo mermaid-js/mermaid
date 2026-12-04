@@ -63,11 +63,11 @@ export interface LayoutNode {
    * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
    */
   pin?: { x: number; y: number };
-  /** Where the author placed the node for the `grid` engine (D871), unchecked. */
+  /** Where the author placed the node for the `grid` engine (D879), unchecked. */
   placement?: LayoutPlacement;
   /**
    * Where the item comes in its document, among the nodes and groups it shares a container with
-   * (D871). Only the `grid` engine reads it: siblings that carry it are placed in its order,
+   * (D879). Only the `grid` engine reads it: siblings that carry it are placed in its order,
    * before those that do not. A diagram whose groups and nodes interleave in the source sets it
    * (state); without it, `grid` takes groups before nodes, each in graph order.
    */
@@ -75,7 +75,7 @@ export interface LayoutNode {
 }
 
 /**
- * Where an author placed a node or group for the `grid` engine (D871), as written: a diagram
+ * Where an author placed a node or group for the `grid` engine (D879), as written: a diagram
  * copies a flowchart or agentflow `@{ row, column, horizontalAlign, verticalAlign }` here without
  * checking it, and where `grid.placements` cannot name the item by its id, sets `key`. Only the
  * grid engine reads it (`resolvePlacements` of `@mermaid-js/core/layout/grid`), with the map,
@@ -203,9 +203,9 @@ export interface LayoutGroup {
    * written. An engine that cannot lay a group out with another algorithm ignores it.
    */
   algorithm?: string;
-  /** Where the author placed the group in its parent's grid (D871); see `LayoutPlacement`. */
+  /** Where the author placed the group in its parent's grid (D879); see `LayoutPlacement`. */
   placement?: LayoutPlacement;
-  /** Where the group comes in its document among its siblings (D871); see `LayoutNode.order`. */
+  /** Where the group comes in its document among its siblings (D879); see `LayoutNode.order`. */
   order?: number;
 }
 
@@ -330,7 +330,7 @@ export interface LayoutContext {
    */
   readonly config?: ResolvedConfig;
   /**
-   * Where an engine reports what it could not do or ignored (D871); `mermaid` adds each warning
+   * Where an engine reports what it could not do or ignored (D879); `mermaid` adds each warning
    * to `RenderResult.warnings`. Absent when the engine is called on its own.
    */
   readonly warn?: (warning: { code: string; message: string }) => void;

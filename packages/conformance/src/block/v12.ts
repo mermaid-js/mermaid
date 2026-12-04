@@ -100,19 +100,36 @@ export function renumber(blocks: BlockSnapshotNode[], ids: IdNumbering): BlockSn
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v12DecodeEntities(v) : '');
+const str = (v = ''): string => v;
+const orNull = <T>(v: T | undefined): T | null => v ?? null;
+const optText = (v: string | undefined): string | null => (v === undefined ? null : text(v));
+const list = <T>(v: readonly T[] | undefined): readonly T[] => v ?? [];
 
 function node(b: BlockV12): BlockSnapshotNode {
   return {
     id: text(b.id),
-    type: b.type ?? '',
+    type: str(b.type),
     label: text(b.label),
     span: b.widthInColumns ?? 1,
-    columns: b.columns ?? null,
-    classes: (b.classes ?? []).map(text),
-    styles: (b.styles ?? []).map(text),
+    columns: orNull(b.columns),
+    classes: list(b.classes).map(text),
+    styles: list(b.styles).map(text),
     directions: b.directions ? [...b.directions] : null,
-    colorIndex: b.colorIndex ?? null,
-    children: (b.children ?? []).map(node),
+    colorIndex: orNull(b.colorIndex),
+    children: list(b.children).map(node),
+  };
+}
+
+function edge(e: BlockV12): BlockEdgeSnapshot {
+  return {
+    id: text(e.id),
+    start: optText(e.start),
+    end: optText(e.end),
+    label: text(e.label),
+    arrowTypeStart: str(e.arrowTypeStart),
+    arrowTypeEnd: str(e.arrowTypeEnd),
+    thickness: str(e.thickness),
+    pattern: str(e.pattern),
   };
 }
 
@@ -122,16 +139,7 @@ export function blockV12Snapshot(dbValue: unknown): BlockSnapshot {
   return {
     columns: db.getBlock('root')?.columns ?? -1,
     blocks,
-    edges: db.getEdges().map((e) => ({
-      id: text(e.id),
-      start: e.start === undefined ? null : text(e.start),
-      end: e.end === undefined ? null : text(e.end),
-      label: text(e.label),
-      arrowTypeStart: e.arrowTypeStart ?? '',
-      arrowTypeEnd: e.arrowTypeEnd ?? '',
-      thickness: e.thickness ?? '',
-      pattern: e.pattern ?? '',
-    })),
+    edges: db.getEdges().map(edge),
     classes: [...db.getClasses().values()].map((c) => ({
       id: text(c.id),
       styles: c.styles.map(text),

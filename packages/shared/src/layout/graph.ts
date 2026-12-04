@@ -18,7 +18,7 @@ const PLACEMENT_KEYS = ['row', 'column', 'horizontalAlign', 'verticalAlign'] as 
 
 /**
  * Copies the grid placement keys of `data` (a flowchart or agentflow `@{ … }`) onto `item`, as
- * written: the `grid` engine checks them, and every other engine ignores them (D871).
+ * written: the `grid` engine checks them, and every other engine ignores them (D879).
  */
 export function copyPlacement(
   item: { placement?: LayoutPlacement },

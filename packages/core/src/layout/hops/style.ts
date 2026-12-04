@@ -31,7 +31,7 @@ export function hopStyle(
   layers: readonly Layer[],
   section?: string
 ): HopStyle | false {
-  // Core does not resolve grid's config (D871), so grid's default, `arc`, is applied here (D878).
+  // Core does not resolve grid's config (D879), so grid's default, `arc`, is applied here (D878).
   // Without a section both lookups find nothing.
   const own =
     lineHopsOf((config as Readonly<Record<string, unknown>>)[section!]) ??

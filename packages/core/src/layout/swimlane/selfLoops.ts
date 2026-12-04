@@ -317,33 +317,22 @@ function someEdgeSegment(
   return false;
 }
 
-/** Whether `candidate` stays clear of every other node, label and route after applying `plan`. */
+/**
+ * Whether `candidate` stays clear of every other node, label and (unless `labelOnly`, where
+ * only its own label must clear) route after applying `plan`.
+ */
 function clearWithShift(
-  data: LayoutData,
-  edge: Edge,
-  node: Node,
-  label: Node | undefined,
+  ctx: PickContext,
   candidate: Candidate,
-  plan: ShiftPlan
+  plan: ShiftPlan,
+  labelOnly = false
 ): boolean {
   const { pts, lBox } = shiftedCandidate(candidate, plan);
-  if (hitsOtherNode(data, node, label, pts, lBox, plan)) return false;
-  return !someEdgeSegment(data, edge, plan, (seg) => candidateHitsBox(pts, lBox, seg));
-}
-
-/** Whether `candidate` clears all nodes/other labels (and its own label clears all edges). */
-function clearOfNodesAndLabelOfEdges(
-  data: LayoutData,
-  edge: Edge,
-  node: Node,
-  label: Node | undefined,
-  candidate: Candidate,
-  plan: ShiftPlan
-): boolean {
-  const { pts, lBox } = shiftedCandidate(candidate, plan);
-  if (hitsOtherNode(data, node, label, pts, lBox, plan)) return false;
-  if (!lBox) return true;
-  return !someEdgeSegment(data, edge, plan, (seg) => boxesMeet(lBox, seg, CLEAR_BUFFER));
+  if (hitsOtherNode(ctx.data, ctx.node, ctx.label, pts, lBox, plan)) return false;
+  if (labelOnly && !lBox) return true;
+  return !someEdgeSegment(ctx.data, ctx.edge, plan, (seg) =>
+    labelOnly ? boxesMeet(lBox!, seg, CLEAR_BUFFER) : candidateHitsBox(pts, lBox, seg)
+  );
 }
 
 /** Distance needed to push `lBox` along `side` clear of `seg` by `CLEAR_BUFFER`. */
@@ -438,61 +427,76 @@ interface PickContext {
   stack: ReadonlyMap<string, StackEntry>;
 }
 
+function stackedChoice(ctx: PickContext, side: Side, useStack = true): Choice {
+  const entry = useStack ? ctx.stack.get(`${ctx.node.id}\0${side}`) : undefined;
+  return entry
+    ? { side, extraOut: entry.reach + STACK_GAP, nestLevel: entry.count }
+    : { side, extraOut: 0, nestLevel: 0 };
+}
+
+function firstClearSide(
+  ctx: PickContext,
+  sides: readonly Side[],
+  useStack: boolean
+): Choice | undefined {
+  for (const side of sides) {
+    const choice = stackedChoice(ctx, side, useStack);
+    const candidate = buildCandidate(ctx.node, side, ctx.label, choice.extraOut, choice.nestLevel);
+    const plan = laneWidening(
+      ctx.data.direction,
+      ctx.lane,
+      side,
+      candidate.outerEdge,
+      ctx.nestedDepth
+    );
+    if (clearWithShift(ctx, candidate, plan)) return choice;
+  }
+  return undefined;
+}
+
+function firstLabelSide(ctx: PickContext, sides: readonly Side[]): Choice | undefined {
+  for (const side of sides) {
+    const { extraOut, nestLevel } = stackedChoice(ctx, side);
+    const candidate = buildCandidate(ctx.node, side, ctx.label, extraOut, nestLevel);
+    const plan = laneWidening(
+      ctx.data.direction,
+      ctx.lane,
+      side,
+      candidate.outerEdge,
+      ctx.nestedDepth
+    );
+    const bump = extraToClearLabel(ctx.data, ctx.edge, side, candidate, plan);
+    const total = extraOut + bump;
+    const next = bump > 0 ? buildCandidate(ctx.node, side, ctx.label, total, nestLevel) : candidate;
+    const nextPlan = laneWidening(
+      ctx.data.direction,
+      ctx.lane,
+      side,
+      next.outerEdge,
+      ctx.nestedDepth
+    );
+    if (clearWithShift(ctx, next, nextPlan, true)) {
+      return { side, extraOut: total, nestLevel };
+    }
+  }
+  return undefined;
+}
+
 /** Chooses the best side and nesting depth for `edge` on `node`. */
 function pickSide(ctx: PickContext): Choice {
-  const { data, edge, node, label, lane, nestedDepth, stack } = ctx;
-  const sides = preferredSides(data.direction);
-  const { byOther, byLoop } = usedSidesOf(data, edge, node);
-  const stackOf = (side: Side): { extraOut: number; nestLevel: number } => {
-    const entry = stack.get(`${node.id}\0${side}`);
-    return entry
-      ? { extraOut: entry.reach + STACK_GAP, nestLevel: entry.count }
-      : { extraOut: 0, nestLevel: 0 };
-  };
-  const fits = (side: Side, extraOut: number, nestLevel: number): boolean => {
-    const candidate = buildCandidate(node, side, label, extraOut, nestLevel);
-    const plan = laneWidening(data.direction, lane, side, candidate.outerEdge, nestedDepth);
-    return clearWithShift(data, edge, node, label, candidate, plan);
-  };
-
-  const fitsLabel = (side: Side, extraOut: number, nestLevel: number): Choice | undefined => {
-    const candidate = buildCandidate(node, side, label, extraOut, nestLevel);
-    const plan = laneWidening(data.direction, lane, side, candidate.outerEdge, nestedDepth);
-    const bump = extraToClearLabel(data, edge, side, candidate, plan);
-    const total = extraOut + bump;
-    const next = bump > 0 ? buildCandidate(node, side, label, total, nestLevel) : candidate;
-    const nextPlan = laneWidening(data.direction, lane, side, next.outerEdge, nestedDepth);
-    return clearOfNodesAndLabelOfEdges(data, edge, node, label, next, nextPlan)
-      ? { side, extraOut: total, nestLevel }
-      : undefined;
-  };
-
-  for (const side of sides) {
-    if (!byOther.has(side) && !byLoop.has(side) && fits(side, 0, 0)) {
-      return { side, extraOut: 0, nestLevel: 0 };
-    }
-  }
-  for (const side of sides) {
-    if (!byOther.has(side) && byLoop.has(side)) {
-      const s = stackOf(side);
-      if (fits(side, s.extraOut, s.nestLevel)) return { side, ...s };
-    }
-  }
-  for (const side of sides) {
-    if (!byOther.has(side)) {
-      const s = stackOf(side);
-      const ok = fitsLabel(side, s.extraOut, s.nestLevel);
-      if (ok) return ok;
-    }
-  }
-  for (const side of sides) {
-    if (!byOther.has(side)) return { side, ...stackOf(side) };
-  }
-  for (const side of sides) {
-    const s = stackOf(side);
-    if (fits(side, s.extraOut, s.nestLevel)) return { side, ...s };
-  }
-  return { side: sides[0]!, ...stackOf(sides[0]!) };
+  const sides = preferredSides(ctx.data.direction);
+  const { byOther, byLoop } = usedSidesOf(ctx.data, ctx.edge, ctx.node);
+  const nonOther = sides.filter((s) => !byOther.has(s));
+  const free = nonOther.filter((s) => !byLoop.has(s));
+  const looped = nonOther.filter((s) => byLoop.has(s));
+  return (
+    firstClearSide(ctx, free, false) ??
+    firstClearSide(ctx, looped, true) ??
+    firstLabelSide(ctx, nonOther) ??
+    (nonOther[0] ? stackedChoice(ctx, nonOther[0]) : undefined) ??
+    firstClearSide(ctx, sides, true) ??
+    stackedChoice(ctx, sides[0]!)
+  );
 }
 
 /** Gives every self-loop of `data` its route, placing its label and widening its lane as needed. */

@@ -1,6 +1,6 @@
 /**
  * `@mermaid-js/shared/layout/placement-key`: the id `grid.placements` names a layout node or group
- * by, for a diagram whose layout ids are not the ids its author writes (D871): a class `Foo` is the
+ * by, for a diagram whose layout ids are not the ids its author writes (D879): a class `Foo` is the
  * layout node `c:Foo`. The `grid` engine reads the map; this only says which key is whose.
  */
 import type { LayoutGraph, LayoutPlacement } from '@mermaid-js/core/layout';

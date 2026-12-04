@@ -42,8 +42,9 @@ const NO_PAIR: Readonly<Record<string, string>> = {
   gitGraph: 'names only',
   // Frame names are names; data blocks are literal (D523). Nothing it draws is a label (#1400).
   eventmodeling: 'names and literal blocks only',
-  // Keys and values are JSON data, drawn as written in both modes: nothing it draws is a label.
+  // Keys and values are JSON/YAML data, drawn as written in both modes: nothing it draws is a label.
   json: 'literal JSON data only',
+  yaml: 'literal YAML data only',
   // Draws the version string and nothing an author writes.
   info: 'no author text',
   // flowchart's plugin and parser with the ELK layout: flowchart's pair covers its labels.

@@ -1,5 +1,5 @@
 /**
- * D871: the grid engine's reading of placements, at the `LayoutGraph` seam. The cases are v12's
+ * D879: the grid engine's reading of placements, at the `LayoutGraph` seam. The cases are v12's
  * rules (develop a9d92c6abe, `utils/gridPlacement.ts` and `layout-algorithms/grid/placement.ts`).
  */
 import { describe, expect, it } from 'vitest';
@@ -46,7 +46,7 @@ function rejection(f: () => unknown): MermaidError {
   throw new Error('did not throw');
 }
 
-describe('resolvePlacements (D871)', () => {
+describe('resolvePlacements (D879)', () => {
   it('reads the map by id, for nodes and groups', () => {
     const { of, codes } = run(graph([node('A'), node('B')], [group('G')]), {
       A: { row: 1, column: 2 },

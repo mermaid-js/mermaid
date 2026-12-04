@@ -1,5 +1,5 @@
 /**
- * The `grid` config section as the engine reads it (D871): core does not merge grid's defaults
+ * The `grid` config section as the engine reads it (D879): core does not merge grid's defaults
  * into the resolved config, so the engine applies v12's here. A value of the wrong kind falls
  * back to its default, as v12's `readGridConfig` did (develop a9d92c6abe,
  * `layout-algorithms/grid/placement.ts`). `placements` is `resolvePlacements`' to read;

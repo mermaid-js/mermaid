@@ -1,5 +1,5 @@
 /**
- * Which cell each direct child of one container takes (D871), as v12's `resolveGridPlacements`
+ * Which cell each direct child of one container takes (D879), as v12's `resolveGridPlacements`
  * (develop a9d92c6abe, `layout-algorithms/grid/placement.ts`) assigns them, re-implemented:
  * explicit cells are reserved first; then, in graph order, an item with only a `row` takes the
  * first free column of that row, one with only a `column` the first free row of that column, and

@@ -35,8 +35,8 @@ import { CompletionList as Items, wordRangeOf } from '@mermaid-js/shared/parser/
 const arrow = (items: Items, a: Arrow): void =>
   items.add(a.text, 'operator', { detail: a.draws, documentation: MESSAGE_DOC });
 
-/** Lexer modes in which code (not free text) is written. */
-const CODE_MODES = new Set(['INITIAL', 'ID', 'ALIAS', 'LINE']);
+/** Lexer modes in which code (not free text) is written; `ARROW_END` is right after an arrow. */
+const CODE_MODES = new Set(['INITIAL', 'ID', 'ALIAS', 'LINE', 'ARROW_END']);
 /** Tokens holding free text: a cursor inside one (or at its end) gets nothing. */
 const TEXT_KINDS = new Set<number>([
   T.Txt,

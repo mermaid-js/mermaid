@@ -7,14 +7,20 @@
 // the label and icon position flags and `NodeGraphOwnershipJournal.OriginalGraph`.
 import { describe, expect, it } from 'vitest';
 import { newPoint } from '../geo/point.ts';
-import { UNSET } from '../label/position.ts';
+import { positionFromString, UNSET } from '../label/position.ts';
 import { WorkGuard } from '../limits/work.ts';
 import { newEdge } from './edge.ts';
-import { addNodeUnchecked, newGraph } from './graph.ts';
+import { addNewNodeToContainer, addNodeUnchecked, newGraph } from './graph.ts';
 import type { Graph } from './graph.ts';
 import { containerRdfsOrderUnbounded, graphRoundedBounds } from './graph-placement.ts';
 import type { Icon, Label } from './label.ts';
-import { canContain, nodesCenter, nodesUnroundedBounds } from './node-fit-placement.ts';
+import { containerPadding } from './node-fit.ts';
+import {
+  canContain,
+  nodesBoundingBoxWithWorkGuard,
+  nodesCenter,
+  nodesUnroundedBounds,
+} from './node-fit-placement.ts';
 import { deltaToCounted } from './node-overlap.ts';
 import {
   addIncidentEdgeUnchecked,
@@ -134,5 +140,59 @@ describe('originalGraph', () => {
     );
     expect(originalGraph(journal, a)).toEqual({ graph: g, captured: true });
     expect(originalGraph(journal, newNode(9, 1, 1))).toEqual({ graph: undefined, captured: false });
+  });
+});
+
+describe('nodesBoundingBoxWithWorkGuard and reserveCenteredTitle', () => {
+  it('charges work for nodes and outside labels', () => {
+    expect(nodesBoundingBoxWithWorkGuard([], new WorkGuard('empty', 1))).toEqual({
+      tl: { x: -Infinity, y: -Infinity },
+      br: { x: Infinity, y: Infinity },
+    });
+    const g = newGraph();
+    const a = placed(g, 1, 0, 0, 20, 20);
+    a.label = {
+      text: 'out',
+      position: positionFromString('OUTSIDE_TOP_CENTER'),
+      width: 30,
+      height: 12,
+      positionFixed: false,
+    };
+    const b = placed(g, 2, 100, 0, 20, 20);
+    const guard = new WorkGuard('bounds', 100);
+    const box = nodesBoundingBoxWithWorkGuard([a, b], guard);
+    expect(box).toBeDefined();
+    expect(guard.used).toBe(6);
+
+    addNodeUnchecked(g, newNode(3, 10, 10));
+    expect(nodesBoundingBoxWithWorkGuard(g.nodes, new WorkGuard('unplaced', 100))).toBeUndefined();
+  });
+
+  it('reserves top padding for a centered container title overlapping its single child', () => {
+    const makeContainer = (withSibling: boolean) => {
+      const g = newGraph();
+      const parent = newNode(1, 100, 100);
+      const container = newNode(2, 100, 100);
+      container.isContainer = true;
+      container.label = {
+        text: 'title',
+        position: positionFromString('INSIDE_MIDDLE_CENTER'),
+        width: 80,
+        height: 30,
+        positionFixed: true,
+      };
+      addNewNodeToContainer(g, undefined, parent);
+      addNewNodeToContainer(g, parent, container);
+      if (withSibling) addNewNodeToContainer(g, parent, newNode(3, 40, 40));
+      const child = newNode(4, 20, 20);
+      addNewNodeToContainer(g, container, child);
+      return { g, container };
+    };
+    const alone = makeContainer(false);
+    const alonePad = containerPadding(alone.g, alone.container, false);
+    const sib = makeContainer(true);
+    const sibPad = containerPadding(sib.g, sib.container, false);
+    expect(alonePad.top).toBeGreaterThan(20);
+    expect(sibPad.top).toBeGreaterThan(20);
   });
 });

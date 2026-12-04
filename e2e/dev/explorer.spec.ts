@@ -90,7 +90,7 @@ test('the selectors offer only what v13 supports', async ({ page }) => {
       'neo-dark',
       'auto',
     ]);
-  // Core's `layered` and `grid` (D871), then every v12 ELK name and `tala`: the dev build
+  // Core's `layered` and `grid` (D879), then every v12 ELK name and `tala`: the dev build
   // registers @mermaid-js/layout-elk (#930, D171) and @mermaid-js/layout-tala (#1466, D783).
   expect(await values('layout')).toEqual([
     'unset',

@@ -1,4 +1,4 @@
-// DDLT checks for the `grid` engine (D871): the layout invariants (`validateLayout`) on generated
+// DDLT checks for the `grid` engine (D879): the layout invariants (`validateLayout`) on generated
 // graphs, routes through no box (`boxCrossings`, D877), and grid's own properties: siblings placed in one row share its track, and in one
 // column share that track; tracks follow coordinate order; direction changes nothing; the same
 // graph lays out the same twice. The parser-produced graphs of the grid fixtures are in

@@ -1187,7 +1187,7 @@ properties:
       status: pending
       since: 13.0.0
       reason: >-
-        The options of the `grid` engine (D871), v12's twelve keys with v12's defaults. Diagrams
+        The options of the `grid` engine (D879), v12's twelve keys with v12's defaults. Diagrams
         read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign`
         into the layout graph already; the engine that places by them is not ported yet, so
         `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`.
@@ -4867,9 +4867,9 @@ $defs:
     title: Grid Layout Config
     description: |
       Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
-      and column its author gives it (D871). Any graph diagram can use it.
+      and column its author gives it (D879). Any graph diagram can use it.
     # Open to core's key check: the grid engine checks its own keys and warns
-    # `CONFIG_UNKNOWN_KEY` for one it does not know (D871), so core lists none of them.
+    # `CONFIG_UNKNOWN_KEY` for one it does not know (D879), so core lists none of them.
     type: object
     additionalProperties: true
     properties:

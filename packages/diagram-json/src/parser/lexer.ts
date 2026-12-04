@@ -18,6 +18,7 @@ import {
   DASH,
   DOT,
   DQUOTE,
+  HASH,
   isBlank,
   isDigit,
   isLetter,
@@ -65,7 +66,16 @@ const WORDS: Readonly<Record<string, number>> = {
  * as the grammar file names them: the class names, the paths, the path, the styles, the class;
  * and of a fold (#1527): its `@{ … }`, then nothing but a comment.
  */
-type StatementMode = 'classDef' | 'class' | 'style' | 'styles' | 'className' | 'fold' | 'foldEnd';
+/** What comes next inside a `classDef`, `class` or `style` statement before its line break. */
+type StatementMode =
+  | 'direction'
+  | 'classDef'
+  | 'class'
+  | 'style'
+  | 'styles'
+  | 'className'
+  | 'fold'
+  | 'foldEnd';
 
 /** The mode each statement keyword starts. */
 const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
@@ -73,6 +83,31 @@ const STATEMENT_MODE: Readonly<Record<number, StatementMode>> = {
   [T.Class]: 'class',
   [T.Style]: 'style',
 };
+
+interface StatementStep {
+  readonly kind: number;
+  readonly next?: StatementMode;
+  readonly scan: 'word' | 'path';
+}
+
+const STATEMENT_STEP: Partial<Record<StatementMode, StatementStep>> = {
+  classDef: { kind: T.ClassNames, next: 'styles', scan: 'word' },
+  class: { kind: T.Paths, next: 'className', scan: 'path' },
+  style: { kind: T.Path, next: 'styles', scan: 'path' },
+  className: { kind: T.ClassName, scan: 'word' },
+};
+
+function wordFits(kind: number | undefined, depth: number, statementOnly: boolean): kind is number {
+  if (kind === undefined) return false;
+  if (statementOnly && kind === T.Header) return false;
+  return depth === 0 || VALUE_WORDS.has(kind);
+}
+
+function stylesEnd(src: string, i: number): number {
+  let end = commentOrLineEnd(src, i);
+  while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
+  return end;
+}
 
 const AT = 0x40;
 const RBRACE = 0x7d;
@@ -187,21 +222,31 @@ function pathEnd(src: string, i: number): number {
 }
 
 /** One lex. `kind` and `end` hold the token the last {@link JsonLexer.scan} read. */
-class JsonLexer {
+export class JsonLexer {
   /** The kind of the token read; undefined for skipped white space. */
   kind: number | undefined;
   end = 0;
   /** How many `{` and `[` are open: the mode is `body` while any is. */
   depth = 0;
   /** Inside a `classDef`, `class` or `style` line: what comes next. Ends at the line break. */
-  statement: StatementMode | undefined;
+  private statement: StatementMode | undefined;
   private readonly directiveEnd: ReadonlyMap<number, number>;
 
   constructor(
     private readonly src: string,
-    directives: readonly Range[]
+    directives: readonly Range[],
+    private readonly statementOnly = false
   ) {
     this.directiveEnd = new Map(directives.map((d) => [d.start, d.end]));
+  }
+
+  /** Current probe mode for the outer scanner. */
+  mode(fallback = this.depth > 0 ? 'body' : 'INITIAL'): string {
+    return this.statement ?? fallback;
+  }
+
+  directiveAt(i: number): number | undefined {
+    return this.directiveEnd.get(i);
   }
 
   private take(kind: number | undefined, end: number): void {
@@ -246,26 +291,19 @@ class JsonLexer {
     if (c === PERCENT && src.charCodeAt(i + 1) === PERCENT) {
       return this.take(Kind.Comment, lineEnd(src, i));
     }
+    if (this.statement === 'direction') return this.directionToken(i);
     if (this.statement === 'fold' || this.statement === 'foldEnd') return this.foldToken(i);
-    switch (this.statement) {
-      case 'classDef':
-        this.statement = 'styles';
-        return this.take(T.ClassNames, wordEnd(src, i));
-      case 'class':
-        this.statement = 'className';
-        return this.take(T.Paths, pathEnd(src, i));
-      case 'style':
-        this.statement = 'styles';
-        return this.take(T.Path, pathEnd(src, i));
-      case 'styles': {
-        let end = commentOrLineEnd(src, i);
-        while (end > i && isBlank(src.charCodeAt(end - 1))) end--;
-        return this.take(T.Styles, end);
-      }
-      case 'className':
-      case undefined:
-        return this.take(T.ClassName, wordEnd(src, i));
-    }
+    if (this.statement === 'styles') return this.take(T.Styles, stylesEnd(src, i));
+    const step = STATEMENT_STEP[this.statement ?? 'className']!;
+    this.statement = step.next;
+    this.take(step.kind, step.scan === 'path' ? pathEnd(src, i) : wordEnd(src, i));
+  }
+
+  /** The value token of a `direction` statement (`TB`, `TD`, `BT`, `LR` or `RL`). */
+  private directionToken(i: number): void {
+    const end = wordEnd(this.src, i);
+    const kind = WORDS[this.src.slice(i, end)];
+    this.take(kind === T.DirectionValue ? T.DirectionValue : Kind.Error, end);
   }
 
   /**
@@ -308,19 +346,21 @@ class JsonLexer {
   }
 
   private punctuation(kind: number, i: number): void {
-    if (kind === T.LBrace || kind === T.LBracket) this.depth++;
-    else if ((kind === T.RBrace || kind === T.RBracket) && this.depth > 0) this.depth--;
+    if (!this.statementOnly) {
+      if (kind === T.LBrace || kind === T.LBracket) this.depth++;
+      else if ((kind === T.RBrace || kind === T.RBracket) && this.depth > 0) this.depth--;
+    }
     this.take(kind, i + 1);
   }
 
   private word(i: number): void {
     const end = scanWhile(this.src, i, isWordChar);
     const kind = WORDS[this.src.slice(i, end)];
-    // The header and the statement words are words only outside the JSON value.
-    const fits = kind !== undefined && (this.depth === 0 || VALUE_WORDS.has(kind));
-    if (fits && (kind === T.AccTitle || kind === T.AccDescr)) return this.accessibility(kind, end);
-    this.take(fits ? kind : Kind.Error, end);
-    if (fits) this.statement = STATEMENT_MODE[kind];
+    if (!wordFits(kind, this.depth, this.statementOnly)) return this.take(Kind.Error, end);
+    if (kind === T.AccTitle || kind === T.AccDescr) return this.accessibility(kind, end);
+    this.take(kind, end);
+    this.statement =
+      this.statementOnly && kind === T.Direction ? 'direction' : STATEMENT_MODE[kind];
   }
 
   /**
@@ -334,7 +374,7 @@ class JsonLexer {
 }
 
 /** The mode a probe reports inside a token that is text: no keyword is offered there. */
-const TEXT_MODES: Readonly<Record<number, string>> = {
+export const TEXT_MODES: Readonly<Record<number, string>> = {
   [T.String]: 'string',
   [T.AccTitle]: 'accessibility',
   [T.AccDescr]: 'accessibility',
@@ -354,16 +394,108 @@ export function lex(
 ): TokenStream {
   const w = new TokenWriter();
   const lexer = new JsonLexer(src, directives);
-  const mode = (): string => lexer.statement ?? (lexer.depth > 0 ? 'body' : 'INITIAL');
   let i = from;
   while (i < src.length) {
-    const outer = mode();
+    const outer = lexer.mode();
     lexer.scan(i);
     const { kind, end } = lexer;
     if (kind !== undefined) w.push(kind, i, end);
     probe?.lexed(i, end, TEXT_MODES[kind ?? -1] ?? outer);
     i = end;
   }
-  probe?.lexed(i, i, mode());
+  probe?.lexed(i, i, lexer.mode());
   return w.finish(src);
+}
+
+const STATEMENT_WORDS: ReadonlySet<string> = new Set(['direction', 'classDef', 'class', 'style']);
+
+/** Whether the remainder after a statement keyword begins an operand (not a YAML key/comment). */
+function hasKeywordOperand(src: string, end: number): boolean {
+  if (end === src.length || newlineAt(src, end) > 0 || src.startsWith('%%', end)) return true;
+  if (!isBlank(src.charCodeAt(end))) return false;
+  const ch = src.charCodeAt(scanWhile(src, end, isBlank));
+  return ch !== COLON && ch !== HASH;
+}
+
+/** Whether the non-blank text at `i` begins a JSON-style statement line before a YAML body. */
+function isYamlStatementStart(src: string, i: number): boolean {
+  if (foldPathEnd(src, i) >= 0) return true;
+  const end = scanWhile(src, i, isWordChar);
+  const word = src.slice(i, end);
+  if (word === 'accTitle' || word === 'accDescr') {
+    const ch = src.charCodeAt(scanWhile(src, end, isBlank));
+    return ch === COLON || (word === 'accDescr' && ch === LBRACE);
+  }
+  return STATEMENT_WORDS.has(word) && hasKeywordOperand(src, end);
+}
+
+function skipLinePrefix(
+  src: string,
+  from: number,
+  lexer: JsonLexer,
+  w: TokenWriter,
+  probe?: Probe
+): { pos: number; hasDirective: boolean } {
+  let i = from;
+  let hasDirective = false;
+  while (i < src.length) {
+    if (isBlank(src.charCodeAt(i))) {
+      const end = scanWhile(src, i, isBlank);
+      probe?.lexed(i, end, 'statements');
+      i = end;
+      continue;
+    }
+    const dir = src.startsWith('%%', i) ? lexer.directiveAt(i) : undefined;
+    if (dir === undefined) break;
+    w.push(Kind.Directive, i, dir);
+    probe?.lexed(i, dir, 'statements');
+    i = dir;
+    hasDirective = true;
+  }
+  return { pos: i, hasDirective };
+}
+
+export function scanToLineEnd(
+  src: string,
+  from: number,
+  lexer: JsonLexer,
+  w: TokenWriter,
+  probe?: Probe
+): number {
+  let i = from;
+  while (i < src.length) {
+    const outer = lexer.mode('statements');
+    lexer.scan(i);
+    if (lexer.kind !== undefined) w.push(lexer.kind, i, lexer.end);
+    probe?.lexed(i, lexer.end, TEXT_MODES[lexer.kind ?? -1] ?? outer);
+    i = lexer.end;
+    if (lexer.kind === Kind.Newline) break;
+  }
+  return i;
+}
+
+export function scanYamlStatementLines(
+  src: string,
+  from: number,
+  lexer: JsonLexer,
+  w: TokenWriter,
+  probe?: Probe
+): number {
+  let lineStart = from;
+  while (lineStart < src.length) {
+    const { pos, hasDirective } = skipLinePrefix(src, lineStart, lexer, w, probe);
+    if (pos >= src.length) return src.length;
+    const nl = newlineAt(src, pos);
+    if (nl > 0) {
+      w.push(Kind.Newline, pos, pos + nl);
+      probe?.lexed(pos, pos + nl, 'statements');
+      lineStart = pos + nl;
+      continue;
+    }
+    if (!src.startsWith('%%', pos) && !isYamlStatementStart(src, pos)) {
+      return hasDirective ? pos : lineStart;
+    }
+    lineStart = scanToLineEnd(src, pos, lexer, w, probe);
+  }
+  return src.length;
 }

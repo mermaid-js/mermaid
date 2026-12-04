@@ -1,6 +1,6 @@
-// Sibling order under `grid` (D871; mermaid-js/mermaid-v13#1650). The maintainer chose document
+// Sibling order under `grid` (D879; mermaid-js/mermaid-v13#1650). The maintainer chose document
 // order for every diagram (2026-12-03): flowchart subgraphs in source order, which differs from
-// v12's reversed order and is listed in D871's differences; state composites among their states,
+// v12's reversed order and is listed in D879's differences; state composites among their states,
 // as in v12, through `LayoutNode.order` and `LayoutGroup.order`.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -50,7 +50,7 @@ function readingOrder(model: LayoutModel, ids: readonly string[]): string[][] {
   return rows.map((r) => r.sort((a, b) => at.get(a)!.x - at.get(b)!.x));
 }
 
-describe('grid sibling order is document order (D871)', () => {
+describe('grid sibling order is document order (D879)', () => {
   it('takes sibling flowchart subgraphs in source order (v12: reverse, [[S2, S1]])', async () => {
     const model = await layOut('35-flowchart-sibling-subgraph-order.mmd');
     expect(readingOrder(model, ['S1', 'S2'])).toEqual([['S1', 'S2']]);

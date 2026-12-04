@@ -1,5 +1,5 @@
 /**
- * Where the `grid` engine puts edge labels (D871, D877, mermaid-js/mermaid-v13#1651), once the
+ * Where the `grid` engine puts edge labels (D879, D877, mermaid-js/mermaid-v13#1651), once the
  * routes are there. The rules are those of v12's grid labels by timmy-wright (develop
  * a9d92c6abe, `layout-algorithms/grid/edgeLabels.ts` and `labelGeometry.ts`), re-implemented:
  *

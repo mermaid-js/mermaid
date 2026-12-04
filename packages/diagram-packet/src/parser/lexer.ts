@@ -32,14 +32,10 @@ import {
   DIGIT_0,
   DOT,
   DQUOTE,
-  isBlank,
   isDigit,
-  Kind,
-  newlineAt,
-  PERCENT,
   PLUS,
 } from '@mermaid-js/core/parser-kit';
-import { isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { T } from './tokens.ts';
@@ -64,6 +60,12 @@ export function lex(src: string, from: number, view: SourceView): TokenStream {
 
 /** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
 class PacketLexer extends RuleLexer {
+  private readonly tail = commonTrivia(
+    this.text,
+    this.match.bind(this),
+    this.directiveOrComment.bind(this)
+  );
+
   /** The end of the rule that matches at `p` (its kind in {@link kind}), or -1. */
   protected scan(p: number): number {
     const { text } = this;
@@ -75,18 +77,12 @@ class PacketLexer extends RuleLexer {
       e = this.yaml(p);
       if (e < 0) e = this.match(T.Dash, p + 1);
     }
-    if (e < 0 && c === PLUS) e = this.match(T.Plus, p + 1);
-    if (e < 0 && c === COLON) e = this.match(T.Colon, p + 1);
+    if (e < 0 && c === PLUS) return this.match(T.Plus, p + 1);
+    if (e < 0 && c === COLON) return this.match(T.Colon, p + 1);
+    if (e < 0 && isDigit(c)) return this.int(p);
+    if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) return this.string(p, c);
     if (e < 0) e = this.accessibility(p);
-    if (e < 0 && isDigit(c)) e = this.int(p);
-    if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.string(p, c);
-    if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + newlineAt(this.text, p));
-    if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
-    if (e < 0 && c === PERCENT && this.text.charCodeAt(p + 1) === PERCENT) {
-      e = this.directive(p);
-      if (e < 0) e = this.match(Kind.Comment, this.lineEnd(p + 2));
-    }
-    return e;
+    return e < 0 ? this.tail(p, c) : e;
   }
 
   // --- Rules --------------------------------------------------------------------------------

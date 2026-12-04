@@ -146,9 +146,10 @@ Every fixture costs time on every later run. Each push to `mermaid-v13` photogra
 
 ## Issues, branches and pull requests
 
-- Issues are in `mermaid-js/mermaid`, labelled `v13`. Pass `-R mermaid-js/mermaid` to every `gh` call, because a checkout can have several GitHub remotes. An issue number in older commits and decisions refers to the archived `mermaid-js/mermaid-v13`.
+- Bug reports and feature issues, including the team's own, are in `mermaid-js/mermaid`, with titles starting `[v13]`. Execution specs and their implementation tickets are in `mermaid-js/mermaid-v13`, which is kept for that purpose only. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+- Pass `-R` to every `gh` call, because a checkout can have several GitHub remotes. Cite a ticket in full: `mermaid-js/mermaid-v13#<n>`. A bare `#<n>` in an older commit or decision refers to `mermaid-js/mermaid-v13`.
 - Claim a ticket by assigning it to yourself before any other write.
-- Base your branch on `mermaid-v13`. A PR targets `mermaid-v13` and its body says `Resolves #<issue>`.
+- Base your branch on `mermaid-v13`. A PR targets `mermaid-v13` and its body says `Resolves #<issue>` for an issue in `mermaid-js/mermaid`. Closing keywords do not work across repositories or on `mermaid-v13`, so an execution ticket is closed by hand after its merge.
 - Open the PR as a draft while the work is in progress. Mark it ready when it is finished and CI is green. Do not merge it; the maintainer merges.
 - A PR that changes a published package adds a changeset: `pnpm changeset`, bump type `patch`, a one-line summary written for users (RELEASING §3). Never edit a `version` field or a CHANGELOG by hand.
 - Do not edit `.github/workflows` unless the ticket is about them.

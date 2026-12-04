@@ -1,13 +1,13 @@
 ## The grid layout
 
 `layout: grid` works as in v12: placements, the `grid` config section and its defaults are
-v12's, the engine is built in, and nothing has to be installed or registered (D871). See
+v12's, the engine is built in, and nothing has to be installed or registered (D879). See
 [layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
 and groups hold the same members. Pixel positions and route shapes are v13's own.
 
 Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
 
-**Placement (D871).**
+**Placement (D879).**
 
 - **Only under grid, only at render.** A bad coordinate in front matter or a directive rejects
   the render only when `grid` lays the diagram out. v12 rejected it under every layout. It is

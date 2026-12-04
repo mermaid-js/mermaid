@@ -24,14 +24,15 @@ export const DETECTORS_PATH = join(ROOT, 'packages/mermaid/src/generated/detecto
 
 /**
  * v12 detectors in registration order (`diagram-api/diagram-orchestration.ts` @ 12.2.0, with
- * `includeLargeFeatures`): [type, regex source, flags]. The `---` and `error` pseudo diagrams
+ * `includeLargeFeatures`; agentflow's is 12.4.0's, mermaid-js/mermaid#8834): [type, regex
+ * source, flags]. The `---` and `error` pseudo diagrams
  * are handled by the registry itself.
  */
 export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['flowchart-elk', '^\\s*flowchart-elk', ''],
   ['mindmap', '^\\s*mindmap', ''],
   ['architecture', '^\\s*architecture', ''],
-  ['agentflow', '^\\s*agentflow-beta\\b', ''],
+  ['agentflow', '^\\s*agentflow(?:-beta)?(?=\\s|;|$)', ''],
   // c4-beta (spec #730): a type v12 12.2.0 lacks, so `detection.spec.ts` has no oracle for it. It
   // sits before `c4`, as the prototype orders them. The pattern and D451's are disjoint.
   ['c4beta', '^\\s*c4-beta(?![\\w-])', ''],
@@ -70,8 +71,10 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['cynefin', '^\\s*cynefin-beta(?:[\\s:]|$)', ''],
   ['usecase', '^\\s*usecase-beta(?:\\s|$)', ''],
   // json (spec #1519, D793): a type v12 12.2.0 lacks, so `detection.spec.ts` has no oracle for
-  // it. It is the last row: no earlier header starts with `json`.
+  // it. It comes after v12's types: no earlier header starts with `json`.
   ['json', '^\\s*json(?:-beta)?(?![\\w-])', ''],
+  // yaml (spec #1626, D868): a second syntax of the JSON diagram; v12 12.2.0 lacks it too.
+  ['yaml', '^\\s*yaml(?:-beta)?(?![\\w-])', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */

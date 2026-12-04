@@ -136,16 +136,19 @@ const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
 
 type LaidLines = [lines: Run[][], indents: number[], widths: number[]];
 
-/** Builds the `MeasuredLabel` box from laid-out lines, indents and widths. */
+/**
+ * Builds the `MeasuredLabel` box from laid-out lines, indents and widths; a label with inline
+ * `boxes` may have lines grown around them.
+ */
 function measuredBox(
   [lines, indents, widths]: LaidLines,
   { ascent, lineHeight }: VerticalMetrics,
-  hasSpans: boolean,
-  left: boolean
+  boxes?: LabelBoxes,
+  left?: boolean
 ): MeasuredLabel {
   let width = 0;
   for (const w of widths) if (w > width) width = w;
-  const baselines = hasSpans ? grownBaselines(lines, ascent, lineHeight) : undefined;
+  const baselines = boxes ? grownBaselines(lines, ascent, lineHeight) : undefined;
   const res: Writable<MeasuredLabel> = {
     lines,
     indents,
@@ -176,9 +179,9 @@ export function layoutLabel(
   const spans = boxesOf(raw, font, maxWidth, measurer, markup, options);
   const src = spans?.source ?? raw;
   const text = src.trim();
-  if (text === '') return measuredBox([[], [], []], metrics, spans !== undefined, false);
+  if (text === '') return measuredBox([[], [], []], metrics, spans);
   const plain = spans ? undefined : plainLabel(src, text, font, maxWidth, measurer, options);
-  if (plain) return measuredBox(plain, metrics, false, false);
+  if (plain) return measuredBox(plain, metrics);
 
   const base = options.style ?? 0;
   const lines: Run[][] = [];
@@ -204,7 +207,7 @@ export function layoutLabel(
     }
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
-  return measuredBox([lines, indents, widths], metrics, spans !== undefined, left);
+  return measuredBox([lines, indents, widths], metrics, spans, left);
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.
@@ -437,7 +440,7 @@ function inline(
     let chunk = '';
     for (const ch of src) {
       const box = boxAt(ch);
-      if (box === undefined) {
+      if (!box) {
         chunk += ch;
         continue;
       }
@@ -487,7 +490,7 @@ function inline(
   for (let i = 0; i < source.length; ) {
     const ch = source[i] as string;
     const box = boxAt(ch);
-    if (box !== undefined) {
+    if (box) {
       flush();
       out.push({ text: ch, style, box });
       i++;
@@ -534,6 +537,10 @@ function lineWidth(runs: Run[]): number {
 }
 
 // Chromium/Blink UAX #14 punctuation break opportunities inside a non-CJK word (#394, #1452).
+// Each alternative matches the one character a line may end with. The one before an em dash
+// checks that character and the dash in a lookahead first: as `[^…](?=—)` it starts a match at
+// nearly every character, and scanning a label took half as long again. `.` leaves out only line
+// ends, which the class (`\s`) leaves out too.
 const DASH_AFTER = '\u2010\u2012\u2013';
 const NO_START = `\\s${HINT}"'/\\u2010-\\u2013${CLOSE}`;
 const OPEN_BEFORE = `\\s<${OPEN}`;
@@ -541,7 +548,7 @@ const CURRENCY = '€£¥¢°±‰';
 const RE_BREAK = new RegExp(
   `(?<=[^${OPEN_BEFORE}-])-(?=[^\\d$${NO_START}-])|` +
     `(?:(?<=[^${OPEN_BEFORE}])[${DASH_AFTER}]|…)(?=[^-${NO_START}])|` +
-    `[^${OPEN_BEFORE}—](?=—)|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
+    `(?=[^${OPEN_BEFORE}—]—).|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
     `[!"#%&)-,.:;=>\\\\\\]|}~](?=[([{<])|` +
     `\\$(?=[%${CURRENCY}])|[%${CURRENCY}](?=[$%${CURRENCY}])|` +
     `[!.,:;)\\]}/](?=[${CURRENCY}¡¿])`,

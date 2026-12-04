@@ -12,7 +12,9 @@
  * - `<a,b>` lists the modes a rule applies in, `<*>` every mode; no list means INITIAL.
  * - The first rule (in file order) that matches at the current offset wins, as in jison.
  * - NAME `-` emits no token. Actions: `push(m)`, `pop`, `push-once(m)` (push only the first
- *   time the rule fires), `empty` (the token's image is empty), `fold` (line breaks and the
+ *   time a rule with it fires), `later-as(NAME)` (once any `push-once` rule has fired, the rule emits
+ *   token NAME instead and its other actions do not run: a header keyword that is an ordinary
+ *   word after the header), `empty` (the token's image is empty), `fold` (line breaks and the
  *   blanks after them read as `<br/>`), `attach-next` / `attach-prev` (a `-` rule whose text
  *   counts towards the next / previous token's range, e.g. the quotes around a string).
  * - `:scope` is the highlighting scope (keyword, string, operator, …) for the highlighters.
@@ -31,7 +33,8 @@
  */
 
 export interface LexAction {
-  op: 'push' | 'pop' | 'push-once' | 'empty' | 'fold' | 'attach-next' | 'attach-prev';
+  op: 'push' | 'pop' | 'push-once' | 'later-as' | 'empty' | 'fold' | 'attach-next' | 'attach-prev';
+  /** The mode `push` and `push-once` enter; for `later-as`, the token the rule emits instead. */
   mode?: string;
 }
 
@@ -259,7 +262,7 @@ class GrammarParser {
         scope = a.v;
         continue;
       }
-      const m = /^(push|push-once)\(([\w-]+)\)$/.exec(a.v);
+      const m = /^(push|push-once|later-as)\(([\w-]+)\)$/.exec(a.v);
       if (m) actions.push({ op: m[1] as 'push', mode: m[2] ?? '' });
       else if (ACTIONS.has(a.v)) actions.push({ op: a.v as LexAction['op'] });
       else this.err(`unknown lexer action \`${a.v}\``, a);
@@ -282,7 +285,7 @@ class GrammarParser {
       }
     }
     for (const a of actions) {
-      if (a.mode !== undefined && !this.modes.includes(a.mode)) {
+      if (a.op !== 'later-as' && a.mode !== undefined && !this.modes.includes(a.mode)) {
         this.err(`unknown mode \`${a.mode}\``, t);
       }
     }
@@ -418,6 +421,13 @@ function checkGrammar(g: Grammar): void {
   const names = new Map(g.rules.map((r) => [r.name, r]));
   if (names.size !== g.rules.length) throw new SyntaxError('grammar: duplicate rule name');
   const tokens = new Set(g.tokens);
+  for (const r of [...g.lexRules, ...g.triviaRules]) {
+    for (const a of r.actions) {
+      if (a.op === 'later-as' && !tokens.has(a.mode ?? '')) {
+        throw new SyntaxError(`grammar: \`later-as(${a.mode})\` names no token`);
+      }
+    }
+  }
   const seen = new Set<string>();
   const visit = (e: Expr): void => {
     switch (e.t) {

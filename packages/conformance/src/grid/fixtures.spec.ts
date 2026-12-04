@@ -1,4 +1,4 @@
-// The `grid` engine (D871, spec mermaid-js/mermaid-v13#1648) over develop's grid fixtures
+// The `grid` engine (D879, spec mermaid-js/mermaid-v13#1648) over develop's grid fixtures
 // (`e2e/diagrams/grid`, from develop a9d92c6abe): flowchart, agentflow, class, ER, state,
 // requirement, use case and mindmap.
 //
@@ -35,7 +35,7 @@ async function fixtures(): Promise<{ id: string; source: string }[]> {
 
 /**
  * The warnings a fixture gives, where it gives any. Placements of ids the diagram does not have
- * are v12's console warnings, now in `RenderResult.warnings` (D871); the rest are v13's own
+ * are v12's console warnings, now in `RenderResult.warnings` (D879); the rest are v13's own
  * answers to config the fixtures carry from v12.
  */
 const WARNINGS: Readonly<Record<string, readonly string[]>> = {

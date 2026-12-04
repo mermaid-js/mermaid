@@ -1167,7 +1167,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "pending",
         "since": "13.0.0",
-        "reason": "The options of the `grid` engine (D871), v12's twelve keys with v12's defaults. Diagrams read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign` into the layout graph already; the engine that places by them is not ported yet, so `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`."
+        "reason": "The options of the `grid` engine (D879), v12's twelve keys with v12's defaults. Diagrams read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign` into the layout graph already; the engine that places by them is not ported yet, so `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`."
       }
     },
     "agentflow": {
@@ -6073,7 +6073,7 @@ export const configSchema: ConfigSchema = {
     },
     "GridLayoutConfig": {
       "title": "Grid Layout Config",
-      "description": "Options of the `grid` layout (`layout: grid`), which puts each node and group in the row\nand column its author gives it (D871). Any graph diagram can use it.\n",
+      "description": "Options of the `grid` layout (`layout: grid`), which puts each node and group in the row\nand column its author gives it (D879). Any graph diagram can use it.\n",
       "type": "object",
       "additionalProperties": true,
       "properties": {

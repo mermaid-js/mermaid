@@ -38,7 +38,7 @@ export const devThemes: readonly string[] = [...THEME_NAMES, 'auto'];
 
 /**
  * The `layout` values this build renders with: `layered` and `grid` (core's; `mermaid` loads
- * `grid` itself, D871) and the registered ones.
+ * `grid` itself, D879) and the registered ones.
  */
 export const devLayouts: readonly string[] = [
   'layered',

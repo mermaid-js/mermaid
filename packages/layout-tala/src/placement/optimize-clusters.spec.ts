@@ -39,8 +39,9 @@ import type { Node } from '../layoutgraph/node.ts';
 import { clusterRdfsOrder } from '../layoutgraph/refinement-access.ts';
 import { contextWithTransactionWorkGuard, newRunContext } from '../layoutgraph/run-context.ts';
 import { MAX_TRANSACTION_WORK_UNITS, WorkGuard } from '../limits/work.ts';
+import { addCluster } from '../grouping/clusters.ts';
 import { placementOptimizeClusters } from './cluster-optimization.ts';
-import { abductClusterEdges, addCluster } from './container-orientation-spec-helpers.ts';
+import { abductClusterEdgesForFixture } from './container-orientation-spec-helpers.ts';
 
 const CACHE_SENTINEL = 0xc1a57en;
 
@@ -83,7 +84,7 @@ function addFixture(graph: Graph, id: number, x: number): Fixture {
   };
   vessel.isClusterVessel = true;
   addCluster(graph, cluster);
-  abductClusterEdges(cluster);
+  abductClusterEdgesForFixture(cluster);
   return { cluster, nodes: [a, b, c1, c2, vessel] };
 }
 
@@ -185,7 +186,7 @@ describe('placementOptimizeClusters', () => {
     };
     vessel.isClusterVessel = true;
     addCluster(graph, cluster);
-    abductClusterEdges(cluster);
+    abductClusterEdgesForFixture(cluster);
 
     placementOptimizeClusters(ctx(), graph);
     expect(a.topLeft?.y).toBe(1000);

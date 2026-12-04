@@ -11,24 +11,44 @@
  * be renamed, so definition and references are empty and rename is refused.
  */
 import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
+import { preprocess } from '@mermaid-js/core/preprocess';
 import { jsonCompletions } from './facet/completions.ts';
 import { jsonHover } from './facet/hover.ts';
 import { jsonCategories } from './generated/categories.ts';
-import { parseJson } from './parser/index.ts';
+import { yamlCategories } from './generated/yaml.categories.ts';
+import { detectYaml, parseJson, parseYamlDiagram } from './parser/index.ts';
 import type { JsonDocument } from './parser/index.ts';
 
 export { jsonCategories } from './generated/categories.ts';
 export { jsonDocs } from './generated/docs.ts';
-export { detectJson, JsonTokenKind, jsonTokens, parseJson } from './parser/index.ts';
+export { yamlCategories } from './generated/yaml.categories.ts';
+export { yamlDocs } from './generated/yaml.docs.ts';
+export {
+  detectJson,
+  detectYaml,
+  JsonTokenKind,
+  jsonTokens,
+  parseJson,
+  parseYamlDiagram,
+  YamlKind,
+  yamlTokens,
+} from './parser/index.ts';
 export type * from './parser/index.ts';
 
 const NO_IDS = 'A JSON diagram has nothing to rename: it has no ids.';
+const CATEGORIES = Object.freeze({ ...jsonCategories, ...yamlCategories });
 
 /** The JSON diagram facet. */
 export const jsonLanguage: LanguageFacet<JsonDocument> = {
   id: 'json',
-  parse: (text, options) => parseJson(text, options),
-  categories: jsonCategories,
+  parse: (text, options) => {
+    const preprocessed = preprocess(text);
+    const parseOptions = { ...options, preprocessed };
+    return detectYaml(text, preprocessed)
+      ? parseYamlDiagram(text, parseOptions)
+      : parseJson(text, parseOptions);
+  },
+  categories: CATEGORIES,
   namespaces: [],
   isValidId: () => NO_IDS,
   completions: jsonCompletions,

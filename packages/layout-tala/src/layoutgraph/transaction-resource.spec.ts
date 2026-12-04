@@ -26,7 +26,10 @@ import { doesOverlap, doesOverlapExact } from './node-overlap.ts';
 import { newNode, setShape } from './node.ts';
 import type { Node } from './node.ts';
 import { newRunContext } from './run-context.ts';
-import { buildExistingOverlapSet } from './transaction-overlaps.ts';
+import {
+  buildExistingOverlapSet,
+  buildPostStateOverlapCandidates,
+} from './transaction-overlaps.ts';
 import { newGraphStateSnapshot, updateGraphState } from './transaction-state.ts';
 import {
   addOp,
@@ -237,5 +240,26 @@ describe('transaction resources', () => {
     expect(() => updateTransactionState(txn)).toThrow('work exceeds limit 1');
     expect(node.topLeft).toBe(originalTopLeft);
     expect(node.topLeft).toEqual({ x: 1, y: 2 });
+  });
+
+  it('scans non-finite or negative-sized boxes in buildPostStateOverlapCandidates', () => {
+    const graph = newGraph();
+    const invalid = newNode(1, 20, 20);
+    invalid.topLeft = newPoint(0, 0);
+    const valid = newNode(2, 20, 20);
+    valid.topLeft = newPoint(5, 5);
+    const far = newNode(3, 20, 20);
+    far.topLeft = newPoint(5_000, 5_000);
+    addNodeUnchecked(graph, invalid);
+    addNodeUnchecked(graph, valid);
+    addNodeUnchecked(graph, far);
+    const txn = newTransactionOn(graph);
+    invalid.width = -10;
+    buildPostStateOverlapCandidates(txn, false);
+    expect(txn.scratch.overlapInvalidBoxes[0]).toBe(true);
+    expect(txn.scratch.overlapCandidates[0]).toEqual([1]);
+    txn.scratch.dirtyNodeMarks = [false, false, true];
+    buildPostStateOverlapCandidates(txn, true);
+    expect(txn.scratch.overlapCandidates[0]).toBeUndefined();
   });
 });

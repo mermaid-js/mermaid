@@ -8,7 +8,7 @@ describe('dev build layouts', () => {
     const elkNames = elkLayouts.map(({ name }) => name);
 
     expect(devLayoutLoaders).toEqual([...elkLayouts, ...talaLayouts]);
-    // `grid` is core's, a lazy peer `mermaid` loads itself (D871): nothing to register.
+    // `grid` is core's, a lazy peer `mermaid` loads itself (D879): nothing to register.
     expect(devLayouts).toEqual(['layered', 'grid', ...elkNames, 'tala']);
     expect(devLayouts).toContain('elk.stress');
     expect(devLayouts).toContain('elk.radial');
