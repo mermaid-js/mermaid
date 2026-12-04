@@ -111,16 +111,15 @@ function createSession(
     () => k.hooks.claims(),
     (plugin, config) => hooksFor(k, { plugin, prepared: { config } }).readsAst
   );
-  // Discovery (D166): its warnings wait for the next draw that succeeds; a first-use source
-  // (the Node scan, T4) runs once, before the first prepare, render, parse or preload.
+  // The discovered-list seam (D166, the CDN queue): its warnings wait for the next draw that
+  // succeeds.
   const discovery = new DiscoveryQueue(
     (list) =>
       registry.registerDiscovered(list).then((warnings) => {
         rebuildHooks(k);
         return warnings;
       }),
-    () => analyser.invalidate(),
-    () => k.site.config
+    () => analyser.invalidate()
   );
   const k: Session = {
     registry,
@@ -175,8 +174,8 @@ export function createMermaid(
   }
 
   /**
-   * Draws synchronously what `prepare`/`preload` loaded. It neither runs nor waits for plugin
-   * discovery (a bundled build's list): `await preload()` or `prepare()` first.
+   * Draws synchronously what `prepare`/`preload` loaded. It does not wait for a plugin the CDN
+   * queue is still registering: `await preload()` or `prepare()` first.
    */
   function renderSync(text: string, options: TextRenderOptions): TextRenderResult;
   function renderSync(text: string, options?: SvgRenderOptions): RenderResult;
@@ -232,8 +231,9 @@ export function createMermaid(
   }
 
   /**
-   * The v12 type of `text`. Synchronous: it neither runs nor waits for plugin discovery, so a
-   * discovered type is known only after an awaited `preload()`, `prepare()`, `parse()` or `render()`.
+   * The v12 type of `text`. Synchronous: it does not wait for a plugin the CDN queue is still
+   * registering, so its type is known only after an awaited `preload()`, `prepare()`, `parse()`
+   * or `render()`.
    */
   function detectType(text: string, config?: MermaidConfig): string {
     // v12 passed `config` to detectors; v13 detectors get the `initialize()` config.
@@ -246,16 +246,16 @@ export function createMermaid(
   }
 
   /**
-   * Whether `type` can draw `format`. Synchronous: it neither runs nor waits for plugin
-   * discovery (`await preload()` first for discovered types).
+   * Whether `type` can draw `format`. Synchronous: it does not wait for a plugin the CDN queue
+   * is still registering (`await preload()` first).
    */
   function supportsFormat(type: string, format: PluginFormat): boolean {
     return registry.formats(type).includes(format);
   }
 
   /**
-   * Third-party diagrams and extensions, detected after first-party and discovered types, in
-   * call order (D166). A first-party id or v12 type (`flowchart`, `pie`, `classDiagram`) throws
+   * Third-party diagrams and extensions, detected after first-party types and the CDN queue's
+   * plugins, in call order (D588). A first-party id or v12 type (`flowchart`, `pie`, `classDiagram`) throws
    * `TypeError` unless `replace: true`, which makes the plugin take over that id or type
    * (detected in its first-party slot), e.g. to fill a type v13 has no package for.
    */
@@ -314,7 +314,8 @@ export function createMermaid(
   /**
    * @deprecated Use `detectType(text)` and `supportsFormat(type, format)`. v12's list of
    * detectors: `[{ id }]` with each v12 type in detection order, after v12's `error` and `---`.
-   * Synchronous, so a discovered type is listed only after an awaited `preload()` or render.
+   * Synchronous, so a CDN-queue plugin's type is listed only after an awaited `preload()` or
+   * render.
    */
   function getRegisteredDiagramsMetadata(): { id: string }[] {
     return ['error', '---', ...registry.types()].map((id) => ({ id }));

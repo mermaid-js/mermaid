@@ -25,16 +25,6 @@
       "mermaid-source": "./src/slim.ts",
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
-    },
-    "./discovered": {
-      "mermaid-source": "./src/discovered.ts",
-      "types": "./dist/discovered.d.ts",
-      "default": "./dist/discovered.js"
-    },
-    "./node-scan": {
-      "mermaid-source": "./src/node-scan.ts",
-      "types": "./dist/node-scan.d.ts",
-      "node": "./dist/node-scan.js"
     }
   },
   "unpkg": "./dist/mermaid.min.js",

@@ -216,6 +216,28 @@ describe('prepare and renderSync (R-API-2)', () => {
   });
 });
 
+describe('the removed `discovery` key (#1592)', () => {
+  const codes = async (key: string) => {
+    const text = `---\nconfig:\n  ${key}: false\n---\nflowchart LR\n  A --> B\n`;
+    const { warnings } = await createMermaid().render('x', text);
+    return warnings.map((w) => [w.code, (w as { path?: string }).path]);
+  };
+
+  it('is an unknown key in diagram text, like any other', async () => {
+    expect(await codes('discovery')).toEqual([['CONFIG_UNKNOWN_KEY', 'discovery']]);
+    expect(await codes('noSuchKey')).toEqual([['CONFIG_UNKNOWN_KEY', 'noSuchKey']]);
+  });
+
+  it('is an unknown key in initialize(), like any other', async () => {
+    const site = async (key: string) => {
+      const m = createMermaid();
+      m.initialize({ [key]: false });
+      return (await m.render('x', 'flowchart LR\n  A --> B\n')).warnings.map((w) => w.code);
+    };
+    expect(await site('discovery')).toEqual(await site('noSuchKey'));
+  });
+});
+
 describe('initialize and concurrency (R-ARCH-4, R-ARCH-5, D72)', () => {
   const themed = (theme: string, n: number): string =>
     `---\nconfig:\n  theme: ${theme}\n---\nflowchart LR\n  A${n} --> B${n}{choice}\n  B${n} --> C${n}`;

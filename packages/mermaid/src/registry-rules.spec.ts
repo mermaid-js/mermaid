@@ -1,12 +1,12 @@
 /**
- * Registry rules (D166, R-PLUG-6, R-ARCH-6): detection order first-party → discovered (sorted by
- * package name) → explicit (call order); first-party types win; `replace: true` is the only way
- * to take over a first-party id.
+ * Registry rules (D166, D588, R-PLUG-6): detection order first-party → discovered (the CDN
+ * queue's, in the order handed over) → explicit (call order); first-party types win;
+ * `replace: true` is the only way to take over a first-party id.
  */
 import { describe, expect, it } from 'vitest';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
-import { addDiscovered, discoverOnFirstUse, type DiscoveredPlugin } from './discovery.ts';
+import { addDiscovered, type DiscoveredPlugin } from './discovery.ts';
 import { createMermaid, type ExternalDiagram, type LazyDiagram } from './index.ts';
 import { Registry } from './registry.ts';
 import { createMermaid as createSlim } from './slim.ts';
@@ -59,22 +59,56 @@ const found = (pkg: string, plugin: ExternalDiagram): DiscoveredPlugin => ({
   plugin,
 });
 
-describe('detection order (D166)', () => {
-  it('runs first-party, then discovered by package name, then explicit in call order', async () => {
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/** An extension by manifest, whose entry `load` gives. */
+const extensionByManifest = (id: string, load: () => Promise<unknown>): ExternalDiagram => ({
+  manifest: { plugin: 'extension', id, entry: './index.js' },
+  load,
+});
+
+describe('detection order (D166, D588)', () => {
+  it('runs first-party, then discovered as handed over, then explicit in call order', async () => {
     const m = createMermaid();
     await m.registerExternalDiagrams([textDiagram('late', 'zeta'), textDiagram('omega', 'omega')]);
-    // Matches everything: it still loses to every first-party type.
     await addDiscovered(m, [
-      found('zz-catch-all', { ...textDiagram('catchall', ''), detector: () => true }),
       found('b-zeta', textDiagram('bzeta', 'zeta')),
       found('a-zeta', textDiagram('azeta', 'zeta')),
+      // Matches everything: it still loses to every first-party type.
+      found('a-catch-all', { ...textDiagram('catchall', ''), detector: () => true }),
     ]);
     expect(m.detectType(FLOW)).toBe('flowchart-v2');
     expect(m.detectType('sequenceDiagram\n A->>B: hi')).toBe('sequence');
     expect(m.detectType('pie\n "a": 1')).toBe('pie');
-    expect(m.detectType('zeta 1')).toBe('azeta');
+    // The first one handed over, not the first by package name.
+    expect(m.detectType('zeta 1')).toBe('bzeta');
     expect(m.detectType('omega 1')).toBe('catchall');
-    expect((await m.render('z', 'zeta 1')).svg).toContain('azeta: zeta 1');
+    expect((await m.render('z', 'zeta 1')).svg).toContain('bzeta: zeta 1');
+  });
+
+  it('keeps the order of the calls when an earlier call registers after a later one', async () => {
+    const m = createMermaid();
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    // The diagram of the first call waits for the slow extension entry before it.
+    const first = addDiscovered(m, [
+      found(
+        'pkg-slow',
+        extensionByManifest('slow', async () => {
+          await gate;
+          return { default: { id: 'slow', postRender: () => undefined } };
+        })
+      ),
+      found('pkg-z', textDiagram('one', 'both', 'first')),
+    ]);
+    expect(await addDiscovered(m, [found('pkg-a', textDiagram('two', 'both', 'second'))])).toEqual(
+      []
+    );
+    expect(m.detectType('both sides')).toBe('two');
+    open();
+    expect(await first).toEqual([]);
+    expect(m.detectType('both sides')).toBe('one');
+    expect((await m.render('d', 'both sides')).svg).toContain('first: both sides');
   });
 
   it('lets an explicit registration of a discovered id win', async () => {
@@ -108,17 +142,16 @@ describe('detection order (D166)', () => {
     expect((await m.render('p', 'pkg')).svg).toContain('pkg: pkg');
   });
 
-  it('gives a later batch that sorts earlier the id (the CDN queue)', async () => {
+  it('leaves an id to the first one handed over, whatever the package names', async () => {
     const m = createMermaid();
     await addDiscovered(m, [found('pkg-b', textDiagram('same', 'same', 'b'))]);
     expect((await m.render('s', 'same')).svg).toContain('b: same');
     const warnings = await addDiscovered(m, [found('pkg-a', textDiagram('same', 'same', 'a'))]);
-    // The displaced package is told, as it would be in one batch.
     expect(warnings.map((w) => [w.code, (w as { package?: string }).package])).toEqual([
-      ['PLUGIN_SKIPPED', 'pkg-b'],
+      ['PLUGIN_SKIPPED', 'pkg-a'],
     ]);
-    expect(warnings[0]!.message).toContain('"pkg-a"');
-    expect((await m.render('s', 'same')).svg).toContain('a: same');
+    expect(warnings[0]!.message).toContain('"pkg-b"');
+    expect((await m.render('s', 'same')).svg).toContain('b: same');
   });
 });
 
@@ -158,14 +191,14 @@ describe('collisions (D166)', () => {
       { kind: 'plugin', package: '', plugin: textDiagram('anon', 'anon') },
     ]);
     expect(warnings.map((w) => (w as { package?: string }).package)).toEqual([
-      '(unnamed)',
-      'pkg-b',
+      'pkg-a',
       'pkg-bad',
       'pkg-throws',
+      '(unnamed)',
     ]);
-    expect(warnings[1]!.message).toContain('"pkg-a"');
-    expect(warnings[3]!.message).toContain('entry failed');
-    expect((await m.render('d', 'dup')).svg).toContain('a: dup');
+    expect(warnings[0]!.message).toContain('"pkg-b"');
+    expect(warnings[2]!.message).toContain('entry failed');
+    expect((await m.render('d', 'dup')).svg).toContain('b: dup');
   });
 
   it('replace: true takes over a first-party id, in its first-party slot', async () => {
@@ -184,25 +217,6 @@ describe('collisions (D166)', () => {
     expect(r.svg).toContain('mine: sequenceDiagram');
     expect(m.detectType(FLOW)).toBe('flowchart-v2');
     expect((await m.render('f', FLOW)).svg).not.toContain('mine');
-  });
-});
-
-describe('determinism (R-ARCH-6)', () => {
-  it('draws the same bytes whatever the order of the discovered list', async () => {
-    const one = textDiagram('one', 'both', 'first');
-    const two = textDiagram('two', 'both', 'second');
-    const svgs: string[] = [];
-    for (const list of [
-      [found('@x/one', one), found('@x/two', two)],
-      [found('@x/two', two), found('@x/one', one)],
-    ]) {
-      const m = createMermaid();
-      m.initialize({ deterministic: true });
-      await addDiscovered(m, list);
-      svgs.push((await m.render('d', 'both sides')).svg);
-    }
-    expect(svgs[0]).toContain('first: both sides');
-    expect(svgs[1]).toBe(svgs[0]);
   });
 });
 
@@ -230,43 +244,21 @@ describe('discovered extensions and layouts', () => {
       { kind: 'layout', package: 'pkg-a-elk', names: ['elk', 'dagre'], loader: engine('a') },
       { kind: 'layout', package: 'pkg-layered', names: ['layered'], loader: engine('x') },
     ]);
-    // Only the offending names are skipped: pkg-a-elk keeps elk, pkg-z-elk keeps elk.stress.
+    // Only the offending names are skipped: pkg-z-elk, handed over first, keeps both of its names.
     expect(warnings.map((w) => [(w as { package?: string }).package, w.message])).toEqual([
+      ['pkg-a-elk', expect.stringContaining('layout "elk" belongs to "pkg-z-elk"')],
       ['pkg-a-elk', expect.stringContaining('"dagre" is a first-party layout')],
       ['pkg-layered', expect.stringContaining('"layered" is a first-party layout')],
-      ['pkg-z-elk', expect.stringContaining('layout "elk" belongs to "pkg-a-elk"')],
     ]);
     expect(m.supportsFormat('flowchart', 'svg')).toBe(true);
     expect(loads).toEqual([]);
     await m.render('e', '---\nconfig:\n  layout: elk\n---\n' + FLOW);
-    expect(loads).toEqual(['a']);
+    expect(loads).toEqual(['z']);
     m.registerLayoutLoaders([{ name: 'elk', loader: engine('explicit') }]);
     await m.render('e', '---\nconfig:\n  layout: elk\n---\n' + FLOW);
-    expect(loads).toEqual(['a', 'explicit']);
+    expect(loads).toEqual(['z', 'explicit']);
     await m.render('e', '---\nconfig:\n  layout: elk.stress\n---\n' + FLOW);
-    expect(loads).toEqual(['a', 'explicit', 'z']);
-  });
-});
-
-describe('discoverOnFirstUse', () => {
-  it('runs its source once, with the initialize config, before the first render', async () => {
-    const m = createMermaid();
-    const seen: unknown[] = [];
-    discoverOnFirstUse(m, async (config) => {
-      seen.push(config.discovery);
-      return [
-        found('pkg-late', textDiagram('late', 'late')),
-        found('x', textDiagram('pie', 'pie')),
-      ];
-    });
-    m.initialize({ deterministic: true });
-    expect(seen).toEqual([]);
-    const [a, b] = await Promise.all([m.render('l', 'late'), m.render('l2', 'late 2')]);
-    expect(a.svg).toContain('late: late');
-    expect(b.svg).toContain('late: late 2');
-    expect(seen).toHaveLength(1);
-    expect([...a.warnings, ...b.warnings].map((w) => w.code)).toEqual(['PLUGIN_SKIPPED']);
-    expect(() => discoverOnFirstUse(m, () => [])).toThrow();
+    expect(loads).toEqual(['z', 'explicit', 'z']);
   });
 });
 
@@ -300,7 +292,7 @@ describe('review fixes', () => {
     expect(warnings.map((w) => w.code)).toEqual(['PLUGIN_SKIPPED']);
   });
 
-  it('takes several entries from one package, whatever their order', async () => {
+  it('takes several entries from one package, in the order of the list', async () => {
     const log: string[] = [];
     const entries: DiscoveredPlugin[] = [
       found('multi', textDiagram('twin-b', 'twin', 'b')),
@@ -314,27 +306,37 @@ describe('review fixes', () => {
       expect(await addDiscovered(m, list)).toEqual([]);
       svgs.push((await m.render('t', 'twin')).svg);
     }
-    expect(svgs[0]).toContain('a: twin');
-    expect(svgs[1]).toBe(svgs[0]);
+    expect(svgs[0]).toContain('b: twin');
+    expect(svgs[1]).toContain('a: twin');
     expect(log).toEqual(['ext', 'ext']);
     const m = createMermaid();
     const again = await addDiscovered(m, [entries[0]!, entries[0]!]);
     expect(again.map((w) => w.message)).toEqual([expect.stringContaining('already discovered')]);
   });
 
-  it('tells a displaced extension and layout package, as in one batch', async () => {
+  it('tells the package an earlier call displaces when it registers after a later one', async () => {
     const m = createMermaid();
-    await addDiscovered(m, [
-      found('pkg-b', { id: 'ext', postRender: () => undefined }),
-      { kind: 'layout', package: 'pkg-b', names: ['elk'], loader: async () => layered },
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const first = addDiscovered(m, [
+      found(
+        'pkg-z',
+        extensionByManifest('ext', async () => {
+          await gate;
+          return { default: { id: 'ext', postRender: () => undefined } };
+        })
+      ),
+      { kind: 'layout', package: 'pkg-z', names: ['elk'], loader: async () => layered },
     ]);
-    const warnings = await addDiscovered(m, [
+    const second = await addDiscovered(m, [
       found('pkg-a', { id: 'ext', postRender: () => undefined }),
       { kind: 'layout', package: 'pkg-a', names: ['elk'], loader: async () => layered },
     ]);
-    expect(warnings.map((w) => [(w as { package?: string }).package, w.message])).toEqual([
-      ['pkg-b', expect.stringContaining('extension "ext" belongs to "pkg-a"')],
-      ['pkg-b', expect.stringContaining('layout "elk" belongs to "pkg-a"')],
+    expect(second).toEqual([]);
+    open();
+    expect((await first).map((w) => [(w as { package?: string }).package, w.message])).toEqual([
+      ['pkg-a', expect.stringContaining('extension "ext" belongs to "pkg-z"')],
+      ['pkg-a', expect.stringContaining('layout "elk" belongs to "pkg-z"')],
     ]);
   });
 
@@ -346,23 +348,14 @@ describe('review fixes', () => {
     expect(r.warnings.map((w) => w.code)).toEqual(['PLUGIN_SKIPPED']);
   });
 
-  it('reports a failing first-use source as PLUGIN_DISCOVERY_FAILED', async () => {
-    const m = createMermaid();
-    discoverOnFirstUse(m, () => Promise.reject(new Error('scan broke')));
-    const r = await m.render('f', FLOW);
-    expect(r.warnings.map((w) => w.code)).toEqual(['PLUGIN_DISCOVERY_FAILED']);
-    expect(r.warnings[0]!.message).toContain('scan broke');
-    expect((await m.render('f', FLOW)).warnings).toEqual([]);
-  });
-
-  it('runs extension hooks discovered-first whenever they arrive', async () => {
+  it('runs extension hooks discovered-first, as handed over, whenever they arrive', async () => {
     const log: string[] = [];
     const ext = (id: string) => ({ id, postRender: () => void log.push(id) });
     const m = createMermaid();
     await m.registerExternalDiagrams([ext('explicit')]);
-    discoverOnFirstUse(m, () => [found('pkg-z', ext('z')), found('pkg-a', ext('a'))]);
+    await addDiscovered(m, [found('pkg-z', ext('z')), found('pkg-a', ext('a'))]);
     await m.render('f', FLOW);
-    expect(log).toEqual(['a', 'z', 'explicit']);
+    expect(log).toEqual(['z', 'a', 'explicit']);
   });
 
   it('drops a layout engine whose loader was replaced while it loaded; loads a name once', async () => {
@@ -399,9 +392,9 @@ describe('review fixes', () => {
     expect(used).toEqual(['explicit']);
   });
 
-  it('sync calls do not wait for first-use discovery (await preload first)', async () => {
+  it('sync calls do not wait for a registration in flight (await preload first)', async () => {
     const m = createMermaid();
-    discoverOnFirstUse(m, () => [found('pkg-late', textDiagram('late', 'late'))]);
+    void addDiscovered(m, [found('pkg-late', textDiagram('late', 'late'))]);
     expect(() => m.detectType('late')).toThrow(/No diagram type/);
     expect(m.supportsFormat('late', 'svg')).toBe(false);
     await m.preload({});
@@ -410,54 +403,37 @@ describe('review fixes', () => {
 });
 
 describe('integration review fixes (#218)', () => {
-  const extensionByManifest = (id: string, load: () => Promise<unknown>): ExternalDiagram => ({
-    manifest: { plugin: 'extension', id, entry: './index.js' },
-    load,
-  });
   const warns = (id: string, code: string) => ({
     id,
     postRender: (_t: unknown, ctx: { warn: (w: { code: string; message: string }) => void }) =>
       ctx.warn({ code, message: id }),
   });
-  const tick = () => new Promise((r) => setTimeout(r, 0));
 
-  it('renders after the limit when a first-use extension entry stalls; it registers when it settles', async () => {
+  it('renders after the limit when an extension entry stalls; it registers when it settles', async () => {
     const m = createMermaid();
     let settle!: (module: unknown) => void;
     const entry = new Promise((r) => (settle = r));
-    discoverOnFirstUse(
+    void addDiscovered(
       m,
-      () => [
+      [
         found(
           'pkg-stall',
           extensionByManifest('stall', () => entry)
         ),
+        found('pkg-other', textDiagram('other', 'other')),
       ],
-      {
-        timeLimitMs: 30,
-      }
+      { timeLimitMs: 30 }
     );
     const first = await m.render('f', FLOW);
-    expect(first.warnings.map((w) => w.code)).toEqual(['PLUGIN_DISCOVERY_FAILED']);
+    // One warning per package of the call that stalled.
+    expect(first.warnings.map((w) => [w.code, (w as { package?: string }).package])).toEqual([
+      ['PLUGIN_SKIPPED', 'pkg-stall'],
+      ['PLUGIN_SKIPPED', 'pkg-other'],
+    ]);
     expect(first.warnings[0]!.message).toMatch(/within 30 ms/);
     settle({ default: warns('stall', 'STALL_RAN') });
     await tick();
     expect((await m.render('g', FLOW)).warnings.map((w) => w.code)).toEqual(['STALL_RAN']);
-  });
-
-  it('renders after the limit when a first-use source stalls; what it finds registers later', async () => {
-    const m = createMermaid();
-    let finish!: (list: DiscoveredPlugin[]) => void;
-    discoverOnFirstUse(m, () => new Promise<DiscoveredPlugin[]>((r) => (finish = r)), {
-      timeLimitMs: 30,
-    });
-    const first = await m.render('f', FLOW);
-    expect(first.warnings.map((w) => w.code)).toEqual(['PLUGIN_DISCOVERY_FAILED']);
-    finish([found('pkg-late', textDiagram('late', 'late'))]);
-    await tick();
-    const r = await m.render('l', 'late x');
-    expect(r.svg).toContain('late: late x');
-    expect(r.warnings).toEqual([]);
   });
 
   it('loads the extension entries of one batch at once, not one after another', async () => {
@@ -480,8 +456,8 @@ describe('integration review fixes (#218)', () => {
     expect(started.sort()).toEqual(['a', 'b', 'c']);
     open();
     expect(await adding).toEqual([]);
-    // Hook order is still package order (D166).
-    expect((await m.render('f', FLOW)).warnings.map((w) => w.code)).toEqual(['A', 'B', 'C']);
+    // Hook order is the order of the list, whichever entry loaded first.
+    expect((await m.render('f', FLOW)).warnings.map((w) => w.code)).toEqual(['C', 'A', 'B']);
   });
 
   it('lets an explicit id beat a discovered one silently, for every kind, never loading it', async () => {

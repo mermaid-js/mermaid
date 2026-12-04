@@ -193,15 +193,6 @@ securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
  */
 startOnLoad?: boolean
 /**
- * Plugin auto-discovery (D165, D589): before the first render, `mermaid` registers
- * the plugins the app declares in its own `package.json` and has installed in its own
- * `node_modules`, by the Node/SSR scan. Set `false` to turn it off.
- * It does not cover the CDN `globalThis.mermaidPlugins` queue (D167): a script that
- * pushes itself there always registers. Integrator-only: diagram text cannot set it.
- * 
- */
-discovery?: boolean
-/**
  * CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)
  * load from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL
  * resolves against `document.baseURI`; query and hash are dropped. A base other than that
