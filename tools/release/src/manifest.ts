@@ -39,10 +39,11 @@ export const PRIVATE_REPOSITORY = 'https://github.com/Mermaid-Chart/mermaid-v13'
  */
 export const PRERELEASE = 'beta';
 /**
- * The only dist-tag either registry gets from this pipeline (D886, the `next` of D323). Never
- * `latest`. `v13-alpha` stays at the last alpha, and `alpha` at 13.0.0-alpha.0 (D159).
+ * The only dist-tag either registry gets from this pipeline (D887): `v13-beta`, the tag the
+ * package READMEs name. Never `latest`, and not `next`, which holds v12 release candidates.
+ * `v13-alpha` stays at the last alpha, and `alpha` at 13.0.0-alpha.0 (D159).
  */
-export const DIST_TAG = 'next';
+export const DIST_TAG = 'v13-beta';
 
 const SOURCE_CONDITION = 'mermaid-source';
 const DEP_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;

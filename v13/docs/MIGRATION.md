@@ -54,7 +54,7 @@ What most integrators have to change:
 | --- | --- | --- |
 | One `mermaid` package with every diagram type and its dependencies (d3, dagre, DOMPurify, khroma, KaTeX, …) | `mermaid` depends on `@mermaid-js/core` (pipeline, parser kit, layout, SVG writer, text, themes, config) and one `@mermaid-js/diagram-<type>` package per diagram type. `mermaid` has no other runtime dependencies | Small, DOM-free bundles (R-PERF-1, R-PERF-2) |
 | ESM, IIFE (`mermaid.min.js`) and "tiny" builds | Each package ships its compiled ES modules (`dist/`), Node 20 or newer. `mermaid` also ships a CDN build: `dist/mermaid.esm.min.mjs` with a chunk per diagram type, and `dist/mermaid.min.js`, a classic-script loader for it ([Loading and plugins](#loading-and-plugins)). There is no full non-lazy IIFE and no tiny build | D162, R-ARCH-8 |
-| `mermaid@latest`, released from `develop` | Betas are released with dist-tag `next` only, so `mermaid@latest` stays v12: install `mermaid@next`. The alphas (`13.0.0-alpha.N`, dist-tag `v13-alpha`, D159) were followed by the betas, `13.0.0-beta.N` (D886) | R-REL-2, R-REL-3, D28, D159, D886 |
+| `mermaid@latest`, released from `develop` | Betas are released with dist-tag `v13-beta` only, so `mermaid@latest` stays v12: install `mermaid@v13-beta`. The alphas (`13.0.0-alpha.N`, dist-tag `v13-alpha`, D159) were followed by the betas, `13.0.0-beta.N` (D886) | R-REL-2, R-REL-3, D28, D159, D886, D887 |
 | No language-service or editor packages | Editor support is published as packages: `@mermaid-js/language-service` (editor-agnostic), `@mermaid-js/language-server` (LSP over stdio), and the adapters `@mermaid-js/language-service-codemirror` (CodeMirror 6) and `@mermaid-js/language-service-monaco` (Monaco). The adapters ship the generated first-paint grammars, one lazily loaded file per diagram type; the diagram packages ship none | R-LANG-2, D135, D158 |
 | `@mermaid-js/layout-elk` | Same name, a 13.x line. Register it as in v12 (`mermaid.registerLayoutLoaders(elkLayouts)`); without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171 |
 | `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Register it to enable it; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
@@ -71,11 +71,11 @@ under 1 KB gz (D162): it sets `globalThis.mermaid` at once, then `import()`s
 loads from `chunks/` on first use. Both v12 tags keep working:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/mermaid@next/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({ startOnLoad: true });</script>
 
 <script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@next/dist/mermaid.esm.min.mjs';
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.esm.min.mjs';
 </script>
 ```
 
