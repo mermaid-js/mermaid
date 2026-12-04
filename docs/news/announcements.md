@@ -6,6 +6,12 @@
 
 # Announcements
 
+## Mermaid v13 is in beta
+
+Mermaid v13, the plugin-based, DOM-free rewrite, is now in beta, and it is the line Mermaid is developed on. v12 keeps getting bug fixes. The beta renders 34 diagram types with the same syntax as v12, in browsers, Node, Deno and web workers, and adds text output, structured errors and editor tooling. Install it with `npm install mermaid@v13-beta`, or load it from a CDN.
+
+[Try the beta](../intro/v13-alpha.md), [report what breaks](https://github.com/mermaid-js/mermaid/issues/new?template=v13_alpha_bug.yml) and [join the discussion](https://github.com/orgs/mermaid-js/discussions/8685).
+
 ## Mermaid is going on a diet: try the v13 alpha
 
 The v13 alpha is a proof of concept of a plugin-based, DOM-free Mermaid. With the same syntax, a flowchart-only bundle is about 100 kB (min+gzip) and renders about 50× faster than v12 today. We are aiming for 100×. The alpha tries one path for v13, a full rewrite. The other path is gradual updates to v12, and your feedback decides which one we take.

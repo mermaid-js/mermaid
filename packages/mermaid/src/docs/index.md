@@ -7,7 +7,7 @@ title: Mermaid
 titleTemplate: Diagramming and charting tool
 hero:
   name: <span class="home-header">Mermaid is going on a diet</span>
-  tagline: '<strong>A v13 proof of concept that is DOM-free and plugin-based, so you pick only the pieces you need. A flowchart-only bundle is about 100 kB (min+gzip) and renders about 50× faster than v12, aiming for 100×, with the same syntax.</strong><br><br>Getting there means trade-offs between size and features, and between speed and layout quality. Should v13 be this rewrite, or gradual updates? Help us decide.'
+  tagline: '<strong>Mermaid v13 is in beta: DOM-free and plugin-based, so you pick only the pieces you need. A flowchart-only bundle is about 100 kB (min+gzip) and renders about 50× faster than v12, aiming for 100×, with the same syntax.</strong><br><br>Try the beta, tell us what breaks, and help shape 13.0.0.'
 
   image:
     light: /hero-chart.svg
@@ -20,7 +20,7 @@ hero:
       target: _blank
       rel: external
     - theme: brand
-      text: Try the alpha →
+      text: Try the beta →
       link: /intro/v13-alpha
 
 features:
