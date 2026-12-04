@@ -34,7 +34,7 @@ const capture = loadCapture('architecture');
  * core's entity table does not hold the name (v12 made it `&name;`), and D812's bare
  * `architecture` header. {@link DIFFERENCES} lists each of D504's four cases with what v12 and
  * v13 do. The unclosed `%%{` directives of the cases agree: core reads them as v12's directive
- * regex did (D880).
+ * regex did (D883).
  */
 const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
   ['architecture-cases/edges-group-no-group', { kind: 'model', detail: /^edges\[0\]\.lhsGroup$/ }],

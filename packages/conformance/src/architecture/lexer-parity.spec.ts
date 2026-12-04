@@ -36,7 +36,7 @@ import { architectureGateCorpus, E2E_FIXTURES } from './corpus.ts';
  *   `%%` line above the front matter: core reads that front matter (D704) and the lexer starts
  *   after it; v12 did not find it, so its lexer saw the block as hidden `YAML`. That difference
  *   is in core's front-matter scanner, shared by every type. The unclosed `%%{` directives of
- *   the cases are gated: core gives them the span v12's directive regex removed (D880).
+ *   the cases are gated: core gives them the span v12's directive regex removed (D883).
  * - {@link NOT_REACHED}: the sources v12 never lexed as architecture: the cases written so
  *   (`header-upper`, `header-mixed-case`: v12's detector is `/^\s*architecture/`, case
  *   sensitive) and `header-cut-short-by-directive` (no `architecture` once the directive is cut)

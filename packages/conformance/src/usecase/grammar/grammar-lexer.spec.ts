@@ -11,7 +11,7 @@ import { CHEVROTAIN_NAME, grammarTokens } from './usecase-grammar.ts';
  * the same offset (D220). The grammar's JSON object rule balances five levels of braces; the
  * corpus nests fewer. The lexer gate's exclusion is left out: core reads its `%%{` as closed by
  * a later directive (`lexer-parity.spec.ts`), so the lexer input differs there. The unclosed
- * directives are compared (D880).
+ * directives are compared (D883).
  */
 const EXCLUDED = 'usecase-cases/directive-unclosed-in-line (CR cut by a directive)';
 describe('usecase grammar lexer', () => {

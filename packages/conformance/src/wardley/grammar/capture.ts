@@ -14,7 +14,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D880),
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D883),
     // so they are not wardley token text, and the captured sentences stay as they were.
     const corpus = (await wardleyGateCorpus()).filter(
       (c) => !UNCLOSED_DIRECTIVES.some((p) => c.id.startsWith(p))

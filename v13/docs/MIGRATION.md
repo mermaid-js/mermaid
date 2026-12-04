@@ -1368,7 +1368,7 @@ differences, all checked against v12 over the e2e corpus:
   them.
 - An unclosed `%%{` is read as in v12: it takes the word after its name, or else the rest of
   the text, and the diagram is drawn from what is left. v13 adds an `UNCLOSED_DIRECTIVE`
-  warning at the `%%{`, where v12 said nothing (D880).
+  warning at the `%%{`, where v12 said nothing (D883).
 - Directive names match exactly: `%%{init: …}%%` and `%%{initialize: …}%%` set config,
   `%%{wrap}%%` sets `wrap: true`; v12 matched `init` anywhere in the name.
 - An unclosed front matter block is an error pointing at the opening `---`.

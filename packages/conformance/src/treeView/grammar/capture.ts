@@ -13,7 +13,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D880),
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D883),
     // so they are not treeView token text, and the captured sentences stay as they were.
     const corpus = (await treeViewGateCorpus()).filter(
       (c) => !c.id.startsWith('treeView-cases/unclosed-directive')

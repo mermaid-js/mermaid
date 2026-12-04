@@ -25,7 +25,7 @@ const capture = loadCapture('wardley');
  * table a browser drew v12's `#name;` codes from, so a name outside it is not decoded
  * (GAPS #493), and stays `#name;` as written (D561), also where no browser knew the name and v12
  * drew `&name;`. The unclosed `%%{` directives of the cases agree: core reads them as v12's
- * directive regex did (D880).
+ * directive regex did (D883).
  */
 const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
   [

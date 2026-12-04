@@ -10,7 +10,7 @@ import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './ref
  * shape (statement types and source ranges, and the elements of each relation and boundary),
  * and the grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus. The
  * parity exclusion is left out ({@link EXCLUDED}): core reads its `%%{` as closed by a later
- * directive. The unclosed directives are compared (D880).
+ * directive. The unclosed directives are compared (D883).
  */
 describe('usecase grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

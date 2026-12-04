@@ -101,7 +101,7 @@ export interface GateResult {
 /**
  * Run the gate for `notation` over the gate corpus. `excluded` ids are not compared: each must
  * still differ, and be one core's preprocess rejects. No gate lists one now: unclosed
- * directives, the only reason so far, are compared since D880.
+ * directives, the only reason so far, are compared since D883.
  */
 export async function gateLexer(
   notation: RailroadNotation,

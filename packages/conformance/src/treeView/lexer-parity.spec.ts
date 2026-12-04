@@ -37,7 +37,7 @@ import { TREEVIEW_E2E_AT_LEAST, treeViewE2eIds, treeViewGateCorpus } from './cor
  * Every source the gates do not compare is named, and the sets are asserted exactly:
  * - {@link EXCLUDED}, a difference in core's preprocess, shared by every type, not a treeView
  *   lexer rule (the unclosed `%%{` of `treeView-cases/unclosed-directive` is compared: core
- *   gives it the span v12's directive regex removed, D880):
+ *   gives it the span v12's directive regex removed, D883):
  *   - `treeView-cases/cypress-custom-config-raw` (and its CRLF copy), the Cypress template as
  *     written, with a blank line before its `---`. Core reads front matter on the first
  *     non-blank line (asserted); v12's `getDiagramFromText` reads it only at offset 0 and lexed

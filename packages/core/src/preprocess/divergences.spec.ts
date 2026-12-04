@@ -177,7 +177,7 @@ describe('YAML and directive divergences (decided)', () => {
     ).toEqual([undefined, { theme: 'dark' }]);
   });
 
-  // Not a divergence any more (D880): the text left after the directives is v12's, which ran
+  // Not a divergence any more (D883): the text left after the directives is v12's, which ran
   // `directiveRegex` after `cleanupText` had turned every line break into `\n`.
   it.each([
     '%%{init: {"theme": "dark"}\ngraph TD\nA-->B',
@@ -196,7 +196,7 @@ describe('YAML and directive divergences (decided)', () => {
   ])('removes what v12 removed for an unclosed directive: %j', (src) => {
     const lf = (s: string) => s.replace(/\r\n?/g, '\n');
     const v12Regex =
-      // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released directiveRegex is the oracle; small inputs only (D880)
+      // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released directiveRegex is the oracle; small inputs only (D883)
       /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*))?\s*(?:}%{2})?/gi;
     const r = preprocess(src);
     let left = '';

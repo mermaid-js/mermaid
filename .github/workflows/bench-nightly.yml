@@ -6,8 +6,16 @@ name: Nightly bench
 # (R-PERF-3, reported only on shared runners, D150), per-stage times and compare by time. The
 # report is the run's artifact and job summary. Also runs on demand.
 on:
+  # D880: in mermaid-js/mermaid this schedule fires nothing, because GitHub runs schedules only
+  # from the default branch, `develop`. There `v13-nightlies.yml` starts this workflow on
+  # mermaid-v13 at the same time, as a workflow_dispatch run. Keep the two crons in step. The
+  # push trigger runs it once whenever this file changes on mermaid-v13, which is what
+  # registers it with GitHub so that the dispatch can find it.
   schedule:
     - cron: '17 3 * * *'
+  push:
+    branches: [mermaid-v13]
+    paths: [.github/workflows/bench-nightly.yml]
   workflow_dispatch:
 
 permissions:

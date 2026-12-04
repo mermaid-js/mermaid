@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/treemap.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges, rows in source order), and the grammar agrees
  * with mermaid\@12 on accept/reject, over the lexer gate's corpus. Nothing is left
- * out ({@link EXCLUDED}): unclosed directives are compared too (D880).
+ * out ({@link EXCLUDED}): unclosed directives are compared too (D883).
  */
 const EXCLUDED: readonly string[] = [];
 

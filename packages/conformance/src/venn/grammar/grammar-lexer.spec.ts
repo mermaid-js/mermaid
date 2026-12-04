@@ -9,7 +9,7 @@ import { asJison, grammarTokens } from './venn-grammar.ts';
  * text v12's lexer received, over the lexer gate's corpus. Its modes carry v12's indent mode
  * (`on`, `onBol`: after a `set` or `union`), which v12's parser fed back to its lexer; the
  * oracle emulates that feedback (`vennYy`, #486). The unclosed directives are compared too, as in
- * the lexer gate (D880).
+ * the lexer gate (D883).
  */
 describe('venn grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {

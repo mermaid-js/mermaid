@@ -103,7 +103,7 @@ describe('preprocess: directives', () => {
 describe('preprocess: directive diagnostics are at original positions', () => {
   const lines = (src: string) => new LineIndex(src);
 
-  // v12's `directiveRegex` makes `}%%` optional (D880): the directive takes the word after its
+  // v12's `directiveRegex` makes `}%%` optional (D883): the directive takes the word after its
   // name, or everything up to the end of the text. v13 says so with a warning.
   it('warns about an unclosed directive at its opener; the directive takes the text after it', () => {
     const src = 'graph TD\n  %%{init: {"theme": "dark"}\n  A-->B\n';

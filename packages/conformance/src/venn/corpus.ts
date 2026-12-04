@@ -55,13 +55,13 @@ export async function vennGateCorpus(): Promise<CorpusItem[]> {
 
 /**
  * The cases with an unclosed `%%{` directive. Core reads one as v12's directive regex did
- * (D880), so the gates compare them like any other source.
+ * (D883), so the gates compare them like any other source.
  */
 export const UNCLOSED = 'venn-cases/unclosed-directive-';
 
 /**
  * The lexer gate's set without the unclosed directives (and their variants): the sources the
- * sentence model is learnt from. v12 cut the text after an unclosed directive (D880), so it is
+ * sentence model is learnt from. v12 cut the text after an unclosed directive (D883), so it is
  * not venn token text, and the captured sentences stay as they were.
  */
 export async function vennSentenceCorpus(): Promise<CorpusItem[]> {

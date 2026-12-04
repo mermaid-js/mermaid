@@ -25,7 +25,7 @@ const capture = loadCapture('radar');
  *   v12 made it `&name;` (D561).
  *
  * The unclosed `%%{` directives of the corpus (`radar-cases/unclosed-directive*`) agree: core
- * reads them as v12's directive regex did (D880).
+ * reads them as v12's directive regex did (D883).
  */
 const CORE: ReadonlyMap<string, RegExp> = new Map();
 

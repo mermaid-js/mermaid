@@ -10,7 +10,7 @@ import { grammarCapture } from './capture.ts';
  * `grammar/architecture.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges), and the
  * grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus, unclosed
- * directives included (D880). `EXCLUDED` of `reference.ts` is left out.
+ * directives included (D883). `EXCLUDED` of `reference.ts` is left out.
  */
 describe('architecture grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
