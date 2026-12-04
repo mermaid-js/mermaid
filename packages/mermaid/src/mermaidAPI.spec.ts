@@ -56,6 +56,13 @@ import { log } from './logger.js';
 
 // -------------------------------------------------------------------------------------
 describe('mermaidAPI', () => {
+  it.each(['classDiagram', 'classDiagram-v2'])(
+    'reports the actual EOF line for an incomplete %s',
+    async (header) => {
+      await expect(mermaidAPI.parse(header + '\n')).rejects.toThrow('Parse error on line 2:');
+    }
+  );
+
   describe('encodeEntities', () => {
     it('removes the ending ; from style [text1]:[optional word]#[text2]; with ', () => {
       const text = 'style this; is ; everything :something#not-nothing; and this too;';
