@@ -46,6 +46,8 @@ export default tseslint.config(
       '**/coverage/',
       '.claude/',
       '.tmp/',
+      // The documentation site is parked here as files and is not built from this workspace.
+      'packages/docs/',
       // The v12 Playwright harness and corpus stay parked; only the parts the v13 visual
       // baseline (R-TEST-5) runs are linted.
       'e2e/**/*',
