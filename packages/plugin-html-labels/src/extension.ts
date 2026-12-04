@@ -89,6 +89,20 @@ function collectImageUrls(parse: ParseOutput<unknown>, request: ResourceRequest)
   return [...urls];
 }
 
+/**
+ * `HTML_LABEL_EMPTIED` (#8989): the label's text became elements that draw nothing, so words the
+ * author wrote are not shown. Text shaped like an allowed tag (`<table data>`) is read as one.
+ */
+function emptiedWarning(raw: string, tags: readonly string[]): { code: string; message: string } {
+  const names = [...new Set(tags)].map((t) => `<${t}>`).join(', ');
+  return {
+    code: 'HTML_LABEL_EMPTIED',
+    message:
+      `The HTML label "${raw.trim()}" was read as ${names} with no content, so part of its ` +
+      'text is not drawn. Escape the angle brackets (#lt; and #gt;) to show them as text.',
+  };
+}
+
 /** The label `raw` measured in `document`, once per render for each font, wrap width and role. */
 function measured(
   env: Env,
@@ -115,6 +129,7 @@ function measured(
     const source = { html: labelHtml(raw, markup), font, maxWidth, className: classOf(role) };
     label = env.measure(document, state.sanitize, source, loadedImages);
     known.set(key, label);
+    if (label.emptied) ctx.warn(emptiedWarning(raw, label.emptied));
   }
   return label;
 }
