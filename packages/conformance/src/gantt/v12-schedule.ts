@@ -51,15 +51,22 @@ const RE_REFS = /(?:after|until)\s+([\d\w- ]+)/g;
 const RE_CLICK = /click\s+(\S+)/g;
 const RE_ID = /^[\w-]+$/;
 
+function addMatchedIds(ids: Set<string>, source: string, pattern: RegExp, sep: string): void {
+  for (const m of source.matchAll(pattern)) {
+    for (const id of m[1]!.split(sep)) ids.add(id);
+  }
+}
+
 /** The flush diagram for `source`: its referenced ids, each after more tasks than it has. */
 export function flushSource(source: string): string {
   // A task with more than three fields stores the id `undefined`, which a first task with one
   // field then finds as its previous task (`taskDb[undefined]`).
   const ids = new Set<string>(['undefined']);
-  for (const m of source.matchAll(RE_REFS)) for (const id of m[1]!.split(' ')) ids.add(id);
-  for (const m of source.matchAll(RE_CLICK)) for (const id of m[1]!.split(',')) ids.add(id);
+  addMatchedIds(ids, source, RE_REFS, ' ');
+  addMatchedIds(ids, source, RE_CLICK, ',');
   const refs = [...ids].filter((id) => RE_ID.test(id) && id !== '__proto__');
-  const pad = (source.match(/:/g)?.length ?? 0) + 1;
+  const colons = source.match(/:/g);
+  const pad = (colons ? colons.length : 0) + 1;
   return [
     'gantt',
     'dateFormat YYYY-MM-DD',
@@ -71,15 +78,21 @@ export function flushSource(source: string): string {
 const time = (d: Date | null | undefined): number | undefined =>
   d instanceof Date ? d.getTime() : undefined;
 
-function taskOf(t: V12RawTask): V12Task {
+function taskTimes(t: V12RawTask): Pick<V12Task, 'start' | 'end' | 'renderEnd'> {
   const start = time(t.startTime);
   const end = time(t.endTime);
   const renderEnd = time(t.renderEndTime);
   return {
+    ...(start !== undefined && { start }),
+    ...(end !== undefined && { end }),
+    ...(renderEnd !== undefined && { renderEnd }),
+  };
+}
+
+function taskOf(t: V12RawTask): V12Task {
+  return {
     id: t.id ?? '',
-    ...(start !== undefined ? { start } : {}),
-    ...(end !== undefined ? { end } : {}),
-    ...(renderEnd !== undefined ? { renderEnd } : {}),
+    ...taskTimes(t),
     manualEnd: t.manualEndTime,
     order: t.order,
     tags: TAGS.filter((tag) => t[tag] === true),

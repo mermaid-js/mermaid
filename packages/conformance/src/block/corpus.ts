@@ -63,7 +63,7 @@ export async function blockGateCorpus(): Promise<CorpusItem[]> {
 
 /**
  * The cases cut off by an unclosed directive (GAPS #553). Core gives one the span v12's
- * directive regex removed (D868), so the gates compare these like any other source.
+ * directive regex removed (D877), so the gates compare these like any other source.
  */
 export const UNCLOSED = 'block-cases/unclosed-directive-';
 

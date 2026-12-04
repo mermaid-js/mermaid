@@ -14,19 +14,18 @@
 // `descendantsOutside` looks at.
 // cspell:ignore unpositioned
 
-import { isClusterVessel, isContainerNode } from '../layoutgraph/node-geometry.ts';
-import { translate } from '../layoutgraph/node-overlap.ts';
 import type { Node } from '../layoutgraph/node.ts';
 import { OptimizationWorkGuard } from '../limits/optimization.ts';
-import { MAX_ENGINE_NODES } from '../limits/work.ts';
 import { OptimizerCandidateMovement } from './candidate-movement.ts';
-import { optimizerLeaf, withOptimizerLeavesSwapped } from './optimization-guard.ts';
-import { restoreNodePositions, snapshotPointer } from './types.ts';
+import { collectOptimizerDescendants } from './optimization-guard-moves.ts';
+import {
+  captureOptimizerNodePositions,
+  optimizerLeaf,
+  optimizerMoveNodeAbs,
+  withOptimizerLeavesSwapped,
+} from './optimization-guard.ts';
+import { restoreNodePositions } from './types.ts';
 import type { NodePositionSnapshot } from './types.ts';
-
-function positionOf(node: Node): NodePositionSnapshot {
-  return { node, topLeft: snapshotPointer(node.topLeft) };
-}
 
 /** Go's `optimizerMoveScratch`. */
 export class OptimizerMoveScratch {
@@ -35,139 +34,19 @@ export class OptimizerMoveScratch {
 
   /** Go's `descendantsInto`: `optimizerDescendants`, depth first, children pushed backwards. */
   descendantsInto(node: Node, guard: OptimizationWorkGuard): Node[] {
-    const graph = node.graph;
-    if (graph === undefined) {
-      throw new Error(`TALA ${guard.location} movement requires a node with a graph`);
-    }
     const seen = new Set<Node>();
-    this.seen = seen;
-    seen.add(node);
-    const stack: Node[] = [];
-    const push = (child: Node | undefined): void => {
-      guard.step();
-      if (child === undefined) throw new Error(`TALA ${guard.location} found a nil descendant`);
-      if (seen.has(child)) return;
-      if (seen.size >= MAX_ENGINE_NODES) {
-        throw new Error(
-          `TALA ${guard.location} descendant count exceeds limit ${MAX_ENGINE_NODES}`
-        );
-      }
-      seen.add(child);
-      stack.push(child);
-    };
-    const pushBackward = (children: readonly Node[], what: string): void => {
-      if (children.length > MAX_ENGINE_NODES) {
-        throw new Error(
-          `TALA ${guard.location} ${what} child references exceed node limit ${MAX_ENGINE_NODES}`
-        );
-      }
-      for (let i = children.length - 1; i >= 0; i--) push(children[i]);
-    };
-    const pushChildren = (parent: Node): void => {
-      const sequence = graph.sequences.get(parent);
-      if (sequence !== undefined) pushBackward(sequence.nodes, 'sequence');
-      if (isClusterVessel(parent)) {
-        const cluster = graph.clusters.get(parent);
-        if (cluster !== undefined) pushBackward(cluster.nodes, 'cluster');
-      }
-      if (isContainerNode(parent)) pushBackward(graph.containers.get(parent) ?? [], 'container');
-    };
-    pushChildren(node);
-    const descendants: Node[] = [];
-    while (stack.length > 0) {
-      guard.step();
-      const current = stack.pop() as Node;
-      descendants.push(current);
-      pushChildren(current);
-    }
-    return descendants;
+    if (node.graph !== undefined) this.seen = seen;
+    return collectOptimizerDescendants(node, guard, seen);
   }
 
   /** Go's `captureInto`: `captureOptimizerNodePositions`. */
   captureInto(nodes: readonly Node[], guard: OptimizationWorkGuard): NodePositionSnapshot[] {
-    if (nodes.length <= 2 && nodes.every((node) => movesAlone(node))) {
-      return captureLeaves(nodes, guard);
-    }
-    if (nodes.length === 1) return this.captureSubtree(nodes[0] as Node, guard);
-    return this.captureDistinct(nodes, guard);
-  }
-
-  /** Part of Go's `captureInto`: one node and its descendants. */
-  private captureSubtree(root: Node, guard: OptimizationWorkGuard): NodePositionSnapshot[] {
-    const descendants = this.descendantsInto(root, guard);
-    const snapshots: NodePositionSnapshot[] = [];
-    for (let i = 0; i < descendants.length + 1; i++) {
-      guard.step();
-      snapshots.push(positionOf(i > 0 ? (descendants[i - 1] as Node) : root));
-    }
-    return snapshots;
-  }
-
-  /** Part of Go's `captureInto`: several nodes and their descendants, each once. */
-  private captureDistinct(
-    nodes: readonly Node[],
-    guard: OptimizationWorkGuard
-  ): NodePositionSnapshot[] {
-    const seen = new Set<Node>();
-    const snapshots: NodePositionSnapshot[] = [];
-    for (const node of nodes) {
-      const all = [node, ...this.descendantsInto(node, guard)];
-      for (const current of all) {
-        if (seen.has(current)) continue;
-        if (seen.size >= MAX_ENGINE_NODES) {
-          throw new Error(
-            `TALA ${guard.location} position snapshot exceeds node limit ${MAX_ENGINE_NODES}`
-          );
-        }
-        guard.step();
-        seen.add(current);
-        snapshots.push(positionOf(current));
-      }
-    }
-    return snapshots;
+    return captureOptimizerNodePositions(nodes, guard, this);
   }
 
   /** Go's `(*optimizerMoveScratch).moveAbs`: `optimizerMoveNodeAbs`. */
   moveAbs(node: Node, x: number, y: number, guard: OptimizationWorkGuard): void {
-    const topLeft = node.topLeft;
-    if (topLeft === undefined) {
-      throw new Error(`TALA ${guard.location} cannot move an unpositioned node`);
-    }
-    if (topLeft.x === x && topLeft.y === y) {
-      guard.step();
-      return;
-    }
-    if (
-      node.graph !== undefined &&
-      !isContainerNode(node) &&
-      !isClusterVessel(node) &&
-      node.graph.sequences.get(node) === undefined
-    ) {
-      translate(node, x - topLeft.x, y - topLeft.y);
-      return;
-    }
-    const descendants = this.descendantsInto(node, guard);
-    const snapshots: NodePositionSnapshot[] = [positionOf(node)];
-    for (const child of descendants) {
-      guard.step();
-      if (child.topLeft === undefined) {
-        throw new Error(`TALA ${guard.location} cannot move an unpositioned descendant`);
-      }
-      snapshots.push(positionOf(child));
-    }
-    let complete = false;
-    try {
-      const dx = x - topLeft.x;
-      const dy = y - topLeft.y;
-      translate(node, dx, dy);
-      for (const child of descendants) {
-        guard.step();
-        translate(child, dx, dy);
-      }
-      complete = true;
-    } finally {
-      if (!complete) restoreNodePositions(snapshots);
-    }
+    optimizerMoveNodeAbs(node, x, y, guard, this);
   }
 
   /** Go's `withPositionsSwapped`: `withOptimizerPositionsSwapped`. */
@@ -208,6 +87,10 @@ export class OptimizerMoveScratch {
     return new OptimizerCandidateMovement(positions, guard.used - before - positions.length);
   }
 
+  private isOtherSeen(node: Node, other: Node | undefined): boolean {
+    return other !== node && other !== undefined && this.seen.has(other);
+  }
+
   /**
    * Go's `descendantsOutside`: whether `node`'s descendant walk succeeds and none of the
    * descendants is the node of one of `entries`. It charges nothing: the walk runs on a guard of
@@ -222,33 +105,8 @@ export class OptimizerMoveScratch {
     }
     // The walk leaves node and its descendants in seen.
     for (const entry of entries) {
-      const other = entry.node;
-      if (other !== node && other !== undefined && this.seen.has(other)) return false;
+      if (this.isOtherSeen(node, entry.node)) return false;
     }
     return true;
   }
-}
-
-/** Part of Go's `captureInto`: whether `node` has a graph and carries no descendants. */
-function movesAlone(node: Node): boolean {
-  return !(
-    node.graph === undefined ||
-    isContainerNode(node) ||
-    isClusterVessel(node) ||
-    node.graph.sequences.get(node) !== undefined
-  );
-}
-
-/** `captureInto` for at most two leaves: one step per distinct node. */
-function captureLeaves(
-  nodes: readonly Node[],
-  guard: OptimizationWorkGuard
-): NodePositionSnapshot[] {
-  const snapshots: NodePositionSnapshot[] = [];
-  for (const node of nodes) {
-    if (snapshots.some((snapshot) => snapshot.node === node)) continue;
-    guard.step();
-    snapshots.push(positionOf(node));
-  }
-  return snapshots;
 }

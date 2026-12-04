@@ -75,6 +75,12 @@ describe('grammar files', () => {
       /line 2: unknown mode/
     );
     expect(() => parseGrammar('@lexer\nA /a/ ;\n@grammar\ns = B ;')).toThrow(/unknown symbol `B`/);
+    expect(() => parseGrammar('@lexer\nA /a/ later-as(NOPE) ;\n@grammar\ns = A ;')).toThrow(
+      /`later-as\(NOPE\)` names no token/
+    );
+    expect(() =>
+      parseGrammar('@lexer\nA /a/ later-as(B) ;\nB /b/ ;\n@grammar\ns = A | B ;')
+    ).not.toThrow();
     expect(() => parseGrammar('@lexer\nA /a/ ;\n@grammar\ns = A ;\nt = A ;')).toThrow(
       /unreachable rules t/
     );

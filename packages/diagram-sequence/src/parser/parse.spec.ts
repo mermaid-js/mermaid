@@ -132,6 +132,58 @@ describe('value conversion (as v12)', () => {
   });
 });
 
+describe('activation shortcut directly after an arrow (D875, mermaid-js/mermaid#8830)', () => {
+  /** Each message as `[from, to, arrow, activation]`. */
+  const messages = (body: string) =>
+    parse(body).model.statements.flatMap((s) =>
+      s.kind === 'message' ? [[s.from, s.to, s.arrow, s.activation]] : []
+    );
+
+  it('reads `-` before an actor starting with `x` as deactivating the sender', () => {
+    expect(
+      messages('xAlice->>+John: John, can you hear me?\nJohn-->>-xAlice: Hi Alice, I can hear you!')
+    ).toEqual([
+      ['xAlice', 'John', 'solid', 'activate'],
+      ['John', 'xAlice', 'dotted', 'deactivate'],
+    ]);
+  });
+
+  it('reads `-x-x` as a cross message to the actor `x`, deactivating the sender', () => {
+    expect(messages('x->>+Bob: Hello\nBob-x-x: Bye')).toEqual([
+      ['x', 'Bob', 'solid', 'activate'],
+      ['Bob', 'x', 'solid_cross', 'deactivate'],
+    ]);
+  });
+
+  it('skips blanks between the arrow and the shortcut, and takes an upper-case `X` actor', () => {
+    expect(messages('Xavier->>+John: Hello\nJohn-->> -Xavier: Bye')).toEqual([
+      ['Xavier', 'John', 'solid', 'activate'],
+      ['John', 'Xavier', 'dotted', 'deactivate'],
+    ]);
+  });
+
+  it('still reads the receiver after blanks and a line break following the arrow', () => {
+    expect(messages('Alice->> \nBob: Hello')).toEqual([['Alice', 'Bob', 'solid', undefined]]);
+  });
+
+  it('keeps `-x` and `--x` between two actors as cross arrows', () => {
+    expect(messages('A-xB: a\nA--xB: b\nA-XB: c\nA --x B: d')).toEqual([
+      ['A', 'B', 'solid_cross', undefined],
+      ['A', 'B', 'dotted_cross', undefined],
+      ['A', 'B', 'solid_cross', undefined],
+      ['A', 'B', 'dotted_cross', undefined],
+    ]);
+  });
+
+  it('still reads `+` after an arrow as activating the receiver', () => {
+    expect(messages('A->>+B: a\nA-x +xB: b\nA--x+B: c')).toEqual([
+      ['A', 'B', 'solid', 'activate'],
+      ['A', 'xB', 'solid_cross', 'activate'],
+      ['A', 'B', 'dotted_cross', 'activate'],
+    ]);
+  });
+});
+
 describe('actor menus on the model (as v12 merged them)', () => {
   it('keeps JSON values, merges arrays by index and resets on a redeclaration', () => {
     const m = parse(

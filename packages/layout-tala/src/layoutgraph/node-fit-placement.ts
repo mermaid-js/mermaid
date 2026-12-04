@@ -15,7 +15,6 @@
 // `fixedBounds`.
 
 import { GoPanic } from '../go-runtime/panic.ts';
-import { isOutside } from '../label/geometry.ts';
 import { KIND_TYPES } from '../nodeshape/shape.ts';
 import type { WorkGuard } from '../limits/work.ts';
 import type { Graph } from './graph.ts';
@@ -24,7 +23,6 @@ import {
   expandForLabels,
   fitToBoundingBox,
   fixedBounds,
-  labelledBoundingBoxValues,
   labelledNodesBoundingBox,
   nodesFixedOrigin,
 } from './node-fit.ts';
@@ -91,25 +89,7 @@ export function nodesBoundingBoxWithWorkGuard(
   nodes: readonly Node[],
   guard: WorkGuard
 ): Bounds | undefined {
-  if (nodes.length === 0) {
-    return { tl: { x: -Infinity, y: -Infinity }, br: { x: Infinity, y: Infinity } };
-  }
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const node of nodes) {
-    guard.step();
-    if (node.topLeft === undefined) return undefined;
-    // An outside label can scan the whole peer set along each axis.
-    if (node.label !== undefined && isOutside(node.label.position)) guard.add(2 * nodes.length);
-    const { tl, br } = labelledBoundingBoxValues(node, nodes, true);
-    minX = Math.min(minX, tl.x);
-    minY = Math.min(minY, tl.y);
-    maxX = Math.max(maxX, br.x);
-    maxY = Math.max(maxY, br.y);
-  }
-  return { tl: { x: minX, y: minY }, br: { x: maxX, y: maxY } };
+  return labelledNodesBoundingBox(nodes, true, guard);
 }
 
 /**

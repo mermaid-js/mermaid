@@ -9,7 +9,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/cynefin.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges, a block's items nested), and the grammar agrees
  * with mermaid\@12 on accept/reject, over the lexer gate's corpus, unclosed directives
- * included (D868).
+ * included (D877).
  */
 describe('cynefin grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

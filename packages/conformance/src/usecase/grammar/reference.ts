@@ -14,7 +14,7 @@ import { grammarTokens, usecaseGrammar } from './usecase-grammar.ts';
 /**
  * The parity exclusion, left out of the differential: core reads this `%%{` as closed by the
  * added directive's `}%%`, where v12 ended it after its word argument, so the grammar gets other
- * text than v12's did. An unclosed `%%{` is compared: core reads it as v12 did (D868).
+ * text than v12's did. An unclosed `%%{` is compared: core reads it as v12 did (D877).
  */
 export const EXCLUDED = 'usecase-cases/directive-unclosed-in-line (CR cut by a directive)';
 

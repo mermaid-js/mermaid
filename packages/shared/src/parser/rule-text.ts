@@ -79,6 +79,11 @@ export interface ProbeModes {
     end: number,
     o: number
   ) => string | undefined;
+  /**
+   * When an unclosed quote (`"` or `'`) lexes as a single error token rather than to the end of
+   * the line, treat later offsets on the same line as inside `string`.
+   */
+  readonly unclosedOnLine?: boolean;
 }
 
 /**
@@ -94,12 +99,34 @@ export function textProbeMode(
       const start = tokens.start[j] ?? 0;
       const end = tokens.end[j] ?? 0;
       if (start >= o) break;
-      if (end < o) continue;
-      const mode = tokenProbeMode(modes, src, { kind: tokens.kind[j] ?? Kind.EOF, start, end }, o);
+      const mode = tokenAtOffset(modes, src, tokens.kind[j] ?? Kind.EOF, start, end, o);
       if (mode !== undefined) return mode;
     }
     return 'INITIAL';
   };
+}
+
+function tokenAtOffset(
+  modes: ProbeModes,
+  src: string,
+  kind: number,
+  start: number,
+  end: number,
+  o: number
+): string | undefined {
+  if (end < o) {
+    return modes.unclosedOnLine && isUnclosedQuoteOnLine(src, kind, start, o)
+      ? 'string'
+      : undefined;
+  }
+  return tokenProbeMode(modes, src, { kind, start, end }, o);
+}
+
+function isUnclosedQuoteOnLine(src: string, kind: number, start: number, o: number): boolean {
+  const c = src.charCodeAt(start);
+  return (
+    kind === Kind.Error && (c === DQUOTE || c === APOSTROPHE) && !/[\n\r]/.test(src.slice(start, o))
+  );
 }
 
 /** A token that holds the probed offset: `start < o <= end`. */

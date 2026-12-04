@@ -3,7 +3,7 @@
 // tightened for `noUncheckedIndexedAccess`; v12 `Edge`/`Node` are the engine's `layoutData.ts` types;
 // the tail swap keeps legs off the destination's box (#636); `liftRailsOffForeignEdgeLabels` (#634);
 // the crossing cleanup keeps an edge whose ends share a lane inside it (#683).
-/* eslint-disable complexity, max-depth, max-lines, max-lines-per-function, no-nested-ternary, sonarjs/no-identical-functions -- v12's file kept whole so upstream fixes port by hand (D532) */
+/* eslint-disable complexity, max-depth, max-lines, max-lines-per-function, no-nested-ternary -- v12's file kept whole so upstream fixes port by hand (D532) */
 // cspell:ignore Wybrow sonarjs
 
 import {
@@ -905,6 +905,106 @@ export function liftRailsOffForeignEdgeLabels(
   }
 }
 
+const LANE_TITLE_CLEARANCE = 4;
+
+interface LaneTitle {
+  node: MaterializedNode;
+  rect: RectLite;
+}
+
+function validTitleRect(node: MaterializedNode): RectLite | undefined {
+  const rect = node.groupTitleRect;
+  if (
+    !rect ||
+    !Number.isFinite(rect.left) ||
+    !Number.isFinite(rect.right) ||
+    !Number.isFinite(rect.top) ||
+    !Number.isFinite(rect.bottom) ||
+    rect.right <= rect.left ||
+    rect.bottom <= rect.top
+  ) {
+    return undefined;
+  }
+  return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+}
+
+function validLaneSize(pos: number | undefined, extent: number | undefined): boolean {
+  return (
+    typeof pos === 'number' &&
+    typeof extent === 'number' &&
+    Number.isFinite(pos) &&
+    Number.isFinite(extent) &&
+    extent > 0
+  );
+}
+
+function validLaneTitle(node: MaterializedNode, isLeft: boolean): RectLite | undefined {
+  const rect = validTitleRect(node);
+  if (!rect) return undefined;
+  const ok = isLeft ? validLaneSize(node.x, node.width) : validLaneSize(node.y, node.height);
+  if (!ok) return undefined;
+  const w = rect.right - rect.left;
+  const h = rect.bottom - rect.top;
+  const [cross, primary] = isLeft ? [w, h] : [h, w];
+  return cross > 0 && primary >= cross ? rect : undefined;
+}
+
+function collectLaneTitles(
+  nodeByIdMap: Map<string, MaterializedNode>,
+  layoutDirection: string | undefined,
+  side: 'top' | 'left'
+): LaneTitle[] {
+  const nodes = [...nodeByIdMap.values()];
+  const laneModel = buildLaneModel(nodes);
+  const isLeft = side === 'left';
+  const out: LaneTitle[] = [];
+  for (const node of nodes) {
+    if (!laneModel.isLane(node.id)) continue;
+    const direction = upperCaseDirection(node.direction ?? layoutDirection);
+    const isHorizontal = direction === 'LR' || direction === 'RL';
+    // BT keeps its title band on top and RL on the left (D536).
+    if (isHorizontal !== isLeft) continue;
+    const rect = validLaneTitle(node, isLeft);
+    if (rect) out.push({ node, rect });
+  }
+  return out;
+}
+
+function horizontalSegmentIntersectsTitle(segment: SegmentLite, rect: RectLite): boolean {
+  if (!segment.horizontal) return false;
+  const y = segment.a.y;
+  // A rail along the band's edge counts, as it does for validateLayout.
+  if (y < rect.top - EPS_LOCAL || y > rect.bottom + EPS_LOCAL) return false;
+  return overlapLength(segment.a.x, segment.b.x, rect.left, rect.right) >= MIN_SHARED;
+}
+
+function verticalSegmentIntersectsTitle(segment: SegmentLite, rect: RectLite): boolean {
+  if (!segment.vertical) return false;
+  const x = segment.a.x;
+  // A rail along the band's edge counts, as it does for validateLayout.
+  if (x < rect.left - EPS_LOCAL || x > rect.right + EPS_LOCAL) return false;
+  return overlapLength(segment.a.y, segment.b.y, rect.top, rect.bottom) >= MIN_SHARED;
+}
+
+function maxTitleBandShift(
+  edges: readonly MaterializedEdge[],
+  lanes: readonly LaneTitle[],
+  shiftFor: (segment: SegmentLite, rect: RectLite) => number
+): number {
+  let maxDelta = 0;
+  for (const edge of edges) {
+    if ((edge as { isLayoutOnly?: boolean }).isLayoutOnly) continue;
+    const points = dedupeConsecutivePoints((edge as { points?: PointLite[] }).points ?? []);
+    for (const segment of segmentsFor(points)) {
+      for (const lane of lanes) {
+        const delta = shiftFor(segment, lane.rect);
+        if (delta > maxDelta) maxDelta = delta;
+      }
+    }
+  }
+  return maxDelta;
+}
+
 /**
  * Moves top-lane title bands (TB, BT) above any rail that crosses them. A lane with no
  * `direction` of its own takes the layout's `direction`.
@@ -914,111 +1014,20 @@ export function liftTopLaneTitleBandsAboveRails(
   nodeByIdMap: Map<string, MaterializedNode>,
   layoutDirection?: string
 ): void {
-  const CLEARANCE = 4;
+  const lanes = collectLaneTitles(nodeByIdMap, layoutDirection, 'top');
+  if (lanes.length === 0) return;
 
-  interface LaneTitle {
-    node: MaterializedNode;
-    rect: RectLite;
-  }
-
-  const validTitleRect = (node: MaterializedNode): RectLite | undefined => {
-    const rect = node.groupTitleRect;
-    if (
-      !rect ||
-      !Number.isFinite(rect.left) ||
-      !Number.isFinite(rect.right) ||
-      !Number.isFinite(rect.top) ||
-      !Number.isFinite(rect.bottom) ||
-      rect.right <= rect.left ||
-      rect.bottom <= rect.top
-    ) {
-      return undefined;
-    }
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-  };
-
-  const laneModel = buildLaneModel([...nodeByIdMap.values()]);
-
-  const topLaneTitleFor = (node: MaterializedNode): LaneTitle | undefined => {
-    if (!laneModel.isLane(node.id)) {
-      return undefined;
-    }
-    const direction = upperCaseDirection(node.direction ?? layoutDirection);
-    // BT keeps its title band on top (D536), so it is lifted as TB's is.
-    if (direction === 'LR' || direction === 'RL') {
-      return undefined;
-    }
-    const rect = validTitleRect(node);
-    const y = node.y;
-    const height = node.height;
-    if (
-      !rect ||
-      typeof height !== 'number' ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(height) ||
-      height <= 0
-    ) {
-      return undefined;
-    }
-    const titleWidth = rect.right - rect.left;
-    const titleHeight = rect.bottom - rect.top;
-    if (titleHeight <= 0 || titleWidth < titleHeight) {
-      return undefined;
-    }
-    return { node, rect };
-  };
-
-  const horizontalSegmentIntersectsTitle = (segment: SegmentLite, rect: RectLite): boolean => {
-    if (!segment.horizontal) {
-      return false;
-    }
-    const y = segment.a.y;
-    // A rail along the band's edge counts, as it does for validateLayout.
-    if (y < rect.top - EPS_LOCAL || y > rect.bottom + EPS_LOCAL) {
-      return false;
-    }
-    return overlapLength(segment.a.x, segment.b.x, rect.left, rect.right) >= MIN_SHARED;
-  };
-
-  const lanes = [...nodeByIdMap.values()]
-    .map(topLaneTitleFor)
-    .filter((lane): lane is LaneTitle => Boolean(lane));
-  if (lanes.length === 0) {
-    return;
-  }
-
-  let topDelta = 0;
-  for (const edge of edges) {
-    if ((edge as { isLayoutOnly?: boolean }).isLayoutOnly) {
-      continue;
-    }
-    const points = dedupeConsecutivePoints((edge as { points?: PointLite[] }).points ?? []);
-    for (const segment of segmentsFor(points)) {
-      for (const lane of lanes) {
-        if (!horizontalSegmentIntersectsTitle(segment, lane.rect)) {
-          continue;
-        }
-        topDelta = Math.max(topDelta, lane.rect.bottom - segment.a.y + CLEARANCE);
-      }
-    }
-  }
-
-  if (topDelta <= EPS_LOCAL) {
-    return;
-  }
+  const topDelta = maxTitleBandShift(edges, lanes, (segment, rect) =>
+    horizontalSegmentIntersectsTitle(segment, rect)
+      ? rect.bottom - segment.a.y + LANE_TITLE_CLEARANCE
+      : 0
+  );
+  if (topDelta <= EPS_LOCAL) return;
 
   for (const lane of lanes) {
     const y = lane.node.y;
     const height = lane.node.height;
-    if (
-      typeof y !== 'number' ||
-      typeof height !== 'number' ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(height) ||
-      height <= 0
-    ) {
-      continue;
-    }
+    if (typeof y !== 'number' || typeof height !== 'number') continue;
     lane.node.y = y - topDelta / 2;
     lane.node.height = height + topDelta;
     lane.node.groupTitleRect = {
@@ -1027,6 +1036,16 @@ export function liftTopLaneTitleBandsAboveRails(
       bottom: lane.rect.bottom - topDelta,
     };
   }
+}
+
+function leftTitleShiftFor(segment: SegmentLite, rect: RectLite): number {
+  if (verticalSegmentIntersectsTitle(segment, rect)) {
+    return rect.right - segment.a.x + LANE_TITLE_CLEARANCE;
+  }
+  if (horizontalSegmentIntersectsTitle(segment, rect)) {
+    return rect.right - Math.min(segment.a.x, segment.b.x) + LANE_TITLE_CLEARANCE;
+  }
+  return 0;
 }
 
 /**
@@ -1038,125 +1057,16 @@ export function shiftLeftLaneTitleBandsLeftOfRails(
   nodeByIdMap: Map<string, MaterializedNode>,
   layoutDirection?: string
 ): void {
-  const CLEARANCE = 4;
+  const lanes = collectLaneTitles(nodeByIdMap, layoutDirection, 'left');
+  if (lanes.length === 0) return;
 
-  interface LaneTitle {
-    node: MaterializedNode;
-    rect: RectLite;
-  }
-
-  const validTitleRect = (node: MaterializedNode): RectLite | undefined => {
-    const rect = node.groupTitleRect;
-    if (
-      !rect ||
-      !Number.isFinite(rect.left) ||
-      !Number.isFinite(rect.right) ||
-      !Number.isFinite(rect.top) ||
-      !Number.isFinite(rect.bottom) ||
-      rect.right <= rect.left ||
-      rect.bottom <= rect.top
-    ) {
-      return undefined;
-    }
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-  };
-
-  const laneModel = buildLaneModel([...nodeByIdMap.values()]);
-
-  const leftLaneTitleFor = (node: MaterializedNode): LaneTitle | undefined => {
-    if (!laneModel.isLane(node.id)) {
-      return undefined;
-    }
-    const direction = upperCaseDirection(node.direction ?? layoutDirection);
-    // RL keeps its title band on the left (D536), so it is shifted as LR's is.
-    if (direction !== 'LR' && direction !== 'RL') {
-      return undefined;
-    }
-    const rect = validTitleRect(node);
-    const x = node.x;
-    const width = node.width;
-    if (
-      !rect ||
-      typeof width !== 'number' ||
-      !Number.isFinite(x) ||
-      !Number.isFinite(width) ||
-      width <= 0
-    ) {
-      return undefined;
-    }
-    const titleWidth = rect.right - rect.left;
-    const titleHeight = rect.bottom - rect.top;
-    if (titleWidth <= 0 || titleHeight < titleWidth) {
-      return undefined;
-    }
-    return { node, rect };
-  };
-
-  const verticalSegmentIntersectsTitle = (segment: SegmentLite, rect: RectLite): boolean => {
-    if (!segment.vertical) {
-      return false;
-    }
-    const x = segment.a.x;
-    // A rail along the band's edge counts, as it does for validateLayout.
-    if (x < rect.left - EPS_LOCAL || x > rect.right + EPS_LOCAL) {
-      return false;
-    }
-    return overlapLength(segment.a.y, segment.b.y, rect.top, rect.bottom) >= MIN_SHARED;
-  };
-
-  const horizontalSegmentIntersectsTitle = (segment: SegmentLite, rect: RectLite): boolean => {
-    if (!segment.horizontal) {
-      return false;
-    }
-    const y = segment.a.y;
-    // A rail along the band's edge counts, as it does for validateLayout.
-    if (y < rect.top - EPS_LOCAL || y > rect.bottom + EPS_LOCAL) {
-      return false;
-    }
-    return overlapLength(segment.a.x, segment.b.x, rect.left, rect.right) >= MIN_SHARED;
-  };
-
-  const lanes = [...nodeByIdMap.values()]
-    .map(leftLaneTitleFor)
-    .filter((lane): lane is LaneTitle => Boolean(lane));
-  if (lanes.length === 0) {
-    return;
-  }
-
-  let leftDelta = 0;
-  for (const edge of edges) {
-    if ((edge as { isLayoutOnly?: boolean }).isLayoutOnly) {
-      continue;
-    }
-    const points = dedupeConsecutivePoints((edge as { points?: PointLite[] }).points ?? []);
-    for (const segment of segmentsFor(points)) {
-      for (const lane of lanes) {
-        if (verticalSegmentIntersectsTitle(segment, lane.rect)) {
-          leftDelta = Math.max(leftDelta, lane.rect.right - segment.a.x + CLEARANCE);
-        } else if (horizontalSegmentIntersectsTitle(segment, lane.rect)) {
-          const segmentLeft = Math.min(segment.a.x, segment.b.x);
-          leftDelta = Math.max(leftDelta, lane.rect.right - segmentLeft + CLEARANCE);
-        }
-      }
-    }
-  }
-
-  if (leftDelta <= EPS_LOCAL) {
-    return;
-  }
+  const leftDelta = maxTitleBandShift(edges, lanes, leftTitleShiftFor);
+  if (leftDelta <= EPS_LOCAL) return;
 
   for (const lane of lanes) {
     const x = lane.node.x;
     const width = lane.node.width;
-    if (
-      typeof x !== 'number' ||
-      typeof width !== 'number' ||
-      !Number.isFinite(x) ||
-      !Number.isFinite(width) ||
-      width <= 0
-    ) {
-      continue;
-    }
+    if (typeof x !== 'number' || typeof width !== 'number') continue;
     lane.node.x = x - leftDelta / 2;
     lane.node.width = width + leftDelta;
     lane.node.groupTitleRect = {

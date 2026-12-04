@@ -9,7 +9,7 @@
  * gives the same values without the swap and with ranges.
  *
  * `}%%` is optional in that regex. A directive that no later `}%%` closes takes the word after
- * its name, or else the rest of the text, and v12 removed that much (D868). So does this scan,
+ * its name, or else the rest of the text, and v12 removed that much (D877). So does this scan,
  * with a warning.
  */
 import {

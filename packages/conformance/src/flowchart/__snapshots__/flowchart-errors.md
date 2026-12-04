@@ -58,7 +58,7 @@ v12:
 Parse error on line 2:
 flowchart TD  A -> B
 ----------------^
-Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'MINUS'
+Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'SHAPE_DATA', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'MINUS'
 ```
 
 v13:
@@ -680,7 +680,7 @@ v12:
 Parse error on line 2:
 ...  A@{ shape: rect } B
 -----------------------^
-Expecting 'AMP', got 'NODE_STRING'
+Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING'
 ```
 
 v13:
@@ -753,7 +753,7 @@ v12:
 Parse error on line 2:
 ...wchart TD  A --> B C --> D
 ----------------------^
-Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING'
+Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'SHAPE_DATA', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING'
 ```
 
 v13:
@@ -781,7 +781,7 @@ v12:
 Parse error on line 2:
 flowchart TD  A -> B  C[open  D --
 ----------------^
-Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'MINUS'
+Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'SHAPE_DATA', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'MINUS'
 ```
 
 v13:

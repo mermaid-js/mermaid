@@ -44,7 +44,7 @@ import { usecaseCases, usecaseCorpus, usecaseGateCorpus } from './corpus.ts';
  *   `UNCLOSED_DIRECTIVE`, asserted); v12's directive regex ended it after its word argument.
  *   That is core's directive reading, shared by every type, not a usecase lexer rule. The
  *   other `usecase-cases/directive-unclosed*` copies, a `%%{` never closed at a line start or
- *   after a statement, are gated: core gives them the span v12's regex removed (D868).
+ *   after a statement, are gated: core gives them the span v12's regex removed (D877).
  * - Not reached: the sources v12 never lexed as usecase, asserted exactly: {@link UNDETECTED}
  *   (`usecase-betax` and `usecase` are not detected) in every variant, and the `commented()`
  *   copies of short sources whose cut splits the header ({@link cutsHeader}).

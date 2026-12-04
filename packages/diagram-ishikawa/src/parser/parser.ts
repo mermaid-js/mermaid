@@ -35,26 +35,19 @@
  * conditions, so the probe's mode is `INITIAL` in code.
  */
 import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
-import {
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
-  Probe,
-  ProbeCursor,
-  sourceView,
-  syncTo,
-  TokenCursor,
-} from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, LineIndex, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
+import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { STOP } from '@mermaid-js/shared/parser/support';
+import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
 import type {
   ParseOptions,
   ParseResult,
+  Probe,
   Range,
   RelatedInfo,
   StatementSpan,
+  TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { ISHIKAWA_EMPTY, ISHIKAWA_INDENT_CLAMPED } from '../codes.ts';
 import type { IshikawaCause, IshikawaEffect, IshikawaModel } from '../model.ts';
@@ -186,24 +179,14 @@ class IshikawaParser {
     private readonly src: string,
     private readonly options: IshikawaParseOptions
   ) {
-    const pre = (this.pre = options.preprocessed ?? preprocess(src));
-    if (!options.preprocessed) this.st.diagnostics.list.push(...pre.diagnostics);
-    const view = sourceView(
-      src,
-      pre.bodyStart,
-      pre.directives.map((d) => d.range)
-    );
-    this.lexed = lex(src, pre.bodyStart, view);
-    if (options.probe === undefined) {
-      this.c = new TokenCursor(this.lexed.tokens);
-      return;
-    }
-    const probe = (this.probe = new Probe(src, options.probe, PROBE_FOLLOWS));
-    if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
+    const { pre, probe } = parsePreamble(src, options, this.st, PROBE_FOLLOWS);
+    this.pre = pre;
+    this.probe = probe;
     // v12's lexer has no start conditions.
-    probe.lexed(probe.offset, probe.offset, 'INITIAL');
+    probe?.lexed(probe.offset, probe.offset, 'INITIAL');
+    this.lexed = lex(src, pre.bodyStart, bodySourceView(src, pre));
     // The cursor marks an offset inside a comment or directive as outside code.
-    this.c = new ProbeCursor(this.lexed.tokens, probe);
+    this.c = tokenCursor(this.lexed.tokens, probe);
   }
 
   parse(): IshikawaParseResult {
@@ -220,15 +203,16 @@ class IshikawaParser {
       ...(this.effect ? { effect: this.effect } : {}),
       causes: this.causes as IshikawaCause[],
       ...(title ? { title } : {}),
-      warnings: st.diagnostics.list.filter((d) => d.severity === 'warning'),
+      warnings: parseWarnings(st),
     };
-    const ast: IshikawaDocument = {
-      id: 'doc',
-      type: 'Document',
-      range: { start: pre.bodyStart, end: src.length },
-      children: this.children,
-    };
-    return st.result(model, ast, this.lexed.tokens, this.options, this.probe);
+    return finishDocument(
+      st,
+      model,
+      { start: pre.bodyStart, end: src.length, children: this.children },
+      this.lexed.tokens,
+      this.options,
+      this.probe
+    );
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -238,14 +222,9 @@ class IshikawaParser {
     return this.lexed.text(j);
   }
 
-  private range(j: number): Range {
-    const t = this.c.tokens;
-    return { start: t.start[j] ?? 0, end: t.end[j] ?? 0 };
-  }
-
   /** The source range of token `j` without the blanks at either end. */
   private trimmed(j: number): Range {
-    let { start, end } = this.range(j);
+    let { start, end } = tokenRange(this.c.tokens, j);
     const { src } = this;
     while (start < end && /\s/.test(src.charAt(start))) start++;
     while (end > start && /\s/.test(src.charAt(end - 1))) end--;
@@ -280,7 +259,7 @@ class IshikawaParser {
   /** How an error message names token `j`. */
   private found(j: number): string {
     const k = this.c.tokens.kind[j] ?? Kind.EOF;
-    const r = this.range(j);
+    const r = tokenRange(this.c.tokens, j);
     // v12's appended line break is zero-width: the end of the text too.
     if (k === Kind.EOF || k === T.Eof || r.start === r.end) return 'the end of the text';
     if (k === Kind.Newline) return 'a line break';

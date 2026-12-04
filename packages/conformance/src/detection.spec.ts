@@ -1,5 +1,5 @@
 /**
- * #469: first-party detection against v12 12.2.0's `detectType`, for every row of the detector
+ * #469: first-party detection against v12's `detectType`, for every row of the detector
  * table (`tools/gen-config/src/registry.ts`, `V12_DETECTORS`). v12 ran its detectors on the text
  * after front matter with directives removed by its `directiveRegex` and each `%%` comment cut
  * together with its line break (`stripAnyComments`, which leaves a `%%` with no line break after
@@ -11,7 +11,7 @@
  * later one the raw text; then seeded mixes of every header with comment and directive pieces.
  * The language service must detect what mermaid detects, for the same cases and mixes.
  * v13 must give v12's type, or reject where v12 rejects, except the listed divergences and, in
- * the mixes, two kinds (an unclosed `%%{` is not one: core reads it as v12's regex did, D868):
+ * the mixes, two kinds (an unclosed `%%{` is not one: core reads it as v12's regex did, D877):
  * - a type matched on the raw body, which starts after leading directives read to their `}%%`,
  *   tried first as the registry always did;
  * - {@link DIRECTIVE_CUT}: v12's directive regex removed another span than core's preprocess (it
@@ -27,6 +27,7 @@ import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { caseReader } from './capture/cases.ts';
 import {
+  AGENTFLOW_KEYWORD,
   BODY,
   cases,
   DETECTION,
@@ -34,6 +35,7 @@ import {
   DIRECTIVE_SPLITS,
   FRAGMENTS,
   HEADERS,
+  keywordCase,
   NO_V12_ORACLE,
   ORDER,
   TAILS,
@@ -177,6 +179,18 @@ describe('first-party detection against v12 detectType (#469)', () => {
     expect(Object.keys(found).sort()).toEqual(Object.keys(DIVERGENCES).sort());
     for (const [n] of DIRECTIVE_SPLITS)
       expect(found[`directive: ${n}`], n).toMatch(/^v12 rejected, v13 /);
+  });
+
+  it('reads the agentflow keyword cases as v12 does', () => {
+    const found: Record<string, string> = {};
+    for (const [name, text, expected] of AGENTFLOW_KEYWORD) {
+      const old = read(keywordCase(text, expected)) ?? 'rejected';
+      // The capture answers as v12's own `afDetector.spec.ts` expects.
+      expect(old, name).toBe(expected ?? 'rejected');
+      const now = outcome((t) => v13.detectType(t), text);
+      if (old !== now) found[name] = `v12 ${old}, v13 ${now}`;
+    }
+    expect(found).toEqual({});
   });
 
   it('agrees over seeded mixes of headers, comments and directives', () => {

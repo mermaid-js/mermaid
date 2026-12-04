@@ -37,7 +37,7 @@ import { ganttGateCorpus } from './corpus.ts';
  * them is checked below.
  *
  * An unclosed `%%{word` directive needs no exclusion: core's preprocess gives it the span v12's
- * directive regex removed (D868), so the two lexers see the same text there.
+ * directive regex removed (D877), so the two lexers see the same text there.
  */
 /** The sources v12 does not lex as a gantt (see the end of the gate). */
 const SKIPPED = [

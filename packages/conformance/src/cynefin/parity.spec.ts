@@ -19,7 +19,7 @@ const capture = loadCapture('cynefin');
  * `v13.ts`) must agree, except listed divergences.
  *
  * The unclosed `%%{` directives of the cases are part of the run: core reads them as v12's
- * directive regex did (D868).
+ * directive regex did (D877).
  */
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;

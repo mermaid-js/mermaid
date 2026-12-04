@@ -32,7 +32,7 @@ import { wardleyGateCorpus } from './corpus.ts';
  * gate fails when one of them starts to match (or to reach v12) or a new one appears:
  * - {@link EXCLUDED}: none. The unclosed `%%{` directives of the cases
  *   (`wardley-cases/unclosed-directive*`, `wardley-cases/directive-unclosed-in-line`) are
- *   compared too: core gives them the span v12's directive regex removed (D868).
+ *   compared too: core gives them the span v12's directive regex removed (D877).
  * - {@link NOT_REACHED}: the sources v12 never lexed as wardley: the case written so
  *   (`not-wardley-bare`, `wardley` alone is not detected) in every variant, and the
  *   `commented()` copies of short sources, whose cut falls inside the header.

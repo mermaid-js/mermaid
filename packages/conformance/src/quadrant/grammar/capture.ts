@@ -13,7 +13,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    // The sentence model is learnt without the case that joined the gate with D868 (v12 cut
+    // The sentence model is learnt without the case that joined the gate with D877 (v12 cut
     // the text after its unclosed `%%{`), so the captured sentences stay as they were.
     const joined = 'quadrant-cases/unclosed-directive';
     const corpus = (await quadrantGateCorpus()).filter(

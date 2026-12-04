@@ -11,7 +11,7 @@ import { gateLexer } from './lexer-gate.ts';
  *
  * Excluded ({@link EXCLUDED}): nothing. `railroad-cases/unclosed-directive-init`, a
  * `%%{init: {` line that is never closed, is compared too: core's preprocess removes the rest
- * of the text with it, as v12's directive regex did (D868).
+ * of the text with it, as v12's directive regex did (D877).
  *
  * Every source routed to ABNF reaches v12's ABNF lexer, and no unrouted source (a `commented()`
  * copy whose cut falls inside the header) does.

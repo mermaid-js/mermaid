@@ -28,7 +28,7 @@ import { infoGateCorpus } from './corpus.ts';
  * (`commented()`), which v12 removed before lexing.
  *
  * Nothing is excluded. The unclosed `%%{` directives of the cases are compared too: core gives
- * them the span v12's directive regex removed (D868).
+ * them the span v12's directive regex removed (D877).
  */
 const ERROR = 'LEXICAL_ERROR';
 const HIDDEN = new Set(['YAML', 'DIRECTIVE', 'SINGLE_LINE_COMMENT']);

@@ -15,7 +15,7 @@ import {
 
 /** The sentence run of one notation. */
 async function railroadSentences(notation: RailroadNotation): Promise<SentenceRun> {
-  // Unclosed directives stay out of the sentence model: v12 cut the text after them (D868),
+  // Unclosed directives stay out of the sentence model: v12 cut the text after them (D877),
   // so it is not railroad token text, and the captured sentences stay as they were.
   const corpus = (await railroadGateCorpus()).filter(
     (c) =>

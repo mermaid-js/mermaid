@@ -323,7 +323,7 @@ describe('treemap parser on the cases', () => {
 
   it('includes the preprocess diagnostics unless it is given the preprocess result', () => {
     const src = treemapCase('unclosed-directive');
-    // A warning since D868, so it is read from every diagnostic, not from the errors.
+    // A warning since D877, so it is read from every diagnostic, not from the errors.
     expect(parse('unclosed-directive').diagnostics.map((d) => d.code)).toContain(
       'UNCLOSED_DIRECTIVE'
     );

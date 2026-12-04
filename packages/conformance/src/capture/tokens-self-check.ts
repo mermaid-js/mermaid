@@ -1,14 +1,14 @@
 /**
  * The `tokens` capturer's self-check (T2 #1608): the cases that tested the live lexer oracles
  * (`langium-lexer.spec.ts`, `jison/oracle.spec.ts`, the usecase oracle's own case and the rule
- * numbers the flowchart and requirement gates replace) run against them before the capture
+ * numbers the requirement gates replace) run against them before the capture
  * command writes a line, and the command stops if one fails. They need v12, so no spec runs
  * them. They go with the command at 13.0 (#1619).
  */
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict';
 import { join, sep } from 'node:path';
-import { D621_RULES, LINK_ID_RULE } from '../flowchart/d621.ts';
 import { LEXICAL_ERROR, loadJisonLexerOracle } from '../jison/oracle.ts';
+import { V12_VERSION } from '../oracle.ts';
 import { langiumParserVersions, loadLangiumLexerOracle } from '../langium-lexer.ts';
 import { D431_RULES, D432_RULES, DIRECTIONS } from '../requirement/corpus.ts';
 import { loadUsecaseLexerOracle } from '../usecase/lexer-oracle.ts';
@@ -29,7 +29,7 @@ async function v12Rules(probe: string): Promise<RegExp[]> {
 
 /** The Langium lexer oracle (D213, D220), and the `@mermaid-js/parser` it runs. */
 async function checkLangium(): Promise<void> {
-  // It pins the @mermaid-js/parser that mermaid@12.2.0 resolves, exactly: one package.
+  // It pins the @mermaid-js/parser that the oracle's mermaid@12 resolves, exactly: one package.
   const { alias, v12 } = langiumParserVersions();
   strictEqual(alias.specifier, `npm:@mermaid-js/parser@${v12.version}`);
   strictEqual(alias.version, v12.version);
@@ -115,11 +115,6 @@ async function checkJison(): Promise<void> {
 
 /** The rules the decided streams replace are the rules the decisions name. */
 async function checkReplacedRules(): Promise<void> {
-  // D621: flowchart's LINK_ID, and only it.
-  const flow = await v12Rules('flowchart TD\n');
-  strictEqual(flow.length, 122);
-  strictEqual(flow[LINK_ID_RULE]?.source, String.raw`^(?:[^\s\"]+@(?=[^\{\"]))`);
-  deepStrictEqual(Object.keys(D621_RULES), [String(LINK_ID_RULE)]);
   // D431 and D432: requirement's blank run and its four direction rules.
   const requirement = await v12Rules('requirementDiagram\n');
   strictEqual(requirement.length, 71);
@@ -136,7 +131,7 @@ async function checkReplacedRules(): Promise<void> {
 async function checkUsecase(): Promise<void> {
   const oracle = await loadUsecaseLexerOracle();
   ok(oracle.entry.endsWith(join('mermaid', 'dist', 'mermaid.core.mjs')), oracle.entry);
-  ok(oracle.entry.includes(`mermaid@12.2.0${sep}`), oracle.entry);
+  ok(oracle.entry.includes(`mermaid@${V12_VERSION}${sep}`), oracle.entry);
   ok(oracle.chevrotain.includes(`${sep}chevrotain@`), oracle.chevrotain);
   // The text v12 lexed: preprocessed, entities encoded, `\n` appended.
   strictEqual(await oracle.input('usecase-beta\r\n%% c\nA[#amp;]'), 'usecase-beta\nA[ﬂ°amp¶ß]\n');

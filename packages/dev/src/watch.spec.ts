@@ -15,6 +15,7 @@ import { startServer, type DevServer } from './server.ts';
 
 const PORT = 9612;
 const FIXTURE_PORT = 9613;
+const PAGE_PORT = 9615;
 
 function get(path: string, port = PORT): Promise<{ status: number; type: string; body: string }> {
   return new Promise((resolve, reject) => {
@@ -178,7 +179,7 @@ describe('the dev bundle', () => {
     expect(zipped.body.length).toBeLessThan(plain.body.length / 2);
   });
 
-  it('gzips what it relays from the page build, too', async () => {
+  it("gzips the page build's files, too", async () => {
     const zipped = await raw('/dev/reload.js', { 'accept-encoding': 'gzip' });
     expect(zipped.status).toBe(200);
     expect(zipped.headers['content-encoding']).toBe('gzip');
@@ -279,5 +280,52 @@ describe('live reload', () => {
     } finally {
       stream.close();
     }
+  });
+});
+
+describe('the page build', () => {
+  let server: DevServer;
+  let dir: string;
+  let probe: string;
+  beforeAll(async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'mermaid-dev-page-')));
+    probe = join(dir, 'probe.js');
+    writeFileSync(probe, "document.title = 'before';\n");
+    writeFileSync(join(dir, 'entry.js'), 'export const ok = true;\n');
+    // No watch: what it serves changes only on `rebuild`.
+    server = await startServer(PAGE_PORT, {
+      entries: { probe },
+      bundleEntry: join(dir, 'entry.js'),
+    });
+  }, 60_000);
+  afterAll(async () => {
+    await server.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('builds once, not per request: a later request gets the same build until a rebuild', async () => {
+    expect((await get('/build/probe.js', PAGE_PORT)).body).toContain('before');
+    writeFileSync(probe, "document.title = 'after';\n");
+    // esbuild's serve rebuilt on any request that came more than a moment after its last
+    // build, which would serve 'after' here.
+    await new Promise((done) => setTimeout(done, 500));
+    expect((await get('/build/probe.js', PAGE_PORT)).body).toContain('before');
+    await server.rebuild();
+    expect((await get('/build/probe.js', PAGE_PORT)).body).toContain('after');
+  });
+
+  it('serves www/ from disk: a folder answers with its index.html', async () => {
+    const index = await get('/dev/', PAGE_PORT);
+    expect(index.status).toBe(200);
+    expect(index.type).toBe('text/html; charset=utf-8');
+    expect(index.body).toContain('/build/explorer.js');
+    const css = await get('/dev/styles.css', PAGE_PORT);
+    expect(css.status).toBe(200);
+    expect(css.type).toBe('text/css; charset=utf-8');
+  });
+
+  it('answers 404 for a path it has neither built nor on disk', async () => {
+    expect((await get('/build/nope.js', PAGE_PORT)).status).toBe(404);
+    expect((await get('/dev/nope.html', PAGE_PORT)).status).toBe(404);
   });
 });

@@ -4,7 +4,8 @@ This file is for runs where one orchestrating session implements a whole v13 spe
 
 ## Where things live
 
-- **Repo:** `mermaid-js/mermaid-v13`, the `mermaid-js` git remote. It is private. Push only there, never to `upstream` (the public `mermaid-js/mermaid`). Pass `-R mermaid-js/mermaid-v13` to every `gh` call.
+- **Code:** the `mermaid-v13` branch of `mermaid-js/mermaid`. Branches and PRs go there.
+- **Tickets:** the spec and its tickets are issues in `mermaid-js/mermaid-v13`, which holds execution tickets only ([issue-tracker.md](../../../../docs/agents/issue-tracker.md)). Pass `-R` to every `gh` call: `-R mermaid-js/mermaid` for PRs, `-R mermaid-js/mermaid-v13` for tickets. Commits and PRs cite tickets in full, as `mermaid-js/mermaid-v13#<n>`.
 - **Integration branch:** `feature/<spec#>_<short>`, cut from `mermaid-v13`. After the first merge, push it and open a **draft PR into `mermaid-v13`**. Every later merge updates that PR.
 - **Run notes:** `v13/docs/agents/runs/<spec#>/`. Exploration notes, `IMPLEMENTER.md`, `GAPS.md` and `tickets/<n>.md` handoffs all live here, in the repo, so the next session can read them. Commit them with the integration branch.
 
@@ -38,12 +39,12 @@ This file is for runs where one orchestrating session implements a whole v13 spe
 1. Read GitHub CI on the draft PR. It covers WebKit, Argos and the full matrix, none of which run locally. A red job is a ticket that isn't done.
 2. Review the whole integration branch once more, focused on how the tickets fit together. Fix the findings with a single implementer agent.
 3. Remove the worktrees after checking that each one is clean and merged.
-4. Closing issues is usually denied in agent sessions. Give the maintainer the `gh issue close` commands instead.
+4. Closing keywords do not reach the tickets, so close each ticket by hand after its merge, with a comment. If closing is denied in the session, give the maintainer the `gh issue close` commands instead.
 
 ## IMPLEMENTER.md template
 
 ```markdown
-- Ticket: `gh issue view -R mermaid-js/mermaid-v13 <N>`. Spec: #<spec>. Docs: v13/docs/{DESIGN,REQUIREMENTS,DECISIONS}.md. Recipe: v13/docs/agents/port-diagram/.
+- Ticket: `gh issue view -R mermaid-js/mermaid-v13 <N>`. Spec: mermaid-js/mermaid-v13#<spec>. Docs: v13/docs/{DESIGN,REQUIREMENTS,DECISIONS}.md. Recipe: v13/docs/agents/port-diagram/.
 - Notes: this folder. Read INDEX.md, GAPS.md (close the items listed for your ticket) and tickets/<dep>.md for each blocker.
 - Worktree: .claude/worktrees/t<N> on feature/<N>_<short>. Use absolute paths, and stay out of the main checkout and other worktrees. Run `pnpm install` first.
 1. Confirm your base: `git merge-base --is-ancestor <integration> HEAD`. If that fails, reset onto <integration>.

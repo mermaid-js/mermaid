@@ -29,14 +29,11 @@ import {
   COLON,
   DASH,
   DQUOTE,
-  isBlank,
   isSpace,
-  Kind,
   LOWER_C,
-  newlineAt,
   PERCENT,
 } from '@mermaid-js/core/parser-kit';
-import { isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
+import { commonTrivia, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { CYNEFIN_DOMAIN_NAMES } from '../model.ts';
@@ -87,14 +84,7 @@ class CynefinLexer extends RuleLexer {
     if (e < 0 && c === LOWER_C) e = this.domainName(p);
     if (e < 0) e = this.accessibility(p);
     if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.string(p, c);
-    if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + newlineAt(text, p));
-    if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
-    if (e < 0 && c === DASH) e = this.yaml(p);
-    if (e < 0 && c === PERCENT && text.charCodeAt(p + 1) === PERCENT) {
-      e = this.directive(p);
-      if (e < 0) e = this.match(Kind.Comment, this.lineEnd(p + 2));
-    }
-    return e;
+    return e < 0 ? this.tail(p, c) : e;
   }
 
   // --- Rules --------------------------------------------------------------------------------
@@ -117,4 +107,11 @@ class CynefinLexer extends RuleLexer {
     }
     return -1;
   }
+
+  private readonly tail = commonTrivia(
+    this.text,
+    this.match.bind(this),
+    this.directiveOrComment.bind(this),
+    this.yaml.bind(this)
+  );
 }

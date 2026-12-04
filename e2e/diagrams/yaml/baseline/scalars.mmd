@@ -1,0 +1,29 @@
+---
+title: YAML block scalars, numbers and swatches
+---
+yaml
+literal: |
+  line one
+
+  line three wraps cleanly when it grows wider than json.maxValueWidth allows
+strip: |-
+  alpha
+  beta
+folded: >-
+  A folded block joins lines
+  into one paragraph and wraps
+  at json.maxValueWidth.
+numbers:
+  float: 1.0
+  sci: 1e3
+  hex: 0x1F
+  octal: 0o755
+  inf: .inf
+  negInf: -.inf
+  nan: .nan
+palette:
+  brand: "#3b82f6"
+  short: "#f90"
+  empty:
+  tilde: ~
+  active: true

@@ -111,16 +111,16 @@ export class RenderWorkBudget {
 }
 
 /**
- * Go's `limits.WorkGuard`: the work account of one operation. Every limit TALA uses is far
- * below 2^53, so the count is a number; the constructor checks that.
+ * Shared guard counter, ceiling, location, and optional render budget for `WorkGuard` and
+ * `OptimizationWorkGuard`.
  */
-export class WorkGuard {
-  private count = 0;
-  private ceiling: number;
+export class WorkGuardBase {
+  protected count = 0;
+  protected ceiling: number;
   readonly location: string;
-  private readonly renderBudget: RenderWorkBudget | undefined;
+  protected readonly renderBudget: RenderWorkBudget | undefined;
 
-  /** Go's `NewWorkGuard`. A limit of 0 allows no work. */
+  /** Constructs a guard with a non-negative safe-integer `limit`. */
   constructor(location: string, limit: number, renderBudget?: RenderWorkBudget) {
     if (!Number.isSafeInteger(limit) || limit < 0) {
       throw new RangeError(`TALA ${location} work limit must be an integer from 0 to 2^53 - 1`);
@@ -130,6 +130,22 @@ export class WorkGuard {
     this.renderBudget = renderBudget;
   }
 
+  /** Go's `Used`: the units accepted or charged so far. */
+  get used(): number {
+    return this.count;
+  }
+
+  /** The limit now in force. */
+  get limit(): number {
+    return this.ceiling;
+  }
+}
+
+/**
+ * Go's `limits.WorkGuard`: the work account of one operation. Every limit TALA uses is far
+ * below 2^53, so the count is a number; the constructor checks that.
+ */
+export class WorkGuard extends WorkGuardBase {
   /** Go's `Step`: charges one unit. */
   step(): void {
     this.count += 1;
@@ -156,15 +172,5 @@ export class WorkGuard {
   /** Go's `SetLimit`: changes the limit and keeps the work already charged. */
   setLimit(limit: number): void {
     this.ceiling = limit;
-  }
-
-  /** Go's `Used`: the units charged, or the first rejected unit. */
-  get used(): number {
-    return this.count;
-  }
-
-  /** The limit now in force. */
-  get limit(): number {
-    return this.ceiling;
   }
 }

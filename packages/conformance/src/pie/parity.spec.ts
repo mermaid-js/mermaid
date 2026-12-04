@@ -20,7 +20,7 @@ const capture = loadCapture('pie');
  * divergences.
  *
  * The unclosed `%%{` directives of the corpus (`pie-cases/unclosed directive …`) are part of the
- * run: core reads them as v12's directive regex did (D868).
+ * run: core reads them as v12's directive regex did (D877).
  *
  * Excluded: {@link BEFORE_FENCE_COMMENTED}, the commented copy of the fixture with a `%%`
  * line above its front matter (D704; the reason is in `before-fence.ts`).

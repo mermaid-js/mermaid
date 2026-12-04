@@ -176,7 +176,7 @@ export function cut(text: string, width: number, mark: string, emptyAtZero = fal
 }
 
 /** `text` wrapped at blanks to lines of at most `width` cells (a longer word stays whole). */
-export function wrapTitle(text: string, width: number): string[] {
+function wrapTitle(text: string, width: number): string[] {
   if (cellWidth(text) <= width) return [text];
   const lines: string[] = [];
   let line = '';
@@ -223,6 +223,25 @@ function titleLines(title: string, ctx: MarkdownWarningContext | undefined): str
 }
 
 /**
+ * Title lines wrapped to `Math.max(width, maxWidth)` when `maxWidth` is given, each centred
+ * over `width` cells on its own line.
+ */
+export function centredTitleLines(
+  rawLines: readonly string[],
+  width: number,
+  maxWidth?: number
+): string[] {
+  const wrapped = rawLines.flatMap((line) =>
+    maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
+  );
+  const out = new Canvas();
+  wrapped.forEach((line, i) =>
+    drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)
+  );
+  return out.toString().split('\n');
+}
+
+/**
  * The drawing as text: blank rows at the ends and the common left margin dropped, the title
  * centred over it on the first lines. `ctx`, the render context, gives the label rule its config
  * and the title's `MARKDOWN_NOT_READ` warning its way out; without it the title is read in the
@@ -240,14 +259,7 @@ export function finish(
   if (text) {
     const width = Math.max(0, ...lines.map(cellWidth));
     // Only a width budget wraps it: then to the budget, or to the drawing when that is wider.
-    const wrapped = titleLines(text, ctx).flatMap((line) =>
-      maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
-    );
-    const out = new Canvas();
-    wrapped.forEach((line, i) =>
-      drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)
-    );
-    lines.unshift(...out.toString().split('\n'));
+    lines.unshift(...centredTitleLines(titleLines(text, ctx), width, maxWidth));
   }
   return lines.join('\n');
 }

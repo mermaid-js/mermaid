@@ -8,7 +8,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/packet.ebnf` and the hand-written parser agree on accept/reject and on the AST shape
  * (statement types and source ranges), and the grammar agrees with mermaid\@12 on
- * accept/reject, over the lexer gate's corpus, unclosed directives included (D868).
+ * accept/reject, over the lexer gate's corpus, unclosed directives included (D877).
  */
 describe('packet grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

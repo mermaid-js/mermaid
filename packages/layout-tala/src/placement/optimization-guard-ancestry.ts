@@ -52,6 +52,18 @@ export function optimizerIsDescendantOf(
   }
 }
 
+/** Records one step of `optimizerTreeRoot` and enforces cycle and limit checks. */
+function recordTreeAncestryStep(seen: Set<Tree>, tree: Tree, guard: OptimizationWorkGuard): void {
+  guard.step();
+  if (seen.has(tree)) {
+    throw new Error(`TALA ${guard.location} found a cycle in tree ancestry`);
+  }
+  if (seen.size >= MAX_ENGINE_NODES) {
+    throw new Error(`TALA ${guard.location} tree ancestry exceeds node limit ${MAX_ENGINE_NODES}`);
+  }
+  seen.add(tree);
+}
+
 /** Go's `optimizerTreeRoot`: the root of `tree`'s tree. */
 export function optimizerTreeRoot(
   start: Tree | undefined,
@@ -60,19 +72,36 @@ export function optimizerTreeRoot(
   let tree = start;
   const seen = new Set<Tree>();
   while (tree?.parent !== undefined) {
-    guard.step();
-    if (seen.has(tree)) {
-      throw new Error(`TALA ${guard.location} found a cycle in tree ancestry`);
-    }
-    if (seen.size >= MAX_ENGINE_NODES) {
-      throw new Error(
-        `TALA ${guard.location} tree ancestry exceeds node limit ${MAX_ENGINE_NODES}`
-      );
-    }
-    seen.add(tree);
+    recordTreeAncestryStep(seen, tree, guard);
     tree = tree.parent;
   }
   return tree;
+}
+
+/** Validates that `g` is defined and within `MAX_ENGINE_NODES`. */
+export function checkedGuardedGraph(
+  g: Graph | undefined,
+  guard: OptimizationWorkGuard,
+  operation: string,
+  missingMessage: string
+): Graph {
+  if (g === undefined) throw new Error(`TALA ${guard.location} ${missingMessage}`);
+  if (g.nodes.length > MAX_ENGINE_NODES) {
+    throw new Error(
+      `TALA ${guard.location} ${operation} node count exceeds limit ${MAX_ENGINE_NODES}`
+    );
+  }
+  return g;
+}
+
+/** Whether `node` has incident edges or at least one near inside its container. */
+export function hasEdgeOrUsableNear(node: Node, guard: OptimizationWorkGuard): boolean {
+  if (node.edges.length > 0) return true;
+  for (const near of node.nears) {
+    guard.step();
+    if (optimizerIsDescendantOf(near, node.container, guard)) return true;
+  }
+  return false;
 }
 
 /**
@@ -84,15 +113,13 @@ export function optimizerFixedOrigin(
   container: Node | undefined,
   guard: OptimizationWorkGuard
 ): Point | undefined {
-  if (g === undefined) {
-    throw new Error(`TALA ${guard.location} fixed-origin lookup requires a graph`);
-  }
-  if (g.nodes.length > MAX_ENGINE_NODES) {
-    throw new Error(
-      `TALA ${guard.location} fixed-origin node count exceeds limit ${MAX_ENGINE_NODES}`
-    );
-  }
-  for (const node of g.nodes) {
+  const graph = checkedGuardedGraph(
+    g,
+    guard,
+    'fixed-origin',
+    'fixed-origin lookup requires a graph'
+  );
+  for (const node of graph.nodes) {
     guard.step();
     if (owningContainer(node) !== container) continue;
     const origin = nodeFixedOrigin(node);

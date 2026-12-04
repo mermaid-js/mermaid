@@ -20,7 +20,7 @@ const capture = loadCapture('railroad');
  * an empty front matter block, core's).
  *
  * The unclosed `%%{` directives of the corpus are part of the run: core reads them as v12's
- * directive regex did (D868).
+ * directive regex did (D877).
  */
 
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {

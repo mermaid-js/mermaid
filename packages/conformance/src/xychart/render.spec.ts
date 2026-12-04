@@ -193,7 +193,7 @@ describe('xychart through the public API (#513)', () => {
 
   it('renders each case byte for byte as the plugin seam does, and rejects the same sources', async () => {
     const apis = new Map(THEMES.map((theme) => [theme, deterministicApi({ theme })]));
-    // An unclosed directive is a warning (D868), so the API renders those cases as the seam does.
+    // An unclosed directive is a warning (D877), so the API renders those cases as the seam does.
     let rendered = 0;
     for (const c of cases.filter((_, i) => i % 2 === 0)) {
       let svg: string;

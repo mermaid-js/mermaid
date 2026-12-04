@@ -14,22 +14,20 @@ import { T } from '../parser/tokens.ts';
 import { ITEMS, LINE_START } from './tables.ts';
 import {
   atLineStart,
+  completionPlace,
   keywordCompletions,
   lineBefore,
-  wordRange,
 } from '@mermaid-js/shared/parser/facet';
 
 export function cynefinCompletions(
   probe: ProbeResult,
   doc: DocumentView<CynefinDocument>
 ): CompletionItem[] {
-  if (probe.mode !== 'INITIAL') return [];
-  const { text, result } = doc;
-  const expected = new Set(probe.expected);
-  const range = wordRange(text, result.tokens, probe, /[\s"':]/);
-  const prefix = text.slice(range.start, probe.offset);
-  const before = lineBefore(text, range.start);
-  const lineStart = atLineStart(text, range.start);
+  const place = completionPlace(probe, doc, /[\s"':]/);
+  if (!place) return [];
+  const { expected, range, prefix } = place;
+  const before = lineBefore(doc.text, range.start);
+  const lineStart = atLineStart(doc.text, range.start);
   // After `-->`: the source domain, which completion leaves out.
   const source = /([a-z]+)[\t ]*-->[\t ]*$/.exec(before)?.[1];
   const afterArrow = source !== undefined;

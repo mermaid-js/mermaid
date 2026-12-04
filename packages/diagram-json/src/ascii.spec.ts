@@ -306,3 +306,56 @@ describe('a folded fan-out item (#1528, D834)', () => {
     expect(out).toMatch(/\+ items\[0\] ?│/);
   });
 });
+
+describe('YAML aliases in text output (#1632, D870)', () => {
+  it('drops collection alias edges with one ASCII_DROPPED (aliases) warning while keeping *name text', async () => {
+    const src = [
+      'yaml',
+      'services:',
+      '  db: &db',
+      '    image: postgres',
+      '  replica: *db',
+      '  second: *db',
+      '',
+    ].join('\n');
+    const { text: out, warnings } = await draw(src);
+    expect(out).toContain('replica  *db');
+    expect(out).toContain('second   *db');
+    expect(out).toContain('image  postgres');
+    expect(warnings.map((w) => [w.code, (w as { feature?: string }).feature])).toEqual([
+      ['ASCII_DROPPED', 'aliases'],
+    ]);
+    expect((warnings[0] as { astIds?: string[] }).astIds).toEqual([
+      'services.replica',
+      'services.second',
+    ]);
+  });
+
+  it('draws scalar, empty-collection, and folded aliases without ASCII_DROPPED (aliases)', async () => {
+    const src = [
+      '---',
+      'config:',
+      '  json:',
+      '    collapseDepth: 1',
+      '---',
+      'yaml',
+      's: &s hello',
+      'eo: &eo {}',
+      'ea: &ea []',
+      'nested:',
+      '  sub: &sub',
+      '    a: 1',
+      'useS: *s',
+      'useEo: *eo',
+      'useEa: *ea',
+      'useSub: *sub',
+      '',
+    ].join('\n');
+    const { text: out, warnings } = await draw(src);
+    expect(out).toContain('hello (*s)');
+    expect(out).toContain('{ } (*eo)');
+    expect(out).toContain('[ ] (*ea)');
+    expect(out).toContain('useSub  *sub');
+    expect(warnings).toEqual([]);
+  });
+});

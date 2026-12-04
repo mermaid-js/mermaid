@@ -52,7 +52,7 @@ import { codeUnits, requirementV12Form } from './lexer-capture.ts';
  *   v13 writes as trivia;
  * - the source in {@link EXCLUDED}, with every variant of it: a difference in core's
  *   preprocess, shared by every type, not in a requirement lexer rule. The unclosed `%%{`
- *   case is compared: core gives it the span v12's directive regex removed (D868);
+ *   case is compared: core gives it the span v12's directive regex removed (D877);
  * - sources v12 never lexed as a requirement diagram (`oracle.tokens` is undefined: the
  *   detector `/^\s*requirement(Diagram)?/` is case-sensitive, and a commented copy of a short
  *   body can cut the header); the test bounds which.

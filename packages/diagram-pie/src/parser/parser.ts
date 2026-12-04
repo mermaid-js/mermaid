@@ -24,7 +24,6 @@ import {
   RuleParser,
   textProbeMode,
   textStatements,
-  unclosedLabel,
   unreadAccessibility,
 } from '@mermaid-js/shared/parser/rule';
 import type { ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
@@ -149,19 +148,17 @@ class PieParser extends RuleParser<PreprocessResult> {
 
   /** Text no token rule matched: an unclosed string or `accDescr {`, or stray characters. */
   protected override unmatched(where: Range): never {
+    this.unclosedString(where);
     const { st } = this;
     const text = this.raw();
     const line = this.lineOf(where.start);
-    if (unclosedLabel(st.diagnostics, text, line, where)) throw STOP;
     if (unreadAccessibility(st.diagnostics, text, line, where)) throw STOP;
-    const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     let why = '';
     if (text === ';') why = `; \`;\` does not end a statement in a pie chart: ${ONE_PER_LINE}`;
     else if (/^[0-9]/.test(text)) {
       why = '; a value is a number such as `42` or `3.5`, with digits on both sides of a `.`';
     }
-    st.diagnostics.error('UNEXPECTED_CHARACTER', `Unexpected character \`${shown}\`${why}.`, where);
-    throw STOP;
+    this.unexpectedChar(where, text, why);
   }
 
   protected override failHint(): string | undefined {
@@ -177,11 +174,7 @@ class PieParser extends RuleParser<PreprocessResult> {
 
   /** `NEWLINE* "pie" "showData"?` */
   private header(): void {
-    for (;;) {
-      this.tested(HEAD);
-      if (this.kind() !== Kind.Newline) break;
-      this.i++;
-    }
+    this.skipNewlines(HEAD);
     const pie = this.expect(T.Pie);
     const range = this.range(pie);
     this.tested(AFTER_PIE);
@@ -195,21 +188,14 @@ class PieParser extends RuleParser<PreprocessResult> {
 
   /** `(TitleAndAccessibilities | PieSection | NEWLINE)* EOF` */
   private document(): void {
-    for (;;) {
-      this.tested(DOC);
-      const k = this.kind();
-      if (k === Kind.EOF) return;
-      if (k === Kind.Newline) {
-        this.i++;
-        continue;
-      }
-      const text = TEXTS[k];
-      this.statement(() => {
-        if (k === T.String) this.section();
-        else if (text) this.textStatement(text, this.texts, this.children);
+    this.eachLine(DOC, (k) => {
+      if (k === T.String) this.section();
+      else {
+        const text = TEXTS[k];
+        if (text) this.textStatement(text, this.texts, this.children);
         else this.fail(DOC);
-      });
-    }
+      }
+    });
   }
 
   /** `PieSection: STRING ":" NUMBER_PIE EOL` */

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
 import { LEXICAL_ERROR } from '../../jison/oracle.ts';
-import { D621 } from '../d621.ts';
 import { flowchartCorpus } from './corpus.ts';
 import { asJison, grammarTokens } from './flowchart-grammar.ts';
 
 /**
  * Lexer modes first (notes/07): the `@lexer` section of `grammar/flowchart.ebnf` emits
  * exactly mermaid@12's jison token stream (names and images, unnormalised) on the text
- * v12's lexer received, over the e2e fixtures and the v12 spec strings. As in the lexer-parity
- * gate, v12's LINK_ID rule is 12.3.0's (D621).
+ * v12's lexer received, over the e2e fixtures and the v12 spec strings.
  */
 describe('flowchart grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
@@ -30,9 +28,9 @@ describe('flowchart grammar lexer', () => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await flowchartCorpus()) {
-      const v12 = (
-        await oracle.tokens(item.source, { keepAppendedNewline: true, rules: D621 })
-      )?.map(([n, i]): [string, string] => [n === LEXICAL_ERROR ? 'INVALID' : n, i]);
+      const v12 = (await oracle.tokens(item.source, { keepAppendedNewline: true }))?.map(
+        ([n, i]): [string, string] => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
+      );
       if (!v12) continue;
       compared++;
       const ours = asJison(grammarTokens(item.source));

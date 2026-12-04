@@ -92,6 +92,14 @@ function overrideBase(rev: string): Base {
   return base ? { base } : { reason: `PRE_PUSH_BASE=${rev} is not a commit` };
 }
 
+function findMergeBase(remotes: readonly string[]): string | undefined {
+  for (const remote of remotes) {
+    const base = git('merge-base', 'HEAD', `refs/remotes/${remote}/${TARGET_BRANCH}`)?.trim();
+    if (base) return base;
+  }
+  return undefined;
+}
+
 /**
  * The merge base with {@link TARGET_BRANCH} on the first remote that has it. Until a checkout has
  * fetched the branch from `mermaid-js/mermaid`, its remote for `mermaid-js/mermaid-v13` stands in.
@@ -101,10 +109,8 @@ function remoteBase(): Base {
   if (remotes.length === 0) {
     return { reason: 'no remote points at mermaid-js/mermaid or mermaid-js/mermaid-v13' };
   }
-  for (const remote of remotes) {
-    const base = git('merge-base', 'HEAD', `refs/remotes/${remote}/${TARGET_BRANCH}`)?.trim();
-    if (base) return { base };
-  }
+  const base = findMergeBase(remotes);
+  if (base) return { base };
   const first = remotes[0];
   return { reason: `no merge base with ${first}/${TARGET_BRANCH} (run \`git fetch ${first}\`)` };
 }
@@ -310,13 +316,16 @@ function docsOnly(files: readonly string[]): boolean {
   return reference === undefined;
 }
 
-async function checkPush(base: string): Promise<number> {
-  // Deleted files count as changes (a deleted module can break its importers); only the
-  // file lists for ESLint and Prettier leave them out.
-  const files = changedFiles(base);
-  const present = changedFiles(base, true);
-  if (files === undefined || present === undefined) return fullCheck('git diff failed');
-  const changed = `${files.length} ${files.length === 1 ? 'file' : 'files'} changed since ${base.slice(0, 9)}`;
+function changedSummary(count: number, base: string): string {
+  return `${count} ${count === 1 ? 'file' : 'files'} changed since ${base.slice(0, 9)}`;
+}
+
+async function checkChangedFiles(
+  base: string,
+  files: readonly string[],
+  present: readonly string[]
+): Promise<number> {
+  const changed = changedSummary(files.length, base);
   if (files.length === 0) {
     say(`pre-push: ${changed}; nothing to check.`);
     return 0;
@@ -327,6 +336,15 @@ async function checkPush(base: string): Promise<number> {
   }
   say(`pre-push: ${changed}; logs in ${relative(ROOT, CACHE)}/`);
   return runChecks('checks', selected(allChecks(base, present)));
+}
+
+async function checkPush(base: string): Promise<number> {
+  // Deleted files count as changes (a deleted module can break its importers); only the
+  // file lists for ESLint and Prettier leave them out.
+  const files = changedFiles(base);
+  const present = changedFiles(base, true);
+  if (files === undefined || present === undefined) return fullCheck('git diff failed');
+  return checkChangedFiles(base, files, present);
 }
 
 const found = findBase();

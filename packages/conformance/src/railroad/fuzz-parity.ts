@@ -22,7 +22,7 @@ const DIRECTIVE = /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*
  * Whether `source` reaches a difference in core's preprocess, which every type shares and the
  * parity suite leaves out (as `cynefin/fuzz.spec.ts`): a directive that v12's `directiveRegex`
  * and core read differently (over lines, or cut short by v12; an unclosed one is read alike
- * since D868 and is compared), or a front matter
+ * since D877 and is compared), or a front matter
  * block that v12 and core read differently (an empty one, listed in `divergences/railroad.json`; an
  * indented one, which core reads and v12 did not, as radar's divergences list; YAML that core's
  * reader refuses). So does a `#name;` core cannot decode, which v13 keeps as written and v12 made

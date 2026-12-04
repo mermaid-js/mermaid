@@ -1,0 +1,11 @@
+---
+description: Four edges end on a narrow node, top-down (mermaid-js/mermaid#8621).
+config:
+  layout: elk
+---
+flowchart TB
+    A["Web shop"] --> Q((Q))
+    B["Mobile app"] --> Q
+    C["Phone desk"] --> Q
+    D["Partner feed"] --> Q
+    Q --> X["Fulfil"]
