@@ -54,9 +54,13 @@ function isJsonSpace(c: number): boolean {
   return c === 32 || c === 9 || c === 10 || c === 13;
 }
 
-/** Find and read every directive in `src` from `from` on. */
-export function scanDirectives(src: string, from: number, diagnostics: Diagnostics): Directive[] {
-  const out: Directive[] = [];
+/** Find and read every directive in `src` from `from` on, adding each to `out`. */
+export function scanDirectives(
+  src: string,
+  from: number,
+  diagnostics: Diagnostics,
+  out: Directive[]
+): void {
   // Each search result is kept while later openers are still before it, and once a search for
   // `}%%` fails no later opener can close either: the scan stays linear.
   let closable = true;
@@ -90,7 +94,6 @@ export function scanDirectives(src: string, from: number, diagnostics: Diagnosti
       at = src.indexOf('%%{', close + 3);
     }
   }
-  return out;
 }
 
 /** The name after the `%%{` at `open` and any blanks, up to `contentEnd`; empty if none. */
