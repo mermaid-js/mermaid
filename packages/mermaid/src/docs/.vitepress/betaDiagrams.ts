@@ -4,6 +4,7 @@
  */
 export const betaSyntaxPages = new Set([
   'architecture',
+  'c4-beta',
   'cynefin',
   'radar',
   'railroad',
