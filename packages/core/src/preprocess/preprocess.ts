@@ -28,9 +28,12 @@ export function preprocess(src: string): PreprocessResult {
   // Directives above the fence still apply (D705); the YAML between the fences is never read
   // for them. Only whole directive lines are: a `%%{` in a `%%` comment line is comment text
   // (D704). Each line is cut off at its end, so its ranges are offsets into `src` as well.
+  // `replace` visits the lines in order as `matchAll` would, without a copy of the pattern.
   const directives: Directive[] = [];
-  for (const m of src.slice(0, fenceStart).matchAll(/^\s*%%\{.*/gm))
-    directives.push(...scanDirectives(src.slice(0, m.index + m[0].length), m.index, diagnostics));
+  src.slice(0, fenceStart).replace(/^\s*%%\{.*/gm, (line, at: number) => {
+    directives.push(...scanDirectives(src.slice(0, at + line.length), at, diagnostics));
+    return '';
+  });
   directives.push(...scanDirectives(src, bodyStart, diagnostics));
   const result: PreprocessResult = { bodyStart, directives, diagnostics: diagnostics.list };
   if (frontMatter) result.frontMatter = frontMatter;
