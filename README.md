@@ -27,7 +27,7 @@ Generate diagrams from Markdown-like text.
 Try Live Editor previews of future releases: <a href="https://develop.git.mermaid.live/" title="Try the mermaid version from the develop branch.">Develop</a> | <a href="https://next.git.mermaid.live/" title="Try the mermaid version from the next branch.">Next</a>
 </p>
 
-## Mermaid v13: the code has moved
+## Mermaid v13: the code has been refactored & restructured
 
 Mermaid v13 is a rewrite of Mermaid, and its code is now in this repository. It accepts the same diagram syntax as v12. It renders without a browser DOM, so it runs in Node, Deno, web workers and browsers, and the same input always gives the same output.
 
