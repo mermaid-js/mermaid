@@ -19,6 +19,7 @@ const mockDB: Record<string, Mock<any>> = {
   setYAxisRangeData: vi.fn(),
   setLineData: vi.fn(),
   setBarData: vi.fn(),
+  setErrorBars: vi.fn(),
   setAccTitle: vi.fn(),
   setAccDescription: vi.fn(),
 };
@@ -528,6 +529,65 @@ describe('Testing xychart jison file', () => {
         dp(7, 'Mistral'),
         dp(540, 'PaLM'),
       ]);
+    });
+  });
+
+  describe('error bars', () => {
+    it('parses symmetric error bars as margins', () => {
+      const str = 'xychart \n bar [1, 2, 3]\n errorbar [0.5, 1, 2.25]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setErrorBars).toHaveBeenCalledWith([
+        { margin: 0.5 },
+        { margin: 1 },
+        { margin: 2.25 },
+      ]);
+    });
+
+    it('parses asymmetric error bars as absolute bounds', () => {
+      const str = 'xychart \n line [5, 6]\n errorbar [[4, 7.5], [5.5, 8]]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setErrorBars).toHaveBeenCalledWith([
+        { lower: 4, upper: 7.5 },
+        { lower: 5.5, upper: 8 },
+      ]);
+    });
+
+    it('parses margins and bounds mixed in one error bar series', () => {
+      const str = 'xychart \n bar [5, 6, 7]\n errorbar [[4, 6], 1, [6, 9]]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setErrorBars).toHaveBeenCalledWith([
+        { lower: 4, upper: 6 },
+        { margin: 1 },
+        { lower: 6, upper: 9 },
+      ]);
+    });
+
+    it('parses negative bounds and is case-insensitive', () => {
+      const str = 'xychart \n bar [-1]\n ERRORBAR [[-3, 0.5]]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setErrorBars).toHaveBeenCalledWith([{ lower: -3, upper: 0.5 }]);
+    });
+
+    it('can follow a titled series and be followed by another series', () => {
+      const str = 'xychart \n bar "p50" [1, 2]\n errorbar [1, 1]\n line [3, 4]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setBarData).toHaveBeenCalledTimes(1);
+      expect(mockDB.setErrorBars).toHaveBeenCalledTimes(1);
+      expect(mockDB.setLineData).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects an error bar without brackets, empty brackets and a bad pair', () => {
+      expect(parserFnConstructor('xychart \n bar [1]\n errorbar 1')).toThrow();
+      expect(parserFnConstructor('xychart \n bar [1]\n errorbar []')).toThrow();
+      expect(parserFnConstructor('xychart \n bar [1]\n errorbar [[1]]')).toThrow();
+      expect(parserFnConstructor('xychart \n bar [1]\n errorbar [[1, 2, 3]]')).toThrow();
+    });
+
+    it('does not treat the word errorbar in a title or axis name as a keyword', () => {
+      const str = 'xychart \n title errorbar\n x-axis errorbars [a, b]\n bar [1, 2]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setDiagramTitle).toHaveBeenCalledWith('errorbar');
+      expect(mockDB.setErrorBars).not.toHaveBeenCalled();
     });
   });
 

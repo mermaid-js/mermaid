@@ -16,6 +16,8 @@ deaccelerators
 doublecircle
 elem
 elems
+errorbar
+errorbars
 eventmodeling
 gantt
 gitgraph

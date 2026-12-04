@@ -1,0 +1,11 @@
+---
+description: >-
+  Bar series mixing symmetric margins and asymmetric absolute bounds in one
+  errorbar line, checking that whiskers and caps are centred on each bar.
+---
+xychart
+  title "Median task time (minutes)"
+  x-axis [v0.1, v0.2, v0.3]
+  y-axis "Minutes" 0 --> 50
+  bar [20, 30, 25]
+  errorbar [4, [24, 44], 3]

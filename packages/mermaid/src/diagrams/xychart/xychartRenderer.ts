@@ -1,3 +1,4 @@
+import { select } from 'd3';
 import type { Diagram } from '../../Diagram.js';
 import { log } from '../../logger.js';
 import { selectSvgElement } from '../../rendering-util/selectSvgElement.js';
@@ -251,7 +252,16 @@ export const draw = (txt: string, id: string, _version: string, diagObj: Diagram
           .attr('d', (data) => data.path)
           .attr('fill', (data) => (data.fill ? data.fill : 'none'))
           .attr('stroke', (data) => data.strokeFill)
-          .attr('stroke-width', (data) => data.strokeWidth);
+          .attr('stroke-width', (data) => data.strokeWidth)
+          .each(function (data) {
+            const path = select(this);
+            if (data.className) {
+              path.attr('class', data.className);
+            }
+            for (const [key, value] of Object.entries(data.dataAttributes ?? {})) {
+              path.attr(`data-${key}`, value);
+            }
+          });
         break;
     }
   }

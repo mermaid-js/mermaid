@@ -41,8 +41,10 @@
 
 "line"                                    { this.pushState("data"); return 'LINE'; }
 "bar"                                     { this.pushState("data"); return 'BAR'; }
+"errorbar"(?=\s*\[)                        { this.pushState("data"); return 'ERRORBAR'; }
 <data>"["                                 { this.pushState("data_inner"); return 'SQUARE_BRACES_START'; }
 <axis_data,data_inner>[+-]?(?:\d+(?:\.\d+)?|\.\d+)   { return 'NUMBER_WITH_DECIMAL'; }
+<data_inner>"["                           { this.pushState("data_inner"); return 'SQUARE_BRACES_START'; }
 <data_inner,axis_band_data>"]"            { this.popState(); return 'SQUARE_BRACES_END'; }
 
 
@@ -105,6 +107,7 @@ statement
   | LINE text plotData                                          { yy.setLineData($text, $plotData); }
   | BAR plotData                                                { yy.setBarData({text: '', type: 'text'}, $plotData); }
   | BAR text plotData                                           { yy.setBarData($text, $plotData); }
+  | ERRORBAR errorBarData                                       { yy.setErrorBars($errorBarData); }
   | acc_title acc_title_value                                   { $$=$acc_title_value.trim();yy.setAccTitle($$); }
   | acc_descr acc_descr_value                                   { $$=$acc_descr_value.trim();yy.setAccDescription($$); }
   | acc_descr_multiline_value                                   { $$=$acc_descr_multiline_value.trim();yy.setAccDescription($$); }
@@ -122,6 +125,20 @@ dataPoints
 dataPoint
   : NUMBER_WITH_DECIMAL STR                   { $$ = { value: Number($1), label: $2 } }
   | NUMBER_WITH_DECIMAL                       { $$ = { value: Number($1), label: '' } }
+  ;
+
+errorBarData
+  : SQUARE_BRACES_START errorBarItems SQUARE_BRACES_END   { $$ = $errorBarItems }
+  ;
+
+errorBarItems
+  : errorBarItem COMMA errorBarItems          { $$ = [$errorBarItem, ...$errorBarItems] }
+  | errorBarItem                              { $$ = [$errorBarItem] }
+  ;
+
+errorBarItem
+  : NUMBER_WITH_DECIMAL                                                                { $$ = { margin: Number($1) } }
+  | SQUARE_BRACES_START NUMBER_WITH_DECIMAL COMMA NUMBER_WITH_DECIMAL SQUARE_BRACES_END { $$ = { lower: Number($2), upper: Number($4) } }
   ;
 
 parseXAxis

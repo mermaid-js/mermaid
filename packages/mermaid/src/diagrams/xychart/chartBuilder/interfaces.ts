@@ -19,6 +19,7 @@ export interface XYChartThemeConfig {
   yAxisTickColor: string;
   yAxisLineColor: string;
   plotColorPalette: string;
+  errorBarColor?: string;
 }
 
 export interface ChartComponent {
@@ -28,6 +29,11 @@ export interface ChartComponent {
 }
 
 export type SimplePlotDataType = [string, number][];
+
+export interface ErrorBarBounds {
+  lower: number;
+  upper: number;
+}
 
 export interface LinePlotData {
   type: 'line';
@@ -39,6 +45,7 @@ export interface LinePlotData {
   strokeWidth: number;
   data: SimplePlotDataType;
   pointLabels?: string[];
+  errorBars?: ErrorBarBounds[];
 }
 
 export interface BarPlotData {
@@ -49,6 +56,7 @@ export interface BarPlotData {
   title: string;
   fill: string;
   data: SimplePlotDataType;
+  errorBars?: ErrorBarBounds[];
 }
 
 export type PlotData = LinePlotData | BarPlotData;
@@ -160,6 +168,8 @@ export interface PathElem {
   fill?: string;
   strokeWidth: number;
   strokeFill: string;
+  className?: string;
+  dataAttributes?: Record<string, string | number>;
 }
 
 export type DrawableElem =
