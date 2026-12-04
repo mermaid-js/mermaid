@@ -1,23 +1,30 @@
-# ADR-6: Plugin manifest, discovery paths and detector order
+# ADR-6: Plugin manifest, loading paths and detector order
 
-Status: accepted (M3.5, spec #218). From D40 and D41, amended by D52 and D162–D167, with D169.
+Status: accepted (M3.5, spec #218), rewritten for #867: plugins are registered in code, and
+`mermaid` discovers nothing (D585–D590). From D40 and D41, amended by D52, D162, D163, D166 and
+D167. D164 and D165 are replaced by D585; D169 and D171 are amended by D590.
 R-PLUG-3, R-PLUG-4, R-PLUG-5, R-PLUG-6, R-PLUG-7, R-ARCH-6. Design: DESIGN §12.1, §12.4.
 
 ## Context
 
 v12 shipped every diagram type in one package and registered third-party diagrams only through
 `registerExternalDiagrams`, after `mermaid` had loaded. v13 splits each type into its own
-package (D25) and wants third-party and heavy plugins (ELK, math, community diagrams) to work by
-installing them (R-PLUG-5), without any of them costing core size (R-PLUG-8). That needs three
-things settled once for every environment: how a package says it is a plugin, where `mermaid`
-finds such packages, and in what order their detectors run, since the order decides which type a
-text gets and so is part of "syntax is sacred".
+package (D25) and keeps heavy and third-party plugins (ELK, math, community diagrams) out of
+core's size (R-PLUG-8). That needs three things settled once for every environment: how a
+package says it is a plugin, how `mermaid` comes to know about it, and in what order detectors
+run, since the order decides which type a text gets and so is part of "syntax is sacred".
 
-The first design (DESIGN §12.4 before M3.5) had a `mermaid/plugin` unplugin subpath, a CDN
-script that called `globalThis.mermaid.registerExternalDiagrams` directly and "discovery order"
-for detectors. The subpath would have given `mermaid` a third-party dependency (R-PERF-2), the
-direct call needed `mermaid` to load first, and discovery order differs between file systems
-and package managers.
+The M3.5 design had `mermaid` find plugins by itself: a scan of `node_modules` on first use in
+Node (D165), and `@mermaid-js/bundler-plugin`, which ran the same scan at build time for Vite,
+webpack, Rollup and esbuild (D164). #867 removed both, for these reasons:
+
+- An `import()` in app code is split by every bundler, resolved by Yarn PnP and run by Node as
+  it is. Discovery needed a build plugin per bundler, found nothing under PnP and found a
+  different set of packages per package manager (#854).
+- Discovery ran code the app never listed. An installed extension was active on every render,
+  and manifest paths had to be confined because of it.
+- With `package.json` already listing each plugin, discovery saved one import line per plugin.
+- First-party diagrams never needed it: `mermaid` loads them from a generated table.
 
 ## Decision
 
@@ -28,51 +35,67 @@ and package managers.
   detector is a tiny module loaded eagerly; `entry` (and `ascii`, for text output) load on first
   detection. `formats` lets `supportsFormat` answer without loading the package.
 - `{ "plugin": "extension", "id", "entry", "export"? }`: no detector; the entry loads when the
-  plugin is activated.
-- Layout manifests (`"plugin": "layout"`, `names`) come with #238; the discovery seam already has
-  a `layout` arm that registers each name lazily.
+  plugin is registered.
+- `{ "plugin": "layout", "names", "entry", "config"? }`: each name is registered as one lazy
+  loader (D177).
 
-Every path must resolve inside its package (D157's confinement, D165). A manifest that fails is
-skipped with a `PLUGIN_SKIPPED` warning, never a thrown error.
+`mermaid` itself does not read manifests from disk. The manifest is for
+`@mermaid-js/plugin-autoload` and the language server, which do (D586). Every manifest path must
+resolve inside its package (D157's confinement). A manifest that fails is skipped with a
+`PLUGIN_SKIPPED` warning, never a thrown error.
 
-**Discovery paths.** Every path feeds one internal seam (`addDiscovered` in
-`mermaid/src/discovery.ts`):
+**Lazy descriptor (D586).** A diagram plugin package's main export is a `LazyDiagram`: the id,
+the detector and a `loader` that imports the entry. An app registers it in one line, and a
+bundler puts the entry in its own chunk without any build plugin.
+
+**Loading paths.** A plugin reaches `mermaid` in one of these ways and in no other:
 
 | Path | Mechanism | D-id |
 | --- | --- | --- |
-| First-party | `mermaid` depends on every `@mermaid-js/diagram-*`; a generated table holds each detector and a lazy `import()`. Bundlers split per type. | D40, R-PLUG-4 |
-| Node / SSR | The `node` export condition of `mermaid` scans on first use, on by default. Root: the nearest `package.json` at or above `process.cwd()`; only the packages it declares (`dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`), looked up in its own `node_modules`, never ancestors (D589); 5 s per discovery-time import; skips go to the first render and an optional `log`. `initialize({ discovery: false })` turns it off. | D165, D589 |
-| Bundlers | Registered in code: a diagram package's main export is a lazy descriptor that every bundler splits, so no build plugin is needed. `@mermaid-js/bundler-plugin` (unplugin), which ran the same scan at build time and replaced `mermaid/discovered` with the list, is retired. | D585, D586 |
-| CDN | ESM build with per-type chunks plus a classic loader `mermaid.min.js` (D162); chunks load only from `cdnBase` or the loader's `data-cdn-base` (D163, D41). Third-party scripts push onto `globalThis.mermaidPlugins`, in either load order, each with its npm `package` name (it sets the D166 order). | D162, D163, D167 |
-| Explicit | `registerExternalDiagrams()`, always available. | R-PLUG-6 |
+| First-party | `mermaid` depends on every `@mermaid-js/diagram-*`; a generated table holds each detector and a lazy `import()`. Bundlers split per type. `mermaid/slim` holds the detectors and takes loaders by id for the types the app wants. | D40, D587, R-PLUG-4 |
+| In code | `registerExternalDiagrams()` and `registerLayoutLoaders()`, in every environment. `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. | D585, D586, R-PLUG-6 |
+| Node, on request | `await autoload(mermaid)` from `@mermaid-js/plugin-autoload`. Root: the nearest `package.json` at or above `process.cwd()`, or `{ root }`. It reads only the packages that file declares (`dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`), each in the root's own `node_modules`, never an ancestor's. It registers them in package-name order, with a 5 s limit per import, and returns its warnings. The `mermaid` CLI has `--plugin <package>` and `--autoload`. | D589 |
+| CDN | ESM build with per-type chunks plus a classic loader `mermaid.min.js` (D162); chunks load only from `cdnBase` or the loader's `data-cdn-base` (D163, D41). A third-party script pushes itself onto `globalThis.mermaidPlugins`, before or after `mermaid`, with its npm `package` name, which names it in warnings. | D162, D163, D167 |
 
-Discovered extensions activate on discovery, `@mermaid-js/plugin-interactions` included: the
-install is the opt-in, and diagram text can never enable a plugin (D169, R-PLUG-9).
+Installing a package enables nothing (D590). Until a plugin is registered, its diagrams give
+`UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
+run. This holds for the optional first-party packages too: `@mermaid-js/plugin-interactions`,
+`layout-elk`, `plugin-math` and `plugin-icons`. Diagram text can never enable a plugin
+(R-PLUG-9).
 
-**Detector order (D166).**
+The language server keeps its own opt-in (`plugins: true`, D157) and reads manifests with
+`@mermaid-js/plugin-autoload`'s scan, so the editor and autoload accept and skip the same
+packages (D577, D579, D589).
+
+**Detector order (D166, D588).**
 
 1. First-party detectors, in v12's registration order.
 2. The CDN queue's third-party detectors, in the order the page queued them.
-3. Explicit `registerExternalDiagrams` detectors, in call order.
+3. Registered detectors, in the order the app registered them. Autoload registers through the
+   same call, so its plugins are here, in package-name order.
 
-A discovered plugin with a first-party id or type is skipped with a warning. Replacing a
+A CDN-queue plugin with a first-party id or type is skipped with a warning. Replacing a
 first-party type needs `registerExternalDiagrams(…, { replace: true })`, whose detector then
-takes that type's first-party slot. Two packages with one id or layout name: the one queued
-first wins. Explicit registration beats discovery, silently, for every kind (a discovered
-extension with an explicit id is not loaded). Extension hooks run in the same order. A draw waits
-for a registration still in flight for a bounded time, then renders without it (`PLUGIN_SKIPPED`).
+takes that type's first-party slot. Two queued packages with one diagram id, extension id or
+layout name: the one queued first wins. A registration in code beats the queue, silently, for
+every kind (a queued extension whose id is registered in code is not loaded). Extension hooks run
+in the same order. A draw waits for a queued plugin that is still loading for a bounded time,
+then renders without it (`PLUGIN_SKIPPED`).
 
 ## Consequences
 
-- Output does not depend on the file system, the package manager or the order CDN scripts load
-  in (R-ARCH-6), for the set of plugins as well as their order: discovery reads only the
-  packages the app's `package.json` declares, so a package npm or Yarn hoists as someone
-  else's dependency is never found (D589). A new package can never change how an existing
-  first-party text is read.
-- An app's own declared dependencies are trusted (unlike an opened clone, D157), so Node and bundler discovery
-  run package code: detectors at discovery, entries on first use.
-- `renderSync`, `detectType` and `supportsFormat` do not wait for first-use discovery; callers
-  `await preload()` first.
-- The `mermaid` CLI does not discover plugins yet, and the Vite dev-server path is unverified
-  (follow-ups in `agents/runs/218/GAPS.md`).
+- Output does not depend on the file system, the package manager or the order CDN scripts
+  finish loading in (R-ARCH-6): the set of plugins and their order are what the app or the page
+  wrote. Autoload keeps this for the set as well, because it reads only declared packages, so a
+  package npm or Yarn hoists as someone else's dependency is never found (D589). A new package
+  can never change how an existing first-party text is read.
+- No plugin code runs unless the app asked for it: by a registration, by calling autoload, or by
+  a script tag. An app's own declared dependencies are trusted (unlike an opened clone, D157),
+  so autoload runs their code: detectors at registration, entries on first use.
+- Explicit registration costs one import and one register line per plugin. Apps that relied on
+  discovery in the v13 alphas add those lines or call autoload.
+- `mermaid` has no Node entry, no `discovery` config key and no `mermaid/discovered` or
+  `mermaid/node-scan` export; `@mermaid-js/bundler-plugin` is retired.
+- `renderSync`, `detectType` and `supportsFormat` do not wait for a CDN-queue plugin that is
+  still loading; callers `await preload()` first.
 - The CDN loader needs ES2022 module support (R-ARCH-8); there is no full non-lazy IIFE (D162).
