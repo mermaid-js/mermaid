@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Mermaid v13 is a rewrite of Mermaid, and the code in this repository has a new layout.** What was one package is now many packages under `packages/`. Files that older forks, branches and pull requests touch have moved. Pull requests still go to `develop`. [Read what changed and where to find things](#mermaid-v13-the-code-has-moved).
+
 <p align="center">
 <img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/docs/public/favicon.svg" height="150">
 </p>

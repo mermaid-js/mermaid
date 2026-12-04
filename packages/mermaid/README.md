@@ -1,9 +1,9 @@
-# mermaid (v13 alpha)
+# mermaid
 
-> [!WARNING]
-> This is an **alpha** of Mermaid v13. Don't use it in production. APIs, output and defaults can change between alpha builds, so pin an exact version. `mermaid@latest` is still v12.
+> [!NOTE]
+> `mermaid@latest` is v12. Mermaid v13 is published under the npm tag `v13-alpha`, which the commands below use.
 
-Mermaid v13 renders without a browser DOM: in Node, Deno, web workers and browsers. Its output is deterministic, and it has no third-party runtime dependencies. Flowchart is the only diagram type with a v13 renderer so far.
+Mermaid v13 renders without a browser DOM: in Node, Deno, web workers and browsers. Its output is deterministic, and it has no third-party runtime dependencies.
 
 ## Everything
 
@@ -20,7 +20,7 @@ const { text } = await mermaid.render('id', 'flowchart LR\n  A --> B', { format:
 
 Every first-party diagram type is included. Bundlers split each type into its own chunk, so a page downloads only the types it renders.
 
-The size budget is in [`size-budget.json`](./size-budget.json): core, everything the `mermaid` entry loads before any diagram chunk, is at most 98 KB gzip, and core plus flowchart, as loaded for one flowchart render, at most 145 KB gzip.
+The size budget is in [`size-budget.json`](./size-budget.json). It has two limits, both gzipped: one for core, which is everything the `mermaid` entry loads before any diagram chunk, and one for core plus flowchart, as loaded for one flowchart render.
 
 ## Pick your diagrams
 
@@ -57,7 +57,7 @@ const mermaid = createMermaid({
 
 A loader that fails, or that resolves to a module without that diagram's plugin, rejects the render with an error naming the id (a failed load is tried again on the next render). For text output, resolve to the module with its hook added: `() => import('@mermaid-js/diagram-flowchart').then(async (m) => ({ ...m, ascii: (await import('@mermaid-js/diagram-flowchart/ascii')).ascii }))`. Before the first load, `supportsFormat` answers from the diagram's manifest.
 
-Other diagram types are still detected, and reject with an `UNSUPPORTED_DIAGRAM` error. `mermaid/slim` has no default instance and does not render `.mermaid` elements on page load: call `mermaid.run()` yourself.
+A diagram type that you did not pass in is still detected, and rendering it rejects with an `UNSUPPORTED_DIAGRAM` error. `mermaid/slim` has no default instance and does not render `.mermaid` elements on page load: call `mermaid.run()` yourself.
 
 ## Command line
 
@@ -67,4 +67,4 @@ npx mermaid@v13-alpha render diagram.mmd --format ascii
 
 ## Feedback
 
-[Open an issue](https://github.com/mermaid-js/mermaid/issues/new/choose) with **v13** in the title, the exact alpha build (`npm ls mermaid`) and the diagram source.
+[Open an issue](https://github.com/mermaid-js/mermaid/issues/new/choose) with **v13** in the title, the exact version (`npm ls mermaid`) and the diagram source.

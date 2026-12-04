@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Mermaid v13 是对 Mermaid 的重写，本仓库的代码目录结构已经改变。** 原来的一个包现在拆分为 `packages/` 下的多个包。旧的 fork、分支和 pull request 所涉及的文件已经移动。Pull request 仍然提交到 `develop` 分支。[了解改动内容以及如何查找文件](#mermaid-v13代码位置已调整)。
+
 <p align="center">
 <img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/docs/public/favicon.svg" height="150">
 </p>
