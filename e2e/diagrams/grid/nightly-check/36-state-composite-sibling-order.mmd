@@ -1,0 +1,16 @@
+---
+description:
+  Composite states among plain states, with no placements. They keep their
+  document order, as in v12, so row 1 is A, B and row 2 is E, F (D879).
+config:
+  layout: grid
+---
+stateDiagram-v2
+  A --> B
+  state B {
+    C --> D
+  }
+  B --> E
+  state F {
+    G
+  }

@@ -147,42 +147,42 @@ describe('autoload', () => {
 
   it('registers a layout manifest (D177): its config module now, its entry when a diagram names it', async () => {
     const root = app({
-      '@x/layout-grid': pkg(
-        '@x/layout-grid',
+      '@x/layout-lattice': pkg(
+        '@x/layout-lattice',
         {
           plugin: 'layout',
-          names: ['grid', 'grid.wide'],
+          names: ['lattice', 'lattice.wide'],
           entry: './index.js',
           export: 'layouts',
           config: './config.js',
         },
         {
           'config.js':
-            "export const config = { id: 'grid', keys: { grid: { gap: 0 } }, defaults: { grid: { gap: 5 } } };\n",
-          'index.js': `globalThis.__gridLog ??= [];
+            "export const config = { id: 'lattice', keys: { lattice: { gap: 0 } }, defaults: { lattice: { gap: 5 } } };\n",
+          'index.js': `globalThis.__latticeLog ??= [];
 const engine = (name) => (graph, ctx) => {
-  globalThis.__gridLog.push(name + ':' + ctx.config.grid.gap);
-  return globalThis.__gridLayered(graph, ctx);
+  globalThis.__latticeLog.push(name + ':' + ctx.config.lattice.gap);
+  return globalThis.__latticeLayered(graph, ctx);
 };
-export const layouts = ['grid', 'grid.wide'].map((name) => ({ name, loader: async () => engine(name) }));
+export const layouts = ['lattice', 'lattice.wide'].map((name) => ({ name, loader: async () => engine(name) }));
 `,
         }
       ),
     });
-    const g = globalThis as { __gridLog?: string[]; __gridLayered?: unknown };
-    const log: string[] = (g.__gridLog = []);
-    g.__gridLayered = layered;
+    const g = globalThis as { __latticeLog?: string[]; __latticeLayered?: unknown };
+    const log: string[] = (g.__latticeLog = []);
+    g.__latticeLayered = layered;
     const { m, warnings } = await loaded(root);
     expect(warnings).toEqual([]);
     const plain = await m.render('a', 'flowchart LR\n  A --> B\n');
     expect(plain.warnings).toEqual([]);
     expect(log).toEqual([]);
     const text =
-      '---\nconfig:\n  layout: grid.wide\n  grid:\n    gap: 2\n---\nflowchart LR\n  A --> B\n';
+      '---\nconfig:\n  layout: lattice.wide\n  lattice:\n    gap: 2\n---\nflowchart LR\n  A --> B\n';
     expect((await m.render('a', text)).warnings).toEqual([]);
-    const other = '---\nconfig:\n  layout: grid\n---\nflowchart LR\n  A --> B\n';
+    const other = '---\nconfig:\n  layout: lattice\n---\nflowchart LR\n  A --> B\n';
     expect((await m.render('a', other)).warnings).toEqual([]);
-    expect(log).toEqual(['grid.wide:2', 'grid:5']);
+    expect(log).toEqual(['lattice.wide:2', 'lattice:5']);
   });
 
   it('runs a layout package’s extension from its config module, on its own layouts only', async () => {

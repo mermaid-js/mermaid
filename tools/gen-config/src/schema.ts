@@ -28,6 +28,8 @@ export interface SchemaNode {
   enum?: unknown[];
   'meta:enum'?: Record<string, string>;
   tsType?: string;
+  /** Open to core's key check, but typed with its named keys only (no index signature). */
+  tsClosed?: boolean;
   required?: string[];
   title?: string;
   'x-mermaid'?: unknown;

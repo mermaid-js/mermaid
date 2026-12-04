@@ -221,6 +221,8 @@ function keyTreeSource(root: RootSchema): string {
     const whole = defName(node.$ref);
     if (whole !== undefined) {
       const target = root.$defs[whole];
+      // A def that takes any key (`GridLayoutConfig`, D879) is open: its owner checks its keys.
+      if (isOpen(target)) return '"open"';
       return target && collectProperties(root, target).size > 0 ? emitDef(whole) : leaf(target);
     }
     if (node.$ref !== undefined) {
@@ -228,7 +230,7 @@ function keyTreeSource(root: RootSchema): string {
     }
     // Named properties with `additionalProperties` are documentation only: any key is
     // accepted, so the object stays open (e.g. `themeVariables`, R-CONF-5).
-    if (node.additionalProperties !== undefined && node.additionalProperties !== false) {
+    if (isOpen(node)) {
       return '"open"';
     }
     if (node.properties !== undefined || node.allOf !== undefined) {
@@ -236,6 +238,9 @@ function keyTreeSource(root: RootSchema): string {
     }
     return leaf(node);
   };
+
+  const isOpen = (node: SchemaNode | undefined): boolean =>
+    node?.additionalProperties !== undefined && node.additionalProperties !== false;
 
   const leaf = (node: SchemaNode | undefined): string => {
     const types = node?.type === undefined ? [] : [node.type].flat();
@@ -295,8 +300,12 @@ function stripForTypes(root: RootSchema): JSONSchema {
       return node;
     }
     const out: Record<string, unknown> = {};
+    const closed = (node as SchemaNode).tsClosed === true;
     for (const [key, value] of Object.entries(node)) {
-      if (key === 'x-mermaid' || key === 'default' || key === 'required') {
+      if (key === 'x-mermaid' || key === 'default' || key === 'required' || key === 'tsClosed') {
+        continue;
+      }
+      if (closed && key === 'additionalProperties') {
         continue;
       }
       if (key === 'properties') {
@@ -538,7 +547,7 @@ export function spliceMigration(existing: string | undefined, section: string): 
  * config has, not keys front matter must set), `tsType` and `$schema` left out.
  */
 function serviceSchema(root: RootSchema): string {
-  const DROPPED = new Set(['required', 'tsType', '$schema']);
+  const DROPPED = new Set(['required', 'tsType', 'tsClosed', '$schema']);
   // `inProperties`: the keys of this object are config key names, not keywords.
   const clean = (node: unknown, inProperties: boolean): unknown => {
     if (Array.isArray(node)) {

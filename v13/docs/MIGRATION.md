@@ -3524,6 +3524,65 @@ What it draws (spec #1519):
 - **Errors.** Invalid JSON is one `JSON_PARSE` error at the line and column of the first problem. A value nested deeper than 256 levels is `JSON_PARSE` too (D836).
 - **Config.** The `json` section has `useMaxWidth` (default `true`), `maxValueWidth` (default 300) and `collapseDepth` (unset by default).
 
+## The grid layout
+
+`layout: grid` works as in v12: placements, the `grid` config section and its defaults are
+v12's, the engine is built in, and nothing has to be installed or registered (D879). See
+[layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
+and groups hold the same members. Pixel positions and route shapes are v13's own.
+
+Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
+
+**Placement (D879).**
+
+- **Only under grid, only at render.** A bad coordinate in front matter or a directive rejects
+  the render only when `grid` lays the diagram out. v12 rejected it under every layout. It is
+  rejected at `render()`, not at `mermaid.parse()`. Text output never runs grid, so it never
+  rejects for a placement.
+- **`__` keys.** Keys of `grid.placements` that start with `__` are dropped from every config
+  source, `initialize()` included. v12 kept them in `initialize()`.
+- **No unknown-key warning.** v12 warned of an unknown `@{ … }` key on a flowchart drawn with
+  grid, such as `column 2` without its colon. v13 does not.
+- **Warnings have codes.** v12's console warnings are `GRID_PLACEMENT_UNKNOWN_ID`,
+  `GRID_PLACEMENT_EXTRA` and `CONFIG_UNKNOWN_KEY` in `RenderResult.warnings`.
+- **Sibling subgraphs in document order.** v12 took a flowchart's sibling subgraphs last first.
+  v13 takes them in source order, which v12's docs describe. This changes automatic cells, the
+  stack order in a shared cell and one-axis placement. Accepted by the maintainer.
+- **State notes.** In a state diagram, notes come after every state among their siblings, and a
+  note on a nested state stays inside its composite. v12 put each note at its statement's place,
+  in a group of its own at the top level.
+
+**Routing (D877).**
+
+- **One router.** v13 ports v12's sparse router only, not the template router v12 kept as its
+  fallback. Routes agree where v12's rules decide them and may differ elsewhere.
+- **A cramped side squeezes.** Where v12 threw `GRID_ROUTE_NOT_FOUND` for a side with too
+  many edges for its 8 px lanes, v13 moves the ports closer together. Unrelated edges may then
+  share a port. `GRID_ROUTE_NOT_FOUND` is left for an edge with no route at all, and is a
+  `MermaidError('SEMANTIC')` whose diagnostic carries the code.
+- **A spent budget.** The search counts work, not time. When one search or the whole layout runs
+  out, that edge gets a direct route that is not checked and may cross a box, and the render
+  warns `GRID_ROUTE_BUDGET_EXHAUSTED` once. Above 300,000 lattice crossings no edge is searched,
+  and every edge gets the direct route. v12 validated its fallback and threw if it was invalid.
+- **Labels.** An edge that can only be routed through another edge's label warns
+  `GRID_ROUTE_THROUGH_LABEL`. v12 logged it without a code.
+- **Labelled self-loops.** A labelled loop with no room beside its box is drawn as a "mast": out
+  of the left or right side, past the box to the first clear level, with the label on a run of
+  its own.
+- **Group titles.** A title blocks its text plus 6 px, not the whole band across the group, so
+  an edge can enter a group beside its title.
+- **Large diagrams.** Above 50,000 lattice crossings, routes are searched on fewer lines and
+  share lanes and ports more readily. Above 64 edges, a search turns first near its two boxes.
+
+**Drawing (D878).**
+
+- **Unknown curve.** An unknown `grid.curve` draws `rounded`, as in v12, and also warns
+  `CURVE_UNKNOWN`.
+- **`grid.edgeCornerRadius`** is new to the schema; v12 read it only under `grid`. Hops are
+  core's line hops (D537), with `grid.lineHops` as the engine's key, default `arc`.
+- **Architecture and JSON**, which had no grid layout in v12, can use it. JSON draws
+  `grid.curve`; architecture keeps its own straight lines.
+
 ## The TALA layout
 
 `layout: tala` is new in v13: a port of D2's TALA layout engine, in the optional package
