@@ -320,6 +320,7 @@ class StateParser extends StateCursor {
         this.i++;
         const name = this.text(from).trim();
         if (this.at(STRUCT_START, T.StructStart)) {
+          this.opensBlock(from);
           return this.composite(scope, doc, from, name, from, undefined);
         }
         // `state X` alone: jison's action returns the name, which v12 then ignores.
@@ -457,20 +458,43 @@ class StateParser extends StateCursor {
    * same line joins that line's record, so the line gets one warning (#362, D609).
    */
   private declare(j: number, name: string, range: Range): void {
-    const prev = this.declared.at(-1);
-    const own = this.own(j);
-    if (
-      prev &&
-      this.lastDeclared === j - 1 &&
-      !this.src.slice(prev.range.end, own.start).includes('\n')
-    ) {
-      prev.range = { start: prev.range.start, end: own.end };
-      prev.words = this.src.slice(this.firstWord, own.end);
+    const prev = this.sameLine(j);
+    if (prev) {
+      this.join(prev, j);
     } else {
       this.declared.push({ name, range });
-      this.firstWord = own.start;
+      this.firstWord = this.own(j).start;
     }
     this.lastDeclared = j;
+  }
+
+  /**
+   * The composite name at token `j` opens a block. When it is the last word of a `state` line
+   * (`state A : text {`, or `{` on the next line), v12 gives the block to that word, a composite
+   * of its own, not to the line's first word; the line's warning says so
+   * (mermaid-js/mermaid#4061, D609).
+   */
+  private opensBlock(j: number): void {
+    const prev = this.sameLine(j);
+    if (!prev) return;
+    this.join(prev, j);
+    // As written, as `words` is: the warning quotes the source, entities such as `#59;` too.
+    const own = this.own(j);
+    prev.opens = this.src.slice(own.start, own.end);
+  }
+
+  /** The record of the `state` line that token `j` continues: the word before it on its line. */
+  private sameLine(j: number): Declared | undefined {
+    const prev = this.declared.at(-1);
+    if (!prev || this.lastDeclared !== j - 1) return undefined;
+    return this.src.slice(prev.range.end, this.own(j).start).includes('\n') ? undefined : prev;
+  }
+
+  /** Add the word at token `j` to the line's record `prev`. */
+  private join(prev: Declared, j: number): void {
+    const own = this.own(j);
+    prev.range = { start: prev.range.start, end: own.end };
+    prev.words = this.src.slice(this.firstWord, own.end);
   }
 
   /** A state mention's AST node, `n:<name>` (or the scoped id of `[*]`). */
