@@ -18,7 +18,7 @@ import {
 import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
-import { spacedWords } from './corpus.ts';
+import { casedOrientation, spacedWords } from './corpus.ts';
 import {
   CORPUS_VARIANT,
   XY_VARIANTS,
@@ -56,6 +56,8 @@ import type { V12DataLabel, V12Rect } from './v12-data-labels.ts';
  *   printed `<br>` and line breaks in one line).
  * - `#683 spaced words`: the source is not compared (v12 joined the words of unquoted text,
  *   v13 keeps one space between them, `spacedWords`).
+ * - `#8528 orientation in any case`: the source is not compared (v12 drew `xychart HORIZONTAL`
+ *   vertical, v13 turns it, `casedOrientation`).
  * - `v12: a negative titlePadding …`: a value outside the schema, taken as v12 takes it; v12
  *   itself then draws the title over the plot, which the invariant reports.
  * Data labels use each bar plot's own values (D382; v12 used plot 0's) at one size for every
@@ -400,7 +402,11 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
     const drawn = v12Drawn(captured, item, name);
     // Acceptance is the parser gates' (listed divergences, detection); compare what both draw.
     if (!m || !drawn) continue;
-    const skip = spacedWords(item.source) ? '#683 spaced words' : notCompared(m);
+    const skip = spacedWords(item.source)
+      ? '#683 spaced words'
+      : casedOrientation(item.source)
+        ? '#8528 orientation in any case'
+        : notCompared(m);
     if (skip) {
       list(skip, item.id);
       continue;
@@ -509,6 +515,7 @@ describe('xychart layout parity with v12', () => {
     expect(problems.slice(0, 30)).toEqual([]);
     expect([...listed.keys()].sort()).toEqual([
       '#683 spaced words',
+      '#8528 orientation in any case',
       'D383 label too small',
       'D383 missing value',
       'D385 line break',

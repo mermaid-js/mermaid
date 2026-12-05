@@ -62,5 +62,13 @@
     "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The fixture shows it in the title, an axis title, a category and a plot name.",
     "owner": "D316",
     "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/header-uppercase-orientation",
+    "inputHash": "sha256:cf1a156a1663452b",
+    "kind": "model",
+    "reason": "v12 lexed the orientation in any case but only turned the chart for `horizontal` in lower case (`xychart HORIZONTAL` drew a vertical chart); v13 turns it in any case (#8528). The generated variants and statement orders are left out of the parity corpus (`casedOrientation`, `xychart/corpus.ts`).",
+    "owner": "#8528",
+    "since": "2026-12-05"
   }
 ]

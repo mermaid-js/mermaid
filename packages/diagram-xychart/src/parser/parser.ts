@@ -532,8 +532,7 @@ function assignIds(nodes: readonly XyChartStatementNode[]): void {
 }
 
 const orientationOf = (written: string): XyChartOrientation =>
-  // v12's `setOrientation`: only `horizontal` as written (lower case) turns the chart.
-  written === 'horizontal' ? 'horizontal' : 'vertical';
+  written.toLowerCase() === 'horizontal' ? 'horizontal' : 'vertical';
 
 /**
  * Give every node its id and build the model as v12's DB did, statement by statement
