@@ -845,8 +845,8 @@ This is equivalent to `{ animate: true, animation: fast }`.
 | Property    | Values                                      | Default | Description                                                                                                                                                                                                     |
 | ----------- | ------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animate`   | `true`, `false`                             | unset   | `true` animates the edge at the `fast` speed.                                                                                                                                                                   |
-| `animation` | `fast`, `slow`                              | unset   | Animates the edge at the given speed, so `animate: true` is not needed. If both are set, `animation` decides the speed of the animation.                                                                        |
-| `step`      | positive whole numbers (`1`, `2`, `3`, ...) | unset   | Plays the edge in order: a dot travels along it when its step comes up, and edges that share a number play together. Other values are ignored. See "Step-by-step flow animation" below. Available from v12.3.0. |
+| `animation` | `fast`, `slow`                              | unset   | Animates the edge at the given speed, so `animate: true` is not needed. If both are set, `animation` decides the speed of the animation, and it still animates the edge when `animate: false`.                                                                        |
+| `step`      | positive whole numbers (`1`, `2`, `3`, ...) | unset   | Planned step order for the edge. The value is parsed and stored, but the current flowchart renderer does not use it yet, so no dot travels along the edge. See "Step-by-step flow animation" below. |
 
 These properties can only be set on edges that have an ID.
 
@@ -871,6 +871,8 @@ In this snippet:
 When setting the `stroke-dasharray` property, remember to escape commas as `\,` since commas are used as delimiters in Mermaid’s style definitions.
 
 ### Step-by-step flow animation (v12.3.0+)
+
+> **Note:** `step` is parsed and stored, but the current flowchart renderer does not play it yet. The behavior below describes the intended design and does not appear in rendered diagrams.
 
 Edges can also play in order, which is handy for showing how a request moves through a system. Give an edge a `step` number and a dot travels along it when that step comes up. The dot visits step 1, then step 2, and so on, and starts again after the last step. Edges that share a step number play at the same time.
 
