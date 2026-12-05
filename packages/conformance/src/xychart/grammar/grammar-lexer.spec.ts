@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { LEXICAL_ERROR } from '../../jison/oracle.ts';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
-import { xyChartGateCorpus } from '../corpus.ts';
+import { orientationAsText, xyChartGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './xychart-grammar.ts';
 
 /**
  * Lexer modes first (parser-method.md §2): the `@lexer` section of `grammar/xychart.ebnf` emits
  * exactly mermaid\@12's jison token stream (names and images, unnormalised) on the text v12's
- * lexer received, over the lexer gate's corpus.
+ * lexer received, over the lexer gate's corpus. A source with `vertical` or `horizontal` outside the header
+ * ({@link orientationAsText}, #8529) must differ from it.
  */
 describe('xychart grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
@@ -34,7 +35,12 @@ describe('xychart grammar lexer', () => {
       if (!v12) continue;
       compared++;
       const ours = asJison(grammarTokens(item.source));
-      if (JSON.stringify(ours) === JSON.stringify(v12)) continue;
+      const same = JSON.stringify(ours) === JSON.stringify(v12);
+      if (orientationAsText(item.source)) {
+        if (same) diffs.push(`${item.id}: lexes vertical|horizontal as text, as v12 did`);
+        continue;
+      }
+      if (same) continue;
       let at = 0;
       while (JSON.stringify(ours[at]) === JSON.stringify(v12[at])) at++;
       const show = (t: [string, string][]) =>

@@ -48,10 +48,14 @@ describe('xychart lexer', () => {
 
   // The quirks below are oracle-checked in packages/conformance (`xychart-cases.json`).
   it('ends keywords in \\b, but not vertical|horizontal', () => {
-    expect(named('xychartx verticalx\nbars [1]')).toEqual([
-      'ALPHA:xychartx',
+    expect(named('xychart verticalx\nbars [1]').slice(0, 3)).toEqual([
+      'XYCHART:xychart',
       'CHART_ORIENTATION:vertical',
       'ALPHA:x',
+    ]);
+    expect(named('xychartx verticalx\nbars [1]')).toEqual([
+      'ALPHA:xychartx',
+      'ALPHA:verticalx',
       'NEWLINE:\n',
       'ALPHA:bars',
       'SQUARE_BRACES_START:[',
@@ -59,6 +63,19 @@ describe('xychart lexer', () => {
       'SQUARE_BRACES_END:]',
       'NEWLINE:',
       'EOF:',
+    ]);
+  });
+
+  it('lexes vertical|horizontal only right after the header keyword', () => {
+    expect(named('xychart-beta  vertical\nbar [1]').slice(0, 2)).toEqual([
+      'XYCHART:xychart-beta',
+      'CHART_ORIENTATION:vertical',
+    ]);
+    expect(named('xychart; vertical\n').slice(1, 3)).toEqual(['SEMI:;', 'ALPHA:vertical']);
+    expect(named('xychart\ntitle horizontal\n').slice(2, 5)).toEqual([
+      'title:title',
+      'ALPHA:horizontal',
+      'NEWLINE:\n',
     ]);
   });
 
