@@ -1,0 +1,84 @@
+---
+title: Order 1234
+---
+json
+accTitle: Order 1234
+accDescr: A large order document, nested nine levels deep, as a shop's API returns it.
+{
+  "id": 1234,
+  "status": "shipped",
+  "placed": "2026-11-30T09:15:00Z",
+  "customer": {
+    "id": "c-881",
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "loyalty": { "tier": "gold", "points": 4210, "since": "2019-04-01" },
+    "addresses": [
+      { "kind": "billing", "street": "12 St James's Square", "city": "London", "zip": "SW1Y 4JH", "geo": { "lat": 51.5074, "lng": -0.1349 } },
+      { "kind": "shipping", "street": "4 Marylebone Road", "city": "London", "zip": "NW1 5LR", "geo": { "lat": 51.5226, "lng": -0.1571 } }
+    ]
+  },
+  "items": [
+    {
+      "sku": "BK-001",
+      "title": "Sketch of the Analytical Engine",
+      "quantity": 1,
+      "price": { "amount": 42.5, "currency": "GBP", "tax": { "rate": 0.2, "amount": 8.5 } },
+      "product": {
+        "category": "books",
+        "dimensions": { "width": 15.2, "height": 22.9, "depth": 2.1, "unit": "cm" },
+        "tags": ["history", "computing", "classic"]
+      }
+    },
+    {
+      "sku": "PN-207",
+      "title": "Fountain pen",
+      "quantity": 2,
+      "price": { "amount": 18, "currency": "GBP", "tax": { "rate": 0.2, "amount": 3.6 } },
+      "product": {
+        "category": "stationery",
+        "dimensions": { "width": 1.4, "height": 14, "depth": 1.4, "unit": "cm" },
+        "tags": ["ink", "gift"]
+      }
+    },
+    {
+      "sku": "NB-310",
+      "title": "Notebook, squared",
+      "quantity": 3,
+      "price": { "amount": 6.25, "currency": "GBP", "tax": { "rate": 0, "amount": 0 } },
+      "product": {
+        "category": "stationery",
+        "dimensions": { "width": 14.8, "height": 21, "depth": 1, "unit": "cm" },
+        "tags": []
+      }
+    }
+  ],
+  "payment": {
+    "method": "card",
+    "card": { "brand": "visa", "last4": "4242", "expires": { "month": 9, "year": 2029 } },
+    "captured": true
+  },
+  "shipping": {
+    "carrier": "Royal Mail",
+    "tracking": "RM123456789GB",
+    "events": [
+      { "at": "2026-11-30T12:00:00Z", "where": "London", "what": "collected" },
+      { "at": "2026-11-30T18:40:00Z", "where": "Chester", "what": "in transit" }
+    ]
+  },
+  "meta": {
+    "source": "web",
+    "trace": {
+      "request": {
+        "headers": {
+          "client": {
+            "agent": {
+              "engine": { "name": "Blink", "version": "131", "flags": { "experimental": false } }
+            }
+          }
+        }
+      }
+    },
+    "notes": null
+  }
+}

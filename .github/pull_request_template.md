@@ -1,18 +1,25 @@
-## :bookmark_tabs: Summary
+## Summary
 
-Brief description about the content of your PR.
+What this pull request changes, and why.
 
-Resolves #<your issue id here>
+Resolves #<issue number>
 
-## :straight_ruler: Design Decisions
+<!-- If it fixes only part of the issue, write "Part of #<issue number>" instead, so that merging does not close the issue. -->
 
-Describe the way your implementation works or what design decisions you made if applicable.
+## Design decisions
 
-### :clipboard: Tasks
+How the change works and what you chose between, if that is not obvious from the code.
 
-Make sure you
+## Visual changes
 
-- [ ] :book: have read the [contribution guidelines](https://mermaid.js.org/community/contributing.html)
-- [ ] :computer: have added necessary unit/e2e tests.
-- [ ] :notebook: have added documentation. Make sure [`MERMAID_RELEASE_VERSION`](https://mermaid.js.org/community/contributing.html#update-documentation) is used for all new features.
-- [ ] :butterfly: If your PR makes a change that should be noted in one or more packages' changelogs, generate a changeset by running `pnpm changeset` and following the prompts. Changesets that add features should be `minor` and those that fix bugs should be `patch`. Please prefix changeset messages with `feat:`, `fix:`, or `chore:`.
+Which diagrams look different after this change, and why. Write "None" if the output is unchanged.
+
+## Checklist
+
+- [ ] I have read the [contributing guide](https://github.com/mermaid-js/mermaid/blob/develop/packages/docs/community/contributing.md).
+- [ ] The pull request targets `develop`.
+- [ ] The change has tests that fail without it.
+- [ ] The checks for the packages I changed pass locally (tests, typecheck, ESLint).
+- [ ] If the change alters rendered output, a diagram under `e2e/diagrams/` shows it, and I have looked at every changed image in the visual report.
+- [ ] If the change affects a published package, I have added a changeset with `pnpm changeset`: `patch` for a fix, `minor` for a feature.
+- [ ] If the change affects users, I have updated the documentation in `packages/docs`.

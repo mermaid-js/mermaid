@@ -1,0 +1,147 @@
+{
+  "nodes": [
+    { "id": 7000000060, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    { "id": 7000000061, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    { "id": 7000000062, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    { "id": 7000000063, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    { "id": 7000000064, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    {
+      "id": 7000000065,
+      "width": 160,
+      "height": 140,
+      "topLeft": null,
+      "shapeType": "Square",
+      "d2id": "c",
+      "label": { "Text": "c", "Position": "", "Width": 9, "Height": 21 }
+    },
+    { "id": 7000000066, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    { "id": 7000000067, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" },
+    { "id": 7000000068, "width": 120, "height": 100, "topLeft": null, "shapeType": "Square" }
+  ],
+  "edges": [
+    {
+      "id": 7000000069,
+      "from": 7000000060,
+      "to": 7000000061,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000070,
+      "from": 7000000061,
+      "to": 7000000062,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000071,
+      "from": 7000000062,
+      "to": 7000000063,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000072,
+      "from": 7000000063,
+      "to": 7000000064,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000073,
+      "from": 7000000064,
+      "to": 7000000060,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000074,
+      "from": 7000000060,
+      "to": 7000000062,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000075,
+      "from": 7000000065,
+      "to": 7000000066,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000076,
+      "from": 7000000065,
+      "to": 7000000067,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000077,
+      "from": 7000000065,
+      "to": 7000000068,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 7000000078,
+      "from": 7000000067,
+      "to": 7000000068,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [7000000065, 7000000066, 7000000067, 7000000068],
+    "7000000065": [7000000060, 7000000061, 7000000062, 7000000063, 7000000064]
+  },
+  "clusters": {},
+  "sequences": {},
+  "clusterVessels": {},
+  "sequenceVessels": {},
+  "trees": {},
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0,
+  "directions": { "0": "right" }
+}

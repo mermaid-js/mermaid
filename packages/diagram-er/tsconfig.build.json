@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "customConditions": []
+  },
+  "include": ["src/*.ts"],
+  "exclude": ["src/*.spec.ts", "src/*.fixtures.ts", "src/testing.ts", "src/test-context.ts"]
+}

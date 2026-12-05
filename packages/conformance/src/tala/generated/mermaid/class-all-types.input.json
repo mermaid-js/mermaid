@@ -1,0 +1,319 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "c:classA",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "c:classB",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "c:classC",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "c:classD",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "c:classE",
+      "width": 69,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "c:classF",
+      "width": 68,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 7,
+      "d2id": "c:classG",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 8,
+      "d2id": "c:classH",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 9,
+      "d2id": "c:classI",
+      "width": 63,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 10,
+      "d2id": "c:classJ",
+      "width": 67,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 11,
+      "d2id": "c:classK",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 12,
+      "d2id": "c:classL",
+      "width": 68,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 13,
+      "d2id": "c:classM",
+      "width": 71,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 14,
+      "d2id": "c:classN",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 15,
+      "d2id": "c:classO",
+      "width": 70,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 16,
+      "d2id": "c:classP",
+      "width": 69,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e:classA>classB",
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "minWidth": 95,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 85,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "e:classC>classD",
+      "from": 4,
+      "to": 3,
+      "points": [],
+      "minWidth": 101,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 91,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "e:classE>classF",
+      "from": 6,
+      "to": 5,
+      "points": [],
+      "minWidth": 100,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 90,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "e:classG>classH",
+      "from": 8,
+      "to": 7,
+      "points": [],
+      "minWidth": 97,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 87,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "e:classI>classJ",
+      "from": 9,
+      "to": 10,
+      "points": [],
+      "minWidth": 47,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 37,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "none"
+    },
+    {
+      "id": 6,
+      "d2id": "e:classK>classL",
+      "from": 12,
+      "to": 11,
+      "points": [],
+      "minWidth": 103,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 93,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "e:classM>classN",
+      "from": 14,
+      "to": 13,
+      "points": [],
+      "minWidth": 90,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 80,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "e:classO>classP",
+      "from": 15,
+      "to": 16,
+      "points": [],
+      "minWidth": 97,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 87,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "none"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

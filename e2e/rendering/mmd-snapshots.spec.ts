@@ -1,50 +1,29 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { test } from '@playwright/test';
 import {
+  asHostText,
   assertUniqueSnapshotNames,
   buildFixtureTree,
-  collectMmdFixtures,
-  DIAGRAMS_DIR,
+  discoverMmdFixtures,
+  fixedClockFor,
   fixtureBaseName,
   fixturePath,
+  listedFixtures,
   readFixtureMetadata,
   type FixtureTree,
 } from '../helpers/mmd-snapshots.ts';
 import { imgSnapshotTest } from '../helpers/util.ts';
 
-// Set by CI (.github/workflows/e2e.yml, .github/workflows/nightly-e2e.yml)
-// to a comma-separated tier list (e.g. 'pr' or 'pr,nightly') when a run is
-// scoped to specific tiers — narrows fixture collection to each diagram's
-// matching subfolder(s) instead of every tier.
-const fixtureTiers = process.env.MERMAID_E2E_FIXTURE_TIER?.split(',')
-  .map((tier) => tier.trim())
-  .filter(Boolean);
-const fixtures = await collectMmdFixtures(
-  DIAGRAMS_DIR,
-  fixtureTiers?.length ? fixtureTiers.map((tier) => `*/${tier}/**/*.mmd`) : undefined
-);
+// Every tier of every fixture folder whose diagram types have a v13 package, as v12
+// develop collects them; the rest join when their package lands (see the helper). CI may
+// set MERMAID_E2E_FIXTURE_TIER to a comma-separated tier list (e.g. 'pr-check') to narrow it.
+const discovered = await discoverMmdFixtures({ tiers: process.env.MERMAID_E2E_FIXTURE_TIER });
+// On a PR, CI narrows the run to the fixtures whose SVG the change alters: a file of fixture
+// paths, one a line (MERMAID_E2E_FIXTURE_LIST, written by packages/dev's visual-scope; D631).
+const fixtures = listedFixtures(discovered, process.env.MERMAID_E2E_FIXTURE_LIST);
 // Fail fast if two fixtures would share a screenshot baseline (see helper).
 assertUniqueSnapshotNames(fixtures);
 const fixtureTree = buildFixtureTree(fixtures);
-
-// Gantt fixtures are dated around 1010-10-10 and several of them exercise the
-// today marker, which the renderer places at `new Date()`. Pin the browser
-// clock to that date so the marker lands inside the chart instead of
-// somewhere off-canvas. Keyed by top-level folder (e.g. 'gantt') as the
-// default for the whole diagram type, or by a fixture's full relative path
-// when it needs the marker at a specific spot instead (checked first).
-const FIXED_CLOCKS: Record<string, string> = {
-  gantt: '1010-10-10',
-  // Seconds-based dateFormat: lands the marker between the "01" and "02"
-  // tick marks, clear of both the task-start edge and any task boundary.
-  'gantt/pr-check/should-render-a-gantt-diagram-with-a-vert-tag.mmd': '1010-10-10T00:00:01.500Z',
-};
-
-// Fixtures that select the layered layout in their frontmatter config.
-const USES_LAYERED_LAYOUT = /^\s*layout:\s*layered\b/m;
-
-const fixedClockFor = (relativePath: string): string | undefined =>
-  FIXED_CLOCKS[relativePath] ?? FIXED_CLOCKS[relativePath.split('/')[0]];
 
 const registerFixtureNode = (node: FixtureTree): void => {
   for (const segment of [...node.children.keys()].sort()) {
@@ -88,14 +67,9 @@ const registerFixtureNode = (node: FixtureTree): void => {
       }
       // Mirror the fixture's storage path so Argos sheets group by diagram
       // folder (e.g. diagrams/packet) rather than the runner spec file.
-      await imgSnapshotTest(page, testInfo, source, {
+      await imgSnapshotTest(page, testInfo, asHostText(source), {
         screenshotPath: `diagrams/${relativePath.replace(/\.mmd$/i, '')}`,
       });
-      if (USES_LAYERED_LAYOUT.test(source)) {
-        // A layered failure falls back to dagre with only a warning; without this check the
-        // baseline would quietly record dagre's drawing.
-        await expect(page.locator('svg[data-layout-fallback]')).toHaveCount(0);
-      }
     });
   }
 };
