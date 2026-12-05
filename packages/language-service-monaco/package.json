@@ -21,7 +21,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=26.14.0"
   },
   "scripts": {
     "gen": "tsx scripts/generate.ts",
@@ -39,7 +39,7 @@
     "@mermaid-js/diagram-flowchart": "workspace:*",
     "@mermaid-js/language-service": "workspace:*",
     "@mermaid-js/language-service-codemirror": "workspace:*",
-    "@types/node": "^22.19.21",
+    "@types/node": "^26.6.11",
     "monaco-editor": "^0.57.0",
     "tsx": "^4.20.6"
   }
