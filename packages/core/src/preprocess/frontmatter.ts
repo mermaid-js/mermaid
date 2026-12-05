@@ -153,6 +153,33 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
   return { bodyStart: src.length, fenceStart: lineStart };
 }
 
+/**
+ * Offset just after a closed front-matter block whose opening `---` is at `at`, or -1.
+ *
+ * v12's `detectType` runs `matchFrontMatter` once more on the text left after the first block
+ * (comments, directives and leading space already gone). A second block closed at column 0 is
+ * stripped for detection; its keys are not read. A stray or unclosed `---` does not match, so
+ * detection still rejects it. The closer is the first `---` line at column 0, and a line break
+ * has to follow it, as v12's regex requires.
+ */
+export function closedFrontMatterEnd(src: string, at: number): number {
+  const openEnd = lineEnd(src, at);
+  if (!isFence(src, at, openEnd, '')) return -1;
+  let line = nextLine(src, openEnd);
+  // No line break after the opener: v12's `[\n\r]` does not match.
+  if (line === openEnd) return -1;
+  while (line < src.length) {
+    const end = lineEnd(src, line);
+    if (isFence(src, line, end, '')) {
+      const after = nextLine(src, end);
+      return after === end ? -1 : after;
+    }
+    if (end >= src.length) break;
+    line = nextLine(src, end);
+  }
+  return -1;
+}
+
 function interpret(
   src: string,
   range: Range,

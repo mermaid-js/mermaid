@@ -130,6 +130,20 @@ describe('detectType', () => {
   it('throws UNSUPPORTED_DIAGRAM for unknown text', () => {
     expect(thrown(() => detectType('hello')).code).toBe('UNSUPPORTED_DIAGRAM');
   });
+
+  it('detects the diagram after two front-matter blocks and keeps the first block (#8985)', () => {
+    const wrap = (body: string) =>
+      `---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\n${body}`;
+    expect(detectType(wrap('packet\n0-7: "a"\n'))).toBe('packet');
+    expect(detectType(wrap('gitGraph\n  commit\n'))).toBe('gitGraph');
+    expect(detectType(wrap('radar-beta\n  axis a, b\n'))).toBe('radar');
+    expect(detectType(wrap('pie\n  "a" : 1\n'))).toBe('pie');
+    // v12 detected flowchart too; the jison parser then rejected the leftover block.
+    expect(detectType(wrap('flowchart TD\n  A --> B\n'))).toBe('flowchart-v2');
+    expect(thrown(() => detectType(wrap('---\ntitle: B\n---\npacket\n'))).message).toContain(
+      'Diagrams beginning with --- are not valid'
+    );
+  });
 });
 
 describe('prepare and renderSync (R-API-2)', () => {
