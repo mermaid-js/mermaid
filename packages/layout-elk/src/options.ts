@@ -120,19 +120,22 @@ export function rootOptions(elk: ElkConfig): LayoutOptions {
  * the root's (`containerPlacement`), and cycle breaking again, because a group laid out on its
  * own never sees the root's value and would fall back to ELK's GREEDY.
  *
- * One deviation from v12: `MODEL_ORDER` cycle breaking is left off a group that ELK lays out
- * with its parent (`separate` false). elkjs 0.12 throws ("Cannot read properties of undefined")
- * for a compound node with it under `INCLUDE_CHILDREN`, so v12 develop fails such a render; the
- * root's value applies to that group anyway.
+ * One deviation from v12: `MODEL_ORDER` and `GREEDY_MODEL_ORDER` (including via
+ * `preset: 'modelOrder'`) cycle breaking are left off a group that ELK lays out with its parent
+ * (`separate` false). elkjs 0.12 throws ("Cannot read properties of undefined") for a compound
+ * node with model-order cycle breaking under `INCLUDE_CHILDREN`, so v12 develop fails such a
+ * render; the root's value applies to that group anyway.
  */
 export function groupOptions(elk: ElkConfig, separate = true): LayoutOptions {
   const preset = resolveElkPreset(elk.preset);
   const cycleBreaking = elk.cycleBreakingStrategy ?? preset.cycleBreaking;
+  const isModelOrderCycleBreaking =
+    cycleBreaking === 'MODEL_ORDER' || cycleBreaking === 'GREEDY_MODEL_ORDER';
   return defined({
     'elk.layered.mergeEdges': elk.mergeEdges,
     'elk.layered.nodePlacement.bk.fixedAlignment': elk.nodePlacementAlignment ?? preset.alignment,
     'elk.layered.nodePlacement.strategy': elk.nodePlacementStrategy ?? preset.containerPlacement,
     'elk.layered.cycleBreaking.strategy':
-      cycleBreaking === 'MODEL_ORDER' && !separate ? undefined : cycleBreaking,
+      isModelOrderCycleBreaking && !separate ? undefined : cycleBreaking,
   });
 }
