@@ -1,0 +1,116 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "c:Node",
+      "width": 59,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "c:Tree",
+      "width": 54,
+      "height": 77,
+      "topLeft": null,
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e:Node>Node",
+      "from": 1,
+      "to": 1,
+      "points": [],
+      "minWidth": 116,
+      "minHeight": 75,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 66,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "sourceArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 7,
+        "Height": 13
+      },
+      "targetArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 17,
+        "Height": 13
+      }
+    },
+    {
+      "id": 2,
+      "d2id": "e:Node>Node#2",
+      "from": 1,
+      "to": 1,
+      "points": [],
+      "minWidth": 102,
+      "minHeight": 71,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 56,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "sourceArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 7,
+        "Height": 13
+      },
+      "targetArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 7,
+        "Height": 13
+      }
+    },
+    {
+      "id": 3,
+      "d2id": "e:Node>Tree",
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "minWidth": 66,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 56,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

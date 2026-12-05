@@ -1,0 +1,99 @@
+{
+  "nodes": [
+    {
+      "id": 2019098418,
+      "width": 160,
+      "height": 160,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 1548078252,
+      "width": 160,
+      "height": 160,
+      "topLeft": {
+        "x": 0,
+        "y": 310
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 311690888,
+      "from": 2019098418,
+      "to": 1548078252,
+      "points": [
+        {
+          "x": 40,
+          "y": 160
+        },
+        {
+          "x": 40,
+          "y": 310
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 942047202,
+      "from": 2019098418,
+      "to": 1548078252,
+      "points": [
+        {
+          "x": 80,
+          "y": 160
+        },
+        {
+          "x": 80,
+          "y": 310
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 606685792,
+      "from": 1548078252,
+      "to": 2019098418,
+      "points": [
+        {
+          "x": 120,
+          "y": 310
+        },
+        {
+          "x": 120,
+          "y": 160
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 160,
+  "containers": {
+    "0": [
+      1548078252,
+      2019098418
+    ]
+  },
+  "crossingCost": 53.08416,
+  "turnCost": 56.25,
+  "nonCenterPortCost": 53.333333333333336
+}

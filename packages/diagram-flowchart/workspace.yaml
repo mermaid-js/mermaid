@@ -1,0 +1,72 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# grammars: tools/gen-grammar's targets, one per grammar file (`grammar/<grammar>.ebnf`): the
+# type names the generated tables, `title` the syntax page, `kinds` the token kinds (D94).
+grammars:
+  - type: flowchart
+    title: Flowchart syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+      unnamed:
+        ShapeDataEnd:
+          mode: shapeData
+          pattern: \}
+        # jison returns no token for `click`; the lexer does, with the click statement's doc.
+        ClickKeyword:
+          mode: INITIAL
+          pattern: click\s+
+          docOf: CLICK
+      # `@{` and the text between quotes are Meta, the quoted values String.
+      mixed:
+        - SHAPE_DATA
+      # `call <name>`: the keyword is not a token of its own. `click` is offered as a
+      # completion for the node id the parser expects (`Click`).
+      documented:
+        - Click
+        - CallbackName
+
+# languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
+languageBundle:
+  renderer:
+    - render/
+    - ascii
+    - theme/
+    - plugin.ts
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The flowchart plugin (SVG, and text output from `/ascii`).'
+  install: 'with `mermaid/slim`'
+
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals
+# can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
+theme:
+  # `themePads` (`@mermaid-js/shared/shapes/kit`, called in render/prepare.ts) reads the shapes'
+  # padding and sizes for this package: the scan does not follow this subpath (one read set per shape).
+  dynamicReads:
+    [
+      'nodePaddingX',
+      'nodePaddingY',
+      'stadiumPaddingX',
+      'stadiumPaddingY',
+      'hexagonPaddingX',
+      'hexagonPaddingY',
+      'subroutinePaddingX',
+      'subroutinePaddingY',
+      'cylinderPaddingX',
+      'cylinderPaddingY',
+      'leanPaddingX',
+      'leanPaddingY',
+      'oddPaddingX',
+      'oddPaddingY',
+      'radius',
+      'hexagonSlant',
+      'doubleCircleGap',
+      'doubleCirclePadding',
+      'circlePadding',
+      'circleMinDiameter',
+    ]

@@ -1,0 +1,9 @@
+json:keyword
+{:punctuation
+"name":string
+::punctuation
+"Apple":string
+,:punctuation
+"calories":string
+::punctuation
+}:punctuation

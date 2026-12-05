@@ -1,0 +1,16 @@
+---
+description: >-
+  with markdownAlwaysOn every label is markdown (#1368): a name or text value
+  reads its bold and italic, and a code span beside them draws as inline code
+  (was #836, D610, where v12 drew the span as written)
+config:
+  markdownAlwaysOn: true
+---
+requirementDiagram
+requirement "*italic* beside `**not bold**`" {
+id: 1
+text: "**bold** and `code`"
+}
+element "`x_1` and __bold__" {
+type: "`sim` *model*"
+}

@@ -1,0 +1,13 @@
+---
+config:
+  xyChart:
+    showDataLabel: true
+description: >-
+  bar data labels capped at axis label size and kept clear of line segments and line point labels
+  (#1374, D857)
+---
+xychart
+  x-axis [a, b, c]
+  y-axis 0 --> 40
+  bar [12, 25, 30]
+  line [10 "start", 23 "peak", 28 "end"]

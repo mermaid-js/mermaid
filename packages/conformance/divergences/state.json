@@ -1,0 +1,82 @@
+[
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/embedded/flowchart-nested.mmd",
+    "inputHash": "sha256:92659a6b50f1b400",
+    "kind": "accept",
+    "reason": "v12 rejects `mermaid <id> {`; v13 parses an embedded diagram block (ADR-15, proof of concept).",
+    "owner": "#667",
+    "since": "2026-11-11"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/embedded/folded-in-composite.mmd",
+    "inputHash": "sha256:0976bcd787fedca0",
+    "kind": "accept",
+    "reason": "v12 rejects `mermaid <id> {` and `@{ view: collapsed }` on it; v13 parses a folded embedded diagram block (ADR-15, proof of concept).",
+    "owner": "#670",
+    "since": "2026-11-11"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/embedded/folded.mmd",
+    "inputHash": "sha256:1f3196db1ea52dee",
+    "kind": "accept",
+    "reason": "v12 rejects `mermaid <id> {` and `@{ view: collapsed }` on it; v13 parses a folded embedded diagram block (ADR-15, proof of concept).",
+    "owner": "#670",
+    "since": "2026-11-11"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/embedded/in-composite.mmd",
+    "inputHash": "sha256:880dfc838b812a58",
+    "kind": "accept",
+    "reason": "v12 rejects `mermaid <id> {`; v13 parses an embedded diagram block (ADR-15, proof of concept).",
+    "owner": "#667",
+    "since": "2026-11-11"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/embedded/sequence-titled.mmd",
+    "inputHash": "sha256:db421ddc893671ba",
+    "kind": "accept",
+    "reason": "v12 rejects `mermaid <id> {`; v13 parses an embedded diagram block (ADR-15, proof of concept).",
+    "owner": "#667",
+    "since": "2026-11-11"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-between-nested-composites-written-in-the-inner.mmd",
+    "inputHash": "sha256:a24e7c4e5629944e",
+    "kind": "model",
+    "reason": "v12 files a composite under itself (or under a state inside it) when a transition written inside it names it, then hangs or throws at layout; v13 keeps the composite where it was declared, so `parent` differs (D555).",
+    "owner": "D555",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-child-to-its-own-composite.mmd",
+    "inputHash": "sha256:9a906f42f894ea21",
+    "kind": "model",
+    "reason": "v12 files a composite under itself (or under a state inside it) when a transition written inside it names it, then hangs or throws at layout; v13 keeps the composite where it was declared, so `parent` differs (D555).",
+    "owner": "D555",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-composite-to-its-own-child.mmd",
+    "inputHash": "sha256:11cd202c8b3b0199",
+    "kind": "model",
+    "reason": "v12 files a composite under itself (or under a state inside it) when a transition written inside it names it, then hangs or throws at layout; v13 keeps the composite where it was declared, so `parent` differs (D555).",
+    "owner": "D555",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/text/entity-names.mmd",
+    "inputHash": "sha256:d24696768619defe",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/baseline/embedded/eventmodeling-data-indented.mmd",
+    "inputHash": "sha256:1afc22c2ead07e21",
+    "kind": "accept",
+    "reason": "v12 rejects `mermaid <id> {`; v13 parses an embedded diagram block (ADR-15), its body without the common indentation (D633).",
+    "owner": "D633",
+    "since": "2026-11-19"
+  }
+]

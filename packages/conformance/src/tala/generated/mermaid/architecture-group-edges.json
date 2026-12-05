@@ -1,0 +1,354 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "left_disk",
+      "width": 80,
+      "height": 103,
+      "topLeft": {
+        "x": 60,
+        "y": 60
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "right_disk",
+      "width": 80,
+      "height": 103,
+      "topLeft": {
+        "x": 280,
+        "y": 60
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "top_disk",
+      "width": 80,
+      "height": 103,
+      "topLeft": {
+        "x": 500,
+        "y": 60
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "bottom_disk",
+      "width": 80,
+      "height": 103,
+      "topLeft": {
+        "x": 720,
+        "y": 60
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "center_disk",
+      "width": 80,
+      "height": 103,
+      "topLeft": {
+        "x": 390,
+        "y": 433
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 10,
+      "d2id": "center_group",
+      "width": 200,
+      "height": 223,
+      "topLeft": {
+        "x": 330,
+        "y": 373
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 77,
+        "Height": 30
+      }
+    },
+    {
+      "id": 6,
+      "d2id": "left_group",
+      "width": 200,
+      "height": 223,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 58,
+        "Height": 30
+      }
+    },
+    {
+      "id": 7,
+      "d2id": "right_group",
+      "width": 200,
+      "height": 223,
+      "topLeft": {
+        "x": 220,
+        "y": 0
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 67,
+        "Height": 30
+      }
+    },
+    {
+      "id": 8,
+      "d2id": "top_group",
+      "width": 200,
+      "height": 223,
+      "topLeft": {
+        "x": 440,
+        "y": 0
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 59,
+        "Height": 30
+      }
+    },
+    {
+      "id": 9,
+      "d2id": "bottom_group",
+      "width": 200,
+      "height": 223,
+      "topLeft": {
+        "x": 660,
+        "y": 0
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 79,
+        "Height": 30
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "edge:left_disk-\u003ecenter_disk",
+      "from": 6,
+      "to": 10,
+      "points": [
+        {
+          "x": 100,
+          "y": 223
+        },
+        {
+          "x": 100,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 373
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "edge:right_disk-\u003ecenter_disk",
+      "from": 7,
+      "to": 10,
+      "points": [
+        {
+          "x": 320,
+          "y": 223
+        },
+        {
+          "x": 320,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 373
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "edge:top_disk-\u003ecenter_disk",
+      "from": 8,
+      "to": 10,
+      "points": [
+        {
+          "x": 540,
+          "y": 223
+        },
+        {
+          "x": 540,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 373
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "edge:bottom_disk-\u003ecenter_disk",
+      "from": 9,
+      "to": 10,
+      "points": [
+        {
+          "x": 760,
+          "y": 223
+        },
+        {
+          "x": 760,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 298
+        },
+        {
+          "x": 430,
+          "y": 373
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 223,
+  "containers": {
+    "0": [
+      10,
+      6,
+      7,
+      8,
+      9
+    ],
+    "10": [
+      5
+    ],
+    "6": [
+      1
+    ],
+    "7": [
+      2
+    ],
+    "8": [
+      3
+    ],
+    "9": [
+      4
+    ]
+  },
+  "clusters": {
+    "6640668014774057861": {
+      "Nodes": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "Arrangement": "Row",
+      "DesiredArrangement": "Row",
+      "EdgeAbductions": [
+        {
+          "Edge": 1,
+          "OriginallyFromNode": 6,
+          "OriginallyToNode": 0,
+          "CurrentFromNode": 6640668014774057861,
+          "CurrentToNode": 10
+        },
+        {
+          "Edge": 2,
+          "OriginallyFromNode": 7,
+          "OriginallyToNode": 0,
+          "CurrentFromNode": 6640668014774057861,
+          "CurrentToNode": 10
+        },
+        {
+          "Edge": 3,
+          "OriginallyFromNode": 8,
+          "OriginallyToNode": 0,
+          "CurrentFromNode": 6640668014774057861,
+          "CurrentToNode": 10
+        },
+        {
+          "Edge": 4,
+          "OriginallyFromNode": 9,
+          "OriginallyToNode": 0,
+          "CurrentFromNode": 6640668014774057861,
+          "CurrentToNode": 10
+        }
+      ],
+      "Container": 0,
+      "FixedSize": false,
+      "Padding": 20
+    }
+  },
+  "clusterVessels": {
+    "6640668014774057861": {
+      "id": 6640668014774057861,
+      "width": 860,
+      "height": 223,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": ""
+    }
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 432.193536,
+  "turnCost": 75,
+  "nonCenterPortCost": 0
+}

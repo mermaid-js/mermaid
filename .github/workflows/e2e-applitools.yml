@@ -1,55 +1,75 @@
 name: E2E (Applitools)
 
+# D886: the .mmd fixture screenshots sent to Applitools instead of Argos, for when Argos is
+# unavailable, and for the manual visual pass of a release (v12 used it for the `visual-check`
+# tier). Started by hand only, because Applitools usage is limited. It runs the same Playwright
+# spec as ci.yml's `visual` job with USE_APPLI set (e2e/helpers/applitools.ts).
+#
+# The Applitools SDK is not a dependency of this repository (its licence is not open source), so
+# this workflow installs it for its own run.
+#
+# Maintainer setup: the repository secret APPLITOOLS_API_KEY.
 on:
   workflow_dispatch:
-    # Because we want to limit Applitools usage, so we only want to start this
-    # workflow on rare occasions/manually.
     inputs:
-      parent_branch:
-        required: true
+      tiers:
+        description: Fixture tiers, comma-separated (pr-check, baseline, nightly-check, visual-check)
         type: string
-        default: master
-        description: 'Parent branch to use for PRs'
+        default: pr-check,baseline
+      parent_branch:
+        description: Applitools parent branch, whose baselines a new branch starts from
+        type: string
+        default: mermaid-js/mermaid/develop
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 permissions:
   contents: read
 
-env:
-  # on PRs from forks, this secret will always be empty, for security reasons
-  USE_APPLI: ${{ secrets.APPLITOOLS_API_KEY && 'true' || '' }}
-
 jobs:
   e2e-applitools:
-    runs-on: ubuntu-latest
+    name: Fixture snapshots (Applitools)
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 90
+    # Keep this tag in sync with @playwright/test in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    env:
+      MERMAID_PORT: '9000'
+      USE_APPLI: 'true'
     steps:
-      - if: ${{ ! env.USE_APPLI }}
-        name: Warn if not using Applitools
+      - name: Check the API key
+        env:
+          APPLITOOLS_API_KEY: ${{ secrets.APPLITOOLS_API_KEY }}
         run: |
-          echo "::error,title=Not using Applitools::APPLITOOLS_API_KEY is empty, disabling Applitools for this run."
-
+          if [ -z "$APPLITOOLS_API_KEY" ]; then
+            echo "::error title=No Applitools key::The secret APPLITOOLS_API_KEY is empty."
+            exit 1
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
+          cache: pnpm
           node-version-file: '.node-version'
-
-      - name: Install dependencies
-        run: pnpm install --ignore-scripts
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Playwright run (Applitools)
-        if: ${{ env.USE_APPLI }}
-        run: USE_APPLI=true pnpm exec playwright test
+      - run: pnpm install --frozen-lockfile
+      # For this run only; the version v12 last used.
+      - name: Install the Applitools SDK
+        run: pnpm add --workspace-root --save-dev @applitools/eyes-playwright@1.48.1
+      # The file comes before `--project`, which would otherwise take it as a project name.
+      - name: Playwright (fixture snapshots to Applitools)
         env:
-          MERMAID_PORT: 9000
+          MERMAID_E2E_FIXTURE_TIER: ${{ inputs.tiers }}
           APPLITOOLS_API_KEY: ${{ secrets.APPLITOOLS_API_KEY }}
           APPLITOOLS_BATCH_ID: ${{ github.sha }}-${{ github.run_id }}
-          # e.g. mermaid-js/mermaid/my-branch
+          # e.g. mermaid-js/mermaid/develop
           APPLITOOLS_BRANCH: ${{ github.repository }}/${{ github.ref_name }}
-          APPLITOOLS_PARENT_BRANCH: ${{ github.event.inputs.parent_branch }}
+          APPLITOOLS_PARENT_BRANCH: ${{ inputs.parent_branch }}
+        run: pnpm exec playwright test rendering/mmd-snapshots.spec.ts --project chromium
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 3
+          if-no-files-found: ignore

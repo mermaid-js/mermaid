@@ -1,0 +1,4293 @@
+[
+  {
+    "name": "ch-ancestor-1",
+    "why": "Crosshatch skips a node that holds an end of the edge (an ancestor container) when it tests the straight line (layout/cloud_contains_cluster@21#4:shift+sameport+straighten)",
+    "stage": "Crosshatch",
+    "graph": {
+      "nodes": [
+        {
+          "id": 108289031,
+          "width": 185,
+          "height": 126,
+          "topLeft": { "x": 1000, "y": 1567 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3939368189,
+          "width": 506,
+          "height": 449,
+          "topLeft": { "x": 841, "y": 1000 },
+          "shapeType": "Cloud"
+        },
+        {
+          "id": 3818877272,
+          "width": 137,
+          "height": 126,
+          "topLeft": { "x": 945, "y": 1244 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3869210129,
+          "width": 137,
+          "height": 126,
+          "topLeft": { "x": 1102, "y": 1244 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 3648662198,
+          "from": 108289031,
+          "to": 3818877272,
+          "points": [
+            { "x": 1139, "y": 1567 },
+            { "x": 1139, "y": 1468.5 },
+            { "x": 1014, "y": 1468.5 },
+            { "x": 1014, "y": 1370 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1214348202,
+          "from": 108289031,
+          "to": 3869210129,
+          "points": [
+            { "x": 1139, "y": 1567 },
+            { "x": 1014, "y": 1370 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 189,
+      "containers": { "0": [108289031, 3939368189], "3939368189": [3818877272, 3869210129] },
+      "clusters": {
+        "5361704182646325489": {
+          "Nodes": [3818877272, 3869210129],
+          "Arrangement": "Row",
+          "DesiredArrangement": "Row",
+          "EdgeAbductions": [
+            {
+              "Edge": 3648662198,
+              "OriginallyFromNode": 0,
+              "OriginallyToNode": 3818877272,
+              "CurrentFromNode": 108289031,
+              "CurrentToNode": 5361704182646325489
+            },
+            {
+              "Edge": 1214348202,
+              "OriginallyFromNode": 0,
+              "OriginallyToNode": 3869210129,
+              "CurrentFromNode": 108289031,
+              "CurrentToNode": 5361704182646325489
+            }
+          ],
+          "Container": 3939368189,
+          "FixedSize": false,
+          "Padding": 20
+        }
+      },
+      "clusterVessels": {
+        "5361704182646325489": {
+          "id": 5361704182646325489,
+          "width": 294,
+          "height": 126,
+          "topLeft": { "x": -55, "y": 244 },
+          "shapeType": ""
+        }
+      },
+      "crossingCost": 54.418456500229695,
+      "turnCost": 41.815816385669194,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "ch-ancestor-2",
+    "why": "Crosshatch skips a node that holds an end of the edge (an ancestor container) when it tests the straight line (layout/expand_cluster_other_dir@21#6:sameport)",
+    "stage": "Crosshatch",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2345492369,
+          "width": 240,
+          "height": 204,
+          "topLeft": { "x": 1240, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2425351259,
+          "width": 120,
+          "height": 84,
+          "topLeft": { "x": 1300, "y": 1060 },
+          "shapeType": "Package"
+        },
+        {
+          "id": 4192082805,
+          "width": 108,
+          "height": 108,
+          "topLeft": { "x": 1000, "y": 984 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3776704977,
+          "width": 108,
+          "height": 108,
+          "topLeft": { "x": 1000, "y": 1112 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 2378299949,
+          "from": 4192082805,
+          "to": 2425351259,
+          "points": [
+            { "x": 1108, "y": 1139 },
+            { "x": 1204, "y": 1065 },
+            { "x": 1204, "y": 1119 },
+            { "x": 1300, "y": 1119 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 610791406,
+          "from": 3776704977,
+          "to": 2425351259,
+          "points": [
+            { "x": 1108, "y": 1139 },
+            { "x": 1204, "y": 1139 },
+            { "x": 1204, "y": 1119 },
+            { "x": 1300, "y": 1119 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 240,
+      "containers": { "0": [2345492369, 4192082805, 3776704977], "2345492369": [2425351259] },
+      "clusters": {
+        "5361704182646325489": {
+          "Nodes": [4192082805, 3776704977],
+          "Arrangement": "Column",
+          "DesiredArrangement": "Column",
+          "EdgeAbductions": [
+            {
+              "Edge": 2378299949,
+              "OriginallyFromNode": 4192082805,
+              "OriginallyToNode": 0,
+              "CurrentFromNode": 5361704182646325489,
+              "CurrentToNode": 2425351259
+            },
+            {
+              "Edge": 610791406,
+              "OriginallyFromNode": 3776704977,
+              "OriginallyToNode": 0,
+              "CurrentFromNode": 5361704182646325489,
+              "CurrentToNode": 2425351259
+            }
+          ],
+          "Container": 0,
+          "FixedSize": false,
+          "Padding": 20
+        }
+      },
+      "clusterVessels": {
+        "5361704182646325489": {
+          "id": 5361704182646325489,
+          "width": 108,
+          "height": 236,
+          "topLeft": { "x": 0, "y": -16 },
+          "shapeType": ""
+        }
+      },
+      "crossingCost": 42.467327999999995,
+      "turnCost": 48,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "re-dydx-1",
+    "why": "ReorderDuplicates orders duplicates by x only when the route runs more down than across (dy > dx, not >=) (rand/r01426_s3@27#2:dupbundle)",
+    "stage": "ReorderDuplicates",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 60,
+          "height": 40,
+          "topLeft": { "x": 1310, "y": 1410 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 160,
+          "height": 120,
+          "topLeft": { "x": 1070, "y": 1410 },
+          "shapeType": "Square",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 160,
+          "height": 120,
+          "topLeft": { "x": 1130, "y": 1170 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 50,
+          "height": 40,
+          "topLeft": { "x": 1370, "y": 1170 },
+          "shapeType": "Square",
+          "label": { "Text": "n4", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 5,
+          "width": 128,
+          "height": 128,
+          "topLeft": { "x": 1431, "y": 1530 },
+          "shapeType": "RealSquare"
+        },
+        {
+          "id": 6,
+          "width": 101,
+          "height": 40,
+          "topLeft": { "x": 1310, "y": 1530 },
+          "shapeType": "Step",
+          "label": { "Text": "n6", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        },
+        {
+          "id": 7,
+          "width": 40,
+          "height": 40,
+          "topLeft": { "x": 1370, "y": 1290 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 10,
+          "width": 60,
+          "height": 40,
+          "topLeft": { "x": 1040, "y": 1050 },
+          "shapeType": "Cloud"
+        },
+        {
+          "id": 11,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1090, "y": 1590 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 12,
+          "width": 128,
+          "height": 100,
+          "topLeft": { "x": 1490, "y": 1180 },
+          "shapeType": "Square",
+          "label": { "Text": "n12", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 13,
+          "width": 50,
+          "height": 50,
+          "topLeft": { "x": 1390, "y": 1410 },
+          "shapeType": "Hexagon"
+        },
+        {
+          "id": 9,
+          "width": 50,
+          "height": 50,
+          "topLeft": { "x": 1370, "y": 1050 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 8,
+          "width": 51,
+          "height": 50,
+          "topLeft": { "x": 1529, "y": 1360 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 3,
+          "to": 4,
+          "points": [
+            { "x": 1290, "y": 1190 },
+            { "x": 1370, "y": 1190 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 2,
+          "points": [
+            { "x": 1070, "y": 1440 },
+            { "x": 1040, "y": 1440 },
+            { "x": 1040, "y": 1380 },
+            { "x": 1110, "y": 1380 },
+            { "x": 1110, "y": 1410 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1017,
+          "from": 2,
+          "to": 6,
+          "points": [
+            { "x": 1230, "y": 1464.0 },
+            { "x": 1310, "y": 1544.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 4,
+          "to": 7,
+          "points": [
+            { "x": 1390, "y": 1210 },
+            { "x": 1390, "y": 1290 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 3,
+          "to": 12,
+          "points": [
+            { "x": 1290, "y": 1230 },
+            { "x": 1490, "y": 1230 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1005,
+          "from": 12,
+          "to": 7,
+          "points": [
+            { "x": 1522, "y": 1280 },
+            { "x": 1522, "y": 1310 },
+            { "x": 1410, "y": 1310 }
+          ],
+          "minWidth": 39,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e5", "Position": "", "Width": 39, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1006,
+          "from": 12,
+          "to": 4,
+          "points": [
+            { "x": 1490, "y": 1205 },
+            { "x": 1455, "y": 1205 },
+            { "x": 1455, "y": 1190 },
+            { "x": 1420, "y": 1190 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1019,
+          "from": 2,
+          "to": 6,
+          "points": [
+            { "x": 1230, "y": 1470.0 },
+            { "x": 1310, "y": 1550.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1007,
+          "from": 2,
+          "to": 6,
+          "points": [
+            { "x": 1230, "y": 1470.0 },
+            { "x": 1310, "y": 1550.0 }
+          ],
+          "minWidth": 20,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "L", "Position": "", "Width": 20, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1008,
+          "from": 7,
+          "to": 1,
+          "points": [
+            { "x": 1370, "y": 1310 },
+            { "x": 1340, "y": 1310 },
+            { "x": 1340, "y": 1410 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1009,
+          "from": 11,
+          "to": 2,
+          "points": [
+            { "x": 1130, "y": 1590 },
+            { "x": 1130, "y": 1530 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1010,
+          "from": 7,
+          "to": 3,
+          "points": [
+            { "x": 1380, "y": 1290 },
+            { "x": 1380, "y": 1230 },
+            { "x": 1290, "y": 1230 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1011,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1290, "y": 1260 },
+            { "x": 1325, "y": 1260 },
+            { "x": 1325, "y": 1410 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1012,
+          "from": 6,
+          "to": 1,
+          "points": [
+            { "x": 1326, "y": 1530 },
+            { "x": 1340, "y": 1450 }
+          ],
+          "minWidth": 20,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e12", "Position": "", "Width": 20, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1013,
+          "from": 2,
+          "to": 11,
+          "points": [
+            { "x": 1150, "y": 1530 },
+            { "x": 1150, "y": 1590 }
+          ],
+          "minWidth": 39,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e13", "Position": "", "Width": 39, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1016,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1180, "y": 1410 },
+            { "x": 1180, "y": 1290 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1018,
+          "from": 2,
+          "to": 6,
+          "points": [
+            { "x": 1230, "y": 1468.0 },
+            { "x": 1310, "y": 1548.0 }
+          ],
+          "minWidth": 20,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "",
+          "label": { "Text": "L", "Position": "", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 1004,
+          "from": 9,
+          "to": 4,
+          "points": [
+            { "x": 1395, "y": 1100 },
+            { "x": 1395, "y": 1170 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1020,
+          "from": 2,
+          "to": 6,
+          "points": [
+            { "x": 1230, "y": 1476.0 },
+            { "x": 1310, "y": 1556.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1015,
+          "from": 8,
+          "to": 12,
+          "points": [
+            { "x": 1555, "y": 1360 },
+            { "x": 1555, "y": 1280 }
+          ],
+          "minWidth": 80,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e15", "Position": "", "Width": 80, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 9, 8] },
+      "hubs": { "12": [8], "4": [9] },
+      "crossingCost": 353.89439999999996,
+      "turnCost": 400,
+      "nonCenterPortCost": 137.19999999999996
+    }
+  },
+  {
+    "name": "sh-clear-1",
+    "why": "ShortcutEdgeRoutes refuses a shortened route that changedRouteIsClear rejects (rand/r01412_s3@30#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": "Parallelogram",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 2,
+          "width": 101,
+          "height": 60,
+          "topLeft": { "x": 1000, "y": 1140 },
+          "shapeType": "Step",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1240, "y": 1000 },
+          "shapeType": "Cloud"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1260, "y": 1040 },
+            { "x": 1210, "y": 1040 },
+            { "x": 1210, "y": 1039 },
+            { "x": 1160, "y": 1039 },
+            { "x": 1160, "y": 1040 },
+            { "x": 1111, "y": 1040 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1002,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1103, "y": 1080 },
+            { "x": 1240, "y": 1080 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 120,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 26.54208,
+      "turnCost": 30,
+      "nonCenterPortCost": 20
+    }
+  },
+  {
+    "name": "sh-clear-2",
+    "why": "ShortcutEdgeRoutes refuses a shortened route that changedRouteIsClear rejects (rand/r01162_s1@30#3:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2,
+          "width": 160,
+          "height": 120,
+          "topLeft": { "x": 1193, "y": 1000 },
+          "shapeType": "Cloud"
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1470, "y": 1000 },
+          "shapeType": "Page",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        },
+        {
+          "id": 1,
+          "width": 75,
+          "height": 128,
+          "topLeft": { "x": 1000, "y": 996 },
+          "shapeType": "Square",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1323, "y": 1040 },
+            { "x": 1372, "y": 1040 },
+            { "x": 1372, "y": 1020 },
+            { "x": 1421, "y": 1020 },
+            { "x": 1421, "y": 1040 },
+            { "x": 1470, "y": 1040 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 2,
+          "points": [
+            { "x": 1470, "y": 1080 },
+            { "x": 1353, "y": 1080 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1075, "y": 1060 },
+            { "x": 1198, "y": 1060 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 160,
+      "containers": { "0": [2, 3, 1] },
+      "hubs": { "2": [1] },
+      "crossingCost": 53.08416,
+      "turnCost": 56.25,
+      "nonCenterPortCost": 25
+    }
+  },
+  {
+    "name": "tr-mod-cond-1",
+    "why": "TraceEdgesToShapeBorder moves a 3D or multiple end only when the end lies on the front face (right of the offset, above the bottom less the offset) (pins/682)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        { "id": 1, "width": 51, "height": 41, "topLeft": { "x": 1000, "y": 0 }, "shapeType": "" },
+        {
+          "id": 2,
+          "width": 128,
+          "height": 60,
+          "topLeft": { "x": 1005, "y": 41 },
+          "shapeType": "Queue",
+          "is3D": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1000, "y": 20.5 },
+            { "x": 1133, "y": 86.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-cond-2",
+    "why": "TraceEdgesToShapeBorder moves a 3D or multiple end only when the end lies on the front face (right of the offset, above the bottom less the offset) (pins/5078)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 51,
+          "topLeft": { "x": 0, "y": 1000 },
+          "shapeType": "Circle",
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 41,
+          "topLeft": { "x": -40, "y": 1060 },
+          "shapeType": "Person"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 0.0, "y": 1000.0 },
+            { "x": 0.0, "y": 1101.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-right-1",
+    "why": "TraceEdgesToShapeBorder takes the right face of a 3D or multiple node also when the end lies on its right side but its port faces another way (pins/4792)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 1000 },
+          "shapeType": "Diamond"
+        },
+        {
+          "id": 2,
+          "width": 51,
+          "height": 80,
+          "topLeft": { "x": -51, "y": 1060 },
+          "shapeType": "Oval",
+          "is3D": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 0, "y": 1020.0 },
+            { "x": 0, "y": 1060 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-right-2",
+    "why": "TraceEdgesToShapeBorder takes the right face of a 3D or multiple node also when the end lies on its right side but its port faces another way (pins/4673)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 0 },
+          "shapeType": "Cloud",
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 51,
+          "height": 100,
+          "topLeft": { "x": 1060, "y": 56 },
+          "shapeType": "Step"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1100.0, "y": 20.0 },
+            { "x": 1086.0, "y": 56.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-top-1",
+    "why": "TraceEdgesToShapeBorder takes the top face of a 3D or multiple node also when the end lies on its top side but its port faces another way (pins/5585)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 51,
+          "topLeft": { "x": 0, "y": 1000 },
+          "shapeType": "Circle"
+        },
+        {
+          "id": 2,
+          "width": 51,
+          "height": 100,
+          "topLeft": { "x": 10, "y": 1010 },
+          "shapeType": "Oval",
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 51, "y": 1012.75 },
+            { "x": 22.75, "y": 1010 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-top-2",
+    "why": "TraceEdgesToShapeBorder takes the top face of a 3D or multiple node also when the end lies on its top side but its port faces another way (pins/4484)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 128,
+          "height": 40,
+          "topLeft": { "x": 1000, "y": 0 },
+          "shapeType": "Callout"
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 60,
+          "topLeft": { "x": 1010, "y": 10 },
+          "shapeType": "Oval",
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1000.0, "y": 40.0 },
+            { "x": 1040.0, "y": 10.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-vert-1",
+    "why": "the pinned pair, stacked vertically, is routed left of the leftmost of the two (Math.min) (pins/157)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 60,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square",
+          "fixedTopLeft": { "x": 0, "y": 0 }
+        },
+        {
+          "id": 2,
+          "width": 50,
+          "height": 80,
+          "topLeft": { "x": -66, "y": 60 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": -66, "y": 60 },
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 100, "y": 15.0 },
+            { "x": 100, "y": 15.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-vert-2",
+    "why": "the pinned pair, stacked vertically, is routed left of the leftmost of the two (Math.min) (pins/4908)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 80,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 0 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1000, "y": 0 }
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 60,
+          "topLeft": { "x": 1080, "y": 60 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1080, "y": 60 },
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1000, "y": 0 },
+            { "x": 1000, "y": 0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-horiz-1",
+    "why": "the pinned pair, side by side, is routed below the lower of the two (Math.max) (pins/5193)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 0 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1000, "y": 0 },
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 100,
+          "height": 40,
+          "topLeft": { "x": 899, "y": 20 },
+          "shapeType": "Square",
+          "fixedTopLeft": { "x": 899, "y": 20 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1010.0, "y": 41.0 },
+            { "x": 1010.0, "y": 41.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-horiz-2",
+    "why": "the pinned pair, side by side, is routed below the lower of the two (Math.max) (pins/2990)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 128,
+          "height": 80,
+          "topLeft": { "x": 0, "y": 100 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 0, "y": 100 }
+        },
+        {
+          "id": 2,
+          "width": 128,
+          "height": 100,
+          "topLeft": { "x": 138, "y": 100 },
+          "shapeType": "Square",
+          "fixedTopLeft": { "x": 138, "y": 100 },
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 128.0, "y": 140.0 },
+            { "x": 128.0, "y": 140.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-off-1",
+    "why": "routeTouchingPins: an isolated pinned pair with a modifier is routed through two free sides (pins/1644)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 0, "y": 0 }
+        },
+        {
+          "id": 2,
+          "width": 50,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 40 },
+          "shapeType": "Square",
+          "fixedTopLeft": { "x": 0, "y": 40 },
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 51, "y": 40 },
+            { "x": 51, "y": 40 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-off-2",
+    "why": "routeTouchingPins: an isolated pinned pair with a modifier is routed through two free sides (pins/157)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 60,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square",
+          "fixedTopLeft": { "x": 0, "y": 0 }
+        },
+        {
+          "id": 2,
+          "width": 50,
+          "height": 80,
+          "topLeft": { "x": -66, "y": 60 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": -66, "y": 60 },
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 100, "y": 15.0 },
+            { "x": 100, "y": 15.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-off-3",
+    "why": "routeTouchingPins: an isolated pinned pair with a modifier is routed through two free sides (pins/4908)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 80,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 0 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1000, "y": 0 }
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 60,
+          "topLeft": { "x": 1080, "y": 60 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1080, "y": 60 },
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1000, "y": 0 },
+            { "x": 1000, "y": 0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-pins-off-4",
+    "why": "routeTouchingPins: an isolated pinned pair with a modifier is routed through two free sides (pins/4530)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 80,
+          "topLeft": { "x": 1000, "y": 100 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1000, "y": 100 },
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 59 },
+          "shapeType": "Hexagon",
+          "fixedTopLeft": { "x": 1000, "y": 59 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1000, "y": 100 },
+            { "x": 1000, "y": 100 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-none-1",
+    "why": "TraceEdgesToShapeBorder moves the end of a 3D or multiple node onto its drawn front face (pins/4792)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 1000 },
+          "shapeType": "Diamond"
+        },
+        {
+          "id": 2,
+          "width": 51,
+          "height": 80,
+          "topLeft": { "x": -51, "y": 1060 },
+          "shapeType": "Oval",
+          "is3D": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 0, "y": 1020.0 },
+            { "x": 0, "y": 1060 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-none-2",
+    "why": "TraceEdgesToShapeBorder moves the end of a 3D or multiple node onto its drawn front face (pins/5567)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 100,
+          "topLeft": { "x": 100, "y": 0 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 80,
+          "height": 60,
+          "topLeft": { "x": 5, "y": -20 },
+          "shapeType": "Page",
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 140, "y": 50.0 },
+            { "x": 25.0, "y": -20 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-none-3",
+    "why": "TraceEdgesToShapeBorder moves the end of a 3D or multiple node onto its drawn front face (pins/2452)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 80,
+          "height": 40,
+          "topLeft": { "x": 100, "y": 0 },
+          "shapeType": "Diamond",
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 60,
+          "topLeft": { "x": -140, "y": 5 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 180.0, "y": 20.0 },
+            { "x": -140.0, "y": 11.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-none-4",
+    "why": "TraceEdgesToShapeBorder moves the end of a 3D or multiple node onto its drawn front face (pins/4673)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 0 },
+          "shapeType": "Cloud",
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 51,
+          "height": 100,
+          "topLeft": { "x": 1060, "y": 56 },
+          "shapeType": "Step"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1100.0, "y": 20.0 },
+            { "x": 1086.0, "y": 56.0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-none-5",
+    "why": "TraceEdgesToShapeBorder moves the end of a 3D or multiple node onto its drawn front face (pins/1673)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 50,
+          "height": 41,
+          "topLeft": { "x": 0, "y": 100 },
+          "shapeType": "C4Person",
+          "is3D": true
+        },
+        {
+          "id": 2,
+          "width": 128,
+          "height": 128,
+          "topLeft": { "x": -328, "y": 80 },
+          "shapeType": "RealSquare"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": -328, "y": 144.0 },
+            { "x": 50, "y": 120.5 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "tr-mod-none-6",
+    "why": "TraceEdgesToShapeBorder moves the end of a 3D or multiple node onto its drawn front face (pins/5585)",
+    "stage": "TraceEdgesToShapeBorder",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 51,
+          "topLeft": { "x": 0, "y": 1000 },
+          "shapeType": "Circle"
+        },
+        {
+          "id": 2,
+          "width": 51,
+          "height": 100,
+          "topLeft": { "x": 10, "y": 1010 },
+          "shapeType": "Oval",
+          "isMultiple": true
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 51, "y": 1012.75 },
+            { "x": 22.75, "y": 1010 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-1",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01595_s7@21#0:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 101,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 1005 },
+          "shapeType": "Cylinder"
+        },
+        {
+          "id": 2,
+          "width": 100,
+          "height": 40,
+          "topLeft": { "x": 1203, "y": 1005 },
+          "shapeType": "Square",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        { "id": 3, "width": 75, "height": 50, "topLeft": { "x": 1404, "y": 1000 }, "shapeType": "" }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1101, "y": 1025 },
+            { "x": 1203, "y": 1025 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1303, "y": 1025 },
+            { "x": 1336, "y": 1025 },
+            { "x": 1336, "y": 985 },
+            { "x": 1370, "y": 985 },
+            { "x": 1370, "y": 1025 },
+            { "x": 1404, "y": 1025 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 101,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 22.560768,
+      "turnCost": 25.5,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-2",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01443_s3@21#0:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 66,
+          "topLeft": { "x": 837, "y": 1187 },
+          "shapeType": "Oval"
+        },
+        {
+          "id": 2,
+          "width": 100,
+          "height": 41,
+          "topLeft": { "x": 994, "y": 1200 },
+          "shapeType": "Package",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 50,
+          "height": 41,
+          "topLeft": { "x": 1200, "y": 1200 },
+          "shapeType": "Package",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 888, "y": 1221 },
+            { "x": 923, "y": 1221 },
+            { "x": 923, "y": 1201 },
+            { "x": 958, "y": 1201 },
+            { "x": 958, "y": 1221 },
+            { "x": 994, "y": 1221 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1094, "y": 1225 },
+            { "x": 1200, "y": 1225 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 100,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 29.638655999999997,
+      "turnCost": 28,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-3",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01136_s2@27#0:jog+shift+collinear)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 50,
+          "topLeft": { "x": 1000, "y": 1140 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 160,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 1210 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 128,
+          "height": 120,
+          "topLeft": { "x": 1310, "y": 1210 },
+          "shapeType": "Square",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1160, "y": 1250 },
+            { "x": 1250, "y": 1250 },
+            { "x": 1250, "y": 1248 },
+            { "x": 1260, "y": 1248 },
+            { "x": 1260, "y": 1250 },
+            { "x": 1310, "y": 1250 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1160, "y": 1270 },
+            { "x": 1235.0, "y": 1270.0 },
+            { "x": 1310, "y": 1270 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 75,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 35.38944,
+      "turnCost": 37.5,
+      "nonCenterPortCost": 16.666666666666668
+    }
+  },
+  {
+    "name": "shortcut-4",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01412_s3@21#0:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": "Parallelogram",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 2,
+          "width": 101,
+          "height": 60,
+          "topLeft": { "x": 1000, "y": 1140 },
+          "shapeType": "Step",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1240, "y": 1000 },
+          "shapeType": "Cloud"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1240, "y": 1040 },
+            { "x": 1200, "y": 1040 },
+            { "x": 1200, "y": 1020 },
+            { "x": 1160, "y": 1020 },
+            { "x": 1160, "y": 1040 },
+            { "x": 1120, "y": 1040 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1002,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1120, "y": 1080 },
+            { "x": 1240, "y": 1080 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 120,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 26.54208,
+      "turnCost": 30,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-5",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01587_s1@33#3:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 128,
+          "topLeft": { "x": 1574, "y": 662 },
+          "shapeType": "Square",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 2,
+          "width": 171,
+          "height": 248,
+          "topLeft": { "x": 1514, "y": 602 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 280,
+          "height": 248,
+          "topLeft": { "x": 1460, "y": 1060 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 160,
+          "height": 128,
+          "topLeft": { "x": 1520, "y": 1120 },
+          "shapeType": "Diamond"
+        },
+        {
+          "id": 5,
+          "width": 400,
+          "height": 368,
+          "topLeft": { "x": 1400, "y": 1000 },
+          "shapeType": "Square",
+          "label": { "Text": "n5", "Position": "INSIDE_BOTTOM_CENTER", "Width": 33, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1001,
+          "from": 1,
+          "to": 4,
+          "points": [
+            { "x": 1600, "y": 790 },
+            { "x": 1600, "y": 899 },
+            { "x": 1610, "y": 899 },
+            { "x": 1610, "y": 1009 },
+            { "x": 1600, "y": 1009 },
+            { "x": 1600, "y": 1119 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 77,
+      "containers": { "0": [2, 5], "2": [1], "3": [4], "5": [3] },
+      "crossingCost": 45.232127999999996,
+      "turnCost": 41.25,
+      "nonCenterPortCost": 17
+    }
+  },
+  {
+    "name": "shortcut-6",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01494_s123@21#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 120,
+          "height": 128,
+          "topLeft": { "x": 1470, "y": 996 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 160,
+          "height": 120,
+          "topLeft": { "x": 1205, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 100,
+          "height": 60,
+          "topLeft": { "x": 1000, "y": 1030 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1470, "y": 1040 },
+            { "x": 1365, "y": 1040 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1365, "y": 1060 },
+            { "x": 1470, "y": 1060 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1100, "y": 1060 },
+            { "x": 1135, "y": 1060 },
+            { "x": 1135, "y": 1059 },
+            { "x": 1170, "y": 1059 },
+            { "x": 1170, "y": 1060 },
+            { "x": 1205, "y": 1060 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 160,
+      "containers": { "0": [1, 3, 2] },
+      "hubs": { "3": [2] },
+      "crossingCost": 53.08416,
+      "turnCost": 56.25,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-7",
+    "why": "ShortcutEdgeRoutes shortens a route (layout/multiple_connections@21#6:jog+shift)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2019098418,
+          "width": 160,
+          "height": 160,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 1548078252,
+          "width": 160,
+          "height": 160,
+          "topLeft": { "x": 1000, "y": 1310 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 311690888,
+          "from": 2019098418,
+          "to": 1548078252,
+          "points": [
+            { "x": 1040, "y": 1160 },
+            { "x": 1040, "y": 1310 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 942047202,
+          "from": 2019098418,
+          "to": 1548078252,
+          "points": [
+            { "x": 1080, "y": 1160 },
+            { "x": 1080, "y": 1310 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 606685792,
+          "from": 1548078252,
+          "to": 2019098418,
+          "points": [
+            { "x": 1120, "y": 1310 },
+            { "x": 1120, "y": 1260 },
+            { "x": 1131, "y": 1260 },
+            { "x": 1131, "y": 1210 },
+            { "x": 1120, "y": 1210 },
+            { "x": 1120, "y": 1160 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 160,
+      "containers": { "0": [1548078252, 2019098418] },
+      "crossingCost": 53.08416,
+      "turnCost": 56.25,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-8",
+    "why": "ShortcutEdgeRoutes shortens a route (layout/dejitter_sequence@21#2:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 3826002220,
+          "width": 114,
+          "height": 126,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": ""
+        },
+        {
+          "id": 3876335077,
+          "width": 115,
+          "height": 126,
+          "topLeft": { "x": 1000, "y": 1203 },
+          "shapeType": "Step"
+        },
+        {
+          "id": 3859557458,
+          "width": 123,
+          "height": 126,
+          "topLeft": { "x": 1080, "y": 1203 },
+          "shapeType": "Step"
+        }
+      ],
+      "edges": [
+        {
+          "id": 624220850,
+          "from": 3826002220,
+          "to": 3876335077,
+          "points": [
+            { "x": 1040, "y": 1126 },
+            { "x": 1040, "y": 1151 },
+            { "x": 1080, "y": 1151 },
+            { "x": 1080, "y": 1177 },
+            { "x": 1040, "y": 1177 },
+            { "x": 1040, "y": 1203 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 126,
+      "containers": { "0": [3826002220, 3876335077, 3859557458] },
+      "sequences": {
+        "5361704182646325489": {
+          "Nodes": [3876335077, 3859557458],
+          "EdgeAbductions": [
+            {
+              "Edge": 624220850,
+              "OriginallyFromNode": 0,
+              "OriginallyToNode": 3876335077,
+              "CurrentFromNode": 3826002220,
+              "CurrentToNode": 5361704182646325489
+            }
+          ],
+          "Container": 0
+        }
+      },
+      "sequenceVessels": {
+        "5361704182646325489": {
+          "id": 5361704182646325489,
+          "width": 203,
+          "height": 126,
+          "topLeft": { "x": 0, "y": 203 },
+          "shapeType": ""
+        }
+      },
+      "crossingCost": 8.515584,
+      "turnCost": 9.625,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-9",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01580_s2@21#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 990 },
+          "shapeType": "Square",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1240, "y": 990 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 75,
+          "height": 100,
+          "topLeft": { "x": 1480, "y": 1000 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1120, "y": 1030 },
+            { "x": 1160, "y": 1030 },
+            { "x": 1160, "y": 1028 },
+            { "x": 1200, "y": 1028 },
+            { "x": 1200, "y": 1030 },
+            { "x": 1240, "y": 1030 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1240, "y": 1050 },
+            { "x": 1120, "y": 1050 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 2,
+          "points": [
+            { "x": 1360, "y": 1050 },
+            { "x": 1480, "y": 1050 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 120,
+      "containers": { "0": [1, 3, 2] },
+      "hubs": { "3": [2] },
+      "crossingCost": 39.81312,
+      "turnCost": 45,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-10",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01476_s1@21#2:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2,
+          "width": 101,
+          "height": 41,
+          "topLeft": { "x": 1033, "y": 1370 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 1,
+          "width": 51,
+          "height": 100,
+          "topLeft": { "x": 1058, "y": 1160 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 50,
+          "height": 50,
+          "topLeft": { "x": 1058, "y": 1000 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 2,
+          "points": [
+            { "x": 1033, "y": 1380 },
+            { "x": 1003, "y": 1380 },
+            { "x": 1003, "y": 1340 },
+            { "x": 1058, "y": 1340 },
+            { "x": 1058, "y": 1370 }
+          ],
+          "minWidth": 20,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e1", "Position": "OUTSIDE_TOP_CENTER", "Width": 20, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1084, "y": 1260 },
+            { "x": 1084, "y": 1296 },
+            { "x": 1082, "y": 1296 },
+            { "x": 1082, "y": 1333 },
+            { "x": 1084, "y": 1333 },
+            { "x": 1084, "y": 1370 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1003,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1083, "y": 1050 },
+            { "x": 1083, "y": 1160 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 101,
+      "containers": { "0": [2, 1, 3] },
+      "hubs": { "1": [3] },
+      "crossingCost": 39.149567999999995,
+      "turnCost": 44.25,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-11",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01162_s1@30#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2,
+          "width": 160,
+          "height": 120,
+          "topLeft": { "x": 1193, "y": 1000 },
+          "shapeType": "Cloud"
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1470, "y": 1000 },
+          "shapeType": "Page",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        },
+        {
+          "id": 1,
+          "width": 75,
+          "height": 128,
+          "topLeft": { "x": 1000, "y": 996 },
+          "shapeType": "Square",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1323, "y": 1040 },
+            { "x": 1470, "y": 1040 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 2,
+          "points": [
+            { "x": 1470, "y": 1080 },
+            { "x": 1431, "y": 1080 },
+            { "x": 1431, "y": 1060 },
+            { "x": 1392, "y": 1060 },
+            { "x": 1392, "y": 1080 },
+            { "x": 1353, "y": 1080 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1075, "y": 1060 },
+            { "x": 1198, "y": 1060 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 160,
+      "containers": { "0": [2, 3, 1] },
+      "hubs": { "2": [1] },
+      "crossingCost": 53.08416,
+      "turnCost": 56.25,
+      "nonCenterPortCost": 25
+    }
+  },
+  {
+    "name": "shortcut-12",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01586_s2@33#2:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 300,
+          "height": 300,
+          "topLeft": { "x": 998, "y": 1346 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 420,
+          "height": 420,
+          "topLeft": { "x": 938, "y": 1286 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 160,
+          "height": 128,
+          "topLeft": { "x": 1406, "y": 1432 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 40,
+          "height": 66,
+          "topLeft": { "x": 1128, "y": 1916 },
+          "shapeType": "Square",
+          "label": { "Text": "n4", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 5,
+          "width": 160,
+          "height": 186,
+          "topLeft": { "x": 1068, "y": 1856 },
+          "shapeType": "Square",
+          "label": { "Text": "n5", "Position": "INSIDE_BOTTOM_CENTER", "Width": 33, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 4,
+          "points": [
+            { "x": 1148, "y": 1646 },
+            { "x": 1148, "y": 1916 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1298, "y": 1496 },
+            { "x": 1334, "y": 1496 },
+            { "x": 1334, "y": 1516 },
+            { "x": 1370, "y": 1516 },
+            { "x": 1370, "y": 1496 },
+            { "x": 1406, "y": 1496 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [2, 3, 5], "2": [1], "5": [4] },
+      "crossingCost": 61.046783999999995,
+      "turnCost": 67.5,
+      "nonCenterPortCost": 23.152499999999993
+    }
+  },
+  {
+    "name": "shortcut-13",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01097_s123@27#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 4,
+          "width": 60,
+          "height": 60,
+          "topLeft": { "x": 1010, "y": 1003 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 160,
+          "height": 66,
+          "topLeft": { "x": 1204, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 1,
+          "width": 101,
+          "height": 66,
+          "topLeft": { "x": 1497, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 160,
+          "height": 66,
+          "topLeft": { "x": 1731, "y": 1000 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1002,
+          "from": 4,
+          "to": 2,
+          "points": [
+            { "x": 1070, "y": 1033 },
+            { "x": 1114, "y": 1033 },
+            { "x": 1114, "y": 1034 },
+            { "x": 1159, "y": 1034 },
+            { "x": 1159, "y": 1033 },
+            { "x": 1204, "y": 1033 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1497, "y": 1033 },
+            { "x": 1364, "y": 1033 }
+          ],
+          "minWidth": 80,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e3", "Position": "", "Width": 80, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1598, "y": 1033 },
+            { "x": 1731, "y": 1033 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 160,
+      "containers": { "0": [4, 2, 1, 3] },
+      "hubs": { "1": [3], "2": [4] },
+      "crossingCost": 72.65894399999999,
+      "turnCost": 56.25,
+      "nonCenterPortCost": 20
+    }
+  },
+  {
+    "name": "shortcut-14",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01056_s1@28#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 100,
+          "height": 41,
+          "topLeft": { "x": 1221, "y": 1060 },
+          "shapeType": "Diamond"
+        },
+        {
+          "id": 2,
+          "width": 60,
+          "height": 66,
+          "topLeft": { "x": 1440, "y": 1047 },
+          "shapeType": "Person"
+        },
+        {
+          "id": 3,
+          "width": 101,
+          "height": 40,
+          "topLeft": { "x": 1000, "y": 1060 },
+          "shapeType": "Package"
+        },
+        {
+          "id": 4,
+          "width": 60,
+          "height": 60,
+          "topLeft": { "x": 1341, "y": 1101 },
+          "shapeType": "Package"
+        },
+        {
+          "id": 5,
+          "width": 399,
+          "height": 234,
+          "topLeft": { "x": 1161, "y": 987 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 5,
+          "points": [
+            { "x": 1470, "y": 1113 },
+            { "x": 1470, "y": 1167 },
+            { "x": 1560, "y": 1167 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1321, "y": 1081 },
+            { "x": 1360, "y": 1081 },
+            { "x": 1360, "y": 1082 },
+            { "x": 1400, "y": 1082 },
+            { "x": 1400, "y": 1081 },
+            { "x": 1440, "y": 1081 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1101, "y": 1080 },
+            { "x": 1221, "y": 1080 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [3, 5], "5": [1, 2, 4] },
+      "crossingCost": 46.11686399999999,
+      "turnCost": 52.125,
+      "nonCenterPortCost": 15.434999999999995
+    }
+  },
+  {
+    "name": "shortcut-15",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01516_s7@28#1:collinear+jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 1226 },
+          "shapeType": "Square",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": "Square",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 1,
+          "width": 128,
+          "height": 60,
+          "topLeft": { "x": 996, "y": 1452 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1040, "y": 1226 },
+            { "x": 1040.0, "y": 1173.0 },
+            { "x": 1040.0, "y": 1155.0 },
+            { "x": 1000.0, "y": 1155.0 },
+            { "x": 1000.0, "y": 1137.0 },
+            { "x": 1040.0, "y": 1137.0 },
+            { "x": 1040, "y": 1120 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1002,
+          "from": 3,
+          "to": 2,
+          "points": [
+            { "x": 1080, "y": 1120 },
+            { "x": 1080, "y": 1226 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1060, "y": 1452 },
+            { "x": 1060, "y": 1346 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 128,
+      "containers": { "0": [2, 3, 1] },
+      "hubs": { "2": [1] },
+      "crossingCost": 45.12153599999999,
+      "turnCost": 51,
+      "nonCenterPortCost": 20
+    }
+  },
+  {
+    "name": "shortcut-16",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01425_s1@27#2:jog+shift)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 51,
+          "height": 50,
+          "topLeft": { "x": 1000, "y": 1055 },
+          "shapeType": "Square",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 2,
+          "width": 101,
+          "height": 41,
+          "topLeft": { "x": 1152, "y": 1000 },
+          "shapeType": "Square",
+          "label": { "Text": "n2", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 100,
+          "height": 60,
+          "topLeft": { "x": 1153, "y": 1101 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1038, "y": 1105 },
+            { "x": 1038, "y": 1131 },
+            { "x": 1153, "y": 1131 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1038, "y": 1055 },
+            { "x": 1038, "y": 1031 },
+            { "x": 1152, "y": 1031 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1203, "y": 1041 },
+            { "x": 1203, "y": 1059 },
+            { "x": 1208, "y": 1059 },
+            { "x": 1208, "y": 1081 },
+            { "x": 1203, "y": 1081 },
+            { "x": 1203, "y": 1101 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 101,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 37.835558154451476,
+      "turnCost": 42.764800069683474,
+      "nonCenterPortCost": 13.666666666666666
+    }
+  },
+  {
+    "name": "shortcut-17",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01465_s7@27#2:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 101,
+          "height": 101,
+          "topLeft": { "x": 1040, "y": 885 },
+          "shapeType": "Circle"
+        },
+        {
+          "id": 2,
+          "width": 443,
+          "height": 248,
+          "topLeft": { "x": 737, "y": 487 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 60,
+          "height": 128,
+          "topLeft": { "x": 1060, "y": 547 },
+          "shapeType": "Step"
+        },
+        {
+          "id": 4,
+          "width": 160,
+          "height": 100,
+          "topLeft": { "x": 840, "y": 561 },
+          "shapeType": "Cloud"
+        },
+        {
+          "id": 5,
+          "width": 40,
+          "height": 66,
+          "topLeft": { "x": 797, "y": 578 },
+          "shapeType": "Package",
+          "label": { "Text": "n5", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1090, "y": 885 },
+            { "x": 1090, "y": 675 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 4,
+          "points": [
+            { "x": 1060, "y": 611 },
+            { "x": 1040, "y": 611 },
+            { "x": 1040, "y": 612 },
+            { "x": 1020, "y": 612 },
+            { "x": 1020, "y": 611 },
+            { "x": 1000, "y": 611 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1002,
+          "from": 4,
+          "to": 5,
+          "points": [
+            { "x": 840, "y": 631 },
+            { "x": 837, "y": 631 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [1, 2], "2": [3, 4, 5] },
+      "hubs": { "4": [5] },
+      "crossingCost": 88.91596799999999,
+      "turnCost": 78.75,
+      "nonCenterPortCost": 27.011249999999993
+    }
+  },
+  {
+    "name": "shortcut-18",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01281_s3@21#3:jog+endmove)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 240,
+          "height": 240,
+          "topLeft": { "x": 965, "y": 1360 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1145, "y": 1060 },
+          "nears": [4],
+          "shapeType": "RealSquare"
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1025, "y": 1420 },
+          "shapeType": "Circle"
+        },
+        {
+          "id": 4,
+          "width": 50,
+          "height": 100,
+          "topLeft": { "x": 1060, "y": 1080 },
+          "nears": [2],
+          "shapeType": "Callout"
+        },
+        {
+          "id": 5,
+          "width": 325,
+          "height": 240,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 3,
+          "points": [
+            { "x": 1175, "y": 1180 },
+            { "x": 1175, "y": 1450 },
+            { "x": 1145, "y": 1450 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 3,
+          "to": 4,
+          "points": [
+            { "x": 1085, "y": 1420 },
+            { "x": 1085, "y": 1340 },
+            { "x": 1065, "y": 1340 },
+            { "x": 1065, "y": 1260 },
+            { "x": 1085, "y": 1260 },
+            { "x": 1085, "y": 1180 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 3,
+          "to": 2,
+          "points": [
+            { "x": 1085.0, "y": 1480.0 },
+            { "x": 1205, "y": 1480 },
+            { "x": 1205, "y": 1180 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 75,
+      "containers": { "0": [1, 5], "1": [3], "5": [2, 4] },
+      "crossingCost": 79.62624,
+      "turnCost": 90,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-19",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01271_s7@28#2:jog+shape)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2,
+          "width": 120,
+          "height": 128,
+          "topLeft": { "x": 1180, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 40,
+          "height": 66,
+          "topLeft": { "x": 1360, "y": 1104 },
+          "shapeType": "Table",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 4,
+          "width": 120,
+          "height": 128,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": "Square",
+          "label": { "Text": "n4", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 1,
+          "width": 160,
+          "height": 40,
+          "topLeft": { "x": 1360, "y": 1044 },
+          "shapeType": ""
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 4,
+          "points": [
+            { "x": 1180, "y": 1042 },
+            { "x": 1120, "y": 1042 }
+          ],
+          "minWidth": 39,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e0", "Position": "", "Width": 39, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1002,
+          "from": 2,
+          "to": 4,
+          "points": [
+            { "x": 1180, "y": 1084 },
+            { "x": 1120, "y": 1084 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1001,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 1360, "y": 1064 },
+            { "x": 1340, "y": 1064 },
+            { "x": 1340, "y": 1063 },
+            { "x": 1320, "y": 1063 },
+            { "x": 1320, "y": 1064 },
+            { "x": 1300, "y": 1064 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [2, 3, 4, 1] },
+      "hubs": { "2": [1] },
+      "crossingCost": 19.90656,
+      "turnCost": 22.5,
+      "nonCenterPortCost": 13.333333333333334
+    }
+  },
+  {
+    "name": "shortcut-20",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01181_s2@21#2:dupswap+jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 2,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 975 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 120,
+          "height": 128,
+          "topLeft": { "x": 1000, "y": 1155 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 1,
+          "width": 60,
+          "height": 100,
+          "topLeft": { "x": 1210, "y": 1169 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 40,
+          "height": 50,
+          "topLeft": { "x": 1360, "y": 1194 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 4,
+          "points": [
+            { "x": 1060, "y": 1095 },
+            { "x": 1060, "y": 1115 },
+            { "x": 1059, "y": 1115 },
+            { "x": 1059, "y": 1135 },
+            { "x": 1060, "y": 1135 },
+            { "x": 1060, "y": 1155 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 2,
+          "to": 4,
+          "points": [
+            { "x": 1040, "y": 1095 },
+            { "x": 1040, "y": 1155 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1001,
+          "from": 1,
+          "to": 4,
+          "points": [
+            { "x": 1210, "y": 1219 },
+            { "x": 1120, "y": 1219 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1003,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1270, "y": 1219 },
+            { "x": 1360, "y": 1219 }
+          ],
+          "minWidth": 80,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e3", "Position": "", "Width": 80, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [2, 4, 1, 3] },
+      "hubs": { "1": [3] },
+      "crossingCost": 53.08416,
+      "turnCost": 60,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-21",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01015_s7@33#3:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 128,
+          "height": 66,
+          "topLeft": { "x": 767, "y": 1324 },
+          "shapeType": "Oval"
+        },
+        {
+          "id": 2,
+          "width": 101,
+          "height": 50,
+          "topLeft": { "x": 1058, "y": 1332 },
+          "shapeType": "Page"
+        },
+        {
+          "id": 3,
+          "width": 384,
+          "height": 261,
+          "topLeft": { "x": 998, "y": 1247 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 40,
+          "height": 66,
+          "topLeft": { "x": 1179, "y": 1382 },
+          "shapeType": "Hexagon",
+          "label": { "Text": "n4", "Position": "OUTSIDE_BOTTOM_CENTER", "Width": 20, "Height": 21 }
+        },
+        {
+          "id": 5,
+          "width": 248,
+          "height": 186,
+          "topLeft": { "x": 707, "y": 1264 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 7,
+          "width": 60,
+          "height": 66,
+          "topLeft": { "x": 707, "y": 1470 },
+          "shapeType": "Parallelogram"
+        },
+        {
+          "id": 6,
+          "width": 60,
+          "height": 100,
+          "topLeft": { "x": 1262, "y": 1307 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1002,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1058, "y": 1357 },
+            { "x": 1003, "y": 1357 },
+            { "x": 1003, "y": 1358 },
+            { "x": 949, "y": 1358 },
+            { "x": 949, "y": 1357 },
+            { "x": 895, "y": 1357 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 6,
+          "to": 2,
+          "points": [
+            { "x": 1262, "y": 1357 },
+            { "x": 1159, "y": 1357 }
+          ],
+          "minWidth": 39,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e3", "Position": "OUTSIDE_BOTTOM_CENTER", "Width": 39, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [3, 5, 7], "3": [2, 4, 6], "5": [1] },
+      "crossingCost": 56.180735999999996,
+      "turnCost": 41.25,
+      "nonCenterPortCost": 13.977249999999996
+    }
+  },
+  {
+    "name": "shortcut-22",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01334_s2@21#2:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 128,
+          "height": 41,
+          "topLeft": { "x": 1372, "y": 1124 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 75,
+          "height": 60,
+          "topLeft": { "x": 1372, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 100,
+          "height": 128,
+          "topLeft": { "x": 1186, "y": 1000 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 100,
+          "height": 41,
+          "topLeft": { "x": 1000, "y": 1062 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 4,
+          "to": 1,
+          "points": [
+            { "x": 1261, "y": 1128 },
+            { "x": 1261, "y": 1155 },
+            { "x": 1372, "y": 1155 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 4,
+          "to": 3,
+          "points": [
+            { "x": 1286, "y": 1030 },
+            { "x": 1372, "y": 1030 }
+          ],
+          "minWidth": 20,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e1", "Position": "", "Width": 20, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1410, "y": 1060 },
+            { "x": 1410, "y": 1081 },
+            { "x": 1390, "y": 1081 },
+            { "x": 1390, "y": 1102 },
+            { "x": 1410, "y": 1102 },
+            { "x": 1410, "y": 1124 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "triangle",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 2,
+          "to": 4,
+          "points": [
+            { "x": 1100, "y": 1083 },
+            { "x": 1186, "y": 1083 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 62,
+      "containers": { "0": [1, 3, 4, 2] },
+      "hubs": { "4": [2] },
+      "crossingCost": 38.043648,
+      "turnCost": 43,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "shortcut-23",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01497_s3@27#1:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1000, "y": 1118 },
+          "shapeType": "RealSquare",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 3,
+          "width": 120,
+          "height": 120,
+          "topLeft": { "x": 1256, "y": 1118 },
+          "shapeType": "Package"
+        },
+        {
+          "id": 4,
+          "width": 101,
+          "height": 101,
+          "topLeft": { "x": 1526, "y": 1128 },
+          "shapeType": "RealSquare"
+        },
+        {
+          "id": 2,
+          "width": 128,
+          "height": 50,
+          "topLeft": { "x": 1513, "y": 1000 },
+          "shapeType": "Queue"
+        }
+      ],
+      "edges": [
+        {
+          "id": 1002,
+          "from": 1,
+          "to": 3,
+          "points": [
+            { "x": 1120, "y": 1158 },
+            { "x": 1165, "y": 1158 },
+            { "x": 1165, "y": 1159 },
+            { "x": 1210, "y": 1159 },
+            { "x": 1210, "y": 1158 },
+            { "x": 1256, "y": 1158 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 1256, "y": 1198 },
+            { "x": 1120, "y": 1198 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1000,
+          "from": 3,
+          "to": 4,
+          "points": [
+            { "x": 1376, "y": 1179 },
+            { "x": 1526, "y": 1179 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 4,
+          "points": [
+            { "x": 1577, "y": 1050 },
+            { "x": 1577, "y": 1128 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 128,
+      "containers": { "0": [1, 3, 4, 2] },
+      "hubs": { "4": [2] },
+      "crossingCost": 68.56703999999999,
+      "turnCost": 75,
+      "nonCenterPortCost": 25.724999999999994
+    }
+  },
+  {
+    "name": "shortcut-24",
+    "why": "ShortcutEdgeRoutes shortens a route (rand/r01075_s123@21#3:jog)",
+    "stage": "ShortcutEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 200,
+          "height": 200,
+          "topLeft": { "x": 1350, "y": 1000 },
+          "shapeType": "Document",
+          "label": { "Text": "n1", "Position": "INSIDE_MIDDLE_CENTER", "Width": 33, "Height": 21 }
+        },
+        {
+          "id": 2,
+          "width": 200,
+          "height": 200,
+          "topLeft": { "x": 1000, "y": 1000 },
+          "shapeType": ""
+        },
+        {
+          "id": 3,
+          "width": 50,
+          "height": 40,
+          "topLeft": { "x": 1220, "y": 1200 },
+          "shapeType": "Step",
+          "label": { "Text": "n3", "Position": "INSIDE_MIDDLE_CENTER", "Width": 10, "Height": 21 }
+        }
+      ],
+      "edges": [
+        {
+          "id": 1000,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1200, "y": 1040 },
+            { "x": 1350, "y": 1040 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 1001,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1200, "y": 1080 },
+            { "x": 1350, "y": 1080 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1002,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1200, "y": 1100 },
+            { "x": 1350, "y": 1100 }
+          ],
+          "minWidth": 20,
+          "minHeight": 21,
+          "labelPercentage": 0,
+          "label": { "Text": "e2", "Position": "", "Width": 20, "Height": 21 },
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 1003,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 1200, "y": 1120 },
+            { "x": 1250, "y": 1120 },
+            { "x": 1250, "y": 1115 },
+            { "x": 1300, "y": 1115 },
+            { "x": 1300, "y": 1120 },
+            { "x": 1350, "y": 1120 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 60,
+      "containers": { "0": [1, 2, 3] },
+      "crossingCost": 88.47359999999999,
+      "turnCost": 75,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "fan-right",
+    "why": "orderHierarchyFanPorts reassigns the ports of an isolated two-rank fan on the right side by bend distance (TestHierarchyFanPortsRetainSharedPortsAndAvoidUnrelatedObstacles as a whole stage)",
+    "stage": "SwapEdgePorts",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 110, "y": 90 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 65, "y": 90 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 150, "y": 90 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 120, "y": 90 },
+            { "x": 120, "y": 10 },
+            { "x": 40, "y": 10 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 75, "y": 90 },
+            { "x": 75, "y": 30 },
+            { "x": 40, "y": 30 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 1,
+          "points": [
+            { "x": 160, "y": 90 },
+            { "x": 160, "y": 30 },
+            { "x": 40, "y": 30 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2, 3, 4] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0,
+      "hierarchies": [{ "Levels": { "1": 0, "2": 1, "3": 1, "4": 1 } }]
+    }
+  },
+  {
+    "name": "fan-bottom",
+    "why": "orderHierarchyFanPorts on the bottom side: the coordinate along the side is x",
+    "stage": "SwapEdgePorts",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 90, "y": 110 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 90, "y": 65 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 90, "y": 150 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 90, "y": 120 },
+            { "x": 10, "y": 120 },
+            { "x": 10, "y": 40 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 90, "y": 75 },
+            { "x": 30, "y": 75 },
+            { "x": 30, "y": 40 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 1,
+          "points": [
+            { "x": 90, "y": 160 },
+            { "x": 30, "y": 160 },
+            { "x": 30, "y": 40 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2, 3, 4] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0,
+      "hierarchies": [{ "Levels": { "1": 0, "2": 1, "3": 1, "4": 1 } }]
+    }
+  },
+  {
+    "name": "fan-arrowheads",
+    "why": "orderHierarchyFanPorts refuses a fan whose routes have different arrowheads at the hub, and the adjacent-pair swap runs instead",
+    "stage": "SwapEdgePorts",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 40,
+          "height": 40,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 110, "y": 90 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 3,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 65, "y": 90 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 4,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 150, "y": 90 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 2,
+          "to": 1,
+          "points": [
+            { "x": 120, "y": 90 },
+            { "x": 120, "y": 10 },
+            { "x": 40, "y": 10 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 1,
+          "points": [
+            { "x": 75, "y": 90 },
+            { "x": 75, "y": 30 },
+            { "x": 40, "y": 30 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 1,
+          "points": [
+            { "x": 160, "y": 90 },
+            { "x": 160, "y": 30 },
+            { "x": 40, "y": 30 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": ""
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2, 3, 4] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0,
+      "hierarchies": [{ "Levels": { "1": 0, "2": 1, "3": 1, "4": 1 } }]
+    }
+  },
+  {
+    "name": "simplify-end-approach",
+    "why": "SimplifyEdgeRoutes keeps an S shape whose new last leg, running along the side of the target, would approach the target port from the other side (the end-port check of simplifyPoints)",
+    "stage": "SimplifyEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 20,
+          "topLeft": { "x": 100, "y": 20 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 20, "y": 10 },
+            { "x": 40, "y": 10 },
+            { "x": 40, "y": 60 },
+            { "x": 100, "y": 60 },
+            { "x": 100, "y": 40 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  },
+  {
+    "name": "simplify-end-same",
+    "why": "SimplifyEdgeRoutes replaces the S shape by an L when the new last leg keeps the approach into the target port",
+    "stage": "SimplifyEdgeRoutes",
+    "graph": {
+      "nodes": [
+        {
+          "id": 1,
+          "width": 20,
+          "height": 20,
+          "topLeft": { "x": 0, "y": 0 },
+          "shapeType": "Square"
+        },
+        {
+          "id": 2,
+          "width": 40,
+          "height": 20,
+          "topLeft": { "x": 80, "y": -20 },
+          "shapeType": "Square"
+        }
+      ],
+      "edges": [
+        {
+          "id": 10,
+          "from": 1,
+          "to": 2,
+          "points": [
+            { "x": 20, "y": 10 },
+            { "x": 40, "y": 10 },
+            { "x": 40, "y": 60 },
+            { "x": 100, "y": 60 },
+            { "x": 100, "y": 0 }
+          ],
+          "minWidth": 0,
+          "minHeight": 0,
+          "labelPercentage": 0,
+          "style": {},
+          "sourceArrowhead": "",
+          "targetArrowhead": "triangle"
+        }
+      ],
+      "CellSize": 0,
+      "containers": { "0": [1, 2] },
+      "crossingCost": 0,
+      "turnCost": 0,
+      "nonCenterPortCost": 0
+    }
+  }
+]

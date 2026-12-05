@@ -1,0 +1,15 @@
+---
+description: >-
+  a backslash and an n written as two characters break the line in
+  participant, message, note and loop labels, as <br> does, C:\new\path
+  included (#1368, #1330; v12 drew them as text)
+---
+sequenceDiagram
+  participant A as Al\nice
+  participant B
+  A->>B: m\nx
+  Note over A,B: n\nx
+  loop l\nx
+    B-->>A: one<br>two
+  end
+  A->>B: C:\new\path
