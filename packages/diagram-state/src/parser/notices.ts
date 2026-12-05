@@ -56,11 +56,49 @@ export interface Declared {
    * each as its own `state X` (#362), and the line gets one warning (D609).
    */
   words?: string;
+  /**
+   * The line's last word, when a `{` follows it (on the line or the next): v12 makes that word
+   * a composite state of its own, which holds the block (mermaid-js/mermaid#4061). `words`
+   * then ends with it.
+   */
+  opens?: string;
+}
+
+/** The name the warning gives the line's first word: without the colon of `state A: text`. */
+const firstName = (first: string): string => (first.endsWith(':') ? first.slice(0, -1) : first);
+
+/** How to write composite state `id` with the label `text`, the `{` after it. */
+function labelled(id: string, text: string): string {
+  if (text === '') return `Write \`state ${id} {\`.`;
+  // A `"` would end the quoted label, so the text goes on a line of its own.
+  const write = text.includes('"')
+    ? `Write \`${id} : ${text}\` on a line of its own, then \`state ${id} {\`,`
+    : `Write \`state "${text}" as ${id} {\``;
+  return `${write} to show \`${text}\` on composite state \`${id}\`.`;
+}
+
+/**
+ * `state A : text {` or `state A B {`, the `{` on the line or the next: the block goes to the
+ * last word, a composite of its own, not to A (mermaid-js/mermaid#4061).
+ */
+function blockMessage(first: string, words: string, opens: string): string {
+  const id = firstName(first);
+  if (id === '') {
+    // `state : text {`: no state name before the colon.
+    return `\`state ${words}\` names no state before \`:\`: v12 reads \`${opens}\` as the name of a composite state, which holds the block (v13 reads it the same way). ${labelled('<id>', words.slice(1).trim())}`;
+  }
+  const before = `v12 reads \`${opens}\` as the name of a composite state, so the block belongs to \`${opens}\`, not to \`${id}\` (v13 reads it the same way).`;
+  const rest = words.slice(id.length).trim();
+  if (!rest.startsWith(':')) {
+    return `\`state ${words}\` does not open a block for \`${id}\`: ${before} Write one name before the \`{\`, such as \`state ${id} {\`.`;
+  }
+  return `\`state ${words}\` does not label \`${id}\`: ${before} ${labelled(id, rest.slice(1).trim())}`;
 }
 
 /** `state A B` or `state A: text`: the line draws nothing of its own, whatever else draws A. */
-function lineMessage(first: string, words: string): string {
-  const id = first.endsWith(':') ? first.slice(0, -1) : first;
+function lineMessage(first: string, words: string, opens: string | undefined): string {
+  if (opens !== undefined) return blockMessage(first, words, opens);
+  const id = firstName(first);
   const rest = words.slice(id.length).trim();
   if (rest.startsWith(':')) {
     const text = rest.slice(1).trim() || 'text';
@@ -81,9 +119,9 @@ export function undrawnNotices(
   clicks: readonly (readonly [string, Range])[]
 ): void {
   const drawn = new Set(model.states.map((s) => s.id));
-  for (const { name, range, words } of declared) {
+  for (const { name, range, words, opens } of declared) {
     if (words !== undefined) {
-      sink.warning('STATE_NOT_DRAWN', lineMessage(name, words), range);
+      sink.warning('STATE_NOT_DRAWN', lineMessage(name, words, opens), range);
       continue;
     }
     if (drawn.has(name)) continue;
