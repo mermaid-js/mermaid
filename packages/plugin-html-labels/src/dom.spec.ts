@@ -3,8 +3,10 @@ import {
   applyCachedIntrinsicSize,
   emptiedElements,
   hasTextBesidesImages,
+  hitWrapLimit,
   mountLabels,
   styleLabelImages,
+  wrappedSize,
 } from './dom.ts';
 import type { Sanitize } from './sanitize.ts';
 
@@ -322,5 +324,35 @@ describe('emptiedElements (#8989)', () => {
     expect(names(el('div', '', el('hr', '')))).toEqual([]);
     const row = el('tr', '', el('td', 'a'), el('td', ''));
     expect(names(el('div', '', el('table', '', el('tbody', '', row))))).toEqual([]);
+  });
+});
+
+describe('HTML label wrap tolerance', () => {
+  const width = 120;
+
+  it('treats a label clamped to exactly the wrapping width as at the limit', () => {
+    expect(hitWrapLimit(120, width)).toBe(true);
+    expect(wrappedSize(120, width)).toBe(120);
+  });
+
+  it('treats a label measured a fraction of a pixel under the wrapping width as at the limit', () => {
+    // What a page zoom of 110% reports for a label clamped to 120px
+    expect(hitWrapLimit(119.99999237060547, width)).toBe(true);
+    expect(wrappedSize(119.99999237060547, width)).toBe(120);
+  });
+
+  it('treats a label that measures wider than the wrapping width as at the limit', () => {
+    expect(hitWrapLimit(180.5, width)).toBe(true);
+    expect(wrappedSize(180.5, width)).toBe(181);
+  });
+
+  it('does not treat a short label as at the wrap limit', () => {
+    expect(hitWrapLimit(60, width)).toBe(false);
+    expect(wrappedSize(60, width)).toBe(60);
+  });
+
+  it('never treats an unbounded width as at the wrap limit', () => {
+    expect(hitWrapLimit(5000, Number.POSITIVE_INFINITY)).toBe(false);
+    expect(wrappedSize(5000, Number.POSITIVE_INFINITY)).toBe(5000);
   });
 });
