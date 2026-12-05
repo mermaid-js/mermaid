@@ -90,19 +90,15 @@ export default {
       [
         "xychart-beta\\b",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
         "xychart\\b",
         {
-          "token": "keyword"
-        }
-      ],
-      [
-        "(?:vertical|horizontal)",
-        {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
@@ -418,19 +414,15 @@ export default {
       [
         "xychart-beta\\b",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
         "xychart\\b",
         {
-          "token": "keyword"
-        }
-      ],
-      [
-        "(?:vertical|horizontal)",
-        {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
@@ -659,19 +651,15 @@ export default {
       [
         "xychart-beta\\b",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
         "xychart\\b",
         {
-          "token": "keyword"
-        }
-      ],
-      [
-        "(?:vertical|horizontal)",
-        {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
@@ -895,19 +883,15 @@ export default {
       [
         "xychart-beta\\b",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
         "xychart\\b",
         {
-          "token": "keyword"
-        }
-      ],
-      [
-        "(?:vertical|horizontal)",
-        {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
@@ -1124,19 +1108,15 @@ export default {
       [
         "xychart-beta\\b",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
         "xychart\\b",
         {
-          "token": "keyword"
-        }
-      ],
-      [
-        "(?:vertical|horizontal)",
-        {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@header"
         }
       ],
       [
@@ -1288,6 +1268,53 @@ export default {
         ";",
         {
           "token": ""
+        }
+      ]
+    ],
+    "header": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "%%(?!\\{)[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\}]%%[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n\\r]\\s*",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "(?:vertical|horizontal)",
+        {
+          "token": "keyword",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?![^\\S\\n\\r])",
+        {
+          "token": "",
+          "next": "@pop"
         }
       ]
     ],

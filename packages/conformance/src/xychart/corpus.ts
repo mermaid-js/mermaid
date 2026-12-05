@@ -162,6 +162,18 @@ export function spacedWords(source: string): boolean {
 }
 
 /**
+ * Whether v13 lexes a word starting with `vertical` or `horizontal` as text, where v12 lexed
+ * its start as the orientation (#8529: v12 did so anywhere, v13 only right after `xychart`).
+ * The lexer gates and the grammar's v12 comparison leave these sources out, and the lexer
+ * gates check that each still differs from v12.
+ */
+export function orientationAsText(source: string): boolean {
+  return xyChartTokens(source).some(
+    (t) => t.kind === T.Alpha && /^(?:vertical|horizontal)/i.test(t.text)
+  );
+}
+
+/**
  * The generated variants for model parity (#508): every item of {@link xyChartGateCorpus} the
  * parity suite's corpus dirs and files do not list already, with ids `xychart-gate/<id>`, and
  * the statement orders of {@link xyChartOrderCorpus}; none with {@link spacedWords}. Those with

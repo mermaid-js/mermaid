@@ -12,6 +12,10 @@
  * `accTitle`/`accDescr` values are `[^\n]*` (the `;|#` of the lookahead was lost); and the
  * `title` and `md_string` states are never entered.
  *
+ * One change from v12 (#8529): v12 lexed `vertical|horizontal` anywhere (`title verticality`
+ * failed); here only right after `xychart` and its blanks (rules 47–49 and the `header`
+ * state, the grammar's `header` mode).
+ *
  * jison semantics kept: the first rule of the current state that matches wins (no longest
  * match); `axis_data`, `axis_band_data`, `data` and `data_inner` are inclusive (`%s`: the rules
  * with no state apply too), the other states exclusive; the lexer is case-insensitive (ASCII
@@ -90,6 +94,11 @@ const S = {
   axis_band_data: 8,
   data: 9,
   data_inner: 10,
+  /**
+   * Not jison's: entered by `xychart` when blanks and the orientation follow, left at the
+   * orientation, so `vertical` and `horizontal` are the orientation only there (#8529).
+   */
+  header: 11,
 } as const;
 
 /** Start condition names by number, for the probe's lexer mode (jison's names). */
@@ -124,6 +133,26 @@ const lineBreak: Matcher = starting(isNewline, (x, p) => {
 function orientation(x: Scan, p: number): number {
   const e = literal(x, 'vertical', p);
   return e >= 0 ? e : literal(x, 'horizontal', p);
+}
+
+/** `[^\S\n]\s*`: a blank run, as rule 44 reads it from a blank (line breaks and all). */
+function headerBlanks(x: Scan, p: number): number {
+  if (!isSpace(code(x, p)) || isNewline(code(x, p))) return -1;
+  let e = p + 1;
+  while (e < x.n && isSpace(code(x, e))) e++;
+  return e;
+}
+
+/** `word\b(?=[^\S\n]\s*(?:vertical|horizontal))`: a header keyword with its orientation. */
+function headed(word: string): Matcher {
+  const k = keyword(word);
+  const m = (x: Scan, p: number): number => {
+    const e = k(x, p);
+    if (e < 0) return -1;
+    const b = headerBlanks(x, e);
+    return b >= 0 && orientation(x, b) >= 0 ? e : -1;
+  };
+  return Object.assign(m, { first: k.first });
 }
 
 /** `-->`. */
@@ -186,7 +215,7 @@ const RULES: readonly Rule[] = [
   /* 13 */ rule((x, p) => until(x, '}', p), T.AccDescrMultilineValue),
   /* 14 */ rule(keyword('xychart-beta'), T.XyChart),
   /* 15 */ rule(keyword('xychart'), T.XyChart),
-  /* 16 */ rule(starting(isOrientationStart, orientation), T.ChartOrientation),
+  /* 16 */ rule(starting(isOrientationStart, orientation), T.ChartOrientation, A.pop),
   /* 17 */ rule(keyword('x-axis'), T.XAxis, A.begin, S.axis_data),
   /* 18 */ rule(keyword('y-axis'), T.YAxis, A.begin, S.axis_data),
   /* 19 */ rule(char(LBRACKET), T.SquareBracesStart, A.begin, S.axis_band_data),
@@ -226,6 +255,11 @@ const RULES: readonly Rule[] = [
     ),
     T.Eof
   ),
+  // v13's own (#8529): rules 14 and 15 when the orientation follows, into `S.header`, and the
+  // blanks before it there.
+  /* 47 */ rule(headed('xychart-beta'), T.XyChart, A.begin, S.header),
+  /* 48 */ rule(headed('xychart'), T.XyChart, A.begin, S.header),
+  /* 49 */ rule(headerBlanks, T.Blanks),
 ];
 
 /**
@@ -236,7 +270,7 @@ const RULES: readonly Rule[] = [
  * the rest.
  */
 const COMMENTS = [0, 1];
-const KEYWORDS = [4, 5, 6, 7, 9, 11, 14, 15, 16, 17, 18];
+const KEYWORDS = [4, 5, 6, 7, 9, 11, 47, 14, 48, 15, 17, 18];
 const PLOTS = [21, 22];
 const REST = [26, 27, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
 
@@ -253,6 +287,7 @@ const CONDITIONS: readonly (readonly number[])[] = [
   /* axis_band_data */ [...COMMENTS, ...KEYWORDS, ...PLOTS, 25, ...REST],
   /* data */ [...COMMENTS, 3, ...KEYWORDS, ...PLOTS, 23, ...REST],
   /* data_inner */ [...COMMENTS, ...KEYWORDS, ...PLOTS, 24, 25, ...REST],
+  /* header */ [49, 16],
 ];
 
 const GRAMMAR = /* @__PURE__ */ tableGrammar(RULES, CONDITIONS, S_NAMES, MODE_WORD_KINDS);
