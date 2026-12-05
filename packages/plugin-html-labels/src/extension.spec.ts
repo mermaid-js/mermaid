@@ -491,3 +491,28 @@ describe('HTML_LABEL_EMPTIED (#8989)', () => {
     expect(r.warnings.map((w) => w.code)).not.toContain('HTML_LABEL_EMPTIED');
   });
 });
+
+describe('treemap stays SVG with HTML labels registered (#8990)', () => {
+  const TREEMAP = [
+    'treemap-beta',
+    '"Budget"',
+    '    "Home"',
+    '        "Rent": 1400',
+    '        "Power": 220',
+    '        "Internet": 60',
+    '    "Food"',
+    '        "Groceries": 480',
+    '        "Eating out": 180',
+    '    "Travel"',
+    '        "Train": 320',
+    '        "Fuel": 140',
+  ].join('\n');
+
+  it('never calls measure and draws the same SVG as without the plugin', async () => {
+    const { env, calls } = standIn();
+    const withPlugin = await (await api(extensionWith(env))).render('x', TREEMAP);
+    const withoutPlugin = await createMermaid().render('x', TREEMAP);
+    expect(calls.measured).toEqual([]);
+    expect(withPlugin.svg).toBe(withoutPlugin.svg);
+  });
+});

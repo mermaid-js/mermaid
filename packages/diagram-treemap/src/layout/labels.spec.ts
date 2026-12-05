@@ -5,7 +5,8 @@
  * `markdownAlwaysOn` every label is markdown and takes the block path; the rest holds in both
  * modes.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { InlineSpans } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { parseTreemap } from '../parser/index.ts';
 import type { TreemapModel, TreemapNode } from '../model.ts';
@@ -56,6 +57,45 @@ describe('treemap labels in the default mode', () => {
     const ctx = { ...context(theme), warn: (w: { code: string }) => void codes.push(w.code) };
     layoutTreemap(model([section('s **b**', leaf('a', 1)), leaf('`c **d**`', 1)]), ctx);
     expect(codes).toEqual(['MARKDOWN_NOT_READ']);
+  });
+
+  it('lays out labels without invoking inline-box or whole-label providers (#8990)', () => {
+    const labelProvider = vi.fn(() => ({
+      source: '\ufdd0',
+      boxes: [
+        {
+          kind: 'box' as const,
+          text: '',
+          width: 40,
+          height: 16,
+          baseline: 12,
+          node: { tag: 'g' as const, attrs: { class: 'html-label' }, children: [] },
+        },
+      ],
+    }));
+    const extract = vi.fn(() => undefined);
+    const warned: string[] = [];
+    const inline: InlineSpans = {
+      extract,
+      label: labelProvider,
+      notRendered: () => false,
+      warn: (w) => void warned.push(w.code),
+      scratch: {},
+    };
+    const l = layoutTreemap(
+      model(
+        [
+          section('Home', leaf('Rent', 1400), leaf('Power', 220), leaf('Internet', 60)),
+          section('Food', leaf('a **b**', 480)),
+        ],
+        { title: 'Budget' }
+      ),
+      { ...context(theme), inline }
+    );
+    expect(labelProvider).not.toHaveBeenCalled();
+    expect(extract).not.toHaveBeenCalled();
+    expect(l.leaves[0]!.label?.block).toBeUndefined();
+    expect(warned).toEqual(['MARKDOWN_NOT_READ']);
   });
 });
 

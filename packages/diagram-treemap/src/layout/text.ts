@@ -14,7 +14,6 @@ import {
   layoutLabel,
   Style,
   type FontKey,
-  type InlineSpans,
   type LabelSource,
   type MeasuredLabel,
   type Measurer,
@@ -93,8 +92,6 @@ export interface TreemapLabelText {
   readonly line?: string;
   /** The label for core's label layout. */
   readonly source: LabelSource;
-  /** The render's inline-box providers (icons, math), for core's label layout. */
-  readonly inline?: InlineSpans;
 }
 
 /**
@@ -102,6 +99,9 @@ export interface TreemapLabelText {
  * label (`MARKDOWN_NOT_READ`): `written` as the model holds it, `markdown` when the parser marked
  * it as a markdown string (its backticks are still on it). Under `markdownAlwaysOn` every label
  * is markdown, so none takes the one-line path.
+ *
+ * Treemap lays out labels without inline or whole-label boxes (see `plugin.ts`), so `ctx.inline`
+ * is passed only to `readLabel` for once-per-render warning deduplication and not to `layoutLabel`.
  */
 export function readTreemapLabel(
   written: string,
@@ -111,7 +111,7 @@ export function readTreemapLabel(
   measurer: Measurer
 ): TreemapLabelText {
   const source = readLabel(markdown ? written.slice(1, -1) : written, { markdown }, ctx);
-  const read = ctx.inline ? { source, inline: ctx.inline } : { source };
+  const read: TreemapLabelText = { source };
   if (source.markup !== 'plain') return read;
   const decoded = decodeEntities(written);
   const { lines } = blockOf(read, font, measurer);
@@ -120,18 +120,15 @@ export function readTreemapLabel(
     lines.length === 0
       ? decoded.trim() === ''
       : only !== undefined && only.style === baseStyle(font) && only.text === decoded.trim();
-  return one && !lines.some((line) => line.some((run) => run.kind === 'box'))
-    ? { ...read, line: decoded }
-    : read;
+  return one ? { ...read, line: decoded } : read;
 }
 
 /** A label's lines and runs in `font`, broken only where it is written to break. */
 export function blockOf(label: TreemapLabelText, font: FontKey, measurer: Measurer): MeasuredLabel {
-  const { source, inline } = label;
+  const { source } = label;
   return layoutLabel(source.text, font, Infinity, measurer, {
     ...source,
     style: baseStyle(font),
-    ...(inline ? { inline } : {}),
   });
 }
 
