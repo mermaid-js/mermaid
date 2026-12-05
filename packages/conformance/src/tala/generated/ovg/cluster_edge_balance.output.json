@@ -1,0 +1,293 @@
+{
+  "nodes": [
+    {
+      "id": 3859557458,
+      "d2id": "c",
+      "width": 114,
+      "height": 126,
+      "topLeft": {
+        "x": 177,
+        "y": 219
+      },
+      "shapeType": ""
+    },
+    {
+      "id": 3826002220,
+      "d2id": "a",
+      "width": 120,
+      "height": 126,
+      "topLeft": {
+        "x": 353,
+        "y": 219
+      },
+      "shapeType": ""
+    },
+    {
+      "id": 3876335077,
+      "d2id": "b",
+      "width": 115,
+      "height": 126,
+      "topLeft": {
+        "x": 0,
+        "y": 219
+      },
+      "shapeType": ""
+    },
+    {
+      "id": 2947802513,
+      "d2id": "Category",
+      "width": 175,
+      "height": 175,
+      "topLeft": {
+        "x": 535,
+        "y": 0
+      },
+      "shapeType": "Circle"
+    },
+    {
+      "id": 1702016080,
+      "d2id": "Cola",
+      "width": 140,
+      "height": 140,
+      "topLeft": {
+        "x": 553,
+        "y": 195
+      },
+      "shapeType": "Circle"
+    },
+    {
+      "id": 10944613,
+      "d2id": "Question",
+      "width": 173,
+      "height": 173,
+      "topLeft": {
+        "x": 536,
+        "y": 355
+      },
+      "shapeType": "Circle"
+    }
+  ],
+  "edges": [
+    {
+      "id": 2116557091,
+      "from": 3859557458,
+      "to": 3826002220,
+      "points": [
+        {
+          "x": 291,
+          "y": 282
+        },
+        {
+          "x": 353,
+          "y": 282
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": ""
+    },
+    {
+      "id": 640998469,
+      "from": 3826002220,
+      "to": 3876335077,
+      "points": [
+        {
+          "x": 413,
+          "y": 345
+        },
+        {
+          "x": 413,
+          "y": 421
+        },
+        {
+          "x": 57,
+          "y": 421
+        },
+        {
+          "x": 57,
+          "y": 345
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": ""
+    },
+    {
+      "id": 493454406,
+      "from": 3876335077,
+      "to": 3859557458,
+      "points": [
+        {
+          "x": 115,
+          "y": 282
+        },
+        {
+          "x": 177,
+          "y": 282
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": ""
+    },
+    {
+      "id": 564174777,
+      "from": 3826002220,
+      "to": 2947802513,
+      "points": [
+        {
+          "x": 473,
+          "y": 311
+        },
+        {
+          "x": 504,
+          "y": 311
+        },
+        {
+          "x": 504,
+          "y": 87
+        },
+        {
+          "x": 535,
+          "y": 87
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4294583807,
+      "from": 3826002220,
+      "to": 1702016080,
+      "points": [
+        {
+          "x": 473,
+          "y": 311
+        },
+        {
+          "x": 504,
+          "y": 311
+        },
+        {
+          "x": 504,
+          "y": 277
+        },
+        {
+          "x": 554,
+          "y": 277
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3828900947,
+      "from": 3826002220,
+      "to": 10944613,
+      "points": [
+        {
+          "x": 473,
+          "y": 311
+        },
+        {
+          "x": 504,
+          "y": 311
+        },
+        {
+          "x": 504,
+          "y": 441
+        },
+        {
+          "x": 536,
+          "y": 441
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 175,
+  "containers": {
+    "0": [
+      3859557458,
+      3826002220,
+      3876335077,
+      2947802513,
+      1702016080,
+      10944613
+    ]
+  },
+  "clusters": {
+    "5361704182646325489": {
+      "Nodes": [
+        2947802513,
+        1702016080,
+        10944613
+      ],
+      "Arrangement": "Column",
+      "DesiredArrangement": "Column",
+      "EdgeAbductions": [
+        {
+          "Edge": 564174777,
+          "OriginallyFromNode": 0,
+          "OriginallyToNode": 2947802513,
+          "CurrentFromNode": 3826002220,
+          "CurrentToNode": 5361704182646325489
+        },
+        {
+          "Edge": 4294583807,
+          "OriginallyFromNode": 0,
+          "OriginallyToNode": 1702016080,
+          "CurrentFromNode": 3826002220,
+          "CurrentToNode": 5361704182646325489
+        },
+        {
+          "Edge": 3828900947,
+          "OriginallyFromNode": 0,
+          "OriginallyToNode": 10944613,
+          "CurrentFromNode": 3826002220,
+          "CurrentToNode": 5361704182646325489
+        }
+      ],
+      "Container": 0,
+      "FixedSize": true,
+      "Padding": 20
+    }
+  },
+  "clusterVessels": {
+    "5361704182646325489": {
+      "id": 5361704182646325489,
+      "width": 175,
+      "height": 565,
+      "topLeft": {
+        "x": 605,
+        "y": -169
+      },
+      "shapeType": ""
+    }
+  },
+  "crossingCost": 205.52980943936515,
+  "turnCost": 159.0990257669732,
+  "nonCenterPortCost": 61.22549999999998
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "tools/check-deps/cli.ts",
+        "tools/pre-push/*cli.ts",
+        "tools/ci/*cli.ts",
+        "tools/workspace/check-generated-cli.ts",
+        "e2e/dom/server.ts",
+        "e2e/dom/page.ts"
+      ],
+      "project": [
+        "tools/**/*.{ts,js}",
+        "e2e/{browser,dev,smoke,dom}/**/*.ts",
+        "e2e/helpers/*.ts",
+        "e2e/platform/*.spec.ts",
+        "e2e/platform/harness/*.ts"
+      ]
+    },
+    "packages/*": {
+      "entry": [
+        "src/index.ts",
+        "src/*/index.ts",
+        "src/cli/*.ts",
+        "src/cli.ts",
+        "src/theme/vocabulary.ts",
+        "src/*/suite.ts",
+        "src/*/tables.ts",
+        "src/*/lexer-capture.ts",
+        "src/*/model-capture.ts",
+        "src/*/layout-capture.ts",
+        "src/*/verdict-capture.ts",
+        "src/*/outline.ts",
+        "src/*/symbols-capture.ts"
+      ],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/shared": {
+      "entry": [
+        "src/*/index.ts",
+        "src/parser/{rule,state,support,tree,table,v12-text,drop,facet,flow,flow-facet}.ts",
+        "src/svg/{arrowheads,document,graph,icons,route,unknown-icon}.ts",
+        "src/text/ellipsis.ts",
+        "src/config/{authored,readers}.ts",
+        "src/testing/*.ts",
+        "src/shapes/{kit,basic,extended}.ts"
+      ],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/mermaid": {
+      "entry": ["src/index.ts", "src/slim.ts", "src/cli.ts", "src/cdn.ts", "src/cdn-loader.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    },
+    "packages/bench": {
+      "entry": ["src/index.ts", "src/cli/*.ts", "src/runner/harness.ts", "src/runner/*-entry.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["mermaid-v12", "mermaid-v12-frozen", "pele", "^@mermaid-js/diagram-"]
+    },
+    "packages/dev": {
+      "entry": [
+        "src/cli/*.ts",
+        "src/smoke/*.ts",
+        "src/browser/*.ts",
+        "src/browser/explorer/app.ts"
+      ],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@fontsource/noto-sans-sc"]
+    },
+    "packages/language-service-codemirror": {
+      "entry": ["src/index.ts", "scripts/generate.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    },
+    "packages/language-service-monaco": {
+      "entry": ["src/index.ts", "scripts/generate.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    },
+    "packages/language-service/examples/*": {
+      "entry": ["src/main.ts", "vite.config.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/language-server/examples/*": {
+      "entry": ["src/extension.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "tools/*": {
+      "entry": ["src/index.ts", "src/cli.ts", "src/*-cli.ts", "src/gen-unicode.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "ignore": [
+    ".claude/**",
+    "tools/**/fixtures/**",
+    "packages/diagram-flowchart/scripts/**",
+    "e2e/global-teardown.ts",
+    "e2e/helpers/coverage.ts",
+    "e2e/rendering/common-tests/**"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "rules": {
+    "exports": "warn",
+    "types": "warn",
+    "nsExports": "warn",
+    "nsTypes": "warn",
+    "enumMembers": "warn",
+    "classMembers": "off",
+    "duplicates": "warn"
+  }
+}

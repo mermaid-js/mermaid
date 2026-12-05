@@ -1,0 +1,191 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "research",
+      "width": 80,
+      "height": 61,
+      "topLeft": {
+        "x": 428,
+        "y": 244
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "lead",
+      "width": 150,
+      "height": 120,
+      "topLeft": {
+        "x": 393,
+        "y": 60
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "check",
+      "width": 167,
+      "height": 167,
+      "topLeft": {
+        "x": 120,
+        "y": 120
+      },
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 4,
+      "d2id": "team",
+      "width": 603,
+      "height": 407,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 36,
+        "Height": 17
+      }
+    },
+    {
+      "id": 5,
+      "d2id": "review",
+      "width": 287,
+      "height": 287,
+      "topLeft": {
+        "x": 60,
+        "y": 60
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 46,
+        "Height": 17
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_lead_web_0",
+      "from": 2,
+      "to": 1,
+      "points": [
+        {
+          "x": 469,
+          "y": 180
+        },
+        {
+          "x": 469,
+          "y": 244
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_summarise_check_0",
+      "from": 1,
+      "to": 3,
+      "points": [
+        {
+          "x": 428,
+          "y": 266
+        },
+        {
+          "x": 225,
+          "y": 266
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_check_lead_0",
+      "from": 3,
+      "to": 2,
+      "points": [
+        {
+          "x": 234,
+          "y": 150
+        },
+        {
+          "x": 393,
+          "y": 150
+        }
+      ],
+      "minWidth": 42,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 32,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "L_check_lead_2",
+      "from": 3,
+      "to": 2,
+      "points": [
+        {
+          "x": 287,
+          "y": 204
+        },
+        {
+          "x": 431,
+          "y": 204
+        },
+        {
+          "x": 431,
+          "y": 180
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 92,
+  "containers": {
+    "0": [
+      4
+    ],
+    "4": [
+      1,
+      2,
+      5
+    ],
+    "5": [
+      3
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 62.373888,
+  "turnCost": 70.5,
+  "nonCenterPortCost": 24.181499999999993
+}

@@ -1,0 +1,11 @@
+---
+description: Three arrows and an open link end on a two-line node (mermaid-js/mermaid#8621).
+config:
+  layout: elk
+---
+flowchart LR
+    A["Web shop"] --> M["Order<br/>queue"]
+    B["Mobile app"] --> M
+    C["Phone desk"] --> M
+    D["Audit log"] --- M
+    M --> X["Fulfil"]

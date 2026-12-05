@@ -1,0 +1,69 @@
+{
+  "name": "@mermaid-js/diagram-railroad",
+  "version": "13.0.0-beta.3",
+  "description": "Railroad diagram plugin for Mermaid (IR, EBNF, ABNF and PEG): parsers, layout, SVG renderer and language facet.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/diagram-railroad"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "mermaid-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
+    },
+    "./language": {
+      "mermaid-source": "./src/language.ts",
+      "types": "./dist/language.d.ts",
+      "default": "./dist/language.js"
+    },
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "port:v12-specs": "tsx scripts/port-v12-specs.ts && prettier --write src/v12-specs"
+  },
+  "peerDependencies": {
+    "@mermaid-js/core": "workspace:*",
+    "@mermaid-js/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@mermaid-js/core": "workspace:^",
+    "@mermaid-js/shared": "workspace:^"
+  },
+  "mermaid": {
+    "plugin": "diagram",
+    "id": "railroad",
+    "types": [
+      "railroad",
+      "railroadEbnf",
+      "railroadAbnf",
+      "railroadPeg"
+    ],
+    "formats": [
+      "svg",
+      "ascii"
+    ],
+    "export": "railroad",
+    "ascii": "./dist/ascii.js",
+    "language": "./dist/language.js"
+  }
+}

@@ -1,0 +1,17 @@
+---
+description: >-
+  with markdownAlwaysOn every label is markdown: a note that starts with "- "
+  is a list item, backticks draw inline code, relation labels read bold and
+  italic, cardinalities stay as written, the written \n breaks the note
+  (#1330), and an unknown entity name stays as written (#763, D561, #1368)
+config:
+  markdownAlwaysOn: true
+---
+classDiagram
+  class A["An **important** class"] {
+    +run() `fast`
+  }
+  class B
+  A "1..*" --> "*" B : uses B *often*
+  note for A "- a note item\nunknown #bogus; stays, #colon; draws"
+  note "`code` in a note"

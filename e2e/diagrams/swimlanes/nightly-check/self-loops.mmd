@@ -1,0 +1,10 @@
+swimlane-beta TB
+  subgraph Loop [Loop lane]
+    a[Retry] -->|again| a
+    b[Poll] --> b
+  end
+  subgraph Next
+    c
+  end
+  a --> c
+  b --> c

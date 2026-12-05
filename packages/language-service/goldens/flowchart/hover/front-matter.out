@@ -1,0 +1,70 @@
+@ 2:3  ti|tle: Hello
+  2:1-2:6 "title"
+  | **title**
+  |
+  | The diagram title, drawn above the diagram.
+@ 4:3  co|nfig:
+  4:1-4:7 "config"
+  | **config**
+  |
+  | Config for this diagram: the keys of `initialize()`, scoped to this diagram.
+@ 5:6  the|me: dark
+  5:3-5:8 "theme"
+  | **theme**
+  |
+  | Theme, the CSS style sheet.
+  | You may also use `themeCSS` to override this value.
+  |
+  | Type: `"default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null"` · Default: `"redux-color"`
+  |
+  | Status: honoured (since 13.0.0). The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning.
+@ 7:9  prim|aryColor: '#fff'
+  none
+@ 9:8  cur|ve: basis
+  9:5-9:10 "curve"
+  | **flowchart.curve**
+  |
+  | How flowchart edges are drawn between their route points (D733).
+  |
+  | Defaults to `rounded`: right angles whose corners are small arcs.
+  | Precedence: a per-edge curve (`curve:` on an edge, `linkStyle …
+  | interpolate`), then this key when set, then the top-level `curve`
+  | when set, then `rounded`. A swimlane diagram reads `swimlane.curve`
+  | first. The top-level `curve` and every `<type>.curve` take these names.
+  |
+  | Type: `"basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded"`
+  |
+  | Status: honoured (since 13.0.0). The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`. The default lives in code, not in the schema (D733), so the resolved config shows no `flowchart.curve` unless it is set, and the top-level `curve` applies where it is not.
+@ 10:13  htmlLabe|ls: true
+  10:5-10:15 "htmlLabels"
+  | **flowchart.htmlLabels**
+  |
+  | **DEPRECATED: Use global `htmlLabels` instead.**
+  |
+  | Flag for setting whether or not a html tag should be used for rendering labels on nodes and edges.
+  | This property is deprecated.
+  | Please use the global `htmlLabels` configuration instead.
+  |
+  | Type: `boolean | null` · Default: `null`
+  |
+  | Status: removed (since 13.0.0). Core draws labels as SVG text only (D5). Replacement: the HTML labels plugin, which reads the key as `html.labels` (D694, D696).
+@ 12:13  mirrorAc|tors: false
+  12:5-12:17 "mirrorActors"
+  | **sequence.mirrorActors**
+  |
+  | Mirror actors under diagram
+  |
+  | Type: `boolean` · Default: `true`
+  |
+  | Status: honoured (since 13.0.0).
+@ 13:12  dompurify|Config: {}
+  13:3-13:18 "dompurifyConfig"
+  | **dompurifyConfig**
+  |
+  | Configuration options to pass to the `dompurify` library.
+  |
+  | Type: `object`
+  |
+  | Status: removed (since 13.0.0). v13 has no HTML sanitizer: output is safe by construction (R-SEC-1). Replacement: none.
+@ 14:7  nope|: 1
+  none
