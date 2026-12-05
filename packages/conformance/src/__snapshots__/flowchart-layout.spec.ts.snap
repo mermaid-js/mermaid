@@ -154,6 +154,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/8292-elk-edge-label-jog.mmd": 0,
   "flowchart/nightly-check/8326-should-merge-repeated-subgraph-id-with-nested-subgraph.mmd": 0,
   "flowchart/nightly-check/8326-should-merge-repeated-subgraph-ids.mmd": 0,
+  "flowchart/nightly-check/8868-elk-model-order-cyclic-subgraph.mmd": 0,
   "flowchart/nightly-check/classic/01-38-should-render-a-flowchart-when-usemaxwidth-is-true-default.mmd": 0,
   "flowchart/nightly-check/classic/02-39-should-render-a-flowchart-when-usemaxwidth-is-false.mmd": 0,
   "flowchart/nightly-check/classic/03-40-should-add-edge-animation.mmd": 0,
