@@ -238,6 +238,19 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['{-: 1}', { '-': 1 }],
     ['[-x, ?x]', ['-x', '?x']],
     ['{a: -x}', { a: '-x' }],
+    // Non-ASCII / non-YAML whitespace is ordinary content, not blanks or indentation (#8986).
+    ['config:\n\u00A0 theme: forest\n', { config: null, '\u00A0 theme': 'forest' }],
+    ['\u00A0a: 1\n', { '\u00A0a': 1 }],
+    ['\u3000a: 1\n', { '\u3000a': 1 }],
+    ['a: \u00A0b\n', { a: '\u00A0b' }],
+    ['a: b\u00A0\n', { a: 'b\u00A0' }],
+    ['a: \u00A01\n', { a: '\u00A01' }],
+    ['a: b\u00A0#c\n', { a: 'b\u00A0#c' }],
+    ['k: |\n  a\n  \u00A0b\n', { k: 'a\n\u00A0b\n' }],
+    ['k: >\n  a\n  \u00A0b\n', { k: 'a \u00A0b\n' }],
+    ['[a,\u00A0b]', ['a', '\u00A0b']],
+    ['{a: \u00A0b}', { a: '\u00A0b' }],
+    ['a: \u2028b\u2029\n', { a: '\u2028b\u2029' }],
   ])('reads %j as js-yaml does', (src, expected) => {
     const r = parseYaml(src);
     expect(r.diagnostics).toEqual([]);
@@ -313,6 +326,7 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     // Only there: an alias or a tag over a block keeps the continuation line's error.
     ['base: *b\n  theme: dark\n', 'bad indentation of a mapping entry', '2:3'],
     ['base: !t\n  theme: dark\n', 'bad indentation of a mapping entry', '2:3'],
+    ['config:\n  a: 1\n\u00A0 bad\n', 'can not read a block mapping entry', '3:1'],
   ])('rejects %j: %s', (src, reason, at) => {
     const r = parseYaml(src);
     expect(r.value).toBeNull();
