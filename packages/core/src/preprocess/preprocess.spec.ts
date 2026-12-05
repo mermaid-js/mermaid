@@ -385,4 +385,18 @@ describe('preprocess: front matter diagnostics are at original positions', () =>
       ['YAML_UNSAFE_KEY', { line: 2, column: 2 }],
     ]);
   });
+
+  it('parses NBSP-indented front matter keys as plain top-level keys without errors (#8986)', () => {
+    const src = '---\nconfig:\n\u00A0 theme: forest\n---\nflowchart TD\n a-->b\n';
+    const r = preprocess(src);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.frontMatter?.config).toBeUndefined();
+    expect(r.frontMatter?.data).toEqual({ config: null, '\u00A0 theme': 'forest' });
+    expect(src.slice(r.bodyStart)).toBe('flowchart TD\n a-->b\n');
+
+    const withBom = `\uFEFF${src}`;
+    const rb = preprocess(withBom);
+    expect(rb.diagnostics).toEqual([]);
+    expect(rb.frontMatter?.data).toEqual({ config: null, '\u00A0 theme': 'forest' });
+  });
 });
