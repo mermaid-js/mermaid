@@ -1,0 +1,10 @@
+@ 4:9  class a.|b hot
+  4:7-4:10 "a.b"
+  | **path** `a.b`
+  |
+  | Value: number.
+@ 5:3  a.|b@{ view: collapsed }
+  5:1-5:4 "a.b"
+  | **path** `a.b`
+  |
+  | Value: number.

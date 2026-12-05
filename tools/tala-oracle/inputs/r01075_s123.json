@@ -1,0 +1,75 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "width": 40,
+      "height": 128,
+      "topLeft": null,
+      "fontSize": null,
+      "shapeType": "Document",
+      "label": { "Text": "n1", "Position": "", "Width": 33, "Height": 21 }
+    },
+    { "id": 2, "width": 51, "height": 50, "topLeft": null, "fontSize": null, "shapeType": "" },
+    {
+      "id": 3,
+      "width": 50,
+      "height": 40,
+      "topLeft": null,
+      "fontSize": null,
+      "shapeType": "Step",
+      "label": { "Text": "n3", "Position": "", "Width": 10, "Height": 21 }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1000,
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 1001,
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    },
+    {
+      "id": 1002,
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 20,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": { "Text": "e2", "Position": "", "Width": 20, "Height": 21 }
+    },
+    {
+      "id": 1003,
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle",
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0
+    }
+  ],
+  "CellSize": 0,
+  "containers": { "0": [1, 2, 3] },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

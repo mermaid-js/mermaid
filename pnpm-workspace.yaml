@@ -1,6 +1,14 @@
 minimumReleaseAge: 4320 # 4320 minutes = 3 days
 packages:
   - 'packages/*'
-  - 'packages/mermaid/src/docs'
-  - 'packages/mermaid/src/vitepress'
-  - 'tests/*'
+  # The documentation site is not built from this workspace yet; its files are kept here
+  # so the content stays with the code.
+  - '!packages/docs'
+  - 'tools/*'
+  - 'packages/language-service/examples/*'
+  - 'packages/language-server/examples/*'
+onlyBuiltDependencies:
+  - esbuild
+
+patchedDependencies:
+  '@changesets/get-github-info@0.7.0': patches/@changesets__get-github-info@0.7.0.patch

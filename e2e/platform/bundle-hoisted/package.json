@@ -1,0 +1,20 @@
+{
+  "name": "platform-bundle-hoisted",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Explicit-registration test app installed with npm (spec #867, D585): npm's hoisted node_modules, the bundle-pages explicit page built with esbuild.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-alpha.0",
+    "@mermaid-js/plugin-interactions": "13.0.0-alpha.0",
+    "mermaid": "13.0.0-alpha.0",
+    "mermaid-fixture-diagram": "1.0.0",
+    "mermaid-fixture-extension": "1.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
