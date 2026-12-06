@@ -12,9 +12,9 @@
     ".": "./src/index.ts"
   },
   "devDependencies": {
-    "@lezer/generator": "1.7.1",
-    "@lezer/highlight": "1.2.1",
-    "@lezer/lr": "1.4.2",
+    "@lezer/generator": "1.7.3",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/lr": "1.4.13",
     "@mermaid-js/core": "workspace:^",
     "@mermaid-js/diagram-agentflow": "workspace:^",
     "@mermaid-js/diagram-block": "workspace:^",
@@ -48,6 +48,6 @@
     "@mermaid-js/diagram-xychart": "workspace:^",
     "@mermaid-js/shared": "workspace:^",
     "vscode-oniguruma": "2.0.1",
-    "vscode-textmate": "9.2.0"
+    "vscode-textmate": "9.2.1"
   }
 }

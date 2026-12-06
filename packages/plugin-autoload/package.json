@@ -21,7 +21,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20.19"
+    "node": ">=20.19.6"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

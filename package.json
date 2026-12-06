@@ -55,9 +55,9 @@
     "@eslint-community/regexpp": "^4.12.1",
     "@eslint/js": "^9.26.0",
     "@playwright/test": "^1.62.1",
-    "@types/estree": "^1.0.9",
+    "@types/estree": "^1.0.11",
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^22.19.21",
+    "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "4.1.12",
     "cspell": "^9.3.2",
     "dotenv": "^17.4.2",
@@ -78,6 +78,6 @@
     "tsx": "^4.20.6",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.38.0",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

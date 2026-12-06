@@ -42,7 +42,7 @@
     "@mermaid-js/core": "workspace:*"
   },
   "dependencies": {
-    "elkjs": "0.12.0"
+    "elkjs": "0.12.2"
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
