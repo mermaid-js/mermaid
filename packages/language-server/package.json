@@ -67,13 +67,13 @@
     "@mermaid-js/diagram-xychart": "workspace:*",
     "@mermaid-js/language-service": "workspace:*",
     "@mermaid-js/plugin-autoload": "workspace:*",
-    "vscode-languageserver": "^11.0.0"
+    "vscode-languageserver": "^11.0.2"
   },
   "devDependencies": {
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@mermaid-js/language-service-codemirror": "workspace:*",
     "mermaid": "workspace:*",
-    "vscode-languageserver-protocol": "3.18.5"
+    "vscode-languageserver-protocol": "3.18.7"
   }
 }
