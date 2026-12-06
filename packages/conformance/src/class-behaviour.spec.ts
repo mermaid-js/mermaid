@@ -280,6 +280,17 @@ describe('class render: review fixes', () => {
     expect(starts[0]![0]).toBe('start');
   });
 
+  it('keeps a comma inside a nested generic in its generic (mermaid-js/mermaid#4937, mermaid-js/mermaid#6388)', async () => {
+    const { tree } = await draw(
+      'classDiagram\nclass A {\n+doSomething() Either~List~Foo~,Pojo~\n+List~List~(int x, int y)~~ test()\n}'
+    );
+    const rows = tree.find((n, t) => (t.getAttr(n, 'class') ?? '').startsWith('member'));
+    expect(rows.map((r) => textIn(tree, r))).toEqual([
+      '+doSomething() : Either<List<Foo>,Pojo>',
+      '+List<List<(int x, int y)>> test()',
+    ]);
+  });
+
   it('checks each classDef declaration once', async () => {
     const { warnings, tree } = await draw(
       'classDiagram\nclass A:::hot\nclass B\nclassDef hot fill:#f00,stroke:url(x)\ncssClass "B" hot'
