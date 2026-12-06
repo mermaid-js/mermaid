@@ -78,6 +78,7 @@ exports[`layered over parser-produced state graphs > lays out every corpus graph
   "e2e/diagrams/state-diagram-v2/nightly-check/dark-theme.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/default-theme.mmd": 0,
+  "e2e/diagrams/state-diagram-v2/nightly-check/elk/8706-elk-self-loop-labels.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-composite-entry-default-centering.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-notes-keep-their-layout.mmd": 0,
   "e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-start-end-edge-centering.mmd": 0,

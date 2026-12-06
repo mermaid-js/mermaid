@@ -960,7 +960,12 @@ function crowding(graph: LayoutGraph, built: Built): Pinned {
   for (const n of graph.nodes) {
     const laid = built.nodes.get(n.id)!;
     if (laid.ports?.length) skip.add(n.id);
-    boxes.set(n.id, { x: laid.x ?? 0, y: laid.y ?? 0, width: n.width, height: n.height });
+    boxes.set(n.id, {
+      x: laid.x ?? 0,
+      y: laid.y ?? 0,
+      width: laid.width ?? n.width,
+      height: laid.height ?? n.height,
+    });
   }
   const routes = new Map<string, Point[]>();
   for (const e of graph.edges) {
