@@ -21,7 +21,7 @@ import {
 } from '../parser-kit/char-codes.ts';
 import { lineEnd } from '../parser-kit/scanner.ts';
 
-const RE_KEY_START = /[\s#:,[\]{}&*!|>'"%@`]/;
+const RE_KEY_START = /[ \t\r\n#:,[\]{}&*!|>'"%@`]/;
 
 export function isSpaceOrBreak(ch: string | undefined): boolean {
   return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
@@ -193,7 +193,45 @@ export function nonPrintable(src: string, start: number, end: number): number {
 }
 
 export function leading(s: string): number {
-  return s.length - s.trimStart().length;
+  let i = 0;
+  while (i < s.length) {
+    const c = s.charCodeAt(i);
+    if (c !== SPACE && c !== TAB) break;
+    i++;
+  }
+  return i;
+}
+
+const isYamlBlankCode = (c: number): boolean => c === SPACE || c === TAB || c === CR || c === LF;
+
+/** Trim only YAML blanks/line breaks (`' '`, `'\t'`, `'\r'`, `'\n'`), leaving U+00A0/U+3000 as content. */
+export function trimYamlStart(s: string): string {
+  const len = s.length;
+  if (len === 0 || !isYamlBlankCode(s.charCodeAt(0))) return s;
+  let start = 1;
+  while (start < len && isYamlBlankCode(s.charCodeAt(start))) start++;
+  return s.slice(start);
+}
+
+export function trimYamlEnd(s: string): string {
+  const len = s.length;
+  if (len === 0 || !isYamlBlankCode(s.charCodeAt(len - 1))) return s;
+  let end = len - 1;
+  while (end > 0 && isYamlBlankCode(s.charCodeAt(end - 1))) end--;
+  return s.slice(0, end);
+}
+
+export function trimYaml(s: string): string {
+  const len = s.length;
+  if (len === 0) return s;
+  const trimL = isYamlBlankCode(s.charCodeAt(0));
+  const trimR = isYamlBlankCode(s.charCodeAt(len - 1));
+  if (!trimL && !trimR) return s;
+  let start = trimL ? 1 : 0;
+  while (start < len && isYamlBlankCode(s.charCodeAt(start))) start++;
+  let end = trimR ? len - 1 : len;
+  while (end > start && isYamlBlankCode(s.charCodeAt(end - 1))) end--;
+  return s.slice(start, end);
 }
 
 /**
@@ -222,7 +260,7 @@ export function flowResync(s: string, pos: number, limit: number, start: number)
     if (c === '"' || c === "'") {
       const end = quotedEnd(s, pos, limit);
       if (end !== -1) pos = end - 1;
-    } else if (c === '#' && (pos === start || /\s/.test(s[pos - 1] ?? ''))) {
+    } else if (c === '#' && (pos === start || isSpaceOrBreak(s[pos - 1]))) {
       pos = Math.min(lineEnd(s, pos), limit) - 1;
     } else if (c === '{' || c === '[') {
       depth++;
