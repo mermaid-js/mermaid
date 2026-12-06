@@ -38,7 +38,7 @@ import { blockGateCorpus, VARIANTS } from './corpus.ts';
  *
  * Empty-image tokens are not excluded: `EOF` (`<<EOF>>`, zero-width), and the empty `STR`,
  * `CLASSDEF_STYLEOPTS`, `STYLECLASS`, `STYLE_DEFINITION_DATA` and accessibility values a
- * `[^"]*`, `[^\n]*` or `[^}]*` rule matches before a line break or at the end, are v13 tokens
+ * `[^\"]*`, `[^\n]*` or `[^}]*` rule matches before a line break or at the end, are v13 tokens
  * too. A stream that ends in any other state has no `EOF`: jison ends it with `$end` alone.
  */
 // None: the unclosed `%%{` directive of the cases is compared too, as core gives it the span
@@ -106,7 +106,7 @@ describe('block lexer parity with mermaid@12 (jison)', () => {
     expect(excluded).toEqual([]);
     // Every e2e fixture, harvested spec and syntax-page string and case reaches the lexer (the
     // case with an upper-case header aside).
-    expect(e2e).toBe(96);
+    expect(e2e).toBe(97);
     expect(specs).toBe(62);
     expect(cases).toBe(180);
     // The only sources v12 does not lex: the upper-case header and its variants (the detector

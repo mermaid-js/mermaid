@@ -14,6 +14,10 @@
   nothing for it.
 - **A leaf later opened as `block:a … end`** (D442) keeps its place and holds the children.
   v12 lost the children.
+- **Reused ids in groups** (#5588): the same ids placed in two groups are distinct blocks,
+  so each group renders its own. v12 merged the second group's ids into the first, so the
+  second group rendered empty. An edge end, a `class` or a `style` still names the first
+  block of that id, and so does an edge, which resolves to the first block by id.
 - **A composite opened a second time** keeps both bodies: the second adds to the first. v12 lost
   the second body's new blocks. Pending a D-id (D440).
 - **A chain in a composite header**, `block:a --> b … end`: the composite is `a`, and the edge

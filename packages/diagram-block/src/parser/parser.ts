@@ -315,6 +315,15 @@ class BlockParser {
     return tokenRange(this.c.tokens, j);
   }
 
+  /**
+   * End of token `j`'s range, or `fallback` when `j` holds no text: a rest token after a
+   * removed span (a directive) maps its empty range past the span, so the statement would
+   * end at the directive's end instead of its last character.
+   */
+  private endOf(j: number, fallback: number): number {
+    return this.raw(j).trim() === '' ? fallback : this.range(j).end;
+  }
+
   /** Token `j`'s range, and whether the source there is `text` (so offsets into it map 1:1). */
   private sourceOf(j: number, text: string): TokenSource {
     const range = this.range(j);
@@ -736,7 +745,14 @@ class BlockParser {
    */
   private applyChain({ first, span, links }: Chain, frame: Frame): void {
     const width = span === undefined ? undefined : this.builder.span(span.value, span.range);
-    this.mention(first, frame, links.length === 0 ? width : undefined, span?.value);
+    // A chain of one is a placement; a chain with links only references its blocks (#5588).
+    this.mention(
+      first,
+      frame,
+      links.length === 0 ? width : undefined,
+      span?.value,
+      links.length === 0
+    );
     this.links(first, links, frame);
   }
 
@@ -755,7 +771,8 @@ class BlockParser {
     parts: NodeParts,
     frame: Frame,
     span: number | undefined,
-    written: number | undefined
+    written: number | undefined,
+    placement = false
   ): void {
     const { name } = parts;
     const nameRange = this.range(parts.nameAt);
@@ -768,10 +785,15 @@ class BlockParser {
     if (parts.directions) node.directions = parts.directions;
     frame.ast.push(node);
     const place = { into: frame.into, range: parts.range };
-    this.builder.mention(BlockParser.asMention(id, parts, span), place);
+    this.builder.mention(BlockParser.asMention(id, parts, span, placement), place);
   }
 
-  private static asMention(ast: string, parts: NodeParts, span: number | undefined): Mention {
+  private static asMention(
+    ast: string,
+    parts: NodeParts,
+    span: number | undefined,
+    placement = false
+  ): Mention {
     return {
       ast,
       id: parts.name,
@@ -780,6 +802,7 @@ class BlockParser {
       ...(parts.markdown ? { markdown: parts.markdown } : {}),
       span,
       directions: parts.directions,
+      ...(placement ? { placement: true as const } : {}),
     };
   }
 
@@ -921,7 +944,10 @@ class BlockParser {
     const nameRange = BlockParser.rangeIn(this.sourceOf(idTok, idText), at, name.length);
     const { id, n } = this.ids.next('classDef', esc(name));
     this.st.symbol(name, 'class', nameRange, n === 1 ? 'def' : 'ref');
-    const range = { start: this.range(start).start, end: this.range(cssTok).end };
+    const range = {
+      start: this.range(start).start,
+      end: this.endOf(cssTok, this.range(idTok).end),
+    };
     this.frame.ast.push({ id, type: 'ClassDef', range, name, nameRange, css });
     this.builder.classDef(name, css);
   }
@@ -957,7 +983,10 @@ class BlockParser {
     const text = this.raw(nameTok);
     const className = text.trim();
     const targets = this.targets(idsTok);
-    const range = { start: this.range(start).start, end: this.range(nameTok).end };
+    const range = {
+      start: this.range(start).start,
+      end: this.endOf(nameTok, this.range(idsTok).end),
+    };
     const id = this.st.ids.statement('class');
     this.frame.ast.push({ id, type: 'Class', range, targets, className });
     for (const t of targets) this.st.symbol(t.name, 'block', t.range, 'ref');
@@ -979,7 +1008,10 @@ class BlockParser {
     const dataTok = c.next();
     const styles = this.raw(dataTok).trim();
     const targets = this.targets(idsTok);
-    const range = { start: this.range(start).start, end: this.range(dataTok).end };
+    const range = {
+      start: this.range(start).start,
+      end: this.endOf(dataTok, this.range(idsTok).end),
+    };
     const id = this.st.ids.statement('style');
     this.frame.ast.push({ id, type: 'Style', range, targets, styles });
     for (const t of targets) this.st.symbol(t.name, 'block', t.range, 'ref');
