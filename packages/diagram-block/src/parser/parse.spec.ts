@@ -41,7 +41,7 @@ describe('block parser: v12 model', () => {
   });
 
   it('merges repeats: first position and span, later type and label', () => {
-    const { model } = parse('a["x"]:2 b\n a\n a("y")');
+    const { model } = parse('a["x"]:2 b\na\na("y")');
     expect(tree(model.blocks)).toBe('a b');
     expect(model.blocks[0]).toMatchObject({ type: 'round', label: 'y', span: 2 });
   });
@@ -52,7 +52,7 @@ describe('block parser: v12 model', () => {
 
   it('reads composites, columns and generated ids in source order', () => {
     const { model } = parse(
-      'columns 2\n block\n  columns auto\n  a\n end\n space:2\n block:g["G"]:2\n  b\n end'
+      'columns 2\nblock\ncolumns auto\na\nend\nspace:2\nblock:g["G"]:2\nb\nend'
     );
     expect(tree(model.blocks)).toBe('id-1{a} id-2 g{b}');
     expect(model.columns).toBe(2);
@@ -67,13 +67,13 @@ describe('block parser: v12 model', () => {
   });
 
   it('numbers composites outer first (v12 colorIndex)', () => {
-    const { model } = parse('block:o\n block:i\n a\n end\n end\n block:s\n b\n end');
+    const { model } = parse('block:o\nblock:i\na\nend\nend\nblock:s\nb\nend');
     const slot = (id: string) => byId(model.blocks, id)?.colorIndex;
     expect([slot('o'), slot('i'), slot('s'), slot('a')]).toEqual([0, 1, 2, undefined]);
   });
 
   it('reads edges as v12: ids, arrowheads, thickness, pattern, labels', () => {
-    const { model } = parse('a --> b\n a ==> b\n a -.- b\n x--o b\n a <--> b\n a -- "l" --x b');
+    const { model } = parse('a --> b\na ==> b\na -.- b\nx--o b\na <--> b\na -- "l" --x b');
     expect(
       model.edges.map((e) => [
         e.id,
@@ -94,14 +94,14 @@ describe('block parser: v12 model', () => {
   });
 
   it('reads classDef as v12 addStyleClass', () => {
-    const { model } = parse('classDef c color:red, fill:blue;stroke:x\n classDef c x:y');
+    const { model } = parse('classDef c color:red, fill:blue;stroke:x\nclassDef c x:y');
     expect(model.classDefs).toEqual([
       { id: 'c', styles: ['color:red', 'fill:bluestroke:x', 'x:y'], textStyles: ['fill:red'] },
     ]);
   });
 
   it('applies classes in order, one string per statement', () => {
-    const { model } = parse('a b\n class a,b foo\n class a bar baz');
+    const { model } = parse('a b\nclass a,b foo\nclass a bar baz');
     expect(model.blocks.map((b) => b.classes)).toEqual([['foo', 'bar baz'], ['foo']]);
   });
 
@@ -109,7 +109,7 @@ describe('block parser: v12 model', () => {
     for (const body of [
       '',
       'end',
-      'block:g\n end',
+      'block:g\nend',
       'classDef DEFAULT fill:red',
       'a --> b:2',
       'a[x]',
@@ -128,12 +128,12 @@ describe('block parser: D442 fixes', () => {
   });
 
   it('class before a declaration applies, and the block is drawn', () => {
-    const { model } = parse('class a hot\n a');
+    const { model } = parse('class a hot\na');
     expect(model.blocks[0]).toMatchObject({ id: 'a', classes: ['hot'] });
   });
 
   it('class a, b trims its ids', () => {
-    expect(parse('a b\n class a, b hot').model.blocks.map((b) => b.classes)).toEqual([
+    expect(parse('a b\nclass a, b hot').model.blocks.map((b) => b.classes)).toEqual([
       ['hot'],
       ['hot'],
     ]);
@@ -144,28 +144,68 @@ describe('block parser: D442 fixes', () => {
   });
 
   it('a leaf later opened as a composite keeps its place and adopts the children', () => {
-    const { model } = parse('a b\n block:a\n c\n end');
+    const { model } = parse('a b\nblock:a\nc\nend');
     expect(tree(model.blocks)).toBe('a{c} b');
     expect(model.blocks[0]).toMatchObject({ type: 'composite', label: '', colorIndex: 0 });
   });
 
   it('a composite opened twice keeps both bodies (GAPS #554)', () => {
-    expect(tree(parse('block:g\n a\n end\n block:g\n b\n end').model.blocks)).toBe('g{a b}');
+    expect(tree(parse('block:g\na\nend\nblock:g\nb\nend').model.blocks)).toBe('g{a b}');
   });
 
   it('a header chain: the composite is the first node, the rest sits next to it (GAPS #554)', () => {
-    const { model } = parse('block:a --> b\n c\n end');
+    const { model } = parse('block:a --> b\nc\nend');
     expect(tree(model.blocks)).toBe('a{c} b');
     expect(model.edges.map((e) => e.id)).toEqual(['1-a-b']);
   });
 
   it('a header chain: the AST puts the edge and the block where the model does', () => {
-    const { ast } = parse('block:a --> b\n c\n end');
+    const { ast } = parse('block:a --> b\nc\nend');
     expect(ast.children.map((n) => n.id)).toEqual(['block:a', 'edge:a->b', 'block:b']);
     const composite = ast.children[0];
     expect(composite?.type === 'Composite' && composite.children.map((n) => n.id)).toEqual([
       'block:c',
     ]);
+  });
+});
+
+describe('block parser: reused ids in groups (#5588)', () => {
+  it('renders the same ids in two groups independently', () => {
+    const { model } = parse(
+      'columns 12\nspace:3\nid1("router"):1\nblock:router:5\ncolumns 6\n1 2 3 4 5 6\nend\nspace:3\nspace 12\nid3("wireless ap"):1\nblock:ap:5\ncolumns 6\n1 2 3 4 5 6\nend'
+    );
+    expect(tree(model.blocks)).toBe(
+      'id-1 id1 router{1 2 3 4 5 6} id-2 id-3 12 id3 ap{1 2 3 4 5 6}'
+    );
+  });
+
+  it('a repeat in the same group still merges', () => {
+    const { model } = parse('block:g\n1 2\n1("one")\nend');
+    expect(tree(model.blocks)).toBe('g{1 2}');
+    expect(model.blocks[0]?.children[0]).toMatchObject({ id: '1', label: 'one' });
+  });
+
+  it('each group keeps its own label for a reused id', () => {
+    const { model } = parse('block:g\n1("one")\nend\nblock:h\n1("uno")\nend');
+    expect(byId(model.blocks, '1')?.label).toBe('one');
+    expect(model.blocks[1]?.children[0]).toMatchObject({ id: '1', label: 'uno' });
+  });
+
+  it('an edge end still names the first block of the id', () => {
+    const { model } = parse('block:g\na\nend\na --> b');
+    expect(tree(model.blocks)).toBe('g{a} b');
+    expect(model.edges.map((e) => [e.start, e.end])).toEqual([['a', 'b']]);
+  });
+
+  it('a placement at the top level after a group is a distinct block', () => {
+    const { model } = parse('block:g\na\nend\na');
+    expect(tree(model.blocks)).toBe('g{a} a');
+  });
+
+  it('class still applies to the first block of the id', () => {
+    const { model } = parse('block:g\na\nend\nblock:h\na\nend\nclass a hot');
+    expect(model.blocks[0]?.children[0]?.classes).toEqual(['hot']);
+    expect(model.blocks[1]?.children[0]?.classes).toEqual([]);
   });
 });
 
@@ -193,11 +233,11 @@ function modelParents(blocks: readonly Block[], parent: string, out = new Map<st
 
 describe('block parser: AST and model agree', () => {
   it.each([
-    ['blocks and edges', 'a --> b\n c a'],
-    ['nested composites', 'block:g\n a\n block\n b --> c\n end\n end\n d'],
-    ['a header chain', 'block:a --> b -- "l" --> c\n d\n end\n e'],
-    ['spaces', 'space:2\n block\n space\n end'],
-    ['a leaf opened later as a composite', 'a\n block:a\n b\n end'],
+    ['blocks and edges', 'a --> b\nc a'],
+    ['nested composites', 'block:g\na\nblock\nb --> c\nend\nend\nd'],
+    ['a header chain', 'block:a --> b -- "l" --> c\nd\nend\ne'],
+    ['spaces', 'space:2\nblock\nspace\nend'],
+    ['a leaf opened later as a composite', 'a\nblock:a\nb\nend'],
   ])('%s: each block sits under the composite its AST node sits in', (_name, body) => {
     const { ast, model } = parse(body);
     const inAst = astParents(ast.children, 'doc');
@@ -212,24 +252,32 @@ describe('block parser: AST and model agree', () => {
 
 describe('block parser: D443 style', () => {
   it('applies after every statement, to several ids, last one winning', () => {
-    const { model, diagnostics } = parse('style a,b fill:red, stroke:blue\n a b\n style b color:x');
+    const { model, diagnostics } = parse('style a,b fill:red, stroke:blue\na b\nstyle b color:x');
     expect(model.blocks.map((b) => b.styles)).toEqual([['fill:red', ' stroke:blue'], ['color:x']]);
     expect(diagnostics).toEqual([]);
   });
 
   it('warns once, listing the ids that never appear', () => {
-    const { diagnostics } = parse('a\n style x fill:red\n style y,a fill:red\n style x fill:red');
+    const { diagnostics } = parse('a\nstyle x fill:red\nstyle y,a fill:red\nstyle x fill:red');
     expect(diagnostics.map((d) => [d.severity, d.code])).toEqual([
       ['warning', BLOCK_STYLE_UNKNOWN],
     ]);
     expect(diagnostics[0]?.message).toContain('`x` and `y`');
     expect(diagnostics[0]?.related).toHaveLength(2);
   });
+
+  it('ends a style with no styles at its ids, not at a trailing directive', () => {
+    const { ast, diagnostics } = parse('a\nstyle a%%{init: {}}%%');
+    expect(diagnostics).toEqual([]);
+    const style = ast.children.find((n) => n.type === 'Style');
+    expect(style?.range).toEqual({ start: 9, end: 16 });
+    expect(style).toMatchObject({ styles: '' });
+  });
 });
 
 describe('block parser: D445 sizes', () => {
   it('columns 0 is auto and :0 is 1, with one warning', () => {
-    const { model, diagnostics } = parse('columns 0\n a:0 b:0');
+    const { model, diagnostics } = parse('columns 0\na:0 b:0');
     expect(model.columns).toBe(-1);
     expect(model.blocks.map((b) => b.span)).toEqual([1, 1]);
     expect(diagnostics.map((d) => d.code)).toEqual([BLOCK_SIZE_INVALID]);
@@ -237,7 +285,7 @@ describe('block parser: D445 sizes', () => {
   });
 
   it('caps spans and spaces, with one warning', () => {
-    const { model, diagnostics } = parse(`a:99999999999999999999\n space:${MAX_SPACE_CELLS + 1}`);
+    const { model, diagnostics } = parse(`a:99999999999999999999\nspace:${MAX_SPACE_CELLS + 1}`);
     expect(model.blocks[0]?.span).toBe(MAX_SPAN);
     expect(model.blocks[1]?.cells).toBe(MAX_SPACE_CELLS);
     expect(diagnostics.map((d) => d.code)).toEqual([BLOCK_TRUNCATED]);
@@ -258,7 +306,7 @@ describe('block parser: D445 sizes', () => {
 describe('block parser: AST, symbols and statements (D448)', () => {
   const src =
     B +
-    'a --> b\n a --> b\n block:g\n space\n end\n block\n b\n end\n classDef c x:y\n class a c\n style b x:y\n columns 2';
+    'a --> b\na --> b\nblock:g\nspace\nend\nblock\nb\nend\nclassDef c x:y\nclass a c\nstyle b x:y\ncolumns 2';
   const r = parseBlock(src);
 
   it('gives every statement a semantic id', () => {
