@@ -7,7 +7,11 @@
  *   composite header or an edge end); a later mention merges into it, as v12's DB did: a type
  *   other than `na` replaces the type, a label other than the id replaces the label, and the
  *   span, directions and position stay the first's. A later `block:id … end` makes the block a
- *   composite and appends its children to the block's (D442; v12 dropped them);
+ *   composite and appends its children to the block's (D442; v12 dropped them). One exception
+ *   (#5588): a placement — a statement of its own, not an edge end — in another composite
+ *   from the block's first placement is a distinct block there, so the same ids reused in
+ *   two groups render in both; an edge end, a `class` or a `style` still names the first
+ *   block of that id, and so does an edge, which resolves to the first block by id;
  * - an `a --> b --> c` chain declares `a`, `b` and `c` and draws both edges (D442); as in v12,
  *   the span written after a chain's first node is dropped (`a:2 --> b` spans 1);
  * - `class` applies to an id declared later too (D442), and its id list is trimmed; `style`
