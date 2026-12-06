@@ -43,6 +43,7 @@ jsfiddle
 jsonschema
 katex
 khroma
+knovum
 langium
 Lezer
 libavoid
