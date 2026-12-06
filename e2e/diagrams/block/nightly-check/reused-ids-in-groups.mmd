@@ -1,0 +1,21 @@
+---
+description: >-
+  The same ids reused in two groups render in both groups (#5588).
+  mermaid@12 merged the second group's ids into the first, so the
+  second group rendered empty.
+---
+block-beta
+  columns 12
+    space:3
+    id1("router"):1
+    block:router:5
+      columns 6
+      1 2 3 4 5 6
+    end
+    space:3
+    space 12
+    id3("wireless ap"):1
+    block:ap:5
+      columns 6
+      1 2 3 4 5 6
+    end
