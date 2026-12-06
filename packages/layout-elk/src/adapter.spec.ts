@@ -425,7 +425,9 @@ const fixture = (path: string): string =>
   );
 
 /** Renders `source` with the package registered; the graph ELK got and the model it gave. */
-async function laidOut(source: string): Promise<{ graph: LayoutGraph; model: LayoutModel }> {
+async function laidOut(
+  source: string
+): Promise<{ graph: LayoutGraph; model: LayoutModel; svg: string }> {
   const laid: { graph: LayoutGraph; model: LayoutModel }[] = [];
   const m = createMermaid();
   m.initialize({ deterministic: true });
@@ -442,9 +444,9 @@ async function laidOut(source: string): Promise<{ graph: LayoutGraph; model: Lay
       },
     }))
   );
-  await m.render('d', source);
+  const { svg } = await m.render('d', source);
   expect(laid).toHaveLength(1);
-  return laid[0]!;
+  return { ...laid[0]!, svg };
 }
 
 /** How far `p` lies out from `side` of box `b`, and where it lies along that side. */
@@ -547,6 +549,24 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
     expect(inner!.label!.along[0]).toBeGreaterThan(outerLegs[0]!);
     expect(inner!.label!.along[1]).toBeLessThan(outerLegs[1]!);
     expect(inner!.label!.out[1]).toBeLessThan(Math.min(...outer!.reach));
+  });
+
+  it('keeps self-loop ends on the expanded frame of a folded block (#8706)', async () => {
+    const { model, svg } = await laidOut(`---
+config:
+  layout: elk
+---
+stateDiagram-v2
+  direction LR
+  login@{ view: collapsed }
+  mermaid login["Login"] {
+    sequenceDiagram
+      U->>S: token
+  }
+  login --> login: request another authentication token
+  login --> login: retry authentication with credentials`);
+    const frame = /data-id="login"[^>]*>[\s\S]*?<rect\b[^>]*? width="([^"]+)"/.exec(svg);
+    expect(Number(frame?.[1])).toBeCloseTo(model.nodes.get('login')!.width, 1);
   });
 
   it('uses the enclosing group’s direction to make room for self-loop labels (#8706)', async () => {

@@ -504,7 +504,7 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
       'stroke-width': paint.strokeWidth,
       ...view.style.shape,
     };
-    const size = { width: view.w, height: view.h };
+    const size = grownBox({ width: view.w, height: view.h }, box);
     if (view.block === 'folded') {
       const fold = view.fold!;
       const marks = { frame, mark: frame.stroke ?? paint.border, ...paint.folded! };
