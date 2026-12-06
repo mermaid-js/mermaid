@@ -83,6 +83,18 @@ does it for that type alone.
 
 ## Syntax
 
+### Title
+
+Add a title above the diagram with the `title` keyword. Both `title: Diagram Title` and
+`title Diagram Title` are supported.
+
+```mermaid-example
+sequenceDiagram
+    title: Diagram Title
+    Alice->>+John: Hello John, how are you?
+    John-->>-Alice: Great!
+```
+
 ### Participants
 
 The participants can be defined implicitly as in the first example on this page. The participants or actors are
