@@ -533,6 +533,38 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
     expect(overlaps(label.out, marks.out) && overlaps(label.along, marks.along)).toBe(false);
   });
 
+  it.each(['TB', 'LR'])('clears nested state self-loop labels in %s (#8706)', async (direction) => {
+    const source = fixture('state-diagram-v2/nightly-check/elk/8706-elk-self-loop-labels');
+    const diagram = source.replace('stateDiagram-v2', `stateDiagram-v2\n  direction ${direction}`);
+    const loops = selfLoops(await laidOut(diagram));
+    expect(loops).toHaveLength(2);
+    const [inner, outer] = loops.sort((a, b) => a.reach[0]! - b.reach[0]!);
+    expect(inner!.side).toBe(outer!.side);
+    expect(inner!.same && outer!.same).toBe(true);
+    expect(inner!.ends[0]!.along).not.toBeCloseTo(inner!.ends[1]!.along);
+    const outerLegs = outer!.ends.map((p) => p.along).sort((a, b) => a - b);
+    // The inner label lies between the outer legs and before its far bend.
+    expect(inner!.label!.along[0]).toBeGreaterThan(outerLegs[0]!);
+    expect(inner!.label!.along[1]).toBeLessThan(outerLegs[1]!);
+    expect(inner!.label!.out[1]).toBeLessThan(Math.min(...outer!.reach));
+  });
+
+  it('uses the enclosing group’s direction to make room for self-loop labels (#8706)', async () => {
+    const source = fixture('state-diagram-v2/nightly-check/elk/8706-elk-self-loop-labels');
+    const [header, body] = source.split('stateDiagram-v2\n');
+    const inner = body!.trimEnd().replace(/^/gm, '  ');
+    const laid = await laidOut(
+      `${header}stateDiagram-v2\n  state Outer {\n    direction LR\n${inner}\n  }`
+    );
+    const loops = selfLoops(laid).sort((a, b) => a.reach[0]! - b.reach[0]!);
+    expect(loops.map((l) => l.side)).toEqual(['top', 'top']);
+    const [inside, outside] = loops;
+    const [lo, hi] = outside!.ends.map((p) => p.along).sort((a, b) => a - b);
+    expect(inside!.label!.along[0]).toBeGreaterThan(lo!);
+    expect(inside!.label!.along[1]).toBeLessThan(hi!);
+    expect(inside!.label!.out[1]).toBeLessThan(Math.min(...outside!.reach));
+  });
+
   it('sets nothing on a graph with no self-loop', () => {
     const built = toElkGraph(grouped(), 'layered');
     for (const n of built.nodes.values()) {
