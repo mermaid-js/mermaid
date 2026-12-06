@@ -45,6 +45,7 @@ e2e/diagrams/block/nightly-check/reused-ids-in-groups.mmd 1 c8c8b1a74c27771f
 e2e/diagrams/block/nightly-check/root-as-a-block-id.mmd 1 c945a707b8987773
 e2e/diagrams/block/nightly-check/shapes-cylinder-and-double-circle.mmd 1 a6af03960b2ac61b
 e2e/diagrams/block/nightly-check/should-align-block-widths-and-handle-columns-statement-in-sub-blocks.mmd 1 bd8cde16d603417c
+e2e/diagrams/block/nightly-check/should-align-block-widths-and-handle-columns-statements-in-deeper-sub-blocks-then-1-level.mmd 1 bfd1d8a442a315ab
 e2e/diagrams/block/nightly-check/should-calculate-the-block-widths.mmd 1 39a8ee66d452f39e
 e2e/diagrams/block/nightly-check/should-handle-block-arrows-and-spece-statements.mmd 1 dfb75aba5274b069
 e2e/diagrams/block/nightly-check/should-handle-block-arrows-in-different-directions.mmd 1 22d9548415a2732c
@@ -57,7 +58,7 @@ e2e/diagrams/block/nightly-check/should-render-all-arrow-types-in-9-columns-grid
 e2e/diagrams/block/nightly-check/should-style-statements-and-class-statements.mmd 1 9b2cc864fdfa860c
 e2e/diagrams/block/nightly-check/sizing-it-should-be-possible-to-make-a-block-wider.mmd 1 eeb07510e0f20d04
 e2e/diagrams/block/nightly-check/sizing-it-should-be-possible-to-make-a-composite-block-wider.mmd 1 fd1f1ca33ca2651f
-e2e/diagrams/block/nightly-check/span-over-the-cap-is-cut.mmd 1 1f9fbdfbb9518274f
+e2e/diagrams/block/nightly-check/span-over-the-cap-is-cut.mmd 1 f9fbdfbb9518274f
 e2e/diagrams/block/nightly-check/span-zero-reads-as-one.mmd 1 08e8c17e110cd4cd
 e2e/diagrams/block/nightly-check/style-before-declaration-and-several-ids.mmd 1 1b4c6e36bd53be8e
 e2e/diagrams/block/nightly-check/width-alignment-blocks-should-be-equal-in-width.mmd 1 38e95c98acd0bad7
