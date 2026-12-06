@@ -153,12 +153,13 @@ function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView[
 }
 
 function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
-  if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
+  if (!box || view.group || view.vertex?.img || view.vertex?.icon) return view;
   // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box. The
   // sizes first: most boxes are as measured, and the shape is looked up by name.
   if ((box.width <= view.w && box.height <= view.h) || isSymbol(view.shape)) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
+  if (view.block) return { ...view, w, h, dy: view.dy - (h - view.h) / 2 };
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
 }
 
@@ -687,13 +688,14 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   if (tip) textElement(w, 'title', tip);
   const href = nodeHref(scene, v);
   if (href) w.open('a', { href, target: checkLinkTarget(v?.linkTarget, warn) });
+  const drawn = drawnView(view, box, scene.flow.pads);
   if (block === 'folded') {
-    drawFoldedNode(scene, view);
+    drawFoldedNode(scene, drawn);
     if (href) w.close();
     w.close();
     return;
   }
-  drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
+  drawNodeBody(scene, drawn, nodeAttrs(paint, view, slot));
   const fill = view.style.shape.fill;
   const ink =
     fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block
@@ -702,8 +704,8 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   // No attributes at all writes the same label as `{ fill: undefined }`.
   w.label(
     view.label,
-    view.dx,
-    view.dy,
+    drawn.dx,
+    drawn.dy,
     ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
   );
   if (href) w.close();

@@ -551,22 +551,36 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
     expect(inner!.label!.out[1]).toBeLessThan(Math.min(...outer!.reach));
   });
 
-  it('keeps self-loop ends on the expanded frame of a folded block (#8706)', async () => {
-    const { model, svg } = await laidOut(`---
+  it.each([
+    ['stateDiagram-v2\n  direction LR', 'collapsed', '--> login: LABEL'],
+    ['flowchart LR', 'collapsed', '---|LABEL| login'],
+    ['flowchart LR', 'expanded', '---|LABEL| login'],
+  ])('keeps self-loop ends on the %s %s block frame (#8706)', async (diagram, mode, edge) => {
+    const loop = (label: string) => 'login ' + edge.replace('LABEL', label);
+    const laid = await laidOut(`---
 config:
   layout: elk
 ---
-stateDiagram-v2
-  direction LR
-  login@{ view: collapsed }
+${diagram}
+  ${mode === 'collapsed' ? 'login@{ view: collapsed }' : ''}
   mermaid login["Login"] {
-    sequenceDiagram
-      U->>S: token
+    stateDiagram-v2
+      A
   }
-  login --> login: request another authentication token
-  login --> login: retry authentication with credentials`);
-    const frame = /data-id="login"[^>]*>[\s\S]*?<rect\b[^>]*? width="([^"]+)"/.exec(svg);
-    expect(Number(frame?.[1])).toBeCloseTo(model.nodes.get('login')!.width, 1);
+  ${loop('request another authentication token')}
+  ${loop('retry authentication with credentials')}`);
+    const frame = /data-id="login"[^>]*>[\s\S]*?<rect\b[^>]*? width="([^"]+)"/.exec(laid.svg);
+    const width = Number(frame?.[1]);
+    const box = laid.model.nodes.get('login')!;
+    expect(width).toBeCloseTo(box.width, 1);
+    const loops = selfLoops(laid);
+    expect(loops).toHaveLength(2);
+    for (const { ends } of loops) {
+      for (const end of ends) {
+        expect(end.out).toBeCloseTo(0, 1);
+        expect(Math.abs(end.along - box.x)).toBeLessThanOrEqual(width / 2);
+      }
+    }
   });
 
   it('uses the enclosing group’s direction to make room for self-loop labels (#8706)', async () => {
