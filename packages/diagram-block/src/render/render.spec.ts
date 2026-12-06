@@ -41,6 +41,34 @@ describe('block SVG structure (v12 class names)', () => {
     expect(svg).not.toMatch(/\sid="/);
   });
 
+  it('draws reused ids in two groups independently (#5588)', async () => {
+    const { svg } = await render(
+      'block\n  columns 12\n  space:3\n  id1("router"):1\n  block:router:5\n    columns 6\n    1 2 3 4 5 6\n  end\n  space:3\n  space 12\n  id3("wireless ap"):1\n  block:ap:5\n    columns 6\n    1 2 3 4 5 6\n  end\n'
+    );
+    // Each group draws its own six port blocks; the two `1`s are distinct nodes.
+    expect(nodes(svg).map((t) => attr(t, 'data-id'))).toEqual([
+      'id1',
+      'router',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '12',
+      'id3',
+      'ap',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+    ]);
+    const asts = nodes(svg).map((t) => attr(t, 'data-ast'));
+    expect(new Set(asts).size).toBe(asts.length);
+  });
+
   it('puts the classes on the group, each class statement split into names', async () => {
     const { svg } = await render(
       'block\n  a b\n  classDef x fill:#f00\n  class a x\n  class b x y\n'
