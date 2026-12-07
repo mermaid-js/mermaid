@@ -10,8 +10,13 @@ import MermaidExample from './mermaid-markdown-all.js';
 import { addNoindex, isNoindexPage } from './noindexPages.js';
 import { addPageMetadata } from './pageMetadata.js';
 import { getDocsHostname, getSiteBase, getSiteUrl } from './siteUrl.js';
+import v13SiteData from '../public/v13-demo/site-data.json' with { type: 'json' };
+import { assertHeadline } from './v13Demo.js';
 
 const siteUrl = getSiteUrl();
+
+// The v12 to v13 demo may not claim a bigger speed-up than its data file holds: fail the build.
+assertHeadline(v13SiteData.speed);
 
 const allMarkdownTransformers: MarkdownOptions = {
   // the shiki theme to highlight code blocks

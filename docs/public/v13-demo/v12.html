@@ -10,18 +10,29 @@
     <title>Mermaid v12 pane</title>
     <!--
       One pane of the v12 to v13 demo (/v13/). It loads exactly one Mermaid
-      major version from the CDN and renders what the parent page sends. The
-      parent runs it in a sandboxed iframe, so this page has an opaque origin:
-      it fetches nothing from the docs site, and messages are checked by
+      major version from the CDN and does what the parent page asks. The parent
+      runs it in a sandboxed iframe, so this page has an opaque origin: it
+      fetches nothing from the docs site, and messages are checked by
       `event.source`, not by origin.
 
-      Protocol (postMessage, parent <-> pane):
+      v12.html and v13.html are the same file apart from the title and MAJOR.
+
+      Protocol (postMessage, parent <-> pane). Every request carries a
+      requestId, and its reply repeats it:
         pane   -> parent  { type: 'ready' }
         parent -> pane    { type: 'load', version }
         pane   -> parent  { type: 'loaded', version }
-        parent -> pane    { type: 'render', source, dark, background, requestId }
-        pane   -> parent  { type: 'rendered', height, requestId }
-        pane   -> parent  { type: 'error', message, requestId }   requestId null = load error
+        parent -> pane    { type: 'render', source, dark, background, config?, format?, vars? }
+        pane   -> parent  { type: 'rendered', height, renders, text? }
+        parent -> pane    { type: 'parse', source }
+        pane   -> parent  { type: 'parsed' }
+        parent -> pane    { type: 'vars', vars, background }      v13 only: no render
+        pane   -> parent  { type: 'applied', renders }
+        parent -> pane    { type: 'race', source, reps, dark, background }
+        pane   -> parent  { type: 'progress', done, total }
+        pane   -> parent  { type: 'raced', times, height }
+        pane   -> parent  { type: 'error', message, code?, line?, column? }
+                          requestId null = the version could not be loaded
     -->
     <style>
       html,
@@ -71,8 +82,10 @@
       const outEl = document.getElementById('out');
 
       let loading;
-      let renderCount = 0;
-      // Renders run one at a time: Mermaid's render state is global.
+      let idCount = 0;
+      let renders = 0;
+      let vars = {};
+      // Requests run one at a time: Mermaid's render state is global.
       let chain = Promise.resolve();
 
       const post = (message) => window.parent.postMessage(message, '*');
@@ -92,6 +105,19 @@
         return String(e);
       };
 
+      // v13 errors carry a code, a line and a column. v12 errors have the message only.
+      const errorDetails = (e) => {
+        const details = { message: errorMessage(e) };
+        if (e && typeof e === 'object') {
+          for (const key of ['code', 'line', 'column']) {
+            if (typeof e[key] === 'string' || typeof e[key] === 'number') {
+              details[key] = e[key];
+            }
+          }
+        }
+        return details;
+      };
+
       const load = async (version) => {
         if (!new RegExp(`^${MAJOR}\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?$`).test(version)) {
           throw new Error(`Not a Mermaid ${MAJOR} version: ${version}`);
@@ -100,8 +126,122 @@
         return mod.default;
       };
 
-      const render = async ({ source, dark, background, requestId }) => {
+      const nextId = () => `v${MAJOR}-demo-${++idCount}`;
+
+      // v12 leaves its scratch element behind when a render fails.
+      const cleanup = (id) => {
+        document.querySelectorAll(`#d${id}, body > #${id}`).forEach((el) => el.remove());
+      };
+
+      // Light mode shows each version's own default look: `redux-color` in v13 and, in v12,
+      // `redux-color` for flowcharts and `default` for the other types. Dark mode uses the
+      // dark theme of the same family.
+      const darkTheme = (mermaid, source) => {
+        if (MAJOR >= 13) {
+          return 'redux-dark-color';
+        }
+        try {
+          return mermaid.detectType(source).startsWith('flowchart') ? 'redux-dark-color' : 'dark';
+        } catch {
+          return 'dark';
+        }
+      };
+
+      const configure = (mermaid, { dark, config, source }) => {
+        mermaid.initialize({
+          startOnLoad: false,
+          // `undefined` puts the version's default theme back after a dark render.
+          theme: dark ? darkTheme(mermaid, source) : undefined,
+          ...(config && typeof config === 'object' ? config : {}),
+        });
+      };
+
+      const setBackground = ({ background }) => {
         document.body.style.background = background || 'transparent';
+      };
+
+      const applyVars = (next) => {
+        for (const name of Object.keys(vars)) {
+          outEl.style.removeProperty(name);
+        }
+        vars = {};
+        for (const [name, value] of Object.entries(next && typeof next === 'object' ? next : {})) {
+          if (/^--mermaid-[0-9A-Za-z]+$/.test(name) && typeof value === 'string') {
+            vars[name] = value;
+            outEl.style.setProperty(name, value);
+          }
+        }
+      };
+
+      const show = (svg) => {
+        outEl.innerHTML = svg;
+        showMessage('');
+        // The body's own height: the document's is never less than the iframe's.
+        return Math.ceil(document.body.getBoundingClientRect().height);
+      };
+
+      const handlers = {
+        async render(mermaid, msg) {
+          setBackground(msg);
+          configure(mermaid, msg);
+          if (msg.vars !== undefined) {
+            applyVars(msg.vars);
+          }
+          const id = nextId();
+          try {
+            if (msg.format && msg.format !== 'svg') {
+              const { text } = await mermaid.render(id, msg.source, { format: msg.format });
+              return { type: 'rendered', text, renders: ++renders };
+            }
+            const { svg } = await mermaid.render(id, msg.source);
+            return { type: 'rendered', height: show(svg), renders: ++renders };
+          } finally {
+            cleanup(id);
+          }
+        },
+
+        async parse(mermaid, msg) {
+          await mermaid.parse(msg.source);
+          return { type: 'parsed' };
+        },
+
+        vars(mermaid, msg) {
+          setBackground(msg);
+          applyVars(msg.vars);
+          return { type: 'applied', renders };
+        },
+
+        // One untimed warm-up, then `reps` timed renders. Only `render()` is timed: showing
+        // the result is not.
+        async race(mermaid, msg) {
+          setBackground(msg);
+          configure(mermaid, msg);
+          const reps = Math.min(30, Math.max(1, Number(msg.reps) || 1));
+          const once = async () => {
+            const id = nextId();
+            try {
+              const start = performance.now();
+              const { svg } = await mermaid.render(id, msg.source);
+              return { time: performance.now() - start, svg };
+            } finally {
+              cleanup(id);
+            }
+          };
+          let last = await once();
+          const times = [];
+          for (let done = 1; done <= reps; done++) {
+            last = await once();
+            times.push(last.time);
+            post({ type: 'progress', done, total: reps, requestId: msg.requestId });
+            // Let the page paint the progress before the next render blocks the thread.
+            await new Promise((resolve) => setTimeout(resolve));
+          }
+          return { type: 'raced', times, height: show(last.svg) };
+        },
+      };
+
+      const handle = async (msg) => {
+        const { requestId } = msg;
         let mermaid;
         try {
           mermaid = await loading;
@@ -109,25 +249,15 @@
           post({ type: 'error', message: errorMessage(e), requestId });
           return;
         }
-        const id = `v${MAJOR}-demo-${++renderCount}`;
         try {
-          mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
-          const { svg } = await mermaid.render(id, source);
-          outEl.innerHTML = svg;
-          showMessage('');
-          post({
-            type: 'rendered',
-            height: document.documentElement.scrollHeight,
-            requestId,
-          });
+          post({ ...(await handlers[msg.type](mermaid, msg)), requestId });
         } catch (e) {
-          const message = errorMessage(e);
-          outEl.innerHTML = '';
-          showMessage(message, true);
-          post({ type: 'error', message, requestId });
-        } finally {
-          // v12 leaves its scratch element behind when a render fails.
-          document.querySelectorAll(`#d${id}, body > #${id}`).forEach((el) => el.remove());
+          const details = errorDetails(e);
+          if (msg.type !== 'parse') {
+            outEl.innerHTML = '';
+            showMessage(details.message, true);
+          }
+          post({ type: 'error', ...details, requestId });
         }
       };
 
@@ -153,8 +283,8 @@
               post({ type: 'error', message, requestId: null });
             }
           );
-        } else if (msg.type === 'render') {
-          chain = chain.then(() => render(msg));
+        } else if (Object.hasOwn(handlers, msg.type)) {
+          chain = chain.then(() => handle(msg));
         }
       });
 

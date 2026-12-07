@@ -66,6 +66,6 @@
     "docs": "https://mermaid.js.org/intro/v13-alpha.html",
     "discussion": "https://github.com/orgs/mermaid-js/discussions/8685",
     "bugForm": "https://github.com/mermaid-js/mermaid/issues/new?template=v13_alpha_bug.yml",
-    "migration": null
+    "migration": "https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/MIGRATION.md"
   }
 }
