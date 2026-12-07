@@ -1,0 +1,11 @@
+%% rename-to: OrderService
+zenuml
+  @Actor User
+  group Core {
+    |Svc
+  }
+  User->Svc: createOrder
+  Svc.validate() {
+    return ok
+  }
+  ref(User, Svc) "Checkout"

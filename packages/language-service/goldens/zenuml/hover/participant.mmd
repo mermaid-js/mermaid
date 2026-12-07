@@ -1,0 +1,8 @@
+zenuml
+  @Starter(|Client)
+  group Backend {
+    @Database <<store>> |Repo as OrderDB
+  }
+  Client->|Repo: fetch
+  Repo->|Worker: notify
+  new |Receipt()

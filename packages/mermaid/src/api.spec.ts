@@ -7,6 +7,7 @@ import {
   type LayoutGraph,
 } from '@mermaid-js/core/layout';
 import { assertInert, type SvgWriter } from '@mermaid-js/core/svg';
+import { flowchart } from '@mermaid-js/diagram-flowchart';
 import mermaid, {
   createMermaid,
   detectType,
@@ -18,11 +19,11 @@ import mermaid, {
   prepare,
   type ExtensionPlugin,
 } from './index.ts';
+import { createMermaid as createSlim } from './slim.ts';
 import { defaultIdPrefix } from './config-snapshot.ts';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
-/** A v12 diagram with no v13 package: ZenUML, external in v12 (D317). */
 const ZENUML = 'zenuml\n  A.method()\n';
 
 async function rejection(p: Promise<unknown>): Promise<MermaidError> {
@@ -85,13 +86,22 @@ describe('render (R-API-1, R-COMPAT-5)', () => {
     expect(e.line).toBe(5);
   });
 
-  it('reports a v12 diagram without a v13 package as UNSUPPORTED_DIAGRAM (R-COMPAT-7)', async () => {
-    // zenuml is detected after every plugin, as a type with no package (D317, #751).
-    const e = await rejection(render('x', ZENUML));
+  it('detects and renders zenuml as a first-party diagram', async () => {
+    expect(detectType(ZENUML)).toBe('zenuml');
+    const result = await createMermaid().render('z', ZENUML);
+    expect(result.diagramType).toBe('zenuml');
+    expect(result.svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
+    expect(result.warnings).toEqual([]);
+    assertInert(result.svg);
+  });
+
+  it('reports a known diagram omitted from a slim build as UNSUPPORTED_DIAGRAM (R-COMPAT-7)', async () => {
+    const slim = createSlim({ diagrams: [flowchart] });
+    const e = await rejection(slim.render('x', ZENUML));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"zenuml"');
-    expect(thrown(() => renderSync(ZENUML)).code).toBe('UNSUPPORTED_DIAGRAM');
-    expect(detectType(ZENUML)).toBe('zenuml');
+    expect(thrown(() => slim.renderSync(ZENUML)).code).toBe('UNSUPPORTED_DIAGRAM');
+    expect(slim.detectType(ZENUML)).toBe('zenuml');
   });
 
   it('rejects text no detector knows with UNSUPPORTED_DIAGRAM', async () => {
@@ -212,7 +222,8 @@ describe('prepare and renderSync (R-API-2)', () => {
   it('reports which formats a type supports (R-ASCII-5)', () => {
     expect(mermaid.supportsFormat('flowchart-v2', 'svg')).toBe(true);
     expect(mermaid.supportsFormat('flowchart', 'ascii')).toBe(true);
-    expect(mermaid.supportsFormat('zenuml', 'svg')).toBe(false);
+    expect(mermaid.supportsFormat('zenuml', 'svg')).toBe(true);
+    expect(mermaid.supportsFormat('notADiagram', 'svg')).toBe(false);
   });
 });
 
@@ -681,18 +692,18 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
     expect(r.svg).toContain('<text>hello world</text>');
   });
 
-  it('lets a third-party diagram claim zenuml, which has no v13 package (D317)', async () => {
+  it('detects a lazy third-party diagram without calling its loader', async () => {
     const m = createMermaid();
     await m.registerExternalDiagrams([
       {
-        id: 'zenuml-plugin',
-        detector: (text: string) => /^\s*zenuml/.test(text),
+        id: 'custom-plugin',
+        detector: (text: string) => /^\s*customDiagram/.test(text),
         loader: async () => {
           throw new Error('not loaded by detectType');
         },
       },
     ]);
-    expect(m.detectType(ZENUML)).toBe('zenuml-plugin');
+    expect(m.detectType('customDiagram\n  A.method()\n')).toBe('custom-plugin');
   });
 
   it('says registerIconPacks has no effect while no extension claims icons (D299)', async () => {
@@ -832,7 +843,7 @@ describe('no console output (R-ERR-4)', () => {
     );
     expect(r.warnings.length).toBeGreaterThan(4);
     await rejection(m.render('q', 'flowchart TD\n  A['));
-    await rejection(m.render('q', ZENUML));
+    await rejection(m.render('q', 'not a diagram'));
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 });

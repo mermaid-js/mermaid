@@ -1,0 +1,10 @@
+@ 4:3  |Alice->"Service A": request
+  -> 2:10-2:15 "Alice"
+@ 5:4  "|Service A".handle() {
+  -> 3:14-3:23 "Service A"
+@ 6:5  |Alice-->"Service A": ack
+  -> 2:10-2:15 "Alice"
+@ 8:7  ref(|Alice, "Service A") "Audit"
+  -> 2:10-2:15 "Alice"
+@ 8:15  ref(Alice, "|Service A") "Audit"
+  -> 3:14-3:23 "Service A"

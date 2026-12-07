@@ -1,0 +1,40 @@
+@ 1:2  z|enuml
+  1:1-1:7 "zenuml"
+  | **`zenuml`**
+  |
+  | `zenuml`: starts a ZenUML sequence diagram.
+@ 2:6  acc|Title: Flow
+  2:3-2:11 "accTitle"
+  | **`accTitle`**
+  |
+  | `accTitle: …`: the accessible title of the diagram, the SVG's `<title>`.
+@ 3:5  gr|oup Core {
+  3:3-3:8 "group"
+  | **`group`**
+  |
+  | `group`: groups declared participants into a box (`group Backend { … }`).
+@ 6:9  Alice-|>Bob: ping
+  6:8-6:10 "->"
+  | **`->`**
+  |
+  | `->`: asynchronous message arrow or explicit sender on a sync call.
+@ 7:4  i|f (ok) {
+  7:3-7:5 "if"
+  | **`if`**
+  |
+  | `if`: starts an alternative (`alt`) fragment.
+@ 8:11  r = ne|w Receipt()
+  8:9-8:12 "new"
+  | **`new`**
+  |
+  | `new`: creates a participant instance (`new Receipt(id)`).
+@ 9:8  ret|urn r
+  9:5-9:11 "return"
+  | **`return`**
+  |
+  | `return`: sends a reply message back to the caller (`return receipt`).
+@ 11:8  Bob--|>Alice: pong
+  11:6-11:9 "-->"
+  | **`-->`**
+  |
+  | `-->`: explicit dashed return arrow.

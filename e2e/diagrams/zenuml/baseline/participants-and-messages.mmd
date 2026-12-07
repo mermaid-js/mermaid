@@ -1,0 +1,18 @@
+zenuml
+  title Order Checkout
+  @Actor Customer as "Web User"
+  @Boundary Gateway as "API Gateway"
+  group Backend #F5F5F5 {
+    OrderService
+    @Database OrdersDB as "Orders DB"
+  }
+  // Place a new order
+  Customer->Gateway: POST /orders
+  Gateway.submit(cart) {
+    OrderService.save(cart) {
+      OrdersDB.insert(cart)
+      return orderId
+    }
+    return receipt
+  }
+  Gateway->Customer: 201 Created

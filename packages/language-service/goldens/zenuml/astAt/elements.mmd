@@ -1,0 +1,12 @@
+zenuml
+  group Core {
+    @Actor |Alice
+  }
+  Alice-|>Bob: Hello
+  Bob.pr|ocess(1) {
+    i|f (ok) {
+      return done
+    }
+  }
+  re|f(Alice, Bob) "Auth"
+  == |Phase 2 ==

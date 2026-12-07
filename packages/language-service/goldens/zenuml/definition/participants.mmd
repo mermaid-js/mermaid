@@ -1,0 +1,8 @@
+zenuml
+  @Actor Alice
+  @Database "Service A"
+  |Alice->"Service A": request
+  "|Service A".handle() {
+    |Alice-->"Service A": ack
+  }
+  ref(|Alice, "|Service A") "Audit"

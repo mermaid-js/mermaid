@@ -1,0 +1,25 @@
+@ 2:6  @St|arter(Client)
+  2:3-2:11 "@Starter"
+  | **`@Starter`** (marks the diagram starter)
+  |
+  | `@Starter(Name)` or `@Starter Name`: designates the participant that initiates top-level calls.
+@ 3:6  @Ac|tor User
+  3:3-3:9 "@Actor"
+  | **`@Actor`** (drawn as a stick figure)
+  |
+  | `@Actor Name`: declares a participant drawn as a UML actor stick figure.
+@ 4:7  @Dat|abase Repo
+  4:3-4:12 "@Database"
+  | **`@Database`** (drawn as a database cylinder)
+  |
+  | `@Database Name`: declares a participant drawn as a database cylinder.
+@ 5:5  @E|C2 Api
+  5:3-5:7 "@EC2"
+  | **`@EC2`** (AWS EC2 participant)
+  |
+  | `@EC2 Name`: declares a participant annotated as an AWS EC2 service.
+@ 6:7  @ret|urn Repo-->Client: ok
+  6:3-6:10 "@return"
+  | **`@return`** (explicit dashed reply arrow)
+  |
+  | `@return A->B: msg`: sends an explicit dashed reply message from `A` to `B`.

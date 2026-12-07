@@ -17,6 +17,8 @@ deaccelerators
 doublecircle
 elem
 elems
+enduml
+endzenuml
 eventmodeling
 gantt
 gitgraph
@@ -48,6 +50,8 @@ sandboxed
 sentencepiece
 siebling
 skinparam
+startuml
+startzenuml
 statediagram
 Structurizr
 stylables

@@ -239,6 +239,12 @@ const ROWS: readonly FirstPartyEntry[] = [
     load: () => import('@mermaid-js/diagram-json').then((m) => m.json),
     loadAscii: () => import('@mermaid-js/diagram-json/ascii').then((m) => m.ascii),
   },
+  {
+    type: 'zenuml',
+    pattern: /^\s*zenuml(?![\w-])/,
+    load: () => import('@mermaid-js/diagram-zenuml').then((m) => m.zenuml),
+    loadAscii: () => import('@mermaid-js/diagram-zenuml/ascii').then((m) => m.ascii),
+  },
 ];
 
 const SVG: readonly string[] = ['svg'];

@@ -212,6 +212,12 @@
       "keywords": [
         "xychart"
       ]
+    },
+    "zenuml": {
+      "label": "Graph: ZenUML",
+      "keywords": [
+        "zenuml"
+      ]
     }
   }
 }

@@ -69,4 +69,5 @@ export const MONARCH_HIGHLIGHTERS: Readonly<Record<FirstPartyFacetId, MonarchHig
   venn: { load: () => import('./generated/venn.monarch.js').then((m) => m.default) },
   wardley: { load: () => import('./generated/wardley.monarch.js').then((m) => m.default) },
   xychart: { load: () => import('./generated/xychart.monarch.js').then((m) => m.default) },
+  zenuml: { load: () => import('./generated/zenuml.monarch.js').then((m) => m.default) },
 };

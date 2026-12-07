@@ -42,4 +42,5 @@ export const LEZER_HIGHLIGHTERS: Readonly<Record<FirstPartyFacetId, () => Promis
   venn: () => import('./generated/venn.parser.js').then((m) => m.parser),
   wardley: () => import('./generated/wardley.parser.js').then((m) => m.parser),
   xychart: () => import('./generated/xychart.parser.js').then((m) => m.parser),
+  zenuml: () => import('./generated/zenuml.parser.js').then((m) => m.parser),
 };

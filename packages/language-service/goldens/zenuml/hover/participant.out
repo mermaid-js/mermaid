@@ -1,0 +1,37 @@
+@ 2:12  @Starter(|Client)
+  2:12-2:18 "Client"
+  | **starter** `Client`
+  |
+  | Label: `Client` · Kind: `starter` · Starter · Explicit
+  |
+  | Messages: 0 in, 2 out · 2 mentions
+@ 4:25  @Database <<store>> |Repo as OrderDB
+  4:25-4:29 "Repo"
+  | **@Database** `Repo`
+  |
+  | Label: `OrderDB` · Kind: `database` · Stereotype: `<<store>>` · Group: `Backend` · Explicit
+  |
+  | Messages: 1 in, 1 out · 3 mentions
+@ 6:11  Client->|Repo: fetch
+  6:11-6:15 "Repo"
+  | **@Database** `Repo`
+  |
+  | Label: `OrderDB` · Kind: `database` · Stereotype: `<<store>>` · Group: `Backend` · Explicit
+  |
+  | Messages: 1 in, 1 out · 3 mentions
+@ 7:9  Repo->|Worker: notify
+  7:9-7:15 "Worker"
+  | **participant** `Worker`
+  |
+  | Label: `Worker` · Kind: `participant` · Implicit
+  |
+  | Messages: 1 in, 0 out · 1 mention
+@ 8:7  new |Receipt()
+  8:7-8:14 "Receipt"
+  | **participant** `Receipt`
+  |
+  | Label: `Receipt` · Kind: `participant` · Implicit
+  |
+  | Messages: 1 in, 0 out · 1 mention
+  |
+  | Created by a `new` message.

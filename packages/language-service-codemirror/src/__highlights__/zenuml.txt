@@ -1,0 +1,13 @@
+zenuml:keyword
+title:keyword
+Demo:string
+Alice:variable
+->:operator
+Bob:variable
+::punctuation
+Hello Bob:string
+Bob:variable
+->:operator
+Alice:variable
+::punctuation
+Hi Alice:string

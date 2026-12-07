@@ -78,6 +78,7 @@
     "@mermaid-js/diagram-venn": "workspace:*",
     "@mermaid-js/diagram-wardley": "workspace:*",
     "@mermaid-js/diagram-xychart": "workspace:*",
+    "@mermaid-js/diagram-zenuml": "workspace:*",
     "@mermaid-js/shared": "workspace:*"
   },
   "devDependencies": {

@@ -346,11 +346,11 @@ describe('unknown, removed and not-yet-ported keys (R-CONF-2, R-CONF-5)', () => 
 
   it("accepts a third-party plugin's own section", () => {
     const { config, warnings } = resolve({
-      pluginDefaults: { zenuml: { width: 1 } } as MermaidConfig,
-      frontMatter: { zenuml: { width: 2 } },
+      pluginDefaults: { customDiagram: { width: 1 } } as MermaidConfig,
+      frontMatter: { customDiagram: { width: 2 } },
     });
     expect(warnings).toEqual([]);
-    expect(config).toHaveProperty('zenuml', { width: 2 });
+    expect(config).toHaveProperty('customDiagram', { width: 2 });
   });
 });
 
@@ -443,13 +443,13 @@ describe('diagram text is sanitised as in v12', () => {
 
   it('does not sanitise a nested themeVariables object outside the top level', () => {
     const { config, warnings } = resolve({
-      pluginDefaults: { zenuml: { themeVariables: {} } } as MermaidConfig,
+      pluginDefaults: { customDiagram: { themeVariables: {} } } as MermaidConfig,
       frontMatter: {
-        zenuml: { themeVariables: { primaryColor: 'color-mix(in srgb, red, blue)' } },
+        customDiagram: { themeVariables: { primaryColor: 'color-mix(in srgb, red, blue)' } },
       },
     });
     expect(config).toHaveProperty(
-      'zenuml.themeVariables.primaryColor',
+      'customDiagram.themeVariables.primaryColor',
       'color-mix(in srgb, red, blue)'
     );
     expect(warnings).toEqual([]);

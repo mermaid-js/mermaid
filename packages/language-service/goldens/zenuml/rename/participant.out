@@ -1,0 +1,13 @@
+@ 5:5  |Svc
+  prepare: 5:5-5:8 "Svc"; rename to "OrderService":
+  %% rename-to: OrderService
+  zenuml
+    @Actor User
+    group Core {
+      OrderService
+    }
+    User->OrderService: createOrder
+    OrderService.validate() {
+      return ok
+    }
+    ref(User, OrderService) "Checkout"

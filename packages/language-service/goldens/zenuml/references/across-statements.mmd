@@ -1,0 +1,10 @@
+zenuml
+  @Actor |Alice
+  @Database Repo
+  Alice->Repo: fetch
+  Repo.query() {
+    if (ok) {
+      @return Repo-->|Alice: data
+    }
+  }
+  ref(Alice, Repo) "Sync"

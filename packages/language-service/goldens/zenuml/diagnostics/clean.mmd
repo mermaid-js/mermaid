@@ -1,0 +1,17 @@
+zenuml
+  title Book Borrow Flow
+  @Starter(User)
+  @Database BookRepo
+  group Core {
+    BookService
+    Session
+  }
+  BookService.Borrow(id) {
+    user = Session.GetUser()
+    if (user.isActive == true) {
+      BookRepo.Update(id, 1)
+    } else {
+      BookService-->User: Inactive
+    }
+    return ok
+  }

@@ -1,0 +1,210 @@
+(** ZenUML diagram syntax (R-PARSE-9, D54): the normative grammar of `zenuml` diagrams.
+
+The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
+parser, highlighters and the syntax reference page from it.
+
+A ZenUML diagram starts with the `zenuml` header on a line of its own, followed by optional
+title, accessibility declarations, participant declarations (with `@Annotator`, `<<stereotype>>`,
+`as` aliases, colours and `group` blocks), synchronous and asynchronous messages, object
+creation (`new`), replies (`return`, `@return`/`@reply`, `-->`), `//` comments, `==` dividers,
+`ref` references, and nested control-flow fragments (`if`/`else if`/`else`, `while`/`for`/
+`forEach`/`loop`, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`/`frame`).
+
+**Modes.** In `INITIAL` mode line breaks are tokens, `:` enters `asyncMsg` to read the message
+text verbatim to the end of the line, `title` enters `titleText` to read the title to the end
+of the line, and `(` enters `paren` where line breaks are skipped and `:` and `==` act as
+ordinary punctuation and operators rather than starting async messages or dividers. *)
+
+@lexer
+
+@modes titleText asyncMsg paren ;
+
+(** `%%{…}%%` directive: skipped as trivia. *)
+<INITIAL,paren> DIRECTIVE /%%\{[\s\S]*?\}%%/ :meta ;
+(** `%%` Mermaid comment to the end of the line: skipped as trivia. *)
+<INITIAL,paren> COMMENT /%%[^\n\r]*/ :comment ;
+(** `/* … */` block comment: skipped as trivia. *)
+<INITIAL,paren> COMMENT /\/\*[\s\S]*?\*\// :comment ;
+(** `// …` ZenUML comment: attaches to the following message or fragment; ignored on participants. *)
+<INITIAL,paren> ZEN_COMMENT /\/\/[^\n\r]*/ :comment ;
+
+(** `accTitle: …`: the accessible title of the diagram, the SVG's `<title>`. *)
+ACC_TITLE /accTitle(?![\w-])[\t ]*:[^\n\r]*?(?=%%|[\n\r]|$)/ :keyword ;
+(** `accDescr: …` on one line, or `accDescr { … }` over several: the accessible description. *)
+ACC_DESCR /accDescr(?![\w-])[\t ]*:[^\n\r]*?(?=%%|[\n\r]|$)/ :keyword ;
+ACC_DESCR /accDescr(?![\w-])[\t ]*\{[\s\S]*?\}/ :keyword ;
+
+(** `zenuml`: starts a ZenUML sequence diagram. *)
+HEADER /zenuml(?![\w-])/ :keyword ;
+(** `title …`: sets the diagram title when followed by title text. *)
+TITLE /title(?![\w-])(?=[\t ]+(?:[^-\t\n\r =.(:]|-(?![>-])))/ push(titleText) :keyword ;
+<titleText> - /[\t ]+/ ;
+(** The title text following `title` to the end of the line. *)
+<titleText> TITLE_TEXT /[^\t\n\r ][^\n\r]*/ pop :string ;
+<titleText> NEWLINE /\r\n|\n|\r/ pop ;
+
+(** `== …`: a horizontal divider spanning the diagram. *)
+DIVIDER /==[^\n\r]*/ :meta ;
+(** `<<…>>`: a UML stereotype on a participant declaration. *)
+<INITIAL,paren> STEREOTYPE /<<[^>\n\r]+>>/ :meta ;
+(** PlantUML wrapper (`@startuml`, `@enduml`, `@startzenuml`, `@endzenuml`), ignored. *)
+<INITIAL,paren> WRAPPER /@(?:start|end)(?:zen)?uml(?![\w-])/ :meta ;
+(** `@Actor`, `@Database`, `@Starter`, `@return`, `@reply`, `@EC2`, … *)
+<INITIAL,paren> ANNOTATOR /@[A-Za-z_][\w-]*/ :meta ;
+(** `#FF0000` or `#lightblue`: participant or group colour. *)
+<INITIAL,paren> COLOR /#(?:[0-9a-fA-F]{3,8}|[A-Za-z]+)(?![\w-])/ :constant ;
+
+(** `as`: gives a participant a display alias (`A as Alice`). *)
+<INITIAL,paren> AS /as(?![\w-])/ :keyword ;
+(** `group`: groups declared participants into a box (`group Backend { … }`). *)
+<INITIAL,paren> GROUP /group(?![\w-])/ :keyword ;
+(** `new`: creates a participant instance (`new Receipt(id)`). *)
+<INITIAL,paren> NEW /new(?![\w-])/ :keyword ;
+(** `return`: sends a reply message back to the caller (`return receipt`). *)
+<INITIAL,paren> RETURN /return(?![\w-])/ :keyword ;
+(** `if`: starts an alternative (`alt`) fragment. *)
+<INITIAL,paren> IF /if(?![\w-])/ :keyword ;
+(** `else` / `else if`: adds another branch to an `if` fragment. *)
+<INITIAL,paren> ELSE /else(?![\w-])/ :keyword ;
+(** `while`: starts a loop fragment. *)
+<INITIAL,paren> WHILE /while(?![\w-])/ :keyword ;
+(** `forEach` or `foreach`: starts a loop fragment. *)
+<INITIAL,paren> FOR_EACH /for[Ee]ach(?![\w-])/ :keyword ;
+(** `for`: starts a loop fragment. *)
+<INITIAL,paren> FOR /for(?![\w-])/ :keyword ;
+(** `loop`: starts a loop fragment. *)
+<INITIAL,paren> LOOP /loop(?![\w-])/ :keyword ;
+(** `opt`: starts an optional fragment. *)
+<INITIAL,paren> OPT /opt(?![\w-])/ :keyword ;
+(** `par`: starts a parallel fragment. *)
+<INITIAL,paren> PAR /par(?![\w-])/ :keyword ;
+(** `try`: starts a try/catch/finally fragment. *)
+<INITIAL,paren> TRY /try(?![\w-])/ :keyword ;
+(** `catch`: adds an exception-handler section to a `try` fragment. *)
+<INITIAL,paren> CATCH /catch(?![\w-])/ :keyword ;
+(** `finally`: adds a cleanup section to a `try` fragment. *)
+<INITIAL,paren> FINALLY /finally(?![\w-])/ :keyword ;
+(** `critical`: starts a critical-section fragment. *)
+<INITIAL,paren> CRITICAL /critical(?![\w-])/ :keyword ;
+(** `section` or `frame`: starts a named section fragment. *)
+<INITIAL,paren> SECTION /(?:section|frame)(?![\w-])/ :keyword ;
+(** `ref`: draws an interaction-use reference over one or more participants. *)
+<INITIAL,paren> REF /ref(?![\w-])/ :keyword ;
+(** Variable or call modifier: `const`, `readonly`, `static`, `await`. *)
+<INITIAL,paren> MODIFIER /(?:const|readonly|static|await)(?![\w-])/ :keyword ;
+(** Literal constant: `true`, `false`, `null` or `nil`. *)
+<INITIAL,paren> LITERAL /(?:true|false|null|nil)(?![\w-])/ :constant ;
+
+(** `-->`: explicit dashed return arrow. *)
+<INITIAL,paren> RETURN_ARROW /-->/ :operator ;
+(** `->`: asynchronous message arrow or explicit sender on a sync call. *)
+<INITIAL,paren> ARROW /->/ :operator ;
+(** Comparison, logical or arithmetic operator inside conditions and expressions. *)
+<paren> OP /==|!=|<=|>=|&&|\|\||[<>!+\-*/%]/ :operator ;
+OP /!=|<=|>=|&&|\|\||[<>!+\-*/%]/ :operator ;
+(** `=`: assignment operator (`result = A.method()`). *)
+<INITIAL,paren> EQUALS /=/ :operator ;
+
+(** `{`: opens a nested block. *)
+<INITIAL,paren> LBRACE /\{/ :punctuation ;
+(** `}`: closes a nested block. *)
+<INITIAL,paren> RBRACE /\}/ :punctuation ;
+(** `(`: opens an argument or condition list. *)
+<INITIAL,paren> LPAREN /\(/ push(paren) :punctuation ;
+(** `)`: closes an argument or condition list. *)
+<paren> RPAREN /\)/ pop :punctuation ;
+RPAREN /\)/ :punctuation ;
+(** `.`: separates a target participant from its method name (`A.method()`). *)
+<INITIAL,paren> DOT /\./ :punctuation ;
+(** `,`: separates arguments or `ref` participants. *)
+<INITIAL,paren> COMMA /,/ :punctuation ;
+(** `:`: introduces an asynchronous message label to the end of the line. *)
+COLON /:/ push(asyncMsg) :punctuation ;
+<paren> COLON /:/ :punctuation ;
+<asyncMsg> - /[\t ]+/ ;
+(** Asynchronous message label following `:` to the end of the line. *)
+<asyncMsg> ASYNC_TEXT /[^\t\n\r ][^\n\r]*/ pop :string ;
+<asyncMsg> NEWLINE /\r\n|\n|\r/ pop ;
+(** `;`: optional statement terminator. *)
+<INITIAL,paren> SEMI /;/ :punctuation ;
+
+(** Double-quoted string literal (`"Identity Provider"`). *)
+<INITIAL,paren> STRING /"(?:[^"\\\n\r]|\\[^\n\r]|"")*"/ :string ;
+(** Identifier for a participant, method, variable or type. *)
+<INITIAL,paren> IDENT /[0-9]+[A-Za-z_$\u00AA-\uFFDC][\w$\u00AA-\uFFDC]*(?:-[\w$\u00AA-\uFFDC]+)*/ :variable ;
+(** Numeric literal (`42`, `3.14`). *)
+<INITIAL,paren> NUMBER /[0-9]+(?:\.[0-9]+)?/ :number ;
+<INITIAL,paren> IDENT /[A-Za-z_$\u00AA-\uFFDC][\w$\u00AA-\uFFDC]*(?:-[\w$\u00AA-\uFFDC]+)*/ :variable ;
+
+NEWLINE /\r\n|\n|\r/ ;
+- /[\t ]+/ ;
+<paren> - /[\t\n\r ]+/ ;
+(** End of input. *)
+<*> EOF /$/ ;
+
+@grammar
+
+zenuml = { sep } Header { sep statement } { sep } EOF ;
+Header @ZenumlHeader = HEADER ;
+sep = NEWLINE | SEMI | ZEN_COMMENT | WRAPPER ;
+
+statement =
+  Title
+  | AccTitle
+  | AccDescr
+  | Divider
+  | Group
+  | IfFragment
+  | LoopFragment
+  | SimpleFragment
+  | TryFragment
+  | Ref
+  | Return
+  | Create
+  | SyncCall
+  | AsyncMsg
+  | Participant ;
+
+Title @ZenumlTitle = TITLE [ TITLE_TEXT ] ;
+AccTitle @ZenumlAccTitle = ACC_TITLE ;
+AccDescr @ZenumlAccDescr = ACC_DESCR ;
+Divider @ZenumlDivider = DIVIDER ;
+
+name = IDENT | STRING ;
+
+Participant @ZenumlParticipant =
+  { ANNOTATOR | STEREOTYPE } name [ AS ( STRING | IDENT { IDENT } ) ] { COLOR | NUMBER } ;
+
+Group @ZenumlGroup =
+  GROUP { name | COLOR } LBRACE { sep | Participant } RBRACE ;
+
+block = LBRACE { sep statement } { sep } RBRACE ;
+parenExpr = LPAREN { IDENT | STRING | NUMBER | LITERAL | OP | EQUALS | DOT | COMMA | COLON | ARROW | RETURN_ARROW | NEW | ANNOTATOR | COLOR | MODIFIER | LPAREN | RPAREN } RPAREN ;
+
+AsyncMsg @ZenumlAsync = name ARROW name [ COLON [ ASYNC_TEXT ] ] ;
+
+SyncCall @ZenumlSync =
+  [ MODIFIER ] [ [ IDENT ] name EQUALS ] [ MODIFIER ] [ name ARROW ] name DOT ( name | AS | NEW | RETURN | GROUP | LOOP | OPT | PAR | TRY | REF ) [ parenExpr ] [ block ] ;
+
+Create @ZenumlCreate =
+  [ MODIFIER ] [ [ IDENT ] name EQUALS ] [ MODIFIER ] [ name ARROW ] NEW name [ parenExpr ] [ block ] ;
+
+Return @ZenumlReturn =
+  RETURN { IDENT | STRING | NUMBER | LITERAL | OP | DOT | LPAREN | RPAREN | COMMA }
+  | name RETURN_ARROW name [ COLON [ ASYNC_TEXT ] ]
+  | ANNOTATOR { NEWLINE } name ( ARROW | RETURN_ARROW ) name [ COLON [ ASYNC_TEXT ] ] ;
+
+IfFragment @ZenumlFragment =
+  IF [ parenExpr ] block { ELSE IF [ parenExpr ] block } [ ELSE block ] ;
+
+LoopFragment @ZenumlFragment =
+  ( WHILE | FOR | FOR_EACH | LOOP ) [ parenExpr | STRING | IDENT ] block ;
+
+SimpleFragment @ZenumlFragment =
+  ( OPT | PAR | CRITICAL | SECTION ) [ parenExpr | STRING | IDENT ] block ;
+
+TryFragment @ZenumlFragment =
+  TRY block { CATCH [ parenExpr ] block } [ FINALLY block ] ;
+
+Ref @ZenumlRef =
+  REF [ LPAREN name { COMMA name } RPAREN ] [ STRING | IDENT ] ;

@@ -1,0 +1,742 @@
+{
+  "tokenPostfix": ".mermaid-zenuml",
+  "defaultToken": "",
+  "includeLF": true,
+  "start": "frontMatterStart",
+  "tokenizer": {
+    "spanRule0": [
+      [
+        "\\}%%",
+        {
+          "token": "annotation",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:(?!\\}%%)[\\s\\S])+",
+        {
+          "token": "annotation"
+        }
+      ]
+    ],
+    "spanRule2": [
+      [
+        "\\*\\/",
+        {
+          "token": "comment",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:(?!\\*\\/)[\\s\\S])+",
+        {
+          "token": "comment"
+        }
+      ]
+    ],
+    "spanRule6": [
+      [
+        "\\}",
+        {
+          "token": "keyword",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:(?!\\})[\\s\\S])+",
+        {
+          "token": "keyword"
+        }
+      ]
+    ],
+    "root": [
+      [
+        "%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanRule0"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "\\/\\*",
+        {
+          "token": "comment",
+          "next": "@spanRule2"
+        }
+      ],
+      [
+        "\\/\\/[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "accTitle(?![\\w-])[\\t ]*:[^\\n\\r]*?(?=%%|[\\n\\r]|$)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr(?![\\w-])[\\t ]*:[^\\n\\r]*?(?=%%|[\\n\\r]|$)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr(?![\\w-])[\\t ]*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule6"
+        }
+      ],
+      [
+        "zenuml(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "title(?![\\w-])(?=[\\t ]+(?:[^-\\t\\n\\r =.(:]|-(?![>-])))",
+        {
+          "token": "keyword",
+          "next": "@titleText"
+        }
+      ],
+      [
+        "==[^\\n\\r]*",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "<<[^>\\n\\r]+>>",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "@(?:start|end)(?:zen)?uml(?![\\w-])",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "@[A-Za-z_][\\w-]*",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "#(?:[0-9a-fA-F]{3,8}|[A-Za-z]+)(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "as(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "group(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "new(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "return(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "if(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "else(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "while(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "for[Ee]ach(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "for(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "loop(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "opt(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "par(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "try(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "catch(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "finally(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "critical(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:section|frame)(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "ref(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:const|readonly|static|await)(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:true|false|null|nil)(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "-->",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "->",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "!=|<=|>=|&&|\\|\\||[<>!+\\-*/%]",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\}",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter",
+          "next": "@paren"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\.",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ":",
+        {
+          "token": "delimiter",
+          "next": "@asyncMsg"
+        }
+      ],
+      [
+        ";",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\n\\r]|\\\\[^\\n\\r]|\"\")*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "[0-9]+[A-Za-z_$\\u00AA-\\uFFDC][\\w$\\u00AA-\\uFFDC]*(?:-[\\w$\\u00AA-\\uFFDC]+)*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "[0-9]+(?:\\.[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "[A-Za-z_$\\u00AA-\\uFFDC][\\w$\\u00AA-\\uFFDC]*(?:-[\\w$\\u00AA-\\uFFDC]+)*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ]
+    ],
+    "titleText": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[^\\t\\n\\r ][^\\n\\r]*",
+        {
+          "token": "string",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ]
+    ],
+    "asyncMsg": [
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[^\\t\\n\\r ][^\\n\\r]*",
+        {
+          "token": "string",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\r\\n|\\n|\\r",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ]
+    ],
+    "paren": [
+      [
+        "%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanRule0"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "\\/\\*",
+        {
+          "token": "comment",
+          "next": "@spanRule2"
+        }
+      ],
+      [
+        "\\/\\/[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "<<[^>\\n\\r]+>>",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "@(?:start|end)(?:zen)?uml(?![\\w-])",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "@[A-Za-z_][\\w-]*",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "#(?:[0-9a-fA-F]{3,8}|[A-Za-z]+)(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "as(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "group(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "new(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "return(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "if(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "else(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "while(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "for[Ee]ach(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "for(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "loop(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "opt(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "par(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "try(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "catch(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "finally(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "critical(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:section|frame)(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "ref(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:const|readonly|static|await)(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:true|false|null|nil)(?![\\w-])",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "-->",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "->",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "==|!=|<=|>=|&&|\\|\\||[<>!+\\-*/%]",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\}",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter",
+          "next": "@paren"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\.",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ":",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ";",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\\\n\\r]|\\\\[^\\n\\r]|\"\")*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "[0-9]+[A-Za-z_$\\u00AA-\\uFFDC][\\w$\\u00AA-\\uFFDC]*(?:-[\\w$\\u00AA-\\uFFDC]+)*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "[0-9]+(?:\\.[0-9]+)?",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "[A-Za-z_$\\u00AA-\\uFFDC][\\w$\\u00AA-\\uFFDC]*(?:-[\\w$\\u00AA-\\uFFDC]+)*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "[\\t\\n\\r ]+",
+        {
+          "token": ""
+        }
+      ]
+    ],
+    "frontMatterStart": [
+      [
+        "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": "annotation",
+          "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "",
+        {
+          "token": "",
+          "switchTo": "@root"
+        }
+      ]
+    ],
+    "frontMatter": [
+      [
+        "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": "annotation",
+          "switchTo": "@root"
+        }
+      ],
+      [
+        "[^\\S\\n]*#.*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "[^#]+",
+        {
+          "token": ""
+        }
+      ]
+    ]
+  }
+}
