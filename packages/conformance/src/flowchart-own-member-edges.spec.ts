@@ -62,6 +62,8 @@ function edgePath(svg: string, id: string): string {
 }
 
 const SLACK = 1;
+// How far beside its title a line still counts as crossing it: the engine's `endLabelAcross` in px.
+const TITLE_MARGIN = 6;
 const side = (b: LayoutModelNode) => ({
   x0: b.x - b.width / 2,
   x1: b.x + b.width / 2,
@@ -117,6 +119,16 @@ describe('flowchart: edges between a subgraph and its own descendants (#405, #41
       // every node, not at the middle of either.
       expect(onBorder(boxOf(member), memberEnd), `${e.id} meets ${member}`).toBe(true);
       expect(inside(boxOf(group), groupEnd) || onBorder(boxOf(group), groupEnd)).toBe(true);
+      // It starts on the group's border, as an edge from outside does, unless it would cross the
+      // group's title there; then it starts below the title (mermaid-js/mermaid#8842, #1678).
+      const title = graph.groups.find((g) => g.id === group)?.title;
+      const titleAt = model.groups.get(group)?.title;
+      const crossesTitle =
+        title !== undefined &&
+        titleAt !== undefined &&
+        Math.abs(groupEnd.x - titleAt.x) < title.width / 2 + TITLE_MARGIN;
+      if (!crossesTitle)
+        expect(onBorder(boxOf(group), groupEnd), `${e.id} starts on ${group}'s border`).toBe(true);
       for (const [id, b] of model.nodes)
         expect(inside(b, groupEnd), `${e.id} starts in ${id}`).toBe(false);
       // It passes through no node but its member.

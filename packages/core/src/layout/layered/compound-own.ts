@@ -30,6 +30,16 @@ export function verticalsAcross(edges: CEdge[], y0: number, y1: number): number[
   return xs;
 }
 
+// Whether a line through the top border of `group`, `w` wide, `dx` across from its middle, would
+// cross the group's title there, with `margin` to spare (mermaid-js/mermaid#8842). A title at the
+// bottom is never in the way.
+export function crossesTitle(group: CNode, w: number, dx: number, margin: number): boolean {
+  const title = Math.max(0, group.minW - 2 * group.padX) / 2;
+  // The title's middle: the group's, or `title` in from the padding of the title's side.
+  const mid = group.titleSide * (w / 2 - group.padX - title);
+  return !group.titleLow && title > 0 && Math.abs(dx - mid) < title + margin;
+}
+
 // Whether `e`'s source end (`out`) or target end lies inside group `item` rather than on it.
 export function endpointBelow(item: number, e: CEdge, out: boolean): boolean {
   return (out ? e.src : e.dst) !== item;
@@ -214,11 +224,7 @@ export function placeOwnEdges(c: Compound): void {
       });
       x = freeAcross(member.x + offset, taken, M.portPitch, member);
       frame = group.y - group.h / 2;
-      const title = Math.max(0, group.minW - 2 * group.padX) / 2;
-      // The title's middle: the group's, or `title` in from the padding of the title's side.
-      const mid = group.x + group.titleSide * (group.w / 2 - group.padX - title);
-      if (!group.titleLow && title > 0 && Math.abs(x - mid) < title + M.endLabelAcross)
-        frame += group.padTop;
+      if (crossesTitle(group, group.w, x - group.x, M.endLabelAcross)) frame += group.padTop;
     }
     e.route = fromGroup ? [x, frame, 0, x, top, 0] : [x, top, 0, x, frame, 0];
   }

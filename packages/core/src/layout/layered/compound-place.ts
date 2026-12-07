@@ -10,6 +10,7 @@ import { buildLayer, layOutLevel } from './compound-layer.ts';
 import {
   bandTop,
   clearOf,
+  crossesTitle,
   endpointBelow,
   ownBandHeight,
   rightmostOwnLine,
@@ -161,13 +162,16 @@ function fitLevel(c: Compound, level: Level): Fit {
   return f;
 }
 
-// The route of a port that has a dummy node: the route `layered` found, to the box's border.
-function dummyPortRoute(f: Fit, port: PortEdge, points: number[]): void {
+// The route of a port that has a dummy node: the route `layered` found, to the box's border. The
+// line of an edge to the group's own member starts below the title only where it would cross the
+// title, `margin` to spare, and on the border elsewhere (mermaid-js/mermaid#8842).
+function dummyPortRoute(f: Fit, port: PortEdge, points: number[], margin: number): void {
   const route = convert(f, points);
   const at = port.out ? route.length - 3 : 0;
   let bx = route[at]!;
   let by = route[at + 1]!;
-  if (port.side === Side.Top) by = port.below * f.padTop;
+  if (port.side === Side.Top)
+    by = port.below && crossesTitle(f.group!, f.boxW, bx - f.boxW / 2, margin) ? f.padTop : 0;
   else if (port.side === Side.Bottom) by = f.boxH;
   else if (port.side === Side.Left) bx = 0;
   else bx = f.boxW;
@@ -250,7 +254,7 @@ function placeInBox(c: Compound, f: Fit): void {
   });
   let k = level.edges.length;
   level.ports.forEach((port, i) => {
-    if (f.dummies[i]! >= 0) dummyPortRoute(f, port, ledges[k++]!.points);
+    if (f.dummies[i]! >= 0) dummyPortRoute(f, port, ledges[k++]!.points, c.M.endLabelAcross);
     else straightPortRoute(c, f, port);
   });
 }
