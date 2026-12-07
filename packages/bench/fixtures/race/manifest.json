@@ -60,6 +60,12 @@
       "id": "race/flowchart-simple",
       "file": "flowchart-simple.mmd",
       "type": "flowchart"
+    },
+    {
+      "id": "race/flowchart-500",
+      "file": "flowchart-500.mmd",
+      "type": "flowchart",
+      "nodes": 500
     }
   ]
 }
