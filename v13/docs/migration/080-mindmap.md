@@ -4,7 +4,7 @@
   `flowchart-elk` as in v12, where it shipped only in the large-feature build. `format: 'ascii'`
   throws `UnsupportedFormatError` (D216). The language service, CodeMirror and Monaco know it.
   For `renderSync`, `preload({ types: ['mindmap'] })` (or `prepare()`) also loads the `tree`
-  engine; `layouts` is needed only for another engine, such as an `elk.*` one.
+  engine; `layouts` is needed only for another engine, such as `tidy-tree` or an `elk.*` one.
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
   spec and docs examples, and the grammar is in [syntax/mindmap.md](./syntax/mindmap.md). Every
   error is reported, not only the first, with messages in words (R-PARSE-4). A second root
@@ -15,13 +15,24 @@
   node); v13 rejects exactly the same texts, and the message says to remove a blank line. Other
   blank and comment lines, two or more in a row included, are accepted as in v12.
 - **Layout.** v12 laid mindmaps out with `cose-bilkent`, force-directed and different on every
-  render, or with `tidy-tree` when that plugin was registered. v13 uses `tree`, core's two-sided
-  tidy tree, so positions differ from both and are the same on every render ([Layout](#layout)):
-  the root sits in the middle, the first branches go right and the rest left, split where the
-  two sides' heights are closest (D283), and each side keeps source order. Siblings are 20 px
-  apart and each level 40 px further out, tidy-tree's gaps; the root's own extra clearance in
-  tidy-tree is not reproduced. Cloud and bang nodes are laid out at the box their outline covers.
-  With `layout: layered` (or `dagre`) or an installed `elk.*` the same tree is drawn top-down.
+  render, or with `tidy-tree` when that plugin was registered. v13 defaults mindmaps to `tree`,
+  core's built-in two-sided tidy tree, and maps `layout: cose-bilkent` to `tree` silently, so
+  positions are deterministic and unchanged even when `@mermaid-js/layout-tidy-tree` is installed
+  (D127, D280–D284, [Layout](#layout)): the root sits in the middle, the first branches go right
+  and the rest left, split where the two sides' heights are closest (D283), and each side keeps
+  source order. Siblings are 20 px apart and each level 40 px further out, tidy-tree's gaps; the
+  root's own extra clearance in tidy-tree is not reproduced. Cloud and bang nodes are laid out at
+  the box their outline covers. Requesting `layout: tidy-tree` resolves to the optional
+  `@mermaid-js/layout-tidy-tree` plugin once registered with
+  `mermaid.registerLayoutLoaders(tidyTreeLayouts)` (D888), packing deep subtrees tightly into
+  gaps left by shallower siblings while keeping D283's root split. Without that plugin registered,
+  `layout: tidy-tree` falls back to `tree` on mindmap (and `layered` on other graph diagrams) with
+  one `TIDY_TREE_NOT_INSTALLED` warning naming `@mermaid-js/layout-tidy-tree`. Its
+  `tidyTree.orientation` option (`'auto'`, `'two-sided'`, `'TB'`, `'BT'`, `'LR'`, `'RL'`; default
+  `'auto'`) lays out mindmaps two-sided horizontally and other graph diagrams along their declared
+  flow direction under `'auto'`, or overrides the orientation on any graph diagram when set
+  explicitly. With `layout: layered` (or `dagre`) or an installed `elk.*` the same tree is drawn
+  top-down.
 - **Config.** Honoured in the `mindmap` section, with v12's defaults: `colorBy` (`branch`; eleven
   sections, as v12), `padding` (10), `maxNodeWidth` (200) and `useMaxWidth` (true). `padding`
   reaches what v12's renderer let it reach (D287): the margin round the drawing and default,

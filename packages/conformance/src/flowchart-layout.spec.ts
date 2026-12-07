@@ -30,6 +30,7 @@ describe('layered over parser-produced flowchart graphs', () => {
         'elk.stress',
         'elk.radial',
         'tala',
+        'tidy-tree',
       ].map((name) => ({
         name,
         loader: () => Promise.resolve(capture),
