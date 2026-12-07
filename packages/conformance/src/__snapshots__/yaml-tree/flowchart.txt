@@ -227,7 +227,7 @@ e2e/diagrams/flowchart/nightly-check/elk-fan-in-arrowheads-reversed-edge.mmd 1 4
 e2e/diagrams/flowchart/nightly-check/elk-fan-in-arrowheads-top-down.mmd 1 280c3654ad167196
 e2e/diagrams/flowchart/nightly-check/elk-fan-in-circle-markers.mmd 1 243c7370b64c8113
 e2e/diagrams/flowchart/nightly-check/elk-fan-in-open-link.mmd 1 d59d541c3b8d4298
-e2e/diagrams/flowchart/nightly-check/elk-self-loops.mmd 1 d01a2e903eb7b068
+e2e/diagrams/flowchart/nightly-check/elk-self-loops.mmd 1 af310029958c91e1
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-radial-keeps-a-gap.mmd 1 14e54cb23a499ae5
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-stress-keeps-a-gap.mmd 1 3cfb7873c4a2ad23
 e2e/diagrams/flowchart/nightly-check/embedded/987-unmentioned-node.mmd 1 46eef9d45edd129b

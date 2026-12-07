@@ -10,11 +10,12 @@ export const PORT_MARGIN = 12;
  */
 function reserveLoopLabelSpan(
   node: ElkNode,
+  shape: string | undefined,
   loops: LayoutGraph['edges'],
   direction: Dir,
   gap: number
 ): void {
-  if (loops.length < 2 || node.children || node.layoutOptions?.['elk.portConstraints']) return;
+  if (loops.length < 2 || node.layoutOptions?.['elk.portConstraints']) return;
   const horizontal = direction === 'LR' || direction === 'RL';
   const dimension = horizontal ? 'width' : 'height';
   const label = loops.reduce((max, edge) => Math.max(max, edge.label?.[dimension] ?? 0), 0);
@@ -22,7 +23,12 @@ function reserveLoopLabelSpan(
   const interval = (label + 2 * gap) / 3;
   // Two ports per loop, spread evenly between the corner margins.
   const span = 2 * PORT_MARGIN + (2 * loops.length - 1) * interval;
-  node[dimension] = Math.max(node[dimension]!, span);
+  // Both circles draw their outer ring from the width. Give ELK the same square for routing.
+  if (shape === 'circle' || shape === 'dbl-circ') {
+    const diameter = Math.max(node.width!, node.height!, span);
+    node.width = diameter;
+    node.height = diameter;
+  } else node[dimension] = Math.max(node[dimension]!, span);
 }
 
 /**
@@ -50,9 +56,13 @@ export function loopRoom(
     if (loops) loops.push(edge);
     else looped.set(edge.source, [edge]);
   }
-  for (const [id, loops] of looped) {
+  if (looped.size === 0) return;
+  for (const { id, shape } of graph.nodes) {
+    const loops = looped.get(id);
+    if (loops) reserveLoopLabelSpan(nodes.get(id)!, shape, loops, directionOf(id), loopGap);
+  }
+  for (const id of looped.keys()) {
     const n = nodes.get(id)!;
-    reserveLoopLabelSpan(n, loops, directionOf(id), loopGap);
     n.layoutOptions = {
       ...n.layoutOptions,
       'elk.spacing.individual': `spacing.nodeSelfLoop:${loop};,;spacing.edgeLabel:${loopGap}`,

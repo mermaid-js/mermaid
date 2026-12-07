@@ -503,7 +503,7 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
   it.each([
     ['er-diagram/visual-check/an-er-diagram-with-a-recursive-relationship-elk-layout', 1],
     ['class-diagram/nightly-check/elk-self-relationship', 1],
-    ['flowchart/nightly-check/elk-self-loops', 2],
+    ['flowchart/nightly-check/elk-self-loops', 4],
   ])('%s', async (path, count) => {
     const laid = await laidOut(fixture(path));
     const { loop, loopGap } = laid.graph.metrics ?? pxProfile.engine;
@@ -533,6 +533,34 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
     const marks = { out: [0, loop], along: [a! - ER_HALF_SPAN, b! + ER_HALF_SPAN] };
     const label = l!.label!;
     expect(overlaps(label.out, marks.out) && overlaps(label.along, marks.along)).toBe(false);
+  });
+
+  it.each([
+    ['LR', '((C))'],
+    ['TB', '((C))'],
+    ['LR', '(((C)))'],
+  ])('keeps both ends of each %s loop on the grown circle %s (#8706)', async (dir, shape) => {
+    const source = fixture('flowchart/nightly-check/elk-self-loops');
+    const laid = await laidOut(
+      source.replace('flowchart TD', `flowchart ${dir}`).replace('((C))', shape)
+    );
+    const box = laid.model.nodes.get('C')!;
+    const measured = laid.graph.nodes.find((n) => n.id === 'C')!;
+    const radius = Number(/<circle\b[^>]* r="([^"]+)"/.exec(laid.svg)?.[1]);
+    expect(box.width).toBeCloseTo(box.height);
+    expect(box.width).toBeGreaterThan(measured.width);
+    expect(2 * radius).toBeCloseTo(box.width, 1);
+    // With no arrowheads the first and last points of each SVG path touch the outer ring.
+    const paths = [
+      ...laid.svg.matchAll(
+        /data-id="L_C_C_\d+"[^>]*><path d="M([\d.]+),([\d.]+)[^"]*L([\d.]+),([\d.]+)"/g
+      ),
+    ];
+    expect(paths).toHaveLength(2);
+    for (const [, x1, y1, x2, y2] of paths) {
+      expect(Math.hypot(Number(x1) - box.x, Number(y1) - box.y)).toBeCloseTo(radius, 1);
+      expect(Math.hypot(Number(x2) - box.x, Number(y2) - box.y)).toBeCloseTo(radius, 1);
+    }
   });
 
   it.each(['TB', 'LR'])('clears nested state self-loop labels in %s (#8706)', async (direction) => {
