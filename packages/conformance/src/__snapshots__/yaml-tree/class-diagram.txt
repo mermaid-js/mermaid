@@ -292,7 +292,7 @@ e2e/diagrams/class-diagram/pr-check/2-should-render-a-simple-class-diagrams-with
 e2e/diagrams/class-diagram/pr-check/5-1-should-render-a-simple-class-diagram-with-abstract-method-without-htmllabels.mmd 1 8eeefc7717677c1b
 e2e/diagrams/class-diagram/pr-check/6-should-render-a-simple-class-diagram-with-static-method.mmd 1 4233ea3ca98358be
 e2e/diagrams/class-diagram/pr-check/dagre-1-1-should-render-a-simple-class-diagram-without-htmllabels.mmd 1 a14363ac2250ec6f
-e2e/diagrams/class-diagram/pr-check/dagre-1-should-render-a-simple-class-diagram.mmd 1 f8a0bc8c96c62dfa
+e2e/diagrams/class-diagram/pr-check/dagre-1-should-render-a-simple-class-diagram.mmd 1 52d4ba632baa222a
 e2e/diagrams/class-diagram/pr-check/hd-8-should-render-a-simple-class-diagram-with-generic-class-and-relations.mmd 1 fe800884d51dd531
 e2e/diagrams/class-diagram/pr-check/layout-swimlane-namespaces.mmd 1 88f067ec715edb25
 e2e/diagrams/class-diagram/pr-check/line-hops.mmd 1 f5d33c8f0a902020
