@@ -3,7 +3,8 @@ name: Release
 on:
   push:
     branches:
-      - master
+      # v11 backport line. Change this when merging into another backport branch.
+      - release/11.x
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
@@ -43,7 +44,21 @@ jobs:
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: pnpm changeset:version
-          publish-script: pnpm changeset:publish
+          # Never publish a backport as `latest`: that would move `latest` back to v11.
+          publish-script: pnpm changeset:publish --tag backport-v11
+          pr-title: '[v11] Version Packages'
+          commit-message: '[v11] Version Packages'
+          # changesets/action can't stop a GitHub release from becoming "Latest"
+          # (changesets/action#340), so the next step creates the releases.
+          # Git tags are still pushed: `push-git-tags` defaults to true.
+          create-github-releases: false
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
           NPM_CONFIG_PROVENANCE: true
+
+      - name: Create GitHub releases without claiming "Latest"
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/create-backport-github-releases.mjs

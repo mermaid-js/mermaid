@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - 'release/**'
+      # Backport release lines (e.g. `release/11.x`) are released by `release.yml`.
+      # The preview version below is derived from the branch name, which only
+      # works for `release/X.Y.Z` branches.
+      - '!release/*.x'
 
 permissions:
   contents: read
