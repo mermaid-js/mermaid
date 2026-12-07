@@ -25,6 +25,7 @@ export interface RoutedEdge {
 
 const LABEL_GAP = 4;
 const CLEAR_SLACK = 0.25;
+const OWN_EPS = 1e-6;
 
 function sizeDepth(size: Size | undefined, horizontal: boolean): number {
   if (!size) return 0;
@@ -43,15 +44,24 @@ function endReserves(edge: LayoutEdge, headRoom: number): { start: number; end: 
   };
 }
 
-/** Depth extent reserved along a tree edge for its `label`, `startLabel`, `endLabel`, and end markers. */
-export function edgeLabelDepth(edge: LayoutEdge, horizontal: boolean, headRoom = 0): number {
+/**
+ * Depth extent reserved along a tree edge for its `label`, `startLabel`, `endLabel`, and end
+ * markers. A `stepped` route bends at the middle of that depth, so there each half is sized for
+ * its own terminal label, as with a middle label; a straight route only needs room for both.
+ */
+export function edgeLabelDepth(
+  edge: LayoutEdge,
+  horizontal: boolean,
+  headRoom = 0,
+  stepped = false
+): number {
   const dm = sizeDepth(edge.label, horizontal);
   const ds = sizeDepth(edge.startLabel, horizontal);
   const de = sizeDepth(edge.endLabel, horizontal);
   if (dm === 0 && ds === 0 && de === 0) return 0;
   if (ds === 0 && de === 0) return dm;
   const { start, end } = endReserves(edge, headRoom);
-  if (dm === 0) {
+  if (dm === 0 && !stepped) {
     const startSpan = ds > 0 ? start + ds + LABEL_GAP : start;
     const endSpan = de > 0 ? end + de + LABEL_GAP : end;
     return startSpan + endSpan + LABEL_GAP;
@@ -253,6 +263,47 @@ function isClear(rect: Rect, isEnd: boolean, ctx: LabelPlacementContext): boolea
   return true;
 }
 
+/** Whether segment `a`–`b` passes through the inside of `rect` (Liang–Barsky clipping). */
+function segmentCrossesRect(a: Point, b: Point, rect: Rect): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let t0 = 0;
+  let t1 = 1;
+  const edges: readonly (readonly [number, number])[] = [
+    [-dx, a.x - rect.x0],
+    [dx, rect.x1 - a.x],
+    [-dy, a.y - rect.y0],
+    [dy, rect.y1 - a.y],
+  ];
+  for (const [p, q] of edges) {
+    if (Math.abs(p) < OWN_EPS) {
+      if (q <= OWN_EPS) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+  }
+  return t1 - t0 > OWN_EPS;
+}
+
+/** The segment a terminal label sits beside: the route's first for `startLabel`, its last for `endLabel`. */
+type OwnSegment = readonly [Point, Point] | undefined;
+
+/** What a search for a label's place checks a candidate against. */
+interface LabelSearch {
+  readonly ctx: LabelPlacementContext;
+  readonly size: Size;
+  readonly isEnd: boolean;
+  readonly own: OwnSegment;
+}
+
+/** As `isClear`, and for a terminal label also off its own segment. */
+function isClearOf(at: Point, { ctx, size, isEnd, own }: LabelSearch): boolean {
+  const rect = labelRectAt(at, size);
+  return isClear(rect, isEnd, ctx) && !(own && segmentCrossesRect(own[0], own[1], rect));
+}
+
 function besideSegmentPoint(
   anchor: Point,
   ux: number,
@@ -379,7 +430,10 @@ function straightEdgeCandidates(
   const isStart = slot === 'startLabel';
   const reserve = isStart ? reserves.start : reserves.end;
   const rawAlong = reserve + LABEL_GAP + halfAlong;
-  const along = reserve > 0 ? rawAlong : Math.min(len / 2, rawAlong);
+  // Past the marker where the label fits on the segment; otherwise (no marker, or a short route)
+  // no further than the middle, so the label never lies beyond the other end.
+  const fits = reserve > 0 && rawAlong + halfAlong <= len;
+  const along = fits ? rawAlong : Math.min(len / 2, rawAlong);
   const base: Point = isStart
     ? { x: first.x + ux * along, y: first.y + uy * along }
     : { x: last.x - ux * along, y: last.y - uy * along };
@@ -406,10 +460,9 @@ function clearBeyondBlockers(
   anchor: Point,
   normalX: number,
   normalY: number,
-  ctx: LabelPlacementContext,
-  size: Size,
-  isEnd: boolean
+  search: LabelSearch
 ): Point {
+  const { ctx, size, isEnd } = search;
   const bounds = unionRects(
     isEnd ? [ctx.nodeRects, ctx.placed, ctx.markerRects] : [ctx.nodeRects, ctx.placed]
   );
@@ -448,7 +501,7 @@ function clearBeyondBlockers(
       Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y)
   );
   for (const candidate of candidates) {
-    if (isClear(labelRectAt(candidate, size), isEnd, ctx)) {
+    if (isClearOf(candidate, search)) {
       return candidate;
     }
   }
@@ -459,10 +512,9 @@ function searchOutward(
   anchor: Point,
   normalX: number,
   normalY: number,
-  ctx: LabelPlacementContext,
-  size: Size,
-  isEnd: boolean
+  search: LabelSearch
 ): Point {
+  const { size } = search;
   const step = Math.max(Math.min(size.width, size.height), 8) + LABEL_GAP;
   for (let ring = 1; ring <= 200; ring++) {
     const dist = ring * step;
@@ -471,12 +523,12 @@ function searchOutward(
         x: anchor.x + normalX * dist * sign,
         y: anchor.y + normalY * dist * sign,
       };
-      if (isClear(labelRectAt(candidate, size), isEnd, ctx)) {
+      if (isClearOf(candidate, search)) {
         return candidate;
       }
     }
   }
-  return clearBeyondBlockers(anchor, normalX, normalY, ctx, size, isEnd);
+  return clearBeyondBlockers(anchor, normalX, normalY, search);
 }
 
 function normalForSlot(
@@ -511,6 +563,13 @@ interface LabelPlacementContext {
   readonly placed: Rect[];
 }
 
+// A terminal label's own segment; none for the middle label, which sits on its line, or a self-loop.
+function ownSegment(ctx: LabelPlacementContext, slot: LabelSlot): OwnSegment {
+  const pts = ctx.route.points;
+  if (slot === 'label' || ctx.isSelfLoop || pts.length < 2) return undefined;
+  return slot === 'startLabel' ? [pts[0]!, pts[1]!] : [pts[pts.length - 2]!, pts[pts.length - 1]!];
+}
+
 function placeSingleLabel(
   candidates: readonly Point[],
   ctx: LabelPlacementContext,
@@ -526,7 +585,8 @@ function placeSingleLabel(
     }
   }
   const { nx, ny } = normalForSlot(ctx.route, slot, ctx.isSelfLoop);
-  const chosen = searchOutward(candidates[0]!, nx, ny, ctx, size, isEnd);
+  const own = ownSegment(ctx, slot);
+  const chosen = searchOutward(candidates[0]!, nx, ny, { ctx, size, isEnd, own });
   ctx.placed.push(labelRectAt(chosen, size));
   return chosen;
 }

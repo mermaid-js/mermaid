@@ -198,23 +198,31 @@ function placeHostEmptyGroups(
 ): void {
   const { graph, hierarchy, boxes, content, widenModes } = state;
   const hostContent = content.get(hostId)!;
-  const alignMode: WidenMode = widenModes?.get(hostId) === 'left' ? 'left' : 'right';
-  let cursorY = hostContent.y1 + graph.spacing.node;
+  const left = widenModes?.get(hostId) === 'left';
+  // This host's empty groups by parent. A branch of empty groups is laid out whole, children
+  // first, before the next sibling goes below it, so a wrapped branch never reaches over a sibling.
+  const inList = new Set(nested.map((g) => g.id));
+  const kids = new Map<string | undefined, LayoutGroup[]>();
   for (const g of nested) {
-    const anchorX =
-      alignMode === 'left' ? hostContent.x1 - g.padding.right : hostContent.x0 + g.padding.left;
-    const inner = content.get(g.id) ?? {
-      x0: anchorX,
-      y0: cursorY + g.padding.top,
-      x1: anchorX,
-      y1: cursorY + g.padding.top,
-    };
-    const rect = wrapContent(g, inner, alignMode);
+    const key = inList.has(g.parent ?? '') ? g.parent : undefined;
+    (kids.get(key) ?? kids.set(key, []).get(key)!).push(g);
+  }
+  const place = (g: LayoutGroup, edgeX: number, top: number): Rect => {
+    const x = edgeX + (left ? -g.padding.right : g.padding.left);
+    const y0 = top + g.padding.top;
+    let y = y0;
+    for (const child of kids.get(g.id) ?? []) y = place(child, x, y).y1 + graph.spacing.node;
+    const inner = content.get(g.id) ?? { x0: x, y0, x1: x, y1: y0 };
+    const rect = wrapContent(g, inner, left ? 'left' : 'right');
     boxes.set(g.id, rect);
     if (g.parent !== undefined && g.parent !== g.id && hierarchy.byId.has(g.parent)) {
       mergeRect(content, g.parent, rect);
     }
-    cursorY = Math.max(cursorY, rect.y1 + graph.spacing.node);
+    return rect;
+  };
+  let y = hostContent.y1 + graph.spacing.node;
+  for (const g of kids.get(undefined) ?? []) {
+    y = Math.max(y, place(g, left ? hostContent.x1 : hostContent.x0, y).y1 + graph.spacing.node);
   }
 }
 
@@ -570,15 +578,19 @@ function exitingShiftForChild(
   ctx: GroupSeparationContext,
   parentId: string,
   childIdx: number,
-  subtree: readonly number[],
+  subtree: () => readonly number[],
   sign: 1 | -1
 ): number {
   const childId = ctx.graph.nodes[childIdx]!.id;
   const parentAnc = new Set(ctx.hierarchy.ancestors.get(parentId) ?? []);
   const childAnc = new Set(ctx.hierarchy.ancestors.get(childId) ?? []);
-  const subtreeGroups = subtreeGroupSet(ctx.graph, ctx.hierarchy, subtree, new Set());
+  // Most edges exit no group: compare the endpoints' groups before collecting the subtree, so a
+  // long chain inside one group stays linear.
+  const exited = exclusiveItems(parentAnc, childAnc);
+  if (exited.length === 0) return 0;
+  const subtreeGroups = subtreeGroupSet(ctx.graph, ctx.hierarchy, subtree(), new Set());
   // Skip exited groups that `subtree` re-enters: shifting the whole subtree would drag their bounds along.
-  const exiting = exclusiveItems(parentAnc, childAnc).filter((gId) => !subtreeGroups.has(gId));
+  const exiting = exited.filter((gId) => !subtreeGroups.has(gId));
   if (exiting.length === 0) return 0;
 
   const enterPad = enteringHorizontalPadding(
@@ -611,10 +623,10 @@ function clearExitedGroupsHorizontally(
     const kids = ctx.forest.children[u]!;
     for (const v of kids) {
       const sign = horizontalEdgeSign(orientation, v, side);
-      const subtree = collectSubtreeNodes(ctx.forest, v);
-      const shift = exitingShiftForChild(ctx, parentId, v, subtree, sign);
+      const subtreeOf = (): readonly number[] => collectSubtreeNodes(ctx.forest, v);
+      const shift = exitingShiftForChild(ctx, parentId, v, subtreeOf, sign);
       if (shift > 0) {
-        translateNodes(ctx, subtree, sign * shift, 0);
+        translateNodes(ctx, subtreeOf(), sign * shift, 0);
         computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
       }
     }

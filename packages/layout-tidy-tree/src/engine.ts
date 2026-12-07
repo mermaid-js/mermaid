@@ -63,7 +63,8 @@ function parentDepthGap(
       const labelNeed = edgeLabelDepth(
         ctx.graph.edges[edgeIdx]!,
         horizontal,
-        ctx.graph.headRoom ?? 0
+        ctx.graph.headRoom ?? 0,
+        ctx.graph.routing === 'stepped'
       );
       if (labelNeed > gap) gap = labelNeed;
     }

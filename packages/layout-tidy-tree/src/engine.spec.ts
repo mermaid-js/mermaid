@@ -1719,3 +1719,121 @@ describe('tidyTreeEngine: unsupported LayoutGraph features ignored cleanly', () 
     expect([...ignoredModel.edges]).toEqual([...baseModel.edges]);
   });
 });
+
+describe('tidyTreeEngine: review regressions (mermaid-js/mermaid#9078)', () => {
+  const span = (model: LayoutModel, id: string): [number, number] => {
+    const g = model.groups.get(id)!;
+    return [g.y - g.height / 2, g.y + g.height / 2];
+  };
+
+  it.each([
+    ['X', 'P', 'Y'],
+    ['Y', 'X', 'P'],
+    ['X', 'Y', 'P'],
+    ['P', 'Y', 'X'],
+  ])('lays out an empty branch whole before its empty sibling (%s, %s, %s)', (...order) => {
+    const pad = (top: number, bottom: number) => ({ top, right: 10, bottom, left: 10 });
+    const defs: Record<string, LayoutGraph['groups'][number]> = {
+      X: { id: 'X', parent: 'H', padding: pad(20, 10) },
+      P: { id: 'P', parent: 'H', padding: pad(20, 50) },
+      Y: { id: 'Y', parent: 'P', padding: pad(10, 0) },
+    };
+    const graph = makeGraph([['n', 40, 20]], []);
+    graph.nodes[0]!.parent = 'H';
+    graph.groups = [{ id: 'H', padding: pad(20, 10) }, ...order.map((k) => defs[k]!)];
+    const model = tidyTreeEngine(graph);
+    const [x0, x1] = span(model, 'X');
+    const [p0, p1] = span(model, 'P');
+    const [y0, y1] = span(model, 'Y');
+    expect(x1 <= p0 || p1 <= x0, `X ${x0}–${x1} and P ${p0}–${p1}`).toBe(true);
+    expect(y0 >= p0 && y1 <= p1).toBe(true);
+  });
+
+  it.each([
+    [18, 14, 40],
+    [30, 10, 48],
+  ])(
+    'bends a stepped edge past its only terminal label (marker %i, label %i tall, rank %i)',
+    (marker, height, rank) => {
+      const graph = makeGraph(
+        [
+          ['a', 40, 20],
+          ['b', 40, 20],
+          ['c', 40, 20],
+        ],
+        ['a>b', 'a>c'],
+        { routing: 'stepped', spacing: { node: 20, rank, edge: 10 } }
+      );
+      graph.edges[0]!.startMarker = { length: marker, width: 10 };
+      graph.edges[0]!.startLabel = { width: 24, height };
+      const edge = tidyTreeEngine(graph).edges.get('e0')!;
+      const bend = edge.points[1]!;
+      expect(edge.startLabel!.y + height / 2).toBeLessThanOrEqual(bend.y);
+    }
+  );
+
+  it('keeps an end label on a short non-tree edge between its ends', () => {
+    const graph = makeGraph(
+      [
+        ['a', 20, 20],
+        ['b', 20, 20],
+        ['c', 20, 20],
+      ],
+      ['a>b', 'a>c', 'b>c'],
+      { headRoom: 10, spacing: { node: 40, rank: 40, edge: 10 } }
+    );
+    graph.edges[2]!.endMarker = { length: 60, width: 6 };
+    graph.edges[2]!.endLabel = { width: 14, height: 14 };
+    const edge = tidyTreeEngine(graph).edges.get('e2')!;
+    const [a, b] = [edge.points[0]!, edge.points.at(-1)!];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const along =
+      ((edge.endLabel!.x - a.x) * (b.x - a.x) + (edge.endLabel!.y - a.y) * (b.y - a.y)) / len;
+    expect(along).toBeGreaterThanOrEqual(0);
+    expect(along).toBeLessThanOrEqual(len);
+  });
+
+  it('never puts a start or end label on its own segment among crowded siblings', () => {
+    // Liang–Barsky: whether segment a–b passes through the inside of the label's box.
+    const crosses = (
+      a: { x: number; y: number },
+      b: { x: number; y: number },
+      c: { x: number; y: number }
+    ): boolean => {
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      let [t0, t1] = [0, 1];
+      for (const [p, q] of [
+        [-dx, a.x - (c.x - 12)],
+        [dx, c.x + 12 - a.x],
+        [-dy, a.y - (c.y - 7)],
+        [dy, c.y + 7 - a.y],
+      ] as const) {
+        if (Math.abs(p) < 1e-9) {
+          if (q <= 1e-6) return false;
+          continue;
+        }
+        if (p < 0) t0 = Math.max(t0, q / p);
+        else t1 = Math.min(t1, q / p);
+      }
+      return t1 - t0 > 1e-6;
+    };
+    for (const k of [2, 6])
+      for (const dir of ['TB', 'LR'] as const) {
+        const kids = Array.from({ length: k }, (_, i) => `c${i}`);
+        const graph = makeGraph(
+          [['r', 30, 20], ...kids.map((id) => [id, 10, 20] as const)],
+          kids.map((id) => `r>${id}`),
+          { direction: dir, headRoom: 8, spacing: { node: 0, rank: 30, edge: 10 } }
+        );
+        for (const e of graph.edges) {
+          e.startLabel = { width: 24, height: 14 };
+          e.endLabel = { width: 24, height: 14 };
+        }
+        for (const [id, e] of tidyTreeEngine(graph).edges) {
+          const p = e.points;
+          expect(crosses(p[0]!, p[1]!, e.startLabel!), `${id} start (${k} ${dir})`).toBe(false);
+          expect(crosses(p.at(-2)!, p.at(-1)!, e.endLabel!), `${id} end (${k} ${dir})`).toBe(false);
+        }
+      }
+  });
+});
