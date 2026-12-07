@@ -303,9 +303,133 @@ export const resolveEdgeLabelPosition = (edge, paths) => {
       x = updatedMid.x;
       y = updatedMid.y;
     }
+    return followDrawnCurve({ x, y }, paths.updatedPath, paths.drawnPath, edge);
   }
   return { x, y };
 };
+
+/**
+ * Move a label by as much as the drawn curve departs from the route where the label is.
+ *
+ * The layout places a label on its route, a polyline: dagre puts it on a vertex of its own.
+ * A smoothing curve such as `basis` does not pass through the vertices, and at a sharp bend
+ * it cuts the corner far from the vertex, so the label would float beside its line.
+ * Find the route point nearest the label, find where the drawn curve passes nearest that
+ * point, and shift the label towards it. Where the curve follows the route the shift is
+ * zero, so a label a layout put beside its line on purpose stays there.
+ *
+ * The layout kept room for the label where it put it, so the label moves only as far as it
+ * must for the curve to cross its middle half; a label of unknown size moves all the way.
+ *
+ * @param {{ x: number, y: number }} label - where the layout put the label (its centre)
+ * @param {{ x: number, y: number }[]} route - the points the curve was drawn through
+ * @param {SVGPathElement | undefined} drawnPath - the rendered path, for its geometry
+ * @param {{ width?: number, height?: number }} [size] - the label's size
+ * @returns {{ x: number, y: number }}
+ */
+export const followDrawnCurve = (label, route, drawnPath, size) => {
+  if (
+    !Array.isArray(route) ||
+    route.length < 2 ||
+    typeof drawnPath?.getTotalLength !== 'function' ||
+    typeof drawnPath?.getPointAtLength !== 'function' ||
+    !Number.isFinite(label?.x) ||
+    !Number.isFinite(label?.y)
+  ) {
+    return label;
+  }
+  const onRoute = nearestPointOnPolyline(label, route);
+  const onCurve = nearestPointOnPath(onRoute, drawnPath);
+  if (!onCurve) {
+    return label;
+  }
+  const shift = { x: onCurve.x - onRoute.x, y: onCurve.y - onRoute.y };
+  const t = shiftNeeded(label, onCurve, shift, size);
+  return { x: label.x + t * shift.x, y: label.y + t * shift.y };
+};
+
+/**
+ * The smallest part of `shift` (0..1) after which `target` lies in the middle half of a
+ * label of `size` centred on `label`, or 1 when the size is unknown.
+ */
+function shiftNeeded(label, target, shift, size) {
+  const halfWidth = size?.width / 4;
+  const halfHeight = size?.height / 4;
+  if (!(halfWidth > 0) || !(halfHeight > 0)) {
+    return 1;
+  }
+  const covers = (t) =>
+    Math.abs(target.x - (label.x + t * shift.x)) <= halfWidth &&
+    Math.abs(target.y - (label.y + t * shift.y)) <= halfHeight;
+  const steps = 20;
+  for (let i = 0; i <= steps; i++) {
+    if (covers(i / steps)) {
+      return i / steps;
+    }
+  }
+  return 1;
+}
+
+/** The point of a polyline nearest to `p`. */
+function nearestPointOnPolyline(p, points) {
+  let best = points[0];
+  let bestDistance = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const t =
+      lengthSquared === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared));
+    const candidate = { x: a.x + t * dx, y: a.y + t * dy };
+    const d = Math.hypot(candidate.x - p.x, candidate.y - p.y);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+/** The point of a rendered path nearest to `p`: a coarse scan, then a finer one around the best. */
+function nearestPointOnPath(p, pathNode) {
+  const total = pathNode.getTotalLength();
+  if (!Number.isFinite(total) || total <= 0) {
+    return undefined;
+  }
+  const distanceAt = (length) => {
+    const q = pathNode.getPointAtLength(length);
+    return { q, d: Math.hypot(q.x - p.x, q.y - p.y) };
+  };
+  const steps = Math.min(200, Math.max(16, Math.ceil(total / 4)));
+  let step = total / steps;
+  let bestLength = 0;
+  let best = distanceAt(0);
+  for (let i = 1; i <= steps; i++) {
+    const candidate = distanceAt(i * step);
+    if (candidate.d < best.d) {
+      best = candidate;
+      bestLength = i * step;
+    }
+  }
+  while (step > 0.25) {
+    step /= 2;
+    for (const length of [bestLength - step, bestLength + step]) {
+      if (length < 0 || length > total) {
+        continue;
+      }
+      const candidate = distanceAt(length);
+      if (candidate.d < best.d) {
+        best = candidate;
+        bestLength = length;
+      }
+    }
+  }
+  return { x: best.q.x, y: best.q.y };
+}
 
 export const positionEdgeLabel = (edge, paths) => {
   log.debug('Moving label abc88 ', edge.id, edge.label, edgeLabels.get(edge.id), paths);
@@ -1072,6 +1196,8 @@ export const insertEdge = function (
     paths.updatedPath = points;
   }
   paths.originalPath = edge.points;
+  // The label is placed on what is drawn, which a smoothing curve can move off the points.
+  paths.drawnPath = svgPath.node();
   return paths;
 };
 

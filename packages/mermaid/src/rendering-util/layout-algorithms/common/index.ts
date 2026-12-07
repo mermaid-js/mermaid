@@ -36,6 +36,7 @@ type ClusterDb = Map<string, { node?: LayoutData['nodes'][number] } & Record<str
 interface EdgeRenderPaths {
   originalPath?: EdgeRenderPath;
   updatedPath?: EdgeRenderPath;
+  drawnPath?: SVGPathElement;
 }
 
 export interface CommonLayoutRenderContext<PreparedLayout = unknown> {
