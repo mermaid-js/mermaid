@@ -12,6 +12,7 @@
  * counts use Linux `perf` (BENCH_PERF) or DynamoRIO (BENCH_DRRUN + BENCH_DR_CLIENT, D856);
  * without either they are skipped.
  */
+import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,7 +29,13 @@ import {
   findInstructionCounter,
 } from '../instruction-counts.ts';
 import { measureTalaSize, talaCorpus } from '../layout-tala.ts';
-import { talaSizeGate, talaSpeedGates, withTalaGates } from '../tala-gates.ts';
+import {
+  shouldCountTalaInstructions,
+  TALA_SKIP_UNRELATED,
+  talaSizeGate,
+  talaSpeedGates,
+  withTalaGates,
+} from '../tala-gates.ts';
 import { countTalaInstructions } from '../tala-instructions.ts';
 import { detectPipeline } from '../pipeline.ts';
 import type { PrReport } from '../pr-check.ts';
@@ -88,13 +95,27 @@ const instructions = counter
 if (!counter)
   log('Instruction counts skipped: no perf or DynamoRIO that can count instructions here');
 
-// 2b. layout-tala (#1480, D787): its size, and its instructions against layered.
+function changedFilesSince(ref: string): string[] | undefined {
+  const r = spawnSync('git', ['diff', '--name-only', ref, 'HEAD'], { encoding: 'utf8' });
+  if (r.error || r.status !== 0) return undefined;
+  return r.stdout.split('\n').filter((line) => line !== '');
+}
+
+// 2b. layout-tala (#1480, D787): its size (always), and its instructions against layered (on
+// TALA-affecting PRs, develop pushes, or when forced via BENCH_TALA_INSTRUCTIONS=1).
 const talaOut = mkdtempSync(join(tmpdir(), 'bench-tala-'));
 const talaSize = await measureTalaSize(talaOut);
 rmSync(talaOut, { recursive: true, force: true });
-const talaCounts = counter
-  ? await countTalaInstructions({ counter, corpus: await talaCorpus(), repeats: 3, log })
-  : undefined;
+const runTalaInstructions = shouldCountTalaInstructions({
+  event: process.env.GITHUB_EVENT_NAME,
+  changedFiles: changedFilesSince(baseRef),
+  forceEnv: process.env.BENCH_TALA_INSTRUCTIONS,
+});
+const talaCounts =
+  counter && runTalaInstructions
+    ? await countTalaInstructions({ counter, corpus: await talaCorpus(), repeats: 3, log })
+    : undefined;
+if (counter && !runTalaInstructions) log(`TALA instruction counts: ${TALA_SKIP_UNRELATED}`);
 
 // 3. A small browser run: v13 and mermaid@12 on the PR diagrams (size, Ready at, speed).
 const server = await serve(site);
@@ -170,7 +191,11 @@ const generic = gate(benchView, setting, reportOnly, {
 });
 const outcome = withTalaGates(generic, [
   talaSizeGate(talaSize, generic.mode),
-  ...talaSpeedGates(talaCounts, generic.mode),
+  ...talaSpeedGates(
+    talaCounts,
+    generic.mode,
+    counter && !runTalaInstructions ? TALA_SKIP_UNRELATED : undefined
+  ),
 ]);
 
 mkdirSync(REPORTS_DIR, { recursive: true });

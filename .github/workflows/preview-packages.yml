@@ -11,6 +11,12 @@ on:
     # master: a release branch's PR gets previews, as v12's release-preview-publish gave it.
     branches: [develop, master]
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - 'docs/**'
+      - 'v13/docs/**'
+      - 'packages/docs/**'
+      - '**.md'
+      - '.cspell/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.number }}

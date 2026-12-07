@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   codeReferencePattern,
+  cspellTargets,
   findRemote,
   findRemotes,
   isDocsPath,
@@ -60,6 +61,8 @@ describe('isDocsPath', () => {
       'docs/guide/intro.md',
       'v13/docs/DESIGN.md',
       'v13/docs/research/figure.svg',
+      'packages/docs/syntax/flowchart.md',
+      'packages/docs/img/logo.svg',
       'packages/diagram-pie/README.md',
       '.claude/skills/release-beta/SKILL.md',
     ])
@@ -75,6 +78,7 @@ describe('isDocsPath', () => {
       'e2e/diagrams/pie/readme.md',
       '.changeset/brave-dogs-run.md',
       'v13/docs/agents/runs/265/ratios.mjs',
+      'packages/docs/vite.config.ts',
       'packages/core/src/index.ts',
       'package.json',
     ])
@@ -103,11 +107,17 @@ describe('codeReferencePattern', () => {
       true
     );
     expect(matches('v13/docs/syntax/pie.md', "'v13/docs/syntax/flowchart.md'")).toBe(false);
+    expect(
+      matches('packages/docs/syntax/flowchart.md', "const dir = 'packages/docs/syntax';")
+    ).toBe(true);
   });
 
   it('does not match on the docs roots themselves', () => {
     expect(matches('v13/docs/DESIGN.md', "ignore: ['v13/docs/**']")).toBe(false);
     expect(matches('docs/guide/intro.md', "'docs/'")).toBe(false);
+    expect(matches('packages/docs/syntax/flowchart.md', "ignore: ['packages/docs/**']")).toBe(
+      false
+    );
     expect(matches('README.md', "'./'")).toBe(false);
   });
 });
@@ -124,6 +134,54 @@ describe('lintTargets', () => {
   it('lints the whole tree when the list is too long for a command line', () => {
     const files = Array.from({ length: 2001 }, (_, i) => `packages/core/src/f${i}.ts`);
     expect(lintTargets(files)).toEqual({ eslint: ['.'], prettier: ['.'] });
+  });
+});
+
+describe('cspellTargets', () => {
+  it('selects packages/**/*.ts and tools/**/*.{ts,js}, excluding packages/docs and generated', () => {
+    const files = [
+      'packages/core/src/index.ts',
+      'packages/core/src/generated/config.ts',
+      'packages/diagram-pie/generated/grammar.ts',
+      'packages/docs/vite.config.ts',
+      'packages/core/src/helper.js',
+      'tools/pre-push/plan.ts',
+      'tools/eslint-plugin/index.js',
+      'tools/x.mjs',
+      'e2e/browser/smoke.spec.ts',
+      'package.json',
+    ];
+    expect(cspellTargets(files)).toEqual({
+      full: false,
+      files: [
+        'packages/core/src/index.ts',
+        'tools/pre-push/plan.ts',
+        'tools/eslint-plugin/index.js',
+      ],
+    });
+  });
+
+  it('returns an empty file list when no spell-checked files changed', () => {
+    expect(cspellTargets(['package.json', '.github/workflows/ci.yml', 'README.md'])).toEqual({
+      full: false,
+      files: [],
+    });
+  });
+
+  it('runs in full when cspell config or dictionaries change', () => {
+    expect(cspellTargets(['packages/core/src/index.ts', 'cspell.config.yaml'])).toEqual({
+      full: true,
+      files: [],
+    });
+    expect(cspellTargets(['.cspell/mermaid-terms.txt'])).toEqual({
+      full: true,
+      files: [],
+    });
+  });
+
+  it('runs in full when the changed-file list exceeds the command-line limit', () => {
+    const files = Array.from({ length: 2001 }, (_, i) => `packages/core/src/f${i}.ts`);
+    expect(cspellTargets(files)).toEqual({ full: true, files: [] });
   });
 });
 
