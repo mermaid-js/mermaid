@@ -3123,10 +3123,10 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
   first block of an id is a composite, a later placement merges into it instead, and
   `block:id` reopens the first block.
 - **A composite opened a second time** keeps both bodies: the second adds to the first. v12 lost
-- the second body's new blocks. Pending a D-id (D440).
+  the second body's new blocks. Pending a D-id (D440).
 - **A chain in a composite header**, `block:a --> b … end`: the composite is `a`, and the edge
   and `b` stand next to it. v12 drew a composite with no id and lost the edge. Pending a D-id
-D440).
+  (D440).
 - **`style`** (D443) applies after every statement, so `style a …` before `a` and
   `style a,b …` work; ids that never appear get one `BLOCK_STYLE_UNKNOWN` warning. v12 threw a
   TypeError and rejected the diagram.
