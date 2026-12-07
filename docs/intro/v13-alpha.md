@@ -11,6 +11,8 @@
 
 v13 renders without a browser DOM, so it works in Node, Deno, web workers and browsers. Its output is deterministic, and it has no third-party runtime dependencies. Please try the beta and tell us what breaks.
 
+To see the difference before you install anything, open [v12 and v13 side by side](../v13/index.md). Both versions render your diagram live in your browser.
+
 > **Warning**
 > This is a **beta**. Don't use it in production yet. APIs, output and defaults can still change between beta releases.
 

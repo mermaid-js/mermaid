@@ -155,6 +155,7 @@ function sidebarAll() {
         { text: 'About Mermaid', link: '/intro/' },
         { text: 'Getting Started', link: '/intro/getting-started' },
         { text: 'Try the v13 Beta', link: '/intro/v13-alpha' },
+        { text: 'v12 and v13 Side by Side', link: '/v13/' },
         { text: 'Syntax and Configuration', link: '/intro/syntax-reference' },
         { text: 'Examples', link: '/syntax/all-examples' },
       ],

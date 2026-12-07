@@ -137,7 +137,7 @@
       }
     }
   },
-  "betterLook": ["architecture", null, null],
+  "betterLook": ["architecture", "mindmap", "gitGraph"],
   "links": {
     "docs": "https://mermaid.js.org/intro/v13-alpha.html",
     "discussion": "https://github.com/orgs/mermaid-js/discussions/8685",
