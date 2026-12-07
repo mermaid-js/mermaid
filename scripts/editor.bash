@@ -79,25 +79,31 @@ PREVIEW_DIR="$PREVIEW_DIR" node -e '
   fs.writeFileSync(editorPkgPath, JSON.stringify(editorPkg, null, 2) + "\n");
 
   // Guard v12-only assumptions in mermaid-live-editor until updated upstream:
-  // 1) mermaid.mermaidAPI was removed in v13 (R-API-5).
+  // 1) mermaid.mermaidAPI was removed in v13 (R-API-5); use CORE_DEFAULTS from
+  //    @mermaid-js/core/config so sanitizeConfig keeps the core secure-key list.
   // 2) v13 does not set id={viewId} on the root <svg>, so fall back to container.querySelector("svg").
-  const patches = [
-    [
-      "src/lib/util/mermaid.ts",
-      "mermaid.mermaidAPI.defaultConfig",
-      "mermaid.mermaidAPI?.defaultConfig",
-    ],
-    [
-      "src/lib/util/renderView.ts",
+  const mermaidUtilPath = "src/lib/util/mermaid.ts";
+  if (fs.existsSync(mermaidUtilPath)) {
+    const src = fs.readFileSync(mermaidUtilPath, "utf8");
+    const replaced = src.replace(
+      /export const defaultMermaidConfig =[\s\S]*?;/,
+      "export const defaultMermaidConfig = CORE_DEFAULTS;"
+    );
+    if (replaced !== src) {
+      const withImport = replaced.includes("@mermaid-js/core/config")
+        ? replaced
+        : `import { CORE_DEFAULTS } from '\''@mermaid-js/core/config'\'';\n${replaced}`;
+      fs.writeFileSync(mermaidUtilPath, withImport);
+    }
+  }
+  const renderViewPath = "src/lib/util/renderView.ts";
+  if (fs.existsSync(renderViewPath)) {
+    const src = fs.readFileSync(renderViewPath, "utf8");
+    const patched = src.replace(
       "let graphDiv = document.querySelector<SVGSVGElement>(`#${viewId}`);",
-      "let graphDiv = document.querySelector<SVGSVGElement>(`#${viewId}`) ?? container.querySelector<SVGSVGElement>(\"svg\");",
-    ],
-  ];
-  for (const [file, from, to] of patches) {
-    if (!fs.existsSync(file)) continue;
-    const src = fs.readFileSync(file, "utf8");
-    const patched = src.replace(from, to);
-    if (patched !== src) fs.writeFileSync(file, patched);
+      "let graphDiv = document.querySelector<SVGSVGElement>(`#${viewId}`) ?? container.querySelector<SVGSVGElement>(\"svg\");"
+    );
+    if (patched !== src) fs.writeFileSync(renderViewPath, patched);
   }
 '
 
