@@ -44,7 +44,7 @@ import {
   type MarkerPaint,
 } from '@mermaid-js/shared/svg/arrowheads';
 import { towardCentre } from '@mermaid-js/shared/shapes/kit';
-import { drawRoute } from '@mermaid-js/shared/svg/route';
+import { drawEdgeRoute } from '@mermaid-js/shared/svg/route';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
   drawShape,
@@ -489,14 +489,13 @@ function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
     points[0] = inset(points[0]!, views.get(e.source), layout.nodes.get(e.source), pads);
     points[last] = inset(points[last]!, views.get(e.target), layout.nodes.get(e.target), pads);
     // The copy is handed over: the route drawing works in it, without copies of its own.
-    const path = drawRoute(
+    const path = drawEdgeRoute(
       w,
-      points,
-      // A curve the engine asks for (grid, D878) wins.
-      route.curve ?? (e.source === e.target ? 'rounded' : e.curve),
+      route,
+      e,
       markerTrim(e.start, paint.heads),
       markerTrim(e.end, paint.heads),
-      route.radius
+      points
     );
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));

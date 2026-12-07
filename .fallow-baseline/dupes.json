@@ -88,7 +88,6 @@
     "packages/diagram-block/scripts/port-v12-specs.ts:72-84|packages/diagram-quadrant/scripts/port-v12-specs.ts:64-76|packages/diagram-xychart/scripts/port-v12-specs.ts:85-97",
     "packages/diagram-sequence/src/parser/lexer.ts:528-537|packages/diagram-sequence/src/parser/lexer.ts:547-556",
     "packages/layout-elk/scripts/spike-evidence.ts:148-159|packages/plugin-math/scripts/spike-evidence.ts:183-194",
-    "packages/diagram-agentflow/src/parser/tokens.ts:8-30|packages/diagram-flowchart/src/parser/tokens.ts:7-28",
     "packages/diagram-er/src/facet/completions.ts:196-202|packages/diagram-requirement/src/facet/completions.ts:181-187",
     "packages/diagram-mindmap/scripts/port-v12-specs.ts:22-30|packages/diagram-quadrant/scripts/port-v12-specs.ts:36-44|packages/diagram-timeline/scripts/port-v12-specs.ts:22-30",
     "packages/diagram-architecture/src/parser/parser.ts:562-570|packages/diagram-architecture/src/parser/parser.ts:585-593",
@@ -224,8 +223,7 @@
     "packages/diagram-usecase/src/parser/build.ts:402-409|packages/diagram-usecase/src/parser/build.ts:457-464",
     "packages/shared/src/shapes/kit.ts:426-433|packages/shared/src/shapes/kit.ts:451-455",
     "tools/release/src/manifest.ts:166-170|tools/release/src/manifest.ts:93-97",
-    "tools/release/src/rehearse-cli.ts:73-78|tools/release/src/rehearse-cli.ts:83-88",
-    "packages/mermaid/src/registry.ts:855-858|packages/mermaid/src/registry.ts:871-875"
+    "tools/release/src/rehearse-cli.ts:73-78|tools/release/src/rehearse-cli.ts:83-88"
   ],
   "clone_fingerprints": [
     "dup:83c3bc3e:8",
@@ -315,7 +313,6 @@
     "dup:da635576:3",
     "dup:b5d8ce11:2",
     "dup:a170e1f1:2",
-    "dup:1d750200:2",
     "dup:04d2afee:2",
     "dup:dbad0eeb:3",
     "dup:5f3e7c61:2",
@@ -451,8 +448,7 @@
     "dup:67ebe9fb:2",
     "dup:87a74076:2",
     "dup:cf3b3d75:2",
-    "dup:79b477ba:2",
-    "dup:d8915da1:2"
+    "dup:79b477ba:2"
   ],
   "normalized_clone_fingerprints": [
     "dup:2df2177d:8",
@@ -542,7 +538,6 @@
     "dup:6faa9a72:3",
     "dup:36385d96:2",
     "dup:e9c71864:2",
-    "dup:e846a5f2:2",
     "dup:e1284889:2",
     "dup:83c582f4:3",
     "dup:1a5c0877:2",
@@ -678,7 +673,6 @@
     "dup:aaa843ea:2",
     "dup:bc60e3c8:2",
     "dup:c68a5d2c:2",
-    "dup:dd02dd12:2",
-    "dup:53161a23:2"
+    "dup:dd02dd12:2"
   ]
 }
