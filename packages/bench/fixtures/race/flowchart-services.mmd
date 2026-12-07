@@ -1,0 +1,47 @@
+flowchart TB
+    subgraph Clients
+        web[Web app]
+        ios[iOS app]
+        android[Android app]
+    end
+    subgraph Edge
+        cdn[CDN]
+        gateway[API gateway]
+        auth[Auth service]
+    end
+    subgraph Services
+        users[Users]
+        catalog[Catalogue]
+        orders[Orders]
+        payments[Payments]
+        search[Search]
+        notify[Notifications]
+    end
+    subgraph Data
+        pg[(Postgres)]
+        redis[(Redis)]
+        index[(Search index)]
+        queue[[Event queue]]
+        blob[(Object storage)]
+    end
+    web --> cdn
+    ios --> gateway
+    android --> gateway
+    cdn --> gateway
+    gateway --> auth
+    gateway --> users
+    gateway --> catalog
+    gateway --> orders
+    gateway --> search
+    auth --> redis
+    users --> pg
+    catalog --> pg
+    catalog --> blob
+    orders --> pg
+    orders --> payments
+    orders --> queue
+    payments --> queue
+    search --> index
+    queue --> notify
+    queue --> search
+    notify --> users

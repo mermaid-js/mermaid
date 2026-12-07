@@ -1,0 +1,30 @@
+flowchart TD
+    report[Bug reported] --> repro{Can we reproduce it?}
+    repro -- No --> ask[Ask for more details]
+    ask --> reply{Reporter replied?}
+    reply -- No --> stale[Close as stale]
+    reply -- Yes --> repro
+    repro -- Yes --> known{Known issue?}
+    known -- Yes --> dup[Link and close as duplicate]
+    known -- No --> sev{How severe?}
+    sev -- Data loss --> p0[Page on-call]
+    sev -- Broken feature --> p1[Fix this sprint]
+    sev -- Cosmetic --> p2[Add to backlog]
+    p0 --> hotfix[Ship hotfix]
+    hotfix --> post[Write post-mortem]
+    p1 --> assign[Assign owner]
+    p2 --> groom[Review at grooming]
+    groom --> keep{Still relevant?}
+    keep -- No --> wont[Close as won't fix]
+    keep -- Yes --> assign
+    assign --> fix[Fix and add test]
+    fix --> review[Code review]
+    review --> ok{Approved?}
+    ok -- No --> fix
+    ok -- Yes --> release[Release]
+    post --> release
+    release --> verify[Reporter verifies]
+    verify --> closed([Closed])
+    dup --> closed
+    stale --> closed
+    wont --> closed

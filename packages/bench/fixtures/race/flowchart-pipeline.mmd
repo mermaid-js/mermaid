@@ -1,0 +1,18 @@
+flowchart LR
+    commit[Commit pushed] --> lint[Lint]
+    commit --> unit[Unit tests]
+    commit --> types[Type check]
+    lint --> build[Build]
+    unit --> build
+    types --> build
+    build --> e2e[End to end tests]
+    build --> visual[Visual tests]
+    e2e --> gate{All green?}
+    visual --> gate
+    gate -- No --> notify[Notify author]
+    gate -- Yes --> staging[Deploy to staging]
+    staging --> smoke[Smoke tests]
+    smoke --> approve{Approved?}
+    approve -- Yes --> prod[Deploy to production]
+    approve -- No --> notify
+    prod --> monitor[Monitor error rate]

@@ -1,0 +1,6 @@
+flowchart LR
+    idea[Idea] --> draft[Draft]
+    draft --> review{Review}
+    review -- Changes --> draft
+    review -- Approved --> publish[Publish]
+    publish --> share[Share]

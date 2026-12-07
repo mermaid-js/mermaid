@@ -35,6 +35,31 @@
       "id": "race/mindmap-product",
       "file": "mindmap-product.mmd",
       "type": "mindmap"
+    },
+    {
+      "id": "race/flowchart-pipeline",
+      "file": "flowchart-pipeline.mmd",
+      "type": "flowchart"
+    },
+    {
+      "id": "race/flowchart-services",
+      "file": "flowchart-services.mmd",
+      "type": "flowchart"
+    },
+    {
+      "id": "race/flowchart-triage",
+      "file": "flowchart-triage.mmd",
+      "type": "flowchart"
+    },
+    {
+      "id": "race/flowchart-org",
+      "file": "flowchart-org.mmd",
+      "type": "flowchart"
+    },
+    {
+      "id": "race/flowchart-simple",
+      "file": "flowchart-simple.mmd",
+      "type": "flowchart"
     }
   ]
 }
