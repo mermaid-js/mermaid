@@ -1718,8 +1718,8 @@ Legend entries carry `data-id="a:<name>"` only.
   `@mermaid-js/layout-tidy-tree` plugin once registered with
   `mermaid.registerLayoutLoaders(tidyTreeLayouts)` (D888), packing deep subtrees tightly into
   gaps left by shallower siblings while keeping D283's root split. Without that plugin registered,
-  `layout: tidy-tree` falls back to `tree` on mindmap (and `layered` on other graph diagrams) with
-  one `TIDY_TREE_NOT_INSTALLED` warning naming `@mermaid-js/layout-tidy-tree`. Its
+  `layout: tidy-tree` falls back to `tree` on mindmap (and the diagram's default engine on other
+  graph diagrams) with one `TIDY_TREE_NOT_INSTALLED` warning naming `@mermaid-js/layout-tidy-tree`. Its
   `tidyTree.orientation` option (`'auto'`, `'two-sided'`, `'TB'`, `'BT'`, `'LR'`, `'RL'`; default
   `'auto'`) lays out mindmaps two-sided horizontally and other graph diagrams along their declared
   flow direction under `'auto'`, or overrides the orientation on any graph diagram when set

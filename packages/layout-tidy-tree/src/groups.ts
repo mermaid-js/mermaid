@@ -172,6 +172,83 @@ function closeGroupBox(
   return rect;
 }
 
+function nearestPopulatedAncestor(
+  groupId: string,
+  hierarchy: GroupHierarchy,
+  populatedIds: ReadonlySet<string>
+): string | undefined {
+  for (const anc of hierarchy.ancestors.get(groupId) ?? []) {
+    if (populatedIds.has(anc)) return anc;
+  }
+  return undefined;
+}
+
+interface GroupBoxBuildState {
+  readonly graph: LayoutGraph;
+  readonly hierarchy: GroupHierarchy;
+  readonly boxes: Map<string, Rect>;
+  readonly content: Map<string, Rect>;
+  readonly widenModes?: ReadonlyMap<string, WidenMode>;
+}
+
+function placeHostEmptyGroups(
+  state: GroupBoxBuildState,
+  hostId: string,
+  nested: readonly LayoutGroup[]
+): void {
+  const { graph, hierarchy, boxes, content, widenModes } = state;
+  const hostContent = content.get(hostId)!;
+  const alignMode: WidenMode = widenModes?.get(hostId) === 'left' ? 'left' : 'right';
+  let cursorY = hostContent.y1 + graph.spacing.node;
+  for (const g of nested) {
+    const anchorX =
+      alignMode === 'left' ? hostContent.x1 - g.padding.right : hostContent.x0 + g.padding.left;
+    const inner = content.get(g.id) ?? {
+      x0: anchorX,
+      y0: cursorY + g.padding.top,
+      x1: anchorX,
+      y1: cursorY + g.padding.top,
+    };
+    const rect = wrapContent(g, inner, alignMode);
+    boxes.set(g.id, rect);
+    if (g.parent !== undefined && g.parent !== g.id && hierarchy.byId.has(g.parent)) {
+      mergeRect(content, g.parent, rect);
+    }
+    cursorY = Math.max(cursorY, rect.y1 + graph.spacing.node);
+  }
+}
+
+function placeNestedEmptyGroups(
+  state: GroupBoxBuildState,
+  empty: readonly LayoutGroup[],
+  populatedIds: ReadonlySet<string>
+): LayoutGroup[] {
+  const { hierarchy, boxes, content, widenModes } = state;
+  const topEmpty: LayoutGroup[] = [];
+  const byHost = new Map<string, LayoutGroup[]>();
+  for (const g of empty) {
+    const host = nearestPopulatedAncestor(g.id, hierarchy, populatedIds);
+    if (host === undefined) {
+      topEmpty.push(g);
+    } else {
+      const list = byHost.get(host);
+      if (list) list.push(g);
+      else byHost.set(host, [g]);
+    }
+  }
+  if (byHost.size === 0) return topEmpty;
+
+  for (const [hostId, nested] of byHost) {
+    placeHostEmptyGroups(state, hostId, nested);
+  }
+  for (const g of hierarchy.innerFirst) {
+    if (populatedIds.has(g.id)) {
+      closeGroupBox(g, content.get(g.id)!, hierarchy, boxes, content, widenModes);
+    }
+  }
+  return topEmpty;
+}
+
 function computePopulatedGroups(
   graph: LayoutGraph,
   hierarchy: GroupHierarchy,
@@ -185,6 +262,7 @@ function computePopulatedGroups(
     }
   }
 
+  const populatedIds = new Set<string>();
   const empty: LayoutGroup[] = [];
   for (const g of hierarchy.innerFirst) {
     const inner = content.get(g.id);
@@ -192,9 +270,18 @@ function computePopulatedGroups(
       empty.push(g);
       continue;
     }
+    populatedIds.add(g.id);
     closeGroupBox(g, inner, hierarchy, boxes, content, widenModes);
   }
-  return { content, empty };
+  const topEmpty =
+    empty.length > 0
+      ? placeNestedEmptyGroups(
+          { graph, hierarchy, boxes, content, widenModes },
+          empty,
+          populatedIds
+        )
+      : empty;
+  return { content, empty: topEmpty };
 }
 
 function emptyGroupStartY(boxes: ReadonlyMap<string, Rect>, spacingNode: number): number {
@@ -344,20 +431,49 @@ function exclusiveItems(a: ReadonlySet<string>, b: ReadonlySet<string>): string[
   return out;
 }
 
+function hasSharedGroup(groups: ReadonlySet<string>, target: ReadonlySet<string>): boolean {
+  for (const gId of groups) {
+    if (target.has(gId)) return true;
+  }
+  return false;
+}
+
 function pairSeparationDelta(
   ctx: GroupSeparationContext,
   left: SubtreeGroupInfo,
   right: SubtreeGroupInfo
-): number {
+): { delta: number; blockingLeft: readonly string[] } {
   const onlyLeft = exclusiveItems(left.groups, right.groups);
   const onlyRight = exclusiveItems(right.groups, left.groups);
-  if (onlyLeft.length === 0 && onlyRight.length === 0) return 0;
+  if (onlyLeft.length === 0 && onlyRight.length === 0) return { delta: 0, blockingLeft: [] };
 
   const spanL = measureSubtreeSpan(ctx.graph, left.members, onlyLeft, ctx.boxes, ctx.acrossY);
   const spanR = measureSubtreeSpan(ctx.graph, right.members, onlyRight, ctx.boxes, ctx.acrossY);
-  if (spanL.depthEnd <= spanR.depthStart || spanR.depthEnd <= spanL.depthStart) return 0;
+  if (spanL.depthEnd <= spanR.depthStart || spanR.depthEnd <= spanL.depthStart) {
+    return { delta: 0, blockingLeft: [] };
+  }
+  if (spanL.acrossStart >= spanR.acrossEnd + ctx.graph.spacing.node) {
+    return { delta: 0, blockingLeft: [] };
+  }
 
-  return Math.max(0, spanL.acrossEnd + ctx.graph.spacing.node - spanR.acrossStart);
+  const delta = Math.max(0, spanL.acrossEnd + ctx.graph.spacing.node - spanR.acrossStart);
+  return { delta, blockingLeft: delta > 0 ? onlyLeft : [] };
+}
+
+function requiredShiftForSibling(
+  ctx: GroupSeparationContext,
+  infos: readonly SubtreeGroupInfo[],
+  j: number
+): { required: number; blockingLeft: Set<string> } {
+  let required = 0;
+  const blockingLeft = new Set<string>();
+  for (let i = 0; i < j; i++) {
+    const { delta, blockingLeft: leftOnly } = pairSeparationDelta(ctx, infos[i]!, infos[j]!);
+    if (delta <= 0) continue;
+    for (const gId of leftOnly) blockingLeft.add(gId);
+    if (delta > required) required = delta;
+  }
+  return { required, blockingLeft };
 }
 
 function separateSiblingList(
@@ -373,32 +489,31 @@ function separateSiblingList(
   let shifted = false;
 
   for (let j = 1; j < siblings.length; j++) {
-    let required = 0;
-    for (let i = 0; i < j; i++) {
-      const delta = pairSeparationDelta(ctx, infos[i]!, infos[j]!);
-      if (delta > required) required = delta;
-    }
-    if (required > 0) {
-      shifted = true;
-      for (let k = j; k < siblings.length; k++) {
+    const { required, blockingLeft } = requiredShiftForSibling(ctx, infos, j);
+    if (required <= 0) continue;
+    shifted = true;
+    for (let k = j; k < siblings.length; k++) {
+      // Do not shift later siblings that belong to a blocking left-side group, or its box stretches with `j`.
+      if (!hasSharedGroup(infos[k]!.groups, blockingLeft)) {
         shiftNodes(ctx, infos[k]!.members, required);
       }
-      computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
     }
+    computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
   }
   return shifted;
 }
 
-function recenterNode(
-  ctx: GroupSeparationContext,
-  id: string,
-  firstId: string,
-  lastId: string
-): void {
+function recenterNode(ctx: GroupSeparationContext, id: string, kids: readonly number[]): void {
   const c = ctx.centres.get(id)!;
-  const f = ctx.centres.get(firstId)!;
-  const l = ctx.centres.get(lastId)!;
-  const target = ctx.acrossY ? (f.y + l.y) / 2 : (f.x + l.x) / 2;
+  let minPos = Infinity;
+  let maxPos = -Infinity;
+  for (const k of kids) {
+    const p = ctx.centres.get(ctx.graph.nodes[k]!.id)!;
+    const coord = ctx.acrossY ? p.y : p.x;
+    if (coord < minPos) minPos = coord;
+    if (coord > maxPos) maxPos = coord;
+  }
+  const target = (minPos + maxPos) / 2;
   const delta = target - (ctx.acrossY ? c.y : c.x);
   if (delta === 0) return;
   const b = ctx.boxes.get(id)!;
@@ -455,12 +570,15 @@ function exitingShiftForChild(
   ctx: GroupSeparationContext,
   parentId: string,
   childIdx: number,
+  subtree: readonly number[],
   sign: 1 | -1
 ): number {
   const childId = ctx.graph.nodes[childIdx]!.id;
   const parentAnc = new Set(ctx.hierarchy.ancestors.get(parentId) ?? []);
   const childAnc = new Set(ctx.hierarchy.ancestors.get(childId) ?? []);
-  const exiting = exclusiveItems(parentAnc, childAnc);
+  const subtreeGroups = subtreeGroupSet(ctx.graph, ctx.hierarchy, subtree, new Set());
+  // Skip exited groups that `subtree` re-enters: shifting the whole subtree would drag their bounds along.
+  const exiting = exclusiveItems(parentAnc, childAnc).filter((gId) => !subtreeGroups.has(gId));
   if (exiting.length === 0) return 0;
 
   const enterPad = enteringHorizontalPadding(
@@ -493,13 +611,198 @@ function clearExitedGroupsHorizontally(
     const kids = ctx.forest.children[u]!;
     for (const v of kids) {
       const sign = horizontalEdgeSign(orientation, v, side);
-      const shift = exitingShiftForChild(ctx, parentId, v, sign);
+      const subtree = collectSubtreeNodes(ctx.forest, v);
+      const shift = exitingShiftForChild(ctx, parentId, v, subtree, sign);
       if (shift > 0) {
-        translateNodes(ctx, collectSubtreeNodes(ctx.forest, v), sign * shift, 0);
+        translateNodes(ctx, subtree, sign * shift, 0);
         computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
       }
     }
     for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
+  }
+}
+
+const OVERLAP_EPS = 1e-6;
+
+function boxesOverlap(a: Rect, b: Rect): boolean {
+  return (
+    a.x0 < b.x1 - OVERLAP_EPS &&
+    b.x0 < a.x1 - OVERLAP_EPS &&
+    a.y0 < b.y1 - OVERLAP_EPS &&
+    b.y0 < a.y1 - OVERLAP_EPS
+  );
+}
+
+function acrossBounds(r: Rect, acrossY: boolean): readonly [number, number] {
+  return acrossY ? [r.y0, r.y1] : [r.x0, r.x1];
+}
+
+function isNestedPair(hierarchy: GroupHierarchy, aId: string, bId: string): boolean {
+  return (
+    (hierarchy.ancestors.get(aId)?.includes(bId) ?? false) ||
+    (hierarchy.ancestors.get(bId)?.includes(aId) ?? false)
+  );
+}
+
+function highestDisjointAncestor(
+  hierarchy: GroupHierarchy,
+  itemId: string,
+  otherId: string
+): string | undefined {
+  const otherAnc = new Set(hierarchy.ancestors.get(otherId) ?? []);
+  otherAnc.add(otherId);
+  let top: string | undefined;
+  for (const anc of hierarchy.ancestors.get(itemId) ?? []) {
+    if (otherAnc.has(anc)) break;
+    top = anc;
+  }
+  return top;
+}
+
+function groupMemberIndices(
+  graph: LayoutGraph,
+  hierarchy: GroupHierarchy,
+  groupId: string
+): number[] {
+  const members: number[] = [];
+  graph.nodes.forEach((n, idx) => {
+    if (hierarchy.ancestors.get(n.id)?.includes(groupId)) members.push(idx);
+  });
+  return members;
+}
+
+function collectSameScopeSubtree(
+  ctx: GroupSeparationContext,
+  rootIdx: number,
+  excludeIdx?: number
+): number[] {
+  const allowed = new Set(ctx.hierarchy.ancestors.get(ctx.graph.nodes[rootIdx]!.id) ?? []);
+  const result: number[] = [];
+  const stack: number[] = [rootIdx];
+  while (stack.length > 0) {
+    const u = stack.pop()!;
+    if (u === excludeIdx) continue;
+    result.push(u);
+    for (const c of ctx.forest.children[u]!) {
+      const cAnc = ctx.hierarchy.ancestors.get(ctx.graph.nodes[c]!.id) ?? [];
+      if (cAnc.every((gId) => allowed.has(gId))) stack.push(c);
+    }
+  }
+  return result;
+}
+
+function minAcrossOf(ctx: GroupSeparationContext, members: readonly number[]): number {
+  let minStart = Infinity;
+  for (const idx of members) {
+    const [start] = acrossBounds(ctx.boxes.get(ctx.graph.nodes[idx]!.id)!, ctx.acrossY);
+    if (start < minStart) minStart = start;
+  }
+  return minStart;
+}
+
+function applyOverlapShift(
+  ctx: GroupSeparationContext,
+  mover: readonly number[],
+  delta: number
+): boolean {
+  if (delta <= 0) return false;
+  shiftNodes(ctx, mover, delta);
+  computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
+  return true;
+}
+
+function shiftNodePastBlocker(
+  ctx: GroupSeparationContext,
+  moverIdx: number,
+  otherId: string,
+  otherEnd: number,
+  excludeIdx?: number
+): boolean {
+  const moverId = ctx.graph.nodes[moverIdx]!.id;
+  const topGroup = highestDisjointAncestor(ctx.hierarchy, moverId, otherId);
+  const mover = topGroup
+    ? groupMemberIndices(ctx.graph, ctx.hierarchy, topGroup)
+    : collectSameScopeSubtree(ctx, moverIdx, excludeIdx);
+  const moverStart = topGroup
+    ? acrossBounds(ctx.boxes.get(topGroup)!, ctx.acrossY)[0]
+    : minAcrossOf(ctx, mover);
+  return applyOverlapShift(ctx, mover, otherEnd + ctx.graph.spacing.node - moverStart);
+}
+
+function shiftGroupPair(ctx: GroupSeparationContext, g1: string, g2: string): boolean {
+  const top1 = highestDisjointAncestor(ctx.hierarchy, g1, g2) ?? g1;
+  const top2 = highestDisjointAncestor(ctx.hierarchy, g2, g1) ?? g2;
+  const m1 = groupMemberIndices(ctx.graph, ctx.hierarchy, top1);
+  const m2 = groupMemberIndices(ctx.graph, ctx.hierarchy, top2);
+  if (m1.length === 0 && m2.length === 0) return false;
+
+  const [s1, e1] = acrossBounds(ctx.boxes.get(top1)!, ctx.acrossY);
+  const [s2, e2] = acrossBounds(ctx.boxes.get(top2)!, ctx.acrossY);
+  const moveSecond = m2.length > 0 && (m1.length === 0 || s2 >= s1);
+  const mover = moveSecond ? m2 : m1;
+  const delta = moveSecond ? e1 + ctx.graph.spacing.node - s2 : e2 + ctx.graph.spacing.node - s1;
+  return applyOverlapShift(ctx, mover, delta);
+}
+
+function resolveGroupPairOverlap(ctx: GroupSeparationContext): boolean {
+  const populated = ctx.graph.groups.filter((g) => ctx.boxes.has(g.id));
+  for (let i = 0; i < populated.length; i++) {
+    const g1 = populated[i]!.id;
+    const b1 = ctx.boxes.get(g1)!;
+    for (let j = i + 1; j < populated.length; j++) {
+      const g2 = populated[j]!.id;
+      if (isNestedPair(ctx.hierarchy, g1, g2) || !boxesOverlap(b1, ctx.boxes.get(g2)!)) continue;
+      if (shiftGroupPair(ctx, g1, g2)) return true;
+    }
+  }
+  return false;
+}
+
+function resolveNodeGroupOverlap(ctx: GroupSeparationContext): boolean {
+  for (let ni = 0; ni < ctx.graph.nodes.length; ni++) {
+    const nodeId = ctx.graph.nodes[ni]!.id;
+    const nodeBox = ctx.boxes.get(nodeId)!;
+    for (const g of ctx.graph.groups) {
+      const gBox = ctx.boxes.get(g.id);
+      if (!gBox || isNestedPair(ctx.hierarchy, nodeId, g.id) || !boxesOverlap(nodeBox, gBox)) {
+        continue;
+      }
+      const [, gEnd] = acrossBounds(gBox, ctx.acrossY);
+      if (shiftNodePastBlocker(ctx, ni, g.id, gEnd)) return true;
+    }
+  }
+  return false;
+}
+
+function shiftNodePair(ctx: GroupSeparationContext, i: number, j: number): boolean {
+  const idI = ctx.graph.nodes[i]!.id;
+  const idJ = ctx.graph.nodes[j]!.id;
+  const boxI = ctx.boxes.get(idI)!;
+  const boxJ = ctx.boxes.get(idJ)!;
+  if (!boxesOverlap(boxI, boxJ)) return false;
+  const [sI, eI] = acrossBounds(boxI, ctx.acrossY);
+  const [sJ, eJ] = acrossBounds(boxJ, ctx.acrossY);
+  if (sJ >= sI) return shiftNodePastBlocker(ctx, j, idI, eI, i);
+  return shiftNodePastBlocker(ctx, i, idJ, eJ, j);
+}
+
+function resolveNodePairOverlap(ctx: GroupSeparationContext): boolean {
+  const n = ctx.graph.nodes.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (shiftNodePair(ctx, i, j)) return true;
+    }
+  }
+  return false;
+}
+
+function clearNonNestedOverlaps(ctx: GroupSeparationContext): void {
+  const maxPasses = (ctx.graph.nodes.length + ctx.graph.groups.length + 1) * 4;
+  for (let pass = 0; pass < maxPasses; pass++) {
+    if (resolveGroupPairOverlap(ctx)) continue;
+    if (resolveNodeGroupOverlap(ctx)) continue;
+    if (resolveNodePairOverlap(ctx)) continue;
+    return;
   }
 }
 
@@ -529,14 +832,13 @@ export function separateOverlappingGroups(
       separateSiblingList(ctx, rightKids, excluded);
       separateSiblingList(ctx, leftKids, excluded);
     } else if (separateSiblingList(ctx, kids, excluded)) {
-      const firstId = ctx.graph.nodes[kids[0]!]!.id;
-      const lastId = ctx.graph.nodes[kids[kids.length - 1]!]!.id;
-      recenterNode(ctx, parentId, firstId, lastId);
+      recenterNode(ctx, parentId, kids);
       computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
     }
   }
 
   separateSiblingList(ctx, ctx.forest.roots, new Set());
+  clearNonNestedOverlaps(ctx);
 }
 
 function titleAlignment(group: LayoutGroup): -1 | 0 | 1 {

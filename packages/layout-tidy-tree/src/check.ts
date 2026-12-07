@@ -23,11 +23,19 @@ function checkGroup(group: LayoutGroup): void {
   }
 }
 
-function checkEdgeLabels(edge: LayoutEdge): void {
+function checkEdgeSizes(edge: LayoutEdge): void {
   for (const size of [edge.label, edge.startLabel, edge.endLabel]) {
     if (!size) continue;
     finiteNonNegative(size.width, `label width of edge '${edge.id}'`);
     finiteNonNegative(size.height, `label height of edge '${edge.id}'`);
+  }
+  for (const [end, marker] of [
+    ['start', edge.startMarker],
+    ['end', edge.endMarker],
+  ] as const) {
+    if (!marker) continue;
+    finiteNonNegative(marker.length, `${end} marker length of edge '${edge.id}'`);
+    finiteNonNegative(marker.width, `${end} marker width of edge '${edge.id}'`);
   }
 }
 
@@ -60,13 +68,14 @@ export function checkGraph(graph: LayoutGraph): Map<string, number> {
     if (!ids.has(edge.target)) {
       throw new Error(`layout: edge '${edge.id}' has unknown target '${edge.target}'`);
     }
-    checkEdgeLabels(edge);
+    checkEdgeSizes(edge);
   }
 
   finiteNonNegative(graph.spacing.node, 'spacing.node');
   finiteNonNegative(graph.spacing.rank, 'spacing.rank');
   finiteNonNegative(graph.spacing.edge, 'spacing.edge');
   finiteNonNegative(graph.diagramPadding ?? 0, 'diagramPadding');
+  if (graph.headRoom !== undefined) finiteNonNegative(graph.headRoom, 'headRoom');
 
   return nodeIndex;
 }

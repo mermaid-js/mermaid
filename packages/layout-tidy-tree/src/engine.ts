@@ -60,7 +60,11 @@ function parentDepthGap(
   for (const childIdx of childIndices) {
     const edgeIdx = ctx.forest.via[childIdx]!;
     if (edgeIdx >= 0) {
-      const labelNeed = edgeLabelDepth(ctx.graph.edges[edgeIdx]!, horizontal);
+      const labelNeed = edgeLabelDepth(
+        ctx.graph.edges[edgeIdx]!,
+        horizontal,
+        ctx.graph.headRoom ?? 0
+      );
       if (labelNeed > gap) gap = labelNeed;
     }
     if (ctx.graph.groups.length > 0) {
@@ -428,10 +432,15 @@ function resolveOrientation(
   if (typeof raw === 'string' && EXPLICIT_ORIENTATIONS.has(raw)) {
     return raw as EffectiveOrientation;
   }
-  note(ctx?.config, {
+  const warning = {
     code: TIDY_TREE_CONFIG_IGNORED,
     message: `Ignored tidyTree.orientation (${describeValue(raw)}): expected 'auto', 'two-sided', 'TB', 'BT', 'LR', or 'RL'; using 'auto'.`,
-  });
+  };
+  if (ctx?.warn) {
+    ctx.warn(warning);
+  } else {
+    note(ctx?.config, warning);
+  }
   return autoOrientation(graph);
 }
 

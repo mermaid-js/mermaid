@@ -3,6 +3,7 @@
 import type {
   Dir,
   EdgeRouting,
+  EndMarker,
   LayoutEdge,
   LayoutGraph,
   LayoutModelEdge,
@@ -35,18 +36,28 @@ function sizeBreadth(size: Size | undefined, horizontal: boolean): number {
   return horizontal ? size.height : size.width;
 }
 
-/** Depth extent reserved along a tree edge for its `label`, `startLabel`, and `endLabel`. */
-export function edgeLabelDepth(edge: LayoutEdge, horizontal: boolean): number {
+function endReserves(edge: LayoutEdge, headRoom: number): { start: number; end: number } {
+  return {
+    start: edge.startMarker?.length ?? 0,
+    end: Math.max(edge.endMarker?.length ?? 0, headRoom),
+  };
+}
+
+/** Depth extent reserved along a tree edge for its `label`, `startLabel`, `endLabel`, and end markers. */
+export function edgeLabelDepth(edge: LayoutEdge, horizontal: boolean, headRoom = 0): number {
   const dm = sizeDepth(edge.label, horizontal);
   const ds = sizeDepth(edge.startLabel, horizontal);
   const de = sizeDepth(edge.endLabel, horizontal);
   if (dm === 0 && ds === 0 && de === 0) return 0;
   if (ds === 0 && de === 0) return dm;
+  const { start, end } = endReserves(edge, headRoom);
   if (dm === 0) {
-    return ds + de + (ds > 0 ? LABEL_GAP : 0) + (de > 0 ? LABEL_GAP : 0) + LABEL_GAP;
+    const startSpan = ds > 0 ? start + ds + LABEL_GAP : start;
+    const endSpan = de > 0 ? end + de + LABEL_GAP : end;
+    return startSpan + endSpan + LABEL_GAP;
   }
-  const startHalf = ds > 0 ? ds + 2 * LABEL_GAP + dm / 2 : dm / 2;
-  const endHalf = de > 0 ? de + 2 * LABEL_GAP + dm / 2 : dm / 2;
+  const startHalf = ds > 0 ? start + ds + 2 * LABEL_GAP + dm / 2 : start + dm / 2;
+  const endHalf = de > 0 ? end + de + 2 * LABEL_GAP + dm / 2 : end + dm / 2;
   return 2 * Math.max(startHalf, endHalf);
 }
 
@@ -150,12 +161,6 @@ export function routeNonTreeEdge(
 
 type LabelSlot = 'label' | 'startLabel' | 'endLabel';
 
-interface PlacedLabel {
-  readonly edgeIdx: number;
-  readonly isEnd: boolean;
-  readonly rect: Rect;
-}
-
 function labelRectAt(center: Point, size: Size): Rect {
   return {
     x0: center.x - size.width / 2,
@@ -174,54 +179,166 @@ function rectsOverlap(a: Rect, b: Rect): boolean {
   );
 }
 
-function isClear(
-  rect: Rect,
-  edgeIdx: number,
-  isEnd: boolean,
-  nodeRects: readonly Rect[],
-  placed: readonly PlacedLabel[]
-): boolean {
-  for (const box of nodeRects) {
+function outwardVector(side: Side): Point {
+  if (side === 'left') return { x: -1, y: 0 };
+  if (side === 'right') return { x: 1, y: 0 };
+  return side === 'top' ? { x: 0, y: -1 } : { x: 0, y: 1 };
+}
+
+function markerEnvelope(
+  anchor: Point,
+  next: Point,
+  side: Side,
+  marker: EndMarker,
+  followSegment: boolean
+): Rect {
+  let ux: number;
+  let uy: number;
+  const segLen = followSegment ? Math.hypot(next.x - anchor.x, next.y - anchor.y) : 0;
+  if (segLen > 0) {
+    ux = (next.x - anchor.x) / segLen;
+    uy = (next.y - anchor.y) / segLen;
+  } else {
+    const out = outwardVector(side);
+    ux = out.x;
+    uy = out.y;
+  }
+  const tipX = anchor.x + ux * marker.length;
+  const tipY = anchor.y + uy * marker.length;
+  const halfW = marker.width / 2;
+  const spreadX = Math.abs(uy) * halfW;
+  const spreadY = Math.abs(ux) * halfW;
+  return {
+    x0: Math.min(anchor.x, tipX) - spreadX,
+    y0: Math.min(anchor.y, tipY) - spreadY,
+    x1: Math.max(anchor.x, tipX) + spreadX,
+    y1: Math.max(anchor.y, tipY) + spreadY,
+  };
+}
+
+function collectMarkerRects(graph: LayoutGraph, routed: readonly RoutedEdge[]): Rect[] {
+  const rects: Rect[] = [];
+  graph.edges.forEach((edge, i) => {
+    const { route, treeDir, isSelfLoop } = routed[i]!;
+    const pts = route.points;
+    if (pts.length < 2) return;
+    const followSegment = graph.routing === 'straight' || (!treeDir && !isSelfLoop);
+    if (edge.startMarker) {
+      rects.push(
+        markerEnvelope(pts[0]!, pts[1]!, route.ports.source, edge.startMarker, followSegment)
+      );
+    }
+    if (edge.endMarker) {
+      const n = pts.length;
+      rects.push(
+        markerEnvelope(pts[n - 1]!, pts[n - 2]!, route.ports.target, edge.endMarker, followSegment)
+      );
+    }
+  });
+  return rects;
+}
+
+function isClear(rect: Rect, isEnd: boolean, ctx: LabelPlacementContext): boolean {
+  for (const box of ctx.nodeRects) {
     if (rectsOverlap(rect, box)) return false;
   }
-  for (const other of placed) {
-    if (other.edgeIdx !== edgeIdx && !isEnd && !other.isEnd) continue;
-    if (rectsOverlap(rect, other.rect)) return false;
+  for (const other of ctx.placed) {
+    if (rectsOverlap(rect, other)) return false;
+  }
+  if (isEnd) {
+    for (const marker of ctx.markerRects) {
+      if (rectsOverlap(rect, marker)) return false;
+    }
   }
   return true;
 }
 
-function treeLabelCandidates(
-  route: LayoutModelEdge,
-  dir: Dir,
-  slot: LabelSlot,
+function besideSegmentPoint(
+  anchor: Point,
+  ux: number,
+  uy: number,
   size: Size,
-  stepped: boolean
+  sideSign: 1 | -1
+): Point {
+  const nx = -uy * sideSign;
+  const ny = ux * sideSign;
+  const halfPerp = (Math.abs(nx) * size.width + Math.abs(ny) * size.height) / 2;
+  const off = halfPerp + LABEL_GAP;
+  return { x: anchor.x + nx * off, y: anchor.y + ny * off };
+}
+
+function preferredSteppedSide(cross: number, isStart: boolean): 1 | -1 {
+  if (isStart) return cross > 1e-6 ? -1 : 1;
+  return cross < -1e-6 ? -1 : 1;
+}
+
+function preferredChordSide(dotPlus: number, isStart: boolean): 1 | -1 {
+  if (isStart) return dotPlus >= 0 ? 1 : -1;
+  return dotPlus <= 0 ? 1 : -1;
+}
+
+function treeEndLabelCandidates(
+  edge: LayoutEdge,
+  ctx: LabelPlacementContext,
+  dir: Dir,
+  slot: 'startLabel' | 'endLabel',
+  size: Size
 ): Point[] {
-  const first = route.points[0]!;
-  const last = route.points[route.points.length - 1]!;
+  const first = ctx.route.points[0]!;
+  const last = ctx.route.points[ctx.route.points.length - 1]!;
   const { fx, fy, horizontal } = directionSpec(dir);
   const gap = (last.x - first.x) * fx + (last.y - first.y) * fy;
   const depth = horizontal ? size.width : size.height;
+  const reserves = endReserves(edge, ctx.headRoom);
+  const isStart = slot === 'startLabel';
+  const offset = isStart
+    ? reserves.start + LABEL_GAP + depth / 2
+    : gap - (reserves.end + LABEL_GAP + depth / 2);
 
-  let offset = gap / 2;
-  if (slot === 'startLabel') offset = Math.min(gap / 2, depth / 2 + LABEL_GAP);
-  if (slot === 'endLabel') offset = Math.max(gap / 2, gap - depth / 2 - LABEL_GAP);
-
-  const onParentExit: Point = { x: first.x + fx * offset, y: first.y + fy * offset };
-  const onChildColumn: Point = {
-    x: last.x - fx * (gap - offset),
-    y: last.y - fy * (gap - offset),
-  };
-  const fraction = gap > 0 ? offset / gap : 0.5;
-  const onChord: Point = {
-    x: first.x + (last.x - first.x) * fraction,
-    y: first.y + (last.y - first.y) * fraction,
-  };
-  if (slot === 'startLabel') {
-    return stepped ? [onParentExit, onChord, onChildColumn] : [onChord, onParentExit];
+  if (ctx.stepped) {
+    const base: Point = isStart
+      ? { x: first.x + fx * offset, y: first.y + fy * offset }
+      : { x: last.x - fx * (gap - offset), y: last.y - fy * (gap - offset) };
+    const cross = (last.x - first.x) * -fy + (last.y - first.y) * fx;
+    const preferred = preferredSteppedSide(cross, isStart);
+    return [
+      besideSegmentPoint(base, fx, fy, size, preferred),
+      besideSegmentPoint(base, fx, fy, size, -preferred as 1 | -1),
+    ];
   }
-  return stepped ? [onChildColumn, onChord] : [onChord, onChildColumn];
+
+  const dx = last.x - first.x;
+  const dy = last.y - first.y;
+  const len = Math.hypot(dx, dy);
+  const ux = len > 0 ? dx / len : fx;
+  const uy = len > 0 ? dy / len : fy;
+  const fraction = gap > 0 ? offset / gap : 0.5;
+  const base: Point = { x: first.x + dx * fraction, y: first.y + dy * fraction };
+  // Prefer the perpendicular side leaning away from the endpoint's box along flow.
+  const preferred = preferredChordSide(-uy * fx + ux * fy, isStart);
+  return [
+    besideSegmentPoint(base, ux, uy, size, preferred),
+    besideSegmentPoint(base, ux, uy, size, -preferred as 1 | -1),
+  ];
+}
+
+function treeLabelCandidates(
+  edge: LayoutEdge,
+  ctx: LabelPlacementContext,
+  dir: Dir,
+  slot: LabelSlot,
+  size: Size
+): Point[] {
+  if (slot !== 'label') {
+    return treeEndLabelCandidates(edge, ctx, dir, slot, size);
+  }
+  const first = ctx.route.points[0]!;
+  const last = ctx.route.points[ctx.route.points.length - 1]!;
+  const { fx, fy } = directionSpec(dir);
+  const halfGap = ((last.x - first.x) * fx + (last.y - first.y) * fy) / 2;
+  const onChildColumn: Point = { x: last.x - fx * halfGap, y: last.y - fy * halfGap };
+  const onChord: Point = { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2 };
+  return ctx.stepped ? [onChildColumn, onChord] : [onChord, onChildColumn];
 }
 
 function selfLoopCandidates(
@@ -240,13 +357,102 @@ function selfLoopCandidates(
   return [{ x, y: slot === 'startLabel' ? cy - dy : cy + dy }];
 }
 
-function straightEdgeCandidates(route: LayoutModelEdge, slot: LabelSlot): Point[] {
+function straightEdgeCandidates(
+  edge: LayoutEdge,
+  route: LayoutModelEdge,
+  slot: LabelSlot,
+  size: Size,
+  headRoom: number
+): Point[] {
   const first = route.points[0]!;
   const last = route.points[route.points.length - 1]!;
-  let u = 0.5;
-  if (slot === 'startLabel') u = 0.25;
-  if (slot === 'endLabel') u = 0.75;
-  return [{ x: first.x + (last.x - first.x) * u, y: first.y + (last.y - first.y) * u }];
+  if (slot === 'label') {
+    return [{ x: (first.x + last.x) / 2, y: (first.y + last.y) / 2 }];
+  }
+  const dx = last.x - first.x;
+  const dy = last.y - first.y;
+  const len = Math.hypot(dx, dy);
+  const ux = len > 0 ? dx / len : 1;
+  const uy = len > 0 ? dy / len : 0;
+  const halfAlong = (Math.abs(ux) * size.width + Math.abs(uy) * size.height) / 2;
+  const reserves = endReserves(edge, headRoom);
+  const isStart = slot === 'startLabel';
+  const reserve = isStart ? reserves.start : reserves.end;
+  const rawAlong = reserve + LABEL_GAP + halfAlong;
+  const along = reserve > 0 ? rawAlong : Math.min(len / 2, rawAlong);
+  const base: Point = isStart
+    ? { x: first.x + ux * along, y: first.y + uy * along }
+    : { x: last.x - ux * along, y: last.y - uy * along };
+  return [besideSegmentPoint(base, ux, uy, size, 1), besideSegmentPoint(base, ux, uy, size, -1)];
+}
+
+function unionRects(groups: readonly (readonly Rect[])[]): Rect | undefined {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const list of groups) {
+    for (const r of list) {
+      x0 = Math.min(x0, r.x0);
+      y0 = Math.min(y0, r.y0);
+      x1 = Math.max(x1, r.x1);
+      y1 = Math.max(y1, r.y1);
+    }
+  }
+  return x0 <= x1 ? { x0, y0, x1, y1 } : undefined;
+}
+
+function clearBeyondBlockers(
+  anchor: Point,
+  normalX: number,
+  normalY: number,
+  ctx: LabelPlacementContext,
+  size: Size,
+  isEnd: boolean
+): Point {
+  const bounds = unionRects(
+    isEnd ? [ctx.nodeRects, ctx.placed, ctx.markerRects] : [ctx.nodeRects, ctx.placed]
+  );
+  if (!bounds) return anchor;
+
+  const hw = size.width / 2;
+  const hh = size.height / 2;
+  const candidates: Point[] = [
+    { x: bounds.x1 + hw + LABEL_GAP, y: anchor.y },
+    { x: bounds.x0 - hw - LABEL_GAP, y: anchor.y },
+    { x: anchor.x, y: bounds.y1 + hh + LABEL_GAP },
+    { x: anchor.x, y: bounds.y0 - hh - LABEL_GAP },
+  ];
+
+  const corners: readonly Point[] = [
+    { x: bounds.x0, y: bounds.y0 },
+    { x: bounds.x1, y: bounds.y0 },
+    { x: bounds.x0, y: bounds.y1 },
+    { x: bounds.x1, y: bounds.y1 },
+  ];
+  const halfProj = Math.abs(normalX) * hw + Math.abs(normalY) * hh;
+  for (const sign of [1, -1]) {
+    const vx = normalX * sign;
+    const vy = normalY * sign;
+    let maxProj = 0;
+    for (const c of corners) {
+      const proj = (c.x - anchor.x) * vx + (c.y - anchor.y) * vy;
+      if (proj > maxProj) maxProj = proj;
+    }
+    const dist = maxProj + halfProj + LABEL_GAP;
+    candidates.push({ x: anchor.x + vx * dist, y: anchor.y + vy * dist });
+  }
+
+  candidates.sort(
+    (a, b) =>
+      Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y)
+  );
+  for (const candidate of candidates) {
+    if (isClear(labelRectAt(candidate, size), isEnd, ctx)) {
+      return candidate;
+    }
+  }
+  return candidates[0]!;
 }
 
 function searchOutward(
@@ -265,20 +471,31 @@ function searchOutward(
         x: anchor.x + normalX * dist * sign,
         y: anchor.y + normalY * dist * sign,
       };
-      if (isClear(labelRectAt(candidate, size), ctx.edgeIdx, isEnd, ctx.nodeRects, ctx.placed)) {
+      if (isClear(labelRectAt(candidate, size), isEnd, ctx)) {
         return candidate;
       }
     }
   }
-  return anchor;
+  return clearBeyondBlockers(anchor, normalX, normalY, ctx, size, isEnd);
 }
 
-function normalForRoute(route: LayoutModelEdge, isSelfLoop: boolean): { nx: number; ny: number } {
+function normalForSlot(
+  route: LayoutModelEdge,
+  slot: LabelSlot,
+  isSelfLoop: boolean
+): { nx: number; ny: number } {
   if (isSelfLoop) return { nx: 1, ny: 0 };
-  const first = route.points[0]!;
-  const last = route.points[route.points.length - 1]!;
-  const dx = last.x - first.x;
-  const dy = last.y - first.y;
+  const pts = route.points;
+  const n = pts.length;
+  let a = pts[0]!;
+  let b = pts[n - 1]!;
+  if (n >= 2 && slot === 'startLabel') {
+    b = pts[1]!;
+  } else if (n >= 2 && slot === 'endLabel') {
+    a = pts[n - 2]!;
+  }
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
   const len = Math.hypot(dx, dy);
   if (len === 0) return { nx: 1, ny: 0 };
   return { nx: -dy / len, ny: dx / len };
@@ -287,27 +504,30 @@ function normalForRoute(route: LayoutModelEdge, isSelfLoop: boolean): { nx: numb
 interface LabelPlacementContext {
   readonly route: LayoutModelEdge;
   readonly isSelfLoop: boolean;
-  readonly edgeIdx: number;
+  readonly stepped: boolean;
+  readonly headRoom: number;
   readonly nodeRects: readonly Rect[];
-  readonly placed: PlacedLabel[];
+  readonly markerRects: readonly Rect[];
+  readonly placed: Rect[];
 }
 
 function placeSingleLabel(
   candidates: readonly Point[],
   ctx: LabelPlacementContext,
-  size: Size,
-  isEnd: boolean
+  slot: LabelSlot,
+  size: Size
 ): Point {
+  const isEnd = slot !== 'label';
   for (const candidate of candidates) {
     const rect = labelRectAt(candidate, size);
-    if (isClear(rect, ctx.edgeIdx, isEnd, ctx.nodeRects, ctx.placed)) {
-      ctx.placed.push({ edgeIdx: ctx.edgeIdx, isEnd, rect });
+    if (isClear(rect, isEnd, ctx)) {
+      ctx.placed.push(rect);
       return candidate;
     }
   }
-  const { nx, ny } = normalForRoute(ctx.route, ctx.isSelfLoop);
+  const { nx, ny } = normalForSlot(ctx.route, slot, ctx.isSelfLoop);
   const chosen = searchOutward(candidates[0]!, nx, ny, ctx, size, isEnd);
-  ctx.placed.push({ edgeIdx: ctx.edgeIdx, isEnd, rect: labelRectAt(chosen, size) });
+  ctx.placed.push(labelRectAt(chosen, size));
   return chosen;
 }
 
@@ -316,37 +536,46 @@ function candidatesForSlot(
   ctx: LabelPlacementContext,
   treeDir: Dir | undefined,
   slot: LabelSlot,
-  size: Size,
-  stepped: boolean
+  size: Size
 ): Point[] {
-  if (treeDir) return treeLabelCandidates(ctx.route, treeDir, slot, size, stepped);
+  if (treeDir) return treeLabelCandidates(edge, ctx, treeDir, slot, size);
   if (ctx.isSelfLoop) return selfLoopCandidates(edge, ctx.route, slot, size);
-  return straightEdgeCandidates(ctx.route, slot);
+  return straightEdgeCandidates(edge, ctx.route, slot, size, ctx.headRoom);
 }
 
-/** Places `label`, `startLabel`, and `endLabel` for every edge clear of nodes and clashing labels. */
+/** Places `label`, `startLabel`, and `endLabel` for every edge clear of nodes, markers, and clashing labels. */
 export function attachAllEdgeLabels(
   graph: LayoutGraph,
   routed: readonly RoutedEdge[],
   nodeRects: readonly Rect[]
 ): LayoutModelEdge[] {
-  const placed: PlacedLabel[] = [];
+  const placed: Rect[] = [];
+  const markerRects = collectMarkerRects(graph, routed);
   const stepped = graph.routing === 'stepped';
+  const headRoom = graph.headRoom ?? 0;
 
   return graph.edges.map((edge, edgeIdx) => {
     const { route, treeDir, isSelfLoop } = routed[edgeIdx]!;
-    const ctx: LabelPlacementContext = { route, isSelfLoop, edgeIdx, nodeRects, placed };
+    const ctx: LabelPlacementContext = {
+      route,
+      isSelfLoop,
+      stepped,
+      headRoom,
+      nodeRects,
+      markerRects,
+      placed,
+    };
     const out: LayoutModelEdge = { points: route.points, ports: route.ports };
 
-    const slots: readonly [LabelSlot, Size | undefined, boolean][] = [
-      ['label', edge.label, false],
-      ['startLabel', edge.startLabel, true],
-      ['endLabel', edge.endLabel, true],
+    const slots: readonly [LabelSlot, Size | undefined][] = [
+      ['label', edge.label],
+      ['startLabel', edge.startLabel],
+      ['endLabel', edge.endLabel],
     ];
-    for (const [slot, size, isEnd] of slots) {
+    for (const [slot, size] of slots) {
       if (!size) continue;
-      const candidates = candidatesForSlot(edge, ctx, treeDir, slot, size, stepped);
-      out[slot] = placeSingleLabel(candidates, ctx, size, isEnd);
+      const candidates = candidatesForSlot(edge, ctx, treeDir, slot, size);
+      out[slot] = placeSingleLabel(candidates, ctx, slot, size);
     }
     return out;
   });

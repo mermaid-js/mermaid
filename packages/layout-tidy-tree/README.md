@@ -26,7 +26,7 @@ flowchart TB
 - **Name:** `tidy-tree`. Set it with `layout: tidy-tree` (top level or in a diagram's config section).
 - **No default changes.** Registering the package lays out only the diagrams that name `tidy-tree`; every other diagram keeps its default layout engine.
 - **Config:** the `tidyTree` section (`orientation`). The key is known only while the package is registered; see the config reference.
-- **Synchronous & zero dependencies.** The engine runs in-process in pure TypeScript with no DOM and no runtime dependencies. `render()` loads the engine the first time a diagram names `tidy-tree`; `renderSync()` works after `preload({ layouts: ['tidy-tree'] })` or `prepare()`.
+- **Synchronous & zero dependencies.** The engine runs in-process in pure TypeScript with no DOM and no runtime dependencies. `render()` loads the engine the first time a diagram names `tidy-tree`; `renderSync()` works after `preload({ types: ['flowchart'], layouts: ['tidy-tree'] })` or `prepare()`.
 - **Text output** (`format: 'ascii'`) always uses the built-in `layered` engine, with one `ASCII_DROPPED` warning for the layout, without loading this engine.
 
 Licence: MIT. See `THIRD_PARTY_NOTICES` for algorithm attribution.
