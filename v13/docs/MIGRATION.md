@@ -3119,11 +3119,9 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
   - **Reused ids in groups** (#5588): the same ids placed in two groups are distinct blocks,
   so each group renders its own. v12 merged the second group's ids into the first, so the
   second group rendered empty. An edge end, a `class` or a `style` still names the first
-  block of that id, and so does an edge, which resolves to the first block by id. When the
-  first block of an id is a composite, a later placement merges into it instead, and
+  block of that id, and so does an edge, which resolves to the first block by id. When thefirst block of an id is a composite, a later placement merges into it instead, and
     `block:id` reopens the first block.
-- **A composite opened a second time** keeps both bodies: the second adds to the first. v12 lost
-  the second body's new blocks. Pending a D-id (D440).
+- **A composite opened a second time** keeps both bodies: the second adds to the first. v12 lostthe second body's new blocks. Pending a D-id (D440).
 - **A chain in a composite header**, `block:a --> b … end`: the composite is `a`, and the edge
   and `b` stand next to it. v12 drew a composite with no id and lost the edge. Pending a D-id
   (D440).
