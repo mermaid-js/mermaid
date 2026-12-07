@@ -8,19 +8,23 @@ export interface EngineNote {
   readonly message: string;
 }
 
-const notes = new WeakMap<object, EngineNote[]>();
+const byConfig = new WeakMap<object, Map<string, EngineNote>>();
 
-/** Records a note for the render with `config`. One note per warning code. */
-export function note(config: object | undefined, engineNote: EngineNote): void {
-  if (config === undefined) return;
-  const list = notes.get(config) ?? [];
-  if (!list.some((n) => n.code === engineNote.code)) list.push(engineNote);
-  notes.set(config, list);
+/** Records a note for the render with `config`, deduplicated by warning code. */
+export function note(config: object | undefined, entry: EngineNote): void {
+  if (!config) return;
+  let bucket = byConfig.get(config);
+  if (!bucket) {
+    bucket = new Map();
+    byConfig.set(config, bucket);
+  }
+  if (!bucket.has(entry.code)) bucket.set(entry.code, entry);
 }
 
 /** Drains and returns the notes recorded for the render with `config`. */
 export function takeNotes(config: object): EngineNote[] {
-  const found = notes.get(config) ?? [];
-  notes.delete(config);
-  return found;
+  const bucket = byConfig.get(config);
+  if (!bucket) return [];
+  byConfig.delete(config);
+  return [...bucket.values()];
 }

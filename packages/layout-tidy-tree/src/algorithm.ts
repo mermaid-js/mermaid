@@ -143,38 +143,63 @@ function setRightThread(parent: TidyNode, i: number, sr: TidyNode, modSumSr: num
   cur.modSumRight = prev.modSumRight;
 }
 
-function separate(parent: TidyNode, i: number, head: ContourBound): void {
-  let bound: ContourBound = head;
-  let sr: TidyNode | null = parent.children[i - 1]!;
-  let modSumSr = sr.modifier;
-  let cl: TidyNode | null = parent.children[i]!;
-  let modSumCl = cl.modifier;
+function advanceBound(bound: ContourBound, y: number): ContourBound {
+  let cur = bound;
+  while (cur.next !== null && y > cur.lowY) {
+    cur = cur.next;
+  }
+  return cur;
+}
 
-  while (sr !== null && cl !== null) {
-    while (bound.next !== null && bottom(sr) > bound.lowY) {
-      bound = bound.next;
-    }
-    const distance = modSumSr + sr.preliminary + sr.width - (modSumCl + cl.preliminary);
+interface ContourCursor {
+  sr: TidyNode | null;
+  modSumSr: number;
+  cl: TidyNode | null;
+  modSumCl: number;
+}
+
+function stepContours(cursor: ContourCursor): void {
+  const sy = bottom(cursor.sr!);
+  const cy = bottom(cursor.cl!);
+  if (sy <= cy) {
+    cursor.sr = nextRightContour(cursor.sr!);
+    if (cursor.sr !== null) cursor.modSumSr += cursor.sr.modifier;
+  }
+  if (sy >= cy) {
+    cursor.cl = nextLeftContour(cursor.cl!);
+    if (cursor.cl !== null) cursor.modSumCl += cursor.cl.modifier;
+  }
+}
+
+function separate(parent: TidyNode, i: number, head: ContourBound): void {
+  let bound = head;
+  const firstRight = parent.children[i - 1]!;
+  const firstLeft = parent.children[i]!;
+  const cursor: ContourCursor = {
+    sr: firstRight,
+    modSumSr: firstRight.modifier,
+    cl: firstLeft,
+    modSumCl: firstLeft.modifier,
+  };
+
+  while (cursor.sr !== null && cursor.cl !== null) {
+    bound = advanceBound(bound, bottom(cursor.sr));
+    const distance =
+      cursor.modSumSr +
+      cursor.sr.preliminary +
+      cursor.sr.width -
+      (cursor.modSumCl + cursor.cl.preliminary);
     if (distance > 0) {
-      modSumCl += distance;
+      cursor.modSumCl += distance;
       moveSubtree(parent, i, bound.index, distance);
     }
-    const sy = bottom(sr);
-    const cy = bottom(cl);
-    if (sy <= cy) {
-      sr = nextRightContour(sr);
-      if (sr !== null) modSumSr += sr.modifier;
-    }
-    if (sy >= cy) {
-      cl = nextLeftContour(cl);
-      if (cl !== null) modSumCl += cl.modifier;
-    }
+    stepContours(cursor);
   }
 
-  if (sr === null && cl !== null) {
-    setLeftThread(parent, i, cl, modSumCl);
-  } else if (sr !== null && cl === null) {
-    setRightThread(parent, i, sr, modSumSr);
+  if (cursor.sr === null && cursor.cl !== null) {
+    setLeftThread(parent, i, cursor.cl, cursor.modSumCl);
+  } else if (cursor.sr !== null && cursor.cl === null) {
+    setRightThread(parent, i, cursor.sr, cursor.modSumSr);
   }
 }
 

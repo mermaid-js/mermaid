@@ -252,3 +252,158 @@ describe('layout: tidy-tree through mermaid public API', () => {
     expect(warningsB).toEqual([]);
   });
 });
+
+describe('layout: tidy-tree across graph diagram types and unsupported hints', () => {
+  it.each(['stepBefore', 'stepAfter', 'linear'] as const)(
+    'renders flowchart with curve: %s and nested subgraphs deterministically and warning-free',
+    async (curve) => {
+      const source = [
+        'flowchart TB',
+        '  Root[Platform] -->|owns| A1[API]',
+        '  Root -->|owns| B1[Worker]',
+        '  subgraph Backend["Backend Services"]',
+        '    subgraph Core["Core Layer"]',
+        '      A1 --> A2[Auth]',
+        '      A1 --> A3[Billing]',
+        '    end',
+        '  end',
+        '  subgraph Async["Async Jobs"]',
+        '    B1 --> B2[Queue]',
+        '  end',
+        '  B2 -.-> A2',
+      ].join('\n');
+      const doc = withTidyTree(source, `  flowchart:\n    curve: ${curve}\n`);
+      const m = registered();
+      const first = await m.render('d', doc);
+      const second = await m.render('d', doc);
+
+      expect(first.warnings).toEqual([]);
+      expect(first.svg).toContain('<svg');
+      expect(first.svg).toContain('Backend Services');
+      expect(first.svg).toContain('Async Jobs');
+      expect(first.svg).toContain('Platform');
+      expect(second.svg).toBe(first.svg);
+    }
+  );
+
+  it.each([
+    [
+      'class',
+      [
+        'classDiagram',
+        '  class Animal { +String name }',
+        '  class Dog { +bark() }',
+        '  class Cat { +meow() }',
+        '  Animal <|-- Dog',
+        '  Animal <|-- Cat',
+        '  Dog "1" --> "0..*" Cat : chases',
+      ].join('\n'),
+      ['Animal', 'Dog', 'Cat'],
+    ],
+    [
+      'state',
+      [
+        'stateDiagram-v2',
+        '  [*] --> Active',
+        '  state Active {',
+        '    Idle --> Running : start',
+        '    Running --> Idle : pause',
+        '  }',
+        '  Active --> Done : finish',
+        '  Done --> [*]',
+      ].join('\n'),
+      ['Active', 'Idle', 'Running', 'Done'],
+    ],
+    [
+      'er',
+      [
+        'erDiagram',
+        '  CUSTOMER ||--o{ ORDER : places',
+        '  ORDER ||--|{ LINE_ITEM : contains',
+        '  PRODUCT ||--o{ LINE_ITEM : appears_in',
+      ].join('\n'),
+      ['CUSTOMER', 'ORDER', 'LINE_ITEM', 'PRODUCT'],
+    ],
+    [
+      'requirement',
+      [
+        'requirementDiagram',
+        '  requirement auth_req {',
+        '    id: 1',
+        '    text: Users authenticate securely',
+        '    risk: high',
+        '    verifymethod: test',
+        '  }',
+        '  element auth_svc {',
+        '    type: service',
+        '  }',
+        '  auth_svc - satisfies -> auth_req',
+      ].join('\n'),
+      ['auth_req', 'auth_svc'],
+    ],
+    [
+      'usecase',
+      [
+        'usecase-beta',
+        '  direction LR',
+        '  actor Customer',
+        '  Browse("Browse Catalog")',
+        '  Checkout("Checkout Order")',
+        '  Customer --> Browse',
+        '  Browse --> Checkout',
+      ].join('\n'),
+      ['Customer', 'Browse Catalog', 'Checkout Order'],
+    ],
+    [
+      'agentflow',
+      [
+        'agentflow-beta LR',
+        '  flow review["Code Review"]',
+        '    flow extract["Extract"]',
+        '      fetch("Fetch PR") --> parse["Parse Diff"]',
+        '    end',
+        '    flow assess["Assess"]',
+        '      score("Score Risk") --> report["Report"]',
+        '    end',
+        '    extract --> assess',
+        '  end',
+      ].join('\n'),
+      ['Code Review', 'Fetch PR', 'Score Risk'],
+    ],
+  ])(
+    'renders %s diagram deterministically with zero warnings under layout: tidy-tree',
+    async (_kind, source, expectedText) => {
+      const doc = withTidyTree(source);
+      const m = registered();
+      const first = await m.render('d', doc);
+      const second = await m.render('d', doc);
+
+      expect(first.warnings).toEqual([]);
+      expect(first.svg).toContain('<svg');
+      for (const token of expectedText) {
+        expect(first.svg).toContain(token);
+      }
+      expect(second.svg).toBe(first.svg);
+    }
+  );
+
+  it('surfaces LAYOUT_PIN_IGNORED when a diagram pins a node under layout: tidy-tree', async () => {
+    const pinned = withTidyTree('flowchart TB\n  A@{ x: 40, y: 120 } --> B\n  A --> C');
+    const unpinned = withTidyTree('flowchart TB\n  A --> B\n  A --> C');
+    const m = registered();
+    const pinnedResult = await m.render('d', pinned);
+    const unpinnedResult = await m.render('d', unpinned);
+
+    expect(pinnedResult.warnings.map((w) => w.code)).toEqual(['LAYOUT_PIN_IGNORED']);
+    expect(pinnedResult.svg).toBe(unpinnedResult.svg);
+  });
+
+  it('surfaces LAYOUT_PORT_IGNORED when a diagram uses explicit edge ports under layout: tidy-tree', async () => {
+    const doc = withTidyTree('json\n{\n  "user": { "name": "Ada" },\n  "role": { "id": 1 }\n}');
+    const r = await registered().render('d', doc);
+
+    expect(r.svg).toContain('<svg');
+    expect(r.svg).toContain('Ada');
+    expect(r.warnings.map((w) => w.code)).toEqual(['LAYOUT_PORT_IGNORED']);
+  });
+});

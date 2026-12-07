@@ -2,113 +2,156 @@
 import type {
   Dir,
   LayoutContext,
-  LayoutEdge,
   LayoutEngine,
   LayoutGraph,
   LayoutModelEdge,
   LayoutModelNode,
   Point,
-  Side,
 } from '@mermaid-js/core/layout';
-import { boxExit } from '@mermaid-js/core/layout/box-exit';
 import { createTidyNode, layoutContourTree } from './algorithm.ts';
 import type { TidyNode } from './algorithm.ts';
 import { checkGraph } from './check.ts';
+import { buildForest } from './forest.ts';
+import type { Forest } from './forest.ts';
+import {
+  buildGroupHierarchy,
+  buildModelGroups,
+  groupBoundaryDepthGap,
+  populateAllGroupBoxes,
+  separateOverlappingGroups,
+} from './groups.ts';
+import type { GroupHierarchy } from './groups.ts';
 import { note } from './notes.ts';
+import {
+  attachAllEdgeLabels,
+  edgeLabelBreadth,
+  edgeLabelDepth,
+  routeNonTreeEdge,
+  routeTreeEdge,
+} from './routes.ts';
+import type { Rect } from './routes.ts';
 
-interface Rect {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
-interface Forest {
-  readonly via: Int32Array;
-  readonly children: number[][];
-  readonly roots: number[];
-}
-
-/** Builds a spanning forest in source order, breaking cycles at their earliest node. */
-function buildForest(graph: LayoutGraph, nodeIndex: Map<string, number>): Forest {
-  const n = graph.nodes.length;
-  const parent = new Int32Array(n).fill(-1);
-  const via = new Int32Array(n).fill(-1);
-
-  graph.edges.forEach((edge, edgeIndex) => {
-    const s = nodeIndex.get(edge.source);
-    const t = nodeIndex.get(edge.target);
-    if (s === undefined || t === undefined || s === t || via[t] !== -1) return;
-    parent[t] = s;
-    via[t] = edgeIndex;
-  });
-
-  // 0 unseen, 1 on current walk, 2 settled.
-  const state = new Uint8Array(n);
-  const walk: number[] = [];
-  for (let i = 0; i < n; i++) {
-    walk.length = 0;
-    let v = i;
-    while (v !== -1 && state[v] === 0) {
-      state[v] = 1;
-      walk.push(v);
-      v = parent[v]!;
-    }
-    if (v !== -1 && state[v] === 1) {
-      let root = v;
-      for (let k = walk.indexOf(v); k < walk.length; k++) {
-        root = Math.min(root, walk[k]!);
-      }
-      via[root] = -1;
-    }
-    for (const u of walk) state[u] = 2;
-  }
-
-  const children: number[][] = Array.from({ length: n }, () => []);
-  const roots: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (via[i] === -1) {
-      roots.push(i);
-    } else {
-      const edge = graph.edges[via[i]!]!;
-      children[nodeIndex.get(edge.source)!]!.push(i);
-    }
-  }
-  return { via, children, roots };
-}
-
-function buildSubtree(
+function parentDepthGap(
   graph: LayoutGraph,
   forest: Forest,
+  hierarchy: GroupHierarchy,
+  parentIdx: number,
+  childIndices: readonly number[],
+  direction: Dir
+): number {
+  const horizontal = direction === 'LR' || direction === 'RL';
+  const parentId = graph.nodes[parentIdx]!.id;
+  let gap = graph.spacing.rank;
+  for (const childIdx of childIndices) {
+    const edgeIdx = forest.via[childIdx]!;
+    if (edgeIdx >= 0) {
+      const labelNeed = edgeLabelDepth(graph.edges[edgeIdx]!, horizontal);
+      if (labelNeed > gap) gap = labelNeed;
+    }
+    if (graph.groups.length > 0) {
+      const groupNeed = groupBoundaryDepthGap(
+        hierarchy,
+        parentId,
+        graph.nodes[childIdx]!.id,
+        direction,
+        graph.spacing.node
+      );
+      if (groupNeed > gap) gap = groupNeed;
+    }
+  }
+  return gap;
+}
+
+interface SubtreeContext {
+  readonly graph: LayoutGraph;
+  readonly forest: Forest;
+  readonly hierarchy: GroupHierarchy;
+  readonly direction: Dir;
+}
+
+function wrapChildWithLabel(
+  ctx: SubtreeContext,
+  childIdx: number,
+  childNode: TidyNode,
+  labelY: number,
+  gap: number
+): { node: TidyNode; virtual?: TidyNode } {
+  const edgeIdx = ctx.forest.via[childIdx]!;
+  if (edgeIdx < 0) return { node: childNode };
+  const horizontal = ctx.direction === 'LR' || ctx.direction === 'RL';
+  const labelB = edgeLabelBreadth(ctx.graph.edges[edgeIdx]!, horizontal);
+  if (labelB <= 0) return { node: childNode };
+  const childRaw = ctx.graph.nodes[childIdx]!;
+  const childBreadth = horizontal ? childRaw.height : childRaw.width;
+  const width = Math.max(labelB, childBreadth) + ctx.graph.spacing.node;
+  const virtual = createTidyNode(-2, width, gap, labelY, [childNode]);
+  return { node: virtual, virtual };
+}
+
+function collectSubtreeOrder(
+  ctx: SubtreeContext,
   rootIndex: number,
-  horizontal: boolean,
   startY: number
-): { root: TidyNode; nodes: TidyNode[] } {
-  const { node: siblingGap, rank: levelGap } = graph.spacing;
-  const order: { index: number; y: number }[] = [];
+): { index: number; y: number; gap: number }[] {
+  const horizontal = ctx.direction === 'LR' || ctx.direction === 'RL';
+  const order: { index: number; y: number; gap: number }[] = [];
   const stack: { index: number; y: number }[] = [{ index: rootIndex, y: startY }];
 
   while (stack.length > 0) {
     const item = stack.pop()!;
-    order.push(item);
-    const raw = graph.nodes[item.index]!;
+    const raw = ctx.graph.nodes[item.index]!;
     const depth = horizontal ? raw.width : raw.height;
-    const childY = item.y + depth + levelGap;
-    const kids = forest.children[item.index]!;
+    const kids = ctx.forest.children[item.index]!;
+    const gap = parentDepthGap(
+      ctx.graph,
+      ctx.forest,
+      ctx.hierarchy,
+      item.index,
+      kids,
+      ctx.direction
+    );
+    order.push({ index: item.index, y: item.y, gap });
+    const childY = item.y + depth + gap;
     for (let i = kids.length - 1; i >= 0; i--) {
       stack.push({ index: kids[i]!, y: childY });
     }
   }
+  return order;
+}
 
+function buildSubtree(
+  ctx: SubtreeContext,
+  rootIndex: number,
+  startY: number
+): { root: TidyNode; nodes: TidyNode[] } {
+  const horizontal = ctx.direction === 'LR' || ctx.direction === 'RL';
+  const siblingGap = ctx.graph.spacing.node;
+  const order = collectSubtreeOrder(ctx, rootIndex, startY);
   const byIndex = new Map<number, TidyNode>();
   const built: TidyNode[] = [];
+
   for (let k = order.length - 1; k >= 0; k--) {
-    const { index, y } = order[k]!;
-    const raw = graph.nodes[index]!;
+    const { index, y, gap } = order[k]!;
+    const raw = ctx.graph.nodes[index]!;
     const breadth = horizontal ? raw.height : raw.width;
     const depth = horizontal ? raw.width : raw.height;
-    const childNodes = forest.children[index]!.map((c) => byIndex.get(c)!);
-    const tidy = createTidyNode(index, breadth + siblingGap, depth + levelGap, y, childNodes);
+    let hasVirtual = false;
+    const childNodes: TidyNode[] = [];
+    for (const c of ctx.forest.children[index]!) {
+      const wrapped = wrapChildWithLabel(ctx, c, byIndex.get(c)!, y + depth, gap);
+      if (wrapped.virtual) {
+        hasVirtual = true;
+        built.push(wrapped.virtual);
+      }
+      childNodes.push(wrapped.node);
+    }
+    const tidy = createTidyNode(
+      index,
+      breadth + siblingGap,
+      hasVirtual ? depth : depth + gap,
+      y,
+      childNodes
+    );
     byIndex.set(index, tidy);
     built.push(tidy);
   }
@@ -116,37 +159,34 @@ function buildSubtree(
   return { root: byIndex.get(rootIndex)!, nodes: built };
 }
 
-function buildTidyTree(
-  graph: LayoutGraph,
-  forest: Forest,
-  horizontal: boolean
-): { root: TidyNode; nodes: TidyNode[] } {
-  if (forest.roots.length === 1) {
-    return buildSubtree(graph, forest, forest.roots[0]!, horizontal, 0);
+/** Returns the unpadded breadth extent `[minB, maxB]` of a laid-out contour subtree. */
+function subtreeBreadthSpan(nodes: readonly TidyNode[], siblingGap: number): [number, number] {
+  const halfGap = siblingGap / 2;
+  let minB = Infinity;
+  let maxB = -Infinity;
+  for (const node of nodes) {
+    const start = node.x + halfGap;
+    const end = node.x + node.width - halfGap;
+    if (start < minB) minB = start;
+    if (end > maxB) maxB = end;
   }
-  const built: TidyNode[] = [];
-  const rootChildren: TidyNode[] = [];
-  for (const r of forest.roots) {
-    const sub = buildSubtree(graph, forest, r, horizontal, 0);
-    rootChildren.push(sub.root);
-    built.push(...sub.nodes);
-  }
-  return { root: createTidyNode(-1, 0, 0, 0, rootChildren), nodes: built };
+  return [minB, maxB];
 }
 
 /** Measures the contour-packed unpadded vertical height of a horizontal child subtree. */
-function measureSubtreeHeight(graph: LayoutGraph, forest: Forest, childIndex: number): number {
-  const { root, nodes } = buildSubtree(graph, forest, childIndex, true, 0);
+function measureSubtreeHeight(
+  graph: LayoutGraph,
+  forest: Forest,
+  hierarchy: GroupHierarchy,
+  childIndex: number
+): number {
+  const { root, nodes } = buildSubtree(
+    { graph, forest, hierarchy, direction: 'LR' },
+    childIndex,
+    0
+  );
   layoutContourTree(root);
-  const siblingGap = graph.spacing.node;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const node of nodes) {
-    const top = node.x;
-    const bottom = node.x + node.width - siblingGap;
-    if (top < minY) minY = top;
-    if (bottom > maxY) maxY = bottom;
-  }
+  const [minY, maxY] = subtreeBreadthSpan(nodes, graph.spacing.node);
   return maxY - minY;
 }
 
@@ -191,27 +231,34 @@ interface PlacedSide {
 function placeTwoSidedHalf(
   graph: LayoutGraph,
   forest: Forest,
+  hierarchy: GroupHierarchy,
   rootIndex: number,
   childIndices: readonly number[],
   sign: 1 | -1
 ): PlacedSide[] {
   if (childIndices.length === 0) return [];
-  const { node: siblingGap, rank: levelGap } = graph.spacing;
+  const sideDir: Dir = sign === 1 ? 'LR' : 'RL';
+  const subCtx: SubtreeContext = { graph, forest, hierarchy, direction: sideDir };
+  const siblingGap = graph.spacing.node;
   const rootRaw = graph.nodes[rootIndex]!;
-  const startY = rootRaw.width + levelGap;
+  const rootGap = parentDepthGap(graph, forest, hierarchy, rootIndex, childIndices, sideDir);
+  const startY = rootRaw.width + rootGap;
 
   const childRoots: TidyNode[] = [];
   const descendants: TidyNode[] = [];
+  let hasVirtual = false;
   for (const childIndex of childIndices) {
-    const sub = buildSubtree(graph, forest, childIndex, true, startY);
-    childRoots.push(sub.root);
+    const sub = buildSubtree(subCtx, childIndex, startY);
+    const wrapped = wrapChildWithLabel(subCtx, childIndex, sub.root, rootRaw.width, rootGap);
+    if (wrapped.virtual) hasVirtual = true;
+    childRoots.push(wrapped.node);
     descendants.push(...sub.nodes);
   }
 
   const sideRoot = createTidyNode(
     rootIndex,
     rootRaw.height + siblingGap,
-    rootRaw.width + levelGap,
+    hasVirtual ? rootRaw.width : rootRaw.width + rootGap,
     0,
     childRoots
   );
@@ -219,14 +266,17 @@ function placeTwoSidedHalf(
 
   const rootCenterY = sideRoot.x + sideRoot.width / 2;
   const halfRootW = rootRaw.width / 2;
-  return descendants.map((tidy) => {
+  const placed: PlacedSide[] = [];
+  for (const tidy of descendants) {
+    if (tidy.index < 0) continue;
     const raw = graph.nodes[tidy.index]!;
-    return {
+    placed.push({
       index: tidy.index,
       x: sign * (tidy.y + raw.width / 2 - halfRootW),
       y: tidy.x + tidy.width / 2 - rootCenterY,
-    };
-  });
+    });
+  }
+  return placed;
 }
 
 interface Placement {
@@ -235,7 +285,7 @@ interface Placement {
   readonly side?: Int8Array;
 }
 
-function layoutTwoSided(graph: LayoutGraph, forest: Forest): Placement {
+function layoutTwoSided(graph: LayoutGraph, forest: Forest, hierarchy: GroupHierarchy): Placement {
   const centres = new Map<string, { x: number; y: number }>();
   const boxes = new Map<string, Rect>();
   const side = new Int8Array(graph.nodes.length);
@@ -243,15 +293,15 @@ function layoutTwoSided(graph: LayoutGraph, forest: Forest): Placement {
 
   forest.roots.forEach((rootIndex, treeIdx) => {
     const childIndices = forest.children[rootIndex]!;
-    const heights = childIndices.map((c) => measureSubtreeHeight(graph, forest, c));
+    const heights = childIndices.map((c) => measureSubtreeHeight(graph, forest, hierarchy, c));
     const { right, left } = splitRootChildren(childIndices, heights, graph.spacing.node);
 
     const placed: PlacedSide[] = [{ index: rootIndex, x: 0, y: 0 }];
-    for (const item of placeTwoSidedHalf(graph, forest, rootIndex, right, 1)) {
+    for (const item of placeTwoSidedHalf(graph, forest, hierarchy, rootIndex, right, 1)) {
       side[item.index] = 1;
       placed.push(item);
     }
-    for (const item of placeTwoSidedHalf(graph, forest, rootIndex, left, -1)) {
+    for (const item of placeTwoSidedHalf(graph, forest, hierarchy, rootIndex, left, -1)) {
       side[item.index] = -1;
       placed.push(item);
     }
@@ -299,110 +349,6 @@ function toDiagramCoords(
   }
 }
 
-function treeEdgeRoute(direction: Dir, sourceBox: Rect, targetBox: Rect): LayoutModelEdge {
-  const sx = (sourceBox.x0 + sourceBox.x1) / 2;
-  const sy = (sourceBox.y0 + sourceBox.y1) / 2;
-  const tx = (targetBox.x0 + targetBox.x1) / 2;
-  const ty = (targetBox.y0 + targetBox.y1) / 2;
-
-  switch (direction) {
-    case 'TB':
-      return {
-        points: [
-          { x: sx, y: sourceBox.y1, axis: 'v' },
-          { x: tx, y: targetBox.y0, axis: 'v' },
-        ],
-        ports: { source: 'bottom', target: 'top' },
-      };
-    case 'BT':
-      return {
-        points: [
-          { x: sx, y: sourceBox.y0, axis: 'v' },
-          { x: tx, y: targetBox.y1, axis: 'v' },
-        ],
-        ports: { source: 'top', target: 'bottom' },
-      };
-    case 'LR':
-      return {
-        points: [
-          { x: sourceBox.x1, y: sy, axis: 'h' },
-          { x: targetBox.x0, y: ty, axis: 'h' },
-        ],
-        ports: { source: 'right', target: 'left' },
-      };
-    case 'RL':
-      return {
-        points: [
-          { x: sourceBox.x0, y: sy, axis: 'h' },
-          { x: targetBox.x1, y: ty, axis: 'h' },
-        ],
-        ports: { source: 'left', target: 'right' },
-      };
-  }
-}
-
-function exitPoint(
-  box: Rect,
-  dx: number,
-  dy: number
-): { point: { x: number; y: number; axis: 'h' | 'v' }; side: Side } {
-  const hw = (box.x1 - box.x0) / 2;
-  const hh = (box.y1 - box.y0) / 2;
-  const cx = box.x0 + hw;
-  const cy = box.y0 + hh;
-  const t = boxExit(hw, hh, dx, dy);
-  const px = cx + dx * t;
-  const py = cy + dy * t;
-  const horizontal = Math.abs(dx) * hh >= Math.abs(dy) * hw;
-  let side: Side;
-  if (horizontal) {
-    side = dx >= 0 ? 'right' : 'left';
-  } else {
-    side = dy >= 0 ? 'bottom' : 'top';
-  }
-  return { point: { x: px, y: py, axis: horizontal ? 'h' : 'v' }, side };
-}
-
-function nonTreeEdgeRoute(sourceBox: Rect, targetBox: Rect, loopReach: number): LayoutModelEdge {
-  if (sourceBox === targetBox) {
-    const q = (sourceBox.y1 - sourceBox.y0) / 4;
-    const cy = (sourceBox.y0 + sourceBox.y1) / 2;
-    return {
-      points: [
-        { x: sourceBox.x1, y: cy - q, axis: 'h' },
-        { x: sourceBox.x1 + loopReach, y: cy - q, axis: 'h' },
-        { x: sourceBox.x1 + loopReach, y: cy + q, axis: 'v' },
-        { x: sourceBox.x1, y: cy + q, axis: 'h' },
-      ],
-      ports: { source: 'right', target: 'right' },
-    };
-  }
-  let dx = (targetBox.x0 + targetBox.x1 - sourceBox.x0 - sourceBox.x1) / 2;
-  const dy = (targetBox.y0 + targetBox.y1 - sourceBox.y0 - sourceBox.y1) / 2;
-  if (dx === 0 && dy === 0) dx = 1;
-  const a = exitPoint(sourceBox, dx, dy);
-  const b = exitPoint(targetBox, -dx, -dy);
-  return {
-    points: [a.point, { ...b.point, axis: a.point.axis }],
-    ports: { source: a.side, target: b.side },
-  };
-}
-
-function attachEdgeLabels(edge: LayoutEdge, route: LayoutModelEdge): LayoutModelEdge {
-  const first = route.points[0]!;
-  const last = route.points[route.points.length - 1]!;
-  const along = (u: number): Point => ({
-    x: first.x + (last.x - first.x) * u,
-    y: first.y + (last.y - first.y) * u,
-  });
-  return {
-    ...route,
-    ...(edge.label ? { label: along(0.5) } : {}),
-    ...(edge.startLabel ? { startLabel: along(0.25) } : {}),
-    ...(edge.endLabel ? { endLabel: along(0.75) } : {}),
-  };
-}
-
 function computeBounds(
   graph: LayoutGraph,
   boxes: Map<string, Rect>,
@@ -437,25 +383,39 @@ function computeBounds(
   return all.x0 > all.x1 ? { x0: 0, y0: 0, x1: 0, y1: 0 } : all;
 }
 
-function layoutDirectional(graph: LayoutGraph, forest: Forest, direction: Dir): Placement {
+function layoutDirectional(
+  graph: LayoutGraph,
+  forest: Forest,
+  hierarchy: GroupHierarchy,
+  direction: Dir
+): Placement {
   const horizontal = direction === 'LR' || direction === 'RL';
-  const { root, nodes: tidyNodes } = buildTidyTree(graph, forest, horizontal);
-  layoutContourTree(root);
-
+  const siblingGap = graph.spacing.node;
   const boxes = new Map<string, Rect>();
   const centres = new Map<string, { x: number; y: number }>();
-  for (const tidy of tidyNodes) {
-    const raw = graph.nodes[tidy.index]!;
-    const depth = horizontal ? raw.width : raw.height;
-    const pos = toDiagramCoords(direction, tidy.x + tidy.width / 2, tidy.y + depth / 2);
-    centres.set(raw.id, pos);
-    boxes.set(raw.id, {
-      x0: pos.x - raw.width / 2,
-      y0: pos.y - raw.height / 2,
-      x1: pos.x + raw.width / 2,
-      y1: pos.y + raw.height / 2,
-    });
-  }
+  let cursor = 0;
+
+  const subCtx: SubtreeContext = { graph, forest, hierarchy, direction };
+  forest.roots.forEach((rootIndex, treeIdx) => {
+    const { root, nodes: tidyNodes } = buildSubtree(subCtx, rootIndex, 0);
+    layoutContourTree(root);
+    const [minB, maxB] = subtreeBreadthSpan(tidyNodes, siblingGap);
+    const shiftB = treeIdx === 0 ? 0 : cursor - minB;
+    for (const tidy of tidyNodes) {
+      if (tidy.index < 0) continue;
+      const raw = graph.nodes[tidy.index]!;
+      const depth = horizontal ? raw.width : raw.height;
+      const pos = toDiagramCoords(direction, tidy.x + shiftB + tidy.width / 2, tidy.y + depth / 2);
+      centres.set(raw.id, pos);
+      boxes.set(raw.id, {
+        x0: pos.x - raw.width / 2,
+        y0: pos.y - raw.height / 2,
+        x1: pos.x + raw.width / 2,
+        y1: pos.y + raw.height / 2,
+      });
+    }
+    cursor = maxB + shiftB + siblingGap;
+  });
   return { centres, boxes };
 }
 
@@ -481,15 +441,21 @@ function describeValue(value: unknown): string {
   return typeof value;
 }
 
+function autoOrientation(graph: LayoutGraph): EffectiveOrientation {
+  return graph.twoSided === true ? 'two-sided' : graph.direction;
+}
+
+function readRawOrientation(ctx: LayoutContext | undefined): unknown {
+  const cfg = ctx?.config as { tidyTree?: { orientation?: unknown } } | undefined;
+  return cfg?.tidyTree?.orientation;
+}
+
 function resolveOrientation(
   graph: LayoutGraph,
   ctx: LayoutContext | undefined
 ): EffectiveOrientation {
-  const section = (ctx?.config as { tidyTree?: { orientation?: unknown } } | undefined)?.tidyTree;
-  const raw = section?.orientation;
-  if (raw === undefined || raw === 'auto') {
-    return graph.twoSided === true ? 'two-sided' : graph.direction;
-  }
+  const raw = readRawOrientation(ctx);
+  if (raw === undefined || raw === 'auto') return autoOrientation(graph);
   if (typeof raw === 'string' && EXPLICIT_ORIENTATIONS.has(raw)) {
     return raw as EffectiveOrientation;
   }
@@ -497,12 +463,28 @@ function resolveOrientation(
     code: TIDY_TREE_CONFIG_IGNORED,
     message: `Ignored tidyTree.orientation (${describeValue(raw)}): expected 'auto', 'two-sided', 'TB', 'BT', 'LR', or 'RL'; using 'auto'.`,
   });
-  return graph.twoSided === true ? 'two-sided' : graph.direction;
+  return autoOrientation(graph);
 }
 
 function treeEdgeDirection(side: Int8Array | undefined, targetIdx: number, fallback: Dir): Dir {
   if (!side) return fallback;
   return side[targetIdx] === -1 ? 'RL' : 'LR';
+}
+
+function resolveEndpointBox(
+  id: string,
+  useBorder: boolean | undefined,
+  nodeParent: ReadonlyMap<string, string | undefined>,
+  hierarchy: GroupHierarchy,
+  boxes: ReadonlyMap<string, Rect>
+): { box: Rect; forcedBorder: boolean } {
+  if (useBorder && !hierarchy.byId.has(id)) {
+    const up = nodeParent.get(id);
+    if (up !== undefined && hierarchy.byId.has(up)) {
+      return { box: boxes.get(up)!, forcedBorder: true };
+    }
+  }
+  return { box: boxes.get(id)!, forcedBorder: false };
 }
 
 /**
@@ -514,7 +496,7 @@ export const tidyTreeEngine: LayoutEngine = (graph, ctx) => {
   const orientation = resolveOrientation(graph, ctx);
   const modelDirection: Dir = orientation === 'two-sided' ? graph.direction : orientation;
 
-  if (graph.nodes.length === 0) {
+  if (graph.nodes.length === 0 && graph.groups.length === 0) {
     return {
       width: 2 * pad,
       height: 2 * pad,
@@ -525,23 +507,43 @@ export const tidyTreeEngine: LayoutEngine = (graph, ctx) => {
     };
   }
 
+  const hierarchy = buildGroupHierarchy(graph);
   const forest = buildForest(graph, nodeIndex);
   const { centres, boxes, side } =
     orientation === 'two-sided'
-      ? layoutTwoSided(graph, forest)
-      : layoutDirectional(graph, forest, orientation);
+      ? layoutTwoSided(graph, forest, hierarchy)
+      : layoutDirectional(graph, forest, hierarchy, orientation);
 
+  const acrossY = orientation === 'two-sided' || orientation === 'LR' || orientation === 'RL';
+  separateOverlappingGroups({ graph, forest, hierarchy, centres, boxes, acrossY }, side);
+  populateAllGroupBoxes(graph, hierarchy, boxes);
+
+  const nodeParent = new Map<string, string | undefined>(graph.nodes.map((n) => [n.id, n.parent]));
   const loopReach = Math.max(graph.spacing.rank / 2, 10);
-  const routes = graph.edges.map((edge, edgeIndex) => {
+  const treeDirs: (Dir | undefined)[] = [];
+  const selfLoops: boolean[] = [];
+  const baseRoutes = graph.edges.map((edge, edgeIndex) => {
     const targetIdx = nodeIndex.get(edge.target);
-    const sourceBox = boxes.get(edge.source)!;
-    const targetBox = boxes.get(edge.target)!;
-    const base =
-      targetIdx !== undefined && forest.via[targetIdx] === edgeIndex
-        ? treeEdgeRoute(treeEdgeDirection(side, targetIdx, modelDirection), sourceBox, targetBox)
-        : nonTreeEdgeRoute(sourceBox, targetBox, loopReach);
-    return attachEdgeLabels(edge, base);
+    const src = resolveEndpointBox(edge.source, edge.border?.source, nodeParent, hierarchy, boxes);
+    const dst = resolveEndpointBox(edge.target, edge.border?.target, nodeParent, hierarchy, boxes);
+    const isTree =
+      !src.forcedBorder &&
+      !dst.forcedBorder &&
+      targetIdx !== undefined &&
+      forest.via[targetIdx] === edgeIndex;
+    if (isTree) {
+      const dir = treeEdgeDirection(side, targetIdx, modelDirection);
+      treeDirs.push(dir);
+      selfLoops.push(false);
+      return routeTreeEdge(dir, src.box, dst.box, graph.routing);
+    }
+    treeDirs.push(undefined);
+    selfLoops.push(src.box === dst.box);
+    return routeNonTreeEdge(src.box, dst.box, loopReach);
   });
+
+  const nodeRects = graph.nodes.map((n) => boxes.get(n.id)!);
+  const routes = attachAllEdgeLabels(graph, baseRoutes, treeDirs, selfLoops, nodeRects);
 
   const all = computeBounds(graph, boxes, routes);
   const dx = pad - all.x0;
@@ -571,7 +573,7 @@ export const tidyTreeEngine: LayoutEngine = (graph, ctx) => {
     height: all.y1 - all.y0 + 2 * pad,
     nodes,
     edges,
-    groups: new Map(),
+    groups: buildModelGroups(graph, boxes, dx, dy),
     direction: modelDirection,
   };
 };
