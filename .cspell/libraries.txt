@@ -24,6 +24,7 @@ Doctave
 DokuWiki
 dompurify
 elkjs
+fallowrc
 fastdom
 fcose
 fontawesome
@@ -43,6 +44,7 @@ jsonschema
 katex
 khroma
 langium
+Lezer
 libavoid
 Markio
 mathml
@@ -84,9 +86,9 @@ Tuleap
 Typora
 uninstrumented
 unocss
-unplugin
 unstub
 vite
 vitest
 webtoolz
 Zune
+upsetjs

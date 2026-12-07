@@ -1,0 +1,66 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "n1",
+      "width": 141,
+      "height": 80,
+      "topLeft": null,
+      "shapeType": "Square",
+      "fixedTopLeft": {
+        "x": -289,
+        "y": -40
+      }
+    },
+    {
+      "id": 2,
+      "d2id": "g2",
+      "width": 97,
+      "height": 19,
+      "topLeft": null,
+      "shapeType": ""
+    },
+    {
+      "id": 3,
+      "d2id": "g3",
+      "width": 97,
+      "height": 21,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 90,
+        "Height": 18
+      }
+    },
+    {
+      "id": 4,
+      "d2id": "g4",
+      "width": 107,
+      "height": 22,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 81,
+        "Height": 21
+      }
+    }
+  ],
+  "edges": [],
+  "CellSize": 0,
+  "containers": {
+    "0": [2, 3],
+    "3": [4],
+    "2": [1]
+  },
+  "directions": {
+    "0": "right",
+    "2": "left"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

@@ -1,0 +1,110 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "n:CUSTOMER",
+      "width": 111,
+      "height": 47,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "n:ORDER",
+      "width": 100,
+      "height": 47,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "n:LINE_ITEM",
+      "width": 103,
+      "height": 47,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "n:ADDRESS",
+      "width": 100,
+      "height": 47,
+      "topLeft": null,
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e:CUSTOMER>ORDER",
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "minWidth": 67,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 57,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "e:ORDER>LINE_ITEM",
+      "from": 2,
+      "to": 3,
+      "points": [],
+      "minWidth": 97,
+      "minHeight": 51,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 87,
+        "Height": 41
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "e:CUSTOMER>ADDRESS",
+      "from": 1,
+      "to": 4,
+      "points": [],
+      "minWidth": 56,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 46,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

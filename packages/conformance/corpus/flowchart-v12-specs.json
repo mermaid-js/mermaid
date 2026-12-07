@@ -1,0 +1,1462 @@
+[
+  {
+    "id": "v12-specs/flowChartShapes.spec.js#1",
+    "source": "flowchart shapes"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#1",
+    "source": "flowchart LR\nsubgraph lane1\n  a\nend\nsubgraph phase1\n  a\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#2",
+    "source": "flowchart LR\nsubgraph one\n  a\n  b\nend\nsubgraph two\n  b\n  a\n  c\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#3",
+    "source": "flowchart LR\nsubgraph one\n  a\nend\nsubgraph two\n  b\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#4",
+    "source": "flowchart LR\nsubgraph outer\n  subgraph inner\n    a\n  end\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#5",
+    "source": "flowchart LR\nsubgraph L1\n  subgraph M\n    subgraph I\n      a\n    end\n  end\n  a\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#6",
+    "source": "flowchart LR\nsubgraph S\n  x\nend\nsubgraph S\n  x\n  y\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-dropped-subgraph-members.spec.ts#7",
+    "source": "flowchart LR\nsubgraph one\n  a\nend\nsubgraph two\n  a\nend"
+  },
+  {
+    "id": "v12-specs/flowDb-elk-duplicate-subgraph.spec.ts#1",
+    "source": "flowchart LR\nsubgraph S\n  x\nend\nsubgraph S\n  y\nend"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#1",
+    "source": "flowchart/styles.ts"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#3",
+    "source": "flowchart LR\nsubgraph S [First]\n  x\nend\nsubgraph S [Second]\n  y\nend"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#5",
+    "source": "flowchart LR\nsubgraph S\n  x\nend\nsubgraph S\n  y\nend\nclassDef hot fill:#f00\nclass S hot"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#6",
+    "source": "flowchart LR\nsubgraph S\n  x\nend\nsubgraph S\n  y\nend\nS@{ view: collapsed }"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#7",
+    "source": "flowchart LR\nsubgraph S\n  x\nend\nS@{ view: collapsed }\nsubgraph S\n  y\nend"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#8",
+    "source": "flowchart LR\nsubgraph S\n  subgraph S\n    x\n  end\n  y\nend"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#9",
+    "source": "flowchart LR\nsubgraph S\nend\nsubgraph S\n  subgraph T\n    y\n  end\nend"
+  },
+  {
+    "id": "v12-specs/flowDb.spec.ts#10",
+    "source": "flowchart LR\nsubgraph A\n  a\nend\nsubgraph B\n  b\nend\nsubgraph \"Same Title\"\n  c\nend\nsubgraph \"Same Title\"\n  d\nend"
+  },
+  {
+    "id": "v12-specs/flowRenderer-elk-default.spec.ts#1",
+    "source": "flowchart-v2"
+  },
+  {
+    "id": "v12-specs/flowRenderer-elk-default.spec.ts#2",
+    "source": "graph TB; A"
+  },
+  {
+    "id": "v12-specs/flowRenderer-elk-default.spec.ts#3",
+    "source": "flowchart default layout"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#1",
+    "source": "graph TD;\nA-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#2",
+    "source": "graph >;A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#3",
+    "source": "graph <;A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#4",
+    "source": "graph ^;A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#5",
+    "source": "graph v;A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#6",
+    "source": "graph TD;A --> B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#7",
+    "source": "graph TD\nA --> B\n style e red"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#8",
+    "source": "graph TD\nA-->B\nB-->C"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#9",
+    "source": "graph TD;\nA<-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#10",
+    "source": "graph TD;\nA<-- text -->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#11",
+    "source": "graph TD;\nA<==>B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#12",
+    "source": "graph TD;\nA<== text ==>B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#13",
+    "source": "graph TD;\nA<-.->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-arrows.spec.js#14",
+    "source": "graph TD;\nA<-. text .->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#1",
+    "source": "graph TD;\n%% Comment\n A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#2",
+    "source": "graph TD;\n A-->B\n %% Comment at the end\n"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#3",
+    "source": "graph TD;\n A-->B\n%% Comment"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#4",
+    "source": "graph TD;\n A-->B\n%% Comment\n\n\n"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#5",
+    "source": "graph TD;\n A-->B"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#6",
+    "source": "graph TD;\n A-->B\n\n"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#7",
+    "source": "graph TD;\n\n\n %% Comment\n A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-comments.spec.js#8",
+    "source": "graph TD;\n\n\n %% Test od>Odd shape]-->|Two line<br>edge comment|ro;\n A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-direction.spec.js#1",
+    "source": "flowchart TB\n    subgraph A\n      a --> b\n    end"
+  },
+  {
+    "id": "v12-specs/parser/flow-direction.spec.js#2",
+    "source": "flowchart TB\n    subgraph A\n      direction BT\n      a --> b\n    end"
+  },
+  {
+    "id": "v12-specs/parser/flow-direction.spec.js#3",
+    "source": "flowchart TB\n    subgraph A\n      direction BT\n      a --> b\n      direction RL\n    end"
+  },
+  {
+    "id": "v12-specs/parser/flow-direction.spec.js#4",
+    "source": "flowchart TB\n    subgraph A\n      direction RL\n      b-->B\n      a\n    end\n    a-->c\n    subgraph B\n      direction LR\n      c\n    end"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#1",
+    "source": "graph"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#2",
+    "source": "flowchart"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#3",
+    "source": "flowchart-elk"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#4",
+    "source": "graph TD;A---B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#5",
+    "source": "graph TD;A--xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#6",
+    "source": "graph TD;A--oB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#7",
+    "source": "flowchart LR\nA id1@-->B\nA@{ shape: 'rect' }\n"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#8",
+    "source": "flowchart TD\nA@{shape:circle} e1@--> B@{shape:circle} e2@--> C"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#9",
+    "source": "flowchart TD\nA@{shape:circle}   "
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#10",
+    "source": "flowchart TD\nA@{shape: circle} e1@--> B@{shape: circle} e2@--> C"
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#11",
+    "source": "flowchart TD\nA@{shape: circle}   "
+  },
+  {
+    "id": "v12-specs/parser/flow-edges.spec.js#12",
+    "source": "graph TD;A---|This is the 123 s text|B;\nA---|This is the second edge|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#1",
+    "source": "graph TD\nA-->B\nclick A callback"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#2",
+    "source": "graph TD\nA-->B\nclick A call callback()"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#3",
+    "source": "graph TD\nA-->B\nclick A callback \"tooltip\""
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#4",
+    "source": "graph TD\nA-->B\nclick A call callback() \"tooltip\""
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#5",
+    "source": "graph TD\nA-->B\nclick A call callback(\"test0\", test1, test2)"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#6",
+    "source": "graph TD\nA-->B\nclick A \"click.html\""
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#7",
+    "source": "graph TD\nA-->B\nclick A href \"click.html\""
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#8",
+    "source": "graph TD\nA-->B\nclick A \"click.html\" \"tooltip\""
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#9",
+    "source": "graph TD\nA-->B\nclick A href \"click.html\" \"tooltip\""
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#10",
+    "source": "graph TD\nA-->B\nclick A \"click.html\" _blank"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#11",
+    "source": "graph TD\nA-->B\nclick A href \"click.html\" _blank"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#12",
+    "source": "graph TD\nA-->B\nclick A \"click.html\" \"tooltip\" _blank"
+  },
+  {
+    "id": "v12-specs/parser/flow-interactions.spec.js#13",
+    "source": "graph TD\nA-->B\nclick A href \"click.html\" \"tooltip\" _blank"
+  },
+  {
+    "id": "v12-specs/parser/flow-lines.spec.js#1",
+    "source": "graph TD\n"
+  },
+  {
+    "id": "v12-specs/parser/flow-lines.spec.js#10",
+    "source": "graph TD;A-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-lines.spec.js#11",
+    "source": "graph TD;A-.->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-lines.spec.js#12",
+    "source": "graph TD;A==>B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-md-string.spec.js#1",
+    "source": "flowchart\nA[\"`The cat in **the** hat`\"]-- \"`The *bat* in the chat`\" -->B[\"The dog in the hog\"] -- \"The rat in the mat\" -->C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-md-string.spec.js#2",
+    "source": "flowchart LR\nsubgraph \"One\"\n  a(\"`The **cat**\n  in the hat`\") -- \"1o\" --> b{{\"`The **dog** in the hog`\"}}\nend\nsubgraph \"`**Two**`\"\n  c(\"`The **cat**\n  in the hat`\") -- \"`1o **ipa**`\" --> d(\"The dog in the hog\")\nend"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#1",
+    "source": "flowchart TB\n      D@{ shape: rounded}"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#2",
+    "source": "flowchart TB\n      D@{ shape: rounded }"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#3",
+    "source": "flowchart TB\n      D@{ shape: rounded } & E"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#4",
+    "source": "flowchart TB\n      D@{ shape: rounded } --> E"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#5",
+    "source": "flowchart TB\n      D@{ shape: rounded } & E --> F"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#6",
+    "source": "flowchart TB\n      D@{ shape: rounded } & E@{ shape: rounded } --> F"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#7",
+    "source": "flowchart TB\n      D@{ shape: rounded } & E@{ shape: rounded } --> F & G@{ shape: rounded }"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#8",
+    "source": "flowchart TB\n      D@{ shape: rounded } & E@{ shape: rounded } --> F@{ shape: rounded } & G@{ shape: rounded }"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#9",
+    "source": "flowchart TB\n         D@{ shape: rounded } & E@{ shape: rounded } --> F{ shape: rounded } & G{ shape: rounded }    "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#10",
+    "source": "flowchart TB\n      D@{shape: rounded}"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#11",
+    "source": "flowchart TB\n      D@{       shape: rounded}"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#12",
+    "source": "flowchart TB\n      D@{ shape: rounded         }"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#13",
+    "source": "flowchart TB\n      D@{ shape: rounded , label: \"DD\"}"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#14",
+    "source": "flowchart TB\n      A --> D@{\n        shape: circle\n        other: \"clock\"\n     }\n\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#15",
+    "source": "flowchart TB\n      A[hello]\n      B@{\n        shape: circle\n        other: \"clock\"\n     }\n      C[Hello]@{\n        shape: circle\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#16",
+    "source": "flowchart TB\n      A@{\n        label: \"This is }\"\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#17",
+    "source": "flowchart TB\n      A@{ shape: this-shape-does-not-exist }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#18",
+    "source": "flowchart TB\n      A@{ shape: rect_left_inv_arrow }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#19",
+    "source": "flowchart TB\n      A{This is a label}\n"
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#20",
+    "source": "flowchart TB\n      A@{\n        label: |\n          This is a\n          multiline string\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#21",
+    "source": "flowchart TB\n      A@{\n        label: \"This is a\n          multiline string\"\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#22",
+    "source": "flowchart TB\n      A@{\n        label: \"This is a string with }\"\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#23",
+    "source": "flowchart TB\n      A@{\n        label: \"This is a string with @\"\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#24",
+    "source": "flowchart TB\n      A@{\n        label: \"This is a string with}\"\n        other: \"clock\"\n     }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#25",
+    "source": "flowchart TB\n       n2[\"label for n2\"] &   n4@{ label: \"label for n4\"}   & n5@{ label: \"label for n5\"}\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#26",
+    "source": "flowchart TD\n    A[\"A\"] --> B[\"for B\"] &    C@{ label: \"for c\"} & E@{label : \"for E\"}\n    D@{label: \"for D\"}\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#27",
+    "source": "flowchart TD\n    A[\"@A@\"] --> B[\"@for@ B@\"] & C@{ label: \"@for@ c@\"} & E{\"`@for@ E@`\"} & D((\"@for@ D@\"))\n      H1{{\"@for@ H@\"}}\n      H2{{\"`@for@ H@`\"}}\n      Q1{\"@for@ Q@\"}\n      Q2{\"`@for@ Q@`\"}\n      AS1>\"@for@ AS@\"]\n      AS2>\"`@for@ AS@`\"]\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#28",
+    "source": "flowchart TD\n     A & B e1@--> C & D\n        A1 e2@--> C1 & D1\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#29",
+    "source": "flowchart TD\n     A & B e1@--> C & D\n        A1 e1@--> C1 & D1\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#30",
+    "source": "flowchart TD\n     A e1@--> B\n     C e2@--> D\n     E e3@--> F\n    e1@{ animate: true }\n    e2@{ animate: false }\n    e3@{ animate: true }\n    e3@{ animate: false }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#31",
+    "source": "flowchart LR\n     A e1@--> B\n     B e2@--> C\n     B e3@--> D\n     C e4@--> E\n    e1@{ step: 1 }\n    e2@{ step: 2 }\n    e3@{ step: 2 }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#32",
+    "source": "flowchart LR\n     A e1@--> B\n     B e2@--> C\n    e1@{ step: 1 }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#33",
+    "source": "flowchart LR\n     A e1@--> B\n    e1@{ step: 1 }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#36",
+    "source": "flowchart LR\n     A e1@--> B\n     B e2@--> C\n    e1@{ step: 0 }\n    e2@{ step: 1.5 }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#37",
+    "source": "flowchart LR\n     A e1@--> B\n    e1@{ animate: true }\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow-node-data.spec.js#38",
+    "source": "flowchart TB\n       n2[\"label for n2\"] &   n4@{ label: \"label for n4\"}   & n5@{ label: \"label for n5\"} "
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#4",
+    "source": "graph TD;A;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#5",
+    "source": "graph TD;A ;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#6",
+    "source": "graph TD;a[A];"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#8",
+    "source": "graph TD;a((A));"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#9",
+    "source": "graph TD;a(A);"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#10",
+    "source": "graph TD;a>A];"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#11",
+    "source": "graph TD;a{A};"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#12",
+    "source": "graph TD;a{A}   ;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#13",
+    "source": "graph TD;a{A <br> end};"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#14",
+    "source": "graph TD;a{{A}};"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#15",
+    "source": "graph TD;a{{A <br> end}};"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#16",
+    "source": "graph TD;a(A <br> end);"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#17",
+    "source": "graph TD;a(((A)));"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#18",
+    "source": "graph TD;a(((A)))   ;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#19",
+    "source": "graph TD;a(((A <br> end)));"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#20",
+    "source": "graph TD;id1;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#21",
+    "source": "graph TD;1;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#22",
+    "source": "graph TD;subgraph \"hello\";1;end;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#23",
+    "source": "graph TD;1id;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#24",
+    "source": "graph TD;i-d;"
+  },
+  {
+    "id": "v12-specs/parser/flow-singlenode.spec.js#25",
+    "source": "graph TD;i_d;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#1",
+    "source": "graph TD;style Q background:#fff;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#3",
+    "source": "graph TD;style R background:#fff,border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#4",
+    "source": "graph TD;style S background:#aaa;\nstyle T background:#bbb,border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#5",
+    "source": "graph TD;S-->T;\nstyle S background:#aaa;\nstyle T background:#bbb,border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#6",
+    "source": "graph TD;style T background:#bbb,border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#7",
+    "source": "graph TD;style T background: #bbb;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#8",
+    "source": "graph TD;A(( ));B((Test));C;style A background:#fff;style D border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#9",
+    "source": "graph TD;classDef exClass background:#bbb,border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#11",
+    "source": "graph TD;classDef firstClass,secondClass background:#bbb,border:1px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#12",
+    "source": "graph TD;classDef exClass background:#bbb,border:1.5px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#14",
+    "source": "graph TD;classDef exClass background:  #bbb,border:1.5px solid red;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#15",
+    "source": "graph TD;style T background  :  #bbb;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#16",
+    "source": "graph TD;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#24",
+    "source": "graph TD\n    A-->B\n    linkStyle 1 stroke-width:1px;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#25",
+    "source": "graph TD\n    A-->B\n    linkStyle 0 stroke-width:1px;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#27",
+    "source": "graph TD\nA-->B\nclassDef exClass font-style:bold;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#28",
+    "source": "graph TD\nA-->B\nclassDef exClass fill:#f96,stroke:#333,stroke-width:4px,font-size:50%,font-style:bold;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#29",
+    "source": "graph TD;\nAA-->BB;\nstyle A fill:#f00;"
+  },
+  {
+    "id": "v12-specs/parser/flow-style.spec.js#30",
+    "source": "\n    graph TD\n      classDef C1 stroke-dasharray:4\n      classDef C2 stroke-dasharray:6\n      A & B:::C1 & D:::C1 --> E:::C2\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#1",
+    "source": "graph TD;A--x|textNoSpace|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#2",
+    "source": "graph TD;A--x|text including space|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#3",
+    "source": "graph TD;A--x|text with / should work|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#4",
+    "source": "graph TD;A --x|textNoSpace| B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#5",
+    "source": "graph TD;A--x|text including CAPS space|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#6",
+    "source": "graph TD;A--x|text including URL space|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#7",
+    "source": "graph TD;A--text including URL space and send-->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#8",
+    "source": "graph TD;A-- text including URL space and send -->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#9",
+    "source": "graph TD;A--x|text including R TD space|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#10",
+    "source": "graph TD;A--x|text including `|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#11",
+    "source": "graph TD;A--xv(my text);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#12",
+    "source": "graph TD;A--xcsv(my text);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#13",
+    "source": "graph TD;A--xava(my text);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#14",
+    "source": "graph TD;A--xva(my text);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#15",
+    "source": "graph TD;A--x|text including graph space|B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#16",
+    "source": "graph TD;V-->a[v]"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#17",
+    "source": "graph TD;V-- \"test string()\" -->a[v]"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#18",
+    "source": "graph TD;A-- test text with == -->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#19",
+    "source": "graph TD;A-. test text with == .->B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#20",
+    "source": "graph TD;A== test text with - ==>B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#21",
+    "source": "graph TD;A-- textNoSpace --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#22",
+    "source": "graph TD;A--    textNoSpace --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#23",
+    "source": "graph TD;A-- text including space --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#24",
+    "source": "graph TD;A -- text with / should work --x B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#25",
+    "source": "graph TD;A -- textNoSpace --x B;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#26",
+    "source": "graph TD;A-- text including CAPS space --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#27",
+    "source": "graph TD;A-- text including URL space --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#28",
+    "source": "graph TD;A-- text including R TD space --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#29",
+    "source": "graph TD;A-- text including graph space and v --xB;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#30",
+    "source": "graph TD;A-- text including graph space and v --xB[blav]"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#31",
+    "source": "graph TD;A-- text including graph space --B"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#32",
+    "source": "graph TD;A-->C(Chimpansen hoppar);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#36",
+    "source": "graph TD;A_node-->odd->Vertex Text];"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#37",
+    "source": "graph TD;A_node-->B[/This node has a / as text/];"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#38",
+    "source": "graph TD;A_node-->B[\\This node has a \\ as text\\];"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#39",
+    "source": "graph TD;A-->C{Chimpansen hoppar åäö-ÅÄÖ};"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#40",
+    "source": "graph TD;A-->C(Chimpansen hoppar åäö  <br> -  ÅÄÖ);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#41",
+    "source": "graph TD; A[Object&#40;foo,bar&#41;]-->B(Thing);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#42",
+    "source": "graph TD;A-->C(Начало);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#43",
+    "source": "graph TD;A-->C(c:\\windows);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#44",
+    "source": "graph TD;A-->C(some CAPS);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#45",
+    "source": "graph TD;A-->C(some URL);"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#46",
+    "source": "graph TD;A--o|text space|B;\n B-->|more text with space|C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#47",
+    "source": "graph TD;A[chimpansen hoppar]-->C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#48",
+    "source": "graph TD;A[chimpansen hoppar] --> C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#49",
+    "source": "graph TD;A[chimpansen_hoppar] --> C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#50",
+    "source": "graph TD;A[\"chimpansen hoppar ()[]\"] --> C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#51",
+    "source": "graph TD;A((chimpansen hoppar))-->C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#52",
+    "source": "graph TD\nA(-this is an ellipse-)-->B"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#53",
+    "source": "graph\nX(- My Text ("
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#54",
+    "source": "graph TD;A(chimpansen hoppar)-->C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#55",
+    "source": "graph TD;A(?)-->|?|C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#56",
+    "source": "graph TD;A(éèêàçô)-->|éèêàçô|C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#57",
+    "source": "graph TD;A(,.?!+-*)-->|,.?!+-*|C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#58",
+    "source": "graph TD; A[This is a () in text];"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#59",
+    "source": "graph TD;A(this node has \"string\" and text)-->|this link has \"string\" and text|C;"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#60",
+    "source": "graph TD; A[This is a \"()\" in text];"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#61",
+    "source": "graph TD; A[\"This is a \"()\" in text\"];"
+  },
+  {
+    "id": "v12-specs/parser/flow-text.spec.js#62",
+    "source": "graph TD; node[hello ) world] --> works"
+  },
+  {
+    "id": "v12-specs/parser/flow-vertice-chaining.spec.js#1",
+    "source": "\n    graph TD\n      A-->B-->C;\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow-vertice-chaining.spec.js#2",
+    "source": "\n    graph TD\n      A & B --> C;\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow-vertice-chaining.spec.js#3",
+    "source": "\n    graph TD\n      A-->B & C;\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow-vertice-chaining.spec.js#4",
+    "source": "\n    graph TD\n      A & B--> C & D;\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow-vertice-chaining.spec.js#6",
+    "source": "\n    graph TD\n      A --> B & B2 & C --> D2;\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow-vertice-chaining.spec.js#7",
+    "source": "\n    graph TD\n      A[ h ] -- hello --> B[\" test \"]:::exClass & C --> D;\n      classDef exClass background:#bbb,border:1px solid red;\n    "
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#1",
+    "source": "graph TD;\n\n\n %% Comment\n A-->B; \n B-->C;"
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#2",
+    "source": "graph TD\nendpoint --> sender"
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#3",
+    "source": "graph TD\nblend --> monograph"
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#4",
+    "source": "graph TD\ndefault --> monograph"
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#5",
+    "source": "graph TD;A("
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#8",
+    "source": "graph TB;subgraph \"number as labels\";1;end;"
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#9",
+    "source": "graph LR\n      accTitle: Big decisions\n      accDescr: Flow chart of the decision making process\n      A[Hard] -->|Text| B(Round)\n      B --> C{Decision}\n      C -->|One| D[Result 1]\n      C -->|Two| E[Result 2]\n      "
+  },
+  {
+    "id": "v12-specs/parser/flow.spec.js#10",
+    "source": "graph LR\n      accTitle: Big decisions\n\n      accDescr {\n        Flow chart of the decision making process\n        with a second line\n      }\n\n      A[Hard] -->|Text| B(Round)\n      B --> C{Decision}\n      C -->|One| D[Result 1]\n      C -->|Two| E[Result 2]\n"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#1",
+    "source": "graph TB\nsubgraph One\n\ta1-->a2\nend"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#2",
+    "source": "graph TB\nsubgraph One\n\ta1-->a2-->a3\nend"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#3",
+    "source": "graph TB\nsubgraph \"Some Title\"\n\ta1-->a2\nend"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#4",
+    "source": "graph TB\nsubgraph some-id[Some Title]\n\ta1-->a2\nend"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#5",
+    "source": "graph TB\nsubgraph Some Title\n\ta1-->a2\nend"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#6",
+    "source": "graph TD\n    A[Christmas] -->|Get money| B(Go shopping)\n    subgraph 1test\n    A\n    end"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#7",
+    "source": "graph TD;A-->B;subgraph myTitle;c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#8",
+    "source": "graph TD;A-->B;subgraph \"title in quotes\";c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#9",
+    "source": "graph TD;A-->B;subgraph old style that is broken;c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#10",
+    "source": "graph TD;A-->B;subgraph a-b-c;c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#11",
+    "source": "graph TD;A-->B;subgraph uid1[text of doom];c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#12",
+    "source": "graph TD;A-->B;subgraph uid2[\"text of doom\"];c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#13",
+    "source": "graph TD;A-->B;subgraph uid2[textofdoom];c-->d;end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#14",
+    "source": "graph TD\nA-->B\nsubgraph myTitle\n\n c-->d \nend\n"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#15",
+    "source": "graph TD\nA-->B\nsubgraph myTitle   \n\n    c-->d \nend\n"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#17",
+    "source": "graph TD\nA-->B\nsubgraph myTitle\nc-->d\nend;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#18",
+    "source": "graph TD\nA-->B\nsubgraph myTitle\nc-- text -->d\nd-->e\n end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#19",
+    "source": "graph TD\nA-->B\nsubgraph myTitle\na & b --> c & e\n end;"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#20",
+    "source": "flowchart TB\n    subgraph A\n    b-->B\n    a\n    end\n    a-->c\n    subgraph B\n      c\n    end"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#21",
+    "source": "flowchart TB\n    b-->B\n    a-->c\n    subgraph B\n      c\n    end\n    subgraph A\n        a\n        b\n        B\n    end"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#22",
+    "source": "flowchart TB\n    subgraph B\n      c\n    end\n    a-->c\n    subgraph A\n      b-->B\n      a\n    end"
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#23",
+    "source": "\n      graph LR\n        subgraph WithTD\n          direction TD\n          A1 --> A2\n        end\n    "
+  },
+  {
+    "id": "v12-specs/parser/subgraph.spec.js#24",
+    "source": "\n      graph TD\n        subgraph one [My Group]\n          A --> B\n        end\n        C --> A\n        one@{ view: collapsed }\n    "
+  },
+  {
+    "id": "v12-docs/flowchart.md#1",
+    "source": "---\ntitle: Node\n---\nflowchart LR\n    id\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#2",
+    "source": "---\ntitle: Node with text\n---\nflowchart LR\n    id1[This is the text in the box]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#3",
+    "source": "flowchart LR\n    id[\"This ❤ Unicode\"]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#4",
+    "source": "---\nconfig:\n  htmlLabels: false\n---\nflowchart LR\n    markdown[\"`This **is** _Markdown_`\"]\n    newLines[\"`Line1\n    Line 2\n    Line 3`\"]\n    markdown --> newLines\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#5",
+    "source": "flowchart TD\n    Start --> Stop\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#6",
+    "source": "flowchart LR\n    Start --> Stop\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#7",
+    "source": "flowchart LR\n  subgraph Client\n    UI[Web app]\n    Cache[(Local cache)]\n  end\n  subgraph Services\n    API[API gateway]\n    Auth[Auth service]\n    Orders[Order service]\n  end\n  subgraph Storage\n    DB[(Orders DB)]\n  end\n  UI --> API\n  UI --> Cache\n  API --> Auth\n  API --> Orders\n  Orders --> DB\n  Auth -. token .-> UI\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#8",
+    "source": "---\nconfig:\n  theme: default\n  look: classic\n  layout: dagre\n---\nflowchart LR\n  subgraph Client\n    UI[Web app]\n    Cache[(Local cache)]\n  end\n  subgraph Services\n    API[API gateway]\n    Auth[Auth service]\n    Orders[Order service]\n  end\n  subgraph Storage\n    DB[(Orders DB)]\n  end\n  UI --> API\n  UI --> Cache\n  API --> Auth\n  API --> Orders\n  Orders --> DB\n  Auth -. token .-> UI\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#9",
+    "source": "flowchart LR\n    id1(This is the text in the box)\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#10",
+    "source": "flowchart LR\n    id1([This is the text in the box])\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#11",
+    "source": "flowchart LR\n    id1[[This is the text in the box]]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#12",
+    "source": "flowchart LR\n    id1[(Database)]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#13",
+    "source": "flowchart LR\n    id1((This is the text in the circle))\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#14",
+    "source": "flowchart LR\n    id1>This is the text in the box]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#15",
+    "source": "flowchart LR\n    id1{This is the text in the box}\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#16",
+    "source": "flowchart LR\n    id1{{This is the text in the box}}\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#17",
+    "source": "flowchart TD\n    id1[/This is the text in the box/]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#18",
+    "source": "flowchart TD\n    id1[\\This is the text in the box\\]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#19",
+    "source": "flowchart TD\n    A[/Christmas\\]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#20",
+    "source": "flowchart TD\n    B[\\Go shopping/]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#21",
+    "source": "flowchart TD\n    id1(((This is the text in the circle)))\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#22",
+    "source": "flowchart RL\n    A@{ shape: manual-file, label: \"File Handling\"}\n    B@{ shape: manual-input, label: \"User Input\"}\n    C@{ shape: docs, label: \"Multiple Documents\"}\n    D@{ shape: procs, label: \"Process Automation\"}\n    E@{ shape: paper-tape, label: \"Paper Records\"}\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#23",
+    "source": "flowchart TD\n    A@{ shape: rect, label: \"This is a process\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#24",
+    "source": "flowchart TD\n    A@{ shape: rounded, label: \"This is an event\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#25",
+    "source": "flowchart TD\n    A@{ shape: stadium, label: \"Terminal point\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#26",
+    "source": "flowchart TD\n    A@{ shape: subproc, label: \"This is a subprocess\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#27",
+    "source": "flowchart TD\n    A@{ shape: cyl, label: \"Database\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#28",
+    "source": "flowchart TD\n    A@{ shape: circle, label: \"Start\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#29",
+    "source": "flowchart TD\n    A@{ shape: odd, label: \"Odd shape\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#30",
+    "source": "flowchart TD\n    A@{ shape: diamond, label: \"Decision\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#31",
+    "source": "flowchart TD\n    A@{ shape: hex, label: \"Prepare conditional\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#32",
+    "source": "flowchart TD\n    A@{ shape: lean-r, label: \"Input/Output\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#33",
+    "source": "flowchart TD\n    A@{ shape: lean-l, label: \"Output/Input\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#34",
+    "source": "flowchart TD\n    A@{ shape: datastore, label: \"Datastore\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#35",
+    "source": "flowchart TD\n    A@{ shape: trap-b, label: \"Priority action\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#36",
+    "source": "flowchart TD\n    A@{ shape: trap-t, label: \"Manual operation\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#37",
+    "source": "flowchart TD\n    A@{ shape: dbl-circ, label: \"Stop\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#38",
+    "source": "flowchart TD\n    A@{ shape: text, label: \"This is a text block\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#39",
+    "source": "flowchart TD\n    A@{ shape: notch-rect, label: \"Card\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#40",
+    "source": "flowchart TD\n    A@{ shape: lin-rect, label: \"Lined process\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#41",
+    "source": "flowchart TD\n    A@{ shape: sm-circ, label: \"Small start\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#42",
+    "source": "flowchart TD\n    A@{ shape: framed-circle, label: \"Stop\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#43",
+    "source": "flowchart TD\n    A@{ shape: fork, label: \"Fork or Join\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#44",
+    "source": "flowchart TD\n    A@{ shape: hourglass, label: \"Collate\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#45",
+    "source": "flowchart TD\n    A@{ shape: comment, label: \"Comment\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#46",
+    "source": "flowchart TD\n    A@{ shape: brace-r, label: \"Comment\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#47",
+    "source": "flowchart TD\n    A@{ shape: braces, label: \"Comment\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#48",
+    "source": "flowchart TD\n    A@{ shape: bolt, label: \"Communication link\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#49",
+    "source": "flowchart TD\n    A@{ shape: doc, label: \"Document\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#50",
+    "source": "flowchart TD\n    A@{ shape: delay, label: \"Delay\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#51",
+    "source": "flowchart TD\n    A@{ shape: das, label: \"Direct access storage\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#52",
+    "source": "flowchart TD\n    A@{ shape: lin-cyl, label: \"Disk storage\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#53",
+    "source": "flowchart TD\n    A@{ shape: curv-trap, label: \"Display\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#54",
+    "source": "flowchart TD\n    A@{ shape: div-rect, label: \"Divided process\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#55",
+    "source": "flowchart TD\n    A@{ shape: tri, label: \"Extract\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#56",
+    "source": "flowchart TD\n    A@{ shape: win-pane, label: \"Internal storage\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#57",
+    "source": "flowchart TD\n    A@{ shape: f-circ, label: \"Junction\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#58",
+    "source": "flowchart TD\n    A@{ shape: lin-doc, label: \"Lined document\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#59",
+    "source": "flowchart TD\n    A@{ shape: notch-pent, label: \"Loop limit\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#60",
+    "source": "flowchart TD\n    A@{ shape: flip-tri, label: \"Manual file\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#61",
+    "source": "flowchart TD\n    A@{ shape: sl-rect, label: \"Manual input\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#62",
+    "source": "flowchart TD\n    A@{ shape: docs, label: \"Multiple documents\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#63",
+    "source": "flowchart TD\n    A@{ shape: processes, label: \"Multiple processes\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#64",
+    "source": "flowchart TD\n    A@{ shape: flag, label: \"Paper tape\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#65",
+    "source": "flowchart TD\n    A@{ shape: bow-rect, label: \"Stored data\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#66",
+    "source": "flowchart TD\n    A@{ shape: cross-circ, label: \"Summary\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#67",
+    "source": "flowchart TD\n    A@{ shape: tag-doc, label: \"Tagged document\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#68",
+    "source": "flowchart TD\n    A@{ shape: tag-rect, label: \"Tagged process\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#69",
+    "source": "flowchart TD\n    A@{ icon: \"fa:user\", form: \"square\", label: \"User Icon\", pos: \"t\", h: 60 }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#70",
+    "source": "flowchart TD\n  %% My image with a constrained aspect ratio\n  A@{ img: \"https://mermaid.js.org/favicon.svg\", label: \"My example image label\", pos: \"t\", h: 60, constraint: \"on\" }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#71",
+    "source": "flowchart LR\n    A-->B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#72",
+    "source": "flowchart LR\n    A --- B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#73",
+    "source": "flowchart LR\n    A-- This is the text! ---B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#74",
+    "source": "flowchart LR\n    A---|This is the text|B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#75",
+    "source": "flowchart LR\n    A-->|text|B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#76",
+    "source": "flowchart LR\n    A-- text -->B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#77",
+    "source": "flowchart LR\n   A-.->B;\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#78",
+    "source": "flowchart LR\n   A-. text .-> B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#79",
+    "source": "flowchart LR\n   A ==> B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#80",
+    "source": "flowchart LR\n   A == text ==> B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#81",
+    "source": "flowchart LR\n    A ~~~ B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#82",
+    "source": "flowchart LR\n   A -- text --> B -- text2 --> C\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#83",
+    "source": "flowchart LR\n   a --> b & c--> d\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#84",
+    "source": "flowchart TB\n    A & B--> C & D\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#85",
+    "source": "flowchart TB\n    A --> C\n    A --> D\n    B --> C\n    B --> D\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#86",
+    "source": "flowchart LR\n  A e1@--> B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#87",
+    "source": "flowchart LR\n  A e1@==> B\n  e1@{ animate: true }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#88",
+    "source": "flowchart LR\n  A e1@--> B\n  e1@{ animation: fast }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#89",
+    "source": "flowchart LR\n  A e1@--> B\n  classDef animate stroke-dasharray: 9,5,stroke-dashoffset: 900,animation: dash 25s linear infinite;\n  class e1 animate\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#90",
+    "source": "flowchart LR\n  Client e1@--> API\n  API e2@--> Cache\n  Cache e3@-->|miss| DB\n  DB e4@--> API\n  API e5@--> Client\n  e1@{ step: 1 }\n  e2@{ step: 2 }\n  e3@{ step: 3 }\n  e4@{ step: 4 }\n  e5@{ step: 5 }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#91",
+    "source": "---\nconfig:\n  flowchart:\n    stepDuration: 0.5\n---\nflowchart LR\n  Client e1@--> API\n  API e2@--> Client\n  e1@{ step: 1 }\n  e2@{ step: 2 }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#92",
+    "source": "flowchart LR\n    A --o B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#93",
+    "source": "flowchart LR\n    A --x B\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#94",
+    "source": "flowchart LR\n    A o--o B\n    B <--> C\n    C x--x D\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#95",
+    "source": "flowchart TD\n    A[Start] --> B{Is it?}\n    B -->|Yes| C[OK]\n    C --> D[Rethink]\n    D --> B\n    B ---->|No| E[End]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#96",
+    "source": "flowchart TD\n    A[Start] --> B{Is it?}\n    B -- Yes --> C[OK]\n    C --> D[Rethink]\n    D --> B\n    B -- No ----> E[End]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#97",
+    "source": "flowchart LR\n    id1[\"This is the (text) in the box\"]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#98",
+    "source": "    flowchart LR\n        A[\"A double quote:#quot;\"] --> B[\"A dec char:#9829;\"]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#99",
+    "source": "flowchart TB\n    c1-->a2\n    subgraph one\n    a1-->a2\n    end\n    subgraph two\n    b1-->b2\n    end\n    subgraph three\n    c1-->c2\n    end\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#100",
+    "source": "flowchart TB\n    c1-->a2\n    subgraph ide1 [one]\n    a1-->a2\n    end\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#101",
+    "source": "flowchart TB\n    c1-->a2\n    subgraph one\n    a1-->a2\n    end\n    subgraph two\n    b1-->b2\n    end\n    subgraph three\n    c1-->c2\n    end\n    one --> two\n    three --> two\n    two --> c2\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#102",
+    "source": "flowchart LR\n  subgraph TOP\n    direction TB\n    subgraph B1\n        direction RL\n        i1 -->f1\n    end\n    subgraph B2\n        direction BT\n        i2 -->f2\n    end\n  end\n  A --> TOP --> B\n  B1 --> B2\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#103",
+    "source": "flowchart LR\n    subgraph subgraph1\n        direction TB\n        top1[top] --> bottom1[bottom]\n    end\n    subgraph subgraph2\n        direction TB\n        top2[top] --> bottom2[bottom]\n    end\n    %% ^ These subgraphs are identical, except for the links to them:\n\n    %% Link *to* subgraph1: subgraph1 direction is maintained\n    outside --> subgraph1\n    %% Link *within* subgraph2:\n    %% subgraph2 inherits the direction of the top-level graph (LR)\n    outside ---> top2\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#104",
+    "source": "flowchart TD\n    Start --> one\n    subgraph one [My Group]\n        A --> B\n        B --> C\n    end\n    one --> End\n    one@{ view: collapsed }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#105",
+    "source": "---\nconfig:\n  htmlLabels: false\n---\nflowchart LR\nsubgraph \"One\"\n  a(\"`The **cat**\n  in the hat`\") -- \"edge label\" --> b{{\"`The **dog** in the hog`\"}}\nend\nsubgraph \"`**Two**`\"\n  c(\"`The **cat**\n  in the hat`\") -- \"`Bold **edge label**`\" --> d(\"The dog in the hog\")\nend\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#106",
+    "source": "flowchart LR\n    A-->B\n    B-->C\n    C-->D\n    click A callback \"Tooltip for a callback\"\n    click B \"https://www.github.com\" \"This is a tooltip for a link\"\n    click C call callback() \"Tooltip for a callback\"\n    click D href \"https://www.github.com\" \"This is a tooltip for a link\"\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#107",
+    "source": "flowchart LR\n    A-->B\n    B-->C\n    C-->D\n    D-->E\n    click A \"https://www.github.com\" _blank\n    click B \"https://www.github.com\" \"Open this in a new tab\" _blank\n    click C href \"https://www.github.com\" _blank\n    click D href \"https://www.github.com\" \"Open this in a new tab\" _blank\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#108",
+    "source": "flowchart LR\n%% this is a comment A -- text --> B{node}\n   A -- text --> B -- text2 --> C\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#109",
+    "source": "flowchart LR\n    A e1@==> B\n    A e2@--> C\n    e1@{ curve: linear }\n    e2@{ curve: natural }\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#110",
+    "source": "flowchart LR\n    id1(Start)-->id2(Stop)\n    style id1 fill:#f9f,stroke:#333,stroke-width:4px\n    style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#111",
+    "source": "flowchart LR\n    A:::someclass --> B\n    classDef someclass fill:#f96\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#112",
+    "source": "flowchart LR\n    A:::foo & B:::bar --> C:::foobar\n    classDef foo stroke:#f00\n    classDef bar stroke:#0f0\n    classDef foobar stroke:#00f\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#113",
+    "source": "flowchart LR\n    A:::myStyle --> B\n    classDef myStyle fill:#ff0000,stroke:#ffff00,stroke-width:4px\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#114",
+    "source": "flowchart TD\n    B[\"fa:fa-twitter for peace\"]\n    B-->C[fa:fa-ban forbidden]\n    B-->D(fa:fa-spinner)\n    B-->E(A fa:fa-camera-retro perhaps?)\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#115",
+    "source": "flowchart TD\n    B[\"fa:fa-twitter for peace\"]\n    B-->C[\"fab:fa-truck-bold a custom icon\"]\n"
+  },
+  {
+    "id": "v12-docs/flowchart.md#116",
+    "source": "flowchart LR\n    A[Hard edge] -->|Link text| B(Round edge)\n    B --> C{Decision}\n    C -->|One| D[Result one]\n    C -->|Two| E[Result two]\n"
+  }
+]

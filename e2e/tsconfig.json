@@ -1,10 +1,27 @@
 {
+  "extends": "../tsconfig.json",
   "compilerOptions": {
-    "target": "es2024",
-    "lib": ["es2024", "dom"],
-    "types": ["node", "@playwright/test"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
     "allowImportingTsExtensions": true,
+    "noUncheckedIndexedAccess": false,
     "noEmit": true
   },
-  "include": ["**/*.ts"]
+  // Only the parts of e2e/ the v13 visual baseline runs; the rest is the parked v12 suite.
+  "include": [
+    "browser",
+    "dev",
+    "smoke",
+    "language",
+    "platform/harness",
+    "platform/*.spec.ts",
+    "helpers/platform-harness.spec.ts",
+    "helpers/util.ts",
+    "helpers/mmd-snapshots.ts",
+    "helpers/mmd-snapshots.spec.ts",
+    "helpers/argos-metadata.ts",
+    "helpers/argos-metadata.spec.ts",
+    "rendering/mmd-snapshots.spec.ts",
+    "../playwright.config.ts"
+  ]
 }

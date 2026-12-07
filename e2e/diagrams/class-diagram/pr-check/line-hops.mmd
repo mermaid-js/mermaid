@@ -1,0 +1,16 @@
+---
+description: >-
+  Line hops (`lineHops: true`, D537, #655): the relation A to C runs across B to D, and its
+  horizontal run draws a 6px arc over it. (#655's sample also has B to F, whose run leaves B
+  5px from B to D's: two crossings that close share one merged hop, D650. That case is
+  nightly-check/line-hops-close-crossings.mmd.)
+config:
+  lineHops: true
+---
+classDiagram
+  A --> D
+  B --> C
+  A --> C
+  B --> D
+  E --> C
+  A --> F

@@ -1,0 +1,208 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "n1",
+      "width": 184,
+      "height": 184,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 2,
+      "d2id": "n2",
+      "width": 43,
+      "height": 37,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "n3",
+      "width": 116,
+      "height": 88,
+      "topLeft": null,
+      "shapeType": "Hexagon"
+    },
+    {
+      "id": 4,
+      "d2id": "n4",
+      "width": 80,
+      "height": 75,
+      "topLeft": null,
+      "shapeType": "Document"
+    },
+    {
+      "id": 5,
+      "d2id": "n5",
+      "width": 146,
+      "height": 46,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "n6",
+      "width": 83,
+      "height": 42,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 7,
+      "d2id": "n7",
+      "width": 94,
+      "height": 89,
+      "topLeft": null,
+      "shapeType": "Cylinder"
+    },
+    {
+      "id": 8,
+      "d2id": "n8",
+      "width": 44,
+      "height": 74,
+      "topLeft": null,
+      "shapeType": "Hexagon"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e1",
+      "from": 6,
+      "to": 7,
+      "points": [],
+      "minWidth": 98,
+      "minHeight": 34,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 88,
+        "Height": 24
+      }
+    },
+    {
+      "id": 2,
+      "d2id": "e2",
+      "from": 8,
+      "to": 3,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "e3",
+      "from": 8,
+      "to": 7,
+      "points": [],
+      "minWidth": 38,
+      "minHeight": 33,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 28,
+        "Height": 23
+      }
+    },
+    {
+      "id": 4,
+      "d2id": "e4",
+      "from": 6,
+      "to": 6,
+      "points": [],
+      "minWidth": 53,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 43,
+        "Height": 25
+      },
+      "sourceArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 21,
+        "Height": 18
+      }
+    },
+    {
+      "id": 5,
+      "d2id": "e5",
+      "from": 6,
+      "to": 6,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "e6",
+      "from": 3,
+      "to": 3,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "e7",
+      "from": 6,
+      "to": 5,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "e8",
+      "from": 8,
+      "to": 7,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [1, 2, 3, 4, 5, 6, 7, 8]
+  },
+  "directions": {
+    "0": "left"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

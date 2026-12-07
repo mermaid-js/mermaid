@@ -1,0 +1,2 @@
+2:1-2:2 "d" error UNEXPECTED: Expected an element such as `Person(alias, "Label")`, a relation such as `Rel(from, to, "Label")`, a boundary such as `Boundary(alias, "Label") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.
+4:14-4:15 "t" error UNEXPECTED: Expected a line break, got `t`.

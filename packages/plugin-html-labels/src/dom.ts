@@ -1,0 +1,301 @@
+/**
+ * The DOM side of HTML labels: measuring a label while the diagram is laid out, and swapping
+ * the placeholders of a mounted diagram for the HTML (D697). Only `index.ts` decides whether
+ * there is a DOM to use.
+ */
+import type { FontKey } from '@mermaid-js/core/text';
+import type { Sanitize } from './sanitize.ts';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+/** Default width of an image-only label in multiples of font size, matching v12 (`labelImageUtils`). */
+const IMAGE_ONLY_EM_WIDTH = 5;
+
+/** The class of a label's placeholder `<g>` in the svg, and of its HTML wrapper once mounted. */
+export const PLACEHOLDER_CLASS = 'mermaid-html-label';
+export const LABEL_CLASS = 'html-label';
+/** A label to measure: its HTML and how it is set. */
+export interface LabelSource {
+  /** The label as HTML, not yet safe. */
+  readonly html: string;
+  readonly font: FontKey;
+  /** The width the label wraps at, in px; `Infinity` for none. */
+  readonly maxWidth: number;
+  /** The wrapper's classes: `html-label`, and v12's class for the label's role (D699). */
+  readonly className: string;
+}
+
+/** A measured label: its size in px and the HTML to mount, wrapper included. */
+export interface Measured {
+  readonly width: number;
+  readonly height: number;
+  readonly html: string;
+  /**
+   * The elements the label's text became that draw nothing (#8989), outermost only: text shaped
+   * like an allowed tag, such as `<table data>`, is read as that element and its words are lost.
+   */
+  readonly emptied?: readonly string[];
+}
+
+// Elements that draw without text, and table parts, whose empty cells are normal.
+const DRAWS_EMPTY = new Set(['br', 'hr', 'img', 'col', 'colgroup', 'td', 'th', 'tr']);
+
+const isEmpty = (el: Element): boolean =>
+  el.textContent.trim() === '' && el.querySelector('img, br, hr') === null;
+
+/** The outermost elements under `wrapper` that hold no text and no image (#8989). */
+export function emptiedElements(wrapper: Element): string[] {
+  const out: string[] = [];
+  for (const el of wrapper.querySelectorAll('*')) {
+    const name = el.tagName.toLowerCase();
+    if (DRAWS_EMPTY.has(name) || !isEmpty(el)) continue;
+    const parent = el.parentElement;
+    if (parent === wrapper || (parent !== null && !isEmpty(parent))) out.push(name);
+  }
+  return out;
+}
+
+/** Outcome of preloading one image URL in a document (D858). */
+export interface LoadedImage {
+  readonly loaded: boolean;
+  readonly naturalWidth: number;
+  readonly naturalHeight: number;
+}
+
+/**
+ * Preloads `url` in `document` and settles once the image has loaded (and decoded, when supported)
+ * or failed, so a later synchronous `measure()` sees its dimensions instead of 0 × 0 (#1577).
+ */
+export function loadImage(document: Document, url: string): Promise<LoadedImage> {
+  if (!url) return Promise.resolve({ loaded: false, naturalWidth: 0, naturalHeight: 0 });
+  return new Promise((resolve) => {
+    const img = document.createElement('img');
+    let settled = false;
+    const finish = (loaded: boolean): void => {
+      if (settled) return;
+      settled = true;
+      resolve({
+        loaded,
+        naturalWidth: loaded ? img.naturalWidth : 0,
+        naturalHeight: loaded ? img.naturalHeight : 0,
+      });
+    };
+    const onLoad = (): void => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(
+          () => finish(true),
+          () => finish(true)
+        );
+      } else {
+        finish(true);
+      }
+    };
+    img.addEventListener('load', onLoad, { once: true });
+    img.addEventListener('error', () => finish(false), { once: true });
+    img.src = url;
+    if (img.complete && img.naturalWidth > 0) onLoad();
+  });
+}
+
+/** Whether `node` holds any non-whitespace text outside `<img>` elements (as in v12). */
+export function hasTextBesidesImages(node: Node): boolean {
+  if (node.nodeType === TEXT_NODE) return (node.textContent ?? '').trim() !== '';
+  if (node.nodeType !== ELEMENT_NODE) return false;
+  if ((node as Element).tagName.toLowerCase() === 'img') return false;
+  for (const child of node.childNodes) {
+    if (hasTextBesidesImages(child)) return true;
+  }
+  return false;
+}
+
+/** Whether the author gave `img` an explicit width via attribute or inline style. */
+function hasExplicitWidth(img: HTMLImageElement): boolean {
+  return img.hasAttribute('width') || img.style.width !== '' || img.style.minWidth !== '';
+}
+
+/**
+ * Applies v12's label image sizing to every `<img>` in `wrapper` (#1577): block flex layout,
+ * `5 × fontSize` when the label is image-only (so an SVG without intrinsic width does not
+ * collapse to 0), and `width: 100%` when there is text beside it — keeping any explicit width
+ * the author set.
+ */
+export function styleLabelImages(wrapper: HTMLElement, fontSize: number): HTMLImageElement[] {
+  const images = [...wrapper.querySelectorAll('img')];
+  if (images.length === 0) return images;
+  const imageOnly = !hasTextBesidesImages(wrapper);
+  const defaultWidth = `${fontSize * IMAGE_ONLY_EM_WIDTH}px`;
+  for (const img of images) {
+    if (!img.style.display) img.style.display = 'flex';
+    if (!img.style.flexDirection) img.style.flexDirection = 'column';
+    if (hasExplicitWidth(img)) continue;
+    if (imageOnly) {
+      if (img.style.maxWidth !== '') {
+        // Respect an author's `max-width` while still giving a viewBox-only SVG a non-zero width.
+        img.style.width = defaultWidth;
+      } else {
+        img.style.minWidth = defaultWidth;
+        img.style.maxWidth = defaultWidth;
+      }
+    } else {
+      img.style.width = '100%';
+    }
+  }
+  return images;
+}
+
+/** Scales a missing `width` or `height` attribute proportionally from the authored one. */
+function scaleMissingAttr(
+  img: HTMLImageElement,
+  given: 'width' | 'height',
+  missing: 'width' | 'height',
+  ratio: number
+): void {
+  const n = Number.parseFloat(String(img.getAttribute(given)));
+  if (Number.isFinite(n) && n > 0) img.setAttribute(missing, String(Math.round(n * ratio)));
+  if (!img.style[missing]) img.style[missing] = 'auto';
+}
+
+function stampIntrinsicSize(img: HTMLImageElement, nw: number, nh: number): void {
+  img.setAttribute('width', String(nw));
+  img.setAttribute('height', String(nh));
+  if (!img.style.height) img.style.height = 'auto';
+}
+
+function stampMissingSide(img: HTMLImageElement, nw: number, nh: number): void {
+  const hadWidth = img.hasAttribute('width');
+  if (hadWidth === img.hasAttribute('height')) return;
+  const [given, missing, ratio] = hadWidth
+    ? (['width', 'height', nh / nw] as const)
+    : (['height', 'width', nw / nh] as const);
+  scaleMissingAttr(img, given, missing, ratio);
+}
+
+/** Stamps cached intrinsic dimensions onto one unloaded `<img>` while measuring. */
+function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
+  const { naturalWidth: nw, naturalHeight: nh } = info;
+  if (!img.style.aspectRatio) img.style.aspectRatio = `${nw} / ${nh}`;
+  if (!img.hasAttribute('width') && !img.hasAttribute('height')) {
+    stampIntrinsicSize(img, nw, nh);
+    return;
+  }
+  stampMissingSide(img, nw, nh);
+}
+
+function isUsableLoadedImage(info: LoadedImage | undefined): info is LoadedImage {
+  if (!info) return false;
+  return info.loaded && info.naturalWidth > 0 && info.naturalHeight > 0;
+}
+
+function lookupLoadedImage(
+  img: HTMLImageElement,
+  loadedImages: ReadonlyMap<string, LoadedImage>
+): LoadedImage | undefined {
+  const src = img.getAttribute('src');
+  if (src === null) return undefined;
+  const info = loadedImages.get(src);
+  return isUsableLoadedImage(info) ? info : undefined;
+}
+
+function applyImageFromCache(
+  img: HTMLImageElement,
+  loadedImages: ReadonlyMap<string, LoadedImage>
+): void {
+  if (img.complete && img.naturalWidth > 0) return;
+  const info = lookupLoadedImage(img, loadedImages);
+  if (info) applyIntrinsicSize(img, info);
+}
+
+/**
+ * Supplies cached intrinsic dimensions to an `<img>` whose fresh element has not decoded
+ * synchronously (e.g. `Cache-Control: no-store`), only while measuring its bounding box.
+ */
+export function applyCachedIntrinsicSize(
+  images: readonly HTMLImageElement[],
+  loadedImages: ReadonlyMap<string, LoadedImage> | undefined
+): void {
+  if (!loadedImages?.size) return;
+  for (const img of images) applyImageFromCache(img, loadedImages);
+}
+
+/**
+ * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
+ * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
+ * labels kept it (#649). The wrapper's own HTML is what is mounted.
+ */
+export function measure(
+  document: Document,
+  sanitize: Sanitize,
+  label: LabelSource,
+  loadedImages?: ReadonlyMap<string, LoadedImage>
+): Measured {
+  const { font, maxWidth } = label;
+  const wrapper = document.createElement('div');
+  wrapper.className = label.className;
+  const { style } = wrapper;
+  style.display = 'inline-block';
+  style.boxSizing = 'border-box';
+  style.textAlign = 'center';
+  style.lineHeight = '1.5';
+  style.whiteSpace = 'normal';
+  style.fontFamily = font.family;
+  style.fontSize = `${font.size}px`;
+  style.fontWeight = String(font.weight);
+  if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
+  wrapper.append(sanitize(label.html));
+  const images = styleLabelImages(wrapper, font.size);
+  const emptied = emptiedElements(wrapper);
+  const html = wrapper.outerHTML;
+  // Out of flow and unseen, but laid out: `display: none` would measure nothing.
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:max-content';
+  host.append(wrapper);
+  document.body.append(host);
+  try {
+    applyCachedIntrinsicSize(images, loadedImages);
+    const box = wrapper.getBoundingClientRect();
+    return {
+      // A word wider than `maxWidth` overflows the wrapper: the label is as wide as the word.
+      width: Math.ceil(Math.max(box.width, wrapper.scrollWidth)),
+      height: Math.ceil(box.height),
+      html,
+      ...(emptied.length > 0 && { emptied }),
+    };
+  } finally {
+    host.remove();
+  }
+}
+
+/** The colour a label's text takes: the fill its placeholder inherits, when that is a colour. */
+function textColor(view: Window, g: Element): string | undefined {
+  const fill = view.getComputedStyle(g).fill;
+  return fill && fill !== 'none' && !fill.startsWith('url(') ? fill : undefined;
+}
+
+/**
+ * Swaps every label placeholder under `root` for its HTML, sanitized again, in a
+ * `<foreignObject>` of the placeholder's size. A placeholder already swapped is left alone, so
+ * mounting twice changes nothing. Returns how many it swapped.
+ */
+export function mountLabels(root: Element, sanitize: Sanitize): number {
+  const document = root.ownerDocument;
+  const view = document.defaultView;
+  if (!view) return 0;
+  let mounted = 0;
+  for (const g of root.querySelectorAll(`g.${PLACEHOLDER_CLASS}`)) {
+    const rect = g.querySelector(':scope > rect');
+    const desc = g.querySelector(':scope > desc');
+    if (!rect || !desc) continue;
+    const content = sanitize(desc.textContent);
+    const wrapper = content.firstElementChild as HTMLElement | null;
+    const color = textColor(view, g);
+    if (wrapper && color !== undefined) wrapper.style.color = color;
+    const holder = document.createElementNS(SVG_NS, 'foreignObject');
+    holder.setAttribute('width', rect.getAttribute('width') ?? '0');
+    holder.setAttribute('height', rect.getAttribute('height') ?? '0');
+    holder.append(content);
+    g.replaceChildren(holder);
+    mounted++;
+  }
+  return mounted;
+}
