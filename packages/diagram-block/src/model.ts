@@ -52,7 +52,11 @@ export type BlockType =
   | 'space';
 
 export interface Block {
-  /** The AST id of the block's first occurrence (`block:<id>`, `block:id-<n>`). */
+  /**
+   * The AST id of the mention that created the block: `block:<id>` for the id's first mention,
+   * `block:<id>@2`, `@3`, … for later ones; `block:id-<n>` for a space or an anonymous composite.
+   * `@` is escaped inside ids, so it only ever marks a later mention.
+   */
   readonly ast: AstId;
   /** v12's `id`: as written, or `id-<n>` for a space or an anonymous composite. */
   readonly id: string;
