@@ -40,6 +40,14 @@ export function crossesTitle(group: CNode, w: number, dx: number, margin: number
   return !group.titleLow && title > 0 && Math.abs(dx - mid) < title + margin;
 }
 
+// Where, across from the middle of `group` (`w` wide), a line through its top border clears the
+// title with `margin` to spare: on the side of the title that `dx` is on, the left on a tie.
+export function besideTitle(group: CNode, w: number, dx: number, margin: number): number {
+  const title = Math.max(0, group.minW - 2 * group.padX) / 2;
+  const mid = group.titleSide * (w / 2 - group.padX - title);
+  return dx > mid ? mid + title + margin : mid - title - margin;
+}
+
 // Whether `e`'s source end (`out`) or target end lies inside group `item` rather than on it.
 export function endpointBelow(item: number, e: CEdge, out: boolean): boolean {
   return (out ? e.src : e.dst) !== item;

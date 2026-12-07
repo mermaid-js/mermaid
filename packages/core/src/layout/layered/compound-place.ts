@@ -9,6 +9,7 @@ import type { CNode } from './compound.ts';
 import { buildLayer, layOutLevel } from './compound-layer.ts';
 import {
   bandTop,
+  besideTitle,
   clearOf,
   crossesTitle,
   endpointBelow,
@@ -163,16 +164,27 @@ function fitLevel(c: Compound, level: Level): Fit {
 }
 
 // The route of a port that has a dummy node: the route `layered` found, to the box's border. The
-// line of an edge to the group's own member starts below the title only where it would cross the
-// title, `margin` to spare, and on the border elsewhere (mermaid-js/mermaid#8842).
-function dummyPortRoute(f: Fit, port: PortEdge, points: number[], margin: number): void {
+// line of an edge to the group's own member starts on the border, as an edge from outside does
+// (mermaid-js/mermaid#8842). Where it would cross the title there, it moves aside, `corner` clear
+// of the title and of the member's corner, if it runs straight to a member that is its end and is
+// wide enough for that; else (into a nested group, which routes it on) it starts below the title.
+function dummyPortRoute(c: Compound, f: Fit, port: PortEdge, points: number[]): void {
   const route = convert(f, points);
   const at = port.out ? route.length - 3 : 0;
   let bx = route[at]!;
   let by = route[at + 1]!;
-  if (port.side === Side.Top)
-    by = port.below && crossesTitle(f.group!, f.boxW, bx - f.boxW / 2, margin) ? f.padTop : 0;
-  else if (port.side === Side.Bottom) by = f.boxH;
+  if (port.side === Side.Top) {
+    by = 0;
+    if (port.below && crossesTitle(f.group!, f.boxW, bx - f.boxW / 2, c.M.endLabelAcross)) {
+      const x = f.boxW / 2 + besideTitle(f.group!, f.boxW, bx - f.boxW / 2, c.M.corner);
+      const member = c.nodes[port.inner]!;
+      const ends = !endpointBelow(port.inner, c.edges[port.e]!, port.out);
+      if (ends && canMoveAside(route, bx, x, member.w / 2 - c.M.corner)) {
+        for (let k = 0; k < route.length; k += 3) route[k] = x;
+        bx = x;
+      } else by = f.padTop;
+    }
+  } else if (port.side === Side.Bottom) by = f.boxH;
   else if (port.side === Side.Left) bx = 0;
   else bx = f.boxW;
   if (port.out) route.push(bx, by, f.vertical ? 0 : 1);
@@ -180,6 +192,13 @@ function dummyPortRoute(f: Fit, port: PortEdge, points: number[], margin: number
   port.px = bx;
   port.py = by;
   port.route = route;
+}
+
+// Whether a straight route at `x0` may move to `x`: every point is at `x0`, and the move keeps
+// its end on the member within `room` of the member's middle, which the route ends at.
+function canMoveAside(route: readonly number[], x0: number, x: number, room: number): boolean {
+  for (let k = 0; k < route.length; k += 3) if (Math.abs(route[k]! - x0) > 1e-6) return false;
+  return Math.abs(x - x0) <= room;
 }
 
 type Point = readonly [number, number];
@@ -254,7 +273,7 @@ function placeInBox(c: Compound, f: Fit): void {
   });
   let k = level.edges.length;
   level.ports.forEach((port, i) => {
-    if (f.dummies[i]! >= 0) dummyPortRoute(f, port, ledges[k++]!.points, c.M.endLabelAcross);
+    if (f.dummies[i]! >= 0) dummyPortRoute(c, f, port, ledges[k++]!.points);
     else straightPortRoute(c, f, port);
   });
 }
