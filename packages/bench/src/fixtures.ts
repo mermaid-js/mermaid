@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export type FixtureSet = 'corpus' | 'compare';
+export type FixtureSet = 'corpus' | 'compare' | 'race';
 export type Tier = 'tiny' | 'regular' | 'large' | 'huge';
 
 export interface Fixture {
@@ -14,7 +14,7 @@ export interface Fixture {
   id: string;
   set: FixtureSet;
   /** Diagram type, from the manifest. */
-  type: 'flowchart' | 'sequence' | 'class';
+  type: 'flowchart' | 'sequence' | 'class' | 'state' | 'mindmap';
   group: string;
   tier: Tier;
   features: string[];
@@ -64,18 +64,20 @@ export function loadFixtures(): Fixture[] {
       source: readFileSync(FIXTURES_DIR + 'corpus/' + d.file, 'utf8'),
     })
   );
-  const compare = readJson<CompareManifest>('compare/manifest.json').diagrams.map((d): Fixture => {
-    const source = readFileSync(FIXTURES_DIR + 'compare/' + d.file, 'utf8');
-    return {
-      id: d.id,
-      set: 'compare',
-      type: d.type,
-      group: 'compare',
-      tier: tierOf(source),
-      features: [],
-      bytes: Buffer.byteLength(source),
-      source,
-    };
-  });
-  return [...corpus, ...compare];
+  // `race`: candidate diagrams for the v12 to v13 demo site, same manifest shape as `compare`.
+  const typed = (set: 'compare' | 'race') =>
+    readJson<CompareManifest>(set + '/manifest.json').diagrams.map((d): Fixture => {
+      const source = readFileSync(FIXTURES_DIR + set + '/' + d.file, 'utf8');
+      return {
+        id: d.id,
+        set,
+        type: d.type,
+        group: set,
+        tier: tierOf(source),
+        features: [],
+        bytes: Buffer.byteLength(source),
+        source,
+      };
+    });
+  return [...corpus, ...typed('compare'), ...typed('race')];
 }

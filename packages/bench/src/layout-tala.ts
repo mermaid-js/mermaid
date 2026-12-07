@@ -97,7 +97,7 @@ export async function talaCorpus(limit = Infinity): Promise<CorpusGraph[]> {
   const out: CorpusGraph[] = [];
   for (const fixture of loadFixtures()) {
     if (out.length >= limit) break;
-    if (fixture.type !== 'flowchart') continue;
+    if (fixture.type !== 'flowchart' || fixture.set === 'race') continue;
     const seen: LayoutGraph[] = [];
     const mermaid = createMermaid();
     mermaid.initialize({ layout: 'tala' });

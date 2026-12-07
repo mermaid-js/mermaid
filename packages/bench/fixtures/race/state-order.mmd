@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Submitted : submit
+    Submitted --> InReview : assign reviewer
+    InReview --> ChangesRequested : request changes
+    ChangesRequested --> Submitted : resubmit
+    InReview --> Approved : approve
+    InReview --> Rejected : reject
+    Approved --> Scheduled : schedule
+    Scheduled --> Published : publish
+    Published --> Archived : archive
+    Rejected --> [*]
+    Archived --> [*]

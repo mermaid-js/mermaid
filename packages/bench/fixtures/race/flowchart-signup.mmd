@@ -1,0 +1,31 @@
+flowchart TD
+    start([Visitor opens sign-up]) --> form[Fill in the form]
+    form --> valid{Form valid?}
+    valid -- No --> errors[Show field errors]
+    errors --> form
+    valid -- Yes --> exists{Email already used?}
+    exists -- Yes --> login[Offer to log in]
+    login --> done([Done])
+    exists -- No --> create[Create account]
+    create --> mail[Send verification mail]
+    mail --> wait{Link clicked within 24 h?}
+    wait -- No --> remind[Send reminder]
+    remind --> wait2{Clicked after reminder?}
+    wait2 -- No --> expire[Delete unverified account]
+    expire --> done
+    wait2 -- Yes --> verified
+    wait -- Yes --> verified[Mark email verified]
+    verified --> plan{Chose a paid plan?}
+    plan -- No --> free[Create free workspace]
+    plan -- Yes --> pay[Collect payment details]
+    pay --> charge{Charge succeeded?}
+    charge -- No --> retry[Ask for another card]
+    retry --> pay
+    charge -- Yes --> paid[Create paid workspace]
+    subgraph Onboarding
+        tour[Product tour] --> invite[Invite teammates]
+        invite --> sample[Create sample project]
+    end
+    free --> tour
+    paid --> tour
+    sample --> done

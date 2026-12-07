@@ -1,0 +1,40 @@
+{
+  "source": "Candidate diagrams for the v12 to v13 demo site speed race. Measuring set-up only; not part of any gate.",
+  "diagrams": [
+    {
+      "id": "race/flowchart-signup",
+      "file": "flowchart-signup.mmd",
+      "type": "flowchart"
+    },
+    {
+      "id": "race/sequence-checkout",
+      "file": "sequence-checkout.mmd",
+      "type": "sequence"
+    },
+    {
+      "id": "race/class-shop",
+      "file": "class-shop.mmd",
+      "type": "class"
+    },
+    {
+      "id": "race/state-order",
+      "file": "state-order.mmd",
+      "type": "state"
+    },
+    {
+      "id": "race/state-checkout",
+      "file": "state-checkout.mmd",
+      "type": "state"
+    },
+    {
+      "id": "race/mindmap-release",
+      "file": "mindmap-release.mmd",
+      "type": "mindmap"
+    },
+    {
+      "id": "race/mindmap-product",
+      "file": "mindmap-product.mmd",
+      "type": "mindmap"
+    }
+  ]
+}
