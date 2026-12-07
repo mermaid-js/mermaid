@@ -33,6 +33,7 @@
     "@mermaid-js/language-service-codemirror": "workspace:^",
     "@mermaid-js/layout-elk": "workspace:^",
     "@mermaid-js/layout-tala": "workspace:^",
+    "@mermaid-js/layout-tidy-tree": "workspace:^",
     "@mermaid-js/plugin-hand-drawn": "workspace:^",
     "@mermaid-js/plugin-icons": "workspace:^",
     "@mermaid-js/plugin-interactions": "workspace:^",

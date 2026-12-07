@@ -66,7 +66,7 @@ function probe(layoutEngine?: DiagramPlugin['layoutEngine']): DiagramPlugin<stri
 
 const MINDMAP_LIKE = {
   default: 'tree',
-  aliases: { 'cose-bilkent': 'tree', 'tidy-tree': 'tree' },
+  aliases: { 'cose-bilkent': 'tree' },
 } as const;
 const TEXT = `probe\n${EDGES.join('\n')}\n`;
 const withLayout = (name: string) => `---\nconfig:\n  layout: ${name}\n---\n${TEXT}`;
@@ -100,11 +100,9 @@ describe('a plugin’s layout engine (D284)', () => {
 
   it('applies the plugin’s aliases before lookup, silently', async () => {
     const m = await withProbe(MINDMAP_LIKE);
-    for (const name of ['cose-bilkent', 'tidy-tree']) {
-      const r = await m.render('p', withLayout(name));
-      expect(r.warnings).toEqual([]);
-      expect(desc(r.svg)).toBe(BY_TREE);
-    }
+    const r = await m.render('p', withLayout('cose-bilkent'));
+    expect(r.warnings).toEqual([]);
+    expect(desc(r.svg)).toBe(BY_TREE);
   });
 
   it('honours a `layout` the user sets, in any config layer', async () => {
@@ -133,6 +131,15 @@ describe('a plugin’s layout engine (D284)', () => {
     const m = await withProbe(MINDMAP_LIKE);
     const r = await m.render('p', withLayout('elk.stress'));
     expect(r.warnings.map((w) => w.code)).toEqual(['ELK_NOT_INSTALLED']);
+    expect(r.warnings[0]!.message).toContain('tree');
+    expect(desc(r.svg)).toBe(BY_TREE);
+  });
+
+  it('draws tidy-tree with the default and warns TIDY_TREE_NOT_INSTALLED without the plugin (D888)', async () => {
+    const m = await withProbe(MINDMAP_LIKE);
+    const r = await m.render('p', withLayout('tidy-tree'));
+    expect(r.warnings.map((w) => w.code)).toEqual(['TIDY_TREE_NOT_INSTALLED']);
+    expect(r.warnings[0]!.message).toContain('@mermaid-js/layout-tidy-tree');
     expect(r.warnings[0]!.message).toContain('tree');
     expect(desc(r.svg)).toBe(BY_TREE);
   });

@@ -468,6 +468,9 @@ importers:
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/layout-tidy-tree':
+        specifier: workspace:^
+        version: link:../layout-tidy-tree
       '@mermaid-js/plugin-hand-drawn':
         specifier: workspace:^
         version: link:../plugin-hand-drawn
