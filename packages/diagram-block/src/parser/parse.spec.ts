@@ -207,6 +207,14 @@ describe('block parser: reused ids in groups (#5588)', () => {
     expect(model.blocks[0]?.children[0]?.classes).toEqual(['hot']);
     expect(model.blocks[1]?.children[0]?.classes).toEqual([]);
   });
+
+  it('an edge end inside a group updates the first block, not the group duplicate', () => {
+    const { model } = parse(
+      'block:g\n a("first")\n end\n block:h\n a("second")\n a("updated") --> b\n end'
+    );
+    expect(byId(model.blocks, 'a')?.label).toBe('updated');
+    expect(model.blocks[1]?.children[0]).toMatchObject({ id: 'a', label: 'second' });
+  });
 });
 
 /** AST id → the AST id of the composite (or `doc`) it sits in. */
