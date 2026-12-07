@@ -66,6 +66,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './parser-kit',
         './parser-kit/embed-body',
         './parser-kit/embed-type',
+        './parser-kit/json-fold',
         './parser-kit/support',
         './preprocess',
         './svg',

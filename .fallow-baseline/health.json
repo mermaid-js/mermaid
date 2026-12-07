@@ -432,7 +432,7 @@
         "count": 1
       },
       "complexity_moderate": {
-        "count": 3
+        "count": 2
       },
       "crap_critical": {
         "count": 3
@@ -1926,9 +1926,6 @@
       }
     },
     "tools/gen-grammar/src/highlight.ts": {
-      "complexity_high": {
-        "count": 1
-      },
       "complexity_moderate": {
         "count": 1
       }
