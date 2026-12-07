@@ -72,13 +72,20 @@ export function buildForest(graph: LayoutGraph, nodeIndex: ReadonlyMap<string, n
   }
 
   const children: number[][] = Array.from({ length: count }, () => []);
+  const childByEdge = new Int32Array(graph.edges.length).fill(-1);
   const roots: number[] = [];
+
   for (let idx = 0; idx < count; idx++) {
-    const p = parent[idx]!;
-    if (p === -1) {
+    const edgeIdx = via[idx]!;
+    if (edgeIdx === -1) {
       roots.push(idx);
     } else {
-      children[p]!.push(idx);
+      childByEdge[edgeIdx] = idx;
+    }
+  }
+  for (const childIdx of childByEdge) {
+    if (childIdx !== -1) {
+      children[parent[childIdx]!]!.push(childIdx);
     }
   }
   return { via, parent, children, roots };

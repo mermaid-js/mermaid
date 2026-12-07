@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/layout-tidy-tree",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.0",
   "description": "Tidy Tree layout for Mermaid v13 (`layout: tidy-tree`): a pure TypeScript port of van der Ploeg's non-layered tidy-tree algorithm, as a layout plugin.",
   "type": "module",
   "license": "MIT",

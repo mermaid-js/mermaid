@@ -3,9 +3,15 @@
 // algorithm ("Drawing Non-layered Tidy Trees in Linear Time", Software: Practice and Experience
 // 44(12):1467-1484), adapted from `non-layered-tidy-tree-layout` (MIT). See THIRD_PARTY_NOTICES.
 
+/** Synthetic node index for an edge-label spacer inserted between a parent and child. */
+export const VIRTUAL_LABEL_INDEX = -2;
+
+/** Returns true when `index` identifies a synthetic node rather than a `graph.nodes` entry. */
+export const isVirtualNode = (index: number): boolean => index < 0;
+
 /** A node in the canonical top-down coordinate frame of van der Ploeg's algorithm. */
 export interface TidyNode {
-  /** Index in `graph.nodes`, or -1 for a synthetic root. */
+  /** Index in `graph.nodes`, or `VIRTUAL_LABEL_INDEX` for a synthetic edge-label spacer. */
   readonly index: number;
   /** Padded breadth extent (node breadth + sibling gap). */
   readonly width: number;

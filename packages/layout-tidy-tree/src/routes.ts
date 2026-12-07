@@ -12,13 +12,14 @@ import type {
   Size,
 } from '@mermaid-js/core/layout';
 import { boxExit } from '@mermaid-js/core/layout/box-exit';
+import { directionSpec, portPointOnBox } from './direction.ts';
+import type { Rect } from './direction.ts';
 
-/** Axis-aligned rectangle in layout coordinates. */
-export interface Rect {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
+/** A routed edge together with its tree direction (when a tree edge) and self-loop flag. */
+export interface RoutedEdge {
+  readonly route: LayoutModelEdge;
+  readonly treeDir: Dir | undefined;
+  readonly isSelfLoop: boolean;
 }
 
 const LABEL_GAP = 4;
@@ -63,37 +64,12 @@ function treeEndpoints(
   sourceBox: Rect,
   targetBox: Rect
 ): { start: RoutePoint; end: RoutePoint; ports: { source: Side; target: Side } } {
-  const sx = (sourceBox.x0 + sourceBox.x1) / 2;
-  const sy = (sourceBox.y0 + sourceBox.y1) / 2;
-  const tx = (targetBox.x0 + targetBox.x1) / 2;
-  const ty = (targetBox.y0 + targetBox.y1) / 2;
-
-  switch (direction) {
-    case 'TB':
-      return {
-        start: { x: sx, y: sourceBox.y1, axis: 'v' },
-        end: { x: tx, y: targetBox.y0, axis: 'v' },
-        ports: { source: 'bottom', target: 'top' },
-      };
-    case 'BT':
-      return {
-        start: { x: sx, y: sourceBox.y0, axis: 'v' },
-        end: { x: tx, y: targetBox.y1, axis: 'v' },
-        ports: { source: 'top', target: 'bottom' },
-      };
-    case 'LR':
-      return {
-        start: { x: sourceBox.x1, y: sy, axis: 'h' },
-        end: { x: targetBox.x0, y: ty, axis: 'h' },
-        ports: { source: 'right', target: 'left' },
-      };
-    case 'RL':
-      return {
-        start: { x: sourceBox.x0, y: sy, axis: 'h' },
-        end: { x: targetBox.x1, y: ty, axis: 'h' },
-        ports: { source: 'left', target: 'right' },
-      };
-  }
+  const { exitPort, entryPort } = directionSpec(direction);
+  return {
+    start: portPointOnBox(sourceBox, direction, 'exit'),
+    end: portPointOnBox(targetBox, direction, 'entry'),
+    ports: { source: exitPort, target: entryPort },
+  };
 }
 
 /** Routes a tree edge either as a 2-point port-to-port segment or a 4-point orthogonal bus. */
@@ -215,19 +191,6 @@ function isClear(
   return true;
 }
 
-function flowVector(dir: Dir): { fx: number; fy: number; horizontal: boolean } {
-  switch (dir) {
-    case 'TB':
-      return { fx: 0, fy: 1, horizontal: false };
-    case 'BT':
-      return { fx: 0, fy: -1, horizontal: false };
-    case 'LR':
-      return { fx: 1, fy: 0, horizontal: true };
-    case 'RL':
-      return { fx: -1, fy: 0, horizontal: true };
-  }
-}
-
 function treeLabelCandidates(
   route: LayoutModelEdge,
   dir: Dir,
@@ -237,7 +200,7 @@ function treeLabelCandidates(
 ): Point[] {
   const first = route.points[0]!;
   const last = route.points[route.points.length - 1]!;
-  const { fx, fy, horizontal } = flowVector(dir);
+  const { fx, fy, horizontal } = directionSpec(dir);
   const gap = (last.x - first.x) * fx + (last.y - first.y) * fy;
   const depth = horizontal ? size.width : size.height;
 
@@ -245,15 +208,20 @@ function treeLabelCandidates(
   if (slot === 'startLabel') offset = Math.min(gap / 2, depth / 2 + LABEL_GAP);
   if (slot === 'endLabel') offset = Math.max(gap / 2, gap - depth / 2 - LABEL_GAP);
 
-  const colBaseX = last.x - fx * gap;
-  const colBaseY = last.y - fy * gap;
-  const onColumn: Point = { x: colBaseX + fx * offset, y: colBaseY + fy * offset };
+  const onParentExit: Point = { x: first.x + fx * offset, y: first.y + fy * offset };
+  const onChildColumn: Point = {
+    x: last.x - fx * (gap - offset),
+    y: last.y - fy * (gap - offset),
+  };
   const fraction = gap > 0 ? offset / gap : 0.5;
   const onChord: Point = {
     x: first.x + (last.x - first.x) * fraction,
     y: first.y + (last.y - first.y) * fraction,
   };
-  return stepped ? [onColumn, onChord] : [onChord, onColumn];
+  if (slot === 'startLabel') {
+    return stepped ? [onParentExit, onChord, onChildColumn] : [onChord, onParentExit];
+  }
+  return stepped ? [onChildColumn, onChord] : [onChord, onChildColumn];
 }
 
 function selfLoopCandidates(
@@ -359,19 +327,15 @@ function candidatesForSlot(
 /** Places `label`, `startLabel`, and `endLabel` for every edge clear of nodes and clashing labels. */
 export function attachAllEdgeLabels(
   graph: LayoutGraph,
-  routes: readonly LayoutModelEdge[],
-  treeDirs: readonly (Dir | undefined)[],
-  isSelfLoop: readonly boolean[],
+  routed: readonly RoutedEdge[],
   nodeRects: readonly Rect[]
 ): LayoutModelEdge[] {
   const placed: PlacedLabel[] = [];
   const stepped = graph.routing === 'stepped';
 
   return graph.edges.map((edge, edgeIdx) => {
-    const route = routes[edgeIdx]!;
-    const treeDir = treeDirs[edgeIdx];
-    const selfLoop = isSelfLoop[edgeIdx] === true;
-    const ctx: LabelPlacementContext = { route, isSelfLoop: selfLoop, edgeIdx, nodeRects, placed };
+    const { route, treeDir, isSelfLoop } = routed[edgeIdx]!;
+    const ctx: LabelPlacementContext = { route, isSelfLoop, edgeIdx, nodeRects, placed };
     const out: LayoutModelEdge = { points: route.points, ports: route.ports };
 
     const slots: readonly [LabelSlot, Size | undefined, boolean][] = [

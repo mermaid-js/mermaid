@@ -7,8 +7,9 @@ import type {
   LayoutModelGroup,
   Point,
 } from '@mermaid-js/core/layout';
+import { directionSpec } from './direction.ts';
+import type { Rect } from './direction.ts';
 import type { Forest } from './forest.ts';
-import type { Rect } from './routes.ts';
 
 /** Precomputed group hierarchy metadata for a graph with groups. */
 export interface GroupHierarchy {
@@ -53,17 +54,8 @@ export function buildGroupHierarchy(graph: LayoutGraph): GroupHierarchy {
 }
 
 function edgeSidePadding(group: LayoutGroup, direction: Dir, entering: boolean): number {
-  const p = group.padding;
-  switch (direction) {
-    case 'TB':
-      return entering ? p.top : p.bottom;
-    case 'BT':
-      return entering ? p.bottom : p.top;
-    case 'LR':
-      return entering ? p.left : p.right;
-    case 'RL':
-      return entering ? p.right : p.left;
-  }
+  const spec = directionSpec(direction);
+  return group.padding[entering ? spec.entryPort : spec.exitPort];
 }
 
 /** Extra depth clearance needed along a tree edge that enters or exits group boundaries. */
@@ -103,15 +95,63 @@ function mergeRect(target: Map<string, Rect>, id: string, rect: Rect): void {
   existing.y1 = Math.max(existing.y1, rect.y1);
 }
 
-function wrapContent(group: LayoutGroup, content: Rect): Rect {
+/** Direction in which a group box widens horizontally when its title exceeds its member span. */
+export type WidenMode = 'symmetric' | 'right' | 'left';
+
+function sideBit(sideValue: number): number {
+  if (sideValue === 1) return 1;
+  if (sideValue === -1) return 2;
+  return 4;
+}
+
+function widenModeFromMask(bits: number): WidenMode {
+  if (bits === 1) return 'right';
+  if (bits === 2) return 'left';
+  return 'symmetric';
+}
+
+/** Computes the horizontal title-widening mode for each group so widening never encroaches on an external parent. */
+export function computeGroupWidenModes(
+  graph: LayoutGraph,
+  hierarchy: GroupHierarchy,
+  orientation: 'two-sided' | Dir,
+  side: Int8Array | undefined
+): ReadonlyMap<string, WidenMode> {
+  const modes = new Map<string, WidenMode>();
+  if (orientation === 'TB' || orientation === 'BT') return modes;
+  if (orientation === 'LR' || orientation === 'RL') {
+    const mode: WidenMode = orientation === 'LR' ? 'right' : 'left';
+    for (const g of graph.groups) modes.set(g.id, mode);
+    return modes;
+  }
+  const mask = new Map<string, number>();
+  graph.nodes.forEach((n, idx) => {
+    const bit = sideBit(side?.[idx] ?? 0);
+    for (const gId of hierarchy.ancestors.get(n.id) ?? []) {
+      mask.set(gId, (mask.get(gId) ?? 0) | bit);
+    }
+  });
+  for (const g of graph.groups) {
+    modes.set(g.id, widenModeFromMask(mask.get(g.id) ?? 0));
+  }
+  return modes;
+}
+
+function wrapContent(group: LayoutGroup, content: Rect, mode: WidenMode = 'symmetric'): Rect {
   const pad = group.padding;
   let x0 = content.x0 - pad.left;
   let x1 = content.x1 + pad.right;
   const minWidth = (group.title?.width ?? 0) + pad.left + pad.right;
   const deficit = minWidth - (x1 - x0);
   if (deficit > 0) {
-    x0 -= deficit / 2;
-    x1 += deficit / 2;
+    if (mode === 'right') {
+      x1 += deficit;
+    } else if (mode === 'left') {
+      x0 -= deficit;
+    } else {
+      x0 -= deficit / 2;
+      x1 += deficit / 2;
+    }
   }
   return { x0, y0: content.y0 - pad.top, x1, y1: content.y1 + pad.bottom };
 }
@@ -121,9 +161,10 @@ function closeGroupBox(
   inner: Rect,
   hierarchy: GroupHierarchy,
   boxes: Map<string, Rect>,
-  content: Map<string, Rect>
+  content: Map<string, Rect>,
+  widenModes?: ReadonlyMap<string, WidenMode>
 ): Rect {
-  const rect = wrapContent(group, inner);
+  const rect = wrapContent(group, inner, widenModes?.get(group.id) ?? 'symmetric');
   boxes.set(group.id, rect);
   if (group.parent !== undefined && group.parent !== group.id && hierarchy.byId.has(group.parent)) {
     mergeRect(content, group.parent, rect);
@@ -134,7 +175,8 @@ function closeGroupBox(
 function computePopulatedGroups(
   graph: LayoutGraph,
   hierarchy: GroupHierarchy,
-  boxes: Map<string, Rect>
+  boxes: Map<string, Rect>,
+  widenModes?: ReadonlyMap<string, WidenMode>
 ): { content: Map<string, Rect>; empty: LayoutGroup[] } {
   const content = new Map<string, Rect>();
   for (const n of graph.nodes) {
@@ -150,7 +192,7 @@ function computePopulatedGroups(
       empty.push(g);
       continue;
     }
-    closeGroupBox(g, inner, hierarchy, boxes, content);
+    closeGroupBox(g, inner, hierarchy, boxes, content, widenModes);
   }
   return { content, empty };
 }
@@ -167,10 +209,11 @@ function emptyGroupStartY(boxes: ReadonlyMap<string, Rect>, spacingNode: number)
 export function populateAllGroupBoxes(
   graph: LayoutGraph,
   hierarchy: GroupHierarchy,
-  boxes: Map<string, Rect>
+  boxes: Map<string, Rect>,
+  widenModes?: ReadonlyMap<string, WidenMode>
 ): void {
   if (graph.groups.length === 0) return;
-  const { content, empty } = computePopulatedGroups(graph, hierarchy, boxes);
+  const { content, empty } = computePopulatedGroups(graph, hierarchy, boxes, widenModes);
   if (empty.length === 0) return;
 
   let cursor = emptyGroupStartY(boxes, graph.spacing.node);
@@ -187,7 +230,9 @@ export function populateAllGroupBoxes(
   }
 
   for (const g of hierarchy.innerFirst) {
-    if (!emptySet.has(g)) closeGroupBox(g, content.get(g.id)!, hierarchy, boxes, content);
+    if (!emptySet.has(g)) {
+      closeGroupBox(g, content.get(g.id)!, hierarchy, boxes, content, widenModes);
+    }
   }
 }
 
@@ -264,6 +309,7 @@ export interface GroupSeparationContext {
   readonly centres: Map<string, Point>;
   readonly boxes: Map<string, Rect>;
   readonly acrossY: boolean;
+  readonly widenModes?: ReadonlyMap<string, WidenMode>;
 }
 
 interface SubtreeGroupInfo {
@@ -271,9 +317,12 @@ interface SubtreeGroupInfo {
   readonly groups: ReadonlySet<string>;
 }
 
-function shiftNodes(ctx: GroupSeparationContext, members: readonly number[], delta: number): void {
-  const dx = ctx.acrossY ? 0 : delta;
-  const dy = ctx.acrossY ? delta : 0;
+function translateNodes(
+  ctx: GroupSeparationContext,
+  members: readonly number[],
+  dx: number,
+  dy: number
+): void {
   for (const idx of members) {
     const id = ctx.graph.nodes[idx]!.id;
     const c = ctx.centres.get(id)!;
@@ -281,6 +330,10 @@ function shiftNodes(ctx: GroupSeparationContext, members: readonly number[], del
     ctx.centres.set(id, { x: c.x + dx, y: c.y + dy });
     ctx.boxes.set(id, { x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
   }
+}
+
+function shiftNodes(ctx: GroupSeparationContext, members: readonly number[], delta: number): void {
+  translateNodes(ctx, members, ctx.acrossY ? 0 : delta, ctx.acrossY ? delta : 0);
 }
 
 function exclusiveItems(a: ReadonlySet<string>, b: ReadonlySet<string>): string[] {
@@ -330,7 +383,7 @@ function separateSiblingList(
       for (let k = j; k < siblings.length; k++) {
         shiftNodes(ctx, infos[k]!.members, required);
       }
-      computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes);
+      computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
     }
   }
   return shifted;
@@ -371,16 +424,97 @@ function postOrderNodes(forest: Forest): number[] {
   return order;
 }
 
+function horizontalEdgeSign(
+  orientation: 'two-sided' | Dir,
+  childIdx: number,
+  side: Int8Array | undefined
+): 1 | -1 {
+  if (orientation === 'LR') return 1;
+  if (orientation === 'RL') return -1;
+  return side?.[childIdx] === -1 ? -1 : 1;
+}
+
+function enteringHorizontalPadding(
+  hierarchy: GroupHierarchy,
+  entering: readonly string[],
+  sign: 1 | -1
+): number {
+  const sideKey = sign === 1 ? 'left' : 'right';
+  let total = 0;
+  for (const gId of entering) {
+    total += hierarchy.byId.get(gId)!.padding[sideKey];
+  }
+  return total;
+}
+
+function groupExitOverflow(gBox: Rect, childBox: Rect, clearance: number, sign: 1 | -1): number {
+  return sign === 1 ? gBox.x1 + clearance - childBox.x0 : childBox.x1 - (gBox.x0 - clearance);
+}
+
+function exitingShiftForChild(
+  ctx: GroupSeparationContext,
+  parentId: string,
+  childIdx: number,
+  sign: 1 | -1
+): number {
+  const childId = ctx.graph.nodes[childIdx]!.id;
+  const parentAnc = new Set(ctx.hierarchy.ancestors.get(parentId) ?? []);
+  const childAnc = new Set(ctx.hierarchy.ancestors.get(childId) ?? []);
+  const exiting = exclusiveItems(parentAnc, childAnc);
+  if (exiting.length === 0) return 0;
+
+  const enterPad = enteringHorizontalPadding(
+    ctx.hierarchy,
+    exclusiveItems(childAnc, parentAnc),
+    sign
+  );
+  const childBox = ctx.boxes.get(childId)!;
+  const clearance = ctx.graph.spacing.node + enterPad;
+  let shift = 0;
+  for (const gId of exiting) {
+    const gBox = ctx.boxes.get(gId);
+    if (gBox) shift = Math.max(shift, groupExitOverflow(gBox, childBox, clearance, sign));
+  }
+  return shift;
+}
+
+function clearExitedGroupsHorizontally(
+  ctx: GroupSeparationContext,
+  orientation: 'two-sided' | Dir,
+  side: Int8Array | undefined
+): void {
+  if (orientation === 'TB' || orientation === 'BT') return;
+  const stack: number[] = [];
+  for (let i = ctx.forest.roots.length - 1; i >= 0; i--) stack.push(ctx.forest.roots[i]!);
+
+  while (stack.length > 0) {
+    const u = stack.pop()!;
+    const parentId = ctx.graph.nodes[u]!.id;
+    const kids = ctx.forest.children[u]!;
+    for (const v of kids) {
+      const sign = horizontalEdgeSign(orientation, v, side);
+      const shift = exitingShiftForChild(ctx, parentId, v, sign);
+      if (shift > 0) {
+        translateNodes(ctx, collectSubtreeNodes(ctx.forest, v), sign * shift, 0);
+        computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
+      }
+    }
+    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
+  }
+}
+
 /**
  * Separates sibling subtrees (and disconnected forest roots) whose enclosing group boxes would
  * otherwise overlap across the flow axis, then re-centres affected parents over their children.
  */
 export function separateOverlappingGroups(
   ctx: GroupSeparationContext,
+  orientation: 'two-sided' | Dir,
   side: Int8Array | undefined
 ): void {
   if (ctx.graph.groups.length === 0) return;
-  computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes);
+  computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
+  clearExitedGroupsHorizontally(ctx, orientation, side);
 
   for (const u of postOrderNodes(ctx.forest)) {
     const kids = ctx.forest.children[u]!;
@@ -398,7 +532,7 @@ export function separateOverlappingGroups(
       const firstId = ctx.graph.nodes[kids[0]!]!.id;
       const lastId = ctx.graph.nodes[kids[kids.length - 1]!]!.id;
       recenterNode(ctx, parentId, firstId, lastId);
-      computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes);
+      computePopulatedGroups(ctx.graph, ctx.hierarchy, ctx.boxes, ctx.widenModes);
     }
   }
 

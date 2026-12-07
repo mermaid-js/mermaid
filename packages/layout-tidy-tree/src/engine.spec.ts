@@ -49,6 +49,21 @@ describe('tidyTreeEngine: input validation and trivial graphs', () => {
     expect(() =>
       tidyTreeEngine(makeGraph([['a', 40, 20]], [], { spacing: { node: -5, rank: 40, edge: 10 } }))
     ).toThrow(RangeError);
+    expect(() =>
+      tidyTreeEngine(makeGraph([['a', 40, 20]], [], { spacing: { node: 20, rank: 40, edge: -1 } }))
+    ).toThrow(RangeError);
+    expect(() =>
+      tidyTreeEngine(
+        makeGraph([['a', 40, 20]], [], { spacing: { node: 20, rank: 40, edge: Number.NaN } })
+      )
+    ).toThrow(RangeError);
+    expect(() =>
+      tidyTreeEngine(
+        makeGraph([['a', 40, 20]], [], {
+          spacing: { node: 20, rank: 40, edge: Number.POSITIVE_INFINITY },
+        })
+      )
+    ).toThrow(RangeError);
     expect(() => tidyTreeEngine(makeGraph([['a', 40, 20]], [], { diagramPadding: -1 }))).toThrow(
       RangeError
     );
@@ -795,6 +810,52 @@ describe('tidyTreeEngine: D285 spanning forests and non-tree graphs', () => {
     }
   );
 
+  it('orders children in graph.edges source order even when graph.nodes is declared in another order (D285)', () => {
+    const tb = makeGraph(
+      [
+        ['root', 60, 30],
+        ['second', 60, 30],
+        ['first', 60, 30],
+      ],
+      ['root>first', 'root>second'],
+      { direction: 'TB', diagramPadding: 10 }
+    );
+    const mTb = tidyTreeEngine(tb);
+    expect(validateLayout(tb, mTb)).toEqual([]);
+    expect(nodeAt(mTb, 'first').x).toBeLessThan(nodeAt(mTb, 'second').x);
+
+    const lr = makeGraph(
+      [
+        ['root', 60, 30],
+        ['second', 60, 30],
+        ['first', 60, 30],
+      ],
+      ['root>first', 'root>second'],
+      { direction: 'LR', diagramPadding: 10 }
+    );
+    const mLr = tidyTreeEngine(lr);
+    expect(validateLayout(lr, mLr)).toEqual([]);
+    expect(nodeAt(mLr, 'first').y).toBeLessThan(nodeAt(mLr, 'second').y);
+
+    const twoSided = makeGraph(
+      [
+        ['root', 60, 30],
+        ['third', 40, 20],
+        ['second', 40, 20],
+        ['first', 40, 20],
+      ],
+      ['root>first', 'root>second', 'root>third'],
+      { direction: 'TB', twoSided: true, diagramPadding: 10 }
+    );
+    const mTwo = tidyTreeEngine(twoSided);
+    expect(validateLayout(twoSided, mTwo)).toEqual([]);
+    // D283: first branch (`first`) goes right; `second` then `third` stack top-to-bottom on left.
+    expect(nodeAt(mTwo, 'first').x).toBeGreaterThan(nodeAt(mTwo, 'root').x);
+    expect(nodeAt(mTwo, 'second').x).toBeLessThan(nodeAt(mTwo, 'root').x);
+    expect(nodeAt(mTwo, 'third').x).toBeLessThan(nodeAt(mTwo, 'root').x);
+    expect(nodeAt(mTwo, 'second').y).toBeLessThan(nodeAt(mTwo, 'third').y);
+  });
+
   it('routes non-tree edges between zero-width aligned boxes without NaN', () => {
     const g = makeGraph(
       [
@@ -923,6 +984,90 @@ describe('tidyTreeEngine: edge labels (label, startLabel, endLabel)', () => {
       }
     }
   );
+
+  it.each([
+    { label: 'TB', extra: { direction: 'TB' as const }, horizontal: false },
+    { label: 'BT', extra: { direction: 'BT' as const }, horizontal: false },
+    { label: 'LR', extra: { direction: 'LR' as const }, horizontal: true },
+    { label: 'RL', extra: { direction: 'RL' as const }, horizontal: true },
+  ])(
+    'anchors startLabel on the parent exit segment and endLabel on the child entry segment for stepped $label edges',
+    ({ extra, horizontal }) => {
+      const g = makeGraph(
+        [
+          ['r', 80, 40],
+          ['a', 60, 30],
+          ['b', 60, 30],
+        ],
+        ['r>a', 'r>b'],
+        { ...extra, routing: 'stepped', diagramPadding: 10 }
+      );
+      // Label only `r>a` so `sx !== tx` (TB/BT) or `sy !== ty` (LR/RL) without sibling startLabel clash.
+      g.edges[0]!.startLabel = { width: 24, height: 14 };
+      g.edges[0]!.label = { width: 44, height: 18 };
+      g.edges[0]!.endLabel = { width: 24, height: 14 };
+
+      const m = tidyTreeEngine(g);
+      expect(validateLayout(g, m)).toEqual([]);
+      const e0 = m.edges.get('e0')!;
+      const p0 = e0.points[0]!;
+      const p1 = e0.points[1]!;
+      const p3 = e0.points[3]!;
+      const start = e0.startLabel!;
+      const mid = e0.label!;
+      const end = e0.endLabel!;
+
+      if (!horizontal) {
+        expect(p0.x).not.toBeCloseTo(p3.x, 3);
+        expect(start.x).toBeCloseTo(p0.x, 6);
+        expect(start.y).toBeGreaterThan(Math.min(p0.y, p1.y));
+        expect(start.y).toBeLessThan(Math.max(p0.y, p1.y));
+        expect(mid.y).toBeCloseTo(p1.y, 6);
+        expect(end.x).toBeCloseTo(p3.x, 6);
+      } else {
+        expect(p0.y).not.toBeCloseTo(p3.y, 3);
+        expect(start.y).toBeCloseTo(p0.y, 6);
+        expect(start.x).toBeGreaterThan(Math.min(p0.x, p1.x));
+        expect(start.x).toBeLessThan(Math.max(p0.x, p1.x));
+        expect(mid.x).toBeCloseTo(p1.x, 6);
+        expect(end.y).toBeCloseTo(p3.y, 6);
+      }
+    }
+  );
+
+  it('anchors startLabel on the parent exit segment for stepped two-sided edges on both sides', () => {
+    const g = makeGraph(
+      [
+        ['r', 80, 40],
+        ['a', 60, 30],
+        ['b', 60, 30],
+        ['c', 60, 30],
+        ['d', 60, 30],
+      ],
+      ['r>a', 'r>b', 'r>c', 'r>d'],
+      { direction: 'TB', twoSided: true, routing: 'stepped', diagramPadding: 10 }
+    );
+    // One labelled edge on the right side (`r>a`) and one on the left side (`r>c`), both off-axis (`sy !== ty`).
+    for (const idx of [0, 2]) {
+      g.edges[idx]!.startLabel = { width: 24, height: 14 };
+      g.edges[idx]!.label = { width: 40, height: 16 };
+      g.edges[idx]!.endLabel = { width: 24, height: 14 };
+    }
+    const m = tidyTreeEngine(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    for (const id of ['e0', 'e2']) {
+      const e = m.edges.get(id)!;
+      const p0 = e.points[0]!;
+      const p1 = e.points[1]!;
+      const p3 = e.points[3]!;
+      expect(p0.y).not.toBeCloseTo(p3.y, 3);
+      expect(e.startLabel!.y).toBeCloseTo(p0.y, 6);
+      expect(e.startLabel!.x).toBeGreaterThan(Math.min(p0.x, p1.x));
+      expect(e.startLabel!.x).toBeLessThan(Math.max(p0.x, p1.x));
+      expect(e.label!.x).toBeCloseTo(p1.x, 6);
+      expect(e.endLabel!.y).toBeCloseTo(p3.y, 6);
+    }
+  });
 
   it('places labels cleanly on non-tree edges and self-loops without overlapping nodes', () => {
     const g = makeGraph(
@@ -1064,6 +1209,103 @@ describe('tidyTreeEngine: group boxes, titles, empty groups, and border edges', 
       expect(box.title.y).toBeCloseTo(expectedY, 6);
     }
   );
+
+  it.each(['LR', 'RL'] as const)(
+    'keeps wide group titles clear of external parents and external children in %s mode',
+    (direction) => {
+      const pad = { top: 24, right: 12, bottom: 12, left: 12 };
+      const title = { width: 260, height: 16 };
+      const g: LayoutGraph = {
+        direction,
+        nodes: [
+          { id: 'r', width: 60, height: 30 },
+          { id: 'a', width: 40, height: 20, parent: 'grp' },
+          { id: 'c', width: 40, height: 20 },
+          { id: 'b', width: 40, height: 20 },
+        ],
+        edges: [
+          { id: 'e0', source: 'r', target: 'a', minLen: 1 },
+          { id: 'e1', source: 'a', target: 'c', minLen: 1 },
+          { id: 'e2', source: 'r', target: 'b', minLen: 1 },
+        ],
+        groups: [{ id: 'grp', padding: pad, title, titlePosition: 'top-left' }],
+        spacing: SPACING,
+        diagramPadding: 10,
+      };
+      const m = tidyTreeEngine(g);
+      expect(validateLayout(g, m)).toEqual([]);
+      const box = m.groups.get('grp')!;
+      expect(box.width).toBeGreaterThanOrEqual(title.width + pad.left + pad.right);
+      expect(box.title.x).toBeCloseTo(box.x - box.width / 2 + pad.left + title.width / 2, 6);
+      expect(box.title.y).toBeCloseTo(box.y - box.height / 2 + pad.top / 2, 6);
+    }
+  );
+
+  it('keeps wide group titles clear of external parents and children on both sides in two-sided mode', () => {
+    const pad = { top: 24, right: 12, bottom: 12, left: 12 };
+    const title = { width: 260, height: 16 };
+    const g: LayoutGraph = {
+      direction: 'TB',
+      twoSided: true,
+      nodes: [
+        { id: 'r', width: 60, height: 30 },
+        { id: 'a', width: 40, height: 20, parent: 'gRight' },
+        { id: 'aOut', width: 40, height: 20 },
+        { id: 'b', width: 40, height: 20, parent: 'gLeft' },
+        { id: 'bOut', width: 40, height: 20 },
+      ],
+      edges: [
+        { id: 'e0', source: 'r', target: 'a', minLen: 1 },
+        { id: 'e1', source: 'a', target: 'aOut', minLen: 1 },
+        { id: 'e2', source: 'r', target: 'b', minLen: 1 },
+        { id: 'e3', source: 'b', target: 'bOut', minLen: 1 },
+      ],
+      groups: [
+        { id: 'gRight', padding: pad, title },
+        { id: 'gLeft', padding: pad, title },
+      ],
+      spacing: SPACING,
+      diagramPadding: 10,
+    };
+    const m = tidyTreeEngine(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    expect(m.groups.get('gRight')!.width).toBeGreaterThanOrEqual(
+      title.width + pad.left + pad.right
+    );
+    expect(m.groups.get('gLeft')!.width).toBeGreaterThanOrEqual(title.width + pad.left + pad.right);
+  });
+
+  it('keeps nested groups with wide titles clear of external parents and children in LR mode', () => {
+    const g: LayoutGraph = {
+      direction: 'LR',
+      nodes: [
+        { id: 'r', width: 60, height: 30 },
+        { id: 'a', width: 40, height: 20, parent: 'inner' },
+        { id: 'c', width: 40, height: 20 },
+      ],
+      edges: [
+        { id: 'e0', source: 'r', target: 'a', minLen: 1 },
+        { id: 'e1', source: 'a', target: 'c', minLen: 1 },
+      ],
+      groups: [
+        {
+          id: 'outer',
+          padding: { top: 28, right: 14, bottom: 14, left: 14 },
+          title: { width: 320, height: 16 },
+        },
+        {
+          id: 'inner',
+          parent: 'outer',
+          padding: { top: 24, right: 10, bottom: 10, left: 10 },
+          title: { width: 220, height: 14 },
+        },
+      ],
+      spacing: SPACING,
+      diagramPadding: 10,
+    };
+    const m = tidyTreeEngine(g);
+    expect(validateLayout(g, m)).toEqual([]);
+  });
 
   it('places empty groups both alone (0 nodes) and below populated groups', () => {
     const onlyEmpty: LayoutGraph = {

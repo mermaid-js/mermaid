@@ -65,6 +65,7 @@ export function checkGraph(graph: LayoutGraph): Map<string, number> {
 
   finiteNonNegative(graph.spacing.node, 'spacing.node');
   finiteNonNegative(graph.spacing.rank, 'spacing.rank');
+  finiteNonNegative(graph.spacing.edge, 'spacing.edge');
   finiteNonNegative(graph.diagramPadding ?? 0, 'diagramPadding');
 
   return nodeIndex;

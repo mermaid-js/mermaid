@@ -16,6 +16,13 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
   peerDependencies: unknown;
 };
 
+const REPO_ROOT = new URL('../../../', import.meta.url);
+
+const readFixture = (relativePath: string): string =>
+  readFileSync(new URL(relativePath, REPO_ROOT), 'utf8');
+
+const MINDMAP_FIXTURE = readFixture('e2e/diagrams/mindmap/pr-check/simple-mindmap.mmd');
+
 const wbs = (dir: 'TB' | 'BT' | 'LR' | 'RL'): string =>
   [
     `flowchart ${dir}`,
@@ -54,7 +61,8 @@ describe('the layout manifest and package contract (D171, D177)', () => {
     expect(tidyTreeExtension.id).toBe('layout-tidy-tree');
   });
 
-  it('exports config and extension from the eager ./plugin module', () => {
+  it('exports config and extension from the eager ./plugin module without exporting the engine', () => {
+    expect(Object.keys(eager).sort()).toEqual(['config', 'extension']);
     expect(eager.config).toBe(configFragment);
     expect(eager.extension).toBe(tidyTreeExtension);
   });
@@ -116,6 +124,38 @@ describe('layout: tidy-tree through mermaid public API', () => {
     const withPlugin = await registered().render('d', flow);
     expect(withPlugin.warnings).toEqual([]);
     expect(withPlugin.svg).toBe(plain.svg);
+  });
+
+  it('loads the engine lazily: never on default SVG flowchart or mindmap renders, only when layout: tidy-tree is selected', async () => {
+    let loaderCalls = 0;
+    const m = createMermaid();
+    m.registerLayoutLoaders(
+      tidyTreeLayouts.map((entry) => ({
+        ...entry,
+        loader: () => {
+          loaderCalls++;
+          return entry.loader();
+        },
+      }))
+    );
+
+    const defaultFlow = await m.render('d', wbs('TB'));
+    expect(defaultFlow.warnings).toEqual([]);
+    expect(loaderCalls).toBe(0);
+
+    const defaultMindmap = await m.render('d', MINDMAP_FIXTURE);
+    expect(defaultMindmap.warnings).toEqual([]);
+    expect(loaderCalls).toBe(0);
+
+    const tidyFlow = await m.render('d', withTidyTree(wbs('TB')));
+    expect(tidyFlow.warnings).toEqual([]);
+    expect(loaderCalls).toBe(1);
+
+    const tidyMindmap = await m.render('d', MINDMAP_FIXTURE, {
+      config: { layout: 'tidy-tree' },
+    });
+    expect(tidyMindmap.warnings).toEqual([]);
+    expect(loaderCalls).toBe(1);
   });
 
   it('recognizes tidyTree.orientation in config without warning while registered (D153)', async () => {
@@ -184,6 +224,63 @@ describe('layout: tidy-tree through mermaid public API', () => {
       expect(second.svg).toBe(first.svg);
       expect(first.warnings.map((w) => w.code)).toEqual(['TIDY_TREE_CONFIG_IGNORED']);
       expect(second.warnings).toEqual(first.warnings);
+      expect(cleanAfter.warnings).toEqual([]);
+    }
+  );
+
+  it('supports tidyTree.orientation (auto, two-sided, TB, BT, LR, RL) on mindmap through render()', async () => {
+    const m = registered();
+    const renderMindmap = (orientation?: string) =>
+      m.render('d', MINDMAP_FIXTURE, {
+        config: {
+          layout: 'tidy-tree',
+          ...(orientation !== undefined ? { tidyTree: { orientation } } : {}),
+        } as never,
+      });
+
+    const auto = await renderMindmap('auto');
+    const twoSided = await renderMindmap('two-sided');
+    expect(auto.warnings).toEqual([]);
+    expect(twoSided.warnings).toEqual([]);
+    expect(auto.svg).toContain('Photograph');
+    expect(auto.svg).toContain('Mountains');
+    expect(twoSided.svg).toBe(auto.svg);
+
+    const directionalSvgs = new Set<string>();
+    for (const dir of ['TB', 'BT', 'LR', 'RL'] as const) {
+      const first = await renderMindmap(dir);
+      const second = await renderMindmap(dir);
+      expect(first.warnings).toEqual([]);
+      expect(first.svg).toContain('Photograph');
+      expect(first.svg).toContain('Mountains');
+      expect(second.svg).toBe(first.svg);
+      expect(first.svg).not.toBe(auto.svg);
+      directionalSvgs.add(first.svg);
+    }
+    expect(directionalSvgs.size).toBe(4);
+  });
+
+  it.each([
+    ['unknown string', 'diagonal'],
+    ['wrong case', 'tb'],
+    ['number', 42],
+    ['boolean', true],
+  ])(
+    'falls back to auto and emits one TIDY_TREE_CONFIG_IGNORED warning on mindmap for %s orientation',
+    async (_label, invalid) => {
+      const m = registered();
+      const auto = await m.render('d', MINDMAP_FIXTURE, {
+        config: { layout: 'tidy-tree', tidyTree: { orientation: 'auto' } } as never,
+      });
+      const bad = await m.render('d', MINDMAP_FIXTURE, {
+        config: { layout: 'tidy-tree', tidyTree: { orientation: invalid } } as never,
+      });
+      const cleanAfter = await m.render('d', MINDMAP_FIXTURE, {
+        config: { layout: 'tidy-tree' },
+      });
+
+      expect(bad.svg).toBe(auto.svg);
+      expect(bad.warnings.map((w) => w.code)).toEqual(['TIDY_TREE_CONFIG_IGNORED']);
       expect(cleanAfter.warnings).toEqual([]);
     }
   );
@@ -289,94 +386,41 @@ describe('layout: tidy-tree across graph diagram types and unsupported hints', (
   it.each([
     [
       'class',
-      [
-        'classDiagram',
-        '  class Animal { +String name }',
-        '  class Dog { +bark() }',
-        '  class Cat { +meow() }',
-        '  Animal <|-- Dog',
-        '  Animal <|-- Cat',
-        '  Dog "1" --> "0..*" Cat : chases',
-      ].join('\n'),
-      ['Animal', 'Dog', 'Cat'],
+      'e2e/diagrams/class-diagram/pr-check/2-should-render-a-simple-class-diagrams-with-cardinality-3.mmd',
+      ['Class01', 'AveryLongClass', 'Class10'],
     ],
     [
       'state',
-      [
-        'stateDiagram-v2',
-        '  [*] --> Active',
-        '  state Active {',
-        '    Idle --> Running : start',
-        '    Running --> Idle : pause',
-        '  }',
-        '  Active --> Done : finish',
-        '  Done --> [*]',
-      ].join('\n'),
-      ['Active', 'Idle', 'Running', 'Done'],
+      'e2e/diagrams/state-diagram-v2/pr-check/v2-should-render-composite-states.mmd',
+      ['NotShooting', 'Idle', 'Configuring'],
     ],
     [
       'er',
-      [
-        'erDiagram',
-        '  CUSTOMER ||--o{ ORDER : places',
-        '  ORDER ||--|{ LINE_ITEM : contains',
-        '  PRODUCT ||--o{ LINE_ITEM : appears_in',
-      ].join('\n'),
-      ['CUSTOMER', 'ORDER', 'LINE_ITEM', 'PRODUCT'],
+      'e2e/diagrams/er-diagram/pr-check/1433-should-render-a-simple-er-diagram-with-a-title.mmd',
+      ['CUSTOMER', 'ORDER', 'LINE-ITEM'],
     ],
     [
       'requirement',
-      [
-        'requirementDiagram',
-        '  requirement auth_req {',
-        '    id: 1',
-        '    text: Users authenticate securely',
-        '    risk: high',
-        '    verifymethod: test',
-        '  }',
-        '  element auth_svc {',
-        '    type: service',
-        '  }',
-        '  auth_svc - satisfies -> auth_req',
-      ].join('\n'),
-      ['auth_req', 'auth_svc'],
+      'e2e/diagrams/requirement/pr-check/sample.mmd',
+      ['test_req', 'test_entity', 'test_entity2'],
     ],
     [
       'usecase',
-      [
-        'usecase-beta',
-        '  direction LR',
-        '  actor Customer',
-        '  Browse("Browse Catalog")',
-        '  Checkout("Checkout Order")',
-        '  Customer --> Browse',
-        '  Browse --> Checkout',
-      ].join('\n'),
-      ['Customer', 'Browse Catalog', 'Checkout Order'],
+      'e2e/diagrams/usecase/nightly-check/01-basic-use-cases.mmd',
+      ['Customer', 'Browse catalog', 'Place order'],
     ],
     [
       'agentflow',
-      [
-        'agentflow-beta LR',
-        '  flow review["Code Review"]',
-        '    flow extract["Extract"]',
-        '      fetch("Fetch PR") --> parse["Parse Diff"]',
-        '    end',
-        '    flow assess["Assess"]',
-        '      score("Score Risk") --> report["Report"]',
-        '    end',
-        '    extract --> assess',
-        '  end',
-      ].join('\n'),
-      ['Code Review', 'Fetch PR', 'Score Risk'],
+      'e2e/diagrams/agentflow/pr-check/1-should-render-nested-flow-containers.mmd',
+      ['Code Review Agent', 'Receive PR', 'Evaluate'],
     ],
   ])(
-    'renders %s diagram deterministically with zero warnings under layout: tidy-tree',
-    async (_kind, source, expectedText) => {
-      const doc = withTidyTree(source);
+    'renders %s fixture deterministically with zero warnings under layout: tidy-tree',
+    async (_kind, fixturePath, expectedText) => {
+      const source = readFixture(fixturePath);
       const m = registered();
-      const first = await m.render('d', doc);
-      const second = await m.render('d', doc);
+      const first = await m.render('d', source, { config: { layout: 'tidy-tree' } });
+      const second = await m.render('d', source, { config: { layout: 'tidy-tree' } });
 
       expect(first.warnings).toEqual([]);
       expect(first.svg).toContain('<svg');
