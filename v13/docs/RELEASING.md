@@ -191,7 +191,10 @@ The CI workflow, and optionally your laptop, publish with a granular npm token t
 npm shows the token once. Then:
 
 - **Allow tokens on `mermaid`.** Go to npmjs.com/package/mermaid/access → *Publishing access* and pick the option that allows a granular token with 2FA bypass. *Disallow tokens* rejects every token. Changing it needs an owner of the package.
-- **CI:** `gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid`. It prompts for the value, so the token stays out of your shell history.
+- **CI:** `gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid`. It prompts for the value, so the token stays out of your shell history. A copy from the browser can carry an invisible character that the prompt keeps (the first beta's token ended in U+2028, and preflight then reported "not logged in"). With the token on the clipboard, this keeps only what a token can hold:
+  ```bash
+  pbpaste | LC_ALL=C tr -cd 'A-Za-z0-9_' | gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid
+  ```
 
 **Laptop (optional).** The token goes into the macOS Keychain, not into a file, and your own `npm login` stays as it is. One-time setup:
 
@@ -245,7 +248,7 @@ The workflow was built while the repository was private: it publishes without pr
 
 One-time setup:
 
-- **Environment `npm-alpha`** (the name is kept from the alphas, so its secrets stay put): restrict it to branch `develop`, where the betas are released (`.changeset/config.json` `baseBranch`, D886); keep `mermaid-v13` allowed until the switch. Add required reviewers if each release should be approved before it starts.
+- **Environment `npm-alpha`** (the name is kept from the alphas, so its secrets stay put): restrict it to branch `develop`, where the betas are released (`.changeset/config.json` `baseBranch`, D886). Add required reviewers if each release should be approved before it starts.
 - **Secret `NPM_TOKEN`, in that environment:** the [npm release token](#npm-release-token).
 - **Secret `RELEASE_BOT_TOKEN`, in that environment too:** a token allowed to push to the protected `develop` branch. Keep it out of the repository secrets: in `mermaid-js/mermaid` every writer's branch workflow can read those. A ruleset cannot exempt a single user, so the token's account goes in a team (or the token is a GitHub App's) on the ruleset's bypass list. Without the token, the run uses the workflow's own token, which only works while the branch accepts its pushes.
 

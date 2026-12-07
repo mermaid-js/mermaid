@@ -1,27 +1,21 @@
 name: Nightly structure
 
-# #722: the full fallow run on mermaid-v13 every night, where the PR's structural audit (ci.yml)
+# #722: the full fallow run on develop every night, where the PR's structural audit (ci.yml)
 # looks only at the files a change touches. Dead code, import cycles and boundaries, duplication
 # and complexity over the whole tree, against the committed baselines in .fallow-baseline/, with
 # CRAP scores from the full unit suite's coverage; then a type-aware dead-code pass. The report
 # is the job summary and a SARIF artifact. (Code scanning upload needs GitHub Advanced Security
 # on this private repository, so the SARIF stays an artifact.) Also runs on demand.
 #
-# #911 (D664): when the fallow step fails on mermaid-v13 (on the schedule or by hand), one open
+# #911 (D664): when the fallow step fails on develop (on the schedule or by hand), one open
 # `nightly-fallow` issue gets the run link and the report (opened when there is none). A later
 # green run comments on that issue and closes it. The issue job checks out and runs no
 # repository code.
 on:
-  # D880: in mermaid-js/mermaid this schedule fires nothing, because GitHub runs schedules only
-  # from the default branch, `develop`. There `v13-nightlies.yml` starts this workflow on
-  # mermaid-v13 at the same time, as a workflow_dispatch run. Keep the two crons in step. The
-  # push trigger runs it once whenever this file changes on mermaid-v13, which is what
-  # registers it with GitHub so that the dispatch can find it.
+  # GitHub runs schedules from the default branch, develop, which is v13 since D885; D880's
+  # dispatcher on the old develop went with the switch.
   schedule:
     - cron: '41 3 * * *'
-  push:
-    branches: [mermaid-v13, develop]
-    paths: [.github/workflows/fallow-nightly.yml]
   workflow_dispatch:
 
 permissions:
@@ -94,7 +88,7 @@ jobs:
     name: Tracking issue
     needs: fallow
     if: >-
-      ${{ !cancelled() && contains(fromJSON('["mermaid-v13", "develop"]'), github.ref_name)
+      ${{ !cancelled() && github.ref_name == 'develop'
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
       && contains(fromJSON('["success", "failure"]'), needs.fallow.outputs.outcome) }}
     runs-on: ubuntu-latest

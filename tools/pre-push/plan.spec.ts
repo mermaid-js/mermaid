@@ -14,32 +14,30 @@ describe('findRemote', () => {
 
   it('finds the remote by its URL, whatever it is called', () => {
     const knut = remotes(
-      'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (fetch)',
-      'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (push)',
+      'mermaid-js\tgit@github.com:mermaid-js/mermaid.git (fetch)',
+      'mermaid-js\tgit@github.com:mermaid-js/mermaid.git (push)',
       'origin\tgit@github.com:Mermaid-Chart/mermaid-v13.git (fetch)'
     );
     expect(findRemote(knut)).toBe('mermaid-js');
-    expect(findRemote(remotes('origin\thttps://github.com/mermaid-js/mermaid-v13 (fetch)'))).toBe(
+    expect(findRemote(remotes('origin\thttps://github.com/mermaid-js/mermaid (fetch)'))).toBe(
       'origin'
     );
-    expect(
-      findRemote(remotes('up\tssh://git@github.com/Mermaid-JS/mermaid-v13.git/ (fetch)'))
-    ).toBe('up');
+    expect(findRemote(remotes('up\tssh://git@github.com/Mermaid-JS/mermaid.git/ (fetch)'))).toBe(
+      'up'
+    );
   });
 
-  it('prefers mermaid-js/mermaid, where v13 lives since the move, and keeps the old repo as a fallback', () => {
+  it('skips the archived mermaid-js/mermaid-v13, which has no develop branch (D885)', () => {
     const knut = remotes(
       'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (fetch)',
       'mermaid-js\tgit@github.com:mermaid-js/mermaid-v13.git (push)',
-      'origin\tgit@github.com:Mermaid-Chart/mermaid-v13.git (fetch)',
       'upstream\tgit@github.com:mermaid-js/mermaid.git (fetch)',
       'upstream\tgit@github.com:mermaid-js/mermaid.git (push)'
     );
-    expect(findRemotes(knut)).toEqual(['upstream', 'mermaid-js']);
-    expect(findRemote(knut)).toBe('upstream');
-    expect(findRemotes(remotes('origin\thttps://github.com/mermaid-js/mermaid (fetch)'))).toEqual([
-      'origin',
-    ]);
+    expect(findRemotes(knut)).toEqual(['upstream']);
+    expect(findRemote(remotes('origin\tgit@github.com:mermaid-js/mermaid-v13.git (fetch)'))).toBe(
+      undefined
+    );
   });
 
   it('does not take a fork for it', () => {

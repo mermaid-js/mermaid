@@ -11,7 +11,7 @@
  *   snapshot, and the code that reads the corpus when a fixture changed). `docs-tests` runs
  *   the tests of the code that reads the changed docs and changesets.
  * - `code` with `tests: 'all'`: everything, as before. Every doubt ends here, and so does every
- *   push to mermaid-v13, which is what catches a test a PR wrongly left out.
+ *   push to develop, which is what catches a test a PR wrongly left out.
  *
  * Pure: the git and vitest work is in `scope-git.ts` and `scope-cli.ts`.
  */
