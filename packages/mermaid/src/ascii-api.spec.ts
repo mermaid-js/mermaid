@@ -262,6 +262,13 @@ describe('text output keeps layered (D179)', () => {
     expect(r.warnings[0]?.message).toContain('"elk"');
   });
 
+  it('draws `layout: tidy-tree` with layered and one ASCII_DROPPED, not TIDY_TREE_NOT_INSTALLED (D179, D888)', async () => {
+    const r = await createMermaid().render('t', withLayout('tidy-tree'), { format: 'ascii' });
+    expect(r.text).toBe(await plain());
+    expect(r.warnings.map((w) => [w.code, w.feature])).toEqual([['ASCII_DROPPED', 'layout']]);
+    expect(r.warnings[0]?.message).toContain('"tidy-tree"');
+  });
+
   // So the swimlane engine never sees a grid graph; it throws on one (#593).
   it('draws `layout: swimlane` with layered and one ASCII_DROPPED, loading no engine', async () => {
     const m = createMermaid();

@@ -85,10 +85,12 @@ look?: ("classic" | "handDrawn" | "neo")
  * 
  * Defaults to `layered`, the layout engine built into core (DESIGN §6.1);
  * mindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's
- * `cose-bilkent` and `tidy-tree` to it.
+ * `cose-bilkent` to it.
  * The v12 name `dagre` is still accepted and maps to `layered`. `elk` and
  * `elk.<algorithm>` need an ELK layout plugin; without one they draw with
- * the diagram's default engine and warn `ELK_NOT_INSTALLED`. Text output
+ * the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
+ * needs a tidy-tree layout plugin; without one it draws with the diagram's
+ * default engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output
  * (`format: 'ascii'`) always uses `layered`.
  * 
  */

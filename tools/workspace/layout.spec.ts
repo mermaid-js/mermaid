@@ -26,6 +26,7 @@ describe('workspace layout (DESIGN §2)', () => {
     ['packages/mermaid', 'mermaid', false],
     ['packages/plugin-interactions', '@mermaid-js/plugin-interactions', false],
     ['packages/layout-elk', '@mermaid-js/layout-elk', false],
+    ['packages/layout-tidy-tree', '@mermaid-js/layout-tidy-tree', false],
     ['packages/plugin-math', '@mermaid-js/plugin-math', false],
     ['packages/plugin-hand-drawn', '@mermaid-js/plugin-hand-drawn', false],
     ['packages/plugin-html-labels', '@mermaid-js/plugin-html-labels', false],
