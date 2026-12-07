@@ -162,16 +162,16 @@ export function spacedWords(source: string): boolean {
 }
 
 /**
- * Whether v13 accepts `source` and its header gives the orientation in other than lower case:
+ * Whether v13 accepts `source` and its last header gives `horizontal` in other than lower case:
  * v12 lexed `xychart HORIZONTAL` but drew it vertical; v13 turns it (#8528). The sources are
  * listed divergences (`divergences/xychart.json`); their generated variants and statement orders
  * are left out of the parity corpus, and the sources out of layout parity.
  */
 export function casedOrientation(source: string): boolean {
   if (parseXyChart(source).diagnostics.some((d) => d.severity === 'error')) return false;
-  return xyChartTokens(source).some(
-    (t) => t.kind === T.ChartOrientation && t.text !== t.text.toLowerCase()
-  );
+  const orientations = xyChartTokens(source).filter((t) => t.kind === T.ChartOrientation);
+  const last = orientations.at(-1)?.text;
+  return last !== undefined && last !== 'horizontal' && last.toLowerCase() === 'horizontal';
 }
 
 /**
