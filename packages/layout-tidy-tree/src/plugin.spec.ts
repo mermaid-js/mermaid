@@ -1,0 +1,190 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { readManifest } from '@mermaid-js/core';
+import { createMermaid } from 'mermaid';
+import { configFragment } from './generated/config-fragment.ts';
+import tidyTreeLayouts, { tidyTreeExtension } from './index.ts';
+import { note } from './notes.ts';
+import * as eager from './plugin.ts';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  mermaid: unknown;
+  private?: boolean;
+  license?: string;
+  files?: string[];
+  dependencies?: unknown;
+  peerDependencies: unknown;
+};
+
+const wbs = (dir: 'TB' | 'BT' | 'LR' | 'RL'): string =>
+  [
+    `flowchart ${dir}`,
+    '  Root[Project Plan] --> A[Discovery]',
+    '  Root --> B[Delivery]',
+    '  A --> A1[Interviews]',
+    '  A --> A2[Prototype]',
+    '  A --> A3[Validation]',
+    '  B --> B1[Release]',
+  ].join('\n');
+
+const withTidyTree = (source: string, extraConfig = ''): string =>
+  `---\nconfig:\n  layout: tidy-tree\n${extraConfig}---\n${source}\n`;
+
+const registered = (): ReturnType<typeof createMermaid> => {
+  const m = createMermaid();
+  m.registerLayoutLoaders(tidyTreeLayouts);
+  return m;
+};
+
+describe('the layout manifest and package contract (D171, D177)', () => {
+  it('validates the mermaid layout manifest with readManifest', () => {
+    expect(readManifest(pkg.mermaid)).toEqual({
+      plugin: 'layout',
+      names: ['tidy-tree'],
+      entry: './dist/index.js',
+      config: './dist/plugin.js',
+    });
+  });
+
+  it('registers the single layout name tidy-tree carrying config and extension', () => {
+    expect(tidyTreeLayouts).toHaveLength(1);
+    expect(tidyTreeLayouts[0]?.name).toBe('tidy-tree');
+    expect(tidyTreeLayouts[0]?.config).toBe(configFragment);
+    expect(tidyTreeLayouts[0]?.extension).toBe(tidyTreeExtension);
+    expect(tidyTreeExtension.id).toBe('layout-tidy-tree');
+  });
+
+  it('exports config and extension from the eager ./plugin module', () => {
+    expect(eager.config).toBe(configFragment);
+    expect(eager.extension).toBe(tidyTreeExtension);
+  });
+
+  it('has zero runtime dependencies and ships THIRD_PARTY_NOTICES with MIT attribution', () => {
+    expect(pkg.private).toBeUndefined();
+    expect(pkg.license).toBe('MIT');
+    expect(pkg.dependencies).toBeUndefined();
+    expect(pkg.peerDependencies).toEqual({ '@mermaid-js/core': 'workspace:*' });
+    expect(pkg.files).toContain('THIRD_PARTY_NOTICES');
+    const noticesPath = new URL('../THIRD_PARTY_NOTICES', import.meta.url);
+    expect(existsSync(noticesPath)).toBe(true);
+    const notices = readFileSync(noticesPath, 'utf8');
+    expect(notices).toContain('van der Ploeg');
+    expect(notices).toContain('non-layered-tidy-tree-layout');
+    expect(notices).toContain('MIT License');
+  });
+
+  it('activates through registerExternalDiagrams identically to registerLayoutLoaders', async () => {
+    const doc = withTidyTree(wbs('TB'));
+    const byManifest = createMermaid();
+    await byManifest.registerExternalDiagrams([
+      {
+        manifest: pkg.mermaid,
+        load: () => import('./index.ts'),
+        config: eager.config,
+        extension: eager.extension,
+      },
+    ]);
+    const r = await byManifest.render('d', doc);
+    expect(r.warnings).toEqual([]);
+    expect(r.svg).toBe((await registered().render('d', doc)).svg);
+  });
+});
+
+describe('layout: tidy-tree through mermaid public API', () => {
+  it.each(['TB', 'BT', 'LR', 'RL'] as const)(
+    'renders a %s flowchart deterministically, warning-free, and distinct from layered',
+    async (dir) => {
+      const flow = wbs(dir);
+      const doc = withTidyTree(flow);
+      const m = registered();
+      const first = await m.render('d', doc);
+      const second = await m.render('d', doc);
+      const layered = await m.render('d', flow);
+
+      expect(first.warnings).toEqual([]);
+      expect(first.svg).toContain('<svg');
+      expect(first.svg).toContain('Project Plan');
+      expect(first.svg).toContain('Validation');
+      expect(second.svg).toBe(first.svg);
+      expect(first.svg).not.toBe(layered.svg);
+    }
+  );
+
+  it('changes no default layout for diagrams that do not select tidy-tree (D127, R-LAYOUT-7)', async () => {
+    const flow = wbs('TB');
+    const plain = await createMermaid().render('d', flow);
+    const withPlugin = await registered().render('d', flow);
+    expect(withPlugin.warnings).toEqual([]);
+    expect(withPlugin.svg).toBe(plain.svg);
+  });
+
+  it('recognizes tidyTree.orientation in config without warning while registered (D153)', async () => {
+    const doc = withTidyTree(wbs('TB'), '  tidyTree:\n    orientation: auto\n');
+    const r = await registered().render('d', doc);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('renders synchronously via renderSync() after preload() and after prepare() (D172)', async () => {
+    const doc = withTidyTree(wbs('LR'));
+    const expected = (await registered().render('d', doc)).svg;
+
+    const viaPreload = registered();
+    await viaPreload.preload({ types: ['flowchart'], layouts: ['tidy-tree'] });
+    const preloaded = viaPreload.renderSync(doc, { id: 'd' });
+    expect(preloaded.warnings).toEqual([]);
+    expect(preloaded.svg).toBe(expected);
+
+    const viaPrepare = registered();
+    await viaPrepare.prepare(doc);
+    const prepared = viaPrepare.renderSync(doc, { id: 'd' });
+    expect(prepared.warnings).toEqual([]);
+    expect(prepared.svg).toBe(expected);
+  });
+
+  it('keeps layered for format: ascii, emits only ASCII_DROPPED, and never loads the engine (D179)', async () => {
+    let loaded = false;
+    const m = createMermaid();
+    m.registerLayoutLoaders(
+      tidyTreeLayouts.map((entry) => ({
+        ...entry,
+        loader: () => {
+          loaded = true;
+          return entry.loader();
+        },
+      }))
+    );
+    const flow = wbs('TB');
+    const r = await m.render('t', withTidyTree(flow), { format: 'ascii' });
+    const plain = await createMermaid().render('t', flow, { format: 'ascii' });
+
+    expect(r.text).toBe(plain.text);
+    expect(r.warnings.map((w) => [w.code, w.feature])).toEqual([['ASCII_DROPPED', 'layout']]);
+    expect(r.warnings[0]?.message).toContain('"tidy-tree"');
+    expect(loaded).toBe(false);
+  });
+
+  it('drains per-render notes via tidyTreeExtension.postLayout without leaking across renders', () => {
+    const configA = {};
+    const configB = {};
+    const warningsA: { code: string; message: string }[] = [];
+    const warningsB: { code: string; message: string }[] = [];
+    note(configA, { code: 'TIDY_TREE_TEST', message: 'once' });
+    note(configA, { code: 'TIDY_TREE_TEST', message: 'duplicate code ignored' });
+
+    const ctxA = {
+      config: configA,
+      warn: (w: { code: string; message: string }) => warningsA.push(w),
+    };
+    const ctxB = {
+      config: configB,
+      warn: (w: { code: string; message: string }) => warningsB.push(w),
+    };
+
+    tidyTreeExtension.postLayout?.({} as never, ctxA as never);
+    tidyTreeExtension.postLayout?.({} as never, ctxA as never);
+    tidyTreeExtension.postLayout?.({} as never, ctxB as never);
+
+    expect(warningsA).toEqual([{ code: 'TIDY_TREE_TEST', message: 'once' }]);
+    expect(warningsB).toEqual([]);
+  });
+});

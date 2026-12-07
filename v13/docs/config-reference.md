@@ -1094,6 +1094,15 @@ Known only while `@mermaid-js/layout-tala` is registered.
 | `tala.seeds` | array |  | honoured |  | The seeds of the TALA layout. TALA lays the diagram out once for each seed, one after another, and keeps the best result: the lowest penalty, then the smallest area, and on an exact tie the later seed. More seeds take more time. A list of 1 to 16 distinct integers; a seed given twice counts once. Without the key the seeds are 1, 2 and 3, as in D2. An empty list, more than 16 seeds or a value that is not an integer gives the warning `TALA_SEEDS_INVALID`, and those default seeds are used. The key has no default in the schema, because config sources merge lists as v12 did, by union: a default list would be added to every list an author writes. |
 | `tala.pins` | object |  | honoured |  | Pins nodes to a position (D784), by node id: `pins: { A: { x: 40, y: 120 } }`. `x` and `y` are integer pixels and may be negative. They are the top-left corner of the node's box, as in D2: in diagram coordinates for a node outside every group, and relative to the group for a node inside one (the group's corner, plus 60 px of padding, plus the pin; D791). Pins more than 30,000 px apart are more than TALA draws: `layered` then draws the diagram, with `TALA_FAILED`. The key works for every graph diagram; a layout that does not place pins (`layered`, `tree`, `compass`, `elk`) ignores it and warns `LAYOUT_PIN_IGNORED`. A flowchart or agentflow node can also say `A@{ x: 40, y: 120 }`; that wins over this key. An id that is not a node, or names a group, gives the warning `PIN_UNKNOWN_NODE`, and an entry whose `x` or `y` is not a finite integer, or a `pins` that is not a map, gives `PIN_INVALID`; the entries are ignored. C4 (beta) takes no pins. |
 
+## `tidyTree` (plugin `@mermaid-js/layout-tidy-tree`)
+
+Known only while `@mermaid-js/layout-tidy-tree` is registered.
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `tidyTree` | object |  | honoured |  | Options of the Tidy Tree layout (`layout: tidy-tree`). |
+| `tidyTree.orientation` | "auto" \\| "two-sided" \\| "TB" \\| "BT" \\| "LR" \\| "RL" | `"auto"` | honoured |  | How the tidy tree is oriented. `'auto'` follows the diagram's flow direction (`TB`, `BT`, `LR` or `RL`), or lays out two-sided horizontally for diagrams that request a two-sided tree. An explicit direction (`'two-sided'`, `'TB'`, `'BT'`, `'LR'` or `'RL'`) overrides the diagram's direction. |
+
 ## `handDrawn` (plugin `@mermaid-js/plugin-hand-drawn`)
 
 Known only while `@mermaid-js/plugin-hand-drawn` is registered.
