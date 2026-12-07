@@ -73,17 +73,24 @@ export interface CdnBuild {
 const toPosix = (p: string): string => p.split(sep).join('/');
 
 /** Which workspace package a real path belongs to: `{ name, dir }`, by its package.json. */
-function packageOf(file: string): { name: string; dir: string } | undefined {
+function packageOf(
+  file: string,
+  cache?: Map<string, string>
+): { name: string; dir: string } | undefined {
   const rel = relative(PACKAGES_DIR, file);
   if (rel.startsWith('..')) return undefined;
   const dir = join(PACKAGES_DIR, rel.split(sep)[0]!);
-  const { name } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name: string };
+  let name = cache?.get(dir);
+  if (name === undefined) {
+    name = (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name: string }).name;
+    cache?.set(dir, name);
+  }
   return { name, dir };
 }
 
 /** The stable chunk name of a lazily imported source module: `<package dir>-<path in src>`. */
-function chunkName(file: string): string {
-  const pkg = packageOf(file);
+function chunkName(file: string, cache?: Map<string, string>): string {
+  const pkg = packageOf(file, cache);
   if (!pkg) throw new Error(`cdn build: lazy import outside the workspace packages: ${file}`);
   const inSrc = toPosix(relative(join(pkg.dir, 'src'), file)).replace(/\.[cm]?[jt]s$/, '');
   const short = pkg.dir.slice(PACKAGES_DIR.length + 1);
@@ -128,6 +135,7 @@ const COMMON: BuildOptions = {
 async function lazyTargets(outdir: string): Promise<{ targets: string[]; importers: Set<string> }> {
   const result = await build({
     ...COMMON,
+    minify: false,
     entryPoints: [join(PACKAGE_DIR, 'src/cdn.ts')],
     outdir,
     format: 'esm',
@@ -186,10 +194,14 @@ function cdnImports(
 }
 
 /** `sources` as `node_modules/<package>/<path>`, resolved from the map's own location. */
-function packageSources(mapFile: string, map: { sources: string[] }): void {
+function packageSources(
+  mapFile: string,
+  map: { sources: string[] },
+  cache?: Map<string, string>
+): void {
   map.sources = map.sources.map((s) => {
     const abs = resolve(dirname(mapFile), s);
-    const pkg = packageOf(abs);
+    const pkg = packageOf(abs, cache);
     return pkg ? `node_modules/${pkg.name}/${toPosix(relative(pkg.dir, abs))}` : s;
   });
 }
@@ -198,17 +210,24 @@ function filesOf(meta: Metafile, outdir: string, written: Map<string, Buffer>): 
   const rel = (p: string): string => toPosix(relative(outdir, resolve(PACKAGES_DIR, p)));
   return Object.entries(meta.outputs)
     .filter(([p]) => !p.endsWith('.map'))
-    .map(([p, o]) => ({
-      path: rel(p),
-      gzip: gzipSync(written.get(rel(p))!, { level: 9 }).length,
-      imports: o.imports.filter((i) => i.kind === 'import-statement').map((i) => rel(i.path)),
-      lazy: o.imports
-        .filter((i) => i.kind === 'dynamic-import' && !i.external)
-        .map((i) => rel(i.path)),
-      ...(o.entryPoint !== undefined && {
-        entryPoint: toPosix(relative(REPO_DIR, resolve(PACKAGES_DIR, o.entryPoint))),
-      }),
-    }));
+    .map(([p, o]) => {
+      const path = rel(p);
+      let cachedGzip: number | undefined;
+      return {
+        path,
+        get gzip(): number {
+          cachedGzip ??= gzipSync(written.get(path)!, { level: 9 }).length;
+          return cachedGzip;
+        },
+        imports: o.imports.filter((i) => i.kind === 'import-statement').map((i) => rel(i.path)),
+        lazy: o.imports
+          .filter((i) => i.kind === 'dynamic-import' && !i.external)
+          .map((i) => rel(i.path)),
+        ...(o.entryPoint !== undefined && {
+          entryPoint: toPosix(relative(REPO_DIR, resolve(PACKAGES_DIR, o.entryPoint))),
+        }),
+      };
+    });
 }
 
 /** Total gzip bytes of `root` and the files it imports statically. */
@@ -225,10 +244,11 @@ export function closureGzip(files: readonly CdnFile[], root: string): number {
 
 /** Builds both CDN files into `outdir` (default `dist`), replacing an earlier CDN build there. */
 export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Promise<CdnBuild> {
+  const pkgCache = new Map<string, string>();
   const { targets, importers } = await lazyTargets(outdir);
-  const names = new Map(targets.map((t) => [t, chunkName(t)]));
+  const names = new Map(targets.map((t) => [t, chunkName(t, pkgCache)]));
   const languages = languageEntries();
-  for (const lang of languages) names.set(lang, chunkName(lang));
+  for (const lang of languages) names.set(lang, chunkName(lang, pkgCache));
   const entry = join(PACKAGE_DIR, 'src/cdn.ts');
   const esmOptions = (plan?: StableCorePlan): BuildOptions => ({
     ...COMMON,
@@ -247,20 +267,22 @@ export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Prom
   });
   // D313: the same build once more, with every lazy import target anchored to core's shared modules.
   const plan = stableCorePlan(
-    (await build({ ...esmOptions(), sourcemap: false })).metafile!,
+    (await build({ ...esmOptions(), minify: false, sourcemap: false })).metafile!,
     PACKAGES_DIR,
     entry,
     [targets, languages]
   );
-  const esm = await build(esmOptions(plan));
-  const loader = await build({
-    ...COMMON,
-    entryPoints: [join(PACKAGE_DIR, 'src/cdn-loader.ts')],
-    outfile: join(outdir, LOADER_FILE),
-    format: 'iife',
-    sourcemap: 'linked',
-    sourcesContent: true,
-  });
+  const [esm, loader] = await Promise.all([
+    build(esmOptions(plan)),
+    build({
+      ...COMMON,
+      entryPoints: [join(PACKAGE_DIR, 'src/cdn-loader.ts')],
+      outfile: join(outdir, LOADER_FILE),
+      format: 'iife',
+      sourcemap: 'linked',
+      sourcesContent: true,
+    }),
+  ]);
 
   rmSync(join(outdir, 'chunks'), { recursive: true, force: true });
   const written = new Map<string, Buffer>();
@@ -268,7 +290,7 @@ export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Prom
     let bytes = Buffer.from(f.contents);
     if (f.path.endsWith('.map')) {
       const map = JSON.parse(bytes.toString('utf8')) as { sources: string[] };
-      packageSources(f.path, map);
+      packageSources(f.path, map, pkgCache);
       bytes = Buffer.from(JSON.stringify(map));
     }
     mkdirSync(dirname(f.path), { recursive: true });

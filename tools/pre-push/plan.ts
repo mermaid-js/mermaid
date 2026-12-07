@@ -32,17 +32,17 @@ export function findRemote(remoteList: string): string | undefined {
   return findRemotes(remoteList)[0];
 }
 
-const DOCS_ROOTS = ['docs', 'v13/docs'];
+const DOCS_ROOTS = ['docs', 'v13/docs', 'packages/docs'];
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 /** Folders whose Markdown is test data or release input, not documentation. */
 const DATA_FOLDER = /(^|\/)(__snapshots__|fixtures|goldens)\//;
 const DATA_ROOT = /^(packages\/[^/]+\/src|e2e|\.changeset)\//;
 
 /**
- * True for a file that can only be documentation: Markdown, or anything under `docs/` and
- * `v13/docs/`, except script files and the Markdown that lives with code (snapshots, fixtures,
- * goldens, a package's `src`, the e2e corpus, changesets). A docs file that code names is found
- * separately, with {@link codeReferencePattern}.
+ * True for a file that can only be documentation: Markdown, or anything under `docs/`,
+ * `v13/docs/` and `packages/docs/`, except script files and the Markdown that lives with code
+ * (snapshots, fixtures, goldens, a package's `src`, the e2e corpus, changesets). A docs file that
+ * code names is found separately, with {@link codeReferencePattern}.
  */
 export function isDocsPath(path: string): boolean {
   if (SCRIPT_FILE.test(path) || DATA_FOLDER.test(path) || DATA_ROOT.test(path)) return false;
@@ -90,6 +90,31 @@ const MAX_LINT_FILES = 2000;
 export function lintTargets(files: readonly string[]): { eslint: string[]; prettier: string[] } {
   if (files.length > MAX_LINT_FILES) return { eslint: ['.'], prettier: ['.'] };
   return { eslint: files.filter((file) => SCRIPT_FILE.test(file)), prettier: [...files] };
+}
+
+const CSPELL_FILE = /^(packages\/.+\.ts|tools\/.+\.[jt]s)$/;
+const GENERATED_FOLDER = /(^|\/)generated\//;
+
+const isCspellConfig = (path: string): boolean =>
+  path === 'cspell.config.yaml' || path.startsWith('.cspell/');
+
+const isCspellFile = (path: string): boolean =>
+  CSPELL_FILE.test(path) && !path.startsWith('packages/docs/') && !GENERATED_FOLDER.test(path);
+
+/**
+ * What `cspell` should check for a set of changed files. Mirrors `package.json`'s `lint:spell`
+ * scope (TypeScript under `packages/` excluding `packages/docs/` and `generated/`, plus `.ts` and
+ * `.js` under `tools/`), falling back to a full run when the list exceeds {@link MAX_LINT_FILES}
+ * or a cspell config or dictionary file changed.
+ */
+export function cspellTargets(files: readonly string[]): {
+  readonly full: boolean;
+  readonly files: readonly string[];
+} {
+  if (files.length > MAX_LINT_FILES || files.some(isCspellConfig)) {
+    return { full: true, files: [] };
+  }
+  return { full: false, files: files.filter(isCspellFile) };
 }
 
 export interface WorkspacePackage {

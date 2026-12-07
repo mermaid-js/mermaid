@@ -24,6 +24,8 @@ try {
 
 const require = createRequire(import.meta.url);
 const eslint = join(dirname(require.resolve('eslint/package.json')), 'bin', 'eslint.js');
+const prettier = join(dirname(require.resolve('prettier/package.json')), 'bin', 'prettier.cjs');
+const cspell = join(ROOT, 'node_modules', 'cspell', 'bin.mjs');
 const color = process.stdout.isTTY ? ['--color'] : [];
 // A shard linted without a cache (a pull request that changes the lockfile) peaks right at
 // Node's default heap of about 4 GB on the 4-vCPU CI runner, and dies there now and then.
@@ -40,10 +42,28 @@ const tasks: Task[] = [
   })),
   {
     label: 'prettier --check',
-    command: 'pnpm',
-    args: ['exec', 'prettier', '--cache', '--check', '.'],
+    command: process.execPath,
+    args: [prettier, '--cache', '--check', '.'],
   },
-  { label: 'cspell', command: 'pnpm', args: ['lint:spell'] },
+  {
+    label: 'cspell',
+    command: process.execPath,
+    args: [
+      cspell,
+      '--no-progress',
+      '--no-summary',
+      '--gitignore',
+      '--gitignore-root',
+      '.',
+      '--cache',
+      '--cache-strategy',
+      'content',
+      '--cache-location',
+      'node_modules/.cache/cspell/.cspellcache',
+      'packages/**/*.ts',
+      'tools/**/*.{ts,js}',
+    ],
+  },
 ];
 
 const results = await runAll(tasks, { cwd: ROOT, onDone: printResult });
