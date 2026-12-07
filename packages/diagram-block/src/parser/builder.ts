@@ -146,7 +146,9 @@ export class ModelBuilder {
    */
   mention(m: Mention, place: Place): void {
     const label = m.label === undefined || m.label === '' ? m.id : m.label;
-    const siblings = this.byParent.get(place.into);
+    // A placement looks in its own composite first (#5588); an edge end always names the
+    // first block of the id, wherever it sits, so it skips the parent lookup.
+    const siblings = m.placement ? this.byParent.get(place.into) : undefined;
     const sameParent = siblings?.get(m.id);
     if (sameParent) {
       this.merge(sameParent, m.type, label, m.markdown);
