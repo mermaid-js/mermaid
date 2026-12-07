@@ -314,12 +314,23 @@ function placedBlock(item: Item, padding: number, pads: Pads): BlockNodeLayout {
   return { ...common, box, outline, ...(label ? { label } : {}) };
 }
 
-/** Each drawn block by id (the first, as edges name it): built once per layout. */
+/** Each drawn block by id: the block of the id's first mention, as edges name it (#5588). A later
+ * mention's AST id carries `@2`, `@3`, … (the first is `block:<id>`), so a re-opened composite
+ * cannot put a duplicate before the first block in drawing order. */
 export function blockIndex(
   blocks: readonly BlockNodeLayout[]
 ): ReadonlyMap<string, BlockNodeLayout> {
   const byId = new Map<string, BlockNodeLayout>();
-  for (const b of blocks) if (b.shape !== 'space' && !byId.has(b.id)) byId.set(b.id, b);
+  for (const b of blocks) {
+    if (b.shape === 'space') continue;
+    const prev = byId.get(b.id);
+    if (!prev) {
+      byId.set(b.id, b);
+      continue;
+    }
+    // `@` is escaped inside ids, so it only marks a later mention's AST id.
+    if (prev.ast.includes('@') && !b.ast.includes('@')) byId.set(b.id, b);
+  }
   return byId;
 }
 
