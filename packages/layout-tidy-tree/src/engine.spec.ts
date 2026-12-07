@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Dir, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import { validateLayout } from '@mermaid-js/core/layout';
+import { tree as coreTreeEngine } from '@mermaid-js/core/layout/tree';
 import { tidyTreeEngine } from './engine.ts';
+import { tidyTreeExtension } from './index.ts';
 
 const SPACING = { node: 20, rank: 40, edge: 10 };
 
@@ -348,4 +350,260 @@ describe('tidyTreeEngine: non-layered van der Ploeg contour packing', () => {
     const m = tidyTreeEngine(g);
     expect(validateLayout(g, m)).toEqual([]);
   });
+});
+
+describe('tidyTreeEngine: two-sided horizontal layout (twoSided: true)', () => {
+  it('splits branches with D283 balance, uniform spacing, centred root, and port-to-port edges', () => {
+    const g = makeGraph(
+      [
+        ['r', 80, 40],
+        ['a', 40, 20],
+        ['b', 40, 20],
+        ['c', 40, 20],
+      ],
+      ['r>a', 'r>b', 'r>c'],
+      { direction: 'TB', twoSided: true, diagramPadding: 10 }
+    );
+    const m = tidyTreeEngine(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    expect(m.direction).toBe('TB');
+
+    const r = nodeAt(m, 'r');
+    const a = nodeAt(m, 'a');
+    const b = nodeAt(m, 'b');
+    const c = nodeAt(m, 'c');
+
+    // D283: tie between cut after `a` and cut after `b`; earlier cut wins -> [a] right, [b, c] left.
+    expect(a.x - a.width / 2 - (r.x + r.width / 2)).toBe(40);
+    expect(r.x - r.width / 2 - (b.x + b.width / 2)).toBe(40);
+    expect(r.x - r.width / 2 - (c.x + c.width / 2)).toBe(40);
+    // Source order preserved top-to-bottom on left with exact spacing.node (20).
+    expect(c.y - c.height / 2 - (b.y + b.height / 2)).toBe(20);
+    // Root centred vertically on both sides (no v12 rootY + 20 quirk).
+    expect(a.y).toBe(r.y);
+    expect((b.y + c.y) / 2).toBe(r.y);
+
+    // 2-point horizontal port-to-port routes.
+    const e0 = m.edges.get('e0')!;
+    expect(e0.ports).toEqual({ source: 'right', target: 'left' });
+    expect(e0.points).toEqual([
+      { x: r.x + r.width / 2, y: r.y, axis: 'h' },
+      { x: a.x - a.width / 2, y: a.y, axis: 'h' },
+    ]);
+    const e1 = m.edges.get('e1')!;
+    expect(e1.ports).toEqual({ source: 'left', target: 'right' });
+    expect(e1.points).toEqual([
+      { x: r.x - r.width / 2, y: r.y, axis: 'h' },
+      { x: b.x + b.width / 2, y: b.y, axis: 'h' },
+    ]);
+  });
+
+  it('balances D283 contiguous cuts on unequal subtree heights and trivial child counts', () => {
+    // 1 child -> goes right.
+    const one = makeGraph(
+      [
+        ['r', 60, 30],
+        ['a', 40, 20],
+      ],
+      ['r>a'],
+      { twoSided: true }
+    );
+    const mOne = tidyTreeEngine(one);
+    expect(validateLayout(one, mOne)).toEqual([]);
+    expect(nodeAt(mOne, 'a').x).toBeGreaterThan(nodeAt(mOne, 'r').x);
+
+    // [tall(100), s1(20), s2(20), s3(20)] with spacing.node=20: right=100, left=20+20+20+40=100.
+    const heavyFirst = makeGraph(
+      [
+        ['r', 60, 30],
+        ['tall', 40, 100],
+        ['s1', 40, 20],
+        ['s2', 40, 20],
+        ['s3', 40, 20],
+      ],
+      ['r>tall', 'r>s1', 'r>s2', 'r>s3'],
+      { twoSided: true }
+    );
+    const mFirst = tidyTreeEngine(heavyFirst);
+    expect(validateLayout(heavyFirst, mFirst)).toEqual([]);
+    expect(nodeAt(mFirst, 'tall').x).toBeGreaterThan(nodeAt(mFirst, 'r').x);
+    expect(nodeAt(mFirst, 's1').x).toBeLessThan(nodeAt(mFirst, 'r').x);
+    expect(nodeAt(mFirst, 's2').x).toBeLessThan(nodeAt(mFirst, 'r').x);
+    expect(nodeAt(mFirst, 's3').x).toBeLessThan(nodeAt(mFirst, 'r').x);
+    expect(nodeAt(mFirst, 's1').y).toBeLessThan(nodeAt(mFirst, 's2').y);
+    expect(nodeAt(mFirst, 's2').y).toBeLessThan(nodeAt(mFirst, 's3').y);
+
+    // [s1(20), s2(20), s3(20), tall(100)]: cut after s3 gives right=100, left=100.
+    const heavyLast = makeGraph(
+      [
+        ['r', 60, 30],
+        ['s1', 40, 20],
+        ['s2', 40, 20],
+        ['s3', 40, 20],
+        ['tall', 40, 100],
+      ],
+      ['r>s1', 'r>s2', 'r>s3', 'r>tall'],
+      { twoSided: true }
+    );
+    const mLast = tidyTreeEngine(heavyLast);
+    expect(validateLayout(heavyLast, mLast)).toEqual([]);
+    expect(nodeAt(mLast, 's1').x).toBeGreaterThan(nodeAt(mLast, 'r').x);
+    expect(nodeAt(mLast, 's2').x).toBeGreaterThan(nodeAt(mLast, 'r').x);
+    expect(nodeAt(mLast, 's3').x).toBeGreaterThan(nodeAt(mLast, 'r').x);
+    expect(nodeAt(mLast, 'tall').x).toBeLessThan(nodeAt(mLast, 'r').x);
+    expect(nodeAt(mLast, 's1').y).toBeLessThan(nodeAt(mLast, 's2').y);
+    expect(nodeAt(mLast, 's2').y).toBeLessThan(nodeAt(mLast, 's3').y);
+  });
+
+  it('packs asymmetric two-sided trees strictly tighter vertically than Core band-stacking tree', () => {
+    // Both right side (a, b) and left side (c, d) have one deep wide branch next to a shallow leaf.
+    // Band stacking reserves 3*80 + 2*20 = 280 plus 20 + 20 = 320 on each side; contour packing
+    // tucks the shallow sibling beside the deep branch's parent, keeping total height at 280.
+    const g = makeGraph(
+      [
+        ['r', 60, 30],
+        ['a', 40, 20],
+        ['a1', 40, 80],
+        ['a2', 40, 80],
+        ['a3', 40, 80],
+        ['b', 40, 20],
+        ['c', 40, 20],
+        ['c1', 40, 80],
+        ['c2', 40, 80],
+        ['c3', 40, 80],
+        ['d', 40, 20],
+      ],
+      ['r>a', 'a>a1', 'a>a2', 'a>a3', 'r>b', 'r>c', 'c>c1', 'c>c2', 'c>c3', 'r>d'],
+      { direction: 'TB', twoSided: true, diagramPadding: 0 }
+    );
+    const tidy = tidyTreeEngine(g);
+    const band = coreTreeEngine(g);
+
+    expect(validateLayout(g, tidy)).toEqual([]);
+    expect(validateLayout(g, band)).toEqual([]);
+    expect(tidy.height).toBe(280);
+    expect(tidy.height).toBeLessThan(band.height);
+
+    // Grandchildren keep exact spacing.rank clearance and outward facing ports on both sides.
+    const a = nodeAt(tidy, 'a');
+    const a1 = nodeAt(tidy, 'a1');
+    const c = nodeAt(tidy, 'c');
+    const c1 = nodeAt(tidy, 'c1');
+    expect(a1.x - a1.width / 2 - (a.x + a.width / 2)).toBe(40);
+    expect(c.x - c.width / 2 - (c1.x + c1.width / 2)).toBe(40);
+    expect(tidy.edges.get('e1')!.ports).toEqual({ source: 'right', target: 'left' });
+    expect(tidy.edges.get('e6')!.ports).toEqual({ source: 'left', target: 'right' });
+  });
+
+  it('stacks disconnected roots vertically with aligned roots in two-sided mode', () => {
+    const g = makeGraph(
+      [
+        ['r1', 60, 30],
+        ['a', 40, 20],
+        ['b', 40, 20],
+        ['r2', 60, 30],
+        ['c', 40, 20],
+        ['d', 40, 20],
+      ],
+      ['r1>a', 'r1>b', 'r2>c', 'r2>d'],
+      { twoSided: true, diagramPadding: 0 }
+    );
+    const m = tidyTreeEngine(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    const r1 = nodeAt(m, 'r1');
+    const r2 = nodeAt(m, 'r2');
+    expect(r2.x).toBe(r1.x);
+    expect(r2.y - r2.height / 2 - (r1.y + r1.height / 2)).toBe(20);
+  });
+});
+
+describe('tidyTreeEngine: tidyTree.orientation overrides', () => {
+  const ctxWith = (orientation: unknown) => ({
+    config: { tidyTree: { orientation } } as never,
+  });
+
+  it('forces two-sided layout on a directional graph when orientation is two-sided', () => {
+    const g = makeGraph(
+      [
+        ['r', 80, 40],
+        ['a', 40, 20],
+        ['b', 40, 20],
+        ['c', 40, 20],
+      ],
+      ['r>a', 'r>b', 'r>c'],
+      { direction: 'TB', diagramPadding: 10 }
+    );
+    const m = tidyTreeEngine(g, ctxWith('two-sided'));
+    expect(validateLayout(g, m)).toEqual([]);
+    const r = nodeAt(m, 'r');
+    expect(nodeAt(m, 'a').x).toBeGreaterThan(r.x);
+    expect(nodeAt(m, 'b').x).toBeLessThan(r.x);
+    expect(nodeAt(m, 'c').x).toBeLessThan(r.x);
+    expect(m.edges.get('e0')!.ports).toEqual({ source: 'right', target: 'left' });
+    expect(m.edges.get('e1')!.ports).toEqual({ source: 'left', target: 'right' });
+  });
+
+  it.each(['TB', 'BT', 'LR', 'RL'] as const)(
+    'forces %s orientation over both graph.twoSided and graph.direction',
+    (orientation) => {
+      const oppositeDir: Dir = orientation === 'TB' ? 'LR' : 'TB';
+      const twoSidedGraph = makeGraph(
+        [
+          ['r', 80, 40],
+          ['a', 40, 20],
+          ['b', 40, 20],
+        ],
+        ['r>a', 'r>b'],
+        { direction: oppositeDir, twoSided: true, diagramPadding: 8 }
+      );
+      const explicitDirGraph = makeGraph(
+        [
+          ['r', 80, 40],
+          ['a', 40, 20],
+          ['b', 40, 20],
+        ],
+        ['r>a', 'r>b'],
+        { direction: orientation, diagramPadding: 8 }
+      );
+      const overridden = tidyTreeEngine(twoSidedGraph, ctxWith(orientation));
+      const expected = tidyTreeEngine(explicitDirGraph);
+
+      expect(validateLayout(twoSidedGraph, overridden)).toEqual([]);
+      expect(overridden.direction).toBe(orientation);
+      expect([...overridden.nodes]).toEqual([...expected.nodes]);
+      expect([...overridden.edges]).toEqual([...expected.edges]);
+    }
+  );
+
+  it.each(['diagonal', 'tb', 42, null] as const)(
+    'falls back to auto and records one TIDY_TREE_CONFIG_IGNORED warning for invalid orientation %s',
+    (invalid) => {
+      const twoSided = makeGraph(
+        [
+          ['r', 80, 40],
+          ['a', 40, 20],
+          ['b', 40, 20],
+        ],
+        ['r>a', 'r>b'],
+        { direction: 'TB', twoSided: true, diagramPadding: 8 }
+      );
+      const config = { tidyTree: { orientation: invalid } } as never;
+      const warnings: { code: string; message: string }[] = [];
+      const fallback = tidyTreeEngine(twoSided, { config });
+      tidyTreeExtension.postLayout?.(
+        {} as never,
+        {
+          config,
+          warn: (w: { code: string; message: string }) => warnings.push(w),
+        } as never
+      );
+
+      const expected = tidyTreeEngine(twoSided, ctxWith('auto'));
+      expect(validateLayout(twoSided, fallback)).toEqual([]);
+      expect([...fallback.nodes]).toEqual([...expected.nodes]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.code).toBe('TIDY_TREE_CONFIG_IGNORED');
+      expect(warnings[0]?.message).toContain('tidyTree.orientation');
+    }
+  );
 });

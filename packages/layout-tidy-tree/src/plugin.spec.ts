@@ -124,6 +124,70 @@ describe('layout: tidy-tree through mermaid public API', () => {
     expect(r.warnings).toEqual([]);
   });
 
+  it('forces two-sided layout on a flowchart when tidyTree.orientation is two-sided', async () => {
+    const m = registered();
+    const auto = await m.render(
+      'd',
+      withTidyTree(wbs('TB'), '  tidyTree:\n    orientation: auto\n')
+    );
+    const twoSided = await m.render(
+      'd',
+      withTidyTree(wbs('TB'), '  tidyTree:\n    orientation: two-sided\n')
+    );
+    const repeat = await m.render(
+      'd',
+      withTidyTree(wbs('TB'), '  tidyTree:\n    orientation: two-sided\n')
+    );
+
+    expect(twoSided.warnings).toEqual([]);
+    expect(twoSided.svg).toContain('Project Plan');
+    expect(twoSided.svg).toContain('Validation');
+    expect(twoSided.svg).toBe(repeat.svg);
+    expect(twoSided.svg).not.toBe(auto.svg);
+  });
+
+  it.each(['TB', 'BT', 'LR', 'RL'] as const)(
+    'overrides a flowchart direction when tidyTree.orientation is %s',
+    async (orientation) => {
+      const declared: 'TB' | 'LR' = orientation === 'TB' ? 'LR' : 'TB';
+      const m = registered();
+      const overridden = await m.render(
+        'd',
+        withTidyTree(wbs(declared), `  tidyTree:\n    orientation: ${orientation}\n`)
+      );
+      const native = await m.render('d', withTidyTree(wbs(orientation)));
+
+      expect(overridden.warnings).toEqual([]);
+      expect(overridden.svg).toBe(native.svg);
+    }
+  );
+
+  it.each([
+    ['unknown string', 'diagonal'],
+    ['wrong case', 'tb'],
+    ['number', '42'],
+    ['boolean', 'true'],
+  ])(
+    'falls back to auto and emits exactly one TIDY_TREE_CONFIG_IGNORED warning for %s orientation',
+    async (_label, invalid) => {
+      const m = registered();
+      const auto = await m.render(
+        'd',
+        withTidyTree(wbs('LR'), '  tidyTree:\n    orientation: auto\n')
+      );
+      const badDoc = withTidyTree(wbs('LR'), `  tidyTree:\n    orientation: ${invalid}\n`);
+      const first = await m.render('d', badDoc);
+      const second = await m.render('d', badDoc);
+      const cleanAfter = await m.render('d', withTidyTree(wbs('LR')));
+
+      expect(first.svg).toBe(auto.svg);
+      expect(second.svg).toBe(first.svg);
+      expect(first.warnings.map((w) => w.code)).toEqual(['TIDY_TREE_CONFIG_IGNORED']);
+      expect(second.warnings).toEqual(first.warnings);
+      expect(cleanAfter.warnings).toEqual([]);
+    }
+  );
+
   it('renders synchronously via renderSync() after preload() and after prepare() (D172)', async () => {
     const doc = withTidyTree(wbs('LR'));
     const expected = (await registered().render('d', doc)).svg;

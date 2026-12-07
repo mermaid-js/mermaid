@@ -328,8 +328,10 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
     edges.push({ id: `edge:${target}`, source, target, child: i });
   });
   const graph: LayoutGraph = {
-    // v12 handed its engines `TB` (`mindmapDb.ts` `getData`); `tree` takes no direction.
+    // v12 handed its engines `TB` (`mindmapDb.ts` `getData`); `tree` takes no direction, and
+    // `twoSided` signals tree engines that support both directional and two-sided layouts.
     direction: 'TB',
+    twoSided: true,
     nodes: nodes.map(
       (v): LayoutNode => ({ id: v.id, width: v.width, height: v.height, shape: v.shape })
     ),
