@@ -164,13 +164,33 @@ export function spacedWords(source: string): boolean {
 /**
  * Whether v13 lexes a word starting with `vertical` or `horizontal` as text, where v12 lexed
  * its start as the orientation (#8529: v12 did so anywhere, v13 only right after `xychart`).
- * The lexer gates and the grammar's v12 comparison leave these sources out, and the lexer
- * gates check that each still differs from v12.
+ * The lexer gates compare these sources through {@link asV12Orientation}; the grammar's v12
+ * accept/reject comparison leaves them out.
  */
 export function orientationAsText(source: string): boolean {
-  return xyChartTokens(source).some(
-    (t) => t.kind === T.Alpha && /^(?:vertical|horizontal)/i.test(t.text)
-  );
+  return xyChartTokens(source).some((t) => t.kind === T.Alpha && ORIENTATION_PREFIX.test(t.text));
+}
+
+const ORIENTATION_PREFIX = /^(?:vertical|horizontal)/i;
+
+/**
+ * `tokens` (jison names and images) as v12 lexed them where v13 reads `vertical` or `horizontal`
+ * as text (#8529): v12's rule 16 took the word at the start of every letter run, and rule 32 the
+ * letters after it, so `ALPHA:horizontally` was `CHART_ORIENTATION:horizontal ALPHA:ly`. Every
+ * other token is kept as it is, so the lexer gates still compare it.
+ */
+export function asV12Orientation(tokens: readonly [string, string][]): [string, string][] {
+  return tokens.flatMap(([name, image]): [string, string][] => {
+    if (name !== 'ALPHA') return [[name, image]];
+    const out: [string, string][] = [];
+    let rest = image;
+    for (let m = ORIENTATION_PREFIX.exec(rest); m; m = ORIENTATION_PREFIX.exec(rest)) {
+      out.push(['CHART_ORIENTATION', m[0]]);
+      rest = rest.slice(m[0].length);
+    }
+    if (rest !== '') out.push(['ALPHA', rest]);
+    return out;
+  });
 }
 
 /**

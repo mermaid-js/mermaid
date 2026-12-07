@@ -7,7 +7,12 @@ import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
-import { orientationAsText, XYCHART_VARIANTS, xyChartGateCorpus } from './corpus.ts';
+import {
+  asV12Orientation,
+  orientationAsText,
+  XYCHART_VARIANTS,
+  xyChartGateCorpus,
+} from './corpus.ts';
 
 /**
  * Lexer-parity gate (#507, parser-method §1, D212): the v13 XY chart lexer emits the same
@@ -38,7 +43,8 @@ import { orientationAsText, XYCHART_VARIANTS, xyChartGateCorpus } from './corpus
  * - the sources listed in {@link NOT_DETECTED}, which v12 does not detect as an XY chart, so it
  *   never ran the lexer on them.
  * Sources with `vertical` or `horizontal` outside the header ({@link orientationAsText}, #8529)
- * must differ from v12, and are not compared further.
+ * must differ from v12, and are compared with those words as v12 split them
+ * ({@link asV12Orientation}).
  * After a lexical error jison stops, so both streams are cut at the first `LEXICAL_ERROR`; v13
  * writes an error token and carries on (for recovery). Empty-image tokens (`EOF`, `STR ""` and
  * an empty `acc_descr_multiline_value` at the end of an unclosed string or block, an empty
@@ -75,7 +81,7 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
     let e2e = 0;
     let specs = 0;
     let cases = 0;
-    let asText = 0;
+    let rewritten = 0;
     for (const item of items) {
       const v12 = await oracle.tokens(item.source);
       if (!v12) {
@@ -94,14 +100,15 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
         continue;
       }
       const expected = cut(v12.map(([n, i]): JisonToken => [n, v12TokenText(i)]));
-      const actual = v13Tokens(item.source);
-      const same = JSON.stringify(expected) === JSON.stringify(actual);
-      if (orientationAsText(item.source)) {
-        asText++;
-        if (same) diffs.push(`${item.id}: lexes vertical|horizontal as text, as v12 did`);
-        continue;
+      const v13 = v13Tokens(item.source);
+      const asText = orientationAsText(item.source);
+      if (asText) {
+        rewritten++;
+        if (JSON.stringify(expected) === JSON.stringify(v13))
+          diffs.push(`${item.id}: lexes vertical|horizontal as text, as v12 did`);
       }
-      if (same) continue;
+      const actual = asText ? asV12Orientation(v13) : v13;
+      if (JSON.stringify(expected) === JSON.stringify(actual)) continue;
       let at = 0;
       while (JSON.stringify(expected[at]) === JSON.stringify(actual[at])) at++;
       const around = (t: JisonToken[]) => show(t.slice(Math.max(0, at - 2), at + 3));
@@ -114,7 +121,7 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
     expect(cases).toBe(141);
     expect(undetected.sort()).toEqual([...NOT_DETECTED.keys()].sort());
     expect(compared).toBe(items.length - NOT_DETECTED.size);
-    expect(asText).toBeGreaterThan(0);
+    expect(rewritten).toBeGreaterThan(0);
     expect(diffs).toEqual([]);
   }, 300_000);
 
