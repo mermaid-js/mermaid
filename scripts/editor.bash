@@ -29,14 +29,14 @@ PREVIEW_DIR="$(mktemp -d)"
 trap 'rm -rf "$PREVIEW_DIR"' EXIT
 pnpm release:preview "$PREVIEW_DIR"
 
-# Clone the Mermaid Live Editor repository
-if [ ! -d "mermaid-live-editor" ]; then
-  git clone --depth 1 --single-branch https://github.com/mermaid-js/mermaid-live-editor.git
-fi
+# Always use a fresh shallow clone so Netlify's build cache never leaves a stale checkout.
+rm -rf mermaid-live-editor
+git clone --depth 1 --single-branch https://github.com/mermaid-js/mermaid-live-editor.git
 cd mermaid-live-editor
-git clean -xdf
-git checkout -- .
 rm -rf docs/
+
+# Ensure pnpm treats mermaid-live-editor as its own workspace root, not part of the parent repo.
+touch pnpm-workspace.yaml
 
 # Point mermaid and every locally built @mermaid-js/* package at the packed preview directories
 PREVIEW_DIR="$PREVIEW_DIR" node -e '
