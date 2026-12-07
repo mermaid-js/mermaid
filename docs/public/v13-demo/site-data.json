@@ -1,0 +1,71 @@
+{
+  "released": false,
+  "versions": { "v12": "12.4.1", "v13": "13.0.0-beta.5" },
+  "notPorted": ["zenuml", "tidy-tree"],
+
+  "speed": {
+    "method": "warm; median of 30 renders; render() only; Chromium",
+    "headline": 100,
+    "machine": "builder",
+    "measuredOn": "2026-12-07",
+    "race": [
+      {
+        "id": "mindmap",
+        "source": "race/mindmap-product.mmd",
+        "v12Ms": 198.203,
+        "v13Ms": 1.75
+      },
+      { "id": "class", "source": "race/class-shop.mmd", "v12Ms": 259.72, "v13Ms": 3.29 },
+      { "id": "state", "source": "race/state-checkout.mmd", "v12Ms": 173.835, "v13Ms": 2.615 },
+      { "id": "flowchart", "source": "race/flowchart-org.mmd", "v12Ms": 119.9, "v13Ms": 1.863 },
+      {
+        "id": "sequence",
+        "source": "race/sequence-checkout.mmd",
+        "v12Ms": 45.442,
+        "v13Ms": 2.918
+      },
+      {
+        "id": "large",
+        "source": "race/flowchart-500.mmd",
+        "v12Ms": 3769.12,
+        "v13Ms": 25.43,
+        "label": "Large flowchart, 500 nodes",
+        "headline": false
+      }
+    ]
+  },
+
+  "size": {
+    "method": "gzip bytes fetched to first render",
+    "measuredOn": "2026-12-07",
+    "v12FlowchartPage": null,
+    "v13CorePlusFlowchart": 165685,
+    "v13Core": 110931,
+    "diagrams": {
+      "flowchart": 55876,
+      "sequence": 42309,
+      "class": 37677,
+      "state": 41222,
+      "mindmap": 32328,
+      "architecture": 45234,
+      "json": 39630
+    },
+    "plugins": {
+      "html-labels": null,
+      "icons": null,
+      "math": null,
+      "hand-drawn": null,
+      "interactions": null,
+      "layout-elk": null
+    }
+  },
+
+  "betterLook": ["architecture", null, null],
+
+  "links": {
+    "docs": "https://mermaid.js.org/intro/v13-alpha.html",
+    "discussion": "https://github.com/orgs/mermaid-js/discussions/8685",
+    "bugForm": "https://github.com/mermaid-js/mermaid/issues/new?template=v13_alpha_bug.yml",
+    "migration": null
+  }
+}

@@ -617,6 +617,9 @@ const transformHtml = async (filename: string) => {
   const formattedHTML = await prettier.format(transformedHTML, {
     parser: 'html',
     ...prettierConfig,
+    // Prettier only lowercases the doctype that jsdom writes when it knows this is an `.html`
+    // file. Without the path, the generated file fails `prettier --check`.
+    filepath: filename,
   });
   copyTransformedContents(filename, !verifyOnly, formattedHTML);
 };

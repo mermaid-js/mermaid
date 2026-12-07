@@ -1,0 +1,82 @@
+classDiagram
+    class Customer {
+        +String id
+        +String name
+        +String email
+        +placeOrder(Cart cart) Order
+        +cancelOrder(Order order) void
+    }
+    class Cart {
+        +List~CartLine~ lines
+        +add(Product product, int quantity) void
+        +remove(Product product) void
+        +total() Money
+    }
+    class CartLine {
+        +Product product
+        +int quantity
+        +subtotal() Money
+    }
+    class Product {
+        +String sku
+        +String title
+        +Money price
+        +int stock
+        +isAvailable() bool
+    }
+    class Order {
+        +String number
+        +Date placedAt
+        +OrderStatus status
+        +total() Money
+        +ship() Shipment
+    }
+    class OrderLine {
+        +Product product
+        +int quantity
+        +Money unitPrice
+    }
+    class Payment {
+        <<interface>>
+        +authorize(Money amount) bool
+        +capture() bool
+        +refund(Money amount) bool
+    }
+    class CardPayment {
+        +String last4
+        +String network
+    }
+    class InvoicePayment {
+        +Date dueDate
+    }
+    class Shipment {
+        +String trackingNumber
+        +String carrier
+        +Date shippedAt
+        +track() String
+    }
+    class Money {
+        +int amount
+        +String currency
+    }
+    class OrderStatus {
+        <<enumeration>>
+        PLACED
+        PAID
+        SHIPPED
+        DELIVERED
+        CANCELLED
+    }
+    Customer "1" --> "1" Cart : owns
+    Customer "1" --> "*" Order : places
+    Cart "1" *-- "*" CartLine
+    CartLine --> Product
+    Order "1" *-- "1..*" OrderLine
+    OrderLine --> Product
+    Order --> OrderStatus
+    Order "1" --> "1" Payment : paid by
+    Order "1" --> "0..*" Shipment : shipped in
+    Payment <|.. CardPayment
+    Payment <|.. InvoicePayment
+    Product --> Money
+    Order ..> Money
