@@ -1,8 +1,10 @@
 {
   "released": false,
-  "versions": { "v12": "12.4.1", "v13": "13.0.0-beta.5" },
+  "versions": {
+    "v12": "12.4.1",
+    "v13": "13.0.0-beta.5"
+  },
   "notPorted": ["zenuml", "tidy-tree"],
-
   "speed": {
     "method": "warm; median of 30 renders; render() only; Chromium",
     "headline": 100,
@@ -15,9 +17,24 @@
         "v12Ms": 198.203,
         "v13Ms": 1.75
       },
-      { "id": "class", "source": "race/class-shop.mmd", "v12Ms": 259.72, "v13Ms": 3.29 },
-      { "id": "state", "source": "race/state-checkout.mmd", "v12Ms": 173.835, "v13Ms": 2.615 },
-      { "id": "flowchart", "source": "race/flowchart-org.mmd", "v12Ms": 119.9, "v13Ms": 1.863 },
+      {
+        "id": "class",
+        "source": "race/class-shop.mmd",
+        "v12Ms": 259.72,
+        "v13Ms": 3.29
+      },
+      {
+        "id": "state",
+        "source": "race/state-checkout.mmd",
+        "v12Ms": 173.835,
+        "v13Ms": 2.615
+      },
+      {
+        "id": "flowchart",
+        "source": "race/flowchart-org.mmd",
+        "v12Ms": 119.9,
+        "v13Ms": 1.863
+      },
       {
         "id": "sequence",
         "source": "race/sequence-checkout.mmd",
@@ -34,34 +51,93 @@
       }
     ]
   },
-
   "size": {
-    "method": "gzip bytes fetched to first render",
+    "method": "gzip (level 6) of each file the CDN build fetches up to the first render, summed",
+    "pluginMethod": "what each plugin adds to an esbuild bundle that already has mermaid: minified, gzip (level 6)",
     "measuredOn": "2026-12-07",
-    "v12FlowchartPage": null,
-    "v13CorePlusFlowchart": 165685,
-    "v13Core": 110931,
-    "diagrams": {
-      "flowchart": 55876,
-      "sequence": 42309,
-      "class": 37677,
-      "state": 41222,
-      "mindmap": 32328,
-      "architecture": 45234,
-      "json": 39630
+    "v12": {
+      "fileBytes": [
+        11757, 975, 2931, 16159, 16070, 40591, 433, 463, 780, 39203, 531, 6946, 4258, 14453, 916,
+        9585, 244, 951, 32554, 296, 268, 884, 224, 323, 386, 184, 21480, 510248, 2650, 4221, 15595,
+        31990, 159, 16330, 14181, 10733, 17413, 2306, 1169, 624, 416, 496, 169, 652, 821, 335, 334,
+        339, 361, 333, 615, 768, 337, 519, 514, 136978, 130, 7769, 23098, 150615, 10211, 8812, 134,
+        44358, 138
+      ],
+      "core": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+      "diagrams": {
+        "flowchart": [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+        "sequence": [31, 32, 21],
+        "class": [33, 21, 20, 22, 24, 27, 28, 29, 30],
+        "state": [34, 25, 22, 21, 24, 27, 28, 29, 30],
+        "er": [35, 25, 22, 24, 27, 28, 29, 30],
+        "gantt": [36],
+        "pie": [37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56],
+        "mindmap": [57, 24, 22, 58, 59],
+        "timeline": [60],
+        "gitgraph": [
+          61, 42, 52, 43, 41, 39, 48, 44, 54, 45, 46, 50, 51, 40, 53, 38, 32, 49, 47, 55, 62
+        ],
+        "architecture": [
+          63, 41, 43, 38, 44, 42, 39, 52, 45, 46, 50, 40, 51, 48, 49, 53, 54, 47, 59, 55, 64
+        ]
+      }
+    },
+    "v13": {
+      "fileBytes": [
+        25286, 64407, 21604, 970, 1091, 319, 714, 167, 6781, 347, 700, 1644, 1509, 1063, 634, 733,
+        12068, 380, 1427, 2047, 479, 2140, 16301, 586, 5360, 5871, 358, 407, 13951, 11237, 898, 579,
+        64, 332, 7409, 15488, 497, 182, 1156, 213, 7784, 429, 15994, 300, 5043, 1368, 9837, 2721,
+        15810, 8906, 3987, 3933, 698, 2620, 5855, 390, 114, 2989, 4938, 3224, 696, 253, 6542, 241,
+        4430, 7867, 6492, 10646, 406, 8295, 344, 10625, 3703, 1324, 9420, 13687
+      ],
+      "core": [0, 1, 2],
+      "diagrams": {
+        "flowchart": [
+          3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+        ],
+        "sequence": [25, 26, 27, 28, 29, 9, 24, 18, 20, 17, 30, 31, 14, 12, 32, 33],
+        "class": [34, 35, 36, 33, 31, 37, 10, 38, 17, 20, 15, 23, 24, 39, 21, 30, 14, 18],
+        "state": [40, 41, 42, 43, 33, 19, 21, 14, 15, 17, 18, 24, 13, 31, 23, 20, 30, 6, 37, 10],
+        "er": [44, 38, 31, 30, 17, 36, 24, 18, 10, 20, 14, 23, 39, 37, 45, 33, 15, 21, 46, 47],
+        "gantt": [48, 18, 20, 24, 12, 30, 9, 17, 14, 32, 15, 49],
+        "pie": [50, 20, 31, 14, 51, 9, 52, 15, 24, 17, 18, 53],
+        "mindmap": [
+          54, 4, 39, 55, 56, 21, 12, 30, 57, 14, 10, 9, 20, 18, 24, 17, 37, 58, 59, 60, 61
+        ],
+        "timeline": [62, 15, 32, 17, 24, 20, 30, 12, 18, 14, 9, 63, 64],
+        "gitgraph": [65, 31, 52, 51, 17, 18, 14, 20, 24, 9, 30, 66],
+        "architecture": [67, 68, 51, 20, 69, 30, 24, 10, 14, 31, 9, 70, 18, 52, 17, 71, 61, 60],
+        "json": [72, 21, 43, 45, 23, 52, 24, 20, 17, 18, 73, 74, 75]
+      }
     },
     "plugins": {
-      "html-labels": null,
-      "icons": null,
-      "math": null,
-      "hand-drawn": null,
-      "interactions": null,
-      "layout-elk": null
+      "html-labels": {
+        "upFront": 16850,
+        "onUse": 0
+      },
+      "icons": {
+        "upFront": 5260,
+        "onUse": 0
+      },
+      "math": {
+        "upFront": 647,
+        "onUse": 677797
+      },
+      "hand-drawn": {
+        "upFront": 11181,
+        "onUse": 0
+      },
+      "interactions": {
+        "upFront": 5061,
+        "onUse": 0
+      },
+      "layout-elk": {
+        "upFront": 806,
+        "onUse": 451764
+      }
     }
   },
-
   "betterLook": ["architecture", null, null],
-
   "links": {
     "docs": "https://mermaid.js.org/intro/v13-alpha.html",
     "discussion": "https://github.com/orgs/mermaid-js/discussions/8685",

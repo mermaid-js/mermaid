@@ -17,6 +17,26 @@ export interface RaceEntry {
   headline?: boolean;
 }
 
+/**
+ * What one Mermaid version fetches from its CDN build. Diagram types share files, so their
+ * sizes cannot be added: each entry lists the files it needs, as indexes into `fileBytes`.
+ */
+export interface SizeTable {
+  /** Gzip bytes of each file. */
+  fileBytes: number[];
+  /** The files the entry loads before any diagram. */
+  core: number[];
+  /** Per diagram type, the files its first render loads on top of `core`. */
+  diagrams: Record<string, number[]>;
+}
+
+export interface PluginSize {
+  /** Gzip bytes loaded when the plugin is registered. */
+  upFront: number;
+  /** Gzip bytes loaded later, the first time a diagram needs the plugin. */
+  onUse: number;
+}
+
 export interface SiteData {
   released: boolean;
   versions: Record<Side, string>;
@@ -28,6 +48,14 @@ export interface SiteData {
     machine: string;
     measuredOn: string;
     race: RaceEntry[];
+  };
+  size: {
+    method: string;
+    pluginMethod: string;
+    measuredOn: string;
+    v12: SizeTable;
+    v13: SizeTable;
+    plugins: Record<string, PluginSize>;
   };
   links: {
     docs: string;
@@ -71,3 +99,24 @@ export const formatMs = (ms: number): string =>
 /** A speed-up for display: whole numbers from 10× up, one decimal below. */
 export const formatRatio = (ratio: number): string =>
   ratio >= 10 ? String(Math.floor(ratio)) : (Math.floor(ratio * 10) / 10).toFixed(1);
+
+/**
+ * Gzip bytes a page loads to render the given diagram types: the core plus the union of the
+ * files those types need. A type the version does not have adds nothing.
+ */
+export const pageBytes = (table: SizeTable, types: string[]): number => {
+  const files = new Set(table.core);
+  for (const type of types) {
+    for (const file of table.diagrams[type] ?? []) {
+      files.add(file);
+    }
+  }
+  let total = 0;
+  for (const file of files) {
+    total += table.fileBytes[file];
+  }
+  return total;
+};
+
+/** A byte count as the site shows it: `165,685 B`. */
+export const formatBytes = (bytes: number): string => `${bytes.toLocaleString('en-US')} B`;

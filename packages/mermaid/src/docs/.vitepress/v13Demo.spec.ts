@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import siteData from '../public/v13-demo/site-data.json' with { type: 'json' };
 import {
   assertHeadline,
+  formatBytes,
   formatMs,
   formatRatio,
   measuredHeadline,
   median,
+  pageBytes,
   speedup,
   type SiteData,
 } from './v13Demo.js';
 
-const speed = (siteData as unknown as SiteData).speed;
+const { speed, size } = siteData as unknown as SiteData;
 
 describe('v13 demo data', () => {
   it('does not claim more than was measured', () => {
@@ -47,5 +49,33 @@ describe('v13 demo helpers', () => {
     expect(formatMs(1.75)).toBe('1.75');
     expect(formatMs(45.442)).toBe('45.4');
     expect(formatMs(3769.12)).toBe('3,769');
+  });
+});
+
+describe('v13 demo sizes', () => {
+  it('counts a shared file once', () => {
+    const table = { fileBytes: [100, 10, 20, 5], core: [0], diagrams: { a: [1, 2], b: [2, 3] } };
+    expect(pageBytes(table, [])).toBe(100);
+    expect(pageBytes(table, ['a'])).toBe(130);
+    expect(pageBytes(table, ['a', 'b'])).toBe(135);
+    expect(pageBytes(table, ['missing'])).toBe(100);
+  });
+
+  it('has a consistent table for each version', () => {
+    for (const table of [size.v12, size.v13]) {
+      const used = new Set([...table.core, ...Object.values(table.diagrams).flat()]);
+      expect([...used].sort((a, b) => a - b)).toEqual(table.fileBytes.map((_, index) => index));
+      for (const files of Object.values(table.diagrams)) {
+        expect(files.some((file) => table.core.includes(file))).toBe(false);
+      }
+    }
+  });
+
+  it('loads less for a flowchart page in v13 than in v12', () => {
+    expect(pageBytes(size.v13, ['flowchart'])).toBeLessThan(pageBytes(size.v12, ['flowchart']));
+  });
+
+  it('formats bytes', () => {
+    expect(formatBytes(165685)).toBe('165,685 B');
   });
 });

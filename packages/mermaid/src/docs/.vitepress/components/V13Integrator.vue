@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { SiteData } from '../v13Demo.js';
 import V13Errors from './V13Errors.vue';
 import V13Race from './V13Race.vue';
+import V13Size from './V13Size.vue';
 import V13TextOutput from './V13TextOutput.vue';
 import V13Theming from './V13Theming.vue';
 
@@ -26,6 +27,7 @@ document.querySelector('#out').innerHTML = svg;`;
 
 <template>
   <V13Race :data="props.data" />
+  <V13Size :data="props.data" />
   <V13TextOutput :data="props.data" />
   <V13Theming :data="props.data" />
   <V13Errors :data="props.data" />
