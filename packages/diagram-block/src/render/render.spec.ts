@@ -41,6 +41,50 @@ describe('block SVG structure (v12 class names)', () => {
     expect(svg).not.toMatch(/\sid="/);
   });
 
+  it('draws reused ids in two groups independently (#5588)', async () => {
+    const { svg } = await render(
+      'block\n  columns 12\n  space:3\n  id1("router"):1\n  block:router:5\n    columns 6\n    1 2 3 4 5 6\n  end\n  space:3\n  space 12\n  id3("wireless ap"):1\n  block:ap:5\n    columns 6\n    1 2 3 4 5 6\n  end\n'
+    );
+    // Each group draws its own six port blocks; the two `1`s are distinct nodes.
+    expect(nodes(svg).map((t) => attr(t, 'data-id'))).toEqual([
+      'id1',
+      'router',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '12',
+      'id3',
+      'ap',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+    ]);
+    const asts = nodes(svg).map((t) => attr(t, 'data-ast'));
+    expect(new Set(asts).size).toBe(asts.length);
+  });
+
+  it('keeps a class and a style on the first of two reused ids (#5588)', async () => {
+    const { svg } = await render(
+      'block\n  block:g\n    a\n  end\n  block:h\n    a\n  end\n  classDef hot fill:#f00\n  class a hot\n  style a stroke:#00f\n'
+    );
+    // The class and the style name the first `a`; the duplicate in `h` keeps neither.
+    const as = nodes(svg).filter((t) => attr(t, 'data-id') === 'a');
+    expect(as.map((t) => attr(t, 'class'))).toEqual([
+      'node hot flowchart-label',
+      'node default flowchart-label',
+    ]);
+    const rects = tags(svg).filter((t) => t.startsWith('<rect class="label-container"'));
+    expect([attr(rects[0]!, 'fill'), attr(rects[0]!, 'stroke')]).toEqual(['#f00', '#00f']);
+    expect(attr(rects[1]!, 'fill')).not.toBe('#f00');
+    expect(attr(rects[1]!, 'stroke')).not.toBe('#00f');
+  });
+
   it('puts the classes on the group, each class statement split into names', async () => {
     const { svg } = await render(
       'block\n  a b\n  classDef x fill:#f00\n  class a x\n  class b x y\n'

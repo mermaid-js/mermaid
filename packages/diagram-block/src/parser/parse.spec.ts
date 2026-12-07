@@ -169,6 +169,54 @@ describe('block parser: D442 fixes', () => {
   });
 });
 
+describe('block parser: reused ids in groups (#5588)', () => {
+  it('renders the same ids in two groups independently', () => {
+    const { model } = parse(
+      'columns 12\n space:3\n id1("router"):1\n block:router:5\n columns 6\n 1 2 3 4 5 6\n end\n space:3\n space 12\n id3("wireless ap"):1\n block:ap:5\n columns 6\n 1 2 3 4 5 6\n end'
+    );
+    expect(tree(model.blocks)).toBe(
+      'id-1 id1 router{1 2 3 4 5 6} id-2 id-3 12 id3 ap{1 2 3 4 5 6}'
+    );
+  });
+
+  it('a repeat in the same group still merges', () => {
+    const { model } = parse('block:g\n 1 2\n 1("one")\n end');
+    expect(tree(model.blocks)).toBe('g{1 2}');
+    expect(model.blocks[0]?.children[0]).toMatchObject({ id: '1', label: 'one' });
+  });
+
+  it('each group keeps its own label for a reused id', () => {
+    const { model } = parse('block:g\n 1("one")\n end\n block:h\n 1("uno")\n end');
+    expect(byId(model.blocks, '1')?.label).toBe('one');
+    expect(model.blocks[1]?.children[0]).toMatchObject({ id: '1', label: 'uno' });
+  });
+
+  it('an edge end still names the first block of the id', () => {
+    const { model } = parse('block:g\n a\n end\n a --> b');
+    expect(tree(model.blocks)).toBe('g{a} b');
+    expect(model.edges.map((e) => [e.start, e.end])).toEqual([['a', 'b']]);
+  });
+
+  it('a placement at the top level after a group is a distinct block', () => {
+    const { model } = parse('block:g\n a\n end\n a');
+    expect(tree(model.blocks)).toBe('g{a} a');
+  });
+
+  it('class still applies to the first block of the id', () => {
+    const { model } = parse('block:g\n a\n end\n block:h\n a\n end\n class a hot');
+    expect(model.blocks[0]?.children[0]?.classes).toEqual(['hot']);
+    expect(model.blocks[1]?.children[0]?.classes).toEqual([]);
+  });
+
+  it('an edge end inside a group updates the first block, not the group duplicate', () => {
+    const { model } = parse(
+      'block:g\n a("first")\n end\n block:h\n a("second")\n a("updated") --> b\n end'
+    );
+    expect(byId(model.blocks, 'a')?.label).toBe('updated');
+    expect(model.blocks[1]?.children[0]).toMatchObject({ id: 'a', label: 'second' });
+  });
+});
+
 /** AST id → the AST id of the composite (or `doc`) it sits in. */
 function astParents(
   nodes: readonly BlockStatementNode[],
@@ -224,6 +272,14 @@ describe('block parser: D443 style', () => {
     ]);
     expect(diagnostics[0]?.message).toContain('`x` and `y`');
     expect(diagnostics[0]?.related).toHaveLength(2);
+  });
+
+  it('ends a style with no styles at its ids, not at a trailing directive', () => {
+    const { ast, diagnostics } = parse('a\n style a%%{init: {}}%%');
+    expect(diagnostics).toEqual([]);
+    const style = ast.children.find((n) => n.type === 'Style');
+    expect(style?.range).toEqual({ start: 9, end: 16 });
+    expect(style).toMatchObject({ styles: '' });
   });
 });
 

@@ -46,11 +46,11 @@ export function renderBlock(
 ): void {
   // Every theme variable is read before the root, so its style declares them.
   const scene: Scene = { w, ctx, layout, paint: paints(ctx.theme, model, ctx.warn) };
-  const byId = modelBlocks(model);
+  const byAst = modelBlocks(model);
   openRoot(scene);
   w.open('g', { class: 'block' });
   for (const b of layout.blocks) {
-    const block = byId.get(b.id);
+    const block = byAst.get(b.ast);
     if (block) drawNode(scene, b, block);
   }
   for (const e of layout.edges) drawEdge(scene, e);
@@ -59,13 +59,17 @@ export function renderBlock(
   w.close();
 }
 
-/** Every model block by id, without recursion (composites nest thousands deep). */
+/**
+ * Every model block by its AST id: each mention's block is distinct, even when two groups reuse
+ * one id (#5588), so each drawn node takes its own block's classes and styles. A `class` or a
+ * `style` still names the first block of the id — the builder put them there.
+ */
 function modelBlocks(model: BlockModel): ReadonlyMap<string, Block> {
   const out = new Map<string, Block>();
   const stack: Block[] = [...model.blocks];
   while (stack.length > 0) {
     const b = stack.pop()!;
-    if (!out.has(b.id)) out.set(b.id, b);
+    if (!out.has(b.ast)) out.set(b.ast, b);
     for (const c of b.children) stack.push(c);
   }
   return out;

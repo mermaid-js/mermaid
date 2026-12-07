@@ -341,6 +341,24 @@ describe('edges (D441)', () => {
     expect(l.edges[0]!.points).toEqual(l.edges[1]!.points);
   });
 
+  it('resolves an edge end to the first block of a reused id, not the first drawn (#5588)', () => {
+    // The second `block:g` re-opens the first group, so the duplicate `a` is drawn before
+    // the first block of the id; the edge must still start on the first block's outline.
+    const l = lay(
+      'block\n  block:g\n    x\n  end\n  a("first")\n  block:g\n    a("second")\n  end\n  a --> b\n'
+    );
+    const [e] = l.edges;
+    const p0 = e!.points[0]!;
+    const first = l.blocks.find((b) => b.ast === 'block:a')!;
+    const second = l.blocks.find((b) => b.ast === 'block:a@2')!;
+    expect(
+      outlineDistance(first.outline!, { x: p0.x - first.centre.x, y: p0.y - first.centre.y })
+    ).toBeLessThan(1e-9);
+    expect(
+      outlineDistance(second.outline!, { x: p0.x - second.centre.x, y: p0.y - second.centre.y })
+    ).toBeGreaterThan(0);
+  });
+
   it('draws a self-loop as a visible arc from the outline back to it', () => {
     const l = lay('block\na --> a');
     const loop = l.edges[0]!;

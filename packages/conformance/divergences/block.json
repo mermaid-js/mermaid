@@ -72,6 +72,14 @@
     "since": "2026-11-09"
   },
   {
+    "id": "e2e/diagrams/block/nightly-check/reused-ids-in-groups.mmd",
+    "inputHash": "sha256:600b8d82dd68e63f",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
+  },
+  {
     "id": "e2e/diagrams/block/nightly-check/span-over-the-cap-is-cut.mmd",
     "inputHash": "sha256:8c2c8a04ad83d936",
     "kind": "model",
@@ -222,6 +230,54 @@
     "reason": "A block first written as a leaf and then opened as `block:id … end` keeps its place and adopts the children (D442); v12 put the children on an object it never stored, so they were lost (MIGRATION.md, #554).",
     "owner": "#554",
     "since": "2026-11-09"
+  },
+  {
+    "id": "block-gate/e2e/nightly-check/reused-ids-in-groups.mmd (commented)",
+    "inputHash": "sha256:fed300470c24dc09",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
+  },
+  {
+    "id": "block-gate/e2e/nightly-check/reused-ids-in-groups.mmd (CR cut)",
+    "inputHash": "sha256:7f3c8fc22ac4ef79",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
+  },
+  {
+    "id": "block-gate/e2e/nightly-check/reused-ids-in-groups.mmd (CR cut by a directive)",
+    "inputHash": "sha256:4d60ef4061d53119",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
+  },
+  {
+    "id": "block-gate/e2e/nightly-check/reused-ids-in-groups.mmd (CRLF)",
+    "inputHash": "sha256:b18754e6d60fea77",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
+  },
+  {
+    "id": "block-gate/e2e/nightly-check/reused-ids-in-groups.mmd (tabs)",
+    "inputHash": "sha256:4169e34fedcb5e28",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
+  },
+  {
+    "id": "block-gate/e2e/nightly-check/reused-ids-in-groups.mmd (mid-line directive)",
+    "inputHash": "sha256:499f33d870db3fd3",
+    "kind": "model",
+    "reason": "The same ids placed in two groups are distinct blocks (#5588): each group renders its own 1-6. v12 merged the second group's ids into the first, so the second group rendered empty (MIGRATION.md, #5588).",
+    "owner": "D888",
+    "since": "2026-12-05"
   },
   {
     "id": "block-gate/e2e/nightly-check/root-as-a-block-id.mmd (commented)",

@@ -41,6 +41,12 @@ export interface Mention {
   span: number | undefined;
   /** As v12's lexer read them (blanks kept). */
   directions: string[] | undefined;
+  /**
+   * Set when the mention is a placement: a statement of its own, not an edge end (#5588).
+   * A placement in a different composite from the block's first placement is a distinct
+   * block; an edge end always names the block already placed, wherever it sits.
+   */
+  placement?: true;
 }
 
 /** Where a new block goes: the level's list, and the statement's range (for a limit error). */
@@ -82,6 +88,12 @@ export class ModelBuilder {
   /** The top-level blocks. */
   readonly top: OpenBlock[] = [];
   private readonly byId = new Map<string, OpenBlock>();
+  /**
+   * The blocks placed in each level, by the level's child list (#5588): a placement looks
+   * here first, so a repeat in the same composite merges into the block placed there,
+   * while a placement in another composite is a distinct block.
+   */
+  private readonly byParent = new Map<OpenBlock[], Map<string, OpenBlock>>();
   /** Classes named for ids not declared yet (D442). */
   private readonly pendingClasses = new Map<string, string[]>();
   private readonly classDefs = new Map<
@@ -125,12 +137,35 @@ export class ModelBuilder {
     return value;
   }
 
-  /** A block mention: a new block, or v12's merge into the block of that id. */
+  /**
+   * A block mention: a new block, or v12's merge into the block of that id — except a
+   * placement in another composite (#5588), which is a distinct block there, so the same
+   * ids reused in two groups render in both. References (edge ends, `class`, `style`,
+   * a composite re-opened by id) still name the first block of that id, as do the edges,
+   * which resolve to the first block by id.
+   */
   mention(m: Mention, place: Place): void {
     const label = m.label === undefined || m.label === '' ? m.id : m.label;
+    // A placement looks in its own composite first (#5588); an edge end always names the
+    // first block of the id, wherever it sits, so it skips the parent lookup.
+    const siblings = m.placement ? this.byParent.get(place.into) : undefined;
+    const sameParent = siblings?.get(m.id);
+    if (sameParent) {
+      this.merge(sameParent, m.type, label, m.markdown);
+      return;
+    }
     const existing = this.byId.get(m.id);
-    if (existing) this.merge(existing, m.type, label, m.markdown);
-    else this.create({ ...m, label }, place);
+    if (!existing) {
+      this.create({ ...m, label }, place);
+      return;
+    }
+    if (m.placement && existing.type !== 'composite') {
+      // A distinct block in this composite: placed there, but not the id's global
+      // block, so references to the id still find the first one.
+      this.create({ ...m, label }, place, false);
+      return;
+    }
+    this.merge(existing, m.type, label, m.markdown);
   }
 
   /**
@@ -202,7 +237,7 @@ export class ModelBuilder {
   }
 
   /** A new block, with the classes named for it before (D442). */
-  private create(m: Mention, { into, range }: Place): OpenBlock {
+  private create(m: Mention, { into, range }: Place, global = true): OpenBlock {
     const block: OpenBlock = {
       ast: m.ast,
       id: m.id,
@@ -217,7 +252,12 @@ export class ModelBuilder {
     if (m.markdown) block.markdown = true;
     this.pendingClasses.delete(m.id);
     into.push(block);
-    this.byId.set(m.id, block);
+    // The first block of an id is the one references name; a placement duplicate
+    // (#5588) is placed in its composite but is not that id's global block.
+    if (global) this.byId.set(m.id, block);
+    let siblings = this.byParent.get(into);
+    if (!siblings) this.byParent.set(into, (siblings = new Map<string, OpenBlock>()));
+    siblings.set(m.id, block);
     checkLimit(
       this.st.diagnostics,
       'maxNodes',
