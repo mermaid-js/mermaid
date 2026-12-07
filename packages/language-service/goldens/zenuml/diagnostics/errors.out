@@ -1,5 +1,0 @@
-2:10-3:1 "\n" error ZENUML_PARSE: Expected a target participant after `->`, got a line break.
-3:3-3:4 "}" error ZENUML_UNEXPECTED_CLOSER: Unexpected `}` with no matching `{`.
-5:15-5:24 "\"unclosed" error ZENUML_PARSE: Unclosed string literal; add a closing `"` before the end of the line.
-5:14-5:15 "(" error ZENUML_PARSE: Unclosed `(` in method arguments; expected `)`.
-4:11-4:12 "{" error ZENUML_UNCLOSED_BLOCK: Unclosed `{` block; expected `}`.

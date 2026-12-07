@@ -927,9 +927,6 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:*
         version: link:../diagram-xychart
-      '@mermaid-js/diagram-zenuml':
-        specifier: workspace:*
-        version: link:../diagram-zenuml
       '@mermaid-js/language-service':
         specifier: workspace:*
         version: link:../language-service
@@ -1072,9 +1069,6 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:*
         version: link:../diagram-xychart
-      '@mermaid-js/diagram-zenuml':
-        specifier: workspace:*
-        version: link:../diagram-zenuml
 
   packages/language-service-codemirror:
     devDependencies:
@@ -1578,9 +1572,6 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:^
         version: link:../../packages/diagram-xychart
-      '@mermaid-js/diagram-zenuml':
-        specifier: workspace:^
-        version: link:../../packages/diagram-zenuml
       '@mermaid-js/shared':
         specifier: workspace:^
         version: link:../../packages/shared

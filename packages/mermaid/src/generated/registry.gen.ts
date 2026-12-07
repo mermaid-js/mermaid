@@ -243,7 +243,6 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'zenuml',
     pattern: /^\s*zenuml(?![\w-])/,
     load: () => import('@mermaid-js/diagram-zenuml').then((m) => m.zenuml),
-    loadAscii: () => import('@mermaid-js/diagram-zenuml/ascii').then((m) => m.ascii),
   },
 ];
 

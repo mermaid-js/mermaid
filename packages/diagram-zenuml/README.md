@@ -1,6 +1,6 @@
 # @mermaid-js/diagram-zenuml
 
-The ZenUML sequence diagram plugin for Mermaid v13: lexer, parser, model, layout, SVG renderer and text output for `zenuml`, plus the language facet at `@mermaid-js/diagram-zenuml/language`. It draws ZenUML code-style sequence diagrams — participants, annotators, groups, synchronous and asynchronous messages, object creation, replies, comments, dividers, references and nested control-flow fragments (`if`/`else`, loops, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`). Text output (`format: 'ascii'`) is the separate entry `@mermaid-js/diagram-zenuml/ascii`.
+The ZenUML sequence diagram plugin for Mermaid v13: lexer, parser, model, layout and SVG renderer for `zenuml`. It draws ZenUML code-style sequence diagrams — participants, annotators, groups, synchronous and asynchronous messages, object creation, replies, comments, dividers, references and nested control-flow fragments (`if`/`else`, loops, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`).
 
 ```
 zenuml

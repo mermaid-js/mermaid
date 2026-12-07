@@ -1,8 +1,0 @@
-%% rename-to: Billing API
-zenuml
-  @Actor User
-  @Database "|Service A"
-  User->"Service A": charge
-  "Service A".settle() {
-    return ok
-  }

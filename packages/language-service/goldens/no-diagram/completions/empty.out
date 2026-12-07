@@ -54,4 +54,3 @@
   json-beta keyword 1:1-1:1 "" -> "json-beta"
   yaml keyword 1:1-1:1 "" -> "yaml"
   yaml-beta keyword 1:1-1:1 "" -> "yaml-beta"
-  zenuml keyword 1:1-1:1 "" -> "zenuml"

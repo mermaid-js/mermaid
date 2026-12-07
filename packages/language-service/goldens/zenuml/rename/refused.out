@@ -1,5 +1,0 @@
-@ 3:3  |Alice->Bob: hi
-  prepare: 3:3-3:8 "Alice"; rename to "bad\"name":
-  refused: 'bad"name' is not an unquoted participant id.
-@ 4:4  i|f (ok) {
-  prepare: refused: There is no id or class name here to rename.

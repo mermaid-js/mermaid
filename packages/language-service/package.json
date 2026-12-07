@@ -66,8 +66,7 @@
     "@mermaid-js/diagram-usecase": "workspace:*",
     "@mermaid-js/diagram-venn": "workspace:*",
     "@mermaid-js/diagram-wardley": "workspace:*",
-    "@mermaid-js/diagram-xychart": "workspace:*",
-    "@mermaid-js/diagram-zenuml": "workspace:*"
+    "@mermaid-js/diagram-xychart": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@mermaid-js/diagram-agentflow": {
@@ -168,9 +167,6 @@
     },
     "@mermaid-js/diagram-xychart": {
       "optional": true
-    },
-    "@mermaid-js/diagram-zenuml": {
-      "optional": true
     }
   },
   "devDependencies": {
@@ -207,7 +203,6 @@
     "@mermaid-js/diagram-usecase": "workspace:*",
     "@mermaid-js/diagram-venn": "workspace:*",
     "@mermaid-js/diagram-wardley": "workspace:*",
-    "@mermaid-js/diagram-xychart": "workspace:*",
-    "@mermaid-js/diagram-zenuml": "workspace:*"
+    "@mermaid-js/diagram-xychart": "workspace:*"
   }
 }

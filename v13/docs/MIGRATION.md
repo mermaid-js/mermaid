@@ -4027,13 +4027,8 @@ built into `mermaid` and loaded lazily on first use:
   `redux-dark-color`, `default`, `dark`, `forest`, `neutral`, `base`, `neo`, `neo-dark`) and
   `theme: 'auto'` through its own `zenuml*` theme variables (`--mermaid-zenuml*`, D331) and shared
   `actorBkg`/`actorBorder` tokens.
-- **Text output.** `format: 'ascii'` renders ZenUML diagrams as text via the lazily loaded
-  `@mermaid-js/diagram-zenuml/ascii` entry (D76).
-- **Editor tooling.** The `@mermaid-js/diagram-zenuml/language` facet provides syntax
-  highlighting, diagnostics, symbols and folding for `@mermaid-js/language-service`, CodeMirror
-  and Monaco (R-LANG-8).
 - **Hand-drawn.** ZenUML is not sketched, as in v12: with `@mermaid-js/plugin-hand-drawn`
   registered and `look: handDrawn`, output matches plain SVG without warnings (D301).
 - **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
-  (default `false`), `actorMargin` (default `50`, minimum `10`) and `showSequenceNumbers`
-  (default `false`).
+  (default `false`), `actorMargin` (default `50`, minimum `10`), `showSequenceNumbers`
+  (default `false`) and `markdownAlwaysOn`.

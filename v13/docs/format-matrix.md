@@ -48,4 +48,4 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `usecase` | `@mermaid-js/diagram-usecase` | yes | yes |
 | `json` | `@mermaid-js/diagram-json` | yes | yes |
 | `yaml` | `@mermaid-js/diagram-json` | yes | yes |
-| `zenuml` | `@mermaid-js/diagram-zenuml` | yes | yes |
+| `zenuml` | `@mermaid-js/diagram-zenuml` | yes | no |
