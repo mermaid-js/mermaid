@@ -9,16 +9,18 @@
  * - by v13 with the plugin registered: the feature is drawn and that warning is gone.
  *
  * Each render's screenshot, warnings and checks are written to `report/data` and `report/img`;
- * `build-report.ts` turns them into `report/index.html` and `report/summary.md`.
+ * `build-report.ts` turns them into `report/index.html` and `report/summary.md`. With
+ * `MERMAID_UNDER_TEST` set, v13 is the packages installed in that folder and the report goes to
+ * `report-<version>/` (`target.ts`).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { CASES, type PluginCase, type PluginKey } from './cases.ts';
+import { REPORT, TARGET_LABEL, VERSIONS } from './target.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const REPORT = join(HERE, 'report');
 // Conformance's `mermaid-v12` dependency, read by path: the repository root does not list it.
 const V12_DIR = join(HERE, '../../packages/conformance/node_modules/mermaid-v12');
 const V12_BUNDLE = join(V12_DIR, 'dist', 'mermaid.min.js');
@@ -309,7 +311,10 @@ function write(record: Record): void {
 test.describe('optional plugins: absent, and registered (mermaid-v13#1636)', () => {
   test.beforeAll(() => {
     mkdirSync(REPORT, { recursive: true });
-    writeFileSync(join(REPORT, 'meta.json'), JSON.stringify({ v12: V12_VERSION }, null, 2));
+    writeFileSync(
+      join(REPORT, 'meta.json'),
+      JSON.stringify({ v12: V12_VERSION, target: TARGET_LABEL, versions: VERSIONS }, null, 2)
+    );
   });
 
   for (const c of CASES) {

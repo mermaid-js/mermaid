@@ -43,9 +43,27 @@ pnpm exec tsx e2e/plugins-absent/build-report.ts
 
 `--project firefox` and `--project webkit` run the other browsers.
 
+### Against a published release
+
+By default the suite tests the repository's source. To test the packages npm ships, such as a beta, install them in a folder outside the repository and name it in `MERMAID_UNDER_TEST`:
+
+```bash
+mkdir ~/mermaid-v13-beta-test && cd ~/mermaid-v13-beta-test
+npm init -y
+npm install --save-exact mermaid@v13-beta @mermaid-js/plugin-hand-drawn@v13-beta \
+  @mermaid-js/plugin-html-labels@v13-beta @mermaid-js/plugin-icons@v13-beta \
+  @mermaid-js/plugin-math@v13-beta @mermaid-js/layout-elk@v13-beta
+
+cd <repository>
+MERMAID_UNDER_TEST=~/mermaid-v13-beta-test pnpm exec playwright test -c e2e/plugins-absent/playwright.config.ts --project chromium
+MERMAID_UNDER_TEST=~/mermaid-v13-beta-test pnpm exec tsx e2e/plugins-absent/build-report.ts
+```
+
+Steps 1 and 2 then bundle the page against the packages installed in that folder. Step 3's app installs the same versions from the npm registry. The report goes to `report-<mermaid version>/` and lists each package's version. Nothing is built from the repository, so this run needs no workspace build. The page server uses port 9311 instead of 9310, so a server left running for the source is never reused.
+
 ## Output
 
-All output is local and ignored by git.
+All output is local and ignored by git. A run against installed packages writes the same files to `report-<mermaid version>/` instead of `report/`.
 
 - `report/index.html`: per browser, a pass/fail table, then each case with the three screenshots side by side, their warnings, the checks and any console output.
 - `report/summary.md`: the same results as a text log.

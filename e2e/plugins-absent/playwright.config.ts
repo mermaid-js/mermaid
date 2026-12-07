@@ -5,8 +5,11 @@
  * e2e/plugins-absent/build-report.ts` for the report.
  */
 import { defineConfig, devices } from '@playwright/test';
+import { PORT } from './target.ts';
 
-const port = process.env.MERMAID_PLUGINS_PORT ?? '9310';
+// `MERMAID_UNDER_TEST=<folder>` tests the packages installed there instead of the source
+// (`target.ts`); each target has its own port, so a running server of the other is not reused.
+const port = String(PORT);
 
 export default defineConfig({
   testDir: '.',

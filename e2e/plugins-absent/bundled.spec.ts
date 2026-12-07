@@ -9,9 +9,14 @@
  * The plan's other half, "found by `@mermaid-js/bundler-plugin`", has nothing to test: D585
  * retired that package.
  *
- * Results go to `report/bundled/<bundler>/`, for `build-report.ts`.
+ * With `MERMAID_UNDER_TEST` set (`target.ts`), the app installs the versions installed in that
+ * folder from the npm registry instead of the packed tarballs, so it bundles what npm ships.
+ *
+ * Results go to `report/bundled/<bundler>/` (or `report-<version>/…`), for `build-report.ts`.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -24,10 +29,35 @@ import {
   type StaticServer,
 } from '../platform/harness/index.ts';
 import { CASES } from './cases.ts';
+import { INSTALLED_DIR, REPORT, VERSIONS } from './target.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BUNDLER = 'vite';
-const OUT = join(HERE, 'report', 'bundled', BUNDLER);
+const OUT = join(REPORT, 'bundled', BUNDLER);
+const APP = join(HERE, '..', 'platform', 'bundle-plugins');
+
+/** The app's copy, as `installApp` gives it: what this spec uses of it. */
+type App = Pick<InstalledApp, 'dir' | 'run' | 'close'>;
+
+/**
+ * A copy of the app whose `mermaid` packages are the versions installed in `INSTALLED_DIR`,
+ * installed by npm from the registry (`@mermaid-js/core` too, at the version there).
+ */
+function installFromNpm(dir: string, versions: Readonly<Record<string, string>>): App {
+  const copy = mkdtempSync(join(tmpdir(), 'mermaid-plugins-npm-'));
+  cpSync(APP, copy, { recursive: true, filter: (f) => !f.includes('node_modules') });
+  const pkgFile = join(copy, 'package.json');
+  const pkg = JSON.parse(readFileSync(pkgFile, 'utf8')) as { dependencies: Record<string, string> };
+  const core = JSON.parse(
+    readFileSync(join(dir, 'node_modules', '@mermaid-js', 'core', 'package.json'), 'utf8')
+  ) as { version: string };
+  pkg.dependencies = { ...versions, '@mermaid-js/core': core.version };
+  writeFileSync(pkgFile, JSON.stringify(pkg, null, 2));
+  const run = (command: string, args: readonly string[] = []): string =>
+    execFileSync(command, args, { cwd: copy, encoding: 'utf8', stdio: 'pipe' });
+  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error']);
+  return { dir: copy, run, close: () => rmSync(copy, { recursive: true, force: true }) };
+}
 
 interface Check {
   readonly name: string;
@@ -61,7 +91,7 @@ const withoutFrontMatter = (source: string): string => source.replace(/^---\n[\s
 
 test.describe(`optional plugins registered in a bundled app (${BUNDLER}, mermaid-v13#1636)`, () => {
   test.describe.configure({ mode: 'serial', timeout: 600_000 });
-  let app: InstalledApp | undefined;
+  let app: App | undefined;
   let server: StaticServer | undefined;
   let dist = '';
 
@@ -82,8 +112,13 @@ test.describe(`optional plugins registered in a bundled app (${BUNDLER}, mermaid
   };
 
   test.beforeAll(() => {
-    app = installApp('bundle-plugins', { manager: 'pnpm' });
-    app.run('pnpm', ['run', 'build']);
+    if (INSTALLED_DIR && VERSIONS) {
+      app = installFromNpm(INSTALLED_DIR, VERSIONS);
+      app.run('npm', ['run', 'build']);
+    } else {
+      app = installApp('bundle-plugins', { manager: 'pnpm' });
+      app.run('pnpm', ['run', 'build']);
+    }
     dist = join(app.dir, 'dist');
     mkdirSync(join(OUT, 'img'), { recursive: true });
     return serveDir(dist).then((s) => {
@@ -134,7 +169,7 @@ test.describe(`optional plugins registered in a bundled app (${BUNDLER}, mermaid
       const drawn = await page.evaluate((t) => window.draw(t), c.source);
       await page.waitForLoadState('networkidle');
       const image = join('bundled', BUNDLER, 'img', `${c.id}.png`);
-      const body = await page.locator('#out').screenshot({ path: join(HERE, 'report', image) });
+      const body = await page.locator('#out').screenshot({ path: join(REPORT, image) });
       await info.attach(`${c.id} – bundled (${BUNDLER})`, { body, contentType: 'image/png' });
 
       const gone = [...c.codes, ...(c.deprecatedAliases ?? [])];

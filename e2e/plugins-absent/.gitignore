@@ -1,3 +1,4 @@
 report/
 test-results/
 playwright-report/
+report-*/

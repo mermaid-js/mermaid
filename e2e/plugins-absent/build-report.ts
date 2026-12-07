@@ -1,14 +1,13 @@
 /**
  * Builds the report of the optional-plugins suite from what the spec wrote: `report/index.html`
  * (screenshots side by side, warnings, checks) and `report/summary.md` (a log report, the same
- * results as text). Run after the spec: `pnpm exec tsx e2e/plugins-absent/build-report.ts`.
+ * results as text). Run after the spec: `pnpm exec tsx e2e/plugins-absent/build-report.ts`, with
+ * the same `MERMAID_UNDER_TEST` as the run (`target.ts`), which picks the report folder.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 import { CASES } from './cases.ts';
-
-const REPORT = join(import.meta.dirname, 'report');
+import { REPORT, TARGET_LABEL } from './target.ts';
 type Side = 'v12' | 'absent' | 'registered';
 const SIDES: readonly Side[] = ['v12', 'absent', 'registered'];
 
@@ -33,9 +32,17 @@ const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const md = (s: string): string => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
-const meta = JSON.parse(readFileSync(join(REPORT, 'meta.json'), 'utf8')) as { v12: string };
-const commit = execSync('git rev-parse --short HEAD', { cwd: import.meta.dirname }).toString().trim();
-const branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: import.meta.dirname }).toString().trim();
+const meta = JSON.parse(readFileSync(join(REPORT, 'meta.json'), 'utf8')) as {
+  v12: string;
+  /** What the run tested (`target.ts`); older runs did not write it. */
+  target?: string;
+  /** Each package's version, when the run tested installed packages. */
+  versions?: Record<string, string>;
+};
+const target = meta.target ?? TARGET_LABEL;
+const installed = meta.versions !== undefined;
+/** The installed packages and their versions, for the report's header. */
+const versionList = Object.entries(meta.versions ?? {}).map(([name, v]) => `${name}@${v}`);
 const projects = readdirSync(join(REPORT, 'data')).filter((p) => !p.startsWith('.'));
 const date = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
@@ -94,7 +101,7 @@ interface BundledRec {
 const STEP3 = {
   n: 3,
   text: 'Each plugin registered in a bundled app: explicitly, through the register functions (registerExternalDiagrams, registerLayoutLoaders, registerIconPacks …), and found by @mermaid-js/bundler-plugin.',
-  how: 'The five plugins installed from their packed tarballs, registered in code and built into a production bundle: each diagram renders with the feature drawn, no warning and no page error, and ELK and MathJax load in their own chunks on first use.',
+  how: `The five plugins installed ${installed ? 'from the npm registry' : 'from their packed tarballs'}, registered in code and built into a production bundle: each diagram renders with the feature drawn, no warning and no page error, and ELK and MathJax load in their own chunks on first use.`,
   retired:
     '"Found by @mermaid-js/bundler-plugin" is not tested: D585 retired that package, and apps register plugins in code.',
 };
@@ -165,13 +172,13 @@ table.sum{border-collapse:collapse;margin-bottom:28px} .sum td,.sum th{border:1p
 </style></head><body>
 <h1>Optional plugins: absent, and registered</h1>
 <div class="meta">Test plan mermaid-js/mermaid-v13#1636, section "Optional plugins: absent, and registered"<br>
-v13 at <code>${esc(branch)}@${commit}</code> · v12 baseline <code>mermaid@${esc(meta.v12)}</code> · browsers: ${projects.map(esc).join(', ')} · ${date}</div>
+v13: <code>${esc(target)}</code>${installed ? ` (${versionList.map((v) => `<code>${esc(v)}</code>`).join(', ')})` : ''} · v12 baseline <code>mermaid@${esc(meta.v12)}</code> · browsers: ${projects.map(esc).join(', ')} · ${date}</div>
 <div class="steps">${stepBox}</div>`;
 
 let summary = `# Optional plugins: absent, and registered\n\nTest plan mermaid-js/mermaid-v13#1636, section "Optional plugins: absent, and registered".\n\n${STEPS.map((step) => {
   const v = verdict(step);
   return `## Step ${step.n}: ${step.text}\n\n**${v.failed > 0 ? `✗ ${v.failed} check(s) failed` : '✓ Passed'}**${v.missing ? ` (${v.missing} of ${v.cases} results not run)` : ''}. ${step.how}\n`;
-}).join('\n')}\n## Step ${STEP3.n}: ${STEP3.text}\n\n**${bundlers.length === 0 ? 'Not run' : v3.failed > 0 ? `✗ ${v3.failed} check(s) failed` : '✓ Passed'}**${bundlers.length ? ` (${bundlers.join(', ')})` : ''}. ${STEP3.how}\n\n_${STEP3.retired}_\n\n- v13: \`${branch}@${commit}\`\n- v12 baseline: \`mermaid@${meta.v12}\` (nothing registered)\n- Browsers: ${projects.join(', ')}\n- Run: ${date}\n`;
+}).join('\n')}\n## Step ${STEP3.n}: ${STEP3.text}\n\n**${bundlers.length === 0 ? 'Not run' : v3.failed > 0 ? `✗ ${v3.failed} check(s) failed` : '✓ Passed'}**${bundlers.length ? ` (${bundlers.join(', ')})` : ''}. ${STEP3.how}\n\n_${STEP3.retired}_\n\n- v13: \`${target}\`\n${installed ? `- Packages: ${versionList.map((v) => `\`${v}\``).join(', ')}\n` : ''}- v12 baseline: \`mermaid@${meta.v12}\` (nothing registered)\n- Browsers: ${projects.join(', ')}\n- Run: ${date}\n`;
 
 let failures = 0;
 for (const project of projects) {
