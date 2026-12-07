@@ -102,7 +102,7 @@ PREVIEW_DIR="$PREVIEW_DIR" node -e '
 '
 
 # Install dependencies (without frozen lockfile since mermaid packages are overridden locally).
-pnpm install --no-frozen-lockfile --config.engine-strict=false
+pnpm install --no-frozen-lockfile
 
 # Build the static site into mermaid-live-editor/docs
 pnpm run build
