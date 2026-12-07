@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { withSiteBase } from '../theme/siteBase.js';
 import type { SiteData } from '../v13Demo.js';
+import V13Author from './V13Author.vue';
 import V13Hero from './V13Hero.vue';
 import V13Integrator from './V13Integrator.vue';
 
@@ -57,6 +58,7 @@ onMounted(async () => {
       </nav>
 
       <V13Integrator v-if="tab === 'integrator'" :data="data" />
+      <V13Author v-else :data="data" />
 
       <p class="v13-footer">
         v13 does everything v12 does except ZenUML and tidy-tree. Versions shown:
@@ -153,7 +155,8 @@ onMounted(async () => {
 
 /* Below about 700px the panes stack: source, then v12, then v13. */
 @media (min-width: 700px) {
-  .v13-grid-2 {
+  .v13-grid-2,
+  .v13-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -199,6 +202,35 @@ onMounted(async () => {
   white-space: pre;
   color: var(--vp-c-text-1);
   background: var(--vp-c-bg-soft);
+}
+
+/* Where a version has nothing to show for a feature. */
+.v13-unavailable {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 120px;
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--vp-c-divider);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--vp-c-text-2);
+}
+
+.v13-unavailable strong {
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.v13-unavailable-mark {
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--vp-c-danger-1);
 }
 
 .v13-output-empty {

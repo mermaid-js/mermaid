@@ -50,8 +50,14 @@ const failure = ref('');
 const progress = ref<Record<Side, string>>({ v12: '', v13: '' });
 const results = ref<Partial<Record<Side, Result>>>({});
 
+// While a race runs, the bars show the time each version has spent rendering so far.
+const started = ref<Partial<Record<Side, number>>>({});
+const spent = ref<Partial<Record<Side, number>>>({});
+const now = ref(0);
+
 const sources = new Map<string, string>();
 let observer: IntersectionObserver | undefined;
+let frame = 0;
 
 const entry = computed(
   () => props.data.speed.race.find((item) => item.id === selected.value) ?? props.data.speed.race[0]
@@ -68,15 +74,35 @@ const ratio = computed(() => {
   return v12 && v13 ? formatRatio(v12.median / v13.median) : undefined;
 });
 
+const percent = (share: number) => `${Math.max(0.5, share * 100)}%`;
+
 // The two bars of one diagram share a scale.
 const barWidth = (side: Side) => {
   const { v12, v13 } = results.value;
-  const mine = results.value[side];
-  if (!mine) {
+  if (v12 && v13) {
+    return percent(results.value[side]!.median / Math.max(v12.median, v13.median));
+  }
+  if (!running.value) {
     return '0%';
   }
-  const longest = Math.max(v12?.median ?? 0, v13?.median ?? 0);
-  return `${Math.max(0.5, (mine.median / longest) * 100)}%`;
+  // Both bars start at the same width. Once v13 is done its bar stands for the time it took,
+  // and the v12 bar grows with the time v12 has taken so far. The track is as long as v12 is
+  // expected to take, going by the reference measurement, so the bar grows for the whole wait.
+  // If v12 takes longer than that, the scale grows instead and the v13 bar shrinks.
+  const expected = entry.value.v12Ms / entry.value.v13Ms;
+  const fast = spent.value.v13;
+  if (fast === undefined) {
+    return percent(1 / expected);
+  }
+  const slowStart = started.value.v12;
+  const slow = Math.max(fast, slowStart === undefined ? 0 : now.value - slowStart);
+  const scale = Math.max(fast * expected, slow);
+  return percent((side === 'v13' ? fast : slow) / scale);
+};
+
+const tick = () => {
+  now.value = performance.now();
+  frame = requestAnimationFrame(tick);
 };
 
 const range = (side: Side) => {
@@ -108,14 +134,25 @@ const run = async () => {
   failure.value = '';
   results.value = {};
   progress.value = { v12: '', v13: '' };
+  started.value = {};
+  spent.value = {};
+  now.value = performance.now();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    frame = requestAnimationFrame(tick);
+  }
   try {
     const source = await loadSource(item);
     const reps = repsOf(item);
     for (const side of ORDER) {
       progress.value[side] = 'Loading…';
       const reply = await panes.value[side]!.request('race', { source, reps }, (step) => {
-        progress.value[side] = `Render ${step.done} of ${step.total}`;
+        now.value = performance.now();
+        // Step 0 is the start of rendering: loading the version is not counted.
+        started.value[side] ??= now.value;
+        progress.value[side] =
+          step.done === 0 ? 'Warming up…' : `Render ${step.done} of ${step.total}`;
       });
+      spent.value[side] = performance.now() - (started.value[side] ?? performance.now());
       const times = reply.times ?? [];
       results.value[side] = {
         median: median(times),
@@ -128,6 +165,7 @@ const run = async () => {
     failure.value = (e as { message?: string }).message ?? String(e);
     progress.value = { v12: '', v13: '' };
   } finally {
+    cancelAnimationFrame(frame);
     running.value = false;
   }
 };
@@ -157,7 +195,10 @@ onMounted(() => {
   observer.observe(root.value);
 });
 
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  cancelAnimationFrame(frame);
+});
 </script>
 
 <template>
@@ -295,7 +336,7 @@ onBeforeUnmount(() => observer?.disconnect());
   height: 100%;
   min-width: 3px;
   border-radius: 4px;
-  transition: width 0.3s ease;
+  transition: width 0.25s linear;
 }
 
 .v13-race-bar-v12 {

@@ -49,6 +49,8 @@ export interface SiteData {
     measuredOn: string;
     race: RaceEntry[];
   };
+  /** The types of the "better look" comparison. `null`: not chosen yet. */
+  betterLook: (string | null)[];
   size: {
     method: string;
     pluginMethod: string;

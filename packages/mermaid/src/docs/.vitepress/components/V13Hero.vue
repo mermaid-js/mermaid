@@ -11,7 +11,10 @@ const props = defineProps<{ data: SiteData }>();
 
 const SIDES: Side[] = ['v12', 'v13'];
 
-const SAMPLE = `architecture-beta
+const SAMPLES: { label: string; source: string }[] = [
+  {
+    label: 'Architecture',
+    source: `architecture-beta
     group api(cloud)[API]
 
     service db(database)[Database] in api
@@ -22,11 +25,57 @@ const SAMPLE = `architecture-beta
     db:L -- R:server
     disk1:T -- B:server
     disk2:T -- B:db
-`;
+`,
+  },
+  {
+    label: 'Flowchart',
+    source: `flowchart LR
+    A[Browser] --> B{Cached?}
+    B -- yes --> C[Serve]
+    B -- no --> D[(Database)]
+    D --> C
+`,
+  },
+  {
+    label: 'Sequence',
+    source: `sequenceDiagram
+    participant Shop
+    participant Bank
+    Shop->>Bank: Charge 20 EUR
+    Bank-->>Shop: Approved
+    Shop->>Shop: Send receipt
+`,
+  },
+  {
+    label: 'Class',
+    source: `classDiagram
+    class Order {
+        +String number
+        +total() Money
+    }
+    class Line {
+        +int quantity
+    }
+    Order "1" *-- "many" Line
+`,
+  },
+  {
+    label: 'State',
+    source: `stateDiagram-v2
+    [*] --> Draft
+    Draft --> Review : submit
+    Review --> Draft : reject
+    Review --> Published : approve
+    Published --> [*]
+`,
+  },
+];
 
 const { isDark } = useData();
 
-const source = ref(SAMPLE);
+const source = ref(SAMPLES[0].source);
+// Whether each version rejected the current text. v13's own error shows in its pane.
+const failed = ref<Record<Side, boolean>>({ v12: false, v13: false });
 const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
 const heights = ref<Record<Side, number>>({ v12: 0, v13: 0 });
 
@@ -37,10 +86,16 @@ const height = computed(() => Math.max(heights.value.v12, heights.value.v13));
 
 const render = () => {
   for (const side of SIDES) {
-    // A failed render shows its error inside the pane.
-    panes.value[side]?.request('render', { source: source.value }).catch(() => {
-      heights.value[side] = 0;
-    });
+    // A failed render shows its error, unedited, inside the pane.
+    panes.value[side]?.request('render', { source: source.value }).then(
+      () => {
+        failed.value[side] = false;
+      },
+      () => {
+        failed.value[side] = true;
+        heights.value[side] = 0;
+      }
+    );
   }
 };
 
@@ -64,6 +119,20 @@ onBeforeUnmount(() => clearTimeout(debounce));
     </h1>
     <p class="v13-hero-sub">Same diagram text. A new engine underneath.</p>
 
+    <div class="v13-chips" role="group" aria-label="Sample">
+      <button
+        v-for="sample in SAMPLES"
+        :key="sample.label"
+        type="button"
+        class="v13-chip"
+        :class="{ 'v13-chip-on': sample.source === source }"
+        :aria-pressed="sample.source === source"
+        @click="source = sample.source"
+      >
+        {{ sample.label }}
+      </button>
+    </div>
+
     <div class="v13-grid v13-grid-hero">
       <V13Source id="v13-hero-source" v-model="source" class="v13-hero-source">
         <p class="v13-note">Rendered in your browser. Nothing is uploaded.</p>
@@ -81,6 +150,10 @@ onBeforeUnmount(() => clearTimeout(debounce));
         />
       </div>
     </div>
+
+    <p v-if="failed.v13 && !failed.v12" class="v13-note" role="status">
+      This works in v12 and not in v13? <a :href="props.data.links.bugForm">Tell us here.</a>
+    </p>
   </section>
 </template>
 
@@ -102,10 +175,6 @@ onBeforeUnmount(() => clearTimeout(debounce));
 .v13-hero-sub {
   font-size: 1.125rem;
   color: var(--vp-c-text-2);
-}
-
-.v13-grid-hero {
-  margin-top: 12px;
 }
 
 @media (min-width: 700px) {

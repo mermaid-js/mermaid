@@ -227,6 +227,9 @@
               cleanup(id);
             }
           };
+          // The version is loaded: from here on the time is rendering time.
+          post({ type: 'progress', done: 0, total: reps, requestId: msg.requestId });
+          await new Promise((resolve) => setTimeout(resolve));
           let last = await once();
           const times = [];
           for (let done = 1; done <= reps; done++) {

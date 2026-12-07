@@ -27,7 +27,6 @@ const failure = ref('');
 
 const render = async () => {
   try {
-    await pane.value!.request('render', { source: SOURCE });
     const reply = await pane.value!.request('render', { source: SOURCE, format: 'ascii' });
     text.value = reply.text ?? '';
     failure.value = '';
@@ -56,8 +55,12 @@ onMounted(render);
       </div>
 
       <div class="v13-col">
-        <span class="v13-label">{{ props.data.versions.v13 }}, SVG output</span>
-        <V13Pane ref="pane" side="v13" :version="props.data.versions.v13" :min-height="120" />
+        <span class="v13-label">{{ props.data.versions.v12 }}, text output</span>
+        <p class="v13-unavailable">
+          <span class="v13-unavailable-mark" aria-hidden="true">✕</span>
+          <strong>Not available</strong>
+          <span>{{ props.data.versions.v12 }} returns SVG only, and only in a browser.</span>
+        </p>
       </div>
 
       <div class="v13-col">
@@ -67,16 +70,18 @@ onMounted(render);
       </div>
     </div>
 
+    <V13Pane ref="pane" side="v13" :version="props.data.versions.v13" hidden />
+
     <p class="v13-note">
-      Both panes are rendered in this page by {{ props.data.versions.v13 }}, the text one with
-      <code>format: 'ascii'</code>. {{ props.data.versions.v12 }} has no text output and needs a
-      browser DOM to render.
+      The text is rendered in this page by {{ props.data.versions.v13 }}, with
+      <code>format: 'ascii'</code>.
     </p>
   </section>
 </template>
 
 <style scoped>
 .v13-text-output {
+  flex: 1;
   line-height: 1.2;
 }
 </style>
