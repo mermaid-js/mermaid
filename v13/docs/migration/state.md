@@ -42,9 +42,10 @@
   once per render.
 - **A transition written inside a composite that names the composite** (D555):
   `state Boot { Running; Boot --> Running }`, the reverse, and `Outer --> Inner` written inside
-  `Inner`. v12 filed the composite under itself (or under a state inside it) and then never
-  returned under the ELK layouts, or threw. v13 keeps the composite where it was declared and
-  draws the transition, with every layout.
+  `Inner`. Up to 12.4.0, v12 filed the composite under itself (or under a state inside it) and
+  then never returned under the ELK layouts, or threw. v13 keeps the composite where it was
+  declared and draws the transition, with every layout, as v12 does from 12.4.1 on
+  (mermaid-js/mermaid#8947).
 - **Limits** (R-SEC-5, D608): a state diagram may have up to `limits.maxNodes` states (10,000)
   and `limits.maxEdges` transitions (5,000). Start and end dots, forks, joins, choices and
   composite states count as states; concurrency regions and notes do not. Over either, render
