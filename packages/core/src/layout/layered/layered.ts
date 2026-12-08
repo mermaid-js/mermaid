@@ -808,6 +808,10 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   const leastPitch = opt.tracks ? M.trackPitch : M.levelPitch;
   const mostPitch = opt.tracks ? M.trackSpread : M.levelPitch;
   const below = i32(maxRank + 1);
+  // Only an outer track next to a marked endpoint needs extra room. Reserve
+  // the graph's theme-independent headRoom (D154) on that side of the gap.
+  const marked = opt.tracks && !hooks && opt.headRoom ? u8(maxRank + 1) : undefined;
+  const headRoom = opt.headRoom ?? 0;
   if (pieces) {
     const room = f64(maxRank + 1);
     for (let r = 0; r < maxRank; r++) {
@@ -823,10 +827,16 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       );
     const tall = f64(maxRank + 1);
     assignTracks(pieces, trackCount, !opt.tracks, room, tall, M);
+    if (marked) markOuterHeads(marked, pieces, pieceStart, edges, trackCount);
     for (let r = 0; r < maxRank; r++) {
-      if (trackCount[r]! > 0)
-        gapUnder[r]! += Math.max(0, 2 * margin + (trackCount[r]! - 1) * leastPitch - room[r]!);
-      else if (tall[r]! > 0)
+      if (trackCount[r]! > 0) {
+        const ends = marked?.[r] ?? 0;
+        const extra = ((ends & 1) + (ends >> 1)) * headRoom;
+        gapUnder[r]! += Math.max(
+          0,
+          2 * margin + extra + (trackCount[r]! - 1) * leastPitch - room[r]!
+        );
+      } else if (tall[r]! > 0)
         gapUnder[r]! += Math.max(0, Math.min(MAX_GAP * opt.rankSep, tall[r]!) - room[r]!);
     }
   }
@@ -847,8 +857,15 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   const trackAt = (r: number, count: number, onTrack: number): number => {
     const top = bandBottom[r]!;
     const bottom = bandTop[below[r]!]!;
-    const pitch = count > 1 ? Math.min(mostPitch, (bottom - top - 2 * margin) / (count - 1)) : 0;
-    return (top + bottom) / 2 + (onTrack - (count - 1) / 2) * pitch;
+    const ends = marked?.[r] ?? 0;
+    const min = top + margin + (ends & 1) * headRoom;
+    const max = bottom - margin - (ends >> 1) * headRoom;
+    const pitch = count > 1 ? Math.min(mostPitch, Math.max(0, max - min) / (count - 1)) : 0;
+    const trackWidth = (count - 1) * pitch;
+    const first = Math.max(min, Math.min(max - trackWidth, (top + bottom - trackWidth) / 2));
+    return ends
+      ? first + onTrack * pitch
+      : (top + bottom) / 2 + (onTrack - (count - 1) / 2) * pitch;
   };
   // In grid mode each track of a gap takes a row of its own, clear of the rows the ends use.
   const gridRow = hooks?.tracks(bandTop, bandBottom, below, trackAt);
@@ -1093,6 +1110,33 @@ function curveAtSide(fraction: number, across: number, run: number): number {
   const u = 1 - lo;
   const k = ease(across, run);
   return Math.abs(run) * lo * (3 * k * u * u + 3 * (1 - k) * lo * u + lo * lo);
+}
+
+// A gap can contain pieces of long edges. Count a marker only at the piece
+// touching its node, and only if its track is the one nearest that node.
+function markOuterHeads(
+  marked: Uint8Array,
+  pieces: Pieces,
+  starts: Int32Array,
+  edges: LEdge[],
+  counts: Int32Array
+): void {
+  for (let i = 0; i < edges.length; i++) {
+    const first = starts[i]!;
+    const last = starts[i + 1]! - 1;
+    if (first > last) continue;
+    const edge = edges[i]!;
+    const top = pieces.rank[first]!;
+    const bottom = pieces.rank[last]!;
+    if (counts[top]! > 1 && pieces.track[first] === 0 && edge.heads & (edge.reversed ? 1 : 2))
+      marked[top]! |= 1;
+    if (
+      counts[bottom]! > 1 &&
+      pieces.track[last] === counts[bottom]! - 1 &&
+      edge.heads & (edge.reversed ? 2 : 1)
+    )
+      marked[bottom]! |= 2;
+  }
 }
 
 // Exported for tests.

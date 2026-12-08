@@ -1,10 +1,26 @@
-// cspell:words texvc mathrm mathbb infty natnums cnums newcommand phasorangle notni
+// cspell:words texvc mathrm mathbb infty natnums cnums newcommand phasorangle notni mathjax
+// cspell:words textmd textnormal llbracket rrbracket mkern argmax argmin operatorname plim
+// cspell:words cotg arctg arcctg cosec vcentcolon vcentercolon minuso mathrlap mathchoice
+// cspell:words horizontalstrike medspace thickspace raisebox utilde underset widetilde
+// cspell:words xtwoheadrightarrow xtwoheadleftarrow xlongequal xtofrom widecheck Overrightarrow
+// cspell:words overgroup undergroup overlinesegment underlinesegment overbracket underbracket
+// cspell:words mathtools mathtoolsset newtagform renewtagform usetagform
+// cspell:words notag nonumber textit boldsymbol mathbf mathopen mathclose ddag mathring
+// cspell:words mathbin scriptstyle Aboxed extpfeil Newextarrow
+import { Configuration } from '@mathjax/src/js/input/tex/Configuration.js';
+import { CommandMap } from '@mathjax/src/js/input/tex/TokenMap.js';
+import BaseMethods from '@mathjax/src/js/input/tex/base/BaseMethods.js';
+import { AmsMethods } from '@mathjax/src/js/input/tex/ams/AmsMethods.js';
+
 /**
- * Names v12's KaTeX knows and MathJax does not: KaTeX's texvc.sty block (MediaWiki's names),
- * `\notni`, `\relax` (MathJax has it only in `newcommand`, left out below), and `\phase`
- * (KaTeX's phasor angle, MathJax's `phasorangle` enclosure).
+ * Names v12's KaTeX knows and MathJax's loaded TeX packages do not: KaTeX's texvc.sty block
+ * (MediaWiki's names), `\notni`, `\relax` (MathJax has it only in `newcommand`, left out below),
+ * `\notag`/`\nonumber` (no-ops since `tags: 'none'`; MathJax's built-in `NoTags.finalize` wraps
+ * a standalone `\notag` in a full-width table), KaTeX aliases (`\bm`, `\emph`, `\argmax`, …),
+ * and enclosures (`\phase`, `\angl`, `\sout`).
  */
 export const KATEX_MACROS: Readonly<Record<string, string | readonly [string, number]>> = {
+  // texvc (MediaWiki) names
   darr: '\\downarrow',
   dArr: '\\Downarrow',
   Darr: '\\Downarrow',
@@ -70,5 +86,107 @@ export const KATEX_MACROS: Readonly<Record<string, string | readonly [string, nu
   Zeta: '\\mathrm{Z}',
   notni: '\\not\\ni',
   relax: '',
+  // Equation numbers are off (`tags: 'none'`), so removing one is a no-op (#1683).
+  notag: '',
+  nonumber: '',
+  // Text and bold aliases
+  emph: ['\\textit{#1}', 1],
+  textmd: ['\\textnormal{#1}', 1],
+  bm: ['\\boldsymbol{#1}', 1],
+  bold: ['\\mathbf{#1}', 1],
+  // Delimiters
+  llbracket: '\\mathopen{[\\mkern-3.2mu[}',
+  rrbracket: '\\mathclose{]\\mkern-3.2mu]}',
+  // Operator names
+  argmax: '\\operatorname*{arg\\,max}',
+  argmin: '\\operatorname*{arg\\,min}',
+  plim: '\\operatorname*{plim}',
+  tg: '\\operatorname{tg}',
+  ctg: '\\operatorname{ctg}',
+  cotg: '\\operatorname{cotg}',
+  arctg: '\\operatorname{arctg}',
+  arcctg: '\\operatorname{arcctg}',
+  ch: '\\operatorname{ch}',
+  sh: '\\operatorname{sh}',
+  th: '\\operatorname{th}',
+  cth: '\\operatorname{cth}',
+  cosec: '\\operatorname{cosec}',
+  // Colon relations (mathtools names `\vcentcolon` as `\vcentercolon`)
+  vcentcolon: '\\vcentercolon',
+  ratio: '\\vcentercolon',
+  // Symbols
+  pounds: '\\text{\u00A3}',
+  P: '\\text{\u00B6}',
+  copyright: '\\text{\u00A9}',
+  degree: '\\text{\u00B0}',
+  dag: '\\dagger',
+  ddag: '\\ddagger',
+  lq: '\\text{\u2018}',
+  rq: '\\text{\u2019}',
+  aa: '\\mathring{\\mathrm{a}}',
+  minuso:
+    '\\mathbin{{\\mathrlap{\\mathchoice{\\kern{0.145em}}{\\kern{0.145em}}{\\kern{0.1015em}}{\\kern{0.0725em}}\\circ}{-}}}',
+  KaTeX: 'K\\kern-.17em\\raise.21em{\\scriptstyle{A}}\\kern-.15em\\TeX',
+  // Lines and enclosures
   phase: ['\\enclose{phasorangle}{#1}', 1],
+  angl: ['\\enclose{actuarial}{#1}', 1],
+  sout: ['\\enclose{horizontalstrike}{#1}', 1],
+  // Spacing and positioning
+  medspace: '\\:',
+  thickspace: '\\;',
+  raisebox: ['\\raise #1\\hbox{#2}', 2],
+  // Over and under
+  utilde: ['\\underset{\\widetilde{}}{#1}', 1],
+  overlinesegment: ['\\overbracket[0.06em][0.2em]{#1}', 1],
+  underlinesegment: ['\\underbracket[0.06em][0.2em]{#1}', 1],
 };
+
+/**
+ * Stateful `mathtools` commands that mutate MathJax's shared command/tag tables across calls.
+ * Blocked so one formula cannot change a later formula (R-ARCH-6).
+ */
+export const BLOCKED_MATHTOOLS = [
+  'DeclarePairedDelimiter',
+  'DeclarePairedDelimiterX',
+  'DeclarePairedDelimiterXPP',
+  'DeclarePairedDelimiters',
+  'DeclarePairedDelimitersX',
+  'DeclarePairedDelimitersXPP',
+  'MakeAboxedCommand',
+  'mathtoolsset',
+  'newtagform',
+  'renewtagform',
+  'usetagform',
+] as const;
+
+function refuseCommand(_parser: unknown, name: string): never {
+  throw new Error(`Undefined control sequence ${name}`);
+}
+
+/**
+ * Registers the `mermaid-katex` TeX package, loaded last so KaTeX aliases and R-ARCH-6 blocks
+ * take precedence over built-in packages (`ams`, `mathtools`).
+ */
+export function registerKatexPackage(): void {
+  const entries: Record<string, unknown> = {
+    // Extensible arrows from extpfeil (reusing AmsMethods.xArrow without loading stateful \Newextarrow)
+    xtwoheadrightarrow: [AmsMethods.xArrow, 0x21a0, 12, 16],
+    xtwoheadleftarrow: [AmsMethods.xArrow, 0x219e, 17, 13],
+    xlongequal: [AmsMethods.xArrow, 0x003d, 7, 7],
+    xtofrom: [AmsMethods.xArrow, 0x21c4, 12, 12],
+    // Stretchy accents and over/under symbols
+    widecheck: [BaseMethods.Accent, '02C7', true],
+    Overrightarrow: [BaseMethods.UnderOver, '21D2'],
+    overgroup: [BaseMethods.UnderOver, '23DC'],
+    undergroup: [BaseMethods.UnderOver, '23DD'],
+  };
+  for (const [name, def] of Object.entries(KATEX_MACROS)) {
+    entries[name] =
+      typeof def === 'string' ? [BaseMethods.Macro, def] : [BaseMethods.Macro, ...def];
+  }
+  for (const name of BLOCKED_MATHTOOLS) {
+    entries[name] = refuseCommand;
+  }
+  new CommandMap('mermaid-katex-macros', entries as ConstructorParameters<typeof CommandMap>[1]);
+  Configuration.create('mermaid-katex', { handler: { macro: ['mermaid-katex-macros'] } });
+}
