@@ -269,7 +269,7 @@ ClassDef @ClassDef = CLASSDEF SPACE idString SPACE styles ;
 `class A,B name`: gives nodes a class (as `A:::name` does).
 
 ```ebnf
-Class @Class = CLASS SPACE idString SPACE idString [ SPACE ] ;
+Class @Class = CLASS SPACE idString SPACE idString ;
 ```
 
 `linkStyle 0,2 stroke:#f00`: styles links by their position in the source, from 0;

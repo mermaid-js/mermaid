@@ -329,7 +329,7 @@ Style @Style = STYLE SPACE idString SPACE styles ;
 styles every node without a class. *)
 ClassDef @ClassDef = CLASSDEF SPACE idString SPACE styles ;
 (** `class A,B name`: gives nodes a class (as `A:::name` does). *)
-Class @Class = CLASS SPACE idString SPACE idString [ SPACE ] ;
+Class @Class = CLASS SPACE idString SPACE idString ;
 (** `linkStyle 0,2 stroke:#f00`: styles links by their position in the source, from 0;
 `linkStyle default …` styles every link; `interpolate curve` sets their curve. *)
 LinkStyle @LinkStyle = LINKSTYLE SPACE ( DEFAULT | numList ) SPACE
