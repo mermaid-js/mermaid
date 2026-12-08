@@ -428,6 +428,9 @@ function loopRoom(graph: LayoutGraph, nodes: Map<string, ElkNode>, layered: bool
       'elk.portAlignment.north': 'JUSTIFIED',
       'elk.portAlignment.south': 'JUSTIFIED',
     };
+    // The network-simplex node placer throws "NEdge must have a source and target NNode
+    // specified" on a self-loop of a group with `nodeFlexibility` (mermaid-js/mermaid#8869).
+    delete n.layoutOptions['elk.layered.nodePlacement.networkSimplex.nodeFlexibility'];
   }
 }
 
