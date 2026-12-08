@@ -119,3 +119,25 @@ describe('layered: end places along a side', () => {
     });
   });
 });
+
+describe('outer tracks next to a fan of arrows', () => {
+  it.each(['LR', 'TB'] as const)('leaves a straight shaft before each head, %s', (direction) => {
+    const targets = ['B', 'C', 'D', 'E', 'F'];
+    const graph: LayoutGraph = {
+      direction,
+      routing: 'stepped',
+      headRoom: 7,
+      nodes: ['A', ...targets].map((id) => ({ id, width: 152, height: 40 })),
+      groups: [],
+      edges: targets.map((id) => ({ id, source: 'A', target: id, minLen: 1 })),
+      spacing: { node: 50, rank: 50, edge: 20 },
+    };
+    for (const route of layered(graph).edges.values()) {
+      const tip = route.points.at(-1)!;
+      const turn = route.points.at(-2)!;
+      // The redux arrow trims 13.5 px; a rounded corner takes the next 5 px.
+      const shaft = Math.hypot(tip.x - turn.x, tip.y - turn.y) - 13.5 - 5;
+      expect(shaft).toBeGreaterThanOrEqual(5);
+    }
+  });
+});
