@@ -571,7 +571,7 @@ export abstract class FlowParser<
     } else if (k === T.Str) url = this.expectStr();
     else return this.callback(id, at, this.alphaNum()[0]);
     this.tested(tb.SPACE);
-    if (this.kind() !== T.Space) {
+    if (this.kind() !== T.Space || this.isLineEndBlank()) {
       db.setLink(id, url, this.span(at));
       return;
     }
@@ -582,7 +582,7 @@ export abstract class FlowParser<
       return;
     }
     const tooltip = this.expectStr(T.LinkTarget);
-    if (this.kind() === T.Space) {
+    if (this.kind() === T.Space && !this.isLineEndBlank()) {
       this.i++;
       const target = this.raw(this.expect(T.LinkTarget));
       db.setLink(id, url, this.span(at), target);
@@ -604,7 +604,7 @@ export abstract class FlowParser<
   /** An optional ` "tooltip"` after a callback. */
   private tooltip(): string | undefined {
     this.tested(this.tb.SPACE);
-    if (this.kind() !== this.T.Space) return undefined;
+    if (this.kind() !== this.T.Space || this.isLineEndBlank()) return undefined;
     this.i++;
     return this.expectStr();
   }
@@ -625,6 +625,12 @@ export abstract class FlowParser<
     let j = this.i;
     while (this.kind(j) === this.T.Space && /^[\t ]+$/.test(this.raw(j))) j++;
     if (j > this.i && inKindSet(this.tb.LINE_END_SET, this.kind(j))) this.i = j;
+  }
+
+  /** True if the tokens from `j` onward are only spaces/tabs before a line end. */
+  private isLineEndBlank(j = this.i): boolean {
+    while (this.kind(j) === this.T.Space && /^[\t ]+$/.test(this.raw(j))) j++;
+    return inKindSet(this.tb.LINE_END_SET, this.kind(j));
   }
 
   /** One statement. Returns what v12's grammar adds to an enclosing block's list. */

@@ -39,6 +39,17 @@ describe('flowchart parse', () => {
     expect(v('B')?.linkTarget).toBe('_blank');
   });
 
+  // mermaid-js/mermaid#8732: trailing blank also broke click lines where the optional
+  // tooltip or target was absent.
+  it.each([
+    ['href with no tooltip or target', 'click B href "https://example.com" '],
+    ['href with tooltip but no target', 'click B href "https://example.com" "tip" '],
+    ['callback with no tooltip', 'click B myCallback '],
+  ])('accepts trailing space on %s', (_, clickLine) => {
+    const src = `flowchart LR\n  A --> B\n  ${clickLine}`;
+    expect(errors(src)).toEqual([]);
+  });
+
   it('does not warn STYLE_UNKNOWN_NODE for a style on a subgraph id, defined before or after', () => {
     const codes = (src: string) =>
       parse(src)
