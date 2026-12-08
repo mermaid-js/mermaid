@@ -18,10 +18,6 @@ interface Run {
   stderr: string;
 }
 
-/** Strips only Node 26's DEP0205 warning from tsx's `module.register()` loader; other warnings stay. */
-const TSX_DEP0205 =
-  /^\(node:\d+\) \[DEP0205\] DeprecationWarning:[^\n]*\n(?:\(Use `node --trace-deprecation \.\.\.`[^\n]*\n)?/gm;
-
 function cli(
   args: string[],
   stdin?: string,
@@ -31,7 +27,8 @@ function cli(
   return new Promise((done, fail) => {
     const child = spawn(
       process.execPath,
-      ['--import', 'tsx', '--conditions=mermaid-source', CLI, ...args],
+      // `--no-deprecation` silences Node 26's DEP0205 from tsx's `module.register()` loader.
+      ['--no-deprecation', '--import', 'tsx', '--conditions=mermaid-source', CLI, ...args],
       { cwd, env: { ...process.env, ...env } }
     );
     let stdout = '';
@@ -39,7 +36,7 @@ function cli(
     child.stdout.setEncoding('utf8').on('data', (c: string) => (stdout += c));
     child.stderr.setEncoding('utf8').on('data', (c: string) => (stderr += c));
     child.on('error', fail);
-    child.on('close', (code) => done({ code, stdout, stderr: stderr.replace(TSX_DEP0205, '') }));
+    child.on('close', (code) => done({ code, stdout, stderr }));
     child.stdin.end(stdin ?? '');
   });
 }

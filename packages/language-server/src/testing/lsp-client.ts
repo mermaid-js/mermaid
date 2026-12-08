@@ -33,17 +33,14 @@ const TSX = pathToFileURL(createRequire(join(ROOT, 'package.json')).resolve('tsx
  */
 export type Bin = 'source' | { readonly path: string };
 
-/** Strips only Node 26's DEP0205 warning from tsx's `module.register()` loader; other warnings stay. */
-const TSX_DEP0205 =
-  /^\(node:\d+\) \[DEP0205\] DeprecationWarning:[^\n]*\n(?:\(Use `node --trace-deprecation \.\.\.`[^\n]*\n)?/gm;
-
-const stripLoaderWarning = (s: string, bin: Bin): string =>
-  bin === 'source' ? s.replace(TSX_DEP0205, '') : s;
-
 /** The executable and its arguments for `bin`. */
 function command(bin: Bin, args: readonly string[]): [string, string[]] {
   if (typeof bin === 'object') return [bin.path, [...args]];
-  return [process.execPath, ['--import', TSX, '--conditions=mermaid-source', CLI, ...args]];
+  // `--no-deprecation` silences Node 26's DEP0205 from tsx's `module.register()` loader.
+  return [
+    process.execPath,
+    ['--no-deprecation', '--import', TSX, '--conditions=mermaid-source', CLI, ...args],
+  ];
 }
 
 export interface Client {
@@ -104,14 +101,11 @@ export function runCli(args: readonly string[], bin: Bin = 'source'): Promise<Cl
   child.stdout.setEncoding('utf8').on('data', (c: string) => (stdout += c));
   child.stderr.setEncoding('utf8').on('data', (c: string) => (stderr += c));
   child.stdin.end();
-  return new Promise((done) =>
-    child.on('close', (code) => done({ code, stdout, stderr: stripLoaderWarning(stderr, bin) }))
-  );
+  return new Promise((done) => child.on('close', (code) => done({ code, stdout, stderr })));
 }
 
 export async function startClient(options: ClientOptions = {}): Promise<Client> {
-  const bin = options.bin ?? 'source';
-  const child = spawn(...command(bin, options.args ?? ['--stdio']), {
+  const child = spawn(...command(options.bin ?? 'source', options.args ?? ['--stdio']), {
     cwd: options.cwd ?? ROOT,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
@@ -192,7 +186,7 @@ export async function startClient(options: ClientOptions = {}): Promise<Client> 
       child.stdin.end();
     },
     exited,
-    stderr: () => stripLoaderWarning(stderr, bin),
+    stderr: () => stderr,
   };
 }
 
