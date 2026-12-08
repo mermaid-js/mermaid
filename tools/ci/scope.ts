@@ -11,7 +11,7 @@
  *   snapshot, and the code that reads the corpus when a fixture changed). `docs-tests` runs
  *   the tests of the code that reads the changed docs and changesets.
  * - `code` with `tests: 'all'`: everything, as before. Every doubt ends here, and so does every
- *   push to mermaid-v13, which is what catches a test a PR wrongly left out.
+ *   push to develop, which is what catches a test a PR wrongly left out.
  *
  * Pure: the git and vitest work is in `scope-git.ts` and `scope-cli.ts`.
  */
@@ -59,12 +59,22 @@ const PACKAGE_SOURCE = /^packages\/[^/]+\/src\/.+\.ts$/;
 /** A changeset: release input, read by the release tooling and its tests and by nothing else. */
 const CHANGESET = /^\.changeset\/[^/]+\.md$/;
 
+/** A cspell dictionary word list: CI's `lint` always runs `cspell`, even on a `docs` run. */
+const CSPELL_DICTIONARY = /^\.cspell\/[^/]+\.txt$/;
+
 /**
- * A file that may sit beside package source in a `related` run: documentation or a changeset.
- * The tests that depend on one are those of the code that reads it (`readers`), which
- * `docs-tests` runs.
+ * Whether `file` counts as documentation for CI scoping: docs by the pre-push hook's rule, or a
+ * cspell dictionary word list (`.cspell/*.txt`), which `lint` always checks via `cspell`.
  */
-export const isCompanion = (file: string): boolean => isDocsPath(file) || CHANGESET.test(file);
+export const isCiDocsPath = (file: string): boolean =>
+  isDocsPath(file) || CSPELL_DICTIONARY.test(file);
+
+/**
+ * A file that may sit beside package source in a `related` run: documentation, a cspell
+ * dictionary word list, or a changeset. The tests that depend on one are those of the code that
+ * reads it (`readers`), which `docs-tests` runs.
+ */
+export const isCompanion = (file: string): boolean => isCiDocsPath(file) || CHANGESET.test(file);
 
 /** Whether `file` is a changeset. */
 export const isChangeset = (file: string): boolean => CHANGESET.test(file);
@@ -203,7 +213,7 @@ export function ciScope(input: {
   const { event, files, readers, data } = input;
   if (!DIFFED_EVENTS.includes(event)) return code(`a ${event} run checks everything`);
   if (files === undefined || files.length === 0) return code('the changed files are not known');
-  const notDocs = files.find((file) => !isDocsPath(file));
+  const notDocs = files.find((file) => !isCiDocsPath(file));
   if (notDocs !== undefined) {
     return { ...code(`not documentation: ${notDocs}`), ...testsFor(event, files, readers, data) };
   }

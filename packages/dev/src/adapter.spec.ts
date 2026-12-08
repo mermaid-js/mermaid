@@ -56,6 +56,57 @@ describe('renderDiagram (the page adapter)', () => {
     expect(tala.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
+  it('lays out layout: tidy-tree with @mermaid-js/layout-tidy-tree on flowchart and mindmap (D888)', async () => {
+    const flow = 'flowchart TB\n  A --> B\n  A --> C\n  B --> D\n  B --> E\n  C --> F';
+    const tidyFlow = await renderDiagram(`---\nconfig:\n  layout: tidy-tree\n---\n${flow}`);
+    expect(tidyFlow.warnings).toEqual([]);
+    expect(tidyFlow.svg).not.toEqual((await renderDiagram(flow)).svg);
+
+    const mind = [
+      'mindmap',
+      '  root((Root))',
+      '    A',
+      '      A1',
+      '        A1a',
+      '        A1b',
+      '        A1c',
+      '    B',
+      '      B1',
+      '    C',
+      '      C1',
+      '        C1a',
+      '        C1b',
+      '        C1c',
+      '    D',
+      '      D1',
+    ].join('\n');
+    const tidyMind = await renderDiagram(`---\nconfig:\n  layout: tidy-tree\n---\n${mind}`);
+    const defaultMind = await renderDiagram(mind);
+    const coseMind = await renderDiagram(`---\nconfig:\n  layout: cose-bilkent\n---\n${mind}`);
+    expect(tidyMind.warnings).toEqual([]);
+    expect(defaultMind.warnings).toEqual([]);
+    expect(coseMind.warnings).toEqual([]);
+    expect(tidyMind.svg).not.toEqual(defaultMind.svg);
+    expect(coseMind.svg).toEqual(defaultMind.svg);
+  });
+
+  it.each([
+    'baseline/layout/tidy-tree-alias.mmd',
+    'pr-check/1-tidy-tree-should-render-a-simple-mindmap-without-children.mmd',
+    'pr-check/2-tidy-tree-should-render-a-simple-mindmap.mmd',
+    'pr-check/3-tidy-tree-should-render-a-mindmap-with-different-shapes.mmd',
+    'pr-check/4-tidy-tree-should-render-a-mindmap-with-children.mmd',
+    'pr-check/5-tidy-tree-should-keep-root-edges-connected-to-a-rectangular-root-issue-7572.mmd',
+  ])('renders existing tidy-tree mindmap fixture %s with zero warnings (D888)', async (path) => {
+    const source = readFileSync(
+      new URL(`../../../e2e/diagrams/mindmap/${path}`, import.meta.url),
+      'utf8'
+    );
+    const { svg, warnings } = await renderDiagram(source);
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('aria-roledescription="mindmap"');
+  });
+
   // The corpus's icon shapes (I4 #326), with the pages' static packs (`icon-packs.ts`).
   it.each([
     ['pr-check/5-icon-shape-bundled.mmd', 1],

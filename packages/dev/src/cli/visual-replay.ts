@@ -1,7 +1,7 @@
 /**
  * `pnpm --filter @mermaid-js/dev visual:replay [count]`: what the visual job's path rules
  * (`visual-scope.ts`) would have decided for the last `count` (default 200) PRs merged into
- * mermaid-v13. The retro on running too much (D632): a rising share of `full` means a rule is
+ * develop since v13 became develop (D885; the PRs before were v12's). The retro on running too much (D632): a rising share of `full` means a rule is
  * too wide. `compare` PRs photograph only what they change, which this cannot tell from the
  * file list. Needs `gh`, logged in.
  */
@@ -10,6 +10,8 @@ import { replayPaths } from '../visual-scope.ts';
 
 /** GitHub lists at most this many files of a PR; a longer list is cut and may hide a rule's match. */
 const FILE_LIST_LIMIT = 100;
+/** v13 became develop on this day (#9051, D885); PRs merged into develop before it are v12's. */
+const V13_MERGED = 'merged:>=2026-12-04';
 
 const count = process.argv[2] ?? '200';
 const repo = process.env.GITHUB_REPOSITORY ?? 'mermaid-js/mermaid';
@@ -23,7 +25,9 @@ const listed = execFileSync(
     '--state',
     'merged',
     '--base',
-    'mermaid-v13',
+    'develop',
+    '--search',
+    V13_MERGED,
     '--limit',
     count,
     '--json',
@@ -40,7 +44,7 @@ const cut = prs.filter((files) => files.length >= FILE_LIST_LIMIT).length;
 
 process.stdout.write(
   [
-    `The last ${replay.total} PRs merged into mermaid-v13, by the path rules alone:`,
+    `The last ${replay.total} PRs merged into develop since v13, by the path rules alone:`,
     `  full     ${share(replay.full)}   every fixture photographed`,
     `  compare  ${share(replay.compare)}   only the fixtures the PR renders differently`,
     `  skip     ${share(replay.skip)}   nothing photographed`,

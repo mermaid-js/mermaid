@@ -498,6 +498,19 @@ describe('layout engines (R-LAYOUT-2)', () => {
     expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['ELK_NOT_INSTALLED']);
   });
 
+  it('draws tidy-tree with layered and one TIDY_TREE_NOT_INSTALLED warning without the plugin (D888)', async () => {
+    const plain = await render('l', FLOW);
+    const text = `---\nconfig:\n  layout: tidy-tree\n---\n${FLOW}`;
+    const r = await render('l', text);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]!.code).toBe('TIDY_TREE_NOT_INSTALLED');
+    expect(r.warnings[0]!.message).toContain('@mermaid-js/layout-tidy-tree');
+    expect(r.warnings[0]!.message).toContain('"tidy-tree"');
+    expect(r.warnings[0]!.message).toContain('layered');
+    expect(r.width).toBe(plain.width);
+    expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['TIDY_TREE_NOT_INSTALLED']);
+  });
+
   // D174: `@{ algorithm }` reaches the engine (LayoutGroup.algorithm) but is not applied yet.
   const GROUPS =
     'flowchart TD\n  subgraph g1\n    a --> b\n  end\n  subgraph g2\n    c --> d\n  end\n  g1@{ algorithm: elk.box }\n  g2@{ algorithm: elk.rectpacking }\n';

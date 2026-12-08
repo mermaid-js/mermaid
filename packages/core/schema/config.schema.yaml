@@ -852,16 +852,18 @@ properties:
 
       Defaults to `layered`, the layout engine built into core (DESIGN §6.1);
       mindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's
-      `cose-bilkent` and `tidy-tree` to it.
+      `cose-bilkent` to it.
       The v12 name `dagre` is still accepted and maps to `layered`. `elk` and
       `elk.<algorithm>` need an ELK layout plugin; without one they draw with
-      the diagram's default engine and warn `ELK_NOT_INSTALLED`. Text output
+      the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
+      needs a tidy-tree layout plugin; without one it draws with the diagram's
+      default engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output
       (`format: 'ascii'`) always uses `layered`.
     default: 'layered'
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` and `tidy-tree` to it silently (D282), honours `layered`, `dagre` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
+      reason: "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
   lineHops:
     description: |
       Draws edge crossings as small arcs ("hops") or breaks in the line, so it
@@ -2609,10 +2611,11 @@ $defs:
           since: 13.0.0
           reason: >-
             Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay
-            out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` and `tidy-tree`
-            map to `tree` silently (D282); `layered`, `dagre` and an installed `elk.*` are honoured;
-            an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN` or
-            `ELK_NOT_INSTALLED`.
+            out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree`
+            silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree`
+            (`@mermaid-js/layout-tidy-tree`, D888) and an installed `elk.*` are honoured; an unknown
+            or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED` or
+            `TIDY_TREE_NOT_INSTALLED`.
       useMaxWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useMaxWidth'
         x-mermaid:
@@ -2676,8 +2679,8 @@ $defs:
           since: 13.0.0
           reason: >-
             v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout`
-            or the top-level `layout` chooses another engine, and `cose-bilkent` and `tidy-tree`
-            there map to `tree`.
+            or the top-level `layout` chooses another engine (`cose-bilkent` maps to `tree`, and
+            `tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered, D888).
           replacement: '`mindmap.layout` or `layout`'
 
   IshikawaDiagramConfig:

@@ -266,6 +266,13 @@ export interface LayoutGraph {
    * `align row|column`). Only `compass` reads it.
    */
   align?: readonly { axis: 'row' | 'column'; members: readonly string[] }[];
+  /**
+   * Hint that a diagram's natural tree layout splits top-level branches across both sides of a
+   * central root (for example, a mindmap). Tree engines that support both directional and
+   * two-sided layouts may honour it when no explicit orientation is configured; all other engines
+   * ignore it.
+   */
+  readonly twoSided?: boolean;
 }
 
 export interface LayoutModelNode {
