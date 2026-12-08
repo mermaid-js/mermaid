@@ -135,9 +135,9 @@ const skipBuildInput = (name: string): boolean =>
 
 /**
  * Builds the workspace packages among `sources` (`pnpm --filter … run build`), unless the
- * same sources were already built in this checkout.
+ * same sources were already built in this checkout. The caller holds the `build` lock.
  */
-export function buildWorkspace(sources: readonly PackageSource[]): void {
+function buildWorkspace(sources: readonly PackageSource[]): void {
   const workspace = sources.filter((s) => s.workspace);
   if (workspace.length === 0) return;
   const stamp = sha256(
@@ -147,15 +147,12 @@ export function buildWorkspace(sources: readonly PackageSource[]): void {
   const built = (): boolean =>
     existsSync(marker) && workspace.every((s) => existsSync(join(s.dir, 'dist')));
   if (built()) return;
-  withLock('build', () => {
-    if (built()) return;
-    execFileSync('pnpm', [...workspace.flatMap((s) => ['--filter', s.name]), 'run', 'build'], {
-      cwd: REPO_ROOT,
-      stdio: 'pipe',
-    });
-    mkdirSync(join(cacheRoot(), 'builds'), { recursive: true });
-    writeFileSync(marker, '');
+  execFileSync('pnpm', [...workspace.flatMap((s) => ['--filter', s.name]), 'run', 'build'], {
+    cwd: REPO_ROOT,
+    stdio: 'pipe',
   });
+  mkdirSync(join(cacheRoot(), 'builds'), { recursive: true });
+  writeFileSync(marker, '');
 }
 
 const tgzName = (m: Manifest): string =>
@@ -258,7 +255,10 @@ const skipPackInput = (name: string): boolean => name === 'node_modules';
 export function packPackages(names: readonly string[], opts: PackOptions = {}): PackedPackage[] {
   const all = packageSources();
   const sources = packClosure(names, all);
-  buildWorkspace(sources);
   const versions = [...all.values()].map((s) => `${s.name}@${s.manifest.version}`).join(',');
-  return sources.map((s) => packCached(s, opts.edit?.[s.name], versions));
+  // One lock for building and packing: another worker's build rewrites `dist/` in place.
+  return withLock('build', () => {
+    buildWorkspace(sources);
+    return sources.map((s) => packCached(s, opts.edit?.[s.name], versions));
+  });
 }

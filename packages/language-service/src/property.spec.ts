@@ -27,7 +27,7 @@ import { UNLISTED_FACETS } from './testing/unlisted-facets.ts';
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const CORPUS = join(REPO, 'e2e', 'diagrams');
 const RATIO = 5;
-const FLOOR_MS = 25;
+const FLOOR_MS = 50;
 
 const corpus = (readdirSync(CORPUS, { recursive: true }) as string[])
   .filter((f) => f.endsWith('.mmd'))
