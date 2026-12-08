@@ -22,7 +22,7 @@ export default {
       code: `railroad-ebnf-beta
     title Semantic Version
 
-    version = core ( "-" prerelease )? ( "+" build )? ;
+    version = core [ "-" prerelease ] [ "+" build ] ;
     core = number "." number "." number ;
     prerelease = identifier ( "." identifier )* ;
     build = identifier ( "." identifier )* ;

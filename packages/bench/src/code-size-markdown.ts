@@ -21,6 +21,7 @@ const ORDER: readonly string[] = [
   'ascii',
   'theme-config',
   'plugins',
+  'examples',
   UNCLASSIFIED,
   'tooling',
 ] satisfies readonly (CategoryId | typeof UNCLASSIFIED)[];
