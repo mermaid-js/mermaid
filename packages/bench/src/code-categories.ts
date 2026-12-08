@@ -40,7 +40,7 @@ const re = (...parts: string[]) => new RegExp(parts.join(''));
 export const CATEGORIES: readonly Category[] = [
   {
     id: 'tooling',
-    label: 'Tooling & examples (bench, conformance, dev, examples); not in the spec #813 total',
+    label: 'Private tooling (bench, conformance, dev); not in the spec #813 total',
     short: 'Tooling',
     match: [/^packages\/(bench|conformance|dev|examples)\/src\//],
   },
