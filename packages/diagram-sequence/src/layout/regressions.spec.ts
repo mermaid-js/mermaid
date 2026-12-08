@@ -436,6 +436,37 @@ describe('sequence layout, review regressions', () => {
       }
     }
   });
+
+  it('starts the first frame, note or message below every name in the top row (mermaid-js/mermaid-v13#1680)', () => {
+    // Under v12 classic geometry a symbol's name hangs below its box, which `sequence.height`
+    // sizes: below 77 px the first row's content covered a stick figure's name.
+    const firsts: [string, SequenceStatement][] = [
+      ['frame', frag('alt', ['first case', [msg('S', 'B', 'place an order')]])],
+      ['note', note('over', ['S'], 'a note')],
+      ['message', msg('S', 'B', 'place an order')],
+    ];
+    for (const kind of ['actor', 'boundary', 'control', 'entity', 'database'] as const)
+      for (const height of [30, 50, 65])
+        for (const [what, first] of firsts) {
+          const tag = `${kind}, height ${height}, ${what}`;
+          const l = lay(
+            model([p('S', kind, { label: 'Alice (customer account)' }), p('B')], [first]),
+            false,
+            { height },
+            [],
+            { classic: true }
+          );
+          const names = Math.max(
+            ...l.participants.map((q) => q.top + q.labelY + q.label.height / 2)
+          );
+          const top = Math.min(
+            ...l.fragments.map((f) => f.y),
+            ...l.notes.map((n) => n.y),
+            ...l.messages.flatMap((s) => (s.label ? [s.label.y] : []))
+          );
+          expect(top, tag).toBeGreaterThanOrEqual(names);
+        }
+  });
 });
 
 describe('sequence layout, config fuzz', () => {
