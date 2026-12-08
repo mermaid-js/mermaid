@@ -172,6 +172,37 @@ describe('@mermaid-js/plugin-math', () => {
     expect(r.text).toContain('$$x^2$$');
     expect(thrown(() => m.renderSync(FLOW))).toBeInstanceOf(NotLoadedError);
   });
+
+  it('renders \\fcolorbox, \\cancelto and KaTeX commands/environments with zero warnings (#1683, #1684)', async () => {
+    const m = await api(await freshMath());
+    const diagram = [
+      'flowchart LR',
+      '  A["$$\\fcolorbox{red}{yellow}{x} + 1$$"]',
+      '  B["$$\\cancelto{0}{x} + 1$$"]',
+      '  C["$$\\bm{x} \\xRightarrow{f} y$$"]',
+      '  D["$$\\emph{note} \\coloneqq 1$$"]',
+      '  E["$$\\begin{dcases} a & b \\\\ c & d \\end{dcases}$$"]',
+    ].join('\n');
+    const r = await m.render('m', diagram);
+    expect(codes(r)).toEqual([]);
+    expect(r.svg).not.toContain('$$');
+    expect(() => assertInert(r.svg, { themeStyle: r.svg.includes('<style>') })).not.toThrow();
+  });
+
+  it('keeps written \\\\ verbatim inside $$…$$ across diagram types (D890, #1682)', async () => {
+    const m = await api(await freshMath());
+    const twoRows = await m.render(
+      'a',
+      'flowchart LR\n  A["$$\\begin{matrix} a \\\\ b \\end{matrix}$$"]'
+    );
+    const threeRows = await m.render(
+      'b',
+      'flowchart LR\n  B["$$\\begin{matrix} a \\\\\\\\ b \\end{matrix}$$"]'
+    );
+    expect(codes(twoRows)).toEqual([]);
+    expect(codes(threeRows)).toEqual([]);
+    expect(threeRows.height).toBeGreaterThan(twoRows.height);
+  });
 });
 
 const DIAGRAMS = fileURLToPath(new URL('../../../e2e/diagrams/', import.meta.url));
