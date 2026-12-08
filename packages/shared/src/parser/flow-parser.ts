@@ -617,13 +617,14 @@ export abstract class FlowParser<
   }
 
   /**
-   * Skips blanks that end a `class` or `click` line. v12 lexed them as SPACE, which neither
-   * statement takes before its line end, so it failed on the line.
+   * Skips spaces and tabs that end a `class` or `click` line. v12 lexed them as SPACE, which
+   * neither statement takes before its line end, so it failed on the line. Other blanks
+   * (U+2028, U+2029) still fail there, as they do in v12.
    */
   private lineEndBlank(): void {
-    if (this.kind() === this.T.Space && inKindSet(this.tb.LINE_END_SET, this.kind(this.i + 1))) {
-      this.i++;
-    }
+    let j = this.i;
+    while (this.kind(j) === this.T.Space && /^[\t ]+$/.test(this.raw(j))) j++;
+    if (j > this.i && inKindSet(this.tb.LINE_END_SET, this.kind(j))) this.i = j;
   }
 
   /** One statement. Returns what v12's grammar adds to an enclosing block's list. */
