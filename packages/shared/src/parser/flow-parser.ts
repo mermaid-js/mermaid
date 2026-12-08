@@ -571,7 +571,7 @@ export abstract class FlowParser<
     } else if (k === T.Str) url = this.expectStr();
     else return this.callback(id, at, this.alphaNum()[0]);
     this.tested(tb.SPACE);
-    if (this.kind() !== T.Space || this.isLineEndBlank()) {
+    if (this.kind() !== T.Space) {
       db.setLink(id, url, this.span(at));
       return;
     }
@@ -579,6 +579,10 @@ export abstract class FlowParser<
     this.tested(tb.LINK_TARGET_OR_TOOLTIP);
     if (this.kind() === T.LinkTarget) {
       db.setLink(id, url, this.span(at), this.raw(this.i++));
+      return;
+    }
+    if (this.isLineEndBlank()) {
+      db.setLink(id, url, this.span(at));
       return;
     }
     const tooltip = this.expectStr(T.LinkTarget);
