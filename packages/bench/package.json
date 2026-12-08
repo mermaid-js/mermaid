@@ -57,7 +57,7 @@
     "@mermaid-js/language-service": "workspace:^",
     "@mermaid-js/layout-tala": "workspace:^",
     "@playwright/test": "^1.62.1",
-    "@types/node": "^22.19.21",
+    "@types/node": "^22.20.7",
     "esbuild": "^0.25.12",
     "js-yaml": "^4.3.2",
     "mermaid": "workspace:*",

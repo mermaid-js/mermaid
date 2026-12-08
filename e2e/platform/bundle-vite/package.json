@@ -10,11 +10,11 @@
   "dependencies": {
     "@mermaid-js/core": "13.0.0-alpha.0",
     "@mermaid-js/plugin-interactions": "13.0.0-alpha.0",
-    "mermaid": "13.0.0-alpha.0",
+    "mermaid": "13.0.0-beta.5",
     "mermaid-fixture-diagram": "1.0.0",
     "mermaid-fixture-extension": "1.0.0"
   },
   "devDependencies": {
-    "vite": "8.3.4"
+    "vite": "8.3.8"
   }
 }

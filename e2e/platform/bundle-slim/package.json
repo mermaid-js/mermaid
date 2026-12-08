@@ -10,15 +10,15 @@
   "dependencies": {
     "@mermaid-js/core": "13.0.0-alpha.0",
     "@mermaid-js/shared": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-class": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-er": "13.0.0-alpha.0",
+    "@mermaid-js/diagram-class": "13.0.0-alpha.1",
+    "@mermaid-js/diagram-er": "13.0.0-alpha.1",
     "@mermaid-js/diagram-flowchart": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-journey": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-pie": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-sequence": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-state": "13.0.0-alpha.0",
-    "@mermaid-js/diagram-timeline": "13.0.0-alpha.0",
-    "mermaid": "13.0.0-alpha.0"
+    "@mermaid-js/diagram-journey": "13.0.0-alpha.1",
+    "@mermaid-js/diagram-pie": "13.0.0-alpha.1",
+    "@mermaid-js/diagram-sequence": "13.0.0-alpha.1",
+    "@mermaid-js/diagram-state": "13.0.0-alpha.1",
+    "@mermaid-js/diagram-timeline": "13.0.0-alpha.1",
+    "mermaid": "13.0.0-beta.5"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

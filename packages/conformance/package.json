@@ -72,16 +72,16 @@
     "@mermaid-js/shared": "workspace:^",
     "@types/js-yaml": "^4.0.9",
     "@upsetjs/venn.js": "2.0.0",
-    "d3": "7.9.0",
-    "d3-format": "3.1.2",
-    "d3-hierarchy": "3.1.2",
+    "d3": "7.9.2",
+    "d3-format": "3.1.3",
+    "d3-hierarchy": "3.1.3",
     "d3-sankey": "0.12.3",
     "entities": "8.1.0",
     "js-yaml": "^4.3.2",
     "khroma": "2.1.0",
     "mermaid": "workspace:*",
     "mermaid-parser-v12": "npm:@mermaid-js/parser@2.0.1",
-    "mermaid-v12": "npm:mermaid@12.4.0",
+    "mermaid-v12": "npm:mermaid@12.4.1",
     "saxes": "^6.0.0"
   }
 }
