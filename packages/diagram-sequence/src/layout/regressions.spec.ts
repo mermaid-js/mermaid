@@ -467,6 +467,24 @@ describe('sequence layout, review regressions', () => {
           expect(top, tag).toBeGreaterThanOrEqual(names);
         }
   });
+
+  it('makes no room for the name of a hidden or created participant in the top row (mermaid-js/mermaid#9102 review)', () => {
+    const first = () => frag('alt', ['first case', [msg('B', 'C', 'go')]]);
+    const top = (m: SequenceModel, sequence: Record<string, unknown> = {}): number =>
+      lay(m, false, { height: 50, ...sequence }, [], { classic: true }).fragments[0]!.y;
+    const alice = { label: 'Alice (customer account)' };
+    const without = top(model([p('B'), p('C')], [first()]));
+    const hidden = top(model([p('S', 'actor', alice), p('B'), p('C')], [first()]), {
+      hideUnusedParticipants: true,
+    });
+    const created = top(
+      model(
+        [p('B'), p('C'), p('K', 'actor', { ...alice, createdBy: 'm:B>K#create' })],
+        [first(), msg('B', 'K', 'make', 'solid', { ast: 'm:B>K#create' })]
+      )
+    );
+    expect({ hidden, created }).toEqual({ hidden: without, created: without });
+  });
 });
 
 describe('sequence layout, config fuzz', () => {
