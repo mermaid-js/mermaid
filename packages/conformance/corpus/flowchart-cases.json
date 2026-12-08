@@ -164,5 +164,27 @@
   {
     "id": "flowchart-cases/swimlane, blank before shape data: line break",
     "source": "swimlane-beta TB\n      D\n@{ shape: rounded }"
+  },
+  {
+    "id": "flowchart-cases/shape data quotes: escaped quote before a brace",
+    "note": "In a YAML double-quoted value `\\\"` is a quote, so the `}` after it does not close `@{`. v12 ended the value at that quote.",
+    "source": "flowchart LR\n  a@{ label: \"a \\\"x={y}\\\" b\" }\n  a --> b"
+  },
+  {
+    "id": "flowchart-cases/shape data quotes: even backslash run",
+    "source": "flowchart LR\n  a@{ label: \"a \\\\\" }\n  a --> b"
+  },
+  {
+    "id": "flowchart-cases/shape data quotes: in a plain value",
+    "note": "A `\"` that opens no YAML double-quoted value keeps v12's reading.",
+    "source": "flowchart LR\n  a@{ label: x\\\"y\\\"z }\n  a --> b"
+  },
+  {
+    "id": "flowchart-cases/shape data quotes: in a single-quoted value",
+    "source": "flowchart LR\n  a@{ label: 'a \"b\\\" c', shape: rect }\n  b@{ label: \"d\" }\n  a --> b"
+  },
+  {
+    "id": "flowchart-cases/shape data quotes: in a block scalar",
+    "source": "flowchart LR\n  a@{ label: |\n    say \\\"hi\\\" }\n  a --> b"
   }
 ]

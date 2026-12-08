@@ -3,7 +3,9 @@
  * gate corpus the lexer gate lexes for its exclusions (`lexer-parity.spec.ts`), and the grammar
  * lexer's corpus.
  */
+import { agentflowTokens, AgentflowTokenKind } from '@mermaid-js/diagram-agentflow';
 import type { TokensCapture } from '../capture/tokens-sources.ts';
+import { escapedQuoteSource } from '../escaped-quote.ts';
 import {
   agentflowCases,
   agentflowCorpus,
@@ -24,15 +26,21 @@ export function cutHeaderComments(source: string): string {
   return head.replace(/%%(?!\{)[^\r\n]*/g, '%%') + rest;
 }
 
+/** `source` with the escaped quotes of its quoted shape-data values written `'`. */
+export const agentflowEscapedQuoteSource = (source: string): string =>
+  escapedQuoteSource(source, agentflowTokens(source), AgentflowTokenKind.ShapeData);
+
 export const tokensCapture: TokensCapture = {
   async sources() {
     const gate = await agentflowGateCorpus();
+    const grammar = [...(await agentflowCorpus()), ...agentflowCases()].map((item) => item.source);
     return [
       ...gate.map((item) => percentAsBang(item.source)),
       ...gate
         .filter((item) => HEADER_COMMENT_CASE.test(item.id))
         .map((item) => cutHeaderComments(item.source)),
-      ...[...(await agentflowCorpus()), ...agentflowCases()].map((item) => item.source),
+      ...grammar,
+      ...[...gate.map((item) => item.source), ...grammar].map(agentflowEscapedQuoteSource),
     ];
   },
 };

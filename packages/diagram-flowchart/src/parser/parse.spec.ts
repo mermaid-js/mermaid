@@ -49,6 +49,22 @@ describe('flowchart parse', () => {
     expect(vertex).toMatchObject({ text: read, labelType });
   });
 
+  it('reads `\\"` in a double-quoted shape-data string as an escaped quote, even beside a brace', () => {
+    const label = (value: string) => {
+      const r = parse(`flowchart LR\n  a@{ label: ${value} }\n  a --> b`);
+      return {
+        errors: r.diagnostics.filter((d) => d.severity === 'error'),
+        text: r.model.vertices[0]?.text,
+      };
+    };
+    expect(label('"a \\"x={y}\\" b"')).toEqual({ errors: [], text: 'a "x={y}" b' });
+    // An even run of backslashes leaves the quote closing.
+    expect(label('"a \\\\"')).toEqual({ errors: [], text: 'a \\' });
+    // A long run is counted without recursion.
+    const run = '\\'.repeat(20_000);
+    expect(label(`"${run}"`)).toEqual({ errors: [], text: run.slice(10_000) });
+  });
+
   it('puts click callbacks on the Click statement of the AST, not links (DESIGN §12.3)', () => {
     const r = parse(
       'flowchart LR\n  A --> B\n  click A callback "tip"\n  click B call go("x", 2)\n  click A "https://x.example"\n'

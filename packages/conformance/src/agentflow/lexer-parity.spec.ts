@@ -6,7 +6,13 @@ import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { CapturedJisonLexer, JisonToken } from '../capture/lexers.ts';
 import { agentflowGateCorpus, AGENTFLOW_VARIANTS, HEADER_COMMENT_CASE } from './corpus.ts';
-import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.ts';
+import { escapedQuotesAsApostrophes } from '../escaped-quote.ts';
+import {
+  agentflowEscapedQuoteSource,
+  cutHeaderComments,
+  LONE_PERCENT,
+  percentAsBang,
+} from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, #544): the v13 agentflow lexer emits the same terminals,
@@ -42,6 +48,9 @@ import { cutHeaderComments, LONE_PERCENT, percentAsBang } from './lexer-capture.
  *   it reads `%`, but the label ones), and the cases holding one are listed.
  * - D691: a comment before the header that 12.2.0 read as a `direction` or a link id. Each such
  *   source must match v12's stream for the same source with the text of those comments cut.
+ * - `\"` in a YAML double-quoted shape-data value, an escaped quote to v13 where v12 ended the
+ *   value (a deliberate divergence, `escaped-quote.ts`). Each such source must match v12's
+ *   stream for the same source with those quotes written `'`.
  */
 const MERGED = new Set(['TEXT', 'EDGE_TEXT', 'STR', 'MD_STR']);
 const VARIANT = new RegExp(` \\((?:${AGENTFLOW_VARIANTS.map(([s]) => s).join('|')})\\)$`);
@@ -139,6 +148,20 @@ async function headerComment(
   );
 }
 
+/** v12's stream, with the escaped quotes written `'`, is v13's with them written `'`. */
+async function escapedQuote(
+  oracle: CapturedJisonLexer,
+  source: string,
+  actual: JisonToken[]
+): Promise<boolean> {
+  const swapped = agentflowEscapedQuoteSource(source);
+  if (swapped === source) return false;
+  const read = actual.map(
+    ([n, i]): JisonToken => [n, n === 'SHAPE_DATA' ? escapedQuotesAsApostrophes(i) : i]
+  );
+  return JSON.stringify(await v12Tokens(oracle, swapped)) === JSON.stringify(read);
+}
+
 describe('agentflow lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the corpus, the cases and their variants', async () => {
     const oracle = capturedJisonLexer('agentflow');
@@ -147,6 +170,7 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     const skipped: string[] = [];
     const percent: string[] = [];
     const headerComments: string[] = [];
+    const escaped: string[] = [];
     let compared = 0;
     let e2e = 0;
     let specs = 0;
@@ -173,6 +197,10 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
         headerComments.push(item.id);
         continue;
       }
+      if (await escapedQuote(oracle, item.source, actual)) {
+        escaped.push(item.id);
+        continue;
+      }
       let at = 0;
       while (JSON.stringify(expected[at]) === JSON.stringify(actual[at])) at++;
       diffs.push({
@@ -192,7 +220,7 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     ).toEqual([]);
     // Every e2e fixture, every harvested spec and syntax-page string and every case but one
     // reaches the lexer.
-    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 284 });
+    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 286 });
     // D463: the cases with a lone `%` in a text or trapezoid label, in each variant that keeps
     // it; a lone `%` elsewhere (ellipse and edge text, ids, strings, shape data) and `%%` in a
     // label lex as in v12.
@@ -204,6 +232,11 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     expect(percent).toHaveLength(58);
     // D691: the three cases, each in itself and the variants that change it.
     expect(headerComments).toHaveLength(27);
+    // The escaped-quote case, in itself and each variant.
+    expect(new Set(escaped.map((id) => id.replace(VARIANT, '')))).toEqual(
+      new Set(['agentflow-cases/shape data quotes: escaped quote before a brace'])
+    );
+    expect(escaped).toHaveLength(11);
     // The only source v12 does not lex: `agentflow-betax`, no agentflow to v12's detector
     // (`^\s*agentflow(?:-beta)?(?=\s|;|$)`), in each variant that changes it but `commented`,
     // which cuts it after `agentflow`, a header v12 and v13 both lex.

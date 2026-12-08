@@ -4,8 +4,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { flowchartTokens, FlowTokenKind } from '@mermaid-js/diagram-flowchart';
 import type { TokensCapture } from '../capture/tokens-sources.ts';
 import { corpusFromDir, isEmbeddedFixture, REPO_ROOT } from '../corpus.ts';
+import { escapedQuoteSource } from '../escaped-quote.ts';
 import type { CorpusItem } from '../types.ts';
 import { flowchartCorpus } from './grammar/corpus.ts';
 
@@ -41,8 +43,15 @@ function commented(src: string): string {
   return head + (lines.length > 2 ? lines.join('\n' + '  %% c\n'.repeat(9)) : split);
 }
 
+/** `source` with the escaped quotes of its quoted shape-data values written `'`. */
+export const flowchartEscapedQuoteSource = (source: string): string =>
+  escapedQuoteSource(source, flowchartTokens(source), FlowTokenKind.ShapeData);
+
 export const tokensCapture: TokensCapture = {
   async sources() {
-    return [...(await flowchartLexerCorpus()), ...(await flowchartCorpus())].map((i) => i.source);
+    const sources = [...(await flowchartLexerCorpus()), ...(await flowchartCorpus())].map(
+      (i) => i.source
+    );
+    return [...sources, ...sources.map(flowchartEscapedQuoteSource)];
   },
 };

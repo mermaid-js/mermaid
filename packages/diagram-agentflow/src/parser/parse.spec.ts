@@ -455,6 +455,16 @@ describe('agentflow silent drops (D464)', () => {
   });
 });
 
+describe('shape data', () => {
+  it('reads `\\"` in a double-quoted value as an escaped quote, even beside a brace', () => {
+    const r = parse(af('a@{ instruction: "quoted \\"D={P}\\" brace" }', 'a --> b'));
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(semanticModel(r.model).vertices[0]?.metadata).toEqual({
+      instruction: 'quoted "D={P}" brace',
+    });
+  });
+});
+
 describe('semanticModel (D465)', () => {
   it('is v12 getSemanticModel(), and leaves the model as it is', () => {
     const { model } = parse(

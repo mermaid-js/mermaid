@@ -3,9 +3,10 @@ import { flowchartTokens, FlowTokenKind } from '@mermaid-js/diagram-flowchart';
 import { JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
-import type { JisonToken } from '../capture/lexers.ts';
+import type { CapturedJisonLexer, JisonToken } from '../capture/lexers.ts';
+import { escapedQuotesAsApostrophes } from '../escaped-quote.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
-import { flowchartLexerCorpus } from './lexer-capture.ts';
+import { flowchartEscapedQuoteSource, flowchartLexerCorpus } from './lexer-capture.ts';
 
 /**
  * Lexer-parity gate (notes/07): the v13 flowchart lexer emits the same terminals, with the same
@@ -27,6 +28,10 @@ import { flowchartLexerCorpus } from './lexer-capture.ts';
  * comments and directives as trivia; both are left out. After a lexical error jison stops, so
  * both streams are cut at the first `INVALID` (the oracle's `LEXICAL_ERROR`; flowchart's jison
  * has no `INVALID` terminal).
+ *
+ * Exclusion, listed and pinned below: v13 reads `\"` in a YAML double-quoted shape-data value
+ * as an escaped quote, where v12 ended the value (a deliberate divergence, `escaped-quote.ts`).
+ * Each such source must match v12's stream for the same source with those quotes written `'`.
  */
 const MERGED = new Set(['TEXT', 'EDGE_TEXT', 'STR', 'MD_STR']);
 
@@ -73,24 +78,49 @@ function cutEntityError(tokens: JisonToken[]): JisonToken[] {
   return i < 0 ? tokens : [...tokens.slice(0, i), ['INVALID', '']];
 }
 
+/** v12's tokens for `source`, normalised and decoded as the gate compares them. */
+async function v12Tokens(
+  oracle: CapturedJisonLexer,
+  source: string
+): Promise<JisonToken[] | undefined> {
+  const v12 = (await oracle.tokens(source))?.map(
+    ([n, i]): JisonToken => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
+  );
+  // Merged first: a placeholder split over per-character tokens decodes only when whole.
+  return v12 && normalise(cutEntityError(v12)).map(([n, i]): JisonToken => [n, v12TokenText(i)]);
+}
+
+/** v12's stream, with the escaped quotes written `'`, is v13's with them written `'`. */
+async function escapedQuote(
+  oracle: CapturedJisonLexer,
+  source: string,
+  actual: JisonToken[]
+): Promise<boolean> {
+  const swapped = flowchartEscapedQuoteSource(source);
+  if (swapped === source) return false;
+  const read = actual.map(
+    ([n, i]): JisonToken => [n, n === 'SHAPE_DATA' ? escapedQuotesAsApostrophes(i) : i]
+  );
+  return JSON.stringify(await v12Tokens(oracle, swapped)) === JSON.stringify(read);
+}
+
 describe('flowchart lexer parity with mermaid@12 (jison)', () => {
   it('emits the same tokens over the e2e fixtures and the v12 spec strings', async () => {
     const oracle = capturedJisonLexer('flowchart');
     const items = await flowchartLexerCorpus();
     const diffs: { id: string; at: number; v12: JisonToken[]; v13: JisonToken[] }[] = [];
+    const escaped: string[] = [];
     let compared = 0;
     for (const item of items) {
-      const v12 = (await oracle.tokens(item.source))?.map(
-        ([n, i]): JisonToken => [n === LEXICAL_ERROR ? 'INVALID' : n, i]
-      );
-      if (!v12) continue;
+      const expected = await v12Tokens(oracle, item.source);
+      if (!expected) continue;
       compared++;
-      // Merged first: a placeholder split over per-character tokens decodes only when whole.
-      const expected = normalise(cutEntityError(v12)).map(
-        ([n, i]): JisonToken => [n, v12TokenText(i)]
-      );
       const actual = v13Tokens(item.source);
       if (JSON.stringify(expected) === JSON.stringify(actual)) continue;
+      if (await escapedQuote(oracle, item.source, actual)) {
+        escaped.push(item.id);
+        continue;
+      }
       let at = 0;
       while (JSON.stringify(expected[at]) === JSON.stringify(actual[at])) at++;
       diffs.push({
@@ -106,5 +136,11 @@ describe('flowchart lexer parity with mermaid@12 (jison)', () => {
     expect(
       diffs.map((d) => `${d.id} @${d.at}\n  v12 ${show(d.v12)}\n  v13 ${show(d.v13)}`)
     ).toEqual([]);
+    // Each source and its commented copy.
+    const listed = [
+      'e2e/nightly-check/html-dropped-links.mmd',
+      'flowchart-cases/shape data quotes: escaped quote before a brace',
+    ];
+    expect(escaped).toEqual([...listed, ...listed.map((id) => `${id} (commented)`)]);
   }, 120_000);
 });

@@ -94,5 +94,13 @@
     "reason": "A comment before the header is a comment whatever it holds; mermaid@12.2.0 tried its `direction` and `LINK_ID` rules before `COMMENT`, so it read `LINK_ID` there and rejected the diagram (D691).",
     "owner": "D691",
     "since": "2026-11-24"
+  },
+  {
+    "id": "agentflow-cases/shape data quotes: escaped quote before a brace",
+    "inputHash": "sha256:42c8c45a67c5b721",
+    "kind": "accept",
+    "reason": "In a YAML double-quoted `@{ … }` value, v13 reads `\\\"` as an escaped quote; v12 ended the value at that quote, so the `}` after it closed `@{` and the diagram failed. A deliberate v13-only fix.",
+    "owner": "TBD",
+    "since": "2026-12-08"
   }
 ]

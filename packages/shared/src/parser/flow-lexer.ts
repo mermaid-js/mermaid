@@ -101,6 +101,8 @@ const RE_DIRECTION = [
 const RE_SPACES = /\s*/y;
 const RE_EMPTY_CALL = /\(\s*\)/y;
 const RE_ENTITY = /#\w+;/y;
+// A `"` opening a YAML double-quoted value: after `{`, `[` or `,`, or `:` or `-` and a blank.
+const RE_YAML_QUOTE = /(?<=(?:[[{,]|[:-][ \t])[ \t]*)"/y;
 const LINK_TARGETS = ['_self', '_blank', '_parent', '_top'] as const;
 
 /**
@@ -249,10 +251,12 @@ export abstract class FlowLexer extends StateLexer {
     return e === -1 ? this.n : e;
   }
 
-  private nextQuote(from: number): number {
-    let e = this.find('"', from);
-    while (e < this.n && !this.isQuote(e)) e = this.find('"', e + 1);
-    return e;
+  /** With `yaml`, a backslash escapes the character after it, so `\"` does not end the string. */
+  private nextQuote(from: number, yaml = false): number {
+    let e = yaml ? from : this.find('"', from);
+    while (e < this.n && !this.isQuote(e))
+      e = yaml ? e + (this.text.charCodeAt(e) === BACKSLASH ? 2 : 1) : this.find('"', e + 1);
+    return Math.min(e, this.n);
   }
 
   /** The last blank of the run at `q`. */
@@ -952,12 +956,13 @@ export abstract class FlowLexer extends StateLexer {
   }
 
   private shapeDataStr(c: number): boolean {
-    const { T } = this;
     if (c === DQUOTE && this.isQuote(this.p)) {
       this.popState();
-      return this.token(T.ShapeData, 1);
+      return this.token(this.T.ShapeData, 1);
     }
-    this.emit(T.ShapeData, this.p, this.nextQuote(this.p));
+    // A `"` that opens no YAML double-quoted value keeps v12's reading: it ends at the next `"`.
+    const yaml = this.reAt(RE_YAML_QUOTE, this.p - 1) >= 0;
+    this.emit(this.T.ShapeData, this.p, this.nextQuote(this.p, yaml));
     return true;
   }
 }

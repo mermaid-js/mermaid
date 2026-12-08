@@ -1257,5 +1257,15 @@
   {
     "id": "agentflow-cases/edge-id: with brackets",
     "source": "agentflow-beta\n a e[1]@--> b"
+  },
+  {
+    "id": "agentflow-cases/shape data quotes: escaped quote before a brace",
+    "note": "In a YAML double-quoted value `\\\"` is a quote, so the `}` after it does not close `@{`. v12 ended the value at that quote.",
+    "source": "agentflow-beta\n A@{ instruction: \"quoted \\\"D={P}\\\" brace\" }\n A --> B"
+  },
+  {
+    "id": "agentflow-cases/shape data quotes: in a plain value",
+    "note": "A `\"` that opens no YAML double-quoted value keeps v12's reading.",
+    "source": "agentflow-beta\n A@{ instruction: x\\\"y\\\"z }\n A --> B"
   }
 ]
