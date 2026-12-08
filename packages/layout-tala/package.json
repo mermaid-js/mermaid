@@ -89,7 +89,7 @@
     "NOTICE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=26.14.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -101,7 +101,7 @@
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
     "mermaid": "workspace:*",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "mermaid": {
     "plugin": "layout",
