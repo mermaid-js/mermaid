@@ -32,6 +32,7 @@ describe('packAll (this workspace)', () => {
       '@mermaid-chart/core',
       '@mermaid-chart/shared',
       ...diagrams,
+      '@mermaid-chart/examples',
       '@mermaid-chart/language-service',
       // A dependency of the language server: before it.
       '@mermaid-chart/plugin-autoload',
