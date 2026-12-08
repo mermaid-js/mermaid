@@ -826,6 +826,12 @@ importers:
         specifier: workspace:^
         version: link:../shared
 
+  packages/examples:
+    devDependencies:
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+
   packages/language-server:
     dependencies:
       '@mermaid-js/core':
