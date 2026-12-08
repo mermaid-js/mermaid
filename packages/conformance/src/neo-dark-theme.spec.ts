@@ -302,6 +302,9 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
     'D749: v12 has no variable; it drew labels outside the bars in dataLabelColor; v13 takes primaryTextColor',
   ...Object.fromEntries(DARK_DERIVED.map((n) => [n, DARK_WHY])),
   strokeWidth: 'D183: 2, as in neo; v12 neo-dark drew with 1',
+  // Gantt's tinted bands: v12's were 1.06:1 from the page as drawn (mermaid-js/mermaid-v13#1664).
+  sectionBkgColor: 'D889: cScale0, a band that shows; v12 drew tertiaryColor',
+  sectionBkgColor2: 'D889, D730: repeats sectionBkgColor; v12 drew primaryColor',
   quadrantPointFill:
     'D231: v12 resolved it to hsl(…, NaN%); v13 defaults to textColor, as v12 points showed',
   secondaryTextColor: 'D183, R-THEME-9: v12 #b8b6b6 is 4.49:1 on secondaryColor; #b9b7b7 meets AA',
