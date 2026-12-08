@@ -28,6 +28,14 @@ import { cut, erLexerCorpus, erV12Form } from './lexer-capture.ts';
  * Every source is also lexed with comment lines added, which v12 removed before lexing, and
  * with CRLF line breaks, which v12 turned into LF.
  */
+/**
+ * The sources where v13 lexes on purpose unlike v12: a blank before a line break in a
+ * `style`/`classDef` statement (`style A \nx`, and `\r`, which v12 turned into `\n`). v12's
+ * `\s+` took the line break with the blank and lexed the next line as styles; v13 ends the
+ * statement at the line break (mermaid-js/mermaid#8742).
+ */
+const STYLE_LINE_END = new Set(['code units: style 10', 'code units: style 13']);
+
 function v13Tokens(source: string): JisonToken[] {
   return cut(erTokens(source).map((t): JisonToken => [jisonName(t.kind, t.text), t.text]));
 }
@@ -46,6 +54,7 @@ describe('ER lexer parity with mermaid@12 (jison)', () => {
     const skipped: string[] = [];
     let compared = 0;
     for (const item of items) {
+      if (STYLE_LINE_END.has(item.id)) continue;
       // The code-unit sources: the capture keeps their v12 stream as a digest (HashedTokens).
       if (oracle.hashedTokens(item.source)) {
         compared++;
