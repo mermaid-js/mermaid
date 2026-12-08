@@ -231,6 +231,8 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
         // Venn reads `isMarkdownString` from it (#1368).
         'venn',
         'wardley',
+        // ZenUML reads `accTitle` and `accDescr` from it.
+        'zenuml',
       ].sort()
     );
   });

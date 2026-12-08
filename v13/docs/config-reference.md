@@ -1063,6 +1063,17 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `json.collapseDepth` | integer |  | honoured (13.0.0) | `0` draws only the document's box, `1` also its children's, and so on. A fold statement folds a box above the depth as well. | Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the document's box is depth 0. A folded box and everything under it are not drawn, and its row shows the collapsed marker. Unset, nothing is folded by depth. |
 | `json.useMaxWidth` | boolean | `true` | honoured (13.0.0) | `false` gives the root its drawn width and height; any other value keeps `width="100%"` and a `max-width`. | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
 
+## `zenuml`
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `zenuml` | object |  | honoured (13.0.0) |  | Configuration for ZenUML sequence diagrams (`zenuml`). The section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it. |
+| `zenuml.useMaxWidth` | boolean | `true` | honoured (13.0.0) | `false` gives the root its drawn width and height; any other value keeps `width="100%"` and a `max-width`. | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
+| `zenuml.mirrorActors` | boolean | `false` | honoured (13.0.0) | ZenUML draws participant headers at the top by default (`false`); setting `true` mirrors them at the bottom of the lifelines too. | Whether to mirror participant headers at the bottom of the diagram as well as the top. |
+| `zenuml.actorMargin` | number | `50` | honoured (13.0.0) | Sets the minimum horizontal gap in px between neighbouring participant boxes. | Horizontal margin between participant columns, in px. |
+| `zenuml.showSequenceNumbers` | boolean | `false` | honoured (13.0.0) | When `true`, draws sequential message numbers beside each message arrow. | Whether to number messages sequentially along the diagram. |
+| `zenuml.markdownAlwaysOn` | boolean |  | honoured (13.0.0) | Reads every ZenUML label as markdown, overriding the top-level setting within a config layer. | Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read, whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram type within a config layer. Names and literal text that are no labels are not changed. |
+
 ## `elk` (plugin `@mermaid-js/layout-elk`)
 
 Known only while `@mermaid-js/layout-elk` is registered.

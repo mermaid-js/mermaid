@@ -70,8 +70,8 @@ describe('usecase diagrams through the public API (#567)', () => {
 
   it('keeps v12’s detector pattern and place, last of v12’s types, after cynefin', () => {
     const types = DETECTORS.map((d) => d.type);
-    // Only `json` and `yaml`, which v12 does not have (D793, D868), come after it.
-    expect(types.slice(types.indexOf('usecase'))).toEqual(['usecase', 'json', 'yaml']);
+    // Only `json`, `yaml` (D793, D868) and `zenuml` (external in v12) come after it.
+    expect(types.slice(types.indexOf('usecase'))).toEqual(['usecase', 'json', 'yaml', 'zenuml']);
     expect(types.indexOf('usecase')).toBe(types.indexOf('cynefin') + 1);
     const m = createMermaid();
     // Case-sensitive, ending at a blank or the end, as v12's `/^\s*usecase-beta(?:\s|$)/`.

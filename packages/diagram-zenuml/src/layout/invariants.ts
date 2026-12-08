@@ -1,0 +1,232 @@
+/**
+ * Layout invariants for {@link ZenumlLayout}: workspace-only checks exported via `./testing`.
+ * Verifies finite coordinates, non-overlapping participant columns, downward lifelines,
+ * complete statement layout coverage, message endpoint bounds, label-above-line placement,
+ * fragment containment of nested statements/tabs/guards/sections, activation lifeline alignment,
+ * and valid positive bounds.
+ */
+import { EPS, nonFinite, rectsOverlap, within } from '@mermaid-js/shared/testing/layout-invariants';
+import type { ZenumlModel, ZenumlStatement } from '../model.ts';
+import type {
+  FragmentLayout,
+  MessageLayout,
+  ParticipantLayout,
+  Rect,
+  ZenumlLayout,
+} from './types.ts';
+
+function rectContains(outer: Rect, inner: Rect): boolean {
+  const right = outer.x + outer.width;
+  const bottom = outer.y + outer.height;
+  return (
+    within(inner.x, outer.x, right) &&
+    within(inner.x + inner.width, outer.x, right) &&
+    within(inner.y, outer.y, bottom) &&
+    within(inner.y + inner.height, outer.y, bottom)
+  );
+}
+
+function messageBounds(msg: MessageLayout): [Rect, Rect] {
+  const labelRect: Rect = {
+    x: msg.labelX - msg.labelBox.width / 2,
+    y: msg.labelY - msg.labelBox.height / 2,
+    width: msg.labelBox.width,
+    height: msg.labelBox.height,
+  };
+  const left = Math.min(msg.fromX, msg.toX);
+  const right = Math.max(msg.fromX, msg.toX, msg.selfLoop?.right ?? -Infinity);
+  const arrowRect: Rect = {
+    x: left,
+    y: msg.y,
+    width: right - left,
+    height: (msg.selfLoop?.bottom ?? msg.y) - msg.y,
+  };
+  return [arrowRect, labelRect];
+}
+
+function collectAsts(stmts: readonly ZenumlStatement[], out: string[] = []): string[] {
+  for (const s of stmts) {
+    out.push(s.ast);
+    if (s.kind === 'sync' || s.kind === 'create') {
+      collectAsts(s.statements, out);
+    } else if (s.kind === 'fragment') {
+      for (const sec of s.sections) collectAsts(sec.statements, out);
+    }
+  }
+  return out;
+}
+
+function collectFragments(
+  stmts: readonly ZenumlStatement[],
+  out: [string, string[]][] = []
+): [string, string[]][] {
+  for (const s of stmts) {
+    if (s.kind === 'sync' || s.kind === 'create') {
+      collectFragments(s.statements, out);
+    } else if (s.kind === 'fragment') {
+      const inner: string[] = [];
+      for (const sec of s.sections) collectAsts(sec.statements, inner);
+      out.push([s.ast, inner]);
+      for (const sec of s.sections) collectFragments(sec.statements, out);
+    }
+  }
+  return out;
+}
+
+function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string[]): void {
+  const expectedCount = model.participants.length + (model.hasImplicitStarter ? 1 : 0);
+  if (layout.participants.length !== expectedCount) {
+    out.push(`expected ${expectedCount} participants, laid out ${layout.participants.length}`);
+  }
+  const sorted = [...layout.participants].sort((a, b) => a.x - b.x);
+  for (let i = 1; i < sorted.length; i++) {
+    const a = sorted[i - 1]!;
+    const b = sorted[i]!;
+    if (a.x + a.width > b.x + EPS) out.push(`participant ${a.id} overlaps ${b.id}`);
+  }
+  for (const p of layout.participants) {
+    if (p.bottomY < p.lifelineTopY - EPS) out.push(`lifeline of ${p.id} runs upward`);
+    if (p.lifelineTopY < p.topY + p.height - EPS) out.push(`lifeline of ${p.id} starts inside box`);
+  }
+}
+
+function checkMessages(
+  layout: ZenumlLayout,
+  parts: ReadonlyMap<string, ParticipantLayout>,
+  out: string[]
+): void {
+  for (const msg of layout.messages) {
+    const from = parts.get(msg.from);
+    const to = parts.get(msg.to);
+    if (!from || !to) {
+      out.push(`message ${msg.ast} references missing participant`);
+      continue;
+    }
+    if (msg.labelY + msg.labelBox.height / 2 > msg.y + EPS) {
+      out.push(`message ${msg.ast} label reaches below its arrow`);
+    }
+    for (const p of [from, to]) {
+      const loY = p.topY;
+      const hiY = layout.mirrorActors && !p.isImplicitStarter ? p.bottomY + p.height : p.bottomY;
+      if (!within(msg.y, loY, hiY)) {
+        out.push(`message ${msg.ast} at y=${msg.y} is outside ${p.id}`);
+      }
+    }
+  }
+}
+
+function checkActivations(
+  layout: ZenumlLayout,
+  parts: ReadonlyMap<string, ParticipantLayout>,
+  out: string[]
+): void {
+  for (const a of layout.activations) {
+    const p = parts.get(a.participant);
+    if (!p) {
+      out.push(`activation ${a.ast} references missing participant ${a.participant}`);
+      continue;
+    }
+    if (a.rect.height <= 0) out.push(`activation ${a.ast} has non-positive height`);
+    if (a.depth === 0 && !within(p.centerX, a.rect.x, a.rect.x + a.rect.width)) {
+      out.push(`activation ${a.ast} at depth 0 is off lifeline of ${p.id}`);
+    }
+  }
+}
+
+function checkFragmentParts(f: FragmentLayout, out: string[]): void {
+  if (!rectContains(f.rect, f.tabRect)) out.push(`fragment ${f.ast} does not contain its tab`);
+  if (f.guardBox && f.guardX !== undefined && f.guardY !== undefined) {
+    const guardLeft = f.guardX - f.guardBox.width / 2;
+    if (guardLeft < f.tabRect.x + f.tabRect.width - EPS) {
+      out.push(`fragment ${f.ast} guard overlaps its tab`);
+    }
+  }
+  for (const sec of f.sections) {
+    if (!within(sec.y, f.rect.y, f.rect.y + f.rect.height)) {
+      out.push(`fragment ${f.ast} section divider at ${sec.y} is outside its frame`);
+    }
+  }
+}
+
+function checkFrameContainment(
+  ast: string,
+  frame: Rect,
+  innerAsts: readonly string[],
+  rectsOf: ReadonlyMap<string, Rect[]>,
+  out: string[]
+): void {
+  for (const childAst of innerAsts) {
+    const childRects = rectsOf.get(childAst);
+    if (!childRects) continue;
+    const escapedCount = childRects.filter((r) => !rectContains(frame, r)).length;
+    if (escapedCount > 0) {
+      out.push(
+        ...Array.from(
+          { length: escapedCount },
+          () => `fragment ${ast} does not contain ${childAst}`
+        )
+      );
+    }
+  }
+}
+
+function checkFragments(
+  model: ZenumlModel,
+  layout: ZenumlLayout,
+  rectsOf: ReadonlyMap<string, Rect[]>,
+  out: string[]
+): void {
+  for (const [ast, inner] of collectFragments(model.statements)) {
+    const frame = rectsOf.get(ast)?.[0];
+    if (frame) checkFrameContainment(ast, frame, inner, rectsOf, out);
+  }
+  for (const f of layout.fragments) checkFragmentParts(f, out);
+}
+
+function checkComments(layout: ZenumlLayout, out: string[]): void {
+  for (const c of layout.comments) {
+    for (const p of layout.participants) {
+      const box: Rect = { x: p.x, y: p.topY, width: p.width, height: p.height };
+      if (rectsOverlap(c.rect, box)) {
+        out.push(`comment ${c.ast} overlaps participant box of ${p.id}`);
+      }
+    }
+  }
+}
+
+/** Returns every layout invariant violated by `layout`; empty when all hold. */
+export function zenumlLayoutViolations(
+  model: ZenumlModel,
+  layout: ZenumlLayout,
+  _config?: Readonly<Record<string, unknown>>
+): string[] {
+  const out: string[] = [];
+  nonFinite(layout, 'layout', out);
+  if (layout.bounds.width <= 0 || layout.bounds.height <= 0) {
+    out.push('layout bounds must have positive width and height');
+  }
+
+  const parts = new Map(layout.participants.map((p) => [p.id, p]));
+  const rectsOf = new Map<string, Rect[]>();
+  const addRects = (ast: string, rects: Rect[]): void => {
+    const existing = rectsOf.get(ast);
+    if (existing) existing.push(...rects);
+    else rectsOf.set(ast, [...rects]);
+  };
+  for (const msg of layout.messages) addRects(msg.ast, messageBounds(msg));
+  for (const f of layout.fragments) addRects(f.ast, [f.rect]);
+  for (const r of layout.refs) addRects(r.ast, [r.rect]);
+  for (const d of layout.dividers) addRects(d.ast, [d.labelRect]);
+
+  for (const ast of collectAsts(model.statements)) {
+    if (!rectsOf.has(ast)) out.push(`statement ${ast} was not laid out`);
+  }
+
+  checkParticipants(model, layout, out);
+  checkMessages(layout, parts, out);
+  checkActivations(layout, parts, out);
+  checkFragments(model, layout, rectsOf, out);
+  checkComments(layout, out);
+
+  return out;
+}

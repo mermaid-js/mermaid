@@ -75,6 +75,9 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['json', '^\\s*json(?:-beta)?(?![\\w-])', ''],
   // yaml (spec #1626, D868): a second syntax of the JSON diagram; v12 12.2.0 lacks it too.
   ['yaml', '^\\s*yaml(?:-beta)?(?![\\w-])', ''],
+  // zenuml: an external package in v12 (`@mermaid-js/mermaid-zenuml`), now a first-party v13
+  // diagram package (`@mermaid-js/diagram-zenuml`).
+  ['zenuml', '^\\s*zenuml(?![\\w-])', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */

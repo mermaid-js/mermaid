@@ -26,9 +26,9 @@ afterEach(() => {
 });
 
 describe('workspace build discovery & DAG', () => {
-  it('discovers all 52 buildable packages under packages/** with accurate DAG and priorities', () => {
+  it('discovers all 53 buildable packages under packages/** with accurate DAG and priorities', () => {
     const pkgs = discoverBuildablePackages(ROOT);
-    expect(pkgs.length).toBe(52);
+    expect(pkgs.length).toBe(53);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/codemirror')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/monaco')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-server/examples/vscode')).toBe(true);
