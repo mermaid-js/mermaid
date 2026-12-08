@@ -39,8 +39,7 @@
   },
   "files": [
     "dist",
-    "THIRD_PARTY_NOTICES",
-    "README.md"
+    "THIRD_PARTY_NOTICES"
   ],
   "engines": {
     "node": ">=20"

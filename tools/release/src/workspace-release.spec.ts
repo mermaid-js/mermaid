@@ -46,9 +46,8 @@ describe('published packages in this workspace', () => {
     }
   );
 
-  it('mermaid includes README.md in files and exports its CDN bundle files', () => {
+  it('mermaid exports its CDN bundle files', () => {
     const mermaid = readRawManifest(join(ROOT, 'packages', 'mermaid'));
-    expect(mermaid.files).toContain('README.md');
     expect(mermaid.exports?.['./dist/mermaid.esm.min.mjs']).toBe('./dist/mermaid.esm.min.mjs');
     expect(mermaid.exports?.['./dist/mermaid.min.js']).toBe('./dist/mermaid.min.js');
   });
