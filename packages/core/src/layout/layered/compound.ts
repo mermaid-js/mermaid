@@ -6,6 +6,7 @@
 //
 import { assignEdges, budgetPorts, levelsOf } from './compound-levels.ts';
 import { orderByFlatLayout } from './compound-layer.ts';
+import { routeBlockedMembers } from './compound-member-route.ts';
 import { placeOwnEdges, placeOwnLabels, setUpOwnEdges } from './compound-own.ts';
 import { hintPorts, place } from './compound-place.ts';
 import { restore, snapshot, type Compound } from './compound-state.ts';
@@ -242,5 +243,6 @@ export function compoundLayout(
   placeOwnEdges(c);
   placeOwnLabels(c);
   placeLoopLabels(c);
+  routeBlockedMembers(c);
   return c.total;
 }

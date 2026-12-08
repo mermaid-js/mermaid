@@ -1,0 +1,26 @@
+stateDiagram-v2
+state First {
+  [*] --> A1 : start here
+  A1 --> A2 : go on
+  A1 --> Target : first into target
+  A3 --> Target : second into target
+}
+state Second {
+  [*] --> B1 : start
+  B2 --> Target : third into target
+}
+state Third {
+  C1 --> C2 : step one
+  C3 --> C2 : step two
+  C4 --> C5 : step three
+  C4 --> Target : fourth into target
+}
+state Target {
+  T1 --> T2 : inner one
+  T1 --> Other : leave to other
+  T2 --> T3 : inner two
+  T4 --> First : back to first
+}
+state Other {
+  O1 --> O2
+}

@@ -510,7 +510,7 @@ This is a port of the reference implementation's `layout/layered.ts` and `layout
 - barycenter sweeps run both ways, keeping the order closest to the declaration;
 - Brandes-Köpf placement;
 - post-passes: spread, settle, snap, straighten, track assignment;
-- compound layout: each group is laid out in its own direction and placed as a box with border ports; a crossed group inherits its parent's direction, as in v12; an edge between a group and its own member is laid out inside the group through a port on the group's own border (labelled ones, and all on the grid, run down from the group's top as #198 placed them);
+- compound layout: each group is laid out in its own direction and placed as a box with border ports; a crossed group inherits its parent's direction, as in v12; an edge between a group and its own member is laid out inside the group through a port on the group's own border (labelled edges normally use the top border as #198 placed them; in px a member-to-group transition blocked by a child may use a clear side border (D891); the grid uses the top border);
 - typed arrays and CSR adjacency throughout.
 
 What changes in the port:
