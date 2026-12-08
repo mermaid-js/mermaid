@@ -57,14 +57,14 @@
     "@mermaid-js/language-service": "workspace:^",
     "@mermaid-js/layout-tala": "workspace:^",
     "@playwright/test": "^1.62.1",
-    "@types/node": "^22.19.21",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.25.12",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^5.5.0",
     "mermaid": "workspace:*",
     "mermaid-v12": "npm:mermaid@^12.2.0",
     "mermaid-v12-frozen": "npm:mermaid@12.2.0",
     "pele": "^1.13.0",
     "tsx": "^4.20.6",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   }
 }

@@ -27,7 +27,7 @@
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=26.14.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

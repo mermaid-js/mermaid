@@ -39,14 +39,14 @@
     "@mermaid-js/plugin-interactions": "workspace:^",
     "@mermaid-js/plugin-math": "workspace:^",
     "@shoelace-style/shoelace": "^2.20.1",
-    "@types/node": "^22.19.21",
+    "@types/node": "^26.6.11",
     "chokidar": "^5.0.0",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "esbuild": "^0.25.12",
-    "globby": "^14.1.0",
+    "globby": "^16.2.4",
     "lit": "^3.3.3",
     "mermaid": "workspace:*",
-    "pixelmatch": "^7.2.0",
+    "pixelmatch": "^8.0.0",
     "tsx": "^4.20.6"
   }
 }
