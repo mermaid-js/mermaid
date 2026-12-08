@@ -79,7 +79,8 @@ release:
 # dynamicReads: names the sources build at run time, which the usedBy scan for literals
 # can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
 theme:
-  # `paints` in render/paint.ts reads the column colours `columnVar(n)`, `kanbanColumn${n}`.
+  # `paints` in render/paint.ts reads the column colours `columnVar(n)`, `kanbanColumn${n}`,
+  # and their title inks `columnLabelVar(n)`, `kanbanColumnLabel${n}`.
   dynamicReads:
     [
       'kanbanColumn0',
@@ -94,4 +95,16 @@ theme:
       'kanbanColumn9',
       'kanbanColumn10',
       'kanbanColumn11',
+      'kanbanColumnLabel0',
+      'kanbanColumnLabel1',
+      'kanbanColumnLabel2',
+      'kanbanColumnLabel3',
+      'kanbanColumnLabel4',
+      'kanbanColumnLabel5',
+      'kanbanColumnLabel6',
+      'kanbanColumnLabel7',
+      'kanbanColumnLabel8',
+      'kanbanColumnLabel9',
+      'kanbanColumnLabel10',
+      'kanbanColumnLabel11',
     ]
