@@ -269,7 +269,7 @@ export const isElkName = (name: string): boolean => name === 'elk' || name.start
 /** A `layout` name's engine (`Registry.layout`). */
 export interface LayoutFound {
   readonly engine: LayoutEngine;
-  readonly state: 'ready' | 'missing' | 'unknown' | 'elk';
+  readonly state: 'ready' | 'missing' | 'unknown' | 'elk' | 'tidy-tree';
   /** The engine to load before a synchronous render can draw. */
   readonly need?: string;
   /** The diagram's default, drawing in place of an unknown or uninstalled engine. */
@@ -960,11 +960,11 @@ export class Registry {
 
   /**
    * The engine for a `layout` name: `ready` when loaded, `missing` when registered but not
-   * loaded, `unknown` when nobody registered it, and `elk` for an ELK name while no ELK engine
-   * is registered at all. For the last two the diagram's own default stands in (D282), else
-   * the built-in engine. `need` is the engine to load first. A lazy first-party engine is
-   * `unknown` to a diagram whose default it is not (D285), except those in `PEER_LAYOUTS`
-   * (D502).
+   * loaded, `unknown` when nobody registered it, `elk` for an ELK name while no ELK engine
+   * is registered at all, and `tidy-tree` for `tidy-tree` when no loader is registered (D888).
+   * For the last three the diagram's own default stands in (D282, D888), else the built-in
+   * engine. `need` is the engine to load first. A lazy first-party engine is `unknown` to a
+   * diagram whose default it is not (D285), except those in `PEER_LAYOUTS` (D502).
    */
   layout(name: string, own?: DiagramPlugin['layoutEngine']): LayoutFound {
     const found = this.find(name, name === own?.default);
@@ -990,7 +990,9 @@ export class Registry {
     if (engine) return { engine, state: 'ready' };
     if (loader) return { engine: layered, state: 'missing', need: name };
     if (builtIn(name)) return { engine: layered, state: 'ready' };
-    return { engine: layered, state: isElkName(name) && !this.elkRegistered ? 'elk' : 'unknown' };
+    if (isElkName(name) && !this.elkRegistered) return { engine: layered, state: 'elk' };
+    if (name === 'tidy-tree') return { engine: layered, state: 'tidy-tree' };
+    return { engine: layered, state: 'unknown' };
   }
 
   /**

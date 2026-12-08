@@ -79,6 +79,7 @@ generated/
 !packages/plugin-autoload/src/generated/
 !packages/layout-elk/src/generated/
 !packages/layout-tala/src/generated/
+!packages/layout-tidy-tree/src/generated/
 !packages/plugin-hand-drawn/src/generated/
 !packages/plugin-interactions/src/generated/
 !packages/plugin-html-labels/src/generated/
@@ -97,6 +98,7 @@ generated/
 !/.claude/skills/
 packages/mermaid/src/diagrams/CLAUDE.md
 packages/parser/CLAUDE.md
+mermaid-live-editor/
 AGENTS.mermaid.md
 CLAUDE.mermaid.md
 .envrc

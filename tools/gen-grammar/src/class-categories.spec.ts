@@ -21,7 +21,7 @@ const FIXTURES: [string, string][] = [
     'classDiagram\n  click A call foo(x) "tip"\n  click B href "http://x" _blank\n  link C "u" _self',
   ],
   ['open-in-struct', 'classDiagram\n  class A {\n    {x}\n  }'],
-  ['punctuation', 'classDiagram\n  class A-1\n  class a = b\n  +\n  #\n  %\n  A:\n  A,B'],
+  ['punctuation', 'classDiagram\n  class A-1\n  class a = b\n  +\n  #\n  %\n  A:\n  A,B\n  &'],
   ['multi-line directive', 'classDiagram\n  %%{\n    init: { "theme": "dark" }\n  }%%\n  class A'],
 ];
 
