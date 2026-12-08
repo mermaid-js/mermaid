@@ -18,7 +18,7 @@ import {
   KANBAN_ITEM_WITHOUT_COLUMN,
   KANBAN_SHAPE,
   parseKanban,
-} from '@mermaid-js/diagram-kanban';
+} from '@mermaid-js/diagram-kanban/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, kanbanGrammar } from './kanban-grammar.ts';
 

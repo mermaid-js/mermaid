@@ -8,14 +8,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateLayout } from '@mermaid-js/core/layout';
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import {
-  agentflow,
-  layoutAgentflow,
-  type AgentflowLayout,
-  type AgentflowLayoutContext,
-  type AgentflowModel,
-} from '@mermaid-js/diagram-agentflow';
-import { agentflowLayoutProblems } from '@mermaid-js/diagram-agentflow/testing';
+import { agentflow } from '@mermaid-js/diagram-agentflow';
+import { layoutAgentflow, agentflowLayoutProblems } from '@mermaid-js/diagram-agentflow/testing';
+import type {
+  AgentflowLayout,
+  AgentflowLayoutContext,
+  AgentflowModel,
+} from '@mermaid-js/diagram-agentflow/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from '../index.ts';

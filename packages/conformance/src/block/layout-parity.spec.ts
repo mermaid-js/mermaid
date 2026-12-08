@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { layoutBlock } from '@mermaid-js/diagram-block';
 import {
+  layoutBlock,
   blockGrid,
   placeGrid,
   sizeGrid,
-  type GridNode,
   blockTestContext,
   blockTestTheme,
   parsedBlock,
 } from '@mermaid-js/diagram-block/testing';
+import type { GridNode } from '@mermaid-js/diagram-block/testing';
 import type { CorpusItem } from '../types.ts';
 import { blockCorpus } from './corpus.ts';
 import { layout as v12Layout, type V12Block } from './v12-layout.ts';

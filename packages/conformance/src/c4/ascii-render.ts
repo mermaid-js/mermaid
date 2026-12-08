@@ -2,7 +2,7 @@
 // whose generated registry lists c4 with its `./ascii` entry, and the layout that render drew,
 // captured by a `postLayout` hook (D86: `units: 'cell'`, the layout's `cell` set).
 import type { LaidOut } from '@mermaid-js/core';
-import type { C4Layout } from '@mermaid-js/diagram-c4';
+import type { C4Layout } from '@mermaid-js/diagram-c4/testing';
 import { createMermaid, type Mermaid, type TextRenderResult } from 'mermaid';
 
 export type C4Charset = 'unicode' | 'ascii';

@@ -2,8 +2,8 @@
  * The v13 side of XY chart parity: the xychart parser and the normaliser from its
  * `XyChartModel` to the {@link XyChartSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectXyChart, parseXyChart } from '@mermaid-js/diagram-xychart';
-import type { XyChartModel } from '@mermaid-js/diagram-xychart';
+import { detectXyChart, parseXyChart } from '@mermaid-js/diagram-xychart/testing';
+import type { XyChartModel } from '@mermaid-js/diagram-xychart/testing';
 import { modelOrThrow } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { XYCHART_V12_TYPES, xyChartV12Snapshot } from './v12.ts';

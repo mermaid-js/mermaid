@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readManifest } from '@mermaid-js/core';
 import { createMermaid } from 'mermaid';
-import elkLayouts, { elkExtension } from './index.ts';
+import elkLayouts from './index.ts';
 import * as eager from './plugin.ts';
+import { elkExtension } from './testing.ts';
 import { configFragment } from './generated/config-fragment.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {

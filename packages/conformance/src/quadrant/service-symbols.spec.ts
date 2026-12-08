@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseQuadrant } from '@mermaid-js/diagram-quadrant';
+import { parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
 import { quadrantLanguage } from '@mermaid-js/diagram-quadrant/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';

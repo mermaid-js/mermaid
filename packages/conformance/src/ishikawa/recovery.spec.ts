@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseIshikawa } from '@mermaid-js/diagram-ishikawa';
-import type { IshikawaCause } from '@mermaid-js/diagram-ishikawa';
+import { parseIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
+import type { IshikawaCause } from '@mermaid-js/diagram-ishikawa/testing';
 import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { INTERNAL_NAMES, ishikawaCases, withoutQuotes } from './corpus.ts';

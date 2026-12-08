@@ -3,7 +3,7 @@
 // cell layout that render drew, captured by a `postLayout` hook (D86: `units: 'cell'`), as the
 // flowchart's, ER's and usecase's suites do.
 import type { LaidOut } from '@mermaid-js/core';
-import type { AgentflowLayout } from '@mermaid-js/diagram-agentflow';
+import type { AgentflowLayout } from '@mermaid-js/diagram-agentflow/testing';
 import { createMermaid, type Mermaid, type TextRenderResult } from 'mermaid';
 
 /** The `ascii` config section (DESIGN §6.3). */

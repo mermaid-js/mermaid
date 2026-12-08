@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectWardley } from '@mermaid-js/diagram-wardley';
+import { detectWardley } from '@mermaid-js/diagram-wardley/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { wardleyGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

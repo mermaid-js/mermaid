@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutEventModel, type EventModelLayout } from '@mermaid-js/diagram-eventmodeling';
 import {
+  layoutEventModel,
   eventModelTestContext,
   eventModelTestTheme,
 } from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModelLayout } from '@mermaid-js/diagram-eventmodeling/testing';
 import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import type { CorpusItem } from '../types.ts';
 import { eventModelingLayoutCorpus, type EventModelingV12 } from './layout-capture.ts';

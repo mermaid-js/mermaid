@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { parseClass } from '../index.ts';
+import { parseClass } from '../testing.ts';
 import { layoutClass, type ClassLayout } from './index.ts';
 import { classDiagram as diagramPlugin } from '../plugin.ts';
 

@@ -11,6 +11,9 @@
   },
   "sideEffects": false,
   "exports": {
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    },
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",

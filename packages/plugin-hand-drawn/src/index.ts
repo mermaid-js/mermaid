@@ -48,13 +48,3 @@ export const handDrawn: ExtensionPlugin = {
 };
 
 export default handDrawn;
-
-export { EDGE, GROUP, LABEL, MARK, NODE, COMPOSITE, optionsFor } from './roles.ts';
-export {
-  roughSeed,
-  sketch,
-  strokeLineDash,
-  type SketchOptions,
-  type SketchPath,
-  type SketchTag,
-} from './sketch.ts';

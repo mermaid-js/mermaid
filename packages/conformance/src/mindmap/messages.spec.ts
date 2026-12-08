@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, MindmapTokenKind, parseMindmap } from '@mermaid-js/diagram-mindmap';
+import { JISON_NAMES, MindmapTokenKind, parseMindmap } from '@mermaid-js/diagram-mindmap/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { mindmapCases, mindmapCorpus } from './corpus.ts';
 

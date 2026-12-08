@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import type { ClassModel } from '@mermaid-js/diagram-class';
+import type { ClassModel } from '@mermaid-js/diagram-class/testing';
 import { createMermaid, MermaidError, type Prepared, type RenderResult } from 'mermaid';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import { astIndex, extents, wellFormed } from './svg-props.ts';

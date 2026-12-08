@@ -1,8 +1,7 @@
 // cspell:words xychart barchart
 import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { JISON_NAMES, lexXyChart } from '@mermaid-js/diagram-xychart';
-import { tokenValue } from '@mermaid-js/diagram-xychart/testing';
+import { JISON_NAMES, lexXyChart, tokenValue } from '@mermaid-js/diagram-xychart/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';

@@ -13,12 +13,8 @@ import {
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
-import {
-  layoutState,
-  parseState,
-  type CompleteStateLayout,
-  type StateRenderContext,
-} from '../index.ts';
+import { layoutState, parseState } from '../testing.ts';
+import type { CompleteStateLayout, StateRenderContext } from '../testing.ts';
 import { state as diagramPlugin } from '../plugin.ts';
 import { STATE_CURVE } from './curve.ts';
 

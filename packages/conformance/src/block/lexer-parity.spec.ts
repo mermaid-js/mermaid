@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockTokens, JISON_NAMES } from '@mermaid-js/diagram-block';
+import { blockTokens, JISON_NAMES } from '@mermaid-js/diagram-block/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';

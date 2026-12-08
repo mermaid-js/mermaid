@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEr } from '../index.ts';
+import { parseEr } from '../testing.ts';
 
 describe('parseEr', () => {
   it('reads a relationship with both cardinalities and its label', () => {

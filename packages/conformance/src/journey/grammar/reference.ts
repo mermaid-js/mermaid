@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseJourney } from '@mermaid-js/diagram-journey';
-import type { JourneyDocument } from '@mermaid-js/diagram-journey';
+import { parseJourney } from '@mermaid-js/diagram-journey/testing';
+import type { JourneyDocument } from '@mermaid-js/diagram-journey/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, journeyGrammar } from './journey-grammar.ts';
 

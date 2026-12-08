@@ -3,11 +3,11 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import {
+  detectXyChart,
   renderXyChartForTest,
   XYCHART_PARSE_ERROR,
-  type RenderedXyChart,
 } from '@mermaid-js/diagram-xychart/testing';
-import { detectXyChart } from '@mermaid-js/diagram-xychart';
+import type { RenderedXyChart } from '@mermaid-js/diagram-xychart/testing';
 import { MermaidError } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';

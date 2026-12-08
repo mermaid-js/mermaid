@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectTreemap } from '@mermaid-js/diagram-treemap';
+import { detectTreemap } from '@mermaid-js/diagram-treemap/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { treemapGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

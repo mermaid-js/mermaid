@@ -3,10 +3,10 @@ import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutTreemap,
   parseTreemap,
-  type TreemapModel,
-  type TreemapNode,
-} from '@mermaid-js/diagram-treemap';
-import { treemapTestContext, treemapTestTheme } from '@mermaid-js/diagram-treemap/testing';
+  treemapTestContext,
+  treemapTestTheme,
+} from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import type { CorpusItem } from '../types.ts';
 import { treemapGateCorpus } from './corpus.ts';
 import { count, generatedTreemap, GENERATED_SEEDS, GENERATED_SIZES } from './generated.ts';

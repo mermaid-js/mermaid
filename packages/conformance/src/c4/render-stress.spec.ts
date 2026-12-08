@@ -5,8 +5,9 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { streamWriter } from '@mermaid-js/core/svg';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { c4, layoutC4, type C4Layout, type C4Model } from '@mermaid-js/diagram-c4';
-import { c4TestContext, parsedC4 } from '@mermaid-js/diagram-c4/testing';
+import { c4 } from '@mermaid-js/diagram-c4';
+import { layoutC4, c4TestContext, parsedC4 } from '@mermaid-js/diagram-c4/testing';
+import type { C4Layout, C4Model } from '@mermaid-js/diagram-c4/testing';
 import { cost, MIN_MS, repeatsFor } from './timing.ts';
 
 /**

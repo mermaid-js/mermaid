@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { block, parseBlock } from '@mermaid-js/diagram-block';
+import { block } from '@mermaid-js/diagram-block';
+import { parseBlock } from '@mermaid-js/diagram-block/testing';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from './generated/detectors.gen.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseClass } from '@mermaid-js/diagram-class';
-import type { ClassParseResult } from '@mermaid-js/diagram-class';
+import { parseClass } from '@mermaid-js/diagram-class/testing';
+import type { ClassParseResult } from '@mermaid-js/diagram-class/testing';
 import { classCorpus } from './grammar/corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

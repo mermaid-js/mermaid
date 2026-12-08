@@ -1,7 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutXyChart, parseXyChart, type XyChartModel } from '@mermaid-js/diagram-xychart';
-import { xyChartTestContext, xyChartTestTheme } from '@mermaid-js/diagram-xychart/testing';
+import {
+  layoutXyChart,
+  parseXyChart,
+  xyChartTestContext,
+  xyChartTestTheme,
+} from '@mermaid-js/diagram-xychart/testing';
+import type { XyChartModel } from '@mermaid-js/diagram-xychart/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

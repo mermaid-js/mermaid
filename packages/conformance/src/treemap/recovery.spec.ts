@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseTreemap } from '@mermaid-js/diagram-treemap';
-import type { TreemapNode } from '@mermaid-js/diagram-treemap';
-import { LANGIUM_NAMES } from '@mermaid-js/diagram-treemap/testing';
+import { parseTreemap, LANGIUM_NAMES } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import { REPO_ROOT } from '../corpus.ts';
 
 /**

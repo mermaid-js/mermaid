@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseCynefin } from '@mermaid-js/diagram-cynefin';
-import { LANGIUM_NAMES } from '@mermaid-js/diagram-cynefin/testing';
+import { parseCynefin, LANGIUM_NAMES } from '@mermaid-js/diagram-cynefin/testing';
 import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { cynefinCases } from './corpus.ts';

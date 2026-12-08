@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectFlowchart } from '@mermaid-js/diagram-flowchart';
+import { detectFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { grammarCapture } from './capture.ts';
 import { handWrittenVerdict, v12Syntax, referenceVerdict } from './reference.ts';

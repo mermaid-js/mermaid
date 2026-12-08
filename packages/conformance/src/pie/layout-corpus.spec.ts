@@ -3,8 +3,7 @@ import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
-import { layoutPie, parsePie } from '@mermaid-js/diagram-pie';
-import { pieLayoutViolations } from '@mermaid-js/diagram-pie/testing';
+import { layoutPie, parsePie, pieLayoutViolations } from '@mermaid-js/diagram-pie/testing';
 import type { CorpusItem } from '../types.ts';
 import { pieGateCorpus } from './corpus.ts';
 

@@ -564,7 +564,7 @@
       "count": 1
     }
   },
-  "packages/layout-elk/src/index.ts": {
+  "packages/layout-elk/src/extension.ts": {
     "mermaid/no-module-state": {
       "count": 1
     }

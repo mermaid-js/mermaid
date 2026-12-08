@@ -26,3 +26,32 @@ export { layoutC4Beta, layoutC4BetaFull } from './beta/layout.ts';
 export type { C4BetaLaidOut, C4BetaLayoutContext } from './beta/layout.ts';
 export type { C4BetaPrepared } from './beta/prepare.ts';
 export type * from './beta/index.ts';
+export { C4TokenKind, c4Tokens, detectC4, JISON_NAMES, parseC4 } from './parser/index.ts';
+export type {
+  C4ParseOptions,
+  C4ParseResult,
+  C4Token,
+  C4Argument,
+  C4ElementNode,
+  C4BoundaryNode,
+  C4RelationNode,
+  C4StyleNode,
+  C4StatementNode,
+  C4Document,
+} from './parser/index.ts';
+export type * from './model.ts';
+export { C4_ELEMENT_KINDS, parentAlias } from './model.ts';
+export { layoutC4, type C4LayoutContext } from './layout/index.ts';
+export type * from './layout/types.ts';
+export { C4_CONFIG_DEFAULTS } from './config.ts';
+export {
+  C4_BOUNDARY_CYCLE,
+  C4_COLOR_INVALID,
+  C4_CONFIG_IGNORED,
+  C4_NAME_RESERVED,
+  C4_NAMED_ARGUMENT_MOVED,
+  C4_OFFSET_INVALID,
+  C4_QUOTE_IN_ARGUMENT,
+  C4_STRUCTURE_KEPT,
+  C4_UNKNOWN_END,
+} from './codes.ts';

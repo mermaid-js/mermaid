@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutEventModel, parseEventModel } from '@mermaid-js/diagram-eventmodeling';
 import {
+  layoutEventModel,
+  parseEventModel,
   eventModelLayoutViolations,
   eventModelTestContext,
   eventModelTestTheme,

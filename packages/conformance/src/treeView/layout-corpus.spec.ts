@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutTreeView, parseTreeView } from '@mermaid-js/diagram-treeview';
 import {
+  layoutTreeView,
+  parseTreeView,
   treeViewLayoutViolations,
   treeViewTestContext,
   treeViewTestTheme,

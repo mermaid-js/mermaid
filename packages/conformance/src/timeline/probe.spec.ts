@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectTimeline, parseTimeline } from '@mermaid-js/diagram-timeline';
-import type { TimelineParseResult } from '@mermaid-js/diagram-timeline';
+import { detectTimeline, parseTimeline } from '@mermaid-js/diagram-timeline/testing';
+import type { TimelineParseResult } from '@mermaid-js/diagram-timeline/testing';
 import { timelineGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

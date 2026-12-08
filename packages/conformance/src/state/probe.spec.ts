@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseState } from '@mermaid-js/diagram-state';
-import type { StateParseResult } from '@mermaid-js/diagram-state';
+import { parseState } from '@mermaid-js/diagram-state/testing';
+import type { StateParseResult } from '@mermaid-js/diagram-state/testing';
 import { resolveCorpus } from '../corpus.ts';
 import { PARITY_SUITES } from '../registry.ts';
 import { STATE_ERRORS } from './error-corpus.ts';

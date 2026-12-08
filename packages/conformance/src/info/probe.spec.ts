@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectInfo, parseInfo } from '@mermaid-js/diagram-info';
-import type { InfoParseResult } from '@mermaid-js/diagram-info';
+import { detectInfo, parseInfo } from '@mermaid-js/diagram-info/testing';
+import type { InfoParseResult } from '@mermaid-js/diagram-info/testing';
 import { infoGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

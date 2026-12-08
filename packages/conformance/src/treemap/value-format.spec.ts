@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { treemapValueFormat } from '@mermaid-js/diagram-treemap';
+import { treemapValueFormat } from '@mermaid-js/diagram-treemap/testing';
 import { REPO_ROOT } from '../corpus.ts';
 import { loadD3, v12ValueFormat, type D3 } from './d3.ts';
 

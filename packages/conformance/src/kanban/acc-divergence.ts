@@ -12,7 +12,7 @@
  * v12, on the source as written, read an item where v13 reads the first acc statement.
  */
 import type { Range } from '@mermaid-js/core/parser-kit';
-import { KanbanTokenKind as T, kanbanTokens } from '@mermaid-js/diagram-kanban';
+import { KanbanTokenKind as T, kanbanTokens } from '@mermaid-js/diagram-kanban/testing';
 import type { JisonToken } from '../capture/lexers.ts';
 
 const ACC = new Set(['ACC_TITLE', 'ACC_DESCR']);

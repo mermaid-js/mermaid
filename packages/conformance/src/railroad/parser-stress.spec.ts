@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRailroad } from '@mermaid-js/diagram-railroad';
+import { parseRailroad } from '@mermaid-js/diagram-railroad/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

@@ -5,12 +5,8 @@ import { createMermaid, type ExtensionPlugin, type MermaidConfig } from 'mermaid
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert, type SvgNode, type SvgTree } from '@mermaid-js/core/svg';
 import { V12_XSS_CASES } from '@mermaid-js/core/svg/testing';
-import {
-  detectState,
-  parseState,
-  type CompleteStateLayout,
-  type StateModel,
-} from '@mermaid-js/diagram-state';
+import { detectState, parseState } from '@mermaid-js/diagram-state/testing';
+import type { CompleteStateLayout, StateModel } from '@mermaid-js/diagram-state/testing';
 import { REPO_ROOT, corpusFromDir } from '../index.ts';
 
 /**

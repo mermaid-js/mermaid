@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectC4 } from '@mermaid-js/diagram-c4';
+import { detectC4 } from '@mermaid-js/diagram-c4/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { c4GateCorpus } from '../corpus.ts';
 import { lexingExclusion, usesDirection } from '../d452.ts';

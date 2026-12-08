@@ -2,8 +2,8 @@
  * The v13 side of cynefin parity: the cynefin parser and the normaliser from its
  * `CynefinModel` to the {@link CynefinSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectCynefin, parseCynefin } from '@mermaid-js/diagram-cynefin';
-import type { CynefinModel } from '@mermaid-js/diagram-cynefin';
+import { detectCynefin, parseCynefin } from '@mermaid-js/diagram-cynefin/testing';
+import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { CYNEFIN_V12_TYPES, cynefinV12Snapshot } from './v12.ts';

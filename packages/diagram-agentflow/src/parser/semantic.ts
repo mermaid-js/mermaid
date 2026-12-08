@@ -4,9 +4,9 @@
  * metadata (`shape`, `view`, `icon`, `img`, `form`, `pos`, `w`, `h`, `class`, `style`,
  * `labelType`), as v12 left them out. Positions are the language service's (symbols, `astAt`).
  */
-import type { AgentflowModel, EdgeSemantic } from './parser/model.ts';
-import { resolveShape } from './parser/shapes.ts';
-import type { VertexKind } from './parser/shapes.ts';
+import type { AgentflowModel, EdgeSemantic } from './model.ts';
+import { resolveShape } from './shapes.ts';
+import type { VertexKind } from './shapes.ts';
 
 /** A vertex as tooling sees it. */
 export interface SemanticVertex {

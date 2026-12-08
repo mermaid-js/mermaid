@@ -6,8 +6,8 @@ import { parseColor } from '@mermaid-js/core/theme';
 import {
   detectEventModeling,
   eventModelStructure,
-  type EventModel,
-} from '@mermaid-js/diagram-eventmodeling';
+} from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import {
   MermaidError,
   UnsupportedFormatError,

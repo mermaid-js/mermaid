@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ParseNode, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseRequirement } from '@mermaid-js/diagram-requirement';
+import { parseRequirement } from '@mermaid-js/diagram-requirement/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, requirementGrammar } from './requirement-grammar.ts';
 

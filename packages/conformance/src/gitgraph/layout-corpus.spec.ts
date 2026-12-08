@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme, type ThemeSpec } from '@mermaid-js/core/theme';
+import { gitGraph as plugin } from '@mermaid-js/diagram-gitgraph';
 import {
-  gitGraph as plugin,
   layoutGitGraph,
   parseGitGraph,
-  type GitDirection,
-} from '@mermaid-js/diagram-gitgraph';
-import { gitLayoutViolations } from '@mermaid-js/diagram-gitgraph/testing';
+  gitLayoutViolations,
+} from '@mermaid-js/diagram-gitgraph/testing';
+import type { GitDirection } from '@mermaid-js/diagram-gitgraph/testing';
 import type { CorpusItem } from '../types.ts';
 import { gitGraphGateCorpus } from './corpus.ts';
 

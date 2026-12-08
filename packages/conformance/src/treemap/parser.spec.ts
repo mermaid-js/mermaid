@@ -7,8 +7,8 @@ import {
   TREEMAP_INVALID_VALUE,
   TREEMAP_ROWS_ON_ONE_LINE,
   TREEMAP_TRAILING_BLANK,
-} from '@mermaid-js/diagram-treemap';
-import type { TreemapNode } from '@mermaid-js/diagram-treemap';
+} from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { REPO_ROOT } from '../corpus.ts';
 import { treemapCases } from './corpus.ts';

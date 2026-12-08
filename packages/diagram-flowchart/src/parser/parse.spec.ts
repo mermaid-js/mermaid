@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Kind, LineIndex } from '@mermaid-js/core/parser-kit';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
-import { detectFlowchart, flowchart, parseFlowchart } from '../index.ts';
-import type { FlowNodeStmt, FlowParseOptions } from '../index.ts';
+import { flowchart } from '../index.ts';
+import { detectFlowchart, parseFlowchart } from '../testing.ts';
+import type { FlowNodeStmt, FlowParseOptions } from '../testing.ts';
 
 const parse = (src: string, options?: FlowParseOptions) => parseFlowchart(src, options);
 const text = (src: string, r: Range) => src.slice(r.start, r.end);
