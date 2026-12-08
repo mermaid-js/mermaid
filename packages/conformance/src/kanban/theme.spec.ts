@@ -220,6 +220,33 @@ async function v13Columns(theme: string, themeVariables?: Record<string, unknown
   return SLOTS.map((n) => hex(t.value(`kanbanColumn${n}`)));
 }
 
+/** The title ink and the fill of each slot, as hex pairs. */
+async function v13Titles(theme: string): Promise<[ink: string, fill: string][]> {
+  const t = createTheme(await loadTheme(theme as ThemeName), {
+    diagram: kanban.theme,
+    cssVariables: false,
+  });
+  return SLOTS.map((n) => [
+    hex(t.value(`kanbanColumnLabel${n}`))!,
+    hex(t.value(`kanbanColumn${n}`))!,
+  ]);
+}
+
+/** The WCAG 2 relative luminance of a hex colour. */
+function luminance(c: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = Number.parseInt(c.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** The WCAG 2 contrast ratio of two hex colours. */
+function ratio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
 /** The largest difference of one RGB channel between two hex colours. */
 function channelGap(a: string | undefined, b: string | undefined): number {
   const rgb = (c = '') => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
@@ -265,5 +292,40 @@ describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
     const author = { darkMode: true };
     expect(await v13Columns('dark', author)).toEqual(await v13Columns('dark'));
     expect(await v13Columns('dark', author)).not.toEqual(v12Columns('dark', author));
+  });
+});
+
+/**
+ * Column titles against their fills (mermaid-js/mermaid-v13#1663). v12 drew every title in
+ * `textColor`; v13 keeps it where it reaches AA on the column's fill and takes black or white
+ * where it does not. `INKS` lists every slot whose ink is not `textColor`, so a theme or rule
+ * change that moves one shows here.
+ */
+const INKS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+  dark: { 3: '#ffffff', 7: '#000000', 8: '#ffffff', 11: '#000000' },
+  'neo-dark': { 8: '#000000' },
+  neutral: { 0: '#ffffff', 2: '#ffffff' },
+  'redux-dark': { 8: '#000000' },
+  'redux-dark-color': Object.fromEntries(SLOTS.map((n) => [n, '#000000'])),
+};
+
+describe('kanban column titles against their fills (mermaid-js/mermaid-v13#1663)', () => {
+  it('reach WCAG AA, 4.5:1, in every slot of all eleven themes', async () => {
+    const low: string[] = [];
+    for (const name of THEME_NAMES)
+      for (const [n, [ink, fill]] of (await v13Titles(name)).entries())
+        if (ratio(ink, fill) < 4.5) low.push(`${name} slot ${n}: ${ink} on ${fill}`);
+    expect(low).toEqual([]);
+  });
+
+  it('are textColor, as in v12, except in the slots INKS lists', async () => {
+    const found: Record<string, Record<number, string>> = {};
+    for (const name of THEME_NAMES) {
+      const t = createTheme(await loadTheme(name), { cssVariables: false });
+      const text = hex(t.value('textColor'));
+      for (const [n, [ink]] of (await v13Titles(name)).entries())
+        if (ink !== text) (found[name] ??= {})[n] = ink;
+    }
+    expect(found).toEqual(INKS);
   });
 });

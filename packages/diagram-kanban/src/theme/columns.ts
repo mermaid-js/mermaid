@@ -13,9 +13,18 @@ export const columnVar = (n: number): string => `kanbanColumn${n}`;
 /** The `cScale` slot of column `k` (from 1): `(k + 1) mod 12` (D374). */
 export const columnSlot = (k: number): number => (k + 1) % PALETTE_LIMIT;
 
-/** `f(n)` for each slot, as an object keyed by `columnVar(n)`. */
-export function perSlot<T>(f: (n: number) => T): Record<string, T> {
+/**
+ * The title ink variable of `cScale` slot `n`: the colour that reads on `columnVar(n)`
+ * (mermaid-js/mermaid-v13#1663).
+ */
+export const columnLabelVar = (n: number): string => `kanbanColumnLabel${n}`;
+
+/** `f(n)` for each slot, as an object keyed by `key(n)` (`columnVar(n)` unless given). */
+export function perSlot<T>(
+  f: (n: number) => T,
+  key: (n: number) => string = columnVar
+): Record<string, T> {
   const out: Record<string, T> = {};
-  for (let n = 0; n < PALETTE_LIMIT; n++) out[columnVar(n)] = f(n);
+  for (let n = 0; n < PALETTE_LIMIT; n++) out[key(n)] = f(n);
   return out;
 }
