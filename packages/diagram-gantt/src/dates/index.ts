@@ -18,3 +18,11 @@ export {
   type Unit,
 } from './dates.ts';
 export { autoTicks, intervalTicks, timeFormat, type TickUnit } from './axis.ts';
+export {
+  UNIT_OF_NAME,
+  readRelativeDate,
+  relativeAutoTicks,
+  relativeFormat,
+  relativeIntervalTicks,
+  relativeUnit,
+} from './relative.ts';

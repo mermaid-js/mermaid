@@ -18,7 +18,10 @@ import {
   parseDuration,
   parseStrict,
   readEndDate,
+  readRelativeDate,
   readStartDate,
+  relativeUnit,
+  type Unit,
   WEEKDAYS,
 } from '../dates/index.ts';
 import { lastById, RE_AFTER, RE_UNTIL } from '../ids.ts';
@@ -70,6 +73,8 @@ class Scheduler {
   private readonly nowDate: Date;
   private readonly today: number;
   private readonly format: string;
+  /** The unit of `dateFormat relative <unit>` (#2850), or undefined for calendar dates. */
+  private readonly relative: Unit | undefined;
   private readonly includes: ReadonlySet<string>;
   private readonly excludes: ReadonlySet<string>;
   private readonly hasExcludes: boolean;
@@ -107,6 +112,7 @@ class Scheduler {
     midnight.setHours(0, 0, 0, 0);
     this.today = midnight.getTime();
     this.format = input.dateFormat.trim();
+    this.relative = relativeUnit(this.format);
     this.includes = new Set(input.includes);
     this.excludes = new Set(input.excludes);
     this.hasExcludes = input.excludes.length > 0;
@@ -281,7 +287,7 @@ class Scheduler {
         table: this.waitEnd,
       });
     }
-    const date = readStartDate(str, this.format, this.nowDate);
+    const date = this.relativeDate(i, str) ?? readStartDate(str, this.format, this.nowDate);
     if (date === undefined || !isValid(date)) {
       throw new ScheduleError(
         'invalidDate',
@@ -304,9 +310,9 @@ class Scheduler {
         table: this.waitStart,
       });
     }
-    const date = readEndDate(str, this.format, this.nowDate);
+    const date = this.relativeDate(i, str) ?? readEndDate(str, this.format, this.nowDate);
     if (date !== undefined) {
-      return (this.input.inclusiveEndDates ? add(date, 1, 'd') : date).getTime();
+      return (this.input.inclusiveEndDates ? add(date, 1, this.relative ?? 'd') : date).getTime();
     }
     const [value, unit] = parseDuration(str);
     if (Number.isNaN(value)) {
@@ -315,6 +321,24 @@ class Scheduler {
     }
     const end = add(new Date(start), value, unit);
     return isValid(end) ? end.getTime() : start;
+  }
+
+  /**
+   * A start or end written as a relative number (`dateFormat relative <unit>`, #2850), or
+   * undefined when the chart does not use relative dates or `str` is no number. A number too
+   * far out to draw is v12's `Invalid date:` error, as for any other date.
+   */
+  private relativeDate(i: number, str: string): Date | undefined {
+    if (this.relative === undefined) return undefined;
+    const date = readRelativeDate(str, this.relative);
+    if (date === null) {
+      throw new ScheduleError(
+        'invalidDate',
+        i,
+        `Invalid date:${str} (it is too far from the start for "${this.format}").`
+      );
+    }
+    return date;
   }
 
   /** Notes an end field that is no date or duration, and whether a milestone (task `i`) wrote it. */

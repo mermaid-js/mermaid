@@ -2,7 +2,16 @@
  * The time axis ticks (v12 `makeGrid`): `tickInterval` with d3's `every` rule, else d3's
  * automatic ticks, both from D1's `axis.ts`; `axisFormat` labels.
  */
-import { autoTicks, intervalTicks, timeFormat } from '../dates/index.ts';
+import {
+  autoTicks,
+  intervalTicks,
+  relativeAutoTicks,
+  relativeFormat,
+  relativeIntervalTicks,
+  timeFormat,
+  UNIT_OF_NAME,
+  type Unit,
+} from '../dates/index.ts';
 import type { Env } from './env.ts';
 
 /** `tickInterval` as v12's `makeGrid` reads it (no `year`). */
@@ -48,6 +57,31 @@ export function ticksOf(
   return { times: auto(), tooMany: { interval: `${every}${unit}`, estimate } };
 }
 
-/** An `axisFormat` label; d3 formats in local time. */
-export const tickLabel = (format: string, time: number): string =>
-  timeFormat(format, new Date(time));
+/**
+ * The ticks for relative dates (`dateFormat relative <unit>`, #2850): with `tickInterval`, every
+ * N units counted from the start; otherwise round numbers of the `dateFormat` unit.
+ */
+export function relativeTicksOf(
+  env: Env,
+  start: number,
+  end: number,
+  interval: string | undefined,
+  unit: Unit
+): TickSet {
+  const auto = (): number[] => relativeAutoTicks(start, end, unit, env.m.tickCount);
+  const match = interval === undefined ? null : RE_TICK_INTERVAL.exec(interval);
+  if (!match) return { times: auto() };
+  const every = Number(match[1]);
+  const times = relativeIntervalTicks(start, end, every, UNIT_OF_NAME[match[2]!]!, env.m.maxTicks);
+  if (times) return { times };
+  const estimate =
+    start > end ? Infinity : Math.ceil((end - start) / (env.m.tickUnitMs[match[2]!]! * every));
+  return { times: auto(), tooMany: { interval: `${every}${match[2]!}`, estimate } };
+}
+
+/**
+ * An `axisFormat` label; d3 formats in local time. With relative dates, `%R` is first replaced
+ * by the number of `unit`s since the start.
+ */
+export const tickLabel = (format: string, time: number, unit?: Unit): string =>
+  timeFormat(unit === undefined ? format : relativeFormat(format, time, unit), new Date(time));

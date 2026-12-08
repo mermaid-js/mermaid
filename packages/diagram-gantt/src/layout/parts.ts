@@ -4,11 +4,11 @@
  * today line (`drawToday`) and the title.
  */
 import type { Warning } from '@mermaid-js/core';
-import { add, addDays } from '../dates/index.ts';
+import { add, addDays, relativeUnit } from '../dates/index.ts';
 import { isExcluded, WEEKEND_START_DAY } from '../schedule/index.ts';
 import { dayCost, type Steps } from '../steps.ts';
 import { byStart, type Chart, type Domain } from './chart.ts';
-import { GANTT_TICK_INTERVAL_IGNORED, tickLabel, ticksOf } from './ticks.ts';
+import { GANTT_TICK_INTERVAL_IGNORED, relativeTicksOf, tickLabel, ticksOf } from './ticks.ts';
 import type {
   GanttAxis,
   GanttBand,
@@ -150,9 +150,13 @@ export function excludesOf(c: Chart, warn: Warn, steps: Steps): Rect[] {
   return out;
 }
 
-/** v12 `makeGrid`'s format: the statement, `%d` for `dateFormat D`, then config, then `%Y-%m-%d`. */
+/**
+ * v12 `makeGrid`'s format: the statement, `%R` for relative dates (#2850), `%d` for
+ * `dateFormat D`, then config, then `%Y-%m-%d`.
+ */
 function axisFormatOf(c: Chart): string {
   if (c.model.axisFormat) return c.model.axisFormat;
+  if (relativeUnit(c.model.dateFormat) !== undefined) return '%R';
   if (c.model.dateFormat === 'D') return '%d';
   return c.env.axisFormat ?? c.env.m.defaults.axisFormat;
 }
@@ -162,7 +166,11 @@ function ticksFor(c: Chart, warn: Warn): GanttTick[] {
   if (!domain) return [];
   const weekday = model.weekday ?? env.weekday ?? env.m.defaults.weekday;
   const interval = model.tickInterval || env.tickInterval;
-  const ticks = ticksOf(env, domain.start, domain.end, interval, weekday);
+  const unit = relativeUnit(model.dateFormat);
+  const ticks =
+    unit === undefined
+      ? ticksOf(env, domain.start, domain.end, interval, weekday)
+      : relativeTicksOf(env, domain.start, domain.end, interval, unit);
   if (ticks.tooMany) {
     warn({
       code: GANTT_TICK_INTERVAL_IGNORED,
@@ -173,7 +181,7 @@ function ticksFor(c: Chart, warn: Warn): GanttTick[] {
   }
   const format = axisFormatOf(c);
   return ticks.times.map((time) => {
-    const label = tickLabel(format, time);
+    const label = tickLabel(format, time, unit);
     const x = c.scale(time) + env.leftPadding;
     return { time, x, label, width: env.tickLabel(label).width };
   });
@@ -228,11 +236,15 @@ export function axesOf(
   return { bottomAxis, topAxis };
 }
 
-/** v12 `drawToday`, drawn only when `now` is in the domain (D275). */
+/**
+ * v12 `drawToday`, drawn only when `now` is in the domain (D275). Relative dates (#2850) are not
+ * tied to the calendar, so they have no today to mark.
+ */
 export function todayOf(c: Chart, now: number): GanttToday | undefined {
   const { domain, env } = c;
   const marker = c.model.todayMarker;
-  if (!domain || marker === 'off') return undefined;
+  if (!domain || marker === 'off' || relativeUnit(c.model.dateFormat) !== undefined)
+    return undefined;
   const [lo, hi] = [Math.min(domain.start, domain.end), Math.max(domain.start, domain.end)];
   if (now < lo || now > hi) return undefined;
   const today: GanttToday = {
