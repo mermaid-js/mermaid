@@ -40,7 +40,7 @@ e2e/diagrams/mindmap/baseline/icons/neo.mmd 1 46dd9b2e0b9febe3
 e2e/diagrams/mindmap/baseline/icons/redux.mmd 1 b3b5ae7d08a96ca1
 e2e/diagrams/mindmap/baseline/layout/labels-holding-edge-id-text.mmd 1 de8e85362709d1f1
 e2e/diagrams/mindmap/baseline/layout/layered.mmd 1 e6c65fe35304816b
-e2e/diagrams/mindmap/baseline/layout/tidy-tree-alias.mmd 1 3da5ce642c78a94b
+e2e/diagrams/mindmap/baseline/layout/tidy-tree-alias.mmd 1 0eaec2e04af502f9
 e2e/diagrams/mindmap/baseline/sections/deep-edges.mmd 1 cc3f591eb9f44956
 e2e/diagrams/mindmap/baseline/sections/many-branches.mmd 1 fd60e2d4b4494e92
 e2e/diagrams/mindmap/baseline/shapes/class-at-a-shallower-indent.mmd 1 f2a10b2f63bb1300

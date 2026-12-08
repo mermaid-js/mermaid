@@ -14,7 +14,8 @@ import { theme } from './theme/table.ts';
 /**
  * The mindmap plugin (DESIGN §12.1, spec #294): `layoutKind: 'graph'`, laid out by the engine
  * `layout` names, core's `tree` unless a config layer sets another (D284); v12's `cose-bilkent`
- * and `tidy-tree` map to it (D282). `parse` takes the whole source and the integrator's node and
+ * maps to it silently (D282, amended by D888 so `tidy-tree` resolves to
+ * `@mermaid-js/layout-tidy-tree`). `parse` takes the whole source and the integrator's node and
  * depth limits (R-SEC-5); `layout` measures and calls `ctx.layout()` only, so no engine is
  * bundled here; `render` writes the whole `<svg>` document. SVG only (D216). The registry loads
  * it from the package's `mermaid` manifest (#390); `configDefaults` are the `mindmap` section's
@@ -24,7 +25,7 @@ export const mindmap = {
   id: 'mindmap',
   formats: ['svg'] as const,
   layoutKind: 'graph' as const,
-  layoutEngine: { default: 'tree', aliases: { 'cose-bilkent': 'tree', 'tidy-tree': 'tree' } },
+  layoutEngine: { default: 'tree', aliases: { 'cose-bilkent': 'tree' } },
   configDefaults: mindmapConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectMindmap(text),
   parse: (text: string, ctx: DiagramParseContext): MindmapParseResult => {

@@ -3,10 +3,11 @@
  * `develop` and leaves the full gate to CI:
  *
  * - A push of documentation only runs Prettier on those files.
- * - Any other push runs, at the same time: ESLint and Prettier on the changed files; cspell,
- *   knip and the typecheck over everything (the typecheck incrementally); the dependency,
- *   licence and generated-file checks; and the structural audit as CI's job runs it, which is
- *   `fallow audit` without coverage and runs no tests (D640).
+ * - Any other push runs, at the same time: ESLint, Prettier and cspell on the changed files
+ *   (cspell cached, or in full when its config changes); knip and the typecheck over everything
+ *   (the typecheck incrementally); the dependency, licence and generated-file checks; and the
+ *   structural audit as CI's job runs it, which is `fallow audit` without coverage and runs no
+ *   tests (D640).
  * - Not here: the full unit suite, the timing and language-budget projects, `pnpm build`.
  *
  * Every check writes a log under `node_modules/.cache/pre-push/`, and every failure is
@@ -15,7 +16,7 @@
  * those: `pnpm exec tsx tools/pre-push/cli.ts typecheck knip`.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { join, relative } from 'node:path';
@@ -23,6 +24,7 @@ import { pool, runProcess } from '../workspace/parallel.ts';
 import type { CheckResult, TscStep, WorkspacePackage } from './plan.ts';
 import {
   codeReferencePattern,
+  cspellTargets,
   findRemotes,
   isDocsPath,
   lintTargets,
@@ -33,6 +35,10 @@ import {
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const CACHE = join(ROOT, 'node_modules', '.cache', 'pre-push');
+const TSC_CACHE = join(ROOT, 'node_modules', '.cache', 'tsc');
+const ESLINT_CACHE = 'node_modules/.cache/eslint/pre-push';
+const CSPELL_CACHE = 'node_modules/.cache/cspell/.cspellcache';
+const TYPECHECK_CLI = join(ROOT, 'tools', 'workspace', 'typecheck-cli.ts');
 const TIMINGS = join(CACHE, 'timings.json');
 
 const say = (text: string): void => void process.stdout.write(`${text}\n`);
@@ -82,6 +88,21 @@ const command = (name: string, ...argv: string[]): Check => ({
     return { ok: code === 0, output };
   },
 });
+
+/** Resolves a root devDependency's CLI script from `node_modules/<pkg>/package.json`. */
+function bin(pkg: string): string {
+  const dir = join(ROOT, 'node_modules', pkg);
+  const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+    bin?: string | Record<string, string>;
+  };
+  const entry = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.[pkg];
+  if (!entry) throw new Error(`No bin entry for ${pkg} in ${dir}/package.json`);
+  return join(dir, entry);
+}
+
+/** A check that invokes a workspace tool directly under Node (no `pnpm` wrapper). */
+const nodeCommand = (name: string, pkg: string, ...args: string[]): Check =>
+  command(name, process.execPath, bin(pkg), ...args);
 
 // --- The base commit and the changed files ---
 
@@ -153,26 +174,51 @@ function lintChecks(files: readonly string[]): Check[] {
   // Nothing left to lint when the push only deletes files.
   if (prettier.length === 0) return [];
   const checks = [
-    command(
-      'prettier',
-      'pnpm',
-      'exec',
-      'prettier',
-      '--cache',
-      '--check',
-      '--ignore-unknown',
-      ...prettier
-    ),
+    nodeCommand('prettier', 'prettier', '--cache', '--check', '--ignore-unknown', ...prettier),
   ];
   if (eslint.length > 0)
     checks.unshift(
-      command(
+      nodeCommand(
         'eslint',
-        ...['pnpm', 'exec', 'eslint', '--quiet', '--cache', '--cache-strategy', 'content'],
-        ...['--no-warn-ignored', ...eslint]
+        'eslint',
+        ...['--quiet', '--cache', '--cache-strategy', 'content'],
+        ...['--cache-location', ESLINT_CACHE, '--no-warn-ignored', ...eslint]
       )
     );
   return checks;
+}
+
+const CSPELL_ARGS = [
+  '--no-progress',
+  '--no-summary',
+  '--gitignore',
+  '--gitignore-root',
+  '.',
+  '--cache',
+  '--cache-strategy',
+  'content',
+  '--cache-location',
+  CSPELL_CACHE,
+];
+
+function cspellCheck(files: readonly string[]): Check {
+  const targets = cspellTargets(files);
+  if (targets.full) {
+    return nodeCommand(
+      'cspell',
+      'cspell',
+      ...CSPELL_ARGS,
+      'packages/**/*.ts',
+      'tools/**/*.{ts,js}'
+    );
+  }
+  if (targets.files.length === 0) {
+    return {
+      name: 'cspell',
+      run: () => Promise.resolve({ ok: true, output: 'No spell-checked files changed.\n' }),
+    };
+  }
+  return nodeCommand('cspell', 'cspell', ...CSPELL_ARGS, '--no-must-find-files', ...targets.files);
 }
 
 function readScripts(dir: string): Record<string, string | undefined> {
@@ -193,13 +239,14 @@ async function workspacePackages(): Promise<WorkspacePackage[]> {
 }
 
 /**
- * One `tsc -p` run with `--incremental`; its build info stays under `node_modules/.cache`. A
- * run that passed is one line of the log; a failed one is its whole output.
+ * One `tsc -p` run with `--incremental`; its build info stays under `node_modules/.cache/tsc`,
+ * shared with `pnpm typecheck`. A run that passed is one line of the log; a failed one is its
+ * whole output.
  */
 async function runTsc({ cwd, project, buildInfo }: TscStep): Promise<Finished> {
   const dir = join(ROOT, cwd);
   const tsc = createRequire(join(dir, 'package.json')).resolve('typescript/bin/tsc');
-  const buildInfoFile = join(CACHE, 'tsc', `${buildInfo}.tsbuildinfo`);
+  const buildInfoFile = join(TSC_CACHE, `${buildInfo}.tsbuildinfo`);
   const { code, output } = await run(
     [process.execPath, tsc, '-p', project, '--incremental', '--tsBuildInfoFile', buildInfoFile],
     dir
@@ -209,10 +256,21 @@ async function runTsc({ cwd, project, buildInfo }: TscStep): Promise<Finished> {
 }
 
 /**
- * `pnpm typecheck`, each `tsc` run made incremental. When the scripts hold something other
- * than plain `tsc -p` runs, `pnpm typecheck` runs as it is instead, so nothing is skipped.
+ * Runs `tools/workspace/typecheck-cli.ts` when present (persistent incremental `tsc` workers
+ * sharing `node_modules/.cache/tsc`), or falls back to running each `tsc -p` step incrementally.
  */
 async function typecheck(): Promise<Outcome> {
+  const limit = Math.max(2, Math.floor(availableParallelism() / 2));
+  if (existsSync(TYPECHECK_CLI)) {
+    const lanes = process.env.MERMAID_TYPECHECK_LANES ?? String(limit);
+    const { code, output } = await run(
+      [process.execPath, bin('tsx'), 'tools/workspace/typecheck-cli.ts'],
+      ROOT,
+      { ...process.env, MERMAID_TYPECHECK_LANES: lanes }
+    );
+    return { ok: code === 0, output };
+  }
+  mkdirSync(TSC_CACHE, { recursive: true });
   let steps: TscStep[];
   try {
     const script = readScripts(ROOT).typecheck ?? '';
@@ -221,7 +279,6 @@ async function typecheck(): Promise<Outcome> {
     const { code, output } = await run(['pnpm', 'typecheck']);
     return { ok: code === 0, output: `Not incremental: ${String(error)}\n${output}` };
   }
-  const limit = Math.max(2, Math.floor(availableParallelism() / 2));
   const results = await pool(steps, limit, runTsc);
   return {
     ok: results.every(({ code }) => code === 0),
@@ -241,20 +298,26 @@ async function typecheck(): Promise<Outcome> {
  */
 async function structuralAudit(base: string): Promise<Outcome> {
   const { code, output } = await run([
-    ...['pnpm', 'exec', 'fallow', 'audit', '-c', '.fallowrc.pr.json'],
-    ...['--base', base, '--quiet'],
+    process.execPath,
+    bin('fallow'),
+    'audit',
+    '-c',
+    '.fallowrc.pr.json',
+    '--base',
+    base,
+    '--quiet',
   ]);
   return { ok: code === 0, output };
 }
 
 const allChecks = (base: string, files: readonly string[]): Check[] => [
   ...lintChecks(files),
-  command('cspell', 'pnpm', 'lint:spell'),
-  command('knip', 'pnpm', 'lint:knip'),
+  cspellCheck(files),
+  nodeCommand('knip', 'knip', '--no-progress', '--no-gitignore'),
   { name: 'typecheck', run: typecheck },
-  command('check:deps', 'pnpm', 'check:deps'),
-  command('check:licenses', 'pnpm', 'check:licenses'),
-  command('check-generated', 'pnpm', 'exec', 'tsx', 'tools/workspace/check-generated-cli.ts'),
+  nodeCommand('check:deps', 'tsx', 'tools/check-deps/cli.ts'),
+  nodeCommand('check:licenses', 'tsx', 'tools/release/src/licenses-cli.ts'),
+  nodeCommand('check-generated', 'tsx', 'tools/workspace/check-generated-cli.ts'),
   { name: 'structural audit', run: () => structuralAudit(base) },
 ];
 
@@ -276,7 +339,7 @@ async function runCheck({ name, run: start }: Check): Promise<Timed> {
 
 /** Runs the checks at the same time, waits for all of them, and returns the exit code. */
 async function runChecks(mode: string, checks: readonly Check[]): Promise<number> {
-  mkdirSync(join(CACHE, 'tsc'), { recursive: true });
+  mkdirSync(CACHE, { recursive: true });
   const began = performance.now();
   const results = await Promise.all(checks.map(runCheck));
   const totalMs = Math.round(performance.now() - began);

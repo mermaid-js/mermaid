@@ -232,7 +232,6 @@ describe('workflow branches (R-REL-1)', () => {
       'typecheck',
       'build',
       'structure',
-      'tests',
       'bench',
       'e2e-platform',
       'e2e-rest',
@@ -243,6 +242,12 @@ describe('workflow branches (R-REL-1)', () => {
       expect(jobs[id]!.if, id).toBe(codeOnly);
       expect(jobs[id]!.needs, id).toBe('changes');
     }
+    expect(jobs['related-tests']!.needs).toBe('changes');
+    expect(jobs['related-tests']!.if).toBe("${{ needs.changes.outputs.tests == 'related' }}");
+    expect(jobs.tests!.needs).toEqual(['changes', 'related-tests']);
+    expect(jobs.tests!.if).toBe(
+      "${{ !failure() && !cancelled() && needs.changes.outputs.scope == 'code' }}"
+    );
     expect(jobs.lint!.if).toBeUndefined();
     // Whenever the Scope job names readers: a docs run, or a related run with docs beside source.
     expect(jobs['docs-tests']!.if).toBe("${{ needs.changes.outputs.readers != '' }}");
@@ -276,8 +281,10 @@ describe('workflow branches (R-REL-1)', () => {
   it('runs only the related unit tests when the Scope job says so, and never none (D637)', () => {
     const jobs = wf('ci.yml').jobs;
     const run = jobs.tests!.steps.find((s) => (s.run ?? '').includes('pnpm test'))!;
-    expect(run.env?.TESTS).toBe('${{ needs.changes.outputs.tests }}');
-    expect(run.env?.TEST_FILES).toBe('${{ needs.changes.outputs.test_files }}');
+    expect(run.env?.TESTS).toBe(
+      "${{ needs.changes.outputs.tests == 'related' && needs.related-tests.outputs.tests || needs.changes.outputs.tests }}"
+    );
+    expect(run.env?.TEST_FILES).toBe('${{ needs.related-tests.outputs.test_files }}');
     // The filtered run needs both the mode and a list; anything else is the full run.
     expect(run.run).toContain('[ "$TESTS" = "related" ] && [ -n "$TEST_FILES" ]');
     expect(run.run).toContain('pnpm test --shard="$SHARD" $REPORT\n');

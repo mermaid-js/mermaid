@@ -1,19 +1,22 @@
 /**
- * `pnpm exec tsx tools/ci/scope-cli.ts`: the first job of ci.yml. Decides what the run checks
- * (`scope.ts`) from the change `HEAD^1..HEAD`: on a PR the checkout is the merge commit, so
- * that is the PR; on a push to develop it is what the push added. Writes to GITHUB_OUTPUT:
- * `scope` (`code` or `docs`), `readers` (space-separated source files, for `vitest related`
- * in `docs-tests`), `tests` (`all`, `related` or `none`) and `test_files` (space-separated
- * test files, for a `related` run: those the import graph finds from the changed files and
- * from the readers of changed fixtures and snapshots, D648, and the specs that read the
- * tree). The reasoning goes to the job summary.
+ * `node tools/ci/scope-cli.ts [--scope-only]` / `pnpm exec tsx tools/ci/scope-cli.ts [--related-only]`:
+ * decides what a CI run checks (`scope.ts`) from the change `HEAD^1..HEAD`: on a PR the checkout
+ * is the merge commit, so that is the PR; on a push to develop it is what the push added.
+ *
+ * Modes:
+ * - `--scope-only`: computes `scope`, `readers`, candidate `tests` (`all`, `related` or `none`),
+ *   and `data_readers` using only built-in `node:*` modules and `git` (no Vitest, no `node_modules`).
+ * - `--related-only`: runs Vitest's import-graph search (`relatedTestFiles`) and writes `tests`
+ *   (`related`, or `all` on fallback) and `test_files` to `GITHUB_OUTPUT`.
+ * - default (no flag): runs both stages in one process (backward-compatible).
  */
 import { appendFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { codeReferencePattern, isDocsPath } from '../pre-push/plan.ts';
+import { codeReferencePattern } from '../pre-push/plan.ts';
 import {
   ciScope,
   isChangeset,
+  isCiDocsPath,
   isFixture,
   isSnapshot,
   READS_THE_TREE,
@@ -46,7 +49,7 @@ const CHANGESETS_FOLDER = '[\'"`](\\.\\.?/)*\\.changeset[/\'"`]';
  * files, and, when a changeset changed, those that name the changesets folder.
  */
 function readersOf(changed: readonly string[]): string[] | undefined {
-  const patterns = [...new Set(changed.filter(isDocsPath).map(codeReferencePattern))];
+  const patterns = [...new Set(changed.filter(isCiDocsPath).map(codeReferencePattern))];
   if (changed.some(isChangeset)) patterns.push(CHANGESETS_FOLDER);
   if (patterns.length === 0) return [];
   return grepFiles([...patterns.flatMap((p) => ['-e', p]), '--', '.', ...NOT_CODE]);
@@ -88,6 +91,28 @@ async function relatedTestFiles(
   return testFiles(listed, treeReaders);
 }
 
+type CliMode = 'full' | 'scope-only' | 'related-only';
+
+function parseMode(argv: readonly string[]): CliMode {
+  if (argv.includes('--scope-only')) return 'scope-only';
+  if (argv.includes('--related-only')) return 'related-only';
+  return 'full';
+}
+
+function writeOutput(entries: readonly (readonly [string, string])[]): void {
+  if (!process.env.GITHUB_OUTPUT) return;
+  appendFileSync(
+    process.env.GITHUB_OUTPUT,
+    [...entries.map(([key, value]) => `${key}=${value}`), ''].join('\n')
+  );
+}
+
+function writeSummary(text: string): void {
+  process.stdout.write(text);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+}
+
+const mode = parseMode(process.argv.slice(2));
 const files = changedFiles();
 const hasData = files?.some((file) => isFixture(file) || isSnapshot(file)) === true;
 const deleted = hasData ? deletedFiles() : [];
@@ -97,34 +122,44 @@ let result: CiScope = ciScope({
   readers: files === undefined ? undefined : readersOf(files),
   data: files === undefined || deleted === undefined ? undefined : dataReaders(files, deleted),
 });
-let related: string[] = [];
-if (result.tests === 'related' && files !== undefined) {
-  const found = await relatedTestFiles(files, result);
-  // No list is no proof that few tests are affected: run them all.
-  if (found === undefined || found.length === 0) {
-    result = {
-      ...result,
-      tests: 'all',
-      testsReason: 'the affected tests could not be listed',
-      dataReaders: [],
-    };
-  } else {
-    related = found;
-  }
-}
 
-const text = summarize(result, result.tests === 'related' ? related.length : undefined);
-process.stdout.write(text);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-if (process.env.GITHUB_OUTPUT) {
-  appendFileSync(
-    process.env.GITHUB_OUTPUT,
-    [
-      `scope=${result.scope}`,
-      `readers=${result.readers.join(' ')}`,
-      `tests=${result.tests}`,
-      `test_files=${related.join(' ')}`,
-      '',
-    ].join('\n')
-  );
+if (mode === 'scope-only') {
+  writeSummary(summarize(result));
+  writeOutput([
+    ['scope', result.scope],
+    ['readers', result.readers.join(' ')],
+    ['tests', result.tests],
+    ['data_readers', result.dataReaders.join(' ')],
+  ]);
+} else {
+  let related: string[] = [];
+  if (result.tests === 'related' && files !== undefined) {
+    const found = await relatedTestFiles(files, result);
+    // No list is no proof that few tests are affected: run them all.
+    if (found === undefined || found.length === 0) {
+      result = {
+        ...result,
+        tests: 'all',
+        testsReason: 'the affected tests could not be listed',
+        dataReaders: [],
+      };
+    } else {
+      related = found;
+    }
+  }
+  writeSummary(summarize(result, result.tests === 'related' ? related.length : undefined));
+  if (mode === 'related-only') {
+    writeOutput([
+      ['tests', result.tests],
+      ['test_files', related.join(' ')],
+    ]);
+  } else {
+    writeOutput([
+      ['scope', result.scope],
+      ['readers', result.readers.join(' ')],
+      ['tests', result.tests],
+      ['data_readers', result.dataReaders.join(' ')],
+      ['test_files', related.join(' ')],
+    ]);
+  }
 }

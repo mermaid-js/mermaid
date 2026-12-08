@@ -8,6 +8,7 @@ import type { ZenumlModel } from './model.ts';
 
 export {
   ZENUML_DUPLICATE_STARTER,
+  ZENUML_INVALID_WIDTH,
   ZENUML_PARSE,
   ZENUML_UNCLOSED_BLOCK,
   ZENUML_UNEXPECTED_CLOSER,

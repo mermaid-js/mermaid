@@ -10,7 +10,7 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
 import { parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { foundText } from '@mermaid-js/shared/parser/support';
-import { ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK } from '../codes.ts';
+import { ZENUML_INVALID_WIDTH, ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK } from '../codes.ts';
 import type { ZenumlDivider, ZenumlParticipantKind, ZenumlStatement } from '../model.ts';
 import type {
   ZenumlDividerNode,
@@ -42,6 +42,9 @@ export interface ParsedBlock {
   readonly children: ZenumlStatementNode[];
   readonly end: number;
 }
+
+/** Upper bound for an explicit participant width (`A 120`), preventing unbounded layout or Infinity coordinates. */
+const MAX_PARTICIPANT_WIDTH = 2000;
 
 export const HEAD_START = [T.Header, Kind.Newline];
 
@@ -490,6 +493,19 @@ export abstract class ZenumlParserBase {
     return out;
   }
 
+  private readParticipantWidth(): number | undefined {
+    const { c } = this;
+    const raw = Number(c.text);
+    if (Number.isFinite(raw) && raw > 0 && raw <= MAX_PARTICIPANT_WIDTH) return raw;
+    const shown = c.text.length > 32 ? `${c.text.slice(0, 32)}…` : c.text;
+    this.st.diagnostics.warning(
+      ZENUML_INVALID_WIDTH,
+      `Participant width \`${shown}\` is outside the allowed range (1–${MAX_PARTICIPANT_WIDTH}) and was ignored.`,
+      { start: c.start, end: c.end }
+    );
+    return undefined;
+  }
+
   private readParticipantStyle(initialEnd: number): {
     readonly style: ParticipantStyle;
     readonly end: number;
@@ -499,7 +515,10 @@ export abstract class ZenumlParserBase {
     let end = initialEnd;
     while (c.at(T.Color) || c.at(T.Number)) {
       if (c.at(T.Color)) style.color = c.text;
-      else style.width = Number(c.text);
+      else {
+        const width = this.readParticipantWidth();
+        if (width !== undefined) style.width = width;
+      }
       end = c.end;
       c.next();
     }

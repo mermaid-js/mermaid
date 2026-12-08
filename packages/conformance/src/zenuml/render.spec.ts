@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveConfig } from '@mermaid-js/core/config';
 import { pxProfile } from '@mermaid-js/core/layout';
 import { assertInert } from '@mermaid-js/core/svg';
 import { tableMeasurer } from '@mermaid-js/core/text';
@@ -40,7 +39,8 @@ describe('zenuml corpus conformance', () => {
       const parsed = parseZenuml(source);
       expect(parsed.diagnostics).toEqual([]);
 
-      const config = resolveConfig({ zenuml: zenuml.configDefaults });
+      const api = deterministicApi();
+      const { config } = await api.prepare(source);
       const spec = await loadTheme('default');
       const theme = createTheme(spec, { diagram: zenuml.theme });
       const layout = layoutZenuml(parsed.model, {
@@ -52,7 +52,6 @@ describe('zenuml corpus conformance', () => {
       });
       expect(zenumlLayoutViolations(parsed.model, layout, config)).toEqual([]);
 
-      const api = deterministicApi();
       const first = await api.render('zenuml-conformance', source, { now: 0 });
       const second = await api.render('zenuml-conformance', source, { now: 0 });
       expect(first.diagramType).toBe('zenuml');

@@ -7,7 +7,10 @@
  * check.
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ROOT } from './diagrams.ts';
+import { runAll, type Task, type TaskResult } from './parallel.ts';
 
 /**
  * Regen step → the command that fails when the step's files are stale. Each generator's
@@ -37,6 +40,11 @@ export interface RegenCheck {
   /** The step as the `regen` script spells it: the command that fixes a failure. */
   readonly step: string;
   readonly check: string;
+}
+
+export interface CheckTask extends Task {
+  /** The regen step this task verifies. */
+  readonly regenCheck: RegenCheck;
 }
 
 /** The steps of a `regen` script, in order. */
@@ -73,6 +81,110 @@ export function checkGenerated(
   run: (command: string) => boolean = runCommand
 ): RegenCheck[] {
   return regenChecks(regen).filter(({ check }) => !run(check));
+}
+
+const RECURSIVE_GEN = /^pnpm -r --filter "\.\/packages\/([^/*]+)\*" run (\S+)(.*)$/;
+
+function directCommand(
+  command: string,
+  scripts: Readonly<Record<string, string>>,
+  root: string
+): { readonly command: string; readonly args: readonly string[] } {
+  const tokens = command.trim().split(/\s+/);
+  const [head, ...rest] = tokens;
+  if (head === 'tsx') {
+    return {
+      command: process.execPath,
+      args: [join(root, 'node_modules/tsx/dist/cli.mjs'), ...rest],
+    };
+  }
+  if (head === 'vitest') {
+    return {
+      command: process.execPath,
+      args: [join(root, 'node_modules/vitest/vitest.mjs'), ...rest],
+    };
+  }
+  if (head === 'pnpm' && rest.length > 0 && scripts[rest[0]!] !== undefined) {
+    return directCommand(`${scripts[rest[0]!]} ${rest.slice(1).join(' ')}`, scripts, root);
+  }
+  return { command: 'sh', args: ['-c', command] };
+}
+
+function expandRecursiveCheck(
+  regenCheck: RegenCheck,
+  prefix: string,
+  scriptName: string,
+  extraArgs: string,
+  root: string
+): CheckTask[] {
+  const packagesDir = join(root, 'packages');
+  const dirs = readdirSync(packagesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(prefix))
+    .map((entry) => entry.name)
+    .sort();
+  const tasks: CheckTask[] = [];
+  for (const name of dirs) {
+    const pkgPath = join(packagesDir, name, 'package.json');
+    if (!existsSync(pkgPath)) continue;
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+      scripts?: Record<string, string>;
+    };
+    const script = pkg.scripts?.[scriptName];
+    if (script === undefined) continue;
+    const resolved = directCommand(`${script}${extraArgs}`, pkg.scripts ?? {}, root);
+    tasks.push({
+      label: `packages/${name} (${scriptName}${extraArgs})`,
+      ...resolved,
+      cwd: join(packagesDir, name),
+      regenCheck,
+    });
+  }
+  return tasks;
+}
+
+/**
+ * Turns each regen check into one or more direct `Task`s for {@link runAll}, bypassing `pnpm`
+ * wrappers while preserving the exact scripts defined in `package.json`.
+ */
+export function checkTasks(
+  regen: string,
+  scripts: Readonly<Record<string, string>>,
+  root: string = ROOT
+): CheckTask[] {
+  return regenChecks(regen).flatMap((regenCheck) => {
+    const recursive = RECURSIVE_GEN.exec(regenCheck.check);
+    if (recursive !== null) {
+      return expandRecursiveCheck(regenCheck, recursive[1]!, recursive[2]!, recursive[3]!, root);
+    }
+    return [
+      { label: regenCheck.check, ...directCommand(regenCheck.check, scripts, root), regenCheck },
+    ];
+  });
+}
+
+/** Runs every check in parallel and returns the distinct regen steps that failed, in order. */
+export async function checkGeneratedParallel(
+  regen: string,
+  scripts: Readonly<Record<string, string>>,
+  options: { readonly root?: string; readonly onDone?: (result: TaskResult) => void } = {}
+): Promise<RegenCheck[]> {
+  const root = options.root ?? ROOT;
+  const tasks = checkTasks(regen, scripts, root);
+  const results = await runAll(tasks, {
+    cwd: root,
+    env: { ...process.env, CI: process.env.CI ?? 'true' },
+    onDone: options.onDone,
+  });
+  const seen = new Set<string>();
+  const failures: RegenCheck[] = [];
+  for (let i = 0; i < results.length; i++) {
+    if (results[i]!.ok) continue;
+    const check = tasks[i]!.regenCheck;
+    if (seen.has(check.step)) continue;
+    seen.add(check.step);
+    failures.push(check);
+  }
+  return failures;
 }
 
 /** The closing message: each stale step and the command that regenerates it. */

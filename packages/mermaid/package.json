@@ -25,7 +25,8 @@
       "mermaid-source": "./src/slim.ts",
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "unpkg": "./dist/mermaid.min.js",
   "jsdelivr": "./dist/mermaid.min.js",

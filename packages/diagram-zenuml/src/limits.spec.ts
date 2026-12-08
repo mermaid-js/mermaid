@@ -9,6 +9,7 @@ import {
   type Limits,
 } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
+import { ZENUML_INVALID_WIDTH } from './codes.ts';
 import type { ZenumlStatement } from './model.ts';
 import { zenuml } from './plugin.ts';
 
@@ -82,5 +83,20 @@ describe('zenuml limits (R-SEC-5)', () => {
     const limits = resolveLimits(undefined, { maxSourceLength: 20 });
     expect(() => checkSource(SAMPLE, limits)).toThrow(LimitError);
     expect(() => checkSource('zenuml\nA->B: hi', limits)).not.toThrow();
+  });
+
+  it('bounds explicit participant widths and ignores non-finite or excessive values', () => {
+    const ok = parseWithLimits('zenuml\n  A 180\n  A.go()');
+    expect(ok.diagnostics).toEqual([]);
+    expect(ok.model.participants[0]?.width).toBe(180);
+
+    for (const bad of ['0', '1000000000', '9'.repeat(400)]) {
+      const res = parseWithLimits(`zenuml\n  A ${bad}\n  A.go()`);
+      expect(res.model.participants[0]?.width, bad).toBeUndefined();
+      expect(
+        res.diagnostics.filter((d) => d.code === ZENUML_INVALID_WIDTH && d.severity === 'warning'),
+        bad
+      ).toHaveLength(1);
+    }
   });
 });

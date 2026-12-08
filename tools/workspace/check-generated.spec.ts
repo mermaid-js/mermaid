@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   checkGenerated,
+  checkTasks,
   regenChecks,
   regenSteps,
   report,
@@ -60,6 +61,26 @@ describe('the generated-files check (#694)', () => {
     );
     expect(text).toContain('`pnpm regen`');
     expect(report([])).toBe('');
+  });
+
+  it('resolves every regen check into direct node tasks without pnpm wrappers', () => {
+    const tasks = checkTasks(scripts.regen!, scripts, ROOT);
+    expect(tasks.length).toBeGreaterThanOrEqual(8);
+    expect(tasks.every((t) => t.command === process.execPath)).toBe(true);
+    expect(tasks.map((t) => t.label)).toEqual(
+      expect.arrayContaining([
+        'tsx tools/workspace/sync-cli.ts --check',
+        'pnpm gen:registry --check',
+        'pnpm check:config',
+        'pnpm gen:theme --check',
+        'pnpm check:grammar',
+        'packages/language-service-codemirror (gen --check)',
+        'packages/language-service-monaco (gen --check)',
+        'vitest run packages/language-service/src/goldens.spec.ts -t no-diagram',
+      ])
+    );
+    const coveredSteps = new Set(tasks.map((t) => t.regenCheck.step));
+    expect([...coveredSteps]).toEqual(regenChecks(scripts.regen!).map((c) => c.step));
   });
 });
 

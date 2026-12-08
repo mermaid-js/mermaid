@@ -21,7 +21,8 @@ describe('shardTalaGraphs', () => {
     const graphs = [10, 50, 350, 30, 20, 15, 5].map(fakeGraph);
     const { largestIndex, restShards, warmGraph } = shardTalaGraphs(graphs, 3);
     expect(largestIndex).toBe(2);
-    expect(warmGraph.nodes).toHaveLength(50);
+    // Median-sized graph in descending order [350, 50, 30, 20, 15, 10, 5] avoids 8× heavy warm-up.
+    expect(warmGraph.nodes).toHaveLength(20);
     expect(restShards).toHaveLength(3);
     const sizes = restShards.map((s) => s.reduce((sum, g) => sum + g.nodes.length, 0));
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(10 + 50 + 30 + 20 + 15 + 5);

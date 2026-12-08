@@ -474,6 +474,9 @@ importers:
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/layout-tidy-tree':
+        specifier: workspace:^
+        version: link:../layout-tidy-tree
       '@mermaid-js/plugin-hand-drawn':
         specifier: workspace:^
         version: link:../plugin-hand-drawn
@@ -1238,6 +1241,15 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+
+  packages/layout-tidy-tree:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
 
   packages/mermaid:
     dependencies:

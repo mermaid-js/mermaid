@@ -453,18 +453,17 @@ function layoutGraph(
   );
   const graph: LayoutGraph = {
     direction: rootDir,
-    nodes: nodes.map((n) => {
-      const node = layoutNode(
+    nodes: nodes.map((n) =>
+      layoutNode(
         n,
         // A text-form box leaves the span to the engine's `corner` metric.
         !m.cells && n.shape !== 'img' && n.shape !== 'icon'
           ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
           : undefined,
-        m.cells ? undefined : n.vertex?.pin
-      );
-      copyPlacement(node, n.vertex?.metadata);
-      return node;
-    }),
+        m.cells ? undefined : n.vertex?.pin,
+        n.vertex?.metadata
+      )
+    ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;
       const padding = groupPadding(b, titled);

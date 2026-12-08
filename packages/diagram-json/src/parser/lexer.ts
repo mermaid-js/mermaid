@@ -11,14 +11,12 @@
  * problem at its line and column.
  */
 import {
-  BACKSLASH,
   COLON,
   codePointEnd,
   CR,
   DASH,
   DOT,
   DQUOTE,
-  HASH,
   isBlank,
   isDigit,
   isLetter,
@@ -30,13 +28,19 @@ import {
   newlineAt,
   PERCENT,
   PLUS,
+  RBRACE,
   scanWhile,
   SPACE,
   TAB,
   TokenWriter,
-  UNDERSCORE,
 } from '@mermaid-js/core/parser-kit';
 import type { Probe, Range, TokenStream } from '@mermaid-js/core/parser-kit';
+import {
+  foldPathEnd,
+  isJsonWordChar,
+  isYamlKeywordStatement,
+  quotedStringEnd,
+} from '@mermaid-js/core/parser-kit/json-fold';
 import { T } from './tokens.ts';
 
 const UPPER_E = 0x45;
@@ -109,39 +113,6 @@ function stylesEnd(src: string, i: number): number {
   return end;
 }
 
-const AT = 0x40;
-const RBRACE = 0x7d;
-const DOLLAR = 0x24;
-const LBRACKET = 0x5b;
-const RBRACKET = 0x5d;
-
-/** A character a path may hold outside a quoted key: `fruits[2].nutrients`, `$`. */
-const isPathChar = (c: number): boolean =>
-  isLetter(c) ||
-  isDigit(c) ||
-  c === UNDERSCORE ||
-  c === DOLLAR ||
-  c === DOT ||
-  c === LBRACKET ||
-  c === RBRACKET;
-
-/**
- * Where the path at `i` ends when `@{` follows it right away, the start of a fold (#1527); -1
- * when no fold starts at `i`. A quoted key may hold anything but a line break. The parser reads
- * the path again (`readPath`) and reports a bad one. Only outside the JSON value, so a `[` that
- * starts no fold opens the value.
- */
-function foldPathEnd(src: string, i: number): number {
-  let j = i;
-  while (j < src.length) {
-    const c = src.charCodeAt(j);
-    if (c === DQUOTE) j = stringEnd(src, j);
-    else if (isPathChar(c)) j++;
-    else break;
-  }
-  return j > i && src.charCodeAt(j) === AT && src.charCodeAt(j + 1) === LBRACE ? j : -1;
-}
-
 /** The first `c` in `src[i…stop)`, or `stop`. */
 function indexBefore(src: string, c: number, i: number, stop: number): number {
   let j = i;
@@ -188,21 +159,6 @@ const isJsonSpace = (c: number): boolean => c === SPACE || c === TAB || c === LF
 /** A character of a number, valid or not: digits, a sign, the point and the exponent mark. */
 const isNumberChar = (c: number): boolean =>
   isDigit(c) || c === DASH || c === PLUS || c === DOT || c === UPPER_E || c === LOWER_E;
-/** A character of a name: `true`, `false`, `null` and the header are runs of these. */
-const isWordChar = (c: number): boolean =>
-  isLetter(c) || isDigit(c) || c === DASH || c === UNDERSCORE;
-
-/** The end of the string that opens at `i`: after its closing quote, or the end of its line. */
-function stringEnd(src: string, i: number): number {
-  const stop = lineEnd(src, i);
-  let j = i + 1;
-  while (j < stop) {
-    const c = src.charCodeAt(j);
-    if (c === DQUOTE) return j + 1;
-    j += c === BACKSLASH ? 2 : 1;
-  }
-  return stop;
-}
 
 /** Whether `c` ends a name or a path: a blank or a line break. */
 const isGap = (c: number): boolean => isBlank(c) || c === LF || c === CR;
@@ -216,7 +172,7 @@ function pathEnd(src: string, i: number): number {
   while (j < src.length) {
     const c = src.charCodeAt(j);
     if (isGap(c)) break;
-    j = c === DQUOTE ? stringEnd(src, j) : j + 1;
+    j = c === DQUOTE ? quotedStringEnd(src, j) : j + 1;
   }
   return j;
 }
@@ -338,7 +294,7 @@ export class JsonLexer {
   private value(i: number, c: number): void {
     const { src } = this;
     const punctuation = PUNCTUATION[src.charAt(i)];
-    if (c === DQUOTE) this.take(T.String, stringEnd(src, i));
+    if (c === DQUOTE) this.take(T.String, quotedStringEnd(src, i));
     else if (punctuation !== undefined) this.punctuation(punctuation, i);
     else if (isDigit(c) || c === DASH) this.take(T.Number, scanWhile(src, i, isNumberChar));
     else if (isLetter(c)) this.word(i);
@@ -354,7 +310,7 @@ export class JsonLexer {
   }
 
   private word(i: number): void {
-    const end = scanWhile(this.src, i, isWordChar);
+    const end = scanWhile(this.src, i, isJsonWordChar);
     const kind = WORDS[this.src.slice(i, end)];
     if (!wordFits(kind, this.depth, this.statementOnly)) return this.take(Kind.Error, end);
     if (kind === T.AccTitle || kind === T.AccDescr) return this.accessibility(kind, end);
@@ -407,26 +363,16 @@ export function lex(
   return w.finish(src);
 }
 
-const STATEMENT_WORDS: ReadonlySet<string> = new Set(['direction', 'classDef', 'class', 'style']);
-
-/** Whether the remainder after a statement keyword begins an operand (not a YAML key/comment). */
-function hasKeywordOperand(src: string, end: number): boolean {
-  if (end === src.length || newlineAt(src, end) > 0 || src.startsWith('%%', end)) return true;
-  if (!isBlank(src.charCodeAt(end))) return false;
-  const ch = src.charCodeAt(scanWhile(src, end, isBlank));
-  return ch !== COLON && ch !== HASH;
-}
-
 /** Whether the non-blank text at `i` begins a JSON-style statement line before a YAML body. */
 function isYamlStatementStart(src: string, i: number): boolean {
   if (foldPathEnd(src, i) >= 0) return true;
-  const end = scanWhile(src, i, isWordChar);
+  const end = scanWhile(src, i, isJsonWordChar);
   const word = src.slice(i, end);
   if (word === 'accTitle' || word === 'accDescr') {
     const ch = src.charCodeAt(scanWhile(src, end, isBlank));
     return ch === COLON || (word === 'accDescr' && ch === LBRACE);
   }
-  return STATEMENT_WORDS.has(word) && hasKeywordOperand(src, end);
+  return isYamlKeywordStatement(src, word, end);
 }
 
 function skipLinePrefix(

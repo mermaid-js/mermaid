@@ -41,6 +41,11 @@
       "types": "./dist/parser-kit/embed-type.d.ts",
       "default": "./dist/parser-kit/embed-type.js"
     },
+    "./parser-kit/json-fold": {
+      "mermaid-source": "./src/parser-kit/json-fold.ts",
+      "types": "./dist/parser-kit/json-fold.d.ts",
+      "default": "./dist/parser-kit/json-fold.js"
+    },
     "./preprocess": {
       "mermaid-source": "./src/preprocess/index.ts",
       "types": "./dist/preprocess/index.d.ts",
