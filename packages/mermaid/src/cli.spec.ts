@@ -27,7 +27,8 @@ function cli(
   return new Promise((done, fail) => {
     const child = spawn(
       process.execPath,
-      ['--import', 'tsx', '--conditions=mermaid-source', CLI, ...args],
+      // `--no-deprecation` silences Node 26's DEP0205 from tsx's `module.register()` loader.
+      ['--no-deprecation', '--import', 'tsx', '--conditions=mermaid-source', CLI, ...args],
       { cwd, env: { ...process.env, ...env } }
     );
     let stdout = '';
