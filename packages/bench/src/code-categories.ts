@@ -18,6 +18,7 @@ export type CategoryId =
   | 'shared-layout'
   | 'theme-config'
   | 'plugins'
+  | 'examples'
   | 'parsing'
   | 'render'
   | 'api';
@@ -99,6 +100,12 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Plugins, ELK adapter, DOM',
     short: 'Plugins',
     match: [/^packages\/(plugin-[^/]+|layout-[^/]+)\/src\//, /^packages\/mermaid\/src\/dom\.ts$/],
+  },
+  {
+    id: 'examples',
+    label: 'Diagram examples',
+    short: 'Examples',
+    match: [/^packages\/examples\/src\//],
   },
   {
     id: 'parsing',
