@@ -1874,9 +1874,6 @@
     "tools/eslint-plugin/index.ts": {
       "complexity_moderate": {
         "count": 1
-      },
-      "crap_high": {
-        "count": 3
       }
     },
     "tools/gen-config/src/generate.ts": {

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ESLint } from 'eslint';
+import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BRAND_TYPES } from './index.ts';
+import mermaid, { BRAND_TYPES } from './index.ts';
 
 // Each architecture lint rule is proven by linting a fixture as if it lived at a given
 // path in the workspace, through the real root eslint.config.js.
@@ -11,13 +11,24 @@ const root = join(import.meta.dirname, '..', '..');
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8');
 
 let eslint: ESLint;
-beforeAll(() => {
+beforeAll(async () => {
+  // Load the real root config and swap in the Vite-imported plugin so coverage attributes
+  // every rule hit to `index.ts` instead of Node's uninstrumented native TS load.
+  const configUrl = new URL('../../eslint.config.js', import.meta.url).href;
+  const { default: loaded } = (await import(/* @vite-ignore */ configUrl)) as {
+    default: Linter.Config[];
+  };
+  const rootConfig = loaded.map((entry) =>
+    entry.plugins?.mermaid ? { ...entry, plugins: { ...entry.plugins, mermaid } } : entry
+  );
   // The fixtures are linted at paths no tsconfig contains, so type-aware rules are off, and
   // they are snippets, not modules with a typed API.
   eslint = new ESLint({
     cwd: root,
     ignore: false,
+    overrideConfigFile: true,
     overrideConfig: [
+      ...rootConfig,
       tseslint.configs.disableTypeChecked,
       { rules: { '@typescript-eslint/explicit-module-boundary-types': 'off' } },
     ],

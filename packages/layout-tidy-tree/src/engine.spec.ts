@@ -1836,4 +1836,38 @@ describe('tidyTreeEngine: review regressions (mermaid-js/mermaid#9078)', () => {
         }
       }
   });
+
+  it.each([
+    ['G1', 'G2'],
+    ['G2', 'G1'],
+  ] as const)(
+    'separates overlapping non-nested groups when a parent-anchored group overlaps a child group (%s before %s)',
+    (first, second) => {
+      const pad = { top: 10, right: 10, bottom: 10, left: 10 };
+      const graph = makeGraph(
+        [
+          ['r', 120, 20],
+          ['a', 40, 20],
+          ['b', 40, 20],
+        ],
+        ['r>a', 'r>b'],
+        { direction: 'TB', spacing: { node: 10, rank: 30, edge: 10 } }
+      );
+      graph.nodes[0]!.parent = 'G1';
+      graph.nodes[1]!.parent = 'G2';
+      graph.nodes[2]!.parent = 'G1';
+      graph.groups = [
+        { id: first, padding: pad },
+        { id: second, padding: pad },
+      ];
+      const model = tidyTreeEngine(graph);
+      expect(validateLayout(graph, model)).toEqual([]);
+      const g1 = model.groups.get('G1')!;
+      const g2 = model.groups.get('G2')!;
+      const disjoint =
+        g1.x + g1.width / 2 <= g2.x - g2.width / 2 + 1e-6 ||
+        g2.x + g2.width / 2 <= g1.x - g1.width / 2 + 1e-6;
+      expect(disjoint).toBe(true);
+    }
+  );
 });
