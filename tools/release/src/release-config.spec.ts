@@ -27,35 +27,24 @@ interface Job {
   container?: { image: string };
   steps: Step[];
 }
-const workflow = parse(readFileSync(join(root, '.github/workflows/release-v13.yml'), 'utf8')) as {
-  on: { push: { branches: string[] } };
-  concurrency: { group: string; 'cancel-in-progress': boolean };
-  jobs: Record<string, Job>;
-};
-const job = (id: string) => {
-  const j = workflow.jobs[id];
-  if (j === undefined) throw new Error(`release-v13.yml has no job "${id}"`);
-  return j;
-};
 const stepIndex = (j: Job, pattern: RegExp) => j.steps.findIndex((s) => pattern.test(s.run ?? ''));
-const needs = (j: Job) => [j.needs ?? []].flat();
 
 describe('changesets (R-REL-1, R-REL-2)', () => {
-  it('versions from mermaid-v13, not develop or master', () => {
-    expect(json('.changeset/config.json').baseBranch).toBe('mermaid-v13');
+  it('versions from develop, where the betas are released (D886), not master', () => {
+    expect(json('.changeset/config.json').baseBranch).toBe('develop');
   });
 
-  it('is in pre mode with tag alpha', () => {
+  it('is in pre mode with tag beta (D886)', () => {
     const pre = json('.changeset/pre.json');
     expect(pre.mode).toBe('pre');
-    expect(pre.tag).toBe('alpha');
+    expect(pre.tag).toBe('beta');
   });
 
   it('versions each package on its own; a change re-releases its dependents (v13/docs/RELEASING.md)', () => {
     expect(json('.changeset/config.json').fixed).toEqual([]);
     expect(json('.changeset/config.json').linked).toEqual([]);
     // Exact workspace ranges: Changesets bumps every dependent, so `mermaid` always ships the
-    // newest set, and a pinned `mermaid` never floats onto another alpha of its packages.
+    // newest set, and a pinned `mermaid` never floats onto another beta of its packages.
     for (const dir of [
       'mermaid',
       'diagram-flowchart',
@@ -97,69 +86,8 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
   });
 });
 
-describe('release workflow (R-REL-2, R-REL-3)', () => {
-  it('runs on every push to mermaid-v13, one release at a time', () => {
-    expect(workflow.on.push.branches).toEqual(['mermaid-v13']);
-    expect(workflow.concurrency['cancel-in-progress']).toBe(false);
-  });
-
-  it('versions every merge (an auto changeset when none came with it) and skips its own commit', () => {
-    const v = job('version');
-    expect(v.if).toContain("vars.RELEASE_ALPHA == 'true'");
-    expect(v.if).toContain("!startsWith(github.event.head_commit.message, 'chore(release):')");
-    const ensure = stepIndex(v, /pnpm release:ensure-changeset/);
-    const version = stepIndex(v, /pnpm changeset version/);
-    const push = stepIndex(v, /git push/);
-    expect(ensure).toBeGreaterThanOrEqual(0);
-    expect(version).toBeGreaterThan(ensure);
-    expect(push).toBeGreaterThan(version);
-  });
-
-  it('publishes the private alpha to GitHub Packages after versioning', () => {
-    const p = job('private');
-    expect(needs(p)).toContain('version');
-    const publish = p.steps.find((s) =>
-      (s.run ?? '').includes('pnpm release:publish --target private')
-    );
-    expect(publish?.env?.NODE_AUTH_TOKEN).toBe('${{ secrets.MERMAID_CHART_PACKAGES_TOKEN }}');
-    expect(stepIndex(p, /pnpm build/)).toBeLessThan(stepIndex(p, /release:publish/));
-  });
-
-  it('publishes publicly only after the private alpha, behind the opt-in variable and environment', () => {
-    const p = job('public');
-    expect(needs(p)).toEqual(expect.arrayContaining(['version', 'private']));
-    expect(p.if).toContain("vars.PUBLIC_ALPHA == 'true'");
-    expect(p.environment).toBe('npm-alpha');
-    expect(p.permissions?.['id-token']).toBe('write');
-  });
-
-  it('runs the full bench and the R-PERF-1…4 gate before the public publish, which re-checks it', () => {
-    const p = job('public');
-    const bench = stepIndex(
-      p,
-      /pnpm --filter @mermaid-js\/bench bench(?! .*--(?:filter|tiers|set|renderers))/
-    );
-    const gate = stepIndex(p, /pnpm release:public-gate /);
-    const publish = stepIndex(p, /pnpm release:publish --target public --gate /);
-    expect(bench).toBeGreaterThanOrEqual(0);
-    expect(gate).toBeGreaterThan(bench);
-    expect(publish).toBeGreaterThan(gate);
-    // A failing gate step fails the job; nothing may let the publish run anyway.
-    for (const s of p.steps.slice(gate)) expect(s).not.toHaveProperty('continue-on-error');
-    expect(p.steps[publish]!).not.toHaveProperty('if');
-  });
-
-  it('publishes only through release:publish (tarball, leak gate, tag alpha), never latest', () => {
-    const runs = Object.values(workflow.jobs).flatMap((j) => j.steps.map((s) => s.run ?? ''));
-    for (const run of runs) {
-      expect(run).not.toMatch(/\bnpm publish\b|\bpnpm publish\b|changeset publish/);
-      expect(run).not.toMatch(/--tag latest|dist-tag/);
-    }
-  });
-});
-
 describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
-  const manual = parse(readFileSync(join(root, '.github/workflows/release-alpha.yml'), 'utf8')) as {
+  const manual = parse(readFileSync(join(root, '.github/workflows/release-beta.yml'), 'utf8')) as {
     on: Record<string, { inputs?: Record<string, { default?: unknown }> } | undefined>;
     concurrency: { group: string };
     jobs: Record<string, Job>;
@@ -167,10 +95,17 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
   const r = manual.jobs.release!;
   const at = (pattern: RegExp) => stepIndex(r, pattern);
 
+  it('is the only release workflow (D886)', () => {
+    const releases = readdirSync(join(root, '.github/workflows')).filter((f) =>
+      f.startsWith('release')
+    );
+    expect(releases).toEqual(['release-beta.yml']);
+  });
+
   it('runs only when dispatched, as a dry run unless asked otherwise, one release at a time', () => {
     expect(Object.keys(manual.on)).toEqual(['workflow_dispatch']);
     expect(manual.on.workflow_dispatch?.inputs?.dry_run?.default).toBe(true);
-    expect(manual.concurrency.group).toBe(workflow.concurrency.group);
+    expect(manual.concurrency.group).toBe('release-v13');
     expect(r.environment).toBe('npm-alpha');
   });
 
@@ -182,7 +117,7 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
       /pnpm release:sync-version/,
       /pnpm build/,
       /pnpm release:rehearse/,
-      /git push origin HEAD:mermaid-v13/,
+      /git push origin HEAD:"\$GITHUB_REF_NAME"/,
       /pnpm release:publish --target public/,
       /pnpm changeset tag/,
     ].map(at);
@@ -197,6 +132,13 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
     const tag = r.steps[at(/pnpm changeset tag/)]!;
     expect(tag.run).toMatch(/git rev-parse -q --verify "refs\/tags\/\$t"/);
     expect(tag.run).toMatch(/git ls-remote --exit-code --tags origin/);
+  });
+
+  it('fails the publish step when release:publish fails, so nothing is tagged (pipefail)', () => {
+    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
+    expect(publish).toMatch(/^set -o pipefail$/m);
+    expect(publish).toMatch(/\| tee "\$RUNNER_TEMP\/publish\.log" \|\| status=\$\?/);
+    expect(publish.trim().split('\n').at(-1)).toBe('exit "$status"');
   });
 
   it('pushes and tags only outside a dry run, and the publish honours it', () => {
@@ -232,9 +174,20 @@ describe('workflow branches (R-REL-1)', () => {
   const argosUpload = (name: string) =>
     wf(name).jobs.visual!.steps.find((s) => (s.run ?? '').includes('argos-upload.sh'));
 
-  it('compares Argos screenshots with the mermaid-v13 baseline', () => {
-    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('mermaid-v13');
-    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('mermaid-v13');
+  it('compares Argos screenshots with the baseline of develop, the v13 branch (D885)', () => {
+    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('develop');
+    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('develop');
+  });
+
+  it('runs on develop only, not on the old mermaid-v13 branch (D885)', () => {
+    for (const name of ['ci.yml', 'actionlint.yml']) {
+      expect(wf(name).on.push?.branches).toEqual(['develop']);
+    }
+    for (const name of readdirSync(join(root, '.github/workflows'))) {
+      expect(readFileSync(join(root, '.github/workflows', name), 'utf8')).not.toMatch(
+        /refs\/heads\/mermaid-v13|\[[^\]\n]*\bmermaid-v13\b[^\]\n]*\]/
+      );
+    }
   });
 
   it('runs two fixture tiers on a PR and every tier at night, as two Argos builds (D631)', () => {
@@ -279,7 +232,6 @@ describe('workflow branches (R-REL-1)', () => {
       'typecheck',
       'build',
       'structure',
-      'tests',
       'bench',
       'e2e-platform',
       'e2e-rest',
@@ -290,6 +242,12 @@ describe('workflow branches (R-REL-1)', () => {
       expect(jobs[id]!.if, id).toBe(codeOnly);
       expect(jobs[id]!.needs, id).toBe('changes');
     }
+    expect(jobs['related-tests']!.needs).toBe('changes');
+    expect(jobs['related-tests']!.if).toBe("${{ needs.changes.outputs.tests == 'related' }}");
+    expect(jobs.tests!.needs).toEqual(['changes', 'related-tests']);
+    expect(jobs.tests!.if).toBe(
+      "${{ !failure() && !cancelled() && needs.changes.outputs.scope == 'code' }}"
+    );
     expect(jobs.lint!.if).toBeUndefined();
     // Whenever the Scope job names readers: a docs run, or a related run with docs beside source.
     expect(jobs['docs-tests']!.if).toBe("${{ needs.changes.outputs.readers != '' }}");
@@ -323,8 +281,10 @@ describe('workflow branches (R-REL-1)', () => {
   it('runs only the related unit tests when the Scope job says so, and never none (D637)', () => {
     const jobs = wf('ci.yml').jobs;
     const run = jobs.tests!.steps.find((s) => (s.run ?? '').includes('pnpm test'))!;
-    expect(run.env?.TESTS).toBe('${{ needs.changes.outputs.tests }}');
-    expect(run.env?.TEST_FILES).toBe('${{ needs.changes.outputs.test_files }}');
+    expect(run.env?.TESTS).toBe(
+      "${{ needs.changes.outputs.tests == 'related' && needs.related-tests.outputs.tests || needs.changes.outputs.tests }}"
+    );
+    expect(run.env?.TEST_FILES).toBe('${{ needs.related-tests.outputs.test_files }}');
     // The filtered run needs both the mode and a list; anything else is the full run.
     expect(run.run).toContain('[ "$TESTS" = "related" ] && [ -n "$TEST_FILES" ]');
     expect(run.run).toContain('pnpm test --shard="$SHARD" $REPORT\n');

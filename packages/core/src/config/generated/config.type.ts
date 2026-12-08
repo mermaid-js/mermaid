@@ -85,10 +85,12 @@ look?: ("classic" | "handDrawn" | "neo")
  * 
  * Defaults to `layered`, the layout engine built into core (DESIGN §6.1);
  * mindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's
- * `cose-bilkent` and `tidy-tree` to it.
+ * `cose-bilkent` to it.
  * The v12 name `dagre` is still accepted and maps to `layered`. `elk` and
  * `elk.<algorithm>` need an ELK layout plugin; without one they draw with
- * the diagram's default engine and warn `ELK_NOT_INSTALLED`. Text output
+ * the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
+ * needs a tidy-tree layout plugin; without one it draws with the diagram's
+ * default engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output
  * (`format: 'ascii'`) always uses `layered`.
  * 
  */
@@ -283,6 +285,7 @@ venn?: VennDiagramConfig
 cynefin?: CynefinDiagramConfig
 railroad?: RailroadDiagramConfig
 json?: JSONDiagramConfig
+zenuml?: ZenUMLDiagramConfig
 wrap?: boolean
 fontSize?: number
 markdownAutoWrap?: boolean
@@ -3244,6 +3247,47 @@ collapseDepth?: number
  * 
  */
 useMaxWidth?: boolean
+}
+/**
+ * Configuration for ZenUML sequence diagrams (`zenuml`). The section holds only its own keys:
+ * none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it.
+ * 
+ * 
+ * This interface was referenced by `MermaidConfig`'s JSON-Schema
+ * via the `definition` "ZenumlDiagramConfig".
+ */
+export interface ZenUMLDiagramConfig {
+/**
+ * When this flag is set to `true`, the height and width is set to 100%
+ * and is then scaled with the available space.
+ * If set to `false`, the absolute space required is used.
+ * 
+ */
+useMaxWidth?: boolean
+/**
+ * Whether to mirror participant headers at the bottom of the diagram as well as the top.
+ * 
+ */
+mirrorActors?: boolean
+/**
+ * Horizontal margin between participant columns, in px.
+ * 
+ */
+actorMargin?: number
+/**
+ * Whether to number messages sequentially along the diagram.
+ * 
+ */
+showSequenceNumbers?: boolean
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

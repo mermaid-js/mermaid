@@ -1,53 +1,5 @@
 [
   {
-    "id": "radar-cases/unclosed-directive",
-    "inputHash": "sha256:1e2438179a83eeaa",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the chart is rejected rather than silently cut (core preprocess behaviour, as for pie and quadrant; GAPS #300, #301).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "radar-cases/unclosed-directive (CRLF)",
-    "inputHash": "sha256:59f3959d35732aa8",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the chart is rejected rather than silently cut (core preprocess behaviour, as for pie and quadrant; GAPS #300, #301).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "radar-cases/unclosed-directive (commented)",
-    "inputHash": "sha256:8fd1183baf3d05dc",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the chart is rejected rather than silently cut (core preprocess behaviour, as for pie and quadrant; GAPS #300, #301).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "radar-cases/unclosed-directive-init",
-    "inputHash": "sha256:716b4275413c19b9",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the chart is rejected rather than silently cut (core preprocess behaviour, as for pie and quadrant; GAPS #300, #301).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "radar-cases/unclosed-directive-init (CRLF)",
-    "inputHash": "sha256:69aa5f628b1255a4",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the chart is rejected rather than silently cut (core preprocess behaviour, as for pie and quadrant; GAPS #300, #301).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
-    "id": "radar-cases/unclosed-directive-init (commented)",
-    "inputHash": "sha256:3b1bd142c4793e46",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the chart is rejected rather than silently cut (core preprocess behaviour, as for pie and quadrant; GAPS #300, #301).",
-    "owner": "#446",
-    "since": "2026-11-06"
-  },
-  {
     "id": "radar-cases/entities-semicolon",
     "inputHash": "sha256:305fc05f43fa9fa1",
     "kind": "model",

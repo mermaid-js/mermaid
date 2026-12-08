@@ -7,8 +7,9 @@ import { v12Syntax } from './reference.ts';
 /**
  * Grammar differential over generated sentences (R-PARSE-9): random derivations of
  * `grammar/venn.ebnf`, weighted by how often the corpus uses each rule, with token texts drawn
- * from the corpus (unclosed directives left out). The hand-written parser must agree with the
- * reference parser on accept/reject and AST shape, and mermaid\@12 on accept/reject of the
+ * from the corpus (unclosed directives left out: v12 cut the text after them, so it is not venn
+ * token text). The hand-written parser must agree with the reference parser on accept/reject
+ * and AST shape, and mermaid\@12 on accept/reject of the
  * syntax.
  */
 describe('venn grammar differential (generated sentences)', () => {

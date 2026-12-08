@@ -30,19 +30,11 @@ import { treemapGateCorpus } from './corpus.ts';
  * Every source is also lexed with CRLF line breaks and with comment lines added
  * (`commented()`); `corpus/treemap-cases.json` adds the spec's quirks and U+2028/U+2029 cases.
  *
- * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source):
- * - `treemap-cases/unclosed-directive…`: core's preprocess ends an unclosed `%%{` at its line
- *   end and reports `UNCLOSED_DIRECTIVE`, so v13 rejects the source; v12's directive regex also
- *   removed the line break after it (or, with a `{` argument, the rest of the text). The
- *   difference is in core's directive reading, shared by every type (pie's, radar's and
- *   packet's gates list it too), not in a treemap lexer rule.
+ * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source): none. The
+ * unclosed `%%{` directives of the corpus are compared too: core gives them the span v12's
+ * directive regex removed (D884).
  */
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    'treemap-cases/unclosed-directive',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
-]);
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 /**
  * The sources v12 never lexes as treemap (no diagram type detected, so its parser for the type
  * is not reached): `Treemap` (v12's detector is case-sensitive), and the `commented()` copies

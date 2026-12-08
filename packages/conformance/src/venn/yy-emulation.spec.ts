@@ -31,8 +31,6 @@ describe("venn yy emulation matches v12's parser feedback", () => {
     let whole = 0;
     let indented = 0;
     for (const item of items) {
-      // Core and v12 read an unclosed directive differently (see lexer-parity.spec.ts); the
-      // stream itself is still v12's on both sides, so it is compared here too.
       const lexer = await oracle.tokens(item.source);
       const parser = await oracle.pulledTokens(item.source);
       if (!lexer || !parser) {

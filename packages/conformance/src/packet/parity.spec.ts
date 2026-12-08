@@ -20,23 +20,19 @@ const capture = loadCapture('packet');
  * normalised model (`v12.ts`, `v13.ts`) must agree, except listed divergences. Both sides parse
  * with the source's own `packet` config (`packetSection`), since rows depend on `bitsPerRow`.
  *
- * Excluded ({@link EXCLUDED}), with the reason the lexer gate gives: `unclosed-directive…`.
- * Core's preprocess ends an unclosed `%%{` at its line end and reports `UNCLOSED_DIRECTIVE`, so
- * v13 rejects what v12 accepted with the rest of the line (or the text) removed. That is core's
- * directive reading, shared by every type; the test below checks it still holds.
+ * The unclosed `%%{` directives of the cases are part of the run: core reads them as v12's
+ * directive regex did (D884).
  *
  * Listed divergence of the model, kept out of the snapshot (`v12.ts`): v12's split pieces carry
  * `bits` one short; the last test pins it.
  */
-const EXCLUDED = 'packet-cases/unclosed-directive';
-
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
 }
 
 describe('packet oracle parity with mermaid@12', () => {
   it('matches accept/reject and the model over the gate corpus', async () => {
-    const items = (await packetGateCorpus()).filter((i) => !i.id.startsWith(EXCLUDED));
+    const items = await packetGateCorpus();
     const report = await runParity({
       adapters: [packetAdapter],
       captures: capture,
@@ -55,20 +51,6 @@ describe('packet oracle parity with mermaid@12', () => {
     expect(agree.length).toBeGreaterThan(400);
     expect(rejected).toBeGreaterThan(100);
   }, 300_000);
-
-  it('still differs on unclosed directives, in core (the exclusion above)', async () => {
-    const items = (await packetGateCorpus()).filter((i) => i.id.startsWith(EXCLUDED));
-    const report = await runParity({
-      adapters: [packetAdapter],
-      captures: capture,
-      corpus: each(items),
-    });
-    expect(items.length).toBeGreaterThan(0);
-    for (const r of report.results) {
-      expect(r.divergence?.kind, r.id).toBe('reject');
-      expect(r.divergence?.detail, r.id).toMatch(/^UNCLOSED_DIRECTIVE/);
-    }
-  }, 60_000);
 
   it('v12 gives split pieces `bits` one short (the listed divergence)', () => {
     // mermaid@12.2.0's `getPacket()` for SPLIT_FIELD, as a literal (D863): the captured model

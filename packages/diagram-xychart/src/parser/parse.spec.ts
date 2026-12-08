@@ -188,12 +188,22 @@ describe('xychart parser: model', () => {
     expect(model('xychart\nxychart-beta\n;bar [1] line [2]').plots).toHaveLength(2);
   });
 
-  it('reports an unclosed directive that cut the text once, not also "no plot"', () => {
+  it('reports "no plot" beside the warning when an unclosed directive took every plot (D884)', () => {
+    const found = (src: string) =>
+      parseXyChart(src)
+        .diagnostics.map((d) => `${d.severity} ${d.code}`)
+        .sort();
     for (const src of ['%%{init: {}\nxychart\nbar [1]', 'xychart\n%%{init: {}\nbar [1]']) {
-      expect(parseXyChart(src).diagnostics.map((d) => d.code)).toEqual(['UNCLOSED_DIRECTIVE']);
+      expect(found(src)).toEqual([`error ${XYCHART_NO_PLOT}`, 'warning UNCLOSED_DIRECTIVE']);
       const pre = preprocess(src);
-      expect(parseXyChart(src, { preprocessed: pre }).diagnostics).toEqual([]);
+      expect(parseXyChart(src, { preprocessed: pre }).diagnostics.map((d) => d.code)).toEqual([
+        XYCHART_NO_PLOT,
+      ]);
     }
+    // A plot before the directive is kept: the warning is all there is.
+    const after = 'xychart\nbar [1]\n%%{init: {}\nline [2]';
+    expect(found(after)).toEqual(['warning UNCLOSED_DIRECTIVE']);
+    expect(model(after).plots).toHaveLength(1);
   });
 
   /**

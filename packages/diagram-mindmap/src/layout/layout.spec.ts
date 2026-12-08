@@ -244,6 +244,26 @@ describe('the graph', () => {
     // No node id takes that form.
     expect(layout.mindmap.nodes.some((n) => n.id.startsWith('edge:'))).toBe(false);
   });
+
+  it('marks its LayoutGraph as twoSided so tree-oriented engines default to two-sided layout', async () => {
+    let seenTwoSided: boolean | undefined;
+    const model = fixtureModel([
+      { label: 'root', depth: 0 },
+      { label: 'a', depth: 1 },
+      { label: 'b', depth: 1 },
+    ]);
+    layoutMindmap(
+      model,
+      contextFor(
+        (graph, ctx) => {
+          seenTwoSided = graph.twoSided;
+          return tree(graph, ctx);
+        },
+        await themeNamed()
+      )
+    );
+    expect(seenTwoSided).toBe(true);
+  });
 });
 
 describe('config', () => {

@@ -1,0 +1,19 @@
+---
+description: >-
+  ZenUML label kinds written with plain **bold** _ital_, a quoted markdown
+  string, tags, and a written \n (#1368). Only the markdown string is drawn as
+  markdown in default mode; tags draw and \n breaks the line everywhere.
+---
+zenuml
+  title title **bold** _ital_
+  A as "alias **bold** _ital_"
+  B as "`alias **bold** _ital_`"
+  C as "alias <b>bold</b> <i>ital</i>"
+  // comment **bold** _ital_
+  A->B: message **bold** _ital_
+  B->C: "`message **bold** _ital_`"
+  C->A: message <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O
+  A->B: message one\ntwo
+  if(cond **bold** _ital_) {
+    B.check()
+  }

@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/core",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.5",
   "description": "DOM-free Mermaid core: pipeline, parser kit, text measurement, layout, SVG writer, theme and config.",
   "type": "module",
   "license": "MIT",
@@ -40,6 +40,11 @@
       "mermaid-source": "./src/parser-kit/embed-type.ts",
       "types": "./dist/parser-kit/embed-type.d.ts",
       "default": "./dist/parser-kit/embed-type.js"
+    },
+    "./parser-kit/json-fold": {
+      "mermaid-source": "./src/parser-kit/json-fold.ts",
+      "types": "./dist/parser-kit/json-fold.d.ts",
+      "default": "./dist/parser-kit/json-fold.js"
     },
     "./preprocess": {
       "mermaid-source": "./src/preprocess/index.ts",

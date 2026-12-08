@@ -33,7 +33,7 @@ import { grownBox } from '@mermaid-js/shared/layout/grown';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { plainLine } from '@mermaid-js/shared/svg/node-paint';
 import { marker, markerTrim, type MarkerPaint } from '@mermaid-js/shared/svg/arrowheads';
-import { routePath } from '@mermaid-js/shared/svg/route';
+import { drawEdgeRoute } from '@mermaid-js/shared/svg/route';
 import {
   AGENTFLOW_METRICS,
   type AgentflowEdgeView,
@@ -230,14 +230,12 @@ function drawEdge({ w, layout, paint }: Scene, e: AgentflowEdgeView): void {
   const route = layout.edges.get(e.id);
   if (!route || route.points.length < 2) return;
   const edge = e.edge;
-  const path = routePath(
+  const path = drawEdgeRoute(
     w,
-    route.points,
-    // A curve the engine asks for (grid, D878) wins.
-    route.curve ?? (e.source === e.target ? 'rounded' : e.curve),
+    route,
+    e,
     markerTrim(e.start, paint.heads),
-    markerTrim(e.end, paint.heads),
-    route.radius
+    markerTrim(e.end, paint.heads)
   );
   const animated = edge.animate === true || edge.animation !== undefined;
   if (animated) {

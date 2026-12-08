@@ -36,30 +36,23 @@ import { eventModelingGateCorpus } from './corpus.ts';
  *
  * Every source the gate does not compare is named, and the sets are asserted exactly, so the
  * gate fails when one of them starts to match (or to reach v12) or a new one appears:
- * - {@link EXCLUDED}: a `%%{` that starts a line and is never closed. Core's preprocess ends it
- *   at its line end and reports `UNCLOSED_DIRECTIVE` (an error: v13 rejects the source,
- *   asserted); v12's directive regex removed more. The difference is in core's directive
- *   reading, shared by every type (pie's, radar's, treemap's and wardley's gates list it too),
- *   not in an event modeling lexer rule. Also `e2e/nightly-check/comment-before-frontmatter.mmd`
- *   in every variant, a `%%` line above the front matter: core reads that front matter (D704)
- *   and the lexer starts after it; v12 did not find it, so its lexer saw the block as hidden
- *   `EM_YAML`. That difference is in core's front-matter scanner, shared by every type.
+ * - {@link EXCLUDED}: `e2e/nightly-check/comment-before-frontmatter.mmd` in every variant, a
+ *   `%%` line above the front matter: core reads that front matter (D704) and the lexer starts
+ *   after it; v12 did not find it, so its lexer saw the block as hidden `EM_YAML`. That
+ *   difference is in core's front-matter scanner, shared by every type. The unclosed `%%{`
+ *   directives of the cases are gated: core gives them the span v12's directive regex removed
+ *   (D884).
  * - {@link NOT_REACHED}: the sources v12 never lexed as event modeling: `EventModeling`
  *   (detection is case-sensitive) in every variant, and the `commented()` copies of short
  *   sources, whose cut falls inside the header.
  */
-const UNCLOSED = 'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)';
 const BEFORE_FENCE = 'core reads front matter after a leading `%%` line (D704)';
 const variants = (id: string) => [id, `${id} (CRLF)`, `${id} (commented)`];
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  ...[
-    ...variants('eventmodeling-cases/unclosed-directive'),
-    ...variants('eventmodeling-cases/directive-in-line-unclosed'),
-  ].map((id) => [id, UNCLOSED] as const),
-  ...variants('e2e/nightly-check/comment-before-frontmatter.mmd').map(
+const EXCLUDED: ReadonlyMap<string, string> = new Map(
+  variants('e2e/nightly-check/comment-before-frontmatter.mmd').map(
     (id) => [id, BEFORE_FENCE] as const
-  ),
-]);
+  )
+);
 const CUT_HEADER = 'the commented() cut falls inside the header';
 const NOT_REACHED: ReadonlyMap<string, string> = new Map([
   ...variants('eventmodeling-cases/header-upper').map(
@@ -172,17 +165,10 @@ describe('event modeling lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)
       const tokens = firstDiff(v12.tokens, v13.tokens);
       const hidden = firstDiff(v12.hidden, v13.hidden);
       if (EXCLUDED.has(item.id)) {
-        // Still different, and for the reason given: v13 rejects the source in preprocess.
+        // Still different, and for the reason given (D704): the front matter below the `%%`
+        // line is read.
         if (tokens ?? hidden) excluded.push(item.id);
-        const pre = preprocess(item.source);
-        // D704: the front matter below the `%%` line is read.
-        const forReason =
-          EXCLUDED.get(item.id) === BEFORE_FENCE
-            ? pre.frontMatter !== undefined
-            : pre.diagnostics.some(
-                (d) => d.code === 'UNCLOSED_DIRECTIVE' && d.severity === 'error'
-              );
-        if (!forReason) accepted.push(item.id);
+        if (preprocess(item.source).frontMatter === undefined) accepted.push(item.id);
         continue;
       }
       if (tokens) diffs.push(`${item.id} tokens ${tokens}`);

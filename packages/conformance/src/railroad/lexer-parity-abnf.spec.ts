@@ -9,18 +9,14 @@ import { gateLexer } from './lexer-gate.ts';
  * spec strings and `corpus/railroad-cases.json` (the spec's quirks and rejected inputs, line
  * separators), each also with CRLF line breaks and with comment lines added (`commented()`).
  *
- * Excluded ({@link EXCLUDED}): `railroad-cases/unclosed-directive-init` in every variant, a
- * `%%{init: {` line that is never closed. Core's preprocess ends it at its line end and reports
- * `UNCLOSED_DIRECTIVE` (an error: v13 rejects the source, asserted); v12's directive regex
- * removed the rest of the text with it. The difference is in core's directive reading, shared
- * by every type (pie's and wardley's gates list it too), not in an ABNF lexer rule.
+ * Excluded ({@link EXCLUDED}): nothing. `railroad-cases/unclosed-directive-init`, a
+ * `%%{init: {` line that is never closed, is compared too: core's preprocess removes the rest
+ * of the text with it, as v12's directive regex did (D884).
  *
  * Every source routed to ABNF reaches v12's ABNF lexer, and no unrouted source (a `commented()`
  * copy whose cut falls inside the header) does.
  */
-const EXCLUDED: ReadonlySet<string> = new Set(
-  ['', ' (CRLF)', ' (commented)'].map((v) => `railroad-cases/unclosed-directive-init${v}`)
-);
+const EXCLUDED: ReadonlySet<string> = new Set();
 
 describe('railroad ABNF lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('emits the same tokens over the e2e fixtures, the v12 spec strings and the cases', async () => {

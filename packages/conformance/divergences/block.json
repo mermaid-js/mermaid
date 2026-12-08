@@ -152,14 +152,6 @@
     "since": "2026-11-09"
   },
   {
-    "id": "block-cases/unclosed-directive-1",
-    "inputHash": "sha256:4b1b268ac6a1ef63",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the rest of the text after it (so later statements vanish); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the diagram is rejected rather than silently cut (core preprocess behaviour; GAPS #553).",
-    "owner": "#554",
-    "since": "2026-11-09"
-  },
-  {
     "id": "block-cases/line-separator-in-directions",
     "inputHash": "sha256:2fb4b55e094dfcbe",
     "kind": "model",

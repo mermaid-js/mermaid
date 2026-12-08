@@ -14,9 +14,10 @@ import type { CorpusItem } from '../types.ts';
 const ELSEWHERE = 'e2e/diagrams/state-diagram-v2/nightly-check/v2-should-render-a-simple-info.mmd';
 
 /**
- * Cases whose id starts with this are core's, not info's: core's preprocess ends an unclosed
- * `%%{` at its line end and reports `UNCLOSED_DIRECTIVE`; v12's directive regex removed the line
- * break after it too, or every line after it. The gates leave them out, as pie's do.
+ * Cases whose id starts with this have an unclosed `%%{` directive. v12's directive regex
+ * removed one with the word after its name, or with every line after it, and core's preprocess
+ * gives it the same span with an `UNCLOSED_DIRECTIVE` warning (D884), so the gates compare
+ * these like any other source. Only the sentence model leaves them out (`grammar/capture.ts`).
  */
 export const UNCLOSED_DIRECTIVE = 'unclosed directive ';
 

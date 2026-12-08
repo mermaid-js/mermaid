@@ -90,13 +90,13 @@ const outcomeOf = (r: PrReport, mode: 'report' | 'enforce' = 'enforce') =>
 describe('PR comment', () => {
   const comment = formatPrComment(report, outcomeOf(report), {
     runUrl: 'https://ci.example/run/1',
-    baseLabel: 'mermaid-v13',
+    baseLabel: 'develop',
   });
   const lines = comment.split('\n');
 
   it('is short: marker, verdict title, one 5-row table, a status line and the link', () => {
     expect(lines[0]).toBe(COMMENT_MARKER);
-    expect(lines[1]).toBe('### Bench: gates pass · `abcdef1` vs `mermaid-v13` (`abc123456`)');
+    expect(lines[1]).toBe('### Bench: gates pass · `abcdef1` vs `develop` (`abc123456`)');
     expect(comment).toContain(
       '| Diagram | v13 instructions | vs base | vs compare | v13 in browser | vs mermaid@12 |'
     );
@@ -114,7 +114,7 @@ describe('PR comment', () => {
 
   it('puts size, Ready at and the corpus count on one line', () => {
     expect(comment).toContain(
-      'Loaded size 70 KB gzip (+12 B against the base) · Ready at 7.5 ms · 158/158 corpus diagrams render'
+      'Loaded size 71,680 B gzip · static closure +12 B against the base · Ready at 7.5 ms · 158/158 corpus diagrams render'
     );
     expect(comment).not.toMatch(/^- /m);
   });

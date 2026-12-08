@@ -3,7 +3,7 @@
  * sentences `sentences.spec.ts` generates.
  */
 import type { GrammarCapture } from '../../grammar-capture.ts';
-import { vennSyntaxCorpus } from '../corpus.ts';
+import { vennSentenceCorpus } from '../corpus.ts';
 import {
   handWrittenVerdict,
   learnSentenceModel,
@@ -13,7 +13,7 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    const corpus = await vennSyntaxCorpus();
+    const corpus = await vennSentenceCorpus();
     const model = learnSentenceModel(corpus.map((c) => c.source));
     return [
       {

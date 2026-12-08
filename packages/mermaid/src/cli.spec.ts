@@ -27,7 +27,8 @@ function cli(
   return new Promise((done, fail) => {
     const child = spawn(
       process.execPath,
-      ['--import', 'tsx', '--conditions=mermaid-source', CLI, ...args],
+      // `--no-deprecation` silences Node 26's DEP0205 from tsx's `module.register()` loader.
+      ['--no-deprecation', '--import', 'tsx', '--conditions=mermaid-source', CLI, ...args],
       { cwd, env: { ...process.env, ...env } }
     );
     let stdout = '';
@@ -224,11 +225,10 @@ describe('mermaid render: stderr and exit codes (R-ASCII-4, D85)', () => {
   it.concurrent(
     'exits 1 for a diagram type this build does not have',
     async () => {
-      // ZenUML: a v12 diagram (external there) with no v13 package (D317).
-      const r = await cli(['render', '--format', 'ascii'], 'zenuml\n  A.method()\n');
+      const r = await cli(['render', '--format', 'ascii'], 'notADiagram\n  A --> B\n');
       expect(r.code).toBe(1);
       expect(r.stdout).toBe('');
-      expect(r.stderr).toContain('Diagram type "zenuml" is not supported');
+      expect(r.stderr).toContain('No diagram type detected');
     },
     T
   );

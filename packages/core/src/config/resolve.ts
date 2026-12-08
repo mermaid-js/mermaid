@@ -7,7 +7,13 @@
  * This mirrors v12's `config.ts` (`setSiteConfig`, `addDirective`, `updateCurrentConfig`,
  * `resolveAppearance`) and `utils/sanitizeDirective.ts`, without global state.
  */
-import { applyAliases, withFragments, type ConfigAlias, type ConfigFragment } from './fragment.ts';
+import {
+  applyAliases,
+  isObject as isPlainObject,
+  withFragments,
+  type ConfigAlias,
+  type ConfigFragment,
+} from './fragment.ts';
 import { deepFreeze } from './freeze.ts';
 import { INTEGRATOR_ONLY_KEYS } from './secure.ts';
 import { KEY_NOTES, KEY_TREE } from './generated/keys.ts';
@@ -101,9 +107,6 @@ const COLOR_FUNCTION =
 const CSS_KEYS = ['themeCSS', 'fontFamily', 'altFontFamily'];
 
 type Plain = Record<string, unknown>;
-
-const isPlainObject = (value: unknown): value is Plain =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * Merges one render's config sources into a new, deep-frozen config.

@@ -54,12 +54,14 @@ What most integrators have to change:
 | --- | --- | --- |
 | One `mermaid` package with every diagram type and its dependencies (d3, dagre, DOMPurify, khroma, KaTeX, …) | `mermaid` depends on `@mermaid-js/core` (pipeline, parser kit, layout, SVG writer, text, themes, config) and one `@mermaid-js/diagram-<type>` package per diagram type. `mermaid` has no other runtime dependencies | Small, DOM-free bundles (R-PERF-1, R-PERF-2) |
 | ESM, IIFE (`mermaid.min.js`) and "tiny" builds | Each package ships its compiled ES modules (`dist/`), Node 20 or newer. `mermaid` also ships a CDN build: `dist/mermaid.esm.min.mjs` with a chunk per diagram type, and `dist/mermaid.min.js`, a classic-script loader for it ([Loading and plugins](#loading-and-plugins)). There is no full non-lazy IIFE and no tiny build | D162, R-ARCH-8 |
-| `mermaid@latest`, released from `develop` | Alphas are released from `mermaid-v13`, with dist-tag `v13-alpha` only, so `mermaid@latest` stays v12: install `mermaid@v13-alpha`. Public `mermaid@13.0.0-alpha.N` starts at `13.0.0-alpha.0` (D159) | R-REL-2, R-REL-3, D28, D159 |
+| `mermaid@latest`, released from `develop` | Betas are released with dist-tag `v13-beta` only, so `mermaid@latest` stays v12: install `mermaid@v13-beta`. The alphas (`13.0.0-alpha.N`, dist-tag `v13-alpha`, D159) were followed by the betas, `13.0.0-beta.N` (D886) | R-REL-2, R-REL-3, D28, D159, D886, D887 |
 | No language-service or editor packages | Editor support is published as packages: `@mermaid-js/language-service` (editor-agnostic), `@mermaid-js/language-server` (LSP over stdio), and the adapters `@mermaid-js/language-service-codemirror` (CodeMirror 6) and `@mermaid-js/language-service-monaco` (Monaco). The adapters ship the generated first-paint grammars, one lazily loaded file per diagram type; the diagram packages ship none | R-LANG-2, D135, D158 |
 | `@mermaid-js/layout-elk` | Same name, a 13.x line. Register it as in v12 (`mermaid.registerLayoutLoaders(elkLayouts)`); without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171 |
+| `@mermaid-js/layout-tidy-tree` | Same name, a pure TypeScript 13.x port of van der Ploeg's non-layered tidy tree. Register it with `mermaid.registerLayoutLoaders(tidyTreeLayouts)`; without it `layout: tidy-tree` draws with the diagram's default engine and warns `TIDY_TREE_NOT_INSTALLED` ([Mindmap](#mindmap)) | R-PLUG-8, D888 |
 | `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Register it to enable it; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
 | HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency. Without it labels are SVG text ([HTML labels](#html-labels)) | D694 |
-| ZenUML, tidy-tree and the example diagram package | Not ported in M1 | |
+| `@mermaid-js/mermaid-zenuml` (external package wrapping `@zenuml/core`) | `@mermaid-js/diagram-zenuml`, a first-party zero-dependency plugin built into `mermaid` lazily ([ZenUML](#zenuml)) | R-ARCH-1, R-PERF-1 |
+| The example diagram package | Not ported in M1 | |
 
 ## Loading and plugins
 
@@ -71,11 +73,11 @@ under 1 KB gz (D162): it sets `globalThis.mermaid` at once, then `import()`s
 loads from `chunks/` on first use. Both v12 tags keep working:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/mermaid@v13-alpha/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({ startOnLoad: true });</script>
 
 <script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@v13-alpha/dist/mermaid.esm.min.mjs';
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.esm.min.mjs';
 </script>
 ```
 
@@ -97,20 +99,36 @@ loads from `chunks/` on first use. Both v12 tags keep working:
 
 ### Plugins (R-PLUG-5)
 
-As in v12, a plugin is registered with `registerExternalDiagrams` (R-PLUG-6). Installing a
-package does not enable it (D585, D590): until it is registered, its diagrams give
+As in v12, a plugin is registered in code with `registerExternalDiagrams` (R-PLUG-6, D585).
+That covers third-party diagrams, extensions and the optional first-party packages
+(`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`);
+layout packages such as `@mermaid-js/layout-elk` and `@mermaid-js/layout-tidy-tree` use `registerLayoutLoaders`.
+
+```js
+import mermaid from 'mermaid';
+import box from 'mermaid-box';
+import interactions from '@mermaid-js/plugin-interactions';
+
+await mermaid.registerExternalDiagrams([box, interactions]);
+```
+
+Installing a package does not enable it (D590): until it is registered, its diagrams give
 `UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
-run. Each path below loads only the detector up front and the diagram itself on first use.
+run. `mermaid` never looks for plugins by itself. There are three ways to register one; each
+loads only the detector up front and the diagram itself on first use.
 
 | Where | What to do | D-id |
 | --- | --- | --- |
-| Node, SSR | Register each plugin, or add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns | D585, D589, D590 |
-| Bundlers | Register each plugin in code: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`, extensions such as `@mermaid-js/plugin-interactions` too. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. `@mermaid-js/bundler-plugin` is retired: remove it from your build config | D585, D586 |
+| In code, everywhere | `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. No build plugin is needed | D585, D586 |
+| Node, on request | Add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns. It registers in package-name order | D589 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), which names it in warnings; without `package` its id does. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
-- **No `discovery` key, no `mermaid/discovered`, no `mermaid/node-scan`.** The alphas had them;
-  they are removed. `discovery` in a config is an unknown key like any other. The scan is in
-  `@mermaid-js/plugin-autoload`.
+- **Coming from a v13 alpha.** The alphas up to `13.0.0-alpha.4` found plugins by themselves:
+  in Node by scanning `node_modules`, in bundled apps through `@mermaid-js/bundler-plugin`.
+  Both are gone. Add the register line for each plugin, or call `autoload` in Node, and remove
+  `@mermaid-js/bundler-plugin` from your build config. The `discovery` config key and the
+  `mermaid/discovered` and `mermaid/node-scan` exports are removed with them: `discovery` in a
+  config is an unknown key like any other, and the scan is in `@mermaid-js/plugin-autoload`.
 - **A CDN plugin still loading.** `renderSync`, `detectType` and `supportsFormat` do not wait
   for a queued plugin that is still loading: `await mermaid.preload()` first. A render waits
   for it for a limited time (5 s), then goes on with a `PLUGIN_SKIPPED` warning that names the
@@ -118,9 +136,9 @@ run. Each path below loads only the detector up front and the diagram itself on 
 - **Order (D166, D588).** First-party types always win: a CDN-queue package that claims a
   first-party id or type (`flowchart`, `pie`, …) is skipped with a warning. Replacing one takes
   `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
-  first-party ones: the CDN queue's in the order the page queued them, then the explicitly
-  registered ones in call order. An explicitly registered id wins over a queued one, with no
-  warning.
+  first-party ones: the CDN queue's in the order the page queued them, then the registered
+  ones in the order you registered them (autoload's in package-name order). A registered id
+  wins over a queued one, with no warning.
 - **Extensions too (D169, D590).** `@mermaid-js/plugin-interactions` turns click callbacks on
   once it is registered (in Node, `@mermaid-js/plugin-autoload` can register it). Diagram text
   still cannot enable it.
@@ -406,7 +424,7 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 | `architecture.seed` | ignored | An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763). | none |
 | `mindmap.useWidth` | ignored | Only v12's gantt renderer read `useWidth`; the mindmap renderer never did. |  |
 | `mindmap.look` | ignored | `look` is removed (D153): ignored, with one `LOOK_REMOVED` warning per render, whatever the diagram section. | `theme`, or the geometry and `dropShadow` theme variables |
-| `mindmap.layoutAlgorithm` | ignored | v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine, and `cose-bilkent` and `tidy-tree` there map to `tree`. | `mindmap.layout` or `layout` |
+| `mindmap.layoutAlgorithm` | ignored | v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine (`cose-bilkent` maps to `tree`, and `tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered, D888). | `mindmap.layout` or `layout` |
 | `ishikawa.useWidth` | ignored | Only v12's gantt renderer read `useWidth`; the ishikawa renderer never did. |  |
 | `ishikawa.look` | ignored | `look` is removed (D153): ignored, with one `LOOK_REMOVED` warning per render, whatever the diagram section. | `theme`, or the geometry and `dropShadow` theme variables |
 | `treemap.useWidth` | ignored | Only v12's gantt renderer read `useWidth`; the treemap renderer never did. |  |
@@ -469,7 +487,7 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 | Key | v13 default | Reason |
 | --- | --- | --- |
 | `theme` | `"redux-color"` | The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. |
-| `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` and `tidy-tree` to it silently (D282), honours `layered`, `dagre` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
+| `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
 | `maxEdges` | `5000` | The default changes from 500 to 5,000 (D31): one `A & … --> B & …` line multiplies edges, and v13 draws 5,000 quickly. Integrator-only; it sets the `maxEdges` render limit (R-SEC-5); an explicit `limits.maxEdges` wins. Over the limit, render() rejects with a `LIMIT` error. |
 | `flowchart.curve` |  | The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`. The default lives in code, not in the schema (D733), so the resolved config shows no `flowchart.curve` unless it is set, and the top-level `curve` applies where it is not. |
 | `sequence.actorFontSize` |  | The default changes: unset, it is the top-level `fontSize` when that is set (D620), else the theme's `fontSize` (16 by default), the size v12 drew, since v12 replaced every per-key size with the global `fontSize`. A set value now takes effect. |
@@ -900,7 +918,7 @@ classes works the same with the look on.
 | `layout: dagre`, `layout: elk`, `elk.<algorithm>`, `flowchart-elk` header | `dagre` is drawn with `layered`, silently. The ELK names and the `flowchart-elk` header are drawn with `layered` and one `ELK_NOT_INSTALLED` warning until `@mermaid-js/layout-elk` is registered | R-PLUG-8, D173 |
 | Crossing edges hopped only under ELK, the default layout of 12.2.0, and swimlane (`elk.lineHops`, `swimlane.lineHops`); `dagre` and the diagrams with a layout of their own drew them plainly | Line hops are available in every diagram that draws edges, under every layout, and off by default: crossings draw plainly, as under v12's `dagre`, unless a config layer sets the top-level `lineHops` (`true`, `'arc'`, `'gap'`). With it on, where two straight runs cross, the one that gives way draws a 6px arc. The engines that hopped in v12 still do by default: swimlane (`swimlane.lineHops: arc`) and ELK (`elk.lineHops: true`), unless the author sets `lineHops: false`. The hop code is part of core, so `renderSync` needs nothing loaded for it | D537, D672, D689 |
 | An unknown layout name falls back to `dagre` with a console warning | Falls back to `layered` with a `LAYOUT_UNKNOWN` warning | R-ERR-4 |
-| Mindmap lays out with `cose-bilkent` (not deterministic), or `tidy-tree` with its plugin; `mindmap.layoutAlgorithm` is never read | Mindmap lays out with `tree`, core's two-sided tidy tree (loaded lazily), when no config sets `layout`. `cose-bilkent` and `tidy-tree` map to `tree` silently; `layered`, `dagre` and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns. The mindmap key `layoutAlgorithm` is ignored | D280–D285 |
+| Mindmap lays out with `cose-bilkent` (not deterministic), or `tidy-tree` with its plugin; `mindmap.layoutAlgorithm` is never read | Mindmap lays out with `tree`, core's two-sided tidy tree (loaded lazily), when no config sets `layout`. `cose-bilkent` maps to `tree` silently; `layout: tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered (on mindmap and any other graph diagram, with `tidyTree.orientation`) and otherwise falls back to the diagram's default engine with `TIDY_TREE_NOT_INSTALLED`; `layered`, `dagre` and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns. The mindmap key `layoutAlgorithm` is ignored | D280–D285, D888 |
 | `nodeSpacing`, `rankSpacing`, `diagramPadding` | Honoured with v12's defaults (50, 50, 8) | |
 | `curve` picks a d3 curve factory | The engine routes edges: `linear` draws straight segments, `step`/`stepBefore`/`stepAfter` stepped ones, `rounded` (the default) straight segments joined by arcs of radius 5, every other value S-curves. `step`, `stepBefore` and `stepAfter` have right-angle corners and put the step in the middle, near the start and near the end of the leg | |
 | A `curve` name that is none of the `flowchart.curve` values (`curve: bogus`, `linkStyle 0 interpolate bogus`) is drawn like `basis`, silently | Drawn with the default curve, `rounded`, with one `CURVE_UNKNOWN` warning per name and render; every diagram type that draws edges with `flowchart.curve` (flowchart, class, requirement, agentflow) reports it. Set `curve: basis` to keep S-curves | D602, D681, #356, #1158 |
@@ -1372,8 +1390,9 @@ differences, all checked against v12 over the e2e corpus:
 - A `config` that is not a mapping is ignored with a `FRONT_MATTER_CONFIG` warning.
 - One invalid directive (bad JSON) is dropped with `INVALID_DIRECTIVE`; v12 dropped all of
   them.
-- An unclosed `%%{` is an error that ends at its line, instead of swallowing the rest of the
-  text.
+- An unclosed `%%{` is read as in v12: it takes the word after its name, or else the rest of
+  the text, and the diagram is drawn from what is left. v13 adds an `UNCLOSED_DIRECTIVE`
+  warning at the `%%{`, where v12 said nothing (D884).
 - Directive names match exactly: `%%{init: …}%%` and `%%{initialize: …}%%` set config,
   `%%{wrap}%%` sets `wrap: true`; v12 matched `init` anywhere in the name.
 - An unclosed front matter block is an error pointing at the opening `---`.
@@ -1678,7 +1697,7 @@ Legend entries carry `data-id="a:<name>"` only.
   `flowchart-elk` as in v12, where it shipped only in the large-feature build. `format: 'ascii'`
   throws `UnsupportedFormatError` (D216). The language service, CodeMirror and Monaco know it.
   For `renderSync`, `preload({ types: ['mindmap'] })` (or `prepare()`) also loads the `tree`
-  engine; `layouts` is needed only for another engine, such as an `elk.*` one.
+  engine; `layouts` is needed only for another engine, such as `tidy-tree` or an `elk.*` one.
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
   spec and docs examples, and the grammar is in [syntax/mindmap.md](./syntax/mindmap.md). Every
   error is reported, not only the first, with messages in words (R-PARSE-4). A second root
@@ -1689,13 +1708,24 @@ Legend entries carry `data-id="a:<name>"` only.
   node); v13 rejects exactly the same texts, and the message says to remove a blank line. Other
   blank and comment lines, two or more in a row included, are accepted as in v12.
 - **Layout.** v12 laid mindmaps out with `cose-bilkent`, force-directed and different on every
-  render, or with `tidy-tree` when that plugin was registered. v13 uses `tree`, core's two-sided
-  tidy tree, so positions differ from both and are the same on every render ([Layout](#layout)):
-  the root sits in the middle, the first branches go right and the rest left, split where the
-  two sides' heights are closest (D283), and each side keeps source order. Siblings are 20 px
-  apart and each level 40 px further out, tidy-tree's gaps; the root's own extra clearance in
-  tidy-tree is not reproduced. Cloud and bang nodes are laid out at the box their outline covers.
-  With `layout: layered` (or `dagre`) or an installed `elk.*` the same tree is drawn top-down.
+  render, or with `tidy-tree` when that plugin was registered. v13 defaults mindmaps to `tree`,
+  core's built-in two-sided tidy tree, and maps `layout: cose-bilkent` to `tree` silently, so
+  positions are deterministic and unchanged even when `@mermaid-js/layout-tidy-tree` is installed
+  (D127, D280–D284, [Layout](#layout)): the root sits in the middle, the first branches go right
+  and the rest left, split where the two sides' heights are closest (D283), and each side keeps
+  source order. Siblings are 20 px apart and each level 40 px further out, tidy-tree's gaps; the
+  root's own extra clearance in tidy-tree is not reproduced. Cloud and bang nodes are laid out at
+  the box their outline covers. Requesting `layout: tidy-tree` resolves to the optional
+  `@mermaid-js/layout-tidy-tree` plugin once registered with
+  `mermaid.registerLayoutLoaders(tidyTreeLayouts)` (D888), packing deep subtrees tightly into
+  gaps left by shallower siblings while keeping D283's root split. Without that plugin registered,
+  `layout: tidy-tree` falls back to `tree` on mindmap (and the diagram's default engine on other
+  graph diagrams) with one `TIDY_TREE_NOT_INSTALLED` warning naming `@mermaid-js/layout-tidy-tree`. Its
+  `tidyTree.orientation` option (`'auto'`, `'two-sided'`, `'TB'`, `'BT'`, `'LR'`, `'RL'`; default
+  `'auto'`) lays out mindmaps two-sided horizontally and other graph diagrams along their declared
+  flow direction under `'auto'`, or overrides the orientation on any graph diagram when set
+  explicitly. With `layout: layered` (or `dagre`) or an installed `elk.*` the same tree is drawn
+  top-down.
 - **Config.** Honoured in the `mindmap` section, with v12's defaults: `colorBy` (`branch`; eleven
   sections, as v12), `padding` (10), `maxNodeWidth` (200) and `useMaxWidth` (true). `padding`
   reaches what v12's renderer let it reach (D287): the margin round the drawing and default,
@@ -1769,7 +1799,7 @@ class names are kept where the element still exists: `mindmap-node`, `section-<n
 | Node `<g id="node_<n>" class="mindmap-node section-<n>" data-look>` placed by `transform`, the shape inside with `id`; edges in `g.edgePaths`, nodes in `g.nodes` | `<g class="mindmap-node section-<n> <author classes>" data-id="n:<id>" data-ast="n:<id>">` (the root `section-root section--1`), coordinates absolute, no `transform`, no ids, no `data-look`; edges in `g.mindmap-edges` under nodes in `g.mindmap-nodes`. An edge is `<path class="edge section-edge-<n> edge-depth-<d>" data-id="edge:n:<child>">` | One element per node maps it to its source (R-PARSE-8, D289); D308 |
 | Labels in `<foreignObject>` HTML (`htmlLabels`), every label markdown | `<text class="mindmap-node-label">` with a `<tspan>` per line from core's label layout; markdown in a markdown string, or in every label with `markdownAlwaysOn` (D225, #1368) | No `foreignObject` (R-SEC-2) |
 | `edge-depth-<d>` from the parent's raw indent plus 1 (two-space indents give 1, 3, 5 …); widths from CSS: classic `17 − 3i`, so 11, 8, 5, 2 and 3 px from class 5 on (the browser drops the negative ones), neo `max(10 − 2d, 2)` | The same class numbering and widths, written as `stroke-width` on each edge; with two-space indents classic edges are 11, 5 and 3 px wide, not 11, 8, 5 | P2: author CSS for `edge-depth-<d>` keeps matching (GAPS #388) |
-| Edges `curve: 'basis'` through cose-bilkent's three points, or tidy-tree's elbows | `tree`'s port-to-port routes as one cubic leaving and entering along the ports; `layered` and ELK routes as the basis spline through their points | D280–D282 |
+| Edges `curve: 'basis'` through cose-bilkent's three points, or tidy-tree's elbows | `tree`'s and `tidy-tree`'s port-to-port routes as one cubic leaving and entering along the ports; `layered` and ELK routes as the basis spline through their points | D280–D282, D888 |
 | A plain node: `defaultMindmapNode` (four rounded corners, flat bottom under `look: neo`) with a `line.node-line-` rule, except `rounded` when the theme name had `redux` | The `mindmapRoundedNodes` and `mindmapOutlinedNodes` theme flags ([Theme geometry](#theme-geometry)); the rule is `line.node-line-<n>` in `cScaleInv<n>`, not drawn under the gradient | D288, D152 |
 | The `line.node-line-<n>` rule under a plain node 3 px wide in `default` only: `base`, `dark`, `forest` and `neutral` set `useGradient`, and `genGradient` writes `stroke-width: 0` for the rule in every look | The rule in all five classic themes, with or without an override: their `useGradient` is off, since in v13 it draws gradient outlines, which v12 drew only under neo. A host stylesheet can set `stroke-width: 0` on `line[class^="node-line-"]` to drop it | D663, D182 |
 | Neo nodes in `[data-look="neo"]` rules by theme name (`redux`, `redux-dark`, `neutral`, `neo-dark`, `includes('redux')`); `filter: url(#<id>-drop-shadow)` on the node's group | The flags and `borderColorArray` decide (`redux` and `redux-dark` carry none); the shadow is the `dropShadow` CSS filter on the shape, so labels are not shadowed. `neutral` is a classic theme, so v12's neo-only `neutral` label rule has nothing to apply to | D152, D153, D227 |
@@ -3928,7 +3958,6 @@ changes (spec #517):
 | Laid out with the top-level `layout`, whose 12.2.0 default is `elk` | Laid out with `layered` unless `layout` (or `usecase.layout`) names another engine: `dagre` draws with `layered`, `compass` takes its sides from `direction`, `elk` and `elk.<algorithm>` need `@mermaid-js/layout-elk` and without it draw with `layered` and one `ELK_NOT_INSTALLED` warning. Positions are not ELK's | R-LAYOUT-7, D127, D173, D327 |
 | `actorFontFamily` and `usecaseFontFamily` defaulted to `"Open Sans", sans-serif` | Unset, both are the theme's `fontFamily`, as every other label; a set value takes effect | D132 |
 | The first error stopped the parse: Chevrotain's lexer and parser messages (naming tokens and rules), V8's `JSON.parse` text, or the model builder's message with `at line L, column C [s,e)` | Every error is reported, with a range. Model errors (conflicting kinds, labels or shapes, unresolved targets, invalid relations, metadata or JSON, duplicate ids, …) keep v12's message without the location suffix, and the diagram is still rejected; lexer, parser and JSON errors have v13's own messages. v12's first error is among v13's at the same offset | D473, R-PARSE-4 |
-| `usecase-beta` then an unclosed `%%{` line: v12's directive regex removed the line and the diagram drew | Rejected with `UNCLOSED_DIRECTIVE` (core's preprocess, as for every type) | Core preprocess; parity lists it (`directive-unclosed`) |
 | `#name;` codes: v12 drew them from the browser's full HTML table (`#mp;` as ∓) | Codes outside core's entity table draw as written (`#mp;`, D561; before it `&mp;`); core's names (`#amp;`, `#quot;`, `#copy;`, …) and every numeric code still draw their character | Core's table (R-PERF-8); parity lists it (`entities-outside-core`) |
 | The front-matter `title` was never drawn (`db.clear()` wiped it) | Drawn above the diagram ([Usecase SVG structure](#usecase-svg-structure)) | D472, D133 |
 | `data-usecase-id`, `data-usecase-kind` and a DOM id `usecase-<id>` on each element | `data-ast` (AST ids `actor:A`, `usecase:B`, `boundary:S`, `note:1`, `json:P`, `rel:e1` or `rel:A->B`, `@2` for a repeat) and `data-id`; `role`, `aria-label` and `aria-hidden` kept ([Usecase SVG structure](#usecase-svg-structure)) | D475 |
@@ -3991,3 +4020,31 @@ JSON tables never do, and every counted element carries `data-color-id`. What ch
 | `default`, `dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | No shared input (D474) |
 | `base` | Actor, use case and boundary borders from v12 base's border step | v13 base's border step (`actorBorder`, `nodeBorder`, `clusterBorder`), as every diagram in that theme | Core theme |
 | `neo-dark` | Boundary border `clusterBorder` derived with the light rules | Derived with the dark rules | D183 |
+
+## ZenUML
+
+In v12, ZenUML lived in a separate external package (`@mermaid-js/mermaid-zenuml`) that wrapped
+`@zenuml/core` and rendered Vue/HTML into the browser DOM; earlier v13 builds had no ZenUML
+package and rejected `zenuml` diagrams with `UNSUPPORTED_DIAGRAM`.
+
+In v13, ZenUML is a first-party, zero-dependency diagram package (`@mermaid-js/diagram-zenuml`),
+built into `mermaid` and loaded lazily on first use:
+
+- **Registration.** No `mermaid.registerExternalDiagrams([zenuml])` call is needed. `zenuml`
+  diagrams are detected by `/^\s*zenuml(?![\w-])/` and rendered out of the box.
+- **DOM-free SVG.** Output is pure, inert SVG written through `SvgWriter` (R-ARCH-1, R-SEC-2) — no
+  `@zenuml/core`, no Vue runtime, no `<foreignObject>` HTML and no browser DOM dependency. It runs
+  in Node, workers and browsers without a DOM; set `deterministic: true` to use font tables across
+  all environments for byte-identical output (by default browsers measure text with canvas while
+  Node uses font tables).
+- **Themes.** ZenUML follows all eleven v13 themes (`redux-color`, `redux`, `redux-dark`,
+  `redux-dark-color`, `default`, `dark`, `forest`, `neutral`, `base`, `neo`, `neo-dark`) and
+  `theme: 'auto'` through its own `zenuml*` theme variables (colour variables accept
+  `--mermaid-zenuml*` CSS overrides; layout lengths `zenumlActorRadius` and `zenumlGlyphBand` are
+  read as numbers at render time and must be configured via `themeVariables`, D331) and shared
+  `actorBkg`/`actorBorder` tokens.
+- **Hand-drawn.** ZenUML is not sketched, as in v12: with `@mermaid-js/plugin-hand-drawn`
+  registered and `look: handDrawn`, output matches plain SVG without warnings (D301).
+- **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
+  (default `false`), `actorMargin` (default `50`, minimum `10`), `showSequenceNumbers`
+  (default `false`) and `markdownAlwaysOn`.

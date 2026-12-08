@@ -193,9 +193,7 @@ describe('xychart through the public API (#513)', () => {
 
   it('renders each case byte for byte as the plugin seam does, and rejects the same sources', async () => {
     const apis = new Map(THEMES.map((theme) => [theme, deterministicApi({ theme })]));
-    // The seam leaves a directive core's preprocessing reports to the parser; the API rejects
-    // an unclosed one before it parses (UNCLOSED_DIRECTIVE, the T2 choice, `divergences/`).
-    const unclosed: string[] = [];
+    // An unclosed directive is a warning (D884), so the API renders those cases as the seam does.
     let rendered = 0;
     for (const c of cases.filter((_, i) => i % 2 === 0)) {
       let svg: string;
@@ -205,14 +203,12 @@ describe('xychart through the public API (#513)', () => {
         if (!(e instanceof MermaidError)) throw e;
         // The seam parses a source v12's detector does not take (`XYCHART`); the API does not.
         if (e.code === 'UNSUPPORTED_DIAGRAM' && !detectXyChart(c.source)) continue;
-        if (!e.message.includes('directive is never closed')) throw e;
-        unclosed.push(c.id);
-        continue;
+        throw e;
       }
       rendered++;
       expect(version(svg), c.id).toBe(version(c.r.svg));
     }
-    expect(rendered).toBeGreaterThan(unclosed.length * 10);
+    expect(rendered).toBeGreaterThan(0);
     const api = apis.get('default')!;
     for (const item of corpus.filter((i) => rejected.has(i.id)))
       await expect(api.render(PREFIX, item.source), item.id).rejects.toBeInstanceOf(MermaidError);

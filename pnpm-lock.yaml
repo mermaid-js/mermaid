@@ -211,6 +211,9 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:^
         version: link:../diagram-xychart
+      '@mermaid-js/diagram-zenuml':
+        specifier: workspace:^
+        version: link:../diagram-zenuml
       '@mermaid-js/language-service':
         specifier: workspace:^
         version: link:../language-service
@@ -358,6 +361,9 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:^
         version: link:../diagram-xychart
+      '@mermaid-js/diagram-zenuml':
+        specifier: workspace:^
+        version: link:../diagram-zenuml
       '@mermaid-js/gen-grammar':
         specifier: workspace:^
         version: link:../../tools/gen-grammar
@@ -468,6 +474,9 @@ importers:
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/layout-tidy-tree':
+        specifier: workspace:^
+        version: link:../layout-tidy-tree
       '@mermaid-js/plugin-hand-drawn':
         specifier: workspace:^
         version: link:../plugin-hand-drawn
@@ -800,6 +809,15 @@ importers:
         version: link:../shared
 
   packages/diagram-xychart:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      '@mermaid-js/shared':
+        specifier: workspace:^
+        version: link:../shared
+
+  packages/diagram-zenuml:
     devDependencies:
       '@mermaid-js/core':
         specifier: workspace:^
@@ -1224,6 +1242,15 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
+  packages/layout-tidy-tree:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+
   packages/mermaid:
     dependencies:
       '@mermaid-js/core':
@@ -1328,6 +1355,9 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:*
         version: link:../diagram-xychart
+      '@mermaid-js/diagram-zenuml':
+        specifier: workspace:*
+        version: link:../diagram-zenuml
       '@mermaid-js/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1365,8 +1395,8 @@ importers:
   packages/plugin-html-labels:
     dependencies:
       dompurify:
-        specifier: 3.4.17
-        version: 3.4.17
+        specifier: 3.5.0
+        version: 3.5.0
     devDependencies:
       '@mermaid-js/core':
         specifier: workspace:^
@@ -4083,6 +4113,9 @@ packages:
 
   dompurify@3.4.17:
     resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   dot-prop@9.0.0:
     resolution: {integrity: sha512-1gxPBJpI/pcjQhKgIU91II6Wkay+dLcN3M6rf2uwP8hRur3HtQXjVrdAK3sjC0piaEuxzMwjXChcETiJl47lAQ==}
@@ -8370,6 +8403,10 @@ snapshots:
       '@types/trusted-types': 2.0.7
 
   dompurify@3.4.17:
+    optionalDependencies:
+      '@types/trusted-types': 2.0.7
+
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 

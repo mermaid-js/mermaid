@@ -10,9 +10,9 @@ import type { CorpusItem } from '../types.ts';
 /**
  * The parser and lexer cases (`corpus/pie-cases.json`): line-separator cases, the quirks the
  * spec probed against 2.0.1 (#288 "Parser"), the parser and model cases (#305), and unclosed
- * `%%{` directives (ids `pie-cases/unclosed directive …`; core's preprocess ends one at its line
- * end and reports `UNCLOSED_DIRECTIVE`, where v12's directive regex removed the line break after
- * it too, so the specs leave those out).
+ * `%%{` directives (ids `pie-cases/unclosed directive …`; core's preprocess gives one the span
+ * v12's directive regex removed, with an `UNCLOSED_DIRECTIVE` warning (D884), so the specs
+ * compare those like any other source).
  */
 const pieCases = (): CorpusItem[] => corpusJson('pie-cases.json');
 

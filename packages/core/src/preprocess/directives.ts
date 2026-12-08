@@ -7,6 +7,10 @@
  * after the front matter, ends each at the first `}%%`, takes a bare word as a string argument
  * and otherwise `JSON.parse`s the argument after swapping every `'` for `"`. The reader below
  * gives the same values without the swap and with ranges.
+ *
+ * `}%%` is optional in that regex. A directive that no later `}%%` closes takes the word after
+ * its name, or else the rest of the text, and v12 removed that much (D884). So does this scan,
+ * with a warning.
  */
 import {
   BACKSLASH,
@@ -19,10 +23,9 @@ import {
   SPACE,
   APOSTROPHE,
 } from '../parser-kit/char-codes.ts';
-import { isWord } from '../parser-kit/chars.ts';
+import { isSpace, isWord } from '../parser-kit/chars.ts';
 import type { Diagnostics } from '../parser-kit/diagnostics.ts';
 import type { Range } from '../parser-kit/positions.ts';
-import { lineEnd } from '../parser-kit/scanner.ts';
 
 export type DirectiveKind = 'init' | 'wrap' | 'other';
 
@@ -31,7 +34,7 @@ export interface Directive {
   kind: DirectiveKind;
   /** The name as written; a `%%{` with no word after it is not a directive (v12). */
   name: string;
-  /** From `%%{` to the end of `}%%`; an unclosed directive ends at the end of its line. */
+  /** From `%%{` to the end of `}%%`; an unclosed directive ends where v12's regex ended it. */
   range: Range;
   /** The argument text after the name and optional `:`, trimmed. */
   argsRange?: Range;
@@ -62,75 +65,73 @@ export function scanDirectives(
   out: Directive[]
 ): void {
   // Each search result is kept while later openers are still before it, and once a search for
-  // `}%%` fails no later opener can close either: the scan stays linear.
-  let closable = true;
-  let close = -1;
-  let eol = -1;
+  // `}%%` fails (`close` is -1) no later opener can close either: the scan stays linear.
+  let close = 0;
   let at = src.indexOf('%%{', from);
   while (at !== -1) {
-    if (closable && close < at + 3) {
-      close = src.indexOf('}%%', at + 3);
-      closable = close !== -1;
-    }
-    if (!closable && eol < at) eol = lineEnd(src, at);
-    // An unclosed directive ends at the end of its line; its name must be inside it.
-    const contentEnd = closable ? close : eol;
-    const name = nameAt(src, at, contentEnd);
-    // v12 directiveRegex needs a word after `%%{` and blanks; anything else stays text.
-    if (name.start === name.end) {
-      at = src.indexOf('%%{', at + 3);
-      continue;
-    }
-    if (!closable) {
-      diagnostics.error(
-        'UNCLOSED_DIRECTIVE',
-        'This directive is never closed. Add `}%%` after it.',
-        { start: at, end: at + 3 }
-      );
-      out.push(read(src, at, name, contentEnd, false, diagnostics));
-      at = src.indexOf('%%{', contentEnd);
-    } else {
-      out.push(read(src, at, name, close, true, diagnostics));
-      at = src.indexOf('%%{', close + 3);
-    }
+    if (close >= 0 && close < at + 3) close = src.indexOf('}%%', at + 3);
+    const directive = read(src, at, close, diagnostics);
+    if (directive) out.push(directive);
+    at = src.indexOf('%%{', directive ? directive.range.end : at + 3);
   }
 }
 
-/** The name after the `%%{` at `open` and any blanks, up to `contentEnd`; empty if none. */
-function nameAt(src: string, open: number, contentEnd: number): Range {
-  let i = open + 3;
-  while (i < contentEnd && isJsonSpace(src.charCodeAt(i))) i++;
-  const start = i;
-  while (i < contentEnd && isWord(src.charCodeAt(i))) i++;
-  return { start, end: i };
+/** The offset after the whitespace (regex `\s*`) at `i`. */
+function spaces(src: string, i: number): number {
+  while (isSpace(src.charCodeAt(i))) i++;
+  return i;
 }
 
+/** The offset after the word characters (regex `\w*`) at `i`. */
+function wordEnd(src: string, i: number): number {
+  while (isWord(src.charCodeAt(i))) i++;
+  return i;
+}
+
+/**
+ * Read the directive opened at `open`, if it has a name: v12's `directiveRegex` needs a word
+ * after `%%{` and blanks, and anything else stays text. A `}%%` is neither blank nor a word, so
+ * no run below passes one.
+ *
+ * `close` is the offset of the directive's `}%%`, or -1 when nothing closes it. Then it ends
+ * where v12's regex ended it: after the word that follows the name, or else at a line or
+ * paragraph separator (U+2028, U+2029: the only line ends `.` stops at, once v12's `cleanupText`
+ * has made every other one `\n`) or the end of the text, and in both cases after the whitespace
+ * behind that.
+ */
 function read(
   src: string,
   open: number,
-  nameRange: Range,
-  contentEnd: number,
-  closed: boolean,
+  close: number,
   diagnostics: Diagnostics
-): Directive {
-  const end = closed ? contentEnd + 3 : contentEnd;
-  const name = src.slice(nameRange.start, nameRange.end);
+): Directive | undefined {
+  const nameStart = spaces(src, open + 3);
+  const nameEnd = wordEnd(src, nameStart);
+  if (nameEnd === nameStart) return undefined;
+  let a = spaces(src, nameEnd);
+  if (src.charCodeAt(a) === COLON) a = spaces(src, a + 1);
+  let b = close;
+  let end = close + 3;
+  if (close < 0) {
+    diagnostics.warning(
+      'UNCLOSED_DIRECTIVE',
+      'This directive is never closed, so it takes the text after it. Add `}%%`.',
+      { start: open, end: open + 3 }
+    );
+    b = wordEnd(src, a);
+    if (b === a) while (b < src.length && src.charCodeAt(b) >>> 1 !== 0x1014) b++;
+    end = spaces(src, b);
+  }
+  const name = src.slice(nameStart, nameEnd);
   const kind: DirectiveKind = DIRECTIVE_KINDS.get(name) ?? 'other';
   const directive: Directive = { kind, name, range: { start: open, end } };
 
-  let a = nameRange.end;
-  while (a < contentEnd && isJsonSpace(src.charCodeAt(a))) a++;
-  if (src.charCodeAt(a) === COLON && a < contentEnd) a++;
-  while (a < contentEnd && isJsonSpace(src.charCodeAt(a))) a++;
-  let b = contentEnd;
-  while (b > a && isJsonSpace(src.charCodeAt(b - 1))) b--;
+  while (b > a && isSpace(src.charCodeAt(b - 1))) b--;
   if (b <= a) return directive;
   directive.argsRange = { start: a, end: b };
-  if (!closed) return directive;
 
-  let word = true;
-  for (let k = a; k < b && word; k++) word = isWord(src.charCodeAt(k));
-  if (word) {
+  // A bare word is a string. Past the trimmed argument comes a blank or `}%%`, never a word.
+  if (wordEnd(src, a) === b) {
     directive.args = src.slice(a, b);
     return directive;
   }
@@ -141,7 +142,8 @@ function read(
     directive.args = value;
   } catch (err) {
     if (!(err instanceof JsonError)) throw err;
-    diagnostics.warning(err.code, err.message, { start: err.at, end: err.at + 1 });
+    // An unclosed directive has its warning already, and what it took is rarely JSON.
+    if (close >= 0) diagnostics.warning(err.code, err.message, { start: err.at, end: err.at + 1 });
   }
   return directive;
 }

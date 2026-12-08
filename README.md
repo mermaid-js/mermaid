@@ -27,7 +27,7 @@ Generate diagrams from Markdown-like text.
 Try Live Editor previews of future releases: <a href="https://develop.git.mermaid.live/" title="Try the mermaid version from the develop branch.">Develop</a> | <a href="https://next.git.mermaid.live/" title="Try the mermaid version from the next branch.">Next</a>
 </p>
 
-## Mermaid v13: the code has moved
+## Mermaid v13: the code has been refactored & restructured
 
 Mermaid v13 is a rewrite of Mermaid, and its code is now in this repository. It accepts the same diagram syntax as v12. It renders without a browser DOM, so it runs in Node, Deno, web workers and browsers, and the same input always gives the same output.
 
@@ -36,6 +36,7 @@ The layout of the repository changed with it. The code used to be in one package
 - [Repository layout](./packages/docs/community/repo-layout.md): which folder is what
 - [Architecture](./packages/docs/community/architecture.md): how a diagram goes from text to output
 - [Contributing guide](./packages/docs/community/contributing.md): how to set up, what to run, and how to send a pull request
+- [Migrating a v12 pull request](./packages/docs/community/contributing.md#migrating-an-open-pull-request-from-v12): how to evaluate and port an open v12 pull request onto v13, with the cross-agent [`migrate-pr-v13`](./.agents/skills/migrate-pr-v13/SKILL.md) skill (Claude, Codex, Gemini)
 - [Plugin maker's guide](./packages/docs/community/plugin-makers-guide.md): how to add a diagram type, a layout engine or an extension of your own
 
 Pull requests go to the `develop` branch, as before. To install v13, see the [`mermaid` package README](./packages/mermaid/README.md). Questions and feedback are welcome in [this discussion](https://github.com/orgs/mermaid-js/discussions/8685).

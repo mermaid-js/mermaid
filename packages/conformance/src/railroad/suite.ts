@@ -8,7 +8,7 @@ import {
 } from './v13.ts';
 
 // Each suite runs over the one corpus and claims its own v12 type. The cases run in
-// `railroad/parity.spec.ts`, with its unclosed-directive exclusion.
+// `railroad/parity.spec.ts`, over the gate corpus.
 export const parity: readonly ParitySuite[] = [
   railroadAdapter,
   railroadEbnfAdapter,

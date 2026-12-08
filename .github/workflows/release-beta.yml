@@ -1,22 +1,24 @@
-# Manual alpha release to npm (v13/docs/RELEASING.md §5), run from the Actions tab or
-# `gh workflow run release-alpha.yml -f dry_run=false`. The same steps as the release-alpha skill:
+# Manual beta release to npm (v13/docs/RELEASING.md §5, D886), run from the Actions tab or
+# `gh workflow run release-beta.yml -f dry_run=false`. The same steps as the release-beta skill:
 #   preflight → pnpm check → changeset version (when changesets are pending) → build →
 #   rehearsal on a local registry → push the version commit → publish → tag.
 # Only versions not on npm yet are published, so a flowchart changeset ships
 # @mermaid-js/diagram-flowchart and mermaid, nothing else. A failed run is safe to re-run.
 #
-# Built for this private repository: npm provenance needs a public one, so it is off, and the
-# public-alpha bench gate (R-REL-3) is skipped with the reason given on dispatch (the nightly
-# bench watches performance). release-v13.yml, the publish-on-every-merge flow, stays off.
+# Built when the repository was private: npm provenance is still off, and the public bench gate
+# (R-REL-3) is skipped with the reason given on dispatch (the nightly bench watches performance).
+# Releases are started by hand only (D159); the publish-on-every-merge flow was removed (D886).
+# Versions are `13.0.0-beta.N` and go out under the dist-tag `v13-beta` (D887). The environment
+# keeps its name, npm-alpha, so that its secrets stay where they are.
 #
 # Maintainer setup:
-#   environment npm-alpha     restrict to branch mermaid-v13; add required reviewers to approve
-#                             each release before it starts
+#   environment npm-alpha     restrict to develop, where betas go out (D886); add required reviewers
+#                             to approve each release before it starts
 #   secret NPM_TOKEN          (in npm-alpha) granular npm token that may publish `mermaid` and
 #                             `@mermaid-js/*`, without 2FA prompts
 #   secret RELEASE_BOT_TOKEN  (in npm-alpha, not a repo secret) token allowed to push to the
-#                             protected mermaid-v13 branch
-name: Release alpha (manual)
+#                             protected develop branch
+name: Release beta (manual)
 
 on:
   workflow_dispatch:
@@ -28,11 +30,11 @@ on:
       gate_reason:
         description: Why the R-PERF bench gate is skipped (printed with the publish)
         type: string
-        default: manual alpha, nightly bench
+        default: manual beta, nightly bench
         required: true
 
 concurrency:
-  group: release-mermaid-v13
+  group: release-v13
   cancel-in-progress: false
 
 permissions:
@@ -40,8 +42,8 @@ permissions:
 
 jobs:
   release:
-    name: Release alpha${{ inputs.dry_run && ' (dry run)' || '' }}
-    if: github.ref == 'refs/heads/mermaid-v13'
+    name: Release beta${{ inputs.dry_run && ' (dry run)' || '' }}
+    if: github.ref == 'refs/heads/develop'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 45
     environment: npm-alpha
@@ -94,19 +96,25 @@ jobs:
         run: pnpm release:rehearse
       - name: Push the version commit
         if: ${{ !inputs.dry_run && steps.version.outputs.committed == 'true' }}
-        run: git push origin HEAD:mermaid-v13
-      - name: Publish to npm with tag v13-alpha
+        run: git push origin HEAD:"$GITHUB_REF_NAME"
+      - name: Publish to npm with tag v13-beta
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           GATE_REASON: ${{ inputs.gate_reason }}
+        # pipefail: without it `tee` hides a failed publish, and the tag step then tags versions
+        # that are not on npm (the first beta's `mermaid` E403). The summary is written either way.
         run: |
+          set -o pipefail
+          status=0
           # shellcheck disable=SC2086 # DRY_RUN is empty or one flag
           pnpm release:publish --target public --no-provenance --skip-gate "$GATE_REASON" $DRY_RUN \
-            | tee "$RUNNER_TEMP/publish.log"
+            | tee "$RUNNER_TEMP/publish.log" || status=$?
           {
-            echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag v13-alpha'))"
+            echo "### npm ($([ -n "$DRY_RUN" ] && echo 'dry run' || echo 'tag v13-beta'))"
             grep -E '^(published|would publish|already published):' "$RUNNER_TEMP/publish.log" | sed 's/^/- /'
+            [ "$status" -eq 0 ] || echo "**The publish failed (exit $status); see the log. Nothing was tagged.**"
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - name: Tag the released versions
         if: ${{ !inputs.dry_run }}
         env:

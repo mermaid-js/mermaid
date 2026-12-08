@@ -114,6 +114,7 @@ export async function symbolCases(v12: SymbolsV12<string, BlockSnapshot>): Promi
   const items = new Map<string, CorpusItem>();
   for (const item of [...(await blockCorpus()), ...blockCases()]) {
     items.set(item.id, item);
+
     const snap = await readsAsV12(item, v12);
     if (!snap) continue;
     const doc = service.update(`corpus:///${item.id}`, item.source);

@@ -14,25 +14,12 @@
  * Binds JSON and YAML diagrams, and only where the adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
+import { COLON, isBlank, LBRACE, lineEnd, newlineAt, scanWhile } from '@mermaid-js/core/parser-kit';
 import {
-  AT,
-  BACKSLASH,
-  COLON,
-  DASH,
-  DOT,
-  DQUOTE,
-  HASH,
-  isBlank,
-  isDigit,
-  isLetter,
-  LBRACE,
-  LBRACKET,
-  lineEnd,
-  newlineAt,
-  RBRACKET,
-  scanWhile,
-  UNDERSCORE,
-} from '@mermaid-js/core/parser-kit';
+  foldPathEnd,
+  isJsonWordChar,
+  isYamlKeywordStatement,
+} from '@mermaid-js/core/parser-kit/json-fold';
 import {
   diagramStart,
   firstPartyDetects,
@@ -88,59 +75,11 @@ const STATEMENT =
 const FOLD_LINE =
   /^([\t ]*)(.+?)@\{[\t ]*["']?view["']?[\t ]*:[\t ]*["']?(collapsed|expanded)["']?[\t ]*\}[\t ]*(?:%%.*)?(?:\r?\n|$)/;
 
-const DOLLAR = 0x24;
 const YAML_HEADER = /^yaml(?:-beta)?(?![\w-])/;
-const YAML_STATEMENT_WORDS: ReadonlySet<string> = new Set([
-  'direction',
-  'classDef',
-  'class',
-  'style',
-]);
-
-const isWordChar = (c: number): boolean =>
-  isLetter(c) || isDigit(c) || c === DASH || c === UNDERSCORE;
-
-const isPathChar = (c: number): boolean =>
-  isLetter(c) ||
-  isDigit(c) ||
-  c === UNDERSCORE ||
-  c === DOLLAR ||
-  c === DOT ||
-  c === LBRACKET ||
-  c === RBRACKET;
-
-function quotedStringEnd(src: string, i: number): number {
-  const stop = lineEnd(src, i);
-  let j = i + 1;
-  while (j < stop) {
-    const c = src.charCodeAt(j);
-    if (c === DQUOTE) return j + 1;
-    j += c === BACKSLASH ? 2 : 1;
-  }
-  return stop;
-}
-
-function foldPathEnd(src: string, i: number): number {
-  let j = i;
-  while (j < src.length) {
-    const c = src.charCodeAt(j);
-    if (c === DQUOTE) j = quotedStringEnd(src, j);
-    else if (isPathChar(c)) j++;
-    else break;
-  }
-  return j > i && src.charCodeAt(j) === AT && src.charCodeAt(j + 1) === LBRACE ? j : -1;
-}
 
 function nextLineStart(src: string, pos: number): number {
   const eol = lineEnd(src, pos);
   return eol + newlineAt(src, eol);
-}
-
-function hasKeywordOperand(src: string, end: number): boolean {
-  if (end === src.length || newlineAt(src, end) > 0 || src.startsWith('%%', end)) return true;
-  if (!isBlank(src.charCodeAt(end))) return false;
-  const ch = src.charCodeAt(scanWhile(src, end, isBlank));
-  return ch !== COLON && ch !== HASH;
 }
 
 function isYamlSource(src: string, pre: PreprocessResult, start: number): boolean {
@@ -222,12 +161,12 @@ function classifyYamlLine(src: string, pos: number): LineClassification {
   if (nl > 0) return { kind: 'trivia', end: pos + nl };
   if (src.startsWith('%%', pos)) return { kind: 'trivia', end: nextLineStart(src, pos) };
   if (foldPathEnd(src, pos) >= 0) return { kind: 'fold', end: nextLineStart(src, pos) };
-  const wordEnd = scanWhile(src, pos, isWordChar);
+  const wordEnd = scanWhile(src, pos, isJsonWordChar);
   const word = src.slice(pos, wordEnd);
   if (word === 'accTitle' || word === 'accDescr') {
     return classifyAccessibility(src, pos, word, wordEnd);
   }
-  return YAML_STATEMENT_WORDS.has(word) && hasKeywordOperand(src, wordEnd)
+  return isYamlKeywordStatement(src, word, wordEnd)
     ? { kind: 'stmt', end: nextLineStart(src, pos) }
     : { kind: 'body' };
 }

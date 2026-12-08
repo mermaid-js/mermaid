@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   checkGenerated,
+  checkGeneratedParallel,
+  checkTasks,
   regenChecks,
   regenSteps,
   report,
@@ -60,6 +62,52 @@ describe('the generated-files check (#694)', () => {
     );
     expect(text).toContain('`pnpm regen`');
     expect(report([])).toBe('');
+  });
+
+  it('resolves every regen check into direct node tasks without pnpm wrappers', () => {
+    const tasks = checkTasks(scripts.regen!, scripts, ROOT);
+    expect(tasks.length).toBeGreaterThanOrEqual(8);
+    expect(tasks.every((t) => t.command === process.execPath)).toBe(true);
+    expect(tasks.map((t) => t.label)).toEqual(
+      expect.arrayContaining([
+        'tsx tools/workspace/sync-cli.ts --check',
+        'pnpm gen:registry --check',
+        'pnpm check:config',
+        'pnpm gen:theme --check',
+        'pnpm check:grammar',
+        'packages/language-service-codemirror (gen --check)',
+        'packages/language-service-monaco (gen --check)',
+        'vitest run packages/language-service/src/goldens.spec.ts -t no-diagram',
+      ])
+    );
+    const coveredSteps = new Set(tasks.map((t) => t.regenCheck.step));
+    expect([...coveredSteps]).toEqual(regenChecks(scripts.regen!).map((c) => c.step));
+  });
+
+  it('runs checks in parallel and deduplicates repeated failures for a recursive step', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'check-generated-'));
+    try {
+      for (const pkg of ['language-service-a', 'language-service-b']) {
+        mkdirSync(join(dir, 'packages', pkg), { recursive: true });
+        writeFileSync(
+          join(dir, 'packages', pkg, 'package.json'),
+          JSON.stringify({ scripts: { gen: 'exit 1' } })
+        );
+      }
+      const completed: string[] = [];
+      const failures = await checkGeneratedParallel(
+        'pnpm gen:config && pnpm gen:grammar && pnpm -r --filter "./packages/language-service-*" run gen',
+        { 'check:config': 'true', 'check:grammar': 'false' },
+        { root: dir, onDone: (result) => completed.push(result.task.label) }
+      );
+      expect(completed).toHaveLength(4);
+      expect(failures.map((f) => f.step)).toEqual([
+        'pnpm gen:grammar',
+        'pnpm -r --filter "./packages/language-service-*" run gen',
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

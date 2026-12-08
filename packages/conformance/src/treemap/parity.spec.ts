@@ -22,14 +22,14 @@ const capture = loadCapture('treemap');
  *
  * The listed treemap divergences are core's reading, shared by every type, and the second test
  * checks they differ only there ({@link CORE}, {@link ENTITY_NAMES}):
- * - `treemap-cases/unclosed-directive*`: core ends an unclosed `%%{` at its line end and reports
- *   `UNCLOSED_DIRECTIVE`, so v13 rejects what v12 accepted with the rest removed.
  * - `treemap-cases/entities-semicolon`: a `#name;` whose name core's entity table does not hold stays as written, where
  *   v12 made it `&name;` (D561).
+ *
+ * The unclosed `%%{` directives of the corpus (`treemap-cases/unclosed-directive*`) agree: core
+ * reads them as v12's directive regex did (D884), so no source is rejected by core alone now
+ * and {@link CORE} is empty.
  */
-const CORE: ReadonlyMap<string, RegExp> = new Map([
-  ['treemap-cases/unclosed-directive', /^UNCLOSED_DIRECTIVE/],
-]);
+const CORE: ReadonlyMap<string, RegExp> = new Map();
 
 /** The model paths that differ under D561, by source. */
 const ENTITY_NAMES: ReadonlyMap<string, RegExp> = new Map([
@@ -64,7 +64,7 @@ describe('treemap oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only in core, where the list says (unclosed directives, unknown entity names)', async () => {
+  it('differs only in core, where the list says (unknown entity names)', async () => {
     const report = await run();
     const prefixes = [...CORE.keys(), ...ENTITY_NAMES.keys()];
     for (const prefix of prefixes) {

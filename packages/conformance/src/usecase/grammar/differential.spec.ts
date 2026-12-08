@@ -9,8 +9,8 @@ import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './ref
  * `grammar/usecase.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges, and the elements of each relation and boundary),
  * and the grammar agrees with mermaid\@12 on accept/reject, over the lexer gate's corpus. The
- * parity exclusions are left out: core rejects them (`UNCLOSED_DIRECTIVE`) before the grammar
- * applies.
+ * parity exclusion is left out ({@link EXCLUDED}): core reads its `%%{` as closed by a later
+ * directive. The unclosed directives are compared (D884).
  */
 describe('usecase grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -18,7 +18,7 @@ describe('usecase grammar differential', () => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await usecaseGateCorpus()) {
-      if (item.id.startsWith(EXCLUDED) || !detectUsecase(item.source)) continue;
+      if (item.id === EXCLUDED || !detectUsecase(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);

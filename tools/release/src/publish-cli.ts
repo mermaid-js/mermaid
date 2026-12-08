@@ -1,5 +1,5 @@
 /**
- * Packs and publishes the alpha (R-REL-2, R-REL-3, D28). Used by the release workflows.
+ * Packs and publishes the beta (R-REL-2, R-REL-3, D28, D886). Used by the release workflows.
  *
  * - `pnpm release:publish --target private [--out dir] [--dry-run]`
  * - `pnpm release:publish --target public --gate <bench report.json> [--commit <sha>] [--out dir] [--dry-run]`
@@ -7,7 +7,7 @@
  *   (manual, v13/docs/RELEASING.md)
  *
  * `private`: every published package, renamed into `@mermaid-chart`, to GitHub Packages.
- * `public`: `mermaid` and its workspace packages to npm, and only while the public-alpha gate
+ * `public`: `mermaid` and its workspace packages to npm, and only while the public gate
  * (R-PERF-1…4) passes on the given bench report; without `--gate` it refuses, unless the release
  * master passes `--skip-gate "<reason>"`. That prints the reason and the gate on the last known
  * bench (`--bench-report`, else packages/bench's latest.json, else the newest nightly report
@@ -15,7 +15,7 @@
  * Every version already on the registry is skipped, so only the packages `changeset version`
  * bumped go out. `--no-provenance`: npm provenance needs CI (OIDC) in a public repository, so a
  * manual publish turns it off.
- * Both publish with dist-tag `v13-alpha` only, and only `x.y.z-alpha.N` versions.
+ * Both publish with dist-tag `v13-beta` only, and only `x.y.z-beta.N` versions (D886, D887).
  * Registry auth comes from the environment (`NODE_AUTH_TOKEN` + the .npmrc setup-node writes).
  */
 import { execFileSync } from 'node:child_process';

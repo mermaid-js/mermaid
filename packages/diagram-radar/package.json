@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-radar",
-  "version": "13.0.0-alpha.3",
+  "version": "13.0.0-beta.4",
   "description": "Radar chart plugin for Mermaid: parser, layout and SVG renderer.",
   "type": "module",
   "license": "MIT",

@@ -10,12 +10,11 @@ import { handWrittenVerdict, referenceVerdict, v12Disagrees } from './reference.
  * `grammar/requirement.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges), and the grammar agrees with mermaid\@12 (with
  * D431's and D432's lexer rules, as the lexer gate) on accept/reject, except where
- * `v12Disagrees` says, over the lexer gate's corpus. Core's preprocess reads two sources
- * differently from v12's (the lexer gate excludes them too), so the hand-written parser is not
- * compared there.
+ * `v12Disagrees` says, over the lexer gate's corpus. Core's preprocess reads one source
+ * differently from v12's (the lexer gate excludes it too), so the hand-written parser is not
+ * compared there. The unclosed `%%{` case is compared: core reads it as v12 did (D884).
  */
-const CORE =
-  /^(?:e2e\/visual-check\/with-a-theme-default\.mmd|requirement-cases\/directive-unclosed)(?: \(|$)/;
+const CORE = /^e2e\/visual-check\/with-a-theme-default\.mmd(?: \(|$)/;
 
 describe('requirement grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {

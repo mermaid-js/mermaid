@@ -34,10 +34,16 @@ export interface PackedManifest {
 export const PRIVATE_SCOPE = '@mermaid-chart';
 export const PRIVATE_REPOSITORY = 'https://github.com/Mermaid-Chart/mermaid-v13';
 /**
- * The only dist-tag either registry gets from this pipeline (D159). Never `latest`. Not `alpha`
- * either: on npm that tag held v11 alphas, and it stays at 13.0.0-alpha.0.
+ * The prerelease line this pipeline publishes (D886): `.changeset/pre.json` is in pre mode with
+ * this tag, and every version is `x.y.z-beta.N`. The alphas ended at the move to `develop`.
  */
-export const DIST_TAG = 'v13-alpha';
+export const PRERELEASE = 'beta';
+/**
+ * The only dist-tag either registry gets from this pipeline (D887): `v13-beta`, the tag the
+ * package READMEs name. Never `latest`, and not `next`, which holds v12 release candidates.
+ * `v13-alpha` stays at the last alpha, and `alpha` at 13.0.0-alpha.0 (D159).
+ */
+export const DIST_TAG = 'v13-beta';
 
 const SOURCE_CONDITION = 'mermaid-source';
 const DEP_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;
@@ -194,10 +200,10 @@ export function inexactWorkspaceRanges(
   return problems;
 }
 
-/** Only `x.y.z-alpha.N` goes out, so a release or beta line is never published from here. */
-export function assertAlphaVersion(manifest: Pick<PackedManifest, 'name' | 'version'>): void {
-  if (!/^\d+\.\d+\.\d+-alpha\.\d+$/.test(manifest.version))
+/** Only `x.y.z-beta.N` goes out, so a release line or an old alpha is never published from here. */
+export function assertPrereleaseVersion(manifest: Pick<PackedManifest, 'name' | 'version'>): void {
+  if (!new RegExp(`^\\d+\\.\\d+\\.\\d+-${PRERELEASE}\\.\\d+$`).test(manifest.version))
     throw new Error(
-      `${manifest.name}@${manifest.version} is not an alpha prerelease (x.y.z-alpha.N); refusing to publish`
+      `${manifest.name}@${manifest.version} is not a ${PRERELEASE} prerelease (x.y.z-${PRERELEASE}.N); refusing to publish`
     );
 }

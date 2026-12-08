@@ -37,6 +37,7 @@ Mermaid v13 是对 Mermaid 的重写，其代码现已位于本仓库中。它�
 - [仓库结构](./packages/docs/community/repo-layout.md)：每个目录的用途（英文）
 - [架构](./packages/docs/community/architecture.md)：图表如何从文本变为输出（英文）
 - [贡献指南](./packages/docs/community/contributing.md)：如何搭建环境、需要运行哪些检查、如何提交 pull request（英文）
+- [迁移 v12 Pull Request](./packages/docs/community/contributing.md#migrating-an-open-pull-request-from-v12)：评估并迁移基于 v12 的旧 pull request 到 v13，附跨工具智能体技能 [`migrate-pr-v13`](./.agents/skills/migrate-pr-v13/SKILL.md)（支持 Claude、Codex、Gemini，英文）
 - [插件开发指南](./packages/docs/community/plugin-makers-guide.md)：如何添加自己的图表类型、布局引擎或扩展（英文）
 
 Pull request 仍然提交到 `develop` 分支。安装 v13 的方法见 [`mermaid` 包的 README](./packages/mermaid/README.md)。欢迎在[这个讨论](https://github.com/orgs/mermaid-js/discussions/8685)中提问和反馈。

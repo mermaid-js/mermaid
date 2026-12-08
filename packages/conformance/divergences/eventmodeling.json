@@ -80,22 +80,6 @@
     "since": "2026-11-09"
   },
   {
-    "id": "eventmodeling-cases/directive-in-line-unclosed",
-    "inputHash": "sha256:437589311dd14a30",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the model is rejected rather than silently cut (core preprocess behaviour, as for pie, radar, treemap and wardley; GAPS #300, #301).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "eventmodeling-cases/unclosed-directive",
-    "inputHash": "sha256:9b213685a0f6408b",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the model is rejected rather than silently cut (core preprocess behaviour, as for pie, radar, treemap and wardley; GAPS #300, #301).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
     "id": "e2e/nightly-check/parser-inline-data.mmd (CRLF)",
     "inputHash": "sha256:a51cd72b93ba2407",
     "kind": "model",
@@ -176,22 +160,6 @@
     "since": "2026-11-09"
   },
   {
-    "id": "eventmodeling-cases/directive-in-line-unclosed (CRLF)",
-    "inputHash": "sha256:4ebc428952ed4ebd",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the model is rejected rather than silently cut (core preprocess behaviour, as for pie, radar, treemap and wardley; GAPS #300, #301).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "eventmodeling-cases/unclosed-directive (CRLF)",
-    "inputHash": "sha256:0e2a24e05156a275",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the model is rejected rather than silently cut (core preprocess behaviour, as for pie, radar, treemap and wardley; GAPS #300, #301).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
     "id": "e2e/nightly-check/parser-inline-data.mmd (commented)",
     "inputHash": "sha256:874129b42d1fabde",
     "kind": "model",
@@ -244,22 +212,6 @@
     "inputHash": "sha256:30ac7d6fff26b3c2",
     "kind": "model",
     "reason": "Data text (D523): v12 sliced inline data with an off-by-one (`{a:1}` showed `a:`) and showed quoted inline data (`\"…\"`, `'…'`) as an empty box; v13 shows the text between the braces or quotes, dedented and trimmed (the reference implementation's `blockText`). Only box data text differs; listed in `DIFFERENCES` (T5).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "eventmodeling-cases/directive-in-line-unclosed (commented)",
-    "inputHash": "sha256:21035de0270920a2",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the model is rejected rather than silently cut (core preprocess behaviour, as for pie, radar, treemap and wardley; GAPS #300, #301).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "eventmodeling-cases/unclosed-directive (commented)",
-    "inputHash": "sha256:d13da5ec8ecac63b",
-    "kind": "reject",
-    "reason": "v12's directive regex treats an unclosed `%%{` as a directive and removes it, with the line break after it (or, with a `{` argument, the rest of the text); v13's preprocess keeps the text and reports UNCLOSED_DIRECTIVE, so the model is rejected rather than silently cut (core preprocess behaviour, as for pie, radar, treemap and wardley; GAPS #300, #301).",
     "owner": "#602",
     "since": "2026-11-09"
   },

@@ -209,12 +209,6 @@ export interface Detected {
 /** Names the built-in engine answers to silently (DESIGN §6.1): `layered` and v12's `dagre`. */
 const FIRST_PARTY_LAYOUTS: ReadonlySet<string> = new Set(['layered', 'dagre']);
 
-/**
- * v12's zenuml detector (`@mermaid-js/mermaid-zenuml`). zenuml has no v13 package (D317), so it
- * is detected as a type without one and rejected with `UNSUPPORTED_DIAGRAM` (R-COMPAT-7).
- */
-const ZENUML = /^\s*zenuml/;
-
 export const builtIn = (name: string): boolean => FIRST_PARTY_LAYOUTS.has(name);
 
 /**
@@ -269,7 +263,7 @@ export const isElkName = (name: string): boolean => name === 'elk' || name.start
 /** A `layout` name's engine (`Registry.layout`). */
 export interface LayoutFound {
   readonly engine: LayoutEngine;
-  readonly state: 'ready' | 'missing' | 'unknown' | 'elk';
+  readonly state: 'ready' | 'missing' | 'unknown' | 'elk' | 'tidy-tree';
   /** The engine to load before a synchronous render can draw. */
   readonly need?: string;
   /** The diagram's default, drawing in place of an unknown or uninstalled engine. */
@@ -547,8 +541,6 @@ export class Registry {
       // The entry itself: its type, id, section and layout (D534).
       if (e.detect(detects, cleaned, config)) return e;
     }
-    // D317: a v12 type with no v13 package, known after every plugin, so a plugin can claim it.
-    if (ZENUML.test(body)) return { type: 'zenuml', id: undefined };
     throw new MermaidError(
       'UNSUPPORTED_DIAGRAM',
       `No diagram type detected matching given configuration for text: ${body.slice(0, 200)}${unregisteredPluginHint()}`,
@@ -960,11 +952,11 @@ export class Registry {
 
   /**
    * The engine for a `layout` name: `ready` when loaded, `missing` when registered but not
-   * loaded, `unknown` when nobody registered it, and `elk` for an ELK name while no ELK engine
-   * is registered at all. For the last two the diagram's own default stands in (D282), else
-   * the built-in engine. `need` is the engine to load first. A lazy first-party engine is
-   * `unknown` to a diagram whose default it is not (D285), except those in `PEER_LAYOUTS`
-   * (D502).
+   * loaded, `unknown` when nobody registered it, `elk` for an ELK name while no ELK engine
+   * is registered at all, and `tidy-tree` for `tidy-tree` when no loader is registered (D888).
+   * For the last three the diagram's own default stands in (D282, D888), else the built-in
+   * engine. `need` is the engine to load first. A lazy first-party engine is `unknown` to a
+   * diagram whose default it is not (D285), except those in `PEER_LAYOUTS` (D502).
    */
   layout(name: string, own?: DiagramPlugin['layoutEngine']): LayoutFound {
     const found = this.find(name, name === own?.default);
@@ -990,7 +982,9 @@ export class Registry {
     if (engine) return { engine, state: 'ready' };
     if (loader) return { engine: layered, state: 'missing', need: name };
     if (builtIn(name)) return { engine: layered, state: 'ready' };
-    return { engine: layered, state: isElkName(name) && !this.elkRegistered ? 'elk' : 'unknown' };
+    if (isElkName(name) && !this.elkRegistered) return { engine: layered, state: 'elk' };
+    if (name === 'tidy-tree') return { engine: layered, state: 'tidy-tree' };
+    return { engine: layered, state: 'unknown' };
   }
 
   /**

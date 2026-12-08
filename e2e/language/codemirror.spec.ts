@@ -251,8 +251,7 @@ test('a type with no highlighter gets no first-paint colours, not flowchart’s'
   page,
 }) => {
   await open(page);
-  // ZenUML: a v12 diagram (external there) with no v13 package, so no facet and no highlighter.
-  const header = 'zenuml';
+  const header = 'notADiagram';
   await setDoc(page, `${header}\n  A.method()\n`);
   // Past the debounce, so semantic tokens (none for a facet-less type) would have come too.
   await page.waitForTimeout(500);

@@ -6,7 +6,7 @@ export const parity: readonly ParitySuite[] = [
   {
     adapter: packetAdapter,
     corpusDirs: ['e2e/diagrams/packet'],
-    // The cases run in `packet/parity.spec.ts`, with its unclosed-directive exclusion (as pie's).
+    // The cases run in `packet/parity.spec.ts`, over the lexer gate's set.
     corpusFiles: ['packages/conformance/corpus/packet-v12-specs.json'],
   },
 ];

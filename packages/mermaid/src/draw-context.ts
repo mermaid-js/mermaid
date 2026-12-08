@@ -256,6 +256,12 @@ function warnLayout(
       code: 'ELK_NOT_INSTALLED',
       message: `Layout "${name}" needs @mermaid-js/layout-elk, which is not registered; ${using}.`,
     });
+  } else if (found.state === 'tidy-tree') {
+    // D888 (mirrors D173): `mermaid` names the package; core never does (D153).
+    warn({
+      code: 'TIDY_TREE_NOT_INSTALLED',
+      message: `Layout "${name}" needs @mermaid-js/layout-tidy-tree, which is not registered; ${using}.`,
+    });
   }
 }
 

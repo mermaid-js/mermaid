@@ -4,7 +4,7 @@
  * as a string (`withoutMarkdownStrings`, #1401).
  */
 import type { GrammarCapture } from '../../grammar-capture.ts';
-import { blockSyntaxCorpus } from '../corpus.ts';
+import { blockGateCorpus, UNCLOSED } from '../corpus.ts';
 import {
   handWrittenVerdict,
   learnSentenceModel,
@@ -15,7 +15,9 @@ import {
 
 export const grammarCapture = {
   async sentences() {
-    const corpus = await blockSyntaxCorpus();
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D884),
+    // so they are not block token text, and the captured sentences stay as they were.
+    const corpus = (await blockGateCorpus()).filter((c) => !c.id.startsWith(UNCLOSED));
     const model = learnSentenceModel(corpus.map((c) => c.source));
     return [
       {

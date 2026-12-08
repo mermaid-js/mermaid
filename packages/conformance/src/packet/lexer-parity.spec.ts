@@ -30,19 +30,11 @@ import { packetGateCorpus } from './corpus.ts';
  * directives) are left out of {@link packetTokens}, as they never reached v12's lexer, and
  * WHITESPACE is a skipped Chevrotain token that v13 writes no token for.
  *
- * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source):
- * - `packet-cases/unclosed-directive…`: core's preprocess ends an unclosed `%%{` at its line
- *   end and reports `UNCLOSED_DIRECTIVE`, so v13 rejects the source; v12's directive regex also
- *   removed the line break after it (or, with a `{` argument, the rest of the text). The
- *   difference is in core's directive reading, shared by every type (pie's gate lists it too),
- *   not in a packet lexer rule.
+ * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source): none. The
+ * unclosed `%%{` directives of the cases are compared too: core gives them the span v12's
+ * directive regex removed (D884).
  */
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    'packet-cases/unclosed-directive',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
-]);
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 /**
  * The sources v12 never lexes as packet (no diagram type detected, so its parser for the type
  * is not reached). `PACKET` and `Packet-Beta`, with every variant: v12's detector is

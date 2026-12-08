@@ -4,15 +4,12 @@ import { grammarV12 } from '../../grammar-capture.ts';
 import { cynefinGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
-/** Core rejects an unclosed directive (`UNCLOSED_DIRECTIVE`) before the grammar applies. */
-const UNCLOSED = 'cynefin-cases/unclosed-directive-';
-
 /**
  * Grammar differential (R-PARSE-9, DESIGN §13): the reference parser generated from
  * `grammar/cynefin.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types and source ranges, a block's items nested), and the grammar agrees
- * with mermaid\@12 on accept/reject, over the lexer gate's corpus. Unclosed directives are left
- * out, as in the parity suite.
+ * with mermaid\@12 on accept/reject, over the lexer gate's corpus, unclosed directives
+ * included (D884).
  */
 describe('cynefin grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -20,7 +17,7 @@ describe('cynefin grammar differential', () => {
     const diffs: string[] = [];
     let compared = 0;
     for (const item of await cynefinGateCorpus()) {
-      if (item.id.startsWith(UNCLOSED) || !detectCynefin(item.source)) continue;
+      if (!detectCynefin(item.source)) continue;
       compared++;
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);

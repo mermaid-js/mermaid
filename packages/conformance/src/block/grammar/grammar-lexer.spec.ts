@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { capturedJisonLexer } from '../../capture/lexers.ts';
-import { blockSyntaxCorpus } from '../corpus.ts';
+import { blockGateCorpus } from '../corpus.ts';
 import { asJison, grammarTokens } from './block-grammar.ts';
 
 /**
  * Lexer modes first (parser-method §2): the `@lexer` section of `grammar/block.ebnf` emits
  * exactly mermaid\@12's jison token stream (names and images, as `asJison` reads them, with
  * jison's text-rewriting actions applied) on the text v12's lexer received, over the lexer
- * gate's corpus (images as strings: `columns auto`'s is the number -1 in jison). The unclosed
- * directives are left out, as in the lexer gate.
+ * gate's corpus (images as strings: `columns auto`'s is the number -1 in jison), unclosed
+ * directives included (D884).
  */
 describe('block grammar lexer', () => {
   it('builds the lexer input v12 lexed', async () => {
     const oracle = capturedJisonLexer('block');
     const diffs: string[] = [];
-    for (const item of await blockSyntaxCorpus()) {
+    for (const item of await blockGateCorpus()) {
       const v12 = await oracle.lexedText(item.source);
       if (v12 === undefined) continue;
       const ours = grammarTokens(item.source).input.text;
@@ -28,7 +28,7 @@ describe('block grammar lexer', () => {
     const oracle = capturedJisonLexer('block');
     const diffs: string[] = [];
     let compared = 0;
-    for (const item of await blockSyntaxCorpus()) {
+    for (const item of await blockGateCorpus()) {
       const raw = await oracle.tokens(item.source);
       if (!raw) continue;
       // `columns auto` sets jison's image to the number -1.

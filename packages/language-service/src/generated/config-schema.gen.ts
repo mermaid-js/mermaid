@@ -858,12 +858,12 @@ export const configSchema: ConfigSchema = {
     },
     "layout": {
       "$ref": "#/$defs/BaseDiagramConfig/properties/layout",
-      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` and `tidy-tree` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. Text output\n(`format: 'ascii'`) always uses `layered`.\n",
+      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output\n(`format: 'ascii'`) always uses `layered`.\n",
       "default": "layered",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` and `tidy-tree` to it silently (D282), honours `layered`, `dagre` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
+        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
       }
     },
     "lineHops": {
@@ -1376,6 +1376,13 @@ export const configSchema: ConfigSchema = {
     },
     "json": {
       "$ref": "#/$defs/JsonDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
+    "zenuml": {
+      "$ref": "#/$defs/ZenumlDiagramConfig",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0"
@@ -3434,7 +3441,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` and `tidy-tree` map to `tree` silently (D282); `layered`, `dagre` and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN` or `ELK_NOT_INSTALLED`."
+            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree` silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree` (`@mermaid-js/layout-tidy-tree`, D888) and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED` or `TIDY_TREE_NOT_INSTALLED`."
           }
         },
         "useMaxWidth": {
@@ -3490,7 +3497,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine, and `cose-bilkent` and `tidy-tree` there map to `tree`.",
+            "reason": "v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine (`cose-bilkent` maps to `tree`, and `tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered, D888).",
             "replacement": "`mindmap.layout` or `layout`"
           }
         }
@@ -7970,6 +7977,63 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
+          }
+        }
+      }
+    },
+    "ZenumlDiagramConfig": {
+      "title": "ZenUML Diagram Config",
+      "description": "Configuration for ZenUML sequence diagrams (`zenuml`). The section holds only its own keys:\nnone of v12's per-diagram keys (`useWidth`, `look`, …) applies to it.\n",
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": {
+        "useMaxWidth": {
+          "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
+          "type": "boolean",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
+          }
+        },
+        "mirrorActors": {
+          "description": "Whether to mirror participant headers at the bottom of the diagram as well as the top.\n",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "ZenUML draws participant headers at the top by default (`false`); setting `true` mirrors them at the bottom of the lifelines too."
+          }
+        },
+        "actorMargin": {
+          "description": "Horizontal margin between participant columns, in px.\n",
+          "type": "number",
+          "minimum": 10,
+          "default": 50,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Sets the minimum horizontal gap in px between neighbouring participant boxes."
+          }
+        },
+        "showSequenceNumbers": {
+          "description": "Whether to number messages sequentially along the diagram.\n",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "When `true`, draws sequential message numbers beside each message arrow."
+          }
+        },
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Reads every ZenUML label as markdown, overriding the top-level setting within a config layer."
           }
         }
       }

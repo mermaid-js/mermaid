@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './diagrams.ts';
-import { pool, printResult, runAll, staticSteps, stepLanes, type Task } from './parallel.ts';
+import {
+  childEnv,
+  pool,
+  printResult,
+  runAll,
+  staticSteps,
+  stepLanes,
+  type Task,
+} from './parallel.ts';
 
 const scripts = (
   JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
@@ -89,6 +97,20 @@ describe('runAll', { timeout: 60_000 }, () => {
     );
     expect(printed).toBe('FAILED x (1.5 s)\nline\n');
   });
+
+  it('passes an env override and per-task cwd to child processes', async () => {
+    const [result] = await runAll(
+      [
+        {
+          ...node('env', 'process.stdout.write(process.env.TEST_FLAG + "|" + process.cwd())'),
+          cwd: join(ROOT, 'tools'),
+        },
+      ],
+      { cwd: ROOT, env: { ...process.env, TEST_FLAG: 'hello' } }
+    );
+    expect(result!.ok).toBe(true);
+    expect(result!.output).toBe(`hello|${join(ROOT, 'tools')}`);
+  });
 });
 
 describe('parallel-cli', { timeout: 60_000 }, () => {
@@ -148,11 +170,19 @@ describe('pnpm check', () => {
     expect(scripts.test).toBe('vitest run');
   });
 
-  // release-alpha.yml runs `pnpm check` on a 4-vCPU runner; the generated-files check runs a
+  // release-beta.yml runs `pnpm check` on a 4-vCPU runner; the generated-files check runs a
   // vitest spec with a 10 s hook timeout, which must not share it with ESLint and tsc.
   it('runs the static steps one at a time under CI', () => {
     for (const CI of ['true', '1']) expect(stepLanes(6, { CI })).toBe(1);
     expect(stepLanes(6, {})).toBe(6);
     expect(stepLanes(6, { CI: 'false' })).toBe(6);
+  });
+
+  it('caps MERMAID_TYPECHECK_LANES when running multiple static steps in parallel', () => {
+    expect(childEnv(5, {}, 12).MERMAID_TYPECHECK_LANES).toBe('6');
+    expect(childEnv(5, {}, 4).MERMAID_TYPECHECK_LANES).toBe('2');
+    expect(childEnv(5, {}, 2).MERMAID_TYPECHECK_LANES).toBe('2');
+    expect(childEnv(1, {}, 12).MERMAID_TYPECHECK_LANES).toBeUndefined();
+    expect(childEnv(5, { MERMAID_TYPECHECK_LANES: '3' }, 12).MERMAID_TYPECHECK_LANES).toBe('3');
   });
 });

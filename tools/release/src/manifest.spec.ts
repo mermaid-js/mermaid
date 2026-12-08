@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assertAlphaVersion,
+  assertPrereleaseVersion,
   danglingExports,
   inexactWorkspaceRanges,
   publishManifest,
@@ -237,11 +237,13 @@ describe('published manifests', () => {
     ).toEqual([]);
   });
 
-  it('publishes only alpha prereleases, so the alpha tag never moves latest or a release line', () => {
-    expect(() => assertAlphaVersion(mermaid())).not.toThrow();
-    for (const version of ['13.0.0', '13.0.0-beta.1', '11.16.0-b.4', '0.0.0'])
-      expect(() => assertAlphaVersion({ name: 'mermaid', version }), version).toThrow(
-        /not an alpha prerelease/
+  it('publishes only beta prereleases, so the tag never moves latest or a release line (D886)', () => {
+    expect(() =>
+      assertPrereleaseVersion({ name: 'mermaid', version: '13.0.0-beta.5' })
+    ).not.toThrow();
+    for (const version of ['13.0.0', '13.0.0-alpha.4', '13.0.0-rc.1', '11.16.0-b.4', '0.0.0'])
+      expect(() => assertPrereleaseVersion({ name: 'mermaid', version }), version).toThrow(
+        /not a beta prerelease/
       );
   });
 });

@@ -36,10 +36,8 @@ import { ganttGateCorpus } from './corpus.ts';
  * Sources v12 never lexed as a gantt (`oracle.tokens` is undefined) are skipped; the list of
  * them is checked below.
  *
- * Not in the gate: an unclosed `%%{word` directive. v12's directive regex removed it with more
- * of the text after it than v13's preprocess does (a decided preprocess divergence, see
- * `divergences/` `quadrant-cases/unclosed-directive`), so the two lexers see different
- * text there.
+ * An unclosed `%%{word` directive needs no exclusion: core's preprocess gives it the span v12's
+ * directive regex removed (D884), so the two lexers see the same text there.
  */
 /** The sources v12 does not lex as a gantt (see the end of the gate). */
 const SKIPPED = [

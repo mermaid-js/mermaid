@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import type { PackedManifest, Target } from './manifest.ts';
 import {
   DIST_TAG,
-  assertAlphaVersion,
+  assertPrereleaseVersion,
   danglingExports,
   inexactWorkspaceRanges,
   publishManifest,
@@ -87,15 +87,16 @@ export function publishedPackages(root: string): WorkspacePackage[] {
 
 /**
  * `pnpm pack`s every published package into `outDir` with its manifest rewritten for `target`.
- * Throws, before anything is written, when a version is not `x.y.z-alpha.N` (unless
- * `requireAlpha` is false) and, per tarball, when a `workspace:` range survives.
+ * Throws, before anything is written, when a version is not `x.y.z-beta.N` (unless
+ * `requirePrerelease` is false) and, per tarball, when a `workspace:` range survives.
  */
 export function packAll(
   root: string,
-  opts: { target: Target; outDir: string; requireAlpha?: boolean }
+  opts: { target: Target; outDir: string; requirePrerelease?: boolean }
 ): PackedTarball[] {
   const packages = publishedPackages(root);
-  if (opts.requireAlpha !== false) packages.forEach((p) => assertAlphaVersion(p.manifest));
+  if (opts.requirePrerelease !== false)
+    packages.forEach((p) => assertPrereleaseVersion(p.manifest));
   const workspace = packages.map((p) => p.manifest.name);
   const versions = new Map(packages.map((p) => [p.manifest.name, p.manifest.version]));
   mkdirSync(opts.outDir, { recursive: true });
@@ -167,7 +168,7 @@ export function isPublished(exec: Exec, spec: string, registry: string): boolean
 }
 
 /**
- * Publishes the tarballs in order with dist-tag `v13-alpha` (`DIST_TAG`). A version already on the registry is
+ * Publishes the tarballs in order with dist-tag `v13-beta` (`DIST_TAG`). A version already on the registry is
  * skipped, so a re-run after a partial failure finishes the set instead of failing on the first.
  */
 export function publishAll(

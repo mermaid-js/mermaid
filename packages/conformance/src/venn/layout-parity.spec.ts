@@ -17,7 +17,6 @@ import {
 } from '@mermaid-js/diagram-venn/testing';
 import { layoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
-import { UNCLOSED } from './corpus.ts';
 import { vennLayoutCorpus, type VennV12 } from './layout-capture.ts';
 import { v12Drawn, type V12Drawn, type V12Subset } from './v12-layout.ts';
 
@@ -33,7 +32,7 @@ import { v12Drawn, type V12Drawn, type V12Subset } from './v12-layout.ts';
  * v12's side solves at venn.js's padding 15, as v12's visible circles did, or at the source's
  * own `venn.padding` where it sets one (D412 reads it for the one solve; v12 used it only for
  * its second). The corpus leaves out the sources whose model is a
- * listed divergence (`union-entity-sort`, the unclosed directives).
+ * listed divergence (`union-entity-sort`).
  *
  * venn.js draws from `Math.random` from eight areas on (four sets or more, or a repeated set);
  * D413 makes v13 deterministic, so v12 parity there is a listed divergence. The port itself is
@@ -321,7 +320,7 @@ describe('venn layout parity with venn.js 2.0.0 (D411, D412)', () => {
     const failures: string[] = [];
     let compared = 0;
     for (const item of await vennLayoutCorpus()) {
-      if (item.id.startsWith(UNCLOSED) || item.id.includes('union-entity-sort')) continue;
+      if (item.id.includes('union-entity-sort')) continue;
       const v12 = captured.get(item) as VennV12;
       if (!v12.accepted) continue;
       const data = v12.subsets.map((s) => ({ ...s, sets: s.sets.map(v12DecodeEntities) }));
@@ -350,8 +349,8 @@ describe('venn layout parity with venn.js 2.0.0 (D411, D412)', () => {
         );
     }
     expect(failures.slice(0, 10)).toEqual([]);
-    // #1368 added the two label-syntax fixtures.
-    expect(compared).toBe(186);
+    // #1368 added the two label-syntax fixtures, D884 the two unclosed-directive cases.
+    expect(compared).toBe(188);
   }, 120_000);
 
   it('equals venn.js on four to six sets when venn.js draws the same fixed-seed sequence (D413)', () => {

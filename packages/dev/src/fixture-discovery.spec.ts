@@ -14,27 +14,22 @@ import {
 import { REPO_ROOT } from './fixtures.ts';
 
 const SUPPORTED_TYPES = supportedTypesOf((type) => supportsFormat(type, 'svg'));
-/**
- * The first fixture folder none of whose types has a v13 package yet, so these checks follow the
- * ports as they land; when the last one lands there is none, and this throws.
- */
-const UNPORTED = (() => {
-  const entry = Object.entries(FIXTURE_FOLDER_TYPES).find(
-    ([, types]) => types.length > 0 && types.every((t) => !supportsFormat(t, 'svg'))
-  );
-  if (!entry) throw new Error('Every fixture folder has a v13 package: no unported folder left.');
-  return { folder: entry[0], type: entry[1][0]! };
-})();
 
 describe('fixture discovery', () => {
   it('knows which diagram types have a v13 package', () => {
     expect(SUPPORTED_TYPES.has('flowchart-v2')).toBe(true);
     expect(SUPPORTED_TYPES.has('pie')).toBe(true);
     expect(SUPPORTED_TYPES.has('gantt')).toBe(true);
-    expect(SUPPORTED_TYPES.has(UNPORTED.type)).toBe(false);
+    expect(SUPPORTED_TYPES.has('zenuml')).toBe(true);
+    expect(SUPPORTED_TYPES.has('notADiagram')).toBe(false);
+    // Every declared fixture folder now has a v13 package.
+    const unported = Object.entries(FIXTURE_FOLDER_TYPES).filter(
+      ([, types]) => types.length > 0 && types.every((t) => !supportsFormat(t, 'svg'))
+    );
+    expect(unported).toEqual([]);
   });
 
-  it('lists the supported folders of the e2e root', () => {
+  it('lists the supported folders of the e2e root and omits unsupported ones', () => {
     const folders = supportedFixtureFolders({
       diagramsDir: join(REPO_ROOT, DIAGRAMS_DIR),
       supportedTypes: SUPPORTED_TYPES,
@@ -42,6 +37,12 @@ describe('fixture discovery', () => {
     expect(folders).toContain('flowchart');
     expect(folders).toContain('pie');
     expect(folders).toContain('gantt');
-    expect(folders).not.toContain(UNPORTED.folder);
+    expect(folders).toContain('zenuml');
+
+    const withoutZenuml = supportedFixtureFolders({
+      diagramsDir: join(REPO_ROOT, DIAGRAMS_DIR),
+      supportedTypes: supportedTypesOf((type) => type !== 'zenuml' && supportsFormat(type, 'svg')),
+    });
+    expect(withoutZenuml).not.toContain('zenuml');
   });
 });

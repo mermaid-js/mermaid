@@ -46,19 +46,11 @@ import { cynefinRawItems, cynefinRawStrings } from './lexer-capture.ts';
  * test lexes those strings (and their CRLF and commented copies) as given on both sides
  * ({@link cynefinVerbatimTokens} and the oracle's `lexText`), which gates that rule.
  *
- * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source):
- * - `cynefin-cases/unclosed-directive-…`: core's preprocess ends an unclosed `%%{` at its line
- *   end and reports `UNCLOSED_DIRECTIVE`, so v13 rejects the source; v12's directive regex also
- *   removed the line break after it (or, with a `{` argument, the rest of the text). The
- *   difference is in core's directive reading, shared by every type (pie excludes it too), not in
- *   a cynefin lexer rule.
+ * Exclusions ({@link EXCLUDED}, by id prefix, with every variant of the source): none. The
+ * unclosed `%%{` directives of the cases are compared too: core gives them the span v12's
+ * directive regex removed (D884).
  */
-const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  [
-    'cynefin-cases/unclosed-directive-',
-    'core ends an unclosed directive at its line end (UNCLOSED_DIRECTIVE)',
-  ],
-]);
+const EXCLUDED: ReadonlyMap<string, string> = new Map();
 /** Why v12 never detects a source as cynefin: header-less, or the header is not `cynefin-beta`. */
 const UNDETECTED = {
   glued: '`cynefin-betax`: the detector wants a blank, `:` or the end after the header',

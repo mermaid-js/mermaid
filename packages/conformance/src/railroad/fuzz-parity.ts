@@ -21,23 +21,26 @@ const DIRECTIVE = /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*
 /**
  * Whether `source` reaches a difference in core's preprocess, which every type shares and the
  * parity suite leaves out (as `cynefin/fuzz.spec.ts`): a directive that v12's `directiveRegex`
- * and core read differently (unclosed, over lines, or cut short by v12), or a front matter
+ * and core read differently (over lines, or cut short by v12; an unclosed one is read alike
+ * since D884 and is compared), or a front matter
  * block that v12 and core read differently (an empty one, listed in `divergences/railroad.json`; an
  * indented one, which core reads and v12 did not, as radar's divergences list; YAML that core's
  * reader refuses). So does a `#name;` core cannot decode, which v13 keeps as written and v12 made
  * `&name;` (D561).
  */
 export function coreDifference(source: string): boolean {
-  // Core's own errors: an unclosed front matter or directive, front matter its YAML reader
-  // refuses (v12's js-yaml took a `? key` entry).
+  // Core's own errors: an unclosed front matter, front matter its YAML reader refuses (v12's
+  // js-yaml took a `? key` entry).
   if (preprocess(source).diagnostics.some((d) => d.severity === 'error')) return true;
   for (let at = source.indexOf('%%{'); at >= 0; at = source.indexOf('%%{', at + 3)) {
     const close = source.indexOf('}%%', at + 3);
-    if (close < 0 || /[\n\r]/.test(source.slice(at, close))) return true;
+    // No `}%%` after it: unclosed, and so is every later one.
+    if (close < 0) break;
+    if (/[\n\r]/.test(source.slice(at, close))) return true;
   }
   for (const m of source.matchAll(DIRECTIVE)) {
     const close = source.indexOf('}%%', m.index + 3);
-    if (m.index + m[0].length !== close + 3) return true;
+    if (close >= 0 && m.index + m[0].length !== close + 3) return true;
   }
   return /^\s*---\s*\r?\n---/.test(source) || hasUnknownEntityName(source);
 }

@@ -23,10 +23,10 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, wardleyGrammar } from './wardley-grammar.ts';
 
 /**
- * The parity exclusions, left out of the differential: core rejects them (`UNCLOSED_DIRECTIVE`)
- * before the grammar applies.
+ * The cases with an unclosed `%%{` directive, left out of the sentence model (`capture.ts`). The
+ * differential compares them: core reads them as v12 did (D884).
  */
-export const EXCLUDED = [
+export const UNCLOSED_DIRECTIVES = [
   'wardley-cases/unclosed-directive',
   'wardley-cases/directive-unclosed-in-line',
 ];

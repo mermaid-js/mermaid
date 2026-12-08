@@ -1,8 +1,8 @@
-# Releasing the v13 alpha
+# Releasing the v13 beta
 
-How Mermaid v13 packages are versioned and published, for contributors, the release master and agents. Releases are **manual** for now: the release master starts one when they want, as often as needed, either from a laptop or with the *Release alpha (manual)* workflow ([§5](#from-github-actions)). [§7](#7-ci-later-in-the-oss-repo) describes the CI flow planned for when v13 moves back to `mermaid-js/mermaid`.
+How Mermaid v13 packages are versioned and published, for contributors, the release master and agents. Releases are **manual** for now: the release master starts one when they want, as often as needed, either from a laptop or with the *Release beta (manual)* workflow ([§5](#from-github-actions)). [§7](#7-ci-later-in-the-oss-repo) describes the CI flow planned for when v13 moves back to `mermaid-js/mermaid`.
 
-Agents: the `release-alpha` skill (`.claude/skills/release-alpha/SKILL.md`) walks through §5 step by step.
+Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks through §5 step by step.
 
 ## 1. What gets published
 
@@ -10,7 +10,7 @@ Agents: the `release-alpha` skill (`.claude/skills/release-alpha/SKILL.md`) walk
 
 | Package | What it is | Users install it… |
 | --- | --- | --- |
-| `mermaid` | The API (`render`, `initialize`, `run`, `mount`, CLI) plus every first-party diagram, each loaded on first use. | for everything: `npm install mermaid@v13-alpha` |
+| `mermaid` | The API (`render`, `initialize`, `run`, `mount`, CLI) plus every first-party diagram, each loaded on first use. | for everything: `npm install mermaid@v13-beta` |
 | `mermaid/slim` | A subpath of `mermaid`, not a package: the same API with only the diagrams passed to `createMermaid({ diagrams })`. | to pick diagrams, with the `@mermaid-js/diagram-*` packages they want |
 | `@mermaid-js/core` | The DOM-free engine: plugin contract, parser kit, layout, SVG writer, theme, config. | never directly; `mermaid` brings it |
 | `@mermaid-js/diagram-agentflow` | The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`). | with `mermaid/slim` |
@@ -43,31 +43,32 @@ Agents: the `release-alpha` skill (`.claude/skills/release-alpha/SKILL.md`) walk
 | `@mermaid-js/diagram-venn` | The Venn diagram plugin (SVG; `venn-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-wardley` | The Wardley map plugin (SVG; `wardley-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-xychart` | The XY chart plugin (SVG; `xychart`, `xychart-beta`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-zenuml` | The ZenUML sequence diagram plugin (SVG; `zenuml`). | with `mermaid/slim` |
 | `@mermaid-js/plugin-interactions` | v12 click callbacks as an extension plugin. | when they use `click A callback` |
 
 <!-- END GENERATED DIAGRAM ROWS -->
 
 The private workspace packages (`bench`, `conformance`, `dev`, `tools/*`) are never published.
 
-Every publish uses the npm dist-tag **`v13-alpha`**, never `latest`, so `mermaid@latest` stays on v12. The older `alpha` tag is not moved any more: on `mermaid` it held the v11 alphas, and it stays at `13.0.0-alpha.0`, the one build published under it. (npm also tags the very first version of a brand-new package `latest`. That is harmless for the `@mermaid-js/*` packages, which have no stable release.)
+Every publish uses the npm dist-tag **`v13-beta`**, never `latest`, so `mermaid@latest` stays on v12 (D887). `next` is not used: it holds v12 release candidates. The alphas are over: `v13-alpha` stays at the last alpha of each package, and the older `alpha` tag stays at `13.0.0-alpha.0` (on `mermaid` it held the v11 alphas). (npm also tags the very first version of a brand-new package `latest`. That is harmless for the `@mermaid-js/*` packages, which have no stable release.)
 
 ## 2. Versions
 
-Each package has **its own version**, on the shared line `13.0.0-alpha.N`. Changesets is in pre mode with tag `alpha` (`.changeset/pre.json`), so every bump, patch, minor or major, gives the next `13.0.0-alpha.N` of that package. `N` counts that package's own releases, so different packages have different `N`s:
+Each package has **its own version**, on the shared line `13.0.0-beta.N`. Changesets is in pre mode with tag `beta` (`.changeset/pre.json`), so every bump, patch, minor or major, gives the next `13.0.0-beta.N` of that package. The beta numbers continue the alpha numbers (`13.0.0-alpha.4` is followed by `13.0.0-beta.5`), because Changesets counts on from the package's last prerelease. `N` counts that package's own releases, so different packages have different `N`s:
 
 ```
-mermaid                          13.0.0-alpha.7
-@mermaid-js/core                 13.0.0-alpha.3
-@mermaid-js/diagram-flowchart    13.0.0-alpha.6
-@mermaid-js/plugin-interactions  13.0.0-alpha.3
+mermaid                          13.0.0-beta.7
+@mermaid-js/core                 13.0.0-beta.3
+@mermaid-js/diagram-flowchart    13.0.0-beta.6
+@mermaid-js/plugin-interactions  13.0.0-beta.3
 ```
 
-A package that has never been published starts at a hand-set `13.0.0-alpha.0` in its package.json, which is never published itself: its first changeset (a `patch`, "feat: first release of …") makes its first release `13.0.0-alpha.1`.
+A package that has never been published starts at a hand-set `13.0.0-beta.0` in its package.json, which is never published itself: its first changeset (a `patch`, "feat: first release of …") makes its first release `13.0.0-beta.1`. (Packages added during the alpha start at `13.0.0-alpha.0`; their first release is `13.0.0-beta.1` all the same.)
 
-The packages depend on each other at **exact** versions (`workspace:*` in package.json, which `pnpm pack` writes as `13.0.0-alpha.6`). This has two effects:
+The packages depend on each other at **exact** versions (`workspace:*` in package.json, which `pnpm pack` writes as `13.0.0-beta.6`). This has two effects:
 
-- **A change re-releases everything that depends on it.** Changesets bumps every dependent whose pinned version no longer matches. `mermaid` depends on every diagram package and on core, so **any** release also releases a new `mermaid`, and `mermaid@v13-alpha` always holds the newest set.
-- **A pinned version stays pinned.** `mermaid@13.0.0-alpha.7` always installs the same core and flowchart. With `^` ranges it would float onto newer alphas, which can break.
+- **A change re-releases everything that depends on it.** Changesets bumps every dependent whose pinned version no longer matches. `mermaid` depends on every diagram package and on core, so **any** release also releases a new `mermaid`, and `mermaid@v13-beta` always holds the newest set.
+- **A pinned version stays pinned.** `mermaid@13.0.0-beta.7` always installs the same core and flowchart. With `^` ranges it would float onto newer betas, which can break.
 
 | Changeset names | `changeset version` releases |
 | --- | --- |
@@ -90,7 +91,7 @@ pnpm changeset
 ```
 
 - **Packages:** pick the packages whose code you changed. Don't add their dependents (`mermaid` for a flowchart fix): Changesets adds those.
-- **Bump type:** `patch`. During the alpha every type gives the next `alpha.N`, and a single type keeps the changelogs consistent. Use `minor` only for a new feature you want called out. Never use `major`, since v13 already is the major.
+- **Bump type:** `patch`. During the beta every type gives the next `beta.N`, and a single type keeps the changelogs consistent. Use `minor` only for a new feature you want called out. Never use `major`, since v13 already is the major.
 - **Summary:** one line for the changelog, written for users ("Fix arrowheads on dotted edges"), not for reviewers.
 
 It writes `.changeset/<random-name>.md`:
@@ -105,7 +106,7 @@ Fix arrowheads on dotted edges
 
 A PR that only touches tests, docs, tools or private packages needs no changeset.
 
-Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by hand, and never run `changeset pre exit` (that ends the alpha).
+Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by hand, and never run `changeset pre exit` (that ends the beta).
 
 ## 4. Commands
 
@@ -115,15 +116,16 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 | `pnpm changeset version` | Applies the pending changesets: bumps versions (dependents too), writes CHANGELOGs, records them in `pre.json`. | package.json, CHANGELOG.md, `.changeset/pre.json` |
 | `pnpm release:sync-version` | Writes `packages/mermaid/src/version.ts` from package.json. | `version.ts` |
 | `pnpm release:rehearse` | Copies the working tree, versions and builds it, publishes to a local Verdaccio, then installs both ways and runs the guide's snippets, the CLI, bundles and types, and installs the editor adapters and checks their per-type grammars load and stay lazy chunks (`--nodes a,b` to test several Node binaries). | nothing (temp dir) |
-| `pnpm release:publish --target public …` | Packs every published package (alpha-version, exact-range, workspace-leak and dangling-export gates, LICENSE added), then `npm publish --tag v13-alpha` for **each version not on npm yet**. Already published versions are skipped, so only what `changeset version` bumped goes out, and a re-run after a failure finishes the set. | npm |
+| `pnpm release:preview <dir>` | Packs every published package as `release:publish` does, at any version, and unpacks each into its own directory under `<dir>`. `.github/workflows/preview-packages.yml` hands them to pkg-pr-new, so every PR gets installable previews on pkg.pr.new (D886). |
+| `pnpm release:publish --target public …` | Packs every published package (beta-version, exact-range, workspace-leak and dangling-export gates, LICENSE added), then `npm publish --tag v13-beta` for **each version not on npm yet**. Already published versions are skipped, so only what `changeset version` bumped goes out, and a re-run after a failure finishes the set. | npm |
 | `pnpm changeset tag` | Creates a git tag `<name>@<version>` for each package version that has none. | git tags |
 
 `release:publish` options:
 
-- `--gate <bench report.json>` checks the public alpha gate (R-PERF-1…4, R-REL-3) on a full bench report of this commit.
+- `--gate <bench report.json>` checks the public gate (R-PERF-1…4, R-REL-3) on a full bench report of this commit.
 - `--skip-gate "<reason>"` publishes without enforcing the gate (D159). It prints the reason and the gate's checks on the **last known bench**: `--bench-report <file>`, else `packages/bench/dist/reports/latest.json`, else the newest successful *Nightly bench* report, downloaded with `gh`. The full bench takes up to an hour, and R-PERF-3 is below 50× on CI runners (D150), so manual releases use this. Example:
   ```
-  Public alpha gate (R-PERF-1…4) SKIPPED by the release master: manual alpha
+  Public beta gate (R-PERF-1…4) SKIPPED by the release master: manual beta
   Last known bench, not enforced: 2026-11-04T11:02:52.881Z on blacksmith-4vcpu-ubuntu-2404, commit 639b65a
   PASS R-PERF-1  Loaded size, core + flowchart (gzip): 71.5 KB fetched by the runner (limit 80 KB)
   FAIL R-PERF-3  Warm geomean vs mermaid@12.2.0 dagre: 31.56× over 161 common diagrams (need ≥ 50×)
@@ -146,7 +148,7 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 ### Each release
 
 ```bash
-git switch mermaid-v13 && git pull
+git switch develop && git pull
 mermaid-release pnpm release:preflight # 1. what would ship, and the next step
 
 pnpm check                             # 2. lint, typecheck, tests, deps, licenses, generated files
@@ -155,12 +157,12 @@ GITHUB_TOKEN=$(gh auth token) pnpm changeset version   # 3. version (the changel
 pnpm release:sync-version
 pnpm exec prettier --write .changeset "packages/*/package.json"
 git add -A && git commit -m "chore(release): version packages"
-git push origin mermaid-v13            #    or open a PR with this commit, merge it, pull
+git push origin develop                #    or open a PR with this commit, merge it, pull
 
 pnpm build                             # 4. build and rehearse what will ship
 pnpm release:rehearse
 
-mermaid-release pnpm release:publish --target public --no-provenance --skip-gate "manual alpha"   # 5. publish
+mermaid-release pnpm release:publish --target public --no-provenance --skip-gate "manual beta"   # 5. publish
 
 pnpm changeset tag                     # 6. tag the released versions
 git push origin --tags
@@ -170,7 +172,7 @@ git push origin --tags
 
 Run `pnpm release:preflight` again at the end: it should say *Nothing to release*.
 
-The version commit is pushed **before** publishing so that everything on npm is on the branch. If `mermaid-v13` doesn't accept direct pushes, merge the version commit through a PR, pull, and continue at step 4. Preflight then reports *Next: build and publish*.
+The version commit is pushed **before** publishing so that everything on npm is on the branch. If `develop` doesn't accept direct pushes, merge the version commit through a PR, pull, and continue at step 4. Preflight then reports *Next: build and publish*.
 
 ### npm release token
 
@@ -190,7 +192,10 @@ The CI workflow, and optionally your laptop, publish with a granular npm token t
 npm shows the token once. Then:
 
 - **Allow tokens on `mermaid`.** Go to npmjs.com/package/mermaid/access → *Publishing access* and pick the option that allows a granular token with 2FA bypass. *Disallow tokens* rejects every token. Changing it needs an owner of the package.
-- **CI:** `gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid`. It prompts for the value, so the token stays out of your shell history.
+- **CI:** `gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid`. It prompts for the value, so the token stays out of your shell history. A copy from the browser can carry an invisible character that the prompt keeps (the first beta's token ended in U+2028, and preflight then reported "not logged in"). With the token on the clipboard, this keeps only what a token can hold:
+  ```bash
+  pbpaste | LC_ALL=C tr -cd 'A-Za-z0-9_' | gh secret set NPM_TOKEN --env npm-alpha -R mermaid-js/mermaid
+  ```
 
 **Laptop (optional).** The token goes into the macOS Keychain, not into a file, and your own `npm login` stays as it is. One-time setup:
 
@@ -230,23 +235,23 @@ mermaid-release npm whoami                                               # check
 
 ### From GitHub Actions
 
-`.github/workflows/release-alpha.yml` runs the same steps on a runner, started by hand:
+`.github/workflows/release-beta.yml` runs the same steps on a runner, started by hand:
 
 ```bash
-gh workflow run release-alpha.yml -f dry_run=true             # version, build, rehearse; push and publish nothing
-gh workflow run release-alpha.yml -f dry_run=false            # release
-gh workflow run release-alpha.yml -f dry_run=false -f gate_reason="hotfix, bench green last night"
+gh workflow run release-beta.yml -f dry_run=true              # version, build, rehearse; push and publish nothing
+gh workflow run release-beta.yml -f dry_run=false             # release
+gh workflow run release-beta.yml -f dry_run=false -f gate_reason="hotfix, bench green last night"
 ```
 
-You can also start it from the Actions tab: *Release alpha (manual)* → *Run workflow*. It runs preflight, `pnpm check`, then `changeset version` if changesets are pending (it commits `chore(release): version packages` itself), then build and rehearsal. Unless it's a dry run, it then pushes the version commit, publishes the versions not yet on npm and pushes the tags. The run summary lists what was published. A failed run is safe to re-run: versioning is a no-op once done, and published versions are skipped.
+You can also start it from the Actions tab: *Release beta (manual)* → *Run workflow*. It runs preflight, `pnpm check`, then `changeset version` if changesets are pending (it commits `chore(release): version packages` itself), then build and rehearsal. Unless it's a dry run, it then pushes the version commit, publishes the versions not yet on npm and pushes the tags. The run summary lists what was published. A failed run is safe to re-run: versioning is a no-op once done, and published versions are skipped.
 
-Because this repository is private, the workflow publishes without provenance and skips the bench gate, with the reason given on dispatch. `release-v13.yml` (publish on every merge) stays off.
+The workflow was built while the repository was private: it publishes without provenance and skips the bench gate, with the reason given on dispatch. It is the only release workflow: the publish-on-every-merge flow, `release-v13.yml`, was removed (D886).
 
 One-time setup:
 
-- **Environment `npm-alpha`:** restrict it to branch `mermaid-v13`. Add required reviewers if each release should be approved before it starts.
+- **Environment `npm-alpha`** (the name is kept from the alphas, so its secrets stay put): restrict it to branch `develop`, where the betas are released (`.changeset/config.json` `baseBranch`, D886). Add required reviewers if each release should be approved before it starts.
 - **Secret `NPM_TOKEN`, in that environment:** the [npm release token](#npm-release-token).
-- **Secret `RELEASE_BOT_TOKEN`, in that environment too:** a token allowed to push to the protected `mermaid-v13` branch. Keep it out of the repository secrets: in `mermaid-js/mermaid` every writer's branch workflow can read those. A ruleset cannot exempt a single user, so the token's account goes in a team (or the token is a GitHub App's) on the ruleset's bypass list. Without the token, the run uses the workflow's own token, which only works while the branch accepts its pushes.
+- **Secret `RELEASE_BOT_TOKEN`, in that environment too:** a token allowed to push to the protected `develop` branch. Keep it out of the repository secrets: in `mermaid-js/mermaid` every writer's branch workflow can read those. A ruleset cannot exempt a single user, so the token's account goes in a team (or the token is a GitHub App's) on the ruleset's bypass list. Without the token, the run uses the workflow's own token, which only works while the branch accepts its pushes.
 
 ### Example: a flowchart fix
 
@@ -254,25 +259,38 @@ One-time setup:
 2. Preflight shows:
    ```
    `changeset version` would release:
-     @mermaid-js/diagram-flowchart  13.0.0-alpha.5 → 13.0.0-alpha.6
-     mermaid  13.0.0-alpha.6 → 13.0.0-alpha.7  (dependent)
+     @mermaid-js/diagram-flowchart  13.0.0-beta.5 → 13.0.0-beta.6
+     mermaid  13.0.0-beta.6 → 13.0.0-beta.7  (dependent)
    ```
-3. After steps 3 to 6, npm has `@mermaid-js/diagram-flowchart@13.0.0-alpha.6` and `mermaid@13.0.0-alpha.7` (which pins `diagram-flowchart@13.0.0-alpha.6`). Both `v13-alpha` tags moved. `core` and `plugin-interactions` were skipped, because their versions are already on npm.
+3. After steps 3 to 6, npm has `@mermaid-js/diagram-flowchart@13.0.0-beta.6` and `mermaid@13.0.0-beta.7` (which pins `diagram-flowchart@13.0.0-beta.6`). Both `v13-beta` tags moved. `core` and `plugin-interactions` were skipped, because their versions are already on npm.
 
 ### When something goes wrong
 
 - **Publish failed half way:** fix the cause and run the same `release:publish` again. Published versions are skipped, including ones the registry's cache still reports as missing.
-- **"Not found" right after a publish:** npm's cache can answer 404 for a few minutes, longest for a package's very first version (about 3 minutes for the `@mermaid-js/*` packages on 13.0.0-alpha.0). Until the cache catches up, `npm install mermaid@v13-alpha` fails for users, because npm can't find the new dependencies. To check without the cache, request the tarball (`curl -I https://registry.npmjs.org/mermaid/-/mermaid-<version>.tgz`). Your npm "published" emails are also proof.
+- **"Not found" right after a publish:** npm's cache can answer 404 for a few minutes, longest for a package's very first version (about 3 minutes for the `@mermaid-js/*` packages on 13.0.0-alpha.0). Until the cache catches up, `npm install mermaid@v13-beta` fails for users, because npm can't find the new dependencies. To check without the cache, request the tarball (`curl -I https://registry.npmjs.org/mermaid/-/mermaid-<version>.tgz`). Your npm "published" emails are also proof.
 - **Tags missing on GitHub:** `git ls-remote --tags origin '*<version>'`. Create them on the released commit (`pnpm changeset tag` needs a git identity, because the tags are annotated) and push them. The workflow now checks each tag before and after pushing.
-- **Versioned, never published** (preflight lists versions *not on the registry yet*): run steps 4 to 6. If changesets have been merged since, version first (step 3): a publish ships `HEAD`, and that code belongs under the new version. The unpublished alpha number is simply skipped.
-- **A bad version is on npm:** never unpublish, and never reuse a number. Fix forward with a new changeset and release. Meanwhile point `v13-alpha` back with `npm dist-tag add mermaid@<good> v13-alpha`, and `npm deprecate mermaid@<bad> "<why>"`.
+- **Versioned, never published** (preflight lists versions *not on the registry yet*): run steps 4 to 6. If changesets have been merged since, version first (step 3): a publish ships `HEAD`, and that code belongs under the new version. The unpublished beta number is simply skipped.
+- **A bad version is on npm:** never unpublish, and never reuse a number. Fix forward with a new changeset and release. Meanwhile point `v13-beta` back with `npm dist-tag add mermaid@<good> v13-beta`, and `npm deprecate mermaid@<bad> "<why>"`.
 - **`latest` must never move.** If a publish ever touched it: `npm dist-tag add mermaid@<current v12> latest`.
 
 ## 6. Installing a release
 
-- Everything: `npm install mermaid@v13-alpha --save-exact`.
-- Pick diagrams: `npm install mermaid@v13-alpha @mermaid-js/diagram-flowchart@v13-alpha --save-exact`. The newest `mermaid` always pins the newest diagram packages, so the `v13-alpha` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
+- Everything: `npm install mermaid@v13-beta --save-exact`.
+- Pick diagrams: `npm install mermaid@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact`. The newest `mermaid` always pins the newest diagram packages, so the `v13-beta` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
 - Which build is installed: `npm ls mermaid @mermaid-js/core @mermaid-js/diagram-flowchart`.
+
+### A pull request's preview
+
+Every PR from this repository gets preview packages on pkg.pr.new, and the pkg-pr-new bot comments their URLs on the PR (`.github/workflows/preview-packages.yml`, D886). `<n>` is the PR number:
+
+- Everything: `npm install https://pkg.pr.new/mermaid-js/mermaid/mermaid@<n>`. The preview `mermaid` depends on the same PR's previews of its packages.
+- One diagram package: install core and shared from the same PR with it, because a diagram package takes them as peer dependencies, and those keep their version numbers, so npm would install them from the registry:
+
+  ```bash
+  npm install https://pkg.pr.new/mermaid-js/mermaid/@mermaid-js/diagram-pie@<n> \
+    https://pkg.pr.new/mermaid-js/mermaid/@mermaid-js/core@<n> \
+    https://pkg.pr.new/mermaid-js/mermaid/@mermaid-js/shared@<n>
+  ```
 
 ## 7. CI later, in the OSS repo
 
@@ -301,7 +319,7 @@ So **an alpha goes out when the release master merges the Version Packages PR.**
 
 ## 8. Where the code is
 
-- `.changeset/config.json`, `.changeset/pre.json`: Changesets setup (independent versions, pre mode `alpha`).
+- `.changeset/config.json`, `.changeset/pre.json`: Changesets setup (independent versions, pre mode `beta`).
 - `tools/release/src/`:
   - `preflight*.ts`: preflight and release plan.
   - `version-file*.ts`: `version.ts` sync.
@@ -311,8 +329,7 @@ So **an alpha goes out when the release master merges the Version Packages PR.**
   - `changesets*.ts`: `ensure-changeset`.
   - `rehearse-cli.ts`: local rehearsal (consumer fixtures in `tools/release/fixtures/rehearsal/`).
   - `adapters-check.ts`, `adapters-pack-cli.ts`: the editor adapters' pack-and-install checks (fixtures in `tools/release/fixtures/adapters/`); `pnpm exec tsx tools/release/src/adapters-pack-cli.ts` runs them without a registry, in `.tmp/adapters-pack-check/`.
-- `.github/workflows/release-alpha.yml`: the manual release workflow (§5).
-- `.github/workflows/release-v13.yml`: the CI publish-on-merge flow (off).
+- `.github/workflows/release-beta.yml`: the manual release workflow (§5).
 
 ## 9. At the 13.0 release: v13 becomes the reference (D658)
 
