@@ -25,6 +25,20 @@ function idsByName(root: AstNode): Record<string, string[]> {
 }
 
 describe('flowchart parse', () => {
+  // mermaid-js/mermaid#8732: v12 failed on blanks at the end of a `class` or `click` line.
+  it.each([
+    ['spaces', '  '],
+    ['a tab', '\t'],
+  ])('accepts %s at the end of class and click lines', (_, ws) => {
+    const src = `flowchart LR\n  A-->B\n  class A foo${ws}\n  click B href "https://example.com" _blank${ws}\n  class B bar${ws}`;
+    expect(errors(src)).toEqual([]);
+    const v = (id: string) => parse(src).model.vertices.find((x) => x.id === id);
+    expect(v('A')?.classes).toEqual(['foo']);
+    expect(v('B')?.classes).toContain('bar');
+    expect(v('B')?.link).toBe('https://example.com');
+    expect(v('B')?.linkTarget).toBe('_blank');
+  });
+
   it('does not warn STYLE_UNKNOWN_NODE for a style on a subgraph id, defined before or after', () => {
     const codes = (src: string) =>
       parse(src)

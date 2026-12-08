@@ -616,6 +616,16 @@ export abstract class FlowParser<
     return { id: this.ids.statement(name), type: k, range: r, refs: refsOut };
   }
 
+  /**
+   * Skips blanks that end a `class` or `click` line. v12 lexed them as SPACE, which neither
+   * statement takes before its line end, so it failed on the line.
+   */
+  private lineEndBlank(): void {
+    if (this.kind() === this.T.Space && inKindSet(this.tb.LINE_END_SET, this.kind(this.i + 1))) {
+      this.i++;
+    }
+  }
+
   /** One statement. Returns what v12's grammar adds to an enclosing block's list. */
   protected statement(collect: boolean, out: FlowStatement<X>[]): FlowDocItem {
     const { db, st, T, tb } = this;
@@ -669,6 +679,7 @@ export abstract class FlowParser<
         refList.push(cls);
         db.setClass(targets, cls);
         out.push(this.simple('Class', from, refList));
+        this.lineEndBlank();
         this.separator();
         return NO_ITEMS;
       }
@@ -677,6 +688,7 @@ export abstract class FlowParser<
         const stmt = this.simple('Click', from, refList);
         if (callback !== undefined) stmt.callback = callback;
         out.push(stmt);
+        this.lineEndBlank();
         this.separator();
         return NO_ITEMS;
       }
