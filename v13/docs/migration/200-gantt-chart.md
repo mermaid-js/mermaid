@@ -134,7 +134,8 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   bands were the page colour or within 1.06:1 of it and could not be seen: v13 draws
   `#bfbfbf` in `redux`, `#8b8bf9` in `neo` and `#000000` in `redux-dark` and `neo-dark`. Every
   theme's bands now meet the contrast listed above for the classic themes. An author's
-  `sectionBkgColor` wins; an author's `cScale0` also moves the bands in these six themes. Set
+  `sectionBkgColor` wins; an author's `cScale0` also moves the bands in these six themes, and
+  in `redux`, whose palette is built from `mainBkg`, an author's `mainBkg` does as well. Set
   `sectionBkgColor` and `sectionBkgColor2` for v12's colours.
 - **A `mainBkg` override moves the bars (D657):** an author's `mainBkg` recolours the task
   bars, the active bar and the third band in every classic theme, where v12's `default`,
