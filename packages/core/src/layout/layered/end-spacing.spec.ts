@@ -4,6 +4,7 @@
 // ones, and a fan of many ends, in both flow directions.
 import { describe, expect, it } from 'vitest';
 import type { Dir, LayoutGraph, LayoutModel } from '../types.ts';
+import { pxProfile } from '../units.ts';
 import { validateLayout } from '../validate.ts';
 import { layered } from './index.ts';
 
@@ -121,23 +122,44 @@ describe('layered: end places along a side', () => {
 });
 
 describe('outer tracks next to a fan of arrows', () => {
-  it.each(['LR', 'TB'] as const)('leaves a straight shaft before each head, %s', (direction) => {
-    const targets = ['B', 'C', 'D', 'E', 'F'];
-    const graph: LayoutGraph = {
-      direction,
+  const targets = ['B', 'C', 'D', 'E', 'F'];
+  const headRoom = pxProfile.builder.headRoom;
+  const clearance = pxProfile.engine.trackMargin + headRoom;
+
+  function fan(direction: Dir): LayoutGraph {
+    return {
+      ...base(direction),
       routing: 'stepped',
-      headRoom: 7,
+      headRoom,
       nodes: ['A', ...targets].map((id) => ({ id, width: 152, height: 40 })),
-      groups: [],
       edges: targets.map((id) => ({ id, source: 'A', target: id, minLen: 1 })),
-      spacing: { node: 50, rank: 50, edge: 20 },
     };
-    for (const route of layered(graph).edges.values()) {
+  }
+
+  it.each(['LR', 'TB'] as const)('reserves clearance at each target, %s', (direction) => {
+    for (const route of layered(fan(direction)).edges.values()) {
       const tip = route.points.at(-1)!;
       const turn = route.points.at(-2)!;
-      // The redux arrow trims 13.5 px; a rounded corner takes the next 5 px.
-      const shaft = Math.hypot(tip.x - turn.x, tip.y - turn.y) - 13.5 - 5;
-      expect(shaft).toBeGreaterThanOrEqual(5);
+      expect(Math.hypot(tip.x - turn.x, tip.y - turn.y)).toBeGreaterThanOrEqual(clearance);
+    }
+  });
+
+  it.each([false, true])('reserves clearance at each source, reversed = %s', (reversed) => {
+    const graph = fan('LR');
+    const edges = graph.edges.flatMap((edge) => {
+      const heads = { source: true, target: false };
+      if (!reversed) return [{ ...edge, heads }];
+      // The unmarked outgoing edges keep A in the first rank. The return edges point back to A.
+      return [
+        { ...edge, id: 'out-' + edge.id, heads: { source: false, target: false } },
+        { ...edge, source: edge.target, target: edge.source, heads },
+      ];
+    });
+    const model = layered({ ...graph, edges });
+    for (const id of targets) {
+      const [tip, turn] = model.edges.get(id)!.points;
+      const run = reversed ? tip!.x - turn!.x : turn!.x - tip!.x;
+      expect(run).toBeGreaterThanOrEqual(clearance);
     }
   });
 });

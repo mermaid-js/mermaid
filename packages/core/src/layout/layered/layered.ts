@@ -860,7 +860,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     const ends = marked?.[r] ?? 0;
     const min = top + margin + (ends & 1) * headRoom;
     const max = bottom - margin - (ends >> 1) * headRoom;
-    const pitch = count > 1 ? Math.min(mostPitch, (max - min) / (count - 1)) : 0;
+    const pitch = count > 1 ? Math.min(mostPitch, Math.max(0, max - min) / (count - 1)) : 0;
     const trackWidth = (count - 1) * pitch;
     const first = Math.max(min, Math.min(max - trackWidth, (top + bottom - trackWidth) / 2));
     return ends
