@@ -425,8 +425,17 @@ export abstract class ZenumlParserBase {
   protected parseAccDescr(outAst: ZenumlStatementNode[]): void {
     this.clearComments();
     const range = this.c.range;
-    const text = accDescrValue(this.c.text);
+    const raw = this.c.text;
     this.c.next();
+    if (/^accDescr[\t ]*\{/.test(raw) && !raw.trimEnd().endsWith('}')) {
+      this.st.diagnostics.error(
+        ZENUML_UNCLOSED_BLOCK,
+        'Unclosed `accDescr {` block: expected a closing `}`.',
+        range
+      );
+      return;
+    }
+    const text = accDescrValue(raw);
     this.builder.accDescr = text;
     outAst.push({ id: this.builder.stmtAstId(), type: 'ZenumlAccDescr', range, text });
     this.st.statement('accDescr', range);

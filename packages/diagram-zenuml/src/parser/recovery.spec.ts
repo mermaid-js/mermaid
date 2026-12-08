@@ -54,6 +54,14 @@ describe('parseZenuml — error recovery and diagnostics', () => {
 
     const stray = parseZenuml('zenuml\n  A->B: hi\n  }');
     expect(stray.diagnostics.some((d) => d.code === ZENUML_UNEXPECTED_CLOSER)).toBe(true);
+
+    const unclosedAccDescr = parseZenuml('zenuml\n  accDescr {abc');
+    expect(unclosedAccDescr.diagnostics.some((d) => d.code === ZENUML_UNCLOSED_BLOCK)).toBe(true);
+    expect(unclosedAccDescr.model.accDescr).toBeUndefined();
+
+    const colonWithBrace = parseZenuml('zenuml\n  accDescr: keeps { brace\n  A->B: hi');
+    expect(colonWithBrace.diagnostics).toEqual([]);
+    expect(colonWithBrace.model.accDescr).toBe('keeps { brace');
   });
 
   it('reports unclosed strings and unclosed parentheses without hanging', () => {
