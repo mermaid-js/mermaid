@@ -4598,7 +4598,7 @@ export const configSchema: ConfigSchema = {
         },
         "curve": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
-          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `curved`, today's state look. Precedence: this key when\nset, then the top-level `curve` when set, then `curved`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
+          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `rounded` (D892). Precedence: this key when\nset, then the top-level `curve` when set, then `rounded`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",

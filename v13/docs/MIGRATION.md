@@ -3867,9 +3867,8 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   three sides, at every nesting level. v12 left about 8 to 12 px there. The concurrency regions
   of a composite start at that line, so their dividers run from it to the bottom border. Titled
   composites are 16 px taller than before; the title keeps its place in the strip.
-- **Transition curves** (D733, #1324, #1325): `state.curve` sets how transitions and note
-  connectors are drawn, then the top-level `curve`, then `curved`, today's look, so a diagram
-  that sets neither draws as before. `flowchart.curve` no longer changes state diagrams: v12's
+- **Transition curves** (D733, D892): `state.curve` sets how transitions and note
+  connectors are drawn, then the top-level `curve`, then `rounded`. Set `state.curve: basis` for the previous S-curves. `flowchart.curve` no longer changes state diagrams: v12's
   shared edge renderer fell back to it, v13 does not, so a v12 author who set it for state
   edges sets `state.curve` or `curve` instead. A self-transition stays `rounded`, and text
   output stays stepped. A name outside the list is drawn `rounded` and warns `CURVE_UNKNOWN`
