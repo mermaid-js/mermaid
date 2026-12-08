@@ -41,11 +41,18 @@ export function crossesTitle(group: CNode, w: number, dx: number, margin: number
 }
 
 // Where, across from the middle of `group` (`w` wide), a line through its top border clears the
-// title with `margin` to spare: on the side of the title that `dx` is on, the left on a tie.
-export function besideTitle(group: CNode, w: number, dx: number, margin: number): number {
+// title with `margin` to spare: on `side` of the title (1 right, -1 left), by default the side
+// that `dx` is on, the left on a tie.
+export function besideTitle(
+  group: CNode,
+  w: number,
+  dx: number,
+  margin: number,
+  side?: 1 | -1
+): number {
   const title = Math.max(0, group.minW - 2 * group.padX) / 2;
   const mid = group.titleSide * (w / 2 - group.padX - title);
-  return dx > mid ? mid + title + margin : mid - title - margin;
+  return (side ?? (dx > mid ? 1 : -1)) === 1 ? mid + title + margin : mid - title - margin;
 }
 
 // Whether `e`'s source end (`out`) or target end lies inside group `item` rather than on it.

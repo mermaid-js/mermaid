@@ -62,6 +62,8 @@ function edgePath(svg: string, id: string): string {
 }
 
 const SLACK = 1;
+// How far apart two lines ending on one side of a node stay: half the engine's `portPitch`.
+const APART = 8;
 // How far a line from a group's border stays clear of the group's title: the engine's `endLabelAcross`.
 const TITLE_MARGIN = 6;
 const side = (b: LayoutModelNode) => ({
@@ -149,5 +151,18 @@ describe('flowchart: edges between a subgraph and its own descendants (#405, #41
       );
     }
     expect(own).toBeGreaterThan(0);
+    // Lines that end on one side of a node stay apart, an own-member line moved aside of its
+    // group's title included (mermaid-js/mermaid#9084).
+    for (const [id, b] of model.nodes) {
+      const r = side(b);
+      const tops = graph.edges
+        .map((e) => model.edges.get(e.id)!.points)
+        .flatMap((p) => [p[0]!, p.at(-1)!])
+        .filter((p) => Math.abs(p.y - r.y0) <= SLACK && p.x >= r.x0 && p.x <= r.x1)
+        .map((p) => p.x)
+        .sort((p, q) => p - q);
+      for (let k = 1; k < tops.length; k++)
+        expect(tops[k]! - tops[k - 1]!, `lines into ${id}'s top`).toBeGreaterThanOrEqual(APART);
+    }
   });
 });
