@@ -8,6 +8,18 @@ const errors = (src: string) =>
     .map((d) => d.code);
 
 describe('state parse', () => {
+  it('keeps a class statement on its own line after a state declaration', () => {
+    const { ast } = parseState(
+      'stateDiagram-v2\nstate Plain\nclass Done serif <<choice>>\nstate Group {\n}\n'
+    );
+    expect(ast.children.map((node) => node.type)).toEqual([
+      'Header',
+      'State',
+      'Class',
+      'Composite',
+    ]);
+  });
+
   it('builds states and transitions, with start and end scoped per composite', () => {
     const { model } = parseState(
       'stateDiagram-v2\n  [*] --> A\n  A --> B : go\n  state X {\n    [*] --> C\n    C --> [*]\n  }\n'

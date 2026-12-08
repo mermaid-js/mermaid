@@ -142,6 +142,7 @@ class StateLexer {
   private p = 0;
   private removed = 0;
   // Memos that keep the look-ahead scans linear.
+  private lineFrom = 0;
   private lineEndAt = -1;
   private readonly directionAt = [-1, -1, -1, -1];
   private readonly markerAt = [-1, -1, -1, -1, -1, -1];
@@ -250,10 +251,12 @@ class StateLexer {
 
   /**
    * The first offset at or after `from` (default `p`) that regex `.` does not match. The last
-   * answer stays valid for any `from` up to it.
+   * answer is valid from the start of the scan through its end. Multi-word look-ahead can
+   * probe a later line before the lexer advances to it.
    */
   private lineEnd(from = this.p): number {
-    if (this.lineEndAt < from) {
+    if (from < this.lineFrom || this.lineEndAt < from) {
+      this.lineFrom = from;
       let i = from;
       while (i < this.n && !isLineEnd(this.code(i))) i++;
       this.lineEndAt = i;
