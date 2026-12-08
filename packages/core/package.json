@@ -10,6 +10,8 @@
     "directory": "packages/core"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -150,7 +152,8 @@
       "mermaid-source": "./src/timing/index.ts",
       "types": "./dist/timing/index.d.ts",
       "default": "./dist/timing/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",

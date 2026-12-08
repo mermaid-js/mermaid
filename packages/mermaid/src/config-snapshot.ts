@@ -159,11 +159,12 @@ export function defaultIdPrefix(
   return `mermaid-${(h >>> 0).toString(36)}`;
 }
 
-/** The frozen snapshot of an `initialize()` config. */
-export function snapshot(input: InitializeConfig = {}): Snapshot {
+/** The frozen snapshot of an `initialize()` config; non-plain inputs initialize with defaults. */
+export function snapshot(input?: InitializeConfig): Snapshot {
+  const source = isPlain(input) ? input : {};
   const config: Plain = {};
   const options: Plain = {};
-  for (const [k, v] of Object.entries(input)) {
+  for (const [k, v] of Object.entries(source)) {
     if ((INTEGRATOR_KEYS as readonly string[]).includes(k)) options[k] = v;
     else if (!UNSAFE.has(k)) config[k] = v;
   }
@@ -224,9 +225,10 @@ export class Overlays {
 
   // A measurer counts by identity: two measurers are never equal by their contents.
   private key(extra: InitializeConfig): string {
-    const { measurer, ...rest } = extra as Plain;
+    const plain: Plain = isPlain(extra) ? extra : {};
+    const { measurer, ...rest } = plain;
     if (measurer === undefined || measurer === null || typeof measurer !== 'object')
-      return stableJson(extra);
+      return stableJson(plain);
     let n = this.measurerIds.get(measurer);
     if (n === undefined) this.measurerIds.set(measurer, (n = ++this.measurers));
     return `${n}\u0000${stableJson(rest)}`;

@@ -237,7 +237,8 @@
     },
     "./testing/test-context": {
       "mermaid-source": "./src/testing/test-context.ts"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"

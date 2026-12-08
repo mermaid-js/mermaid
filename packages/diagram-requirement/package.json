@@ -10,6 +10,8 @@
     "directory": "packages/diagram-requirement"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -28,7 +30,8 @@
     },
     "./testing": {
       "mermaid-source": "./src/testing.ts"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"

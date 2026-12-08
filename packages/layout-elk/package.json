@@ -10,6 +10,8 @@
     "directory": "packages/layout-elk"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -25,7 +27,8 @@
       "mermaid-source": "./src/sync.ts",
       "types": "./dist/sync.d.ts",
       "default": "./dist/sync.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
