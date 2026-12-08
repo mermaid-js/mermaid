@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectXyChart } from '@mermaid-js/diagram-xychart';
 import { grammarV12 } from '../../grammar-capture.ts';
-import { xyChartGateCorpus } from '../corpus.ts';
+import { orientationAsText, xyChartGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
 /**
@@ -11,7 +11,8 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * mermaid\@12 on accept/reject, over the lexer gate's corpus. A source whose only error is having no
  * plot (v12 found it at render, not in its grammar) is compared on accept/reject only. Nothing is
  * left out: both sides lex the text v12's preprocessing left (an unclosed `%%{` cut as v12 cut
- * it, D884).
+ * it, D884). mermaid\@12 is not compared where v13 reads `vertical` or `horizontal` outside the
+ * header as text ({@link orientationAsText}, #8529).
  */
 describe('xychart grammar differential', () => {
   it('agrees with the hand-written parser and mermaid@12 over the corpus', async () => {
@@ -24,7 +25,7 @@ describe('xychart grammar differential', () => {
       const ref = referenceVerdict(item.source);
       const hand = handWrittenVerdict(item.source);
       const v12 = captured.parse(item);
-      if (v12Syntax(v12) === !ref.accepted) {
+      if (!orientationAsText(item.source) && v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`
         );
