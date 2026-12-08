@@ -293,25 +293,27 @@ const GANTT = [
 /** Per theme, the variables whose v13 value is not v12's: `[v12, v13]`. */
 const DIFFERS: Readonly<Record<string, Readonly<Record<string, readonly [string, string]>>>> = {
   'redux-color': {
-    sectionBkgColor: ['#f4a8ff', '#ffffff'],
-    sectionBkgColor2: ['#46ecd5', '#cccccc'],
+    sectionBkgColor2: ['#46ecd5', '#f4a8ff'],
     vertLineColor: ['#171717', '#28253d'],
     taskBkgColor: ['#ececfe', '#cccccc'],
     taskBorderColor: ['#171717', '#28253d'],
     activeTaskBorderColor: ['#ececfe', '#cccccc'],
   },
   redux: {
-    sectionBkgColor2: ['#ececfe', '#cccccc'],
+    sectionBkgColor: ['#ffffff', '#bfbfbf'],
+    sectionBkgColor2: ['#ececfe', '#bfbfbf'],
     vertLineColor: ['#171717', '#28253d'],
     taskBkgColor: ['#ececfe', '#cccccc'],
     taskBorderColor: ['#171717', '#28253d'],
     activeTaskBorderColor: ['#ececfe', '#cccccc'],
   },
-  'redux-dark': {},
+  'redux-dark': {
+    sectionBkgColor: ['#201f1f', '#000000'],
+    sectionBkgColor2: ['#1f2020', '#000000'],
+  },
   'redux-dark-color': {
-    sectionBkgColor: ['#f4a8ff', '#201f1f'],
     altSectionBkgColor: ['#333333', '#ffffff'],
-    sectionBkgColor2: ['#46ecd5', '#1f2020'],
+    sectionBkgColor2: ['#46ecd5', '#f4a8ff'],
   },
   default: {
     sectionBkgColor: ['#6666ff7d', '#9898d1'],
@@ -379,11 +381,15 @@ const DIFFERS: Readonly<Record<string, Readonly<Record<string, readonly [string,
     activeTaskBorderColor: ['#fff4dd', '#0b0b0b'],
   },
   neo: {
-    sectionBkgColor2: ['#ececfe', '#cccccc'],
+    sectionBkgColor: ['#ffffff', '#8b8bf9'],
+    sectionBkgColor2: ['#ececfe', '#8b8bf9'],
     taskBkgColor: ['#ececfe', '#cccccc'],
     activeTaskBorderColor: ['#ececfe', '#cccccc'],
   },
-  'neo-dark': {},
+  'neo-dark': {
+    sectionBkgColor: ['#201f1f', '#000000'],
+    sectionBkgColor2: ['#1f2020', '#000000'],
+  },
 };
 
 describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
@@ -421,14 +427,14 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
       );
   });
 
-  // #1249, D726, D730: the tinted bands (the first and, as zebra rows, the third) are visibly
-  // bands in every classic theme, as drawn: gantt paints each band at `bandOpacity` (0.2,
+  // #1249, D726, D730, and mermaid-js/mermaid-v13#1664, D889 for the redux and neo families: the
+  // tinted bands (the first and, as zebra rows, the third) are visibly bands in every theme, as drawn: gantt paints each band at `bandOpacity` (0.2,
   // `diagram-gantt` `layout/metrics.ts`) over the page, so every ratio is taken on that
   // composite. The grid lines and the done bars (both `lightgrey` in the light themes) stay
   // apart from the band as drawn; what is written on it stays readable. Two of D726's raw-colour
   // checks are gone (D730): band 1 against band 3, which are one colour now, and the plain and
   // active bar fills, which are outlined and sit no further from the page than from the band.
-  describe('the tinted section bands are distinct as drawn (#1249, D726, D730)', () => {
+  describe('the tinted section bands are distinct as drawn (#1249, D726, D730, D889)', () => {
     const BAND_OPACITY = 0.2;
     const BAND = 1.1;
     const MARK = 1.2;
@@ -442,7 +448,7 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
     const drawn = (theme: Awaited<ReturnType<typeof resolve>>, v: string): Rgba =>
       mixColors(rgba(theme.value(v)), rgba(theme.value('background')), BAND_OPACITY);
 
-    it.each(CLASSIC.map((n) => [n]))(
+    it.each(THEME_NAMES.map((n) => [n]))(
       '%s: each tinted band is 1.1:1 from the page',
       async (name) => {
         const theme = await resolve(name);
@@ -454,12 +460,12 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
       }
     );
 
-    it.each(CLASSIC.map((n) => [n]))('%s: band 3 repeats band 1 (zebra)', async (name) => {
+    it.each(THEME_NAMES.map((n) => [n]))('%s: band 3 repeats band 1 (zebra)', async (name) => {
       const theme = await resolve(name);
       expect(theme.value('sectionBkgColor2')).toBe(theme.value('sectionBkgColor'));
     });
 
-    it.each(CLASSIC.map((n) => [n]))(
+    it.each(THEME_NAMES.map((n) => [n]))(
       '%s: the grid and done bars are 1.2:1 from the band',
       async (name) => {
         const theme = await resolve(name);
@@ -471,7 +477,7 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
       }
     );
 
-    it.each(CLASSIC.map((n) => [n]))('%s: text on the band reads (4.5:1)', async (name) => {
+    it.each(THEME_NAMES.map((n) => [n]))('%s: text on the band reads (4.5:1)', async (name) => {
       const theme = await resolve(name);
       const band = drawn(theme, 'sectionBkgColor');
       for (const v of INK)
@@ -480,13 +486,34 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
         );
     });
 
-    it.each(CLASSIC.map((n) => [n]))("%s: an author's sectionBkgColor still wins", async (name) => {
+    it.each(THEME_NAMES.map((n) => [n]))(
+      "%s: an author's sectionBkgColor still wins",
+      async (name) => {
+        const theme = createTheme(await loadTheme(name), {
+          diagram: gantt.theme,
+          cssVariables: false,
+          themeVariables: { sectionBkgColor: '#123456' },
+        });
+        expect(hex(theme.value('sectionBkgColor'), String)).toBe('#123456');
+      }
+    );
+
+    // The redux and neo bands read the palette (D889), as v12's two colour themes did, so an
+    // author's first palette colour moves both tinted bands; light neo lightens it by 5%.
+    it.each([
+      ['redux-color', '#123456'],
+      ['redux', '#123456'],
+      ['redux-dark', '#123456'],
+      ['redux-dark-color', '#123456'],
+      ['neo', '#16416b'],
+      ['neo-dark', '#123456'],
+    ] as const)("%s: an author's cScale0 moves the tinted bands", async (name, band) => {
       const theme = createTheme(await loadTheme(name), {
         diagram: gantt.theme,
         cssVariables: false,
-        themeVariables: { sectionBkgColor: '#123456' },
+        themeVariables: { cScale0: '#123456' },
       });
-      expect(hex(theme.value('sectionBkgColor'), String)).toBe('#123456');
+      for (const v of TINTED) expect(hex(theme.value(v), String), v).toBe(band);
     });
   });
 

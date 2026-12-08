@@ -1026,10 +1026,11 @@ v12 rendered `$$…$$` with KaTeX into MathML or HTML; v13 typesets it with Math
 - **Glyphs.** Both use Computer Modern designs, but MathJax's TeX font is not KaTeX's: outlines, kerning and spacing differ slightly, and stretched delimiters, braces and arrows (`\left(`, `\overbrace`, `\xrightarrow`) are built from different pieces. Math is a little smaller next to the label text: its em is 1.13 times the label's font size, where KaTeX's was 1.21.
 - **Colour.** Glyphs take the label's text colour. `\color{red}` is a switch, as in LaTeX and KaTeX: write `{\color{red}x}` to colour one part.
 - **Characters the TeX font lacks** (CJK or emoji in `\text{…}`) are drawn as text in the label's font, measured like the rest of the label.
-- **KaTeX-only names** v12 accepted are mapped: KaTeX's texvc names (`\Alpha`, `\Reals`, `\empty`, `\isin`, `\N`, `\cnums`, …), `\notni`, `\relax`, and `\phase` (drawn with round joins).
-- **Not supported**: the span is shown as written, with `MATH_ERROR`. `\def`, `\newcommand` and `\renewcommand` (MathJax would keep a definition from one formula to the next, so one label could change another), `\href`, `\style`, `\class`, `\unicode` and `\htmlClass` are undefined control sequences; `\tag` (an equation number) is refused. Only the TeX packages `base`, `ams`, `boldsymbol`, `cancel`, `color` and `enclose` are loaded.
+- **Line breaks (`\\`).** **Changed on purpose (D890):** v13 passes `\\` inside `$$…$$` to MathJax verbatim in every diagram type, as standard LaTeX and v12's sequence diagrams do. v12's `createText` collapsed `\\` to `\` in flowchart, class and state labels, so a `matrix`, `cases` or `aligned` environment written with `\\` drew on one row and authors wrote `\\\\` as a workaround; in v13, `\\` breaks the row and `\\\\` inserts an extra empty row. Replace v12's `\\\\` workaround with `\\`.
+- **KaTeX-only names** v12 accepted are mapped: KaTeX's texvc names (`\Alpha`, `\Reals`, `\empty`, `\isin`, `\N`, `\cnums`, …), `\notni`, `\relax`, `\notag`/`\nonumber`, KaTeX aliases (`\bm`, `\bold`, `\emph`, `\textmd`, `\argmax`, `\argmin`, `\plim`, `\tg`, `\degree`, `\dag`, `\ddag`, `\pounds`, `\medspace`, `\thickspace`, `\raisebox`, `\llbracket`, `\rrbracket`, `\vcentcolon`, `\ratio`, `\widecheck`, `\Overrightarrow`, `\overgroup`, `\undergroup`, `\utilde`, `\overlinesegment`, `\underlinesegment`, `\xtwoheadrightarrow`, `\xlongequal`, `\xtofrom`, …), and enclosures (`\phase` drawn with round joins, `\angl`, `\sout`).
+- **Not supported**: the span is shown as written, with `MATH_ERROR`. `\def`, `\gdef`, `\let`, `\newcommand`, `\renewcommand`, `\providecommand`, `\DeclarePairedDelimiter*`, `\MakeAboxedCommand`, `\mathtoolsset`, `\newtagform`, `\renewtagform` and `\usetagform` (MathJax would keep a definition or setting from one formula to the next, so one label could change another), `\href`, `\style`, `\class`, `\unicode` and `\htmlClass` are undefined control sequences; `\tag` and `\tag*` (equation numbers) are refused. Only the TeX packages `base`, `ams`, `amscd`, `boldsymbol`, `cancel`, `color`, `enclose`, `mathtools` and `verb` are loaded.
 - **Class members** read as in v12: a member ending in `$` is static, so `+x $$a$$` is drawn underlined as `+x $$a$`. Put the TeX before the end (`+$$a$$ x`).
-- **Errors.** v12 drew KaTeX's error for TeX that does not parse; v13 shows the span as written, with one `MATH_ERROR` warning naming MathJax's message.
+- **Errors.** v12 failed the whole diagram with KaTeX's parse error (`\href` and the other untrusted commands drew in red); v13 shows the span as written, with one `MATH_ERROR` warning naming MathJax's message.
 - **Limits.** A label draws at most 32 formulas; the rest are shown as written. A label that contains a character in U+FDD0–U+FDEF (Unicode non-characters, which v13 uses to mark formulas inside a label) draws none. Either gives one `INLINE_LIMIT` warning per render (core's, for any inline span, not only math).
 - **No MathML.** Nothing in v13 output is MathML or HTML, so `legacyMathML` and `forceLegacyMathML` have no effect, and no KaTeX stylesheet is needed.
 - **Loading.** MathJax loads only for a diagram with a `$$…$$` pair in a label. `render()` loads it; `renderSync` needs `prepare()` or `preload({ math: true })` first, or throws `NotLoadedError` naming `math "tex"`.
@@ -1456,6 +1457,7 @@ v12 element classes (`actor`, `actor-top`, `actor-bottom`, `actor-man`, `actor-b
 | The `redux-color` / `redux-dark-color` names switched per-participant colour; `look: neo` switched the corner radius (6 / 3), the actor, note and label tab shadow | The palette (`borderColorArray`, `bkgColorArray`, `data-color-id="color-<n>"` on the participant and its activations), `actorRadius` and `dropShadow` theme variables. Boxes take the shadow only where the theme has one (see above); `rect` blocks take none | D152 |
 | Bottom symbols of the figure kinds sat a few px off the top ones (`isFooter` offsets) | The bottom symbol is drawn like the top one | One drawing per kind |
 | v12's `look: neo` geometry: the band model of `actorBands.ts` (rows as tall as glyph band 44 + 6 + label + 6, one lifeline start per row, the symbols on the band, the stick figure scaled to it, the database cylinder as tall as it, a `collections` stack 6 shorter), messages 3 px shorter, label tabs 15 px taller, 30 px more below the drawing | The same geometry in the redux themes and v12 classic geometry in the classic themes, from the `actorGlyphBand`, `messageEndGap`, `labelBoxExtraHeight` and `actorFooterPadding` theme variables (see "Theme geometry"), so any theme can take either. Text output draws every symbol as a box and ignores them (#194) | D152 |
+| v12 classic geometry started the content `sequence.height` below the top of the participant row, and a stick figure's or symbol's name hangs below that: a first frame, note or message could cover it (with the default height of 65 by a few px; with `height: 50` the frame's tab sat on the name). 12.4.x drew sequence diagrams with `look: neo` by default, whose rows hold the name | The first row is as tall as its tallest participant, name included, so the content starts below every name. In the classic themes a diagram with a stick figure or symbol starts about 12 px lower at the default height | mermaid-js/mermaid-v13#1680 |
 | A front-matter `title` was drawn above the diagram like a `title` statement | The same: drawn as a `title` statement when the text has none; a `title` statement wins. It does not feed the accessible name: only `accTitle` does (D133) | D218, D652 |
 | `actor`/`link` popup menus (`actorPopupMenu`, `onclick`) | Not drawn by the renderer; `@mermaid-js/plugin-interactions` adds them when `securityLevel: 'loose'` is set (outside `loose`, it warns `MENU_IGNORED` and binds nothing, D854 amending D554) | No script in output (R-SVG-4), interactive widgets gated on `loose` (D854) |
 | Labels broke at `<br>` only; a `\n` written as two characters was drawn, `C:\new\path` included | A written `\n` breaks the line in every label: title, box, participant, message, note and block titles, in a markdown string too, but not inside `$$…$$` math. `C:\new\path` draws as `C:` and `ew\path`. Write `#92;` for a backslash that must stay text (`C:#92;new`). A deliberate divergence from v12, with every diagram type (earlier v13 alphas kept it as text) | #1368, #1330 (amends D564) |
@@ -2244,10 +2246,11 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
 - **Derived in every theme (D331):** each is derived from the shared variables as v12's
   `theme-base.js` derives it (`vertLineColor` from `primaryBorderColor`, as v12's redux and neo
   themes do; dark themes fill done tasks with `mainBkg` lightened, v12's `secondBkg`). v12's
-  classic themes set their own gantt colours, and `redux-color` and `redux-dark-color` took
-  the bands from `cScale0`/`cScale1`; those are not carried, so gantt colours differ from v12
-  most in `default`, `dark`, `forest` and `neutral` (bars are the theme's `primaryColor`, text
-  `textColor`). Set the variables in `themeVariables` for v12's look.
+  classic themes set their own gantt colours; those are not carried, so gantt colours differ
+  from v12 most in `default`, `dark`, `forest` and `neutral` (bars are the theme's
+  `primaryColor`, text `textColor`). `redux-color` and `redux-dark-color` took the bands from
+  `cScale0`/`cScale1` in v12; v13 takes the first from `cScale0` too (D889, below). Set the
+  variables in `themeVariables` for v12's look.
 - **Under a `themeVariables` override (D656, D657):** in the classic family the task bars,
   the active bar and the section bands (`taskBkgColor`, `activeTaskBkgColor`, and through
   `sectionBkgColor`, `sectionBkgColor2`) read `mainBkg`, and the active bar's outline and the `vert` marker read
@@ -2274,6 +2277,17 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   band's, `dark` `#eae8d9`, `base` `#fff4dd`); in v13 it was `mainBkg`, which at opacity 0.2 was
   barely apart from the page. An author's `sectionBkgColor` moves both tinted bands; set
   `sectionBkgColor2` as well to colour the third band on its own.
+- **Section bands show in the redux and neo themes (D889, mermaid-js/mermaid-v13#1664):** in
+  `redux-color` (the default), `redux`, `redux-dark`, `redux-dark-color`, `neo` and `neo-dark`
+  the tinted bands are the theme's first palette colour, `cScale0` (lightened by 5% in `neo`),
+  and the third band repeats the first. `redux-color` and `redux-dark-color` draw v12's first
+  band, `#f4a8ff`; their third band is no longer v12's `#46ecd5`. In the other four, v12's
+  bands were the page colour or within 1.06:1 of it and could not be seen: v13 draws
+  `#bfbfbf` in `redux`, `#8b8bf9` in `neo` and `#000000` in `redux-dark` and `neo-dark`. Every
+  theme's bands now meet the contrast listed above for the classic themes. An author's
+  `sectionBkgColor` wins; an author's `cScale0` also moves the bands in these six themes, and
+  in `redux`, whose palette is built from `mainBkg`, an author's `mainBkg` does as well. Set
+  `sectionBkgColor` and `sectionBkgColor2` for v12's colours.
 - **A `mainBkg` override moves the bars (D657):** an author's `mainBkg` recolours the task
   bars, the active bar and the third band in every classic theme, where v12's `default`,
   `forest` and `neutral` kept their own; under `dark` the text on the active bar follows that

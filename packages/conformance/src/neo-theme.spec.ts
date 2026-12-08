@@ -329,11 +329,15 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   // Gantt (#385): v12 theme-neo took these from its own #ECECFE, which no shared variable holds;
   // they derive from primaryColor (GAPS #385, "For the maintainer").
   ...Object.fromEntries(
-    ['sectionBkgColor2', 'taskBkgColor', 'activeTaskBorderColor'].map((n) => [
+    ['taskBkgColor', 'activeTaskBorderColor'].map((n) => [
       n,
       'D331: no theme spec names a gantt variable; derived from primaryColor',
     ])
   ),
+  // Gantt's tinted bands: v12's first band was white on the white page (mermaid-js/mermaid-v13#1664).
+  sectionBkgColor:
+    'D889: lightenHsl(cScale0, 5%), a band that shows; v12 drew tertiaryColor, white',
+  sectionBkgColor2: 'D889, D730: repeats sectionBkgColor; v12 drew its own #ECECFE',
   ...Object.fromEntries(LOOK_GEOMETRY.map((n) => [n, LOOK_GEOMETRY_WHY])),
   ...Object.fromEntries(
     TIMELINE.map((n) => [n, 'D227: v12 has no variable; theme neo drew classic timeline boxes'])

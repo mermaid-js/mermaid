@@ -4,6 +4,7 @@
 // ones, and a fan of many ends, in both flow directions.
 import { describe, expect, it } from 'vitest';
 import type { Dir, LayoutGraph, LayoutModel } from '../types.ts';
+import { pxProfile } from '../units.ts';
 import { validateLayout } from '../validate.ts';
 import { layered } from './index.ts';
 
@@ -117,5 +118,48 @@ describe('layered: end places along a side', () => {
       expect(validateLayout(g, m)).toEqual([]);
       expect(ends(m)).toMatchSnapshot();
     });
+  });
+});
+
+describe('outer tracks next to a fan of arrows', () => {
+  const targets = ['B', 'C', 'D', 'E', 'F'];
+  const headRoom = pxProfile.builder.headRoom;
+  const clearance = pxProfile.engine.trackMargin + headRoom;
+
+  function fan(direction: Dir): LayoutGraph {
+    return {
+      ...base(direction),
+      routing: 'stepped',
+      headRoom,
+      nodes: ['A', ...targets].map((id) => ({ id, width: 152, height: 40 })),
+      edges: targets.map((id) => ({ id, source: 'A', target: id, minLen: 1 })),
+    };
+  }
+
+  it.each(['LR', 'TB'] as const)('reserves clearance at each target, %s', (direction) => {
+    for (const route of layered(fan(direction)).edges.values()) {
+      const tip = route.points.at(-1)!;
+      const turn = route.points.at(-2)!;
+      expect(Math.hypot(tip.x - turn.x, tip.y - turn.y)).toBeGreaterThanOrEqual(clearance);
+    }
+  });
+
+  it.each([false, true])('reserves clearance at each source, reversed = %s', (reversed) => {
+    const graph = fan('LR');
+    const edges = graph.edges.flatMap((edge) => {
+      const heads = { source: true, target: false };
+      if (!reversed) return [{ ...edge, heads }];
+      // The unmarked outgoing edges keep A in the first rank. The return edges point back to A.
+      return [
+        { ...edge, id: 'out-' + edge.id, heads: { source: false, target: false } },
+        { ...edge, source: edge.target, target: edge.source, heads },
+      ];
+    });
+    const model = layered({ ...graph, edges });
+    for (const id of targets) {
+      const [tip, turn] = model.edges.get(id)!.points;
+      const run = reversed ? tip!.x - turn!.x : turn!.x - tip!.x;
+      expect(run).toBeGreaterThanOrEqual(clearance);
+    }
   });
 });
