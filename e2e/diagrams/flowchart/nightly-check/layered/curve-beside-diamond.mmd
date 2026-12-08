@@ -1,0 +1,17 @@
+---
+config:
+  flowchart:
+    curve: basis
+---
+flowchart TD
+  N3{error parse ship?}
+  N4[retry store]
+  subgraph G0[group 1]
+    N6{review parse review retry?}
+    N7[wait load]
+    N9[notify stock valid]
+  end
+  N7 --> N9
+  N4 --> N6
+  N7 --> N12
+  N3 --> N9

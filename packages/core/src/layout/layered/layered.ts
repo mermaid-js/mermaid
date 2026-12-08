@@ -925,6 +925,10 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       }
     }
     pts.push(last.x + (e.reversed ? e.tailDx : e.headDx), last.y - last.h / 2);
+    if (!opt.tracks && !opt.straight) {
+      clearRankEnd(g, nodes, pts, e.reversed ? e.head : e.tail, false, bandBottom[first.rank]!);
+      clearRankEnd(g, nodes, pts, e.reversed ? e.tail : e.head, true, bandTop[last.rank]!);
+    }
     if (e.reversed) {
       for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) {
         const tx = pts[i]!;
@@ -1040,6 +1044,55 @@ interface Pieces {
   wide: number[];
   // 1 for a piece of an edge with a port (D794), which keeps half a pitch from other pieces.
   port: number[];
+}
+
+// A short endpoint may share a rank with a taller node. Before a curve sweeps
+// sideways toward that neighbour, lead it straight past the neighbour's box.
+function clearRankEnd(
+  g: Graph,
+  nodes: LNode[],
+  points: number[],
+  endpoint: number,
+  incoming: boolean,
+  boundary: number
+): void {
+  const end = incoming ? points.length - 2 : 0;
+  const x = points[end]!;
+  const y = points[end + 1]!;
+  const nextX = points[end + (incoming ? -2 : 2)]!;
+  if (y === boundary || x === nextX) return;
+  const r = nodes[endpoint]!.rank;
+  const step = nextX > x ? 1 : -1;
+  const start = g.layerStart[r]!;
+  let lead = y;
+  for (let i = start + g.pos[endpoint]! + step; i >= start && i < g.layerStart[r + 1]!; i += step) {
+    const id = g.order[i]!;
+    if (g.KIND[id] !== Kind.Node) continue;
+    const node = nodes[id]!;
+    if (step * (node.x - nextX) > node.w / 2) break;
+    const side = incoming ? node.y - node.h / 2 : node.y + node.h / 2;
+    if (incoming ? side >= lead : side <= lead) continue;
+    const run = points[end + (incoming ? -1 : 3)]! - y;
+    const across = nextX - x;
+    const near = (node.x - (step * node.w) / 2 - x) / across;
+    if (curveAtSide(near, across, run) < Math.abs(side - y)) lead = side;
+  }
+  if (lead !== y) points.splice(incoming ? end : 2, 0, x, lead);
+}
+
+// Along-flow distance at the near side of a box. The cubic's across-flow
+// fraction is the monotone smoothstep 3t² − 2t³; use its lower bound at contact.
+function curveAtSide(fraction: number, across: number, run: number): number {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 16; i++) {
+    const t = (lo + hi) / 2;
+    if (t * t * (3 - 2 * t) < fraction) lo = t;
+    else hi = t;
+  }
+  const u = 1 - lo;
+  const k = ease(across, run);
+  return Math.abs(run) * lo * (3 * k * u * u + 3 * (1 - k) * lo * u + lo * lo);
 }
 
 // Exported for tests.
