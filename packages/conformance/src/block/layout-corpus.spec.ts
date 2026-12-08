@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutBlock } from '@mermaid-js/diagram-block';
 import {
+  layoutBlock,
   blockLayoutViolations,
   blockTestContext,
   blockTestTheme,

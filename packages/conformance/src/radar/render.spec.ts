@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectRadar, type RadarModel } from '@mermaid-js/diagram-radar';
+import { detectRadar } from '@mermaid-js/diagram-radar/testing';
+import type { RadarModel } from '@mermaid-js/diagram-radar/testing';
 import {
   MermaidError,
   UnsupportedFormatError,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectUsecase, parseUsecase } from '@mermaid-js/diagram-usecase';
-import type { UsecaseParseResult } from '@mermaid-js/diagram-usecase';
+import { detectUsecase, parseUsecase } from '@mermaid-js/diagram-usecase/testing';
+import type { UsecaseParseResult } from '@mermaid-js/diagram-usecase/testing';
 import { usecaseGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

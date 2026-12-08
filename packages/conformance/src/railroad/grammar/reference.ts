@@ -13,8 +13,8 @@ import {
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { parseRailroad } from '@mermaid-js/diagram-railroad';
-import type { RailroadNotation } from '@mermaid-js/diagram-railroad';
+import { parseRailroad } from '@mermaid-js/diagram-railroad/testing';
+import type { RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 import { grammarTokens, parserTokens, railroadGrammar } from './railroad-grammar.ts';
 
 /** A comparable AST: type and source range (blanks trimmed off both ends). */

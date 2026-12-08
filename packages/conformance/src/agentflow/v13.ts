@@ -6,8 +6,8 @@
  * One difference is bridged on v12's side ({@link bridgeAgentflowV12}): #1368's reading of a
  * shape-data label with no `labelType` (`../shape-data-labels.ts`).
  */
-import { parseAgentflow, semanticModel } from '@mermaid-js/diagram-agentflow';
-import type { AgentflowModel } from '@mermaid-js/diagram-agentflow';
+import { parseAgentflow, semanticModel } from '@mermaid-js/diagram-agentflow/testing';
+import type { AgentflowModel } from '@mermaid-js/diagram-agentflow/testing';
 import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import { parseForParity } from '../parity-parse.ts';
 import { readUntypedDataLabel, untypedDataLabels } from '../shape-data-labels.ts';

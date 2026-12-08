@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectEr, parseEr } from '@mermaid-js/diagram-er';
-import type { ErParseResult } from '@mermaid-js/diagram-er';
+import { detectEr, parseEr } from '@mermaid-js/diagram-er/testing';
+import type { ErParseResult } from '@mermaid-js/diagram-er/testing';
 import { resolveCorpus } from '../corpus.ts';
 import { PARITY_SUITES } from '../registry.ts';
 import { ER_ERRORS } from './error-corpus.ts';

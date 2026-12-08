@@ -1,6 +1,6 @@
 /**
- * `@mermaid-js/layout-elk`: ELK layouts for Mermaid (D171). The default export keeps v12's
- * `LayoutLoader[]` shape, so v12's registration still works:
+ * `@mermaid-js/layout-elk`: ELK layouts for Mermaid (D171). The default export (and named
+ * `elkLayouts` export) keeps v12's `LayoutLoader[]` shape, so v12's registration still works:
  *
  * ```ts
  * import elkLayouts from '@mermaid-js/layout-elk';
@@ -11,7 +11,7 @@
  * default: ELK lays out only diagrams that name it (D127, R-LAYOUT-7).
  *
  * Every loader carries the package's config fragment (the `elk` section, D153), so core knows
- * the `elk.*` keys from registration on, and the package's extension (`elkExtension`): its
+ * the `elk.*` keys from registration on, and the package's extension (`extension.ts`): its
  * `postLayout` turns what the engine noted into warnings. It is small and does nothing until an
  * ELK engine has loaded. `elk.lineHops` is drawn by core (D537): it overrides the shared
  * `lineHops` key whenever an ELK layout lays the diagram out, with no hook here.
@@ -19,8 +19,8 @@
 import type { ExtensionPlugin } from '@mermaid-js/core';
 import type { ConfigFragment } from '@mermaid-js/core/config';
 import type { LayoutEngine } from '@mermaid-js/core/layout';
-import type * as Engine from './adapter.ts';
 import type { ElkAlgorithm } from './adapter.ts';
+import { elkExtension, loadElkEngine } from './extension.ts';
 import { configFragment } from './generated/config-fragment.ts';
 
 /** A layout name and its engine, loaded on first use (`mermaid`'s `LayoutLoader`). */
@@ -45,31 +45,13 @@ const NAMES: readonly (readonly [string, ElkAlgorithm])[] = [
   ['elk.rectpacking', 'rectpacking'],
   ['elk.radial', 'radial'],
 ];
-/** The engine module, once a loader has imported it (the hooks below wait for it). */
-// Kept module state, lazy-load handle: the engine module once a loader has imported it.
-let engine: typeof Engine | undefined;
 
-/**
- * The package's extension (`id: layout-elk`), on every loader: `mermaid` runs it only on renders
- * laid out with one of the names above. It has no `postRender`, so every render keeps the stream
- * writer.
- */
-export const elkExtension: ExtensionPlugin = {
-  id: 'layout-elk',
-  postLayout(laidOut, ctx) {
-    if (engine) for (const n of engine.takeNotes(ctx.config)) ctx.warn(n);
-    return laidOut;
-  },
-};
-
-const elkLayouts: readonly ElkLayoutLoader[] = NAMES.map(([name, algorithm]) => ({
+/** The nine ELK layout loaders (`elk` and `elk.<algorithm>`). */
+export const elkLayouts: readonly ElkLayoutLoader[] = NAMES.map(([name, algorithm]) => ({
   name,
   config: configFragment,
   extension: elkExtension,
-  loader: async () => {
-    engine = await import('./adapter.ts');
-    return engine.elkEngine(algorithm);
-  },
+  loader: () => loadElkEngine(algorithm),
 }));
 
 export default elkLayouts;

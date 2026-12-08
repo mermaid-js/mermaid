@@ -4,7 +4,7 @@ import { layered, type LayoutGraph } from '@mermaid-js/core/layout';
 import { LimitError } from '@mermaid-js/core/limits';
 import { Style, tableMeasurer, type FontKey, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { parseRequirement } from '../index.ts';
+import { parseRequirement } from '../testing.ts';
 import type { RequirementModel } from '../model.ts';
 import { layoutRequirement, type RequirementLayout } from './layout.ts';
 import type { RequirementRenderContext } from './context.ts';

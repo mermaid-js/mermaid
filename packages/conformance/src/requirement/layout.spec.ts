@@ -17,20 +17,20 @@ import {
   THEME_NAMES,
   type Theme,
 } from '@mermaid-js/core/theme';
+import { requirement } from '@mermaid-js/diagram-requirement';
 import {
   parseRequirement,
-  requirement,
-  type RequirementLayout,
-  type RequirementModel,
-} from '@mermaid-js/diagram-requirement';
-import {
   CLASSIC_MARKERS,
   layoutRequirement,
   markerGeometry,
   markerRoom,
   REQUIREMENT_METRICS,
-  type MarkerExtent,
-  type MarkerGeometry,
+} from '@mermaid-js/diagram-requirement/testing';
+import type {
+  RequirementLayout,
+  RequirementModel,
+  MarkerExtent,
+  MarkerGeometry,
 } from '@mermaid-js/diagram-requirement/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { requirementCases, requirementCorpus } from './corpus.ts';

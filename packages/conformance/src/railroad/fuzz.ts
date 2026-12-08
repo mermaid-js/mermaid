@@ -7,7 +7,7 @@
  * of the notation, random token pieces, well-formed grammars of random shape, and those
  * mutated. Every draw comes from one seeded generator, so a failure names a reproducible input.
  */
-import type { RailroadNotation } from '@mermaid-js/diagram-railroad';
+import type { RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 
 export type Rnd = () => number;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectBlock, parseBlock } from '@mermaid-js/diagram-block';
-import type { BlockParseResult } from '@mermaid-js/diagram-block';
+import { detectBlock, parseBlock } from '@mermaid-js/diagram-block/testing';
+import type { BlockParseResult } from '@mermaid-js/diagram-block/testing';
 import { blockGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

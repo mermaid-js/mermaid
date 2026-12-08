@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ishikawaTokens, JISON_NAMES } from '@mermaid-js/diagram-ishikawa';
+import { ishikawaTokens, JISON_NAMES } from '@mermaid-js/diagram-ishikawa/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';

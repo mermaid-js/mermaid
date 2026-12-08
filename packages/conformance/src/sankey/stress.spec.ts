@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectSankey, parseSankey } from '@mermaid-js/diagram-sankey';
+import { detectSankey, parseSankey, sankeyTokens } from '@mermaid-js/diagram-sankey/testing';
 import { sankeyLanguage } from '@mermaid-js/diagram-sankey/language';
-import { sankeyTokens } from '@mermaid-js/diagram-sankey/testing';
 import { createLanguageService } from '@mermaid-js/language-service';
 import { linearRatio } from '../linear-time.ts';
 

@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { detectCynefin, type CynefinModel } from '@mermaid-js/diagram-cynefin';
+import { detectCynefin } from '@mermaid-js/diagram-cynefin/testing';
+import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import {
   MermaidError,
   UnsupportedFormatError,

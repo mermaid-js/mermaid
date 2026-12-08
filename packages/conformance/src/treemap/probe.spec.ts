@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectTreemap, parseTreemap } from '@mermaid-js/diagram-treemap';
-import type { TreemapParseResult } from '@mermaid-js/diagram-treemap';
+import { detectTreemap, parseTreemap } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapParseResult } from '@mermaid-js/diagram-treemap/testing';
 import { treemapGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

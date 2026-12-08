@@ -2,7 +2,7 @@
  * Generated treemap models for the layout specs (#485): random forests of up to 500 leaves from
  * a seeded generator, so a failure names a reproducible tree.
  */
-import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap';
+import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 
 /** The leaf counts the specs generate trees of, six seeds each. */
 export const GENERATED_SIZES = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 500];

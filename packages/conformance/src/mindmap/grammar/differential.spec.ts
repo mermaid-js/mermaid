@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectMindmap } from '@mermaid-js/diagram-mindmap';
+import { detectMindmap } from '@mermaid-js/diagram-mindmap/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { mindmapGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

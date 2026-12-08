@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventModelStructure, parseEventModel } from '@mermaid-js/diagram-eventmodeling';
+import { eventModelStructure, parseEventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

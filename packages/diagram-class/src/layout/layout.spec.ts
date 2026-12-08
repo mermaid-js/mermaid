@@ -4,7 +4,7 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { parseClass } from '../index.ts';
+import { parseClass } from '../testing.ts';
 import { layoutClass, type ClassLayout, type ClassLayoutContext } from './index.ts';
 import { MARKER_ROOM } from './prepare.ts';
 import { CLASS_CURVE } from './curve.ts';

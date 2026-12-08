@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CURVE } from '@mermaid-js/shared/svg/route';
-import { flowchartConfigDefaults } from './index.ts';
+import { flowchartConfigDefaults } from './testing.ts';
 import { FLOWCHART_CURVE } from './render/curve.ts';
 
 describe('flowchartConfigDefaults', () => {

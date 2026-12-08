@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectArchitecture } from '@mermaid-js/diagram-architecture';
+import { detectArchitecture } from '@mermaid-js/diagram-architecture/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { architectureGateCorpus } from '../corpus.ts';
 import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

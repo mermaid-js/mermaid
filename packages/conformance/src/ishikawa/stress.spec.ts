@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ishikawaTokens } from '@mermaid-js/diagram-ishikawa';
+import { ishikawaTokens } from '@mermaid-js/diagram-ishikawa/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

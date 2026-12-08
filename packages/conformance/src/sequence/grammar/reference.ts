@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseSequence } from '@mermaid-js/diagram-sequence';
-import type { SequenceDocument, SequenceStatementNode } from '@mermaid-js/diagram-sequence';
+import { parseSequence } from '@mermaid-js/diagram-sequence/testing';
+import type { SequenceDocument, SequenceStatementNode } from '@mermaid-js/diagram-sequence/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, sequenceGrammar } from './sequence-grammar.ts';
 

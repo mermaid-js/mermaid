@@ -20,8 +20,8 @@
  * Sources whose unquoted words blanks separate are skipped: v13's names keep one space where
  * v12's have none (#683, `spacedWords`).
  */
-import { parseXyChart } from '@mermaid-js/diagram-xychart';
-import type { XyChartAxisNode } from '@mermaid-js/diagram-xychart';
+import { parseXyChart } from '@mermaid-js/diagram-xychart/testing';
+import type { XyChartAxisNode } from '@mermaid-js/diagram-xychart/testing';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

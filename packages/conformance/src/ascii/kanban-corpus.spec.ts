@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cellWidth, graphemes } from '@mermaid-js/core/ascii';
-import type { KanbanLayout, PlacedLabel, Rect } from '@mermaid-js/diagram-kanban';
+import type { KanbanLayout, PlacedLabel, Rect } from '@mermaid-js/diagram-kanban/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { kanbanCases, kanbanCorpus } from '../kanban/corpus.ts';
 import { renderKanbanAscii, type KanbanAsciiResult } from './kanban-render.ts';

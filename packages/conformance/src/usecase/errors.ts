@@ -14,8 +14,12 @@
  *   message): v13 must report invalid JSON there.
  */
 import type { Diagnostic } from '@mermaid-js/core/parser-kit';
-import { MODEL_CODES, USECASE_INVALID_JSON } from '@mermaid-js/diagram-usecase';
-import { lexText, usecaseView } from '@mermaid-js/diagram-usecase/testing';
+import {
+  MODEL_CODES,
+  USECASE_INVALID_JSON,
+  lexText,
+  usecaseView,
+} from '@mermaid-js/diagram-usecase/testing';
 import { shownV12 } from './v12.ts';
 
 export type V12ErrorKind = 'lexer' | 'parser' | 'model' | 'json';

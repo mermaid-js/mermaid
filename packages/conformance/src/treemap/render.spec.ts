@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { parseColor } from '@mermaid-js/core/theme';
-import { detectTreemap, type TreemapModel, type TreemapNode } from '@mermaid-js/diagram-treemap';
+import { detectTreemap } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import {
   MermaidError,
   UnsupportedFormatError,

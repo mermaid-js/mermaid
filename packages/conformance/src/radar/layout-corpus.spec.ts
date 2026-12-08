@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutRadar, parseRadar } from '@mermaid-js/diagram-radar';
 import {
+  layoutRadar,
+  parseRadar,
   radarLayoutViolations,
   radarTestContext,
   radarTestTheme,

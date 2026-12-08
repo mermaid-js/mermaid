@@ -11,13 +11,12 @@ import type { LayoutEngine } from '@mermaid-js/core/layout';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, resolveThemeName } from '@mermaid-js/core/theme';
-import {
-  architecture,
-  layoutArchitecture,
-  parseArchitecture,
-  type ArchitectureModel,
-  type ArchitecturePrepared,
-} from '@mermaid-js/diagram-architecture';
+import { architecture } from '@mermaid-js/diagram-architecture';
+import { layoutArchitecture, parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
+import type {
+  ArchitectureModel,
+  ArchitecturePrepared,
+} from '@mermaid-js/diagram-architecture/testing';
 
 export interface ArchitectureLaidOut {
   readonly model: ArchitectureModel;

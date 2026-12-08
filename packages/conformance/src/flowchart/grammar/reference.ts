@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import type { FlowDocument, FlowStatementNode } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
+import type { FlowDocument, FlowStatementNode } from '@mermaid-js/diagram-flowchart/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { flowchartGrammar, grammarTokens } from './flowchart-grammar.ts';
 

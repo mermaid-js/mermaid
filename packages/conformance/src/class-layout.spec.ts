@@ -7,14 +7,15 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { THEME_NAMES, createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
-import { layoutClass, parseClass, type ClassLayout } from '@mermaid-js/diagram-class';
 import {
+  layoutClass,
+  parseClass,
   MARKER_ACROSS,
   MARKER_ROOM,
   markerReach,
   markers,
-  type Markers,
 } from '@mermaid-js/diagram-class/testing';
+import type { ClassLayout, Markers } from '@mermaid-js/diagram-class/testing';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import type { CorpusItem } from './types.ts';
 

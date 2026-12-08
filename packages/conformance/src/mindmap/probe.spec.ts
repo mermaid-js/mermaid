@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectMindmap, parseMindmap } from '@mermaid-js/diagram-mindmap';
-import type { MindmapParseResult } from '@mermaid-js/diagram-mindmap';
+import { detectMindmap, parseMindmap } from '@mermaid-js/diagram-mindmap/testing';
+import type { MindmapParseResult } from '@mermaid-js/diagram-mindmap/testing';
 import { mindmapGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

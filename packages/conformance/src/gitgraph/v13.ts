@@ -8,8 +8,8 @@
  * `<br/>`. v13 keeps the text as written, so {@link sanitizeLikeV12} applies the same
  * replacements to the v13 side before the comparison.
  */
-import { detectGitGraph, parseGitGraph } from '@mermaid-js/diagram-gitgraph';
-import type { GitCommitType, GitModel } from '@mermaid-js/diagram-gitgraph';
+import { detectGitGraph, parseGitGraph } from '@mermaid-js/diagram-gitgraph/testing';
+import type { GitCommitType, GitModel } from '@mermaid-js/diagram-gitgraph/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { byName, GITGRAPH_V12_TYPES, gitGraphV12Snapshot, normaliseIds } from './v12.ts';

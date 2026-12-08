@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectJourney, parseJourney } from '@mermaid-js/diagram-journey';
-import type { JourneyParseResult } from '@mermaid-js/diagram-journey';
+import { detectJourney, parseJourney } from '@mermaid-js/diagram-journey/testing';
+import type { JourneyParseResult } from '@mermaid-js/diagram-journey/testing';
 import { journeyGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

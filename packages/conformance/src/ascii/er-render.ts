@@ -6,7 +6,7 @@
 // the drawings use the cell profile's spacing and widths (D118, D124).
 import type { LaidOut } from '@mermaid-js/core';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import type { ErLayout } from '@mermaid-js/diagram-er';
+import type { ErLayout } from '@mermaid-js/diagram-er/testing';
 import { createMermaid, type TextRenderResult } from 'mermaid';
 import type { AsciiOptions } from './render.ts';
 
