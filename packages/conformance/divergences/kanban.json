@@ -192,6 +192,14 @@
     "since": "2026-11-27"
   },
   {
+    "id": "kanban-theme/column-title-ink",
+    "inputHash": "sha256:8495791b1703eeea",
+    "kind": "model",
+    "reason": "A colour difference, not a parse one: a column's title and icon take `kanbanColumnLabel<n>`, which is `textColor` where it reaches 4.5:1 on the column's fill and black or white, whichever reads better, where it does not; v12 drew every title in `textColor`. The inks that differ: all twelve slots of `redux-dark-color` (black), slot 8 of `redux-dark` and `neo-dark` (black), slots 3 and 8 (white) and 7 and 11 (black) of `dark`, and slots 0 and 2 of `neutral` (white) (mermaid-js/mermaid-v13#1663, amends D374; the decision file follows the maintainer's answer). Source: `---\nconfig:\n  theme: redux-dark-color\n---\nkanban\n  todo[Todo]\n    a[Card]\n`. No corpus item has this id, so the parity runner never observes it; `packages/conformance/src/kanban/theme.spec.ts` lists every such slot and checks each title's contrast (MIGRATION 220-kanban).",
+    "owner": "mermaid-js/mermaid-v13#1663",
+    "since": "2026-12-08"
+  },
+  {
     "id": "e2e/diagrams/kanban/baseline/accessibility/acc-title-descr.mmd",
     "inputHash": "sha256:4302b1d74e307ce4",
     "kind": "accept",
