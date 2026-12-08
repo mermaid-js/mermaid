@@ -132,36 +132,348 @@ function overHead(r: Rect, end: Point, u: Point, reach: MarkerReach): boolean {
   );
 }
 
+interface Span {
+  lo: number;
+  hi: number;
+}
+
+interface Ray {
+  readonly cx0: number;
+  readonly cy0: number;
+  readonly ux: number;
+  readonly uy: number;
+}
+
+function axisSpan(d0: number, d: number, lim: number, range: Span): Span | undefined {
+  if (d === 0) return Math.abs(d0) >= lim ? undefined : range;
+  const a = (-lim - d0) / d;
+  const b = (lim - d0) / d;
+  const lo = Math.max(range.lo, d > 0 ? a : b);
+  const hi = Math.min(range.hi, d > 0 ? b : a);
+  return lo > hi ? undefined : { lo, hi };
+}
+
 /**
- * The spot nearest `home` among `hi` and `lo`, `lo + 1`, … below `hi` where `ok` holds; ties go
+ * The interval of `k` inside `[range.lo, range.hi]` where `(ray.cx0 + ray.ux*k, ray.cy0 + ray.uy*k)`
+ * falls inside the open box centred at `(bx, by)` with half-extents `(ex, ey)`, or undefined.
+ */
+function boxSpan(
+  ray: Ray,
+  bx: number,
+  by: number,
+  ex: number,
+  ey: number,
+  range: Span
+): Span | undefined {
+  if (!(ex > 0 && ey > 0)) return undefined;
+  const xSpan = axisSpan(ray.cx0 - bx, ray.ux, ex, range);
+  return xSpan && axisSpan(ray.cy0 - by, ray.uy, ey, xSpan);
+}
+
+function mergeSpans(spans: Span[]): Span[] {
+  if (spans.length === 0) return [];
+  spans.sort((a, b) => a.lo - b.lo || a.hi - b.hi);
+  const out: Span[] = [spans[0]!];
+  for (let i = 1; i < spans.length; i++) {
+    const cur = spans[i]!;
+    const prev = out[out.length - 1]!;
+    if (cur.lo <= prev.hi) {
+      if (cur.hi > prev.hi) prev.hi = cur.hi;
+    } else {
+      out.push(cur);
+    }
+  }
+  return out;
+}
+
+function findSpan(spans: readonly Span[], k: number): number {
+  let lo = 0;
+  let hi = spans.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const s = spans[mid]!;
+    if (k < s.lo) hi = mid - 1;
+    else if (k > s.hi) lo = mid + 1;
+    else return mid;
+  }
+  return -1;
+}
+
+interface ActiveBlock {
+  readonly block: BlockNodeLayout;
+  readonly lo: number;
+  readonly hi: number;
+}
+
+function skipBlockedLeft(
+  start: number,
+  lo: number,
+  step: number,
+  blocked: readonly Span[]
+): number {
+  let i = start;
+  while (i >= 0) {
+    const m = findSpan(blocked, lo + i * step);
+    if (m < 0) break;
+    i = Math.min(i - 1, Math.floor((blocked[m]!.lo - lo) / step));
+    while (i >= 0 && lo + i * step >= blocked[m]!.lo) i--;
+  }
+  return i;
+}
+
+function skipBlockedRight(
+  start: number,
+  nMax: number,
+  lo: number,
+  step: number,
+  blocked: readonly Span[]
+): number {
+  let i = start;
+  while (i <= nMax) {
+    const m = findSpan(blocked, lo + i * step);
+    if (m < 0) break;
+    i = Math.max(i + 1, Math.ceil((blocked[m]!.hi - lo) / step));
+    while (i <= nMax && lo + i * step <= blocked[m]!.hi) i++;
+  }
+  return i;
+}
+
+interface OutwardCursor {
+  readonly lo: number;
+  readonly hi: number;
+  readonly home: number;
+  readonly step: number;
+  readonly blocked: readonly Span[];
+  readonly nMax: number;
+  readonly dHi: number;
+  hiDone: boolean;
+  iL: number;
+  iR: number;
+}
+
+function gridLastIndex(lo: number, hi: number, step: number): number {
+  let nMax = Math.max(-1, Math.floor((hi - lo) / step));
+  while (nMax >= 0 && lo + nMax * step >= hi) nMax--;
+  while (lo + (nMax + 1) * step < hi) nMax++;
+  return nMax;
+}
+
+function leftOk(k: number, home: number, minDist: number): boolean {
+  return minDist < 0 ? k <= home : k <= home && Math.abs(k - home) > minDist;
+}
+
+function rightOk(k: number, home: number, minDist: number): boolean {
+  return minDist < 0 ? k > home : k >= home && Math.abs(k - home) > minDist;
+}
+
+function startLeft(lo: number, step: number, nMax: number, home: number, minDist: number): number {
+  if (nMax < 0) return -1;
+  const target = home - Math.max(0, minDist);
+  let i = Math.min(nMax, Math.floor((target - lo) / step));
+  while (i < nMax && leftOk(lo + (i + 1) * step, home, minDist)) i++;
+  while (i >= 0 && !leftOk(lo + i * step, home, minDist)) i--;
+  return i;
+}
+
+function startRight(lo: number, step: number, nMax: number, home: number, minDist: number): number {
+  const target = home + Math.max(0, minDist);
+  let i = Math.max(0, Math.min(nMax + 1, Math.ceil((target - lo) / step)));
+  while (i > 0 && rightOk(lo + (i - 1) * step, home, minDist)) i--;
+  while (i <= nMax && !rightOk(lo + i * step, home, minDist)) i++;
+  return i;
+}
+
+/** Outward cursor over `[hi, lo, lo + step, ...]` starting strictly past `minDist` from `home`. */
+function createOutwardCursor(
+  lo: number,
+  hi: number,
+  home: number,
+  minDist: number,
+  blocked: readonly Span[]
+): OutwardCursor {
+  const step = BLOCK_METRICS.labelRimStep;
+  const nMax = gridLastIndex(lo, hi, step);
+  const dHi = Math.abs(hi - home);
+  return {
+    lo,
+    hi,
+    home,
+    step,
+    blocked,
+    nMax,
+    dHi,
+    hiDone: minDist >= 0 && dHi <= minDist,
+    iL: skipBlockedLeft(startLeft(lo, step, nMax, home, minDist), lo, step, blocked),
+    iR: skipBlockedRight(startRight(lo, step, nMax, home, minDist), nMax, lo, step, blocked),
+  };
+}
+
+function distAt(c: OutwardCursor, i: number, valid: boolean): number {
+  return valid ? Math.abs(c.lo + i * c.step - c.home) : Infinity;
+}
+
+function nextOutward(c: OutwardCursor): number | undefined {
+  const dHi = c.hiDone ? Infinity : c.dHi;
+  const dL = distAt(c, c.iL, c.iL >= 0);
+  const dR = distAt(c, c.iR, c.iR <= c.nMax);
+  const best = Math.min(dHi, dL, dR);
+  if (best === Infinity) return undefined;
+  if (dHi === best) {
+    c.hiDone = true;
+    return c.hi;
+  }
+  if (dL === best) {
+    const k = c.lo + c.iL * c.step;
+    c.iL = skipBlockedLeft(c.iL - 1, c.lo, c.step, c.blocked);
+    return k;
+  }
+  const k = c.lo + c.iR * c.step;
+  c.iR = skipBlockedRight(c.iR + 1, c.nMax, c.lo, c.step, c.blocked);
+  return k;
+}
+
+/**
+ * The spot nearest `home` among `hi` and `lo`, `lo + step`, … below `hi` where `ok` holds; ties go
  * to `hi`, then to the lower spot. Every `labelSlideStride`th spot is tried first; spot by spot
- * is tried only where a spot as near as the first that held can be. A clear stretch narrower
- * than the stride, with tried spots that do not hold on both sides, is not found.
+ * is tried only where a spot as near as the first that held can be. A clear stretch narrower than
+ * the stride, with tried spots that do not hold on both sides, is not found. Candidates strictly
+ * inside `blocked` are skipped via binary search without allocating the full array of spots.
  */
 function nearestSpot(
   lo: number,
   hi: number,
   home: number,
+  blocked: readonly Span[],
   ok: (k: number) => boolean
 ): number | undefined {
-  const spots: number[] = [hi];
-  for (let k = lo; k < hi; k += BLOCK_METRICS.labelRimStep) spots.push(k);
-  const away = (k: number): number => Math.abs(k - home);
-  spots.sort((a, b) => away(a) - away(b));
-  const stride = BLOCK_METRICS.labelSlideStride;
   const step = BLOCK_METRICS.labelRimStep;
-  const first = spots.find(
-    (k) => (k === hi || Math.round((k - lo) / step) % stride === 0) && ok(k)
-  );
+  const stride = BLOCK_METRICS.labelSlideStride;
+  const canPass = (k: number): boolean => findSpan(blocked, k) < 0 && ok(k);
+
+  const coarse = createOutwardCursor(lo, hi, home, -1, blocked);
+  let first: number | undefined;
+  for (let spot = nextOutward(coarse); spot !== undefined; spot = nextOutward(coarse)) {
+    const onStride = spot === hi || Math.round((spot - lo) / step) % stride === 0;
+    if (onStride && canPass(spot)) {
+      first = spot;
+      break;
+    }
+  }
   if (first === undefined) return undefined;
-  // A clear spot nearer than `first` and not in a stretch narrower than the stride is less than
-  // a stride nearer: the stretch reaches a tried spot no nearer than `first`.
-  const d = away(first);
-  return spots.find((k) => away(k) > d - stride * step && (k === first || ok(k)));
+
+  const minDist = Math.abs(first - home) - stride * step;
+  const fine = createOutwardCursor(lo, hi, home, minDist, blocked);
+  for (let spot = nextOutward(fine); spot !== undefined; spot = nextOutward(fine)) {
+    if (spot === first || canPass(spot)) return spot;
+  }
+  return first;
 }
 
 /** Where a tag goes against its line: centred on it (0), or beside it on either side. */
 type Side = -1 | 0 | 1;
+
+function slideRange(
+  room: Rect,
+  g: number,
+  track: TagTrack,
+  len: number,
+  u: Point,
+  side: Side
+): Span | undefined {
+  if (side !== 0) return { lo: 0, hi: len };
+  const ax = Math.abs(u.x);
+  const ay = Math.abs(u.y);
+  // How far the grown tag on the line reaches along it each side of its centre; beside the
+  // line it covers neither tip, so its centre may go anywhere along it.
+  const half = Math.min(
+    ax > 0 ? (room.width / 2 + g) / ax : Infinity,
+    ay > 0 ? (room.height / 2 + g) / ay : Infinity
+  );
+  const lo = half + track.headStart;
+  const hi = len - half - track.headEnd;
+  return lo > hi ? undefined : { lo, hi };
+}
+
+type RectOutline = Extract<NonNullable<BlockNodeLayout['outline']>, { kind: 'rect' }>;
+
+function isSharpWideRect(
+  b: BlockNodeLayout,
+  minDim: number
+): b is BlockNodeLayout & { outline: RectOutline } {
+  const o = b.outline;
+  if (!o || o.kind !== 'rect' || Math.min(o.rx, o.width / 2, o.height / 2) > 0) return false;
+  return b.box.width > minDim && b.box.height > minDim && o.width > minDim && o.height > minDim;
+}
+
+function sharpRectSkipSpan(
+  ray: Ray,
+  b: BlockNodeLayout,
+  gw: number,
+  gh: number,
+  range: Span,
+  minDim: number
+): Span | undefined {
+  if (!isSharpWideRect(b, minDim)) return undefined;
+  const o = b.outline;
+  const eps = 1e-6;
+  const bx = b.box.x + b.box.width / 2;
+  const by = b.box.y + b.box.height / 2;
+  const boxIn = boxSpan(
+    ray,
+    bx,
+    by,
+    b.box.width / 2 + gw - eps,
+    b.box.height / 2 + gh - eps,
+    range
+  );
+  const outIn =
+    boxIn &&
+    boxSpan(ray, b.centre.x, b.centre.y, o.width / 2 + gw - eps, o.height / 2 + gh - eps, boxIn);
+  return outIn && outIn.hi - outIn.lo > 2 * eps
+    ? { lo: outIn.lo + eps, hi: outIn.hi - eps }
+    : undefined;
+}
+
+function collectObstacles(
+  ray: Ray,
+  gw: number,
+  gh: number,
+  range: Span,
+  field: TagField
+): { active: ActiveBlock[]; blocked: Span[] } {
+  const eps = 1e-6;
+  const minDim = BLOCK_METRICS.labelRimStep + eps;
+  const padded: Span = { lo: range.lo - eps, hi: range.hi + eps };
+  const active: ActiveBlock[] = [];
+  const rawBlocked: Span[] = [];
+  for (const b of field.blocks) {
+    if (!b.outline) continue;
+    const bx = b.box.x + b.box.width / 2;
+    const by = b.box.y + b.box.height / 2;
+    const hit = boxSpan(ray, bx, by, b.box.width / 2 + gw, b.box.height / 2 + gh, padded);
+    if (!hit) continue;
+    active.push({ block: b, lo: hit.lo - eps, hi: hit.hi + eps });
+    if (!field.homes.has(b)) {
+      const skip = sharpRectSkipSpan(ray, b, gw, gh, range, minDim);
+      if (skip) rawBlocked.push(skip);
+    }
+  }
+  return { active, blocked: mergeSpans(rawBlocked) };
+}
+
+function spotClear(
+  rm: Rect,
+  k: number,
+  active: readonly ActiveBlock[],
+  homes: ReadonlySet<BlockNodeLayout>
+): boolean {
+  for (const entry of active) {
+    if (k < entry.lo || k > entry.hi) continue;
+    const where = against(entry.block, rm);
+    if (where === 'cross' || (where === 'in' && !homes.has(entry.block))) return false;
+  }
+  return true;
+}
 
 /**
  * The tag at `room` slid along `track` to the spot nearest where it is that keeps `g` from
@@ -176,38 +488,38 @@ function slide<R extends Rect>(
   field: TagField,
   side: Side = 0
 ): R | undefined {
-  const { s, t, headStart, headEnd } = track;
+  const { s, t } = track;
   const len = Math.hypot(t.x - s.x, t.y - s.y);
   if (!(len > 0)) return undefined;
   const u = { x: (t.x - s.x) / len, y: (t.y - s.y) / len };
-  const ax = Math.abs(u.x);
-  const ay = Math.abs(u.y);
-  // How far the grown tag on the line reaches along it each side of its centre; beside the
-  // line it covers neither tip, so its centre may go anywhere along it.
-  const half =
-    side === 0
-      ? Math.min(
-          ax > 0 ? (room.width / 2 + g) / ax : Infinity,
-          ay > 0 ? (room.height / 2 + g) / ay : Infinity
-        )
-      : 0;
-  const lo = side === 0 ? half + headStart : 0;
-  const hi = side === 0 ? len - half - headEnd : len;
-  if (lo > hi) return undefined;
+  const range = slideRange(room, g, track, len, u, side);
+  if (!range) return undefined;
   const home = (room.x + room.width / 2 - s.x) * u.x + (room.y + room.height / 2 - s.y) * u.y;
   // How far the centre moves across the line: the grown tag's reach across it.
-  const off = side * ((room.width / 2 + g) * ay + (room.height / 2 + g) * ax);
+  const off = side * ((room.width / 2 + g) * Math.abs(u.y) + (room.height / 2 + g) * Math.abs(u.x));
   const at = (k: number): R => ({
     ...room,
     x: s.x + u.x * k - u.y * off - room.width / 2,
     y: s.y + u.y * k + u.x * off - room.height / 2,
   });
+
+  const ray: Ray = { cx0: s.x - u.y * off, cy0: s.y + u.x * off, ux: u.x, uy: u.y };
+  const { active, blocked } = collectObstacles(
+    ray,
+    room.width / 2 + g,
+    room.height / 2 + g,
+    range,
+    field
+  );
   const back = { x: -u.x, y: -u.y };
-  const ok = (r: Rect): boolean =>
-    !overHead(grown(r, g), s, u, track.reachStart) &&
-    !overHead(grown(r, g), t, back, track.reachEnd) &&
-    clear(r, g, field);
-  const k = nearestSpot(lo, hi, home, (spot) => ok(at(spot)));
+  const ok = (k: number): boolean => {
+    const rm = grown(at(k), g);
+    if (overHead(rm, s, u, track.reachStart) || overHead(rm, t, back, track.reachEnd)) {
+      return false;
+    }
+    return spotClear(rm, k, active, field.homes);
+  };
+  const k = nearestSpot(range.lo, range.hi, home, blocked, ok);
   return k === undefined ? undefined : at(k);
 }
 
