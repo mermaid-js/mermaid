@@ -45,3 +45,4 @@ export {
   type UnitProfile,
 } from './units.ts';
 export { growRect } from './rect.ts';
+export { withTitleRoom } from './title-room.ts';

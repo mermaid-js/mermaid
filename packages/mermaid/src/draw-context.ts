@@ -10,7 +10,12 @@ import {
   type Warning,
 } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { layered, type LayoutEngine, type UnitProfile } from '@mermaid-js/core/layout';
+import {
+  layered,
+  withTitleRoom,
+  type LayoutEngine,
+  type UnitProfile,
+} from '@mermaid-js/core/layout';
 import { resolveSecurityLevel } from '@mermaid-js/core/svg';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text';
 import {
@@ -348,10 +353,13 @@ function layoutCall(
         elk = undefined;
       }
     }
+    // D897: a group with its title at the bottom gets its room there, whatever the diagram type.
     return engine(
-      width !== undefined && graph.availableWidth === undefined
-        ? { ...graph, availableWidth: width }
-        : graph,
+      withTitleRoom(
+        width !== undefined && graph.availableWidth === undefined
+          ? { ...graph, availableWidth: width }
+          : graph
+      ),
       { config, warn }
     );
   };

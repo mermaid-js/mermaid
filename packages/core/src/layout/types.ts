@@ -189,7 +189,9 @@ export interface LayoutGroup {
   direction?: Dir;
   /**
    * Room between the group's border and its content. The title sits inside `padding.top`, or
-   * inside `padding.bottom` for a `titlePosition` at the bottom.
+   * inside `padding.bottom` for a `titlePosition` at the bottom. A diagram sets the title's room
+   * in `padding.top` whatever the position; `ctx.layout` swaps the two for a bottom title before
+   * the engine runs (`withTitleRoom`, D897), so an engine reads the side the title is on.
    */
   padding: Box;
   title?: Size;

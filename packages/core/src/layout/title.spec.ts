@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compass } from './compass/index.ts';
 import { layered } from './layered/index.ts';
 import { titlePoint } from './title.ts';
+import { withTitleRoom } from './title-room.ts';
 import { tree } from './tree/index.ts';
 import type {
   LayoutEngine,
@@ -118,5 +119,43 @@ describe('group title position', () => {
     expect(titlePoint(g('top-left'), frame, 15, 8)).toEqual({ x: 138, y: 65 });
     expect(titlePoint(g('bottom-right'), frame, 15, 8)).toEqual({ x: 262, y: 235 });
     expect(titlePoint(g('bottom-center'), frame, 15, 8)).toEqual({ x: 200, y: 235 });
+  });
+});
+
+// D897: a diagram sets a group's title room in `padding.top`; for a title at the bottom core
+// swaps it before the engine, so the group is as tall as with the title at the top.
+describe('withTitleRoom', () => {
+  /** The graph as a diagram builds it: the room in `padding.top`, whatever the position. */
+  function built(titlePosition?: TitlePosition): LayoutGraph {
+    const g = graph(titlePosition);
+    g.groups = g.groups.map((x) => ({
+      ...x,
+      padding: { top: 30, right: 20, bottom: 20, left: 20 },
+    }));
+    return g;
+  }
+
+  it.each(ENGINES)('lays out a bottom group as tall as a top one in %s', (_, engine) => {
+    const top = engine(withTitleRoom(built('top-center'))).groups.get('g')!;
+    for (const position of POSITIONS.filter((p) => p.startsWith('bottom'))) {
+      const low = engine(withTitleRoom(built(position))).groups.get('g')!;
+      expect(low.height).toBeCloseTo(top.height, 6);
+      expect(low.width).toBeCloseTo(top.width, 6);
+    }
+  });
+
+  it('leaves a group with its title at the top as it is', () => {
+    const input = built('top-left');
+    expect(withTitleRoom(input)).toEqual(input);
+  });
+
+  it('swaps a bottom group on a copy and leaves the input as it was', () => {
+    const input = built('bottom-center');
+    const before = JSON.parse(JSON.stringify(input)) as LayoutGraph;
+    const out = withTitleRoom(input);
+    expect(out.groups[0]!.padding).toEqual({ top: 20, right: 20, bottom: 30, left: 20 });
+    expect(input).toEqual(before);
+    // Applied to the same input again, it gives the same graph.
+    expect(withTitleRoom(input)).toEqual(out);
   });
 });

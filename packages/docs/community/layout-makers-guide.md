@@ -91,7 +91,7 @@ All lengths are in one unit. For SVG output the unit is the pixel.
 | `id` | `string` | Unique among nodes and groups |
 | `parent` | `string`, optional | The id of the enclosing group |
 | `direction` | `Dir`, optional | A direction of its own for the group's content |
-| `padding` | `{ top, right, bottom, left }` | The room between the group's border and its content. The title sits inside `padding.top`, or inside `padding.bottom` when `titlePosition` names the bottom |
+| `padding` | `{ top, right, bottom, left }` | The room between the group's border and its content. The title sits inside `padding.top`, or inside `padding.bottom` when `titlePosition` names the bottom. The diagram always puts the title's room in `padding.top`; Mermaid swaps top and bottom for a bottom title before it calls the engine, on a copy, so the engine reads the side the title is on |
 | `title` | `{ width, height }`, optional | The measured size of the title |
 | `titlePosition` | `'top-left'` to `'bottom-right'`, optional | Where the author asked for the title |
 | `algorithm` | `string`, optional | A layout algorithm the author named for this group, as written. An engine that cannot honour it ignores it |

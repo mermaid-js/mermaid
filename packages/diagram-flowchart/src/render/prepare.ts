@@ -489,11 +489,9 @@ function layoutGraph(
               ast: g.ast,
             })
           : undefined;
-      // The title's room goes with it: a title at the bottom has it below the content.
-      const low = at?.startsWith('bottom');
       const group: LayoutGroup = {
         id: g.id,
-        padding: low ? { ...padding, top: padding.bottom, bottom: padding.top } : padding,
+        padding,
       };
       if (at) group.titlePosition = at;
       if (titled) group.title = { width: g.label.width, height: g.label.height };
