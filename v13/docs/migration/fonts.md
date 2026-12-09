@@ -47,7 +47,20 @@ does not read it: SVG from `render()` placed under such a parent draws in that f
 measured in the config's `fontFamily`, so set the same `fontFamily` in the config as above.
 
 Where a canvas is available (a browser, or a worker with `OffscreenCanvas`), text is measured in
-the font the browser draws. Where none is (Node, a worker without one) and under
-`deterministic: true`, which also overrides a custom measurer, the built-in tables measure
-Trebuchet MS and Verdana, and Recursive is measured as Arimo unless its table is passed in
-`fontTables` (D645).
+the font the browser draws, and nothing more is needed. Where none is (Node, a worker without
+one) and under `deterministic: true`, which also overrides a custom measurer, text is measured
+with metric tables. Core's built-in tables are the sans table (Arimo, Arial, Liberation Sans,
+Helvetica) and Courier New. Trebuchet MS and Verdana are no longer built in: pass their table in
+`fontTables` (D645), or they are measured as Arimo.
+
+```js
+import trebuchet from 'mermaid/fonts/trebuchet-ms.json' with { type: 'json' };
+import verdana from 'mermaid/fonts/verdana.json' with { type: 'json' };
+
+mermaid.initialize({
+  fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+  fontTables: [trebuchet, verdana],
+});
+```
+
+Recursive is measured as Arimo unless its table is passed in `fontTables` the same way.
