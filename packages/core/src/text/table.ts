@@ -80,13 +80,10 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
 export type Row = readonly [number, number, number, string, string];
 
 /**
- * The built-in row for a family name, through the aliases (D644, D895). Only `FACES`'s own keys
- * count, so a family named `constructor` or `__proto__` has no row.
+ * The built-in row for a family name, through the aliases (D644, D895). `FACES` has a null
+ * prototype, so a family named `constructor` or `__proto__` has no row.
  */
-export function builtInRow(name: string): Row | undefined {
-  const key = ALIASES.get(name) ?? name;
-  return Object.hasOwn(FACES, key) ? FACES[key] : undefined;
-}
+export const builtInRow = (name: string): Row | undefined => FACES[ALIASES.get(name) ?? name];
 
 function isWide(c: number): boolean {
   return (

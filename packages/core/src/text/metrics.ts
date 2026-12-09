@@ -3,7 +3,9 @@
 // `pnpm --filter @mermaid-js/gen-metrics generate`.
 // Per family: ascent, descent, line gap (thousandths of an em, from hhea), then regular
 // and bold advance widths for U+0020–U+007E and U+00A0–U+00FF, two base-36 digits each.
+// A null prototype, so a family named `constructor` or `__proto__` has no row.
 export const FACES: Record<string, readonly [number, number, number, string, string]> = {
+  __proto__: null as never,
   'trebuchet ms': [
     939,
     222,

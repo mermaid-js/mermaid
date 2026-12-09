@@ -118,7 +118,9 @@ describe('gen-metrics', () => {
         '// `pnpm --filter @mermaid-js/gen-metrics generate`.\n' +
         '// Per family: ascent, descent, line gap (thousandths of an em, from hhea), then regular\n' +
         '// and bold advance widths for U+0020–U+007E and U+00A0–U+00FF, two base-36 digits each.\n' +
+        '// A null prototype, so a family named `constructor` or `__proto__` has no row.\n' +
         'export const FACES: Record<string, readonly [number, number, number, string, string]> = {\n' +
+        '  __proto__: null as never,\n' +
         '  arial: [\n' +
         '    905,\n' +
         '    212,\n' +
