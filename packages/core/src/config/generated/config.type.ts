@@ -1299,7 +1299,13 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * 
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
- * layout engine puts it.
+ * layout engine puts it. A class diagram has no position of its own per group.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no relationship runs through the title. No box or group
+ * changes size, and the diagram is laid out at most four times. See
+ * `flowchart.groupTitlePosition`.
  * 
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
@@ -1532,7 +1538,13 @@ fontSize?: number
  * 
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
- * layout engine puts it.
+ * layout engine puts it. An ER diagram has no position of its own per group.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no relationship runs through the title. No box or group
+ * changes size, and the diagram is laid out at most four times. See
+ * `flowchart.groupTitlePosition`.
  * 
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")

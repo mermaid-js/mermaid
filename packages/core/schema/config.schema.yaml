@@ -3541,11 +3541,17 @@ $defs:
 
           Precedence, strongest first: this key when set, then the top-level
           `groupTitlePosition` when set, then unset: the title is where the
-          layout engine puts it.
+          layout engine puts it. An ER diagram has no position of its own per group.
+
+          `auto` lets Mermaid find the place: it tries `top-left`,
+          `top-center`, `top-right` and then `bottom-center`, and keeps the
+          first where no relationship runs through the title. No box or group
+          changes size, and the diagram is laid out at most four times. See
+          `flowchart.groupTitlePosition`.
         x-mermaid:
-          status: pending
+          status: honoured
           since: 13.0.0
-          reason: 'New in v13 (D897). Accepted, but `er` diagrams do not read it yet.'
+          reason: 'New in v13 (D897). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border.'
 
   StateDiagramConfig:
     title: State Diagram Config
@@ -3886,11 +3892,17 @@ $defs:
 
           Precedence, strongest first: this key when set, then the top-level
           `groupTitlePosition` when set, then unset: the title is where the
-          layout engine puts it.
+          layout engine puts it. A class diagram has no position of its own per group.
+
+          `auto` lets Mermaid find the place: it tries `top-left`,
+          `top-center`, `top-right` and then `bottom-center`, and keeps the
+          first where no relationship runs through the title. No box or group
+          changes size, and the diagram is laid out at most four times. See
+          `flowchart.groupTitlePosition`.
         x-mermaid:
-          status: pending
+          status: honoured
           since: 13.0.0
-          reason: 'New in v13 (D897). Accepted, but `class` diagrams do not read it yet.'
+          reason: 'New in v13 (D897). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render.'
       titleTopMargin:
         $ref: '#/$defs/GitGraphDiagramConfig/properties/titleTopMargin'
         default: 25

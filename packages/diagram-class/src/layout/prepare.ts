@@ -14,6 +14,7 @@ import {
   type LayoutNode,
   type UnitProfile,
 } from '@mermaid-js/core/layout';
+import { groupTitlePositions } from '@mermaid-js/shared/config/group-title-position';
 import { graphSpacing } from '@mermaid-js/shared/layout';
 import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
 import {
@@ -445,6 +446,10 @@ function layoutGraph(
   const groupPx = configLength('padding') ?? GROUP_PAD;
   const groupPad = { x: fromPx(units, groupPx, 'x'), y: fromPx(units, groupPx, 'y') };
   const size = (l: MeasuredLabel) => ({ width: l.width, height: l.height });
+  // `class.groupTitlePosition`, then the top-level key (D897); a namespace has no value of its own.
+  const titleAt = groupTitlePositions(ctx.config, { type: 'class', bottom: true }, (w) =>
+    ctx.warn?.(w)
+  );
   // Only where end labels are placed in px (class has no text output).
   const marker = (type: RelationType): EndMarker | undefined => {
     const length = MARKER_ROOM[type];
@@ -473,6 +478,8 @@ function layoutGraph(
         id: g.layoutId,
         padding: { top: groupPad.y, right: groupPad.x, bottom: groupPad.y, left: groupPad.x },
         ...(titled ? { title: { width: g.label.width, height: g.label.height } } : {}),
+        // A position, or for `auto` the ladder mark that `ctx.layout` reads.
+        ...(titled ? titleAt() : {}),
         ...(g.parent !== undefined ? { parent: g.parent } : {}),
       };
     }),
