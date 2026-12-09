@@ -268,6 +268,51 @@ describe('layoutTreemap', () => {
     expect(l.leaves[0]!.label!.font.size).toBe(2_147_483_630);
   });
 
+  it('searches a two-line label at a very large class font-size without a 32-bit midpoint', () => {
+    const m = model([leaf('a\nb', 1, 'huge')], {
+      classes: [
+        { name: 'huge', styles: ['font-size:2147483640px'], textStyles: [], astId: 'c:huge' },
+      ],
+    });
+    const sizes = new Set<number>();
+    const monotone: Measurer = markMonotone({
+      id: 'table',
+      width: (_text, font) => {
+        sizes.add(font.size);
+        return font.size <= 2_147_483_630 ? 500 : 1_000_000;
+      },
+      metrics: halfEm.metrics,
+    });
+    const l = layoutTreemap(
+      m,
+      context(theme, { nodeWidth: 100, nodeHeight: 700_000_000, padding: 0 }, monotone)
+    );
+    expect(l.leaves[0]!.label!.block!.lines).toHaveLength(2);
+    expect(l.leaves[0]!.label!.font.size).toBe(2_147_483_630);
+    // A wrapped midpoint walks up 1 px at a time from the guess.
+    expect(sizes.size).toBeLessThan(80);
+  });
+
+  it('steps a label that holds an inline box, sized by its provider', () => {
+    // The box is narrow enough at 21 px and at 19 px, but not at 20 px: a search from a guess
+    // of 19 would stop there, the steps stop at 21.
+    const box = (_source: string, request: { font: { size: number } }) => {
+      const { size } = request.font;
+      const width = size === 21 || size <= 19 ? 70 : size === 20 ? 73 : size === 38 ? 144 : 200;
+      return { width, height: 10, baseline: 8, node: { tag: 'g' as const } };
+    };
+    const l = layoutTreemap(model([leaf('$x$', 1)]), {
+      ...context(theme, { nodeWidth: 10, nodeHeight: 15, padding: 0 }, markMonotone({ ...halfEm })),
+      inline: inlineSpans([{ open: '$', close: '$', box }], () => undefined),
+    });
+    expect(l.leaves[0]!.label!.font.size).toBe(21);
+  });
+
+  it('draws no header label for a section with an empty name', () => {
+    const l = layoutTreemap(model([section('', leaf('x', 1))]), context(theme));
+    expect(l.sections[0]!.label).toBeUndefined();
+  });
+
   it('extracts inline boxes once per label across full treemap layout', () => {
     const box = vi.fn(() => ({
       width: 20,

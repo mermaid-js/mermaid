@@ -335,7 +335,7 @@ function sectionLabel(
   const read = readTreemapLabel(name, markdown, frame.labels, font, measurer);
   if (read.line !== undefined) {
     const cut = truncateWithWidth(measurer, read.line, font, space);
-    return cut ? placedWithWidth(cut.text, cut.width, font, at) : undefined;
+    return cut && cut.text !== '' ? placedWithWidth(cut.text, cut.width, font, at) : undefined;
   }
   const block = truncateBlock(blockOf(read, font, measurer), font, measurer, space, true);
   return block && block.lines.length > 0 ? placedBlock(block, font, at) : undefined;
@@ -615,9 +615,14 @@ function largestFit(
   // The guess, then the size beside it on the side the answer is.
   if (lo < hi && ask(Math.floor(guess)) && lo < hi) ask(lo + 1);
   else if (lo < hi) ask(hi);
-  while (lo < hi) ask((lo + hi + 1) >> 1);
+  // Not `>> 1`: a class font-size can be past 2^30.
+  while (lo < hi) ask(lo + Math.ceil((hi - lo) / 2));
   return lo;
 }
+
+/** Whether a laid-out label holds an inline box. */
+const hasBox = (label: MeasuredLabel): boolean =>
+  label.lines.some((line) => line.some((run) => run.kind === 'box'));
 
 /** Multi-line or styled leaf label fitting (markdown, HTML tags, inline boxes). */
 function fitBlockLeaf(
@@ -626,36 +631,45 @@ function fitBlockLeaf(
 ): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
   const { box, frame, fit, fontAt, availableWidth, availableHeight } = ctx;
   const blocks = new Map<number, MeasuredLabel>();
+  // Set once a block laid out here holds an inline box (an icon, math, an HTML label).
+  const seen = { box: false };
   const block = (s: number): MeasuredLabel => {
     let b = blocks.get(s);
-    if (b === undefined) blocks.set(s, (b = blockOf(read, fontAt(s), frame.measurer)));
+    if (b === undefined) {
+      blocks.set(s, (b = blockOf(read, fontAt(s), frame.measurer)));
+      seen.box ||= hasBox(b);
+    }
     return b;
   };
-  // v12 shrank 1 px at a time, to the width and then to the height with the value under it.
-  // Under a monotone measurer a block is no wider and no taller at a smaller size, so a search
-  // finds the same size. Each size is a label layout, and with HTML labels a layout in the DOM,
-  // whose boxes are taken to shrink with the font as the text does.
-  const monotone = isMonotoneMeasurer(frame.measurer);
   const min = fit.minLabelSize;
-  const wide = block(ctx.startSize).width;
-  let size = largestFit(
-    min,
-    ctx.startSize,
-    wide <= availableWidth,
-    (s) => block(s).width <= availableWidth,
-    (ctx.startSize * availableWidth) / wide,
-    monotone
-  );
   const tall = (s: number): number => block(s).height + fit.gap + valueSizeOf(s, fit);
-  const high = tall(size);
-  size = largestFit(
-    min,
-    size,
-    high <= availableHeight,
-    (s) => tall(s) <= availableHeight,
-    (size * availableHeight) / high,
-    monotone
-  );
+  // v12 shrank 1 px at a time, to the width and then to the height with the value under it.
+  const sizeBy = (monotone: boolean): number => {
+    const wide = block(ctx.startSize).width;
+    const size = largestFit(
+      min,
+      ctx.startSize,
+      wide <= availableWidth,
+      (s) => block(s).width <= availableWidth,
+      (ctx.startSize * availableWidth) / wide,
+      monotone
+    );
+    const high = tall(size);
+    return largestFit(
+      min,
+      size,
+      high <= availableHeight,
+      (s) => tall(s) <= availableHeight,
+      (size * availableHeight) / high,
+      monotone
+    );
+  };
+  // Under a monotone measurer a block of text is no wider and no taller at a smaller size, so a
+  // search finds the size the steps find. A box's size is its provider's, which promises
+  // nothing: a block that holds one, at any size the search asked, is stepped.
+  const search = isMonotoneMeasurer(frame.measurer) && !hasBox(block(ctx.startSize));
+  let size = sizeBy(search);
+  if (search && seen.box) size = sizeBy(false);
   if (size < min) return {};
   const centre = leafCentre(box);
   const b = block(size);
