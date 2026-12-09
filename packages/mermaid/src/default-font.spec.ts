@@ -37,3 +37,27 @@ describe('the default font stack (D895)', () => {
     expect(new Set(svgs).size).toBeGreaterThan(THEME_NAMES.length / 2);
   });
 });
+
+describe('a font family from front matter', () => {
+  const renderWith = async (fontFamily: string): Promise<string> =>
+    (
+      await createMermaid().render(
+        'f1',
+        `---\nconfig:\n  fontFamily: '${fontFamily.replaceAll("'", "''")}'\n---\n${FLOW}`
+      )
+    ).svg;
+
+  it('is escaped in the style attribute when it holds quotes', async () => {
+    const svg = await renderWith('My "Quoted" Font, sans-serif');
+    expect(svg).toContain('--_ff:var(--mermaid-fontFamily,My &quot;Quoted&quot; Font, sans-serif)');
+    expect(svg).not.toContain('"Quoted"');
+  });
+
+  // The table measurer looks names up in FACES: only its own keys are faces.
+  it.each(['constructor', '__proto__', 'hasOwnProperty'])(
+    'renders when it is named %s, an Object.prototype key',
+    async (name) => {
+      expect(await renderWith(name)).toContain(`--_ff:var(--mermaid-fontFamily,${name})`);
+    }
+  );
+});

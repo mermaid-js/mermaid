@@ -41,7 +41,13 @@ config:
 ---
 ```
 
-A page can also set `--mermaid-fontFamily` on a parent element; the SVG draws with it and the
-browser measures with it. In a browser the text is measured in the font the browser draws. In
-Node, in workers and under `deterministic: true`, the built-in tables measure Trebuchet MS and
-Verdana, and Recursive is measured as Arimo unless its table is passed in `fontTables` (D645).
+A page can also set `--mermaid-fontFamily` on a parent element. With `run()` and `mount()` the
+SVG draws with it and is measured with it, because they read it from the element. `render()`
+does not read it: SVG from `render()` placed under such a parent draws in that font but was
+measured in the config's `fontFamily`, so set the same `fontFamily` in the config as above.
+
+Where a canvas is available (a browser, or a worker with `OffscreenCanvas`), text is measured in
+the font the browser draws. Where none is (Node, a worker without one) and under
+`deterministic: true`, which also overrides a custom measurer, the built-in tables measure
+Trebuchet MS and Verdana, and Recursive is measured as Arimo unless its table is passed in
+`fontTables` (D645).
