@@ -287,7 +287,33 @@ class ZenumlParser extends ZenumlParserBase {
     if (k1 === T.Dot) return this.parseSyncCall({ ...ctx, assign: {} });
     if (k1 === T.LParen) return this.parseSelfSyncCall({ ...ctx, assign: {} });
     if (this.tryParseAssignment(ctx, k1)) return;
+    // Only the head of a diagram declares participants; after it a bare name is a self call.
+    if (ctx.depth > 0 || this.topStmts.length > 0) {
+      return this.parseBareSelfCall({ ...ctx, assign: {} });
+    }
     this.parseParticipantDecl(undefined, ctx.outAst);
+  }
+
+  /** `doWork` or `doWork { … }`: a self call written without parentheses. */
+  private parseBareSelfCall(callCtx: CallContext): void {
+    const comment = this.takeComment();
+    const name = this.readName('a method name');
+    const active = callCtx.caller ?? this.builder.topLevelCaller();
+    this.finishCall(
+      {
+        kind: 'sync',
+        from: active,
+        to: active,
+        method: name.name,
+        assign: callCtx.assign,
+        comment,
+        start: name.range.start,
+        initialEnd: name.range.end,
+        depth: callCtx.depth,
+      },
+      callCtx.outStmts,
+      callCtx.outAst
+    );
   }
 
   private tryParseAssignment(ctx: FragmentContext, k1: number): boolean {

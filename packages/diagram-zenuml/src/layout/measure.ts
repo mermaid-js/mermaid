@@ -59,10 +59,9 @@ export function measureText(
   });
 }
 
-/** Formats a synchronous call label as `method(args)`. */
+/** Formats a synchronous call label as `method(args)`, or `method` when written without parentheses. */
 export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
-  const args = stmt.args ?? '';
-  return `${stmt.method}(${args})`;
+  return stmt.args === undefined ? stmt.method : `${stmt.method}(${stmt.args})`;
 }
 
 /** Formats a creation call label as `new Target(args)`. */

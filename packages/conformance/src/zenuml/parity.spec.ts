@@ -47,8 +47,6 @@ const KNOWN: Readonly<Record<string, string>> = {
     '`ref(Shared, B)` adds a participant `Shared` and draws the ref box without a title; ZenUML titles the box `Shared`.',
   'zenuml-parity/cases/20-chained-and-args':
     'A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x` and also adds `T` as a participant.',
-  'zenuml-parity/cases/24-bare-self-block':
-    'A bare self call (`doWork` or `doWork {` inside a block) is refused or read as a participant.',
   'zenuml-parity/cases/25-emoji': 'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/cases/26-incomplete':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
@@ -56,35 +54,17 @@ const KNOWN: Readonly<Record<string, string>> = {
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline. A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x` and also adds `T` as a participant. A quoted return value keeps its quotes; ZenUML draws the text inside them.',
   'zenuml-parity/cases/c02-order-service':
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
-  'zenuml-parity/cases/c04-async-2':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
-  'zenuml-parity/cases/c06-nested-outbound':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
-  'zenuml-parity/cases/c09-defect-406':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
-  'zenuml-parity/cases/c10-return-after-block':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
   'zenuml-parity/cases/c11-repro-creation-in-try':
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
-  'zenuml-parity/cases/c12-fragments-return':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
-  'zenuml-parity/ordinary/async-3':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
-  'zenuml-parity/ordinary/fragment-issue':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
-  'zenuml-parity/ordinary/interaction':
-    'A bare self call (`doWork` or `doWork {` inside a block) is refused or read as a participant.',
   'zenuml-parity/ordinary/method-chain-flattening': 'A chained call (`A.m1.m2`) is refused.',
   'zenuml-parity/ordinary/return-assign-ltr':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`. An assignment from a self call (`x = B.m` inside B) draws a return arrow to itself; ZenUML draws none.',
+    'An assignment from a self call (`x = B.m` inside B) draws a return arrow to itself; ZenUML draws none.',
   'zenuml-parity/ordinary/creation-return':
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/ordinary/creation-rtl':
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/ordinary/repro-assign-return':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`. An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
-  'zenuml-parity/ordinary/nested-sync':
-    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
+    'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
   'zenuml-parity/ordinary/tol-28i-ref-multi-line-closed':
     '`ref(Shared, B)` adds a participant `Shared` and draws the ref box without a title; ZenUML titles the box `Shared`.',
   'zenuml-parity/ordinary/tol-02-title-no-text':
