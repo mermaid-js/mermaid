@@ -392,4 +392,27 @@ describe('buildWorkspace per-package caching', () => {
       ['@mermaid-js/core', '@mermaid-js/diagram-pie'],
     ]);
   });
+
+  it('rebuilds when sources are edited and reverted back to a previously built version', () => {
+    const srcA = 'export const a = 1;\n';
+    const srcB = 'export const a = 2;\n';
+    const core = makePkg('@mermaid-js/core', srcA);
+    const pie = makePkg('@mermaid-js/diagram-pie', 'export const b = 1;\n', {
+      '@mermaid-js/core': 'workspace:*',
+    });
+    const { built, fakeBuild } = createBuildRecorder();
+
+    // Build core at A, edit to B and build, then revert to A and request [core, pie].
+    buildWorkspace([core], fakeBuild);
+    writeFileSync(join(core.dir, 'src', 'index.ts'), srcB);
+    buildWorkspace([core], fakeBuild);
+    writeFileSync(join(core.dir, 'src', 'index.ts'), srcA);
+    buildWorkspace([core, pie], fakeBuild);
+
+    expect(built).toEqual([
+      ['@mermaid-js/core'],
+      ['@mermaid-js/core'],
+      ['@mermaid-js/core', '@mermaid-js/diagram-pie'],
+    ]);
+  });
 });

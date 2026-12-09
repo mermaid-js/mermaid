@@ -153,15 +153,21 @@ export function packageBuildStamps(
   return stamps;
 }
 
-const buildMarker = (stamp: string): string => join(cacheRoot(), 'builds', stamp);
+const buildStampFile = (pkg: PackageSource): string =>
+  join(cacheRoot(), 'builds', `${sha256(pkg.dir)}.stamp`);
+
+function hasCurrentBuild(pkg: PackageSource, stamp: string): boolean {
+  const file = buildStampFile(pkg);
+  return (
+    existsSync(join(pkg.dir, 'dist')) && existsSync(file) && readFileSync(file, 'utf8') === stamp
+  );
+}
 
 function unbuiltPackages(
   workspace: readonly PackageSource[],
   stamps: ReadonlyMap<string, string>
 ): PackageSource[] {
-  return workspace.filter(
-    (pkg) => !existsSync(buildMarker(stamps.get(pkg.name)!)) || !existsSync(join(pkg.dir, 'dist'))
-  );
+  return workspace.filter((pkg) => !hasCurrentBuild(pkg, stamps.get(pkg.name)!));
 }
 
 function runPnpmBuild(packages: readonly PackageSource[]): void {
@@ -180,9 +186,10 @@ function ensureWorkspaceBuilt(
   const stamps = packageBuildStamps(workspace);
   const missing = unbuiltPackages(workspace, stamps);
   if (missing.length === 0) return;
+  for (const pkg of missing) rmSync(buildStampFile(pkg), { force: true });
   runBuild(missing);
   mkdirSync(join(cacheRoot(), 'builds'), { recursive: true });
-  for (const pkg of missing) writeFileSync(buildMarker(stamps.get(pkg.name)!), '');
+  for (const pkg of missing) writeFileSync(buildStampFile(pkg), stamps.get(pkg.name)!);
 }
 
 /**
