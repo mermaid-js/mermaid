@@ -1,9 +1,15 @@
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
+import type { LeanParseResult } from '@mermaid-js/core/parser-kit';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { layoutTreemap, type TreemapLayout } from './layout/index.ts';
 import type { TreemapModel } from './model.ts';
-import { detectTreemap, parseTreemap, type TreemapParseResult } from './parser/index.ts';
+import {
+  detectTreemap,
+  parseTreemap,
+  parseTreemapLean,
+  type TreemapParseResult,
+} from './parser/index.ts';
 import { renderTreemap } from './render/index.ts';
 import { theme } from './theme/table.ts';
 import { treemapConfigDefaults } from './generated/config-defaults.ts';
@@ -25,9 +31,13 @@ export const treemap = {
   layoutKind: 'custom' as const,
   configDefaults: treemapConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectTreemap(text),
-  parse: (text: string, ctx: DiagramParseContext): TreemapParseResult => {
+  parse: (
+    text: string,
+    ctx: DiagramParseContext
+  ): TreemapParseResult | LeanParseResult<TreemapModel> => {
     const { maxNodes, maxDepth } = ctx.limits ?? resolveLimits(ctx.config);
-    return parseTreemap(text, { preprocessed: ctx.preprocessed, maxNodes, maxDepth });
+    const opts = { preprocessed: ctx.preprocessed, maxNodes, maxDepth };
+    return ctx.lean ? parseTreemapLean(text, opts) : parseTreemap(text, opts);
   },
   layout: (model: TreemapModel, ctx: RenderContext): TreemapLayout => layoutTreemap(model, ctx),
   render: (model: TreemapModel, layout: TreemapLayout, ctx: RenderContext, w: SvgWriter): void =>

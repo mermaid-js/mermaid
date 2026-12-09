@@ -34,23 +34,45 @@ function weightOf(value: string | undefined): number | undefined {
   return n >= 1 && n <= MAX_WEIGHT ? n : undefined;
 }
 
+/** Parsed font overrides from a `classDef`'s styles; undefined when none are set. */
+export interface ClassFontOverride {
+  readonly family?: string;
+  readonly size?: string;
+  readonly weight?: number;
+}
+
 /**
- * The font a class's styles draw text in, from `base`: v12 wrote a class's text properties
- * after its own `font-size` (`styles2String`'s label styles), so a class `font-size`,
- * `font-weight` or `font-family` wins. Each style is `key: value`, the last of a key counts.
+ * Parses `font-size`, `font-weight` and `font-family` from a class's styles once per render
+ * (last occurrence wins), returning `undefined` when none of the three is set.
  */
-export function classFont(styles: readonly string[], base: FontKey): FontKey {
-  const map = new Map<string, string | undefined>();
+export function parseClassFont(styles: readonly string[]): ClassFontOverride | undefined {
+  let family: string | undefined;
+  let size: string | undefined;
+  let weight: number | undefined;
   for (const style of styles) {
-    const [key, value] = style.split(':');
-    map.set(key!.trim(), value?.trim());
+    const colon = style.indexOf(':');
+    if (colon < 0) continue;
+    const key = style.slice(0, colon).trim();
+    if (key !== 'font-size' && key !== 'font-family' && key !== 'font-weight') continue;
+    const next = style.indexOf(':', colon + 1);
+    const val = (next < 0 ? style.slice(colon + 1) : style.slice(colon + 1, next)).trim();
+    if (key === 'font-size') size = val;
+    else if (key === 'font-family') family = val || undefined;
+    else weight = weightOf(val);
   }
-  const size = fontSizePx(map.get('font-size'), base.size);
-  const family = map.get('font-family');
+  return family !== undefined || size !== undefined || weight !== undefined
+    ? { family, size, weight }
+    : undefined;
+}
+
+/** Applies a pre-parsed {@link ClassFontOverride} onto `base`. */
+export function applyClassFont(override: ClassFontOverride | undefined, base: FontKey): FontKey {
+  if (!override) return base;
+  const size = fontSizePx(override.size, base.size);
   return {
-    family: family ? family : base.family,
+    family: override.family ?? base.family,
     size: size !== undefined && size > 0 ? size : base.size,
-    weight: weightOf(map.get('font-weight')) ?? base.weight,
+    weight: override.weight ?? base.weight,
   };
 }
 
@@ -60,28 +82,100 @@ export function textWidth(measurer: Measurer, text: string, font: FontKey): numb
 }
 
 const ELLIPSIS = '...';
+const RE_SURROGATE = /[\ud800-\udfff]/;
+// Characters that `layoutLabel` or `decodeEntities` may split, style, decode or collapse.
+const RE_PLAIN_SPECIAL = /[<&\n\r\t\u00ad\u200b]| {2}|[^\S ]/;
+
+/** A truncated string together with its measured width in `font`. */
+export interface TruncatedText {
+  readonly text: string;
+  readonly width: number;
+}
+
+/** Narrow `[0, hi]` using a proportional guess around `len * space / fullW`. */
+function probeCut(
+  measurer: Measurer,
+  font: FontKey,
+  space: number,
+  len: number,
+  fullW: number,
+  cut: (n: number) => string
+): { lo: number; hi: number; bestText: string; bestWidth: number; exact?: TruncatedText } {
+  const hi = len - 1;
+  if (hi <= 1 || fullW <= space) return { lo: 0, hi, bestText: '', bestWidth: 0 };
+  const est = Math.min(hi, Math.max(1, Math.floor((len * space) / fullW)));
+  const candidate = cut(est);
+  const w = textWidth(measurer, candidate, font);
+  if (w <= space) {
+    if (est < hi) {
+      const next = cut(est + 1);
+      const nw = textWidth(measurer, next, font);
+      if (nw > space)
+        return {
+          lo: est,
+          hi: est,
+          bestText: candidate,
+          bestWidth: w,
+          exact: { text: candidate, width: w },
+        };
+      return { lo: est + 1, hi, bestText: next, bestWidth: nw };
+    }
+    return { lo: est, hi, bestText: candidate, bestWidth: w };
+  }
+  const prevN = est - 1;
+  if (prevN >= 1) {
+    const prev = cut(prevN);
+    const pw = textWidth(measurer, prev, font);
+    if (pw <= space)
+      return {
+        lo: prevN,
+        hi: prevN,
+        bestText: prev,
+        bestWidth: pw,
+        exact: { text: prev, width: pw },
+      };
+    return { lo: 0, hi: prevN - 1, bestText: '', bestWidth: 0 };
+  }
+  return { lo: 0, hi: 0, bestText: '', bestWidth: 0 };
+}
 
 /**
  * v12's header truncation (`:262-292`): the whole text if it fits `space`; else the longest
- * start of it that fits with `...` after it; else `...` alone; else nothing. v12 dropped one
- * character at a time; a start's width grows with its length, so a binary search finds the same
- * cut in O(n log n) (pitfall 19). Characters are code points (v12 cut UTF-16 units, which
- * could split an emoji).
+ * start of it that fits with `...` after it; else `...` alone; else undefined. Returns both
+ * the truncated text and its measured width; callers that already measured `text` pass
+ * `knownWidth` to skip re-measuring it.
  */
-export function truncate(measurer: Measurer, text: string, font: FontKey, space: number): string {
-  if (textWidth(measurer, text, font) <= space) return text;
-  const chars = [...text];
-  const cut = (n: number): string => chars.slice(0, n).join('') + ELLIPSIS;
-  // The longest n in [1, length) whose cut fits, or 0.
-  let lo = 0;
-  let hi = chars.length - 1;
+export function truncateWithWidth(
+  measurer: Measurer,
+  text: string,
+  font: FontKey,
+  space: number,
+  knownWidth?: number
+): TruncatedText | undefined {
+  const fullW = knownWidth ?? textWidth(measurer, text, font);
+  if (fullW <= space) return { text, width: fullW };
+  const hasSurrogate = RE_SURROGATE.test(text);
+  const chars = hasSurrogate ? [...text] : undefined;
+  const len = chars ? chars.length : text.length;
+  const cut = chars
+    ? (n: number): string => chars.slice(0, n).join('') + ELLIPSIS
+    : (n: number): string => text.slice(0, n) + ELLIPSIS;
+  const probed = probeCut(measurer, font, space, len, fullW, cut);
+  if (probed.exact) return probed.exact;
+  let { lo, hi, bestText, bestWidth } = probed;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (textWidth(measurer, cut(mid), font) <= space) lo = mid;
-    else hi = mid - 1;
+    const candidate = cut(mid);
+    const w = textWidth(measurer, candidate, font);
+    if (w <= space) {
+      lo = mid;
+      bestText = candidate;
+      bestWidth = w;
+    } else hi = mid - 1;
   }
-  if (lo > 0) return cut(lo);
-  return textWidth(measurer, ELLIPSIS, font) <= space ? ELLIPSIS : '';
+  if (lo > 0) return { text: bestText, width: bestWidth };
+  const ew = textWidth(measurer, ELLIPSIS, font);
+  return ew <= space ? { text: ELLIPSIS, width: ew } : undefined;
 }
 
 /** The style bits every run of a label in `font` starts from. */
@@ -113,6 +207,16 @@ export function readTreemapLabel(
   const source = readLabel(markdown ? written.slice(1, -1) : written, { markdown }, ctx);
   const read = ctx.inline ? { source, inline: ctx.inline } : { source };
   if (source.markup !== 'plain') return read;
+  // Fast path: plain text with no markup, entities, line breaks, collapsed spaces or inline boxes
+  // is guaranteed to lay out as one single unstyled line, avoiding full `layoutLabel` measurement.
+  if (
+    !ctx.inline?.boxer &&
+    !RE_PLAIN_SPECIAL.test(written) &&
+    source.text.trim() === written.trim() &&
+    !ctx.inline?.extract(source.text, font, measurer)
+  ) {
+    return { ...read, line: written };
+  }
   const decoded = decodeEntities(written);
   const { lines } = blockOf(read, font, measurer);
   const only = lines.length === 1 && lines[0]!.length === 1 ? lines[0]![0]! : undefined;
@@ -226,12 +330,21 @@ export interface TextAt {
   readonly baseline: 'middle' | 'hanging';
 }
 
-/** One line at (`x`, `y`): its box from the anchor, the baseline and the font size. */
-export function placed(text: string, font: FontKey, measurer: Measurer, at: TextAt): TreemapText {
-  const width = textWidth(measurer, text, font);
+/** One line at (`x`, `y`) whose width is already measured. */
+export function placedWithWidth(
+  text: string,
+  width: number,
+  font: FontKey,
+  at: TextAt
+): TreemapText {
   const shift = ANCHOR_SHIFT[at.anchor] * width;
   const top = at.baseline === 'middle' ? at.y - font.size / 2 : at.y;
   return { text, font, ...at, box: { x: at.x - shift, y: top, width, height: font.size } };
+}
+
+/** One line at (`x`, `y`): its box from the anchor, the baseline and the font size. */
+export function placed(text: string, font: FontKey, measurer: Measurer, at: TextAt): TreemapText {
+  return placedWithWidth(text, textWidth(measurer, text, font), font, at);
 }
 
 /**

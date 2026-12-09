@@ -17,7 +17,7 @@ import type { FontKey, MeasuredLabel, Measurer } from '@mermaid-js/core/text';
 import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { treemapLayoutConfig, type TreemapLayoutConfig } from '../config.ts';
 import { treemapValueFormat } from '../format/index.ts';
-import { classStyles, type TreemapModel } from '../model.ts';
+import type { TreemapModel } from '../model.ts';
 import {
   BOLD_WEIGHT,
   FILL_SLOTS,
@@ -27,14 +27,17 @@ import {
   type LeafFit,
 } from './metrics.ts';
 import {
+  applyClassFont,
   blockOf,
-  classFont,
+  parseClassFont,
   placed,
   placedBlock,
+  placedWithWidth,
   readTreemapLabel,
   textWidth,
-  truncate,
   truncateBlock,
+  truncateWithWidth,
+  type ClassFontOverride,
   type TextAt,
   type TreemapLabelText,
 } from './text.ts';
@@ -63,12 +66,70 @@ interface Frame {
   readonly config: TreemapLayoutConfig;
   readonly format: (value: number) => string;
   readonly model: TreemapModel;
+  readonly classFonts: ReadonlyMap<string, ClassFontOverride> | undefined;
+  readonly sectionLabelFont: FontKey;
+  readonly sectionValueFont: FontKey;
+  readonly leafFont: (size: number) => FontKey;
   /** What the label handler reads (#1368): the config, the warning sink, the inline spans. */
   readonly labels: MarkdownWarningContext;
   /** The title band: every box moves down by it. */
   readonly band: number;
   /** `treemapTitleFontSize` (D407). */
   readonly titleSize: number;
+}
+
+function classFontOf(frame: Frame, name: string | undefined, base: FontKey): FontKey {
+  return name !== undefined && frame.classFonts
+    ? applyClassFont(frame.classFonts.get(name), base)
+    : base;
+}
+
+function classFontsOf(model: TreemapModel): Map<string, ClassFontOverride> | undefined {
+  let map: Map<string, ClassFontOverride> | undefined;
+  for (const c of model.classes) {
+    const parsed = parseClassFont(c.styles);
+    if (parsed) (map ??= new Map()).set(c.name, parsed);
+  }
+  return map;
+}
+
+function leafFontCache(family: string): (size: number) => FontKey {
+  const fonts = new Map<number, FontKey>();
+  return (size) => {
+    let f = fonts.get(size);
+    if (!f) fonts.set(size, (f = { family, size, weight: NORMAL_WEIGHT }));
+    return f;
+  };
+}
+
+function computeBounds(
+  sections: readonly TreemapSectionLayout[],
+  leaves: readonly TreemapLeafLayout[],
+  title: TreemapText | undefined,
+  canvas: {
+    readonly width: number;
+    readonly height: number;
+    readonly band: number;
+    readonly pad: number;
+  }
+): Rect {
+  const box = new Box();
+  for (const s of sections) {
+    box.add(growRect(s.box, M.sectionStroke / 2));
+    box.add(s.header);
+    if (s.label) box.add(s.label.box);
+    if (s.valueText) box.add(s.valueText.box);
+  }
+  for (const l of leaves) {
+    box.add(growRect(l.box, M.leafStroke / 2));
+    if (l.label) box.add(l.label.box);
+    if (l.valueText) box.add(l.valueText.box);
+  }
+  // With no rows v12 drew the hidden root as one transparent leaf over the canvas.
+  if (sections.length === 0 && leaves.length === 0)
+    box.add({ x: 0, y: 0, width: canvas.width, height: canvas.height + canvas.band });
+  if (title) box.add(title.box);
+  return growRect(box.rect(), canvas.pad);
 }
 
 /** Lays out a treemap in px. */
@@ -91,6 +152,10 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     config,
     format: treemapValueFormat(config.valueFormat),
     model,
+    classFonts: classFontsOf(model),
+    sectionLabelFont: { family, size: M.sectionLabelSize, weight: BOLD_WEIGHT },
+    sectionValueFont: { family, size: M.sectionValueSize, weight: NORMAL_WEIGHT },
+    leafFont: leafFontCache(family),
     labels: reading,
     band,
     titleSize: titleFont.size,
@@ -119,23 +184,12 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     if (t.node) leaves.push(leafOf(t, index, frame, fit, fills, labels));
   });
   const title = head.text && titleOf(head.text, head.block, width, frame);
-
-  const box = new Box();
-  for (const s of sections) {
-    box.add(growRect(s.box, M.sectionStroke / 2));
-    box.add(s.header);
-    if (s.label) box.add(s.label.box);
-    if (s.valueText) box.add(s.valueText.box);
-  }
-  for (const l of leaves) {
-    box.add(growRect(l.box, M.leafStroke / 2));
-    if (l.label) box.add(l.label.box);
-    if (l.valueText) box.add(l.valueText.box);
-  }
-  // With no rows v12 drew the hidden root as one transparent leaf over the canvas.
-  if (sections.length === 0 && leaves.length === 0)
-    box.add({ x: 0, y: 0, width, height: height + band });
-  if (title) box.add(title.box);
+  const bounds = computeBounds(sections, leaves, title, {
+    width,
+    height,
+    band,
+    pad: config.diagramPadding,
+  });
 
   return {
     width,
@@ -146,7 +200,7 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     sections,
     leaves,
     ...(title ? { title } : {}),
-    bounds: growRect(box.rect(), config.diagramPadding),
+    bounds,
   };
 }
 
@@ -218,15 +272,10 @@ function sectionOf(
 ): TreemapSectionLayout {
   const node = t.node!;
   const box = rectOf(t, frame.band);
-  const styles = classStyles(frame.model, node.classSelector);
   const headerY = box.y + M.sectionHeader / 2;
   const showValue = shows(frame, t.value);
 
-  const labelFont = classFont(styles, {
-    family: frame.family,
-    size: M.sectionLabelSize,
-    weight: BOLD_WEIGHT,
-  });
+  const labelFont = classFontOf(frame, node.classSelector, frame.sectionLabelFont);
   const space = showValue
     ? box.width - M.sectionValueInset - M.sectionValueEstimate - M.sectionLabelGap - M.sectionLabelX
     : box.width - M.sectionLabelX - M.sectionLabelRightPad;
@@ -238,11 +287,7 @@ function sectionOf(
   const valueText = showValue
     ? placed(
         frame.format(t.value),
-        classFont(styles, {
-          family: frame.family,
-          size: M.sectionValueSize,
-          weight: NORMAL_WEIGHT,
-        }),
+        classFontOf(frame, node.classSelector, frame.sectionValueFont),
         frame.measurer,
         {
           x: box.x + box.width - M.sectionValueInset,
@@ -283,8 +328,8 @@ function sectionLabel(
   const { measurer } = frame;
   const read = readTreemapLabel(name, markdown, frame.labels, font, measurer);
   if (read.line !== undefined) {
-    const text = truncate(measurer, read.line, font, space);
-    return text === '' ? undefined : placed(text, font, measurer, at);
+    const cut = truncateWithWidth(measurer, read.line, font, space);
+    return cut ? placedWithWidth(cut.text, cut.width, font, at) : undefined;
   }
   const block = truncateBlock(blockOf(read, font, measurer), font, measurer, space, true);
   return block && block.lines.length > 0 ? placedBlock(block, font, at) : undefined;
@@ -321,50 +366,217 @@ function leafOf(
   };
 }
 
-/**
- * A leaf label's extent at a font size: one line's width by the size (v12's), or the block of
- * lines and runs core lays out (#1368), laid out once per size.
- */
-interface LeafShape {
-  width(size: number): number;
-  height(size: number): number;
-  /** The label at `size`, truncated to `space` when set; undefined when nothing is left. */
-  place(size: number, at: TextAt, space?: number): TreemapText | undefined;
+/** Value font size for a leaf whose label was fitted to `size`. */
+const valueSizeOf = (size: number, fit: LeafFit): number =>
+  Math.max(fit.minValueSize, Math.min(fit.valueSize, Math.round(size * M.valueScale)));
+
+interface FittedLine {
+  readonly size: number;
+  readonly width: number;
 }
 
-function leafShape(
-  read: TreemapLabelText,
-  measurer: Measurer,
-  font: (size: number) => FontKey
-): LeafShape {
-  const { line } = read;
-  if (line !== undefined)
-    return {
-      width: (size) => textWidth(measurer, line, font(size)),
-      height: (size) => size,
-      place: (size, at, space) => {
-        if (space === undefined) return placed(line, font(size), measurer, at);
-        const text = truncate(measurer, line, font(size), space);
-        return text === '' ? undefined : placed(text, font(size), measurer, at);
-      },
-    };
+interface LeafFitContext {
+  readonly tile: Tile;
+  readonly box: Rect;
+  readonly frame: Frame;
+  readonly fit: LeafFit;
+  readonly startSize: number;
+  readonly fontAt: (size: number) => FontKey;
+  readonly availableWidth: number;
+  readonly availableHeight: number;
+}
+
+/** Binary search for the largest integer size in `[lo, upper]` with width at most `maxWidth`. */
+function searchLineSize(
+  ctx: LeafFitContext,
+  line: string,
+  lo: number,
+  loW: number,
+  upper: number
+): FittedLine {
+  const { measurer } = ctx.frame;
+  let bestSize = lo;
+  let bestWidth = loW;
+  let hi = upper;
+  while (bestSize < hi) {
+    const mid = (bestSize + hi + 1) >> 1;
+    const w = textWidth(measurer, line, ctx.fontAt(mid));
+    if (w <= ctx.availableWidth) {
+      bestSize = mid;
+      bestWidth = w;
+    } else hi = mid - 1;
+  }
+  return { size: bestSize, width: bestWidth };
+}
+
+/** Probes around a proportional size estimate to narrow `[minSize, hi]` in 1–2 measurements. */
+function probeLineSize(
+  ctx: LeafFitContext,
+  line: string,
+  probe: number,
+  hi: number
+): FittedLine | number {
+  const { measurer } = ctx.frame;
+  const { fontAt, availableWidth } = ctx;
+  const probeW = textWidth(measurer, line, fontAt(probe));
+  if (probeW <= availableWidth) {
+    if (probe === hi) return { size: probe, width: probeW };
+    const upW = textWidth(measurer, line, fontAt(probe + 1));
+    if (upW > availableWidth) return { size: probe, width: probeW };
+    return searchLineSize(ctx, line, probe + 1, upW, hi);
+  }
+  const down = probe - 1;
+  if (down < ctx.fit.minLabelSize) return down;
+  const downW = textWidth(measurer, line, fontAt(down));
+  return downW <= availableWidth ? { size: down, width: downW } : down - 1;
+}
+
+/**
+ * Largest integer font size in `[minSize, startSize]` where `line` fits `availableWidth`,
+ * or `minSize` if even that overflows. Probes proportionally before binary search.
+ */
+function fitLineSize(ctx: LeafFitContext, line: string, startSize: number): FittedLine {
+  const { measurer } = ctx.frame;
+  const { fontAt, availableWidth } = ctx;
+  const minSize = ctx.fit.minLabelSize;
+  const hiW = textWidth(measurer, line, fontAt(startSize));
+  if (hiW <= availableWidth || startSize <= minSize) return { size: startSize, width: hiW };
+  let hi = startSize - 1;
+  const est = Math.floor((startSize * availableWidth) / hiW);
+  if (est > minSize) {
+    const probed = probeLineSize(ctx, line, Math.min(hi, est), hi);
+    if (typeof probed !== 'number') return probed;
+    hi = probed;
+  }
+  const minW = textWidth(measurer, line, fontAt(minSize));
+  if (minW > availableWidth) return { size: minSize, width: minW };
+  return searchLineSize(ctx, line, minSize, minW, hi);
+}
+
+/** Places a leaf's value beneath its label, or returns `{ label }` when it does not fit. */
+function withLeafValue(
+  ctx: LeafFitContext,
+  label: TreemapText,
+  labelHeight: number,
+  size: number,
+  centreX: number
+): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
+  const { tile, box, frame, fit, fontAt, availableWidth } = ctx;
+  if (!shows(frame, tile.value)) return { label };
+  const vSize = valueSizeOf(size, fit);
+  const top = box.height / 2 + labelHeight / 2 + fit.gap;
+  if (top + vSize > box.height - M.leafValueBottomPad || vSize < fit.minValueSize) return { label };
+  const valueText = placed(frame.format(tile.value), fontAt(vSize), frame.measurer, {
+    x: centreX,
+    y: box.y + top,
+    anchor: 'middle',
+    baseline: 'hanging',
+  });
+  return valueText.box.width <= availableWidth ? { label, valueText } : { label };
+}
+
+function leafCentre(box: Rect): TextAt {
+  return {
+    x: box.x + box.width / 2,
+    y: box.y + box.height / 2,
+    anchor: 'middle',
+    baseline: 'middle',
+  };
+}
+
+function placeSingleLine(
+  ctx: LeafFitContext,
+  line: string,
+  fitted: FittedLine,
+  centre: TextAt
+): TreemapText | undefined {
+  const { fit, fontAt, availableWidth, availableHeight } = ctx;
+  if (fit === M.complex) {
+    if (fitted.width <= availableWidth) {
+      return placedWithWidth(line, fitted.width, fontAt(fitted.size), centre);
+    }
+    const cut = truncateWithWidth(
+      ctx.frame.measurer,
+      line,
+      fontAt(fitted.size),
+      availableWidth,
+      fitted.width
+    );
+    return cut ? placedWithWidth(cut.text, cut.width, fontAt(fitted.size), centre) : undefined;
+  }
+  if (fitted.width > availableWidth || availableHeight < fitted.size) return undefined;
+  return placedWithWidth(line, fitted.width, fontAt(fitted.size), centre);
+}
+
+/** Fast path for fitting a single-line plain leaf label (no multi-line/styled block). */
+function fitSingleLineLeaf(
+  ctx: LeafFitContext,
+  line: string
+): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
+  const { box, fit, availableHeight } = ctx;
+  // Clamp by height first using O(1) integer math before measuring any width.
+  let maxSize = ctx.startSize;
+  while (
+    maxSize > fit.minLabelSize &&
+    maxSize + fit.gap + valueSizeOf(maxSize, fit) > availableHeight
+  ) {
+    maxSize--;
+  }
+  if (maxSize < fit.minLabelSize || (fit === M.complex && availableHeight < fit.minLabelSize)) {
+    return {};
+  }
+  const fitted = fitLineSize(ctx, line, maxSize);
+  const centre = leafCentre(box);
+  const label = placeSingleLine(ctx, line, fitted, centre);
+  if (!label) return {};
+  return withLeafValue(ctx, label, fitted.size, fitted.size, centre.x);
+}
+
+function placeBlockLabel(
+  ctx: LeafFitContext,
+  b: MeasuredLabel,
+  size: number,
+  centre: TextAt
+): TreemapText | undefined {
+  const { fit, fontAt, availableWidth, availableHeight } = ctx;
+  if (fit === M.complex) {
+    if (availableHeight < fit.minLabelSize) return undefined;
+    const cut = truncateBlock(b, fontAt(size), ctx.frame.measurer, availableWidth, false);
+    const label = cut && cut.lines.length > 0 ? placedBlock(cut, fontAt(size), centre) : undefined;
+    return label && (!label.block || label.box.height <= availableHeight) ? label : undefined;
+  }
+  if (b.width > availableWidth || availableHeight < b.height || b.lines.length === 0) {
+    return undefined;
+  }
+  return placedBlock(b, fontAt(size), centre);
+}
+
+/** Multi-line or styled leaf label fitting (markdown, HTML tags, inline boxes). */
+function fitBlockLeaf(
+  ctx: LeafFitContext,
+  read: TreemapLabelText
+): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
+  const { box, frame, fit, fontAt, availableWidth, availableHeight } = ctx;
   const blocks = new Map<number, MeasuredLabel>();
-  const block = (size: number): MeasuredLabel => {
-    let b = blocks.get(size);
-    if (b === undefined) blocks.set(size, (b = blockOf(read, font(size), measurer)));
+  const block = (s: number): MeasuredLabel => {
+    let b = blocks.get(s);
+    if (b === undefined) blocks.set(s, (b = blockOf(read, fontAt(s), frame.measurer)));
     return b;
   };
-  return {
-    width: (size) => block(size).width,
-    height: (size) => block(size).height,
-    place: (size, at, space) => {
-      const b =
-        space === undefined
-          ? block(size)
-          : truncateBlock(block(size), font(size), measurer, space, false);
-      return b && b.lines.length > 0 ? placedBlock(b, font(size), at) : undefined;
-    },
-  };
+  let size = ctx.startSize;
+  while (block(size).width > availableWidth && size > fit.minLabelSize) size--;
+  while (
+    block(size).height + fit.gap + valueSizeOf(size, fit) > availableHeight &&
+    size > fit.minLabelSize
+  ) {
+    size--;
+  }
+  if (size < fit.minLabelSize) return {};
+  const centre = leafCentre(box);
+  const b = block(size);
+  const label = placeBlockLabel(ctx, b, size, centre);
+  if (!label) return {};
+  return withLeafValue(ctx, label, b.height, size, centre.x);
 }
 
 /** v12's leaf label fitting and value placement, or nothing when the label is hidden. */
@@ -374,65 +586,35 @@ function fitLeaf(
   frame: Frame,
   fit: LeafFit
 ): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
-  const { measurer } = frame;
   const availableWidth = box.width - 2 * fit.padding;
   const availableHeight = box.height - 2 * fit.padding;
   if (availableWidth < fit.minBox || availableHeight < fit.minBox) return {};
 
   const node = t.node!;
-  const start = classFont(classStyles(frame.model, node.classSelector), {
-    family: frame.family,
-    size: fit.labelSize,
-    weight: NORMAL_WEIGHT,
-  });
-  const font = (size: number): FontKey => ({ ...start, size });
-  const read = readTreemapLabel(node.name, node.markdown === true, frame.labels, start, measurer);
-  const shape = leafShape(read, measurer, font);
-  const valueSize = (size: number): number =>
-    Math.max(fit.minValueSize, Math.min(fit.valueSize, Math.round(size * M.valueScale)));
-
+  const baseFont = frame.leafFont(fit.labelSize);
+  const start = classFontOf(frame, node.classSelector, baseFont);
+  const customFont =
+    start !== baseFont && (start.family !== frame.family || start.weight !== NORMAL_WEIGHT);
+  const fontAt = customFont ? (size: number): FontKey => ({ ...start, size }) : frame.leafFont;
+  const read = readTreemapLabel(
+    node.name,
+    node.markdown === true,
+    frame.labels,
+    start,
+    frame.measurer
+  );
   // v12 read the size back with `parseInt`.
-  let size = Math.trunc(start.size);
-  // 1. Shrink to the width.
-  while (shape.width(size) > availableWidth && size > fit.minLabelSize) size--;
-  // 2. Shrink until the label, the gap and the value fit the height.
-  while (
-    shape.height(size) + fit.gap + valueSize(size) > availableHeight &&
-    size > fit.minLabelSize
-  )
-    size--;
-  // 3. Hide what still does not fit; a complex treemap kept a too-wide label (clipped in v12).
-  if (size < fit.minLabelSize) return {};
-  const centre: TextAt = {
-    x: box.x + box.width / 2,
-    y: box.y + box.height / 2,
-    anchor: 'middle',
-    baseline: 'middle',
+  const ctx: LeafFitContext = {
+    tile: t,
+    box,
+    frame,
+    fit,
+    startSize: Math.trunc(start.size),
+    fontAt,
+    availableWidth,
+    availableHeight,
   };
-  let label: TreemapText | undefined;
-  if (fit === M.complex) {
-    if (availableHeight < fit.minLabelSize) return {};
-    label = shape.place(size, centre, availableWidth);
-    // A block of lines taller than the leaf is hidden, as one line is in a simple treemap.
-    if (!label || (label.block && label.box.height > availableHeight)) return {};
-  } else if (shape.width(size) > availableWidth || availableHeight < shape.height(size)) return {};
-  else label = shape.place(size, centre);
-  if (!label) return {};
-  if (!shows(frame, t.value)) return { label };
-
-  const valueFont = font(valueSize(size));
-  const top = box.height / 2 + shape.height(size) / 2 + fit.gap;
-  const valueText = placed(frame.format(t.value), valueFont, measurer, {
-    x: centre.x,
-    y: box.y + top,
-    anchor: 'middle',
-    baseline: 'hanging',
-  });
-  const fits =
-    valueText.box.width <= availableWidth &&
-    top + valueFont.size <= box.height - M.leafValueBottomPad &&
-    valueFont.size >= fit.minValueSize;
-  return fits ? { label, valueText } : { label };
+  return read.line !== undefined ? fitSingleLineLeaf(ctx, read.line) : fitBlockLeaf(ctx, read);
 }
 
 /**

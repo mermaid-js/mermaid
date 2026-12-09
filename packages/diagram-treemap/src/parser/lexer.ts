@@ -42,6 +42,8 @@ import {
   isLetter,
   isWord,
   Kind,
+  LOWER_A,
+  LOWER_C,
   newlineAt,
   PERCENT,
   SEMI,
@@ -55,6 +57,7 @@ import { T } from './tokens.ts';
 const HEADER = 'treemap';
 const HEADER_BETA = 'treemap-beta';
 const CLASS_DEF = 'classDef';
+const LOWER_T = 0x74;
 
 /** `[a-zA-Z_]`. */
 const isIdStart = (c: number) => isLetter(c) || c === UNDERSCORE;
@@ -83,22 +86,45 @@ class TreemapLexer extends RuleLexer {
   protected scan(p: number): number {
     const { text } = this;
     const c = text.charCodeAt(p);
-    let e = this.accessibility(p);
-    if (e < 0 && text.startsWith(HEADER, p)) {
-      const beta = text.startsWith(HEADER_BETA, p);
-      e = this.match(T.TreemapKeyword, p + (beta ? HEADER_BETA : HEADER).length);
+    if (c === DQUOTE || c === APOSTROPHE) return this.string2(p, c);
+    if (isBlank(c)) return this.blankOrAccessibility(p);
+    if (c === COLON || c === COMMA) return this.punctuation(p, c);
+    if (isBreak(c)) return this.match(Kind.Newline, p + newlineAt(text, p));
+    if (isDigit(c) || c === DOT) return this.match(T.Number, this.number(p));
+    if (c === PERCENT) {
+      return text.charCodeAt(p + 1) === PERCENT
+        ? this.match(Kind.Comment, this.lineEnd(p + 2))
+        : -1;
     }
-    if (e < 0 && text.startsWith(CLASS_DEF, p)) e = this.classDef(p + CLASS_DEF.length);
-    if (e < 0) e = this.punctuation(p, c);
-    if (e < 0 && isBlank(c)) e = this.match(T.Indentation, this.blanks(p));
-    if (e < 0 && c === PERCENT && text.charCodeAt(p + 1) === PERCENT) {
-      e = this.match(Kind.Comment, this.lineEnd(p + 2));
+    if (isIdStart(c)) return this.keywordOrIdAt(p, c);
+    return -1;
+  }
+
+  /** Blank run: check accessibility only when followed by `a` or `t`, else INDENTATION. */
+  private blankOrAccessibility(p: number): number {
+    const q = this.blanks(p);
+    const qc = this.text.charCodeAt(q);
+    if (qc === LOWER_A || qc === LOWER_T) {
+      const e = this.accessibilityAt(q);
+      if (e >= 0) return e;
     }
-    if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + newlineAt(text, p));
-    if (e < 0 && isIdStart(c)) e = this.match(T.Id, this.id(p));
-    if (e < 0 && isNumberChar(c)) e = this.match(T.Number, this.number(p));
-    if (e < 0 && (c === DQUOTE || c === APOSTROPHE)) e = this.string2(p, c);
-    return e;
+    return this.match(T.Indentation, q);
+  }
+
+  /** Identifier start: only `a`, `t`, `c` can start accessibility, `treemap`, or `classDef`. */
+  private keywordOrIdAt(p: number, c: number): number {
+    if (c === LOWER_A || c === LOWER_T) {
+      const e = this.accessibilityAt(p);
+      if (e >= 0) return e;
+      if (c === LOWER_T && this.text.startsWith(HEADER, p)) {
+        const beta = this.text.startsWith(HEADER_BETA, p);
+        return this.match(T.TreemapKeyword, p + (beta ? HEADER_BETA : HEADER).length);
+      }
+    } else if (c === LOWER_C && this.text.startsWith(CLASS_DEF, p)) {
+      const e = this.classDef(p + CLASS_DEF.length);
+      if (e >= 0) return e;
+    }
+    return this.match(T.Id, this.id(p));
   }
 
   // --- Rules --------------------------------------------------------------------------------
@@ -106,7 +132,6 @@ class TreemapLexer extends RuleLexer {
   /** `:::`, `:` and `,`, in that order. */
   private punctuation(p: number, c: number): number {
     if (c === COMMA) return this.match(T.Comma, p + 1);
-    if (c !== COLON) return -1;
     const { text } = this;
     const triple = text.charCodeAt(p + 1) === COLON && text.charCodeAt(p + 2) === COLON;
     return triple ? this.match(T.StyleSeparator, p + 3) : this.match(T.Separator, p + 1);
@@ -158,7 +183,7 @@ class TreemapLexer extends RuleLexer {
    * so every later start of that kind fails too, after a scan of its own remaining text.
    */
   private string2(p: number, quote: number): number {
-    const close = this.text.indexOf(String.fromCharCode(quote), p + 1);
+    const close = this.text.indexOf(quote === DQUOTE ? '"' : "'", p + 1);
     return close < 0 ? -1 : this.match(T.String, close + 1);
   }
 }
