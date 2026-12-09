@@ -200,6 +200,17 @@ describe('wrapping emoji sequences (D895)', () => {
     }
   });
 
+  // Pieces end where glyphs end: a zero-width mark after closing punctuation stays with it, and
+  // a mark with a width of its own (U+20D7) is a glyph of its own.
+  it('cuts pieces where glyphs end, around CJK closing punctuation and marks', () => {
+    expect(lines('中。\u0301A', 20)).toEqual(['中。\u0301', 'A']);
+    for (const text of ['中\u20d7', '中\u20d7中']) {
+      const wrapped = lines(text, 10);
+      expect(wrapped.join(''), text).toBe(text);
+      expect(wrapped[0], text).toBe('中');
+    }
+  });
+
   it('measures a wrapped line of sequences as one em each', () => {
     const box = layoutLabel(`${FAMILY.repeat(3)} ${FLAG.repeat(2)}`, arial, 40, tableMeasurer);
     expect(box.widths).toEqual([30, 20]);
