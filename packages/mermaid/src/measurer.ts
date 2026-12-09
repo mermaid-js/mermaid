@@ -2,6 +2,7 @@
 // Core never imports this module; `mermaid` injects the selected measurer into the render
 // context, so core stays free of the DOM (R-ARCH-1).
 import {
+  markMonotone,
   SMALLER,
   Style,
   tableMeasurer,
@@ -118,7 +119,7 @@ export function canvasMeasurer(): Measurer | null {
     lastEntry = entries.get(lastCss);
   };
 
-  return {
+  return markMonotone({
     id: 'canvas',
     width(text, font, style) {
       select(font, style);
@@ -152,7 +153,7 @@ export function canvasMeasurer(): Measurer | null {
       else current = '';
       return out;
     },
-  };
+  });
 }
 
 let shared: Measurer | undefined;

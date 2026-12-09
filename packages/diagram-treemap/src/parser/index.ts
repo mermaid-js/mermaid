@@ -9,6 +9,7 @@ import { lex } from './lexer.ts';
 export { LANGIUM_NAMES, TREEMAP_TRIVIA, T as TreemapTokenKind } from './tokens.ts';
 export {
   parseTreemap,
+  parseTreemapLean,
   TREEMAP_CLASSDEF_NEXT_LINE,
   TREEMAP_ROWS_ON_ONE_LINE,
   TREEMAP_TRAILING_BLANK,

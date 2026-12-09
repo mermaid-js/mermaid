@@ -10,9 +10,11 @@
 export { accDescrValue, accTitleValue, titleValue } from '@mermaid-js/shared/parser/rule';
 import {
   BACKSLASH,
+  BACKTICK,
   COMMA,
   CR,
   DOT,
+  DQUOTE,
   HASH,
   isDigit,
   isSpace,
@@ -32,12 +34,20 @@ export function nameValue(image: string): string {
  * layout reads the text between them as markdown.
  */
 export function markdownName(image: string): boolean {
-  return /^"`[^`]*`"$/.test(image);
+  const n = image.length;
+  return (
+    n >= 4 &&
+    image.charCodeAt(0) === DQUOTE &&
+    image.charCodeAt(1) === BACKTICK &&
+    image.charCodeAt(n - 1) === DQUOTE &&
+    image.charCodeAt(n - 2) === BACKTICK &&
+    image.indexOf('`', 2) === n - 2
+  );
 }
 
 /** A value: `parseFloat` with every comma removed (`1,234` is 1234, `.` is `NaN`). */
 export function numberValue(image: string): number {
-  return parseFloat(image.replaceAll(',', ''));
+  return parseFloat(image.includes(',') ? image.replaceAll(',', '') : image);
 }
 
 /**

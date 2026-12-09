@@ -36,8 +36,9 @@ describe('gen:fonts (D895)', () => {
     expect([...files.keys()].map((p) => basename(p))).toEqual([
       'trebuchet-ms.json',
       'verdana.json',
+      'recursive.json',
     ]);
-    for (const [path, content] of files) {
+    for (const [path, content] of [...files].slice(0, 2)) {
       const table = JSON.parse(content) as FontTable;
       expect(OPT_IN_FACES[table.family], path).toEqual([
         table.ascent,
@@ -53,5 +54,12 @@ describe('gen:fonts (D895)', () => {
 
   it('fails on an opt-in family with no row', () => {
     expect(() => fontTableFiles({})).toThrow('opt-in-metrics.ts has no row for trebuchet ms');
+  });
+
+  it('copies the hand-made tables as they are, after the generated ones', () => {
+    const [path = '', content] = [...fontTableFiles()].at(-1) ?? [];
+    expect(basename(path)).toBe('recursive.json');
+    expect(content).toBe(readFileSync(new URL('../fonts/recursive.json', import.meta.url), 'utf8'));
+    expect(readFileSync(path, 'utf8')).toBe(content);
   });
 });

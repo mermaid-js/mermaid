@@ -1,9 +1,16 @@
 // cspell:words dejavu hhea keycap
 // Table measurer: the Node/worker default and the `deterministic: true` measurer
 // (DESIGN §5.1, R-TEXT-6, R-TEXT-7). Sums advance widths from generated font tables.
-import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
+import {
+  ASCII_MAX,
+  HIGH_SURROGATE_FIRST,
+  HIGH_SURROGATE_LAST,
+  LATIN1_MAX,
+  SPACE,
+} from '../parser-kit/char-codes.ts';
 import { familyNames } from './fonts.ts';
 import {
+  markMonotone,
   SMALLER,
   Style,
   type FontKey,
@@ -19,6 +26,8 @@ interface Face {
   /** Advance for characters outside the table: the mean a–z advance, per weight. */
   regularDefault: number;
   boldDefault: number;
+  /** Advances by code point past Latin-1, regular then bold (D895): a format 2 table's ranges. */
+  ranges?: Ranges;
   /** ascent, descent, line height in thousandths of an em */
   vertical: readonly [number, number, number];
 }
@@ -64,7 +73,7 @@ function meanLower(table: Uint16Array): number {
   return Math.round(sum / 26);
 }
 
-function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
+function toFace([ascent, descent, lineGap, regular, bold, ranges]: Row): Face {
   const r = unpack(regular);
   const b = unpack(bold);
   return {
@@ -72,12 +81,19 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
     bold: b,
     regularDefault: meanLower(r),
     boldDefault: meanLower(b),
+    ranges,
     vertical: [ascent, descent, ascent + descent + lineGap],
   };
 }
 
-/** A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances. */
-export type Row = readonly [number, number, number, string, string];
+/** Advances by code point past Latin-1, for regular and for bold text (D895). */
+export type Ranges = readonly [ReadonlyMap<number, number>, ReadonlyMap<number, number>];
+
+/**
+ * A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances, and the
+ * ranges of a format 2 font table.
+ */
+export type Row = readonly [number, number, number, string, string, Ranges?];
 
 /**
  * The built-in row for a family name, through the aliases (D644, D895). `FACES` has a null
@@ -206,39 +222,35 @@ function tableUnits(
   const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
   const table = bold ? f.bold : f.regular;
   const other = bold ? f.boldDefault : f.regularDefault;
+  const ranges = f.ranges?.[bold ? 1 : 0];
   let units = 0;
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
     if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
-    else units += advance(text, i, c, mono, table, other);
+    else if (c >= HIGH_SURROGATE_FIRST && c <= HIGH_SURROGATE_LAST)
+      units += astralAdvance(text, i, mono);
+    else if (c === KEYCAP) units += keycapAdvance(text, i, mono, table, other);
+    else if (!joinsGlyph(text, i, c)) units += charAdvance(c, mono, table, other, ranges);
   }
   return units;
 }
 
 /**
- * The advance units of `text[i]`, `c`, outside printable ASCII, in `table` (`other` where it has
- * none). An emoji sequence measures as one glyph (D895): what `joinsGlyph` adds nothing.
+ * The advance units of `c`, outside printable ASCII or a keycap's key, on its own: in `table`, or
+ * past Latin-1 in `ranges` (`other` where neither has it).
  */
-function advance(
-  text: string,
-  i: number,
+function charAdvance(
   c: number,
   mono: boolean,
   table: Uint16Array,
-  other: number
+  other: number,
+  ranges?: ReadonlyMap<number, number>
 ): number {
-  if (c >= 0xd800 && c <= 0xdbff) return astralAdvance(text, i, mono);
-  if (c === KEYCAP) return keycapAdvance(text, i, mono, table, other);
-  return joinsGlyph(text, i, c) ? 0 : charAdvance(c, mono, table, other);
-}
-
-/** The advance units of `c`, outside printable ASCII or a keycap's key, on its own. */
-function charAdvance(c: number, mono: boolean, table: Uint16Array, other: number): number {
   if (isWide(c)) return wideUnits(mono);
   if (mono) return 600;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
-  return other;
+  return ranges?.get(c) ?? other;
 }
 
 /**
@@ -367,10 +379,12 @@ export function tableMeasurerWith(
     size: tableSize,
   };
   // Not enumerable: a spread copy with its own `width` must not be measured by the slice.
-  return Object.defineProperties(measurer, {
-    [SLICE]: { value: slice },
-    [UNITS]: { value: units },
-  }) as SliceMeasurer;
+  return markMonotone(
+    Object.defineProperties(measurer, {
+      [SLICE]: { value: slice },
+      [UNITS]: { value: units },
+    }) as SliceMeasurer
+  );
 }
 
 /** The table measurer with the built-in tables only. */

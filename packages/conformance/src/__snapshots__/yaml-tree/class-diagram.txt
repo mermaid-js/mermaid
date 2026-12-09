@@ -241,6 +241,7 @@ e2e/diagrams/class-diagram/nightly-check/layout-tala.mmd 1 92b46956eff17733
 e2e/diagrams/class-diagram/nightly-check/line-hops-close-crossings.mmd 1 d4dc40a9a71adf16
 e2e/diagrams/class-diagram/nightly-check/monospace-font-family-issue-759.mmd 1 a674d65df8a22044
 e2e/diagrams/class-diagram/nightly-check/multiplicity-viewbox-clipping.mmd 1 d934ecf9703115b0
+e2e/diagrams/class-diagram/nightly-check/namespace-title-position-auto.mmd 1 b8218d6d68d205f2
 e2e/diagrams/class-diagram/nightly-check/renders-a-class-diagram-with-a-generic-class-in-a-namespace.mmd 1 1396eeed64671094
 e2e/diagrams/class-diagram/nightly-check/renders-a-class-diagram-with-multiple-classes-and-relationships-in-a-namespace.mmd 1 b0720f8225bf2774
 e2e/diagrams/class-diagram/nightly-check/renders-a-class-diagram-with-nested-namespaces-and-relationships.mmd 1 3c393a3b4a4c9f0f

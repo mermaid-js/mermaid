@@ -93,18 +93,14 @@ for (let i = 0; i < 100; i++) {
 
 /** Formats a finite number to at most two decimals, without trailing zeros. */
 export function num(value: number): string {
+  if ((value | 0) === value) return String(value);
   if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
   const n = Math.round(value * 100);
   if (n === 0) return '0';
-  if (n > 0) {
-    if (n < 1e11) {
-      const q = Math.floor(n / 100);
-      return q + (FRACTION[n - q * 100] as string);
-    }
-  } else if (n > -1e11) {
-    const m = -n;
+  const m = n < 0 ? -n : n;
+  if (m < 1e11) {
     const q = Math.floor(m / 100);
-    return '-' + q + (FRACTION[m - q * 100] as string);
+    return (n < 0 ? '-' : '') + q + (FRACTION[m - q * 100] as string);
   }
   return String(n / 100);
 }

@@ -1,11 +1,11 @@
 /**
  * Label layout and text measurers (DESIGN §5).
  */
-export { Style, SMALLER } from './measurer.ts';
+export { Style, SMALLER, markMonotone, isMonotoneMeasurer } from './measurer.ts';
 export type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 export { DEFAULT_FONT_FAMILY, familyNames, fontSizePx, resolveFontFamily } from './fonts.ts';
 export { tableMeasurer } from './table.ts';
-export type { FontTable, TableMeasurerOptions } from './font-tables.ts';
+export type { FontRange, FontTable, TableMeasurerOptions } from './font-tables.ts';
 // `emphasisAt` and `markdownLines`: how a label's emphasis marks and markdown lines are read,
 // for an extension that lays labels out itself (D695) and must read them as core does.
 export { emphasisAt, layoutLabel, markdownLines } from './label.ts';

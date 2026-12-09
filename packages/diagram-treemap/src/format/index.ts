@@ -8,8 +8,20 @@ import { d3Format } from './d3-format.ts';
 
 export { d3Format } from './d3-format.ts';
 
-/** The `,` formatter, v12's default and fallback. */
-const comma = d3Format(',')!;
+/** The `,` formatter, v12's default and fallback, with a fast path for common integers. */
+const commaRaw = d3Format(',')!;
+const comma = (value: number): string => {
+  if (Number.isInteger(value) && value >= 0 && value < 1_000_000) {
+    if (value < 1000) return String(value);
+    const hi = Math.floor(value / 1000);
+    const lo = value - hi * 1000;
+    let pad = '';
+    if (lo < 10) pad = '00';
+    else if (lo < 100) pad = '0';
+    return `${hi},${pad}${lo}`;
+  }
+  return commaRaw(value);
+};
 
 const dollar =
   (f: (value: number) => string) =>
@@ -22,7 +34,7 @@ const dollar =
  * rest d3 rejects, such as `$abc`), v13 falls back to `,` as for any other rejected specifier.
  */
 export function treemapValueFormat(valueFormat: unknown): (value: number) => string {
-  if (typeof valueFormat !== 'string' || valueFormat === '') return comma;
+  if (typeof valueFormat !== 'string' || valueFormat === '' || valueFormat === ',') return comma;
   if (valueFormat === '$0,0') return dollar(comma);
   if (valueFormat.startsWith('$') && valueFormat.includes(',')) {
     const precision = /\.\d+/.exec(valueFormat)?.[0] ?? '';
