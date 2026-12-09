@@ -24,14 +24,28 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     // Only a crossed title looks for a place: that checks every span end against every span.
     if (!hit(x, gap)) continue;
     const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
+    // #9127: guard tight-group where padding exceeds half-width minus title half
+    if (room < 0) continue;
     // The nearest end of a span that no span covers, left side on a tie.
     const fits = taken.flat().filter((c) => Math.abs(c - box.x) <= room && !hit(c, 0));
     if (fits.length > 0) {
       box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0]!;
     } else {
       // #9127: fallback to uncrossed position with max clearance when no gap-clear place exists
+      const sorted = [...new Set(taken.flat())].sort((a, b) => a - b);
+      const midpoints: number[] = [];
+      for (let i = 1; i < sorted.length; i++) {
+        const gapStart = sorted[i - 1]!;
+        const gapEnd = sorted[i]!;
+        if (gapEnd > gapStart) {
+          const mid = (gapStart + gapEnd) / 2;
+          // Clamp to room bounds
+          midpoints.push(Math.max(box.x - room, Math.min(box.x + room, mid)));
+        }
+      }
       const candidates = [
         ...taken.flat().filter((c) => Math.abs(c - box.x) <= room),
+        ...midpoints,
         box.x - room,
         box.x + room,
       ];

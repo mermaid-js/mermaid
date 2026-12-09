@@ -376,4 +376,190 @@ describe('layered group title clearing (D850, #675)', () => {
     // And the title should no longer cross the edge (within SLACK tolerance)
     expect(titleCrossings(graph, model)).toEqual([]);
   });
+
+  it('picks a midpoint between close spans for max clearance (#9127 / Codex review)', () => {
+    // Group 160px wide, title 40px, padding 20px, box centered at x=100.
+    // Three routes at x=60, 100, 142 crossing the title band.
+    // reach = 6 + 20 = 26 → spans: [34,86], [74,126], [116,168].
+    // room = 80 - 20 - 20 = 40 → valid center range [60, 140].
+    // All span endpoints within room (74, 86, 116) are inside another span → fits empty.
+    // Midpoints (clamped to room): 60, 80, 101, 121, 140.
+    // Clearance at 121: min(6-min(47,5), 6-min(5,47)) = 1 px — the best.
+    // Without midpoints, no candidate has clearance >= -0.5 → title stuck at 100.
+    const titleW = 40,
+      titleH = 14;
+    const padSide = 20;
+    const graph: LayoutGraph = {
+      direction: 'TB',
+      nodes: [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      edges: [
+        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
+      ],
+      groups: [
+        {
+          id: 'g',
+          title: { width: titleW, height: titleH },
+          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
+        },
+      ],
+      spacing: { node: 20, rank: 50, edge: 20 },
+    };
+    const model: LayoutModel = {
+      width: 160,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 20, height: 30 }],
+        ['b', { x: 100, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        [
+          'e1',
+          {
+            points: [
+              { x: 60, y: 0, axis: 'v' },
+              { x: 60, y: 50, axis: 'v' },
+              { x: 60, y: 100, axis: 'v' },
+            ],
+            ports: { source: 'bottom' as Side, target: 'top' as Side },
+          },
+        ],
+        [
+          'e2',
+          {
+            points: [
+              { x: 100, y: 0, axis: 'v' },
+              { x: 100, y: 50, axis: 'v' },
+              { x: 100, y: 100, axis: 'v' },
+            ],
+            ports: { source: 'bottom' as Side, target: 'top' as Side },
+          },
+        ],
+        [
+          'e3',
+          {
+            points: [
+              { x: 142, y: 0, axis: 'v' },
+              { x: 142, y: 50, axis: 'v' },
+              { x: 142, y: 100, axis: 'v' },
+            ],
+            ports: { source: 'bottom' as Side, target: 'top' as Side },
+          },
+        ],
+      ]),
+      groups: new Map([
+        [
+          'g',
+          {
+            x: 100,
+            y: 75,
+            width: 160,
+            height: 150,
+            title: { x: 100, y: 50 },
+          },
+        ],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    // Title should move to x=121 (midpoint between spans [74,126] and [116,168])
+    expect(box.title.x).toBeCloseTo(121, 4);
+  });
+
+  it('keeps a crossed title in place when room < 0 (padding exceeds available space) (#9127)', () => {
+    // Group with large padding relative to its width: room = box.width/2 - max(pad) - half < 0.
+    // The fallback must not pick inverted bounds. Title stays at its initial position.
+    const titleW = 40,
+      titleH = 14;
+    const graph: LayoutGraph = {
+      direction: 'TB',
+      nodes: [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      edges: [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
+      groups: [
+        {
+          id: 'g',
+          title: { width: titleW, height: titleH },
+          padding: { top: 20, right: 50, bottom: 20, left: 50 },
+        },
+      ],
+      spacing: { node: 20, rank: 50, edge: 20 },
+    };
+    // box.width = 120, half = 20 → room = 60 - 50 - 20 = -10 (negative)
+    const model: LayoutModel = {
+      width: 120,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 20, height: 30 }],
+        ['b', { x: 100, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        [
+          'e',
+          {
+            points: [
+              { x: 100, y: 0, axis: 'v' },
+              { x: 100, y: 50, axis: 'v' },
+              { x: 100, y: 100, axis: 'v' },
+            ],
+            ports: { source: 'bottom' as Side, target: 'top' as Side },
+          },
+        ],
+      ]),
+      groups: new Map([
+        [
+          'g',
+          {
+            x: 100,
+            y: 75,
+            width: 120,
+            height: 150,
+            title: { x: 100, y: 50 },
+          },
+        ],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    // Title must stay at its initial x (100) since room < 0
+    expect(box.title.x).toBeCloseTo(100, 6);
+  });
+
+  it('keeps a crossed title centred via layered() when the group is too tight for any shift', () => {
+    // End-to-end via layered(): group with large padding, narrow content, wide title.
+    // room = box.width/2 - max(pad) - half < 0 → title must not shift to an invalid position.
+    const titleW = 40,
+      titleH = 14;
+    const g = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
+      [
+        group(
+          'g',
+          { width: titleW, height: titleH },
+          {
+            padding: { top: 20, right: 50, bottom: 20, left: 50 },
+          }
+        ),
+      ]
+    );
+    const model = layered(g);
+    const box = model.groups.get('g')!;
+    // Title stays at the group's x centre (no valid room to shift into)
+    expect(box.title.x).toBeCloseTo(box.x, 4);
+    // Title left/right edges stay within the group frame
+    expect(box.title.x - titleW / 2).toBeGreaterThanOrEqual(box.x - box.width / 2 - 1e-6);
+    expect(box.title.x + titleW / 2).toBeLessThanOrEqual(box.x + box.width / 2 + 1e-6);
+  });
 });
