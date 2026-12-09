@@ -56,7 +56,6 @@ const KNOWN: Readonly<Record<string, string>> = {
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/cases/c11-repro-creation-in-try':
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
-  'zenuml-parity/ordinary/method-chain-flattening': 'A chained call (`A.m1.m2`) is refused.',
   'zenuml-parity/ordinary/return-assign-ltr':
     'An assignment from a self call (`x = B.m` inside B) draws a return arrow to itself; ZenUML draws none.',
   'zenuml-parity/ordinary/creation-return':

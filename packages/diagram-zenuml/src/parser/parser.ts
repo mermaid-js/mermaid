@@ -284,6 +284,7 @@ class ZenumlParser extends ZenumlParserBase {
     const k1 = this.peekKind(1);
     if (k1 === T.Arrow) return this.parseArrowStatement(ctx.depth, ctx.outStmts, ctx.outAst);
     if (k1 === T.ReturnArrow) return this.parseReturnArrow(ctx.outStmts, ctx.outAst);
+    if (k1 === T.Colon) return this.parseImpliedAsync(ctx);
     if (k1 === T.Dot) return this.parseSyncCall({ ...ctx, assign: {} });
     if (k1 === T.LParen) return this.parseSelfSyncCall({ ...ctx, assign: {} });
     if (this.tryParseAssignment(ctx, k1)) return;
@@ -409,32 +410,46 @@ class ZenumlParser extends ZenumlParserBase {
     if ((c.at(T.Ident) || c.at(T.String)) && this.peekKind(1) === T.Dot) {
       return this.parseSyncCall(callCtx);
     }
+    this.finishAsync(sender.name, sender.range.start, 'a target participant after `->`', {
+      outStmts,
+      outAst,
+    });
+  }
+
+  /** `C: text`: an async message from the active participant (ZenUML's implied sender). */
+  private parseImpliedAsync(ctx: FragmentContext): void {
+    const sender = ctx.caller ?? this.builder.topLevelCaller();
+    this.finishAsync(sender, this.c.start, 'a target participant', ctx);
+  }
+
+  private finishAsync(
+    sender: string,
+    start: number,
+    targetWhat: string,
+    out: Pick<FragmentContext, 'outStmts' | 'outAst'>
+  ): void {
     const comment = this.takeComment();
-    const msg = this.readArrowTarget(
-      sender.name,
-      sender.range.start,
-      'a target participant after `->`'
-    );
+    const msg = this.readArrowTarget(sender, start, targetWhat);
     const commentProp = comment !== undefined ? { comment } : {};
     const stmt: ZenumlAsyncMessage = {
       kind: 'async',
       ast: msg.ast,
-      from: sender.name,
+      from: sender,
       to: msg.to,
       label: msg.label,
       ...commentProp,
     };
-    outStmts.push(stmt);
+    out.outStmts.push(stmt);
     const node: ZenumlAsyncNode = {
       id: msg.ast,
       type: 'ZenumlAsync',
       range: msg.range,
-      from: sender.name,
+      from: sender,
       to: msg.to,
       label: msg.label,
       ...commentProp,
     };
-    outAst.push(node);
+    out.outAst.push(node);
     this.st.statement('async', msg.range);
   }
 
@@ -628,9 +643,7 @@ class ZenumlParser extends ZenumlParserBase {
     this.builder.refParticipant(target.name, target.range);
     const start = callCtx.assign.start ?? target.range.start;
     if (!c.eat(T.Dot)) this.fail(`Expected \`.\` before method name, got ${this.found()}.`);
-    const method = this.readMethodName();
-    const methodEnd = c.tokens.end[Math.max(0, c.pos - 1)] ?? target.range.end;
-    const { args, end } = this.readOptionalParenArgs('method arguments', methodEnd);
+    const { method, args, end } = this.readCallChain(target.range.end);
     const from = callCtx.caller ?? this.builder.topLevelCaller();
     this.finishCall(
       {
@@ -648,6 +661,31 @@ class ZenumlParser extends ZenumlParserBase {
       callCtx.outStmts,
       callCtx.outAst
     );
+  }
+
+  /**
+   * `m`, `m(args)` or a chain such as `m1().m2(x)`: ZenUML draws a chain as one call labelled
+   * with the whole chain, so the text before the last call joins the method name.
+   */
+  private readCallChain(fallbackEnd: number): {
+    readonly method: string;
+    readonly args?: string;
+    readonly end: number;
+  } {
+    const { c } = this;
+    let method = this.readMethodName();
+    let call = this.readOptionalParenArgs('method arguments', this.lastEnd(fallbackEnd));
+    while (c.at(T.Dot)) {
+      c.next();
+      const head = call.args === undefined ? method : `${method}(${call.args})`;
+      method = `${head}.${this.readMethodName()}`;
+      call = this.readOptionalParenArgs('method arguments', this.lastEnd(fallbackEnd));
+    }
+    return { method, ...call };
+  }
+
+  private lastEnd(fallback: number): number {
+    return this.c.tokens.end[Math.max(0, this.c.pos - 1)] ?? fallback;
   }
 
   private parseSelfSyncCall(callCtx: CallContext): void {
