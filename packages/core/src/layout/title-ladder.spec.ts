@@ -207,6 +207,52 @@ describe('layoutTitles: the auto title position (D899)', () => {
     expect(places(three)).toEqual(['top-left', 'top-center', 'top-right']);
   });
 
+  it('caps the walk at four layouts even when a different group is crossed each round', () => {
+    // Five ladder groups; on call k the engine crosses only group k % 5 at its current title.
+    // Without a hard round cap this would take 3 * 5 + 1 = 16 calls.
+    const groups = Array.from({ length: 5 }, (_, i) =>
+      group(`g${i}`, { titleLadder: 'bottom-center' })
+    );
+    const seen: LayoutGraph[] = [];
+    const models: LayoutModel[] = [];
+    const engine: LayoutEngine = (graph) => {
+      const round = seen.length;
+      seen.push(graph);
+      const placed = graph.groups.map((g, i): [string, LayoutModelGroup] => {
+        const x0 = i * 200;
+        const title = titlePoint(g, [x0, 0, x0 + 200, 100], 10, 10);
+        return [g.id, { x: x0 + 100, y: 50, width: 200, height: 100, title }];
+      });
+      const target = placed[round % placed.length]![1].title.x;
+      const model: LayoutModel = {
+        width: 200 * graph.groups.length,
+        height: 100,
+        nodes: new Map(),
+        edges: new Map([
+          [
+            'e0',
+            {
+              points: [
+                { x: target, y: 0, axis: 'v' },
+                { x: target, y: 100, axis: 'v' },
+              ],
+              ports: { source: 'bottom', target: 'top' },
+            },
+          ],
+        ]),
+        groups: new Map(placed),
+        direction: 'TB',
+      };
+      models.push(model);
+      return model;
+    };
+    const model = layoutTitles(engine, graphOf(...groups));
+    expect(seen.length).toBeLessThanOrEqual(4);
+    expect(seen).toHaveLength(4);
+    // Every layout has one crossing, so the earliest wins.
+    expect(model).toBe(models[0]);
+  });
+
   it('stops when a layout puts the titles where the one before did', () => {
     // An engine that ignores the position: the second layout is the first again.
     const s = stub([[MIDDLE, TOP]], true);

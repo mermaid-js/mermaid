@@ -77,6 +77,22 @@ describe('groupTitlePositions (D899)', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('does not validate the top-level key when the type key is valid', () => {
+    const state = read(
+      { groupTitlePosition: 'bottom-center', state: { groupTitlePosition: 'top-left' } },
+      STATE
+    );
+    expect(state.at()).toEqual({ titlePosition: 'top-left' });
+    expect(state.warnings).toEqual([]);
+
+    const flow = read(
+      { groupTitlePosition: 'middle', flowchart: { groupTitlePosition: 'top-left' } },
+      FLOW
+    );
+    expect(flow.at()).toEqual({ titlePosition: 'top-left' });
+    expect(flow.warnings).toEqual([]);
+  });
+
   it('ignores a bottom position where titles sit at the top, with the type in the code', () => {
     const { at, warnings } = read(
       { groupTitlePosition: 'bottom-left', state: { groupTitlePosition: 'bottom-center' } },

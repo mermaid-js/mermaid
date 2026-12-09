@@ -247,4 +247,43 @@ describe('flowchart groupTitlePosition: auto (D899)', () => {
     );
     expect(ratio).toBeLessThan(2);
   }, 60_000);
+
+  // Ratio of CPU times across n, 2n, 4n subgraphs under `auto`: linear-ish in groups + route
+  // points (not groups × route points, which grew 4× per doubling / 16× over 4× size).
+  it('scales linearly with group count under auto at n, 2n and 4n', async () => {
+    const build = async (n: number): Promise<LayoutGraph> => {
+      const lines = ['flowchart TD'];
+      for (let i = 0; i < n; i++) {
+        lines.push(`  subgraph g${i} [Group ${i}]`, `    a${i} --> b${i}`, '  end');
+        if (i >= 1) lines.push(`  b${i - 1} --> a${i}`);
+        if (i >= 5) lines.push(`  b${i - 5} --> a${i}`);
+      }
+      let captured: LayoutGraph | undefined;
+      const m = createMermaid();
+      m.initialize({ deterministic: true, maxTextSize: 200_000, maxEdges: 10_000 });
+      m.registerLayoutLoaders([
+        {
+          name: 'layered',
+          loader: () =>
+            Promise.resolve((g: LayoutGraph) => {
+              captured = g;
+              return layered(g);
+            }),
+        },
+      ]);
+      await m.render(`s-${n}`, lines.join('\n'));
+      return {
+        ...captured!,
+        groups: captured!.groups.map(({ titlePosition, ...g }) =>
+          g.title ? { ...g, titleLadder: 'bottom-center' } : g
+        ),
+      };
+    };
+    const [g1, g2, g4] = await Promise.all([build(80), build(160), build(320)]);
+    const run = (g: LayoutGraph) => () => layoutTitles(layered, g);
+    // Linear is ~2× per doubling and ~4× over 4×; quadratic would be ~4× per doubling and ~16×.
+    expect(linearRatio(run(g1), run(g2))).toBeLessThan(3.5);
+    expect(linearRatio(run(g2), run(g4))).toBeLessThan(3.5);
+    expect(linearRatio(run(g1), run(g4))).toBeLessThan(10);
+  }, 60_000);
 });
