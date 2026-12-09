@@ -14,8 +14,10 @@ export interface Paints {
   readonly fill: (slot: number) => Paint;
   /** Fill slot → a section's stroke: 0 is `transparent`, n is `cScalePeer<n - 1>`. */
   readonly peer: (slot: number) => Paint;
-  /** Label slot → `cScaleLabel<slot>`. */
+  /** A section's label slot → `cScaleLabel<slot>`. */
   readonly label: (slot: number) => Paint;
+  /** Every leaf's label and value: `treemapLeafLabelColor` (D898). */
+  readonly leafLabel: Paint;
   readonly title: Paint;
 }
 
@@ -40,6 +42,7 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
     fill: (slot) => (slot === 0 ? TRANSPARENT : (scale[slot - 1] ?? CURRENT_COLOR)),
     peer: (slot) => (slot === 0 ? TRANSPARENT : (peers.get(slot) ?? CURRENT_COLOR)),
     label: (slot) => labels[slot] ?? CURRENT_COLOR,
+    leafLabel: layout.leaves.length > 0 ? theme.color('treemapLeafLabelColor') : CURRENT_COLOR,
     title: layout.title ? theme.color('treemapTitleColor') : CURRENT_COLOR,
   };
 }

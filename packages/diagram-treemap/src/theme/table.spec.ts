@@ -74,4 +74,33 @@ describe('treemap theme table', () => {
     expect(baseDark.value('treemapTitleColor')).toBe(baseDark.value('titleColor'));
     expect(baseDark.number('treemapTitleFontSize')).toBe(14);
   });
+
+  it('gives leaf labels one ink: scaleLabelColor, white in the dark redux themes (D898)', async () => {
+    for (const name of ['default', 'neutral', 'base', 'dark', 'redux', 'neo'] as const) {
+      const t = await resolve(name);
+      expect(t.value('treemapLeafLabelColor'), name).toBe(t.value('scaleLabelColor'));
+    }
+    // redux-dark-color's scaleLabelColor fails on its bright fills; neo-dark falls back to redux.
+    for (const name of ['redux-dark', 'redux-dark-color', 'neo-dark'] as const)
+      expect((await resolve(name)).value('treemapLeafLabelColor'), name).toBe('#ffffff');
+    // darkMode is not a dark theme: the light redux theme keeps its ink.
+    const reduxDarkMode = await resolve('redux', { darkMode: true });
+    expect(reduxDarkMode.value('treemapLeafLabelColor')).toBe(
+      reduxDarkMode.value('scaleLabelColor')
+    );
+  });
+
+  it("follows an author's scaleLabelColor, and is set flat or under treemap (D898, D540)", async () => {
+    const follows = await resolve('default', { scaleLabelColor: '#123456' });
+    expect(follows.value('treemapLeafLabelColor')).toBe('#123456');
+    for (const name of ['default', 'redux-dark'] as const) {
+      const nested = await resolve(name, { treemap: { leafLabelColor: '#ff0000' } });
+      expect(nested.value('treemapLeafLabelColor'), name).toBe('#ff0000');
+      const flat = await resolve(name, {
+        treemapLeafLabelColor: '#00ff00',
+        treemap: { leafLabelColor: '#ff0000' },
+      });
+      expect(flat.value('treemapLeafLabelColor'), name).toBe('#00ff00');
+    }
+  });
 });

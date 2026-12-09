@@ -13,6 +13,8 @@ const TREEMAP: readonly string[] = ['treemap'];
  * - `treemapTitleColor` and `treemapTitleFontSize` (D407): v12's `.treemapTitle` fill and size,
  *   also set by `themeVariables.treemap.titleColor` / `.titleFontSize` (D335, D540: key by key,
  *   the flat name wins).
+ * - `treemapLeafLabelColor` (D898): the ink of every leaf's label and value, also set by
+ *   `themeVariables.treemap.leafLabelColor`. v12 has no such variable.
  *
  * `pnpm gen:theme` writes `generated/variables.ts` from them.
  */
@@ -29,5 +31,11 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
     kind: 'length',
     usedBy: TREEMAP,
     nested: 'titleFontSize',
+  },
+  treemapLeafLabelColor: {
+    alias: 'tml',
+    kind: 'color',
+    usedBy: TREEMAP,
+    nested: 'leafLabelColor',
   },
 };

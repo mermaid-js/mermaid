@@ -22,5 +22,13 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "treemap-theme/leaf-label-ink",
+    "inputHash": "sha256:128a03f61c815149",
+    "kind": "model",
+    "reason": "A colour difference, not a parse one: a leaf's label and value take `treemapLeafLabelColor`, one ink per theme (`scaleLabelColor`; white in `redux-dark`, `redux-dark-color` and `neo-dark`), where v12 drew them at `cScaleLabel` of the leaf's own name on a fill taken from its parent's name. The inks that differ: leaves on slot 0 or 3 of `default` (white in v12, now black), on slot 0 or 2 of `neutral` (`#f4f4f4`, now `#333333`), every leaf of `redux-dark` and `neo-dark` (`#e0dfdf`, now white) and of `redux-dark-color` (near-black, now white) (D898, narrows D544). Source: `---\\nconfig:\\n  theme: redux-dark\\n---\\ntreemap\\n  \"S\"\\n    \"a\": 1\\n  \"b\": 1\\n`. No corpus item has this id, so the parity runner never observes it; `packages/conformance/src/treemap/leaf-ink.spec.ts` checks the ink's contrast in every theme (MIGRATION 260-treemap).",
+    "owner": "mermaid-js/mermaid-v13#1662",
+    "since": "2026-12-09"
   }
 ]

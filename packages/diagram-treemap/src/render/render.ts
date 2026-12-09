@@ -156,8 +156,9 @@ function drawSection(s: TreemapSectionLayout, paint: Paints, checked: CheckedSty
 
 /**
  * A leaf (`renderer.ts:312-523`): the rect filled and stroked at `cScale` of its parent's name
- * (`transparent` at the top, D404) with the class's shape styles, the label and the value at
- * `cScaleLabel` of its own name with the class's text styles.
+ * (`transparent` at the top, D404) with the class's shape styles, the label and the value in
+ * `treemapLeafLabelColor` with the class's text styles. v12 drew them at `cScaleLabel` of the
+ * leaf's own name, a slot unrelated to the fill's (D898).
  */
 function drawLeaf(l: TreemapLeafLayout, paint: Paints, checked: CheckedStyle, w: SvgWriter) {
   const id = l.node.astId;
@@ -178,7 +179,7 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, checked: CheckedStyle, w:
     'stroke-width': M.leafStroke,
     ...checked.shape,
   });
-  const ink = { 'data-id': id, fill: paint.label(l.labelColor), ...textStyles(checked) };
+  const ink = { 'data-id': id, fill: paint.leafLabel, ...textStyles(checked) };
   if (l.label) text(w, l.label, { class: 'treemapLabel', ...ink });
   if (l.valueText) text(w, l.valueText, { class: 'treemapValue', ...ink });
   w.close();
