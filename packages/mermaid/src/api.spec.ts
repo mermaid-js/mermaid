@@ -458,7 +458,9 @@ describe('securityLevel (R-SEC-4, R-SEC-6, D854)', () => {
     m.initialize({ securityLevel: 'stricter' });
     const fm = `---\nconfig:\n  securityLevel: loose\n---\n${text}`;
     const dir = `%%{init: {"securityLevel": "strict"}}%%\n${text}`;
-    for (const src of [fm, dir]) {
+    // The block after a document-start marker is config too (D894).
+    const marker = `---\n---\nconfig:\n  securityLevel: loose\n---\n${text}`;
+    for (const src of [fm, dir, marker]) {
       const result = await m.render('s', src);
       expect(hrefs(result.svg)).toEqual(['/docs/d']);
       expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');

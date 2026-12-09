@@ -414,6 +414,18 @@ describe('preprocess: a `---` directly after the opening fence, with a later fen
     const src = '---\n\n---\nconfig:\n  theme: forest\n---\ndiagram';
     expect(body(src)).toBe('config:\n  theme: forest\n---\ndiagram');
   });
+
+  // Text that was diagram text before D894 is now config, so the key filter must still see it.
+  it('drops a prototype key after the marker', () => {
+    const src =
+      '---\n---\nconfig:\n  theme: forest\n  __proto__:\n    polluted: true\n---\ngraph TD\n';
+    const r = preprocess(src);
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(r.diagnostics.map((d) => [d.code, at(src, d.range.start)])).toEqual([
+      ['YAML_UNSAFE_KEY', { line: 4, column: 2 }],
+    ]);
+  });
 });
 
 describe('preprocess: front matter diagnostics are at original positions', () => {
