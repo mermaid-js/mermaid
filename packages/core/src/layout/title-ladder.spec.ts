@@ -215,6 +215,18 @@ describe('layoutTitles: the auto title position (D897)', () => {
     expect(model).toBe(s.models[0]);
   });
 
+  it('takes a place that differs by rounding only as the same place', () => {
+    // As ELK returns a title at 172.34 and then at 172.34000000000003.
+    const s = stub([[MIDDLE, TOP]], true);
+    const noisy: LayoutEngine = (graph, ctx) => {
+      const model = s.engine(graph, ctx);
+      for (const g of model.groups.values()) g.title.x += s.graphs.length * 3e-14 * g.title.x;
+      return model;
+    };
+    layoutTitles(noisy, graphOf(group('g', { titleLadder: 'bottom-center' })));
+    expect(places(s)).toEqual(['top-left', 'top-center']);
+  });
+
   it('takes the layout with the fewest routes through titles when none is clear', () => {
     // Two lines through the left, one through the middle, two through the right.
     const s = stub([

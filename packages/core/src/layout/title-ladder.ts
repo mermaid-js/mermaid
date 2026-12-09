@@ -54,7 +54,10 @@ export function layoutTitles(
     const crossedOnLadder = graph.groups.filter((g, i) => g.titleLadder && crossed[i]! > 0);
     if (!best || crossings < best.crossings || crossedOnLadder.length === 0)
       best = { model, warnings, crossings };
-    const places = JSON.stringify([...model.groups.values()].map((g) => g.title));
+    // To a thousandth: ELK returns the same place as 172.34 and 172.34000000000003.
+    const places = [...model.groups.values()]
+      .map(({ title: t }) => [t.x.toFixed(3), t.y.toFixed(3)])
+      .join();
     if (
       crossedOnLadder.length === 0 ||
       places === before ||
